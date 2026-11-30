@@ -4,11 +4,12 @@
 
 ## ChatGPT ngay trong cửa sổ ứng dụng — bản 1.1.0 preview
 
-AI Browser mở **website ChatGPT thật trong một WebView2 native nằm ở vùng nội dung của DNMINH AI Workspace trên Windows**. Không dùng iframe, không dựng lại giao diện chat qua API và không cần API key cho phần ChatGPT web.
+Mục **ChatGPT** (AI Browser) mở **website ChatGPT thật trong một WebView2 native nằm ở vùng nội dung của DNMINH AI Workspace trên Windows**. Không dùng iframe, không dựng lại giao diện chat qua API và không cần API key cho phần ChatGPT web.
 
 - Tạo nhiều hồ sơ với tên và màu nhận diện; chọn hồ sơ ở sidebar để chuyển phiên.
 - Mỗi hồ sơ có thư mục WebView2 riêng theo UUID. Cookie, localStorage, IndexedDB và cache do browser engine quản lý; app không trích xuất dữ liệu đăng nhập.
 - Khởi tạo khi cần. Quay lại một phiên còn mở dùng lại renderer, không tự tải lại trang. Đổi tên hoặc màu không đổi kho phiên.
+- Giữ tối đa **12 phiên đang mở** để chuyển nhanh; đây không phải giới hạn số hồ sơ đã lưu. Muốn mở thêm khi đủ 12 phiên, hãy chủ động đóng trang của hồ sơ không còn dùng. Phiên ở nền vẫn có thể tiêu thụ RAM; app không tự loại bỏ phiên cũ.
 - Thanh công cụ có quay lại/tiếp, trang chủ, tải lại chủ động, zoom, ghim liên kết và mở Chrome/Edge khi cần tương thích.
 - Nút **LightSession · an toàn** bật/tắt tối ưu kết xuất cục bộ. Đây là chế độ tương thích do DNMINH viết, **chưa phải cài extension LightSession nguyên bản**. Không can thiệp API nội bộ hoặc cắt nội dung hội thoại; xem [phạm vi chính xác](docs/LIGHTSESSION.md).
 - Giải phóng một phiên là thao tác chủ động có cảnh báo về bản nháp, upload và voice. App không tự hủy phiên để đạt một con số RAM đẹp.
@@ -19,11 +20,13 @@ AI Browser mở **website ChatGPT thật trong một WebView2 native nằm ở v
 ## Bắt đầu sử dụng
 
 1. Cài bộ NSIS `.exe` hoặc MSI `.msi` từ workflow thành công của repo này. Windows cần Microsoft Edge WebView2 Runtime; trình cài Tauri xử lý runtime theo cấu hình bundle.
-2. Vào **AI Browser**, chọn **Thêm hồ sơ**, đặt tên dễ nhận biết. Chrome/Edge được chọn trong hồ sơ là trình duyệt dự phòng; phần nhúng dùng WebView2.
+2. Vào **ChatGPT** trên thanh điều hướng, chọn **Thêm hồ sơ**, đặt tên dễ nhận biết. Chrome/Edge được chọn trong hồ sơ là trình duyệt dự phòng; phần nhúng dùng WebView2.
 3. Chọn hồ sơ. ChatGPT mở trong app; đăng nhập trực tiếp trên website chính thức bằng phương thức được dịch vụ cho phép.
 4. Tạo hồ sơ thứ hai và chọn qua lại. Chỉ những hồ sơ đã mở mới tiêu thụ tài nguyên browser. Nhận diện email/workspace trong chính ChatGPT trước khi gửi dữ liệu.
-5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, dùng **Giải phóng phiên** sau khi đã xử lý bản nháp, voice hoặc upload.
+5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, bấm biểu tượng **X trên thanh công cụ ChatGPT**, cạnh nút zoom, có tooltip **Giải phóng bộ nhớ của hồ sơ này**; đọc cảnh báo rồi chọn **Đóng trang, giữ đăng nhập** sau khi đã xử lý bản nháp, voice hoặc upload.
 6. Nếu phương thức đăng nhập hoặc tính năng web không hoạt động trong WebView2, chọn **Mở ngoài** và tiếp tục bằng Chrome/Edge.
+
+Để thoát hoàn toàn, xử lý công việc chưa lưu rồi nhấp chuột phải biểu tượng DNMINH ở khay hệ thống và chọn **Quit** (Thoát). Nút X của cửa sổ có thể chỉ ẩn ứng dụng về khay, giữ các phiên đang mở. Khi kiểm tra khả năng giữ đăng nhập sau restart, ghi PID của ứng dụng trong Task Manager và xác nhận tiến trình đó đã kết thúc trước khi mở lại; xem [quy trình restart đầy đủ](docs/WINDOWS_ACCEPTANCE.md#kiểm-tra-restart-thật).
 
 **Phiên nhúng và Chrome/Edge là hai kho dữ liệu khác nhau.** Đăng nhập bên ngoài không tự đăng nhập bên trong. Google hoặc SSO có thể từ chối browser nhúng; app không giả danh Chrome, không vượt CAPTCHA và không chuyển cookie giữa hai chế độ. Tài khoản Codex/API trong app cũng không tự trở thành phiên ChatGPT web.
 
@@ -33,13 +36,13 @@ Dữ liệu AI Browser nằm dưới thư mục local data của `com.dnminh.ai-
 
 Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi sản phẩm độc lập. Những thao tác Google OAuth của Antigravity/T3 Code cần cấu hình client hợp lệ do người triển khai quản lý qua `DNMINH_GOOGLE_OAUTH_CLIENT_ID` và, nếu luồng đó yêu cầu, `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET`. Không đưa giá trị thật vào Git. Token được cấp cho client cũ có thể cần đăng nhập lại với client tương ứng; quyền dịch vụ còn phụ thuộc cấu hình và chính sách của nhà cung cấp.
 
-Đăng nhập ChatGPT bằng Google trong **AI Browser** diễn ra trên website chính thức và không cần các biến cấu hình này. Luồng đăng nhập Codex và GitHub được giữ riêng.
+Đăng nhập ChatGPT bằng Google trong mục **ChatGPT** diễn ra trên website chính thức và không cần các biến cấu hình này. Luồng đăng nhập Codex và GitHub được giữ riêng.
 
 ### Giao thức mở ứng dụng
 
 Bản cài chỉ đăng ký giao thức `dnminh-ai-workspace://` cho liên kết nhập tài khoản; bản phát triển dùng `dnminh-ai-workspace-dev://` riêng. Các dạng liên kết `import`, `provider-import` và `account-import` giữ cấu trúc tham số của module kế thừa. App vẫn đọc được liên kết `cockpit-tools://` hoặc `cockpittools://` nếu được chuyển trực tiếp vào ứng dụng, nhưng không giành đăng ký giao thức của app cũ.
 
-ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp quy định. Workspace giữ nguyên callback này trong cửa sổ xác thực nhúng và hỗ trợ dán callback thủ công; không đăng ký `zcode://` ở cấp hệ điều hành. Nếu bạn tự mở luồng ZCode trong trình duyệt ngoài, callback không tự chuyển về Workspace qua hệ điều hành. Đăng nhập Codex, GitHub và ChatGPT trong AI Browser không dùng giao thức nhập tài khoản này.
+ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp quy định. Workspace giữ nguyên callback này trong cửa sổ xác thực nhúng và hỗ trợ dán callback thủ công; không đăng ký `zcode://` ở cấp hệ điều hành. Nếu bạn tự mở luồng ZCode trong trình duyệt ngoài, callback không tự chuyển về Workspace qua hệ điều hành. Đăng nhập Codex, GitHub và website trong mục ChatGPT không dùng giao thức nhập tài khoản này.
 
 ## Build Windows x64
 

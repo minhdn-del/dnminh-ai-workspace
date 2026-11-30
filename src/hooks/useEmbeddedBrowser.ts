@@ -28,6 +28,7 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
   const lastBounds = useRef<EmbeddedBounds | null>(null);
   const latestRequest = useRef(0);
   const latestStatusRequest = useRef(0);
+  const activationFailed = useRef(false);
   const schedule = useRef<() => void>(() => {});
   const activating = useRef<Promise<void> | null>(null);
   const externalRequest = useRef<string | null>(null);
@@ -62,12 +63,21 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
     setReleasedId(null);
     setOpeningId(id);
     setError(null);
+    activationFailed.current = false;
     const operation = service.activate(id, bounds, requestId, url).then(({ session }) => {
       // A late completion may update that profile's status but cannot focus it,
       // clear another profile's error or undo a more recent visibility request.
       receive(session);
+      if (mounted.current && latestRequest.current === requestId && currentProfile.current === id) {
+        // Native activation applies the bounds captured at its start. A resize
+        // sent while a cold page was being built may have had no active target,
+        // or may have been overwritten by activation. Reconcile after dispatch.
+        lastBounds.current = bounds;
+        schedule.current();
+      }
     }).catch((cause: unknown) => {
       if (mounted.current && latestRequest.current === requestId && currentProfile.current === id) {
+        activationFailed.current = true;
         setError(cause);
       }
     }).finally(() => {
@@ -131,6 +141,7 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
     setReleasedId(null);
     setOpeningId(null);
     setError(null);
+    activationFailed.current = false;
     displayKey.current = null;
     let disposed = false;
     let hidden = false;
@@ -239,6 +250,16 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
     finally { if (mounted.current) setActionBusy(false); }
   }
 
+  async function retry() {
+    if (supported === null) return refreshStatus();
+    // An existing page can still be hidden after its activation failed. Reload
+    // does not make it visible, and would needlessly discard the unsent draft.
+    if (activationFailed.current || !sessions.some((session) => session.profile_id === currentProfile.current)) {
+      return activate();
+    }
+    return action('reload');
+  }
+
   async function release() {
     const id = currentProfile.current;
     if (!id) return false;
@@ -273,6 +294,6 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
     supported, sessions, session: sessions.find((session) => session.profile_id === profileId) ?? null,
     opening: openingId === profileId && profileId !== null, error, actionBusy,
     released: releasedId === profileId && profileId !== null,
-    externalLink, dismissExternalLink, refreshStatus, activate, action, toggleLightSession, release, withHiddenSurface,
+    externalLink, dismissExternalLink, refreshStatus, activate, action, retry, toggleLightSession, release, withHiddenSurface,
   };
 }

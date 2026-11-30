@@ -19,6 +19,15 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - Match the live DNMINH reference palette at hosonhapkhau.web.app and default new configurations to Vietnamese and a light theme.
 - Scope desktop capabilities to trusted shell webviews and keep remote ChatGPT outside Tauri's IPC runtime.
 - Compile Windows installers alongside checks, and publish their artifacts only after the checks pass, with source commit metadata, SHA-256, notices and test evidence.
+- Exercise the installed release itself in Windows CI: two synthetic profiles, warm switches, modal round trips, release/reopen, normal application exit and uninstall. Include the process measurement script with the installer artifact.
+
+### Fixed
+
+- Dispatch cold WebView2 and authentication-popup construction outside Tao's active event callback so the native message pump can service warm switches and shell actions.
+- Keep warm switches out of the cold-creation queue while excluding profiles with a pending release; cancel queued construction when its shell is destroyed.
+- Retry a failed warm activation by showing the existing page, preserving its draft without an unnecessary reload.
+- Reconcile native viewport bounds after a pending activation so sidebar or window changes cannot leave stale geometry.
+- Hide the native ChatGPT surface while the application's close confirmation is open, and restore the same session when the dialog is canceled.
 
 This is a preview build pending real-account Windows acceptance. CI fixtures do not establish ChatGPT authentication compatibility, voice support or performance parity with Chrome.
 

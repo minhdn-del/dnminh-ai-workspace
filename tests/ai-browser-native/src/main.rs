@@ -3,6 +3,8 @@
 //! It exercises WRY + the production native security helper, not ChatGPT login
 //! and not the entire Tauri command/session manager.
 #[cfg(target_os = "windows")]
+mod dispatcher;
+#[cfg(target_os = "windows")]
 #[path = "../../../src-tauri/src/modules/ai_browser_embedded_policy.rs"]
 mod ai_browser_embedded_policy;
 #[cfg(target_os = "windows")]
@@ -267,6 +269,13 @@ mod smoke {
 
 #[cfg(target_os = "windows")]
 fn main() {
+    if std::env::args().any(|arg| arg == "--dispatcher-regression") {
+        if let Err(error) = dispatcher::run() {
+            eprintln!("Native dispatcher regression failed: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if let Err(error) = smoke::run() { eprintln!("Native smoke failed: {error}"); std::process::exit(1); }
 }
 

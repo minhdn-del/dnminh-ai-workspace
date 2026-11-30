@@ -2,6 +2,20 @@
 
 Ngày thực hiện: 30/11/2026. Baseline repo độc lập: `c17dc1804b8690ef780f0287a21ee0a343db52ca`. Mã mới phát triển trên `feat/embedded-chatgpt`; repo fork `dnminh-ai-desktop` không được sửa. Kết quả bản 1.0.0 được lưu tại [VALIDATION_1.0.0.md](VALIDATION_1.0.0.md) và không được dùng để xác nhận tính năng nhúng mới.
 
+## Tiếp quản và sửa độ ổn định ngày 30/11/2026
+
+Đã phục hồi commit `089e30a8b49e20830150ba01d9bc31c7b358f107` từ nhánh `dnminh/warm-switch` cùng tài liệu/bằng chứng chưa commit của phiên trước. Các thay đổi tiếp theo gồm dispatcher native tránh giữ callback Tao trong lúc WRY khởi tạo, retry warm không reload, đối chiếu lại viewport sau activation và xử lý hộp thoại thoát ứng dụng.
+
+- Bộ test TypeScript toàn dự án sau hai sửa đổi hook: **2.557 đạt, 0 lỗi, 0 bỏ qua**; khoảng 90,6 giây trong môi trường phát triển. Hộp thoại thoát được kiểm tra thêm riêng, toàn bộ suite tiếp tục là gate Windows CI.
+- Ba bài hồi quy Chromium mới đã tái hiện lỗi trên mã cũ: retry giữ trang ẩn, kích thước native bị ghi đè bằng bounds cũ và hộp thoại thoát bị native view che. Sau bản sửa, **23 nhóm Chromium UI đạt, 0 lỗi runtime**; **31 test TypeScript liên quan đạt**. Typecheck riêng dependency của hook/page đạt; typecheck toàn dự án ở máy phát triển bị hệ điều hành dừng do tài nguyên, nên gate Windows CI vẫn là kết quả biên dịch toàn dự án chính thức.
+- Rust registry/policy/scheduling harness ở mốc `089e30a`: **32 đạt**. Windows CI phải xác nhận lại dispatcher/controller với binary native.
+- Native fixture và harness dùng trực tiếp production manager/commands ở bản sửa cuối đều qua **Windows-target cargo check** với dependency đã khóa; đây là kiểm tra biên dịch, chưa phải chạy trên Windows. Lockfile chỉ thêm nhóm Windows API 0.58 cần cho harness, không nâng hoặc bỏ dependency hiện có.
+- Workflow mới thêm bước **cài đúng artifact vừa build**, kiểm tra hai hồ sơ thử, chuyển warm, modal, release/reopen, Quit và gỡ cài đặt. SHA nguồn trong `BUILD-INFO.json` cùng SHA-256 của hai installer phải khớp trước khi cài. Việc thêm workflow không tự chứng minh bài thử đã đạt; kết quả run thực tế được ghi sau CI.
+
+### Bằng chứng ứng dụng đã cài của bản trước
+
+[Run 46434341462](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46434341462) kiểm tra **bộ cài commit `16f547f44ec2a0a654ba4281383e4e0ddca13e49`**, do [run 46426119247](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46426119247) tạo. NSIS cài, khởi chạy cửa sổ thật và gỡ cài thành công; metadata MSI được xác minh nhưng không cài MSI. Ảnh đã được xem lại: trang ChatGPT công khai xuất hiện trong DNMINH shell sáng. Bộ kiểm tra cũ chỉ tạo một hồ sơ, không chuyển warm; cleanup buộc dừng process nên không chứng minh Quit bình thường. Kiểm tra metadata ô nhập không xác định được composer. Không dùng bằng chứng này để xác nhận bản sửa mới hoặc đăng nhập/gửi chat.
+
 ## Trạng thái trước lượt CI Windows
 
 | Phạm vi thực chạy trong môi trường Linux | Kết quả |
@@ -30,18 +44,35 @@ Native fixture đã biên dịch và chạy nhưng thất bại ở giả địn
 
 [Run 46424607594](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46424607594), source `52785ca2a1c5412f2a5b9466a19275c5f39b2542`: phép đo nhận message với đối chứng đã đi qua; fixture tiếp tục tới geolocation và timeout do controller thử nghiệm đang ẩn. Đây không phải bằng chứng quyền được cấp. Theo [W3C Geolocation, Request a position](https://www.w3.org/TR/geolocation/#request-a-position), tài liệu ẩn chờ hiển thị trước bước xin quyền. Đã sửa fixture để show/focus và chờ `document.visibilityState` là `visible`, giữ nguyên assertion phải nhận `PERMISSION_DENIED`, rồi ẩn controller trở lại. Mã bảo vệ production không đổi. Full native suite và các gate tiếp theo vẫn cần lượt CI mới xác nhận.
 
+## Trang ChatGPT công khai trong native WebView2 thật
+
+[Run 46426266338](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46426266338) **đạt**, trên nhánh thử riêng `test/chatgpt-live-native`, commit [`f2df39e95ae963908e242f893080a9d6de486f69`](https://github.com/minhdn-del/dnminh-ai-workspace/commit/f2df39e95ae963908e242f893080a9d6de486f69). Probe dùng security helper, navigation policy và WRY vendor của source base `52785ca`; các thành phần production đó giống hệt bản ứng dụng `16f547f`. Nhánh quan sát không thay mã của bộ cài.
+
+- WebView2 `157.0.4341.60` tải `https://chatgpt.com`: navigation thành công, HTTP `200`, WebErrorStatus `0`, không ghi nhận process failure.
+- Ảnh native CapturePreview đã được xem trực tiếp: **trang chủ ChatGPT chưa đăng nhập hiển thị đầy đủ**, có sidebar, composer và nút đăng nhập/đăng ký; không thấy challenge, lỗi hoặc màn hình trắng trong lần quan sát này.
+- UDF trống mới đã được kiểm tra và xóa sau probe. Web messaging, host objects và DevTools tắt trước/sau điều hướng. Không thay UA, không tắt bảo vệ browser, không thực thi JavaScript trên trang, không đọc DOM/cookie/token/response body.
+- Khoảng quan sát `13.029 giây` gồm **12 giây chờ sau navigation**; không phải benchmark thời gian tải trang hoặc tốc độ chat.
+- **Chưa đăng nhập hoặc gửi/nhận chat.** Probe là raw native parent/child, chưa phải nghiệm thu toàn bộ ứng dụng đã cài. Các cờ auth, chat, persistence và performance trong JSON giữ `false`.
+
+[Report nguyên bản](evidence/chatgpt-public-native-46426266338.json) được giữ không sửa; trường `visualClassification: pending_human_review` là trạng thái tự động trước khi xem ảnh. Kết luận từ lần xem ảnh là `anonymous_public_home_rendered` và được ghi tại đây. [Artifact gốc](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46426266338/artifacts/15381282270) có SHA-256 ZIP `3130c5a336e475c4ec168c2f0ba87c7a4f90fb5936864b3948a14b5e067fa49e`, hết hạn 30/12/2026; report và ảnh bên dưới được lưu cùng source để giữ bằng chứng.
+
+Ảnh này là **vùng website công khai của native child**, không phải ảnh toàn bộ DNMINH shell:
+
+![Trang chủ ChatGPT công khai, chụp trực tiếp native WebView2, chưa đăng nhập](images/chatgpt-native-public-observation.png)
+
 ## Phân biệt các loại bằng chứng
 
 1. **Unit/policy tests:** chạy code validation, registry, migration, lưu trữ, boundary và logic thuần; không tự chứng minh phiên đăng nhập web.
 2. **Chromium UI fixture:** React/CSS thật; IPC native giả lập. Nó kiểm tra thao tác người dùng, request, race và bố cục, không chứng minh WebView2 đã chat được.
 3. **Native WebView2 fixture trên Windows:** dùng engine/controller thật, production security helper, dữ liệu loopback dùng một lần và hai process seed/restore. Kiểm tra hai UDF độc lập, cookie/localStorage giả lập, draft/document không đổi qua show/hide, resize, release/reopen, parent shell resize sau release, messaging/host objects bị tắt và quyền origin lạ bị từ chối. Không phải test toàn bộ Tauri session manager hoặc tài khoản thật.
-4. **ChatGPT thực tế:** chưa thực hiện với tài khoản người dùng trong môi trường này. Không đánh dấu nghiệm thu dựa trên ba nhóm trên.
+4. **Website ChatGPT công khai:** đã quan sát trang chủ chưa đăng nhập trong raw native WebView2 và lưu ảnh thật; chưa tương tác chat và chưa chứng minh toàn bộ app đã cài.
+5. **ChatGPT với tài khoản thật:** chưa thực hiện với tài khoản người dùng trong môi trường này. Không đánh dấu nghiệm thu dựa trên các nhóm trên.
 
 ## Checklist còn cần Windows tương tác/tài khoản thật
 
 | Yêu cầu | Trạng thái |
 | --- | --- |
-| Mã tải website ChatGPT trong native child thay vì launcher ngoài mặc định | Đã triển khai; cần quan sát trên bản cài và tài khoản thật |
+| Mã tải website ChatGPT trong native child thay vì launcher ngoài mặc định | Đã triển khai; PoC native hiển thị trang công khai thật. Bản cài và tài khoản thật cần nghiệm thu riêng |
 | Hai tài khoản thực độc lập và giữ session sau restart | Chưa nghiệm thu tài khoản thật |
 | Email/Google/Microsoft/SSO, CAPTCHA/2FA/passkey | Chưa nghiệm thu; Google có ràng buộc embedded OAuth; fallback Chrome/Edge được giữ |
 | Draft/scroll và streaming của ChatGPT khi chuyển | Fixture đạt phần host; ChatGPT thật chưa nghiệm thu |

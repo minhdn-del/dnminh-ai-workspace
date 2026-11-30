@@ -14,7 +14,7 @@ Các phiên bản thực tế trong lockfile: Tauri `2.10.3`, WRY `0.54.4`, webv
 | Electron + WebContentsView | Persistent `session` partition; Chromium do app phân phối | Cần thêm runtime hoặc chuyển host, thiết kế lại ranh giới IPC và đóng gói/cập nhật | Giữ làm phương án dự phòng; chưa triển khai PoC tài khoản thật. Không tự giải quyết được Google OAuth bị chặn |
 | Chrome/Edge bên ngoài | Browser đã cài, UDF riêng như 1.0.0 | Giữ launcher và dữ liệu hiện có | Lựa chọn tương thích rõ ràng; không phải hoàn thành yêu cầu chat trong cửa sổ app |
 
-Lựa chọn dựa trên source phiên bản khóa, khả năng compile Windows, native fixture và việc giữ nguyên chức năng kế thừa. Chưa có phép đo để kết luận Rust/WebView2 dùng ít RAM nhất hoặc nhanh hơn Electron/Chrome. [Microsoft mô tả overhead theo nhóm process/UDF](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/process-model), [cách giảm tạo WebView thừa](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/performance); [Electron mô tả persistent partition](https://www.electronjs.org/docs/latest/api/session) và [WebContentsView](https://www.electronjs.org/docs/latest/api/web-contents-view).
+Lựa chọn dựa trên source phiên bản khóa, khả năng compile Windows, native fixture, PoC đã hiển thị trang ChatGPT công khai thật trong WebView2 và việc giữ nguyên chức năng kế thừa. PoC public chưa đăng nhập hoặc gửi chat; [bằng chứng ảnh và report](VALIDATION.md#trang-chatgpt-công-khai-trong-native-webview2-thật) được ghi riêng. Chưa có phép đo để kết luận Rust/WebView2 dùng ít RAM nhất hoặc nhanh hơn Electron/Chrome. [Microsoft mô tả overhead theo nhóm process/UDF](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/process-model), [cách giảm tạo WebView thừa](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/performance); [Electron mô tả persistent partition](https://www.electronjs.org/docs/latest/api/session) và [WebContentsView](https://www.electronjs.org/docs/latest/api/web-contents-view).
 
 ## 2. Ownership, dữ liệu và lifecycle
 
@@ -25,13 +25,17 @@ Một session giữ cả `wry::WebView` và `WebContext`. Đối tượng COM/WR
 - Khi chưa chọn hồ sơ, không tạo browser cho toàn bộ danh sách.
 - Cold activate đọc registry, tạo UDF, tạo child ẩn chưa có remote URL, cấu hình bảo mật/events rồi mới tải URL.
 - Chuyển sang hồ sơ khác ẩn nội dung cũ trước khi khởi tạo nội dung mới, tránh nhãn B nhưng trang A còn nhận nhập liệu.
-- Warm activate không gọi navigate/reload nếu người dùng không yêu cầu URL mới. Chỉ đặt bounds, show và focus renderer hiện có.
-- Request ID tăng dần, mutex cho thao tác tạo và kiểm tra hủy sau các bước có thể bơm event loop. Hide của overlay không phải chờ hết cold-start.
-- Resize gắn với hồ sơ và revision để bounds từ layout cũ không tác động nhầm phiên vừa được chọn.
-- Khi chuyển module hoặc mở dialog/menu, child bị ẩn; session vẫn sống. Shell tính bounds từ viewport, OS scale factor và devicePixelRatio để tính cả zoom của shell.
-- Không tự suspend hay evict theo suy đoán DOM. Giới hạn số session mở là một chốt tài nguyên có lỗi rõ ràng; người dùng chủ động giải phóng sau cảnh báo mất trạng thái trang.
+- Warm activate không gọi navigate/reload nếu người dùng không yêu cầu URL mới. Chỉ đặt bounds, show và focus renderer hiện có. Từ commit `089e30a`, đường warm được thử trước mutex khởi tạo để không phải xếp hàng sau một thao tác cold không liên quan.
+- Request ID tăng dần, mutex cho thao tác tạo và kiểm tra hủy sau các bước có thể bơm event loop. Hide của overlay không lấy mutex khởi tạo. Thao tác tạo WRY được đăng qua một message-only window trên cùng GUI thread, sau khi callback Tao đã trả về; vòng bơm Win32 của WRY nhờ đó có thể xử lý show/hide và yêu cầu hủy của shell. Không chuyển đối tượng COM sang worker. Khởi tạo bị hủy nếu shell đã đóng; callback xác thực luôn hoàn tất deferral cả khi lỗi. Độ trễ tương tác thực vẫn phải đo trên Windows.
+- Release đăng ký trạng thái đang đóng trước khi chờ mutex. Bộ đếm theo hồ sơ và guard sống tới callback GUI thực sự ngăn một warm activation dùng renderer sắp bị đóng, kể cả request chờ đã timeout; các hồ sơ khác không bị khóa vì trạng thái này.
+- Resize gắn với hồ sơ và revision để bounds từ layout cũ không tác động nhầm phiên vừa được chọn. Khi activation hoàn tất, hook đối chiếu lại kích thước viewport để áp dụng thay đổi sidebar/window xảy ra trong lúc khởi tạo.
+- Thử lại một warm activation thất bại sẽ hiện lại renderer đang giữ, không reload làm mất bản nháp.
+- Khi chuyển module hoặc mở dialog/menu (kể cả hộp thoại thoát app), child bị ẩn; session vẫn sống. Shell tính bounds từ viewport, OS scale factor và devicePixelRatio để tính cả zoom của shell.
+- Không tự suspend hay evict theo suy đoán DOM. Giới hạn 12 session mở là một chốt tài nguyên có lỗi rõ ràng; người dùng chủ động giải phóng sau cảnh báo mất trạng thái trang.
 - Archive chỉ thay metadata. Release hủy controller/popup nhưng giữ UDF. Đổi tên hoặc màu không đổi UDF.
 - Minimize/tray giữ cửa sổ chứa native children khi có phiên đang mở, thay vì hủy main shell và làm mất draft.
+
+Bài thử dispatcher dùng đúng Tao đã khóa và `webview2_com::wait_with_pump`: đối chứng phải tái hiện việc Tao giữ sự kiện khi callback cũ còn chạy, rồi cùng sự kiện phải đến được khi dùng dispatcher mới. Bài thử này không đo tốc độ ChatGPT. Cách điều phối tuân theo [mô hình thread và tránh reentrancy của WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/threading-model) và [message-only window của Win32](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#message-only-windows).
 
 Thông tin UI gồm trạng thái tải/error, visibility, zoom, thời gian vận hành và origin đã làm sạch. Không có nội dung chat, email đăng nhập, tên hội thoại, token hoặc query OAuth. `ready` nghĩa là engine báo tải thành công; nó không có nghĩa đã đăng nhập ChatGPT.
 
@@ -78,11 +82,12 @@ Sidebar gọn và có thể thu nhỏ. Toolbar/chat chiếm vùng chính, không
 | --- | --- |
 | Registry / migration / profile paths | `models/ai_browser.rs`, `modules/ai_browser_profiles.rs` |
 | IPC nội bộ có kiểm tra shell | `commands/ai_browser_embedded.rs` |
-| Lifecycle / controller / popup | `modules/ai_browser_embedded.rs`, `ai_browser_embedded_windows.rs` |
+| Lifecycle / controller / popup / scheduling | `modules/ai_browser_embedded.rs`, `ai_browser_embedded_windows.rs`, `ai_browser_embedded_scheduling.rs`, `ai_browser_native_dispatch_windows.rs` |
 | Chính sách URL/bounds và native security | `ai_browser_embedded_policy.rs`, `ai_browser_embedded_security_windows.rs` |
 | Trang, vị trí native, hợp đồng typed | `src/pages/AiBrowserPage.*`, `src/hooks/useEmbeddedBrowser.ts`, `src/services/embeddedBrowserService.ts`, `src/types/embeddedBrowser.ts` |
 | Adapter render tùy chọn | `src-tauri/resources/lightsession-safe.js` |
-| Fixture thực Windows | `tests/ai-browser-native/`, `scripts/test-embedded-native.cjs` |
+| Fixture thực Windows / dispatcher | `tests/ai-browser-native/`, `scripts/test-embedded-native.cjs` |
+| Ứng dụng đã cài thực tế | `scripts/test-windows-install-smoke.ps1`, `scripts/windows-install-smoke-uia.ps1`, `.github/workflows/windows-install-smoke.yml` |
 | Regression / UI fixture | `tests/ai-browser-core/`, `tests/ai-browser-ui/`, `scripts/test-ai-browser-ui.cjs` |
 | WRY fix có giới hạn | `vendor/wry/DNMINH-PATCH.md` |
 

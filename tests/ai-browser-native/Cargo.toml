@@ -13,6 +13,7 @@ url = "2.5"
 tao = { path = "../../vendor/tao", default-features = false, features = ["rwh_06"] }
 wry = { version = "=0.54.4", default-features = false, features = ["os-webview"] }
 webview2-com = "=0.38.2"
+windows = { version = "=0.58.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
 
 [patch.crates-io]
 wry = { path = "../../vendor/wry" }

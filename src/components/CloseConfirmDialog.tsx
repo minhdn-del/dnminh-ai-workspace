@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { X, Minimize2, LogOut } from 'lucide-react';
@@ -16,6 +16,8 @@ export function CloseConfirmDialog({ trayVisible, onClose }: CloseConfirmDialogP
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEscClose(true, onClose);
   useEffect(() => {
@@ -39,14 +41,15 @@ export function CloseConfirmDialog({ trayVisible, onClose }: CloseConfirmDialogP
 
   return (
     <div className="close-dialog-overlay">
-      <div className="close-dialog" onClick={(e) => e.stopPropagation()}>
+      <div className="close-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}
+        aria-describedby={descriptionId} onClick={(e) => e.stopPropagation()}>
         <button type="button" className="close-dialog-x" aria-label={t('common.close')} onClick={onClose}>
           <X size={18} />
         </button>
         
-        <h2 className="close-dialog-title">{t('closeDialog.title')}</h2>
+        <h2 id={titleId} className="close-dialog-title">{t('closeDialog.title')}</h2>
         <div className="modal-body close-dialog-body">
-          <p className="close-dialog-desc">{t('closeDialog.description')}</p>
+          <p id={descriptionId} className="close-dialog-desc">{t('closeDialog.description')}</p>
           <div className="close-dialog-options">
             <button
               type="button"

@@ -232,11 +232,7 @@ export function AiBrowserPage() {
             onClick={() => void embedded.withHiddenSurface(() => setReleaseConfirm(true))}><X size={16} /></button>
         </div>
         {embedded.error != null && <div className="ai-browser-message is-error ai-browser-native-error" role="alert"><span>{t(embeddedBrowserErrorKey(embedded.error))}</span>
-          <button type="button" className="btn btn-secondary" disabled={nativeBusy} onClick={() => {
-            if (embedded.supported === null) void embedded.refreshStatus();
-            else if (embedded.session) void embedded.action('reload');
-            else void embedded.activate();
-          }}>{t('aiBrowser.retry')}</button></div>}
+          <button type="button" className="btn btn-secondary" disabled={nativeBusy} onClick={() => void embedded.retry()}>{t('aiBrowser.retry')}</button></div>}
         <div ref={viewport} className="ai-browser-native-viewport" data-testid="embedded-viewport">
           {state.loading && !state.loaded ? <div className="ai-browser-empty" role="status"><Loader2 size={25} className="ai-browser-spin" /><p>{t('aiBrowser.loading')}</p></div>
             : selected?.archived ? <div className="ai-browser-empty ai-browser-archive-panel"><Archive size={30} /><h2>{t('aiBrowser.archivedTitle')}</h2><p>{t('aiBrowser.archiveHelp')}</p>

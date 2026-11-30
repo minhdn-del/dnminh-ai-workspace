@@ -205,6 +205,7 @@ jobs:
             LICENSE.md
             docs/LIGHTSESSION.md
             docs/WINDOWS_ACCEPTANCE.md
+            scripts/measure-workspace.ps1
             resources/licenses/OFL-Inter.txt
             resources/licenses/OFL-Fraunces.txt
             vendor/wry/LICENSE-APACHE
@@ -212,3 +213,11 @@ jobs:
             vendor/wry/DNMINH-PATCH.md
           if-no-files-found: error
           retention-days: 90
+
+  install-smoke:
+    name: Verify installed Windows application
+    needs: [checks, installers]
+    uses: ./.github/workflows/windows-install-smoke.yml
+    with:
+      source_commit: ${{ github.event.pull_request.head.sha || github.sha }}
+      source_run_id: ${{ github.run_id }}

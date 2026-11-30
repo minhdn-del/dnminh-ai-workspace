@@ -5,6 +5,7 @@ use crate::modules::ai_browser_embedded_policy::{
 };
 use crate::modules::ai_browser_embedded_scheduling::{activate_with_warm_fast_path, PendingCloses};
 use crate::modules::ai_browser_embedded_security_windows::configure_webview_security;
+use crate::modules::ai_browser_native_dispatch_windows as native_dispatch;
 use crate::modules::ai_browser_profiles::{validate_id, validate_url, ProfileStore};
 use serde::Serialize;
 use std::cell::RefCell;
@@ -53,6 +54,13 @@ struct PendingPopup {
     args: ICoreWebView2NewWindowRequestedEventArgs,
     deferral: ICoreWebView2Deferral,
 }
+impl Drop for PendingPopup {
+    fn drop(&mut self) {
+        // Also complete a deferral after cancellation, scheduling failure or an
+        // unwound native build, so its source renderer never waits forever.
+        unsafe { let _ = self.deferral.Complete(); }
+    }
+}
 struct ExternalLink {
     url: String,
     profile_id: String,
@@ -64,6 +72,7 @@ struct Host {
     creating: HashMap<String, u64>,
     popups: HashMap<String, Popup>,
     pending_popups: HashMap<String, PendingPopup>,
+    building_popups: HashMap<String, String>,
     external: HashMap<String, ExternalLink>,
     active: Option<String>,
     visible: bool,
@@ -82,6 +91,13 @@ impl Drop for CreationGuard {
                 host.creating.remove(&self.profile);
             }
         });
+    }
+}
+
+struct PopupCreationGuard(String);
+impl Drop for PopupCreationGuard {
+    fn drop(&mut self) {
+        HOST.with(|host| { host.borrow_mut().building_popups.remove(&self.0); });
     }
 }
 
@@ -127,21 +143,35 @@ async fn on_main<T: Send + 'static>(
     app: &AppHandle,
     task: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    on_main_cancellable(app, move |_| task()).await
+    on_main_scheduled(app, false, move |_| task()).await
 }
 async fn on_main_cancellable<T: Send + 'static>(
     app: &AppHandle,
+    task: impl FnOnce(Arc<AtomicBool>) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    on_main_scheduled(app, true, task).await
+}
+async fn on_main_scheduled<T: Send + 'static>(
+    app: &AppHandle,
+    native_build: bool,
     task: impl FnOnce(Arc<AtomicBool>) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     let (tx, rx) = oneshot::channel();
     let cancelled = Arc::new(AtomicBool::new(false));
     let task_cancelled = cancelled.clone();
     app.run_on_main_thread(move || {
-        if tx.is_closed() {
-            return;
+        let run = move || {
+            if tx.is_closed() { return; }
+            let result = task(task_cancelled);
+            let _ = tx.send(result);
+        };
+        if native_build {
+            // Return from Tao's callback BEFORE WRY starts its nested pump.
+            // On a posting failure the captured sender drops, reporting error.
+            let _ = native_dispatch::post(run);
+        } else {
+            run();
         }
-        let result = task(task_cancelled);
-        let _ = tx.send(result);
     })
     .map_err(|_| native_error())?;
     match tokio::time::timeout(Duration::from_secs(45), rx).await {
@@ -507,6 +537,11 @@ fn attach_events(
                                 .values()
                                 .filter(|p| p.profile_id == profile)
                                 .count()
+                            + host
+                                .building_popups
+                                .values()
+                                .filter(|id| *id == &profile)
+                                .count()
                             < policy::MAX_POPUPS_PER_PROFILE
                 });
                 if !accepted {
@@ -526,10 +561,13 @@ fn attach_events(
                     );
                 });
                 let target = app.clone();
-                let schedule = app.clone();
-                tauri::async_runtime::spawn(async move {
-                    let _ = schedule.run_on_main_thread(move || create_popup(&target, &key));
-                });
+                let queued_key = key.clone();
+                // Return this WebView2 callback before creating another
+                // controller; the deferral remains in GUI-owned HOST storage.
+                if native_dispatch::post(move || create_popup(&target, &queued_key)).is_err() {
+                    let pending = HOST.with(|host| host.borrow_mut().pending_popups.remove(&key));
+                    drop(pending);
+                }
                 Ok(())
             })),
             &mut token,
@@ -540,10 +578,20 @@ fn attach_events(
 }
 
 fn create_popup(app: &AppHandle, key: &str) {
-    let pending = HOST.with(|host| host.borrow_mut().pending_popups.remove(key));
+    let pending = HOST.with(|host| {
+        let mut host = host.borrow_mut();
+        let pending = host.pending_popups.remove(key);
+        if let Some(pending) = &pending {
+            // WRY construction pumps messages: keep this popup counted while
+            // other user gestures are processed before its controller exists.
+            host.building_popups.insert(key.to_string(), pending.profile_id.clone());
+        }
+        pending
+    });
     let Some(pending) = pending else {
         return;
     };
+    let building = PopupCreationGuard(key.to_string());
     let result = (|| -> Result<(), String> {
         let env = HOST
             .with(|host| {
@@ -677,9 +725,8 @@ fn create_popup(app: &AppHandle, key: &str) {
             serde_json::json!({"profile_id":pending.profile_id,"reason":"native"}),
         );
     }
-    unsafe {
-        let _ = pending.deferral.Complete();
-    }
+    drop(building);
+    drop(pending);
 }
 
 pub async fn status(app: &AppHandle) -> Result<EmbeddedStatus, String> {
@@ -799,8 +846,8 @@ pub async fn activate(
                     return Err(superseded());
                 }
                 // Do not add cold-operation mutex waiting to a warm switch.
-                // GUI dispatch is still required: Tao may defer this callback
-                // while a synchronous native build occupies its event handler.
+                // Native construction starts outside Tao's event callback, so
+                // its nested Win32 pump can deliver this warm-selection task.
                 // Recheck pending releases on the GUI thread, and end the HOST
                 // borrow before show_session performs native operations.
                 let warm = HOST.with(|host| host.borrow().sessions.contains_key(&warm_profile));
@@ -970,8 +1017,8 @@ pub async fn set_bounds(
 pub async fn set_visible(app: &AppHandle, visible: bool, request: u64) -> Result<(), String> {
     note_request(request)?;
     // Bypass the cold-operation mutex and invalidate a pending create immediately.
-    // The actual hide still needs GUI dispatch, which Tao may defer until an
-    // already-executing native build returns.
+    // Native construction's pump can deliver this GUI task because construction
+    // no longer occupies Tao's event-handler callback.
     let target = app.clone();
     on_main(app, move || {
         if !current(request) {
@@ -1088,11 +1135,7 @@ pub async fn close(app: &AppHandle, profile: String) -> Result<(), String> {
             OPEN_COUNT.store(host.sessions.len(), Ordering::SeqCst);
             (session, popups, pending)
         });
-        for request in pending {
-            unsafe {
-                let _ = request.deferral.Complete();
-            }
-        }
+        drop(pending);
         for popup in popups {
             let _ = popup.window.destroy();
             drop(popup);
@@ -1167,12 +1210,9 @@ pub fn on_main_destroyed(app: &AppHandle) {
     LATEST_REQUEST.fetch_add(1, Ordering::SeqCst);
     OPEN_COUNT.store(0, Ordering::SeqCst);
     let _ = app.run_on_main_thread(|| {
+        native_dispatch::cancel_pending();
         let old = HOST.with(|host| std::mem::take(&mut *host.borrow_mut()));
-        for (_, pending) in old.pending_popups {
-            unsafe {
-                let _ = pending.deferral.Complete();
-            }
-        }
+        drop(old.pending_popups);
         for (_, popup) in old.popups {
             let _ = popup.window.destroy();
         }

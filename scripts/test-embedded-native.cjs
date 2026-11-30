@@ -19,8 +19,10 @@ const server = http.createServer((req, res) => {
 });
 
 function runPhase(phase, url) {
+  const args = phase === 'dispatcher' ? ['--dispatcher-regression']
+    : ['--fixture-url', url, '--profile-root', temp, '--phase', phase];
   return new Promise((resolve, reject) => {
-    const child = spawn(binary, ['--fixture-url', url, '--profile-root', temp, '--phase', phase], {
+    const child = spawn(binary, args, {
       cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false,
     });
     let stdout = '', stderr = '';
@@ -42,11 +44,15 @@ function runPhase(phase, url) {
   if (!fs.existsSync(binary)) throw new Error('Build tests/ai-browser-native/Cargo.toml first.');
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   const url = `http://127.0.0.1:${server.address().port}/`;
+  const dispatcher = await runPhase('dispatcher');
+  assert.equal(dispatcher.checks.legacyTaoTaskStarvationReproduced, true);
+  assert.equal(dispatcher.checks.taoTaskDeliveredDuringDeferredNativeWait, true);
+  assert.equal(dispatcher.checks.cancelledTaskDiscardedAndDispatcherReusable, true);
   const seed = await runPhase('seed', url);
   const restore = await runPhase('restore', url);
   assert.equal(seed.checks.warmDraftAndDocumentPreserved, true);
   assert.equal(restore.checks.appRestartPersistence, true);
-  const report = { timestamp: new Date().toISOString(), platform: process.platform, seed, restore };
+  const report = { timestamp: new Date().toISOString(), platform: process.platform, dispatcher, seed, restore };
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify(report, null, 2));

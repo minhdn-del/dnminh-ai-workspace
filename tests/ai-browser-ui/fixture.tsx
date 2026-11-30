@@ -5,6 +5,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AiBrowserPage } from '../../src/pages/AiBrowserPage';
 import { PlatformSearch } from '../../src/components/layout/PlatformSearch';
+import { CloseConfirmDialog } from '../../src/components/CloseConfirmDialog';
 import type { EmbeddedSession } from '../../src/types/embeddedBrowser';
 import type { AiBrowserProfile, AiBrowserOpenResult } from '../../src/types/aiBrowser';
 import en from '../../src/locales/en.json';
@@ -31,6 +32,7 @@ let activeProfile: string | null = null;
 let nativeVisible = false;
 let lastBounds = { x: 0, y: 0, width: 0, height: 0 };
 let setPageVisible: (value: boolean) => void = () => {};
+let setCloseDialogVisible: (value: boolean) => void = () => {};
 let overlay: HTMLDialogElement | null = null;
 let heldActivation: string | null = null;
 let releaseActivation: (() => void) | null = null;
@@ -189,6 +191,7 @@ Object.assign(window, {
     get activationPending() { return Boolean(releaseActivation); },
     releaseActivate() { heldActivation = null; releaseActivation?.(); releaseActivation = null; },
     setPageVisible(value: boolean) { setPageVisible(value); },
+    showCloseDialog() { setCloseDialogVisible(true); },
     showOverlay() { overlay = document.createElement('dialog'); overlay.className = 'fixture-overlay'; overlay.textContent = 'Shell dialog'; document.body.append(overlay); overlay.showModal(); },
     closeOverlay() { overlay?.close(); overlay?.remove(); overlay = null; },
     externalLink(origin = 'https://example.com') { emit('ai-browser:external-link', { profile_id: activeProfile, request_id: 'external-fixture-1', origin }); },
@@ -203,13 +206,15 @@ Object.assign(window, {
 
 function FixtureApp() {
   const [visible, setVisible] = useState(true);
+  const [closeVisible, setCloseVisible] = useState(false);
   setPageVisible = setVisible;
-  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={() => {}} /></div>{visible && <AiBrowserPage />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
+  setCloseDialogVisible = setCloseVisible;
+  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={() => {}} /></div>{visible && <AiBrowserPage />}{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
 }
 
 void i18n.use(initReactI18next).init({
   lng: 'vi', fallbackLng: 'en', interpolation: { escapeValue: false },
-  resources: { vi: { translation: { aiBrowser: vi.aiBrowser, nav: vi.nav, common: vi.common } }, en: { translation: { aiBrowser: en.aiBrowser, nav: en.nav, common: en.common } } },
+  resources: { vi: { translation: { aiBrowser: vi.aiBrowser, nav: vi.nav, common: vi.common, closeDialog: vi.closeDialog } }, en: { translation: { aiBrowser: en.aiBrowser, nav: en.nav, common: en.common, closeDialog: en.closeDialog } } },
 }).then(() => {
   createRoot(document.getElementById('root')!).render(
     <React.StrictMode><I18nextProvider i18n={i18n}><FixtureApp /></I18nextProvider></React.StrictMode>,

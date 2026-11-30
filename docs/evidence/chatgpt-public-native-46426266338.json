@@ -1,0 +1,78 @@
+{
+  "acceptance": {
+    "authenticatedChatVerified": false,
+    "loginVerified": false,
+    "sessionPersistenceVerified": false,
+    "performanceBenchmark": false
+  },
+  "capture": {
+    "captured": true,
+    "file": "chatgpt-native-public.png",
+    "format": "png",
+    "method": "native CapturePreview",
+    "requiresVisualReview": true
+  },
+  "engineVersion": "157.0.4341.60",
+  "freshEmptyProfileVerified": true,
+  "limits": [
+    "Public website only; no account or chat interaction",
+    "A challenge, login page, network error or blank page is a valid observation, not a pass for ChatGPT chat",
+    "No DOM, HTML, text, cookies, tokens or response bodies are read",
+    "No messaging positive control, UA override, challenge bypass or disabled browser security",
+    "This binary observes raw WRY parent+child with production security and policy, not the complete app"
+  ],
+  "nativeChildShown": true,
+  "nativeParentAndChild": true,
+  "nativeSettingsAfterObservation": {
+    "additionalBrowserArguments": "",
+    "devToolsEnabled": false,
+    "hostObjectsAllowed": false,
+    "javascriptEvaluation": false,
+    "nativeMessagePositiveControl": false,
+    "userAgentOverride": false,
+    "webMessagesEnabled": false
+  },
+  "nativeSettingsBeforeNavigation": {
+    "additionalBrowserArguments": "",
+    "devToolsEnabled": false,
+    "hostObjectsAllowed": false,
+    "javascriptEvaluation": false,
+    "nativeMessagePositiveControl": false,
+    "userAgentOverride": false,
+    "webMessagesEnabled": false
+  },
+  "navigation": {
+    "blockedNavigationCount": 0,
+    "completedCount": 1,
+    "currentOrigin": "https://chatgpt.com",
+    "lastCompletedSuccess": true,
+    "lastHttpStatus": 200,
+    "lastWebErrorStatus": 0,
+    "observationDurationMs": 13029,
+    "observationTimedOut": false,
+    "processFailureKind": null,
+    "settleAfterCompletionSeconds": 12,
+    "startedCount": 1
+  },
+  "observedAtUnixMs": 1796044513368,
+  "probe": "passive public ChatGPT in native WebView2",
+  "probeCompleted": true,
+  "probeExtraRestrictions": {
+    "downloadsDenied": true,
+    "popupsDenied": true
+  },
+  "requestedOrigin": "https://chatgpt.com",
+  "sourceBaseCommit": "52785ca2a1c5412f2a5b9466a19275c5f39b2542",
+  "visualClassification": "pending_human_review",
+  "launcher": {
+    "sourceCommit": "f2df39e95ae963908e242f893080a9d6de486f69",
+    "observedAt": "2026-11-30T13:15:13.342Z",
+    "platform": "win32",
+    "temporaryProfileDeleted": true,
+    "timeoutMs": 150000,
+    "exitCode": 0,
+    "timedOut": false,
+    "launchFailed": false
+  },
+  "artifactImageValid": true
+}

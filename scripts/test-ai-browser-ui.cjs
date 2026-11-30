@@ -289,6 +289,34 @@ async function run() {
   assert.equal(Object.hasOwn((await lastActivation()).args, 'url'), false, 'warm switch must omit URL');
   result.embeddedWarmSwitchAndDraft = true;
 
+  // A failed warm activation must be retried as a display operation. Reloading
+  // the cached page alone leaves it hidden and would discard its unsent draft.
+  await ev(`window.fixture.failNext('ai_browser_embedded_activate', 'AI_BROWSER_EMBEDDED_NATIVE')`);
+  await selectProfile('Cá nhân');
+  await until(`!!document.querySelector('.ai-browser-native-error') && !window.fixture.native.visible`, 'failed warm activation is visible and retryable');
+  const personalNavigations = await ev(`${nativeSession(personalId)}.navigations`);
+  await clickText('Thử lại', `document.querySelector('.ai-browser-native-error')`);
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(personalId)} && !document.querySelector('.ai-browser-native-error')`, 'retry restores the existing native surface');
+  assert.equal(await ev(`${nativeSession(personalId)}.draft`), 'Bản nháp cá nhân', 'activation retry preserves the unsent draft');
+  assert.equal(await ev(`${nativeSession(personalId)}.navigations`), personalNavigations, 'activation retry must not reload a healthy cached page');
+  result.warmActivationRetry = true;
+
+  // A native activation uses the bounds captured when it starts. Geometry can
+  // change while its asynchronous dispatch is outstanding; completion must
+  // reconcile the final viewport, even when an earlier resize was already sent.
+  await ev(`window.fixture.holdActivate(${JSON.stringify(workId)})`);
+  await selectProfile('DNMINH · Công việc');
+  await until('window.fixture.activationPending', 'activation held during a sidebar resize');
+  const startingBounds = (await lastActivation()).args.bounds;
+  await click('button[aria-label="Thu gọn danh sách hồ sơ"]');
+  await until(`document.querySelector('.ai-browser-native-viewport').getBoundingClientRect().width > ${startingBounds.width + 80}`, 'viewport expanded before activation completes');
+  await until(`window.fixture.calls.some(c => c.command === 'ai_browser_embedded_set_bounds' && c.args.bounds.width > ${startingBounds.width + 80})`, 'new viewport bounds sent while activation is pending');
+  await ev('window.fixture.releaseActivate()');
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(workId)} && Math.abs(window.fixture.native.bounds.width - document.querySelector('.ai-browser-native-viewport').getBoundingClientRect().width) < 1`, 'activation completion reconciles changed viewport bounds');
+  await click('button[aria-label="Mở rộng danh sách hồ sơ"]');
+  await until(`Math.abs(window.fixture.native.bounds.width - document.querySelector('.ai-browser-native-viewport').getBoundingClientRect().width) < 1`, 'sidebar geometry restored after pending-activation regression');
+  result.resizeDuringActivation = true;
+
   const beforeLight = await ev(`${nativeSession(workId)}.navigations`);
   await click('[role="switch"]');
   await until(`document.querySelector('[role="switch"]').getAttribute('aria-checked') === 'true'`, 'LightSession enabled');
@@ -309,6 +337,18 @@ async function run() {
   await until('window.fixture.native.visible', 'native resumes after global dialog');
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
   result.nativeOverlayVisibility = true;
+
+  // Use the actual application close dialog: its custom overlay class must
+  // still hide the native child, which otherwise sits above every CSS z-index.
+  await ev('window.fixture.showCloseDialog()');
+  await until(`!!document.querySelector('.close-dialog') && !window.fixture.native.visible`, 'application close dialog hides the native surface');
+  assert.equal(await ev(`document.querySelector('.close-dialog').getAttribute('role')`), 'dialog');
+  assert.equal(await ev(`document.querySelector('.close-dialog').getAttribute('aria-modal')`), 'true');
+  assert.equal(await ev(`document.getElementById(document.querySelector('.close-dialog').getAttribute('aria-labelledby'))?.textContent`), 'Đóng cửa sổ');
+  await click('.close-dialog-x');
+  await until(`!document.querySelector('.close-dialog') && window.fixture.native.visible`, 'canceling application close restores native ChatGPT');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  result.applicationCloseOverlay = true;
 
   await ev('window.fixture.commandPalette()');
   await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'native Ctrl+K opens shell command palette');

@@ -7,6 +7,8 @@ pub(crate) mod ai_browser_embedded_policy;
 pub(crate) mod ai_browser_embedded_scheduling;
 #[cfg(target_os = "windows")]
 pub(crate) mod ai_browser_embedded_security_windows;
+#[cfg(target_os = "windows")]
+pub(crate) mod ai_browser_native_dispatch_windows;
 pub(crate) mod account_groups_store;
 pub mod account_index_repair;
 #[path = "../../../crates/cockpit-core/src/modules/account_query_identity.rs"]
