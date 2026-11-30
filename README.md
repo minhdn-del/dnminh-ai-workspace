@@ -4,6 +4,8 @@
 
 ## AI Browser
 
+![AI Browser với hồ sơ minh họa từ bộ kiểm thử giao diện](docs/images/ai-browser-preview.png)
+
 AI Browser quản lý các hồ sơ ChatGPT và mở **Chrome hoặc Microsoft Edge đã cài trên máy** bằng thư mục dữ liệu riêng cho từng hồ sơ.
 
 - Tạo hồ sơ với tên, màu nhận diện và trình duyệt riêng.
@@ -26,6 +28,12 @@ Hồ sơ mới cần đăng nhập lần đầu. Tài khoản Codex/API đã có
 5. Chọn hồ sơ để quay lại cửa sổ đang dùng; thêm đường dẫn ghim cho các cuộc trò chuyện thường mở.
 
 Phiên đăng nhập của AI Browser được lưu dưới thư mục dữ liệu cục bộ của ứng dụng có định danh `com.dnminh.ai-workspace`, tách theo UUID của hồ sơ. App không sao chép cookie, đọc mật khẩu hay mở cổng điều khiển trình duyệt từ xa. Phần quản lý tài khoản AI kế thừa vẫn sử dụng quy tắc dữ liệu tương thích của bản desktop; khi dùng song song hai ứng dụng, tránh thay đổi cùng một tài khoản ở cả hai nơi.
+
+### Cấu hình Google OAuth của module kế thừa
+
+Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi sản phẩm độc lập. Những thao tác Google OAuth của Antigravity/T3 Code cần cấu hình client hợp lệ do người triển khai quản lý qua `DNMINH_GOOGLE_OAUTH_CLIENT_ID` và, nếu luồng đó yêu cầu, `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET`. Không đưa giá trị thật vào Git. Token được cấp cho client cũ có thể cần đăng nhập lại với client tương ứng; quyền dịch vụ còn phụ thuộc cấu hình và chính sách của nhà cung cấp.
+
+Đăng nhập ChatGPT bằng Google trong **AI Browser** diễn ra trên website chính thức và không cần các biến cấu hình này. Luồng đăng nhập Codex và GitHub được giữ riêng.
 
 ## Build Windows x64
 

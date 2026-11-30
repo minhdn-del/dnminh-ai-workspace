@@ -1,0 +1,16 @@
+[package]
+name = "dnminh-google-oauth-tests"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+chrono = "=0.4.44"
+reqwest = { version = "=0.12.28", features = ["json"] }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.149"
+sha2 = "0.10"
+tokio = { version = "=1.52.0", features = ["macros", "net", "io-util", "rt", "time"] }
+url = "=2.5.8"

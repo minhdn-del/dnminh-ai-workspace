@@ -1,0 +1,61 @@
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+
+Push-Location -LiteralPath $repo
+try {
+    $artifacts = cargo test --locked -p cockpit-tools --lib --no-run --message-format=json-render-diagnostics
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} finally {
+    Pop-Location
+}
+
+$testExecutables = @(
+    $artifacts | ForEach-Object {
+        $message = ConvertFrom-Json -InputObject $_
+        if ($message.reason -eq 'compiler-artifact' -and $message.profile.test -and $message.executable) {
+            $message.executable
+        }
+    }
+)
+if ($testExecutables.Count -ne 1) { throw 'Expected one desktop Rust test executable' }
+$testExecutable = $testExecutables[0]
+
+# Tauri embeds this activation dependency in the desktop application only.
+# TaskDialogIndirect also needs Common Controls v6 when the test executable loads.
+$manifest = "$testExecutable.dnminh.manifest"
+@'
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0"
+        processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
+    </dependentAssembly>
+  </dependency>
+</assembly>
+'@ | Set-Content -LiteralPath $manifest -Encoding ascii
+
+$sdkPaths = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin\*\x64\mt.exe'
+$manifestTool = Get-ChildItem -Path $sdkPaths -File | Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $manifestTool) { throw 'Windows SDK manifest tool not found' }
+& $manifestTool.FullName -nologo -manifest $manifest "-outputresource:$testExecutable;#1"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$filters = @(
+    'modules::ai_browser'
+    'github_copilot_oauth::tests'
+    'codex::custom_provider_usage::tests'
+    'oauth_projection_preserves_a_manually_configured_loopback_endpoint'
+    'codex_local_access::native_diagnostic_tests'
+    'codex_model_catalog::tests'
+    'claude_desktop_gateway_config::tests'
+    'tests::windows_periodic_refresh'
+    'tests::windows_without_periodic_refresh'
+    'account_storage_status'
+)
+Push-Location -LiteralPath (Join-Path $repo 'src-tauri')
+try {
+    & $testExecutable --test-threads=1 @filters
+    exit $LASTEXITCODE
+} finally {
+    Pop-Location
+}
