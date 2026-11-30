@@ -12,7 +12,7 @@ mod ai_browser_embedded_security_windows;
 #[cfg(target_os = "windows")]
 mod smoke {
     use serde_json::{json, Value};
-    use std::{path::PathBuf, sync::mpsc, thread, time::{Duration, Instant}};
+    use std::{path::PathBuf, sync::{mpsc, Arc, atomic::{AtomicUsize, Ordering}}, thread, time::{Duration, Instant}};
     use tao::{event::Event, event_loop::{ControlFlow, EventLoop},
         platform::run_return::EventLoopExtRunReturn, window::{Window, WindowBuilder}};
     use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
@@ -79,8 +79,9 @@ mod smoke {
     }
 
     fn verify_security(event_loop: &mut EventLoop<()>, view: &WebView) -> Result<()> {
+        let core = view.webview();
+        let settings = unsafe { core.Settings()? };
         unsafe {
-            let settings = view.webview().Settings()?;
             let mut messaging = Default::default();
             let mut objects = Default::default();
             settings.IsWebMessageEnabled(&mut messaging)?;
@@ -90,8 +91,47 @@ mod smoke {
         }
         assert_eq!(eval(event_loop, view, "typeof window.__TAURI_INTERNALS__ === 'undefined' && typeof window.__TAURI__ === 'undefined'")?, true);
         // WRY 0.54 always injects an inert window.ipc shim, even without an IPC
-        // handler. Its presence is not a native capability. Verify it cannot send.
-        assert_eq!(eval(event_loop, view, "(() => { try { window.ipc.postMessage('fixture-native-call'); return false; } catch { return true; } })()")?, true);
+        // handler. Runtime versions differ in JS exception behavior when messaging
+        // is disabled. Measure delivery at the actual native boundary instead.
+        // This observer exists ONLY in the disposable test binary, never the app.
+        let delivered = Arc::new(AtomicUsize::new(0));
+        let receiver = Arc::clone(&delivered);
+        let mut token = 0;
+        unsafe {
+            core.add_WebMessageReceived(
+                &webview2_com::WebMessageReceivedEventHandler::create(Box::new(move |_, _| {
+                    receiver.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })), &mut token)?;
+        }
+        let reload_fixture = |event_loop: &mut EventLoop<()>| -> Result<()> {
+            let previous = eval(event_loop, view, "window.fixtureBootId")?;
+            view.load_url(&view.url()?)?;
+            let deadline = Instant::now() + Duration::from_secs(30);
+            loop {
+                let id = eval(event_loop, view, "document.readyState === 'complete' && document.querySelector('#draft') ? window.fixtureBootId : null")?;
+                if id.is_string() && id != previous { return Ok(()); }
+                if Instant::now() > deadline { return Err("fixture reload did not complete".into()); }
+            }
+        };
+        // Positive control proves the native listener/pump can observe a message.
+        // Reload also covers runtimes applying a setting at document navigation.
+        unsafe { settings.SetIsWebMessageEnabled(true)?; }
+        reload_fixture(event_loop)?;
+        eval(event_loop, view, "window.chrome.webview.postMessage('dnminh-fixture-positive-control'); true")?;
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while delivered.load(Ordering::SeqCst) == 0 {
+            if Instant::now() > deadline { return Err("native message positive control failed".into()); }
+            pump(event_loop);
+        }
+        unsafe { settings.SetIsWebMessageEnabled(false)?; }
+        reload_fixture(event_loop)?;
+        let before = delivered.load(Ordering::SeqCst);
+        eval(event_loop, view, "(() => { try { window.ipc.postMessage('dnminh-fixture-blocked-ipc'); } catch {} try { window.chrome.webview.postMessage('dnminh-fixture-blocked-core'); } catch {} return true; })()")?;
+        let deadline = Instant::now() + Duration::from_millis(750);
+        while Instant::now() < deadline { pump(event_loop); }
+        assert_eq!(delivered.load(Ordering::SeqCst), before, "disabled web messages must never reach the native receiver");
+        unsafe { core.remove_WebMessageReceived(token)?; }
         eval(event_loop, view, "window.fixtureGeo = null; navigator.geolocation.getCurrentPosition(() => { window.fixtureGeo = 'allowed'; }, e => { window.fixtureGeo = e.code; }); true")?;
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
@@ -194,6 +234,7 @@ mod smoke {
             "phase": phase, "engine": "WRY 0.54.4 / installed WebView2", "fixtureOnly": true,
             "checks": { "separateUserDataFolders": true, "localStorageIsolation": true,
                 "fixtureCookieIsolation": true, "webMessagesDisabled": true,
+                "nativeMessageDeliveryBlockedWithPositiveControl": true,
                 "hostObjectsDisabled": true, "noTauriBridge": true,
                 "untrustedPermissionDenied": true, "appRestartPersistence": phase == "restore",
                 "warmDraftAndDocumentPreserved": phase == "seed", "nativeResize": phase == "seed",

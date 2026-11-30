@@ -20,6 +20,12 @@ Ngày thực hiện: 30/11/2026. Baseline repo độc lập: `c17dc1804b8690ef78
 
 Các trạng thái này là bằng chứng phát triển trước CI, không phải bằng chứng tài khoản ChatGPT thật. Thông tin CI/bộ cài sẽ được cập nhật sau khi có run hoàn tất và artifact thực tế.
 
+## Lượt Windows đầu tiên của bản nhúng
+
+[Run 46422569157](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46422569157), source `94628848c1de796bd310c0ca696666c3aba32b3b`: TypeScript, build frontend, **2.557/2.557 test frontend**, **20 nhóm UI**, **12 nhóm LightSession** đều đạt trên Windows (Edge 158.0.4370.33). Không có test frontend bị bỏ qua hoặc lỗi runtime UI.
+
+Native fixture đã biên dịch và chạy nhưng thất bại ở giả định `window.ipc.postMessage` phải ném exception khi transport bị tắt. Các kiểm tra native settings trước đó đã xác nhận WebMessage và host objects tắt; chưa thể suy ra kết quả nhận message chỉ từ hành vi exception. Đã thay phép kiểm bằng receiver native chỉ có trong test, thêm đối chứng bật transport để chứng minh receiver hoạt động, sau đó tắt lại và yêu cầu **không có message nào được giao**. Các gate Rust tiếp theo và bộ cài của run này không được công bố là đạt. Lượt chạy mới phải xác nhận kết quả thực tế.
+
 ## Phân biệt các loại bằng chứng
 
 1. **Unit/policy tests:** chạy code validation, registry, migration, lưu trữ, boundary và logic thuần; không tự chứng minh phiên đăng nhập web.
