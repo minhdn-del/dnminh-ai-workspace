@@ -2,7 +2,7 @@
 
 Ngày thực hiện: 30/11/2026. Baseline kế thừa: `8908720b345e8a4395b02c91c353b672e141293d` của DNMINH AI Desktop. Phiên bản sản phẩm mới: `1.0.0`.
 
-## Đã chạy trong môi trường phát triển
+## Kiểm tra ban đầu trong môi trường phát triển
 
 | Phạm vi | Kết quả |
 | --- | --- |
@@ -20,7 +20,41 @@ Fixture giao diện dùng trang React và CSS thật, chỉ giả lập biên co
 
 ## Windows CI
 
-[Workflow của repository](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml) kiểm tra toàn app và tạo bộ cài Windows x64. Khi tải bộ cài, kiểm tra trạng thái của đúng commit trên GitHub Actions. Kết quả phát triển phía trên không thay thế trạng thái của lượt CI đó.
+Mã ứng dụng đã được kiểm tra tại commit [`0f4eba6fafc59210a388127ea517820058fe1f3d`](https://github.com/minhdn-del/dnminh-ai-workspace/commit/0f4eba6fafc59210a388127ea517820058fe1f3d), trong [lượt CI Windows 46406524535](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46406524535), ngày 30/11/2026.
+
+| Phạm vi trên Windows x64 | Kết quả đã xác nhận |
+| --- | --- |
+| TypeScript | Đạt |
+| Toàn bộ test frontend | 2.537 đạt, 0 lỗi, 0 bỏ qua |
+| Build giao diện production | Đạt |
+| Giao diện AI Browser trong Chromium | 10 nhóm tình huống đạt, 0 lỗi runtime chưa xử lý |
+| `cargo check --locked -p cockpit-tools` | Đạt với toàn bộ mã ứng dụng Windows |
+| Rust core | 268 đạt, 0 lỗi, 1 bài kiểm tra thủ công được bỏ qua |
+| Harness OAuth Google core/desktop | 26 đạt, 0 lỗi |
+| Nhóm hồi quy desktop Windows đã chọn | 107 đạt, 0 lỗi, 0 bỏ qua; gồm 11 test AI Browser |
+
+Bài core được bỏ qua là smoke test sửa chỉ mục Codex cục bộ vốn dành cho chạy thủ công. Không cộng lặp một test subprocess của phép kiểm tra khóa tiến trình vào tổng 268. Các test desktop bao gồm đối số khởi chạy, nhận diện tiến trình/cửa sổ, UUID và cách ly đường dẫn, lưu trữ, thao tác đồng thời, URL, archive, phiên bản registry và xử lý dữ liệu hỏng; đồng thời kiểm tra giao thức mở app và vùng dữ liệu updater riêng.
+
+Bài UI dùng Chromium thật trên Windows, nhưng command native được giả lập và không đăng nhập ChatGPT. Một lỗi chờ giao diện của lượt CI trước đã được sửa bằng điều kiện chờ hồ sơ được chọn và form đã đóng; toàn bộ kiểm tra cách ly dữ liệu vẫn được giữ. Bài UI cũng đã đạt trong môi trường phát triển ở tốc độ CPU bình thường và khi giả lập CPU chậm gấp 4 lần.
+
+[Workflow của repository](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml) đã hoàn tất thành công cả hai job kiểm thử và đóng gói cho commit trên. Job đóng gói xác nhận có đúng một bộ cài NSIS `.exe` và một bộ cài MSI `.msi`, cả hai không rỗng, rồi tạo `SHA256SUMS.txt` và upload artifact.
+
+### Bộ cài đã tạo
+
+- Artifact: **DNMINH-AI-Workspace-Windows-x64-unsigned** — ID `15375611796`.
+- Kích thước ZIP: **98.388.731 byte**; được tạo ngày 30/11/2026. Thời hạn lưu artifact hiện tại: 28/02/2027.
+- NSIS: `DNMINH AI Workspace_1.0.0_x64-setup.exe`.
+- MSI: `DNMINH AI Workspace_1.0.0_x64_en-US.msi`.
+- Các bộ cài nằm dưới `target/x86_64-pc-windows-msvc/release/bundle/nsis/` và `msi/` trong artifact; `SHA256SUMS.txt` nằm trong thư mục `bundle/`.
+- Artifact cũng đi kèm `NOTICE.md` và giấy phép font. Đây là bộ cài chưa ký số; chưa kiểm chứng thao tác cài đặt và đăng nhập bằng tài khoản thật.
+
+Mở [lượt build thành công](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46406524535), chọn artifact có tên trên để tải. SHA-256 của toàn bộ archive do GitHub trả về là:
+
+```text
+ab5ae9719133a17bb2b50042f4fe746a6690d5be2516163c047c823c389c322e
+```
+
+Digest này xác nhận toàn bộ ZIP, khác với các hash riêng của `.exe` và `.msi` trong `SHA256SUMS.txt`. Báo cáo này được cập nhật sau CI; mã ứng dụng và bộ cài đã kiểm chứng vẫn là commit `0f4eba6fafc59210a388127ea517820058fe1f3d`.
 
 ## Chưa được xác nhận bằng tài khoản thật
 
