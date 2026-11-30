@@ -186,19 +186,19 @@ try {
         $stage = 'request_window_close'
         $process = Get-Process -Id $ApplicationProcessId -ErrorAction Stop
         if (-not $process.CloseMainWindow()) { throw 'Close request unavailable' }
-        $stage = 'confirm_normal_quit'
-        # Fresh installations default to Ask. Find its known label inside the
-        # local shell and walk only to the owning button, not the desktop tray.
-        $quitLabel = Find-Control $shell @('Thoát ứng dụng', 'Quit Application') ([System.Windows.Automation.ControlType]::Text) 12
+        $stage = 'wait_for_close_overlay'
         Wait-NativeVisible 0
         $result.closeModalSurfaceHidden = $true
-        $quit = $quitLabel
-        for ($depth = 0; $depth -lt 6; $depth++) {
-            if ($quit.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button) { break }
-            $quit = $walker.GetParent($quit)
-            if ($null -eq $quit -or $quit.Current.ControlType -eq [System.Windows.Automation.ControlType]::Document) { throw 'Quit button unavailable' }
-        }
-        if ($quit.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { throw 'Quit button unavailable' }
+        $stage = 'find_quit_button'
+        # WebView2 can expose the title and description together as one button
+        # without a separate UI Automation text element for either child.
+        $quit = Find-ShellButton @(
+            'Thoát ứng dụng Đóng hoàn toàn ứng dụng',
+            'Quit Application Completely close the application',
+            'Thoát ứng dụng',
+            'Quit Application'
+        )
+        $stage = 'invoke_quit_button'
         Invoke-Control $quit
         $result.gracefulQuitRequested = $true
         $result.status = 'quit_requested'
