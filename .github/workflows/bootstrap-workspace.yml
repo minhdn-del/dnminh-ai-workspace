@@ -34,11 +34,13 @@ jobs:
           test ! -e package.json
           test -f .github/bootstrap/workspace.patch
           cp .github/bootstrap/workspace.patch "$RUNNER_TEMP/dnminh-workspace.patch"
+          cp .github/bootstrap/sanitize-inherited-oauth.py "$RUNNER_TEMP/dnminh-sanitize-inherited-oauth.py"
           git init "$RUNNER_TEMP/dnminh-audited-source"
           git -C "$RUNNER_TEMP/dnminh-audited-source" remote add origin "$DNMINH_SOURCE_URL"
           git -C "$RUNNER_TEMP/dnminh-audited-source" fetch --depth=1 origin "$DNMINH_SOURCE_COMMIT"
           test "$(git -C "$RUNNER_TEMP/dnminh-audited-source" rev-parse FETCH_HEAD)" = "$DNMINH_SOURCE_COMMIT"
           git -C "$RUNNER_TEMP/dnminh-audited-source" archive FETCH_HEAD | tar -x -C "$GITHUB_WORKSPACE"
+          python3 "$RUNNER_TEMP/dnminh-sanitize-inherited-oauth.py" "$GITHUB_WORKSPACE"
           git apply --check "$RUNNER_TEMP/dnminh-workspace.patch"
           git apply "$RUNNER_TEMP/dnminh-workspace.patch"
           test -f src/pages/AiBrowserPage.tsx
@@ -48,6 +50,7 @@ jobs:
           # this snapshot. The one-use token does not change workflow files.
           rm .github/workflows/dnminh-windows.yml
           git rm -- .github/bootstrap/workspace.patch
+          git rm -- .github/bootstrap/sanitize-inherited-oauth.py
           git add --all
           test "$(git diff --cached --name-only -- .github/workflows | wc -l)" -eq 0
           git config user.name 'github-actions[bot]'

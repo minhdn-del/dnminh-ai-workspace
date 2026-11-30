@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/dnminh-windows.yml b/.github/workflows/dnminh-windows.yml
-index bb15476..15346da 100644
+index bb15476..567b10c 100644
 --- a/.github/workflows/dnminh-windows.yml
 +++ b/.github/workflows/dnminh-windows.yml
 @@ -1,4 +1,4 @@
@@ -8,7 +8,7 @@ index bb15476..15346da 100644
  
  on:
    push:
-@@ -52,6 +52,9 @@ jobs:
+@@ -52,12 +52,18 @@ jobs:
        - name: Build production frontend
          run: npm run build
  
@@ -18,7 +18,16 @@ index bb15476..15346da 100644
        - name: Check Rust
          run: cargo check --locked -p cockpit-tools
  
-@@ -101,7 +104,7 @@ jobs:
+       - name: Test Rust core
+         run: cargo test --locked -p cockpit-core -- --test-threads=1
+ 
++      - name: Test configurable Google OAuth without credentials
++        run: cargo test --locked --manifest-path tests/google-oauth-core/Cargo.toml -- --test-threads=1
++
+       - name: Test Windows desktop regressions
+         run: ./scripts/test-windows-desktop.ps1
+ 
+@@ -101,7 +107,7 @@ jobs:
  
        - uses: actions/upload-artifact@v6
          with:
@@ -28,10 +37,10 @@ index bb15476..15346da 100644
              target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
              target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
 diff --git a/.gitignore b/.gitignore
-index a4fb52e..e28eea5 100644
+index a4fb52e..3eb62a4 100644
 --- a/.gitignore
 +++ b/.gitignore
-@@ -52,3 +52,8 @@ docs/plugin-architecture-proposal.md
+@@ -52,3 +52,11 @@ docs/plugin-architecture-proposal.md
  .qoder/
  
  sidecars/mihomo/bin/
@@ -40,6 +49,9 @@ index a4fb52e..e28eea5 100644
 +/ai-browser/
 +/browser-profiles/
 +*.dmp
++.env
++.env.*
++!.env.example
 diff --git a/Cargo.lock b/Cargo.lock
 index f254489..71ad97f 100644
 --- a/Cargo.lock
@@ -87,10 +99,10 @@ index 9473c95..325edbc 100644
  
  Inter and Fraunces are sourced from @fontsource/inter and @fontsource/fraunces 5.3.0 under the SIL Open Font License 1.1. Their license files are included in the source and desktop bundles.
 diff --git a/README.md b/README.md
-index aafa445..c5b8957 100644
+index aafa445..3cbaf9d 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,17 +1,65 @@
+@@ -1,17 +1,71 @@
 -# DNMINH AI Desktop
 +# DNMINH AI Workspace
  
@@ -132,6 +144,12 @@ index aafa445..c5b8957 100644
 +
 +Phiên đăng nhập của AI Browser được lưu dưới thư mục dữ liệu cục bộ của ứng dụng có định danh `com.dnminh.ai-workspace`, tách theo UUID của hồ sơ. App không sao chép cookie, đọc mật khẩu hay mở cổng điều khiển trình duyệt từ xa. Phần quản lý tài khoản AI kế thừa vẫn sử dụng quy tắc dữ liệu tương thích của bản desktop; khi dùng song song hai ứng dụng, tránh thay đổi cùng một tài khoản ở cả hai nơi.
 +
++### Cấu hình Google OAuth của module kế thừa
++
++Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi sản phẩm độc lập. Những thao tác Google OAuth của Antigravity/T3 Code cần cấu hình client hợp lệ do người triển khai quản lý qua `DNMINH_GOOGLE_OAUTH_CLIENT_ID` và, nếu luồng đó yêu cầu, `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET`. Không đưa giá trị thật vào Git. Token được cấp cho client cũ có thể cần đăng nhập lại với client tương ứng; quyền dịch vụ còn phụ thuộc cấu hình và chính sách của nhà cung cấp.
++
++Đăng nhập ChatGPT bằng Google trong **AI Browser** diễn ra trên website chính thức và không cần các biến cấu hình này. Luồng đăng nhập Codex và GitHub được giữ riêng.
++
 +## Build Windows x64
 +
 +Mở [GitHub Actions của repository này](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Chọn lượt chạy thành công và tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned**. Artifact chứa NSIS, MSI và `SHA256SUMS.txt`. Bộ cài hiện chưa ký số.
@@ -166,12 +184,359 @@ index aafa445..c5b8957 100644
 +Sản phẩm bắt đầu từ [bản DNMINH AI Desktop đã build Windows](https://github.com/minhdn-del/dnminh-ai-desktop/tree/8908720b345e8a4395b02c91c353b672e141293d), dựa trên [Cockpit Tools v1.5.5](https://github.com/jlcodes99/cockpit-tools/tree/v1.5.5) của jlcodes99 và những người đóng góp. Repository độc lập không thay đổi giấy phép của mã kế thừa: dự án tiếp tục được phân phối theo **CC BY-NC-SA 4.0**, cùng các giấy phép riêng của thành phần bên thứ ba.
 +
 +Xem [NOTICE.md](NOTICE.md), [LICENSE.md](LICENSE.md) và [README gốc được lưu lại](README.upstream.md).
+diff --git a/crates/cockpit-core/src/modules/google_oauth_config.rs b/crates/cockpit-core/src/modules/google_oauth_config.rs
+new file mode 100644
+index 0000000..648b735
+--- /dev/null
++++ b/crates/cockpit-core/src/modules/google_oauth_config.rs
+@@ -0,0 +1,173 @@
++//! DNMINH owns its Google OAuth registration. Credentials are supplied by the
++//! product owner at runtime and are never inherited from an upstream app.
++use sha2::{Digest, Sha256};
++
++pub const CLIENT_ID_ENV: &str = "DNMINH_GOOGLE_OAUTH_CLIENT_ID";
++pub const CLIENT_SECRET_ENV: &str = "DNMINH_GOOGLE_OAUTH_CLIENT_SECRET";
++
++pub struct GoogleOAuthClient {
++    pub client_id: String,
++    pub client_secret: Option<String>,
++}
++
++impl std::fmt::Debug for GoogleOAuthClient {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        formatter
++            .debug_struct("GoogleOAuthClient")
++            .field("client_id", &"<configured>")
++            .field(
++                "client_secret",
++                &self.client_secret.as_ref().map(|_| "<configured>"),
++            )
++            .finish()
++    }
++}
++
++impl GoogleOAuthClient {
++    pub fn from_environment() -> Result<Self, String> {
++        Self::from_lookup(|name| std::env::var(name).ok())
++    }
++
++    fn from_lookup(mut lookup: impl FnMut(&str) -> Option<String>) -> Result<Self, String> {
++        Self::from_values(
++            lookup(CLIENT_ID_ENV).as_deref(),
++            lookup(CLIENT_SECRET_ENV).as_deref(),
++        )
++    }
++
++    pub fn from_values(
++        client_id: Option<&str>,
++        client_secret: Option<&str>,
++    ) -> Result<Self, String> {
++        let client_id = client_id.map(str::trim).filter(|value| !value.is_empty())
++            .ok_or_else(|| format!("DNMINH_GOOGLE_OAUTH_NOT_CONFIGURED: Configure {CLIENT_ID_ENV} with your own Google Desktop-app OAuth client before using this Google integration."))?;
++        if client_id.len() > 512
++            || !client_id
++                .bytes()
++                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
++        {
++            return Err(format!(
++                "DNMINH_GOOGLE_OAUTH_INVALID_CONFIG: {CLIENT_ID_ENV} has an invalid format."
++            ));
++        }
++        let client_secret = client_secret
++            .map(str::trim)
++            .filter(|value| !value.is_empty());
++        if client_secret.is_some_and(|value| {
++            value.len() > 4096
++                || value
++                    .chars()
++                    .any(|character| character.is_control() || character.is_whitespace())
++        }) {
++            return Err(format!(
++                "DNMINH_GOOGLE_OAUTH_INVALID_CONFIG: {CLIENT_SECRET_ENV} has an invalid format."
++            ));
++        }
++        Ok(Self {
++            client_id: client_id.into(),
++            client_secret: client_secret.map(str::to_owned),
++        })
++    }
++
++    pub fn client_key(&self) -> String {
++        // Public client identity only; changing its secret does not change the OAuth audience.
++        format!(
++            "dnminh_google:{:x}",
++            Sha256::digest(self.client_id.as_bytes())
++        )
++    }
++
++    pub fn into_config(self, preferred: Option<&str>) -> Result<(String, String, String), String> {
++        let key = self.client_key();
++        if preferred
++            .map(str::trim)
++            .filter(|value| !value.is_empty())
++            .is_some_and(|value| value != key)
++        {
++            return Err("DNMINH_GOOGLE_OAUTH_REAUTHORIZE: This Google account was authorized for another OAuth client. Sign in again with the configured DNMINH Google client; existing refresh tokens cannot be moved between clients.".into());
++        }
++        Ok((self.client_id, self.client_secret.unwrap_or_default(), key))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn missing_configuration_is_an_explicit_error_without_echoing_values() {
++        let error = GoogleOAuthClient::from_lookup(|_| None).unwrap_err();
++        assert!(error.contains("DNMINH_GOOGLE_OAUTH_NOT_CONFIGURED"));
++        assert!(error.contains(CLIENT_ID_ENV));
++        let error =
++            GoogleOAuthClient::from_values(None, Some("synthetic-only-secret")).unwrap_err();
++        assert!(!error.contains("synthetic-only-secret"));
++    }
++
++    #[test]
++    fn runtime_lookup_accepts_custom_id_and_optional_installed_app_secret() {
++        let client = GoogleOAuthClient::from_lookup(|name| match name {
++            CLIENT_ID_ENV => Some("  dnminh-test-client.apps.invalid  ".into()),
++            CLIENT_SECRET_ENV => Some("synthetic-only-secret".into()),
++            _ => None,
++        })
++        .unwrap();
++        assert_eq!(client.client_id, "dnminh-test-client.apps.invalid");
++        assert_eq!(
++            client.client_secret.as_deref(),
++            Some("synthetic-only-secret")
++        );
++        let debug = format!("{client:?}");
++        assert!(!debug.contains("synthetic-only-secret"));
++        assert!(!debug.contains("dnminh-test-client.apps.invalid"));
++        assert!(
++            GoogleOAuthClient::from_values(Some("test-public-client"), None)
++                .unwrap()
++                .client_secret
++                .is_none()
++        );
++        assert!(
++            GoogleOAuthClient::from_values(Some("test-public-client"), Some("  "))
++                .unwrap()
++                .client_secret
++                .is_none()
++        );
++    }
++
++    #[test]
++    fn client_changes_require_reauthorization_and_never_echo_credentials() {
++        let old_key = GoogleOAuthClient::from_values(Some("test-client-one"), None)
++            .unwrap()
++            .client_key();
++        let client =
++            GoogleOAuthClient::from_values(Some("test-client-two"), Some("synthetic-only-secret"))
++                .unwrap();
++        let error = client.into_config(Some(&old_key)).unwrap_err();
++        assert!(error.contains("DNMINH_GOOGLE_OAUTH_REAUTHORIZE"));
++        assert!(!error.contains("synthetic-only-secret"));
++        assert!(GoogleOAuthClient::from_values(Some("test-client"), None)
++            .unwrap()
++            .into_config(Some("antigravity_enterprise"))
++            .is_err());
++        let client = GoogleOAuthClient::from_values(
++            Some("test-client-one"),
++            Some("rotated-synthetic-secret"),
++        )
++        .unwrap();
++        assert_eq!(client.into_config(Some(&old_key)).unwrap().2, old_key);
++    }
++
++    #[test]
++    fn malformed_values_are_rejected_without_exposing_them() {
++        let invalid_id = "invalid id with a token";
++        assert!(!GoogleOAuthClient::from_values(Some(invalid_id), None)
++            .unwrap_err()
++            .contains(invalid_id));
++        let invalid_secret = "synthetic\nsecret";
++        assert!(
++            !GoogleOAuthClient::from_values(Some("test-client"), Some(invalid_secret))
++                .unwrap_err()
++                .contains(invalid_secret)
++        );
++    }
++}
+diff --git a/crates/cockpit-core/src/modules/oauth.rs b/crates/cockpit-core/src/modules/oauth.rs
+index 2538a30..67ac095 100644
+--- a/crates/cockpit-core/src/modules/oauth.rs
++++ b/crates/cockpit-core/src/modules/oauth.rs
+@@ -1,11 +1,11 @@
+ use serde::{Deserialize, Serialize};
+ 
+-const CLIENT_ID: &str = "";
+-const CLIENT_SECRET: &str = "";
++#[path = "google_oauth_config.rs"]
++mod product_config;
++
+ const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
+ const USERINFO_URL: &str = "https://www.googleapis.com/oauth2/v2/userinfo";
+ const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
+-const DEFAULT_OAUTH_CLIENT_KEY: &str = "antigravity_enterprise";
+ const TOKEN_REFRESH_SKEW_SECONDS: i64 = 900;
+ // Match Antigravity-Manager's native OAuth UA and known-stable fallback.
+ // Do not run version probes or remote discovery on the authorization path.
+@@ -57,32 +57,21 @@ impl UserInfo {
+     }
+ }
+ 
+-fn normalize_oauth_client_key(value: &str) -> String {
+-    value.trim().to_ascii_lowercase()
+-}
+-
+-fn resolve_oauth_client_key(preferred: Option<&str>) -> Result<String, String> {
+-    match preferred.map(normalize_oauth_client_key) {
+-        Some(key) if key == DEFAULT_OAUTH_CLIENT_KEY => Ok(key),
+-        Some(key) if key.is_empty() => Ok(DEFAULT_OAUTH_CLIENT_KEY.to_string()),
+-        Some(key) => Err(format!(
+-            "未知 OAuth client: {}，当前版本仅支持 {}",
+-            key, DEFAULT_OAUTH_CLIENT_KEY
+-        )),
+-        None => Ok(DEFAULT_OAUTH_CLIENT_KEY.to_string()),
+-    }
++fn oauth_client_config(preferred: Option<&str>) -> Result<(String, String, String), String> {
++    product_config::GoogleOAuthClient::from_environment()?.into_config(preferred)
+ }
+ 
+-fn oauth_client_config(
+-    preferred: Option<&str>,
+-) -> Result<(&'static str, &'static str, String), String> {
+-    let key = resolve_oauth_client_key(preferred)?;
+-    Ok((CLIENT_ID, CLIENT_SECRET, key))
++/// 生成 OAuth 授权 URL
++pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> Result<String, String> {
++    let (client_id, _, _) = oauth_client_config(None)?;
++    auth_url_for_client(&client_id, redirect_uri, state)
+ }
+ 
+-/// 生成 OAuth 授权 URL
+-pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> String {
+-    let (client_id, _, _) = oauth_client_config(None).expect("默认 OAuth client 配置无效");
++fn auth_url_for_client(
++    client_id: &str,
++    redirect_uri: &str,
++    state: Option<&str>,
++) -> Result<String, String> {
+     let scopes = vec![
+         "openid",
+         "https://www.googleapis.com/auth/cloud-platform",
+@@ -109,23 +98,28 @@ pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> String {
+         params.push(("state", state));
+     }
+ 
+-    let url = url::Url::parse_with_params(AUTH_URL, &params).expect("无效的 Auth URL");
+-    url.to_string()
++    let url = url::Url::parse_with_params(AUTH_URL, &params).map_err(|_| {
++        "DNMINH_GOOGLE_OAUTH_INVALID_REQUEST: Cannot prepare the Google authorization URL."
++            .to_string()
++    })?;
++    Ok(url.to_string())
+ }
+ 
+ /// 使用 Authorization Code 交换 Token
+ pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenResponse, String> {
+     crate::modules::logger::log_info(&format!("开始 Token 交换, redirect_uri: {}", redirect_uri));
+-    let client = crate::utils::http::create_client(15);
+     let (client_id, client_secret, client_key) = oauth_client_config(None)?;
++    let client = crate::utils::http::create_client(15);
+ 
+-    let params = [
+-        ("client_id", client_id),
+-        ("client_secret", client_secret),
++    let mut params = vec![
++        ("client_id", client_id.as_str()),
+         ("code", code),
+         ("redirect_uri", redirect_uri),
+         ("grant_type", "authorization_code"),
+     ];
++    if !client_secret.is_empty() {
++        params.push(("client_secret", client_secret.as_str()));
++    }
+ 
+     let response = client
+         .post(TOKEN_URL)
+@@ -187,13 +181,25 @@ async fn refresh_access_token_at(
+     refresh_token: &str,
+     oauth_client_key: Option<&str>,
+ ) -> Result<TokenResponse, String> {
+-    let (client_id, client_secret, client_key) = oauth_client_config(oauth_client_key)?;
+-    let params = [
+-        ("client_id", client_id),
+-        ("client_secret", client_secret),
++    let config = oauth_client_config(oauth_client_key)?;
++    refresh_access_token_with_config(client, token_url, refresh_token, config).await
++}
++
++async fn refresh_access_token_with_config(
++    client: &reqwest::Client,
++    token_url: &str,
++    refresh_token: &str,
++    config: (String, String, String),
++) -> Result<TokenResponse, String> {
++    let (client_id, client_secret, client_key) = config;
++    let mut params = vec![
++        ("client_id", client_id.as_str()),
+         ("refresh_token", refresh_token),
+         ("grant_type", "refresh_token"),
+     ];
++    if !client_secret.is_empty() {
++        params.push(("client_secret", client_secret.as_str()));
++    }
+ 
+     for attempt in 0..2 {
+         let response = client
+@@ -220,10 +226,18 @@ async fn refresh_access_token_at(
+             .as_ref()
+             .and_then(|value| value.get("error")?.as_str())
+             .filter(|code| {
+-                !code.is_empty()
+-                    && code
+-                        .bytes()
+-                        .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == b'_')
++                matches!(
++                    *code,
++                    "invalid_grant"
++                        | "invalid_client"
++                        | "invalid_request"
++                        | "unauthorized_client"
++                        | "unsupported_grant_type"
++                        | "invalid_scope"
++                        | "access_denied"
++                        | "temporarily_unavailable"
++                        | "server_error"
++                )
+             });
+         let invalid_grant = error_code == Some("invalid_grant");
+         if attempt == 0 && invalid_grant {
+@@ -237,13 +251,9 @@ async fn refresh_access_token_at(
+             error_code.unwrap_or("-"),
+             error_text.len()
+         );
+-        if invalid_grant {
+-            if let Some(description) = error_payload
+-                .as_ref()
+-                .and_then(|value| value.get("error_description")?.as_str())
+-            {
+-                error.push_str(&format!(", error_description={}", description));
+-            }
++        if invalid_grant || error_code == Some("invalid_client") {
++            // Never echo upstream response descriptions: they can contain supplied credentials.
++            error.push_str("; DNMINH_GOOGLE_OAUTH_REAUTHORIZE: Verify your own Google client configuration and authorize the account again. Refresh tokens from another client cannot be reused.");
+         }
+         return Err(error);
+     }
 diff --git a/docs/AI_BROWSER_DESIGN.md b/docs/AI_BROWSER_DESIGN.md
 new file mode 100644
-index 0000000..3c49cfb
+index 0000000..9685485
 --- /dev/null
 +++ b/docs/AI_BROWSER_DESIGN.md
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,214 @@
 +# AI Browser — thiết kế và nghiệm thu
 +
 +Ngày đối chiếu source và tài liệu: **30/11/2026**.
@@ -282,6 +647,14 @@ index 0000000..3c49cfb
 +
 +OpenAI cũng ghi nhận JavaScript, cookies, phương thức xác thực và kiểm tra Cloudflare có thể ảnh hưởng đăng nhập trong [hướng dẫn đăng nhập ChatGPT](https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt). Mở được landing page chưa phải test đăng nhập thành công.
 +
++### Client OAuth của những module kế thừa
++
++Source nền có module Antigravity/Google tự thực hiện OAuth. Bản phân phối độc lập không được dùng client secret nhúng của tác giả cũ: các giá trị đó được gỡ khỏi snapshot xuất bản và luồng tương ứng cần cấu hình client do chủ sản phẩm quản lý. Module đọc `DNMINH_GOOGLE_OAUTH_CLIENT_ID`; `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET` là tùy chọn cho luồng desktop và được bỏ khỏi token form nếu không có. Chỉ khi gọi một thao tác thuộc module này mà thiếu client ID, module trả lỗi `DNMINH_GOOGLE_OAUTH_NOT_CONFIGURED`; không tự chuyển về credential cũ và không chặn việc dùng AI Browser.
++
++Định danh client nội bộ được suy ra từ client ID đã cấu hình. Token/metadata thuộc client khác hoặc client cũ cần xác thực lại, với lỗi `DNMINH_GOOGLE_OAUTH_REAUTHORIZE`; thay tên sản phẩm không biến refresh token của client cũ thành token của client mới. Các scope chuyên biệt của module có thể đòi hỏi nhà cung cấp cho phép hoặc bật quyền cho client riêng. Tạo một client trong Google Cloud không tự bảo đảm tài khoản mới được dùng tất cả API của module kế thừa; cần xác minh quyền và thực hiện OAuth thành công với client của chủ sản phẩm.
++
++Điều này **khác với nút Continue with Google trên ChatGPT Web**: người dùng AI Browser đăng nhập trên website chính thức bằng Chrome/Edge; DNMINH không cần một Google OAuth client riêng cho thao tác đó. Thay đổi credential kế thừa không phải thay client đăng nhập ChatGPT, Codex hoặc GitHub. Khi xuất bản snapshot và diff, phần context hoặc dòng bị xóa cũng phải được kiểm tra để không vô tình đưa lại secret đã gỡ vào lịch sử repository mới.
++
 +### Luồng native chỉ nhận dữ liệu giới hạn
 +
 +- Browser được chọn từ các cài đặt Chrome/Edge đã kiểm tra, không nhận đường dẫn executable hoặc chuỗi lệnh tùy ý từ tên profile.
@@ -380,10 +753,10 @@ index 0000000..3c49cfb
 +Các tài liệu trực tuyến có thể thay đổi sau ngày đối chiếu. Mọi tuyên bố về bản phát hành DNMINH phải dựa trên source và binary thực tế của bản đó.
 diff --git a/docs/VALIDATION.md b/docs/VALIDATION.md
 new file mode 100644
-index 0000000..55cf1c3
+index 0000000..5d4ff11
 --- /dev/null
 +++ b/docs/VALIDATION.md
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,29 @@
 +# Kiểm chứng bản đầu DNMINH AI Workspace
 +
 +Ngày thực hiện: 30/11/2026. Baseline kế thừa: `8908720b345e8a4395b02c91c353b672e141293d` của DNMINH AI Desktop. Phiên bản sản phẩm mới: `1.0.0`.
@@ -397,6 +770,8 @@ index 0000000..55cf1c3
 +| `npm run build` | Đạt; AI Browser được tách thành chunk tải khi mở trang |
 +| `cargo test --locked --manifest-path tests/ai-browser-core/Cargo.toml` | 19 test đạt, 0 lỗi; 10 test mới và 9 test atomic-write kế thừa |
 +| `cargo check --locked --tests --target x86_64-pc-windows-msvc --manifest-path tests/ai-browser-core/Cargo.toml` | Đạt; kiểm tra biên dịch mã Windows thực với `windows 0.58` và `sysinfo 0.33` |
++| `cargo test --locked -p cockpit-core --no-default-features modules::oauth -- --test-threads=1` | 12 test đạt, 0 lỗi; biên dịch target test của core thật |
++| `cargo test --locked --manifest-path tests/google-oauth-core/Cargo.toml -- --test-threads=1` | 26 test đạt, 0 lỗi; kiểm tra mã OAuth core và desktop thật với dữ liệu giả lập, không dùng thông tin đăng nhập |
 +| `node scripts/test-ai-browser-ui.cjs` với Chromium tạm thời | Đạt; không có lỗi runtime chưa xử lý |
 +| `git diff --check` và áp patch lên đúng baseline | Đạt |
 +
@@ -4037,6 +4412,74 @@ index 0000000..0441909
 +        ));
 +    }
 +}
+diff --git a/src-tauri/src/modules/antigravity_standalone_acp.rs b/src-tauri/src/modules/antigravity_standalone_acp.rs
+index 4d5d801..248c7ed 100644
+--- a/src-tauri/src/modules/antigravity_standalone_acp.rs
++++ b/src-tauri/src/modules/antigravity_standalone_acp.rs
+@@ -63,6 +63,15 @@ fn write_credentials(dir: &Path, token: &TokenData) -> Result<(), String> {
+     }
+     let (client_id, client_secret, _) =
+         oauth::oauth_client_config(token.oauth_client_key.as_deref())?;
++    write_credentials_with_client(dir, token, &client_id, &client_secret)
++}
++
++fn write_credentials_with_client(
++    dir: &Path,
++    token: &TokenData,
++    client_id: &str,
++    client_secret: &str,
++) -> Result<(), String> {
+     let token_path = dir.join(TOKEN_FILE);
+     let original_token = read_document(&token_path)?;
+     let old_token = object_document(&token_path, original_token.as_deref())?;
+@@ -77,9 +86,8 @@ fn write_credentials(dir: &Path, token: &TokenData) -> Result<(), String> {
+                 .flatten()
+         })
+         .unwrap_or_default();
+-    let credentials = json!({
++    let mut credentials = json!({
+         "client_id": client_id,
+-        "client_secret": client_secret,
+         "refresh_token": token.refresh_token,
+         "token_uri": oauth::TOKEN_URL,
+         "scopes": [
+@@ -89,6 +97,9 @@ fn write_credentials(dir: &Path, token: &TokenData) -> Result<(), String> {
+         ],
+         "project_id": project_id,
+     });
++    if !client_secret.is_empty() {
++        credentials["client_secret"] = json!(client_secret);
++    }
+ 
+     let settings_path = dir.join(SETTINGS_FILE);
+     let original_settings = read_document(&settings_path)?;
+@@ -183,7 +194,10 @@ mod tests {
+             r#"{"auth":{"type":"other","gcp":true},"ide":"test"}"#,
+         )
+         .unwrap();
+-        write_credentials(dir, &token("account-b", oauth::AICODE_SCOPE)).unwrap();
++        write_credentials_with_client(
++            dir, &token("account-b", oauth::AICODE_SCOPE),
++            "synthetic-test-client", "synthetic-test-only-secret",
++        ).unwrap();
+         let updated: Value =
+             serde_json::from_str(&fs::read_to_string(dir.join(TOKEN_FILE)).unwrap()).unwrap();
+         assert_eq!(updated["refresh_token"], "account-b");
+diff --git a/src-tauri/src/modules/antigravity_wakeup_acp.rs b/src-tauri/src/modules/antigravity_wakeup_acp.rs
+index 5993f89..13c7851 100644
+--- a/src-tauri/src/modules/antigravity_wakeup_acp.rs
++++ b/src-tauri/src/modules/antigravity_wakeup_acp.rs
+@@ -137,8 +137,8 @@ pub(super) async fn wake(
+             write_antigravity_acp_profile(
+                 &temp.path().join("profile"),
+                 &account,
+-                client_id,
+-                client_secret,
++                &client_id,
++                &client_secret,
+             )?;
+             Ok::<_, String>((temp, account.email))
+         }),
 diff --git a/src-tauri/src/modules/config.rs b/src-tauri/src/modules/config.rs
 index 03369cd..5e9f2d4 100644
 --- a/src-tauri/src/modules/config.rs
@@ -4069,6 +4512,394 @@ index e378471..a2bfcf4 100644
  pub(crate) mod account_groups_store;
  pub mod account_index_repair;
  #[path = "../../../crates/cockpit-core/src/modules/account_query_identity.rs"]
+diff --git a/src-tauri/src/modules/oauth.rs b/src-tauri/src/modules/oauth.rs
+index f31b3f7..197aa75 100644
+--- a/src-tauri/src/modules/oauth.rs
++++ b/src-tauri/src/modules/oauth.rs
+@@ -1,11 +1,11 @@
+ use serde::{Deserialize, Serialize};
+ 
+-const CLIENT_ID: &str = "";
+-const CLIENT_SECRET: &str = "";
++#[path = "../../../crates/cockpit-core/src/modules/google_oauth_config.rs"]
++mod product_config;
++
+ pub(crate) const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
+ const USERINFO_URL: &str = "https://www.googleapis.com/oauth2/v2/userinfo";
+ const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
+-const DEFAULT_OAUTH_CLIENT_KEY: &str = "antigravity_enterprise";
+ const TOKEN_REFRESH_SKEW_SECONDS: i64 = 900;
+ pub const AICODE_SCOPE: &str = "https://www.googleapis.com/auth/aicode";
+ // Match Antigravity-Manager's native OAuth UA and known-stable fallback.
+@@ -65,32 +65,23 @@ impl UserInfo {
+     }
+ }
+ 
+-fn normalize_oauth_client_key(value: &str) -> String {
+-    value.trim().to_ascii_lowercase()
+-}
+-
+-fn resolve_oauth_client_key(preferred: Option<&str>) -> Result<String, String> {
+-    match preferred.map(normalize_oauth_client_key) {
+-        Some(key) if key == DEFAULT_OAUTH_CLIENT_KEY => Ok(key),
+-        Some(key) if key.is_empty() => Ok(DEFAULT_OAUTH_CLIENT_KEY.to_string()),
+-        Some(key) => Err(format!(
+-            "未知 OAuth client: {}，当前版本仅支持 {}",
+-            key, DEFAULT_OAUTH_CLIENT_KEY
+-        )),
+-        None => Ok(DEFAULT_OAUTH_CLIENT_KEY.to_string()),
+-    }
+-}
+-
+ pub(crate) fn oauth_client_config(
+     preferred: Option<&str>,
+-) -> Result<(&'static str, &'static str, String), String> {
+-    let key = resolve_oauth_client_key(preferred)?;
+-    Ok((CLIENT_ID, CLIENT_SECRET, key))
++) -> Result<(String, String, String), String> {
++    product_config::GoogleOAuthClient::from_environment()?.into_config(preferred)
+ }
+ 
+ /// 生成 OAuth 授权 URL
+-pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> String {
+-    let (client_id, _, _) = oauth_client_config(None).expect("默认 OAuth client 配置无效");
++pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> Result<String, String> {
++    let (client_id, _, _) = oauth_client_config(None)?;
++    auth_url_for_client(&client_id, redirect_uri, state)
++}
++
++fn auth_url_for_client(
++    client_id: &str,
++    redirect_uri: &str,
++    state: Option<&str>,
++) -> Result<String, String> {
+     let scopes = vec![
+         "openid",
+         "https://www.googleapis.com/auth/cloud-platform",
+@@ -117,23 +108,28 @@ pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> String {
+         params.push(("state", state));
+     }
+ 
+-    let url = url::Url::parse_with_params(AUTH_URL, &params).expect("无效的 Auth URL");
+-    url.to_string()
++    let url = url::Url::parse_with_params(AUTH_URL, &params).map_err(|_| {
++        "DNMINH_GOOGLE_OAUTH_INVALID_REQUEST: Cannot prepare the Google authorization URL."
++            .to_string()
++    })?;
++    Ok(url.to_string())
+ }
+ 
+ /// 使用 Authorization Code 交换 Token
+ pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenResponse, String> {
+     crate::modules::logger::log_info(&format!("开始 Token 交换, redirect_uri: {}", redirect_uri));
+-    let client = crate::utils::http::create_client(15);
+     let (client_id, client_secret, client_key) = oauth_client_config(None)?;
++    let client = crate::utils::http::create_client(15);
+ 
+-    let params = [
+-        ("client_id", client_id),
+-        ("client_secret", client_secret),
++    let mut params = vec![
++        ("client_id", client_id.as_str()),
+         ("code", code),
+         ("redirect_uri", redirect_uri),
+         ("grant_type", "authorization_code"),
+     ];
++    if !client_secret.is_empty() {
++        params.push(("client_secret", client_secret.as_str()));
++    }
+ 
+     let response = client
+         .post(TOKEN_URL)
+@@ -204,13 +200,25 @@ async fn refresh_access_token_at(
+     refresh_token: &str,
+     oauth_client_key: Option<&str>,
+ ) -> Result<TokenResponse, String> {
+-    let (client_id, client_secret, client_key) = oauth_client_config(oauth_client_key)?;
+-    let params = [
+-        ("client_id", client_id),
+-        ("client_secret", client_secret),
++    let config = oauth_client_config(oauth_client_key)?;
++    refresh_access_token_with_config(client, token_url, refresh_token, config).await
++}
++
++async fn refresh_access_token_with_config(
++    client: &reqwest::Client,
++    token_url: &str,
++    refresh_token: &str,
++    config: (String, String, String),
++) -> Result<TokenResponse, String> {
++    let (client_id, client_secret, client_key) = config;
++    let mut params = vec![
++        ("client_id", client_id.as_str()),
+         ("refresh_token", refresh_token),
+         ("grant_type", "refresh_token"),
+     ];
++    if !client_secret.is_empty() {
++        params.push(("client_secret", client_secret.as_str()));
++    }
+ 
+     for attempt in 0..2 {
+         let response = client
+@@ -242,10 +250,18 @@ async fn refresh_access_token_at(
+             .as_ref()
+             .and_then(|value| value.get("error")?.as_str())
+             .filter(|code| {
+-                !code.is_empty()
+-                    && code
+-                        .bytes()
+-                        .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == b'_')
++                matches!(
++                    *code,
++                    "invalid_grant"
++                        | "invalid_client"
++                        | "invalid_request"
++                        | "unauthorized_client"
++                        | "unsupported_grant_type"
++                        | "invalid_scope"
++                        | "access_denied"
++                        | "temporarily_unavailable"
++                        | "server_error"
++                )
+             });
+         let invalid_grant = error_code == Some("invalid_grant");
+         if attempt == 0 && invalid_grant {
+@@ -259,13 +275,9 @@ async fn refresh_access_token_at(
+             error_code.unwrap_or("-"),
+             error_text.len()
+         );
+-        if invalid_grant {
+-            if let Some(description) = error_payload
+-                .as_ref()
+-                .and_then(|value| value.get("error_description")?.as_str())
+-            {
+-                error.push_str(&format!(", error_description={}", description));
+-            }
++        if invalid_grant || error_code == Some("invalid_client") {
++            // Never echo upstream response descriptions: they can contain supplied credentials.
++            error.push_str("; DNMINH_GOOGLE_OAUTH_REAUTHORIZE: Verify your own Google client configuration and authorize the account again. Refresh tokens from another client cannot be reused.");
+         }
+         return Err(error);
+     }
+diff --git a/src-tauri/src/modules/oauth_scope_tests.rs b/src-tauri/src/modules/oauth_scope_tests.rs
+index cc48068..37580f6 100644
+--- a/src-tauri/src/modules/oauth_scope_tests.rs
++++ b/src-tauri/src/modules/oauth_scope_tests.rs
+@@ -36,7 +36,7 @@ fn detects_missing_aicode_scope_and_persists_granted_scopes() {
+             refresh_token: None,
+             id_token: None,
+             scope: Some("openid https://www.googleapis.com/auth/cloud-platform".into()),
+-            oauth_client_key: Some(DEFAULT_OAUTH_CLIENT_KEY.into()),
++            oauth_client_key: Some("synthetic-client-key".into()),
+         },
+     );
+     assert!(refreshed.lacks_aicode_scope());
+diff --git a/src-tauri/src/modules/oauth_server.rs b/src-tauri/src/modules/oauth_server.rs
+index 3279344..dd7065f 100644
+--- a/src-tauri/src/modules/oauth_server.rs
++++ b/src-tauri/src/modules/oauth_server.rs
+@@ -318,6 +318,9 @@ async fn accept_callback(
+ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<String, String> {
+     use tauri::Emitter;
+ 
++    // Fail only when Google authorization is requested, before opening callback listeners.
++    let _ = oauth::oauth_client_config(None)?;
++
+     if let Ok(state) = get_oauth_flow_state().lock() {
+         if let Some(s) = state.as_ref() {
+             return Ok(s.auth_url.clone());
+@@ -329,7 +332,7 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
+     let redirect_uri =
+         callback_redirect_uri(port, listeners.ipv4.is_some(), listeners.ipv6.is_some());
+     let state_token = uuid::Uuid::new_v4().to_string();
+-    let auth_url = oauth::get_auth_url(&redirect_uri, Some(&state_token));
++    let auth_url = oauth::get_auth_url(&redirect_uri, Some(&state_token))?;
+ 
+     let (cancel_tx, cancel_rx) = watch::channel(false);
+     let (code_tx, code_rx) = oneshot::channel::<Result<String, String>>();
+diff --git a/src-tauri/src/modules/oauth_tests.rs b/src-tauri/src/modules/oauth_tests.rs
+index d478091..a67ec53 100644
+--- a/src-tauri/src/modules/oauth_tests.rs
++++ b/src-tauri/src/modules/oauth_tests.rs
+@@ -1,13 +1,28 @@
+ use super::*;
+ use tokio::io::{AsyncReadExt, AsyncWriteExt};
+ 
++const TEST_CLIENT_ID: &str = "dnminh-test-client.apps.invalid";
++const TEST_CLIENT_SECRET: &str = "synthetic-test-only-secret";
++
++fn test_client_config() -> (String, String, String) {
++    product_config::GoogleOAuthClient::from_values(Some(TEST_CLIENT_ID), Some(TEST_CLIENT_SECRET))
++        .unwrap()
++        .into_config(None)
++        .unwrap()
++}
++
+ #[test]
+ fn authorization_url_matches_upstream_consent_and_preserves_voice_scope() {
+     let redirect = "http://localhost:12345/oauth-callback";
+-    let url = url::Url::parse(&get_auth_url(redirect, Some("state & value"))).unwrap();
++    let url = url::Url::parse(
++        &auth_url_for_client(TEST_CLIENT_ID, redirect, Some("state & value")).unwrap(),
++    )
++    .unwrap();
+     let params: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
+     assert_eq!(url.host_str(), Some("accounts.google.com"));
+-    assert_eq!(params["client_id"], CLIENT_ID);
++    assert_eq!(params["client_id"], TEST_CLIENT_ID);
++    assert!(!url.as_str().contains(TEST_CLIENT_SECRET));
++    assert!(!params.contains_key("client_secret"));
+     assert_eq!(params["redirect_uri"], redirect);
+     assert_eq!(params["state"], "state & value");
+     assert_eq!(params["response_type"], "code");
+@@ -39,6 +54,13 @@ fn refresh_window_covers_the_first_fifteen_minutes_after_switching() {
+ 
+ async fn refresh_with_responses(
+     responses: Vec<(u16, &'static str)>,
++) -> (Result<TokenResponse, String>, Vec<String>) {
++    refresh_with_config_responses(responses, test_client_config()).await
++}
++
++async fn refresh_with_config_responses(
++    responses: Vec<(u16, &'static str)>,
++    config: (String, String, String),
+ ) -> (Result<TokenResponse, String>, Vec<String>) {
+     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+     let endpoint = format!("http://{}/token", listener.local_addr().unwrap());
+@@ -82,7 +104,7 @@ async fn refresh_with_responses(
+         .timeout(std::time::Duration::from_secs(2))
+         .build()
+         .unwrap();
+-    let result = refresh_access_token_at(&client, &endpoint, "test-refresh", None).await;
++    let result = refresh_access_token_with_config(&client, &endpoint, "test-refresh", config).await;
+     let requests = tokio::time::timeout(std::time::Duration::from_secs(3), server)
+         .await
+         .unwrap()
+@@ -105,7 +127,7 @@ async fn refresh_retries_invalid_grant_once_and_uses_native_oauth_request() {
+     assert_eq!(token.id_token.as_deref(), Some("new-id"));
+     assert_eq!(
+         token.oauth_client_key.as_deref(),
+-        Some(DEFAULT_OAUTH_CLIENT_KEY)
++        Some(test_client_config().2.as_str())
+     );
+     assert_eq!(requests.len(), 2);
+     for request in requests {
+@@ -118,8 +140,8 @@ async fn refresh_retries_invalid_grant_once_and_uses_native_oauth_request() {
+                 .collect();
+         assert_eq!(form["grant_type"], "refresh_token");
+         assert_eq!(form["refresh_token"], "test-refresh");
+-        assert_eq!(form["client_id"], CLIENT_ID);
+-        assert_eq!(form["client_secret"], CLIENT_SECRET);
++        assert_eq!(form["client_id"], TEST_CLIENT_ID);
++        assert_eq!(form["client_secret"], TEST_CLIENT_SECRET);
+     }
+ }
+ 
+@@ -135,7 +157,7 @@ async fn refresh_preserves_persistent_invalid_grant_failure_after_two_attempts()
+     .await;
+     let error = result.unwrap_err();
+     assert!(error.contains("invalid_grant"));
+-    assert!(error.contains("revoked"));
++    assert!(error.contains("DNMINH_GOOGLE_OAUTH_REAUTHORIZE"));
+     assert_eq!(requests.len(), 2);
+ }
+ 
+@@ -157,7 +179,7 @@ fn refresh_preserves_metadata_and_accepts_a_replacement_refresh_token() {
+         Some("fixture-project".into()),
+         Some("fixture-user".into()),
+     )
+-    .with_oauth_metadata(Some(DEFAULT_OAUTH_CLIENT_KEY.into()), Some("old-id".into()));
++    .with_oauth_metadata(Some(test_client_config().2), Some("old-id".into()));
+ 
+     let response = |refresh_token: Option<&str>| TokenResponse {
+         access_token: "new-access".into(),
+@@ -166,7 +188,7 @@ fn refresh_preserves_metadata_and_accepts_a_replacement_refresh_token() {
+         refresh_token: refresh_token.map(str::to_owned),
+         id_token: None,
+         scope: None,
+-        oauth_client_key: Some(DEFAULT_OAUTH_CLIENT_KEY.into()),
++        oauth_client_key: Some(test_client_config().2),
+     };
+     let rotated = build_refreshed_token(&current, response(Some("new-refresh")));
+     assert_eq!(rotated.refresh_token, "new-refresh");
+@@ -176,3 +198,34 @@ fn refresh_preserves_metadata_and_accepts_a_replacement_refresh_token() {
+     let unchanged = build_refreshed_token(&current, response(None));
+     assert_eq!(unchanged.refresh_token, "old-refresh");
+ }
++
++#[tokio::test]
++async fn installed_app_without_a_secret_omits_the_secret_parameter() {
++    let config = product_config::GoogleOAuthClient::from_values(Some(TEST_CLIENT_ID), None)
++        .unwrap()
++        .into_config(None)
++        .unwrap();
++    let (result, requests) = refresh_with_config_responses(
++        vec![(200, r#"{"access_token":"new-access","expires_in":3600}"#)],
++        config,
++    )
++    .await;
++    assert!(result.is_ok());
++    let form: std::collections::HashMap<_, _> =
++        url::form_urlencoded::parse(requests[0].split_once("\r\n\r\n").unwrap().1.as_bytes())
++            .into_owned()
++            .collect();
++    assert_eq!(form["client_id"], TEST_CLIENT_ID);
++    assert!(!form.contains_key("client_secret"));
++}
++
++#[tokio::test]
++async fn oauth_errors_do_not_echo_token_or_client_secret_from_upstream_descriptions() {
++    let response = r#"{"error":"invalid_client","error_description":"test-refresh synthetic-test-only-secret"}"#;
++    let (result, _) = refresh_with_responses(vec![(400, response)]).await;
++    let error = result.unwrap_err();
++    assert!(error.contains("invalid_client"));
++    assert!(error.contains("DNMINH_GOOGLE_OAUTH_REAUTHORIZE"));
++    assert!(!error.contains("test-refresh"));
++    assert!(!error.contains(TEST_CLIENT_SECRET));
++}
+diff --git a/src-tauri/src/modules/t3code_provider_bindings.rs b/src-tauri/src/modules/t3code_provider_bindings.rs
+index 6e201dd..dfb77df 100644
+--- a/src-tauri/src/modules/t3code_provider_bindings.rs
++++ b/src-tauri/src/modules/t3code_provider_bindings.rs
+@@ -42,9 +42,6 @@ pub use management::{promote_provider_account, remove_provider_instance};
+ pub(crate) use management::resume_pending_defaults;
+ 
+ const BINDINGS_META_FILE: &str = "t3code_cockpit_bindings.json";
+-const ANTIGRAVITY_OAUTH_CLIENT_ID: &str =
+-    "";
+-const ANTIGRAVITY_OAUTH_CLIENT_SECRET: &str = "";
+ 
+ pub const DRIVER_CODEX: &str = "codex";
+ pub const DRIVER_ANTIGRAVITY: &str = "antigravity";
+@@ -2133,11 +2130,13 @@ fn write_antigravity_account_to_t3_profile(
+     instance_id: &str,
+     ag_account: &crate::models::Account,
+ ) -> Result<(), String> {
++    let (client_id, client_secret, _) =
++        crate::modules::oauth::oauth_client_config(ag_account.token.oauth_client_key.as_deref())?;
+     write_antigravity_acp_profile(
+         &antigravity_profile_dir(state_dir, instance_id),
+         ag_account,
+-        ANTIGRAVITY_OAUTH_CLIENT_ID,
+-        ANTIGRAVITY_OAUTH_CLIENT_SECRET,
++        &client_id,
++        &client_secret,
+     )
+ }
+ 
+@@ -2169,9 +2168,11 @@ pub(super) fn write_antigravity_acp_profile(
+ 
+     let mut acp_token = json!({
+         "client_id": client_id,
+-        "client_secret": client_secret,
+         "refresh_token": ag_account.token.refresh_token,
+     });
++    if !client_secret.is_empty() {
++        acp_token["client_secret"] = json!(client_secret);
++    }
+     if let Some(project_id) = ag_account
+         .token
+         .project_id
 diff --git a/src-tauri/src/modules/tray.rs b/src-tauri/src/modules/tray.rs
 index 0afea47..a2773d6 100644
 --- a/src-tauri/src/modules/tray.rs
@@ -6889,3 +7720,1930 @@ index 0000000..f1c6f09
 +    </div></I18nextProvider></React.StrictMode>,
 +  );
 +});
+diff --git a/tests/google-oauth-core/Cargo.lock b/tests/google-oauth-core/Cargo.lock
+new file mode 100644
+index 0000000..c0145ce
+--- /dev/null
++++ b/tests/google-oauth-core/Cargo.lock
+@@ -0,0 +1,1822 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "android_system_properties"
++version = "0.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "819e7219dbd41043ac279b19830f2efc897156490d7fd6ea916720117ee66311"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "anyhow"
++version = "1.0.102"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
++
++[[package]]
++name = "atomic-waker"
++version = "1.1.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
++
++[[package]]
++name = "autocfg"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c08606f8c3cbf4ce6ec8e28fb0014a2c086708fe954eaa885384a6165172e7e8"
++
++[[package]]
++name = "base64"
++version = "0.22.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
++
++[[package]]
++name = "bitflags"
++version = "2.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c4512299f36f043ab09a583e57bceb5a5aab7a73db1805848e8fef3c9e8c78b3"
++
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array",
++]
++
++[[package]]
++name = "bumpalo"
++version = "3.20.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb"
++
++[[package]]
++name = "bytes"
++version = "1.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33"
++
++[[package]]
++name = "cc"
++version = "1.2.60"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "43c5703da9466b66a946814e1adf53ea2c90f10063b86290cc9eb67ce3478a20"
++dependencies = [
++ "find-msvc-tools",
++ "shlex",
++]
++
++[[package]]
++name = "cfg-if"
++version = "1.0.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
++
++[[package]]
++name = "chrono"
++version = "0.4.44"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c673075a2e0e5f4a1dde27ce9dee1ea4558c7ffe648f576438a20ca1d2acc4b0"
++dependencies = [
++ "iana-time-zone",
++ "js-sys",
++ "num-traits",
++ "wasm-bindgen",
++ "windows-link",
++]
++
++[[package]]
++name = "core-foundation"
++version = "0.9.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "91e195e091a93c46f7102ec7818a2aa394e1e1771c3ab4825963fa03e45afb8f"
++dependencies = [
++ "core-foundation-sys",
++ "libc",
++]
++
++[[package]]
++name = "core-foundation"
++version = "0.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b2a6cd9ae233e7f62ba4e9353e81a88df7fc8a5987b8d445b4d90c879bd156f6"
++dependencies = [
++ "core-foundation-sys",
++ "libc",
++]
++
++[[package]]
++name = "core-foundation-sys"
++version = "0.8.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
++
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array",
++ "typenum",
++]
++
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer",
++ "crypto-common",
++]
++
++[[package]]
++name = "displaydoc"
++version = "0.2.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "97369cbbc041bc366949bc74d34658d6cda5621039731c6310521892a3a20ae0"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "dnminh-google-oauth-tests"
++version = "0.0.0"
++dependencies = [
++ "chrono",
++ "reqwest",
++ "serde",
++ "serde_json",
++ "sha2",
++ "tokio",
++ "url",
++]
++
++[[package]]
++name = "encoding_rs"
++version = "0.8.35"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "75030f3c4f45dafd7586dd6780965a8c7e8e285a5ecb86713e63a79c5b2766f3"
++dependencies = [
++ "cfg-if",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
++
++[[package]]
++name = "errno"
++version = "0.3.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
++dependencies = [
++ "libc",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "fastrand"
++version = "2.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9f1f227452a390804cdb637b74a86990f2a7d7ba4b7d5693aac9b4dd6defd8d6"
++
++[[package]]
++name = "find-msvc-tools"
++version = "0.1.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5baebc0774151f905a1a2cc41989300b1e6fbb29aff0ceffa1064fdd3088d582"
++
++[[package]]
++name = "fnv"
++version = "1.0.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
++
++[[package]]
++name = "foldhash"
++version = "0.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
++
++[[package]]
++name = "foreign-types"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f6f339eb8adc052cd2ca78910fda869aefa38d22d5cb648e6485e4d3fc06f3b1"
++dependencies = [
++ "foreign-types-shared",
++]
++
++[[package]]
++name = "foreign-types-shared"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
++
++[[package]]
++name = "form_urlencoded"
++version = "1.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
++dependencies = [
++ "percent-encoding",
++]
++
++[[package]]
++name = "futures-channel"
++version = "0.3.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "07bbe89c50d7a535e539b8c17bc0b49bdb77747034daa8087407d655f3f7cc1d"
++dependencies = [
++ "futures-core",
++]
++
++[[package]]
++name = "futures-core"
++version = "0.3.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7e3450815272ef58cec6d564423f6e755e25379b217b0bc688e295ba24df6b1d"
++
++[[package]]
++name = "futures-sink"
++version = "0.3.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c39754e157331b013978ec91992bde1ac089843443c49cbc7f46150b0fad0893"
++
++[[package]]
++name = "futures-task"
++version = "0.3.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "037711b3d59c33004d3856fbdc83b99d4ff37a24768fa1be9ce3538a1cde4393"
++
++[[package]]
++name = "futures-util"
++version = "0.3.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "389ca41296e6190b48053de0321d02a77f32f8a5d2461dd38762c0593805c6d6"
++dependencies = [
++ "futures-core",
++ "futures-task",
++ "pin-project-lite",
++ "slab",
++]
++
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0de51e6874e94e7bf76d726fc5d13ba782deca734ff60d5bb2fb2607c7406555"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "r-efi",
++ "wasip2",
++ "wasip3",
++]
++
++[[package]]
++name = "h2"
++version = "0.4.20"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7d29020232d6aa3fb1daca64c1127cf662cf97f254ae16c18c05b8ab635fc118"
++dependencies = [
++ "atomic-waker",
++ "bytes",
++ "fnv",
++ "futures-core",
++ "futures-sink",
++ "http",
++ "indexmap",
++ "slab",
++ "tokio",
++ "tokio-util",
++ "tracing",
++]
++
++[[package]]
++name = "hashbrown"
++version = "0.15.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
++dependencies = [
++ "foldhash",
++]
++
++[[package]]
++name = "hashbrown"
++version = "0.17.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4f467dd6dccf739c208452f8014c75c18bb8301b050ad1cfb27153803edb0f51"
++
++[[package]]
++name = "heck"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
++
++[[package]]
++name = "http"
++version = "1.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3ba2a386d7f85a81f119ad7498ebe444d2e22c2af0b86b069416ace48b3311a"
++dependencies = [
++ "bytes",
++ "itoa",
++]
++
++[[package]]
++name = "http-body"
++version = "1.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1efedce1fb8e6913f23e0c92de8e62cd5b772a67e7b3946df930a62566c93184"
++dependencies = [
++ "bytes",
++ "http",
++]
++
++[[package]]
++name = "http-body-util"
++version = "0.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b021d93e26becf5dc7e1b75b1bed1fd93124b374ceb73f43d4d4eafec896a64a"
++dependencies = [
++ "bytes",
++ "futures-core",
++ "http",
++ "http-body",
++ "pin-project-lite",
++]
++
++[[package]]
++name = "httparse"
++version = "1.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
++
++[[package]]
++name = "hyper"
++version = "1.12.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c"
++dependencies = [
++ "atomic-waker",
++ "bytes",
++ "futures-channel",
++ "futures-core",
++ "h2",
++ "http",
++ "http-body",
++ "httparse",
++ "itoa",
++ "pin-project-lite",
++ "smallvec",
++ "tokio",
++ "want",
++]
++
++[[package]]
++name = "hyper-rustls"
++version = "0.27.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "33ca68d021ef39cf6463ab54c1d0f5daf03377b70561305bb89a8f83aab66e0f"
++dependencies = [
++ "http",
++ "hyper",
++ "hyper-util",
++ "rustls",
++ "tokio",
++ "tokio-rustls",
++ "tower-service",
++]
++
++[[package]]
++name = "hyper-tls"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0"
++dependencies = [
++ "bytes",
++ "http-body-util",
++ "hyper",
++ "hyper-util",
++ "native-tls",
++ "tokio",
++ "tokio-native-tls",
++ "tower-service",
++]
++
++[[package]]
++name = "hyper-util"
++version = "0.1.20"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "96547c2556ec9d12fb1578c4eaf448b04993e7fb79cbaad930a656880a6bdfa0"
++dependencies = [
++ "base64",
++ "bytes",
++ "futures-channel",
++ "futures-util",
++ "http",
++ "http-body",
++ "hyper",
++ "ipnet",
++ "libc",
++ "percent-encoding",
++ "pin-project-lite",
++ "socket2",
++ "system-configuration",
++ "tokio",
++ "tower-service",
++ "tracing",
++ "windows-registry",
++]
++
++[[package]]
++name = "iana-time-zone"
++version = "0.1.65"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470"
++dependencies = [
++ "android_system_properties",
++ "core-foundation-sys",
++ "iana-time-zone-haiku",
++ "js-sys",
++ "log",
++ "wasm-bindgen",
++ "windows-core",
++]
++
++[[package]]
++name = "iana-time-zone-haiku"
++version = "0.1.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f"
++dependencies = [
++ "cc",
++]
++
++[[package]]
++name = "icu_collections"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2984d1cd16c883d7935b9e07e44071dca8d917fd52ecc02c04d5fa0b5a3f191c"
++dependencies = [
++ "displaydoc",
++ "potential_utf",
++ "utf8_iter",
++ "yoke",
++ "zerofrom",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_locale_core"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "92219b62b3e2b4d88ac5119f8904c10f8f61bf7e95b640d25ba3075e6cac2c29"
++dependencies = [
++ "displaydoc",
++ "litemap",
++ "tinystr",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_normalizer"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c56e5ee99d6e3d33bd91c5d85458b6005a22140021cc324cea84dd0e72cff3b4"
++dependencies = [
++ "icu_collections",
++ "icu_normalizer_data",
++ "icu_properties",
++ "icu_provider",
++ "smallvec",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_normalizer_data"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "da3be0ae77ea334f4da67c12f149704f19f81d1adf7c51cf482943e84a2bad38"
++
++[[package]]
++name = "icu_properties"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bee3b67d0ea5c2cca5003417989af8996f8604e34fb9ddf96208a033901e70de"
++dependencies = [
++ "icu_collections",
++ "icu_locale_core",
++ "icu_properties_data",
++ "icu_provider",
++ "zerotrie",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_properties_data"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e2bbb201e0c04f7b4b3e14382af113e17ba4f63e2c9d2ee626b720cbce54a14"
++
++[[package]]
++name = "icu_provider"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "139c4cf31c8b5f33d7e199446eff9c1e02decfc2f0eec2c8d71f65befa45b421"
++dependencies = [
++ "displaydoc",
++ "icu_locale_core",
++ "writeable",
++ "yoke",
++ "zerofrom",
++ "zerotrie",
++ "zerovec",
++]
++
++[[package]]
++name = "id-arena"
++version = "2.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3d3067d79b975e8844ca9eb072e16b31c3c1c36928edf9c6789548c524d0d954"
++
++[[package]]
++name = "idna"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
++dependencies = [
++ "idna_adapter",
++ "smallvec",
++ "utf8_iter",
++]
++
++[[package]]
++name = "idna_adapter"
++version = "1.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3acae9609540aa318d1bc588455225fb2085b9ed0c4f6bd0d9d5bcd86f1a0344"
++dependencies = [
++ "icu_normalizer",
++ "icu_properties",
++]
++
++[[package]]
++name = "indexmap"
++version = "2.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9"
++dependencies = [
++ "equivalent",
++ "hashbrown 0.17.0",
++ "serde",
++ "serde_core",
++]
++
++[[package]]
++name = "ipnet"
++version = "2.12.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d98f6fed1fde3f8c21bc40a1abb88dd75e67924f9cffc3ef95607bad8017f8e2"
++
++[[package]]
++name = "iri-string"
++version = "0.7.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "25e659a4bb38e810ebc252e53b5814ff908a8c58c2a9ce2fae1bbec24cbf4e20"
++dependencies = [
++ "memchr",
++ "serde",
++]
++
++[[package]]
++name = "itoa"
++version = "1.0.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
++
++[[package]]
++name = "js-sys"
++version = "0.3.95"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2964e92d1d9dc3364cae4d718d93f227e3abb088e747d92e0395bfdedf1c12ca"
++dependencies = [
++ "cfg-if",
++ "futures-util",
++ "once_cell",
++ "wasm-bindgen",
++]
++
++[[package]]
++name = "leb128fmt"
++version = "0.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2"
++
++[[package]]
++name = "libc"
++version = "0.2.185"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "52ff2c0fe9bc6cb6b14a0592c2ff4fa9ceb83eea9db979b0487cd054946a2b8f"
++
++[[package]]
++name = "linux-raw-sys"
++version = "0.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
++
++[[package]]
++name = "litemap"
++version = "0.8.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "92daf443525c4cce67b150400bc2316076100ce0b3686209eb8cf3c31612e6f0"
++
++[[package]]
++name = "log"
++version = "0.4.29"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
++
++[[package]]
++name = "memchr"
++version = "2.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8ca58f447f06ed17d5fc4043ce1b10dd205e060fb3ce5b979b8ed8e59ff3f79"
++
++[[package]]
++name = "mime"
++version = "0.3.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6877bb514081ee2a7ff5ef9de3281f14a4dd4bceac4c09388074a6b5df8a139a"
++
++[[package]]
++name = "mio"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "50b7e5b27aa02a74bac8c3f23f448f8d87ff11f92d3aac1a6ed369ee08cc56c1"
++dependencies = [
++ "libc",
++ "wasi",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "native-tls"
++version = "0.2.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2"
++dependencies = [
++ "libc",
++ "log",
++ "openssl",
++ "openssl-probe",
++ "openssl-sys",
++ "schannel",
++ "security-framework",
++ "security-framework-sys",
++ "tempfile",
++]
++
++[[package]]
++name = "num-traits"
++version = "0.2.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
++dependencies = [
++ "autocfg",
++]
++
++[[package]]
++name = "once_cell"
++version = "1.21.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
++
++[[package]]
++name = "openssl"
++version = "0.10.81"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77823a27f0babb03091cb9ed9ef80af3b39dbc82f97e8fa530374b7dafd87a45"
++dependencies = [
++ "bitflags",
++ "cfg-if",
++ "foreign-types",
++ "libc",
++ "openssl-macros",
++ "openssl-sys",
++]
++
++[[package]]
++name = "openssl-macros"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "openssl-probe"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe"
++
++[[package]]
++name = "openssl-sys"
++version = "0.9.117"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b47e7e6bb2c38cd930d25a23b40fa52e068c10e85f3e03a7f5ba5aaca5713695"
++dependencies = [
++ "cc",
++ "libc",
++ "pkg-config",
++ "vcpkg",
++]
++
++[[package]]
++name = "percent-encoding"
++version = "2.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
++
++[[package]]
++name = "pin-project-lite"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
++
++[[package]]
++name = "pkg-config"
++version = "0.3.33"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "19f132c84eca552bf34cab8ec81f1c1dcc229b811638f9d283dceabe58c5569e"
++
++[[package]]
++name = "potential_utf"
++version = "0.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0103b1cef7ec0cf76490e969665504990193874ea05c85ff9bab8b911d0a0564"
++dependencies = [
++ "zerovec",
++]
++
++[[package]]
++name = "prettyplease"
++version = "0.2.37"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
++dependencies = [
++ "proc-macro2",
++ "syn",
++]
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.106"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8fd00f0bb2e90d81d1044c2b32617f68fcb9fa3bb7640c23e9c748e53fb30934"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.45"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41f2619966050689382d2b44f664f4bc593e129785a36d6ee376ddf37259b924"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "r-efi"
++version = "6.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
++
++[[package]]
++name = "reqwest"
++version = "0.12.28"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
++dependencies = [
++ "base64",
++ "bytes",
++ "encoding_rs",
++ "futures-core",
++ "h2",
++ "http",
++ "http-body",
++ "http-body-util",
++ "hyper",
++ "hyper-rustls",
++ "hyper-tls",
++ "hyper-util",
++ "js-sys",
++ "log",
++ "mime",
++ "native-tls",
++ "percent-encoding",
++ "pin-project-lite",
++ "rustls-pki-types",
++ "serde",
++ "serde_json",
++ "serde_urlencoded",
++ "sync_wrapper",
++ "tokio",
++ "tokio-native-tls",
++ "tower",
++ "tower-http",
++ "tower-service",
++ "url",
++ "wasm-bindgen",
++ "wasm-bindgen-futures",
++ "web-sys",
++]
++
++[[package]]
++name = "ring"
++version = "0.17.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "getrandom 0.2.17",
++ "libc",
++ "untrusted",
++ "windows-sys 0.52.0",
++]
++
++[[package]]
++name = "rustix"
++version = "1.1.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190"
++dependencies = [
++ "bitflags",
++ "errno",
++ "libc",
++ "linux-raw-sys",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "rustls"
++version = "0.23.38"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "69f9466fb2c14ea04357e91413efb882e2a6d4a406e625449bc0a5d360d53a21"
++dependencies = [
++ "once_cell",
++ "rustls-pki-types",
++ "rustls-webpki",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-pki-types"
++version = "1.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "be040f8b0a225e40375822a563fa9524378b9d63112f53e19ffff34df5d33fdd"
++dependencies = [
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-webpki"
++version = "0.103.13"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "61c429a8649f110dddef65e2a5ad240f747e85f7758a6bccc7e5777bd33f756e"
++dependencies = [
++ "ring",
++ "rustls-pki-types",
++ "untrusted",
++]
++
++[[package]]
++name = "rustversion"
++version = "1.0.22"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b39cdef0fa800fc44525c84ccb54a029961a8215f9619753635a9c0d2538d46d"
++
++[[package]]
++name = "ryu"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
++
++[[package]]
++name = "schannel"
++version = "0.1.29"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "91c1b7e4904c873ef0710c1f407dde2e6287de2bebc1bbbf7d430bb7cbffd939"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "security-framework"
++version = "3.7.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b7f4bc775c73d9a02cde8bf7b2ec4c9d12743edf609006c7facc23998404cd1d"
++dependencies = [
++ "bitflags",
++ "core-foundation 0.10.1",
++ "core-foundation-sys",
++ "libc",
++ "security-framework-sys",
++]
++
++[[package]]
++name = "security-framework-sys"
++version = "2.17.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6ce2691df843ecc5d231c0b14ece2acc3efb62c0a398c7e1d875f3983ce020e3"
++dependencies = [
++ "core-foundation-sys",
++ "libc",
++]
++
++[[package]]
++name = "semver"
++version = "1.0.28"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
++
++[[package]]
++name = "serde"
++version = "1.0.228"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
++dependencies = [
++ "serde_core",
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_core"
++version = "1.0.228"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad"
++dependencies = [
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_derive"
++version = "1.0.228"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "serde_json"
++version = "1.0.149"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "83fc039473c5595ace860d8c4fafa220ff474b3fc6bfdb4293327f1a37e94d86"
++dependencies = [
++ "itoa",
++ "memchr",
++ "serde",
++ "serde_core",
++ "zmij",
++]
++
++[[package]]
++name = "serde_urlencoded"
++version = "0.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d3491c14715ca2294c4d6a88f15e84739788c1d030eed8c110436aafdaa2f3fd"
++dependencies = [
++ "form_urlencoded",
++ "itoa",
++ "ryu",
++ "serde",
++]
++
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures",
++ "digest",
++]
++
++[[package]]
++name = "shlex"
++version = "1.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
++
++[[package]]
++name = "slab"
++version = "0.4.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
++
++[[package]]
++name = "smallvec"
++version = "1.15.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03"
++
++[[package]]
++name = "socket2"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3a766e1110788c36f4fa1c2b71b387a7815aa65f88ce0229841826633d93723e"
++dependencies = [
++ "libc",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "stable_deref_trait"
++version = "1.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
++
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
++[[package]]
++name = "syn"
++version = "2.0.117"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e665b8803e7b1d2a727f4023456bbbbe74da67099c585258af0ad9c5013b9b99"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "sync_wrapper"
++version = "1.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0bf256ce5efdfa370213c1dabab5935a12e49f2c58d15e9eac2870d3b4f27263"
++dependencies = [
++ "futures-core",
++]
++
++[[package]]
++name = "synstructure"
++version = "0.13.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "728a70f3dbaf5bab7f0c4b1ac8d7ae5ea60a4b5549c8a5914361c99147a709d2"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "system-configuration"
++version = "0.7.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a13f3d0daba03132c0aa9767f98351b3488edc2c100cda2d2ec2b04f3d8d3c8b"
++dependencies = [
++ "bitflags",
++ "core-foundation 0.9.4",
++ "system-configuration-sys",
++]
++
++[[package]]
++name = "system-configuration-sys"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e1d1b10ced5ca923a1fcb8d03e96b8d3268065d724548c0211415ff6ac6bac4"
++dependencies = [
++ "core-foundation-sys",
++ "libc",
++]
++
++[[package]]
++name = "tempfile"
++version = "3.27.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
++dependencies = [
++ "fastrand",
++ "getrandom 0.4.2",
++ "once_cell",
++ "rustix",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "tinystr"
++version = "0.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c8323304221c2a851516f22236c5722a72eaa19749016521d6dff0824447d96d"
++dependencies = [
++ "displaydoc",
++ "zerovec",
++]
++
++[[package]]
++name = "tokio"
++version = "1.52.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a91135f59b1cbf38c91e73cf3386fca9bb77915c45ce2771460c9d92f0f3d776"
++dependencies = [
++ "bytes",
++ "libc",
++ "mio",
++ "pin-project-lite",
++ "socket2",
++ "tokio-macros",
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "tokio-macros"
++version = "2.7.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "385a6cb71ab9ab790c5fe8d67f1645e6c450a7ce006a33de03daa956cf70a496"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "tokio-native-tls"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2"
++dependencies = [
++ "native-tls",
++ "tokio",
++]
++
++[[package]]
++name = "tokio-rustls"
++version = "0.26.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1729aa945f29d91ba541258c8df89027d5792d85a8841fb65e8bf0f4ede4ef61"
++dependencies = [
++ "rustls",
++ "tokio",
++]
++
++[[package]]
++name = "tokio-util"
++version = "0.7.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ae9cec805b01e8fc3fd2fe289f89149a9b66dd16786abd8b19cfa7b48cb0098"
++dependencies = [
++ "bytes",
++ "futures-core",
++ "futures-sink",
++ "pin-project-lite",
++ "tokio",
++]
++
++[[package]]
++name = "tower"
++version = "0.5.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ebe5ef63511595f1344e2d5cfa636d973292adc0eec1f0ad45fae9f0851ab1d4"
++dependencies = [
++ "futures-core",
++ "futures-util",
++ "pin-project-lite",
++ "sync_wrapper",
++ "tokio",
++ "tower-layer",
++ "tower-service",
++]
++
++[[package]]
++name = "tower-http"
++version = "0.6.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d4e6559d53cc268e5031cd8429d05415bc4cb4aefc4aa5d6cc35fbf5b924a1f8"
++dependencies = [
++ "bitflags",
++ "bytes",
++ "futures-util",
++ "http",
++ "http-body",
++ "iri-string",
++ "pin-project-lite",
++ "tower",
++ "tower-layer",
++ "tower-service",
++]
++
++[[package]]
++name = "tower-layer"
++version = "0.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e"
++
++[[package]]
++name = "tower-service"
++version = "0.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
++
++[[package]]
++name = "tracing"
++version = "0.1.44"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
++dependencies = [
++ "pin-project-lite",
++ "tracing-core",
++]
++
++[[package]]
++name = "tracing-core"
++version = "0.1.36"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
++dependencies = [
++ "once_cell",
++]
++
++[[package]]
++name = "try-lock"
++version = "0.2.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
++
++[[package]]
++name = "typenum"
++version = "1.19.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "562d481066bde0658276a35467c4af00bdc6ee726305698a55b86e61d7ad82bb"
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.24"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
++
++[[package]]
++name = "unicode-xid"
++version = "0.2.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
++
++[[package]]
++name = "untrusted"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
++
++[[package]]
++name = "url"
++version = "2.5.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
++dependencies = [
++ "form_urlencoded",
++ "idna",
++ "percent-encoding",
++ "serde",
++]
++
++[[package]]
++name = "utf8_iter"
++version = "1.0.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
++
++[[package]]
++name = "vcpkg"
++version = "0.2.15"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
++
++[[package]]
++name = "version_check"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
++
++[[package]]
++name = "want"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
++dependencies = [
++ "try-lock",
++]
++
++[[package]]
++name = "wasi"
++version = "0.11.1+wasi-snapshot-preview1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
++
++[[package]]
++name = "wasip2"
++version = "1.0.2+wasi-0.2.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9517f9239f02c069db75e65f174b3da828fe5f5b945c4dd26bd25d89c03ebcf5"
++dependencies = [
++ "wit-bindgen",
++]
++
++[[package]]
++name = "wasip3"
++version = "0.4.0+wasi-0.3.0-rc-2026-01-06"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5428f8bf88ea5ddc08faddef2ac4a67e390b88186c703ce6dbd955e1c145aca5"
++dependencies = [
++ "wit-bindgen",
++]
++
++[[package]]
++name = "wasm-bindgen"
++version = "0.2.118"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0bf938a0bacb0469e83c1e148908bd7d5a6010354cf4fb73279b7447422e3a89"
++dependencies = [
++ "cfg-if",
++ "once_cell",
++ "rustversion",
++ "wasm-bindgen-macro",
++ "wasm-bindgen-shared",
++]
++
++[[package]]
++name = "wasm-bindgen-futures"
++version = "0.4.68"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f371d383f2fb139252e0bfac3b81b265689bf45b6874af544ffa4c975ac1ebf8"
++dependencies = [
++ "js-sys",
++ "wasm-bindgen",
++]
++
++[[package]]
++name = "wasm-bindgen-macro"
++version = "0.2.118"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "eeff24f84126c0ec2db7a449f0c2ec963c6a49efe0698c4242929da037ca28ed"
++dependencies = [
++ "quote",
++ "wasm-bindgen-macro-support",
++]
++
++[[package]]
++name = "wasm-bindgen-macro-support"
++version = "0.2.118"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9d08065faf983b2b80a79fd87d8254c409281cf7de75fc4b773019824196c904"
++dependencies = [
++ "bumpalo",
++ "proc-macro2",
++ "quote",
++ "syn",
++ "wasm-bindgen-shared",
++]
++
++[[package]]
++name = "wasm-bindgen-shared"
++version = "0.2.118"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5fd04d9e306f1907bd13c6361b5c6bfc7b3b3c095ed3f8a9246390f8dbdee129"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "wasm-encoder"
++version = "0.244.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "990065f2fe63003fe337b932cfb5e3b80e0b4d0f5ff650e6985b1048f62c8319"
++dependencies = [
++ "leb128fmt",
++ "wasmparser",
++]
++
++[[package]]
++name = "wasm-metadata"
++version = "0.244.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bb0e353e6a2fbdc176932bbaab493762eb1255a7900fe0fea1a2f96c296cc909"
++dependencies = [
++ "anyhow",
++ "indexmap",
++ "wasm-encoder",
++ "wasmparser",
++]
++
++[[package]]
++name = "wasmparser"
++version = "0.244.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "47b807c72e1bac69382b3a6fb3dbe8ea4c0ed87ff5629b8685ae6b9a611028fe"
++dependencies = [
++ "bitflags",
++ "hashbrown 0.15.5",
++ "indexmap",
++ "semver",
++]
++
++[[package]]
++name = "web-sys"
++version = "0.3.95"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4f2dfbb17949fa2088e5d39408c48368947b86f7834484e87b73de55bc14d97d"
++dependencies = [
++ "js-sys",
++ "wasm-bindgen",
++]
++
++[[package]]
++name = "windows-core"
++version = "0.62.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8e83a14d34d0623b51dce9581199302a221863196a1dde71a7663a4c2be9deb"
++dependencies = [
++ "windows-implement",
++ "windows-interface",
++ "windows-link",
++ "windows-result",
++ "windows-strings",
++]
++
++[[package]]
++name = "windows-implement"
++version = "0.60.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "053e2e040ab57b9dc951b72c264860db7eb3b0200ba345b4e4c3b14f67855ddf"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "windows-interface"
++version = "0.59.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f316c4a2570ba26bbec722032c4099d8c8bc095efccdc15688708623367e358"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
++
++[[package]]
++name = "windows-registry"
++version = "0.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "02752bf7fbdcce7f2a27a742f798510f3e5ad88dbe84871e5168e2120c3d5720"
++dependencies = [
++ "windows-link",
++ "windows-result",
++ "windows-strings",
++]
++
++[[package]]
++name = "windows-result"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-strings"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.52.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
++dependencies = [
++ "windows-targets",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.61.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
++dependencies = [
++ "windows_aarch64_gnullvm",
++ "windows_aarch64_msvc",
++ "windows_i686_gnu",
++ "windows_i686_gnullvm",
++ "windows_i686_msvc",
++ "windows_x86_64_gnu",
++ "windows_x86_64_gnullvm",
++ "windows_x86_64_msvc",
++]
++
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
++
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
++
++[[package]]
++name = "windows_i686_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
++
++[[package]]
++name = "windows_i686_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
++
++[[package]]
++name = "windows_i686_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
++
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
++
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
++
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
++
++[[package]]
++name = "wit-bindgen"
++version = "0.51.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d7249219f66ced02969388cf2bb044a09756a083d0fab1e566056b04d9fbcaa5"
++dependencies = [
++ "wit-bindgen-rust-macro",
++]
++
++[[package]]
++name = "wit-bindgen-core"
++version = "0.51.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ea61de684c3ea68cb082b7a88508a8b27fcc8b797d738bfc99a82facf1d752dc"
++dependencies = [
++ "anyhow",
++ "heck",
++ "wit-parser",
++]
++
++[[package]]
++name = "wit-bindgen-rust"
++version = "0.51.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b7c566e0f4b284dd6561c786d9cb0142da491f46a9fbed79ea69cdad5db17f21"
++dependencies = [
++ "anyhow",
++ "heck",
++ "indexmap",
++ "prettyplease",
++ "syn",
++ "wasm-metadata",
++ "wit-bindgen-core",
++ "wit-component",
++]
++
++[[package]]
++name = "wit-bindgen-rust-macro"
++version = "0.51.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0c0f9bfd77e6a48eccf51359e3ae77140a7f50b1e2ebfe62422d8afdaffab17a"
++dependencies = [
++ "anyhow",
++ "prettyplease",
++ "proc-macro2",
++ "quote",
++ "syn",
++ "wit-bindgen-core",
++ "wit-bindgen-rust",
++]
++
++[[package]]
++name = "wit-component"
++version = "0.244.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9d66ea20e9553b30172b5e831994e35fbde2d165325bec84fc43dbf6f4eb9cb2"
++dependencies = [
++ "anyhow",
++ "bitflags",
++ "indexmap",
++ "log",
++ "serde",
++ "serde_derive",
++ "serde_json",
++ "wasm-encoder",
++ "wasm-metadata",
++ "wasmparser",
++ "wit-parser",
++]
++
++[[package]]
++name = "wit-parser"
++version = "0.244.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ecc8ac4bc1dc3381b7f59c34f00b67e18f910c2c0f50015669dde7def656a736"
++dependencies = [
++ "anyhow",
++ "id-arena",
++ "indexmap",
++ "log",
++ "semver",
++ "serde",
++ "serde_derive",
++ "serde_json",
++ "unicode-xid",
++ "wasmparser",
++]
++
++[[package]]
++name = "writeable"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1ffae5123b2d3fc086436f8834ae3ab053a283cfac8fe0a0b8eaae044768a4c4"
++
++[[package]]
++name = "yoke"
++version = "0.8.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "abe8c5fda708d9ca3df187cae8bfb9ceda00dd96231bed36e445a1a48e66f9ca"
++dependencies = [
++ "stable_deref_trait",
++ "yoke-derive",
++ "zerofrom",
++]
++
++[[package]]
++name = "yoke-derive"
++version = "0.8.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "de844c262c8848816172cef550288e7dc6c7b7814b4ee56b3e1553f275f1858e"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++ "synstructure",
++]
++
++[[package]]
++name = "zerofrom"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "69faa1f2a1ea75661980b013019ed6687ed0e83d069bc1114e2cc74c6c04c4df"
++dependencies = [
++ "zerofrom-derive",
++]
++
++[[package]]
++name = "zerofrom-derive"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "11532158c46691caf0f2593ea8358fed6bbf68a0315e80aae9bd41fbade684a1"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++ "synstructure",
++]
++
++[[package]]
++name = "zeroize"
++version = "1.8.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b97154e67e32c85465826e8bcc1c59429aaaf107c1e4a9e53c8d8ccd5eff88d0"
++
++[[package]]
++name = "zerotrie"
++version = "0.2.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0f9152d31db0792fa83f70fb2f83148effb5c1f5b8c7686c3459e361d9bc20bf"
++dependencies = [
++ "displaydoc",
++ "yoke",
++ "zerofrom",
++]
++
++[[package]]
++name = "zerovec"
++version = "0.11.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "90f911cbc359ab6af17377d242225f4d75119aec87ea711a880987b18cd7b239"
++dependencies = [
++ "yoke",
++ "zerofrom",
++ "zerovec-derive",
++]
++
++[[package]]
++name = "zerovec-derive"
++version = "0.11.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "625dc425cab0dca6dc3c3319506e6593dcb08a9f387ea3b284dbd52a92c40555"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "zmij"
++version = "1.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+diff --git a/tests/google-oauth-core/Cargo.toml b/tests/google-oauth-core/Cargo.toml
+new file mode 100644
+index 0000000..7ad96da
+--- /dev/null
++++ b/tests/google-oauth-core/Cargo.toml
+@@ -0,0 +1,16 @@
++[package]
++name = "dnminh-google-oauth-tests"
++version = "0.0.0"
++edition = "2021"
++publish = false
++
++[workspace]
++
++[dependencies]
++chrono = "=0.4.44"
++reqwest = { version = "=0.12.28", features = ["json"] }
++serde = { version = "=1.0.228", features = ["derive"] }
++serde_json = "=1.0.149"
++sha2 = "0.10"
++tokio = { version = "=1.52.0", features = ["macros", "net", "io-util", "rt", "time"] }
++url = "=2.5.8"
+diff --git a/tests/google-oauth-core/README.md b/tests/google-oauth-core/README.md
+new file mode 100644
+index 0000000..c55aa32
+--- /dev/null
++++ b/tests/google-oauth-core/README.md
+@@ -0,0 +1,22 @@
++# Google OAuth source tests
++
++This crate compiles the production desktop and core Google OAuth modules, their
++shared runtime configuration helper, and the production desktop token model.
++Only logging and the application HTTP-client factory are replaced with local
++test shims. HTTP regression tests call ephemeral loopback servers and use clearly
++synthetic credentials; they never require a real Google account.
++
++```sh
++cargo test --locked --manifest-path tests/google-oauth-core/Cargo.toml
++```
++
++The full core crate is also checked by:
++
++```sh
++cargo test --locked -p cockpit-core --no-default-features modules::oauth -- --test-threads=1
++```
++
++These tests cover missing/custom configuration, client-identity changes requiring
++reauthorization, optional installed-app secrets, safe errors, and existing token
++refresh behavior. They do not claim that an arbitrary Google project has access
++to the inherited specialized Antigravity scopes.
+diff --git a/tests/google-oauth-core/src/lib.rs b/tests/google-oauth-core/src/lib.rs
+new file mode 100644
+index 0000000..0a5d385
+--- /dev/null
++++ b/tests/google-oauth-core/src/lib.rs
+@@ -0,0 +1,18 @@
++//! Real desktop/core Google OAuth source tests, without the desktop GUI graph.
++#![allow(dead_code)]
++
++pub mod models;
++pub mod modules;
++
++pub mod utils {
++    pub mod http {
++        pub fn create_client(seconds: u64) -> reqwest::Client {
++            reqwest::Client::builder().no_proxy()
++                .timeout(std::time::Duration::from_secs(seconds)).build().unwrap()
++        }
++
++        pub fn create_client_with_proxy(seconds: u64, _proxy: Option<&str>) -> Result<reqwest::Client, String> {
++            Ok(create_client(seconds))
++        }
++    }
++}
+diff --git a/tests/google-oauth-core/src/models.rs b/tests/google-oauth-core/src/models.rs
+new file mode 100644
+index 0000000..1363423
+--- /dev/null
++++ b/tests/google-oauth-core/src/models.rs
+@@ -0,0 +1,3 @@
++#[path = "../../../src-tauri/src/models/token.rs"]
++mod token;
++pub use token::TokenData;
+diff --git a/tests/google-oauth-core/src/modules.rs b/tests/google-oauth-core/src/modules.rs
+new file mode 100644
+index 0000000..effda77
+--- /dev/null
++++ b/tests/google-oauth-core/src/modules.rs
+@@ -0,0 +1,10 @@
++#[path = "../../../src-tauri/src/modules/oauth.rs"]
++pub mod oauth;
++#[path = "../../../crates/cockpit-core/src/modules/oauth.rs"]
++pub mod core_oauth;
++
++pub mod logger {
++    pub fn log_info(_message: &str) {}
++    pub fn log_warn(_message: &str) {}
++    pub fn log_error(_message: &str) {}
++}
