@@ -1,5 +1,5 @@
 /* ============================================
-   DNMINH AI Desktop - theme tokens
+   DNMINH AI Workspace - theme tokens
    ============================================ */
 
 /* Important limits in the first layer also override component-specific important styles. */
@@ -15,6 +15,8 @@
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'SFMono-Regular', 'Consolas',
     'DejaVu Sans Mono', monospace;
 
+  /* Light palette verified against hosonhapkhau.web.app/assets/index-C1xgjmKq.css. */
+  color-scheme: light;
   /* Brand Colors */
   --primary: #1f5a43;
   --focus-ring: #2d5fae;
@@ -35,13 +37,13 @@
   --bg-surface: var(--bg-secondary);
   /* Soft panels: cards / list rows (slight transparency to show gradient) */
   --bg-tertiary: #f3efe7;
-  --bg-card: #fffdf8;
+  --bg-card: #ffffff;
   --bg-hover: rgba(15, 23, 42, 0.06);
 
   /* Text Colors */
   --text-primary: #1f1e1b;
   --text-secondary: #48443d;
-  --text-muted: #675f53;
+  --text-muted: #6b655b;
   --text-placeholder: var(--text-secondary);
 
   /* Foregrounds for text and icons on tinted surfaces. */
@@ -54,8 +56,8 @@
   --heading-gradient: linear-gradient(var(--text-primary), var(--text-primary));
 
   /* Border Colors */
-  --border: #e1dace;
-  --border-light: #e8e2d7;
+  --border: #e4ded2;
+  --border-light: #eee9df;
 
   /* Shadows */
   --shadow-sm: 0 2px 6px #e8e2d7;

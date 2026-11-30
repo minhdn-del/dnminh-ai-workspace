@@ -273,6 +273,7 @@ impl ProfileStore {
                 created_at: chrono::Utc::now().timestamp(),
                 last_opened_at: None,
                 archived: false,
+                light_session_enabled: false,
                 bookmarks: Vec::new(),
             };
             registry.profiles.push(profile.clone());
@@ -313,6 +314,33 @@ impl ProfileStore {
             profile.last_opened_at = Some(chrono::Utc::now().timestamp());
             Ok(())
         })
+    }
+
+    pub fn set_light_session(&self, id: &str, enabled: bool) -> Result<(), String> {
+        validate_id(id)?;
+        self.mutate(|registry| {
+            let profile = registry
+                .profiles
+                .iter_mut()
+                .find(|profile| profile.id == id)
+                .ok_or_else(not_found)?;
+            profile.light_session_enabled = enabled;
+            Ok(())
+        })
+    }
+
+    /// WebView2 owns this separate persistent store. Do not copy cookies from the
+    /// external Chrome/Edge directories or infer their authentication state.
+    pub fn embedded_directory(&self, id: &str) -> Result<PathBuf, String> {
+        validate_id(id)?;
+        ensure_directory(&self.root)?;
+        let parent = self.root.join("profiles");
+        ensure_directory(&parent)?;
+        let profile_root = parent.join(id);
+        ensure_directory(&profile_root)?;
+        let directory = profile_root.join("webview2");
+        ensure_directory(&directory)?;
+        Ok(directory)
     }
 
     pub fn save_bookmark(

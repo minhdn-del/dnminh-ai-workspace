@@ -1,14 +1,20 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DNMINH AI Workspace — AI Browser UI test</title>
   <link rel="stylesheet" href="fixture.css">
   <style>
-    body { overflow: auto; }
-    .fixture-shell { max-width: 1240px; margin: 0 auto; padding: 36px 36px 22px; }
-    .fixture-note { margin: 24px 0 0; color: var(--text-muted); font: 10px var(--font-sans); text-align: right; }
+    body { overflow: hidden; }
+    .fixture-shell { height: 100vh; display: flex; flex-direction: column; padding: 20px 24px 12px; }
+    .fixture-note { margin: 6px 0 0; color: var(--text-muted); font: 9px var(--font-sans); text-align: right; flex-shrink: 0; }
+    .fixture-native-surface { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; position: fixed; z-index: 100000; background: #fff; color: #6b655b; box-sizing: border-box; text-align: center; }
+    .fixture-native-surface strong { font: 500 10px var(--font-sans); letter-spacing: .1em; }
+    .fixture-native-surface p { max-width: 390px; margin: 0; font: 12px/1.8 var(--font-sans); }
+    .fixture-native-surface textarea { width: min(460px, 90%); height: 68px; resize: none; border: 1px solid #e4ded2; padding: 12px; border-radius: 8px; background: #faf8f4; font: 11px/1.6 var(--font-sans); }
+    .fixture-overlay { padding: 40px; border: 1px solid #e4ded2; margin: auto; }
+    .fixture-search > button { display: none; }
   </style>
 </head>
 <body><div id="root"></div><script src="fixture.js"></script></body>

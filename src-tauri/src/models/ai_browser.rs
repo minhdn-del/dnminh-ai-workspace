@@ -41,6 +41,9 @@ pub struct BrowserProfile {
     pub created_at: i64,
     pub last_opened_at: Option<i64>,
     pub archived: bool,
+    /// Local rendering preference only. Older registries default to disabled.
+    #[serde(default)]
+    pub light_session_enabled: bool,
     pub bookmarks: Vec<BrowserBookmark>,
 }
 

@@ -1,6 +1,14 @@
 pub mod account;
 pub(crate) mod ai_browser_launcher;
 pub(crate) mod ai_browser_profiles;
+pub(crate) mod ai_browser_embedded;
+pub(crate) mod ai_browser_embedded_policy;
+#[cfg(target_os = "windows")]
+pub(crate) mod ai_browser_embedded_scheduling;
+#[cfg(target_os = "windows")]
+pub(crate) mod ai_browser_embedded_security_windows;
+#[cfg(target_os = "windows")]
+pub(crate) mod ai_browser_native_dispatch_windows;
 pub(crate) mod account_groups_store;
 pub mod account_index_repair;
 #[path = "../../../crates/cockpit-core/src/modules/account_query_identity.rs"]

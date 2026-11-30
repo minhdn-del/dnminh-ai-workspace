@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aiBrowserErrorKey, normalizeAiBrowserProfile, normalizeChatGptBookmark } from './aiBrowser';
+import { aiBrowserErrorKey, findLinkedAiBrowserProfile, normalizeAiBrowserProfile, normalizeChatGptBookmark } from './aiBrowser';
 import { matchesAiBrowserSearch } from './platformSearch';
 import { isMainWindowNavigablePage } from '../types/navigation';
+
+test('Codex opens only the explicitly linked active browser profile', () => {
+  const profiles = [{ id: 'one', archived: false }, { id: 'two', archived: true }];
+  assert.equal(findLinkedAiBrowserProfile(profiles, 'one'), profiles[0]);
+  for (const id of [null, 'two', 'missing']) {
+    assert.equal(findLinkedAiBrowserProfile(profiles, id), undefined);
+  }
+});
 
 test('bookmark validation keeps ChatGPT links and rejects other origins or browser arguments', () => {
   assert.deepEqual(normalizeChatGptBookmark('  My project  ', ' https://CHATGPT.com/g/g-p-123/project?view=chat#latest '), {

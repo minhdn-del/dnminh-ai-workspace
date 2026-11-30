@@ -7,3 +7,7 @@ The DNMINH desktop adaptation changed the interface, product name and Windows pa
 Source for this distribution is available in [minhdn-del/dnminh-ai-workspace](https://github.com/minhdn-del/dnminh-ai-workspace). Build results identify their source commit in GitHub Actions.
 
 Inter and Fraunces are sourced from @fontsource/inter and @fontsource/fraunces 5.3.0 under the SIL Open Font License 1.1. Their license files are included in the source and desktop bundles.
+
+The optional “LightSession · safe mode” rendering helper is original DNMINH code, informed by the long-conversation performance problem discussed by [11me/light-session](https://github.com/11me/light-session) and the CSS Containment specification. It is not the upstream LightSession/LightSession Pro browser extension and does not include or redistribute that extension's source. No affiliation with or endorsement by its authors is implied. See [docs/LIGHTSESSION.md](docs/LIGHTSESSION.md) for the source review, precise feature scope, and limitations.
+
+WRY 0.54.4 by the Tauri Programme within The Commons Conservancy is vendored under its original Apache-2.0 OR MIT license. DNMINH applies a minimal Windows child-webview cleanup fix so releasing a chat session cannot detach the main shell's resize/focus handler. See [vendor/wry/DNMINH-PATCH.md](vendor/wry/DNMINH-PATCH.md); both upstream license texts remain included in that directory.

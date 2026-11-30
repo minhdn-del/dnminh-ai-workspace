@@ -1,5 +1,6 @@
 pub mod account;
 pub mod ai_browser;
+pub mod ai_browser_embedded;
 pub(crate) mod cli_launch_path;
 pub mod antigravity_legacy_instance;
 pub mod antigravity_proxy;

@@ -620,6 +620,12 @@ pub fn resume_requested_main_window_restore<R: Runtime>(app: &AppHandle<R>) {
 pub fn destroy_main_window_to_tray<R: Runtime>(window: &Window<R>) -> Result<(), String> {
     // Persist size before destroy so tray reopen can restore geometry (#948 / #1132).
     main_window_state::capture_and_save_from_window_handle(window);
+    // Live embedded ChatGPT tabs may contain drafts, uploads or a voice session.
+    // Minimizing is not consent to release them. Keep the existing shell/children
+    // alive; explicit profile release and app Quit still destroy their renderers.
+    if super::ai_browser_embedded::has_open_sessions() {
+        return window.hide().map_err(|err| err.to_string());
+    }
     main_window_tray_state().destroyed_to_tray = true;
     if let Err(err) = window.destroy() {
         *main_window_tray_state() = MainWindowTrayState::default();
