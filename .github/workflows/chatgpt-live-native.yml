@@ -1,0 +1,63 @@
+name: Observe public ChatGPT in native WebView2
+
+on:
+  push:
+    branches: ['test/chatgpt-live-native']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-chatgpt-native-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 2
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  public-native-observation:
+    name: Capture anonymous public page without interaction
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: windows-public-probe-registry-${{ hashFiles('tests/ai-browser-native/Cargo.lock') }}
+          restore-keys: |
+            windows-public-probe-registry-
+            windows-cargo-registry-
+
+      - name: Build passive native public-site observer
+        run: cargo build --locked --manifest-path tests/ai-browser-native/Cargo.toml --bin public_probe
+
+      - name: Observe public ChatGPT and capture native pixels
+        run: node scripts/probe-chatgpt-native.cjs
+
+      # An observation can show a challenge, login page or network error. This
+      # workflow does not assert authenticated chat, performance, or app acceptance.
+      - name: Upload sanitized metadata and anonymous native screenshot
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ChatGPT-Public-Native-Observation
+          path: |
+            test-results/chatgpt-public-probe/report.json
+            test-results/chatgpt-public-probe/chatgpt-native-public.png
+          if-no-files-found: warn
+          retention-days: 30

@@ -378,6 +378,7 @@ dependencies = [
  "tao",
  "url",
  "webview2-com",
+ "windows",
  "wry",
 ]
 
