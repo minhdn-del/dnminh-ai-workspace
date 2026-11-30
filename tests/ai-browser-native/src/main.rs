@@ -132,6 +132,17 @@ mod smoke {
         while Instant::now() < deadline { pump(event_loop); }
         assert_eq!(delivered.load(Ordering::SeqCst), before, "disabled web messages must never reach the native receiver");
         unsafe { core.remove_WebMessageReceived(token)?; }
+        // Geolocation waits for document visibility before requesting permission:
+        // https://www.w3.org/TR/geolocation/#request-a-position
+        // Hidden controllers would leave the callback pending without exercising
+        // the production native permission handler at all.
+        view.set_visible(true)?;
+        view.focus()?;
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            if eval(event_loop, view, "document.visibilityState === 'visible'")? == true { break; }
+            if Instant::now() > deadline { return Err("permission fixture did not become visible".into()); }
+        }
         eval(event_loop, view, "window.fixtureGeo = null; navigator.geolocation.getCurrentPosition(() => { window.fixtureGeo = 'allowed'; }, e => { window.fixtureGeo = e.code; }); true")?;
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
@@ -139,6 +150,7 @@ mod smoke {
             if !value.is_null() { assert_eq!(value, 1, "untrusted origin geolocation must be denied"); break; }
             if Instant::now() > deadline { return Err("permission policy did not deny fixture geolocation".into()); }
         }
+        view.set_visible(false)?;
         Ok(())
     }
 

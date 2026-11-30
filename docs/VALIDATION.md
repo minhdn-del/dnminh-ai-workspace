@@ -26,6 +26,10 @@ Các trạng thái này là bằng chứng phát triển trước CI, không ph�
 
 Native fixture đã biên dịch và chạy nhưng thất bại ở giả định `window.ipc.postMessage` phải ném exception khi transport bị tắt. Các kiểm tra native settings trước đó đã xác nhận WebMessage và host objects tắt; chưa thể suy ra kết quả nhận message chỉ từ hành vi exception. Đã thay phép kiểm bằng receiver native chỉ có trong test, thêm đối chứng bật transport để chứng minh receiver hoạt động, sau đó tắt lại và yêu cầu **không có message nào được giao**. Các gate Rust tiếp theo và bộ cài của run này không được công bố là đạt. Lượt chạy mới phải xác nhận kết quả thực tế.
 
+## Sửa điều kiện hiển thị của bài thử quyền native
+
+[Run 46424607594](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46424607594), source `52785ca2a1c5412f2a5b9466a19275c5f39b2542`: phép đo nhận message với đối chứng đã đi qua; fixture tiếp tục tới geolocation và timeout do controller thử nghiệm đang ẩn. Đây không phải bằng chứng quyền được cấp. Theo [W3C Geolocation, Request a position](https://www.w3.org/TR/geolocation/#request-a-position), tài liệu ẩn chờ hiển thị trước bước xin quyền. Đã sửa fixture để show/focus và chờ `document.visibilityState` là `visible`, giữ nguyên assertion phải nhận `PERMISSION_DENIED`, rồi ẩn controller trở lại. Mã bảo vệ production không đổi. Full native suite và các gate tiếp theo vẫn cần lượt CI mới xác nhận.
+
 ## Phân biệt các loại bằng chứng
 
 1. **Unit/policy tests:** chạy code validation, registry, migration, lưu trữ, boundary và logic thuần; không tự chứng minh phiên đăng nhập web.
