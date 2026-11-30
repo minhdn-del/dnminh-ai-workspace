@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Run separately: node scripts/test-ai-browser-ui.cjs
-// Optional: AI_BROWSER_TEST_EXECUTABLE, AI_BROWSER_TEST_SCREENSHOT, AI_BROWSER_TEST_REPORT.
+// Optional: AI_BROWSER_TEST_EXECUTABLE, AI_BROWSER_TEST_SCREENSHOT, AI_BROWSER_TEST_REPORT,
+// AI_BROWSER_TEST_CPU_THROTTLE (Chromium CPU slowdown factor, >= 1).
 // Requires an installed Chromium/Chrome/Edge browser. No ChatGPT/network/account access.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -92,17 +93,30 @@ async function run() {
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
     return response.result.value;
   };
+  const uiState = () => ev(`({
+    selectedTitle: document.querySelector('#ai-browser-profile-title')?.textContent,
+    selectedProfile: document.querySelector('.ai-browser-profile.is-selected strong')?.textContent,
+    bookmarkFormOpen: !!document.querySelector('.ai-browser-bookmark-form'),
+    editorOpen: !!document.querySelector('.ai-browser-editor')?.open,
+    buttons: [...document.querySelectorAll('button')].map(e => ({text:e.textContent.trim(), disabled:e.disabled})),
+    alerts: [...document.querySelectorAll('[role="alert"]')].map(e => e.textContent.trim())
+  })`);
   const until = async (expression, description) => {
     for (let attempt = 0; attempt < 80; attempt++) {
       if (await ev(expression)) return;
       await wait(50);
     }
-    throw new Error(`UI condition failed: ${description}`);
+    throw new Error(`UI condition failed: ${description}\nExpression: ${expression}\nState: ${JSON.stringify(await uiState())}`);
   };
   const element = (selector) => `document.querySelector(${JSON.stringify(selector)})`;
   const button = (text, scope = 'document') => `[...${scope}.querySelectorAll('button')].find((item) => item.textContent.trim() === ${JSON.stringify(text)})`;
   const clickExpression = async (expression, repeat = 1) => {
-    const point = await ev(`(() => { const e = ${expression}; if (!e) throw Error('Missing control'); if (e.disabled) throw Error('Disabled control'); e.scrollIntoView({block:'center',inline:'center'}); const r = e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
+    let point;
+    try {
+      point = await ev(`(() => { const e = ${expression}; if (!e) throw Error('Missing control'); if (e.disabled) throw Error('Disabled control'); e.scrollIntoView({block:'center',inline:'center'}); const r = e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
+    } catch (error) {
+      throw new Error(`UI click failed: ${expression}\n${error.message}\nState: ${JSON.stringify(await uiState())}`);
+    }
     for (let i = 0; i < repeat; i++) {
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
@@ -118,9 +132,25 @@ async function run() {
   };
   const commandCount = (command) => ev(`window.fixture.calls.filter((call) => call.command === ${JSON.stringify(command)}).length`);
   const lastOpen = () => ev(`window.fixture.calls.filter((call) => call.command === 'ai_browser_open_profile').at(-1)`);
+  // Profile selection renders before its effect clears the previous bookmark form.
+  // Wait for both the selected title and the user-visible collapsed form before acting.
+  const profileReady = (name) => until(`
+    document.querySelector('#ai-browser-profile-title')?.textContent === ${JSON.stringify(name)} &&
+    document.querySelector('.ai-browser-profile.is-selected strong')?.textContent === ${JSON.stringify(name)} &&
+    !document.querySelector('.ai-browser-bookmark-form') &&
+    !!(${button('Ghim liên kết')})`, `profile ${name} selected with bookmark form collapsed`);
+  const selectProfile = async (name) => {
+    await clickExpression(`[...document.querySelectorAll('.ai-browser-profile')].find(e => e.querySelector('strong')?.textContent === ${JSON.stringify(name)})`);
+    await profileReady(name);
+  };
 
   await send('Runtime.enable');
   await send('Page.enable');
+  if (process.env.AI_BROWSER_TEST_CPU_THROTTLE) {
+    const rate = Number(process.env.AI_BROWSER_TEST_CPU_THROTTLE);
+    assert.ok(Number.isFinite(rate) && rate >= 1, 'AI_BROWSER_TEST_CPU_THROTTLE must be a finite number >= 1');
+    await send('Emulation.setCPUThrottlingRate', { rate });
+  }
   await until(`!!document.querySelector('.ai-browser-empty h2') && !document.querySelector('.ai-browser-header button').disabled`, 'initial empty state and browser detection');
   assert.equal(await commandCount('ai_browser_open_profile'), 0, 'mounting must never launch a browser');
   result.emptyState = true;
@@ -130,7 +160,7 @@ async function run() {
   await fill('.ai-browser-editor input[type="text"]', 'Công việc');
   await click('.ai-browser-colors label:nth-of-type(2)');
   await clickText('Tạo hồ sơ');
-  await until(`document.querySelector('#ai-browser-profile-title')?.textContent === 'Công việc'`, 'profile created');
+  await profileReady('Công việc');
   assert.equal(await ev('window.fixture.profiles[0].browser'), 'chrome');
   assert.equal(await ev('window.fixture.profiles[0].color'), '#376bb1');
 
@@ -139,7 +169,7 @@ async function run() {
   assert.equal(await ev(`document.querySelector('.ai-browser-editor select') === null`), true, 'browser is fixed after creation');
   await fill('.ai-browser-editor input[type="text"]', 'DNMINH · Công việc');
   await clickText('Lưu thay đổi');
-  await until(`document.querySelector('#ai-browser-profile-title')?.textContent === 'DNMINH · Công việc'`, 'profile renamed');
+  await profileReady('DNMINH · Công việc');
   result.profileCreateEdit = true;
 
   await clickText('Ghim liên kết');
@@ -181,11 +211,13 @@ async function run() {
   await clickText('Khôi phục hồ sơ');
   await until(`window.fixture.profiles[0].archived === false`, 'restore completed');
   await click('.ai-browser-filters button:nth-child(1)');
+  await profileReady('DNMINH · Công việc');
   await until(`document.querySelectorAll('.ai-browser-bookmarks li').length === 1`, 'restored bookmark preserved');
   assert.equal(await commandCount('ai_browser_open_profile'), launchesBeforeArchive, 'archive and restore must not launch or close a browser');
   result.archiveRestore = true;
 
   await clickText('Thêm hồ sơ');
+  await until(`document.querySelector('.ai-browser-editor')?.open`, 'second profile dialog');
   await fill('.ai-browser-editor input[type="text"]', 'Cá nhân');
   await click('.ai-browser-editor select');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
@@ -193,7 +225,7 @@ async function run() {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await clickText('Tạo hồ sơ');
-  await until(`document.querySelector('#ai-browser-profile-title')?.textContent === 'Cá nhân'`, 'second profile created');
+  await profileReady('Cá nhân');
   assert.equal(await ev('window.fixture.profiles[1].browser'), 'edge');
   await clickText('Ghim liên kết');
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Dự án cá nhân');
@@ -207,14 +239,14 @@ async function run() {
   await until(`document.querySelectorAll('.ai-browser-bookmarks li').length === 1`, 'corrected bookmark saved');
   result.invalidBookmarkRecovery = true;
 
-  await clickExpression(`[...document.querySelectorAll('.ai-browser-profile')].find(e=>e.textContent.includes('DNMINH'))`);
+  await selectProfile('DNMINH · Công việc');
   await clickText('Ghim liên kết');
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Tài liệu sản phẩm');
   await fill('.ai-browser-bookmark-form input[type="url"]', 'https://chatgpt.com/g/fixture-product/project');
   await ev('window.fixture.holdBookmark()');
   await clickText('Lưu liên kết');
   await until('window.fixture.bookmarkPending', 'bookmark request held');
-  await clickExpression(`[...document.querySelectorAll('.ai-browser-profile')].find(e=>e.textContent.includes('Cá nhân'))`);
+  await selectProfile('Cá nhân');
   await clickText('Ghim liên kết');
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Bản nháp riêng');
   await ev('window.fixture.releaseBookmark()');
@@ -234,7 +266,7 @@ async function run() {
   await until(`!document.querySelector('.ai-browser-message.is-error')`, 'list retry recovered');
   result.loadRetry = true;
 
-  await clickExpression(`[...document.querySelectorAll('.ai-browser-profile')].find(e=>e.textContent.includes('DNMINH'))`);
+  await selectProfile('DNMINH · Công việc');
   await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 900, deviceScaleFactor: 1, mobile: false });
   assert.equal(await ev(`document.documentElement.scrollWidth <= innerWidth`), true, 'page must not overflow at 900px');
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
