@@ -114,6 +114,32 @@ pub fn navigation_decision(value: &str) -> NavigationDecision {
     }
 }
 
+pub fn popup_navigation_decision(value: &str, from_chatgpt: bool) -> NavigationDecision {
+    if from_chatgpt
+        && https_url(value).is_some_and(|url| {
+            if url.host_str() != Some("github.com") {
+                return false;
+            }
+            let path = url.path();
+            matches!(
+                path,
+                "/login/oauth/authorize"
+                    | "/login"
+                    | "/session"
+                    | "/sessions/two-factor"
+                    | "/sessions/verified-device"
+            ) || path.starts_with("/sessions/two-factor/")
+                || path.starts_with("/sessions/verified-device/")
+                || path.starts_with("/apps/chatgpt-connector/installations/")
+                || path.starts_with("/apps/chatgpt-codex-connector/installations/")
+        })
+    {
+        NavigationDecision::Embedded
+    } else {
+        navigation_decision(value)
+    }
+}
+
 pub fn external_origin(value: &str) -> Option<String> {
     if navigation_decision(value) != NavigationDecision::ConfirmExternal {
         return None;
@@ -230,6 +256,48 @@ mod tests {
         assert_eq!(
             external_origin("https://example.com/private?token=secret").as_deref(),
             Some("https://example.com")
+        );
+    }
+
+    #[test]
+    fn github_authorization_stays_in_a_user_opened_chatgpt_popup() {
+        for url in [
+            "https://github.com/login/oauth/authorize?client_id=fixture",
+            "https://github.com/apps/chatgpt-connector/installations/new",
+            "https://github.com/apps/chatgpt-codex-connector/installations/select_target",
+            "https://github.com/login",
+            "https://github.com/session",
+            "https://github.com/sessions/two-factor/app",
+            "https://github.com/sessions/verified-device",
+            "https://github.com/sessions/verified-device/mobile",
+        ] {
+            assert_eq!(
+                navigation_decision(url),
+                NavigationDecision::ConfirmExternal
+            );
+            assert_eq!(
+                popup_navigation_decision(url, false),
+                NavigationDecision::ConfirmExternal
+            );
+            assert_eq!(
+                popup_navigation_decision(url, true),
+                NavigationDecision::Embedded
+            );
+        }
+        for url in [
+            "https://github.com/openai/codex",
+            "https://github.com/apps/chatgpt-connector-copy/installations/new",
+            "https://github.com.example.com/login/oauth/authorize",
+            "https://github.com/sessions/verified-device-extra",
+        ] {
+            assert_eq!(
+                popup_navigation_decision(url, true),
+                NavigationDecision::ConfirmExternal
+            );
+        }
+        assert_eq!(
+            popup_navigation_decision("https://github.com:443/login", true),
+            NavigationDecision::Block
         );
     }
 

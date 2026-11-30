@@ -51,6 +51,7 @@ struct Popup {
 struct PendingPopup {
     profile_id: String,
     instance: u64,
+    from_chatgpt: bool,
     args: ICoreWebView2NewWindowRequestedEventArgs,
     deferral: ICoreWebView2Deferral,
 }
@@ -283,6 +284,7 @@ fn build_options<'a>(
     builder: WebViewBuilder<'a>,
     app: AppHandle,
     profile: String,
+    from_chatgpt_popup: bool,
 ) -> WebViewBuilder<'a> {
     builder
         // Override WRY .54's default argument string, which otherwise disables
@@ -298,13 +300,15 @@ fn build_options<'a>(
         // WRY .54 on Windows injects into all frames; ADAPTER independently checks
         // window.top === window and the exact ChatGPT origin before doing anything.
         .with_initialization_script_for_main_only(ADAPTER, true)
-        .with_navigation_handler(move |url| match policy::navigation_decision(&url) {
-            NavigationDecision::Embedded => true,
-            NavigationDecision::ConfirmExternal => {
-                queue_external(&app, &profile, url);
-                false
+        .with_navigation_handler(move |url| {
+            match policy::popup_navigation_decision(&url, from_chatgpt_popup) {
+                NavigationDecision::Embedded => true,
+                NavigationDecision::ConfirmExternal => {
+                    queue_external(&app, &profile, url);
+                    false
+                }
+                NavigationDecision::Block => url == "about:blank",
             }
-            NavigationDecision::Block => url == "about:blank",
         })
     // No with_ipc_handler, custom protocol, user agent or autoplay grant.
 }
@@ -513,7 +517,17 @@ fn attach_events(
                 let mut uri = Default::default();
                 args.Uri(&mut uri)?;
                 let uri = webview2_com::take_pwstr(uri);
-                match policy::navigation_decision(&uri) {
+                // ChatGPT may open about:blank first and set the GitHub URL
+                // later. Bind the popup policy to its initiating frame.
+                let from_chatgpt = args
+                    .cast::<ICoreWebView2NewWindowRequestedEventArgs3>()
+                    .and_then(|args| args.OriginalSourceFrameInfo())
+                    .is_ok_and(|frame| {
+                        let mut source = Default::default();
+                        frame.Source(&mut source).is_ok()
+                            && policy::is_chatgpt_origin(&webview2_com::take_pwstr(source))
+                    });
+                match policy::popup_navigation_decision(&uri, from_chatgpt) {
                     NavigationDecision::ConfirmExternal => {
                         queue_external(&app, &profile, uri);
                         return Ok(());
@@ -555,6 +569,7 @@ fn attach_events(
                         PendingPopup {
                             profile_id: profile.clone(),
                             instance,
+                            from_chatgpt,
                             args,
                             deferral,
                         },
@@ -612,13 +627,17 @@ fn create_popup(app: &AppHandle, key: &str) {
             .map_err(|_| native_error())?;
         let built = (|| -> Result<WebView, String> {
             let title_window = window.clone();
+            let from_chatgpt = pending.from_chatgpt;
             let view = build_options(
                 WebViewBuilder::new().with_environment(env),
                 app.clone(),
                 pending.profile_id.clone(),
+                from_chatgpt,
             )
             .with_on_page_load_handler(move |_, uri| {
-                if policy::navigation_decision(&uri) == NavigationDecision::Embedded {
+                if policy::popup_navigation_decision(&uri, from_chatgpt)
+                    == NavigationDecision::Embedded
+                {
                     if let Ok(uri) = url::Url::parse(&uri) {
                         let _ = title_window.set_title(&format!(
                             "{} — DNMINH AI Workspace",
@@ -931,8 +950,15 @@ async fn activate_serialized(
             let window = target.get_webview_window("main").ok_or_else(missing)?;
             let mut context = wry::WebContext::new(Some(directory));
             // Start without a URL. Apply native security BEFORE first network navigation.
-            let view = build_options(WebViewBuilder::new_with_web_context(&mut context), target.clone(), id.clone())
-                .with_bounds(rect(bounds)).build_as_child(&window).map_err(|_| native_error())?;
+            let view = build_options(
+                WebViewBuilder::new_with_web_context(&mut context),
+                target.clone(),
+                id.clone(),
+                false,
+            )
+            .with_bounds(rect(bounds))
+            .build_as_child(&window)
+            .map_err(|_| native_error())?;
             // WRY pumps a nested native event loop while creating WebView2.
             // A newer selection, hidden shell or timeout may have arrived there.
             if cancelled.load(Ordering::SeqCst) || !current(request) { return Err(superseded()); }
