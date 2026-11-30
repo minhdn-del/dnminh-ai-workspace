@@ -1,5 +1,11 @@
 import type { AiBrowserProfileInput, AiBrowserProfileUpdate } from '../types/aiBrowser';
 
+export function findLinkedAiBrowserProfile<T extends { id: string; archived: boolean }>(
+  profiles: readonly T[], linkedId: string | null,
+): T | undefined {
+  return profiles.find((profile) => profile.id === linkedId && !profile.archived);
+}
+
 export const AI_BROWSER_COLORS = ['#1f5a43', '#376bb1', '#8b5ca6', '#b97138', '#b84c62', '#527778'] as const;
 
 export function normalizeAiBrowserName(name: string): string {

@@ -1,4 +1,5 @@
 import { CodexWorkbuddyCredits } from '../components/codex/CodexWorkbuddyCredits';
+import { CodexChatGptProfileAction } from '../components/codex/CodexChatGptProfileAction';
 import { codexWorkbuddySourceId, resolveCodexWorkbuddySource } from '../utils/codexWorkbuddyCredits';
 import { useCodexWorkbuddyCredits } from '../hooks/useCodexWorkbuddyCredits';
 import { CodexDeviceRestrictionBadge } from "../components/codex/CodexDeviceRestrictions";
@@ -1039,6 +1040,9 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
               {renderAccountRefreshFeedback(account.id)}
               <div className="card-footer">
                 <div className="card-actions">
+                  {!isApiKeyAccount && !isNewApiAccount && !isPendingOAuthAccount && account.email && (
+                    <CodexChatGptProfileAction key={account.id} accountId={account.id} email={account.email} className="card-action-btn" />
+                  )}
                   <button
                     className="card-action-btn"
                     onClick={() => void handleLaunchCodexCli(account)}
@@ -2251,6 +2255,9 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
             </td>
             <td className="sticky-action-cell table-action-cell">
               <div className="action-buttons">
+                {!isApiKeyAccount && !isNewApiAccount && !isPendingOAuthAccount && account.email && (
+                  <CodexChatGptProfileAction key={account.id} accountId={account.id} email={account.email} className="action-btn" />
+                )}
                 <button
                   className="action-btn"
                   onClick={() => void handleLaunchCodexCli(account)}
