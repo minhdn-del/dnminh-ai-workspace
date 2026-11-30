@@ -1,63 +1,51 @@
-# Kiểm chứng bản đầu DNMINH AI Workspace
+# Kiểm chứng DNMINH AI Workspace 1.1.0 preview
 
-Ngày thực hiện: 30/11/2026. Baseline kế thừa: `8908720b345e8a4395b02c91c353b672e141293d` của DNMINH AI Desktop. Phiên bản sản phẩm mới: `1.0.0`.
+Ngày thực hiện: 30/11/2026. Baseline repo độc lập: `c17dc1804b8690ef780f0287a21ee0a343db52ca`. Mã mới phát triển trên `feat/embedded-chatgpt`; repo fork `dnminh-ai-desktop` không được sửa. Kết quả bản 1.0.0 được lưu tại [VALIDATION_1.0.0.md](VALIDATION_1.0.0.md) và không được dùng để xác nhận tính năng nhúng mới.
 
-## Kiểm tra ban đầu trong môi trường phát triển
+## Trạng thái trước lượt CI Windows
 
-| Phạm vi | Kết quả |
+| Phạm vi thực chạy trong môi trường Linux | Kết quả |
 | --- | --- |
-| `npm run typecheck` | Đạt |
-| `npm test` | 2.532 test đạt, 0 lỗi |
-| `npm run build` | Đạt; AI Browser được tách thành chunk tải khi mở trang |
-| `cargo test --locked --manifest-path tests/ai-browser-core/Cargo.toml` | 19 test đạt, 0 lỗi; 10 test mới và 9 test atomic-write kế thừa |
-| `cargo check --locked --tests --target x86_64-pc-windows-msvc --manifest-path tests/ai-browser-core/Cargo.toml` | Đạt; kiểm tra biên dịch mã Windows thực với `windows 0.58` và `sysinfo 0.33` |
-| `cargo test --locked -p cockpit-core --no-default-features modules::oauth -- --test-threads=1` | 12 test đạt, 0 lỗi; biên dịch target test của core thật |
-| `cargo test --locked --manifest-path tests/google-oauth-core/Cargo.toml -- --test-threads=1` | 26 test đạt, 0 lỗi; kiểm tra mã OAuth core và desktop thật với dữ liệu giả lập, không dùng thông tin đăng nhập |
-| `node scripts/test-ai-browser-ui.cjs` với Chromium tạm thời | Đạt; không có lỗi runtime chưa xử lý |
-| `git diff --check` và áp patch lên đúng baseline | Đạt |
+| TypeScript | Đạt với UI và contract native mới |
+| Build frontend production | Đạt; AI Browser được tải qua chunk riêng |
+| Toàn bộ test TypeScript trong vòng kiểm tra đầu | 2.557 đạt, 0 lỗi, 0 bỏ qua; guard bổ sung tiếp tục chạy riêng và toàn bộ suite sẽ chạy lại ở CI |
+| Chromium UI với React/CSS thật, biên native giả lập | 20 nhóm đạt, gồm tạo/sửa/ghim/archive, fallback, warm switch intent, LightSession, overlay, release/retry, chuyển nhanh, unmount, xác nhận origin, sidebar và Ctrl+K; thử CPU throttle 4×; không lỗi runtime |
+| LightSession Node safety | 13 đạt |
+| LightSession Chromium offline DOM | 12 nhóm đạt; không request ngoài fixture hoặc lỗi runtime; draft/caret/scroll/editor/streaming/toggle được giữ |
+| Rust production registry/policy harness | 28 đạt, không lỗi |
+| WRY vendor Windows-target compile | Đạt; chỉ một thay đổi runtime so với archive upstream có checksum xác minh |
+| Native WRY security/controller fixture Windows-target compile | Đạt; **chưa phải chạy binary Windows** |
+| Manager/commands production trong harness Tauri tối giản, Windows target | Đạt; dùng mã production và đúng dependency khóa, không thay bằng mock COM |
+| Full application cross-check Windows từ Linux | Bị chặn ở C toolchain: thiếu MSVC `lib.exe`; chưa đi tới full app Rust gate. CI Windows là gate chính thức |
 
-Fixture giao diện dùng trang React và CSS thật, chỉ giả lập biên command native. Các thao tác đã chạy gồm tạo/sửa hồ sơ, cố định loại trình duyệt, ghim/bỏ ghim, bấm mở liên tiếp, chuyển mode mở, lỗi và thử lại, lưu trữ/khôi phục, kiểm tra URL, chống kết quả bất đồng bộ ảnh hưởng draft của hồ sơ khác, retry danh sách và layout 900px. Hồ sơ trên ảnh README là dữ liệu minh họa của fixture.
+Các trạng thái này là bằng chứng phát triển trước CI, không phải bằng chứng tài khoản ChatGPT thật. Thông tin CI/bộ cài sẽ được cập nhật sau khi có run hoàn tất và artifact thực tế.
 
-## Windows CI
+## Phân biệt các loại bằng chứng
 
-Mã ứng dụng đã được kiểm tra tại commit [`0f4eba6fafc59210a388127ea517820058fe1f3d`](https://github.com/minhdn-del/dnminh-ai-workspace/commit/0f4eba6fafc59210a388127ea517820058fe1f3d), trong [lượt CI Windows 46406524535](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46406524535), ngày 30/11/2026.
+1. **Unit/policy tests:** chạy code validation, registry, migration, lưu trữ, boundary và logic thuần; không tự chứng minh phiên đăng nhập web.
+2. **Chromium UI fixture:** React/CSS thật; IPC native giả lập. Nó kiểm tra thao tác người dùng, request, race và bố cục, không chứng minh WebView2 đã chat được.
+3. **Native WebView2 fixture trên Windows:** dùng engine/controller thật, production security helper, dữ liệu loopback dùng một lần và hai process seed/restore. Kiểm tra hai UDF độc lập, cookie/localStorage giả lập, draft/document không đổi qua show/hide, resize, release/reopen, parent shell resize sau release, messaging/host objects bị tắt và quyền origin lạ bị từ chối. Không phải test toàn bộ Tauri session manager hoặc tài khoản thật.
+4. **ChatGPT thực tế:** chưa thực hiện với tài khoản người dùng trong môi trường này. Không đánh dấu nghiệm thu dựa trên ba nhóm trên.
 
-| Phạm vi trên Windows x64 | Kết quả đã xác nhận |
+## Checklist còn cần Windows tương tác/tài khoản thật
+
+| Yêu cầu | Trạng thái |
 | --- | --- |
-| TypeScript | Đạt |
-| Toàn bộ test frontend | 2.537 đạt, 0 lỗi, 0 bỏ qua |
-| Build giao diện production | Đạt |
-| Giao diện AI Browser trong Chromium | 10 nhóm tình huống đạt, 0 lỗi runtime chưa xử lý |
-| `cargo check --locked -p cockpit-tools` | Đạt với toàn bộ mã ứng dụng Windows |
-| Rust core | 268 đạt, 0 lỗi, 1 bài kiểm tra thủ công được bỏ qua |
-| Harness OAuth Google core/desktop | 26 đạt, 0 lỗi |
-| Nhóm hồi quy desktop Windows đã chọn | 107 đạt, 0 lỗi, 0 bỏ qua; gồm 11 test AI Browser |
+| Mã tải website ChatGPT trong native child thay vì launcher ngoài mặc định | Đã triển khai; cần quan sát trên bản cài và tài khoản thật |
+| Hai tài khoản thực độc lập và giữ session sau restart | Chưa nghiệm thu tài khoản thật |
+| Email/Google/Microsoft/SSO, CAPTCHA/2FA/passkey | Chưa nghiệm thu; Google có ràng buộc embedded OAuth; fallback Chrome/Edge được giữ |
+| Draft/scroll và streaming của ChatGPT khi chuyển | Fixture đạt phần host; ChatGPT thật chưa nghiệm thu |
+| Model, lịch sử, Project, GPT | Chưa nghiệm thu theo quyền tài khoản |
+| Upload/download/clipboard/voice/microphone | Native handlers được triển khai; chưa nghiệm thu dịch vụ thật |
+| Modal/resize/chuyển module | UI fixture và native fixture tách biệt; đa màn hình/DPI thực chưa nghiệm thu |
+| RAM/CPU, cold/warm tương tác p50/p95 so với Chrome/Edge | Chưa đo bằng release và ChatGPT thật; không công bố con số tiết kiệm |
+| Codex/Claude/GitHub/provider/model | Giữ source/luồng cũ và chạy regression; đăng nhập dịch vụ thật cần người dùng kiểm chứng |
+| LightSession nguyên bản | Chưa cài; bản này có chế độ render an toàn DNMINH, bật/tắt theo hồ sơ |
 
-Bài core được bỏ qua là smoke test sửa chỉ mục Codex cục bộ vốn dành cho chạy thủ công. Không cộng lặp một test subprocess của phép kiểm tra khóa tiến trình vào tổng 268. Các test desktop bao gồm đối số khởi chạy, nhận diện tiến trình/cửa sổ, UUID và cách ly đường dẫn, lưu trữ, thao tác đồng thời, URL, archive, phiên bản registry và xử lý dữ liệu hỏng; đồng thời kiểm tra giao thức mở app và vùng dữ liệu updater riêng.
+Theo [WINDOWS_ACCEPTANCE.md](WINDOWS_ACCEPTANCE.md) để ghi kết quả thực tế. `scripts/measure-workspace.ps1` thu counters process tổng; nó không đo tốc độ token hoặc thời gian tương tác của trang. Các số native dispatch trong fixture phải giữ nhãn phạm vi, không được đổi thành tốc độ warm switch ChatGPT.
 
-Bài UI dùng Chromium thật trên Windows, nhưng command native được giả lập và không đăng nhập ChatGPT. Một lỗi chờ giao diện của lượt CI trước đã được sửa bằng điều kiện chờ hồ sơ được chọn và form đã đóng; toàn bộ kiểm tra cách ly dữ liệu vẫn được giữ. Bài UI cũng đã đạt trong môi trường phát triển ở tốc độ CPU bình thường và khi giả lập CPU chậm gấp 4 lần.
+## Ảnh kiểm tra giao diện
 
-[Workflow của repository](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml) đã hoàn tất thành công cả hai job kiểm thử và đóng gói cho commit trên. Job đóng gói xác nhận có đúng một bộ cài NSIS `.exe` và một bộ cài MSI `.msi`, cả hai không rỗng, rồi tạo `SHA256SUMS.txt` và upload artifact.
+Ảnh dưới là UI React/CSS thật với **biên lệnh native giả lập** và dữ liệu thử; không phải ảnh ChatGPT đã đăng nhập. Vùng giữa được đánh nhãn rõ trong fixture.
 
-### Bộ cài đã tạo
-
-- Artifact: **DNMINH-AI-Workspace-Windows-x64-unsigned** — ID `15375611796`.
-- Kích thước ZIP: **98.388.731 byte**; được tạo ngày 30/11/2026. Thời hạn lưu artifact hiện tại: 28/02/2027.
-- NSIS: `DNMINH AI Workspace_1.0.0_x64-setup.exe`.
-- MSI: `DNMINH AI Workspace_1.0.0_x64_en-US.msi`.
-- Các bộ cài nằm dưới `target/x86_64-pc-windows-msvc/release/bundle/nsis/` và `msi/` trong artifact; `SHA256SUMS.txt` nằm trong thư mục `bundle/`.
-- Artifact cũng đi kèm `NOTICE.md` và giấy phép font. Đây là bộ cài chưa ký số; chưa kiểm chứng thao tác cài đặt và đăng nhập bằng tài khoản thật.
-
-Mở [lượt build thành công](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46406524535), chọn artifact có tên trên để tải. SHA-256 của toàn bộ archive do GitHub trả về là:
-
-```text
-ab5ae9719133a17bb2b50042f4fe746a6690d5be2516163c047c823c389c322e
-```
-
-Digest này xác nhận toàn bộ ZIP, khác với các hash riêng của `.exe` và `.msi` trong `SHA256SUMS.txt`. Báo cáo này được cập nhật sau CI; mã ứng dụng và bộ cài đã kiểm chứng vẫn là commit `0f4eba6fafc59210a388127ea517820058fe1f3d`.
-
-## Chưa được xác nhận bằng tài khoản thật
-
-Các bước sau vẫn thuộc nghiệm thu tương tác trên Windows: đăng nhập email/Google/SSO; hai tài khoản giữ đúng session sau restart; upload/download/clipboard; microphone và voice; Projects/GPTs; xử lý popup; focus cửa sổ khi có nhiều màn hình; streaming khi chuyển tài khoản; đo cold launch, warm switching p50/p95 và RAM/CPU ở 1/3/5 hồ sơ.
-
-Chưa công bố số đo chứng minh tốc độ ngang Chrome. Mục tiêu p95 dưới 200ms cho chuyển cửa sổ trong tài liệu thiết kế là mục tiêu, không phải kết quả đã đo. Thông báo `opened` chỉ xác nhận yêu cầu mở và cửa sổ thuộc profile, không xác nhận đăng nhập hay URL tải xong.
+![Giao diện sáng DNMINH, fixture IPC native](images/embedded-chatgpt-ui-fixture.png)

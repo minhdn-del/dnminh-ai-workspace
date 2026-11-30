@@ -1,6 +1,8 @@
 import { Globe2, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isTauri } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import type { Page } from '../../types/navigation';
 import { MENU_VISIBLE_PLATFORM_IDS, PLATFORM_PAGE_MAP } from '../../types/platform';
 import { getPlatformLabel, renderPlatformIcon } from '../../utils/platformMeta';
@@ -43,6 +45,8 @@ export function PlatformSearch({ showLabel, iconSize, onNavigate }: PlatformSear
   }
 
   useEffect(() => {
+    let disposed = false;
+    let stopNativeShortcut: (() => void) | null = null;
     function handleKey(event: KeyboardEvent) {
       if (!event.defaultPrevented && (event.ctrlKey || event.metaKey)
         && !event.altKey && event.key.toLowerCase() === 'k') {
@@ -51,7 +55,19 @@ export function PlatformSearch({ showLabel, iconSize, onNavigate }: PlatformSear
       }
     }
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    // The native WebView2 child receives its own keyboard events. Rust forwards
+    // only a real Ctrl+K accelerator, without giving remote pages any shell IPC.
+    if (isTauri()) {
+      void listen('ai-browser:command-palette', () => { if (!disposed) openSearch(); }).then((unlisten) => {
+        if (disposed) void Promise.resolve(unlisten()).catch(() => {});
+        else stopNativeShortcut = unlisten;
+      }).catch(() => {});
+    }
+    return () => {
+      disposed = true;
+      window.removeEventListener('keydown', handleKey);
+      if (stopNativeShortcut) void Promise.resolve(stopNativeShortcut()).catch(() => {});
+    };
   }, []);
 
   return (

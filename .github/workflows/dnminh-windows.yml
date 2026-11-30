@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-node@v5
         with:
@@ -39,6 +40,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: windows-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: windows-cargo-registry-
 
       - name: Install JavaScript dependencies
         run: npm ci --no-audit --no-fund
@@ -53,7 +62,26 @@ jobs:
         run: npm run build
 
       - name: Exercise AI Browser interface in Chromium
-        run: node scripts/test-ai-browser-ui.cjs
+        env:
+          AI_BROWSER_TEST_REPORT: test-results/ai-browser-ui.json
+          AI_BROWSER_TEST_SCREENSHOT: test-results/ai-browser-ui.png
+        run: |
+          New-Item -ItemType Directory -Force test-results | Out-Null
+          node scripts/test-ai-browser-ui.cjs
+
+      - name: Exercise safe LightSession rendering in Chromium
+        env:
+          LIGHTSESSION_TEST_REPORT: test-results/lightsession-browser.json
+        run: node scripts/test-lightsession-browser.cjs
+
+      - name: Build real WebView2 isolation smoke test
+        run: cargo build --locked --manifest-path tests/ai-browser-native/Cargo.toml
+
+      - name: Exercise native WebView2 controllers and persistence
+        run: node scripts/test-embedded-native.cjs
+
+      - name: Test embedded policy and profile migration
+        run: cargo test --locked --manifest-path tests/ai-browser-core/Cargo.toml -- --test-threads=1
 
       - name: Check Rust
         run: cargo check --locked -p cockpit-tools
@@ -67,14 +95,32 @@ jobs:
       - name: Test Windows desktop regressions
         run: ./scripts/test-windows-desktop.ps1
 
+      - name: Validate benchmark script syntax
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/measure-workspace.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) { $parseErrors | Format-List; throw 'Benchmark script has syntax errors' }
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: DNMINH-AI-Workspace-Test-Evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 90
+
   installers:
     name: Package Windows x64 installers
+    needs: checks
     runs-on: windows-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-node@v5
         with:
@@ -84,6 +130,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: windows-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: windows-cargo-registry-
 
       - name: Install JavaScript dependencies
         run: npm ci --no-audit --no-fund
@@ -104,6 +158,16 @@ jobs:
             $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
           } | Set-Content -LiteralPath "$bundle/SHA256SUMS.txt" -Encoding ascii
+          $sourceCommit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @{
+            product = 'DNMINH AI Workspace'
+            version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+            sourceCommit = $sourceCommit
+            workflowRunId = '${{ github.run_id }}'
+            signed = $false
+            channel = 'preview'
+          } | ConvertTo-Json | Set-Content -LiteralPath "$bundle/BUILD-INFO.json" -Encoding utf8
 
       - uses: actions/upload-artifact@v6
         with:
@@ -112,7 +176,15 @@ jobs:
             target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
             target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
             target/x86_64-pc-windows-msvc/release/bundle/SHA256SUMS.txt
+            target/x86_64-pc-windows-msvc/release/bundle/BUILD-INFO.json
             NOTICE.md
+            LICENSE.md
+            docs/LIGHTSESSION.md
+            docs/WINDOWS_ACCEPTANCE.md
             resources/licenses/OFL-Inter.txt
             resources/licenses/OFL-Fraunces.txt
+            vendor/wry/LICENSE-APACHE
+            vendor/wry/LICENSE-MIT
+            vendor/wry/DNMINH-PATCH.md
           if-no-files-found: error
+          retention-days: 90

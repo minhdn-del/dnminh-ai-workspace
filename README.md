@@ -2,32 +2,32 @@
 
 Ứng dụng Windows của DNMINH để quản lý tài khoản AI và các phiên ChatGPT trong một nơi. Repository này được tạo độc lập cho sản phẩm DNMINH AI Workspace, với tên ứng dụng, định danh trình cài đặt và quy trình build riêng.
 
-## AI Browser
+## ChatGPT ngay trong cửa sổ ứng dụng — bản 1.1.0 preview
 
-![AI Browser với hồ sơ minh họa từ bộ kiểm thử giao diện](docs/images/ai-browser-preview.png)
+AI Browser mở **website ChatGPT thật trong một WebView2 native nằm ở vùng nội dung của DNMINH AI Workspace trên Windows**. Không dùng iframe, không dựng lại giao diện chat qua API và không cần API key cho phần ChatGPT web.
 
-AI Browser quản lý các hồ sơ ChatGPT và mở **Chrome hoặc Microsoft Edge đã cài trên máy** bằng thư mục dữ liệu riêng cho từng hồ sơ.
+- Tạo nhiều hồ sơ với tên và màu nhận diện; chọn hồ sơ ở sidebar để chuyển phiên.
+- Mỗi hồ sơ có thư mục WebView2 riêng theo UUID. Cookie, localStorage, IndexedDB và cache do browser engine quản lý; app không trích xuất dữ liệu đăng nhập.
+- Khởi tạo khi cần. Quay lại một phiên còn mở dùng lại renderer, không tự tải lại trang. Đổi tên hoặc màu không đổi kho phiên.
+- Thanh công cụ có quay lại/tiếp, trang chủ, tải lại chủ động, zoom, ghim liên kết và mở Chrome/Edge khi cần tương thích.
+- Nút **LightSession · an toàn** bật/tắt tối ưu kết xuất cục bộ. Đây là chế độ tương thích do DNMINH viết, **chưa phải cài extension LightSession nguyên bản**. Không can thiệp API nội bộ hoặc cắt nội dung hội thoại; xem [phạm vi chính xác](docs/LIGHTSESSION.md).
+- Giải phóng một phiên là thao tác chủ động có cảnh báo về bản nháp, upload và voice. App không tự hủy phiên để đạt một con số RAM đẹp.
+- Giao diện quản lý dùng bảng màu sáng của [DNMINH](https://hosonhapkhau.web.app/), với Inter/Fraunces. Cấu hình mới mặc định tiếng Việt và theme sáng; lựa chọn đã lưu của người dùng vẫn được tôn trọng.
 
-- Tạo hồ sơ với tên, màu nhận diện và trình duyệt riêng.
-- Đăng nhập ChatGPT trực tiếp trong cửa sổ trình duyệt; trình duyệt giữ phiên trên máy nếu phiên còn hiệu lực.
-- Mở hoặc đưa cửa sổ hồ sơ đang chạy lên trước, tránh tải lại cuộc trò chuyện khi có thể xác minh và tái sử dụng cửa sổ.
-- Mở bằng cửa sổ ứng dụng gọn hoặc cửa sổ trình duyệt đầy đủ.
-- Ghim đường dẫn cuộc trò chuyện, GPT và Project theo đúng hồ sơ.
-- Lưu trữ hoặc khôi phục hồ sơ trong danh sách; thao tác lưu trữ không xóa dữ liệu đăng nhập.
-
-**Bản đầu dùng cửa sổ Chrome/Edge riêng, không phải chat nhúng trong vùng nội dung của app.** Mục tiêu là tận dụng trình duyệt thật cho đăng nhập và các chức năng ChatGPT. Trang web kết nối trực tiếp đến dịch vụ; AI Browser không dựng lại giao diện chat hoặc chuyển nội dung chat qua proxy của app.
-
-Hồ sơ mới cần đăng nhập lần đầu. Tài khoản Codex/API đã có trong app không tự trở thành phiên đăng nhập ChatGPT web. Danh sách ghim là các đường dẫn do người dùng lưu, không phải bản sao đồng bộ toàn bộ lịch sử chat.
+**Trạng thái phát hành: preview để nghiệm thu Windows.** Có mã chạy native và bộ kiểm thử tự động; chưa đánh dấu đăng nhập ChatGPT bằng tài khoản thật, voice, passkey/SSO hoặc tốc độ ngang Chrome là đã đạt. Xem [kết quả thực chạy](docs/VALIDATION.md) và [checklist Windows](docs/WINDOWS_ACCEPTANCE.md). Trang tải xong chỉ có nghĩa renderer sẵn sàng, không chứng minh đã đăng nhập hay còn hạn mức.
 
 ## Bắt đầu sử dụng
 
-1. Cài Google Chrome hoặc Microsoft Edge trên Windows.
-2. Mở **AI Browser** trong thanh điều hướng hoặc tìm bằng `Ctrl+K`.
-3. Chọn **Thêm hồ sơ**, nhập tên và chọn trình duyệt.
-4. Mở ChatGPT và đăng nhập tài khoản tương ứng. Lặp lại với tài khoản khác khi cần.
-5. Chọn hồ sơ để quay lại cửa sổ đang dùng; thêm đường dẫn ghim cho các cuộc trò chuyện thường mở.
+1. Cài bộ NSIS `.exe` hoặc MSI `.msi` từ workflow thành công của repo này. Windows cần Microsoft Edge WebView2 Runtime; trình cài Tauri xử lý runtime theo cấu hình bundle.
+2. Vào **AI Browser**, chọn **Thêm hồ sơ**, đặt tên dễ nhận biết. Chrome/Edge được chọn trong hồ sơ là trình duyệt dự phòng; phần nhúng dùng WebView2.
+3. Chọn hồ sơ. ChatGPT mở trong app; đăng nhập trực tiếp trên website chính thức bằng phương thức được dịch vụ cho phép.
+4. Tạo hồ sơ thứ hai và chọn qua lại. Chỉ những hồ sơ đã mở mới tiêu thụ tài nguyên browser. Nhận diện email/workspace trong chính ChatGPT trước khi gửi dữ liệu.
+5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, dùng **Giải phóng phiên** sau khi đã xử lý bản nháp, voice hoặc upload.
+6. Nếu phương thức đăng nhập hoặc tính năng web không hoạt động trong WebView2, chọn **Mở ngoài** và tiếp tục bằng Chrome/Edge.
 
-Phiên đăng nhập của AI Browser được lưu dưới thư mục dữ liệu cục bộ của ứng dụng có định danh `com.dnminh.ai-workspace`, tách theo UUID của hồ sơ. App không sao chép cookie, đọc mật khẩu hay mở cổng điều khiển trình duyệt từ xa. Phần quản lý tài khoản AI kế thừa vẫn sử dụng quy tắc dữ liệu tương thích của bản desktop; khi dùng song song hai ứng dụng, tránh thay đổi cùng một tài khoản ở cả hai nơi.
+**Phiên nhúng và Chrome/Edge là hai kho dữ liệu khác nhau.** Đăng nhập bên ngoài không tự đăng nhập bên trong. Google hoặc SSO có thể từ chối browser nhúng; app không giả danh Chrome, không vượt CAPTCHA và không chuyển cookie giữa hai chế độ. Tài khoản Codex/API trong app cũng không tự trở thành phiên ChatGPT web.
+
+Dữ liệu AI Browser nằm dưới thư mục local data của `com.dnminh.ai-workspace`, với registry `ai-browser/profiles.json` và kho riêng `ai-browser/profiles/<UUID>/webview2/`. Các thư mục Chrome/Edge cũ được giữ nguyên. Lưu trữ hồ sơ chỉ đổi metadata, không xóa cookie. Các module AI kế thừa giữ quy tắc dữ liệu tương thích hiện có; tránh thay đổi cùng một tài khoản bằng hai ứng dụng cùng lúc.
 
 ### Cấu hình Google OAuth của module kế thừa
 
@@ -43,15 +43,13 @@ ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp qu
 
 ## Build Windows x64
 
-Mở [GitHub Actions của repository này](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Chọn lượt chạy thành công và tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned**. Artifact chứa NSIS, MSI và `SHA256SUMS.txt`. Bộ cài hiện chưa ký số.
+Mở [GitHub Actions của repo độc lập](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned** của đúng commit và lượt chạy xanh. Nó chứa `.exe`, `.msi`, `SHA256SUMS.txt`, `BUILD-INFO.json`, NOTICE và giấy phép. Bộ cài hiện chưa ký số; không có updater tự động hoặc feed phát hành từ repo cũ.
 
-Tự động cập nhật và cài đặt đã tắt trong bản chưa ký số. Hãy tải bản mới từ workflow của repository này; app không dùng feed cập nhật của Cockpit Tools hoặc DNMINH AI Desktop.
-
-CI kiểm tra TypeScript, test frontend, build frontend, kiểm tra Rust, chạy test core và các hồi quy Windows, đồng thời đóng gói bộ cài. Trạng thái xanh của CI không thay thế kiểm thử đăng nhập ChatGPT và đo tốc độ trên máy Windows thực.
+Workflow chạy TypeScript, toàn bộ test frontend, Chromium UI/LightSession fixtures, policy/registry tests, WebView2 native fixture qua hai process độc lập, Rust core/OAuth và các hồi quy desktop Windows. Job đóng gói chỉ chạy sau khi job kiểm tra đạt. Artifact **DNMINH-AI-Workspace-Test-Evidence** ghi kết quả fixture; không chứa tài khoản thật.
 
 ### Phát triển cục bộ
 
-Yêu cầu Node.js 22+, npm và toolchain Rust/Tauri cho Windows.
+Yêu cầu Node.js 22+, npm, Rust và môi trường build Tauri của Windows.
 
 ```sh
 npm ci
@@ -59,18 +57,23 @@ npm run typecheck
 npm test
 npm run build
 cargo check --locked -p cockpit-tools
+cargo test --locked --manifest-path tests/ai-browser-core/Cargo.toml
+node scripts/test-ai-browser-ui.cjs
+node scripts/test-lightsession-browser.cjs
+cargo build --locked --manifest-path tests/ai-browser-native/Cargo.toml
+node scripts/test-embedded-native.cjs
 npm run tauri:dev
 ```
 
-Tên crate Rust nội bộ `cockpit-tools` được giữ để tương thích với những thành phần kế thừa. Tên hiển thị và định danh cài đặt của sản phẩm là DNMINH AI Workspace.
+Harness native cuối yêu cầu Windows và WebView2; nó báo lỗi trên nền tảng khác, không coi một mock là native test. Tên crate nội bộ `cockpit-tools` giữ để tương thích với mã kế thừa. Sản phẩm cài đặt vẫn là DNMINH AI Workspace.
 
-## Hiệu năng và phạm vi
+## Hiệu năng và tương thích
 
-Chỉ mở hồ sơ khi người dùng yêu cầu. Những cửa sổ còn mở giữ trạng thái để chuyển nhanh; mở nhiều tài khoản đồng thời vẫn sử dụng RAM của các tiến trình trình duyệt. App không tự đóng hoặc tạm dừng phiên đang tạo câu trả lời, tải tệp hay gọi thoại.
+Rust quản lý registry, lifecycle và các chức năng AI; WebView2 chịu chi phí render website. Dùng Rust không đảm bảo mọi cấu hình ít RAM hơn Chrome. Mỗi UDF riêng có thể tạo nhóm process riêng. Bản này chọn cách ly phiên rõ ràng, khởi tạo theo nhu cầu, giữ renderer khi chuyển và cho phép giải phóng chủ động. Không thêm proxy vào đường truyền ChatGPT.
 
-Mục tiêu kỹ thuật là giảm chi phí mở/chuyển cửa sổ và giữ đường truyền ChatGPT trực tiếp. **Chưa có số đo chứng minh tốc độ ngang Chrome trên máy người dùng.** Thời gian phản hồi của mô hình còn phụ thuộc tài khoản, model, máy chủ và mạng.
+Mục tiêu warm switch p95 dưới 200 ms là **mục tiêu nghiệm thu**, chưa phải số đo ChatGPT thật. Các thời gian native dispatch trong fixture không gồm tải mạng hoặc thời gian đến khi người dùng tương tác được. [Quy trình Windows](docs/WINDOWS_ACCEPTANCE.md) có cách so sánh cùng máy với Chrome/Edge và script đo tổng process. Không công bố mức tiết kiệm RAM hoặc tốc độ model khi chưa đo.
 
-Thiết kế, giới hạn, tiêu chí đo tốc độ và danh sách kiểm thử Windows nằm trong [AI Browser Design](docs/AI_BROWSER_DESIGN.md). Chế độ WebView2 nhúng là hướng phát triển tiếp theo, sau kiểm chứng đăng nhập, quyền microphone, upload/download và độ cách ly phiên.
+Thiết kế hiện tại và so sánh WebView2/Electron nằm trong [AI Browser Design](docs/AI_BROWSER_DESIGN.md). Bản [thiết kế 1.0.0](docs/AI_BROWSER_DESIGN_1.0.0.md) và [kết quả 1.0.0](docs/VALIDATION_1.0.0.md) được lưu riêng, không dùng làm bằng chứng cho tính năng nhúng mới.
 
 ## Nguồn kế thừa và giấy phép
 

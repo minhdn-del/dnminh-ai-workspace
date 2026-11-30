@@ -1,214 +1,95 @@
-# AI Browser — thiết kế và nghiệm thu
+# ChatGPT trong DNMINH AI Workspace 1.1.0
 
-Ngày đối chiếu source và tài liệu: **30/11/2026**.
+Ngày đối chiếu: 30/11/2026. Trạng thái: **preview Windows, chờ nghiệm thu tài khoản thật**. [Thiết kế 1.0.0](AI_BROWSER_DESIGN_1.0.0.md) được giữ làm lịch sử, không mô tả hành vi mặc định của bản mới.
 
-## 1. Quyết định triển khai
+## 1. Quyết định kiến trúc
 
-DNMINH AI Workspace quản lý tập trung các hồ sơ ChatGPT, rồi mở ChatGPT bằng **Chrome hoặc Edge đã cài trên Windows**, trong cửa sổ ứng dụng riêng của trình duyệt. Người dùng chọn tài khoản trong DNMINH và sử dụng giao diện gốc tại `https://chatgpt.com/`.
+Giữ Tauri/Rust/React và các module AI hiện có. Phần ChatGPT dùng **WRY native child WebView2 trong cửa sổ chính**, tải `https://chatgpt.com/` trực tiếp. Đây không phải iframe, một cửa sổ Chrome được reparent, hay giao diện chat API do DNMINH tự dựng.
 
-Đây là phạm vi phiên bản đầu: **quản lý trong DNMINH, trò chuyện trong cửa sổ trình duyệt riêng**. Nội dung chat chưa nằm trong một panel nhúng của cửa sổ Tauri. Chế độ nhúng là một hạng mục tiếp theo, có điều kiện nghiệm thu riêng; không nên trình bày màn hình mô phỏng panel nhúng như chức năng đã có.
+Các phiên bản thực tế trong lockfile: Tauri `2.10.3`, WRY `0.54.4`, webview2-com `0.38.2`. WRY được vendor với một bản vá nhỏ có [provenance và diff rõ ràng](../vendor/wry/DNMINH-PATCH.md). Không nâng toàn bộ framework chỉ để có API profile mới.
 
-Lựa chọn này phù hợp với ưu tiên sử dụng đầy đủ ChatGPT và giữ cách hoạt động gần với Chrome thông thường: trình duyệt thực tế chịu trách nhiệm render trang, đăng nhập, cookies, tải tệp, media và kết nối trực tiếp tới dịch vụ. DNMINH không dựng lại giao diện chat, không chuyển từng token phản hồi qua React/Rust và không đặt một proxy chat mới trên đường truyền. Đây là cơ sở thiết kế để giảm phần việc phát sinh, **chưa phải kết quả đo hiệu năng hay cam kết mọi tính năng đều tương thích**.
+| Phương án | Tách phiên và render | Tác động lên app hiện có | Quyết định / giới hạn |
+| --- | --- | --- | --- |
+| Tauri/Rust + WRY/WebView2 | UDF riêng theo UUID; controller native, website thật | Dùng lại shell, provider và Rust hiện có; không đóng gói một Chromium riêng cho tính năng này | Đã triển khai. Mỗi UDF có thể có nhóm browser process riêng; RAM thực cần đo |
+| Electron + WebContentsView | Persistent `session` partition; Chromium do app phân phối | Cần thêm runtime hoặc chuyển host, thiết kế lại ranh giới IPC và đóng gói/cập nhật | Giữ làm phương án dự phòng; chưa triển khai PoC tài khoản thật. Không tự giải quyết được Google OAuth bị chặn |
+| Chrome/Edge bên ngoài | Browser đã cài, UDF riêng như 1.0.0 | Giữ launcher và dữ liệu hiện có | Lựa chọn tương thích rõ ràng; không phải hoàn thành yêu cầu chat trong cửa sổ app |
 
-Các khác biệt cần nói rõ trong giao diện và tài liệu:
+Lựa chọn dựa trên source phiên bản khóa, khả năng compile Windows, native fixture và việc giữ nguyên chức năng kế thừa. Chưa có phép đo để kết luận Rust/WebView2 dùng ít RAM nhất hoặc nhanh hơn Electron/Chrome. [Microsoft mô tả overhead theo nhóm process/UDF](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/process-model), [cách giảm tạo WebView thừa](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/performance); [Electron mô tả persistent partition](https://www.electronjs.org/docs/latest/api/session) và [WebContentsView](https://www.electronjs.org/docs/latest/api/web-contents-view).
 
-- Một hồ sơ trong DNMINH là một môi trường trình duyệt có tên; nó không tự chứng minh người dùng đã đăng nhập đúng email ChatGPT.
-- Trạng thái cửa sổ đang mở không đồng nghĩa với trạng thái đã đăng nhập, gói Plus/Pro/Business hay hạn mức còn lại.
-- Kết quả mở bookmark báo yêu cầu đã gửi tới browser và có cửa sổ thuộc profile, không xác nhận URL đã tải xong. DNMINH không đọc nội dung trang để kiểm tra kết quả tải.
-- Lần đầu mở hồ sơ mới, người dùng đăng nhập trực tiếp trên trang ChatGPT. Hồ sơ không tự lấy phiên đăng nhập từ các hồ sơ Chrome cũ.
-- Phiên có thể được giữ qua lần khởi động nếu cookie còn hiệu lực. ChatGPT hoặc nhà cung cấp đăng nhập có thể yêu cầu xác thực lại.
-- Tốc độ sinh câu trả lời phụ thuộc cả mạng, model và dịch vụ. Ứng dụng chỉ kiểm soát phần mở, chọn và quản lý cửa sổ trên máy.
+## 2. Ownership, dữ liệu và lifecycle
 
-## 2. Nguồn gốc repository và kết quả kiểm tra nền tảng
+`ProfileStore` là registry duy nhất. Dữ liệu mới dùng `app_local_data_dir()/ai-browser/profiles/<UUID>/webview2/`; `chrome/` và `edge/` cũ giữ nguyên. UUID canonical được kiểm tra; tên/email không được dùng làm đường dẫn. Thêm `light_session_enabled` với mặc định `false` để registry 1.0.0 đọc được mà không đổi identity hoặc xóa session. Ghi metadata giữ atomic-write và khóa liên process.
 
-Workspace được khởi tạo thành repository độc lập từ bản DNMINH AI Desktop tại commit [`8908720b345e8a4395b02c91c353b672e141293d`](https://github.com/minhdn-del/dnminh-ai-desktop/tree/8908720b345e8a4395b02c91c353b672e141293d), nhánh `dnminh/windows-build`. Repository độc lập không đồng nghĩa toàn bộ mã được viết mới: bản nền tiếp tục kế thừa Cockpit Tools v1.5.5 cùng những thay đổi DNMINH trước đó. Giữ thông tin tác giả, giấy phép và ghi nhận nguồn trong [`NOTICE.md`](../NOTICE.md), cũng như các notice thành phần đi kèm.
+Một session giữ cả `wry::WebView` và `WebContext`. Đối tượng COM/WRY nằm trên GUI thread; worker chỉ xử lý metadata. Renderer được drop trước context. Session map dùng UUID nhưng mỗi lần tạo renderer có generation riêng để bỏ callback của renderer đã đóng. Event có thứ tự và NavigationId; kết quả tải cũ không được ghi đè trang mới.
 
-Source nền đã có React, TypeScript, Tauri/Rust, Zustand và các module tài khoản/model. Chức năng AI Browser bổ sung một luồng riêng; cookie của trình duyệt không được đưa vào kho token Codex, Claude hoặc GitHub của các module kế thừa.
+- Khi chưa chọn hồ sơ, không tạo browser cho toàn bộ danh sách.
+- Cold activate đọc registry, tạo UDF, tạo child ẩn chưa có remote URL, cấu hình bảo mật/events rồi mới tải URL.
+- Chuyển sang hồ sơ khác ẩn nội dung cũ trước khi khởi tạo nội dung mới, tránh nhãn B nhưng trang A còn nhận nhập liệu.
+- Warm activate không gọi navigate/reload nếu người dùng không yêu cầu URL mới. Chỉ đặt bounds, show và focus renderer hiện có.
+- Request ID tăng dần, mutex cho thao tác tạo và kiểm tra hủy sau các bước có thể bơm event loop. Hide của overlay không phải chờ hết cold-start.
+- Resize gắn với hồ sơ và revision để bounds từ layout cũ không tác động nhầm phiên vừa được chọn.
+- Khi chuyển module hoặc mở dialog/menu, child bị ẩn; session vẫn sống. Shell tính bounds từ viewport, OS scale factor và devicePixelRatio để tính cả zoom của shell.
+- Không tự suspend hay evict theo suy đoán DOM. Giới hạn số session mở là một chốt tài nguyên có lỗi rõ ràng; người dùng chủ động giải phóng sau cảnh báo mất trạng thái trang.
+- Archive chỉ thay metadata. Release hủy controller/popup nhưng giữ UDF. Đổi tên hoặc màu không đổi UDF.
+- Minimize/tray giữ cửa sổ chứa native children khi có phiên đang mở, thay vì hủy main shell và làm mất draft.
 
-| Điểm kiểm tra trong source nền | Kết quả | Hệ quả đối với AI Browser |
-| --- | --- | --- |
-| `Cargo.toml` tại gốc | Rust workspace chứa `src-tauri`, `cockpit-core`, `cockpit-cli` | Lệnh Cargo chạy từ workspace dùng lockfile ở gốc |
-| `Cargo.lock` tại gốc | `tauri = 2.10.3`, `wry = 0.54.4` | Dùng các phiên bản đã khóa khi build; không suy luận API từ tài liệu `latest` |
-| `src-tauri/Cargo.toml` | Tauri đã bật `unstable`; có dependency Wry trực tiếp | Việc có feature không chứng minh luồng đăng nhập ChatGPT nhúng hoạt động |
-| `src-tauri/src/modules/codex_pelican_preview.rs` | Có cách tạo Wry WebView cho preview | Là ví dụ nội bộ để tham khảo về lifecycle; chưa phải trình duyệt ChatGPT nhiều tài khoản |
-| `src-tauri/capabilities/default.json` | Capabilities hiện chọn theo nhãn cửa sổ | Nếu thêm remote child webview, phải xem lại ranh giới quyền trước khi sử dụng chung cửa sổ |
-| `package.json` | Có Electron trong devDependencies | Điều này không có nghĩa desktop runtime hiện tại là Electron |
+Thông tin UI gồm trạng thái tải/error, visibility, zoom, thời gian vận hành và origin đã làm sạch. Không có nội dung chat, email đăng nhập, tên hội thoại, token hoặc query OAuth. `ready` nghĩa là engine báo tải thành công; nó không có nghĩa đã đăng nhập ChatGPT.
 
-Các giá trị trên ghi lại **bản nền đã kiểm tra**. Nếu sau này nâng dependency, cần cập nhật cả quyết định kỹ thuật và các kết quả nghiệm thu, không chỉ sửa số phiên bản trong bảng.
+## 3. Ranh giới bảo mật
 
-### Tauri 2.13 khác gì bản đang khóa?
+Remote child là raw WRY, không được đăng ký làm Tauri Webview. Nó không có Tauri initialization/command handler, plugin filesystem/shell hay credential API. Capabilities của app chọn **webview label của shell tin cậy**, thay vì cấp cho mọi webview con của `main`.
 
-[Tài liệu Tauri, đang hiển thị 2.13.0 tại thời điểm đối chiếu](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewBuilder.html) bổ sung hỗ trợ Windows cho `profile_identifier`: nhiều profile có dữ liệu riêng có thể dùng chung một data directory và browser process. Tài liệu yêu cầu WebView2 Runtime 101 trở lên; runtime cũ có thể bỏ qua cấu hình profile. `data_store_identifier` được ghi deprecated từ 2.13 và trước đó phục vụ macOS/iOS, không phải cách tách profile Windows có thể tự động áp vào source 2.10.3.
+Helper native tắt `IsWebMessageEnabled` và `AreHostObjectsAllowed` trước navigation. WRY 0.54.4 vẫn chèn một hàm `window.ipc.postMessage` ở JavaScript ngay cả khi không gắn handler; hàm đó **không phải cầu native hoạt động**: message bị engine tắt và không có Tauri command receiver. Native fixture xác minh lời gọi bị lỗi, đồng thời không có `__TAURI__`/`__TAURI_INTERNALS__`.
 
-[API multiwebview](https://docs.rs/tauri/latest/x86_64-pc-windows-msvc/tauri/window/struct.Window.html#method.add_child) vẫn thuộc feature `unstable`. Tài liệu còn cảnh báo tạo webview trong command đồng bộ hoặc event handler trên Windows có thể deadlock; phải thiết kế phần tạo bất đồng bộ và quản lý bounds/lifecycle đúng cách. Vì vậy, phiên bản đầu không nâng toàn bộ Tauri chỉ để có profile nhúng.
+Mọi command điều khiển host kiểm tra main shell có origin nội bộ hợp lệ. URL từ remote không được trở thành command. Chính sách navigation dùng scheme/hostname đã parse, từ chối userinfo, port tùy ý, backslash, URL có ký tự điều khiển, địa chỉ local và scheme thực thi. ChatGPT và các origin xác thực đã liệt kê được phép đi trong host; origin khác phải qua xác nhận ở shell trước khi mở browser hệ thống. Toàn bộ URL chỉ tồn tại tạm trong native memory với hạn dùng; UI chỉ nhận origin và request ID.
 
-## 3. Luồng sử dụng phiên bản đầu
+Popup xác thực dùng cùng WebView2 environment của hồ sơ nguồn, giới hạn số popup và kiểm tra thao tác người dùng. Deferred popup phải còn đúng generation khi tạo xong; release đóng cả popup. `window.close()` cũng dọn top-level popup thay vì để một cửa sổ trống. Không tạo một kho session mới để xử lý popup.
 
-1. Vào **AI Browser** trong DNMINH.
-2. Tạo hồ sơ: đặt tên dễ nhớ, chọn Chrome hoặc Edge đã tìm thấy trên máy. Mỗi hồ sơ có một ID do backend sinh.
-3. Mở hồ sơ. Ứng dụng khởi chạy browser với thư mục dữ liệu dành riêng cho hồ sơ và URL ChatGPT cố định.
-4. Đăng nhập bằng phương thức được tài khoản hỗ trợ. Người dùng thao tác trực tiếp với trang đăng nhập chính thức.
-5. Quay lại DNMINH để chọn hồ sơ khác. Với cửa sổ hợp lệ đang tồn tại, thao tác mở hồ sơ ưu tiên đưa cửa sổ đó ra trước; không tải lại trang chỉ vì người dùng chuyển tài khoản.
-6. Có thể đặt bookmark gồm tên, URL cuộc trò chuyện và hồ sơ tương ứng. Bookmark chỉ lưu đường dẫn, không sao chép nội dung lịch sử chat.
-7. Khi không dùng một hồ sơ nữa, chọn lưu trữ. Khi cần lại, khôi phục hồ sơ và mở lại.
+Microphone/camera/đọc clipboard chỉ đi qua cơ chế hỏi quyền của engine tại ChatGPT; không blanket-grant. Origin khác và quyền không cần thiết bị từ chối. Không gọi `.with_clipboard(true)` vì WRY 0.54.4 tự cấp quyền đọc clipboard khi bật lựa chọn đó. File picker/copy/paste thông thường tiếp tục do engine xử lý. Download dùng native event và UI chuẩn, kiểm tra nguồn cho phép, không tự mở executable tải về.
 
-Hồ sơ và bookmark thuộc cùng một registry metadata. Tên và màu chỉ giúp nhận diện; trước khi gửi thông tin nhạy cảm, email/workspace đang hiển thị trong chính ChatGPT mới là thông tin xác nhận tài khoản thực tế.
+### Hai lỗi engine đã xử lý
 
-Ngoài cửa sổ app, UI có lựa chọn mở cửa sổ browser thông thường cho trường hợp cần thanh địa chỉ và điều khiển trình duyệt. Lựa chọn mode áp khi tạo cửa sổ mới. Khi đã có cửa sổ profile hợp lệ và không chỉ định URL mới, thao tác mở ưu tiên focus cửa sổ đang dùng, không đổi mode bằng cách đóng hoặc tải lại cửa sổ đó. Mở bookmark là yêu cầu URL rõ ràng và có thể tạo thêm cửa sổ thuộc cùng profile.
+1. WRY 0.54.4 mặc định thêm cờ tắt `msSmartScreenProtection`. Host mới đặt `with_additional_browser_args("")` để **không kế thừa các cờ đó**. Không đổi user-agent, không tắt sandbox/TLS, không bật remote debugging cho phiên thật.
+2. Destructor của WRY 0.54.4 gỡ parent-window subclass kể cả khi đối tượng là child, dù child không sở hữu subclass đó. Trong cửa sổ Tauri có thể làm hỏng resize/focus của shell sau release. Bản vá vendor chỉ detach khi `!self.is_child`; native smoke kiểm tra resize parent sau khi hủy child.
 
-### Ý nghĩa của lưu trữ
+Giữ NOTICE/LICENSE, font licenses và license WRY trong source/bundle. Không trích xuất hoặc đồng bộ cookie, không đưa hồ sơ/secret vào GitHub, không thu nội dung chat vào diagnostics, không tự xoay tài khoản để né quota.
 
-**Lưu trữ hồ sơ là thay đổi metadata, không xóa dữ liệu trình duyệt.** Thao tác này đưa hồ sơ ra khỏi danh sách hoạt động và cho phép khôi phục. Cookies, cache, storage, bookmark và ID hồ sơ được giữ. Lưu trữ không phải đăng xuất và không được gọi là xóa vĩnh viễn.
+## 4. LightSession và thiết kế giao diện
 
-Thao tác lưu trữ không ép đóng cửa sổ hoặc dừng câu trả lời đang chạy. Người dùng đóng cửa sổ từ chính trình duyệt khi muốn. Bản đầu không có lệnh tự xóa thư mục hồ sơ, kill toàn bộ Chrome/Edge hay đăng xuất tất cả tài khoản.
+Nút **LightSession · an toàn** là bộ tối ưu render cục bộ DNMINH, chưa phải extension upstream. Nó dùng CSS `content-visibility: auto` trên lượt cũ, giữ DOM và context, mặc định tắt, lưu lựa chọn theo hồ sơ và tắt không reload. Không intercept fetch/XHR, không dùng API nội bộ ChatGPT. Phân biệt nguồn upstream, phương án hiện tại và giới hạn RAM được ghi đầy đủ ở [LIGHTSESSION.md](LIGHTSESSION.md).
 
-## 4. Cấu trúc triển khai
+Bảng màu lấy trực tiếp ngày 30/11/2026 từ CSS live `https://hosonhapkhau.web.app/assets/index-C1xgjmKq.css`:
 
-Các phần mới được tách theo trách nhiệm để có thể thay browser adapter sau này mà vẫn giữ metadata và giao diện quản lý.
-
-| Đường dẫn | Trách nhiệm |
+| Token | Giá trị |
 | --- | --- |
-| `src-tauri/src/models/ai_browser.rs` | Kiểu dữ liệu profile, bookmark, browser và kết quả launch |
-| `src-tauri/src/modules/ai_browser_profiles.rs` | Registry metadata, xác thực dữ liệu, tạo/cập nhật/lưu trữ/khôi phục hồ sơ |
-| `src-tauri/src/modules/ai_browser_launcher.rs` | Tìm Chrome/Edge, tạo argument vector, mở và tái sử dụng cửa sổ hợp lệ |
-| `src-tauri/src/modules/ai_browser_windows.rs` | Adapter Windows: tìm process, xác thực HWND và đưa cửa sổ profile ra trước |
-| `src-tauri/src/commands/ai_browser.rs` | Các command Tauri cho UI nội bộ |
-| `src-tauri/src/modules/mod.rs`, `models/mod.rs`, `commands/mod.rs`, `lib.rs` | Đăng ký module/command vào ứng dụng |
-| `src/pages/AiBrowserPage.tsx` | Màn hình quản lý và mở hồ sơ |
-| `src/pages/AiBrowserPage.css` | Kiểu trình bày theo hệ thống giao diện DNMINH |
-| `src/services/aiBrowserService.ts` | Gọi các command có kiểu dữ liệu rõ ràng |
-| `src/types/aiBrowser.ts` | Contract TypeScript của dữ liệu và phản hồi |
-| `src/utils/aiBrowser.ts` | Chuẩn hóa dữ liệu đầu vào, kiểm tra bookmark và ánh xạ mã lỗi |
-| `src/stores/createAiBrowserStore.ts`, `src/stores/useAiBrowserStore.ts` | Metadata trong bộ nhớ UI, chống thao tác mở trùng và snapshot cũ ghi đè kết quả mới |
-| `src/locales/vi.json`, `src/locales/en.json` | Nội dung UI AI Browser và giải thích trạng thái/lỗi |
-| `src/App.tsx` và cấu hình điều hướng | Thêm mục AI Browser và tải trang theo nhu cầu |
-| `src-tauri/src/modules/ai_browser_profiles_tests.rs` | Test persistence, isolation metadata, URL/ID, archive và lỗi registry |
-| `src/utils/aiBrowser.test.ts`, `src/stores/createAiBrowserStore.test.ts` | Test validation và các tình huống bất đồng bộ của store |
-| `docs/AI_BROWSER_DESIGN.md` | Quyết định kỹ thuật, giới hạn và tiêu chí nghiệm thu |
+| Brand / hover | `#1f5a43` / `#194b38` |
+| Brand soft | `#e6eee8` |
+| Page / surface / panel | `#f7f4ee` / `#ffffff` / `#f3efe7` |
+| Ink / body / muted | `#1f1e1b` / `#48443d` / `#6b655b` |
+| Border / subtle border | `#e4ded2` / `#eee9df` |
+| Focus | `#2d5fae` |
+| Typography | Inter / Fraunces, font cục bộ |
 
-Các command được đăng ký là `ai_browser_list_profiles`, `ai_browser_detect_browsers`, `ai_browser_create_profile`, `ai_browser_update_profile`, `ai_browser_open_profile`, `ai_browser_save_bookmark` và `ai_browser_remove_bookmark`. Update cho phép đổi tên, màu và trạng thái lưu trữ; browser không đổi. Mốc `created_at` và `last_opened_at` dùng Unix seconds. `last_opened_at` cũng cập nhật khi focus lại một cửa sổ; đó là lần sử dụng hồ sơ từ manager, không phải timestamp tin nhắn ChatGPT.
+Sidebar gọn và có thể thu nhỏ. Toolbar/chat chiếm vùng chính, không thêm một dashboard marketing vào khu vực trò chuyện. Giao diện thật của ChatGPT do website điều khiển. Cấu hình mới mặc định sáng/tiếng Việt; không sửa cấu hình đã lưu của người dùng chỉ để đổi theme. Ctrl+K được dành cho palette của Workspace và chuyển từ accelerator native về shell; các phím nhập liệu còn lại do website xử lý.
 
-### Dữ liệu trên máy
+## 5. Cấu trúc source
 
-Backend lấy gốc từ `app.path().app_local_data_dir()` của app identifier mới `com.dnminh.ai-workspace`, rồi tạo nhánh `ai-browser`. Registry nằm tại `ai-browser/profiles.json`; profile trình duyệt nằm tại `ai-browser/profiles/<profile-id>/<chrome|edge>/`. Đường dẫn dùng UUID canonical do app quản lý, không dùng tên hồ sơ người dùng nhập để ghép đường dẫn. Registry có khóa liên process, giới hạn đọc 8 MiB và ghi atomic; dữ liệu lỗi không được âm thầm thay bằng registry trống.
+| Phần | Nguồn |
+| --- | --- |
+| Registry / migration / profile paths | `models/ai_browser.rs`, `modules/ai_browser_profiles.rs` |
+| IPC nội bộ có kiểm tra shell | `commands/ai_browser_embedded.rs` |
+| Lifecycle / controller / popup | `modules/ai_browser_embedded.rs`, `ai_browser_embedded_windows.rs` |
+| Chính sách URL/bounds và native security | `ai_browser_embedded_policy.rs`, `ai_browser_embedded_security_windows.rs` |
+| Trang, vị trí native, hợp đồng typed | `src/pages/AiBrowserPage.*`, `src/hooks/useEmbeddedBrowser.ts`, `src/services/embeddedBrowserService.ts`, `src/types/embeddedBrowser.ts` |
+| Adapter render tùy chọn | `src-tauri/resources/lightsession-safe.js` |
+| Fixture thực Windows | `tests/ai-browser-native/`, `scripts/test-embedded-native.cjs` |
+| Regression / UI fixture | `tests/ai-browser-core/`, `tests/ai-browser-ui/`, `scripts/test-ai-browser-ui.cjs` |
+| WRY fix có giới hạn | `vendor/wry/DNMINH-PATCH.md` |
 
-Mỗi hồ sơ gắn với một browser không đổi sau khi tạo; không dùng cùng một UDF cho cả Chrome và Edge. Registry v1 giới hạn 200 profile, 200 bookmark mỗi profile và dung lượng metadata 8 MiB; đây là giới hạn dữ liệu, không phải cam kết có thể mở đồng thời 200 browser trên một máy. Không ghi dữ liệu này vào repository hay thư mục source. Việc sao lưu metadata khác với sao lưu toàn bộ profile trình duyệt: metadata không chứa cookie, nhưng profile trên đĩa có thể chứa phiên đăng nhập và cần được bảo vệ như dữ liệu tài khoản.
+## 6. Phạm vi chứng minh và phần cần nghiệm thu
 
-V1 chọn UDF riêng cho từng hồ sơ để tách quyền sở hữu process/window rõ ràng và tránh đụng dữ liệu Chrome cá nhân. Đây có thể tốn RAM và thời gian khởi động hơn nhiều profile trong chung một browser process. [Microsoft mô tả sự khác biệt này đối với WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/multi-profile-support); không dùng một con số tiết kiệm RAM chưa đo để quảng bá v1. Nếu sau này chuyển sang shared UDF, phải giải quyết nhận diện cửa sổ theo profile và migration dữ liệu trước.
+Native fixture dùng WebView2 thật với hai UDF và một trang loopback dùng một lần; có kiểm tra localStorage/cookie thử, hai process seed/restore, draft khi show/hide, resize, release và bridge bị tắt. Nó **không phải tài khoản ChatGPT, không phải kiểm thử toàn bộ session manager**, và không chứng minh OAuth/voice/Project được dịch vụ chấp nhận. Chromium fixture dùng UI React/CSS thật với command boundary giả lập; không thay thế native Windows.
 
-## 5. Đăng nhập và ranh giới quyền
+Google quy định không chuyển OAuth vào embedded user-agent do developer kiểm soát ([chính sách hiện hành](https://developers.google.com/identity/protocols/oauth2/policies#secure-browsers)). App không tìm cách né chính sách; fallback tiếp tục dùng Chrome/Edge. Fallback không chuyển phiên ngược lại WebView2. SSO ngoài allowlist cần đánh giá theo đúng provider, không mở wildcard chỉ để đăng nhập.
 
-### Không chuyển token hoặc cookie
-
-AI Browser để trình duyệt tự quản lý phiên. Không đọc cơ sở dữ liệu cookies, không giải mã credential Chrome, không copy profile đang chạy, không lấy access token từ DOM và không đồng bộ session lên server. Tên hồ sơ DNMINH không thay thế danh tính trong ChatGPT.
-
-Một phiên Chrome và một WebView2 có kho dữ liệu riêng. Mở Chrome để đăng nhập **không tự đăng nhập WebView2**. DNMINH không sở hữu callback OAuth của ChatGPT để nhận rồi phát lại phiên đăng nhập. Nếu embedded login bị chặn, fallback đúng là tiếp tục dùng tài khoản trong cửa sổ Chrome/Edge đó.
-
-[Chính sách OAuth của Google](https://developers.google.com/identity/protocols/oauth2/policies#secure-browsers) không cho hướng yêu cầu OAuth vào embedded user-agent do developer kiểm soát; [hướng dẫn desktop của Google](https://developers.google.com/identity/protocols/oauth2/native-app#disallowed_useragent) mô tả lỗi `disallowed_useragent`. Việc đổi từ Tauri sang Electron không tự loại bỏ điều kiện này. Không giả mạo user-agent hay tắt bảo vệ trình duyệt để biến một trường hợp lỗi đăng nhập thành thành công giả.
-
-OpenAI cũng ghi nhận JavaScript, cookies, phương thức xác thực và kiểm tra Cloudflare có thể ảnh hưởng đăng nhập trong [hướng dẫn đăng nhập ChatGPT](https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt). Mở được landing page chưa phải test đăng nhập thành công.
-
-### Client OAuth của những module kế thừa
-
-Source nền có module Antigravity/Google tự thực hiện OAuth. Bản phân phối độc lập không được dùng client secret nhúng của tác giả cũ: các giá trị đó được gỡ khỏi snapshot xuất bản và luồng tương ứng cần cấu hình client do chủ sản phẩm quản lý. Module đọc `DNMINH_GOOGLE_OAUTH_CLIENT_ID`; `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET` là tùy chọn cho luồng desktop và được bỏ khỏi token form nếu không có. Chỉ khi gọi một thao tác thuộc module này mà thiếu client ID, module trả lỗi `DNMINH_GOOGLE_OAUTH_NOT_CONFIGURED`; không tự chuyển về credential cũ và không chặn việc dùng AI Browser.
-
-Định danh client nội bộ được suy ra từ client ID đã cấu hình. Token/metadata thuộc client khác hoặc client cũ cần xác thực lại, với lỗi `DNMINH_GOOGLE_OAUTH_REAUTHORIZE`; thay tên sản phẩm không biến refresh token của client cũ thành token của client mới. Các scope chuyên biệt của module có thể đòi hỏi nhà cung cấp cho phép hoặc bật quyền cho client riêng. Tạo một client trong Google Cloud không tự bảo đảm tài khoản mới được dùng tất cả API của module kế thừa; cần xác minh quyền và thực hiện OAuth thành công với client của chủ sản phẩm.
-
-Điều này **khác với nút Continue with Google trên ChatGPT Web**: người dùng AI Browser đăng nhập trên website chính thức bằng Chrome/Edge; DNMINH không cần một Google OAuth client riêng cho thao tác đó. Thay đổi credential kế thừa không phải thay client đăng nhập ChatGPT, Codex hoặc GitHub. Khi xuất bản snapshot và diff, phần context hoặc dòng bị xóa cũng phải được kiểm tra để không vô tình đưa lại secret đã gỡ vào lịch sử repository mới.
-
-### Luồng native chỉ nhận dữ liệu giới hạn
-
-- Browser được chọn từ các cài đặt Chrome/Edge đã kiểm tra, không nhận đường dẫn executable hoặc chuỗi lệnh tùy ý từ tên profile.
-- Dùng `Command` với từng argument, không ghép shell script. Tên có khoảng trắng hoặc ký tự đặc biệt chỉ là dữ liệu.
-- URL mở từ metadata phải được parse rồi kiểm tra scheme và hostname. V1 chỉ quản lý URL HTTPS của ChatGPT; kiểm tra hostname chính xác để loại `chatgpt.com.example.org`, userinfo đánh lừa và scheme thực thi.
-- Không bật remote debugging/CDP để thu thập dữ liệu chat hay điều khiển session. Không tắt sandbox, kiểm tra chứng chỉ hoặc bảo vệ web của trình duyệt.
-- Chỉ focus cửa sổ khi xác nhận process đúng hồ sơ: PID/start time, executable và UDF phải khớp. PID có thể được hệ điều hành tái sử dụng; ID cửa sổ cũ không đủ chứng minh quyền sở hữu.
-- I/O hoặc duyệt process chậm không chạy trực tiếp trên UI thread. Không giữ mutex registry trong khi chờ browser khởi động.
-
-V1 dùng browser bên ngoài nên trang ChatGPT không có cầu gọi native command Tauri. Nếu phát triển embedded mode, phải xem lại [capabilities của Tauri](https://v2.tauri.app/security/capabilities/) và [quy tắc window/webview](https://v2.tauri.app/reference/config/#capability): quyền gán cho `windows: ["main"]` có thể áp cho mọi child webview của cửa sổ. UI nội bộ cần capability riêng; remote chat/auth content không được thừa hưởng quyền đọc file, shell, token hoặc credential của app.
-
-### ChatGPT Web và API là hai loại tích hợp
-
-[OpenAI tách billing ChatGPT và API](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform). [Conversations API](https://developers.openai.com/api/docs/guides/conversation-state) quản lý hội thoại tạo qua API; tài liệu này không cung cấp cầu truy cập lịch sử ChatGPT Web của người dùng. V1 mở website gốc để người dùng truy cập lịch sử, Projects và chức năng được tài khoản của họ hỗ trợ. Bookmark trong DNMINH không đồng nghĩa đồng bộ toàn bộ lịch sử.
-
-## 6. Hiệu năng: mục tiêu và cách đo
-
-Các số dưới đây là **mục tiêu đề xuất, chưa phải số đo**. Kết quả chỉ được ghi là đạt khi có bản build, cấu hình máy, phiên bản browser và log test tương ứng.
-
-| Luồng | Mục tiêu thiết kế | Cách nghiệm thu |
-| --- | --- | --- |
-| Mở lại profile có cửa sổ hợp lệ | Focus cửa sổ, không reload/navigate | Đo từ click đến cửa sổ nhận focus; mục tiêu p95 dưới 200 ms trên máy chuẩn |
-| Mở profile lạnh | Chi phí của app nhỏ so với chạy chính lệnh Chrome/Edge tương đương | So sánh median/p95 với baseline cùng máy, cùng UDF, cùng browser và URL; báo chênh lệch, không hứa một số giây cố định |
-| Chuyển giữa profile | Giữ draft, vị trí cuộn và cuộc trò chuyện của cửa sổ cũ | Chuyển qua lại trong lúc nhập và lúc streaming; đối chiếu với browser bình thường |
-| Đang chat/nhập/scroll | Browser render trực tiếp, không truyền nội dung qua UI DNMINH | Đo hoặc quan sát cùng bài test dài; nếu có giật phải tách chi phí browser và chi phí app |
-| 1, 3, 5 tài khoản | Không khởi chạy mọi profile chỉ vì mở trang quản lý | Ghi tổng RAM/CPU của app và các process browser thuộc bài test |
-
-### Protocol đo tối thiểu
-
-1. Ghi OS build, CPU, RAM, màn hình/DPI, phiên bản Chrome/Edge, WebView2, bản build DNMINH và source commit. Dùng release build khi đánh giá trải nghiệm; không suy ra từ dev server.
-2. Chạy baseline browser thông thường và bản app trên cùng máy, cùng đường mạng. Luân phiên thứ tự để giảm ảnh hưởng cache và thời điểm dịch vụ.
-3. Tách lần mở đầu tiên, lần mở với disk cache đã có, và lần focus cửa sổ còn sống. Không trộn ba loại rồi gọi chung là tốc độ mở.
-4. Dùng ít nhất 30 lần chuyển ấm cho mỗi cấu hình 1/3/5 tài khoản; báo median, p95 và số thất bại. Thử cold launch riêng, ghi rõ cỡ mẫu và độ dao động.
-5. RAM/CPU tính toàn bộ cây process liên quan, không chỉ process Tauri. Ghi cả idle và khi có một câu trả lời đang stream.
-6. Thời gian nhận token đầu tiên và token/giây chỉ là dữ liệu quan sát mạng/dịch vụ; không lấy một mẫu để kết luận shell làm model nhanh hơn.
-
-V1 không tự sleep/hibernate hoặc đóng browser để giảm RAM. Browser có chính sách background riêng. Tương lai nếu có chế độ nhúng, [WebView2 `IsVisible`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2controller.isvisible) và [`TrySuspend`](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2_3#trysuspend) có thể giảm tài nguyên, nhưng suspend dừng timers/animation và không nên áp khi người dùng đang upload, dùng voice hoặc cần tác vụ tiếp tục. Cần bảo vệ trạng thái công việc trước khi tối ưu RAM.
-
-## 7. Checklist nghiệm thu Windows thật
-
-Đánh dấu kết quả theo **build và browser**, kèm lỗi hoặc bằng chứng. Các mục bên dưới là checklist chờ thực thi; một CI build xanh không tự biến chúng thành đã kiểm chứng.
-
-| Nhóm | Bài test | Điều kiện đạt |
-| --- | --- | --- |
-| Cài đặt | Cài bản Windows sạch; thử máy có Chrome, chỉ Edge, không có browser hỗ trợ | Chọn đúng browser hoặc báo thiếu rõ ràng; không dùng nhầm runtime |
-| Mở profile | Tạo tên tiếng Việt, khoảng trắng, emoji | Lưu/mở đúng; tên không làm thay đổi path/arguments |
-| 1/3/5 tài khoản | Tạo và lần lượt mở 1, 3, 5 profile | Đúng account từng cửa sổ, không rò session, không tự mở các profile còn lại |
-| Email login | Đăng nhập tài khoản có phương thức email phù hợp; hoàn thành bước xác thực nếu được yêu cầu | Flow hoàn tất trên trang chính thức; app không thu mật khẩu/OTP |
-| Google login | Continue with Google, popup/redirect, trở về ChatGPT | Dùng đúng browser profile; không giả mạo UA hoặc chuyển cookie |
-| Provider khác | Microsoft/Apple/SSO nếu tài khoản sử dụng | Ghi kết quả thực tế, không suy ra từ Google |
-| Session | Đóng app, đóng browser, mở lại; sau đó khởi động lại Windows | Phiên còn hiệu lực được browser giữ; nếu hết hạn hiện login bình thường |
-| Chọn tài khoản | Mở A, nhập draft/scroll, mở B, quay lại A | Cửa sổ A được focus, không reload, draft/scroll giữ nguyên trong khả năng của website |
-| Streaming | Cho A stream câu trả lời, chuyển sang B rồi quay lại | Không có lệnh của app đóng/navigate A; ghi nhận hành vi browser/dịch vụ |
-| Upload | Tệp, ảnh, clipboard ảnh, drag/drop nếu website hỗ trợ | Dialog và quyền đúng profile; tệp hoàn tất, không mắc focus |
-| Download | Tải tệp được tạo trong chat | File tải được, app không nhầm đường dẫn hoặc chặn prompt browser |
-| Voice | Cấp/từ chối microphone, bắt đầu/dừng voice, chuyển cửa sổ | Quyền và audio theo browser; ghi rõ tính năng nào khả dụng cho tài khoản |
-| Projects | Mở project có sẵn, chat trong project, quay lại sau khi chuyển hồ sơ | Nội dung đúng workspace/account |
-| Bookmark | Lưu URL chat, mở từ profile tương ứng, thử URL sai scheme/hostname | URL hợp lệ mở trong đúng profile; URL không hợp lệ bị từ chối |
-| Nhiều cửa sổ | Mở bookmark khi profile đã mở | Hành vi mở thêm/focus được giải thích; không điều hướng mất draft của cửa sổ đang dùng |
-| Archive | Lưu trữ profile đang mở, hiển thị archived, khôi phục | Registry thay đổi; dữ liệu còn; không kill cửa sổ; restore đúng ID/profile |
-| Đóng/crash | Đóng browser trực tiếp; kết thúc process thử nghiệm; mở lại từ app | Không focus PID/window cũ; có thể khởi chạy lại profile |
-| Quyền riêng tư | Kiểm tra metadata và log với dữ liệu thử | Không ghi cookie, token, password, nội dung chat hoặc đường dẫn có bí mật không cần thiết |
-| Hiệu năng | Chạy protocol 1/3/5 tài khoản | Có số đo baseline, median/p95, RAM/CPU; chưa đo thì ghi chưa đo |
-
-Các bài test không cần người dùng thật có thể tự động hóa bằng fixture: validation ID/URL, argument vector, schema metadata, archive/restore và xác thực process/window. Test có tài khoản và tính năng phụ thuộc gói phải được chạy có chủ đích, không đưa cookie hoặc tài khoản thật vào CI public.
-
-## 8. Lộ trình có điều kiện
-
-### Giai đoạn 1 — cửa sổ trình duyệt thật
-
-Hoàn thiện registry profile/bookmark, tìm Chrome/Edge, launch/focus, lưu trữ/khôi phục, thông báo trạng thái và CI Windows. Chỉ đánh dấu dùng được trên Windows sau khi kiểm thử binary và các luồng ở mục 7. Giữ danh sách hồ sơ lớn là metadata; không tải trước toàn bộ tài khoản.
-
-### Giai đoạn 2 — tinh chỉnh trải nghiệm và tài nguyên
-
-Sau khi có đo đạc, cải thiện focus/reuse, phím tắt, tìm kiếm metadata, nhóm theo dự án và các tình huống nhiều cửa sổ. Xem xét shared UDF với profile riêng nếu RAM của nhiều runtime là vấn đề đã đo được; việc này cần nhận diện profile/window chính xác và kế hoạch migration có thể khôi phục.
-
-### Giai đoạn 3 — thử nghiệm panel nhúng
-
-Đánh giá WebView2 với phiên bản Tauri/Wry xác định, cơ chế profile được chứng minh và quyền IPC cô lập. Thực hiện toàn bộ test login, popup, upload, voice và streaming trước khi bật mặc định. Nếu provider từ chối embedded login, giữ browser mode cho profile đó; không biến việc chuyển sang embedded thành yêu cầu người dùng xuất cookie. API profile mới của Tauri 2.13 là một lựa chọn nghiên cứu, không phải chức năng có sẵn của binary 2.10.3.
-
-### Ngoài phạm vi phiên bản đầu
-
-Không đồng bộ tập trung toàn bộ nội dung hội thoại bằng API nội bộ ChatGPT; không gom gói đăng ký giữa tài khoản; không tự chuyển tài khoản để tránh giới hạn; không sửa endpoint của các module AI đang có để dẫn chat qua proxy. Mở rộng sang website AI khác chỉ thực hiện sau khi xác nhận host allowlist, đăng nhập và quyền riêng của dịch vụ đó.
-
-## 9. Tài liệu gốc để đối chiếu khi nâng cấp
-
-- [Chromium: tạo và dùng profile riêng](https://www.chromium.org/developers/creating-and-using-profiles/).
-- [Chromium: user data directory](https://github.com/chromium/chromium/blob/main/docs/user_data_dir.md).
-- [Chromium: khai báo các switch, gồm profile-directory](https://github.com/chromium/chromium/blob/main/chrome/common/chrome_switches.h).
-- [Chromium: switch app mode trong source](https://chromium.googlesource.com/chromium/src/%2B/e8f9fdc8a3850c834b6994595c348f5fa3a2a6e5/chrome/common/chrome_switches.cc).
-- [Microsoft: nhiều profile WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/multi-profile-support).
-- [Tauri: WebviewBuilder, đối chiếu khi trang hiển thị 2.13.0](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewBuilder.html).
-- [Google: chính sách OAuth](https://developers.google.com/identity/protocols/oauth2/policies).
-- [OpenAI: xử lý đăng nhập ChatGPT](https://help.openai.com/en/articles/7426629-why-cant-i-log-in-to-chatgpt).
-
-Các tài liệu trực tuyến có thể thay đổi sau ngày đối chiếu. Mọi tuyên bố về bản phát hành DNMINH phải dựa trên source và binary thực tế của bản đó.
+Toàn bộ kết quả, commit, CI và artifact phải ghi trong [VALIDATION.md](VALIDATION.md). Các hạng mục thật còn thiếu, cách kiểm thử và đo cold/warm/RAM/CPU ở 1/3/5/10 phiên nằm trong [WINDOWS_ACCEPTANCE.md](WINDOWS_ACCEPTANCE.md). Chưa công bố mức RAM tối thiểu hay tốc độ ngang Chrome trước khi hoàn thành phép đo trên cùng máy.

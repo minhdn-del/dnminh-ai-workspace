@@ -2,6 +2,8 @@
 pub mod ai_browser_launcher;
 #[path = "../../../src-tauri/src/modules/ai_browser_profiles.rs"]
 pub mod ai_browser_profiles;
+#[path = "../../../src-tauri/src/modules/ai_browser_embedded_policy.rs"]
+pub mod ai_browser_embedded_policy;
 #[path = "../../../src-tauri/src/modules/atomic_write.rs"]
 pub mod atomic_write;
 

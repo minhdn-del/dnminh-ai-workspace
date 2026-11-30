@@ -131,6 +131,7 @@ async function run() {
     await send('Input.insertText', { text });
   };
   const commandCount = (command) => ev(`window.fixture.calls.filter((call) => call.command === ${JSON.stringify(command)}).length`);
+  const lastActivation = () => ev(`window.fixture.calls.filter((call) => call.command === 'ai_browser_embedded_activate').at(-1)`);
   const lastOpen = () => ev(`window.fixture.calls.filter((call) => call.command === 'ai_browser_open_profile').at(-1)`);
   // Profile selection renders before its effect clears the previous bookmark form.
   // Wait for both the selected title and the user-visible collapsed form before acting.
@@ -191,8 +192,10 @@ async function run() {
   await until(`document.querySelector('.ai-browser-message.is-success')?.textContent.includes('Đã chuyển')`, 'existing window focused');
   assert.equal((await lastOpen()).args.mode, 'browser');
   await click('.ai-browser-bookmark-link');
-  await until(`!document.querySelector('.ai-browser-open').disabled`, 'bookmark open completion');
-  assert.deepEqual((await lastOpen()).args, { profileId: workId, url: 'https://chatgpt.com/c/fixture-website', mode: 'app' });
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(workId)}`, 'embedded bookmark open completion');
+  assert.equal((await lastActivation()).args.url, 'https://chatgpt.com/c/fixture-website');
+  assert.equal((await lastActivation()).args.profileId, workId);
+  assert.equal(await commandCount('ai_browser_open_profile'), 2, 'bookmarks must open inside the app, not in Chrome');
   result.launchModesAndDedup = true;
 
   await ev(`window.fixture.failNext('ai_browser_open_profile', 'AI_BROWSER_WINDOW_PENDING')`);
@@ -266,10 +269,144 @@ async function run() {
   await until(`!document.querySelector('.ai-browser-message.is-error')`, 'list retry recovered');
   result.loadRetry = true;
 
+  // Native operations are modeled at the IPC boundary. These assertions verify
+  // shell lifecycle intent, not real ChatGPT authentication or Windows rendering.
   await selectProfile('DNMINH · Công việc');
-  await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 900, deviceScaleFactor: 1, mobile: false });
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(workId)}`, 'work native surface ready');
+  const personalId = await ev('window.fixture.profiles[1].id');
+  const nativeDraft = (id) => `.fixture-native-surface[data-profile-id="${id}"] textarea`;
+  const nativeSession = (id) => `window.fixture.native.sessions.find(s => s.id === ${JSON.stringify(id)})`;
+  await fill(nativeDraft(workId), 'Bản nháp công việc được giữ nguyên');
+  const navigations = await ev(`${nativeSession(workId)}.navigations`);
+  await selectProfile('Cá nhân');
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(personalId)}`, 'personal native surface ready');
+  await fill(nativeDraft(personalId), 'Bản nháp cá nhân');
+  await selectProfile('DNMINH · Công việc');
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(workId)}`, 'warm switch to work');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  assert.equal(await ev(`${nativeSession(personalId)}.draft`), 'Bản nháp cá nhân');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'warm activation must never navigate');
+  assert.equal(Object.hasOwn((await lastActivation()).args, 'url'), false, 'warm switch must omit URL');
+  result.embeddedWarmSwitchAndDraft = true;
+
+  const beforeLight = await ev(`${nativeSession(workId)}.navigations`);
+  await click('[role="switch"]');
+  await until(`document.querySelector('[role="switch"]').getAttribute('aria-checked') === 'true'`, 'LightSession enabled');
+  assert.equal(await ev(`${nativeSession(workId)}.light_session_enabled`), true);
+  assert.equal(await ev(`${nativeSession(personalId)}.light_session_enabled`), false, 'LightSession is per profile');
+  await click('[role="switch"]');
+  await until(`document.querySelector('[role="switch"]').getAttribute('aria-checked') === 'false'`, 'LightSession disabled');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), beforeLight, 'toggle must not reload');
+  result.lightSessionToggle = true;
+
+  await click('.ai-browser-profile-heading button');
+  await until(`document.querySelector('.ai-browser-editor')?.open && !window.fixture.native.visible`, 'editor cannot be covered by native surface');
+  await clickText('Hủy', `document.querySelector('.ai-browser-editor footer')`);
+  await until('window.fixture.native.visible', 'native surface resumes after editor');
+  await ev('window.fixture.showOverlay()');
+  await until('!window.fixture.native.visible', 'global shell dialog hides native surface');
+  await ev('window.fixture.closeOverlay()');
+  await until('window.fixture.native.visible', 'native resumes after global dialog');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  result.nativeOverlayVisibility = true;
+
+  await ev('window.fixture.commandPalette()');
+  await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'native Ctrl+K opens shell command palette');
+  await fill('.platform-search-field input', 'ChatGPT');
+  assert.equal(await ev(`[...document.querySelectorAll('.platform-search-result')].filter(e => e.textContent.trim() === 'ChatGPT').length`), 1, 'ChatGPT remains searchable alongside other matching AI modules');
+  await click('.platform-search-heading button');
+  await until('window.fixture.native.visible', 'closing command palette restores warm ChatGPT');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  result.nativeCommandPalette = true;
+
+  await click('.ai-browser-release');
+  await until(`document.querySelector('.ai-browser-confirm')?.open && !window.fixture.native.visible`, 'release confirmation hides surface');
+  const closeCount = await commandCount('ai_browser_embedded_close');
+  await clickText('Hủy', `document.querySelector('.ai-browser-confirm footer')`);
+  await until('window.fixture.native.visible', 'release cancellation restores surface');
+  assert.equal(await commandCount('ai_browser_embedded_close'), closeCount, 'cancel must preserve the page');
+  await selectProfile('Cá nhân');
+  await until(`window.fixture.native.activeProfile === ${JSON.stringify(personalId)}`, 'select personal to release');
+  await click('.ai-browser-release');
+  await until(`document.querySelector('.ai-browser-confirm')?.open`, 'release personal confirmation');
+  await ev(`window.fixture.failNext('ai_browser_embedded_close', 'AI_BROWSER_EMBEDDED_NATIVE')`);
+  await clickText('Đóng trang, giữ đăng nhập');
+  await until(`document.querySelector('.ai-browser-confirm')?.open && !!document.querySelector('.ai-browser-confirm [role="alert"]')`, 'failed close keeps confirmation open with error');
+  assert.ok(await ev(nativeSession(personalId)), 'failed release must not claim session was closed');
+  await clickText('Đóng trang, giữ đăng nhập');
+  await until(`!${nativeSession(personalId)} && !document.querySelector('.ai-browser-confirm')`, 'explicit close removes only personal native page');
+  assert.ok(await ev(nativeSession(workId)), 'releasing one profile preserves another');
+  await clickText('Mở lại ChatGPT');
+  await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(personalId)}`, 'reopen released profile');
+  result.explicitRelease = true;
+
+  await ev(`window.fixture.holdActivate(${JSON.stringify(workId)})`);
+  await selectProfile('DNMINH · Công việc');
+  await until('window.fixture.activationPending', 'activation held');
+  await selectProfile('Cá nhân');
+  await until(`window.fixture.native.activeProfile === ${JSON.stringify(personalId)} && window.fixture.native.visible`, 'newer activation takes precedence');
+  await ev('window.fixture.releaseActivate()');
+  await wait(100);
+  assert.equal(await ev('window.fixture.native.activeProfile'), personalId, 'stale activation must not steal focus');
+  assert.equal(await ev(`document.querySelector('.ai-browser-native-error') === null`), true, 'obsolete activation is not a visible error');
+  result.rapidProfileSwitch = true;
+
+  await ev(`window.fixture.holdActivate(${JSON.stringify(workId)})`);
+  await selectProfile('DNMINH · Công việc');
+  await until('window.fixture.activationPending', 'activation before leaving module held');
+  await ev('window.fixture.setPageVisible(false)');
+  await until(`!document.querySelector('.ai-browser-page') && !window.fixture.native.visible`, 'leaving AI Browser hides native surface');
+  await ev('window.fixture.releaseActivate()');
+  await wait(100);
+  assert.equal(await ev('window.fixture.native.visible'), false, 'late creation cannot appear over a different module');
+  await ev('window.fixture.setPageVisible(true)');
+  await profileReady('DNMINH · Công việc');
+  await until('window.fixture.native.visible', 'returning to AI Browser restores warm surface');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations);
+  result.moduleUnmountAndStaleOpen = true;
+
+  await ev('window.fixture.externalLink()');
+  await until(`document.querySelector('.ai-browser-confirm')?.open && !window.fixture.native.visible`, 'external link requires confirmation');
+  assert.equal(await commandCount('ai_browser_embedded_open_external'), 0);
+  assert.equal(await ev(`document.querySelector('.ai-browser-external-origin')?.textContent`), 'https://example.com');
+  await clickText('Hủy', `document.querySelector('.ai-browser-confirm footer')`);
+  await until('window.fixture.native.visible', 'cancel external restores native surface');
+  assert.equal(await commandCount('ai_browser_embedded_discard_external'), 1);
+  await ev('window.fixture.externalLink()');
+  await until(`document.querySelector('.ai-browser-confirm')?.open`, 'second external confirmation');
+  await clickText('Mở trong trình duyệt');
+  await until(`window.fixture.native.visible && !document.querySelector('.ai-browser-confirm')`, 'external approval completed');
+  assert.equal(await commandCount('ai_browser_embedded_open_external'), 1);
+  result.externalOriginConfirmation = true;
+
+  await ev('window.fixture.setBrowsers([])');
+  await click('.ai-browser-refresh');
+  await until(`document.querySelector('.ai-browser-open').disabled && !!document.querySelector('.ai-browser-fallback-note')`, 'missing fallback browser is explained');
+  assert.equal(await ev(`document.querySelector('.ai-browser-header button').disabled`), false, 'embedded profiles do not require Chrome or Edge executable');
+  assert.equal(await ev('window.fixture.native.visible'), true, 'native session stays usable without external browser');
+  await ev(`window.fixture.setBrowsers([{kind:'chrome',name:'Google Chrome',path:'C:/fixture/chrome.exe'},{kind:'edge',name:'Microsoft Edge',path:'C:/fixture/msedge.exe'}])`);
+  await click('.ai-browser-refresh');
+  await until(`!document.querySelector('.ai-browser-open').disabled`, 'external browser detection restored');
+  result.embeddedWithoutExternalBrowser = true;
+
+  const collapse = 'button[aria-label="Thu gọn danh sách hồ sơ"]';
+  const boundsBeforeCollapse = await ev('window.fixture.native.bounds');
+  await click(collapse);
+  await until(`window.fixture.native.bounds.width > ${boundsBeforeCollapse.width + 80}`, 'collapsing sidebar expands native content');
+  await click('button[aria-label="Mở rộng danh sách hồ sơ"]');
+  await until(`Math.abs(window.fixture.native.bounds.width - ${boundsBeforeCollapse.width}) < 1`, 'expanding sidebar resizes native content');
+  result.sidebarResize = true;
+
+  await selectProfile('DNMINH · Công việc');
+  await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 600, deviceScaleFactor: 1, mobile: false });
+  await ev(`document.querySelector('.fixture-shell').style.paddingLeft = '242px'`);
+  await until(`Math.abs(window.fixture.native.bounds.width - document.querySelector('.ai-browser-native-viewport').getBoundingClientRect().width) < 1`, 'native geometry follows 900x600 resize');
   assert.equal(await ev(`document.documentElement.scrollWidth <= innerWidth`), true, 'page must not overflow at 900px');
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+  assert.equal(await ev(`document.querySelector('.ai-browser-native-viewport').getBoundingClientRect().height >= 170`), true, 'chat remains usable at 600px height');
+  assert.equal(await ev(`[...document.querySelectorAll('.ai-browser-chat-toolbar, .ai-browser-session-toolbar')].every(e => e.scrollWidth <= e.clientWidth)`), true, 'controls fit at 900px with the real app navigation gutter');
+  await ev(`document.querySelector('.fixture-shell').style.paddingLeft = ''`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await ev(`document.documentElement.scrollTop = 0; document.body.scrollTop = 0; document.activeElement?.blur(); document.fonts.ready`);
   const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   fs.writeFileSync(screenshotPath, Buffer.from(screenshot.data, 'base64'));

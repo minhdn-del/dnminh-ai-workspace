@@ -26,13 +26,22 @@ test('installers register only the Workspace protocol and keep an independent id
   assert.deepEqual(dev.plugins['deep-link'].desktop.schemes, ['dnminh-ai-workspace-dev']);
 });
 
+test('native privileges are scoped to trusted shell webviews rather than every child of a window', () => {
+  const capability = JSON.parse(source('src-tauri/capabilities/default.json'));
+  assert.equal(capability.windows, undefined);
+  assert.equal(capability.remote, undefined);
+  assert.deepEqual(capability.webviews, ['main', 'floating-card', 'instance-floating-card-*']);
+  const linux = JSON.parse(source('src-tauri/capabilities/linux-main-window.json'));
+  assert.equal(linux.windows, undefined);
+  assert.deepEqual(linux.webviews, ['main']);
+});
+
 test('bundled product history starts with the installed version and preserves the upstream archive', () => {
   const config = JSON.parse(source('src-tauri/tauri.conf.json'));
   for (const name of ['CHANGELOG.md', 'CHANGELOG.zh-CN.md']) {
     const versions = [...source(name).matchAll(/^## \[([^\]]+)\]/gm)]
       .map((match) => match[1]).filter((version) => version !== 'Unreleased');
-    assert.equal(versions[0], config.version);
-    assert.equal(versions.length, 1);
+    assert.deepEqual(versions, [config.version, '1.0.0']);
     assert.match(source(`docs/upstream/${name}`), /^## \[1\.5\.5\]/m);
   }
 });

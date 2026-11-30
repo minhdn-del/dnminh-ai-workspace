@@ -17,6 +17,7 @@ export interface AiBrowserProfile {
   last_opened_at: number | null;
   archived: boolean;
   bookmarks: AiBrowserBookmark[];
+  light_session_enabled?: boolean;
 }
 
 export interface DetectedAiBrowser {

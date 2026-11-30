@@ -60,3 +60,6 @@ sidecars/mihomo/bin/
 .env
 .env.*
 !.env.example
+
+# Disposable fixture output and native smoke profiles are never source data.
+/test-results/

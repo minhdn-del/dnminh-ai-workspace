@@ -4,6 +4,24 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- Windows preview: display the real ChatGPT website in a native child WebView2 inside the Workspace window, using isolated persistent profile directories.
+- Keep initialized sessions warm during account switches; preserve browser state without unconditional navigation. Release a session only through an explicit user action.
+- Embedded navigation, zoom, native download UI, restricted same-profile authentication popups and a clear external Chrome/Edge fallback.
+- Per-profile LightSession safe rendering toggle: reversible presentation-only optimization written by DNMINH. This is not the upstream Chrome extension and does not intercept ChatGPT API responses.
+- Windows native fixture checks for storage isolation, restart persistence, warm switching, resize, and disabled native bridges; reproducible Windows acceptance and performance procedures.
+
+### Changed
+
+- Match the live DNMINH reference palette at hosonhapkhau.web.app and default new configurations to Vietnamese and a light theme.
+- Scope desktop capabilities to trusted shell webviews and keep remote ChatGPT outside Tauri's IPC runtime.
+- Produce installers only after checks pass, with source commit metadata, SHA-256, notices and test evidence.
+
+This is a preview build pending real-account Windows acceptance. CI fixtures do not establish ChatGPT authentication compatibility, voice support or performance parity with Chrome.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

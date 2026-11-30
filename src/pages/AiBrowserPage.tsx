@@ -1,25 +1,34 @@
-import { Archive, ArrowUpRight, Bookmark, Check, ChevronRight, ExternalLink, Globe2, Loader2, Monitor, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, Undo2, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, ExternalLink, Globe2, Home, Info, Loader2, Maximize2, Minus, Monitor, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Search, ShieldCheck, Undo2, X, Zap } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AiBrowserKind, AiBrowserOpenMode, AiBrowserProfile } from '../types/aiBrowser';
 import { useAiBrowserStore } from '../stores/useAiBrowserStore';
+import { useEmbeddedBrowser } from '../hooks/useEmbeddedBrowser';
+import { embeddedBrowserService } from '../services/embeddedBrowserService';
 import { AI_BROWSER_COLORS, aiBrowserErrorKey } from '../utils/aiBrowser';
+import { embeddedBrowserErrorKey } from '../utils/embeddedBrowser';
 import './AiBrowserPage.css';
 
 const browserName = (kind: AiBrowserKind) => kind === 'chrome' ? 'Google Chrome' : 'Microsoft Edge';
 
 export function AiBrowserPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const state = useAiBrowserStore();
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [editor, setEditor] = useState<{ profile: AiBrowserProfile | null } | null>(null);
+  const [releaseConfirm, setReleaseConfirm] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [notice, setNotice] = useState('');
   const [showBookmarkForm, setShowBookmarkForm] = useState(false);
   const [bookmarkTitle, setBookmarkTitle] = useState('');
   const [bookmarkUrl, setBookmarkUrl] = useState('');
   const [bookmarkError, setBookmarkError] = useState<unknown>(null);
+  const [externalBusy, setExternalBusy] = useState(false);
+  const [externalError, setExternalError] = useState(false);
+  const [online, setOnline] = useState(navigator.onLine);
+  const viewport = useRef<HTMLDivElement>(null);
   const bookmarkTitleRef = useRef<HTMLInputElement>(null);
   const bookmarkEpoch = useRef(0);
   const selectedIdRef = useRef<string | null>(null);
@@ -29,37 +38,41 @@ export function AiBrowserPage() {
   useEffect(() => {
     void useAiBrowserStore.getState().refreshProfiles();
     void useAiBrowserStore.getState().detectBrowsers();
+    const updateOnline = () => setOnline(navigator.onLine);
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => { window.removeEventListener('online', updateOnline); window.removeEventListener('offline', updateOnline); };
   }, []);
 
-  const visibleProfiles = useMemo(() => state.profiles
-    .filter((profile) => profile.archived === showArchived && profile.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-    .sort((a, b) => (b.last_opened_at ?? b.created_at) - (a.last_opened_at ?? a.created_at)), [state.profiles, showArchived, query]);
-  const selected = visibleProfiles.find((profile) => profile.id === state.selectedId) ?? visibleProfiles[0] ?? null;
+  const availableProfiles = useMemo(() => state.profiles.filter((profile) => profile.archived === showArchived)
+    .sort((a, b) => (b.last_opened_at ?? b.created_at) - (a.last_opened_at ?? a.created_at)), [state.profiles, showArchived]);
+  // Filtering the sidebar never silently switches the active account.
+  const visibleProfiles = useMemo(() => availableProfiles.filter((profile) => profile.name.toLocaleLowerCase()
+    .includes(query.trim().toLocaleLowerCase())), [availableProfiles, query]);
+  const selected = availableProfiles.find((profile) => profile.id === state.selectedId) ?? availableProfiles[0] ?? null;
+  const embedded = useEmbeddedBrowser(selected && !selected.archived ? selected.id : null, viewport);
   selectedIdRef.current = selected?.id ?? null;
   const selectedBusy = Boolean(selected && state.busyIds.includes(selected.id));
   const selectedAvailable = Boolean(selected && state.browsers.some((browser) => browser.kind === selected.browser));
   const activeCount = state.profiles.filter((profile) => !profile.archived).length;
   const archivedCount = state.profiles.length - activeCount;
+  const nativeReady = embedded.supported === true && embedded.session !== null && !embedded.released;
+  const nativeBusy = embedded.actionBusy || embedded.opening;
+  const status = !online ? 'offline' : embedded.opening ? 'opening'
+    : embedded.released ? 'released' : embedded.session?.status ?? 'notOpened';
 
   useEffect(() => {
     bookmarkEpoch.current++;
-    setShowBookmarkForm(false);
-    setBookmarkTitle('');
-    setBookmarkUrl('');
-    setBookmarkError(null);
+    setShowBookmarkForm(false); setBookmarkTitle(''); setBookmarkUrl(''); setBookmarkError(null);
+    setActionError(null); setNotice('');
   }, [selected?.id]);
-
   useEffect(() => { if (showBookmarkForm) bookmarkTitleRef.current?.focus(); }, [showBookmarkForm]);
+  useEffect(() => { setExternalError(false); }, [embedded.externalLink?.request_id]);
 
-  function displayTime(value: number | null) {
-    if (value === null) return t('aiBrowser.notOpened');
-    return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(value * 1000);
-  }
-
-  async function openProfile(profile: AiBrowserProfile, mode: AiBrowserOpenMode = 'app', url: string | null = null) {
+  async function openProfile(profile: AiBrowserProfile, mode: AiBrowserOpenMode = 'app') {
     setActionError(null); setNotice('');
     try {
-      const result = await state.openProfile(profile.id, url, mode);
+      const result = await state.openProfile(profile.id, null, mode);
       setNotice(t(`aiBrowser.${result.action}`, { name: profile.name }));
     } catch (error) { setActionError(error); }
   }
@@ -93,144 +106,184 @@ export function AiBrowserPage() {
     catch (error) { setActionError(error); }
   }
 
-  return (
-    <main className="ai-browser-page">
-      <header className="ai-browser-header">
-        <div>
-          <div className="ai-browser-eyebrow">DNMINH AI WORKSPACE</div>
-          <h1>{t('aiBrowser.title')}</h1>
-          <p>{t('aiBrowser.subtitle')}</p>
-        </div>
-        <button type="button" className="btn btn-primary" disabled={state.loading || state.detecting || !state.browsers.length || !isWindows}
-          onClick={() => setEditor({ profile: null })}>
-          <Plus size={17} />{t('aiBrowser.addProfile')}
-        </button>
-      </header>
+  async function openExternalLink() {
+    if (!embedded.externalLink || externalBusy) return;
+    setExternalBusy(true); setExternalError(false);
+    try {
+      await embeddedBrowserService.openExternal(embedded.externalLink.request_id);
+      embedded.dismissExternalLink(true);
+    } catch { setExternalError(true); }
+    finally { setExternalBusy(false); }
+  }
 
-      <section className="ai-browser-explainer" aria-label={t('aiBrowser.howItWorks')}>
-        <div className="ai-browser-explainer-icon"><Monitor size={23} /></div>
-        <div><strong>{t('aiBrowser.nativeTitle')}</strong><p>{t('aiBrowser.nativeHelp')}</p></div>
-        <span className="ai-browser-platform">Windows · Chrome / Edge</span>
-      </section>
+  return <main className={`ai-browser-page${collapsed ? ' is-sidebar-collapsed' : ''}`}>
+    <header className="ai-browser-header">
+      <div className="ai-browser-header-copy"><span className="ai-browser-eyebrow">DNMINH AI WORKSPACE</span>
+        <h1>{t('aiBrowser.embedded.title')}</h1><p>{t('aiBrowser.embedded.subtitle')}</p></div>
+      <button type="button" className="btn btn-primary" disabled={state.loading || !isWindows}
+        onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}>
+        <Plus size={16} />{t('aiBrowser.addProfile')}
+      </button>
+    </header>
 
-      {!isWindows && <p className="ai-browser-message" role="status">{t('aiBrowser.errors.unsupported')}</p>}
-      {state.loadError != null && <div className="ai-browser-message is-error" role="alert">
-        <span>{t(aiBrowserErrorKey(state.loadError))}</span>
-        <button type="button" className="btn btn-secondary" disabled={state.loading} onClick={() => void state.refreshProfiles()}>{t('aiBrowser.retry')}</button>
-      </div>}
-      {actionError != null && <p className="ai-browser-message is-error" role="alert">{t(aiBrowserErrorKey(actionError))}</p>}
-      {notice && <p className="ai-browser-message is-success" role="status"><Check size={17} />{notice}</p>}
+    {state.loadError != null && <div className="ai-browser-message is-error" role="alert">
+      <span>{t(aiBrowserErrorKey(state.loadError))}</span><button type="button" className="btn btn-secondary" disabled={state.loading}
+        onClick={() => void state.refreshProfiles()}>{t('aiBrowser.retry')}</button></div>}
+    {actionError != null && <p className="ai-browser-message is-error" role="alert">{t(aiBrowserErrorKey(actionError))}</p>}
+    {notice && <p className="ai-browser-message is-success" role="status"><Check size={15} />{notice}
+      <button type="button" className="ai-browser-icon-button" aria-label={t('aiBrowser.embedded.dismiss')} onClick={() => setNotice('')}><X size={15} /></button></p>}
 
-      <div className="ai-browser-toolbar">
-        <div className="ai-browser-filters" role="group" aria-label={t('aiBrowser.profileFilter')}>
-          <button type="button" aria-pressed={!showArchived} className={!showArchived ? 'is-active' : ''} onClick={() => setShowArchived(false)}>
-            {t('aiBrowser.active')}<span>{activeCount}</span>
-          </button>
-          <button type="button" aria-pressed={showArchived} className={showArchived ? 'is-active' : ''} onClick={() => setShowArchived(true)}>
-            {t('aiBrowser.archived')}<span>{archivedCount}</span>
-          </button>
-        </div>
-        <label className="ai-browser-search"><Search size={16} aria-hidden="true" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('aiBrowser.searchProfiles')} aria-label={t('aiBrowser.searchProfiles')} />
-        </label>
-        <button type="button" className="btn btn-secondary ai-browser-refresh" disabled={state.loading || state.detecting}
-          aria-label={t('aiBrowser.refresh')} title={t('aiBrowser.refresh')}
-          onClick={() => { void state.refreshProfiles(); void state.detectBrowsers(); }}>
-          <RefreshCw size={16} className={state.loading || state.detecting ? 'ai-browser-spin' : ''} />
-        </button>
-      </div>
-
-      {state.loading && !state.loaded ? <div className="ai-browser-empty" role="status"><Loader2 size={25} className="ai-browser-spin" /><p>{t('aiBrowser.loading')}</p></div>
-        : !visibleProfiles.length ? <section className="ai-browser-empty">
-          <div className="ai-browser-empty-icon">{showArchived ? <Archive size={32} /> : <Globe2 size={34} />}</div>
-          <h2>{t(query.trim() ? 'aiBrowser.noSearchResults' : showArchived ? 'aiBrowser.archiveEmptyTitle' : 'aiBrowser.emptyTitle')}</h2>
-          <p>{t(query.trim() ? 'aiBrowser.searchHelp' : showArchived ? 'aiBrowser.archiveEmptyHelp' : 'aiBrowser.emptyHelp')}</p>
-          {!query.trim() && !showArchived && <button type="button" className="btn btn-primary" disabled={!isWindows || state.detecting || !state.browsers.length || Boolean(state.loadError)} onClick={() => setEditor({ profile: null })}>
-            <Plus size={17} />{t('aiBrowser.addFirstProfile')}
-          </button>}
-        </section> : <div className="ai-browser-workspace">
-          <nav className="ai-browser-profile-list" aria-label={t('aiBrowser.profiles')}>
-            {visibleProfiles.map((profile) => <button type="button" key={profile.id}
-              className={`ai-browser-profile${selected?.id === profile.id ? ' is-selected' : ''}`}
-              aria-current={selected?.id === profile.id ? 'true' : undefined}
-              onClick={() => state.selectProfile(profile.id)}>
+    <div className="ai-browser-workspace">
+      <aside className="ai-browser-sidebar" aria-label={t('aiBrowser.profiles')}>
+        <div className="ai-browser-sidebar-heading"><span>{t('aiBrowser.active')}<small>{activeCount}</small></span>
+          <button type="button" className="ai-browser-icon-button" aria-expanded={!collapsed} title={t(collapsed ? 'aiBrowser.embedded.expandSidebar' : 'aiBrowser.embedded.collapseSidebar')}
+            aria-label={t(collapsed ? 'aiBrowser.embedded.expandSidebar' : 'aiBrowser.embedded.collapseSidebar')} onClick={() => setCollapsed((value) => !value)}>
+            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}</button></div>
+        {!collapsed && <>
+          <div className="ai-browser-toolbar"><label className="ai-browser-search"><Search size={14} aria-hidden="true" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('aiBrowser.searchProfiles')} aria-label={t('aiBrowser.searchProfiles')} /></label>
+            <button type="button" className="ai-browser-icon-button ai-browser-refresh" disabled={state.loading || state.detecting} aria-label={t('aiBrowser.refresh')} title={t('aiBrowser.refresh')}
+              onClick={() => { void state.refreshProfiles(); void state.detectBrowsers(); }}><RefreshCw size={14} className={state.loading || state.detecting ? 'ai-browser-spin' : ''} /></button></div>
+          <div className="ai-browser-filters" role="group" aria-label={t('aiBrowser.profileFilter')}>
+            <button type="button" aria-pressed={!showArchived} className={!showArchived ? 'is-active' : ''} onClick={() => setShowArchived(false)}>{t('aiBrowser.active')}<span>{activeCount}</span></button>
+            <button type="button" aria-pressed={showArchived} className={showArchived ? 'is-active' : ''} onClick={() => setShowArchived(true)}>{t('aiBrowser.archived')}<span>{archivedCount}</span></button>
+          </div>
+        </>}
+        <nav className="ai-browser-profile-list" aria-label={t('aiBrowser.profiles')}>
+          {visibleProfiles.map((profile) => {
+            const warm = embedded.sessions.some((session) => session.profile_id === profile.id);
+            return <button type="button" key={profile.id} className={`ai-browser-profile${selected?.id === profile.id ? ' is-selected' : ''}`}
+              aria-current={selected?.id === profile.id ? 'true' : undefined} title={collapsed ? profile.name : undefined}
+              aria-label={profile.name} onClick={() => {
+                if (selected?.id === profile.id && !profile.archived && !embedded.opening && embedded.supported) void embedded.activate();
+                else state.selectProfile(profile.id);
+              }}>
               <span className="ai-browser-avatar" style={{ '--profile-color': profile.color } as CSSProperties}>{[...profile.name][0]?.toLocaleUpperCase()}</span>
-              <span className="ai-browser-profile-copy"><strong>{profile.name}</strong><span>{browserName(profile.browser)}</span></span>
-              {state.busyIds.includes(profile.id) ? <Loader2 size={15} className="ai-browser-spin" /> : <ChevronRight size={15} />}
-            </button>)}
-          </nav>
+              <span className="ai-browser-profile-copy"><strong>{profile.name}</strong><span>{t(warm ? 'aiBrowser.embedded.warm' : 'aiBrowser.embedded.notOpened')}</span></span>
+              {state.busyIds.includes(profile.id) ? <Loader2 size={14} className="ai-browser-spin" /> : warm ? <span className="ai-browser-warm-dot" aria-label={t('aiBrowser.embedded.warm')} /> : <ChevronRight size={13} />}
+            </button>;
+          })}
+          {!visibleProfiles.length && !collapsed && <p className="ai-browser-list-empty">{t(query.trim() ? 'aiBrowser.noSearchResults' : showArchived ? 'aiBrowser.archiveEmptyTitle' : 'aiBrowser.embedded.noProfiles')}</p>}
+        </nav>
 
-          {selected && <section className="ai-browser-detail" aria-labelledby="ai-browser-profile-title">
-            <header className="ai-browser-profile-heading">
-              <div className="ai-browser-avatar is-large" style={{ '--profile-color': selected.color } as CSSProperties}>{[...selected.name][0]?.toLocaleUpperCase()}</div>
-              <div className="ai-browser-heading-copy"><span className="ai-browser-eyebrow">{browserName(selected.browser)}</span>
-                <h2 id="ai-browser-profile-title">{selected.name}</h2>
-                <p>{t('aiBrowser.lastOpened')}: {displayTime(selected.last_opened_at)}</p>
-              </div>
-              <button type="button" className="btn btn-secondary" disabled={selectedBusy} onClick={() => setEditor({ profile: selected })}
-                aria-label={t('aiBrowser.editNamedProfile', { name: selected.name })}><Pencil size={15} /><span>{t('aiBrowser.edit')}</span></button>
-            </header>
-
-            {selected.archived ? <div className="ai-browser-archive-panel"><Archive size={22} /><div><strong>{t('aiBrowser.archivedTitle')}</strong><p>{t('aiBrowser.archiveHelp')}</p></div>
-              <button type="button" className="btn btn-primary" disabled={selectedBusy} onClick={() => void toggleArchived(selected)}><Undo2 size={16} />{t('aiBrowser.restore')}</button>
-            </div> : <>
-              <div className="ai-browser-launch">
-                <button type="button" className="btn btn-primary ai-browser-open" disabled={selectedBusy || !isWindows || !selectedAvailable}
-                  onClick={() => void openProfile(selected)}>
-                  {selectedBusy ? <Loader2 size={18} className="ai-browser-spin" /> : <ArrowUpRight size={18} />}{t('aiBrowser.openChatGpt')}
-                </button>
-                <button type="button" className="btn btn-secondary" disabled={selectedBusy || !isWindows || !selectedAvailable} onClick={() => void openProfile(selected, 'browser')}>
-                  <ExternalLink size={16} />{t('aiBrowser.openWithTabs')}
-                </button>
-              </div>
-              <p className="ai-browser-hint">{t('aiBrowser.launchHelp')}</p>
-              {!selectedAvailable && !state.detecting && isWindows && <p className="ai-browser-message is-error" role="status">{t('aiBrowser.browserMissing', { browser: browserName(selected.browser) })}</p>}
-            </>}
-
-            <div className="ai-browser-section-heading"><h3><Bookmark size={18} />{t('aiBrowser.bookmarks')}<span>{selected.bookmarks.length}</span></h3>
-              {!selected.archived && <button type="button" className="btn btn-ghost" disabled={selectedBusy} onClick={() => { setShowBookmarkForm((value) => !value); setBookmarkError(null); }}
-                aria-expanded={showBookmarkForm} aria-controls={bookmarkFormId}>
-                {showBookmarkForm ? <X size={16} /> : <Plus size={16} />}{t(showBookmarkForm ? 'aiBrowser.cancel' : 'aiBrowser.addBookmark')}
-              </button>}
-            </div>
-            <p className="ai-browser-hint">{t('aiBrowser.bookmarkHelp')}</p>
-            {showBookmarkForm && !selected.archived && <form id={bookmarkFormId} className="ai-browser-bookmark-form" onSubmit={(event) => void saveBookmark(event)}>
-              <label>{t('aiBrowser.bookmarkTitle')}<input ref={bookmarkTitleRef} type="text" value={bookmarkTitle} maxLength={160} required disabled={selectedBusy} onChange={(event) => setBookmarkTitle(event.target.value)} placeholder={t('aiBrowser.bookmarkTitlePlaceholder')} /></label>
-              <label>{t('aiBrowser.bookmarkUrl')}<input type="url" value={bookmarkUrl} maxLength={4096} required disabled={selectedBusy} onChange={(event) => setBookmarkUrl(event.target.value)} placeholder="https://chatgpt.com/c/…" autoComplete="off" spellCheck={false} /></label>
-              {bookmarkError != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(bookmarkError))}</p>}
-              <button type="submit" className="btn btn-primary" disabled={selectedBusy}>{selectedBusy && <Loader2 size={15} className="ai-browser-spin" />}{t('aiBrowser.saveBookmark')}</button>
-            </form>}
-            {selected.bookmarks.length ? <ul className="ai-browser-bookmarks">
-              {selected.bookmarks.map((bookmark) => <li key={bookmark.id}>
-                <button type="button" className="ai-browser-bookmark-link" disabled={selectedBusy || selected.archived || !isWindows || !selectedAvailable}
-                  onClick={() => void openProfile(selected, 'app', bookmark.url)} title={bookmark.url}>
-                  <Bookmark size={17} /><span><strong>{bookmark.title}</strong><span>{bookmark.url}</span></span><ArrowUpRight size={16} />
-                </button>
-                {!selected.archived && <button type="button" className="btn btn-ghost ai-browser-bookmark-remove" disabled={selectedBusy}
-                  aria-label={t('aiBrowser.removeBookmark', { title: bookmark.title })} title={t('aiBrowser.removeBookmark', { title: bookmark.title })}
-                  onClick={() => void removeBookmark(selected, bookmark.id)}><Trash2 size={15} /></button>}
-              </li>)}
-            </ul> : <div className="ai-browser-bookmarks-empty"><Bookmark size={21} /><p>{t('aiBrowser.noBookmarks')}</p></div>}
-
-            {!selected.archived && <footer className="ai-browser-profile-footer"><p><ShieldCheck size={16} />{t('aiBrowser.sessionHelp')}</p>
-              <button type="button" className="btn btn-ghost" disabled={selectedBusy} onClick={() => void toggleArchived(selected)}><Archive size={15} />{t('aiBrowser.archive')}</button>
-            </footer>}
-          </section>}
+        {selected && !collapsed && <div className="ai-browser-profile-tools">
+          <div className="ai-browser-profile-heading"><span>{t('aiBrowser.embedded.profileTools')}</span>
+            <button type="button" className="ai-browser-icon-button" disabled={selectedBusy} title={t('aiBrowser.editNamedProfile', { name: selected.name })}
+              aria-label={t('aiBrowser.editNamedProfile', { name: selected.name })} onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: selected }))}><Pencil size={14} /></button></div>
+          <div className="ai-browser-section-heading"><h3><Bookmark size={14} />{t('aiBrowser.bookmarks')}<span>{selected.bookmarks.length}</span></h3>
+            {!selected.archived && <button type="button" className="ai-browser-icon-button" disabled={selectedBusy} onClick={() => { setShowBookmarkForm((value) => !value); setBookmarkError(null); }}
+              aria-expanded={showBookmarkForm} aria-controls={bookmarkFormId} title={t(showBookmarkForm ? 'aiBrowser.cancel' : 'aiBrowser.addBookmark')}
+              aria-label={t(showBookmarkForm ? 'aiBrowser.cancel' : 'aiBrowser.addBookmark')}>
+              {showBookmarkForm ? <X size={15} /> : <Plus size={15} />}<span className="ai-browser-sr-only">{t(showBookmarkForm ? 'aiBrowser.cancel' : 'aiBrowser.addBookmark')}</span></button>}
+          </div>
+          {showBookmarkForm && !selected.archived && <form id={bookmarkFormId} className="ai-browser-bookmark-form" onSubmit={(event) => void saveBookmark(event)}>
+            <label>{t('aiBrowser.bookmarkTitle')}<input ref={bookmarkTitleRef} type="text" value={bookmarkTitle} maxLength={160} required disabled={selectedBusy} onChange={(event) => setBookmarkTitle(event.target.value)} placeholder={t('aiBrowser.bookmarkTitlePlaceholder')} /></label>
+            <label>{t('aiBrowser.bookmarkUrl')}<input type="url" value={bookmarkUrl} maxLength={4096} required disabled={selectedBusy} onChange={(event) => setBookmarkUrl(event.target.value)} placeholder="https://chatgpt.com/c/…" autoComplete="off" spellCheck={false} /></label>
+            {bookmarkError != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(bookmarkError))}</p>}
+            <button type="submit" className="btn btn-primary" disabled={selectedBusy}>{selectedBusy && <Loader2 size={14} className="ai-browser-spin" />}{t('aiBrowser.saveBookmark')}</button>
+          </form>}
+          {selected.bookmarks.length ? <ul className="ai-browser-bookmarks">{selected.bookmarks.map((bookmark) => <li key={bookmark.id}>
+            <button type="button" className="ai-browser-bookmark-link" disabled={selectedBusy || selected.archived || !embedded.supported || nativeBusy}
+              onClick={() => void embedded.activate(bookmark.url)} title={bookmark.title}>
+              <Bookmark size={14} /><span><strong>{bookmark.title}</strong></span><ArrowUpRight size={13} /></button>
+            {!selected.archived && <button type="button" className="ai-browser-icon-button ai-browser-bookmark-remove" disabled={selectedBusy}
+              aria-label={t('aiBrowser.removeBookmark', { title: bookmark.title })} title={t('aiBrowser.removeBookmark', { title: bookmark.title })}
+              onClick={() => void removeBookmark(selected, bookmark.id)}><X size={13} /></button>}
+          </li>)}</ul> : <p className="ai-browser-bookmarks-empty">{t('aiBrowser.noBookmarks')}</p>}
+          {!selected.archived && <footer className="ai-browser-profile-footer">
+            <button type="button" className="ai-browser-text-button" disabled={selectedBusy || !isWindows || !selectedAvailable} onClick={() => void openProfile(selected, 'browser')}><ExternalLink size={13} />{t('aiBrowser.openWithTabs')}</button>
+            <button type="button" className="ai-browser-text-button" disabled={selectedBusy} onClick={() => void toggleArchived(selected)}><Archive size={13} />{t('aiBrowser.archive')}</button>
+          </footer>}
+          {!selectedAvailable && !state.detecting && isWindows && <p className="ai-browser-fallback-note">{t('aiBrowser.browserMissing', { browser: browserName(selected.browser) })}</p>}
+          {state.detectionError != null && <p className="ai-browser-form-error" role="status">{t(aiBrowserErrorKey(state.detectionError))}</p>}
         </div>}
+        {!collapsed && <div className="ai-browser-sidebar-foot"><ShieldCheck size={15} /><p>{t('aiBrowser.embedded.localSessions')}</p></div>}
+      </aside>
 
-      <footer className="ai-browser-browser-status">
-        <div><Globe2 size={16} /><span>{state.detecting ? t('aiBrowser.detecting') : state.browsers.length ? t('aiBrowser.detectedBrowsers', { browsers: state.browsers.map((browser) => browser.name).join(', ') }) : t(isWindows ? 'aiBrowser.noBrowser' : 'aiBrowser.windowsOnly')}</span></div>
-        {state.detectionError != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(state.detectionError))}</p>}
-        {!state.detecting && !state.browsers.length && isWindows && <p>{t('aiBrowser.installBrowserHelp')}</p>}
-      </footer>
+      <section className="ai-browser-chat" aria-label={t('aiBrowser.embedded.chatRegion')}>
+        <header className="ai-browser-chat-toolbar">
+          <div className="ai-browser-history-controls" role="group" aria-label={t('aiBrowser.embedded.navigation')}>
+            <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy} aria-label={t('aiBrowser.embedded.back')} title={t('aiBrowser.embedded.back')} onClick={() => void embedded.action('back')}><ArrowLeft size={16} /></button>
+            <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy} aria-label={t('aiBrowser.embedded.forward')} title={t('aiBrowser.embedded.forward')} onClick={() => void embedded.action('forward')}><ArrowRight size={16} /></button>
+            <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || embedded.actionBusy} aria-label={t('aiBrowser.embedded.reload')} title={t('aiBrowser.embedded.reload')} onClick={() => void embedded.action('reload')}><RefreshCw size={15} className={embedded.session?.status === 'loading' ? 'ai-browser-spin' : ''} /></button>
+            <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy} aria-label={t('aiBrowser.embedded.home')} title={t('aiBrowser.embedded.home')} onClick={() => void embedded.action('home')}><Home size={15} /></button>
+          </div>
+          <div className="ai-browser-current-profile"><span className="ai-browser-profile-indicator" style={{ background: selected?.color ?? 'var(--primary)' }} />
+            <h2 id="ai-browser-profile-title">{selected?.name ?? t('aiBrowser.embedded.noSelection')}</h2><span className="ai-browser-site-label" title={embedded.session?.current_origin ?? 'https://chatgpt.com'}>{(embedded.session?.current_origin ?? 'https://chatgpt.com').replace(/^https:\/\//, '')}</span></div>
+          <button type="button" className="btn btn-secondary ai-browser-open" disabled={!selected || selected.archived || selectedBusy || !isWindows || !selectedAvailable}
+            onClick={() => selected && void openProfile(selected)} title={t('aiBrowser.embedded.externalHelp')}>
+            {selectedBusy ? <Loader2 size={14} className="ai-browser-spin" /> : <ExternalLink size={14} />}<span>{t('aiBrowser.embedded.openExternal')}</span></button>
+        </header>
+        <div className="ai-browser-session-toolbar">
+          <div className={`ai-browser-session-status is-${status}`} role="status"><span />{t(`aiBrowser.embedded.${status}`)}</div>
+          <button type="button" role="switch" aria-checked={embedded.session?.light_session_enabled ?? false} className={`ai-browser-light-toggle${embedded.session?.light_session_enabled ? ' is-enabled' : ''}`}
+            disabled={!nativeReady || embedded.actionBusy} onClick={() => void embedded.toggleLightSession(!embedded.session?.light_session_enabled)} title={t('aiBrowser.embedded.lightHelp')}>
+            <Zap size={14} /><span>LightSession</span><small>{t('aiBrowser.embedded.safeMode')}</small><span className="ai-browser-switch-track" aria-hidden="true"><span /></span>
+          </button>
+          <div className="ai-browser-zoom" role="group" aria-label={t('aiBrowser.embedded.zoom')}>
+            <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy || (embedded.session?.zoom_factor ?? 1) <= 0.5} aria-label={t('aiBrowser.embedded.zoomOut')}
+              onClick={() => void embedded.action('zoom', Math.max(0.5, Math.round(((embedded.session?.zoom_factor ?? 1) - 0.1) * 10) / 10))}><Minus size={13} /></button>
+            <button type="button" className="ai-browser-zoom-reset" disabled={!nativeReady || nativeBusy} aria-label={t('aiBrowser.embedded.resetZoom')} title={t('aiBrowser.embedded.resetZoom')}
+              onClick={() => void embedded.action('zoom', 1)}>{Math.round((embedded.session?.zoom_factor ?? 1) * 100)}%</button>
+            <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy || (embedded.session?.zoom_factor ?? 1) >= 2} aria-label={t('aiBrowser.embedded.zoomIn')}
+              onClick={() => void embedded.action('zoom', Math.min(2, Math.round(((embedded.session?.zoom_factor ?? 1) + 0.1) * 10) / 10))}><Plus size={13} /></button>
+          </div>
+          <button type="button" className="ai-browser-icon-button ai-browser-release" disabled={!nativeReady || nativeBusy} aria-label={t('aiBrowser.embedded.release')} title={t('aiBrowser.embedded.release')}
+            onClick={() => void embedded.withHiddenSurface(() => setReleaseConfirm(true))}><X size={16} /></button>
+        </div>
+        {embedded.error != null && <div className="ai-browser-message is-error ai-browser-native-error" role="alert"><span>{t(embeddedBrowserErrorKey(embedded.error))}</span>
+          <button type="button" className="btn btn-secondary" disabled={nativeBusy} onClick={() => {
+            if (embedded.supported === null) void embedded.refreshStatus();
+            else if (embedded.session) void embedded.action('reload');
+            else void embedded.activate();
+          }}>{t('aiBrowser.retry')}</button></div>}
+        <div ref={viewport} className="ai-browser-native-viewport" data-testid="embedded-viewport">
+          {state.loading && !state.loaded ? <div className="ai-browser-empty" role="status"><Loader2 size={25} className="ai-browser-spin" /><p>{t('aiBrowser.loading')}</p></div>
+            : selected?.archived ? <div className="ai-browser-empty ai-browser-archive-panel"><Archive size={30} /><h2>{t('aiBrowser.archivedTitle')}</h2><p>{t('aiBrowser.archiveHelp')}</p>
+              <button type="button" className="btn btn-primary" disabled={selectedBusy} onClick={() => void toggleArchived(selected)}><Undo2 size={15} />{t('aiBrowser.restore')}</button></div>
+            : !selected ? <div className="ai-browser-empty"><div className="ai-browser-empty-icon"><Globe2 size={31} /></div><span className="ai-browser-eyebrow">CHATGPT · DNMINH</span>
+              <h2>{t('aiBrowser.emptyTitle')}</h2><p>{t(showArchived ? 'aiBrowser.archiveEmptyHelp' : 'aiBrowser.embedded.emptyHelp')}</p>
+              {!showArchived && <button type="button" className="btn btn-primary" disabled={!isWindows || Boolean(state.loadError)} onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}><Plus size={16} />{t('aiBrowser.addFirstProfile')}</button>}
+              <div className="ai-browser-empty-features"><span><Monitor size={14} />{t('aiBrowser.embedded.inApp')}</span><span><ShieldCheck size={14} />{t('aiBrowser.embedded.separateSessions')}</span><span><Zap size={14} />{t('aiBrowser.embedded.quickSwitch')}</span></div>
+            </div>
+            : embedded.supported === false ? <div className="ai-browser-empty"><Monitor size={30} /><h2>{t('aiBrowser.embedded.unsupportedTitle')}</h2><p>{t('aiBrowser.embedded.errors.unsupported')}</p></div>
+            : embedded.released ? <div className="ai-browser-empty"><Maximize2 size={30} /><h2>{t('aiBrowser.embedded.releasedTitle')}</h2><p>{t('aiBrowser.embedded.releasedHelp')}</p>
+              <button type="button" className="btn btn-primary" onClick={() => void embedded.activate()}>{t('aiBrowser.embedded.reopen')}</button></div>
+            : <div className="ai-browser-surface-placeholder" role="status"><Loader2 size={24} className="ai-browser-spin" /><p>{t(embedded.error != null ? 'aiBrowser.embedded.awaitingRetry' : 'aiBrowser.embedded.opening')}</p><span>{t('aiBrowser.embedded.firstLogin')}</span></div>}
+        </div>
+        <footer className="ai-browser-chat-footer"><span><ShieldCheck size={12} />{t('aiBrowser.embedded.isolationNote')}</span>
+          <span>{t('aiBrowser.embedded.warmCount', { count: embedded.sessions.length })}</span></footer>
+      </section>
+    </div>
+    <footer className="ai-browser-browser-status"><Info size={13} /><span>{t('aiBrowser.embedded.externalHelp')}</span></footer>
 
-      {editor && <ProfileEditor profile={editor.profile} onClose={() => setEditor(null)} onSaved={(profile) => {
-        setShowArchived(profile.archived); setQuery(''); setNotice(t('aiBrowser.profileSaved', { name: profile.name })); setEditor(null);
-      }} />}
-    </main>
-  );
+    {editor && <ProfileEditor profile={editor.profile} onClose={() => setEditor(null)} onSaved={(profile) => {
+      setShowArchived(profile.archived); setQuery(''); setNotice(t('aiBrowser.profileSaved', { name: profile.name })); setEditor(null);
+    }} />}
+    {releaseConfirm && <WorkspaceDialog title={t('aiBrowser.embedded.releaseTitle')} onClose={() => { if (!embedded.actionBusy) setReleaseConfirm(false); }}>
+      <p>{t('aiBrowser.embedded.releaseWarning')}</p>
+      {embedded.error != null && <p className="ai-browser-form-error" role="alert">{t(embeddedBrowserErrorKey(embedded.error))}</p>}
+      <footer><button type="button" className="btn btn-secondary" disabled={embedded.actionBusy} onClick={() => setReleaseConfirm(false)}>{t('aiBrowser.cancel')}</button>
+        <button type="button" className="btn btn-primary" disabled={embedded.actionBusy} onClick={() => void embedded.release().then((closed) => { if (closed) setReleaseConfirm(false); })}>{t('aiBrowser.embedded.releaseConfirm')}</button></footer>
+    </WorkspaceDialog>}
+    {embedded.externalLink && <WorkspaceDialog title={t('aiBrowser.embedded.externalTitle')} onClose={() => { if (!externalBusy) embedded.dismissExternalLink(); }}>
+      <p>{t('aiBrowser.embedded.externalConfirmHelp')}</p><code className="ai-browser-external-origin">{embedded.externalLink.origin}</code>
+      {externalError && <p className="ai-browser-form-error" role="alert">{t('aiBrowser.embedded.errors.external')}</p>}
+      <footer><button type="button" className="btn btn-secondary" disabled={externalBusy} onClick={() => embedded.dismissExternalLink()}>{t('aiBrowser.cancel')}</button>
+        <button type="button" className="btn btn-primary" disabled={externalBusy} onClick={() => void openExternalLink()}>{t('aiBrowser.embedded.externalConfirm')}</button></footer>
+    </WorkspaceDialog>}
+  </main>;
 }
 
+function WorkspaceDialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
+  return <dialog ref={dialog} className="ai-browser-editor ai-browser-confirm" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <header><h2 id={titleId}>{title}</h2><button type="button" className="ai-browser-icon-button" aria-label={t('aiBrowser.cancel')} onClick={onClose}><X size={18} /></button></header>{children}
+  </dialog>;
+}
 function ProfileEditor({ profile, onClose, onSaved }: { profile: AiBrowserProfile | null; onClose(): void; onSaved(profile: AiBrowserProfile): void }) {
   const { t } = useTranslation();
   const browsers = useAiBrowserStore((state) => state.browsers);
@@ -274,7 +327,7 @@ function ProfileEditor({ profile, onClose, onSaved }: { profile: AiBrowserProfil
       <label>{t('aiBrowser.profileName')}<input type="text" value={name} maxLength={80} required autoFocus disabled={busy} onChange={(event) => setName(event.target.value)} placeholder={t('aiBrowser.profileNamePlaceholder')} /></label>
       <label>{t('aiBrowser.browser')}{profile ? <span className="ai-browser-fixed-browser">{browserName(browser)}</span> :
         <select value={browser} disabled={busy} onChange={(event) => setBrowser(event.target.value as AiBrowserKind)}>
-          {browsers.map((item) => <option key={item.kind} value={item.kind}>{item.name}</option>)}
+          {(['chrome', 'edge'] as const).map((kind) => <option key={kind} value={kind}>{browserName(kind)}</option>)}
         </select>}
       </label>
       <fieldset className="ai-browser-colors" disabled={busy}><legend>{t('aiBrowser.profileColor')}</legend>
@@ -285,7 +338,7 @@ function ProfileEditor({ profile, onClose, onSaved }: { profile: AiBrowserProfil
       </fieldset>
       {error != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(error))}</p>}
       <footer><button type="button" className="btn btn-secondary" disabled={busy} onClick={onClose}>{t('aiBrowser.cancel')}</button>
-        <button type="submit" className="btn btn-primary" disabled={busy || (!profile && !browsers.length)}>{busy && <Loader2 size={16} className="ai-browser-spin" />}{t(profile ? 'aiBrowser.save' : 'aiBrowser.createProfile')}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy && <Loader2 size={16} className="ai-browser-spin" />}{t(profile ? 'aiBrowser.save' : 'aiBrowser.createProfile')}</button>
       </footer>
     </form>
   </dialog>;

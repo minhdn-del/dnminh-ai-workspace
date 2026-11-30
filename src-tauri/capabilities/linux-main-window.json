@@ -3,7 +3,7 @@
   "identifier": "linux-main-window",
   "description": "Window controls for the Linux main window",
   "platforms": ["linux"],
-  "windows": ["main"],
+  "webviews": ["main"],
   "permissions": [
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

@@ -5,7 +5,7 @@ members = [
     "crates/cockpit-cli",
 ]
 resolver = "2"
-exclude = ["vendor/tao", "vendor/muda"]
+exclude = ["vendor/tao", "vendor/muda", "vendor/wry"]
 
 [workspace.dependencies]
 # Common dependencies with shared versions
@@ -54,6 +54,7 @@ junction = "2.0"
 [patch.crates-io]
 muda = { path = "vendor/muda" }
 tao = { path = "vendor/tao" }
+wry = { path = "vendor/wry" }
 
 [profile.dev]
 debug = "line-tables-only"

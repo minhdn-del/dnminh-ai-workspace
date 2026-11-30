@@ -194,10 +194,61 @@ fn linked_profile_directories_and_registry_files_are_rejected() {
     fs::create_dir(root.join("profiles")).unwrap();
     symlink(&outside, root.join("profiles").join(&profile.id)).unwrap();
     assert!(store.profile_directory(&profile).is_err());
+    assert!(store.embedded_directory(&profile.id).is_err());
     let protected = outside.join("do-not-touch");
     fs::write(&protected, "preserve").unwrap();
     fs::remove_file(root.join("profiles.json")).unwrap();
     symlink(&protected, root.join("profiles.json")).unwrap();
     assert!(store.list().is_err());
     assert_eq!(fs::read_to_string(protected).unwrap(), "preserve");
+}
+
+#[test]
+fn embedded_storage_is_separate_stable_and_uses_only_canonical_identity() {
+    let temp = tempfile::tempdir().unwrap();
+    let store = ProfileStore::new(temp.path().join("ai-browser"));
+    let a = create(&store, "One");
+    let b = create(&store, "Two");
+    let external = store.profile_directory(&a).unwrap();
+    let embedded = store.embedded_directory(&a.id).unwrap();
+    assert_ne!(external, embedded);
+    assert_ne!(embedded, store.embedded_directory(&b.id).unwrap());
+    assert!(embedded.ends_with(std::path::Path::new(&a.id).join("webview2")));
+    fs::write(embedded.join("fixture-state"), b"retained").unwrap();
+    store.update(&a.id, "Renamed", "#aabbcc", true).unwrap();
+    assert_eq!(embedded, store.embedded_directory(&a.id).unwrap());
+    assert_eq!(
+        fs::read(embedded.join("fixture-state")).unwrap(),
+        b"retained"
+    );
+    for invalid in ["../other", "", "C:\\users", "{}"] {
+        assert!(store.embedded_directory(invalid).is_err());
+    }
+}
+
+#[test]
+fn version_one_registry_without_light_session_migrates_non_destructively() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("ai-browser");
+    let store = ProfileStore::new(root.clone());
+    let profile = create(&store, "Existing");
+    let registry = root.join("profiles.json");
+    let mut json: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&registry).unwrap()).unwrap();
+    json["profiles"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("light_session_enabled");
+    fs::write(&registry, serde_json::to_vec(&json).unwrap()).unwrap();
+    assert!(!store.get(&profile.id).unwrap().light_session_enabled);
+    store.set_light_session(&profile.id, true).unwrap();
+    assert!(
+        ProfileStore::new(root)
+            .get(&profile.id)
+            .unwrap()
+            .light_session_enabled
+    );
+    assert_eq!(store.get(&profile.id).unwrap().id, profile.id);
+    store.set_light_session(&profile.id, false).unwrap();
+    assert!(!store.get(&profile.id).unwrap().light_session_enabled);
 }

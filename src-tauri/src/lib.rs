@@ -856,7 +856,7 @@ pub fn run() {
                             cfg!(target_os = "windows"),
                             config.menu_bar_quota_enabled,
                             &config,
-                        ) {
+                        ) || modules::ai_browser_embedded::has_open_sessions() {
                             // Keep the WebView alive so its configured quota refresh
                             // scheduler can continue updating the native menu bar.
                             if let Err(err) = window.hide() {
@@ -927,6 +927,15 @@ pub fn run() {
             commands::ai_browser::ai_browser_open_profile,
             commands::ai_browser::ai_browser_save_bookmark,
             commands::ai_browser::ai_browser_remove_bookmark,
+            commands::ai_browser_embedded::ai_browser_embedded_status,
+            commands::ai_browser_embedded::ai_browser_embedded_activate,
+            commands::ai_browser_embedded::ai_browser_embedded_set_bounds,
+            commands::ai_browser_embedded::ai_browser_embedded_set_visible,
+            commands::ai_browser_embedded::ai_browser_embedded_action,
+            commands::ai_browser_embedded::ai_browser_embedded_close,
+            commands::ai_browser_embedded::ai_browser_embedded_set_lightsession,
+            commands::ai_browser_embedded::ai_browser_embedded_open_external,
+            commands::ai_browser_embedded::ai_browser_embedded_discard_external,
             commands::codex_pelican::codex_pelican_start,
             commands::codex_pelican::codex_pelican_retry,
             commands::codex_pelican::codex_pelican_active,
@@ -2043,6 +2052,7 @@ pub fn run() {
                 event: WindowEvent::Destroyed,
                 ..
             } if label == "main" => {
+                modules::ai_browser_embedded::on_main_destroyed(app_handle);
                 modules::floating_card_window::resume_requested_main_window_restore(app_handle);
             }
             RunEvent::ExitRequested { api, .. } => {
