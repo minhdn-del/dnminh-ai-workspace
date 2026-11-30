@@ -1,16 +1,8 @@
-name: DNMINH installed Windows release smoke
+name: Verify Windows Quit UIA against the existing preview
 
 on:
-  workflow_call:
-    inputs:
-      source_commit:
-        description: Exact source commit recorded in the installer BUILD-INFO.json
-        required: true
-        type: string
-      source_run_id:
-        description: Workflow run that produced the validated installer artifact
-        required: true
-        type: string
+  push:
+    branches: [test/windows-quit-uia]
 
 permissions:
   contents: read
@@ -22,21 +14,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     env:
-      EXPECTED_SOURCE_COMMIT: ${{ inputs.source_commit }}
-      EXPECTED_RUN_ID: ${{ inputs.source_run_id }}
+      EXPECTED_SOURCE_COMMIT: '6aaa6c5a94d35f62b78955bff64be80f949849a7'
+      EXPECTED_RUN_ID: '46439645617'
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_commit }}
 
-      # The caller must depend on the checks and installer jobs. The parent run
-      # is still in progress here; provenance is checked against BUILD-INFO and
-      # the two installer hashes, rather than expecting the whole run to finish.
+      # Reuse the exact binary from the failing run so this checks the UIA change
+      # independently of a new installer build. The smoke verifies provenance.
       - uses: actions/download-artifact@v6
         with:
           name: DNMINH-AI-Workspace-Windows-x64-unsigned
-          run-id: ${{ inputs.source_run_id }}
+          run-id: '46439645617'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           path: ${{ runner.temp }}/dnminh-installer-artifact
