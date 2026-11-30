@@ -1,5 +1,6 @@
 # Hosted Windows runner only. This checks installation and full-app startup, not login.
-# No application logs, profile data, accessibility trees or remote page data are read.
+# No application logs, profile data, tree dumps or conversation text are read.
+# Optional remote Edit/TextBox inspection reads bounded metadata only.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$ArtifactRoot,
@@ -12,7 +13,7 @@ Set-StrictMode -Version Latest
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $report = [ordered]@{
     schemaVersion = 1
-    kind = 'NSIS installation and full installed release window; optional shell UI Automation'
+    kind = 'NSIS installation, full release window and optional anonymous composer metadata inspection'
     status = 'running'
     sourceCommit = $ExpectedSourceCommit
     sourceWorkflowRunId = $ExpectedRunId
@@ -25,6 +26,7 @@ $report = [ordered]@{
     executable = [ordered]@{ verified = $false }
     startup = [ordered]@{ verified = $false; windowTitleMatched = $false; responsive = $false; stableObservationSeconds = 0 }
     shellInteraction = [ordered]@{ status = 'not_verified'; reason = 'not_attempted' }
+    composerInspection = [ordered]@{ status = 'not_attempted'; reportFile = 'composer-inspection.json' }
     screenshots = [ordered]@{ startup = 'not_attempted'; publicPage = 'not_attempted'; visualClassification = 'pending_human_review' }
     cleanup = [ordered]@{ status = 'not_needed'; forcedProcessCount = 0; uninstallExitCode = $null; appExecutableRemoved = $false; isRestartTest = $false }
     acceptance = [ordered]@{
@@ -40,14 +42,19 @@ $report = [ordered]@{
         profileDataRead = $false
         profileDataUploaded = $false
         applicationLogsUploaded = $false
-        remoteDomOrAccessibilityRead = $false
+        remoteDomRead = $false
+        remoteComposerAccessibilityUsed = $false
+        conversationContentRead = $false
+        valueOrTextPatternContentRead = $false
+        nativeKeyboardInputSent = $false
         credentialsUsed = $false
         ciCredentialsRemovedFromApplicationEnvironment = $true
         customUserAgentOrSecurityFlags = $false
     }
     limitations = @(
         'A responsive native window proves installed release startup, not every web UI feature.'
-        'Optional shell actions are submitted through built-in UIA; no remote website tree is queried.'
+        'Shell setup uses built-in UIA before profile creation; the separate inspector can query only Edit/TextBox metadata in the fresh anonymous page.'
+        'Composer inspection never reads values, text ranges, documents or conversation text, and never focuses, types or submits a chat.'
         'Public website rendering requires visual review of the passive screenshot; no login or chat is attempted.'
         'MSI metadata is verified read-only. MSI installation, upgrade, rollback and restart persistence are not tested.'
         'Forced process termination, if needed, is cleanup only and is not a graceful shutdown or restart test.'
@@ -61,6 +68,7 @@ $appProcess = $null
 $appFile = $null
 $installDirectory = $null
 $installationAttempted = $false
+$freshWorkspaceVerified = $false
 $ownedProcesses = @{}
 $startedUtc = [DateTime]::UtcNow
 
@@ -196,6 +204,7 @@ try {
         Get-ItemProperty -LiteralPath $_.PSPath -Name DisplayName -ErrorAction SilentlyContinue
     } | Where-Object { $null -ne $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'DNMINH AI Workspace' })
     Require-Check ($existingInstall.Count -eq 0) 'existing_workspace_install_detected'
+    $freshWorkspaceVerified = $true
 
     $stage = 'artifact_verification'
     $buildFiles = @(Get-ChildItem -LiteralPath $ArtifactRoot -Recurse -File -Filter BUILD-INFO.json)
@@ -308,7 +317,7 @@ try {
                     addProfileInvoked = [bool]$uiaResult.addProfileInvoked
                     profileNameEntered = [bool]$uiaResult.profileNameEntered
                     createProfileInvoked = [bool]$uiaResult.createProfileInvoked
-                    websiteAutomationUsed = $false
+                    remoteWebsiteInputUsed = $false
                 }
             } else { $report.shellInteraction.reason = 'uia_result_unavailable' }
         } else {
@@ -322,8 +331,8 @@ try {
     }
 
     $stage = 'passive_public_page_observation'
-    # Never query UIA/DOM or invoke controls after profile creation. Wait only on
-    # the application process and native top-level window, then capture pixels.
+    # First observe without querying remote accessibility. The next, explicitly
+    # scoped inspection step may read Edit metadata, but never values or content.
     $observeUntil = [DateTime]::UtcNow.AddSeconds(20)
     do {
         Start-Sleep -Milliseconds 500
@@ -332,6 +341,73 @@ try {
         Require-Check (-not $appProcess.HasExited -and [InstallSmokeWindow]::Responding($window, [uint32]$appProcess.Id)) 'application_exited_after_shell_interaction'
     } while ([DateTime]::UtcNow -lt $observeUntil)
     $report.screenshots.publicPage = Capture-Evidence $window 'installed-public-page.png'
+
+    $stage = 'optional_composer_inspection'
+    $inspectionPath = Join-Path $OutputDirectory 'composer-inspection.json'
+    $inspection = [ordered]@{
+        schemaVersion = 1
+        kind = 'Edit/TextBox accessibility metadata only; fresh anonymous profile'
+        status = 'not_attempted'
+        stopReason = 'fresh_profile_setup_not_confirmed'
+        remoteComposerAccessibilityUsed = $false
+        conversationContentRead = $false
+        valueOrTextPatternContentRead = $false
+        documentOrTreeDumped = $false
+        nativeKeyboardInputSent = $false
+        chatSubmitted = $false
+        inspectionFinished = $false
+        controls = @()
+    }
+    $inspection | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $inspectionPath -Encoding UTF8
+    $inspectorStarted = $false
+    $inspector = $null
+    try {
+        # A clean data root plus all four setup actions are mandatory. The worker
+        # also verifies the exact root PID/start time and native window owner.
+        $profileSetupSubmitted = $report.shellInteraction.status -eq 'shell_actions_submitted'
+        if ($profileSetupSubmitted) {
+            $profileSetupSubmitted = $report.shellInteraction.navigationInvoked -and $report.shellInteraction.addProfileInvoked -and $report.shellInteraction.profileNameEntered -and $report.shellInteraction.createProfileInvoked
+        }
+        $identityMatchedApp = Get-OwnedLiveProcess $appProcess.Id
+        if ($freshWorkspaceVerified -and $profileSetupSubmitted -and $null -ne $identityMatchedApp) {
+            $inspectorScript = Join-Path $PSScriptRoot 'windows-install-smoke-composer-inspect.ps1'
+            $inspector = Start-Process -FilePath $windowsPowerShell -ArgumentList @('-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-File', ('"' + $inspectorScript + '"'), '-ApplicationProcessId', $appProcess.Id, '-ApplicationStartTimeUtcTicks', $identityMatchedApp.StartTime.ToUniversalTime().Ticks, '-ApplicationWindowHandle', $window.ToInt64(), '-ResultPath', ('"' + $inspectionPath + '"'), '-FreshWorkspaceVerified', '-FreshProfileCreationSubmitted') -WindowStyle Hidden -PassThru
+            $inspectorStarted = $true
+            Remember-OwnedProcess $inspector
+            if (Wait-OwnedExit $inspector 40) {
+                $completedInspection = Get-Content -LiteralPath $inspectionPath -Raw | ConvertFrom-Json
+                if ($inspector.ExitCode -ne 0 -or $null -eq $completedInspection.PSObject.Properties['inspectionFinished'] -or -not $completedInspection.inspectionFinished) { throw 'Inspection result incomplete' }
+                $inspection = $completedInspection
+            } else {
+                $inspectorLive = Get-OwnedLiveProcess $inspector.Id
+                if ($null -ne $inspectorLive) { $inspectorLive.Kill(); [void]$inspectorLive.WaitForExit(3000); $report.cleanup.forcedProcessCount++ }
+                $inspection.status = 'not_verified'
+                $inspection.stopReason = 'inspection_timeout_remote_metadata_may_have_been_queried'
+                $inspection.remoteComposerAccessibilityUsed = $true
+                $inspection.controls = @()
+                $inspection | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $inspectionPath -Encoding UTF8
+            }
+        }
+    } catch {
+        # Availability of the inspection provider is not an app startup failure.
+        # Stop the owned worker before replacing its report, so it cannot finish
+        # later and overwrite this explicit incomplete-inspection classification.
+        if ($inspectorStarted -and $null -ne $inspector) {
+            try {
+                $inspectorLive = Get-OwnedLiveProcess $inspector.Id
+                if ($null -ne $inspectorLive) { $inspectorLive.Kill(); [void]$inspectorLive.WaitForExit(3000); $report.cleanup.forcedProcessCount++ }
+            } catch { }
+        }
+        $inspection.status = 'not_verified'
+        $inspection.stopReason = if ($inspectorStarted) { 'inspection_result_unavailable_remote_metadata_may_have_been_queried' } else { 'inspection_worker_unavailable' }
+        $inspection.remoteComposerAccessibilityUsed = [bool]$inspectorStarted
+        $inspection.controls = @()
+        $inspection | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $inspectionPath -Encoding UTF8
+    }
+    $report.composerInspection = [ordered]@{ status = $inspection.status; stopReason = $inspection.stopReason; reportFile = 'composer-inspection.json' }
+    $report.privacy.remoteComposerAccessibilityUsed = [bool]$inspection.remoteComposerAccessibilityUsed
+    $appProcess.Refresh()
+    Require-Check (-not $appProcess.HasExited -and [InstallSmokeWindow]::Responding($window, [uint32]$appProcess.Id)) 'application_exited_during_composer_inspection'
     $report.status = 'startup_verified'
 } catch {
     $exitCode = 1

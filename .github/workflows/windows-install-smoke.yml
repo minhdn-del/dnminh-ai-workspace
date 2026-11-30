@@ -48,7 +48,7 @@ jobs:
       - name: Validate Windows PowerShell syntax
         shell: powershell
         run: |
-          foreach ($script in @('scripts/test-windows-install-smoke.ps1', 'scripts/windows-install-smoke-uia.ps1')) {
+          foreach ($script in @('scripts/test-windows-install-smoke.ps1', 'scripts/windows-install-smoke-uia.ps1', 'scripts/windows-install-smoke-composer-inspect.ps1')) {
             $tokens = $null
             $parseErrors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $script), [ref]$tokens, [ref]$parseErrors) | Out-Null
@@ -71,6 +71,7 @@ jobs:
           name: DNMINH-AI-Workspace-Install-Smoke-Evidence
           path: |
             ${{ runner.temp }}/dnminh-install-evidence/install-smoke.json
+            ${{ runner.temp }}/dnminh-install-evidence/composer-inspection.json
             ${{ runner.temp }}/dnminh-install-evidence/installer-sha256.txt
             ${{ runner.temp }}/dnminh-install-evidence/installed-startup.png
             ${{ runner.temp }}/dnminh-install-evidence/installed-public-page.png
