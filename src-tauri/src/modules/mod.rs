@@ -4,6 +4,8 @@ pub(crate) mod ai_browser_profiles;
 pub(crate) mod ai_browser_embedded;
 pub(crate) mod ai_browser_embedded_policy;
 #[cfg(target_os = "windows")]
+pub(crate) mod ai_browser_embedded_scheduling;
+#[cfg(target_os = "windows")]
 pub(crate) mod ai_browser_embedded_security_windows;
 pub(crate) mod account_groups_store;
 pub mod account_index_repair;

@@ -3,6 +3,7 @@ use super::{EmbeddedAction, EmbeddedActivation, EmbeddedSession, EmbeddedStatus}
 use crate::modules::ai_browser_embedded_policy::{
     self as policy, EmbeddedBounds, NavigationDecision,
 };
+use crate::modules::ai_browser_embedded_scheduling::{activate_with_warm_fast_path, PendingCloses};
 use crate::modules::ai_browser_embedded_security_windows::configure_webview_security;
 use crate::modules::ai_browser_profiles::{validate_id, validate_url, ProfileStore};
 use serde::Serialize;
@@ -26,6 +27,8 @@ use wry::{WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
 const ADAPTER: &str = include_str!("../../resources/lightsession-safe.js");
 static OPERATIONS: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
+static PENDING_CLOSES: LazyLock<Arc<PendingCloses>> =
+    LazyLock::new(|| Arc::new(PendingCloses::default()));
 static LATEST_REQUEST: AtomicU64 = AtomicU64::new(0);
 static LATEST_BOUNDS_REQUEST: AtomicU64 = AtomicU64::new(0);
 static NEXT_INSTANCE: AtomicU64 = AtomicU64::new(1);
@@ -90,6 +93,9 @@ fn missing() -> String {
 }
 fn superseded() -> String {
     "AI_BROWSER_EMBEDDED_SUPERSEDED: A newer view request replaced this operation.".into()
+}
+fn closing() -> String {
+    "AI_BROWSER_EMBEDDED_BUSY: This profile is closing. Retry shortly.".into()
 }
 fn note_request(request: u64) -> Result<(), String> {
     if request == 0 || request > 9_007_199_254_740_991 {
@@ -695,6 +701,30 @@ pub async fn status(app: &AppHandle) -> Result<EmbeddedStatus, String> {
     .await
 }
 
+fn prepare_selection(app: &AppHandle, profile: &str) -> Result<bool, String> {
+    HOST.with(|host| {
+        let mut host = host.borrow_mut();
+        // The shell has selected this profile already. Hide any other account
+        // before even joining the cold queue; its drafts and renderer stay warm.
+        if host.active.as_deref() != Some(profile) {
+            for session in host.sessions.values_mut() {
+                if session.info.visible {
+                    session
+                        .webview
+                        .set_visible(false)
+                        .map_err(|_| native_error())?;
+                    let _ = session.webview.focus_parent();
+                    session.info.visible = false;
+                    emit(app, &session.info);
+                }
+            }
+            host.visible = false;
+            host.active = None;
+        }
+        Ok(host.sessions.contains_key(profile))
+    })
+}
+
 fn show_session(
     app: &AppHandle,
     profile: &str,
@@ -704,6 +734,9 @@ fn show_session(
 ) -> Result<EmbeddedSession, String> {
     if !current(request) {
         return Err(superseded());
+    }
+    if PENDING_CLOSES.contains(profile) {
+        return Err(closing());
     }
     HOST.with(|host| {
         let mut host = host.borrow_mut();
@@ -754,38 +787,65 @@ pub async fn activate(
     let bounds = bounds.validate()?;
     let url = url.as_deref().map(validate_url).transpose()?;
     note_request(request)?;
-    let _guard = OPERATIONS.lock().await;
+    let started = Instant::now();
+    let target = app.clone();
+    let warm_profile = profile.clone();
+    let warm_url = url.clone();
+    activate_with_warm_fast_path(
+        &OPERATIONS,
+        || async {
+            on_main(app, move || {
+                if !current(request) {
+                    return Err(superseded());
+                }
+                // Do not add cold-operation mutex waiting to a warm switch.
+                // GUI dispatch is still required: Tao may defer this callback
+                // while a synchronous native build occupies its event handler.
+                // Recheck pending releases on the GUI thread, and end the HOST
+                // borrow before show_session performs native operations.
+                let warm = HOST.with(|host| host.borrow().sessions.contains_key(&warm_profile));
+                if PENDING_CLOSES.contains(&warm_profile) || !warm {
+                    prepare_selection(&target, &warm_profile)?;
+                    return Ok(None);
+                }
+                let info =
+                    show_session(&target, &warm_profile, bounds, request, warm_url.as_deref())?;
+                Ok(Some(EmbeddedActivation {
+                    session: info,
+                    cold_start: false,
+                    elapsed_ms: started.elapsed().as_secs_f64() * 1000.0,
+                }))
+            })
+            .await
+        },
+        || activate_serialized(app, profile, bounds, request, url, started),
+    )
+    .await
+}
+
+async fn activate_serialized(
+    app: &AppHandle,
+    profile: String,
+    bounds: EmbeddedBounds,
+    request: u64,
+    url: Option<String>,
+    started: Instant,
+) -> Result<EmbeddedActivation, String> {
     if !current(request) {
         return Err(superseded());
     }
-    let started = Instant::now();
     let check = profile.clone();
     let hide_target = app.clone();
     let warm = on_main(app, move || {
         if !current(request) {
             return Err(superseded());
         }
-        HOST.with(|host| {
-            let mut host = host.borrow_mut();
-            // Never leave account A visible underneath account B's toolbar while
-            // its renderer is cold-starting. Hidden sessions stay warm.
-            if host.active.as_deref() != Some(check.as_str()) {
-                for session in host.sessions.values_mut() {
-                    if session.info.visible {
-                        session
-                            .webview
-                            .set_visible(false)
-                            .map_err(|_| native_error())?;
-                        let _ = session.webview.focus_parent();
-                        session.info.visible = false;
-                        emit(&hide_target, &session.info);
-                    }
-                }
-                host.visible = false;
-                host.active = None;
-            }
-            Ok(host.sessions.contains_key(&check))
-        })
+        // A duplicate release can be queued behind this activation. Never show
+        // or recreate a profile until every accepted release has finished.
+        if PENDING_CLOSES.contains(&check) {
+            return Err(closing());
+        }
+        prepare_selection(&hide_target, &check)
     })
     .await?;
     if !warm {
@@ -810,6 +870,7 @@ pub async fn activate(
         let first_url = url.clone().unwrap_or_else(|| policy::CHATGPT_HOME.into());
         on_main_cancellable(app, move |cancelled| {
             if !current(request) { return Err(superseded()); }
+            if PENDING_CLOSES.contains(&id) { return Err(closing()); }
             HOST.with(|host| {
                 let mut host = host.borrow_mut();
                 if host.creating.contains_key(&id) { return Err("AI_BROWSER_EMBEDDED_BUSY: This profile is still initializing. Retry shortly.".to_string()); }
@@ -828,10 +889,12 @@ pub async fn activate(
             // WRY pumps a nested native event loop while creating WebView2.
             // A newer selection, hidden shell or timeout may have arrived there.
             if cancelled.load(Ordering::SeqCst) || !current(request) { return Err(superseded()); }
+            if PENDING_CLOSES.contains(&id) { return Err(closing()); }
             configure_webview_security(&view)?;
             let instance = NEXT_INSTANCE.fetch_add(1, Ordering::SeqCst);
             attach_events(&view, &target, &id, false, instance)?;
             if cancelled.load(Ordering::SeqCst) || !current(request) { return Err(superseded()); }
+            if PENDING_CLOSES.contains(&id) { return Err(closing()); }
             let now = chrono::Utc::now().timestamp();
             let info = EmbeddedSession { profile_id: id.clone(), status: "loading".into(), visible: false,
                 light_session_enabled: metadata.light_session_enabled, zoom_factor: 1.0,
@@ -906,8 +969,9 @@ pub async fn set_bounds(
 }
 pub async fn set_visible(app: &AppHandle, visible: bool, request: u64) -> Result<(), String> {
     note_request(request)?;
-    // Hiding must not wait behind a slow cold create. Its latest request invalidates
-    // the pending create, and WRY's nested loop can dispatch this native hide.
+    // Bypass the cold-operation mutex and invalidate a pending create immediately.
+    // The actual hide still needs GUI dispatch, which Tao may defer until an
+    // already-executing native build returns.
     let target = app.clone();
     on_main(app, move || {
         if !current(request) {
@@ -986,8 +1050,13 @@ pub async fn action(
 }
 pub async fn close(app: &AppHandle, profile: String) -> Result<(), String> {
     validate_id(&profile)?;
+    // Register before awaiting the operation queue. Move the guard into the
+    // actual GUI callback so a caller timeout cannot expose a renderer that a
+    // delayed release could still destroy. Duplicate releases are counted.
+    let pending_close = PENDING_CLOSES.register(&profile)?;
     let _guard = OPERATIONS.lock().await;
     on_main(app, move || {
+        let _pending_close = pending_close;
         let (session, popups, pending) = HOST.with(|host| {
             let mut host = host.borrow_mut();
             let labels: Vec<_> = host
