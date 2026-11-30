@@ -1838,6 +1838,7 @@
       "proxyUrlRequired": "Không được để trống URL proxy khi bật proxy toàn cục."
     },
     "about": {
+      "manualWorkspaceUpdates": "Bản cài hiện chưa ký số và được cập nhật thủ công. Tải bản mới từ mục Bản dựng Windows của dự án này; cài đặt tự động đã tắt.",
       "windowsBuilds": "Bản cài Windows",
       "appName": "DNMINH AI Workspace",
       "slogan": "Giải pháp quản lý tài khoản chuyên nghiệp",

@@ -110,9 +110,7 @@
     "deep-link": {
       "desktop": {
         "schemes": [
-          "cockpit-tools",
-          "cockpittools",
-          "zcode"
+          "dnminh-ai-workspace"
         ]
       }
     }

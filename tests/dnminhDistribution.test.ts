@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 function source(path: string): string {
@@ -13,6 +15,34 @@ test('the Windows distribution cannot check for or install Cockpit Tools release
   assert.doesNotMatch(source('src-tauri/src/lib.rs'), /tauri_plugin_updater::|commands::update::install_linux_update/);
   const capability = JSON.parse(source('src-tauri/capabilities/default.json'));
   assert.ok(!capability.permissions.includes('updater:default'));
+});
+
+test('installers register only the Workspace protocol and keep an independent identity', () => {
+  const config = JSON.parse(source('src-tauri/tauri.conf.json'));
+  const dev = JSON.parse(source('src-tauri/tauri.dev.conf.json'));
+  assert.equal(config.identifier, 'com.dnminh.ai-workspace');
+  assert.equal(dev.identifier, 'com.dnminh.ai-workspace.dev');
+  assert.deepEqual(config.plugins['deep-link'].desktop.schemes, ['dnminh-ai-workspace']);
+  assert.deepEqual(dev.plugins['deep-link'].desktop.schemes, ['dnminh-ai-workspace-dev']);
+});
+
+test('bundled product history starts with the installed version and preserves the upstream archive', () => {
+  const config = JSON.parse(source('src-tauri/tauri.conf.json'));
+  for (const name of ['CHANGELOG.md', 'CHANGELOG.zh-CN.md']) {
+    const versions = [...source(name).matchAll(/^## \[([^\]]+)\]/gm)]
+      .map((match) => match[1]).filter((version) => version !== 'Unreleased');
+    assert.equal(versions[0], config.version);
+    assert.equal(versions.length, 1);
+    assert.match(source(`docs/upstream/${name}`), /^## \[1\.5\.5\]/m);
+  }
+});
+
+test('the inherited macOS publisher stops before any build or publication', () => {
+  const script = fileURLToPath(new URL('../scripts/release/publish_github_release_and_cask.cjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script, '--dry-run'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /disabled for DNMINH AI Workspace/);
+  assert.doesNotMatch(result.stdout, /Build Universal|Compute SHA256|repo:/);
 });
 
 test('startup diagnostics log locally and the app cannot sync sponsor routes', () => {

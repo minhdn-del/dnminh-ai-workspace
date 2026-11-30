@@ -77,7 +77,10 @@ fn resolve_provider_and_page(value: &str) -> Option<(&'static str, &'static str)
 }
 
 fn is_supported_scheme(scheme: &str) -> bool {
-    matches!(scheme, "cockpit-tools" | "cockpittools")
+    // Register only our own OS protocol. Legacy links remain readable when
+    // explicitly forwarded to this app; installing Workspace must not take
+    // over Cockpit Tools' handler.
+    matches!(scheme, "dnminh-ai-workspace" | "dnminh-ai-workspace-dev" | "cockpit-tools" | "cockpittools")
 }
 
 fn is_import_action(url: &Url) -> bool {
@@ -335,8 +338,8 @@ pub fn handle_external_import_args<R: Runtime>(
         if candidate.is_empty() {
             continue;
         }
-        let candidate_is_deep_link =
-            candidate.starts_with("cockpit-tools://") || candidate.starts_with("cockpittools://");
+        let candidate_is_deep_link = Url::parse(candidate)
+            .is_ok_and(|url| is_supported_scheme(url.scheme()));
         if candidate_is_deep_link {
             saw_deep_link = true;
         }
@@ -412,6 +415,25 @@ mod tests {
     }
 
     // --- URL parsing (existing) ---
+
+    #[test]
+    fn workspace_scheme_preserves_provider_import_payload() {
+        let payload = parse_external_import_url(
+            "dnminh-ai-workspace://provider-import?platform=codex&payload=%7B%7D&auto_import=true&activate=true",
+        ).expect("Workspace import payload");
+        assert_eq!(payload.provider_id, "codex");
+        assert_eq!(payload.page, "codex");
+        assert_eq!(payload.token, "{}");
+        assert!(payload.auto_import);
+        assert!(payload.activate);
+    }
+
+    #[test]
+    fn workspace_import_does_not_consume_other_app_protocols() {
+        assert!(parse_external_import_url("dnminh-ai-workspace-dev://import?provider=codex&token=value").is_some());
+        assert!(parse_external_import_url("zcode://oauth/callback?code=value&state=state").is_none());
+        assert!(parse_external_import_url("other-app://import?provider=codex&token=value").is_none());
+    }
 
     #[test]
     fn parse_basic_import_link() {

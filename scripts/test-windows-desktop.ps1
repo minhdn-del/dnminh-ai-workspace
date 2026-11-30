@@ -42,6 +42,9 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $filters = @(
     'modules::ai_browser'
+    'modules::update_checker'
+    'modules::external_import::tests'
+    'modules::zcode_oauth::tests'
     'github_copilot_oauth::tests'
     'codex::custom_provider_usage::tests'
     'oauth_projection_preserves_a_manually_configured_loopback_endpoint'

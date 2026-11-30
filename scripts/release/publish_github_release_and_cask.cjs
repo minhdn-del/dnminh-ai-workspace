@@ -368,6 +368,12 @@ function updateCaskFile(version, digest, options) {
 }
 
 function main() {
+  // This inherited publisher targets the upstream macOS/Homebrew product.
+  // Workspace currently distributes unsigned Windows artifacts through its
+  // own Actions workflow; never publish an upstream release/cask by accident.
+  if (JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).name === 'dnminh-ai-workspace') {
+    throw new Error('The legacy macOS/Homebrew publisher is disabled for DNMINH AI Workspace. Use .github/workflows/dnminh-windows.yml for this product’s unsigned Windows builds.');
+  }
   const options = parseArgs(process.argv.slice(2));
   const version = readPackageVersion();
   const tag = options.tag || `v${version}`;

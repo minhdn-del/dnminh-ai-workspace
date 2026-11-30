@@ -2,6 +2,13 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DNMINH AI Workspace Dev",
   "identifier": "com.dnminh.ai-workspace.dev",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["dnminh-ai-workspace-dev"]
+      }
+    }
+  },
   "app": {
     "windows": [
       {

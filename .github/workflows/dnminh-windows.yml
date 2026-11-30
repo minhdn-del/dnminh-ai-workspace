@@ -1,0 +1,118 @@
+name: DNMINH AI Workspace Windows x64
+
+on:
+  push:
+    branches: [main, 'dnminh/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-x64-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 2
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  checks:
+    name: Check Windows frontend and Rust
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check TypeScript and run regression tests
+        run: |
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+
+      - name: Build production frontend
+        run: npm run build
+
+      - name: Exercise AI Browser interface in Chromium
+        run: node scripts/test-ai-browser-ui.cjs
+
+      - name: Check Rust
+        run: cargo check --locked -p cockpit-tools
+
+      - name: Test Rust core
+        run: cargo test --locked -p cockpit-core -- --test-threads=1
+
+      - name: Test configurable Google OAuth without credentials
+        run: cargo test --locked --manifest-path tests/google-oauth-core/Cargo.toml -- --test-threads=1
+
+      - name: Test Windows desktop regressions
+        run: ./scripts/test-windows-desktop.ps1
+
+  installers:
+    name: Package Windows x64 installers
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build unsigned Windows installers
+        run: npx --no-install tauri build --ci --no-sign --target x86_64-pc-windows-msvc --bundles nsis,msi -- --locked
+
+      - name: Verify installer files and record SHA-256
+        shell: pwsh
+        run: |
+          $bundle = 'target/x86_64-pc-windows-msvc/release/bundle'
+          $nsis = @(Get-ChildItem -LiteralPath "$bundle/nsis" -Filter '*.exe' -File)
+          $msi = @(Get-ChildItem -LiteralPath "$bundle/msi" -Filter '*.msi' -File)
+          if ($nsis.Count -ne 1 -or $msi.Count -ne 1) { throw 'Expected one NSIS and one MSI installer' }
+          $installers = $nsis + $msi
+          $installers | ForEach-Object {
+            if ($_.Length -le 0) { throw "Empty installer $($_.Name)" }
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content -LiteralPath "$bundle/SHA256SUMS.txt" -Encoding ascii
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DNMINH-AI-Workspace-Windows-x64-unsigned
+          path: |
+            target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+            target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            target/x86_64-pc-windows-msvc/release/bundle/SHA256SUMS.txt
+            NOTICE.md
+            resources/licenses/OFL-Inter.txt
+            resources/licenses/OFL-Fraunces.txt
+          if-no-files-found: error

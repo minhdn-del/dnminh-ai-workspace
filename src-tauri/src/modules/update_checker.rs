@@ -41,18 +41,18 @@ fn default_check_interval() -> u64 {
 }
 
 fn default_remind_on_update() -> bool {
-    true
+    false
 }
 
 impl Default for UpdateSettings {
     fn default() -> Self {
         Self {
-            auto_check: true,
+            auto_check: false,
             last_check_time: 0,
             check_interval_hours: DEFAULT_CHECK_INTERVAL_HOURS,
             auto_install: false,
             last_run_version: String::new(),
-            remind_on_update: true,
+            remind_on_update: false,
             skipped_version: String::new(),
         }
     }
@@ -132,7 +132,7 @@ pub fn should_check_for_updates(settings: &UpdateSettings) -> bool {
 /// Get data directory for storing update settings
 fn get_data_dir() -> Result<std::path::PathBuf, String> {
     dirs::data_local_dir()
-        .map(|d| d.join("cockpit-tools"))
+        .map(|d| d.join("com.dnminh.ai-workspace").join("updates"))
         .ok_or_else(|| "Failed to get data directory".to_string())
 }
 
@@ -384,6 +384,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn workspace_update_state_does_not_share_upstream_preferences_or_notes() {
+        assert!(get_data_dir().unwrap().ends_with(
+            std::path::Path::new("com.dnminh.ai-workspace").join("updates"),
+        ));
+        assert!(!UpdateSettings::default().auto_check);
+        assert!(!UpdateSettings::default().auto_install);
+        assert!(!UpdateSettings::default().remind_on_update);
+    }
+
+    #[test]
     fn test_compare_versions() {
         assert!(compare_versions("0.2.0", "0.1.0"));
         assert!(compare_versions("1.0.0", "0.9.9"));
@@ -395,6 +405,9 @@ mod tests {
     #[test]
     fn test_should_check_for_updates() {
         let mut settings = UpdateSettings::default();
+        // Unsigned Workspace distributions are updated manually.
+        assert!(!should_check_for_updates(&settings));
+        settings.auto_check = true;
         assert!(should_check_for_updates(&settings));
 
         settings.last_check_time = SystemTime::now()

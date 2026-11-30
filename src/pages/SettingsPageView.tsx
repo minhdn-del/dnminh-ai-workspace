@@ -453,6 +453,9 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                     {t('settings.about.viewReleaseHistory', '更新记录')}
                   </button>
                 </div>
+                <p style={{ marginTop: '12px', color: 'var(--text-secondary)', fontSize: '12px', lineHeight: 1.7 }}>
+                  {t('settings.about.manualWorkspaceUpdates', 'This unsigned build uses manual updates. Download new installers from this project’s Windows builds; automatic installation is disabled.')}
+                </p>
                 {updateCheckMessage && (
                   <div
                     className={`action-message${updateCheckMessage.tone ? ` ${updateCheckMessage.tone}` : ''}`}

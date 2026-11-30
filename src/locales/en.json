@@ -2304,6 +2304,7 @@
       "proxyUrlRequired": "Proxy URL cannot be empty when global proxy is enabled."
     },
     "about": {
+      "manualWorkspaceUpdates": "This unsigned build uses manual updates. Download new installers from this project’s Windows builds; automatic installation is disabled.",
       "appName": "DNMINH AI Workspace",
       "slogan": "Professional Account Solution",
       "author": "Author",

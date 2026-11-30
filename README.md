@@ -35,9 +35,17 @@ Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi 
 
 Đăng nhập ChatGPT bằng Google trong **AI Browser** diễn ra trên website chính thức và không cần các biến cấu hình này. Luồng đăng nhập Codex và GitHub được giữ riêng.
 
+### Giao thức mở ứng dụng
+
+Bản cài chỉ đăng ký giao thức `dnminh-ai-workspace://` cho liên kết nhập tài khoản; bản phát triển dùng `dnminh-ai-workspace-dev://` riêng. Các dạng liên kết `import`, `provider-import` và `account-import` giữ cấu trúc tham số của module kế thừa. App vẫn đọc được liên kết `cockpit-tools://` hoặc `cockpittools://` nếu được chuyển trực tiếp vào ứng dụng, nhưng không giành đăng ký giao thức của app cũ.
+
+ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp quy định. Workspace giữ nguyên callback này trong cửa sổ xác thực nhúng và hỗ trợ dán callback thủ công; không đăng ký `zcode://` ở cấp hệ điều hành. Nếu bạn tự mở luồng ZCode trong trình duyệt ngoài, callback không tự chuyển về Workspace qua hệ điều hành. Đăng nhập Codex, GitHub và ChatGPT trong AI Browser không dùng giao thức nhập tài khoản này.
+
 ## Build Windows x64
 
 Mở [GitHub Actions của repository này](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Chọn lượt chạy thành công và tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned**. Artifact chứa NSIS, MSI và `SHA256SUMS.txt`. Bộ cài hiện chưa ký số.
+
+Tự động cập nhật và cài đặt đã tắt trong bản chưa ký số. Hãy tải bản mới từ workflow của repository này; app không dùng feed cập nhật của Cockpit Tools hoặc DNMINH AI Desktop.
 
 CI kiểm tra TypeScript, test frontend, build frontend, kiểm tra Rust, chạy test core và các hồi quy Windows, đồng thời đóng gói bộ cài. Trạng thái xanh của CI không thay thế kiểm thử đăng nhập ChatGPT và đo tốc độ trên máy Windows thực.
 
