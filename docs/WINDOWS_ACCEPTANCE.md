@@ -1,6 +1,6 @@
 # Nghiệm thu DNMINH AI Workspace 1.1.0 trên Windows
 
-Đây là bản preview. CI kiểm tra code, fixture và đóng gói; tài liệu này dành cho nghiệm thu dịch vụ ChatGPT thật trên máy Windows do người dùng tự đăng nhập. Không gửi mật khẩu, OTP, cookie, token hoặc bản sao hồ sơ cho người phát triển hay CI.
+Đây là bản preview. CI kiểm tra code, fixture, đóng gói và vòng đời trên bản NSIS đã cài với hồ sơ tổng hợp; tài liệu này dành cho nghiệm thu dịch vụ ChatGPT thật trên máy Windows do người dùng tự đăng nhập. Không gửi mật khẩu, OTP, cookie, token hoặc bản sao hồ sơ cho người phát triển hay CI.
 
 ## Chuẩn bị và nhận diện đúng bộ cài
 
@@ -22,7 +22,7 @@ Vào **ChatGPT** trên thanh điều hướng, chọn **Thêm hồ sơ**, đặt
 
 1. Đăng nhập hồ sơ A/B và kiểm tra danh tính trong ChatGPT. Hoàn tất hoặc lưu công việc đang làm; bài kiểm tra restart không đòi giữ bản nháp chưa gửi qua lần thoát ứng dụng.
 2. Mở Task Manager, tìm đúng tiến trình DNMINH AI Workspace và ghi PID trong thẻ **Details**. Giữ thông tin này để phân biệt với app cũ hoặc các tiến trình browser khác.
-3. Nhấp chuột phải biểu tượng DNMINH ở khay hệ thống, cạnh đồng hồ Windows; nếu biểu tượng ẩn, mở vùng biểu tượng mở rộng. Chọn **Quit** (Thoát). Khi ngôn ngữ app là tiếng Việt, menu khay hiện dùng nhãn **Quit**.
+3. Với cài đặt mặc định, bấm **X cửa sổ** rồi chọn **Thoát ứng dụng** trong hộp thoại. Nếu đã đổi nút X thành ẩn về khay, nhấp chuột phải biểu tượng DNMINH cạnh đồng hồ Windows và chọn **Quit** (Thoát); menu khay hiện dùng nhãn **Quit** cả khi app dùng tiếng Việt. Ghi rõ đường thoát đã thử, vì kiểm tra một đường không chứng minh đường còn lại.
 4. Kiểm tra trong Task Manager rằng tiến trình ứng dụng với PID đã ghi đã kết thúc. Chỉ bấm X cửa sổ rồi mở lại có thể là ẩn/hiện ứng dụng còn chạy, chưa chứng minh đăng nhập tồn tại sau khi process kết thúc. Nếu tiến trình không thoát, ghi **Không đạt** và hiện tượng quan sát được; không coi thao tác End task là lần thoát bình thường.
 5. Khởi chạy lại từ lối tắt đã cài, mở **ChatGPT**, chọn A rồi B. Kiểm tra đúng tài khoản và lịch sử, ghi nhận nếu dịch vụ yêu cầu xác thực lại. Lặp lại sau khi restart Windows. Ghi kết quả restart app và restart Windows riêng.
 
@@ -37,7 +37,7 @@ Ghi **Đạt / Không đạt / Chưa thử / Không có quyền tài khoản**, 
 | Email | Đăng nhập bằng phương thức email mà tài khoản cho phép | Hoàn tất trên website chính thức; không có form mật khẩu của DNMINH |
 | Google/Microsoft/SSO | Thử đúng phương thức tài khoản đang dùng | Ghi phương thức thực sự thành công. Nếu dịch vụ từ chối embedded browser, dùng Mở ngoài; không đánh dấu nhúng đạt |
 | 2FA/passkey | Hoàn thành bước xác thực trên Windows nếu tài khoản yêu cầu | Prompt hợp lệ, đúng origin. Nếu chưa có thiết bị/tài khoản phù hợp, ghi Chưa thử |
-| Restart | Thực hiện quy trình restart thật ở trên: Quit ở khay, xác nhận PID đã kết thúc, mở lại A/B; thử riêng sau restart Windows | Đã kết thúc process trước khi mở lại; đúng hồ sơ và phiên còn hạn được giữ, dịch vụ vẫn có thể yêu cầu xác thực lại |
+| Restart | Thực hiện quy trình restart thật ở trên: Thoát ứng dụng hoặc Quit ở khay, xác nhận PID đã kết thúc, mở lại A/B; thử riêng sau restart Windows | Đã kết thúc process trước khi mở lại; đúng hồ sơ và phiên còn hạn được giữ, dịch vụ vẫn có thể yêu cầu xác thực lại |
 | Đổi tên/màu | Đổi tên và màu A rồi mở lại | Vẫn đúng phiên A, không phát sinh kho dữ liệu mới |
 | Warm switch | Nhập bản nháp tiếng Việt dài ở A, cuộn giữa hội thoại, đổi B rồi về A | Không reload do app, bản nháp và vị trí trang còn nguyên |
 | Streaming | Cho A tạo câu trả lời rồi đổi B và quay về A | App không đóng/navigate A; ghi nhận hành vi thực tế của browser/dịch vụ |

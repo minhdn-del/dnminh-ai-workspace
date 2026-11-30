@@ -16,7 +16,13 @@ Ngày thực hiện: 30/11/2026. Baseline repo độc lập: `c17dc1804b8690ef78
 
 [Run 46434341462](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46434341462) kiểm tra **bộ cài commit `16f547f44ec2a0a654ba4281383e4e0ddca13e49`**, do [run 46426119247](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46426119247) tạo. NSIS cài, khởi chạy cửa sổ thật và gỡ cài thành công; metadata MSI được xác minh nhưng không cài MSI. Ảnh đã được xem lại: trang ChatGPT công khai xuất hiện trong DNMINH shell sáng. Bộ kiểm tra cũ chỉ tạo một hồ sơ, không chuyển warm; cleanup buộc dừng process nên không chứng minh Quit bình thường. Kiểm tra metadata ô nhập không xác định được composer. Không dùng bằng chứng này để xác nhận bản sửa mới hoặc đăng nhập/gửi chat.
 
-## Trạng thái trước lượt CI Windows
+### CI phát hiện thêm race khi đóng nhanh Ctrl+K
+
+[Run 46437242710](https://github.com/minhdn-del/dnminh-ai-workspace/actions/runs/46437242710), commit `38856dd53449f886638aa2917c10c47c38719dac`: TypeScript toàn dự án, **2.557 test** và build frontend production đã đạt. Chromium UI thất bại ở việc hiện lại ChatGPT sau khi đóng bảng tìm kiếm. Native accelerator đã ẩn view trước khi gửi sự kiện, nhưng hook chỉ cập nhật ý định hiển thị khi frame tiếp theo nhìn thấy dialog; mở/đóng dialog trước frame đó có thể bỏ lỡ trạng thái ẩn. Bản sửa vô hiệu trạng thái hiển thị ngay khi nhận sự kiện Ctrl+K, cùng bài hồi quy mở/đóng trong một tác vụ. Run lỗi chưa chạy các gate native/Rust tiếp theo và không công bố bộ cài đạt kiểm chứng. Sau bản sửa Ctrl+K, **24 nhóm Chromium UI và 31 test TypeScript liên quan đạt** ở máy phát triển; bài mở/đóng cùng tác vụ đã thất bại đúng dự kiến khi trả về hook cũ. Script UI giờ lưu báo cáo/ảnh lỗi trước cleanup để CI thất bại vẫn có bằng chứng chẩn đoán.
+
+## Lịch sử vòng triển khai đầu, trước run 46422569157
+
+Bảng dưới là bằng chứng lịch sử của vòng triển khai đầu, trước các bản sửa tiếp quản. Không dùng những con số này thay cho kết quả của commit hiện tại.
 
 | Phạm vi thực chạy trong môi trường Linux | Kết quả |
 | --- | --- |
@@ -65,8 +71,9 @@ Native fixture đã biên dịch và chạy nhưng thất bại ở giả địn
 1. **Unit/policy tests:** chạy code validation, registry, migration, lưu trữ, boundary và logic thuần; không tự chứng minh phiên đăng nhập web.
 2. **Chromium UI fixture:** React/CSS thật; IPC native giả lập. Nó kiểm tra thao tác người dùng, request, race và bố cục, không chứng minh WebView2 đã chat được.
 3. **Native WebView2 fixture trên Windows:** dùng engine/controller thật, production security helper, dữ liệu loopback dùng một lần và hai process seed/restore. Kiểm tra hai UDF độc lập, cookie/localStorage giả lập, draft/document không đổi qua show/hide, resize, release/reopen, parent shell resize sau release, messaging/host objects bị tắt và quyền origin lạ bị từ chối. Không phải test toàn bộ Tauri session manager hoặc tài khoản thật.
-4. **Website ChatGPT công khai:** đã quan sát trang chủ chưa đăng nhập trong raw native WebView2 và lưu ảnh thật; chưa tương tác chat và chưa chứng minh toàn bộ app đã cài.
-5. **ChatGPT với tài khoản thật:** chưa thực hiện với tài khoản người dùng trong môi trường này. Không đánh dấu nghiệm thu dựa trên các nhóm trên.
+4. **Website ChatGPT công khai:** đã quan sát trang chủ chưa đăng nhập trong raw native WebView2; lần kiểm tra riêng commit `16f547f` cũng có ảnh trang này trong toàn bộ app đã cài. Không gửi/nhận chat hoặc đăng nhập.
+5. **Ứng dụng đã cài:** báo cáo phải ghi đúng installer/source SHA, kết quả cài/khởi chạy, chuyển native controller, modal, release/reopen, thoát và gỡ cài. Bằng chứng của một bộ cài cũ không xác nhận các sửa đổi mới.
+6. **ChatGPT với tài khoản thật:** chưa thực hiện với tài khoản người dùng trong môi trường này. Không đánh dấu nghiệm thu dựa trên các nhóm trên.
 
 ## Checklist còn cần Windows tương tác/tài khoản thật
 

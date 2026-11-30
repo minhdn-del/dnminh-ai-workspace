@@ -27,6 +27,7 @@ let socket;
 let browserLog = '';
 let launchError;
 let nextMessage = 0;
+let captureFailureEvidence;
 
 async function run() {
   if (!browserPath) throw new Error('Set AI_BROWSER_TEST_EXECUTABLE to an installed Chromium, Chrome, or Edge executable.');
@@ -98,9 +99,24 @@ async function run() {
     selectedProfile: document.querySelector('.ai-browser-profile.is-selected strong')?.textContent,
     bookmarkFormOpen: !!document.querySelector('.ai-browser-bookmark-form'),
     editorOpen: !!document.querySelector('.ai-browser-editor')?.open,
+    nativeVisible: window.fixture.native.visible,
+    nativeProfile: window.fixture.native.activeProfile,
+    nativeBounds: window.fixture.native.bounds,
+    viewport: document.querySelector('.ai-browser-native-viewport')?.getBoundingClientRect().toJSON(),
+    openDialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].map(e => e.className),
     buttons: [...document.querySelectorAll('button')].map(e => ({text:e.textContent.trim(), disabled:e.disabled})),
     alerts: [...document.querySelectorAll('[role="alert"]')].map(e => e.textContent.trim())
   })`);
+  captureFailureEvidence = async () => {
+    // This page contains only fixture data. Preserve its shell/native intent
+    // on failure too; previously Windows CI uploaded no evidence after a race.
+    try { result.failureState = await uiState(); } catch {}
+    try {
+      const screenshot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+      fs.writeFileSync(screenshotPath, Buffer.from(screenshot.data, 'base64'));
+      result.screenshot = screenshotPath;
+    } catch {}
+  };
   const until = async (expression, description) => {
     for (let attempt = 0; attempt < 80; attempt++) {
       if (await ev(expression)) return;
@@ -350,6 +366,15 @@ async function run() {
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
   result.applicationCloseOverlay = true;
 
+  // Rust hides the native child before forwarding Ctrl+K. Opening and closing
+  // the palette in one JavaScript task prevents any animation-frame observer
+  // from sampling its open state; the native event must invalidate display intent.
+  await ev(`window.fixture.commandPalette(); document.querySelector('.platform-search-dialog').close()`);
+  await until(`!document.querySelector('.platform-search-dialog').open && window.fixture.native.visible`, 'same-frame command palette dismissal restores warm ChatGPT');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'same-frame palette dismissal must not reload');
+  result.nativeCommandPaletteImmediateDismissal = true;
+
   await ev('window.fixture.commandPalette()');
   await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'native Ctrl+K opens shell command palette');
   await fill('.platform-search-field input', 'ChatGPT');
@@ -458,7 +483,17 @@ async function run() {
   console.log(JSON.stringify(result, null, 2));
 }
 
-run().catch((error) => { console.error(error); process.exitCode = 1; }).finally(async () => {
+run().catch(async (error) => {
+  console.error(error);
+  process.exitCode = 1;
+  result.status = 'failed';
+  result.failure = error.message;
+  await captureFailureEvidence?.();
+  if (process.env.AI_BROWSER_TEST_REPORT) {
+    try { fs.writeFileSync(process.env.AI_BROWSER_TEST_REPORT, JSON.stringify(result, null, 2)); }
+    catch (reportError) { console.warn('Fixture failure report:', reportError.message); }
+  }
+}).finally(async () => {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ id: ++nextMessage, method: 'Browser.close' }));
   socket?.close();
   await wait(250);

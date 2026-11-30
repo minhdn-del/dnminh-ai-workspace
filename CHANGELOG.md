@@ -28,6 +28,7 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - Retry a failed warm activation by showing the existing page, preserving its draft without an unnecessary reload.
 - Reconcile native viewport bounds after a pending activation so sidebar or window changes cannot leave stale geometry.
 - Hide the native ChatGPT surface while the application's close confirmation is open, and restore the same session when the dialog is canceled.
+- Invalidate the native display state immediately on Ctrl+K so closing the command palette before the next animation frame cannot leave ChatGPT hidden.
 
 This is a preview build pending real-account Windows acceptance. CI fixtures do not establish ChatGPT authentication compatibility, voice support or performance parity with Chrome.
 

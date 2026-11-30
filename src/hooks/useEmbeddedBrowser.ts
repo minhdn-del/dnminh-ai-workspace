@@ -115,6 +115,16 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
     addListener(listen<{ profile_id: string }>('ai-browser:popup-blocked', ({ payload }) => {
       if (!disposed && payload.profile_id === currentProfile.current) setError('AI_BROWSER_EMBEDDED_POPUP_BLOCKED');
     }));
+    addListener(listen('ai-browser:command-palette', () => {
+      if (disposed) return;
+      // Rust already hid the child and invalidated pending activation. A quick
+      // palette dismissal may finish before our DOM observer's next frame, so
+      // invalidate display intent here rather than relying on sampling it open.
+      displayKey.current = null;
+      latestRequest.current = nextEmbeddedRequestId();
+      setOpeningId(null);
+      schedule.current();
+    }));
     addListener(listen<EmbeddedExternalLink>('ai-browser:external-link', ({ payload }) => {
       if (disposed) return;
       // The backend supplies a sanitized origin, keeping query strings private.

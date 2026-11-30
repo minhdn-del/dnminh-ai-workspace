@@ -26,7 +26,7 @@ Mục **ChatGPT** (AI Browser) mở **website ChatGPT thật trong một WebView
 5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, bấm biểu tượng **X trên thanh công cụ ChatGPT**, cạnh nút zoom, có tooltip **Giải phóng bộ nhớ của hồ sơ này**; đọc cảnh báo rồi chọn **Đóng trang, giữ đăng nhập** sau khi đã xử lý bản nháp, voice hoặc upload.
 6. Nếu phương thức đăng nhập hoặc tính năng web không hoạt động trong WebView2, chọn **Mở ngoài** và tiếp tục bằng Chrome/Edge.
 
-Để thoát hoàn toàn, xử lý công việc chưa lưu rồi nhấp chuột phải biểu tượng DNMINH ở khay hệ thống và chọn **Quit** (Thoát). Nút X của cửa sổ có thể chỉ ẩn ứng dụng về khay, giữ các phiên đang mở. Khi kiểm tra khả năng giữ đăng nhập sau restart, ghi PID của ứng dụng trong Task Manager và xác nhận tiến trình đó đã kết thúc trước khi mở lại; xem [quy trình restart đầy đủ](docs/WINDOWS_ACCEPTANCE.md#kiểm-tra-restart-thật).
+Để thoát hoàn toàn, xử lý công việc chưa lưu. Với cài đặt mặc định, bấm **X cửa sổ** rồi chọn **Thoát ứng dụng** trong hộp thoại; cũng có thể nhấp chuột phải biểu tượng DNMINH ở khay hệ thống và chọn **Quit** (Thoát). Nút X của cửa sổ có thể chỉ ẩn ứng dụng về khay, giữ các phiên đang mở. Khi kiểm tra khả năng giữ đăng nhập sau restart, ghi PID của ứng dụng trong Task Manager và xác nhận tiến trình đó đã kết thúc trước khi mở lại; xem [quy trình restart đầy đủ](docs/WINDOWS_ACCEPTANCE.md#kiểm-tra-restart-thật).
 
 **Phiên nhúng và Chrome/Edge là hai kho dữ liệu khác nhau.** Đăng nhập bên ngoài không tự đăng nhập bên trong. Google hoặc SSO có thể từ chối browser nhúng; app không giả danh Chrome, không vượt CAPTCHA và không chuyển cookie giữa hai chế độ. Tài khoản Codex/API trong app cũng không tự trở thành phiên ChatGPT web.
 
@@ -48,7 +48,7 @@ ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp qu
 
 Mở [GitHub Actions của repo độc lập](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned** của đúng commit và lượt chạy xanh. Nó chứa `.exe`, `.msi`, `SHA256SUMS.txt`, `BUILD-INFO.json`, NOTICE và giấy phép. Bộ cài hiện chưa ký số; không có updater tự động hoặc feed phát hành từ repo cũ.
 
-Workflow chạy TypeScript, toàn bộ test frontend, Chromium UI/LightSession fixtures, policy/registry tests, WebView2 native fixture qua hai process độc lập, Rust core/OAuth và các hồi quy desktop Windows. Biên dịch bộ cài chạy song song để giảm thời gian chờ, nhưng bước công bố artifact phải xác nhận job kiểm tra của cùng lượt chạy đã đạt. Artifact **DNMINH-AI-Workspace-Test-Evidence** ghi kết quả fixture; không chứa tài khoản thật.
+Workflow chạy TypeScript, toàn bộ test frontend, Chromium UI/LightSession fixtures, policy/registry tests, WebView2 native fixture qua hai process độc lập, Rust core/OAuth và các hồi quy desktop Windows. Biên dịch bộ cài chạy song song để giảm thời gian chờ, nhưng bước công bố artifact phải xác nhận job kiểm tra của cùng lượt chạy đã đạt. Artifact **DNMINH-AI-Workspace-Test-Evidence** ghi kết quả fixture. Sau đóng gói, workflow cài đúng bộ NSIS vừa tạo và kiểm tra vòng đời ứng dụng thật; artifact **DNMINH-AI-Workspace-Install-Smoke-Evidence** lưu kết quả cùng ảnh. Chỉ dùng run xanh sau cả bước cài thử. Các bài thử dùng hồ sơ tổng hợp chưa đăng nhập, không chứa tài khoản thật.
 
 ### Phát triển cục bộ
 
