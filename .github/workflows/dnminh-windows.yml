@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: windows-x64-${{ github.event.pull_request.number || github.ref }}
@@ -113,7 +114,6 @@ jobs:
 
   installers:
     name: Package Windows x64 installers
-    needs: checks
     runs-on: windows-latest
     timeout-minutes: 75
     steps:
@@ -168,6 +168,30 @@ jobs:
             signed = $false
             channel = 'preview'
           } | ConvertTo-Json | Set-Content -LiteralPath "$bundle/BUILD-INFO.json" -Encoding utf8
+
+      # Native release compilation is long. Run it concurrently, but never expose
+      # a candidate installer as a validated artifact before the check job passes.
+      - name: Require successful checks before publishing installers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $deadline = [DateTime]::UtcNow.AddMinutes(35)
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $uri = '${{ github.api_url }}/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100'
+          while ([DateTime]::UtcNow -lt $deadline) {
+            $jobs = $null
+            try { $jobs = (Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 30).jobs }
+            catch { Write-Host 'Check status temporarily unavailable; retrying.' }
+            $check = @($jobs | Where-Object { $_.name -eq 'Check Windows frontend and Rust' })
+            if ($check.Count -eq 1 -and $check[0].status -eq 'completed') {
+              if ($check[0].conclusion -ne 'success') { throw "Required checks did not pass: $($check[0].conclusion)" }
+              Write-Host 'Required Windows checks passed for this run.'
+              exit 0
+            }
+            Start-Sleep -Seconds 20
+          }
+          throw 'Timed out waiting for required Windows checks; installer artifacts were not published.'
 
       - uses: actions/upload-artifact@v6
         with:

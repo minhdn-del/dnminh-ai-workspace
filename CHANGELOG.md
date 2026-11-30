@@ -18,7 +18,7 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 - Match the live DNMINH reference palette at hosonhapkhau.web.app and default new configurations to Vietnamese and a light theme.
 - Scope desktop capabilities to trusted shell webviews and keep remote ChatGPT outside Tauri's IPC runtime.
-- Produce installers only after checks pass, with source commit metadata, SHA-256, notices and test evidence.
+- Compile Windows installers alongside checks, and publish their artifacts only after the checks pass, with source commit metadata, SHA-256, notices and test evidence.
 
 This is a preview build pending real-account Windows acceptance. CI fixtures do not establish ChatGPT authentication compatibility, voice support or performance parity with Chrome.
 

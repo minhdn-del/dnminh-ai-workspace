@@ -45,7 +45,7 @@ ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp qu
 
 Mở [GitHub Actions của repo độc lập](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned** của đúng commit và lượt chạy xanh. Nó chứa `.exe`, `.msi`, `SHA256SUMS.txt`, `BUILD-INFO.json`, NOTICE và giấy phép. Bộ cài hiện chưa ký số; không có updater tự động hoặc feed phát hành từ repo cũ.
 
-Workflow chạy TypeScript, toàn bộ test frontend, Chromium UI/LightSession fixtures, policy/registry tests, WebView2 native fixture qua hai process độc lập, Rust core/OAuth và các hồi quy desktop Windows. Job đóng gói chỉ chạy sau khi job kiểm tra đạt. Artifact **DNMINH-AI-Workspace-Test-Evidence** ghi kết quả fixture; không chứa tài khoản thật.
+Workflow chạy TypeScript, toàn bộ test frontend, Chromium UI/LightSession fixtures, policy/registry tests, WebView2 native fixture qua hai process độc lập, Rust core/OAuth và các hồi quy desktop Windows. Biên dịch bộ cài chạy song song để giảm thời gian chờ, nhưng bước công bố artifact phải xác nhận job kiểm tra của cùng lượt chạy đã đạt. Artifact **DNMINH-AI-Workspace-Test-Evidence** ghi kết quả fixture; không chứa tài khoản thật.
 
 ### Phát triển cục bộ
 
