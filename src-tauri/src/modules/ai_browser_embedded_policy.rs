@@ -162,6 +162,34 @@ pub fn download_allowed(value: &str) -> bool {
         "chatgpt.com" | "chat.openai.com" | "files.oaiusercontent.com"
     ) || host.ends_with(".oaiusercontent.com")
         || host.ends_with(".blob.core.windows.net")
+        || openai_s3_download_host(host)
+}
+
+fn openai_s3_download_host(host: &str) -> bool {
+    let Some((bucket, service)) = host.split_once('.') else { return false; };
+    // ChatGPT file storage may use signed regional S3 URLs. Do not authorize
+    // arbitrary Amazon AWS services or account/profile navigation.
+    (bucket.starts_with("oaisdmntpr") || bucket.starts_with("oaisdsorpr") || bucket.starts_with("sdmntpr"))
+        && (service == "s3.amazonaws.com"
+            || (service.starts_with("s3.") && service.ends_with(".amazonaws.com")
+                && service.split('.').count() == 4))
+}
+
+/// Separate from login navigation: a download redirect must be allowed to reach
+/// the engine, even though it is not an authentication/conversation origin.
+pub fn attachment_navigation_allowed(value: &str) -> bool {
+    download_allowed(value) && !is_chatgpt_origin(value)
+}
+
+/// Browser chrome must identify the actual inline document, including a file
+/// preview in a popup. Return only the origin, never its path or signed query.
+pub fn popup_display_origin(value: &str, from_chatgpt: bool) -> Option<String> {
+    if popup_navigation_decision(value, from_chatgpt) != NavigationDecision::Embedded
+        && !attachment_navigation_allowed(value)
+    {
+        return None;
+    }
+    Some(url::Url::parse(value).ok()?.origin().ascii_serialization())
 }
 
 #[cfg(test)]
@@ -315,6 +343,7 @@ mod tests {
             "https://files.oaiusercontent.com/a",
             "https://sdmntpr001.blob.core.windows.net/a",
             "blob:https://chatgpt.com/id",
+            "https://oaisdmntpr123aws.s3.us-east-1.amazonaws.com/file?signature=fixture",
         ] {
             assert!(download_allowed(url), "{url}");
         }
@@ -324,8 +353,37 @@ mod tests {
             "blob:https://evil.test/id",
             "https://evil.test/a",
             "https://oaiusercontent.com.evil.test/a",
+            "https://unrelated.s3.us-east-1.amazonaws.com/a",
+            "https://oaisdmntpr123aws.s3.us-east-1.amazonaws.com.evil.test/a",
         ] {
             assert!(!download_allowed(url), "{url}");
+        }
+    }
+
+    #[test]
+    fn attachments_reach_native_downloads_without_becoming_auth_origins() {
+        for value in ["blob:https://chatgpt.com/id", "https://files.oaiusercontent.com/file", "https://sdmntpr001.blob.core.windows.net/file"] {
+            assert!(attachment_navigation_allowed(value));
+            assert!(!is_chatgpt_origin(value));
+        }
+        for value in [CHATGPT_HOME, "https://auth.openai.com/", "file:///C:/file", "blob:https://evil.test/id", "https://example.com/file"] {
+            assert!(!attachment_navigation_allowed(value));
+        }
+    }
+
+    #[test]
+    fn attachment_popups_show_real_origin_without_private_paths_or_queries() {
+        for (value, origin) in [
+            ("https://files.oaiusercontent.com/private-report.html?signature=secret", "https://files.oaiusercontent.com"),
+            ("https://sdmntpr001.blob.core.windows.net/private/report.html?sig=secret", "https://sdmntpr001.blob.core.windows.net"),
+            ("https://oaisdmntpr123aws.s3.us-east-1.amazonaws.com/private.html?signature=secret", "https://oaisdmntpr123aws.s3.us-east-1.amazonaws.com"),
+            ("blob:https://chatgpt.com/private-file-id", "https://chatgpt.com"),
+            ("https://auth.openai.com/log-in?state=secret", "https://auth.openai.com"),
+        ] {
+            assert_eq!(popup_display_origin(value, true).as_deref(), Some(origin));
+        }
+        for value in ["about:blank", "file:///C:/private.html", "https://example.com/private?token=secret", "blob:https://evil.test/id"] {
+            assert_eq!(popup_display_origin(value, true), None);
         }
     }
 

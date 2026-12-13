@@ -16,7 +16,7 @@ const CONTROL_SOCKET: &str = "app-server-control/app-server-control.sock";
 #[path = "codex_cli_daemon_activity.rs"]
 mod activity;
 #[cfg(unix)]
-pub(crate) use activity::managed_daemon_is_idle;
+pub(crate) use activity::managed_daemon_idle_status;
 
 #[cfg(any(unix, windows))]
 const RESTART_UNCONFIRMED: &str = "CODEX_CLI_DAEMON_RESTART_UNCONFIRMED";

@@ -39,19 +39,40 @@ pub(super) async fn default_app_ports() -> Option<Vec<Option<u16>>> {
     .ok()
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum DesktopActivity {
-    Idle,
-    Busy,
-    Unknown,
-}
+#[path = "codex_desktop_activity_state.rs"]
+mod state;
+pub(crate) use state::DesktopActivity;
 
 pub(crate) async fn default_desktop_activity() -> DesktopActivity {
-    use DesktopActivity::{Busy, Idle, Unknown};
-
     let Some(ports) = default_app_ports().await else {
-        return Unknown;
+        return DesktopActivity::Unknown;
     };
+    observe_desktop_ports(ports).await
+}
+
+pub(crate) async fn profile_desktop_activity(home: PathBuf) -> DesktopActivity {
+    let pids = tauri::async_runtime::spawn_blocking(move || {
+        process::managed_codex_desktop_pids(home.to_string_lossy().as_ref())
+    }).await;
+    match pids {
+        Ok(Ok(pids)) => observed_desktop_activity(pids).await,
+        _ => DesktopActivity::Unknown,
+    }
+}
+
+/// The caller also uses these exact roots to distinguish bundled app-server
+/// children from independently launched CLI consumers of the same profile.
+pub(crate) async fn observed_desktop_activity(pids: Vec<u32>) -> DesktopActivity {
+    match tauri::async_runtime::spawn_blocking(move || {
+        pids.into_iter().map(remote_debugging_port_for_pid).collect::<Vec<_>>()
+    }).await {
+        Ok(ports) => observe_desktop_ports(ports).await,
+        Err(_) => DesktopActivity::Unknown,
+    }
+}
+
+async fn observe_desktop_ports(ports: Vec<Option<u16>>) -> DesktopActivity {
+    use DesktopActivity::{Idle, Unknown};
     if ports.is_empty() {
         return Idle;
     }
@@ -70,25 +91,21 @@ pub(crate) async fn default_desktop_activity() -> DesktopActivity {
         }
     }))
     .await;
-    if observations.contains(&Busy) {
-        Busy
-    } else if observations.iter().all(|state| *state == Idle) {
-        Idle
-    } else {
-        Unknown
-    }
+    state::combine(&observations)
 }
 
 async fn instance_activity(client: &Client, port: u16) -> DesktopActivity {
-    use DesktopActivity::{Busy, Idle, Unknown};
+    use DesktopActivity::Unknown;
 
     let targets = query_targets(client, port).await;
     let observations = join_all(
         targets
             .iter()
             .filter(|target| is_codex_app_target(target))
-            .filter_map(|target| target.websocket_url.as_deref())
-            .map(|url| async {
+            .map(|target| async {
+                let Some(url) = target.websocket_url.as_deref() else {
+                    return Unknown;
+                };
                 timeout(ACTIVITY_RPC_TIMEOUT, target_activity(url))
                     .await
                     .ok()
@@ -98,13 +115,7 @@ async fn instance_activity(client: &Client, port: u16) -> DesktopActivity {
     )
     .await;
     // The targets belong to one desktop process and ask the same local app-server.
-    if observations.contains(&Busy) {
-        Busy
-    } else if observations.contains(&Idle) {
-        Idle
-    } else {
-        Unknown
-    }
+    state::combine(&observations)
 }
 
 async fn target_activity(url: &str) -> Option<DesktopActivity> {

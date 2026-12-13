@@ -104,3 +104,23 @@ pub async fn ai_browser_embedded_discard_external(
     trusted_shell(&window)?;
     host::discard_external(&app, request_id).await
 }
+
+#[tauri::command]
+pub async fn ai_browser_embedded_downloads(
+    app: AppHandle,
+    window: WebviewWindow,
+) -> Result<crate::modules::ai_browser_downloads::EmbeddedDownloads, String> {
+    trusted_shell(&window)?;
+    host::download_list(&app).await
+}
+
+#[tauri::command]
+pub async fn ai_browser_embedded_download_action(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: Option<String>,
+    action: String,
+) -> Result<crate::modules::ai_browser_downloads::EmbeddedDownloads, String> {
+    trusted_shell(&window)?;
+    host::download_action(&app, id, action).await
+}

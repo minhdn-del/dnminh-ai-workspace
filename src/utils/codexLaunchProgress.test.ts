@@ -94,3 +94,32 @@ test('country checks warn without being classified as authorization failures', (
   assert.equal(codexLaunchErrorKey('PROXY_COUNTRY_UNAVAILABLE'), 'codex.proxy.country.unavailable');
   assert.equal(codexLaunchErrorKey('PROXY_COUNTRY_ROUTE_UNKNOWN'), 'codex.proxy.country.routeUnknown');
 });
+
+test('session protection errors are actionable lifecycle messages, not sign-in failures', () => {
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_SESSION_BUSY'), 'codex.switchSafety.busy');
+  assert.equal(codexLaunchErrorKey(new Error('CODEX_SWITCH_ACTIVITY_UNKNOWN')), 'codex.switchSafety.unknown');
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_IDLE_TIMEOUT'), 'codex.switchSafety.timeout');
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_SESSION_BUSY private details'), null);
+});
+
+test('both account-switch surfaces retain waiting state and clear it once the runtime becomes idle', () => {
+  const waiting = mapCodexSwitchProgressToLaunch({
+    accountId: 'next-account', step: 'waitForIdle', stepStatus: 'running', progress: 5,
+    details: { waitingForIdle: true, timeoutSeconds: 600 },
+  });
+  assert.equal(waiting?.step, 'checkOccupancy');
+  assert.equal(waiting?.stepStatus, 'running');
+  assert.equal(waiting?.details.sessionSafetyCheck, true);
+  assert.equal(waiting?.details.waitingForIdle, true);
+  assert.equal(waiting?.details.timeoutSeconds, 600);
+  assert.equal(waiting?.authFailure, null);
+  const idle = mapCodexSwitchProgressToLaunch({
+    accountId: 'next-account', step: 'waitForIdle', stepStatus: 'completed', progress: 6,
+    details: { idleConfirmed: true },
+  });
+  // Launch progress merges step details, so explicit false is required to
+  // prevent the old waiting label surviving successful completion.
+  assert.equal({ ...waiting?.details, ...idle?.details }.waitingForIdle, false);
+  assert.equal(idle?.stepStatus, 'completed');
+  assert.equal(idle?.details.idleConfirmed, true);
+});

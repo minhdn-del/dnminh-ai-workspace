@@ -597,8 +597,9 @@ async fn codex_local_access_activate_internal(
         let selected = crate::modules::codex_app_injection::capture_before_desktop_stop(
             &target_instance_id,
         ).await;
-        stop_default_codex_runtime_before_auth_commit(selected).await?;
+        stop_default_codex_runtime_before_auth_commit(selected, None).await?;
     } else {
+        crate::commands::codex_instance::profile_switch::require_target_idle_for_switch(&launch_target).await?;
         crate::commands::codex_instance::codex_stop_instance(target_instance_id.clone()).await?;
     }
     let previous_credential = read_codex_launch_credential_snapshot_for_dir(

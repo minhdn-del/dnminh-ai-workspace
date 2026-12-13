@@ -29,3 +29,21 @@ export interface EmbeddedActivation {
 }
 
 export type EmbeddedBrowserAction = 'back' | 'forward' | 'reload' | 'home' | 'zoom';
+
+export type EmbeddedDownloadState = 'downloading' | 'completed' | 'interrupted' | 'cancelled' | 'blocked';
+export interface EmbeddedDownload {
+  id: string;
+  profile_id: string;
+  file_name: string;
+  /** Native local path, not an HTTP URL. Only delivered to the trusted shell. */
+  path: string | null;
+  state: EmbeddedDownloadState;
+  received_bytes: number;
+  total_bytes: number | null;
+  can_resume: boolean;
+  reason: string | null;
+  started_at: number;
+  revision: number;
+}
+export interface EmbeddedDownloads { directory: string | null; items: EmbeddedDownload[]; revision: number }
+export type EmbeddedDownloadAction = 'folder' | 'reveal' | 'cancel' | 'resume' | 'clear';

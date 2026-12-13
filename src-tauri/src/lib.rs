@@ -928,6 +928,8 @@ pub fn run() {
             commands::ai_browser::ai_browser_save_bookmark,
             commands::ai_browser::ai_browser_remove_bookmark,
             commands::ai_browser_embedded::ai_browser_embedded_status,
+            commands::ai_browser_embedded::ai_browser_embedded_downloads,
+            commands::ai_browser_embedded::ai_browser_embedded_download_action,
             commands::ai_browser_embedded::ai_browser_embedded_activate,
             commands::ai_browser_embedded::ai_browser_embedded_set_bounds,
             commands::ai_browser_embedded::ai_browser_embedded_set_visible,

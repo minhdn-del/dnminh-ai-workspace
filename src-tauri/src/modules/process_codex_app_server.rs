@@ -220,6 +220,87 @@ fn is_windows_bundled_codex_app_server(
         && digest.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+/// Exclude only a verified GUI process or its bundled app-server from a CLI
+/// activity check. A terminal, `codex exec`, detached process, or unrelated CLI
+/// binary remains an independent profile owner even when launched by the GUI.
+pub(crate) fn codex_cli_is_owned_by_desktop(
+    system: &sysinfo::System,
+    candidate: &sysinfo::Process,
+    desktop_pids: &[u32],
+) -> bool {
+    if desktop_pids.is_empty() {
+        return false;
+    }
+    let Some(executable) = candidate.exe() else {
+        return false;
+    };
+    let args: Vec<_> = candidate.cmd().iter().skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned()).collect();
+    let parents: HashMap<_, _> = system.processes().iter().filter_map(|(pid, process)| {
+        let parent = process.parent()?;
+        let parent_process = system.process(parent)?;
+        // A recycled parent PID is not evidence of desktop ownership.
+        (parent_process.start_time() <= process.start_time())
+            .then_some((pid.as_u32(), parent.as_u32()))
+    }).collect();
+    for root_pid in desktop_pids {
+        let Some(root) = system.process(sysinfo::Pid::from_u32(*root_pid)) else { continue };
+        let Some(root_exe) = root.exe() else { continue };
+        let Some(root_name) = root_exe.file_name().and_then(|name| name.to_str()) else { continue };
+        #[cfg(target_os = "windows")]
+        let is_gui = root_name.eq_ignore_ascii_case("ChatGPT.exe");
+        #[cfg(target_os = "macos")]
+        let is_gui = (root_name.eq_ignore_ascii_case("ChatGPT") || root_name.eq_ignore_ascii_case("Codex"))
+            && root_exe.parent().and_then(Path::file_name).is_some_and(|name| name == "MacOS");
+        #[cfg(target_os = "linux")]
+        let is_gui = (root_name.eq_ignore_ascii_case("ChatGPT") || root_name.eq_ignore_ascii_case("Codex"))
+            && root_exe.parent().is_some_and(|parent| parent.join("resources/app.asar").is_file());
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        let is_gui = false;
+        if !is_gui {
+            continue;
+        }
+        if candidate.pid().as_u32() == *root_pid {
+            return true;
+        }
+        if !has_direct_codex_app_server_subcommand(&args)
+            || !parents.get(&candidate.pid().as_u32()).is_some_and(|parent| is_codex_process_descendant(
+                *parent, &HashSet::from([*root_pid]), &parents,
+            ))
+        {
+            continue;
+        }
+        #[cfg(target_os = "windows")]
+        {
+            let Some(app_dir) = root_exe.parent() else { continue };
+            let copied_bin_dir = std::env::var_os("LOCALAPPDATA")
+                .map(PathBuf::from)
+                .or_else(|| dirs::home_dir().map(|home| home.join("AppData/Local")))
+                .map(|path| path.join("OpenAI/Codex/bin").to_string_lossy().into_owned());
+            if is_windows_bundled_codex_app_server(
+                executable.to_string_lossy().as_ref(), app_dir.to_string_lossy().as_ref(),
+                copied_bin_dir.as_deref(), &args,
+            ) {
+                return true;
+            }
+        }
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        {
+            #[cfg(target_os = "macos")]
+            let resources = root_exe.parent().and_then(Path::parent).map(|contents| contents.join("Resources"));
+            #[cfg(target_os = "linux")]
+            let resources = root_exe.parent().map(|parent| parent.join("resources"));
+            let Some(resources) = resources else { continue };
+            if executable == resources.join("codex")
+                || executable == resources.join("codex-cli/CodexCLI.app/Contents/MacOS/codex")
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 #[cfg(target_os = "windows")]
 struct CapturedWindowsCodexAppServer {
     pid: u32,

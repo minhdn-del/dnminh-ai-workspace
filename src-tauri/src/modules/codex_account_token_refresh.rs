@@ -174,6 +174,8 @@ pub(crate) fn format_account_switch_error(account_id: &str, error: String) -> St
         || error == "APP_PATH_NOT_FOUND:codex"
         || error.starts_with("CODEX_START_CONFIRMATION_UNCERTAIN:")
         || matches!(error.as_str(), "CODEX_SWITCH_BINDING_FAILED" | "CODEX_PROCESS_SCAN_FAILED"
+            | "CODEX_SWITCH_SESSION_BUSY" | "CODEX_SWITCH_ACTIVITY_UNKNOWN" | "CODEX_SWITCH_IDLE_TIMEOUT"
+            | "CODEX_START_CANCELLED"
             | "PROXY_ENTRY_PORT_UNAVAILABLE" | "PROXY_RUNTIME_NOT_READY")
     {
         return error;

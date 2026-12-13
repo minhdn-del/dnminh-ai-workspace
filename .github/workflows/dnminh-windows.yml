@@ -87,6 +87,12 @@ jobs:
       - name: Check Rust
         run: cargo check --locked -p cockpit-tools
 
+      - name: Check native download integration and switch safety
+        run: |
+          cargo check --locked --manifest-path tests/ai-browser-downloads-native/Cargo.toml --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/test-codex-switch-safety.cjs
+
       - name: Test Rust core
         run: cargo test --locked -p cockpit-core -- --test-threads=1
 

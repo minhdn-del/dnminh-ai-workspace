@@ -2,6 +2,7 @@ pub mod account;
 pub(crate) mod ai_browser_launcher;
 pub(crate) mod ai_browser_profiles;
 pub(crate) mod ai_browser_embedded;
+pub(crate) mod ai_browser_downloads;
 pub(crate) mod ai_browser_embedded_policy;
 #[cfg(target_os = "windows")]
 pub(crate) mod ai_browser_embedded_scheduling;

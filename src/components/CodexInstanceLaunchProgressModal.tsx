@@ -492,6 +492,9 @@ export function CodexInstanceLaunchProgressModal() {
         return lines;
       }
       case "checkOccupancy":
+        if (step.details.sessionSafetyCheck === true) {
+          return [t(step.details.waitingForIdle === true ? "codex.switchSafety.waiting" : "codex.switchSafety.ready")];
+        }
         return step.status === "warning"
           ? [t("instances.accountLease.detail.accountInUse")]
           : [t("instances.accountLease.detail.accountAvailable")];
@@ -872,7 +875,8 @@ export function CodexInstanceLaunchProgressModal() {
 
         <div className="codex-switch-progress-overview">
           <div className="codex-switch-progress-stage-row">
-            <span>{t("instances.accountLease.progress")}</span>
+            <span>{t(state.status === "running" && state.steps.some(step => step.status === "running" && step.details.waitingForIdle === true)
+              ? "codex.switchProgress.steps.waitForIdle" : "instances.accountLease.progress")}</span>
             <span>{Math.round(state.progress)}%</span>
           </div>
           <div className="codex-switch-progress-track">

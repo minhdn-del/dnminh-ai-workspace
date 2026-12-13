@@ -229,24 +229,43 @@ struct CliOwner {
     managed_daemon: bool,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum CliActivity {
+    Idle,
+    Busy,
+    Unknown,
+}
+
 pub(crate) async fn cli_allows_auto_switch(home: PathBuf) -> bool {
+    profile_cli_activity(home, Vec::new()).await == CliActivity::Idle
+}
+
+/// Desktop app-server children are already observed through their owning
+/// desktop. Independently launched CLI processes sharing this home still count.
+pub(crate) async fn profile_cli_activity(home: PathBuf, desktop_pids: Vec<u32>) -> CliActivity {
     let profile = home.clone();
-    let owners = tokio::task::spawn_blocking(move || configured_cli_owners(&profile)).await;
+    let owners = tokio::task::spawn_blocking(move || configured_cli_owners(&profile, &desktop_pids)).await;
     let Ok(Ok(owners)) = owners else {
-        return false;
+        return CliActivity::Unknown;
     };
     match owners.as_slice() {
-        [] => true,
+        [] => CliActivity::Idle,
         #[cfg(unix)]
         [CliOwner {
             pid,
             managed_daemon: true,
-        }] => crate::modules::codex_cli_daemon::managed_daemon_is_idle(&home, pid.as_u32()).await,
-        _ => false,
+        }] => match crate::modules::codex_cli_daemon::managed_daemon_idle_status(&home, pid.as_u32()).await {
+            Some(true) => CliActivity::Idle,
+            Some(false) => CliActivity::Busy,
+            None => CliActivity::Unknown,
+        },
+        // An interactive CLI without a readable owned daemon has no reliable
+        // idle protocol. Preserve it until that CLI exits.
+        _ => CliActivity::Busy,
     }
 }
 
-fn configured_cli_owners(home: &Path) -> Result<Vec<CliOwner>, String> {
+fn configured_cli_owners(home: &Path, desktop_pids: &[u32]) -> Result<Vec<CliOwner>, String> {
     let runtime = codex_wakeup::load_runtime_config()?;
     let configured: Vec<_> = runtime
         .codex_cli_path
@@ -259,6 +278,7 @@ fn configured_cli_owners(home: &Path) -> Result<Vec<CliOwner>, String> {
         home,
         &configured,
         runtime.node_path.as_deref().map(Path::new),
+        desktop_pids,
     )
 }
 
@@ -267,7 +287,7 @@ fn require_profile_idle(
     configured: &[PathBuf],
     node: Option<&Path>,
 ) -> Result<(), String> {
-    if let Some(owner) = profile_cli_owners(home, configured, node)?.first() {
+    if let Some(owner) = profile_cli_owners(home, configured, node, &[])?.first() {
         return Err(format!(
             "此实例已有运行中的 Codex CLI（PID {}），请在原终端继续",
             owner.pid
@@ -289,6 +309,7 @@ fn profile_cli_owners(
     home: &Path,
     configured: &[PathBuf],
     node: Option<&Path>,
+    desktop_pids: &[u32],
 ) -> Result<Vec<CliOwner>, String> {
     let mut system = System::new();
     let identity = ProcessRefreshKind::nothing()
@@ -358,6 +379,9 @@ fn profile_cli_owners(
     let mut owners = Vec::new();
     for candidate in pids.into_iter().filter_map(|pid| system.process(pid)) {
         if !is_cli(candidate) {
+            continue;
+        }
+        if crate::modules::process::codex_cli_is_owned_by_desktop(&system, candidate, desktop_pids) {
             continue;
         }
         let environment = candidate.environ();

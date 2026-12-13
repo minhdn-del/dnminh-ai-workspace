@@ -1,4 +1,15 @@
-# Nghiệm thu DNMINH AI Workspace 1.1.0 trên Windows
+# Nghiệm thu DNMINH AI Workspace 1.1.1 trên Windows
+
+## Bổ sung cho bản tối ưu 1.1.1
+
+Chỉ ghi đạt khi thực chạy trên Windows với đúng artifact và commit. Kiểm tra biên dịch chéo và fixture Chromium chưa xác nhận các thao tác native dưới đây:
+
+1. Khi Codex đang trả lời/chạy công cụ/chờ phê duyệt, bấm đổi tài khoản. Phiên cũ tiếp tục, yêu cầu chuyển hiện chờ; Hủy chỉ hủy yêu cầu chuyển. Hết thời gian chờ không ép đóng. Thử thêm Desktop và CLI dùng cùng CODEX_HOME, cùng nhiều cửa sổ Desktop. Khi trạng thái không đọc được, app giải thích và giữ nguyên phiên.
+2. Khi Codex đã rảnh, chuyển tài khoản và kiểm tra tài khoản thực, repo/worktree, thread được tiếp tục, WIP và chương trình con. Gửi một lượt mới gần lúc chuyển để đánh giá giới hạn quan sát rồi đóng; không tuyên bố giao thức chuyển nguyên tử.
+3. Tải HTML, JSON, ZIP và file lớn từ ChatGPT thật, bao gồm blob và signed URL. Xác nhận số byte/tệp trên đĩa, đường dẫn mặc định, Save As đổi ổ, Downloads chuyển sang OneDrive/ổ khác, tên trùng, hủy, mất mạng/tiếp tục, không đủ quyền ghi và Explorer reveal. Chỉ hiển thị hoàn tất khi WebView2 báo thành công.
+4. Đổi hồ sơ trong khi tải; mở/đóng hộp Tải xuống; xác nhận download vẫn chạy và bản nháp không mất. Xóa danh sách khi có sự kiện tiến độ đang đến, rồi xác nhận mục đã xóa không sống lại. Thoát/mở lại app: tệp còn trên đĩa; lịch sử của lần mở trước không được quảng cáo là còn lưu.
+5. Bật LightSession với chat dài có code/table, sửa tin cũ, copy, tìm trong trang, cuộn lên xuống, attachment, voice, canvas, đang streaming và quay lại từ nền. Tắt tối ưu phải trả lại CSS do helper sở hữu và giữ các thay đổi mới của website.
+6. Dùng script đo process trước/sau trên cùng máy, cùng 1/3/5 hồ sơ và cùng dữ liệu. Đo CPU, RAM toàn bộ cây process, peak, warm switch, thời gian quay lại từ nền và tải dài. Không dùng số lần selector hoặc kích thước bundle để thay cho số RAM thật.
 
 Đây là bản preview. CI kiểm tra code, fixture, đóng gói và vòng đời trên bản NSIS đã cài với hồ sơ tổng hợp; tài liệu này dành cho nghiệm thu dịch vụ ChatGPT thật trên máy Windows do người dùng tự đăng nhập. Không gửi mật khẩu, OTP, cookie, token hoặc bản sao hồ sơ cho người phát triển hay CI.
 

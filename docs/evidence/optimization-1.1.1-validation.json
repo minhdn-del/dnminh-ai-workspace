@@ -1,0 +1,87 @@
+{
+  "version": "1.1.1",
+  "sourceCommit": "a1b32d247dd60900409ad8e6021a208d4f554355",
+  "observedAtUtc": "2026-12-13T18:22:51.797682+00:00",
+  "scope": "Source-level checks, offline Chromium fixtures, and Windows MSVC cross-compilation. Not live-account Windows acceptance or a RAM/FPS benchmark.",
+  "checks": {
+    "frontendSuite": {
+      "command": "npm test",
+      "tests": 2576,
+      "passed": 2576,
+      "failed": 0,
+      "skipped": 0
+    },
+    "codexSwitchPolicy": {
+      "command": "node scripts/test-codex-switch-safety.cjs",
+      "passed": 8,
+      "failed": 0
+    },
+    "browserCore": {
+      "command": "cargo test --locked --manifest-path tests/ai-browser-core/Cargo.toml",
+      "passed": 38,
+      "failed": 0
+    },
+    "browserWindowsCrossCheck": {
+      "command": "cargo check --locked --manifest-path tests/ai-browser-downloads-native/Cargo.toml --target x86_64-pc-windows-msvc",
+      "exitCode": 0,
+      "runtimeExercised": false
+    },
+    "browserUi": {
+      "emptyState": true,
+      "profileCreateEdit": true,
+      "bookmarkCreate": true,
+      "launchModesAndDedup": true,
+      "launchRetry": true,
+      "archiveRestore": true,
+      "invalidBookmarkRecovery": true,
+      "profileIsolationAndDraftRace": true,
+      "loadRetry": true,
+      "embeddedWarmSwitchAndDraft": true,
+      "warmActivationRetry": true,
+      "resizeDuringActivation": true,
+      "lightSessionToggle": true,
+      "downloadDestinationProgressRevealCancel": true,
+      "nativeOverlayVisibility": true,
+      "applicationCloseOverlay": true,
+      "nativeCommandPaletteImmediateDismissal": true,
+      "nativeCommandPalette": true,
+      "explicitRelease": true,
+      "rapidProfileSwitch": true,
+      "moduleUnmountAndStaleOpen": true,
+      "externalOriginConfirmation": true,
+      "embeddedWithoutExternalBrowser": true,
+      "sidebarResize": true,
+      "responsive": true,
+      "runtimeErrors": 0
+    },
+    "lightSession": "lightsession-v2-fixture.json"
+  },
+  "frontendBundle": {
+    "before": {
+      "i18n-core": {
+        "bytes": 925691,
+        "gzipBytes": 293776
+      },
+      "App": {
+        "bytes": 1457905,
+        "gzipBytes": 334118
+      }
+    },
+    "after": {
+      "i18n-core": {
+        "bytes": 483375,
+        "gzipBytes": 147438
+      },
+      "App": {
+        "bytes": 1459843,
+        "gzipBytes": 334597
+      }
+    }
+  },
+  "remainingWindowsAcceptance": [
+    "Real Codex Desktop/CLI switching with active work and cancellation",
+    "Live ChatGPT signed/blob downloads and Save As",
+    "Filename collisions, redirected Downloads, permissions, interrupted transfer and Explorer reveal",
+    "RAM and responsiveness on the same Windows machine with the same real conversation"
+  ]
+}

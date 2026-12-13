@@ -10,7 +10,9 @@ const os = require('node:os');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
 
-const source = fs.readFileSync(path.join(__dirname, '../src-tauri/resources/lightsession-safe.js'), 'utf8');
+const source = fs.readFileSync(process.env.LIGHTSESSION_TEST_SOURCE
+  || path.join(__dirname, '../src-tauri/resources/lightsession-safe.js'), 'utf8');
+const baseline = process.env.LIGHTSESSION_TEST_BASELINE === '1';
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'dnminh-lightsession-'));
 const executable = [process.env.LIGHTSESSION_TEST_EXECUTABLE,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -20,7 +22,39 @@ const executable = [process.env.LIGHTSESSION_TEST_EXECUTABLE,
 ].filter(Boolean).find((candidate) => fs.existsSync(candidate));
 const fixturePath = '/__dnminh_lightsession_fixture__';
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const result = { kind: 'offline Chromium DOM fixture; not live ChatGPT', checks: [] };
+const result = { kind: 'offline Chromium DOM fixture; not live ChatGPT', baseline, checks: [] };
+// Fixture-only instrumentation; production helper exposes no telemetry or DOM data.
+const instrumentation = `(() => {
+  const metrics = window.fixtureMetrics = { historyQueries: 0, protectionQueries: 0,
+    geometryReads: 0, observerCallbacks: 0, observerTimeMs: 0 };
+  const queryAll = Document.prototype.querySelectorAll;
+  Document.prototype.querySelectorAll = function(selector) {
+    if (selector === 'main article[data-testid^="conversation-turn-"]') metrics.historyQueries++;
+    return queryAll.call(this, selector);
+  };
+  const query = Element.prototype.querySelector;
+  Element.prototype.querySelector = function(selector) {
+    if (typeof selector === 'string' && selector.includes('[contenteditable]')) metrics.protectionQueries++;
+    return query.call(this, selector);
+  };
+  const rect = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function() {
+    if (this.matches('article[data-testid^="conversation-turn-"]')) metrics.geometryReads++;
+    return rect.call(this);
+  };
+  const Observer = MutationObserver;
+  window.MutationObserver = class extends Observer {
+    constructor(callback) {
+      super((records, observer) => {
+        const start = performance.now();
+        metrics.observerCallbacks++;
+        try { callback(records, observer); }
+        finally { metrics.observerTimeMs += performance.now() - start; }
+      });
+    }
+  };
+  window.resetFixtureMetrics = () => { for (const key of Object.keys(metrics)) metrics[key] = 0; };
+})();`;
 const pending = new Map();
 const errors = [];
 const blockedRequests = [];
@@ -69,8 +103,8 @@ async function evaluate(expression) {
   return response.result.value;
 }
 
-async function until(expression, description) {
-  for (let attempt = 0; attempt < 100; attempt++) {
+async function until(expression, description, attempts = 100) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     if (await evaluate(expression)) return;
     await wait(30);
   }
@@ -140,6 +174,7 @@ async function run() {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: instrumentation });
   await send('Page.addScriptToEvaluateOnNewDocument', { source });
   await send('Page.navigate', { url: `https://chatgpt.com${fixturePath}` });
   await until(`!!${api} && document.readyState==='complete'`, 'allowed fixture initialized');
@@ -218,6 +253,109 @@ async function run() {
   await wait(220);
   assert.equal(await evaluate(`${optimized}.length`), 0);
   result.checks.push('unknown layout/new chat fails safe without changing composer');
+
+  // A long history makes a global query per streamed UI attribute expensive.
+  // The fixture deliberately changes markup, not message content via the helper.
+  await evaluate(`${api}.setEnabled(false);document.querySelector('main').innerHTML=${JSON.stringify(turns(1001, 1200))};
+    window.resetFixtureMetrics();window.fixtureEnableStart=performance.now();${api}.setEnabled(true)`);
+  await until(`${optimized}.length===1188`, '1,200-turn history optimized', 400);
+  result.longChat = {
+    turns: 1200,
+    initialization: await evaluate(`({ ...window.fixtureMetrics, elapsedMs: performance.now()-window.fixtureEnableStart })`),
+  };
+  await evaluate('window.resetFixtureMetrics()');
+  for (let token = 0; token < 12; token++) {
+    await evaluate(`document.querySelector('#stream-2200').setAttribute('data-testid', 'stream-fragment-${token}');
+      document.querySelector('#stream-2200').setAttribute('aria-live', 'off');
+      document.querySelector('#stream-2200').append(document.createTextNode(' token-${token}'));`);
+    await wait(190);
+  }
+  result.longChat.streaming = await evaluate('({ ...window.fixtureMetrics })');
+  assert.equal(await evaluate(`document.querySelector('#stream-2200').textContent.endsWith('token-11')`), true);
+  assert.equal(result.longChat.streaming.geometryReads, 0, 'streaming must not force history layout');
+  if (!baseline) {
+    assert.equal(result.longChat.streaming.historyQueries, 0, 'streaming attributes must not rescan all history');
+    assert.equal(result.longChat.streaming.protectionQueries, 0, 'latest turn must not scan old widgets');
+  }
+  result.checks.push('1,200-turn fixture: streamed text retained without history layout');
+
+  await evaluate('window.resetFixtureMetrics()');
+  await evaluate(`${turn(1050)}.setAttribute('aria-live','assertive')`);
+  await until(`${turn(1050)}.style.contentVisibility!=='auto'`, 'old live widget uncontained');
+  await evaluate(`${turn(1050)}.setAttribute('aria-live','off')`);
+  await until(`${turn(1050)}.style.contentVisibility==='auto'`, 'old widget optimization restored');
+  result.longChat.singleOldTurnChange = await evaluate('({ ...window.fixtureMetrics })');
+  if (!baseline) {
+    assert.equal(result.longChat.singleOldTurnChange.historyQueries, 0, 'one old widget must not rescan the history');
+    assert.ok(result.longChat.singleOldTurnChange.protectionQueries <= 4, 'only the affected old widget should be checked');
+  }
+  result.checks.push('old live widget protection is reversible');
+
+  await evaluate('window.resetFixtureMetrics()');
+  await evaluate(`document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(turns(2201, 12))})`);
+  await until(`${optimized}.length===1200`, 'new turns advance the recent-turn window');
+  result.longChat.newTurns = await evaluate('({ ...window.fixtureMetrics })');
+  assert.equal(result.longChat.newTurns.geometryReads, 12, 'only turns leaving the recent window need measuring');
+  if (!baseline) assert.ok(result.longChat.newTurns.protectionQueries <= 16, 'old history is not rechecked when new turns arrive');
+  result.checks.push('appending turns measures only newly eligible messages');
+
+  await evaluate(`${api}.setEnabled(false);window.resetFixtureMetrics();
+    for(let i=0;i<100;i++) document.querySelector('#stream-2200').setAttribute('aria-live', 'off');`);
+  await wait(220);
+  assert.deepEqual(await evaluate('({ ...window.fixtureMetrics })'), {
+    historyQueries: 0, protectionQueries: 0, geometryReads: 0, observerCallbacks: 0, observerTimeMs: 0,
+  });
+  assert.equal(await evaluate(`${optimized}.length`), 0);
+  result.checks.push('disabled helper leaves no observer callbacks or queued layout');
+
+  if (!baseline) {
+    // Deterministic visibility branch test; this does not claim that the native
+    // WebView2 host reports a minimized/hidden window on every Windows version.
+    await evaluate(`window.fixtureHidden=true;Object.defineProperty(document,'hidden',{
+      configurable:true,get:()=>window.fixtureHidden});window.resetFixtureMetrics();${api}.setEnabled(true)`);
+    await wait(220);
+    assert.equal(await evaluate(`${optimized}.length`), 0);
+    assert.equal(await evaluate('window.fixtureMetrics.geometryReads'), 0);
+    await evaluate(`window.fixtureHidden=false;document.dispatchEvent(new Event('visibilitychange'))`);
+    await until(`${optimized}.length===1200`, 'pending rendering resumes when visible', 400);
+    await evaluate('delete document.hidden');
+    result.checks.push('hidden-page branch defers geometry until visible');
+
+    await evaluate(`${turn(1051)}.setAttribute('aria-busy','true')`);
+    await until(`${turn(1051)}.style.contentVisibility!=='auto'`, 'busy old turn remains interactive');
+    await evaluate(`${turn(1051)}.setAttribute('aria-busy','false')`);
+    await until(`${turn(1051)}.style.contentVisibility==='auto'`, 'completed old turn can be optimized');
+    await evaluate(`${turn(1052)}.querySelector('button').focus()`);
+    await until(`${turn(1052)}.style.contentVisibility!=='auto'`, 'focused old turn uncontained');
+    await evaluate(`document.querySelector('#prompt-textarea').focus()`);
+    await until(`${turn(1052)}.style.contentVisibility==='auto'`, 'old turn can be optimized after blur');
+    result.checks.push('busy widgets and keyboard focus remain interactive');
+
+    await evaluate(`window.detachedTurns=[...document.querySelectorAll('article')];
+      window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+      document.querySelector('main').innerHTML=${JSON.stringify(turns(3001, 24))};window.resetFixtureMetrics()`);
+    await wait(220);
+    assert.equal(await evaluate('window.fixtureMetrics.observerCallbacks'), 0);
+    await evaluate(`window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))`);
+    await until(`${optimized}.length===12`, 'restored page revalidates markup');
+    assert.equal(await evaluate(`window.detachedTurns.filter(e=>e.style.contentVisibility==='auto').length`), 0);
+    await evaluate(`window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      window.resetFixtureMetrics();${turn(3024)}.setAttribute('aria-live','off')`);
+    await wait(220);
+    assert.equal(await evaluate('window.fixtureMetrics.observerCallbacks'), 1, 'page restore must not attach duplicate observers');
+    result.checks.push('pagehide disconnects; pageshow revalidates without duplicate observers');
+
+    await evaluate(`${turn(3001)}.setAttribute('data-testid','unknown-turn')`);
+    await until(`${optimized}.length===11`, 'changed selector removes containment');
+    assert.equal(await evaluate(`document.querySelector('[data-testid="unknown-turn"]').style.contentVisibility`), '');
+    await evaluate(`${api}.dispose();window.resetFixtureMetrics();
+      document.querySelector('main').append(document.createElement('article'))`);
+    await wait(220);
+    assert.equal(await evaluate(`${optimized}.length`), 0);
+    assert.equal(await evaluate(`${api}.setEnabled(true)`), false, 'disposed helper cannot restart');
+    assert.equal(await evaluate('window.fixtureMetrics.observerCallbacks'), 0);
+    result.checks.push('changed selectors fail safe; dispose restores and stops all work');
+  }
 
   for (const origin of ['https://auth.openai.com', 'https://chatgpt.com.attacker.invalid', 'https://example.invalid']) {
     await send('Page.navigate', { url: origin + fixturePath });

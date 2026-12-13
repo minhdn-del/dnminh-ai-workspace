@@ -182,3 +182,27 @@
   .ai-browser-empty-features { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ai-browser-spin { animation-duration: 2.5s; } }
+
+/* Downloads live in the trusted shell. The native page is hidden behind the
+   modal, keeping its generation/upload running while the user checks files. */
+.ai-browser-download-button { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; min-width: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-tertiary); color: var(--text-secondary); padding: 5px 9px; font-size: 11px; cursor: pointer; }
+.ai-browser-download-button svg { flex: 0 0 auto; }
+.ai-browser-download-button span { white-space: nowrap; }
+.ai-browser-download-button small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-browser-download-button.is-downloading { color: var(--primary); }
+.ai-browser-download-button:disabled { opacity: .45; cursor: default; }
+.ai-browser-download-destination { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--bg-tertiary); }
+.ai-browser-download-destination > span { font-size: 12px; color: var(--text-secondary); }
+.ai-browser-download-destination > code, .ai-browser-download-path { display: block; overflow-wrap: anywhere; user-select: text; font-size: 11px; line-height: 1.6; }
+.ai-browser-download-destination .btn { justify-self: start; }
+.ai-browser-download-help { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.ai-browser-download-list { list-style: none; padding: 0; margin: 12px 0 0; max-height: min(48vh, 440px); overflow-y: auto; overscroll-behavior: contain; }
+.ai-browser-download-list > li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.ai-browser-download-item-heading { display: flex; align-items: center; gap: 8px; }
+.ai-browser-download-item-heading > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.ai-browser-download-item-heading > span { font-size: 11px; color: var(--text-secondary); flex: 0 0 auto; }
+.ai-browser-download-profile { display: block; margin: 5px 0; color: var(--text-secondary); font-size: 11px; }
+.ai-browser-download-list progress { display: block; width: 100%; height: 5px; margin: 8px 0; accent-color: var(--primary); }
+.ai-browser-download-actions { display: flex; gap: 8px; margin-top: 8px; }
+.ai-browser-download-empty { padding: 24px 0; text-align: center; color: var(--text-secondary); }
+@media (max-width: 1100px) { .ai-browser-download-button small { display: none; } }
