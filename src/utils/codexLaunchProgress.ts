@@ -12,6 +12,9 @@ export function codexLaunchErrorKey(error: unknown): string | null {
     return 'codex.launchErrors.sessionRestoreFailed';
   }
   if (code === 'CODEX_SWITCH_BINDING_FAILED') return 'codex.launchErrors.bindingFailed';
+  if (code === 'CODEX_SWITCH_SESSION_BUSY') return 'codex.switchSafety.busy';
+  if (code === 'CODEX_SWITCH_ACTIVITY_UNKNOWN') return 'codex.switchSafety.unknown';
+  if (code === 'CODEX_SWITCH_IDLE_TIMEOUT') return 'codex.switchSafety.timeout';
   if (code === 'CODEX_PROCESS_SCAN_FAILED') return 'codex.launchErrors.processScanFailed';
   if (code === 'CODEX_PROXY_DOTENV_UNAVAILABLE') return 'codex.launchErrors.proxyEnvUnavailable';
   if (code === 'CODEX_PROXY_DOTENV_CHANGED') return 'codex.launchErrors.proxyEnvChanged';
@@ -81,6 +84,7 @@ export interface CodexMappedLaunchProgress {
 }
 
 const SWITCH_STEP_MAP: Record<string, CodexLaunchStepId> = {
+  waitForIdle: 'checkOccupancy',
   credentials: 'checkAccount',
   accessToken: 'checkAccount',
   refreshTokens: 'prepareCredentials',
@@ -97,7 +101,10 @@ function normalizedSwitchDetails(
   accountId: string,
 ): Record<string, unknown> {
   const normalized: Record<string, unknown> = { ...details, accountId };
-  if (step === 'accessToken') {
+  if (step === 'waitForIdle') {
+    normalized.sessionSafetyCheck = true;
+    normalized.waitingForIdle = details.waitingForIdle === true;
+  } else if (step === 'accessToken') {
     normalized.accessTokenExpiresAt = details.expiresAt;
     normalized.accessTokenRefreshDue = details.refreshDue;
     delete normalized.expiresAt;

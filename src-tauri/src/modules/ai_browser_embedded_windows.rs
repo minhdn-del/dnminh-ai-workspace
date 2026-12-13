@@ -17,14 +17,23 @@ use tauri::{AppHandle, Emitter, Manager, Window, WindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::oneshot;
 use webview2_com::{
-    AcceleratorKeyPressedEventHandler, DownloadStartingEventHandler,
+    AcceleratorKeyPressedEventHandler,
     Microsoft::Web::WebView2::Win32::*, NavigationCompletedEventHandler,
     NavigationStartingEventHandler, NewWindowRequestedEventHandler, ProcessFailedEventHandler,
-    WindowCloseRequestedEventHandler,
+    SourceChangedEventHandler, WindowCloseRequestedEventHandler,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT};
 use windows_core::Interface;
-use wry::{WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
+use wry::{MemoryUsageLevel, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
+
+#[path = "ai_browser_downloads_windows.rs"]
+mod downloads;
+
+fn memory_hint(view: &WebView, visible: bool) {
+    // A cache/memory target only, NOT TrySuspend. Streaming, uploads, audio and
+    // JS timers continue. Older runtimes simply keep their existing behavior.
+    let _ = view.set_memory_usage_level(if visible { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+}
 
 const ADAPTER: &str = include_str!("../../resources/lightsession-safe.js");
 static OPERATIONS: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
@@ -42,6 +51,7 @@ struct Session {
     info: EmbeddedSession,
     instance: u64,
     last_event: u64,
+    last_origin_event: u64,
 }
 struct Popup {
     webview: WebView,
@@ -192,7 +202,7 @@ fn update_status(
     profile: String,
     instance: u64,
     sequence: u64,
-    state: &'static str,
+    state: Option<&'static str>,
     origin: Option<String>,
 ) {
     let target = app.clone();
@@ -203,15 +213,20 @@ fn update_status(
             HOST.with(|host| {
                 let mut host = host.borrow_mut();
                 if let Some(session) = host.sessions.get_mut(&profile) {
-                    if session.instance != instance || sequence < session.last_event {
+                    if session.instance != instance || (state.is_some() && sequence < session.last_event) {
                         return;
                     }
-                    session.last_event = sequence;
-                    session.info.status = state.into();
-                    if let Some(origin) = origin {
-                        session.info.current_origin = Some(origin);
+                    if let Some(state) = state {
+                        session.last_event = sequence;
+                        session.info.status = state.into();
                     }
-                    if state == "ready" {
+                    if let Some(origin) = origin {
+                        if sequence >= session.last_origin_event {
+                            session.last_origin_event = sequence;
+                            session.info.current_origin = Some(origin);
+                        }
+                    }
+                    if state == Some("ready") {
                         let _ = apply_adapter(&session.webview, session.info.light_session_enabled);
                     }
                     emit(&target, &session.info);
@@ -301,6 +316,10 @@ fn build_options<'a>(
         // window.top === window and the exact ChatGPT origin before doing anything.
         .with_initialization_script_for_main_only(ADAPTER, true)
         .with_navigation_handler(move |url| {
+            // Attachment redirects and blob downloads must reach WebView2's
+            // native download pipeline; otherwise the navigation guard turns a
+            // Download click into an external-link prompt or silently blocks it.
+            if policy::attachment_navigation_allowed(&url) { return true; }
             match policy::popup_navigation_decision(&url, from_chatgpt_popup) {
                 NavigationDecision::Embedded => true,
                 NavigationDecision::ConfirmExternal => {
@@ -358,7 +377,9 @@ fn attach_events(
                                     let mut host = host.borrow_mut();
                                     for session in host.sessions.values_mut() {
                                         let was_visible = session.info.visible;
+                                        if !was_visible { continue; }
                                         let _ = session.webview.set_visible(false);
+                                        memory_hint(&session.webview, false);
                                         if was_visible {
                                             let _ = session.webview.focus_parent();
                                         }
@@ -377,6 +398,26 @@ fn attach_events(
                 .map_err(|_| native_error())?;
             let event_sequence = Arc::new(AtomicU64::new(0));
             let latest_navigation = Arc::new(AtomicU64::new(0));
+            let (source_app, source_profile, source_sequence) = (app.clone(), profile.to_string(), event_sequence.clone());
+            core.add_SourceChanged(
+                &SourceChangedEventHandler::create(Box::new(move |sender, _| {
+                    let Some(sender) = sender else { return Ok(()); };
+                    let mut source = Default::default();
+                    sender.Source(&mut source)?;
+                    let source = webview2_com::take_pwstr(source);
+                    // A storage URL can render inline instead of downloading.
+                    // Always show the actual native origin, never a stale
+                    // ChatGPT label over a downloaded HTML/document preview.
+                    if policy::navigation_decision(&source) == NavigationDecision::Embedded
+                        || policy::attachment_navigation_allowed(&source)
+                    {
+                        update_status(source_app.clone(), source_profile.clone(), instance,
+                            source_sequence.fetch_add(1, Ordering::SeqCst), None,
+                            url::Url::parse(&source).ok().map(|url| url.origin().ascii_serialization()));
+                    }
+                    Ok(())
+                })), &mut token,
+            ).map_err(|_| native_error())?;
             let (sequence_start, navigation_start) =
                 (event_sequence.clone(), latest_navigation.clone());
             let (app_start, profile_start) = (app.clone(), profile.to_string());
@@ -400,7 +441,7 @@ fn attach_events(
                             profile_start.clone(),
                             instance,
                             sequence_start.fetch_add(1, Ordering::SeqCst),
-                            "loading",
+                            Some("loading"),
                             origin,
                         );
                     }
@@ -435,7 +476,7 @@ fn attach_events(
                         profile_complete.clone(),
                         instance,
                         sequence_complete.fetch_add(1, Ordering::SeqCst),
-                        if success.as_bool() { "ready" } else { "error" },
+                        Some(if success.as_bool() { "ready" } else { "error" }),
                         url::Url::parse(&uri)
                             .ok()
                             .map(|url| url.origin().ascii_serialization()),
@@ -454,7 +495,7 @@ fn attach_events(
                         profile_failed.clone(),
                         instance,
                         sequence_failed.fetch_add(1, Ordering::SeqCst),
-                        "error",
+                        Some("error"),
                         None,
                     );
                     Ok(())
@@ -470,7 +511,7 @@ fn attach_events(
                         profile_closed.clone(),
                         instance,
                         event_sequence.fetch_add(1, Ordering::SeqCst),
-                        "error",
+                        Some("error"),
                         None,
                     );
                     Ok(())
@@ -479,25 +520,7 @@ fn attach_events(
             )
             .map_err(|_| native_error())?;
         }
-        // Preserve WebView2's standard downloads UI. Reject unsupported sources;
-        // never change the chosen filename/path or reveal it in shell diagnostics.
-        let download_core: ICoreWebView2_4 = core.cast().map_err(|_| native_error())?;
-        download_core
-            .add_DownloadStarting(
-                &DownloadStartingEventHandler::create(Box::new(move |_, args| {
-                    let Some(args) = args else {
-                        return Ok(());
-                    };
-                    let mut uri = Default::default();
-                    args.DownloadOperation()?.Uri(&mut uri)?;
-                    if !policy::download_allowed(&webview2_com::take_pwstr(uri)) {
-                        args.SetCancel(true)?;
-                    }
-                    Ok(())
-                })),
-                &mut token,
-            )
-            .map_err(|_| native_error())?;
+        downloads::attach(view, app, profile)?;
 
         let (app, profile) = (app.clone(), profile.to_string());
         // WRY's default handler denies windows. Our handler then supplies a
@@ -527,7 +550,12 @@ fn attach_events(
                         frame.Source(&mut source).is_ok()
                             && policy::is_chatgpt_origin(&webview2_com::take_pwstr(source))
                     });
-                match policy::popup_navigation_decision(&uri, from_chatgpt) {
+                let navigation = if policy::attachment_navigation_allowed(&uri) {
+                    NavigationDecision::Embedded
+                } else {
+                    policy::popup_navigation_decision(&uri, from_chatgpt)
+                };
+                match navigation {
                     NavigationDecision::ConfirmExternal => {
                         queue_external(&app, &profile, uri);
                         return Ok(());
@@ -619,7 +647,7 @@ fn create_popup(app: &AppHandle, key: &str) {
             .ok_or_else(missing)?;
         let label = format!("ai-browser-popup-{key}");
         let window = WindowBuilder::new(app, &label)
-            .title("ChatGPT — DNMINH AI Workspace")
+            .title("DNMINH AI Workspace")
             .inner_size(540.0, 720.0)
             .min_inner_size(360.0, 420.0)
             .visible(false)
@@ -635,21 +663,32 @@ fn create_popup(app: &AppHandle, key: &str) {
                 from_chatgpt,
             )
             .with_on_page_load_handler(move |_, uri| {
-                if policy::popup_navigation_decision(&uri, from_chatgpt)
-                    == NavigationDecision::Embedded
-                {
-                    if let Ok(uri) = url::Url::parse(&uri) {
-                        let _ = title_window.set_title(&format!(
-                            "{} — DNMINH AI Workspace",
-                            uri.origin().ascii_serialization()
-                        ));
-                    }
+                if let Some(origin) = policy::popup_display_origin(&uri, from_chatgpt) {
+                    let _ = title_window.set_title(&format!("{origin} — DNMINH AI Workspace"));
                 }
             })
             .build(&window)
             .map_err(|_| native_error())?;
             configure_webview_security(&view)?;
             attach_events(&view, app, &pending.profile_id, true, pending.instance)?;
+            let source_window = window.clone();
+            unsafe {
+                let mut token = 0;
+                view.webview().add_SourceChanged(
+                    &SourceChangedEventHandler::create(Box::new(move |sender, _| {
+                        let Some(sender) = sender else { return Ok(()); };
+                        let mut source = Default::default();
+                        sender.Source(&mut source)?;
+                        let source = webview2_com::take_pwstr(source);
+                        if let Some(origin) = policy::popup_display_origin(&source, from_chatgpt) {
+                            let _ = source_window.set_title(&format!("{origin} — DNMINH AI Workspace"));
+                        } else {
+                            let _ = source_window.set_title("DNMINH AI Workspace");
+                        }
+                        Ok(())
+                    })), &mut token,
+                ).map_err(|_| native_error())?;
+            }
             let close_app = app.clone();
             let close_label = label.clone();
             unsafe {
@@ -779,6 +818,7 @@ fn prepare_selection(app: &AppHandle, profile: &str) -> Result<bool, String> {
                         .webview
                         .set_visible(false)
                         .map_err(|_| native_error())?;
+                    memory_hint(&session.webview, false);
                     let _ = session.webview.focus_parent();
                     session.info.visible = false;
                     emit(app, &session.info);
@@ -815,6 +855,7 @@ fn show_session(
                     .webview
                     .set_visible(false)
                     .map_err(|_| native_error())?;
+                memory_hint(&session.webview, false);
                 session.info.visible = false;
                 emit(app, &session.info);
             }
@@ -827,6 +868,7 @@ fn show_session(
         if let Some(url) = url {
             session.webview.load_url(url).map_err(|_| native_error())?;
         }
+        memory_hint(&session.webview, true);
         session
             .webview
             .set_visible(true)
@@ -964,6 +1006,9 @@ async fn activate_serialized(
             if cancelled.load(Ordering::SeqCst) || !current(request) { return Err(superseded()); }
             if PENDING_CLOSES.contains(&id) { return Err(closing()); }
             configure_webview_security(&view)?;
+            // A cold build may be superseded before its first show. Give that
+            // retained, initially hidden page the same low-memory target.
+            memory_hint(&view, false);
             let instance = NEXT_INSTANCE.fetch_add(1, Ordering::SeqCst);
             attach_events(&view, &target, &id, false, instance)?;
             if cancelled.load(Ordering::SeqCst) || !current(request) { return Err(superseded()); }
@@ -974,7 +1019,7 @@ async fn activate_serialized(
                 created_at: now, last_activated_at: now, current_origin: Some("https://chatgpt.com".into()) };
             HOST.with(|host| {
                 let mut host = host.borrow_mut();
-                host.sessions.insert(id.clone(), Session { webview: view, _context: context, info, instance, last_event: 0 });
+                host.sessions.insert(id.clone(), Session { webview: view, _context: context, info, instance, last_event: 0, last_origin_event: 0 });
                 OPEN_COUNT.store(host.sessions.len(), Ordering::SeqCst);
             });
             HOST.with(|host| host.borrow().sessions.get(&id).ok_or_else(missing)?.webview.load_url(&first_url).map_err(|_| native_error()))?;
@@ -1056,10 +1101,13 @@ pub async fn set_visible(app: &AppHandle, visible: bool, request: u64) -> Result
             for (id, session) in &mut host.sessions {
                 let show = visible && active.as_deref() == Some(id.as_str());
                 let was_visible = session.info.visible;
+                if show == was_visible { continue; }
+                if show { memory_hint(&session.webview, true); }
                 session
                     .webview
                     .set_visible(show)
                     .map_err(|_| native_error())?;
+                if !show { memory_hint(&session.webview, false); }
                 session.info.visible = show;
                 if show {
                     session.webview.focus().map_err(|_| native_error())?;
@@ -1130,6 +1178,9 @@ pub async fn close(app: &AppHandle, profile: String) -> Result<(), String> {
     let _guard = OPERATIONS.lock().await;
     on_main(app, move || {
         let _pending_close = pending_close;
+        if downloads::has_active_profile(&profile) {
+            return Err("AI_BROWSER_DOWNLOAD_ACTIVE: Finish or cancel downloads before releasing this profile.".into());
+        }
         let (session, popups, pending) = HOST.with(|host| {
             let mut host = host.borrow_mut();
             let labels: Vec<_> = host
@@ -1229,6 +1280,13 @@ pub async fn discard_external(app: &AppHandle, request: String) -> Result<(), St
     })
     .await
 }
+pub async fn download_list(app: &AppHandle) -> Result<crate::modules::ai_browser_downloads::EmbeddedDownloads, String> {
+    downloads::list(app).await
+}
+pub async fn download_action(app: &AppHandle, id: Option<String>, action: String) -> Result<crate::modules::ai_browser_downloads::EmbeddedDownloads, String> {
+    downloads::act(app, id, action).await?;
+    downloads::list(app).await
+}
 pub fn has_open_sessions() -> bool {
     OPEN_COUNT.load(Ordering::SeqCst) > 0
 }
@@ -1237,6 +1295,7 @@ pub fn on_main_destroyed(app: &AppHandle) {
     OPEN_COUNT.store(0, Ordering::SeqCst);
     let _ = app.run_on_main_thread(|| {
         native_dispatch::cancel_pending();
+        downloads::shutdown();
         let old = HOST.with(|host| std::mem::take(&mut *host.borrow_mut()));
         drop(old.pending_popups);
         for (_, popup) in old.popups {

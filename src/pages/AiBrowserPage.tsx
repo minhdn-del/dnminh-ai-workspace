@@ -1,9 +1,11 @@
-import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, ExternalLink, Globe2, Home, Info, Loader2, Maximize2, Minus, Monitor, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Search, ShieldCheck, Undo2, X, Zap } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, Download, ExternalLink, FolderOpen, Globe2, Home, Info, Loader2, Maximize2, Minus, Monitor, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Search, ShieldCheck, Undo2, X, Zap } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AiBrowserKind, AiBrowserOpenMode, AiBrowserProfile } from '../types/aiBrowser';
 import { useAiBrowserStore } from '../stores/useAiBrowserStore';
 import { useEmbeddedBrowser } from '../hooks/useEmbeddedBrowser';
+import { useEmbeddedDownloads } from '../hooks/useEmbeddedDownloads';
+import { downloadBytes, downloadPercent, isRetainedDownload } from '../utils/embeddedDownloads';
 import { embeddedBrowserService } from '../services/embeddedBrowserService';
 import { AI_BROWSER_COLORS, aiBrowserErrorKey } from '../utils/aiBrowser';
 import { embeddedBrowserErrorKey } from '../utils/embeddedBrowser';
@@ -19,6 +21,7 @@ export function AiBrowserPage() {
   const [collapsed, setCollapsed] = useState(false);
   const [editor, setEditor] = useState<{ profile: AiBrowserProfile | null } | null>(null);
   const [releaseConfirm, setReleaseConfirm] = useState(false);
+  const [showDownloads, setShowDownloads] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [notice, setNotice] = useState('');
   const [showBookmarkForm, setShowBookmarkForm] = useState(false);
@@ -51,6 +54,9 @@ export function AiBrowserPage() {
     .includes(query.trim().toLocaleLowerCase())), [availableProfiles, query]);
   const selected = availableProfiles.find((profile) => profile.id === state.selectedId) ?? availableProfiles[0] ?? null;
   const embedded = useEmbeddedBrowser(selected && !selected.archived ? selected.id : null, viewport);
+  const downloads = useEmbeddedDownloads(embedded.supported);
+  const downloadingCount = downloads.items.filter((item) => item.state === 'downloading').length;
+  const latestDownload = downloads.items[0];
   selectedIdRef.current = selected?.id ?? null;
   const selectedBusy = Boolean(selected && state.busyIds.includes(selected.id));
   const selectedAvailable = Boolean(selected && state.browsers.some((browser) => browser.kind === selected.browser));
@@ -216,6 +222,13 @@ export function AiBrowserPage() {
         </header>
         <div className="ai-browser-session-toolbar">
           <div className={`ai-browser-session-status is-${status}`} role="status"><span />{t(`aiBrowser.embedded.${status}`)}</div>
+          <button type="button" className={`ai-browser-download-button${downloadingCount ? ' is-downloading' : ''}`} disabled={embedded.supported !== true}
+            title={t('aiBrowser.embedded.downloads.title')} aria-label={t('aiBrowser.embedded.downloads.title')}
+            onClick={() => void embedded.withHiddenSurface(() => setShowDownloads(true))}>
+            <Download size={14} /><span>{downloadingCount ? t('aiBrowser.embedded.downloads.activeCount', { count: downloadingCount })
+              : latestDownload ? t(`aiBrowser.embedded.downloads.states.${latestDownload.state}`) : t('aiBrowser.embedded.downloads.title')}</span>
+            {latestDownload && !downloadingCount && <small title={latestDownload.file_name}>{latestDownload.file_name}</small>}
+          </button>
           <button type="button" role="switch" aria-checked={embedded.session?.light_session_enabled ?? false} className={`ai-browser-light-toggle${embedded.session?.light_session_enabled ? ' is-enabled' : ''}`}
             disabled={!nativeReady || embedded.actionBusy} onClick={() => void embedded.toggleLightSession(!embedded.session?.light_session_enabled)} title={t('aiBrowser.embedded.lightHelp')}>
             <Zap size={14} /><span>LightSession</span><small>{t('aiBrowser.embedded.safeMode')}</small><span className="ai-browser-switch-track" aria-hidden="true"><span /></span>
@@ -256,6 +269,32 @@ export function AiBrowserPage() {
     {editor && <ProfileEditor profile={editor.profile} onClose={() => setEditor(null)} onSaved={(profile) => {
       setShowArchived(profile.archived); setQuery(''); setNotice(t('aiBrowser.profileSaved', { name: profile.name })); setEditor(null);
     }} />}
+    {showDownloads && <WorkspaceDialog title={t('aiBrowser.embedded.downloads.title')} onClose={() => setShowDownloads(false)}>
+      <div className="ai-browser-download-destination"><span>{t('aiBrowser.embedded.downloads.destination')}</span>
+        <code>{downloads.directory ?? t('aiBrowser.embedded.downloads.systemDefault')}</code>
+        <button type="button" className="btn btn-secondary" disabled={downloads.busy} onClick={() => void downloads.action('folder')}><FolderOpen size={14} />{t('aiBrowser.embedded.downloads.openFolder')}</button>
+      </div>
+      <p className="ai-browser-download-help">{t('aiBrowser.embedded.downloads.help')}</p>
+      {downloads.error != null && <p className="ai-browser-form-error" role="alert">{t(String(downloads.error).includes('AI_BROWSER_DOWNLOAD_MISSING')
+        ? 'aiBrowser.embedded.downloads.missing' : 'aiBrowser.embedded.downloads.error')}</p>}
+      {downloads.items.length ? <ul className="ai-browser-download-list">{downloads.items.map((item) => <li key={item.id} className={`is-${item.state}`}>
+        <div className="ai-browser-download-item-heading"><Download size={16} /><strong>{item.file_name || t('aiBrowser.embedded.downloads.unnamed')}</strong>
+          <span>{t(`aiBrowser.embedded.downloads.states.${item.state}`)}</span></div>
+        <small className="ai-browser-download-profile">{state.profiles.find((profile) => profile.id === item.profile_id)?.name ?? t('aiBrowser.embedded.downloads.profile')}
+          {' · '}{downloadBytes(item.received_bytes)}{item.total_bytes !== null ? ` / ${downloadBytes(item.total_bytes)}` : ''}</small>
+        {item.state === 'downloading' && <progress max={100} value={downloadPercent(item)} aria-label={t('aiBrowser.embedded.downloads.progress')} />}
+        {item.path && <code className="ai-browser-download-path">{item.path}</code>}
+        {item.state === 'blocked' && <p className="ai-browser-download-help">{t(item.reason === 'limit' ? 'aiBrowser.embedded.downloads.limit' : 'aiBrowser.embedded.downloads.blocked')}</p>}
+        {item.state === 'interrupted' && <p className="ai-browser-download-help">{t('aiBrowser.embedded.downloads.interruptedHelp')}</p>}
+        <div className="ai-browser-download-actions">
+          {item.state === 'completed' && item.path && <button type="button" className="btn btn-secondary" disabled={downloads.busy} onClick={() => void downloads.action('reveal', item.id)}><FolderOpen size={14} />{t('aiBrowser.embedded.downloads.reveal')}</button>}
+          {item.can_resume && <button type="button" className="btn btn-secondary" disabled={downloads.busy} onClick={() => void downloads.action('resume', item.id)}>{t('aiBrowser.embedded.downloads.resume')}</button>}
+          {isRetainedDownload(item) && <button type="button" className="btn btn-ghost" disabled={downloads.busy} onClick={() => void downloads.action('cancel', item.id)}>{t('aiBrowser.embedded.downloads.cancel')}</button>}
+        </div>
+      </li>)}</ul> : <p className="ai-browser-download-empty">{t('aiBrowser.embedded.downloads.empty')}</p>}
+      <footer><button type="button" className="btn btn-ghost" disabled={downloads.busy || !downloads.items.some((item) => !isRetainedDownload(item))} onClick={() => void downloads.action('clear')}>{t('aiBrowser.embedded.downloads.clear')}</button>
+        <button type="button" className="btn btn-primary" onClick={() => setShowDownloads(false)}>{t('aiBrowser.embedded.downloads.close')}</button></footer>
+    </WorkspaceDialog>}
     {releaseConfirm && <WorkspaceDialog title={t('aiBrowser.embedded.releaseTitle')} onClose={() => { if (!embedded.actionBusy) setReleaseConfirm(false); }}>
       <p>{t('aiBrowser.embedded.releaseWarning')}</p>
       {embedded.error != null && <p className="ai-browser-form-error" role="alert">{t(embeddedBrowserErrorKey(embedded.error))}</p>}

@@ -814,6 +814,49 @@ pub(crate) fn default_codex_desktop_pids() -> Result<Vec<u32>, String> {
     Err("当前系统不支持 Codex 桌面应用进程识别".to_string())
 }
 
+/// Read the same profile boundary used by managed desktop stop, failing closed
+/// when the Windows inventory is incomplete. Never interpret a failed scan as idle.
+pub(crate) fn managed_codex_desktop_pids(home: &str) -> Result<Vec<u32>, String> {
+    let normalized = normalize_path_for_compare(home);
+    if normalized.is_empty() {
+        return Err("CODEX_PROCESS_SCAN_FAILED".to_string());
+    }
+    let default_home = normalize_path_for_compare(
+        crate::modules::codex_account::get_codex_home().to_string_lossy().as_ref(),
+    );
+    if normalized == default_home {
+        return default_codex_desktop_pids();
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        Ok(codex_unix_close_targets(&HashSet::from([normalized])))
+    }
+    #[cfg(target_os = "windows")]
+    {
+        // CLI-only profiles do not require a desktop installation. A missing
+        // path is safe only after the existing complete inventory confirms that
+        // no unowned desktop/backend is running; errors still fail closed.
+        if codex_close_path_or_confirmed_idle(
+            resolve_codex_launch_path(),
+            confirm_no_codex_windows_runtime,
+        )?.is_none() {
+            return Ok(Vec::new());
+        }
+        let app_dir = get_managed_codex_windows_app_user_data_dir(home)
+            .ok_or_else(|| "CODEX_PROCESS_SCAN_FAILED".to_string())?;
+        let app_dir = normalize_path_for_compare(&app_dir);
+        let mut pids: Vec<_> = try_collect_codex_process_entries_complete()?
+            .into_iter()
+            .filter_map(|(pid, dir)| dir.filter(|dir| normalize_path_for_compare(dir) == app_dir).map(|_| pid))
+            .collect();
+        pids.sort();
+        pids.dedup();
+        Ok(pids)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+    Err("CODEX_PROCESS_SCAN_FAILED".to_string())
+}
+
 /// 关闭受管 Codex 实例（按 CODEX_HOME 匹配，包含默认实例目录）
 pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Result<(), String> {
     #[cfg(any(target_os = "macos", target_os = "linux"))]

@@ -2416,6 +2416,10 @@ async fn codex_start_instance_internal(
         } else {
             None
         };
+        // Even a stopped desktop may share its home with an independently
+        // launched CLI. The following gateway/config writes affect both.
+        profile_switch::require_target_idle_for_switch(&launch_target).await?;
+        ensure_codex_instance_start_not_cancelled(&instance_id)?;
         modules::codex_app_injection::stop_for_profile(&default_dir);
         let close_mode = if launch_mode_uses_desktop_runtime(&default_settings.launch_mode) {
             stop_runtime_for_start(runtime_state, || modules::process::close_codex_default(20))
@@ -2760,6 +2764,8 @@ async fn codex_start_instance_internal(
     } else {
         None
     };
+    profile_switch::require_target_idle_for_switch(&launch_target).await?;
+    ensure_codex_instance_start_not_cancelled(&instance_id)?;
     modules::codex_app_injection::stop_for_profile(instance_dir);
     let target_home = instance.user_data_dir.clone();
     stop_runtime_for_start(runtime_state, move || {

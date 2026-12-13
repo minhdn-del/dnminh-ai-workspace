@@ -155,7 +155,37 @@
         "archived": "Khôi phục hồ sơ trước khi mở ChatGPT.",
         "unknown": "Không hoàn tất được thao tác với trang ChatGPT. Hãy thử lại hoặc mở ngoài.",
         "external": "Liên kết đã hết hạn hoặc không mở được. Đóng hộp này và bấm lại liên kết trong ChatGPT.",
-        "popup": "Không mở được cửa sổ yêu cầu từ trang. Hãy thử lại thao tác hoặc dùng Chrome/Edge bên ngoài nếu luồng đăng nhập không tương thích."
+        "popup": "Không mở được cửa sổ yêu cầu từ trang. Hãy thử lại thao tác hoặc dùng Chrome/Edge bên ngoài nếu luồng đăng nhập không tương thích.",
+        "downloadActive": "Hồ sơ này còn tệp đang tải hoặc có thể tiếp tục tải. Mở Tải xuống để hoàn tất hoặc hủy trước khi giải phóng bộ nhớ."
+      },
+      "downloads": {
+        "title": "Tải xuống",
+        "activeCount": "Đang tải {{count}} tệp",
+        "destination": "Thư mục tải xuống mặc định",
+        "systemDefault": "Thư mục Downloads của Windows",
+        "openFolder": "Mở thư mục",
+        "help": "Tệp được tải trực tiếp bởi trình duyệt. Nếu chọn Lưu thành ở nơi khác, đường dẫn thật sẽ hiện dưới tệp. Danh sách giữ tối đa 100 mục trong lần mở app này.",
+        "missing": "Tệp đã được di chuyển hoặc xóa. Mở thư mục tải xuống để tìm lại.",
+        "error": "Không thực hiện được thao tác tải xuống. Hãy thử lại hoặc mở thư mục tải xuống.",
+        "unnamed": "Tệp tải xuống",
+        "profile": "Hồ sơ",
+        "progress": "Tiến độ tải xuống",
+        "limit": "Đã có 16 lượt tải đang theo dõi. Hoàn tất hoặc hủy một lượt rồi thử lại.",
+        "blocked": "Nguồn tải này chưa được hỗ trợ trong trình duyệt nhúng. Mở liên kết bằng trình duyệt ngoài nếu bạn tin cậy nguồn.",
+        "interruptedHelp": "Tải xuống chưa hoàn tất. Tiếp tục nếu nút hiện sẵn, hoặc bấm tải lại tệp trong cuộc trò chuyện.",
+        "reveal": "Hiện trong thư mục",
+        "resume": "Tiếp tục",
+        "cancel": "Hủy tải",
+        "empty": "Chưa có tệp tải xuống trong lần mở app này. Tệp đã tải trước đó vẫn ở trong thư mục.",
+        "clear": "Xóa danh sách đã xong",
+        "close": "Đóng",
+        "states": {
+          "downloading": "Đang tải",
+          "completed": "Đã tải xong",
+          "interrupted": "Bị gián đoạn",
+          "cancelled": "Đã hủy",
+          "blocked": "Chưa tải được"
+        }
       }
     }
   },
@@ -5224,7 +5254,8 @@
         "writeCredentials": "Ghi thông tin ứng dụng",
         "syncSettings": "Đồng bộ cài đặt tài khoản",
         "startClient": "Khởi động ứng dụng Codex",
-        "checkProxyCountry": "Kiểm tra quốc gia đầu ra"
+        "checkProxyCountry": "Kiểm tra quốc gia đầu ra",
+        "waitForIdle": "Chờ công việc hiện tại hoàn tất"
       },
       "status": {
         "pending": "Đang chờ",
@@ -7053,6 +7084,14 @@
       "legacyReasonQuota": "Hạn mức thấp",
       "legacyReasonManual": "Đặt lại thủ công",
       "legacyReasonCheck": "Kiểm tra nền"
+    },
+    "switchSafety": {
+      "waiting": "Đang chờ Codex làm xong lượt hiện tại. Phiên đang chạy vẫn tiếp tục. Bạn có thể hủy yêu cầu đổi tài khoản; app tự dừng chờ sau 10 phút.",
+      "ready": "Phiên hiện tại đã rảnh. Đang tiếp tục đổi tài khoản.",
+      "busy": "Hồ sơ Codex này đang có công việc mới. App đã dừng đổi tài khoản để giữ phiên. Hãy thử lại khi công việc xong hoặc dùng một phiên bản riêng.",
+      "unknown": "App chưa xác nhận được hồ sơ Codex có đang làm việc hay không nên đã giữ nguyên phiên và thông tin đăng nhập. Hãy hoàn tất và tự đóng cửa sổ đó, hoặc dùng một phiên bản riêng.",
+      "timeout": "Codex vẫn bận sau 10 phút. App đã hủy yêu cầu đổi tài khoản; phiên hiện tại vẫn chạy. Bạn có thể thử lại sau.",
+      "cancel": "Hủy đổi tài khoản, giữ phiên hiện tại"
     }
   },
   "githubCopilot": {

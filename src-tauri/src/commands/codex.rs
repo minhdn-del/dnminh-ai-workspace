@@ -30,6 +30,9 @@ use tauri::AppHandle;
 use tauri::Emitter;
 use tauri_plugin_opener::OpenerExt;
 
+#[path = "codex_switch_safety.rs"]
+pub(crate) mod switch_safety;
+
 // Codex 命令按职责拆分为以下三个源码片段；这些文件通过 include! 保持原有模块作用域和命令调用路径不变。
 // - codex_account_commands.rs：账号、授权、切号、导入导出与配额命令。
 // - codex_model_provider_commands.rs：模型供应商配置、连接测试和用量查询命令。

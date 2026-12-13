@@ -12,12 +12,12 @@ test('configuration updates preserve pending refreshes and replace callbacks', a
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: {
-      setInterval(callback: () => void) {
+      setTimeout(callback: () => void) {
         ticksStarted++;
         tick = callback;
         return ticksStarted;
       },
-      clearInterval() { tick = undefined; },
+      clearTimeout() { tick = undefined; },
     },
   });
 
@@ -49,7 +49,6 @@ test('configuration updates preserve pending refreshes and replace callbacks', a
     now = time;
     scheduler.replaceTasks([task(60_000, 'updated')]);
     scheduler.start();
-    tick?.();
   }
   assert.equal(ticksStarted, 1);
   assert.deepEqual(calls, []);

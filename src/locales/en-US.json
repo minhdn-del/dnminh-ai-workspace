@@ -3483,7 +3483,8 @@
         "writeCredentials": "Write client credentials",
         "syncSettings": "Sync account settings",
         "startClient": "Start Codex client",
-        "checkProxyCountry": "Check exit country"
+        "checkProxyCountry": "Check exit country",
+        "waitForIdle": "Wait for current work to finish"
       },
       "status": {
         "pending": "Waiting",
@@ -7131,6 +7132,14 @@
       "legacyReasonQuota": "Low quota",
       "legacyReasonManual": "Manual reset",
       "legacyReasonCheck": "Background check"
+    },
+    "switchSafety": {
+      "waiting": "Waiting for the current Codex work to finish. Your active session keeps running. You can cancel this account change; it will time out safely after 10 minutes.",
+      "ready": "The current session is idle. Continuing the account change.",
+      "busy": "New work is running in this Codex profile. The account change was stopped to protect it. Retry after the work finishes, or use a separate instance.",
+      "unknown": "The app cannot confirm whether this Codex profile is idle. It has kept the running session and credentials unchanged. Finish and close that client yourself, or use a separate instance.",
+      "timeout": "Codex is still busy after 10 minutes. The account change was cancelled; the current session keeps running. Retry later.",
+      "cancel": "Cancel account change, keep working"
     }
   },
   "codebuddy": {
@@ -10193,6 +10202,42 @@
       "invalidUrl": "Unsupported proxy URL. Only http, https, socks5 and socks5h are supported.",
       "restartHint": "Restart Antigravity after first binding, clearing a binding or switching accounts. Proxy failures never fall back to direct connections.",
       "hostHint": "Keep Cockpit running. After restarting Cockpit, launch the client again through Cockpit to restore its proxy entry."
+    }
+  },
+  "aiBrowser": {
+    "embedded": {
+      "downloads": {
+        "title": "Downloads",
+        "activeCount": "Downloading {{count}} files",
+        "destination": "Default download folder",
+        "systemDefault": "Windows Downloads folder",
+        "openFolder": "Open folder",
+        "help": "The browser downloads files directly. If you choose a different Save As location, the actual path appears below the file. Up to 100 items are kept for this app run.",
+        "missing": "This file was moved or deleted. Open the download folder to find it.",
+        "error": "The download action failed. Try again or open the download folder.",
+        "unnamed": "Download",
+        "profile": "Profile",
+        "progress": "Download progress",
+        "limit": "Already tracking 16 downloads. Complete or cancel one before trying again.",
+        "blocked": "This download source is not supported in the embedded browser. Open it in an external browser if you trust the source.",
+        "interruptedHelp": "The download is incomplete. Resume if available, or download the file again from the conversation.",
+        "reveal": "Show in folder",
+        "resume": "Resume",
+        "cancel": "Cancel download",
+        "empty": "No downloads during this app run. Previously downloaded files are still in the folder.",
+        "clear": "Clear finished items",
+        "close": "Close",
+        "states": {
+          "downloading": "Downloading",
+          "completed": "Downloaded",
+          "interrupted": "Interrupted",
+          "cancelled": "Cancelled",
+          "blocked": "Not downloaded"
+        }
+      },
+      "errors": {
+        "downloadActive": "This profile still has active or resumable downloads. Open Downloads to finish or cancel them before releasing memory."
+      }
     }
   }
 }

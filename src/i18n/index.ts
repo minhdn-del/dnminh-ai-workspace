@@ -1,7 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import enResources from '../locales/en.json';
-import zhCnResources from '../locales/zh-CN.json';
 
 type LocaleModule = { default: Record<string, unknown> };
 
@@ -37,6 +36,7 @@ export const supportedLanguages = [
 ];
 
 const localeLoaders: Record<string, () => Promise<LocaleModule>> = {
+  'zh-cn': () => import('../locales/zh-CN.json'),
   'zh-tw': () => import('../locales/zh-tw.json'),
   ja: () => import('../locales/ja.json'),
   es: () => import('../locales/es.json'),
@@ -106,25 +106,19 @@ function getSavedLanguage(): string {
   }
 }
 
-function getBootstrapLanguage(savedLanguage: string): string {
-  if (savedLanguage === 'zh-cn') {
-    return 'zh-cn';
-  }
-  return 'en';
-}
-
-function bootstrapI18n(savedLanguage: string): string {
+function bootstrapI18n(): string {
+  // Only load the shared fallback eagerly. Other dictionaries, including
+  // Chinese, are fetched when selected instead of retained by every window.
+  const bootstrapLanguage = 'en';
   if (i18nBootstrapped) {
-    return getBootstrapLanguage(savedLanguage);
+    return bootstrapLanguage;
   }
 
-  const bootstrapLanguage = getBootstrapLanguage(savedLanguage);
   i18n
     .use(initReactI18next)
     .init({
       resources: {
         en: { translation: enResources },
-        'zh-cn': { translation: zhCnResources },
       },
       lng: bootstrapLanguage,
       fallbackLng: 'en',
@@ -138,7 +132,6 @@ function bootstrapI18n(savedLanguage: string): string {
     });
 
   loadedLanguages.add('en');
-  loadedLanguages.add('zh-cn');
   i18nBootstrapped = true;
   return bootstrapLanguage;
 }
@@ -149,7 +142,7 @@ export async function initI18n(): Promise<void> {
   }
 
   const savedLanguage = getSavedLanguage();
-  const bootstrapLanguage = bootstrapI18n(savedLanguage);
+  const bootstrapLanguage = bootstrapI18n();
 
   initPromise = (async () => {
     if (savedLanguage !== bootstrapLanguage) {

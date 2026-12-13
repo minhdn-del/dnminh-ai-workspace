@@ -60,7 +60,8 @@ pub(crate) use resume::{
 mod activity;
 pub(crate) use activity::{
     capture_before_desktop_stop, capture_default_desktop_thread, default_desktop_activity,
-    record_after_desktop_stop, reopen_desktop_thread_after_switch, DesktopActivity,
+    observed_desktop_activity, profile_desktop_activity, record_after_desktop_stop,
+    reopen_desktop_thread_after_switch, DesktopActivity,
 };
 
 use crate::commands::codex::{

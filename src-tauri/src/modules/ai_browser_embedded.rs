@@ -106,6 +106,12 @@ mod unsupported {
     pub async fn discard_external(_: &tauri::AppHandle, _: String) -> Result<(), String> {
         Ok(())
     }
+    pub async fn download_list(_: &tauri::AppHandle) -> Result<crate::modules::ai_browser_downloads::EmbeddedDownloads, String> {
+        Ok(crate::modules::ai_browser_downloads::EmbeddedDownloads { directory: None, items: vec![], revision: 0 })
+    }
+    pub async fn download_action(_: &tauri::AppHandle, _: Option<String>, _: String) -> Result<crate::modules::ai_browser_downloads::EmbeddedDownloads, String> {
+        unavailable()
+    }
     pub fn on_main_destroyed(_: &tauri::AppHandle) {}
     pub fn has_open_sessions() -> bool {
         false

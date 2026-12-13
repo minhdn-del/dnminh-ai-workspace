@@ -6,7 +6,8 @@ use std::{collections::HashSet, path::Path, time::Duration};
 use tokio::net::UnixStream;
 use tokio_tungstenite::{client_async, tungstenite::Message, WebSocketStream};
 
-pub(crate) async fn managed_daemon_is_idle(home: &Path, expected_pid: u32) -> bool {
+/// `None` means ownership or activity could not be read, never a busy/idle guess.
+pub(crate) async fn managed_daemon_idle_status(home: &Path, expected_pid: u32) -> Option<bool> {
     tokio::time::timeout(Duration::from_secs(6), async {
         let socket = connect_owned_daemon(home, expected_pid).await?;
         read_idle_status(socket).await
@@ -14,7 +15,6 @@ pub(crate) async fn managed_daemon_is_idle(home: &Path, expected_pid: u32) -> bo
     .await
     .ok()
     .flatten()
-        == Some(true)
 }
 
 pub(super) async fn managed_daemon_is_ready(home: &Path, expected_pid: u32) -> bool {
@@ -265,12 +265,12 @@ mod tests {
 
     #[tokio::test]
     async fn requires_the_daemon_owner_and_checks_all_loaded_pages() {
-        for (status, cursor, owner_matches, allowed) in [
-            ("idle", Value::Null, true, true),
-            ("active", Value::Null, true, false),
-            ("notLoaded", Value::Null, true, false),
-            ("idle", json!("more"), true, false),
-            ("idle", Value::Null, false, false),
+        for (status, cursor, owner_matches, idle_status) in [
+            ("idle", Value::Null, true, Some(true)),
+            ("active", Value::Null, true, Some(false)),
+            ("notLoaded", Value::Null, true, None),
+            ("idle", json!("more"), true, None),
+            ("idle", Value::Null, false, None),
         ] {
             let fixture = tempfile::Builder::new()
                 .prefix("cda")
@@ -328,7 +328,7 @@ mod tests {
                 assert_eq!(round, 2);
             });
             let pid = if owner_matches { std::process::id() } else { 0 };
-            assert_eq!(managed_daemon_is_idle(fixture.path(), pid).await, allowed);
+            assert_eq!(managed_daemon_idle_status(fixture.path(), pid).await, idle_status);
             tokio::time::timeout(Duration::from_secs(1), rpc)
                 .await
                 .unwrap()

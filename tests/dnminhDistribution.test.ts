@@ -41,7 +41,10 @@ test('bundled product history starts with the installed version and preserves th
   for (const name of ['CHANGELOG.md', 'CHANGELOG.zh-CN.md']) {
     const versions = [...source(name).matchAll(/^## \[([^\]]+)\]/gm)]
       .map((match) => match[1]).filter((version) => version !== 'Unreleased');
-    assert.deepEqual(versions, [config.version, '1.0.0']);
+    assert.equal(versions[0], config.version);
+    assert.equal(new Set(versions).size, versions.length, 'release versions must be unique');
+    assert.ok(versions.includes('1.1.0'), 'preserve embedded-browser preview history');
+    assert.ok(versions.includes('1.0.0'), 'preserve the first Workspace release');
     assert.match(source(`docs/upstream/${name}`), /^## \[1\.5\.5\]/m);
   }
 });

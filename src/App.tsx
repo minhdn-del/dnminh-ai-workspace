@@ -711,6 +711,12 @@ function MainApp() {
   const isCodexSuitePage = page === 'codex' || page === 'codex-api-service';
   const [codexSuiteKeepAlive, setCodexSuiteKeepAlive] = useState(isCodexSuitePage);
   const shouldMountCodexSuite = isCodexSuitePage || codexSuiteKeepAlive;
+  const [codexApiVisited, setCodexApiVisited] = useState(page === 'codex-api-service');
+  const shouldMountCodexApiService = page === 'codex-api-service' || codexApiVisited;
+
+  useEffect(() => {
+    if (page === 'codex-api-service') setCodexApiVisited(true);
+  }, [page]);
 
   useEffect(() => {
     if (isCodexSuitePage) {
@@ -3553,7 +3559,8 @@ function MainApp() {
           <VisibleBootPage when={page === 'antigravity-usage'}>
             <AntigravityTokenUsagePage onNavigate={setPage} />
           </VisibleBootPage>
-          {/* Codex suite: keep both pages mounted after first visit to avoid empty flash when switching. */}
+          {/* Keep visited pages and drafts. Opening Accounts must not eagerly
+              mount the separate API statistics/logs interface and its readers. */}
           {shouldMountCodexSuite && (
             <Suspense fallback={page === 'codex' ? suspenseFallback : null}>
               <div
@@ -3566,14 +3573,14 @@ function MainApp() {
               </div>
             </Suspense>
           )}
-          {shouldMountCodexSuite && (
+          {shouldMountCodexApiService && (
             <Suspense fallback={page === 'codex-api-service' ? suspenseFallback : null}>
               <div
                 className="app-page-keep-alive"
                 hidden={page !== 'codex-api-service'}
                 aria-hidden={page !== 'codex-api-service'}
               >
-                <CodexApiServicePage />
+                <CodexApiServicePage active={page === 'codex-api-service'} />
                 {page === 'codex-api-service' ? <BootReadyMarker /> : null}
               </div>
             </Suspense>

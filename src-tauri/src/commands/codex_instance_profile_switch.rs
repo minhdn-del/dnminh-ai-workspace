@@ -1,4 +1,52 @@
 use super::*;
+use std::time::Duration;
+
+/// The instance selector and API activation must obey the same protection as
+/// the account overview. These entry points reject instead of silently stopping
+/// work when activity cannot be read; the existing account switch offers a wait.
+pub(crate) async fn require_target_idle_for_switch(target: &CodexInstanceStartTarget) -> Result<(), String> {
+    let check = async {
+        match profile_runtime_switch_block_reason(target.user_data_dir.clone()).await {
+            None => Ok(()),
+            Some("desktop_busy" | "cli_busy") => Err("CODEX_SWITCH_SESSION_BUSY".to_string()),
+            Some(_) => Err("CODEX_SWITCH_ACTIVITY_UNKNOWN".to_string()),
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(8), check).await
+        .unwrap_or_else(|_| Err("CODEX_SWITCH_ACTIVITY_UNKNOWN".to_string()))
+}
+
+/// Settings describe the next launch, not every process currently using this
+/// profile. Always observe both desktop and independent CLI consumers before
+/// changing shared credentials or stopping their routing gateways.
+pub(crate) async fn profile_runtime_switch_block_reason(home: PathBuf) -> Option<&'static str> {
+    use cli_resume::CliActivity;
+    use modules::codex_app_injection::DesktopActivity;
+
+    let profile = home.clone();
+    let roots = tauri::async_runtime::spawn_blocking(move || {
+        modules::process::managed_codex_desktop_pids(profile.to_string_lossy().as_ref())
+    }).await;
+    let Ok(Ok(roots)) = roots else {
+        return Some("desktop_activity_unknown");
+    };
+    let (desktop, cli) = tokio::join!(
+        modules::codex_app_injection::observed_desktop_activity(roots.clone()),
+        cli_resume::profile_cli_activity(home, roots),
+    );
+    crate::commands::codex::switch_safety::combine_profile_block_reasons(
+        match desktop {
+            DesktopActivity::Idle => None,
+            DesktopActivity::Busy => Some("desktop_busy"),
+            DesktopActivity::Unknown => Some("desktop_activity_unknown"),
+        },
+        match cli {
+            CliActivity::Idle => None,
+            CliActivity::Busy => Some("cli_busy"),
+            CliActivity::Unknown => Some("cli_activity_unknown"),
+        },
+    )
+}
 
 pub(super) fn provider_binding_for_switch(bind_account_id: &str) -> Option<String> {
     modules::codex_account::load_account(bind_account_id)
@@ -51,6 +99,7 @@ pub async fn codex_switch_instance_account(
     let target = resolve_codex_instance_start_target(&instance_id)?;
     let profile = &target.user_data_dir;
     let _lease = modules::codex_account::try_acquire_profile_mutation_lease(profile, "instance-switch")?;
+    require_target_idle_for_switch(&target).await?;
     let previous_provider = modules::codex_session_visibility::read_target_provider(profile).ok();
     let bind_account_id = effective_provider_bind_account_id(&bind_account_id);
     let binding = provider_binding_for_switch(&bind_account_id)
@@ -62,6 +111,8 @@ pub async fn codex_switch_instance_account(
             .await
             .map_err(|error| modules::codex_account::format_account_switch_error(&oauth_id, error))?;
     }
+    // Preparation can take time. Never authorize a stop with a stale idle probe.
+    require_target_idle_for_switch(&target).await?;
     modules::codex_app_injection::stop_for_profile(profile);
     if launch_mode_uses_desktop_runtime(&target.launch_mode) {
         let is_default = target.is_default;

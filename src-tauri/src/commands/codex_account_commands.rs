@@ -814,7 +814,15 @@ fn restart_codex_specified_app_if_enabled(user_config: &config::UserConfig) {
 
 async fn stop_default_codex_runtime_before_auth_commit(
     selected: Option<Option<uuid::Uuid>>,
+    cancel_account_id: Option<&str>,
 ) -> Result<(), String> {
+    // Recheck at the destructive boundary, including API-service activation.
+    // A new turn may have started since the user requested the account change.
+    // Do not wait here: the caller may already hold target credential locks.
+    require_default_codex_runtime_idle().await?;
+    if let Some(account_id) = cancel_account_id {
+        ensure_codex_switch_not_cancelled(account_id)?;
+    }
     let codex_home = codex_account::get_codex_home();
     let launch_mode = crate::modules::codex_instance::load_default_settings()?.launch_mode;
     let instance = crate::commands::codex_instance::DEFAULT_INSTANCE_ID;
@@ -1331,6 +1339,19 @@ async fn switch_codex_account_internal(
     let initial_token_generation = initial_account.token_generation;
     let user_config = config::get_user_config();
     let launch_after_switch = launch_after_switch.unwrap_or(user_config.codex_launch_on_switch);
+    // Manual switches used to stop the desktop unconditionally. Wait before
+    // changing routing, refreshing the target or stopping any profile service.
+    // Automatic switches already own their retry queue and must not wait here.
+    if automatic.is_none() {
+        if let Err(error) = wait_for_default_codex_runtime_idle(&app, &account_id).await {
+            let _ = app.emit("codex:switch-progress", serde_json::json!({
+                "accountId": account_id, "type": if error == "CODEX_START_CANCELLED" { "cancelled" } else { "error" },
+                "error": error, "canRetry": true,
+            }));
+            progress_guard.completed = true;
+            return Err(error);
+        }
+    }
     // Country policy gates the desktop switch itself, including switches that
     // do not auto-launch. Do not mutate routing or refresh credentials first.
     let default_settings = crate::modules::codex_instance::load_default_settings()?;
@@ -1358,12 +1379,6 @@ async fn switch_codex_account_internal(
             return Err(error);
         }
         ensure_codex_switch_not_cancelled(&account_id)?;
-    }
-
-    if !is_oauth_account && automatic.is_none() {
-        // 默认实例切到普通 API Key / 其他非 OAuth 账号时，混合模型路由必须自动关闭：
-        // 路由的底座账号已经不存在，继续保留会拦住启动，并让后台监控反复尝试恢复网关。
-        disable_default_model_routing_for_non_oauth_switch().await;
     }
 
     emit_codex_switch_step(
@@ -1433,6 +1448,7 @@ async fn switch_codex_account_internal(
     }
     let mut selected_desktop_thread = None;
     let selected_desktop_thread_out = &mut selected_desktop_thread;
+    let is_automatic = automatic.is_some();
     let before_commit = move || {
         let step_app = step_app.clone();
         let step_account_id = step_account_id.clone();
@@ -1461,9 +1477,6 @@ async fn switch_codex_account_internal(
                     return Err(CODEX_AUTO_SWITCH_WAITING_FOR_IDLE.to_string());
                 }
                 require_current_auto_switch_selection(selection)?;
-                if !is_oauth_account {
-                    disable_default_model_routing_for_non_oauth_switch().await;
-                }
             }
             if credentials_need_refresh {
                 let prepared_account = codex_account::load_account(&step_account_id);
@@ -1509,7 +1522,13 @@ async fn switch_codex_account_internal(
                 serde_json::json!({}),
             );
             let stopped_selection = if automatic.is_some() { Some(None) } else { resume_selection };
-            stop_default_codex_runtime_before_auth_commit(stopped_selection).await?;
+            ensure_codex_switch_not_cancelled(&step_account_id)?;
+            stop_default_codex_runtime_before_auth_commit(stopped_selection, Some(&step_account_id)).await?;
+            // This operation can stop gateways. Perform it only after the idle
+            // guard succeeded and the old runtime has stopped.
+            if !is_oauth_account {
+                disable_default_model_routing_for_non_oauth_switch().await;
+            }
             emit_codex_switch_step(
                 &step_app,
                 &step_account_id,
@@ -1546,7 +1565,7 @@ async fn switch_codex_account_internal(
     ensure_codex_switch_not_cancelled(&account_id)?;
     let account = match switch_result {
         Ok(account) => account,
-        Err(error) if is_deferred_auto_switch(&error) => {
+        Err(error) if is_automatic && is_deferred_auto_switch(&error) => {
             let _ = app.emit(
                 "codex:switch-progress",
                 serde_json::json!({ "accountId": account_id, "type": "cancelled", "cancelled": true }),
@@ -1855,32 +1874,74 @@ fn require_current_auto_switch_selection(
 }
 
 fn is_deferred_auto_switch(error: &str) -> bool {
-    matches!(error, CODEX_AUTO_SWITCH_WAITING_FOR_IDLE | CODEX_AUTO_SWITCH_SELECTION_CHANGED)
+    matches!(error, CODEX_AUTO_SWITCH_WAITING_FOR_IDLE | CODEX_AUTO_SWITCH_SELECTION_CHANGED
+        | switch_safety::SESSION_BUSY | switch_safety::ACTIVITY_UNKNOWN)
+}
+
+async fn bounded_default_runtime_block_reason() -> Option<&'static str> {
+    tokio::time::timeout(switch_safety::PROBE_TIMEOUT, default_runtime_auto_switch_block_reason())
+        .await
+        .unwrap_or(Some("probe_timeout"))
+}
+
+async fn require_default_codex_runtime_idle() -> Result<(), String> {
+    switch_safety::require_idle(bounded_default_runtime_block_reason().await)
+}
+
+async fn wait_for_default_codex_runtime_idle(app: &AppHandle, account_id: &str) -> Result<(), String> {
+    use switch_safety::IdleDecision;
+
+    let started = Instant::now();
+    let mut announced = false;
+    loop {
+        ensure_codex_switch_not_cancelled(account_id)?;
+        // The observation has its own timeout and is cancellable while CDP or
+        // process discovery is slow. Cancellation does not stop the old runtime.
+        let probe = bounded_default_runtime_block_reason();
+        tokio::pin!(probe);
+        let reason = loop {
+            tokio::select! {
+                reason = &mut probe => break reason,
+                _ = tokio::time::sleep(Duration::from_millis(250)) => {
+                    ensure_codex_switch_not_cancelled(account_id)?;
+                }
+            }
+        };
+        ensure_codex_switch_not_cancelled(account_id)?;
+        match switch_safety::decide(reason, started.elapsed()) {
+            IdleDecision::Ready => {
+                emit_codex_switch_step(app, account_id, "waitForIdle", "completed", 6,
+                    serde_json::json!({ "idleConfirmed": true }));
+                return Ok(());
+            }
+            IdleDecision::Refuse(error) => return Err(error.to_owned()),
+            IdleDecision::Wait => {
+                if !announced {
+                    emit_codex_switch_step(app, account_id, "waitForIdle", "running", 5,
+                        serde_json::json!({ "waitingForIdle": true,
+                            "timeoutSeconds": switch_safety::MAX_IDLE_WAIT.as_secs() }));
+                    announced = true;
+                }
+            }
+        }
+        // A single bounded worker; no recursive retry tasks or busy polling.
+        let delay = tokio::time::sleep(switch_safety::POLL_INTERVAL);
+        tokio::pin!(delay);
+        loop {
+            tokio::select! {
+                _ = &mut delay => break,
+                _ = tokio::time::sleep(Duration::from_millis(250)) => {
+                    ensure_codex_switch_not_cancelled(account_id)?;
+                }
+            }
+        }
+    }
 }
 
 async fn default_runtime_auto_switch_block_reason() -> Option<&'static str> {
-    use crate::modules::codex_app_injection::{default_desktop_activity, DesktopActivity};
-
-    let launch_mode = tauri::async_runtime::spawn_blocking(|| {
-        crate::modules::codex_instance::load_default_settings().map(|settings| settings.launch_mode)
-    }).await;
-    match launch_mode {
-        Ok(Ok(crate::models::InstanceLaunchMode::App)) => match default_desktop_activity().await {
-            DesktopActivity::Idle => None,
-            DesktopActivity::Busy => Some("desktop_busy"),
-            DesktopActivity::Unknown => Some("desktop_activity_unknown"),
-        },
-        Ok(Ok(crate::models::InstanceLaunchMode::Cli)) => {
-            if crate::commands::codex_instance::cli_resume::cli_allows_auto_switch(
-                codex_account::get_codex_home(),
-            ).await {
-                None
-            } else {
-                Some("cli_busy")
-            }
-        }
-        _ => Some("launch_mode_unavailable"),
-    }
+    crate::commands::codex_instance::profile_switch::profile_runtime_switch_block_reason(
+        codex_account::get_codex_home(),
+    ).await
 }
 
 async fn default_runtime_allows_auto_switch() -> bool {

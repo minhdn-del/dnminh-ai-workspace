@@ -3,6 +3,7 @@ import { useCodexLocalAccessPortRecovery } from "../components/codex/CodexLocalA
 import { CODEX_REQUEST_LOGS_NAVIGATION, takeCodexRequestLogsNavigation } from "../utils/codexRequestLogsNavigation";
 import { useRefreshSafeDraft, useRefreshSafeRecordDraft } from "../hooks/useRefreshSafeDraft";
 import { useSampledRevision } from "../hooks/useSampledRevision";
+import { usePageVisibility } from "../hooks/usePageVisibility";
 import { budgetDraft, parseBudgetDraft } from '../utils/codexKeyBudget';
 import { parseModelRuleText } from '../utils/codexApiKeyModelRules';
 import { codexServiceOriginalAccounts } from "../utils/chatgptPlanOverview";
@@ -617,7 +618,10 @@ function resolveClientInstanceLabel(
   return id;
 }
 
-export function useCodexApiServicePageController() {
+export function useCodexApiServicePageController(active = true) {
+  const pageVisible = usePageVisibility(active);
+  const pageVisibleRef = useRef(pageVisible);
+  pageVisibleRef.current = pageVisible;
   const { t } = useTranslation();
   const { platformGroups } = usePlatformLayoutStore();
   const {
@@ -1227,9 +1231,6 @@ export function useCodexApiServicePageController() {
 
   useEffect(() => {
     mountedRef.current = true;
-    void reloadState().catch((err) =>
-      setError(String(err).replace(/^Error:\s*/, "")),
-    );
     void fetchAccounts();
     void fetchCurrentAccount();
     void codexInstanceService
@@ -1252,7 +1253,8 @@ export function useCodexApiServicePageController() {
     void getCodexAccountGroups()
       .then(setGroups)
       .catch(() => setGroups([]));
-    const unsubscribeState = subscribeCodexLocalAccessStateUpdates(reloadState);
+    const unsubscribeState = subscribeCodexLocalAccessStateUpdates(() =>
+      pageVisibleRef.current ? reloadState() : Promise.resolve(null));
     const onChatgptPlanUpdated = () => {
       // The paired service-state event queues the snapshot read.
       void fetchAccounts();
@@ -1264,6 +1266,13 @@ export function useCodexApiServicePageController() {
       window.removeEventListener("chatgpt-plan-accounts-changed", onChatgptPlanUpdated);
     };
   }, [fetchAccounts, fetchCurrentAccount, reloadState]);
+
+  // Hidden pages keep their drafts and handlers, but no longer repeatedly read
+  // dashboard snapshots while the user works in a browser or another module.
+  useEffect(() => {
+    if (!pageVisible) return;
+    void reloadState().catch((err) => setError(String(err).replace(/^Error:\s*/, "")));
+  }, [pageVisible, reloadState]);
 
   useEffect(() => {
     let disposed = false;
@@ -1325,6 +1334,7 @@ export function useCodexApiServicePageController() {
 
   useEffect(() => {
     const requestSeq = ++statsRequestSeqRef.current;
+    if (!pageVisible) return;
     setStatsRangeError("");
     const timer = window.setTimeout(() => {
     void codexLocalAccessService
@@ -1339,7 +1349,7 @@ export function useCodexApiServicePageController() {
       });
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [statsTimeRange.endAt, statsTimeRange.startAt, sampledStatsRevision]);
+  }, [pageVisible, statsTimeRange.endAt, statsTimeRange.startAt, sampledStatsRevision]);
 
   const handleStatsPresetChange = (
     key: Exclude<CodexStatsRangeKey, "custom">,
@@ -1356,7 +1366,7 @@ export function useCodexApiServicePageController() {
 
   useEffect(() => {
     if (
-      !collection?.enabled ||
+      !pageVisible || !collection?.enabled ||
       (!state?.preparing &&
         !state?.refreshingAccounts &&
         (state?.running || Boolean(state?.lastError)))
@@ -1372,6 +1382,7 @@ export function useCodexApiServicePageController() {
     }, 750);
     return () => window.clearInterval(timer);
   }, [
+    pageVisible,
     collection?.enabled,
     reloadState,
     state?.preparing,
@@ -1402,7 +1413,7 @@ export function useCodexApiServicePageController() {
   ]);
 
   useEffect(() => {
-    if (activeTab !== "logs" || statsLogTab !== "logs") return;
+    if (!pageVisible || activeTab !== "logs" || statsLogTab !== "logs") return;
     let disposed = false;
     setRequestLogLoading(true);
     setRequestLogError("");
@@ -1462,6 +1473,7 @@ export function useCodexApiServicePageController() {
       window.clearTimeout(timer);
     };
   }, [
+    pageVisible,
     activeTab,
     statsLogTab,
     statsRange,
@@ -3990,8 +4002,8 @@ export function useCodexApiServicePageController() {
 }
 
 /** 组合业务 Controller 与独立 View，保持原组件公开调用入口不变。 */
-export function CodexApiServicePage() {
-  const controller = useCodexApiServicePageController();
+export function CodexApiServicePage({ active = true }: { active?: boolean }) {
+  const controller = useCodexApiServicePageController(active);
   return <><CodexApiServiceView {...controller} />{controller.portRecoveryDialog}</>;
 }
 

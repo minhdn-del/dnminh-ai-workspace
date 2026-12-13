@@ -1,0 +1,138 @@
+{
+  "observedAtUtc": "2026-12-13T18:12:58.657970+00:00",
+  "scope": "Offline DOM/algorithm fixture; not live ChatGPT, WebView2 or a Windows RAM benchmark",
+  "sourceArchive": "DNMINH-AI-Workspace-1.1.0-a1b32d2-source.zip",
+  "sourceSHA256": {
+    "before": "2511d5a5d71d3d2409260a0ed59fc59fe9c3104d9a32d5fed396abaea2325617",
+    "after": "69e9e680625c5669ce724c97cd585f199161565cddf637336617f490ac3fc85a"
+  },
+  "methodology": "Both helpers run against the same isolated 1,200-turn synthetic DOM in Chromium 158. Requests intercepted. Counts are regression evidence; timing fields are diagnostic only because machine load is uncontrolled. No real account used.",
+  "strictRegressionAgainstV1": {
+    "exitCode": 1,
+    "assertion": "streaming attributes must not rescan all history",
+    "actual": 12,
+    "expected": 0
+  },
+  "safetyUnitTests": {
+    "passed": 13,
+    "failed": 0
+  },
+  "before": {
+    "kind": "offline Chromium DOM fixture; not live ChatGPT",
+    "baseline": true,
+    "checks": [
+      "default off",
+      "old turns optimized; latest 12, composer and media unchanged",
+      "draft, caret and scroll preserved",
+      "streamed text preserved; network APIs and storage unchanged",
+      "disable restores styles and priorities; later website edits retained",
+      "rapid toggles cancel scheduled work",
+      "SPA replacement restores detached nodes and optimizes new conversation",
+      "inline editing and attribute-only editing preserved",
+      "idempotent injection; nested frame rejected",
+      "unknown layout/new chat fails safe without changing composer",
+      "1,200-turn fixture: streamed text retained without history layout",
+      "old live widget protection is reversible",
+      "appending turns measures only newly eligible messages",
+      "disabled helper leaves no observer callbacks or queued layout",
+      "authentication and untrusted origins rejected",
+      "zero unexpected requests and runtime exceptions"
+    ],
+    "longChat": {
+      "turns": 1200,
+      "initialization": {
+        "historyQueries": 1,
+        "protectionQueries": 2376,
+        "geometryReads": 1188,
+        "observerCallbacks": 0,
+        "observerTimeMs": 0,
+        "elapsedMs": 1311.7000000001863
+      },
+      "streaming": {
+        "historyQueries": 12,
+        "protectionQueries": 14256,
+        "geometryReads": 0,
+        "observerCallbacks": 12,
+        "observerTimeMs": 0.6000000005587935
+      },
+      "singleOldTurnChange": {
+        "historyQueries": 2,
+        "protectionQueries": 2376,
+        "geometryReads": 1,
+        "observerCallbacks": 2,
+        "observerTimeMs": 0.3000000002793968
+      },
+      "newTurns": {
+        "historyQueries": 1,
+        "protectionQueries": 1212,
+        "geometryReads": 12,
+        "observerCallbacks": 1,
+        "observerTimeMs": 0
+      }
+    },
+    "passed": 16,
+    "failed": 0,
+    "browser": "HeadlessChrome/158.0.8127.0"
+  },
+  "after": {
+    "kind": "offline Chromium DOM fixture; not live ChatGPT",
+    "baseline": false,
+    "checks": [
+      "default off",
+      "old turns optimized; latest 12, composer and media unchanged",
+      "draft, caret and scroll preserved",
+      "streamed text preserved; network APIs and storage unchanged",
+      "disable restores styles and priorities; later website edits retained",
+      "rapid toggles cancel scheduled work",
+      "SPA replacement restores detached nodes and optimizes new conversation",
+      "inline editing and attribute-only editing preserved",
+      "idempotent injection; nested frame rejected",
+      "unknown layout/new chat fails safe without changing composer",
+      "1,200-turn fixture: streamed text retained without history layout",
+      "old live widget protection is reversible",
+      "appending turns measures only newly eligible messages",
+      "disabled helper leaves no observer callbacks or queued layout",
+      "hidden-page branch defers geometry until visible",
+      "busy widgets and keyboard focus remain interactive",
+      "pagehide disconnects; pageshow revalidates without duplicate observers",
+      "changed selectors fail safe; dispose restores and stops all work",
+      "authentication and untrusted origins rejected",
+      "zero unexpected requests and runtime exceptions"
+    ],
+    "longChat": {
+      "turns": 1200,
+      "initialization": {
+        "historyQueries": 1,
+        "protectionQueries": 1188,
+        "geometryReads": 1188,
+        "observerCallbacks": 0,
+        "observerTimeMs": 0,
+        "elapsedMs": 1293
+      },
+      "streaming": {
+        "historyQueries": 0,
+        "protectionQueries": 0,
+        "geometryReads": 0,
+        "observerCallbacks": 12,
+        "observerTimeMs": 0.5
+      },
+      "singleOldTurnChange": {
+        "historyQueries": 0,
+        "protectionQueries": 1,
+        "geometryReads": 1,
+        "observerCallbacks": 2,
+        "observerTimeMs": 0.20000000018626451
+      },
+      "newTurns": {
+        "historyQueries": 1,
+        "protectionQueries": 12,
+        "geometryReads": 12,
+        "observerCallbacks": 1,
+        "observerTimeMs": 0
+      }
+    },
+    "passed": 20,
+    "failed": 0,
+    "browser": "HeadlessChrome/158.0.8127.0"
+  }
+}

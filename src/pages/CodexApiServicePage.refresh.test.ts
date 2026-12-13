@@ -105,7 +105,7 @@ function controller() {
   }; } });
   const context: any = {
     ...h.hooks, ...h.exports, useCodexTimeoutSettingsNavigation: navigation.exports.useCodexTimeoutSettingsNavigation,
-    codexLocalAccessService: service, mountedRef: { current: true },
+    codexLocalAccessService: service, mountedRef: { current: true }, pageVisible: true,
     memberAccounts: [{ id: 'account' }], pricingRepriceActive: false,
     isCodexAgentIdentityAccount, isCodexApiKeyAccount, isCodexPendingOAuthAccount, isCodexWebSessionAccount,
     parseContextWindowDrafts, fetchAccounts: async () => {},
@@ -189,6 +189,38 @@ test('API service polling skips ticks while a state read is pending', async () =
   assert.equal(p.read().state.collection.port, 9900);
   p.firePoll();
   assert.equal(p.stateReads(), 4);
+  p.h.unmount();
+});
+
+test('a hidden kept-alive API page pauses reads, ignores stale stats and preserves drafts', async () => {
+  const p = controller();
+  p.change({ enabled: true });
+  await p.refresh();
+  p.read().setPortInput('9000');
+  p.fireStatsTimer();
+  assert.equal(p.statsQueries.length, 1);
+  const reads = p.stateReads();
+  p.context.pageVisible = false;
+  p.read();
+  p.firePoll();
+  p.context.sampledStatsRevision++;
+  p.read();
+  p.fireStatsTimer();
+  assert.equal(p.stateReads(), reads);
+  assert.equal(p.statsQueries.length, 1);
+  p.statsQueries[0].resolve({ totals: { totalTokens: 1 } });
+  await settlePromises();
+  assert.equal(p.read().filteredStatsWindow, null, 'old request cannot update hidden stats');
+  assert.equal(p.read().portInput, '9000');
+  p.context.pageVisible = true;
+  p.read();
+  p.fireStatsTimer();
+  assert.equal(p.statsQueries.length, 2);
+  const current = { totals: { totalTokens: 2 } };
+  p.statsQueries[1].resolve(current);
+  await settlePromises();
+  assert.equal(p.read().filteredStatsWindow, current);
+  assert.equal(p.read().portInput, '9000');
   p.h.unmount();
 });
 

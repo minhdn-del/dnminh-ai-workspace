@@ -4,6 +4,23 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-14
+
+### Fixed
+
+- Protect active Codex Desktop and CLI work during account changes: cancellable wait for a confirmed idle profile, bounded probes, a final pre-stop recheck, and refusal on unknown activity. Observe both runtime types sharing the same profile. This is not live transfer of an active turn between accounts.
+- Allow approved ChatGPT attachment/blob redirects to reach native download handling and display the actual attachment origin.
+- Add a bounded Downloads panel with native progress, actual save paths, folder reveal, cancel/resume and clear-history actions. Keep native Save As and collision handling; prevent releasing a profile with a retained download.
+
+### Performance
+
+- Apply WebView2 low-memory targets to hidden profiles and restore Normal on display, preserving scripts, network and renderer state.
+- LightSession 2 tracks changed turns, avoids full-history scans during streaming, limits layout work per frame and cleans up across page lifecycle. Preserve DOM, drafts, editing, media and the latest 12 turns.
+- Replace fixed refresh polling with one deadline timer. Mount the API dashboard on first visit and pause its background UI reads when hidden. Load Chinese translations on demand.
+- Add measured 1,200-turn Chromium regressions and a Windows cross-check using the production browser host and real native dependencies.
+
+See [the detailed optimization report](docs/OPTIMIZATION-1.1.1.md). Real-account Windows compatibility and RAM/FPS still require target-machine acceptance.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added

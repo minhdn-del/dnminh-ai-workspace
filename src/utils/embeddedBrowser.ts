@@ -42,6 +42,7 @@ const ERROR_KEYS: Record<string, string> = {
   AI_BROWSER_UNSUPPORTED: 'unsupported',
   AI_BROWSER_PROFILE_ARCHIVED: 'archived',
   AI_BROWSER_ARCHIVED: 'archived',
+  AI_BROWSER_DOWNLOAD_ACTIVE: 'downloadActive',
 };
 
 export function embeddedBrowserErrorKey(error: unknown): string {

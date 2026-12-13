@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { EmbeddedActivation, EmbeddedBounds, EmbeddedBrowserAction, EmbeddedBrowserStatus } from '../types/embeddedBrowser';
+import type { EmbeddedActivation, EmbeddedBounds, EmbeddedBrowserAction, EmbeddedBrowserStatus, EmbeddedDownloadAction, EmbeddedDownloads } from '../types/embeddedBrowser';
 
 let lastRequestId = 0;
 
@@ -25,4 +25,7 @@ export const embeddedBrowserService = {
     invoke<void>('ai_browser_embedded_set_lightsession', { profileId, enabled }),
   openExternal: (requestId: string) => invoke<void>('ai_browser_embedded_open_external', { requestId }),
   discardExternal: (requestId: string) => invoke<void>('ai_browser_embedded_discard_external', { requestId }),
+  downloads: () => invoke<EmbeddedDownloads>('ai_browser_embedded_downloads'),
+  downloadAction: (action: EmbeddedDownloadAction, id?: string) =>
+    invoke<EmbeddedDownloads>('ai_browser_embedded_download_action', { action, id: id ?? null }),
 };

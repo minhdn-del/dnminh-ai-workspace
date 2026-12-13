@@ -2,7 +2,13 @@
 
 Ứng dụng Windows của DNMINH để quản lý tài khoản AI và các phiên ChatGPT trong một nơi. Repository này được tạo độc lập cho sản phẩm DNMINH AI Workspace, với tên ứng dụng, định danh trình cài đặt và quy trình build riêng.
 
-## ChatGPT ngay trong cửa sổ ứng dụng — bản 1.1.0 preview
+## Tối ưu 1.1.1 preview
+
+Bản này bổ sung bảo vệ phiên Codex khi chuyển tài khoản, bảng tải xuống có đường dẫn thật, mức bộ nhớ thấp cho hồ sơ web bị ẩn và LightSession 2 cho hội thoại dài. Màn thống kê API chỉ nạp khi truy cập và các lượt đọc UI tạm dừng khi màn bị ẩn. Xem [cơ chế, bằng chứng và giới hạn của bản tối ưu](docs/OPTIMIZATION-1.1.1.md).
+
+Chuyển Codex chờ công việc rảnh hoặc cho phép hủy; không chuyển một lượt đang chạy giữa hai tài khoản. Muốn hai tài khoản chạy đồng thời, dùng hai instance riêng. Với file đã tải bằng bản cũ, bắt đầu tìm ở Downloads của Windows; bản mới thêm nút **Tải xuống** và **Hiện trong thư mục**.
+
+## ChatGPT ngay trong cửa sổ ứng dụng — bản 1.1.1 preview
 
 Mục **ChatGPT** (AI Browser) mở **website ChatGPT thật trong một WebView2 native nằm ở vùng nội dung của DNMINH AI Workspace trên Windows**. Không dùng iframe, không dựng lại giao diện chat qua API và không cần API key cho phần ChatGPT web.
 
@@ -11,8 +17,10 @@ Mục **ChatGPT** (AI Browser) mở **website ChatGPT thật trong một WebView
 - Khởi tạo khi cần. Quay lại một phiên còn mở dùng lại renderer, không tự tải lại trang. Đổi tên hoặc màu không đổi kho phiên.
 - Giữ tối đa **12 phiên đang mở** để chuyển nhanh; đây không phải giới hạn số hồ sơ đã lưu. Muốn mở thêm khi đủ 12 phiên, hãy chủ động đóng trang của hồ sơ không còn dùng. Phiên ở nền vẫn có thể tiêu thụ RAM; app không tự loại bỏ phiên cũ.
 - Thanh công cụ có quay lại/tiếp, trang chủ, tải lại chủ động, zoom, ghim liên kết và mở Chrome/Edge khi cần tương thích.
+- Nút **Tải xuống** hiển thị tiến độ, đường dẫn lưu thực và mở thư mục. Mặc định lưu dưới Downloads của Windows trong thư mục `DNMINH AI Workspace`; Save As có thể chọn chỗ khác. Lịch sử hiển thị giới hạn trong lần mở app hiện tại.
 - Nút **LightSession · an toàn** bật/tắt tối ưu kết xuất cục bộ. Đây là chế độ tương thích do DNMINH viết, **chưa phải cài extension LightSession nguyên bản**. Không can thiệp API nội bộ hoặc cắt nội dung hội thoại; xem [phạm vi chính xác](docs/LIGHTSESSION.md).
 - Giải phóng một phiên là thao tác chủ động có cảnh báo về bản nháp, upload và voice. App không tự hủy phiên để đạt một con số RAM đẹp.
+- Hồ sơ ở nền nhận mức bộ nhớ Low, quay lại nhận Normal; không ngủ phiên hoặc ngắt script. LightSession vẫn theo lựa chọn của từng hồ sơ; bật công tắc để dùng tối ưu chat dài.
 - Giao diện quản lý dùng bảng màu sáng của [DNMINH](https://hosonhapkhau.web.app/), với Inter/Fraunces. Cấu hình mới mặc định tiếng Việt và theme sáng; lựa chọn đã lưu của người dùng vẫn được tôn trọng.
 
 **Trạng thái phát hành: preview để nghiệm thu Windows.** Có mã chạy native và bộ kiểm thử tự động; chưa đánh dấu đăng nhập ChatGPT bằng tài khoản thật, voice, passkey/SSO hoặc tốc độ ngang Chrome là đã đạt. Xem [kết quả thực chạy](docs/VALIDATION.md) và [checklist Windows](docs/WINDOWS_ACCEPTANCE.md). Trang tải xong chỉ có nghĩa renderer sẵn sàng, không chứng minh đã đăng nhập hay còn hạn mức.

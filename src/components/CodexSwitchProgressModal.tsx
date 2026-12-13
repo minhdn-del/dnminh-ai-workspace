@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { useCodexAccountStore } from "../stores/useCodexAccountStore";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
@@ -27,6 +28,7 @@ type SwitchStage =
   "preparing" | "credentials" | "writing" | "starting" | "completed";
 type SwitchStatus = "running" | "completed" | "auth-required" | "error";
 type SwitchStepId =
+  | "waitForIdle"
   | "credentials"
   | "accessToken"
   | "stopRuntime"
@@ -74,6 +76,7 @@ interface SwitchProgressState {
 
 const EVENT_NAME = "codex-switch-progress";
 const STEP_IDS: SwitchStepId[] = [
+  "waitForIdle",
   "credentials",
   "accessToken",
   "refreshTokens",
@@ -115,7 +118,7 @@ export function CodexSwitchProgressModal() {
   const { t, i18n } = useTranslation();
   const [state, setState] = useState<SwitchProgressState | null>(null);
   useCodexCountryProgress(setState);
-  const [actionBusy, setActionBusy] = useState<"api" | null>(null);
+  const [actionBusy, setActionBusy] = useState<"api" | "cancel" | null>(null);
   const [retryBusy, setRetryBusy] = useState<"retry" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const projectWarningRef = useRef<HTMLDivElement>(null);
@@ -342,6 +345,8 @@ export function CodexSwitchProgressModal() {
   const stepDetailLines = (step: SwitchStepState): string[] => {
     const { details, status } = step;
     switch (step.id) {
+      case "waitForIdle":
+        return [t(status === "completed" ? "codex.switchSafety.ready" : "codex.switchSafety.waiting")];
       case "checkProxyCountry":
         return status === "skipped" ? [t("codex.proxy.country.notRequired")] : countryProgressLines(details, t);
       case "credentials": {
@@ -454,6 +459,7 @@ export function CodexSwitchProgressModal() {
   };
 
   const activeStep =
+    state.steps.find(step => step.id === "waitForIdle" && step.status === "running") ||
     state.steps.find(step => step.id === "checkProxyCountry" && step.status === "running") ||
     state.steps.find((step) => step.status === "running") ||
     [...state.steps].reverse().find((step) => step.status === "error") ||
@@ -528,6 +534,19 @@ export function CodexSwitchProgressModal() {
       setActionError(errorKey ? t(errorKey, codexCountryErrorValues(error)) : String(error).replace(/^Error:\s*/, ""));
     } finally {
       setRetryBusy(null);
+    }
+  };
+
+  const cancelPendingSwitch = async () => {
+    if (actionBusy) return;
+    setActionBusy("cancel");
+    setActionError(null);
+    try {
+      await invoke("codex_cancel_account_switch", { accountId: state.accountId });
+    } catch (error) {
+      setActionError(String(error).replace(/^Error:\s*/, ""));
+    } finally {
+      setActionBusy(null);
     }
   };
 
@@ -687,6 +706,15 @@ export function CodexSwitchProgressModal() {
             </div>
           )}
         </div>
+
+        {state.status === "running" && state.steps.some(step => step.id === "waitForIdle" && step.status === "running") && (
+          <div className="codex-switch-progress-footer">
+            {actionError && <p role="alert">{actionError}</p>}
+            <button type="button" className="btn btn-secondary" onClick={() => void cancelPendingSwitch()} disabled={actionBusy !== null}>
+              {t("codex.switchSafety.cancel")}
+            </button>
+          </div>
+        )}
 
         {state.status === "completed" && state.projectStateDeferred && (
           <div className="codex-switch-progress-footer">

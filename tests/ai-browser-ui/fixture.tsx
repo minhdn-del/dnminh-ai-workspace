@@ -6,7 +6,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AiBrowserPage } from '../../src/pages/AiBrowserPage';
 import { PlatformSearch } from '../../src/components/layout/PlatformSearch';
 import { CloseConfirmDialog } from '../../src/components/CloseConfirmDialog';
-import type { EmbeddedSession } from '../../src/types/embeddedBrowser';
+import type { EmbeddedDownload, EmbeddedSession } from '../../src/types/embeddedBrowser';
 import type { AiBrowserProfile, AiBrowserOpenResult } from '../../src/types/aiBrowser';
 import en from '../../src/locales/en.json';
 import vi from '../../src/locales/vi.json';
@@ -37,6 +37,9 @@ let overlay: HTMLDialogElement | null = null;
 let heldActivation: string | null = null;
 let releaseActivation: (() => void) | null = null;
 const nativePages = new Map<string, { session: EmbeddedSession; element: HTMLDivElement; draft: HTMLTextAreaElement; navigations: number }>();
+const downloads: EmbeddedDownload[] = [];
+let downloadRevision = 0;
+let downloadDirectory = 'C:\\Users\\Fixture\\Downloads\\DNMINH AI Workspace';
 const emit = (event: string, payload: unknown) => {
   for (const [id, listener] of listeners) if (listener.event === event) callbacks.get(listener.handler)?.({ event, id, payload: clone(payload) });
 };
@@ -73,6 +76,21 @@ const getProfile = (id: unknown) => {
   return profile;
 };
 const clone = <T,>(value: T): T => structuredClone(value);
+const downloadSnapshot = () => ({ directory: downloadDirectory, items: clone(downloads), revision: downloadRevision });
+const nativeDownload = (changes: Partial<EmbeddedDownload>) => {
+  const existing = downloads.find((item) => item.id === changes.id);
+  const item: EmbeddedDownload = {
+    id: makeId(), profile_id: activeProfile ?? '', file_name: 'report.html',
+    path: 'C:\\Users\\Fixture\\Downloads\\DNMINH AI Workspace\\report.html',
+    state: 'downloading', received_bytes: 0, total_bytes: null, can_resume: false,
+    reason: null, started_at: Math.floor(Date.now() / 1000), ...existing, ...changes,
+    revision: ++downloadRevision,
+  };
+  if (existing) downloads.splice(downloads.indexOf(existing), 1, item);
+  else downloads.unshift(item);
+  emit('ai-browser:download', item);
+  return clone(item);
+};
 
 Object.assign(window, {
   isTauri: true,
@@ -92,6 +110,21 @@ Object.assign(window, {
         case 'plugin:event|listen': { const id = nextListener++; listeners.set(id, { event: String(args.event), handler: Number(args.handler) }); return id; }
         case 'plugin:event|unlisten': listeners.delete(Number(args.eventId)); return;
         case 'ai_browser_embedded_status': return { supported: true, engine: 'webview2', lightsession_supported: true, active_profile_id: activeProfile, visible: nativeVisible, sessions: [...nativePages.values()].map((page) => clone(page.session)) };
+        case 'ai_browser_embedded_downloads': return downloadSnapshot();
+        case 'ai_browser_embedded_download_action': {
+          if (args.action === 'folder') return downloadSnapshot();
+          if (args.action === 'clear') {
+            for (let i = downloads.length - 1; i >= 0; i--) if (downloads[i].state !== 'downloading' && !downloads[i].can_resume) downloads.splice(i, 1);
+            downloadRevision++;
+            return downloadSnapshot();
+          }
+          const item = downloads.find((entry) => entry.id === args.id);
+          if (!item) throw new Error('AI_BROWSER_DOWNLOAD_FINISHED');
+          if (args.action === 'reveal') { if (item.state !== 'completed') throw new Error('AI_BROWSER_DOWNLOAD_NOT_COMPLETE'); return downloadSnapshot(); }
+          if (args.action === 'cancel') { nativeDownload({ id: item.id, state: 'cancelled', can_resume: false }); return downloadSnapshot(); }
+          if (args.action === 'resume') { nativeDownload({ id: item.id, state: 'downloading', can_resume: false }); return downloadSnapshot(); }
+          throw new Error('AI_BROWSER_DOWNLOAD_ACTION');
+        }
         case 'ai_browser_embedded_activate': {
           const profile = getProfile(args.profileId);
           const requestId = Number(args.requestId);
@@ -125,6 +158,7 @@ Object.assign(window, {
           emit('ai-browser:embedded-status', page.session); return;
         }
         case 'ai_browser_embedded_close': {
+          if (downloads.some((item) => item.profile_id === args.profileId && (item.state === 'downloading' || item.can_resume))) throw new Error('AI_BROWSER_DOWNLOAD_ACTIVE');
           const page = nativePages.get(String(args.profileId));
           page?.element.remove(); nativePages.delete(String(args.profileId));
           if (activeProfile === args.profileId) { activeProfile = null; nativeVisible = false; }
@@ -182,6 +216,10 @@ Object.assign(window, {
     },
   },
   fixture: {
+    nativeDownload,
+    delayedDownloadEvent(item: EmbeddedDownload) { emit('ai-browser:download', item); },
+    setDownloadDirectory(path: string) { downloadDirectory = path; downloadRevision++; emit('ai-browser:download-directory', null); },
+    get downloads() { return clone(downloads); },
     get profiles() { return clone(profiles); },
     setBrowsers(value: typeof availableBrowsers) { availableBrowsers = value; },
     get calls() { return clone(calls); },
