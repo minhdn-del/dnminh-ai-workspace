@@ -515,46 +515,14 @@ export function useSettingsPageController() {
     return next;
   }, [orderedPlatformIds]);
 
-  const languageOptions = [
-    { value: 'zh-cn', label: '简体中文' },
-    { value: 'zh-tw', label: '繁體中文' },
-    { value: 'en', label: 'English' },
-    { value: 'ja', label: '日本語' },
-    { value: 'ko', label: '한국어' },
-    { value: 'de', label: 'Deutsch' },
-    { value: 'fr', label: 'Français' },
-    { value: 'es', label: 'Español' },
-    { value: 'pt-br', label: 'Português (Brasil)' },
-    { value: 'ru', label: 'Русский' },
-    { value: 'it', label: 'Italiano' },
-    { value: 'tr', label: 'Türkçe' },
-    { value: 'pl', label: 'Polski' },
-    { value: 'cs', label: 'Čeština' },
-    { value: 'vi', label: 'Tiếng Việt' },
-    { value: 'ar', label: 'العربية' },
-    { value: 'id', label: 'Bahasa Indonesia' },
-  ];
+  const languageOptions = [{ value: 'vi', label: 'Tiếng Việt' }];
 
   const menuBarQuotaPlatformOptions: Array<{ value: MenuBarQuotaPlatform; label: string }> = [
     { value: 'codex', label: 'Codex' },
     { value: 'claude_manager', label: t('claude.subPlatform.desktop') },
     { value: 'claude_cli', label: t('claude.subPlatform.cli') },
     { value: 'antigravity', label: 'Antigravity' },
-    { value: 'github-copilot', label: 'GitHub Copilot' },
-    { value: 'windsurf', label: 'Windsurf' },
-    { value: 'kiro', label: 'Kiro' },
-    { value: 'cursor', label: 'Cursor' },
-    { value: 'grok', label: 'Grok' },
-    { value: 'codebuddy', label: 'CodeBuddy' },
-    { value: 'codebuddy_cn', label: 'CodeBuddy CN' },
-    { value: 'qoder', label: 'Qoder' },
-    { value: 'zcode', label: 'ZCode' },
     { value: 't3code', label: 'T3 Code' },
-    { value: 'trae', label: 'Trae' },
-    { value: 'trae_solo', label: t('nav.traeSolo') },
-    { value: 'trae_cn', label: 'Trae CN' },
-    { value: 'trae_solo_cn', label: t('nav.traeSoloCn') },
-    { value: 'workbuddy', label: 'WorkBuddy' },
     { value: 'zed', label: 'Zed' },
   ];
   
@@ -1744,7 +1712,7 @@ export function useSettingsPageController() {
       }
       skipNextGeneralSaveRef.current = true;
       setGeneralConfigHydrationRevision((revision) => revision + 1);
-      setLanguage(normalizeLanguage(config.language));
+      setLanguage('vi');
       const configuredTerminal = config.default_terminal || 'system';
       setDefaultTerminal(
         configuredTerminal.toLowerCase() === 'powershell'
@@ -1959,7 +1927,7 @@ export function useSettingsPageController() {
       setZedQuotaAlertThresholdCustomMode(false);
       setCursorQuotaAlertThresholdCustomMode(false);      setCurrentAccountRefreshCustomMode(buildDefaultCurrentAccountRefreshCustomModeMap());
       // 同步语言
-      changeLanguage(config.language);
+      changeLanguage('vi');
       applyTheme(config.theme);
       hasHydratedGeneralConfigRef.current = true;
       setGeneralLoadFailed(false);

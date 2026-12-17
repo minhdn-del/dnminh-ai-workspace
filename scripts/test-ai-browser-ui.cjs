@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Run separately: node scripts/test-ai-browser-ui.cjs
 // Optional: AI_BROWSER_TEST_EXECUTABLE, AI_BROWSER_TEST_SCREENSHOT, AI_BROWSER_TEST_REPORT,
-// AI_BROWSER_TEST_CPU_THROTTLE (Chromium CPU slowdown factor, >= 1).
+// AI_BROWSER_TEST_CPU_THROTTLE (Chromium CPU slowdown factor, >= 1),
+// AI_BROWSER_TEST_ELECTRON=1 (an installed Electron Chromium for offline fixtures).
 // Requires an installed Chromium/Chrome/Edge browser. No ChatGPT/network/account access.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,6 +14,7 @@ const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '..');
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'dnminh-browser-ui-'));
 const screenshotPath = process.env.AI_BROWSER_TEST_SCREENSHOT || path.join(os.tmpdir(), 'dnminh-ai-browser-preview.png');
+const electronFixture = process.env.AI_BROWSER_TEST_ELECTRON === '1';
 const browserPath = [process.env.AI_BROWSER_TEST_EXECUTABLE,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -46,13 +48,22 @@ async function run() {
       server.close((error) => error ? reject(error) : resolve(port));
     });
   });
+  let entry = pathToFileURL(path.join(base, 'fixture.html')).href;
+  if (electronFixture) {
+    entry = path.join(base, 'offline-browser.cjs');
+    fs.writeFileSync(entry, `const {app,BrowserWindow}=require('electron');
+      app.whenReady().then(()=>{const w=new BrowserWindow({width:1280,height:1000,show:true,
+        webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false}});
+        w.loadFile(${JSON.stringify(path.join(base, 'fixture.html'))});});
+      app.on('window-all-closed',()=>app.quit());`);
+  }
   browserProcess = spawn(browserPath, [
-    '--headless=new', '--window-size=1280,1000', '--disable-gpu', '--no-first-run',
+    ...(electronFixture ? [] : ['--headless=new']), '--window-size=1280,1000', '--disable-gpu', '--no-first-run',
     '--no-default-browser-check', '--disable-background-networking', '--disable-dev-shm-usage',
     // The disposable offline fixture must also run in Linux CI containers without user namespaces.
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${port}`,
-    `--user-data-dir=${path.join(base, 'chromium-profile')}`, pathToFileURL(path.join(base, 'fixture.html')).href,
+    `--user-data-dir=${path.join(base, 'chromium-profile')}`, entry,
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
   browserProcess.stderr.on('data', (chunk) => { browserLog = (browserLog + chunk).slice(-6000); });
   browserProcess.on('error', (error) => { launchError = error; });
@@ -102,6 +113,7 @@ async function run() {
     nativeVisible: window.fixture.native.visible,
     nativeProfile: window.fixture.native.activeProfile,
     nativeBounds: window.fixture.native.bounds,
+    recentCalls: window.fixture.calls.slice(-12),
     viewport: document.querySelector('.ai-browser-native-viewport')?.getBoundingClientRect().toJSON(),
     openDialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].map(e => e.className),
     buttons: [...document.querySelectorAll('button')].map(e => ({text:e.textContent.trim(), disabled:e.disabled})),
@@ -129,7 +141,12 @@ async function run() {
   const clickExpression = async (expression, repeat = 1) => {
     let point;
     try {
-      point = await ev(`(() => { const e = ${expression}; if (!e) throw Error('Missing control'); if (e.disabled) throw Error('Disabled control'); e.scrollIntoView({block:'center',inline:'center'}); const r = e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
+      await ev(`(() => { const e = ${expression}; if (!e) throw Error('Missing control'); e.scrollIntoView({block:'center',inline:'center'}); })()`);
+      // Native bounds settle on animation frames after an alert or scroll
+      // changes the viewport. Use real hit testing before dispatching a click;
+      // otherwise the disposable surface can receive a stale-coordinate click.
+      await until(`(() => { const e = ${expression}; if (!e || e.disabled) return false; const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)); })()`, 'control is enabled and uncovered');
+      point = await ev(`(() => { const e = ${expression}; const r = e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);
     } catch (error) {
       throw new Error(`UI click failed: ${expression}\n${error.message}\nState: ${JSON.stringify(await uiState())}`);
     }
@@ -305,6 +322,25 @@ async function run() {
   assert.equal(Object.hasOwn((await lastActivation()).args, 'url'), false, 'warm switch must omit URL');
   result.embeddedWarmSwitchAndDraft = true;
 
+  for (const [label, action] of [['Tệp tải xuống', 'downloads'], ['Mở thư mục tải mặc định', 'downloadfolder']]) {
+    await click(`button[aria-label="${label}"]`);
+    await until(`window.fixture.calls.some(c => c.command === 'ai_browser_embedded_action' && c.args.action === ${JSON.stringify(action)} && c.args.profileId === ${JSON.stringify(workId)})`, `${action} targets the selected profile`);
+    await until(`!document.querySelector('button[aria-label="${label}"]').disabled`, `${action} completed`);
+    assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'opening downloads must not navigate the conversation');
+    assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên', 'opening downloads must keep the draft');
+  }
+  result.downloadControlsPreserveConversation = true;
+
+  await ev(`window.fixture.failNext('ai_browser_embedded_action', 'AI_BROWSER_EMBEDDED_DOWNLOADS')`);
+  await click('button[aria-label="Tệp tải xuống"]');
+  await until(`!!document.querySelector('.ai-browser-native-error')`, 'download action failure explained');
+  await clickText('Thử lại', `document.querySelector('.ai-browser-native-error')`);
+  await until(`!document.querySelector('.ai-browser-native-error')`, 'download retry completed');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'retrying downloads must not reload the chat');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  assert.equal(await ev(`window.fixture.calls.filter(c => c.command === 'ai_browser_embedded_action').at(-1).args.action`), 'downloads');
+  result.downloadRetryPreservesConversation = true;
+
   // A failed warm activation must be retried as a display operation. Reloading
   // the cached page alone leaves it hidden and would discard its unsent draft.
   await ev(`window.fixture.failNext('ai_browser_embedded_activate', 'AI_BROWSER_EMBEDDED_NATIVE')`);
@@ -342,6 +378,26 @@ async function run() {
   await until(`document.querySelector('[role="switch"]').getAttribute('aria-checked') === 'false'`, 'LightSession disabled');
   assert.equal(await ev(`${nativeSession(workId)}.navigations`), beforeLight, 'toggle must not reload');
   result.lightSessionToggle = true;
+
+  await ev(`window.fixture.failNext('ai_browser_embedded_set_lightsession', 'AI_BROWSER_EMBEDDED_LIGHTSESSION')`);
+  await click('[role="switch"]');
+  await until(`!!document.querySelector('.ai-browser-native-error')`, 'Chat mượt failure has retry');
+  await clickText('Thử lại', `document.querySelector('.ai-browser-native-error')`);
+  await until(`!document.querySelector('.ai-browser-native-error')`, 'Chat mượt retry completed');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), beforeLight, 'retrying Chat mượt must not reload the conversation');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  assert.equal(await ev(`${nativeSession(workId)}.light_session_enabled`), true, 'retry reapplies the requested Chat mượt state');
+  await click('[role="switch"]');
+  await until(`document.querySelector('[role="switch"]').getAttribute('aria-checked') === 'false'`, 'Chat mượt restored after retry check');
+  result.lightSessionRetryPreservesConversation = true;
+
+  await ev('window.fixture.blockedPopup()');
+  await until(`!!document.querySelector('.ai-browser-native-error')`, 'blocked popup is explained');
+  await clickText('Thử lại', `document.querySelector('.ai-browser-native-error')`);
+  await until(`!document.querySelector('.ai-browser-native-error') && window.fixture.native.visible`, 'browser warning retry restores the surface');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), beforeLight, 'retrying a browser warning must not reload the conversation');
+  assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
+  result.browserWarningRetryPreservesConversation = true;
 
   await click('.ai-browser-profile-heading button');
   await until(`document.querySelector('.ai-browser-editor')?.open && !window.fixture.native.visible`, 'editor cannot be covered by native surface');
@@ -477,6 +533,48 @@ async function run() {
   fs.writeFileSync(screenshotPath, Buffer.from(screenshot.data, 'base64'));
   result.responsive = true;
   result.screenshot = screenshotPath;
+
+  // Real account-card UI, fixture profiles only. Re-linking uses stored profile
+  // IDs; there is no OAuth/cookie conversion or automatic email matching.
+  const linkKey = 'dnminh.chatgpt-profile-for-codex.fixture-codex-account';
+  const linkButton = '.fixture-codex-links button[aria-label="Mở ChatGPT của tài khoản này"]';
+  const chooseLink = (value) => ev(`(() => { const select = document.querySelector('.ai-browser-editor select'); select.value = ${JSON.stringify(value)}; select.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+  const profileCountBeforeLink = await ev('window.fixture.profiles.length');
+  await ev('window.fixture.setLinkPageVisible(true)');
+  await until(`!!document.querySelector('.fixture-codex-links') && !window.fixture.native.visible`, 'Codex link card mounted');
+  await click(linkButton);
+  await until(`document.querySelector('.ai-browser-editor')?.open`, 'first link chooser');
+  await chooseLink(personalId);
+  await clickText('Mở ChatGPT của tài khoản này', `document.querySelector('.ai-browser-editor footer')`);
+  await profileReady('Cá nhân');
+  assert.equal(await ev(`localStorage.getItem(${JSON.stringify(linkKey)})`), personalId);
+  assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink, 'linking an existing profile must not create a duplicate');
+  await ev('window.fixture.setLinkPageVisible(true)');
+  await until(`!!document.querySelector('.fixture-codex-links')`, 'Codex card remounted');
+  await click(linkButton);
+  await profileReady('Cá nhân');
+  assert.equal(await ev(`!!document.querySelector('.ai-browser-editor')?.open`), false, 'saved link opens directly');
+  assert.equal(Object.hasOwn((await lastActivation()).args, 'url'), false, 'linked warm profile preserves its current page');
+  result.codexLinkedProfileReuse = true;
+
+  await ev(`localStorage.removeItem(${JSON.stringify(linkKey)}); window.fixture.setLinkPageVisible(true)`);
+  await until(`!!document.querySelector('.fixture-codex-links')`, 'Codex card ready for a new profile');
+  await click(linkButton);
+  await until(`document.querySelector('.ai-browser-editor')?.open`, 'new link chooser');
+  await chooseLink('new');
+  await ev(`window.fixtureOriginalStorageWrite = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) { if (key === ${JSON.stringify(linkKey)}) throw new DOMException('Fixture storage full', 'QuotaExceededError'); return window.fixtureOriginalStorageWrite.call(this, key, value); };`);
+  await clickText('Mở ChatGPT của tài khoản này', `document.querySelector('.ai-browser-editor footer')`);
+  await until(`!!document.querySelector('.ai-browser-editor [role="alert"]')`, 'link write failure explained');
+  const createdLinkProfile = await ev(`document.querySelector('.ai-browser-editor select').value`);
+  assert.notEqual(createdLinkProfile, 'new', 'retry must keep the profile already created');
+  assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink + 1);
+  await ev(`Storage.prototype.setItem = window.fixtureOriginalStorageWrite; delete window.fixtureOriginalStorageWrite;`);
+  await clickText('Mở ChatGPT của tài khoản này', `document.querySelector('.ai-browser-editor footer')`);
+  await profileReady('codex-fixture@example.invalid');
+  assert.equal(await ev(`localStorage.getItem(${JSON.stringify(linkKey)})`), createdLinkProfile);
+  assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink + 1, 'saving again must not create another profile');
+  result.codexLinkStorageRetryNoDuplicates = true;
+
   assert.deepEqual(exceptions, [], 'browser must not emit uncaught runtime errors');
   result.runtimeErrors = 0;
   if (process.env.AI_BROWSER_TEST_REPORT) fs.writeFileSync(process.env.AI_BROWSER_TEST_REPORT, JSON.stringify(result, null, 2));

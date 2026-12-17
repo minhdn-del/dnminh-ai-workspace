@@ -1,4 +1,4 @@
-import { Globe2, Search, X } from 'lucide-react';
+import { Globe2, PanelsTopLeft, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isTauri } from '@tauri-apps/api/core';
@@ -25,7 +25,9 @@ export function PlatformSearch({ showLabel, iconSize, onNavigate }: PlatformSear
 
   const browserResults = matchesAiBrowserSearch(query, t('nav.aiBrowser', 'AI Browser'))
     ? [{ id: 'ai-browser', name: t('nav.aiBrowser', 'AI Browser'), page: 'ai-browser' as Page, platform: null }] : [];
-  const results = [...browserResults, ...MENU_VISIBLE_PLATFORM_IDS.map((id) => ({
+  const hub = !query.trim() || 'agent hub điều phối cli codex claude antigravity'.includes(query.trim().toLowerCase())
+    ? [{ id: 'agent-hub', name: 'Agent Hub', page: 'agent-hub' as Page, platform: null }] : [];
+  const results = [...browserResults, ...hub, ...MENU_VISIBLE_PLATFORM_IDS.map((id) => ({
     id,
     name: getPlatformLabel(id, t),
     page: PLATFORM_PAGE_MAP[id],
@@ -125,7 +127,7 @@ export function PlatformSearch({ showLabel, iconSize, onNavigate }: PlatformSear
             {results.map(({ id, name, page, platform }) => (
               <li key={id}>
                 <button className="platform-search-result" type="button" onClick={() => goTo(page)}>
-                  {platform ? renderPlatformIcon(platform, 18) : <Globe2 size={18} />}
+                  {platform ? renderPlatformIcon(platform, 18) : id === 'agent-hub' ? <PanelsTopLeft size={18}/> : <Globe2 size={18} />}
                   {name}
                 </button>
               </li>

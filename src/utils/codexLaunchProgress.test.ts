@@ -94,3 +94,11 @@ test('country checks warn without being classified as authorization failures', (
   assert.equal(codexLaunchErrorKey('PROXY_COUNTRY_UNAVAILABLE'), 'codex.proxy.country.unavailable');
   assert.equal(codexLaunchErrorKey('PROXY_COUNTRY_ROUTE_UNKNOWN'), 'codex.proxy.country.routeUnknown');
 });
+
+test('busy, unknown and expired idle waits are safety failures, not reauthorization requests', () => {
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_RUNTIME_BUSY'), 'codex.switchSafety.runtimeBusy');
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_ACTIVITY_UNKNOWN'), 'codex.switchSafety.activityUnknown');
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_WAIT_TIMEOUT'), 'codex.switchSafety.waitTimeout');
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_ALREADY_RUNNING'), 'codex.switchSafety.alreadyRunning');
+  assert.equal(codexLaunchErrorKey('CODEX_SWITCH_RUNTIME_BUSY extra private diagnostics'), null);
+});

@@ -19,10 +19,10 @@ import { applyDurableUiSnapshot, hydrateDurableUiSettings } from "./utils/durabl
 initErrorReporter();
 recordFrontendStage("script_loaded");
 setBootSplashStage("script_loaded");
-void initI18n();
+const languageReady = initI18n('vi');
 
 void (async () => {
-  const { default: App } = await import("./App");
+  const [{ default: App }] = await Promise.all([import("./App"), languageReady]);
 
   const rootElement = document.getElementById("root");
   if (!rootElement) {

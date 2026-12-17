@@ -12,20 +12,22 @@ const source = ts.createSourceFile('modal.tsx', readFileSync(new URL('./CodexIns
 let reducer = '';
 let factory = '';
 let resumeWarning = '';
+let stepIds = '';
 ts.forEachChild(source, function visit(node) {
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'createState') factory = node.getText(source);
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'isDesktopResumeWarning') resumeWarning = node.getText(source);
   if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'applyPayload') reducer = node.initializer!.getText(source);
+  if (ts.isVariableDeclaration(node) && node.name.getText(source) === 'STEP_IDS') stepIds = node.getText(source);
   ts.forEachChild(node, visit);
 });
-assert.ok(reducer && factory && resumeWarning);
-const compiled = ts.transpileModule(`${factory}\n${resumeWarning}\nglobalThis.applyPayload = ${reducer};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+assert.ok(reducer && factory && resumeWarning && stepIds);
+const compiled = ts.transpileModule(`const ${stepIds};\n${factory}\n${resumeWarning}\nglobalThis.applyPayload = ${reducer};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
 function harness() {
   let state: any = null;
   let actionError: unknown = 'old action error';
   const context: Record<string, any> = {
-    disposed: false, STEP_IDS: ['checkInstance', 'writeProfile', 'checkProxyCountry', 'startClient'],
+    disposed: false,
     setState(update: (previous: unknown) => unknown) { state = update(state); },
     setActionError(value: unknown) { actionError = value; }, setRetryBusy() {},
     proxyEnginePrerequisiteKey: () => null, presentProxyEnginePrerequisite() {},
@@ -46,6 +48,19 @@ test('uncertain confirmation becomes a warning and keeps the launch baseline', (
   assert.equal(h.state().error, undefined);
   assert.equal(h.state().steps.find((step: any) => step.id === 'startClient').status, 'warning');
   assert.equal(h.state().excludedPids[0], 19);
+});
+
+test('a wrapped account-switch launch error still opens the confirmation flow', () => {
+  const h = harness();
+  h.send({ type: 'start', operation: 'switch-and-start', accountId: 'a' });
+  h.send({ step: 'startClient', stepStatus: 'running', progress: 96 });
+  h.send({ step: 'startClient', stepStatus: 'error', progress: 96 });
+  h.send({ type: 'error', error: 'CodexSwitchAccountError: CODEX_START_CONFIRMATION_UNCERTAIN:{"beforePids":[31]}' });
+  assert.equal(h.state().status, 'unconfirmed');
+  assert.equal(h.state().steps.find((step: any) => step.id === 'startClient').status, 'warning');
+  assert.equal(h.state().excludedPids[0], 31);
+  assert.equal(h.state().steps.find((step: any) => step.id === 'startClient').details.error, undefined);
+  assert.equal(h.state().error, undefined);
 });
 
 test('completion clears a previous error and its failed start step', () => {
@@ -137,4 +152,17 @@ test('country error codes select their own step even if a live evidence event wa
   h.send({ type: 'error', error: 'PROXY_COUNTRY_UNAVAILABLE' });
   assert.equal(h.state().steps.find((step: any) => step.id === 'checkProxyCountry').status, 'error');
   assert.equal(h.state().steps.find((step: any) => step.id === 'startClient').status, 'pending');
+});
+
+test('manual switch progress has no idle gate and can still be cancelled', () => {
+  const h = harness();
+  h.send({ type: 'start', operation: 'switch-and-start', accountId: 'a' });
+  h.send({ step: 'waitForIdle', stepStatus: 'running', progress: 12,
+    details: { activity: 'busy', credentialsUnchanged: true } });
+  assert.equal(h.state().status, 'running');
+  assert.equal(h.state().steps.some((step: any) => step.id === 'waitForIdle'), false);
+  assert.equal(h.state().steps.find((step: any) => step.id === 'writeProfile').status, 'pending');
+  assert.equal(h.state().steps.find((step: any) => step.id === 'startClient').status, 'pending');
+  h.send({ type: 'cancelled', cancelled: true });
+  assert.equal(h.state().status, 'cancelled');
 });

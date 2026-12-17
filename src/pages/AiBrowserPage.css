@@ -91,6 +91,10 @@
 .ai-browser-light-toggle.is-enabled .ai-browser-switch-track { background: var(--primary); }
 .ai-browser-light-toggle.is-enabled .ai-browser-switch-track > span { transform: translateX(10px); }
 .ai-browser-zoom { display: flex; align-items: center; gap: 0; border-left: 1px solid var(--border); padding-left: 5px; }
+.ai-browser-downloads { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); color: var(--text-secondary); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.ai-browser-downloads:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
+.ai-browser-downloads:disabled { opacity: .45; cursor: default; }
+.ai-browser-downloads:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .ai-browser-zoom .ai-browser-icon-button { width: 23px; height: 25px; }
 .ai-browser-zoom-reset { border: 0; padding: 3px 0; min-width: 34px; background: transparent; color: var(--text-muted); font-size: 9px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .ai-browser-release { width: 24px; height: 25px; }

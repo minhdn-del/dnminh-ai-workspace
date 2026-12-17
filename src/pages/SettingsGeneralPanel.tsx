@@ -4,12 +4,12 @@ import { AntigravityDesktopSettingsFields } from '../components/antigravity/Anti
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { MenuBarLeftClickSetting } from '../components/MenuBarLeftClickSetting';
 import { invoke } from '@tauri-apps/api/core';
-import { normalizeLanguage } from '../i18n';
+
 import { AutoSwitchAccountScopeSelector } from '../components/AutoSwitchAccountScopeSelector';
 import { UI_SCALE_OPTION_STRINGS as UI_SCALE_OPTIONS } from '../utils/uiScale';
 import { setClaudeQuotaDisplayRemainingEnabled } from '../utils/claudeQuotaDisplayPreference';
 import { SettingsAccountTransferSection } from '../components/SettingsAccountTransferSection';
-import type { SideNavLayoutMode } from '../stores/useSideNavLayoutStore';
+
 import './settings/Settings.css';
 import { Save, AlertCircle, RefreshCw } from 'lucide-react';
 import type { SettingsPageViewProps } from "./SettingsPageView";
@@ -140,8 +140,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     kiroQuotaAlertThreshold,
     kiroQuotaAlertThresholdCustomMode,
     kiroQuotaAlertThresholdIsPreset,
-    language,
-    languageOptions,
     loadGeneralConfig,
     loadUpdateSettings,
     menuBarQuotaEnabled,
@@ -252,7 +250,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setKiroQuotaAlertEnabled,
     setKiroQuotaAlertThreshold,
     setKiroQuotaAlertThresholdCustomMode,
-    setLanguage,
     setMenuBarQuotaEnabled,
     setQoderAutoRefresh,
     setQoderAutoRefreshCustomMode,
@@ -269,7 +266,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setQuotaAlertThresholdCustomMode,
     setReducedMotionEnabled,
     setRememberMainWindowState,
-    setSideNavLayoutMode,
     setStartupMinimized,
     setStartupPage,
     setTheme,
@@ -323,7 +319,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setZedQuotaAlertEnabled,
     setZedQuotaAlertThreshold,
     setZedQuotaAlertThresholdCustomMode,
-    sideNavLayoutMode,
     startupMinimized,
     startupPage,
     t,
@@ -483,24 +478,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
             <div className="settings-group">
               <div className="settings-row">
                 <div className="row-label">
-                  <div className="row-title">{t('settings.general.language')}</div>
-                  <div className="row-desc">{t('settings.general.languageDesc')}</div>
-                </div>
-                <div className="row-control">
-                  <SettingsDropdown
-                    value={language}
-                    options={languageOptions.map((option) => ({
-                      value: option.value,
-                      label: option.label,
-                    }))}
-                    onChange={(nextValue) => setLanguage(normalizeLanguage(nextValue))}
-                    ariaLabel={t('settings.general.language')}
-                  />
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
                   <div className="row-title">{t('settings.general.theme')}</div>
                   <div className="row-desc">{t('settings.general.themeDesc')}</div>
                 </div>
@@ -556,24 +533,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                     }))}
                     onChange={setDefaultTerminal}
                     ariaLabel={t('settings.general.defaultTerminal', '默认终端')}
-                  />
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.general.sideNavLayout', '侧边栏布局')}</div>
-                  <div className="row-desc">{t('settings.general.sideNavLayoutDesc', '切换原始布局或经典布局')}</div>
-                </div>
-                <div className="row-control">
-                  <SettingsDropdown
-                    value={sideNavLayoutMode}
-                    options={[
-                      { value: 'original', label: t('settings.general.sideNavLayoutOriginal', '原始布局') },
-                      { value: 'classic', label: t('settings.general.sideNavLayoutClassic', '经典布局') },
-                    ]}
-                    onChange={(nextValue) => setSideNavLayoutMode(nextValue as SideNavLayoutMode)}
-                    ariaLabel={t('settings.general.sideNavLayout', '侧边栏布局')}
                   />
                 </div>
               </div>

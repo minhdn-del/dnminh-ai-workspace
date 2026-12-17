@@ -16,12 +16,12 @@ export function StartupPageSetting({ value, onChange }: {
       </div>
       <div className="row-control">
         <SingleSelectDropdown
-          value={value === 'antigravity' || value === 'antigravity-ide' ? 'overview' : value}
+          value={value === 'dashboard' ? 'agent-hub' : value === 'antigravity' || value === 'antigravity-ide' ? 'overview' : value}
           onChange={onChange}
           ariaLabel={t('settings.general.startupPage')}
           options={[
             { value: 'last', label: t('settings.general.startupPageLast') },
-            { value: 'dashboard', label: t('nav.dashboard') },
+            { value: 'agent-hub', label: 'Agent Hub' },
             { value: 'ai-browser', label: t('nav.aiBrowser', 'AI Browser') },
             ...MENU_VISIBLE_PLATFORM_IDS.map((platform) => ({
               value: PLATFORM_PAGE_MAP[platform],

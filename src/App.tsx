@@ -26,7 +26,8 @@ import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
-import { FileText, FolderOpen, RefreshCw, X } from 'lucide-react';
+import { retiredPlatform } from './types/platform';
+import { FolderOpen, RefreshCw, X } from 'lucide-react';
 import { SideNav } from './components/layout/SideNav';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
@@ -130,9 +131,7 @@ import {
   resolvePlatformIdFromPage,
 } from './utils/accountSyncEvents';
 
-const DashboardPage = lazy(() =>
-  import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })),
-);
+const AgentHubPage = lazy(() => import('./pages/agentHub/AgentHubPage'));
 const AiBrowserPage = lazy(() =>
   import('./pages/AiBrowserPage').then((module) => ({ default: module.AiBrowserPage })),
 );
@@ -153,50 +152,8 @@ const CodexApiServicePage = lazy(() =>
 const ClaudeAccountsPage = lazy(() =>
   import('./pages/ClaudeAccountsPage').then((module) => ({ default: module.ClaudeAccountsPage })),
 );
-const GitHubCopilotAccountsPage = lazy(() =>
-  import('./pages/GitHubCopilotAccountsPage').then((module) => ({
-    default: module.GitHubCopilotAccountsPage,
-  })),
-);
-const WindsurfAccountsPage = lazy(() =>
-  import('./pages/WindsurfAccountsPage').then((module) => ({ default: module.WindsurfAccountsPage })),
-);
-const KiroAccountsPage = lazy(() =>
-  import('./pages/KiroAccountsPage').then((module) => ({ default: module.KiroAccountsPage })),
-);
-const CursorAccountsPage = lazy(() =>
-  import('./pages/CursorAccountsPage').then((module) => ({ default: module.CursorAccountsPage })),
-);
-const GrokAccountsPage = lazy(() =>
-  import('./pages/GrokAccountsPage').then((module) => ({ default: module.GrokAccountsPage })),
-);
-const CodebuddyAccountsPage = lazy(() =>
-  import('./pages/CodebuddyAccountsPage').then((module) => ({ default: module.CodebuddyAccountsPage })),
-);
-const CodebuddyCnAccountsPage = lazy(() =>
-  import('./pages/CodebuddyCnAccountsPage').then((module) => ({ default: module.CodebuddyCnAccountsPage })),
-);
-const QoderAccountsPage = lazy(() =>
-  import('./pages/QoderAccountsPage').then((module) => ({ default: module.QoderAccountsPage })),
-);
-const QoderCnAccountsPage = lazy(() =>
-  import('./pages/QoderCnAccountsPage').then((module) => ({ default: module.QoderCnAccountsPage })),
-);
-const ZcodeAccountsPage = lazy(() =>
-  import('./pages/ZcodeAccountsPage').then((module) => ({ default: module.ZcodeAccountsPage })),
-);
 const T3codeAccountsPage = lazy(() =>
   import('./pages/T3codeAccountsPage').then((module) => ({ default: module.T3codeAccountsPage })),
-);
-const TraeAccountsPage = lazy(() =>
-  import('./pages/TraeAccountsPage').then((module) => ({ default: module.TraeAccountsPage })),
-);
-const WorkbuddyAiAccountsPage = lazy(() => import('./pages/WorkbuddyAiAccountsPage').then(({ WorkbuddyAiAccountsPage }) => ({ default: WorkbuddyAiAccountsPage })));
-const WorkbuddyAccountsPage = lazy(() =>
-  import('./pages/WorkbuddyAccountsPage').then((module) => ({ default: module.WorkbuddyAccountsPage })),
-);
-const MinimaxCodeAccountsPage = lazy(() =>
-  import('./pages/MinimaxCodeAccountsPage').then((module) => ({ default: module.MinimaxCodeAccountsPage })),
 );
 const ZedAccountsPage = lazy(() =>
   import('./pages/ZedAccountsPage').then((module) => ({ default: module.ZedAccountsPage })),
@@ -248,6 +205,7 @@ const LogViewerModal = lazy(() =>
 const ACTIVE_PAGE_STORAGE_KEY = 'agtools.active_page';
 const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'dashboard',
+  'agent-hub',
   'ai-browser',
   'api-relay',
   'overview',
@@ -691,7 +649,7 @@ function MainApp() {
   const sideNavClassicFirstSyncDone = useSideNavLayoutStore((state) => state.classicFirstSyncDone);
   const markSideNavClassicFirstSyncDone = useSideNavLayoutStore((state) => state.markClassicFirstSyncDone);
   const syncSidebarEntriesFromDashboard = usePlatformLayoutStore((state) => state.syncSidebarEntriesFromDashboard);
-  const [page, setCurrentPage] = useState<Page>(() => {
+  const [route, setCurrentPage] = useState<Page>(() => {
     try {
       const saved = normalizeStoredActivePage(localStorage.getItem(ACTIVE_PAGE_STORAGE_KEY));
       if (saved) {
@@ -701,6 +659,7 @@ function MainApp() {
     } catch {}
     return 'dashboard';
   });
+  const page = route === 'dashboard' || retiredPlatform(route) ? 'agent-hub' : route;
   const applyStartupPreference = useCallback((preference?: string) => {
     const preferred = normalizeStartupPagePreference(preference);
     const antigravityTarget = resolveAntigravityStartupTarget(preference);
@@ -2740,52 +2699,8 @@ function MainApp() {
         errorMessage: 'Failed to refresh Claude quotas:',
       },
       {
-        command: 'refresh_all_github_copilot_tokens',
-        errorMessage: 'Failed to refresh GitHub Copilot quotas:',
-      },
-      {
-        command: 'refresh_all_windsurf_tokens',
-        errorMessage: 'Failed to refresh Devin quotas:',
-      },
-      {
-        command: 'refresh_all_kiro_tokens',
-        errorMessage: 'Failed to refresh Kiro quotas:',
-      },
-      {
-        command: 'refresh_all_cursor_tokens',
-        errorMessage: 'Failed to refresh Cursor:',
-      },
-      {
-        command: 'refresh_all_grok_accounts',
-        errorMessage: 'Failed to refresh Grok:',
-      },
-      {
-        command: 'refresh_all_codebuddy_tokens',
-        errorMessage: 'Failed to refresh CodeBuddy:',
-      },
-      {
-        command: 'refresh_all_codebuddy_cn_tokens',
-        errorMessage: 'Failed to refresh CodeBuddy CN:',
-      },
-      {
-        command: 'refresh_all_qoder_tokens',
-        errorMessage: 'Failed to refresh Qoder:',
-      },
-      {
-        command: 'refresh_all_qoder_cn_tokens',
-        errorMessage: 'Failed to refresh Qoder CN:',
-      },
-      {
-        command: 'refresh_all_zcode_accounts',
-        errorMessage: 'Failed to refresh ZCode:',
-      },
-      {
         command: 'refresh_all_t3code_accounts',
         errorMessage: 'Failed to refresh T3 Code:',
-      },
-      {
-        command: 'refresh_all_trae_tokens',
-        errorMessage: 'Failed to refresh Trae:',
       },
       {
         command: 'refresh_all_zed_tokens',
@@ -3230,7 +3145,7 @@ function MainApp() {
 
   return (
     <div
-      className={`app-container${isWindowsPlatform() ? ' app-container-windows' : ''}${isLinux ? ' app-container-linux' : ''}${sideNavLayoutMode === 'classic' ? ' app-container-side-nav-classic' : ''}${sideNavLayoutMode === 'classic' && sideNavClassicCollapsed ? ' app-container-side-nav-classic-collapsed' : ''}`}
+      className={`app-container dn-workspace${isWindowsPlatform() ? ' app-container-windows' : ''}${isLinux ? ' app-container-linux' : ''}${sideNavLayoutMode === 'classic' ? ' app-container-side-nav-classic' : ''}${sideNavLayoutMode === 'classic' && sideNavClassicCollapsed ? ' app-container-side-nav-classic-collapsed' : ''}`}
     >
       <AppBackground />
       <ClientInitializationStatus />
@@ -3505,17 +3420,6 @@ function MainApp() {
       />
 
 
-      {sideNavLayoutMode !== 'classic' && (
-        <button
-          className="log-entry-fab"
-          onClick={() => setShowLogViewer(true)}
-          title={t('manual.dataPrivacy.keywords.5', '日志')}
-          aria-label={t('manual.dataPrivacy.keywords.5', '日志')}
-        >
-          <FileText size={18} />
-        </button>
-      )}
-
       <Suspense fallback={null}>
         <PlatformLayoutModal
           open={showPlatformLayoutModal}
@@ -3534,15 +3438,11 @@ function MainApp() {
       <div className="main-wrapper">
         {/* overview 现在是合并后的账号总览页面 */}
         <Suspense fallback={suspenseFallback}>
-          <VisibleBootPage when={page === 'dashboard'}>
-            <DashboardPage
-              onNavigate={setPage}
-              onOpenPlatformLayout={openPlatformLayoutModal}
-              onEasterEggTriggerClick={handleBreakoutEntryTriggerClick}
-            />
-          </VisibleBootPage>
           <VisibleBootPage when={page === 'api-relay'}>
             <ApiKeyFunPage />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'agent-hub'}>
+            <AgentHubPage />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'ai-browser'}>
             <AiBrowserPage />
@@ -3584,59 +3484,8 @@ function MainApp() {
           <VisibleBootPage when={page === 'claude-cli'}>
             <ClaudeAccountsPage subPlatform="cli" />
           </VisibleBootPage>
-          <VisibleBootPage when={page === 'github-copilot'}>
-            <GitHubCopilotAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'windsurf'}>
-            <WindsurfAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'kiro'}>
-            <KiroAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'cursor'}>
-            <CursorAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'grok'}>
-            <GrokAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'codebuddy'}>
-            <CodebuddyAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'codebuddy-cn'}>
-            <CodebuddyCnAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'qoder'}>
-            <QoderAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'qoder-cn'}>
-            <QoderCnAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'zcode'}>
-            <ZcodeAccountsPage />
-          </VisibleBootPage>
           <VisibleBootPage when={page === 't3code'}>
             <T3codeAccountsPage onNavigate={setPage} />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'trae'}>
-            <TraeAccountsPage platformId="trae" />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'trae-solo'}>
-            <TraeAccountsPage platformId="trae_solo" />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'trae-cn'}>
-            <TraeAccountsPage platformId="trae_cn" />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'trae-solo-cn'}>
-            <TraeAccountsPage platformId="trae_solo_cn" />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'workbuddy_ai'}>
-            <WorkbuddyAiAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'workbuddy'}>
-            <WorkbuddyAccountsPage />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'minimaxcode'}>
-            <MinimaxCodeAccountsPage />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'zed'}>
             <ZedAccountsPage />

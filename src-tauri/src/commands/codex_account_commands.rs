@@ -11,6 +11,30 @@ static CODEX_AUTO_SWITCH_RECHECK_SCHEDULED: AtomicBool = AtomicBool::new(false);
 const CODEX_AUTO_SWITCH_RECHECK_INTERVAL: Duration = Duration::from_secs(10);
 const CODEX_AUTO_SWITCH_WAITING_FOR_IDLE: &str = "CODEX_AUTO_SWITCH_WAITING_FOR_IDLE";
 const CODEX_AUTO_SWITCH_SELECTION_CHANGED: &str = "CODEX_AUTO_SWITCH_SELECTION_CHANGED";
+static CODEX_SWITCH_REQUEST_RUNNING: AtomicBool = AtomicBool::new(false);
+
+// A waiting request owns only this small admission flag, never the profile,
+// token authority or global account-switch lock used by active runtimes.
+struct CodexSwitchRequestGuard {
+    account_id: String,
+}
+
+impl CodexSwitchRequestGuard {
+    fn acquire(account_id: &str) -> Result<Self, String> {
+        CODEX_SWITCH_REQUEST_RUNNING
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "CODEX_SWITCH_ALREADY_RUNNING".to_string())?;
+        clear_codex_switch_cancel(account_id);
+        Ok(Self { account_id: account_id.to_string() })
+    }
+}
+
+impl Drop for CodexSwitchRequestGuard {
+    fn drop(&mut self) {
+        clear_codex_switch_cancel(&self.account_id);
+        CODEX_SWITCH_REQUEST_RUNNING.store(false, Ordering::Release);
+    }
+}
 
 
 struct CodexPostRefreshRun<'a> {
@@ -1287,14 +1311,10 @@ async fn switch_codex_account_internal(
     automatic: Option<codex_account::CodexAutoSwitchSelection>,
 ) -> Result<CodexAccount, String> {
     let codex_home = codex_account::get_codex_home();
-    let _profile_lease = codex_account::try_acquire_profile_mutation_lease(&codex_home, "oauth-account-switch")?;
-    #[cfg(target_os = "macos")]
-    let cli_refresh = crate::modules::codex_cli_daemon::SwitchRefresh::begin(&codex_home);
+    let _request_guard = CodexSwitchRequestGuard::acquire(&account_id)?;
     if let Some(selection) = automatic.as_ref() {
         require_current_auto_switch_selection(selection)?;
     }
-    clear_codex_switch_cancel(&account_id);
-    let previous_provider = codex_session_visibility::read_target_provider(&codex_home).ok();
     let mut progress_guard = CodexSwitchProgressGuard {
         app: app.clone(),
         account_id: account_id.clone(),
@@ -1360,12 +1380,6 @@ async fn switch_codex_account_internal(
         ensure_codex_switch_not_cancelled(&account_id)?;
     }
 
-    if !is_oauth_account && automatic.is_none() {
-        // 默认实例切到普通 API Key / 其他非 OAuth 账号时，混合模型路由必须自动关闭：
-        // 路由的底座账号已经不存在，继续保留会拦住启动，并让后台监控反复尝试恢复网关。
-        disable_default_model_routing_for_non_oauth_switch().await;
-    }
-
     emit_codex_switch_step(
         &app,
         &account_id,
@@ -1378,6 +1392,24 @@ async fn switch_codex_account_internal(
             "hasRefreshToken": refresh_token_present,
         }),
     );
+    // Quota-driven switches may defer while the runtime is in use. A user
+    // requesting a switch proceeds directly to credential preparation.
+    if automatic.is_some() && !default_runtime_allows_auto_switch().await {
+        let _ = app.emit("codex:switch-progress", serde_json::json!({
+            "accountId": account_id,
+            "type": "cancelled",
+            "error": CODEX_AUTO_SWITCH_WAITING_FOR_IDLE,
+            "cancelled": true,
+            "canRetry": false,
+        }));
+        progress_guard.completed = true;
+        return Err(CODEX_AUTO_SWITCH_WAITING_FOR_IDLE.to_string());
+    }
+    ensure_codex_switch_not_cancelled(&account_id)?;
+    let _profile_lease = codex_account::try_acquire_profile_mutation_lease(&codex_home, "oauth-account-switch")?;
+    #[cfg(target_os = "macos")]
+    let cli_refresh = crate::modules::codex_cli_daemon::SwitchRefresh::begin(&codex_home);
+    let previous_provider = codex_session_visibility::read_target_provider(&codex_home).ok();
     emit_codex_switch_step(
         &app,
         &account_id,
@@ -1437,6 +1469,7 @@ async fn switch_codex_account_internal(
         let step_app = step_app.clone();
         let step_account_id = step_account_id.clone();
         async move {
+            ensure_codex_switch_not_cancelled(&step_account_id)?;
             let resume_selection = crate::modules::codex_app_injection::capture_before_desktop_stop(
                 crate::commands::codex_instance::DEFAULT_INSTANCE_ID,
             ).await;
@@ -1461,9 +1494,11 @@ async fn switch_codex_account_internal(
                     return Err(CODEX_AUTO_SWITCH_WAITING_FOR_IDLE.to_string());
                 }
                 require_current_auto_switch_selection(selection)?;
-                if !is_oauth_account {
-                    disable_default_model_routing_for_non_oauth_switch().await;
-                }
+            }
+            ensure_codex_switch_not_cancelled(&step_account_id)?;
+            if !is_oauth_account {
+                // Change routing only after the last cancellation check.
+                disable_default_model_routing_for_non_oauth_switch().await;
             }
             if credentials_need_refresh {
                 let prepared_account = codex_account::load_account(&step_account_id);
@@ -1855,31 +1890,47 @@ fn require_current_auto_switch_selection(
 }
 
 fn is_deferred_auto_switch(error: &str) -> bool {
-    matches!(error, CODEX_AUTO_SWITCH_WAITING_FOR_IDLE | CODEX_AUTO_SWITCH_SELECTION_CHANGED)
+    matches!(error, CODEX_AUTO_SWITCH_WAITING_FOR_IDLE | CODEX_AUTO_SWITCH_SELECTION_CHANGED | "CODEX_SWITCH_ALREADY_RUNNING")
+}
+
+async fn runtime_switch_block_reason(instance_id: &str) -> Option<&'static str> {
+    use crate::modules::codex_app_injection::{desktop_activity_for_instance, DesktopActivity};
+
+    let instance = instance_id.to_owned();
+    let target = tauri::async_runtime::spawn_blocking(move || {
+        crate::commands::codex_instance::resolve_codex_instance_start_target(&instance)
+    }).await;
+    let Ok(Ok(target)) = target else {
+        return Some("launch_mode_unavailable");
+    };
+    match desktop_activity_for_instance(instance_id).await {
+        DesktopActivity::Busy => return Some("desktop_busy"),
+        DesktopActivity::Unknown => return Some("desktop_activity_unknown"),
+        DesktopActivity::Idle => {}
+    }
+    // Both clients can hold this profile even when only one is the preferred
+    // launch mode. Replacing auth or stopping its gateway affects both.
+    use crate::commands::codex_instance::cli_resume::{cli_switch_activity, CliSwitchActivity};
+    match cli_switch_activity(target.user_data_dir).await {
+        CliSwitchActivity::Idle => None,
+        CliSwitchActivity::Busy => Some("cli_busy"),
+        CliSwitchActivity::Unknown => Some("cli_activity_unknown"),
+    }
 }
 
 async fn default_runtime_auto_switch_block_reason() -> Option<&'static str> {
-    use crate::modules::codex_app_injection::{default_desktop_activity, DesktopActivity};
+    runtime_switch_block_reason(crate::commands::codex_instance::DEFAULT_INSTANCE_ID).await
+}
 
-    let launch_mode = tauri::async_runtime::spawn_blocking(|| {
-        crate::modules::codex_instance::load_default_settings().map(|settings| settings.launch_mode)
-    }).await;
-    match launch_mode {
-        Ok(Ok(crate::models::InstanceLaunchMode::App)) => match default_desktop_activity().await {
-            DesktopActivity::Idle => None,
-            DesktopActivity::Busy => Some("desktop_busy"),
-            DesktopActivity::Unknown => Some("desktop_activity_unknown"),
-        },
-        Ok(Ok(crate::models::InstanceLaunchMode::Cli)) => {
-            if crate::commands::codex_instance::cli_resume::cli_allows_auto_switch(
-                codex_account::get_codex_home(),
-            ).await {
-                None
-            } else {
-                Some("cli_busy")
-            }
-        }
-        _ => Some("launch_mode_unavailable"),
+/// Shared by switch-only and switch-and-launch paths. A failed activity probe
+/// is a safe stop, never authorization to terminate an unobserved runtime.
+pub(crate) async fn ensure_codex_runtime_idle_for_switch(instance_id: &str) -> Result<(), String> {
+    let reason = tokio::time::timeout(Duration::from_secs(8), runtime_switch_block_reason(instance_id))
+        .await.unwrap_or(Some("desktop_activity_unknown"));
+    match reason {
+        None => Ok(()),
+        Some("desktop_busy" | "cli_busy") => Err("CODEX_SWITCH_RUNTIME_BUSY".to_string()),
+        Some(_) => Err("CODEX_SWITCH_ACTIVITY_UNKNOWN".to_string()),
     }
 }
 

@@ -54,6 +54,7 @@ const ERROR_KEYS: Record<string, string> = {
   AI_BROWSER_PROFILE_ARCHIVED: 'profileArchived',
   AI_BROWSER_PROFILE_BUSY: 'profileBusy',
   AI_BROWSER_STORAGE: 'storage',
+  AI_BROWSER_LINK_STORAGE: 'linkStorage',
   AI_BROWSER_LIMIT: 'limit',
   AI_BROWSER_LAUNCH_FAILED: 'launchFailed',
   AI_BROWSER_FOCUS_FAILED: 'focusFailed',

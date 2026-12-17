@@ -114,10 +114,13 @@ export async function switchInstanceAccount(
 }
 
 export const closeAllInstances = service.closeAllInstances;
-export async function openInstanceWindow(instanceId: string): Promise<void> {
+export async function openInstanceWindow(instanceId: string, expectedAccountId?: string): Promise<void> {
+  const args = { instanceId, ...(expectedAccountId ? { expectedAccountId } : {}) };
   return withCodexPathRecovery(
-    () => service.openInstanceWindow(instanceId),
-    { key: codexPathRecoveryKey("codex_open_instance_window", { instanceId }) },
+    () => expectedAccountId
+      ? invoke<void>("codex_open_instance_window", args)
+      : service.openInstanceWindow(instanceId),
+    { key: codexPathRecoveryKey("codex_open_instance_window", args) },
   );
 }
 

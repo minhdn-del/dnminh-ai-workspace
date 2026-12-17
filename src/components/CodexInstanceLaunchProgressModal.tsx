@@ -250,22 +250,23 @@ export function CodexInstanceLaunchProgressModal() {
           const isAuthRequired = authFailure !== null;
           const unconfirmed = isCodexLaunchUnconfirmed(payload.error);
           const countryFailed = steps.some(step => step.id === "checkProxyCountry" && step.status === "error");
-          const markedSteps = steps.map((step) =>
-            countryFailed && step.id !== "checkProxyCountry" && step.status === "running"
-              ? { ...step, status: "pending" as const } :
-            step.status === "running"
-              ? {
-                  ...step,
-                  status: isAuthRequired || unconfirmed
-                    ? ("warning" as const)
-                    : ("error" as const),
-                  details: {
-                    ...step.details,
-                    error: payload.error || t("common.failed", "失败"),
-                  },
-                }
-              : step,
-          );
+          const markedSteps = steps.map((step): LaunchStepState => {
+            if (unconfirmed && step.id === "startClient") {
+              return { ...step, status: "warning", details: { ...step.details, error: undefined } };
+            }
+            if (step.status !== "running") return step;
+            if (countryFailed && step.id !== "checkProxyCountry") {
+              return { ...step, status: "pending" };
+            }
+            return {
+              ...step,
+              status: isAuthRequired ? "warning" : "error",
+              details: {
+                ...step.details,
+                error: payload.error || t("common.failed", "失败"),
+              },
+            };
+          });
           return {
             ...base,
             status: unconfirmed ? "unconfirmed" : isAuthRequired ? "auth-required" : "error",
@@ -902,7 +903,7 @@ export function CodexInstanceLaunchProgressModal() {
             </div>
           )}
           <div className="codex-switch-step-list">
-            {state.steps.map((step) => {
+            {state.steps.filter((step) => state.status !== "unconfirmed" || step.status !== "pending").map((step) => {
               const detailLines = stepDetails(step);
               const failureValue = step.details.error || state.error;
               const failureKey = codexLaunchErrorKey(failureValue);

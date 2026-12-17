@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { reusableCodexDesktopInstance } from '../utils/codexRunningInstance.ts';
 
 const source = ts.createSourceFile('useCodexAccountsAccessController.tsx', readFileSync(
   new URL('./useCodexAccountsAccessController.tsx', import.meta.url), 'utf8',
@@ -21,6 +22,7 @@ function harness(overrides: Record<string, any> = {}) {
       return { id: args[0], api_provider_id: 'deepseek', api_instance_access_mode: args[1] };
     },
     resolveCodexProviderBindAccountId: (account: any) => account.api_instance_access_mode ? `${account.id}:${account.api_instance_access_mode}` : account.id,
+    reusableCodexDesktopInstance,
     buildCodexAccountPresentation: (account: any) => ({ displayName: account.id }),
     openCodexCliLaunchModal: (...args: any[]) => { calls.cli.push(args); },
     restoreLaunchPreviewInstanceId: () => {},
@@ -121,6 +123,7 @@ test('only an explicit non-default CLI switch-and-start requests background cont
     ['cli', true, true, [['preview', 'selected-account']]],
   ] as const) {
     const calls: string[][] = [];
+    let statusReads = 0;
     const h = harness({
       activeLaunchPreviewAccount: { id: 'selected-account' },
       launchPreviewInstanceId: 'managed',
@@ -140,6 +143,17 @@ test('only an explicit non-default CLI switch-and-start requests background cont
         async fetchInstances() {},
       },
       codexInstanceService: {
+        async listInstancesForLaunchConfirmation() {
+          statusReads++;
+          return [{ id: 'managed', name: 'Managed fixture', userDataDir: '/fixture/managed',
+            extraArgs: '', createdAt: 1, launchMode, bindAccountId: 'selected-account',
+            // A CLI process must never be reused as a desktop window. The
+            // desktop case represents a stopped instance that needs launching.
+            running: launchMode === 'cli' }];
+        },
+        async openInstanceWindow() {
+          assert.fail('CLI processes and stopped desktops must not take the focus shortcut');
+        },
         async startInstance(id: string, options: { expectedSwitchBinding: string }) {
           calls.push(['start CLI', id, options.expectedSwitchBinding]);
         },
@@ -152,5 +166,7 @@ test('only an explicit non-default CLI switch-and-start requests background cont
     });
     assert.equal(await h.context.handleExecuteLaunchPreview(start), true);
     assert.deepEqual(calls, expected);
+    assert.equal(statusReads, start && !terminalPreview ? 1 : 0,
+      'only switch-and-start checks desktop reuse; CLI preview and switch-only do not probe');
   }
 });

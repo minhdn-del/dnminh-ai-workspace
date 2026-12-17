@@ -1,5 +1,5 @@
 /*
- * DNMINH LightSession safe rendering mode, version 1.
+ * DNMINH Chat Mượt rendering engine, version 3.
  * Original implementation; not the 11me/light-session browser extension.
  * See docs/LIGHTSESSION.md for scope, source review and limitations.
  * No message text, credentials, network, storage or native bridge is accessed.
@@ -24,7 +24,12 @@
   let observer;
   let timer;
   let frame;
-  let epoch = 0;
+  // Keep a structural index; only newly eligible or mutated older turns need
+  // protected-widget checks. Streaming changes in the newest turns are free.
+  let eligible = new Set();
+  let knownTurns = new Set();
+  const pending = new Set();
+  let structureDirty = true;
 
   function restore(turn) {
     const properties = owned.get(turn);
@@ -41,60 +46,68 @@
   }
 
   function protectedTurn(turn) {
-    return turn.matches(PROTECTED) || Boolean(turn.querySelector(PROTECTED));
+    return Boolean(turn.closest(PROTECTED)) || Boolean(turn.querySelector(PROTECTED));
+  }
+
+  function applyBatch() {
+    frame = undefined;
+    if (!enabled || disposed) return;
+    const measurements = [];
+    // Read a bounded batch before writing; no layout read per streamed token.
+    for (let count = 0; count < BATCH_SIZE && pending.size; count++) {
+      const turn = pending.values().next().value;
+      pending.delete(turn);
+      if (!turn.isConnected || !eligible.has(turn) || protectedTurn(turn)) {
+        restore(turn);
+        continue;
+      }
+      if (owned.has(turn)) continue;
+      const rect = turn.getBoundingClientRect();
+      if (!(rect.height > 0) || !(rect.width > 0)) continue;
+      const style = window.getComputedStyle(turn);
+      if (style.contentVisibility && style.contentVisibility !== 'visible') continue;
+      const verticalEdges = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+        .reduce((total, name) => total + (Number.parseFloat(style[name]) || 0), 0);
+      measurements.push([turn, `auto ${Math.max(1, rect.height - verticalEdges)}px`]);
+    }
+    for (const [turn, intrinsicSize] of measurements) {
+      const changes = [
+        ['contain-intrinsic-block-size', intrinsicSize],
+        ['content-visibility', 'auto'],
+      ].map(([name, value]) => [name, turn.style.getPropertyValue(name),
+        turn.style.getPropertyPriority(name), value]);
+      owned.set(turn, changes);
+      for (const change of changes) {
+        turn.style.setProperty(change[0], change[3]);
+        change[3] = turn.style.getPropertyValue(change[0]);
+      }
+    }
+    scheduleBatch();
+  }
+
+  function scheduleBatch() {
+    if (enabled && !disposed && pending.size && frame === undefined) {
+      frame = window.requestAnimationFrame(applyBatch);
+    }
   }
 
   function scan() {
     timer = undefined;
     if (!enabled || disposed) return;
-    if (frame !== undefined) window.cancelAnimationFrame(frame);
-    const thisEpoch = ++epoch;
-    const turns = Array.from(document.querySelectorAll(`main ${TURN}`))
-      .filter((turn) => /^conversation-turn-\d+$/.test(turn.getAttribute('data-testid') || ''));
-    const eligible = new Set(turns.slice(0, Math.max(0, turns.length - RECENT_TURNS))
-      .filter((turn) => !protectedTurn(turn)));
-    for (const turn of owned.keys()) {
-      if (!turn.isConnected || !eligible.has(turn)) restore(turn);
-    }
-    const queue = Array.from(eligible).filter((turn) => !owned.has(turn));
-    let cursor = 0;
-
-    function applyBatch() {
-      frame = undefined;
-      if (!enabled || disposed || thisEpoch !== epoch) return;
-      const measurements = [];
-      // Read one small batch before writing styles. No synchronous layout per
-      // streamed token, and no one-frame walk of every message's layout.
-      for (let count = 0; count < BATCH_SIZE && cursor < queue.length; count++, cursor++) {
-        const turn = queue[cursor];
-        if (!turn.isConnected || protectedTurn(turn)) continue;
-        const rect = turn.getBoundingClientRect();
-        if (!(rect.height > 0) || !(rect.width > 0)) continue;
-        const style = window.getComputedStyle(turn);
-        // Keep any virtualization already supplied by the website in charge.
-        if (style.contentVisibility && style.contentVisibility !== 'visible') continue;
-        const verticalEdges = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
-          .reduce((total, name) => total + (Number.parseFloat(style[name]) || 0), 0);
-        const height = Math.max(1, rect.height - verticalEdges);
-        measurements.push([turn, `auto ${height}px`]);
+    if (structureDirty) {
+      structureDirty = false;
+      const turns = Array.from(document.querySelectorAll(`main ${TURN}`))
+        .filter((turn) => /^conversation-turn-\d+$/.test(turn.getAttribute('data-testid') || '')
+          && !turn.parentElement?.closest(TURN));
+      knownTurns = new Set(turns);
+      const next = new Set(turns.slice(0, Math.max(0, turns.length - RECENT_TURNS)));
+      for (const turn of eligible) {
+        if (!next.has(turn)) { pending.delete(turn); restore(turn); }
       }
-      for (const [turn, intrinsicSize] of measurements) {
-        const changes = [
-          ['contain-intrinsic-block-size', intrinsicSize],
-          ['content-visibility', 'auto'],
-        ].map(([name, value]) => [name, turn.style.getPropertyValue(name),
-          turn.style.getPropertyPriority(name), value]);
-        owned.set(turn, changes);
-        for (const change of changes) {
-          turn.style.setProperty(change[0], change[3]);
-          // CSSOM normalizes fractional pixel values; remember its exact value
-          // so disabling also restores non-integer heights correctly.
-          change[3] = turn.style.getPropertyValue(change[0]);
-        }
-      }
-      if (cursor < queue.length) frame = window.requestAnimationFrame(applyBatch);
+      for (const turn of next) if (!eligible.has(turn)) pending.add(turn);
+      eligible = next;
     }
-    if (queue.length) frame = window.requestAnimationFrame(applyBatch);
+    scheduleBatch();
   }
 
   function scheduleScan() {
@@ -105,24 +118,54 @@
     return node.nodeType === 1 && (node.matches(TURN) || Boolean(node.querySelector(TURN)));
   }
 
+  function markTurn(turn) {
+    if (turn && eligible.has(turn)) {
+      pending.add(turn);
+      scheduleScan();
+    }
+  }
+
+  function markStructure() {
+    structureDirty = true;
+    // Pause measurements until the latest recent-turn boundary is known.
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    frame = undefined;
+    scheduleScan();
+  }
+
   function observe() {
     if (!enabled || disposed || !document.documentElement) return;
     observer = new MutationObserver((records) => {
       for (const record of records) {
         if (record.type === 'attributes') {
-          if (record.target.closest(TURN) || (record.attributeName === 'data-testid'
-            && record.target.matches('article'))) { scheduleScan(); return; }
+          // A renamed article may enter or leave the structural index.
+          if (record.attributeName === 'data-testid' && record.target.matches('article')) {
+            markStructure();
+          } else {
+            const turn = record.target.closest(TURN);
+            if (turn) markTurn(turn);
+            // An ancestor can become an editor/dialog without changing any
+            // article. Recheck only its affected turns; this is not streaming.
+            else if (record.target.querySelector(TURN)) {
+              for (const candidate of eligible) {
+                if (record.target.contains(candidate)) markTurn(candidate);
+              }
+            }
+          }
           continue;
         }
         const changed = [...record.addedNodes, ...record.removedNodes];
-        if (changed.some(relevantNode)) { scheduleScan(); return; }
-        // An inline editor/media widget added to an older message takes
-        // priority. Ordinary streamed text and markdown spans do not rescan.
-        if (record.target.nodeType === 1 && record.target.closest(TURN)
-          && changed.some((node) => node.nodeType === 1
-            && (node.matches(PROTECTED) || node.querySelector(PROTECTED)))) {
-          scheduleScan(); return;
+        const turn = record.target.nodeType === 1 ? record.target.closest(TURN) : null;
+        // Markdown widgets can append large subtrees on every token. A known
+        // recent article cannot change the outer conversation structure.
+        if (turn && knownTurns.has(turn) && !eligible.has(turn)) continue;
+        if (!turn || !knownTurns.has(turn)) {
+          if (changed.some(relevantNode)) markStructure();
         }
+        // Ignore text/markdown streaming and the newest turns. An older
+        // message's protected editor or media addition/removal is local work.
+        if (turn && eligible.has(turn) && changed.some((node) => node.nodeType === 1
+          && (node.matches(PROTECTED) || node.querySelector(PROTECTED)))) markTurn(turn);
       }
     });
     observer.observe(document.documentElement, {
@@ -135,7 +178,6 @@
   }
 
   function stop() {
-    epoch++;
     if (timer !== undefined) window.clearTimeout(timer);
     if (frame !== undefined) window.cancelAnimationFrame(frame);
     timer = frame = undefined;
@@ -143,6 +185,10 @@
     observer = undefined;
     document.removeEventListener('DOMContentLoaded', observe);
     for (const turn of owned.keys()) restore(turn);
+    pending.clear();
+    eligible.clear();
+    knownTurns.clear();
+    structureDirty = true;
   }
 
   function setEnabled(value) {
@@ -161,9 +207,13 @@
     enumerable: false,
     writable: false,
     value: Object.freeze({
-      version: 1,
+      version: 3,
       supported,
       setEnabled,
+      getStatus() {
+        return Object.freeze({ version: 3, supported, enabled,
+          turns: knownTurns.size, optimized: owned.size, pending: pending.size });
+      },
       dispose() { enabled = false; disposed = true; stop(); },
     }),
   });

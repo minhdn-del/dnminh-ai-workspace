@@ -120,7 +120,8 @@ test('only Codex and its API service are grouped by default and explicit layouts
     assertDefaultGrouping(migrated);
     assert.deepEqual(migrated.orderedEntryIds.slice(0, 2), ['group:codex-suite', 'platform:zed']);
     assert.deepEqual(migrated.hiddenEntryIds, ['group:codex-suite']);
-    assert.deepEqual(migrated.sidebarEntryIds, ['platform:trae', 'platform:trae_solo', 'platform:trae_cn', 'platform:trae_solo_cn']);
+    assert.deepEqual(migrated.sidebarEntryIds, [], 'retired Trae shortcuts must not return when importing old layouts');
+    assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).sidebarEntryIds, old.sidebarEntryIds);
     assert.equal(migrated.apiRelayEntryOrder, 1);
     assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).orderedEntryIds, old.orderedEntryIds);
     assert.equal(storage.getItem(key), savedAppLayout, 'imports do not write the old cache');

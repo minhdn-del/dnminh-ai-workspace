@@ -28,4 +28,4 @@ export interface EmbeddedActivation {
   elapsed_ms: number;
 }
 
-export type EmbeddedBrowserAction = 'back' | 'forward' | 'reload' | 'home' | 'zoom';
+export type EmbeddedBrowserAction = 'back' | 'forward' | 'reload' | 'home' | 'zoom' | 'downloads' | 'downloadfolder';

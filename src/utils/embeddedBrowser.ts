@@ -39,6 +39,7 @@ const ERROR_KEYS: Record<string, string> = {
   AI_BROWSER_EMBEDDED_POLICY: 'blocked',
   AI_BROWSER_EMBEDDED_NAVIGATION_BLOCKED: 'blocked',
   AI_BROWSER_EMBEDDED_LIMIT: 'limit',
+  AI_BROWSER_EMBEDDED_DOWNLOADS: 'downloads',
   AI_BROWSER_UNSUPPORTED: 'unsupported',
   AI_BROWSER_PROFILE_ARCHIVED: 'archived',
   AI_BROWSER_ARCHIVED: 'archived',

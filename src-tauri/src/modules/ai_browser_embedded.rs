@@ -42,6 +42,8 @@ pub enum EmbeddedAction {
     Reload,
     Home,
     Zoom,
+    Downloads,
+    DownloadFolder,
 }
 
 #[cfg(target_os = "windows")]

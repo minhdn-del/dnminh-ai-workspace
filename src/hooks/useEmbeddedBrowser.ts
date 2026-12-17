@@ -6,6 +6,9 @@ import type { EmbeddedBounds, EmbeddedBrowserAction, EmbeddedSession } from '../
 import { hasNativeSurfaceOverlay, nativeViewportBounds, sameEmbeddedBounds } from '../utils/embeddedBrowser';
 
 export interface EmbeddedExternalLink { profile_id: string; request_id: string; origin: string }
+type FailedEmbeddedOperation =
+  | { profileId: string; kind: 'action'; action: EmbeddedBrowserAction; zoom?: number }
+  | { profileId: string; kind: 'lightSession'; enabled: boolean };
 
 /** Owns only the native surface's placement and display intent. Session lifetime
  * belongs to Rust and deliberately survives page unmounts and shell overlays. */
@@ -29,6 +32,7 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
   const latestRequest = useRef(0);
   const latestStatusRequest = useRef(0);
   const activationFailed = useRef(false);
+  const failedOperation = useRef<FailedEmbeddedOperation | null>(null);
   const schedule = useRef<() => void>(() => {});
   const activating = useRef<Promise<void> | null>(null);
   const externalRequest = useRef<string | null>(null);
@@ -152,6 +156,7 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
     setOpeningId(null);
     setError(null);
     activationFailed.current = false;
+    failedOperation.current = null;
     displayKey.current = null;
     let disposed = false;
     let hidden = false;
@@ -242,39 +247,63 @@ export function useEmbeddedBrowser(profileId: string | null, viewport: RefObject
   async function action(actionName: EmbeddedBrowserAction, zoomFactor?: number) {
     const id = currentProfile.current;
     if (!id || actionBusy) return;
-    setActionBusy(true); setError(null);
+    setActionBusy(true); setError(null); failedOperation.current = null;
     try { await service.action(id, actionName, zoomFactor); }
-    catch (cause) { if (mounted.current && currentProfile.current === id) setError(cause); }
+    catch (cause) {
+      if (mounted.current && currentProfile.current === id) {
+        failedOperation.current = { profileId: id, kind: 'action', action: actionName, zoom: zoomFactor };
+        setError(cause);
+      }
+    }
     finally { if (mounted.current) setActionBusy(false); }
   }
 
   async function toggleLightSession(enabled: boolean) {
     const id = currentProfile.current;
     if (!id || actionBusy) return;
-    setActionBusy(true); setError(null);
+    setActionBusy(true); setError(null); failedOperation.current = null;
     try {
       await service.lightSession(id, enabled);
       if (mounted.current) setSessions((previous) => previous.map((session) => session.profile_id === id
         ? { ...session, light_session_enabled: enabled } : session));
-    } catch (cause) { if (mounted.current && currentProfile.current === id) setError(cause); }
+    } catch (cause) {
+      if (mounted.current && currentProfile.current === id) {
+        failedOperation.current = { profileId: id, kind: 'lightSession', enabled };
+        setError(cause);
+      }
+    }
     finally { if (mounted.current) setActionBusy(false); }
   }
 
   async function retry() {
-    if (supported === null) return refreshStatus();
+    if (supported !== true) return refreshStatus();
+    // Retrying a toolbar action must retry that operation, not reload an
+    // otherwise healthy conversation and discard its draft or active stream.
+    const previous = failedOperation.current;
+    if (previous?.profileId === currentProfile.current) {
+      return previous.kind === 'action'
+        ? action(previous.action, previous.zoom)
+        : toggleLightSession(previous.enabled);
+    }
     // An existing page can still be hidden after its activation failed. Reload
     // does not make it visible, and would needlessly discard the unsent draft.
     if (activationFailed.current || !sessions.some((session) => session.profile_id === currentProfile.current)) {
       return activate();
     }
-    return action('reload');
+    // Display, geometry and blocked-popup warnings never authorize reloading
+    // a healthy page. Refresh the scale and reactivate the same warm surface.
+    try {
+      const scale = await getCurrentWindow().scaleFactor();
+      if (Number.isFinite(scale) && scale > 0) nativeScale.current = scale;
+      return activate();
+    } catch (cause) { if (mounted.current) setError(cause); }
   }
 
   async function release() {
     const id = currentProfile.current;
     if (!id) return false;
     released.current = id;
-    setActionBusy(true); setError(null);
+    setActionBusy(true); setError(null); failedOperation.current = null;
     try {
       await hide();
       await service.close(id);

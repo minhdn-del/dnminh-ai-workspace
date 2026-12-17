@@ -95,7 +95,7 @@ import { useWorkbuddyInstanceStore } from '../stores/useWorkbuddyInstanceStore';
 import { useMinimaxCodeInstanceStore } from '../stores/useMinimaxCodeInstanceStore';
 import { useZcodeInstanceStore } from '../stores/useZcodeInstanceStore';
 import { useT3codeInstanceStore } from '../stores/useT3codeInstanceStore';
-import { ALL_PLATFORM_IDS, isAccountPlatform, PLATFORM_PAGE_MAP, PlatformId } from '../types/platform';
+import { ALL_PLATFORM_IDS, isMenuVisiblePlatform, isAccountPlatform, PLATFORM_PAGE_MAP, PlatformId } from '../types/platform';
 import type { InstanceProfile } from '../types/instance';
 import { isPrivacyModeEnabledByDefault, maskSensitiveValue } from '../utils/privacy';
 import { getPlatformLabel, renderPlatformIcon } from '../utils/platformMeta';
@@ -369,7 +369,7 @@ export function FloatingCardWindow() {
     // Prefer layout order, but only platforms enabled for menu bar (菜单栏显示).
     for (const platformId of orderedPlatformIds) {
       if (!ALL_PLATFORM_IDS.includes(platformId) || seen.has(platformId)) continue;
-      if (!isAccountPlatform(platformId)) continue;
+      if (!isAccountPlatform(platformId) || !isMenuVisiblePlatform(platformId)) continue;
       if (remoteHiddenPlatformSet.has(platformId)) continue;
       if (!trayEnabled.has(platformId)) continue;
       ordered.push(platformId);
@@ -379,7 +379,7 @@ export function FloatingCardWindow() {
     // Keep tray-enabled platforms that are not yet in orderedPlatformIds.
     for (const platformId of trayPlatformIds) {
       if (!ALL_PLATFORM_IDS.includes(platformId) || seen.has(platformId)) continue;
-      if (!isAccountPlatform(platformId)) continue;
+      if (!isAccountPlatform(platformId) || !isMenuVisiblePlatform(platformId)) continue;
       if (remoteHiddenPlatformSet.has(platformId)) continue;
       ordered.push(platformId);
       seen.add(platformId);

@@ -4,6 +4,46 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+### Điều phối ngay trong cuộc trò chuyện
+
+- Chọn Codex hoặc Claude làm CEO của dự án. Giới hạn số tài khoản và nhận kết quả tại cùng phiên.
+- Tìm lại dự án và điểm lưu trên máy. Giữ các phiên đang chạy khi đổi tài khoản.
+- Chặn đổi CEO giữa lúc giao việc. Tách lượt phân công và tổng hợp khỏi quyền sửa tệp.
+
+## [1.3.2] - 2026-12-17
+
+### Kiểm tra MCP
+
+- Dùng đúng thư mục khi kiểm tra kết nối của Claude Code. Chỉ rõ khi thư mục chưa được tin cậy hoặc tên máy chủ bị trùng.
+- Báo tệp khởi động bị thiếu trong cấu hình MCP của Codex.
+
+## [1.3.1] - 2026-12-17
+
+### Thư mục và kết nối
+
+- Tìm worktree theo tên nhánh, thư mục hoặc mã Git. Xem thay đổi và các khai báo MCP của Codex và Claude Code trước khi giao việc.
+- Kiểm tra lại vị trí và nhánh khi xác nhận. Giữ nguyên phiên có lịch, tệp đính kèm hoặc hội thoại.
+
+## [1.3.0] - 2026-12-17
+
+### Điều phối trên Windows
+- Bảng việc, quan hệ phụ thuộc, ghi nhớ theo thư mục và hạn mức lượt AI mỗi ngày.
+- CEO có thể giao việc, soát độc lập, yêu cầu sửa và chuyển tiếp giữa các tài khoản được chọn.
+- Tính số phiên đồng thời theo tải máy. Khi mở lại, quyền sửa và tự động chạy đều tắt.
+
+## [1.2.0] - 2026-12-17
+
+### Điều phối công việc
+
+- Bật CEO trong một phiên Codex để tự phân công, mở và đổi tên các phiên con, theo dõi theo nhóm và báo cáo ngay tại phiên đó.
+- Tự lưu và tạm dừng khi một cửa sổ hạn mức Codex còn tối đa 5%. Xem lại nội dung trước khi chuyển sang bản nháp ở tài khoản khác.
+- Quản lý các phiên Codex, Claude Code và Antigravity trong giao diện tiếng Việt. Hiển thị tài khoản, hạn mức và ngữ cảnh khi có dữ liệu.
+- Ghim phiên chính theo dự án, xem mã thay đổi, mở lại các lượt Codex gần đây và gom báo cáo theo lựa chọn.
+- Chia việc cho nhiều phiên Codex. Có thể phân tích song song hoặc để một phiên thực hiện trước khi các phiên khác kiểm tra độc lập.
+- Tạo thư mục Git riêng khi có xác nhận. Đưa quyền ghi về tắt khi mở lại ứng dụng.
+
 ## [1.1.0] - 2026-11-30
 
 ### 新增

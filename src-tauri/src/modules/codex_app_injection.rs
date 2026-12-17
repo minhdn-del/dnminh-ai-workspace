@@ -58,9 +58,12 @@ pub(crate) use resume::{
 
 #[path = "codex_app_injection_activity.rs"]
 mod activity;
+#[path = "codex_app_activity_state.rs"]
+mod activity_state;
+pub(crate) use activity_state::DesktopActivity;
 pub(crate) use activity::{
-    capture_before_desktop_stop, capture_default_desktop_thread, default_desktop_activity,
-    record_after_desktop_stop, reopen_desktop_thread_after_switch, DesktopActivity,
+    capture_before_desktop_stop, capture_default_desktop_thread, desktop_activity_for_instance,
+    record_after_desktop_stop, reopen_desktop_thread_after_switch,
 };
 
 use crate::commands::codex::{

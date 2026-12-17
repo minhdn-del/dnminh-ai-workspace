@@ -748,9 +748,9 @@ export function GrokInstancesContent({
         appType="grok"
         isSupported={isSupported}
         unsupportedTitleKey="common.shared.instances.unsupported.title"
-        unsupportedTitleDefault="暂不支持当前系统"
+        unsupportedTitleDefault="Chưa hỗ trợ hệ điều hành này"
         unsupportedDescKey="grok.instances.unsupported"
-        unsupportedDescDefault="Grok CLI 多开仅支持 macOS、Windows 和 Linux。"
+        unsupportedDescDefault="Nhiều phiên Grok CLI chỉ hỗ trợ macOS, Windows và Linux."
         onInstanceStarted={handleInstanceStarted}
         onInstanceStartError={handleInstanceStartError}
         resolveStartSuccessMessage={() =>

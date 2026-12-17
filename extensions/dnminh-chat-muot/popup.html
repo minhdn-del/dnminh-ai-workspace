@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNMINH Chat mượt</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><span class="brand">DNMINH</span><h1>Chat mượt</h1><p>Dành cho hội thoại ChatGPT dài</p></header>
+  <main>
+    <label class="setting"><span>Bật tối ưu chat dài<small>Áp dụng cho các tab ChatGPT</small></span><input id="enabled" type="checkbox" aria-label="Bật tối ưu chat dài"></label>
+    <section class="status" aria-live="polite"><p id="status">Đang kiểm tra…</p><p id="counts"></p></section>
+    <button id="refresh" type="button">Cập nhật trạng thái</button>
+    <p class="note">Giữ đủ nội dung để tìm kiếm, sao chép và chỉnh sửa. Bật/tắt không tải lại trang.</p>
+    <section class="usage" aria-labelledby="usage-heading">
+      <h2 id="usage-heading">Theo dõi nội dung hội thoại</h2>
+      <label class="setting"><span>Ước tính token nội dung đã tải<small>Tùy chọn, mặc định tắt</small></span><input id="usage-enabled" type="checkbox" aria-label="Ước tính token nội dung đã tải"></label>
+      <p class="note">Đếm ký tự trong lời nhắn đã tải rồi chia 4. Đây là ước tính nội dung, không phải token tính phí; không gồm ngữ cảnh lặp, lời nhắc hệ thống hay công cụ ẩn.</p>
+      <button id="export-usage" type="button">Xuất số liệu ước tính</button>
+      <p id="usage-status" class="note" aria-live="polite">Trong app: Quản lý phiên → Tổng hợp token đa nền tảng → Số liệu trò chuyện web → Nhập báo cáo JSON.</p>
+      <button id="clear-usage" class="secondary" type="button">Xóa số liệu đã lưu trên máy</button>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

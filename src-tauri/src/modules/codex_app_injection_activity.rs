@@ -39,17 +39,36 @@ pub(super) async fn default_app_ports() -> Option<Vec<Option<u16>>> {
     .ok()
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum DesktopActivity {
-    Idle,
-    Busy,
-    Unknown,
-}
+pub(crate) async fn desktop_activity_for_instance(instance_id: &str) -> DesktopActivity {
+    use DesktopActivity::{Idle, Unknown};
 
-pub(crate) async fn default_desktop_activity() -> DesktopActivity {
-    use DesktopActivity::{Busy, Idle, Unknown};
-
-    let Some(ports) = default_app_ports().await else {
+    let ports = if instance_id == crate::commands::codex_instance::DEFAULT_INSTANCE_ID {
+        // A desktop may still be alive after changing the preferred launch
+        // mode to CLI. Activity follows running processes, not that preference.
+        tauri::async_runtime::spawn_blocking(|| {
+            process::default_codex_desktop_pids().ok().map(|pids| {
+                pids.into_iter().map(remote_debugging_port_for_pid).collect::<Vec<_>>()
+            })
+        }).await.ok().flatten()
+    } else {
+        let instance_id = instance_id.to_owned();
+        tauri::async_runtime::spawn_blocking(move || {
+            let profile = codex_instance::load_instance_store().ok()?.instances.into_iter()
+                .find(|profile| profile.id == instance_id)?;
+            #[cfg(target_os = "windows")]
+            codex_instance::get_windows_app_user_data_dir(std::path::Path::new(&profile.user_data_dir)).ok()?;
+            // A complete snapshot distinguishes an absent runtime from an
+            // unavailable process scan. Probe every matching root, not a stale
+            // cached PID or an unrelated profile.
+            let entries = process::collect_codex_launch_confirmation_process_entries().ok()?;
+            Some(entries.iter().filter_map(|entry| {
+                process::resolve_codex_pid_from_entries(
+                    None, Some(&profile.user_data_dir), std::slice::from_ref(entry),
+                ).map(remote_debugging_port_for_pid)
+            }).collect::<Vec<_>>())
+        }).await.ok().flatten()
+    };
+    let Some(ports) = ports else {
         return Unknown;
     };
     if ports.is_empty() {
@@ -70,17 +89,11 @@ pub(crate) async fn default_desktop_activity() -> DesktopActivity {
         }
     }))
     .await;
-    if observations.contains(&Busy) {
-        Busy
-    } else if observations.iter().all(|state| *state == Idle) {
-        Idle
-    } else {
-        Unknown
-    }
+    super::activity_state::aggregate_desktop_roots(&observations)
 }
 
 async fn instance_activity(client: &Client, port: u16) -> DesktopActivity {
-    use DesktopActivity::{Busy, Idle, Unknown};
+    use DesktopActivity::Unknown;
 
     let targets = query_targets(client, port).await;
     let observations = join_all(
@@ -97,14 +110,7 @@ async fn instance_activity(client: &Client, port: u16) -> DesktopActivity {
             }),
     )
     .await;
-    // The targets belong to one desktop process and ask the same local app-server.
-    if observations.contains(&Busy) {
-        Busy
-    } else if observations.contains(&Idle) {
-        Idle
-    } else {
-        Unknown
-    }
+    super::activity_state::aggregate_app_server_views(&observations)
 }
 
 async fn target_activity(url: &str) -> Option<DesktopActivity> {

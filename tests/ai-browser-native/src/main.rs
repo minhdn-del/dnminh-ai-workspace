@@ -18,7 +18,9 @@ mod smoke {
     use tao::{event::Event, event_loop::{ControlFlow, EventLoop},
         platform::run_return::EventLoopExtRunReturn, window::{Window, WindowBuilder}};
     use wry::{WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
-    use super::ai_browser_embedded_security_windows::configure_webview_security;
+    use super::ai_browser_embedded_security_windows::{
+        configure_webview_security, open_profile_downloads, profile_download_folder,
+    };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -201,6 +203,14 @@ mod smoke {
             let a = view_a.as_ref().unwrap();
             let boot_a = eval(&mut event_loop, a, "window.fixtureBootId")?;
             let boot_b = eval(&mut event_loop, &view_b, "window.fixtureBootId")?;
+            // These call the same native helpers as the toolbar. Runtime
+            // execution requires Windows; a cross-check only verifies types.
+            let download_folder = profile_download_folder(a)?;
+            assert!(PathBuf::from(download_folder).is_absolute());
+            a.set_visible(true)?;
+            open_profile_downloads(a)?;
+            assert_eq!(eval(&mut event_loop, a, "window.fixtureBootId")?, boot_a);
+            assert_eq!(eval(&mut event_loop, a, "document.querySelector('#draft').value")?, "draft-a");
             for _ in 0..30 {
                 let start = Instant::now();
                 a.set_visible(false)?;

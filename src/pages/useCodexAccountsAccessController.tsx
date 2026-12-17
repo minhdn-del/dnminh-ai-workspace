@@ -28,6 +28,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
    type CodexLaunchPreviewLaunchOptions,
  } from "../components/codex/CodexLaunchPreviewModal";
 import { isCodexLaunchCancelled } from '../utils/codexLaunchCancellation';
+import { reusableCodexDesktopInstance } from '../utils/codexRunningInstance';
 import {
   CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY,
   persistCodexLaunchPreviewLastInstanceId,
@@ -703,6 +704,29 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
        const account = activeLaunchPreviewAccount;
        if (!account) return false;
         persistCodexLaunchPreviewLastInstanceId(account.id, launchPreviewInstanceId);
+        if (launchAfterSwitch && launchOptions?.reuseRunningInstance !== false && !launchPreviewCliIntent && !isCodexApiKeyAccount(account)) {
+          const liveInstances = await codexInstanceService.listInstancesForLaunchConfirmation();
+          const reusable = reusableCodexDesktopInstance(
+            liveInstances, launchPreviewInstanceId, resolveCodexProviderBindAccountId(account), account.app_speed ?? "standard",
+          );
+          if (reusable) {
+            try {
+              await codexInstanceService.openInstanceWindow(reusable.id, account.id);
+              setLaunchPreviewAccount(null);
+              setMessage({ tone: "success", text: t("codex.switchSafety.openedExistingInstance", {
+                instance: reusable.isDefault ? t("instances.defaultName") : reusable.name,
+              }) });
+              return true;
+            } catch (error) {
+              // A profile may have been changed outside this app. If its
+              // native credential snapshot disagrees, use the guarded switch.
+              if (String(error).replace(/^Error:\s*/, "") !== "CODEX_SWITCH_BINDING_FAILED") {
+                console.warn("[Codex Focus] Could not focus the existing runtime", error);
+                throw new Error(t("codex.switchSafety.focusFailed"));
+              }
+            }
+          }
+        }
         let launchAccount = account;
         if (isCodexApiKeyAccount(account) && launchOptions?.providerAccessMode) {
           launchAccount = await updateAccountInstanceAccess(

@@ -229,21 +229,37 @@ struct CliOwner {
     managed_daemon: bool,
 }
 
-pub(crate) async fn cli_allows_auto_switch(home: PathBuf) -> bool {
+pub(crate) enum CliSwitchActivity {
+    Idle,
+    Busy,
+    Unknown,
+}
+
+pub(crate) async fn cli_switch_activity(home: PathBuf) -> CliSwitchActivity {
     let profile = home.clone();
     let owners = tokio::task::spawn_blocking(move || configured_cli_owners(&profile)).await;
     let Ok(Ok(owners)) = owners else {
-        return false;
+        return CliSwitchActivity::Unknown;
     };
     match owners.as_slice() {
-        [] => true,
+        [] => CliSwitchActivity::Idle,
         #[cfg(unix)]
         [CliOwner {
             pid,
             managed_daemon: true,
-        }] => crate::modules::codex_cli_daemon::managed_daemon_is_idle(&home, pid.as_u32()).await,
-        _ => false,
+        }] => {
+            if crate::modules::codex_cli_daemon::managed_daemon_is_idle(&home, pid.as_u32()).await {
+                CliSwitchActivity::Idle
+            } else {
+                CliSwitchActivity::Busy
+            }
+        }
+        _ => CliSwitchActivity::Busy,
     }
+}
+
+pub(crate) async fn cli_allows_auto_switch(home: PathBuf) -> bool {
+    matches!(cli_switch_activity(home).await, CliSwitchActivity::Idle)
 }
 
 fn configured_cli_owners(home: &Path) -> Result<Vec<CliOwner>, String> {

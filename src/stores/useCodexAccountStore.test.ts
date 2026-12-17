@@ -10,11 +10,12 @@ import { mergeCodexSubscriptionUpdate } from '../utils/codexSubscriptionSync';
 import { isCodexAccountDisplayCache } from '../types/codex';
 import { toCodexAccountDisplayCache } from '../utils/codexProxyCache';
 
-function setup(options: { missing?: boolean; fail?: boolean; failAfterCommit?: boolean; deferCurrent?: boolean; cache?: boolean; deferList?: boolean } = {}) {
+function setup(options: { missing?: boolean; fail?: boolean; failAfterCommit?: boolean; deferCurrent?: boolean; cache?: boolean; deferList?: boolean; waitForIdle?: boolean } = {}) {
   let lists = 0, currents = 0, switches = 0;
   let currentId = 'b';
   const currentRead = options.deferCurrent ? deferred<any>() : null;
   const listRead = options.deferList ? deferred<any>() : null;
+  const pendingSwitch = options.waitForIdle ? deferred<void>() : null;
   const events: any[] = [], hydrations: any[] = [];
   const authoritative = { id: 'a', email: 'fresh@example.com', token_generation: 2, quota: { hourly_percentage: 70, weekly_percentage: 80 },
     account_password: 'fixture-password' };
@@ -23,6 +24,7 @@ function setup(options: { missing?: boolean; fail?: boolean; failAfterCommit?: b
     async getCurrentCodexAccount() { currents++; return currentRead ? currentRead.promise : { id: currentId }; },
     async switchCodexAccount() {
       switches++;
+      if (pendingSwitch) await pendingSwitch.promise;
       if (options.fail) throw new Error('requires_reauth');
       currentId = 'a';
       if (options.failAfterCommit) throw new Error('CODEX_SESSION_STARTUP_QUICK_TIMEOUT');
@@ -56,6 +58,7 @@ function setup(options: { missing?: boolean; fail?: boolean; failAfterCommit?: b
   const store = exports.useCodexAccountStore;
   return { store, events, hydrations, readForEditing: exports.readCodexAccountForEditing, counts: () => ({ lists, currents, switches }),
     resolveList: () => listRead?.resolve([authoritative]),
+    cancelSwitchWait: () => pendingSwitch?.reject(new Error('CODEX_START_CANCELLED')),
     resolveCurrent: () => currentRead?.resolve({ id: currentId }) };
 }
 
@@ -127,6 +130,21 @@ test('failed switch still reloads authoritative reauthorization state and emits 
   await assert.rejects(s.store.getState().switchAccount('a'), /requires_reauth/); await settlePromises();
   assert.deepEqual(s.counts(), { lists: 2, currents: 1, switches: 1 }); assert.equal(s.events.length, 0);
   assert.equal(s.store.getState().currentAccount.id, 'b', 'credential rejection must retain the actual old account');
+});
+
+test('a queued idle wait and its cancellation never optimistically replace the current account', async () => {
+  const s = setup({ waitForIdle: true });
+  s.store.setState({ currentAccount: { id: 'b' } });
+  const switching = s.store.getState().switchAccount('a');
+  await settlePromises();
+  assert.equal(s.counts().switches, 1);
+  assert.equal(s.store.getState().currentAccount.id, 'b');
+  assert.equal(s.events.length, 0);
+  s.cancelSwitchWait();
+  await assert.rejects(switching, /CODEX_START_CANCELLED/);
+  await settlePromises();
+  assert.equal(s.store.getState().currentAccount.id, 'b');
+  assert.equal(s.events.length, 0);
 });
 
 test('a post-commit startup failure reports immediately and later reconciles the actual switched current account', async () => {

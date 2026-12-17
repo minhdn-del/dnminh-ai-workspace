@@ -1,5 +1,6 @@
 export type Page =
   | 'dashboard'
+  | 'agent-hub'
   | 'ai-browser'
   | 'manual'
   | 'api-relay'
@@ -39,6 +40,7 @@ export type Page =
 /** Pages that tray / floating-card restore may navigate to after main-window recreate. */
 export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'dashboard',
+  'agent-hub',
   'ai-browser',
   'manual',
   'api-relay',

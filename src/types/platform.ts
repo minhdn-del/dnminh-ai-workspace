@@ -60,7 +60,31 @@ export function isAccountPlatform(platformId: PlatformId): boolean {
   return !ACCOUNTLESS_PLATFORM_IDS.includes(platformId);
 }
 
-export const MENU_HIDDEN_PLATFORM_IDS: PlatformId[] = ['antigravity_ide'];
+// Preserve legacy IDs for reading saved data, without offering new sessions or polling.
+export const RETIRED_PLATFORMS: readonly PlatformId[] = [
+  'github-copilot',
+  'windsurf',
+  'kiro',
+  'cursor',
+  'grok',
+  'codebuddy',
+  'codebuddy_cn',
+  'qoder',
+  'qoder_cn',
+  'zcode',
+  'trae',
+  'trae_solo',
+  'trae_cn',
+  'trae_solo_cn',
+  'workbuddy',
+  'workbuddy_ai',
+  'minimaxcode',
+];
+export const MENU_HIDDEN_PLATFORM_IDS: PlatformId[] = ['antigravity_ide', ...RETIRED_PLATFORMS];
+
+export function retiredPlatform(id: string) {
+  return RETIRED_PLATFORMS.some((value) => value.replace(/_/g, '-') === id.replace(/_/g, '-'));
+}
 
 export const MENU_VISIBLE_PLATFORM_IDS: PlatformId[] = ALL_PLATFORM_IDS.filter(
   (platformId) => !MENU_HIDDEN_PLATFORM_IDS.includes(platformId),

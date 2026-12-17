@@ -456,11 +456,22 @@ fn normalize_config(
     }
 }
 
+// Keep the on-disk catalog intact for older profiles and backups.
+pub(crate) fn is_retired(id: &str) -> bool {
+    matches!(id.trim().replace('-', "_").as_str(),
+        "github_copilot" | "windsurf" | "kiro" | "cursor" | "grok" | "codebuddy"
+        | "codebuddy_cn" | "qoder" | "qoder_cn" | "zcode" | "trae" | "trae_solo"
+        | "trae_cn" | "trae_solo_cn" | "workbuddy" | "workbuddy_ai" | "minimaxcode")
+}
+
 /// 平台是否在「平台布局」中被用户禁用。
 ///
 /// 后台自动活动（token 保活、账号扫描等）统一用这个入口判断是否跳过某平台。
 /// 注意「隐藏」只影响显示，这里判断的是「禁用」集合，两者正交。
 pub fn is_platform_enabled(platform_id: &str) -> bool {
+    if is_retired(platform_id) {
+        return false;
+    }
     let disabled = load_tray_layout().disabled_platform_ids;
     if disabled.is_empty() {
         return true;

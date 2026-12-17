@@ -11,6 +11,13 @@ include!("claude_account_desktop_auth.rs");
 include!("claude_account_cli_sync.rs");
 include!("claude_account_oauth_updates.rs");
 
+// Only project the display index. Do not load account secrets or repair profiles.
+pub(crate) fn workspace_display_accounts() -> Vec<serde_json::Value> {
+    let Ok(index)=load_index() else{return vec![]};
+    let current=crate::modules::provider_current_state::resolve_existing_current_account_id("claude_desktop_account",index.accounts.iter().map(|a|a.id.as_str()));
+    index.accounts.iter().map(|a|serde_json::json!({"email":a.email,"current":Some(&a.id)==current.as_ref()})).collect()
+}
+
 #[cfg(any(test, target_os = "macos"))]
 #[path = "claude_desktop_code_sessions.rs"]
 mod desktop_code_sessions;

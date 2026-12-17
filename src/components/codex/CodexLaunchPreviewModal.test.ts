@@ -6,6 +6,8 @@ import ts from "typescript";
 import { buildCodexModelRoutingValue, resolveRoutingCatalog } from "../../utils/codexModelRoutingValue.ts";
 import { deferred, settlePromises } from "../../../tests/helpers/reactHookHarness";
 import { isCodexLaunchCancelled } from '../../utils/codexLaunchCancellation';
+import { codexLaunchErrorKey } from '../../utils/codexLaunchProgress';
+import { codexCountryErrorValues } from '../../utils/codexProxyCountry';
 
 // Exercise the production callbacks with controlled IPC completion order. This
 // deliberately excludes rendering, native dialogs and real account/config data.
@@ -58,6 +60,7 @@ function harness(routing = false, overlay = "global-progress-overlay") {
   const savedInstance = { id: "synthetic", saved: true };
   const c: Record<string, any> = {
     isCodexLaunchCancelled,
+    codexLaunchErrorKey, codexCountryErrorValues,
     configSession: { current: 1 }, configWritePending: { current: false },
     contextReloadRequest: { current: 0 }, contextReloadPending: { current: false },
     loading: false, contextConfigSnapshot: null,
@@ -488,6 +491,33 @@ test('a changed instance can restart without unsaved edits', async () => {
   h.read.resolve({}); await pending;
   assert.equal(h.events.includes('launch'), true);
   assert.equal(h.events.some((event) => event.endsWith('-write')), false);
+});
+
+test('changed preview configuration explicitly prevents reusing the old running process', async () => {
+  const h = harness();
+  let options: any;
+  Object.assign(h.c, { dirty: false, instanceConfigChanged: true, loadedInstanceKey: 'outdated',
+    onExecute: async (_launch: boolean, value: unknown) => { options = value; },
+  });
+  const pending = h.c.handlers.handleExecute(true);
+  h.read.resolve({}); await pending;
+  assert.equal(options.reuseRunningInstance, false);
+});
+
+test('switch safety failures in the preview select translated messages', async () => {
+  for (const [code, key] of [
+    ['CODEX_SWITCH_RUNTIME_BUSY', 'codex.switchSafety.runtimeBusy'],
+    ['CODEX_SWITCH_ACTIVITY_UNKNOWN', 'codex.switchSafety.activityUnknown'],
+    ['CODEX_SWITCH_WAIT_TIMEOUT', 'codex.switchSafety.waitTimeout'],
+  ]) {
+    const h = harness();
+    let error: unknown;
+    Object.assign(h.c, { dirty: false, setError: (value: unknown) => { error = value; },
+      onExecute: async () => { throw new Error(code); },
+    });
+    await h.c.handlers.handleExecute(false);
+    assert.equal(error, key);
+  }
 });
 
 test('explicit Save still preserves external changes and a subsequent start uses current config', async () => {

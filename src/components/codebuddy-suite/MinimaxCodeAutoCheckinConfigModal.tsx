@@ -308,7 +308,7 @@ export function MinimaxCodeAutoCheckinConfigModal({
                         <div className="history-log-header" onClick={() => toggleExpand(log.id)}>
                           <div className="history-log-main-info">
                             <span className="log-timestamp">{log.timestamp}</span>
-                            <span className="log-duration-badge" title="累计签到耗时">
+                            <span className="log-duration-badge" title={t('common.checkinDuration', 'Total check-in time')}>
                               <Clock size={11} />
                               {formatDuration(log.durationMs)}
                             </span>

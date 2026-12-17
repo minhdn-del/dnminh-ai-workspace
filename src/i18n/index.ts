@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import enResources from '../locales/en.json';
-import zhCnResources from '../locales/zh-CN.json';
+import viResources from '../locales/vi.json';
 
 type LocaleModule = { default: Record<string, unknown> };
 
@@ -37,6 +37,7 @@ export const supportedLanguages = [
 ];
 
 const localeLoaders: Record<string, () => Promise<LocaleModule>> = {
+  'zh-cn': () => import('../locales/zh-CN.json'),
   'zh-tw': () => import('../locales/zh-tw.json'),
   ja: () => import('../locales/ja.json'),
   es: () => import('../locales/es.json'),
@@ -49,7 +50,6 @@ const localeLoaders: Record<string, () => Promise<LocaleModule>> = {
   tr: () => import('../locales/tr.json'),
   pl: () => import('../locales/pl.json'),
   cs: () => import('../locales/cs.json'),
-  vi: () => import('../locales/vi.json'),
   ar: () => import('../locales/ar.json'),
   id: () => import('../locales/id.json'),
 };
@@ -58,10 +58,14 @@ const loadedLanguages = new Set<string>();
 let initPromise: Promise<void> | null = null;
 let i18nBootstrapped = false;
 
+i18n.on('languageChanged', (language: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+});
+
 export function normalizeLanguage(lang: string): string {
   const trimmed = lang.trim();
   if (!trimmed) {
-    return 'zh-cn';
+    return 'vi';
   }
 
   if (languageAliases[trimmed]) {
@@ -78,7 +82,7 @@ export function normalizeLanguage(lang: string): string {
 
 function resolveSupportedLanguage(lang: string): string {
   const normalized = normalizeLanguage(lang);
-  return supportedLanguages.includes(normalized) ? normalized : 'en';
+  return supportedLanguages.includes(normalized) ? normalized : 'vi';
 }
 
 async function ensureLanguageResources(lang: string): Promise<string> {
@@ -100,17 +104,14 @@ async function ensureLanguageResources(lang: string): Promise<string> {
 
 function getSavedLanguage(): string {
   try {
-    return resolveSupportedLanguage(localStorage.getItem('app-language') || 'en');
+    return resolveSupportedLanguage(localStorage.getItem('app-language') || 'vi');
   } catch {
-    return 'en';
+    return 'vi';
   }
 }
 
 function getBootstrapLanguage(savedLanguage: string): string {
-  if (savedLanguage === 'zh-cn') {
-    return 'zh-cn';
-  }
-  return 'en';
+  return savedLanguage === 'en' ? 'en' : 'vi';
 }
 
 function bootstrapI18n(savedLanguage: string): string {
@@ -124,10 +125,10 @@ function bootstrapI18n(savedLanguage: string): string {
     .init({
       resources: {
         en: { translation: enResources },
-        'zh-cn': { translation: zhCnResources },
+        vi: { translation: viResources },
       },
       lng: bootstrapLanguage,
-      fallbackLng: 'en',
+      fallbackLng: workspaceLocale || 'en',
       supportedLngs: supportedLanguages,
       lowerCaseLng: true,
       load: 'currentOnly',
@@ -138,17 +139,19 @@ function bootstrapI18n(savedLanguage: string): string {
     });
 
   loadedLanguages.add('en');
-  loadedLanguages.add('zh-cn');
+  loadedLanguages.add('vi');
   i18nBootstrapped = true;
   return bootstrapLanguage;
 }
 
-export async function initI18n(): Promise<void> {
+let workspaceLocale: string | undefined;
+export async function initI18n(locale?: string): Promise<void> {
+  if (locale) workspaceLocale = resolveSupportedLanguage(locale);
   if (initPromise) {
     return initPromise;
   }
 
-  const savedLanguage = getSavedLanguage();
+  const savedLanguage = workspaceLocale ?? getSavedLanguage();
   const bootstrapLanguage = bootstrapI18n(savedLanguage);
 
   initPromise = (async () => {
@@ -158,14 +161,19 @@ export async function initI18n(): Promise<void> {
     if (i18n.language !== savedLanguage) {
       await i18n.changeLanguage(savedLanguage);
     }
-  })();
+  })().catch((error: unknown) => {
+    // A damaged optional language chunk must not prevent the workspace from
+    // opening. Vietnamese/English are already bundled; keep the saved choice
+    // so selecting that language can retry loading its resources later.
+    console.warn('[i18n] Could not load the saved language; using bundled labels.', error);
+  });
 
   return initPromise;
 }
 
 export async function syncLanguage(lang: string): Promise<string> {
   await initI18n();
-  const resolved = await ensureLanguageResources(lang);
+  const resolved = await ensureLanguageResources(workspaceLocale ?? lang);
   if (i18n.language !== resolved) {
     await i18n.changeLanguage(resolved);
   }
@@ -188,7 +196,7 @@ export async function changeLanguage(lang: string): Promise<void> {
  * 获取当前语言
  */
 export function getCurrentLanguage(): string {
-  return normalizeLanguage(i18n.language || 'zh-CN');
+  return normalizeLanguage(i18n.language || 'vi');
 }
 
 export default i18n;

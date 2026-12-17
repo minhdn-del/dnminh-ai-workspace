@@ -1,7 +1,12 @@
 import type { InstanceProfile } from '../types/instance';
 
+function confirmationMessage(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error ?? ''))
+    .replace(/^(?:(?:Error|CodexSwitchAccountError):\s*)+/, '');
+}
+
 export function isCodexLaunchUnconfirmed(error: unknown): boolean {
-  const message = String(error ?? '').replace(/^Error:\s*/, '');
+  const message = confirmationMessage(error);
   return message.startsWith('CODEX_START_CONFIRMATION_UNCERTAIN:')
     || message === 'Codex startup confirmation failed: no stable new default process';
 }
@@ -13,7 +18,7 @@ function normalizeDirectory(path: string): string {
 }
 
 export function codexLaunchExcludedPids(error: unknown): number[] {
-  const message = String(error ?? '').replace(/^Error:\s*/, '');
+  const message = confirmationMessage(error);
   if (!message.startsWith('CODEX_START_CONFIRMATION_UNCERTAIN:')) return [];
   try {
     const value = JSON.parse(message.slice('CODEX_START_CONFIRMATION_UNCERTAIN:'.length));

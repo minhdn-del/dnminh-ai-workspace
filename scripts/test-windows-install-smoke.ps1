@@ -10,6 +10,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+$expected = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../package.json') -Raw | ConvertFrom-Json).version
+if ($expected -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric release version' }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $report = [ordered]@{
     schemaVersion = 2
@@ -19,7 +21,7 @@ $report = [ordered]@{
     sourceWorkflowRunId = $ExpectedRunId
     smokeWorkflowRunId = $env:GITHUB_RUN_ID
     expectedProduct = 'DNMINH AI Workspace'
-    expectedVersion = '1.1.0'
+    expectedVersion = $expected
     package = [ordered]@{ verified = $false; installerHashesVerified = $false }
     msi = [ordered]@{ metadataVerified = $false; installationTested = $false }
     nsis = [ordered]@{ installed = $false; exitCode = $null }
@@ -182,7 +184,7 @@ function Read-MsiMetadata([string]$Path) {
 }
 
 function Test-ExpectedVersion([string]$Value) {
-    return $Value -match '^1\.1\.0(?:\.0)?$'
+    return $Value -match ('^' + [regex]::Escape($expected) + '(?:\.0)?$')
 }
 
 function Capture-Evidence([IntPtr]$Window, [string]$Name) {
@@ -218,7 +220,7 @@ try {
     Require-Check ($buildFiles.Count -eq 1 -and $hashFiles.Count -eq 1 -and $nsisFiles.Count -eq 1 -and $msiFiles.Count -eq 1) 'artifact_file_count_mismatch'
     $build = Get-Content -LiteralPath $buildFiles[0].FullName -Raw | ConvertFrom-Json
     Require-Check ($build.sourceCommit -ceq $ExpectedSourceCommit -and [string]$build.workflowRunId -eq $ExpectedRunId) 'artifact_provenance_mismatch'
-    Require-Check ($build.product -ceq 'DNMINH AI Workspace' -and $build.version -eq '1.1.0' -and $build.signed -eq $false -and $build.channel -eq 'preview') 'artifact_product_mismatch'
+    Require-Check ($build.product -ceq 'DNMINH AI Workspace' -and $build.version -ceq $expected -and $build.signed -eq $false -and $build.channel -eq 'preview') 'artifact_product_mismatch'
     $expectedHashes = @{}
     foreach ($line in @(Get-Content -LiteralPath $hashFiles[0].FullName)) {
         Require-Check ($line -match '^([0-9a-fA-F]{64})\s+\*?(.+)$') 'invalid_installer_hash_record'

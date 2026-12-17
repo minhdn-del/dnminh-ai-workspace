@@ -4,7 +4,9 @@ import { MENU_VISIBLE_PLATFORM_IDS, PLATFORM_PAGE_MAP } from '../types/platform'
 import { matchesPlatformSearch } from './platformSearch';
 
 test('platform search exposes every navigable platform in the current catalog', () => {
-  assert.equal(MENU_VISIBLE_PLATFORM_IDS.length, 23);
+  assert.deepEqual(MENU_VISIBLE_PLATFORM_IDS, [
+    'claude_manager', 'codex', 'codex_api_service', 'antigravity', 't3code', 'zed',
+  ]);
   for (const id of MENU_VISIBLE_PLATFORM_IDS) {
     assert.ok(PLATFORM_PAGE_MAP[id]);
     assert.ok(matchesPlatformSearch(id, id, ''));

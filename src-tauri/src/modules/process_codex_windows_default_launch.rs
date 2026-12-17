@@ -8,27 +8,84 @@ enum CodexDefaultLaunchFailure {
 }
 
 #[cfg(any(test, target_os = "windows"))]
-fn codex_default_store_shell_command(
-    system_root: &Path,
+fn codex_default_store_app_id(
     package: &CodexRegisteredLaunch,
     codex_home: Option<&str>,
-    extra_args: &[String],
     has_env_overrides: bool,
-) -> Option<Command> {
-    // Explorer activates the installed app through the shell and cannot pass
-    // our process environment or command-line switches to it.
-    if codex_home.is_some()
-        || has_env_overrides
-        || extra_args.iter().any(|arg| !arg.trim().is_empty())
-    {
+) -> Option<String> {
+    // The system activation broker uses the default profile and environment.
+    // Keep the package helper whenever explicit environment variables are required.
+    if codex_home.is_some() || has_env_overrides {
         return None;
     }
-    let mut explorer = Command::new(system_root.join("explorer.exe"));
-    explorer.arg(format!(
-        r"shell:AppsFolder\{}!{}",
-        package.family_name, package.app_id
-    ));
-    Some(explorer)
+    Some(format!("{}!{}", package.family_name, package.app_id))
+}
+
+/// Quote each argument for the Windows command-line parser.
+#[cfg(any(test, target_os = "windows"))]
+fn codex_store_activation_arguments(extra_args: &[String]) -> String {
+    let mut command_line = String::new();
+    for arg in build_codex_windows_profile_args(extra_args, None) {
+        if !command_line.is_empty() {
+            command_line.push(' ');
+        }
+        command_line.push('"');
+        let mut backslashes = 0;
+        for ch in arg.chars() {
+            if ch == '\\' {
+                backslashes += 1;
+                continue;
+            }
+            if ch == '"' {
+                backslashes = backslashes * 2 + 1;
+            }
+            command_line.extend(std::iter::repeat_n('\\', backslashes));
+            command_line.push(ch);
+            backslashes = 0;
+        }
+        command_line.extend(std::iter::repeat_n('\\', backslashes * 2));
+        command_line.push('"');
+    }
+    command_line
+}
+
+#[cfg(target_os = "windows")]
+fn activate_codex_default_store_app(app_id: &str, extra_args: &[String]) -> Result<u32, String> {
+    use windows::core::HSTRING;
+    use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
+        COINIT_APARTMENTTHREADED,
+    };
+    use windows::Win32::UI::Shell::{
+        ApplicationActivationManager, IApplicationActivationManager, AO_NOERRORUI,
+    };
+
+    let app_id = HSTRING::from(app_id);
+    let arguments = HSTRING::from(codex_store_activation_arguments(extra_args));
+    // COM must be initialized on this blocking worker. If it was already
+    // initialized in another apartment, use it without changing its lifetime.
+    let initialized = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    if initialized.is_err() && initialized != RPC_E_CHANGED_MODE {
+        return Err(format!("{CODEX_PACKAGE_CLIENT_NOT_CREATED}COM initialization failed: {initialized:?}"));
+    }
+    let result = (|| {
+        let manager: IApplicationActivationManager = unsafe {
+            CoCreateInstance(&ApplicationActivationManager, None, CLSCTX_INPROC_SERVER)
+        }
+        .map_err(|error| format!("{CODEX_PACKAGE_CLIENT_NOT_CREATED}Windows activation service unavailable: {:?}", error.code()))?;
+        unsafe { manager.ActivateApplication(&app_id, &arguments, AO_NOERRORUI) }
+            .map_err(|error| match error.code().0 as u32 {
+                0x80070490 | 0x80070002 | 0x80070003 | 0x80073CF1 => {
+                    format!("CODEX_PACKAGE_REGISTRATION_CHANGED: Windows activation returned {:?}", error.code())
+                }
+                _ => format!("CODEX_ACTIVATION_UNCERTAIN: Windows activation returned {:?}", error.code()),
+            })
+    })();
+    if initialized.is_ok() {
+        unsafe { CoUninitialize() };
+    }
+    result
 }
 
 #[cfg(any(test, target_os = "windows"))]
@@ -220,54 +277,33 @@ fn try_windows_codex_default_path(
                 .into_iter()
                 .map(|(key, value)| (key.to_string(), value)),
         );
-        let shell_dispatched = std::env::var_os("SystemRoot")
-            .filter(|root| !root.is_empty())
-            .and_then(|root| {
-                codex_default_store_shell_command(
-                    Path::new(&root),
-                    &package,
-                    codex_home,
-                    extra_args,
-                    !env.is_empty(),
-                )
-            })
-            .is_some_and(|mut shell| match spawn_command_with_trace(&mut shell) {
-                Ok(_) => {
+        let confirmed = activate_codex_default_package_with_refresh(
+            package,
+            |package| {
+                let pid = if let Some(app_id) =
+                    codex_default_store_app_id(package, codex_home, !env.is_empty())
+                {
                     crate::modules::logger::log_info(&format!(
-                        "[Codex Start] strategy=system-store-entry family={} app_id={}",
-                        package.family_name, package.app_id,
+                        "[Codex Start] strategy=windows-app-activation id={app_id}"
                     ));
-                    true
-                }
-                Err(error) => {
-                    crate::modules::logger::log_warn(&format!(
-                        "[Codex Start] Explorer could not start: {error}"
+                    activate_codex_default_store_app(&app_id, extra_args)
+                } else {
+                    crate::modules::logger::log_info(&format!(
+                        "[Codex Start] strategy=package-identity family={} app_id={} launch_path={}",
+                        package.family_name,
+                        package.app_id,
+                        package.executable
                     ));
-                    false
-                }
-            });
-        let confirmed = if shell_dispatched {
-            // Explorer's own PID is never the client. Confirm the app below.
-            package
-        } else {
-            crate::modules::logger::log_info(&format!(
-                "[Codex Start] strategy=package-identity family={} app_id={} launch_path={}",
-                package.family_name,
-                package.app_id,
-                launch_path.display()
-            ));
-            activate_codex_default_package_with_refresh(
-                package,
-                |package| {
                     run_codex_package_activation(package, codex_home, None, extra_args, &env)
-                        .map(|pid| receipt_pid = Some(pid))
-                },
-                || {
-                    query_codex_registered_launch(selected)?
-                        .ok_or_else(|| "No registered Codex GUI application".into())
-                },
-            )?
-        };
+                }?;
+                receipt_pid = Some(pid);
+                Ok(())
+            },
+            || {
+                query_codex_registered_launch(selected)?
+                    .ok_or_else(|| "No registered Codex GUI application".into())
+            },
+        )?;
         launch_path = PathBuf::from(confirmed.executable);
         package_family = Some(confirmed.family_name);
     } else {

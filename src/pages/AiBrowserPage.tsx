@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, ExternalLink, Globe2, Home, Info, Loader2, Maximize2, Minus, Monitor, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Search, ShieldCheck, Undo2, X, Zap } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronRight, Download, ExternalLink, FolderOpen, Globe2, Home, Info, Loader2, Maximize2, Minus, Monitor, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Search, ShieldCheck, Undo2, X, Zap } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AiBrowserKind, AiBrowserOpenMode, AiBrowserProfile } from '../types/aiBrowser';
@@ -218,8 +218,14 @@ export function AiBrowserPage() {
           <div className={`ai-browser-session-status is-${status}`} role="status"><span />{t(`aiBrowser.embedded.${status}`)}</div>
           <button type="button" role="switch" aria-checked={embedded.session?.light_session_enabled ?? false} className={`ai-browser-light-toggle${embedded.session?.light_session_enabled ? ' is-enabled' : ''}`}
             disabled={!nativeReady || embedded.actionBusy} onClick={() => void embedded.toggleLightSession(!embedded.session?.light_session_enabled)} title={t('aiBrowser.embedded.lightHelp')}>
-            <Zap size={14} /><span>LightSession</span><small>{t('aiBrowser.embedded.safeMode')}</small><span className="ai-browser-switch-track" aria-hidden="true"><span /></span>
+            <Zap size={14} /><span>{t('aiBrowser.embedded.smoothChat')}</span><small>{t('aiBrowser.embedded.safeMode')}</small><span className="ai-browser-switch-track" aria-hidden="true"><span /></span>
           </button>
+          <button type="button" className="ai-browser-downloads" disabled={!nativeReady || nativeBusy}
+            aria-label={t('aiBrowser.embedded.downloads')} title={t('aiBrowser.embedded.downloadsHelp')}
+            onClick={() => void embedded.action('downloads')}><Download size={14} /><span>{t('aiBrowser.embedded.downloads')}</span></button>
+          <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy}
+            aria-label={t('aiBrowser.embedded.downloadFolder')} title={t('aiBrowser.embedded.downloadFolderHelp')}
+            onClick={() => void embedded.action('downloadfolder')}><FolderOpen size={15} /></button>
           <div className="ai-browser-zoom" role="group" aria-label={t('aiBrowser.embedded.zoom')}>
             <button type="button" className="ai-browser-icon-button" disabled={!nativeReady || nativeBusy || (embedded.session?.zoom_factor ?? 1) <= 0.5} aria-label={t('aiBrowser.embedded.zoomOut')}
               onClick={() => void embedded.action('zoom', Math.max(0.5, Math.round(((embedded.session?.zoom_factor ?? 1) - 0.1) * 10) / 10))}><Minus size={13} /></button>

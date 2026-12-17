@@ -1,5 +1,11 @@
 # DNMINH AI Workspace
 
+## Điều phối dự án trong bản Windows 1.4.0
+
+Mở Agent Hub, chọn dự án rồi chọn **Chọn CEO**. Nếu đang trò chuyện, bấm vương miện trong phiên Codex hoặc Claude muốn dùng. Bạn có thể nhắn “Dùng 3 tài khoản” rồi giao mục tiêu. Ba tài khoản đã gồm CEO. Khi muốn xem lại việc đang dở, nhắn “Tiếp tục”. Ứng dụng chỉ tự chọn khi tìm được một kết quả đủ rõ.
+
+Đăng nhập một tài khoản Claude và các hồ sơ Codex CLI cần dùng. Không cần mở ứng dụng Desktop của từng hãng. Việc sửa tệp tự động của nhóm dùng Codex CLI. Lượt lập kế hoạch và tổng hợp của Claude không có công cụ sửa tệp.
+
 Ứng dụng Windows của DNMINH để quản lý tài khoản AI và các phiên ChatGPT trong một nơi. Repository này được tạo độc lập cho sản phẩm DNMINH AI Workspace, với tên ứng dụng, định danh trình cài đặt và quy trình build riêng.
 
 ## ChatGPT ngay trong cửa sổ ứng dụng — bản 1.1.0 preview
@@ -46,7 +52,7 @@ ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp qu
 
 ## Build Windows x64
 
-Mở [GitHub Actions của repo độc lập](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml). Tải artifact **DNMINH-AI-Workspace-Windows-x64-unsigned** của đúng commit và lượt chạy xanh. Nó chứa `.exe`, `.msi`, `SHA256SUMS.txt`, `BUILD-INFO.json`, NOTICE và giấy phép. Bộ cài hiện chưa ký số; không có updater tự động hoặc feed phát hành từ repo cũ.
+Mở [GitHub Actions](https://github.com/minhdn-del/dnminh-ai-workspace/actions/workflows/dnminh-windows.yml) để xem kết quả theo mã commit. Gói Windows chưa ký số, được mã hóa trước khi tải lên dưới tên **Workspace-Windows-sealed**. Chỉ máy có khóa riêng tương ứng mới mở được. Không lưu khóa riêng trong kho mã hoặc trên máy chạy CI.
 
 Workflow chạy TypeScript, toàn bộ test frontend, Chromium UI/LightSession fixtures, policy/registry tests, WebView2 native fixture qua hai process độc lập, Rust core/OAuth và các hồi quy desktop Windows. Biên dịch bộ cài chạy song song để giảm thời gian chờ, nhưng bước công bố artifact phải xác nhận job kiểm tra của cùng lượt chạy đã đạt. Artifact **DNMINH-AI-Workspace-Test-Evidence** ghi kết quả fixture. Sau đóng gói, workflow cài đúng bộ NSIS vừa tạo và kiểm tra vòng đời ứng dụng thật; artifact **DNMINH-AI-Workspace-Install-Smoke-Evidence** lưu kết quả cùng ảnh. Chỉ dùng run xanh sau cả bước cài thử. Các bài thử dùng hồ sơ tổng hợp chưa đăng nhập, không chứa tài khoản thật.
 

@@ -920,6 +920,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            commands::agent_hub_bridge::agent_hub,
             commands::ai_browser::ai_browser_list_profiles,
             commands::ai_browser::ai_browser_detect_browsers,
             commands::ai_browser::ai_browser_create_profile,
@@ -1047,6 +1048,7 @@ pub fn run() {
             // Claude Instance Commands
             commands::claude_instance::claude_get_instance_defaults,
             commands::claude_instance::claude_list_instances,
+            commands::claude_session_usage::claude_query_session_usage,
             commands::claude_instance::claude_create_instance,
             commands::claude_instance::claude_update_instance,
             commands::claude_instance::claude_delete_instance,

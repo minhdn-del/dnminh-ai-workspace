@@ -33,6 +33,7 @@ import { previewDurableUiSetting } from '../../utils/durableUiSettings';
 import { useCodexProxyAccountName } from './useCodexProxyExitEditor';
 import { CodexAccountPlanBadge } from './CodexAccountPlanBadge';
 import { CodexSessionUsageRequests, usageProjectLabel } from './CodexSessionUsageRequests';
+import { withUsageReadDeadline } from '../../utils/usageReadDeadline';
 
 const ANALYSIS = 'codex.sessionUsage.analysis';
 type UsageTab = 'requests' | 'model' | 'instance' | 'project';
@@ -242,7 +243,7 @@ export function CodexSessionUsageSummary({
     void (async () => {
       let trusted = false;
       try {
-        const cached = await codexInstanceService.querySessionUsage(query);
+        const cached = await withUsageReadDeadline(codexInstanceService.querySessionUsage(query), 10_000);
         if (cancelled) return;
         trusted = hasTrustedSessionUsageCache(cached);
         setReport(cached);
@@ -251,10 +252,10 @@ export function CodexSessionUsageSummary({
         if (!cancelled) setReport(null);
       }
       try {
-        const synced = await codexInstanceService.syncSessionUsage({
+        const synced = await withUsageReadDeadline(codexInstanceService.syncSessionUsage({
           rebuild: false,
           query,
-        });
+        }));
         if (cancelled) return;
         if (synced.report) {
           setReport(synced.report);
@@ -396,7 +397,7 @@ export function CodexSessionUsagePanel({
     setLoading(true);
     setReadError('');
     try {
-      const nextReport = await codexInstanceService.querySessionUsage(nextQuery);
+      const nextReport = await withUsageReadDeadline(codexInstanceService.querySessionUsage(nextQuery));
       if (version === readVersion.current) {
         setSnapshot({ scope, report: nextReport });
       }
@@ -425,10 +426,10 @@ export function CodexSessionUsagePanel({
     setRebuilding(rebuild);
     setScanError('');
     try {
-      const result = await codexInstanceService.syncSessionUsage({
+      const result = await withUsageReadDeadline(codexInstanceService.syncSessionUsage({
         rebuild,
         query: syncQuery,
-      });
+      }));
       if (!mounted.current) return;
       setScanError(result.errors[0] ?? '');
       const sameQuery = initialQuery === latestQuery.current;

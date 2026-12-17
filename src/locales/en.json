@@ -92,7 +92,8 @@
       "launchFailed": "The browser could not be started. Refresh browser detection and try again.",
       "focusFailed": "The existing window could not be brought to the front. Select it from the Windows taskbar.",
       "windowPending": "This profile is already starting. Wait for its window or check the Windows taskbar, then try again.",
-      "unknown": "The action could not be completed. Try again; if it continues, check the app logs."
+      "unknown": "The action could not be completed. Try again; if it continues, check the app logs.",
+      "linkStorage": "Could not save the profile link locally. A created profile is kept; retrying will reuse it."
     },
     "embedded": {
       "title": "ChatGPT",
@@ -155,9 +156,17 @@
         "archived": "Restore the profile before opening ChatGPT.",
         "unknown": "The ChatGPT page action could not finish. Retry or use the external browser.",
         "external": "The link expired or could not open. Close this dialog and click the link in ChatGPT again.",
-        "popup": "The requested popup could not open. Retry the action or use external Chrome/Edge if the sign-in flow is incompatible."
-      }
-    }
+        "popup": "The requested popup could not open. Retry the action or use external Chrome/Edge if the sign-in flow is incompatible.",
+        "downloads": "Could not open downloads or the download folder. Update Microsoft Edge WebView2 Runtime and try again."
+      },
+      "smoothChat": "Smooth chat",
+      "downloads": "Downloads",
+      "downloadsHelp": "View progress, open a file or find its saved location in this profile’s download list.",
+      "downloadFolder": "Open default download folder",
+      "downloadFolderHelp": "Open this profile’s default download folder. If you used Save As elsewhere, find the actual location in Downloads."
+    },
+    "codexLinkedHelp": "A linked profile reuses its saved web session. Check the account shown on ChatGPT before linking.",
+    "codexCreateProfile": "Create a new ChatGPT profile"
   },
   "antigravityLaunch": {
     "standaloneAcp": "Sync standalone ACP / IDE plugin",
@@ -998,7 +1007,8 @@
       "failed": "Could not complete the operation. The last known state is preserved; please retry.",
       "loginAttempt": "Unidentified login attempt",
       "removed": "Removed local account"
-    }
+    },
+    "checkinDuration": "Total check-in time"
   },
   "floatingCard": {
     "selectPlatform": "Switch platform",
@@ -1628,7 +1638,8 @@
         "prepareCredentials": "Prepare credentials",
         "writeProfile": "Write instance profile",
         "startClient": "Start Codex client",
-        "checkProxyCountry": "Check exit country"
+        "checkProxyCountry": "Check exit country",
+        "waitForIdle": "Wait for Codex to become idle"
       },
       "detail": {
         "checkingInstance": "Reading instance configuration...",
@@ -2404,7 +2415,8 @@
       "releaseHistorySectionChanged": "Changed",
       "releaseHistorySectionFixed": "Fixed",
       "releaseHistorySectionRemoved": "Removed",
-      "downloadThisVersion": "Download"
+      "downloadThisVersion": "Download",
+      "upstreamSource": "Upstream source code"
     },
     "saveSettings": "Save Settings",
     "keysVault": {
@@ -3652,7 +3664,8 @@
         "writeCredentials": "Write client credentials",
         "syncSettings": "Sync account settings",
         "startClient": "Start Codex client",
-        "checkProxyCountry": "Check exit country"
+        "checkProxyCountry": "Check exit country",
+        "waitForIdle": "Wait for Codex to become idle"
       },
       "status": {
         "pending": "Waiting",
@@ -7300,6 +7313,20 @@
       "legacyReasonQuota": "Low quota",
       "legacyReasonManual": "Manual reset",
       "legacyReasonCheck": "Background check"
+    },
+    "switchSafety": {
+      "waitingForTask": "Codex is processing a task. The switch will wait until the session is idle.",
+      "checkingActivity": "Checking Codex activity. Credentials have not changed.",
+      "confirmingIdle": "Confirming that the session is idle before switching accounts.",
+      "idleReady": "Codex is confirmed idle.",
+      "waitPreservesRuntime": "The current task and account keep running while waiting. Codex may restart when the switch proceeds; unsent drafts are not guaranteed to be restored.",
+      "cancelWait": "Cancel switch request",
+      "runtimeBusy": "Codex has an active task. The account has not changed; wait for completion and retry.",
+      "activityUnknown": "Could not confirm that Codex is idle. The account has not changed. Close Codex normally after completing your work and retry.",
+      "waitTimeout": "Codex was not ready within 30 minutes. The current account is unchanged; you can request the switch again.",
+      "alreadyRunning": "Another account switch is pending. Complete or cancel it first.",
+      "openedExistingInstance": "Opened the running instance {{instance}} for this account; the current task continues.",
+      "focusFailed": "Could not focus the running Codex window. The current session is unchanged; open that window manually and retry."
     }
   },
   "codebuddy": {
@@ -10363,5 +10390,93 @@
       "restartHint": "Restart Antigravity after first binding, clearing a binding or switching accounts. Proxy failures never fall back to direct connections.",
       "hostHint": "Keep Cockpit running. After restarting Cockpit, launch the client again through Cockpit to restore its proxy entry."
     }
+  },
+  "unifiedUsage": {
+    "storageReadError": "Could not read saved web reports. Check storage access or clear the invalid imported data.",
+    "channels": {
+      "codex": "Codex · desktop / command line",
+      "chatgpt-web": "ChatGPT · web chat",
+      "claude-code": "Claude Code · local logs",
+      "claude-web": "Claude · web chat",
+      "antigravity": "Antigravity"
+    },
+    "ranges": {
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days",
+      "month": "This month",
+      "all": "All data"
+    },
+    "sources": {
+      "codex": "Local Codex logs",
+      "claude": "Usage fields in Claude Code logs",
+      "antigravity": "Local Antigravity scanner",
+      "import": "User-imported report"
+    },
+    "status": {
+      "error": "Could not read source",
+      "loading": "Reading usage…",
+      "partial": "Incomplete data",
+      "unavailable": "No usage data",
+      "imported": "From imported reports",
+      "ready": "Read from local source",
+      "timeout": "Source did not respond within 30 seconds",
+      "stopped": "Stopped waiting for this source"
+    },
+    "fileTooLarge": "Maximum file size is 2 MB.",
+    "imported": "Saved {{count}} usage records; matching records were updated.",
+    "importError": "Could not import the usage report.",
+    "saved": "Usage report saved.",
+    "exportError": "Could not save the file. Choose a writable folder and retry.",
+    "cleared": "Imported web usage has been cleared from the dashboard.",
+    "storageWriteError": "Could not save usage data in application storage.",
+    "loadedContent": "Loaded content · estimated",
+    "estimated": "Estimated",
+    "reported": "Reported by source",
+    "title": "Cross-platform token usage",
+    "subtitle": "Separate Codex, ChatGPT, Claude Code, Claude web and Antigravity",
+    "range": "Period",
+    "channel": "Usage channel",
+    "allChannels": "All channels",
+    "refresh": "Refresh usage",
+    "exportCsv": "Export CSV",
+    "reportedTotal": "Total tokens reported by sources",
+    "estimatedTotal": "Estimated request tokens · separate",
+    "loadedContentTotal": "Loaded content tokens · estimated",
+    "loadingNote": "Reading sources independently; completed sources appear immediately.",
+    "loadedNote": "Total of local data and imported reports in this period.",
+    "partialNote": "Total of available sources; channels without data remain blank.",
+    "updatedAt": "Updated: {{time}}",
+    "overflow": "The total exceeds safe integer limits. Select one channel or a shorter period; individual source values are retained.",
+    "input": "Input",
+    "cached": "Cache read¹",
+    "output": "Output",
+    "total": "Total",
+    "source": "Source and status",
+    "formula": "¹ Input includes cache read/write tokens; output includes thinking when the source separates it. Total = Input + Output. Cache is never added twice.",
+    "scopeNote": "This dashboard uses local logs and user-imported reports in the computer’s time zone. It does not replace account limits or invoices. This version cannot automatically read actual token usage from ChatGPT web, Claude web or Claude Desktop chat; — means unavailable, not zero.",
+    "loadedContentNote": "Loaded content estimates only text available on the page when exported, dated by the snapshot. Only the latest snapshot per session is retained. It excludes repeated context, hidden tokens, limits and provider billing, and is not added to request token totals.",
+    "openCodex": "Open Codex request and session details",
+    "claudeSessions": "Claude Code sessions · up to 200 session/model rows",
+    "session": "Session ID",
+    "model": "Model",
+    "requests": "Requests",
+    "webImport": "Web chat usage · import reports and inspect sources",
+    "importHelp": "Import a JSON token report from a trusted source. Each row needs a request ID, session ID, web channel, timestamp, token counts and provenance. Estimates stay separate. Reimporting the same channel + session ID + request ID updates the existing row.",
+    "importTrust": "The application does not verify imported figures with the provider. Import usage metadata only; no conversation content, cookies or credentials are required.",
+    "extensionImport": "With DNMINH Smooth Chat, choose Estimate/Export in the extension and import the file here. Loaded content tokens remain separate; reimporting a session updates its latest snapshot.",
+    "importJson": "Import JSON report",
+    "template": "Download empty template",
+    "exportJson": "Export imported web data",
+    "clearImported": "Clear imported data",
+    "confirmClear": "Clear all imported web data?",
+    "clearHelp": "Clear imported web data from this dashboard? Export a file first if you need a copy.",
+    "confirm": "Confirm clear",
+    "cancel": "Cancel",
+    "schema": "Show a sample row (figures below are examples only)",
+    "schemaHelp": "channel: chatgpt-web or claude-web. confidence: reported when the source counted tokens, estimated for an estimate. inputTokens includes cachedInputTokens. Limit: 2 MB and 5,000 rows.",
+    "importPreview": "Web reports in this period · {{count}} records, showing the latest 50",
+    "stopWaiting": "Stop waiting",
+    "stoppedNote": "Stopped waiting. Completed sources remain visible; a background scan may still be running."
   }
 }

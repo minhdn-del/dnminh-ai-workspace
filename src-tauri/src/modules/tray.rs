@@ -478,7 +478,7 @@ pub fn create_tray_skeleton<R: Runtime>(
     }
 
     #[cfg(not(target_os = "macos"))]
-    let lang = crate::modules::config::get_user_config().language;
+    let lang = "vi".to_string();
 
     #[cfg(not(target_os = "macos"))]
     let show_window = MenuItem::with_id(
@@ -601,8 +601,7 @@ pub fn create_tray_skeleton<R: Runtime>(
 /// Collect tray labels and current-account quota text without touching native menus.
 #[cfg(not(target_os = "macos"))]
 fn collect_tray_menu_snapshot() -> TrayMenuSnapshot {
-    let config = crate::modules::config::get_user_config();
-    let lang = config.language.clone();
+    let lang = "vi".to_string();
     let ordered_entries = resolve_tray_entries();
     let snapshot_entries: Vec<TrayMenuSnapshotEntry> = ordered_entries
         .iter()
@@ -858,7 +857,7 @@ fn resolve_tray_entries() -> Vec<TrayMenuEntry> {
         .collect();
     let visible = visible
         .into_iter()
-        .filter(|p| !hidden_set.contains(p))
+        .filter(|p| !hidden_set.contains(p) && !crate::modules::tray_layout::is_retired(p.nav_target()))
         .collect::<Vec<_>>();
     let visible_set: HashSet<PlatformId> = visible.iter().copied().collect();
 

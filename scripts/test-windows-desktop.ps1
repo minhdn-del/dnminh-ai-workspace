@@ -42,6 +42,10 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $filters = @(
     'modules::ai_browser'
+    'commands::codex::switch_safety'
+    'modules::codex_app_injection::activity_state'
+    'modules::claude_session_usage'
+    'modules::codex_instance::switch_tests'
     'modules::update_checker'
     'modules::external_import::tests'
     'modules::zcode_oauth::tests'

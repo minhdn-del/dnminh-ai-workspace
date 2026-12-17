@@ -50,9 +50,9 @@ export function ZcodeInstancesContent({
       appType="zcode"
       isSupported={isSupported}
       unsupportedTitleKey="common.shared.instances.unsupported.title"
-      unsupportedTitleDefault="暂不支持当前系统"
+      unsupportedTitleDefault="Chưa hỗ trợ hệ điều hành này"
       unsupportedDescKey="zcode.instances.unsupported"
-      unsupportedDescDefault="ZCode 多开仅支持 macOS、Windows 和 Linux。"
+      unsupportedDescDefault="Nhiều phiên ZCode chỉ hỗ trợ macOS, Windows và Linux."
     />
   );
 }

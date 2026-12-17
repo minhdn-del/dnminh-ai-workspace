@@ -10,32 +10,34 @@ fn package() -> CodexRegisteredLaunch {
 }
 
 #[test]
-fn plain_store_default_uses_explorer_and_the_registered_gui_application_id() {
-    let system_root = Path::new(r"D:\Windows");
-    let args = ["  ".to_owned()];
-    let command = codex_default_store_shell_command(system_root, &package(), None, &args, false)
-        .expect("plain default can use the registered Store entry");
+fn plain_store_default_uses_the_registered_gui_application_id() {
     assert_eq!(
-        Path::new(command.get_program()),
-        system_root.join("explorer.exe")
-    );
-    assert_eq!(
-        command.get_args().collect::<Vec<_>>(),
-        [std::ffi::OsStr::new(r"shell:AppsFolder\OpenAI.Codex_pub!Gui")]
+        codex_default_store_app_id(&package(), None, false).as_deref(),
+        Some("OpenAI.Codex_pub!Gui")
     );
 }
 
 #[test]
-fn store_default_preserves_custom_home_proxy_environment_and_arguments() {
-    let root = Path::new(r"C:\Windows");
+fn store_default_preserves_custom_home_and_proxy_environment() {
     let package = package();
-    assert!(
-        codex_default_store_shell_command(root, &package, Some(r"D:\Profile"), &[], false)
-            .is_none()
+    assert!(codex_default_store_app_id(&package, Some(r"D:\Profile"), false).is_none());
+    assert!(codex_default_store_app_id(&package, None, true).is_none());
+}
+
+#[test]
+fn store_activation_quotes_args_without_reusing_an_old_profile() {
+    let args = [
+        "--remote-debugging-port=9222".to_owned(),
+        r"--path=D:\Work folder\".to_owned(),
+        r#"--text=embedded "quote""#.to_owned(),
+        "--user-data-dir".to_owned(),
+        r"D:\Other profile".to_owned(),
+    ];
+    assert_eq!(
+        codex_store_activation_arguments(&args),
+        r#""--remote-debugging-port=9222" "--path=D:\Work folder\\" "--text=embedded \"quote\"""#
     );
-    assert!(codex_default_store_shell_command(root, &package, None, &[], true).is_none());
-    let args = ["--remote-debugging-port=9222".to_owned()];
-    assert!(codex_default_store_shell_command(root, &package, None, &args, false).is_none());
+    assert!(codex_store_activation_arguments(&[]).is_empty());
 }
 
 #[test]

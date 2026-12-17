@@ -1,0 +1,60 @@
+.unified-usage {
+  border: 1px solid var(--border-color, #e4e5e7);
+  border-radius: 14px;
+  background: var(--bg-secondary, #fff);
+  color: var(--text-primary, #25292e);
+  margin: 12px 0;
+  min-width: 0;
+}
+.unified-usage__toggle {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  border: 0; border-radius: 14px; background: transparent; color: inherit;
+  padding: 14px 16px; text-align: left; cursor: pointer;
+}
+.unified-usage__toggle > span { flex: 1; }
+.unified-usage small { display: block; color: var(--text-secondary, #656c76); font-size: 11px; margin-top: 3px; }
+.unified-usage__toggle strong { font-size: 14px; }
+.unified-usage__body { padding: 0 16px 16px; }
+.unified-usage__toolbar, .unified-usage__actions, .unified-usage__confirm { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+.unified-usage__toolbar label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+.unified-usage__body button, .unified-usage select {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
+  padding: 7px 10px; border: 1px solid var(--border-color, #e4e5e7); border-radius: 8px;
+  color: inherit; background: var(--bg-primary, #fafafa); font-size: 12px; cursor: pointer;
+}
+.unified-usage button:focus-visible, .unified-usage select:focus-visible, .unified-usage summary:focus-visible { outline: 2px solid var(--accent-color, #39826a); outline-offset: 2px; }
+.unified-usage button:disabled { opacity: .55; cursor: default; }
+.unified-usage__kpis { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; margin: 14px 0; }
+.unified-usage__kpis > div { border: 1px solid var(--border-color, #e4e5e7); border-radius: 10px; padding: 12px; min-width: 190px; }
+.unified-usage__kpis span { font-size: 12px; color: var(--text-secondary, #656c76); }
+.unified-usage__kpis strong { display: block; margin-top: 5px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.unified-usage__kpis > p { flex: 1; min-width: 180px; align-self: center; margin: 0; font-size: 12px; color: var(--text-secondary, #656c76); line-height: 1.6; }
+.unified-usage__table-wrap { max-width: 100%; overflow-x: auto; }
+.unified-usage table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.unified-usage th, .unified-usage td { text-align: right; padding: 10px 9px; border-bottom: 1px solid var(--border-color, #e4e5e7); font-variant-numeric: tabular-nums; vertical-align: top; }
+.unified-usage th:first-child, .unified-usage td:first-child, .unified-usage__source { text-align: left; }
+.unified-usage thead th { font-weight: 500; color: var(--text-secondary, #656c76); white-space: nowrap; }
+.unified-usage tbody th { font-weight: 500; min-width: 190px; }
+.unified-usage__source { min-width: 160px; }
+.unified-usage__total { font-weight: 650; }
+.unified-usage__note, .unified-usage__details p { font-size: 12px; color: var(--text-secondary, #656c76); line-height: 1.65; margin: 10px 0; }
+.unified-usage__details { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color, #e4e5e7); }
+.unified-usage summary { cursor: pointer; font-size: 12px; font-weight: 550; line-height: 1.6; }
+.unified-usage__details > details { margin-top: 12px; }
+.unified-usage pre { padding: 12px; overflow-x: auto; background: var(--bg-primary, #f6f7f8); border-radius: 8px; font-size: 11px; }
+.unified-usage__id { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unified-usage caption { text-align: left; padding: 12px 0 4px; color: var(--text-secondary, #656c76); }
+.unified-usage__confirm { align-items: center; margin: 12px 0; font-size: 12px; }
+.unified-usage__notice, .unified-usage__error { padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.5; }
+.unified-usage__notice { background: rgba(43, 128, 98, .09); }
+.unified-usage__error { color: var(--danger-color, #a63c35); background: rgba(180, 60, 50, .08); }
+.unified-usage__spin { animation: unified-usage-spin 1.2s linear infinite; }
+@keyframes unified-usage-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .unified-usage__spin { animation: none; } }
+@media (max-width: 680px) {
+  .unified-usage__body { padding: 0 10px 12px; }
+  .unified-usage__kpis > div { flex: 1; min-width: 150px; }
+  .unified-usage__toolbar label { flex: 1; min-width: 150px; }
+  .unified-usage__toolbar select { width: 100%; }
+  .unified-usage__toggle small { line-height: 1.5; }
+}

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useEscCloseTopmost } from '../hooks/useEscClose';
 import { OverviewTabsHeader } from '../components/OverviewTabsHeader';
+import { UnifiedUsagePanel } from '../components/usage/UnifiedUsagePanel';
 import {
   SingleSelectDropdown,
   type SingleSelectOption,
@@ -545,6 +546,7 @@ export function AntigravityTokenUsagePage({
         )}
       />
 
+      <UnifiedUsagePanel />
       <div className="ag-token-usage-panel">
         <div className="ag-token-usage__intro">
           <div>

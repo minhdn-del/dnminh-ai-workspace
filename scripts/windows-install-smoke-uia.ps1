@@ -98,7 +98,7 @@ try {
     # WRY children are sibling HWNDs, so even the binding query excludes them.
     $shellNativeRoot = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$baselineWindows[0])
     if ($null -eq $shellNativeRoot) { throw 'Shell accessibility root unavailable' }
-    $nav = Find-Control $shellNativeRoot @('ChatGPT') ([System.Windows.Automation.ControlType]::Button)
+    $nav = Find-Control $shellNativeRoot @('Trình duyệt AI', 'ChatGPT') ([System.Windows.Automation.ControlType]::Button)
     $shell = $nav
     for ($depth = 0; $depth -lt 20; $depth++) {
         if ($shell.Current.ControlType -eq [System.Windows.Automation.ControlType]::Document) { break }

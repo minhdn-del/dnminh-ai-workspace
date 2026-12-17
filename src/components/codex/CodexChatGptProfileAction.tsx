@@ -3,21 +3,34 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAiBrowserStore } from '../../stores/useAiBrowserStore';
 import { AI_BROWSER_COLORS, aiBrowserErrorKey, findLinkedAiBrowserProfile } from '../../utils/aiBrowser';
+import { readCodexBrowserProfileLink, writeCodexBrowserProfileLink } from '../../utils/codexBrowserProfileLink';
 import '../../pages/AiBrowserPage.css';
 
 export function CodexChatGptProfileAction({ accountId, email, className }: {
   accountId: string; email: string; className: string;
 }) {
   const { t } = useTranslation();
-  const key = `dnminh.chatgpt-profile-for-codex.${accountId}`;
-  const [linkedId, setLinkedId] = useState(() => localStorage.getItem(key));
+  const [linkedId, setLinkedId] = useState(() => readCodexBrowserProfileLink(accountId));
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const profiles = useAiBrowserStore((state) => state.profiles);
+  const loadError = useAiBrowserStore((state) => state.loadError);
   const dialog = useRef<HTMLDialogElement>(null);
+  const busyRef = useRef(false);
+  const requestEpoch = useRef(0);
   const titleId = useId();
+
+  useEffect(() => {
+    setLinkedId(readCodexBrowserProfileLink(accountId));
+    setEditing(false);
+    setChoice('');
+    setError(null);
+    setBusy(false);
+    busyRef.current = false;
+    return () => { requestEpoch.current++; busyRef.current = false; };
+  }, [accountId]);
 
   useEffect(() => {
     if (!editing) return;
@@ -33,42 +46,56 @@ export function CodexChatGptProfileAction({ accountId, email, className }: {
   }
 
   async function start(editLink = false) {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
+    const request = ++requestEpoch.current;
     setBusy(true);
     setError(null);
     try {
-      await useAiBrowserStore.getState().refreshProfiles();
+      const store = useAiBrowserStore.getState();
+      await Promise.all([store.refreshProfiles(), store.detectBrowsers()]);
+      if (request !== requestEpoch.current) return;
       const state = useAiBrowserStore.getState();
       if (state.loadError != null) throw state.loadError;
-      const linked = findLinkedAiBrowserProfile(state.profiles, localStorage.getItem(key));
+      const linked = findLinkedAiBrowserProfile(state.profiles, readCodexBrowserProfileLink(accountId));
+      setLinkedId(linked?.id ?? null);
       if (linked && !editLink) return openProfile(linked.id);
       setChoice(linked?.id ?? '');
       setEditing(true);
     } catch (cause) {
+      if (request !== requestEpoch.current) return;
       setError(cause);
       setEditing(true);
     } finally {
-      setBusy(false);
+      if (request === requestEpoch.current) { busyRef.current = false; setBusy(false); }
     }
   }
 
   async function save() {
-    if (busy || !choice) return;
+    if (busyRef.current || !choice) return;
+    busyRef.current = true;
+    const request = ++requestEpoch.current;
     setBusy(true);
     setError(null);
     try {
       const state = useAiBrowserStore.getState();
+      const browser = state.browsers.some((item) => item.kind === 'chrome') ? 'chrome' : 'edge';
       const profile = choice === 'new'
-        ? await state.createProfile({ name: [...email].slice(0, 80).join(''), browser: 'chrome', color: AI_BROWSER_COLORS[0] })
+        ? await state.createProfile({ name: [...(email.trim() || 'ChatGPT')].slice(0, 80).join(''), browser, color: AI_BROWSER_COLORS[0] })
         : findLinkedAiBrowserProfile(state.profiles, choice);
+      if (request !== requestEpoch.current) return;
       if (!profile) throw new Error('AI_BROWSER_PROFILE_NOT_FOUND');
-      localStorage.setItem(key, profile.id);
+      // If saving the link fails, retry this created profile instead of making
+      // another empty browser profile on every click.
+      setChoice(profile.id);
+      writeCodexBrowserProfileLink(accountId, profile.id);
       setLinkedId(profile.id);
       openProfile(profile.id);
     } catch (cause) {
+      if (request !== requestEpoch.current) return;
       setError(cause);
     } finally {
-      setBusy(false);
+      if (request === requestEpoch.current) { busyRef.current = false; setBusy(false); }
     }
   }
 
@@ -81,17 +108,18 @@ export function CodexChatGptProfileAction({ accountId, email, className }: {
       <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <header><h2 id={titleId}>{linkLabel}</h2></header>
         <p>{t('aiBrowser.codexLinkHelp', 'Choose the ChatGPT profile you use with this Codex account. A new profile needs its own first sign-in.')}</p>
+        <p>{t('aiBrowser.codexLinkedHelp', 'A linked profile reuses its saved web session. Check the account shown on ChatGPT before linking.')}</p>
         <label>{t('aiBrowser.codexProfile', 'ChatGPT profile')}
-          <select autoFocus required disabled={busy || useAiBrowserStore.getState().loadError != null} value={choice} onChange={(event) => setChoice(event.target.value)}>
+          <select autoFocus required disabled={busy || loadError != null} value={choice} onChange={(event) => setChoice(event.target.value)}>
             <option value="" disabled>{t('aiBrowser.codexChoose', 'Choose a profile')}</option>
             {profiles.filter((profile) => !profile.archived).map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-            <option value="new">{t('aiBrowser.createProfile', 'Create profile')}</option>
+            <option value="new">{t('aiBrowser.codexCreateProfile', 'Create a new ChatGPT profile')}</option>
           </select>
         </label>
         {error != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(error))}</p>}
         <footer>
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setEditing(false)}>{t('aiBrowser.cancel', 'Cancel')}</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !choice || useAiBrowserStore.getState().loadError != null}>{openLabel}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !choice || loadError != null}>{openLabel}</button>
         </footer>
       </form>
     </dialog>}

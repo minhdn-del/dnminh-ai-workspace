@@ -12,6 +12,13 @@ export function codexLaunchErrorKey(error: unknown): string | null {
     return 'codex.launchErrors.sessionRestoreFailed';
   }
   if (code === 'CODEX_SWITCH_BINDING_FAILED') return 'codex.launchErrors.bindingFailed';
+  const switchSafetyErrors: Record<string, string> = {
+    CODEX_SWITCH_RUNTIME_BUSY: 'codex.switchSafety.runtimeBusy',
+    CODEX_SWITCH_ACTIVITY_UNKNOWN: 'codex.switchSafety.activityUnknown',
+    CODEX_SWITCH_WAIT_TIMEOUT: 'codex.switchSafety.waitTimeout',
+    CODEX_SWITCH_ALREADY_RUNNING: 'codex.switchSafety.alreadyRunning',
+  };
+  if (Object.prototype.hasOwnProperty.call(switchSafetyErrors, code)) return switchSafetyErrors[code];
   if (code === 'CODEX_PROCESS_SCAN_FAILED') return 'codex.launchErrors.processScanFailed';
   if (code === 'CODEX_PROXY_DOTENV_UNAVAILABLE') return 'codex.launchErrors.proxyEnvUnavailable';
   if (code === 'CODEX_PROXY_DOTENV_CHANGED') return 'codex.launchErrors.proxyEnvChanged';

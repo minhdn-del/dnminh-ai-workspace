@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "DNMINH Chat mượt",
+  "description": "Giảm công việc hiển thị ở hội thoại ChatGPT dài; giữ nguyên lịch sử, soạn thảo và tìm kiếm.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "DNMINH Chat mượt",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [{
+    "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+    "js": ["engine.js", "usage-estimate.js", "controller.js"],
+    "run_at": "document_idle",
+    "all_frames": false,
+    "world": "ISOLATED"
+  }],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}

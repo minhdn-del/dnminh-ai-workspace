@@ -1,3 +1,5 @@
+mod agent_hub;
+pub mod agent_hub_bridge;
 pub mod account;
 pub mod ai_browser;
 pub mod ai_browser_embedded;
@@ -7,6 +9,7 @@ pub mod antigravity_proxy;
 pub mod antigravity_token_usage;
 pub mod claude;
 pub mod claude_instance;
+pub mod claude_session_usage;
 pub mod codebuddy;
 pub(crate) mod codebuddy_cli;
 pub mod codebuddy_cn;

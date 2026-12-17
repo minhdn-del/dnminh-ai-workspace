@@ -401,14 +401,16 @@ try {{
   Write-Output ('CODEX_LAUNCH_TIMING activation_ms=' + $activationClock.ElapsedMilliseconds)
 }} catch {{
   $exception = $_.Exception
+  $errorCodes = @()
   while ($exception) {{
+    $errorCodes += ('0x{{0:X8}}' -f $exception.HResult)
     if ($exception.HResult -in @(-2147023728, -2147024894, -2147024893)) {{
       Write-Output 'CODEX_PACKAGE_REGISTRATION_CHANGED'
       exit 1
     }}
     $exception = $exception.InnerException
   }}
-  [Console]::Error.WriteLine('Codex package activation failed')
+  [Console]::Error.WriteLine('Codex package activation failed (HRESULT: ' + ($errorCodes -join ', ') + ')')
   exit 1
 }}"#,
         helper_arg = codex_package_launcher::HELPER_ARG,

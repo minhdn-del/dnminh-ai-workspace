@@ -1578,7 +1578,11 @@ pub async fn codex_list_sessions_across_instances(
     title_query: Option<String>,
     content_query: Option<String>,
 ) -> Result<Vec<modules::codex_session_manager::CodexSessionRecord>, String> {
-    modules::codex_session_manager::list_sessions_across_instances(title_query, content_query)
+    tauri::async_runtime::spawn_blocking(move || {
+        modules::codex_session_manager::list_sessions_across_instances(title_query, content_query)
+    })
+    .await
+    .map_err(|error| format!("Không thể hoàn tất việc tải danh sách phiên Codex: {error}"))?
 }
 
 #[tauri::command]
@@ -1864,6 +1868,27 @@ pub async fn codex_update_instance(
     auto_sync_threads: Option<bool>,
     defer_bind_account_application: Option<bool>,
 ) -> Result<CodexInstanceProfileView, String> {
+    update_codex_instance(
+        instance_id, name, working_dir, extra_args, bind_account_id, model_routing,
+        follow_local_account, launch_mode, app_speed, auto_sync_threads,
+        defer_bind_account_application, false,
+    ).await
+}
+
+async fn update_codex_instance(
+    instance_id: String,
+    name: Option<String>,
+    working_dir: Option<String>,
+    extra_args: Option<String>,
+    bind_account_id: Option<Option<String>>,
+    model_routing: Option<Option<CodexInstanceModelRouting>>,
+    follow_local_account: Option<bool>,
+    launch_mode: Option<InstanceLaunchMode>,
+    app_speed: Option<CodexAppSpeed>,
+    auto_sync_threads: Option<bool>,
+    defer_bind_account_application: Option<bool>,
+    profile_already_switched: bool,
+) -> Result<CodexInstanceProfileView, String> {
     let model_routing_update_requested = model_routing.is_some();
     let app_speed_update_requested = app_speed.is_some();
     let should_apply_bind_account = should_apply_instance_binding_immediately(
@@ -1876,6 +1901,9 @@ pub async fn codex_update_instance(
             .as_ref()
             .cloned()
             .unwrap_or_else(|| resolve_default_account_id(&current));
+        if !profile_already_switched && bind_account_id.is_some() && effective_bind_account_id != resolve_default_account_id(&current) {
+            crate::commands::codex::ensure_codex_runtime_idle_for_switch(&instance_id).await?;
+        }
         let effective_model_routing = model_routing
             .as_ref()
             .cloned()
@@ -1991,6 +2019,12 @@ pub async fn codex_update_instance(
         .as_ref()
         .cloned()
         .unwrap_or_else(|| current.bind_account_id.clone());
+    if !profile_already_switched && bind_account_id.is_some() && effective_bind_account_id != current.bind_account_id {
+        // Deferred binding is still visible to the UI and future launches.
+        // Do not label a busy runtime with a different account before its
+        // credential replacement has been allowed to proceed.
+        crate::commands::codex::ensure_codex_runtime_idle_for_switch(&instance_id).await?;
+    }
     let effective_model_routing = model_routing
         .as_ref()
         .cloned()
@@ -2416,6 +2450,10 @@ async fn codex_start_instance_internal(
         } else {
             None
         };
+        if matches!(runtime_state, StartRuntimeState::NeedsStop) && expected_prepared_binding.is_none() {
+            crate::commands::codex::ensure_codex_runtime_idle_for_switch(&instance_id).await?;
+            ensure_codex_instance_start_not_cancelled(&instance_id)?;
+        }
         modules::codex_app_injection::stop_for_profile(&default_dir);
         let close_mode = if launch_mode_uses_desktop_runtime(&default_settings.launch_mode) {
             stop_runtime_for_start(runtime_state, || modules::process::close_codex_default(20))
@@ -2760,6 +2798,10 @@ async fn codex_start_instance_internal(
     } else {
         None
     };
+    if matches!(runtime_state, StartRuntimeState::NeedsStop) && expected_prepared_binding.is_none() {
+        crate::commands::codex::ensure_codex_runtime_idle_for_switch(&instance_id).await?;
+        ensure_codex_instance_start_not_cancelled(&instance_id)?;
+    }
     modules::codex_app_injection::stop_for_profile(instance_dir);
     let target_home = instance.user_data_dir.clone();
     stop_runtime_for_start(runtime_state, move || {
@@ -3443,7 +3485,16 @@ pub async fn codex_close_all_instances() -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn codex_open_instance_window(instance_id: String) -> Result<(), String> {
+pub async fn codex_open_instance_window(instance_id: String, expected_account_id: Option<String>) -> Result<(), String> {
+    if let Some(expected) = expected_account_id {
+        let profile = resolve_codex_instance_start_target(&instance_id)?.user_data_dir;
+        let applied = tauri::async_runtime::spawn_blocking(move || {
+            modules::codex_account::oauth_account_id_for_runtime_dir(&profile)
+        }).await.map_err(|_| "CODEX_SWITCH_BINDING_FAILED".to_string())?;
+        if applied.as_deref() != Some(expected.as_str()) {
+            return Err("CODEX_SWITCH_BINDING_FAILED".to_string());
+        }
+    }
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::codex_instance::load_default_settings()?;
         if default_settings.launch_mode == InstanceLaunchMode::Cli {

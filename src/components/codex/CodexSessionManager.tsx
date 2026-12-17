@@ -27,6 +27,8 @@ import {
   type CodexSessionKindFilter,
 } from '../../utils/codexSessionFilters';
 import { CodexSessionVisibilityRepairModal } from './CodexSessionVisibilityRepairModal';
+import { UnifiedUsagePanel } from '../usage/UnifiedUsagePanel';
+import { withUsageReadDeadline } from '../../utils/usageReadDeadline';
 import {
   CodexSessionUsagePanel,
   CodexSessionUsageSummary,
@@ -349,6 +351,8 @@ export function CodexSessionManager() {
   } = useModalErrorState();
   const hasInitializedExpandedGroupsRef = useRef(false);
   const loadSessionsPromiseRef = useRef<Promise<void> | null>(null);
+  const latestTitleSearchRef = useRef(appliedTitleSearch);
+  latestTitleSearchRef.current = appliedTitleSearch;
   const copyResetTimerRef = useRef<number | null>(null);
   const tokenStatsVersionRef = useRef(0);
   const transferTaskIdRef = useRef<string | null>(null);
@@ -588,9 +592,16 @@ export function CodexSessionManager() {
     const task = (async () => {
       setLoading(true);
       try {
-        const nextSessions = await listSessionsAcrossInstances({
-          titleQuery: appliedTitleSearch || null,
-        });
+        let loadedQuery: string;
+        let nextSessions: CodexSessionRecord[];
+        // Coalesce rapid filter changes into the latest search after the current
+        // read. An older query must never be shown under a newer search label.
+        do {
+          loadedQuery = latestTitleSearchRef.current;
+          nextSessions = await withUsageReadDeadline(listSessionsAcrossInstances({
+            titleQuery: loadedQuery || null,
+          }));
+        } while (loadedQuery !== latestTitleSearchRef.current);
         const nextGroups = buildGroups(nextSessions);
         const hasInitializedExpandedGroups = hasInitializedExpandedGroupsRef.current;
         tokenStatsVersionRef.current += 1;
@@ -643,7 +654,7 @@ export function CodexSessionManager() {
       setLoadingTokenGroupCwds((prev) => Array.from(new Set([...prev, ...groupCwds])));
 
       try {
-        const stats = await getSessionTokenStatsAcrossInstances(sessionIds);
+        const stats = await withUsageReadDeadline(getSessionTokenStatsAcrossInstances(sessionIds));
         if (tokenStatsVersionRef.current !== requestVersion) {
           return;
         }
@@ -1676,6 +1687,7 @@ export function CodexSessionManager() {
       ) : null}
       {sessionView === 'list' ? (
       <>
+          <UnifiedUsagePanel onOpenCodexDetail={() => setSessionView('usage')} />
       <CodexSessionUsageSummary onOpenDetail={() => setSessionView('usage')} />
       <div className="codex-session-manager__header">
         <div className="codex-session-manager__search">

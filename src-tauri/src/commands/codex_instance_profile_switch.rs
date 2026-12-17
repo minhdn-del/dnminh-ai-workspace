@@ -62,6 +62,7 @@ pub async fn codex_switch_instance_account(
             .await
             .map_err(|error| modules::codex_account::format_account_switch_error(&oauth_id, error))?;
     }
+    let selected = modules::codex_app_injection::capture_before_desktop_stop(&instance_id).await;
     modules::codex_app_injection::stop_for_profile(profile);
     if launch_mode_uses_desktop_runtime(&target.launch_mode) {
         let is_default = target.is_default;
@@ -75,6 +76,7 @@ pub async fn codex_switch_instance_account(
         })
         .await?;
     }
+    modules::codex_app_injection::record_after_desktop_stop(&instance_id, selected).await;
     modules::codex_account::preserve_profile_oauth_before_replacement(
         profile,
         target.bind_account_id.as_deref(),
@@ -88,9 +90,9 @@ pub async fn codex_switch_instance_account(
         modules::codex_instance::update_instance_pid(&instance_id, None)?;
     }
     let gateway_account_id = modules::codex_instance::parse_provider_gateway_bind_account_id(&binding);
-    codex_update_instance(
+    update_codex_instance(
         instance_id.clone(), None, None, None, Some(Some(binding)), None,
-        Some(false), None, app_speed, None, Some(true),
+        Some(false), None, app_speed, None, Some(true), true,
     )
     .await?;
     if let Some(account_id) = gateway_account_id {

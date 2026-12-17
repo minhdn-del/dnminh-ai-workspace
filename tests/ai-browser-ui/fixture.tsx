@@ -1,11 +1,12 @@
 import '../../src/App.css';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AiBrowserPage } from '../../src/pages/AiBrowserPage';
 import { PlatformSearch } from '../../src/components/layout/PlatformSearch';
 import { CloseConfirmDialog } from '../../src/components/CloseConfirmDialog';
+import { CodexChatGptProfileAction } from '../../src/components/codex/CodexChatGptProfileAction';
 import type { EmbeddedSession } from '../../src/types/embeddedBrowser';
 import type { AiBrowserProfile, AiBrowserOpenResult } from '../../src/types/aiBrowser';
 import en from '../../src/locales/en.json';
@@ -33,6 +34,7 @@ let nativeVisible = false;
 let lastBounds = { x: 0, y: 0, width: 0, height: 0 };
 let setPageVisible: (value: boolean) => void = () => {};
 let setCloseDialogVisible: (value: boolean) => void = () => {};
+let setLinkPageVisible: (value: boolean) => void = () => {};
 let overlay: HTMLDialogElement | null = null;
 let heldActivation: string | null = null;
 let releaseActivation: (() => void) | null = null;
@@ -121,7 +123,7 @@ Object.assign(window, {
           const page = nativePages.get(String(args.profileId));
           if (!page) throw new Error('AI_BROWSER_EMBEDDED_NOT_FOUND');
           if (args.action === 'zoom') page.session.zoom_factor = Number(args.zoomFactor);
-          else { page.navigations++; page.draft.value = ''; }
+          else if (args.action !== 'downloads' && args.action !== 'downloadfolder') { page.navigations++; page.draft.value = ''; }
           emit('ai-browser:embedded-status', page.session); return;
         }
         case 'ai_browser_embedded_close': {
@@ -191,10 +193,12 @@ Object.assign(window, {
     get activationPending() { return Boolean(releaseActivation); },
     releaseActivate() { heldActivation = null; releaseActivation?.(); releaseActivation = null; },
     setPageVisible(value: boolean) { setPageVisible(value); },
+    setLinkPageVisible(value: boolean) { setLinkPageVisible(value); },
     showCloseDialog() { setCloseDialogVisible(true); },
     showOverlay() { overlay = document.createElement('dialog'); overlay.className = 'fixture-overlay'; overlay.textContent = 'Shell dialog'; document.body.append(overlay); overlay.showModal(); },
     closeOverlay() { overlay?.close(); overlay?.remove(); overlay = null; },
     externalLink(origin = 'https://example.com') { emit('ai-browser:external-link', { profile_id: activeProfile, request_id: 'external-fixture-1', origin }); },
+    blockedPopup() { emit('ai-browser:popup-blocked', { profile_id: activeProfile }); },
     commandPalette() { nativeVisible = false; paintNative(); emit('ai-browser:command-palette', {}); },
     failNext(command: string, error: string) { failures.set(command, error); },
     holdOpen() { holdOpen = true; },
@@ -207,9 +211,20 @@ Object.assign(window, {
 function FixtureApp() {
   const [visible, setVisible] = useState(true);
   const [closeVisible, setCloseVisible] = useState(false);
+  const [linkVisible, setLinkVisible] = useState(false);
   setPageVisible = setVisible;
   setCloseDialogVisible = setCloseVisible;
-  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={() => {}} /></div>{visible && <AiBrowserPage />}{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
+  setLinkPageVisible = setLinkVisible;
+  useEffect(() => {
+    const navigate = (event: Event) => {
+      if ((event as CustomEvent).detail === 'ai-browser') { setLinkVisible(false); setVisible(true); }
+    };
+    window.addEventListener('app-request-navigate', navigate);
+    return () => window.removeEventListener('app-request-navigate', navigate);
+  }, []);
+  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={() => {}} /></div>{linkVisible
+    ? <section className="fixture-codex-links"><h2>Tài khoản Codex minh họa</h2><CodexChatGptProfileAction accountId="fixture-codex-account" email="codex-fixture@example.invalid" className="btn btn-secondary" /></section>
+    : visible && <AiBrowserPage />}{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
 }
 
 void i18n.use(initReactI18next).init({

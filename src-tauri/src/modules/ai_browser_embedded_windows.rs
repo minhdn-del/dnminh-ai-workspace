@@ -4,7 +4,9 @@ use crate::modules::ai_browser_embedded_policy::{
     self as policy, EmbeddedBounds, NavigationDecision,
 };
 use crate::modules::ai_browser_embedded_scheduling::{activate_with_warm_fast_path, PendingCloses};
-use crate::modules::ai_browser_embedded_security_windows::configure_webview_security;
+use crate::modules::ai_browser_embedded_security_windows::{
+    configure_webview_security, open_profile_downloads, profile_download_folder,
+};
 use crate::modules::ai_browser_native_dispatch_windows as native_dispatch;
 use crate::modules::ai_browser_profiles::{validate_id, validate_url, ProfileStore};
 use serde::Serialize;
@@ -104,6 +106,9 @@ impl Drop for PopupCreationGuard {
 
 fn native_error() -> String {
     "AI_BROWSER_EMBEDDED_NATIVE: WebView2 could not complete this operation. Retry or use Chrome/Edge.".into()
+}
+fn downloads_error() -> String {
+    "AI_BROWSER_EMBEDDED_DOWNLOADS: Could not open this profile's downloads. Update WebView2 Runtime and retry.".into()
 }
 fn missing() -> String {
     "AI_BROWSER_EMBEDDED_NOT_OPEN: Open this profile in the app first.".into()
@@ -1115,6 +1120,12 @@ pub async fn action(
                     session.info.zoom_factor = zoom;
                     emit(&target, &session.info);
                 }
+                EmbeddedAction::Downloads => open_profile_downloads(&session.webview)?,
+                EmbeddedAction::DownloadFolder => {
+                    let path = profile_download_folder(&session.webview)?;
+                    target.opener().open_path(path, None::<String>)
+                        .map_err(|_| downloads_error())?;
+                },
             }
             Ok(())
         })

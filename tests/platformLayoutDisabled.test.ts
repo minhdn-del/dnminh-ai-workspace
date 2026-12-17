@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ALL_PLATFORM_IDS, type PlatformId } from "../src/types/platform.ts";
+import { ALL_PLATFORM_IDS, RETIRED_PLATFORMS, retiredPlatform, type PlatformId } from "../src/types/platform.ts";
 import {
   isPlatformDisabled,
   makePlatformEntryId,
@@ -69,11 +69,21 @@ test("toggling disabled twice restores the enabled state", () => {
   resetState();
 
   const store = usePlatformLayoutStore.getState();
-  store.toggleDisabledPlatform("grok");
-  assert.equal(isPlatformDisabled("grok"), true);
+  store.toggleDisabledPlatform("zed");
+  assert.equal(isPlatformDisabled("zed"), true);
 
-  usePlatformLayoutStore.getState().toggleDisabledPlatform("grok");
-  assert.equal(isPlatformDisabled("grok"), false);
+  usePlatformLayoutStore.getState().toggleDisabledPlatform("zed");
+  assert.equal(isPlatformDisabled("zed"), false);
+});
+
+test("retired platforms cannot be reactivated by a stored switch or a route alias", () => {
+  resetState();
+  assert.equal(RETIRED_PLATFORMS.length, 17);
+  for (const id of RETIRED_PLATFORMS) {
+    usePlatformLayoutStore.getState().setDisabledPlatform(id, false);
+    assert.equal(isPlatformDisabled(id), true, id);
+    assert.equal(retiredPlatform(id.replaceAll("_", "-")), true, id);
+  }
 });
 
 test("re-enabling a disabled platform only clears that platform", () => {
@@ -107,13 +117,13 @@ test("disabled set reflects every platform having an App Settings section", () =
 
 // 回归：平台可能以「独立条目」或「分组子级」两种形态出现。
 // 开关必须两种形态都能覆盖，否则分组内的平台会没有入口可点。
-test("every platform resolves to a reachable layout entry", () => {
+test("only supported platforms resolve to reachable layout entries", () => {
   resetState();
 
   const { orderedEntryIds, platformGroups } = usePlatformLayoutStore.getState();
   for (const id of ALL_PLATFORM_IDS) {
     const entry = resolveEntryIdForPlatform(id, platformGroups);
-    assert.ok(orderedEntryIds.includes(entry), `${id} 无法通过 ${entry} 访问`);
+    assert.equal(orderedEntryIds.includes(entry), !RETIRED_PLATFORMS.includes(id), `${id} → ${entry}`);
   }
   assert.equal(
     resolveEntryIdForPlatform("antigravity_ide", platformGroups),
@@ -160,20 +170,20 @@ test("a raw entry id is rejected instead of silently dropped", () => {
 test("group-level enable reflects every member platform", () => {
   resetState();
 
-  const codebuddyGroup = { id: "custom-codebuddy", name: "CodeBuddy", platformIds: ["codebuddy", "codebuddy_cn"] as PlatformId[] };
-  usePlatformLayoutStore.setState({ platformGroups: [codebuddyGroup] });
-  assert.ok(codebuddyGroup, "应存在 codebuddy-suite 分组");
+  const codexGroup = { id: "custom-codex", name: "Codex", platformIds: ["codex", "codex_api_service"] as PlatformId[] };
+  usePlatformLayoutStore.setState({ platformGroups: [codexGroup] });
+  assert.ok(codexGroup, "Cần có nhóm Codex");
 
   // 全部启用 → 分组勾选
   assert.equal(
-    codebuddyGroup!.platformIds.every((id) => !isPlatformDisabled(id)),
+    codexGroup!.platformIds.every((id) => !isPlatformDisabled(id)),
     true,
   );
 
   // 禁用其中一个成员 → 分组取消勾选
-  usePlatformLayoutStore.getState().setDisabledPlatform(codebuddyGroup!.platformIds[0], true);
+  usePlatformLayoutStore.getState().setDisabledPlatform(codexGroup!.platformIds[0], true);
   assert.equal(
-    codebuddyGroup!.platformIds.every((id) => !isPlatformDisabled(id)),
+    codexGroup!.platformIds.every((id) => !isPlatformDisabled(id)),
     false,
   );
 });

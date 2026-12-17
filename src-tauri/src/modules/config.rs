@@ -992,6 +992,7 @@ pub fn normalize_startup_page(value: &str) -> String {
     }
     const ALLOWED: &[&str] = &[
         "dashboard",
+        "agent-hub",
         "ai-browser",
         "api-relay",
         "overview",

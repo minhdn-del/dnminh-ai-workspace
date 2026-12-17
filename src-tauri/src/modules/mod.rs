@@ -55,6 +55,7 @@ pub mod claude_account;
 pub mod claude_desktop_gateway;
 pub(crate) mod claude_desktop_gateway_config;
 pub mod claude_instance;
+pub mod claude_session_usage;
 pub mod client_version;
 pub(crate) mod client_initialization;
 pub mod codebuddy_account;

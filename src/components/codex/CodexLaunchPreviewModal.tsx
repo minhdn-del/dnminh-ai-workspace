@@ -1,5 +1,7 @@
 import { resolveCodexAccountDisplayName } from "../../utils/codexAccountDisplayName";
 import { isCodexLaunchCancelled } from '../../utils/codexLaunchCancellation';
+import { codexLaunchErrorKey } from '../../utils/codexLaunchProgress';
+import { codexCountryErrorValues } from '../../utils/codexProxyCountry';
 import {
   ArrowRight,
   BarChart3,
@@ -162,6 +164,8 @@ export interface CodexLaunchPreviewAction {
 
 /** 启动预览里选好的启动配置，确认时交给调用方落盘。 */
 export interface CodexLaunchPreviewLaunchOptions {
+  /** A changed draft/config requires a guarded restart, even for the same account. */
+  reuseRunningInstance?: boolean;
   providerAccessMode?: DeepSeekAccessMode;
   imageGenerationAccountIds?: string[];
   imageGenerationAccountModels?: Record<string, string>;
@@ -1017,7 +1021,9 @@ export function CodexLaunchPreviewModal({
           await cliAction.onAction(launchOptions ?? {});
           onClose();
         } else {
-          const result = await onExecute(launchAfterSwitch, launchOptions);
+          const result = await onExecute(launchAfterSwitch,
+            dirty || instanceConfigChanged ? { ...launchOptions, reuseRunningInstance: false } : launchOptions,
+          );
           if (typeof result === "object" && result.projectStateDeferred) {
             setError(t("codex.sessionManager.repairModal.switchProjectsDeferred"));
           }
@@ -1025,7 +1031,9 @@ export function CodexLaunchPreviewModal({
       } catch (executeError) {
         if (isCodexLaunchCancelled(executeError)) return;
         const message = String(executeError).replace(/^Error:\s*/, "");
-        setError(message.startsWith("codex.localAccess.") ? t(message) : message);
+        const launchErrorKey = codexLaunchErrorKey(executeError);
+        setError(launchErrorKey ? t(launchErrorKey, codexCountryErrorValues(executeError))
+          : message.startsWith("codex.localAccess.") ? t(message) : message);
       } finally {
         // 启动事务超时或长期不返回时，按钮不能永久停在“加载中”状态。
         setExecuting(null);
@@ -1041,6 +1049,8 @@ export function CodexLaunchPreviewModal({
       imageModelConfig.loaded,
       imageModelConfig.deletedModels,
       account,
+      dirty,
+      instanceConfigChanged,
       t,
       imageGenEnabled,
       onClose,
@@ -1336,12 +1346,14 @@ export function CodexLaunchPreviewModal({
       try {
         await onInstanceChange(nextInstanceId);
       } catch (changeError) {
-        setError(String(changeError).replace(/^Error:\s*/, ""));
+        const launchErrorKey = codexLaunchErrorKey(changeError);
+        setError(launchErrorKey ? t(launchErrorKey, codexCountryErrorValues(changeError))
+          : String(changeError).replace(/^Error:\s*/, ""));
       } finally {
         setChangingInstance(false);
       }
     },
-    [busy, checkingConfig, configReady, dirty, instanceId, loadedTarget, onInstanceChange, persistDraft, previewTargetKey, setError],
+    [busy, checkingConfig, configReady, dirty, instanceId, loadedTarget, onInstanceChange, persistDraft, previewTargetKey, setError, t],
   );
 
   const closeModelConfig = useCallback(
@@ -1552,13 +1564,15 @@ export function CodexLaunchPreviewModal({
         await action.onAction();
       } catch (actionError) {
         if (!isCodexLaunchCancelled(actionError)) {
-          setError(String(actionError).replace(/^Error:\s*/, ""));
+          const launchErrorKey = codexLaunchErrorKey(actionError);
+          setError(launchErrorKey ? t(launchErrorKey, codexCountryErrorValues(actionError))
+            : String(actionError).replace(/^Error:\s*/, ""));
         }
       } finally {
         setRunningActionId(null);
       }
     },
-    [busy, handleExecute, setError],
+    [busy, handleExecute, setError, t],
   );
 
   const handleForceRefresh = useCallback(async () => {
