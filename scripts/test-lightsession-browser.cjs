@@ -61,7 +61,9 @@ function send(method, params = {}) {
     const timeout = setTimeout(() => {
       pending.delete(id);
       reject(new Error(`CDP timeout: ${method}`));
-    }, 12000);
+    // Cold cross-site navigation can wait for a renderer process on Windows CI.
+    // Do not change the DOM, streaming or input assertions' deadlines.
+    }, method === 'Page.navigate' ? 45000 : 12000);
     pending.set(id, { resolve, reject, timeout });
     socket.send(JSON.stringify({ id, method, params }));
   });
@@ -124,7 +126,7 @@ async function run() {
     if (launchError) throw launchError;
     try {
       const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-      target = pages.find((page) => page.type === 'page');
+      target = pages.find((page) => page.type === 'page' && page.url === 'about:blank');
       if (target) break;
     } catch {}
     await wait(100);
@@ -161,9 +163,19 @@ async function run() {
   });
   await send('Runtime.enable');
   await send('Page.enable');
+  await until("location.href === 'about:blank' && document.readyState === 'complete'", 'test page ready');
   await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
   if (process.env.LIGHTSESSION_TEST_EXTENSION !== '1') await send('Page.addScriptToEvaluateOnNewDocument', { source });
-  await send('Page.navigate', { url: `https://chatgpt.com${fixturePath}` });
+  async function navigateFixture(origin) {
+    const start = Date.now();
+    const url = origin + fixturePath;
+    const navigation = await send('Page.navigate', { url });
+    assert.ok(!navigation.errorText, `Offline fixture navigation failed: ${navigation.errorText}`);
+    await until(`location.href===${JSON.stringify(url)} && document.readyState==='complete' && window.fixtureOriginalStyles?.length===48`,
+      'intercepted document with 48 turns ready');
+    console.log(`Offline document ready: ${origin} in ${Date.now() - start} ms`);
+  }
+  await navigateFixture('https://chatgpt.com');
   if (process.env.LIGHTSESSION_TEST_EXTENSION === '1') {
     await until(`${optimized}.length===33`, 'unpacked extension optimizes the offline page');
     assert.equal(await evaluate(`typeof ${api}`), 'undefined', 'extension engine must be isolated from the web page');
@@ -230,7 +242,7 @@ async function run() {
     assert.equal(await evaluate(`${usage}.snapshot()`, isolated.id), null);
     assert.equal(await evaluate(`${usage}.getStatus().inputCharacters+${usage}.getStatus().outputCharacters`, isolated.id), 0,
       'disable drops retained element references and counters');
-    await send('Page.navigate', { url: `https://example.invalid${fixturePath}` });
+    await navigateFixture('https://example.invalid');
     await until(`location.origin==='https://example.invalid' && document.readyState==='complete'`, 'extension denied-origin fixture');
     assert.equal(await evaluate(`${optimized}.length`), 0);
     assert.deepEqual(errors, []);
@@ -402,7 +414,7 @@ async function run() {
   result.checks.push('unknown layout/new chat fails safe without changing composer');
 
   for (const origin of ['https://auth.openai.com', 'https://chatgpt.com.attacker.invalid', 'https://example.invalid']) {
-    await send('Page.navigate', { url: origin + fixturePath });
+    await navigateFixture(origin);
     await until(`location.origin===${JSON.stringify(origin)} && document.readyState==='complete'`, 'wrong-origin fixture loaded');
     assert.equal(await evaluate(`${api}===undefined`), true);
   }
