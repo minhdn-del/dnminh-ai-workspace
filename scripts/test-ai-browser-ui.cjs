@@ -434,7 +434,11 @@ async function run() {
   await ev('window.fixture.commandPalette()');
   await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'native Ctrl+K opens shell command palette');
   await fill('.platform-search-field input', 'ChatGPT');
-  assert.equal(await ev(`[...document.querySelectorAll('.platform-search-result')].filter(e => e.textContent.trim() === 'ChatGPT').length`), 1, 'ChatGPT remains searchable alongside other matching AI modules');
+  assert.equal(await ev(`[...document.querySelectorAll('.platform-search-result')].filter(e => e.textContent.trim() === 'Trình duyệt AI').length`), 1, 'ChatGPT remains searchable alongside other matching AI modules');
+  await clickText('Trình duyệt AI', `document.querySelector('.platform-search-results')`);
+  await until(`document.body.dataset.navigated === 'ai-browser' && window.fixture.native.visible`, 'search by ChatGPT navigates to the AI browser and restores the native view');
+  await ev('window.fixture.commandPalette()');
+  await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'reopen command palette');
   await click('.platform-search-heading button');
   await until('window.fixture.native.visible', 'closing command palette restores warm ChatGPT');
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');

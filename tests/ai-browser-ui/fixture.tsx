@@ -222,7 +222,7 @@ function FixtureApp() {
     window.addEventListener('app-request-navigate', navigate);
     return () => window.removeEventListener('app-request-navigate', navigate);
   }, []);
-  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={() => {}} /></div>{linkVisible
+  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={(page) => {document.body.dataset.navigated = page;}} /></div>{linkVisible
     ? <section className="fixture-codex-links"><h2>Tài khoản Codex minh họa</h2><CodexChatGptProfileAction accountId="fixture-codex-account" email="codex-fixture@example.invalid" className="btn btn-secondary" /></section>
     : visible && <AiBrowserPage />}{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
 }
