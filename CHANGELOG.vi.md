@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-17
+
+### Điểm nổi bật
+
+- CEO chọn tài khoản và mức suy luận theo việc. Có thể tăng giới hạn giữa chừng, dùng lại phiên đọc đúng dự án và tự lưu khi phiên mất phản hồi.
+- Chuyển tiếp trong nhóm khi hạn mức thấp. Nếu đang sửa tệp, CEO kiểm tra riêng trước khi tiếp tục. Tối đa ba vòng sửa khi có bằng chứng mới.
+- Nhắn “Tạo worktree riêng để sửa…” để làm trên nhánh mới từ dự án Git sạch. Nhánh riêng được giữ lại để kiểm tra.
+
 ## [1.4.0] - 2026-12-17
 
 ### Điểm nổi bật

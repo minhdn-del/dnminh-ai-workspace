@@ -141,7 +141,7 @@ export function TeamForm({close,initial,onAccounts}:{close:()=>void;initial:stri
 }
 
 export function TeamStatus({s}:{s:Session}) {
-  const {sessions}=useBoard();
+  const {sessions,accounts}=useBoard();
   if(!s.job)return null;
   const {id,owner}=s.job;
   const lead=session(owner);
@@ -156,10 +156,22 @@ export function TeamStatus({s}:{s:Session}) {
         <button onClick={()=>void stop(r,false)}>Từ chối</button>
         {!!r.request?.trim()&&<button onClick={()=>void stop(r,true)}>Cho phép một lần</button>}
       </div>)}
-      {rows.map(r=><button key={r.id} onClick={()=>zoom(r.id)}>
-        {r.running?<LoaderCircle className="dh-spin"/>:r.step==='Đã trả lời'?<CircleCheck/>:<ListChecks/>}
-        <span>{r.title}</span><small>{r.step}</small><ChevronRight/>
-      </button>)}</>:<button onClick={()=>zoom(owner)}><Layers3/>Về phiên chính · {lead?.key.toUpperCase()}<ChevronRight/></button>}
+      {rows.length>0&&s.director?.automatic&&<div className="tm-track" aria-label="Tiến độ các phiên">
+        {rows.map(r=><i key={r.id} className={r.paused||r.ticket?'waiting':r.running?'working':r.step==='Đã trả lời'?'finished':''}/>)}
+      </div>}
+      {rows.map(r=>{
+        const account=accounts.find(x=>(x.slot||x.kind)===r.key&&x.email===r.email&&x.space===r.space);
+        const balance=account&&remaining(account);
+        const effort=({high:'cao',medium:'vừa',low:'thấp'} as Record<string,string>)[r.routedEffort||''];
+        const role=r.job?.role==='write'?'Sửa':r.job?.role==='review'?'Kiểm tra':'Đọc';
+        return <button key={r.id} onClick={()=>zoom(r.id)}>
+          {r.running?<LoaderCircle className="dh-spin"/>:r.step==='Đã trả lời'?<CircleCheck/>:<ListChecks/>}
+          <span className="tm-assignment">{r.title}<em>{[
+            r.key.toUpperCase(),role,balance!=null?'Còn '+Math.round(balance)+'%':'',r.routedModel,
+            effort?'Suy luận '+effort:''].filter(Boolean).join(' · ')}</em></span>
+          <small>{r.step}</small><ChevronRight/>
+        </button>
+      })}</>:<button onClick={()=>zoom(owner)}><Layers3/>Về phiên chính · {lead?.key.toUpperCase()}<ChevronRight/></button>}
   </div>;
 }
 

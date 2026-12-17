@@ -1,3 +1,4 @@
+import {version as workspaceVersion} from '../../../package.json';
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Blocks, ChevronDown, FileText, FolderClosed, FolderPlus, Globe2, KeyRound, LayoutGrid,
@@ -130,7 +131,7 @@ export function SideNav({page,setPage,onOpenLogViewer,updateActionState,onUpdate
   return <nav className={'ws-rail'+(compact?' compact':'')} aria-label="Không gian làm việc">
     <div className="ws-brand">
       <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden><path fill="#bda1ff" d="M2 6 14 1l14 7-12 6z"/><path fill="#8e64e5" d="M2 10l12 7v14L2 24z"/><path fill="#d9c9ff" d="m18 17 12-7v14l-12 7z"/><path fill="#312049" d="m6 17 4 2v5l-4-2z"/></svg>
-      <span><b>DNMINH</b><small>AI Workspace 1.4.0</small></span>
+      <span><b>DNMINH</b><small>AI Workspace {workspaceVersion}</small></span>
       <button aria-label={compact?'Mở rộng thanh bên':'Thu gọn thanh bên'} onClick={()=>{toggle(!compact);localStorage.setItem('dnminh.workspace.compact',compact?'0':'1')}}><PanelLeft size={17}/></button>
     </div>
     <div className="ws-nav">

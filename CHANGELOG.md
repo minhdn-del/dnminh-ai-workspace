@@ -4,6 +4,14 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-17
+
+### Highlights
+
+- The coordinator allocates accounts, selects supported reasoning levels and reuses matching read sessions.
+- Reassignment uses saved progress, checks interrupted edits and limits repeated review cycles.
+- A direct request can start a task in a separate Git worktree and keep the original branch intact.
+
 ## [1.4.0] - 2026-12-17
 
 ### Highlights

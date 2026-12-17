@@ -215,3 +215,10 @@
 .dh .dh-lead-list .tm-pick:has(em){border-color:#9275bc;background:#2d2843}
 .dh .dh-lead-list .tm-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dh .dh-lead-list .tm-pick em,.dh .dh-lead-list .tm-pick small{margin-left:auto;white-space:nowrap}
+
+.dh .tm-status .tm-assignment em{display:block;overflow:hidden;text-overflow:ellipsis;font:11px/1.7 var(--editor);color:var(--quiet)}
+.dh .tm-status .tm-track{display:flex;gap:5px;margin:9px 9px 3px}
+.dh .tm-track i{height:3px;flex:1;border-radius:5px;background:var(--dh-mid)}
+.dh .tm-track .waiting{background:#f7b065}
+.dh .tm-track .working{background:var(--iris)}
+.dh .tm-track .finished{background:#64d4b6}

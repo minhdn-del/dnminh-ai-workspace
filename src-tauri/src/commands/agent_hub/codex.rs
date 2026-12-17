@@ -99,7 +99,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     let (mut child, _lifetime) = hosted::spawn(&mut cmd).map_err(err)?;
     let mut input = child.stdin.take().ok_or("Thiếu stdin")?;
     let mut out = BufReader::new(child.stdout.take().ok_or("Thiếu stdout")?).lines();
-    rpc(&mut input,&mut out,1,"initialize",json!({"clientInfo":{"name":"dnminh_agent_hub","title":"DNMINH AI Workspace","version":"1.3.2"}})).await?;
+    rpc(&mut input,&mut out,1,"initialize",json!({"clientInfo":{"name":"dnminh_agent_hub","title":"DNMINH AI Workspace","version":env!("CARGO_PKG_VERSION")}})).await?;
     send(&mut input, json!({"method":"initialized"})).await?;
     if req["action"] == "connections" && req["op"] == "probe" {
         let server = field(req, "key");
