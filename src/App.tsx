@@ -131,10 +131,11 @@ import {
   resolvePlatformIdFromPage,
 } from './utils/accountSyncEvents';
 
+// Load the navigation target before the first WebView2 activation.
+// Profiles and native browser sessions still load only when the page mounts.
+import { AiBrowserPage } from './pages/AiBrowserPage';
+
 const AgentHubPage = lazy(() => import('./pages/agentHub/AgentHubPage'));
-const AiBrowserPage = lazy(() =>
-  import('./pages/AiBrowserPage').then((module) => ({ default: module.AiBrowserPage })),
-);
 const AccountsPage = lazy(() =>
   import('./pages/AccountsPage').then((module) => ({ default: module.AccountsPage })),
 );

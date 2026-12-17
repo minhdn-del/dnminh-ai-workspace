@@ -215,6 +215,7 @@ jobs:
           }
 
       - name: Verify package, install, switch profiles, release and quit
+        id: exercise_installed_app
         shell: powershell
         run: |
           ./scripts/test-windows-install-smoke.ps1 `
@@ -262,3 +263,34 @@ jobs:
           path: ${{ runner.temp }}/workspace.cms
           if-no-files-found: error
           retention-days: 2
+
+      # Keep a UI failure red. Only the preview owner can decrypt this separate
+      # diagnostic setup to investigate a problem after a verified startup.
+      - name: Preserve a private diagnostic setup after a failed UI exercise
+        id: diagnostic_setup
+        if: failure() && steps.exercise_installed_app.outcome == 'failure' && github.event_name == 'push' && github.ref == 'refs/heads/dnminh/workspace-1.4.0-ceo'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = "$env:RUNNER_TEMP/dnminh-install-evidence/install-smoke.json"
+          $report = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+          if ($report.sourceCommit -cne $env:GITHUB_SHA -or $report.sourceWorkflowRunId -ne $env:GITHUB_RUN_ID -or
+              $report.status -ne 'failed' -or $report.failureStage -ne 'production_native_lifecycle' -or
+              !$report.package.installerHashesVerified -or !$report.nsis.installed -or !$report.executable.verified -or
+              !$report.startup.verified) { throw 'Not a verified startup with a UI failure' }
+          $bundle = 'target/x86_64-pc-windows-msvc/release/bundle'
+          $zip = Join-Path $env:RUNNER_TEMP 'diagnostic.zip'
+          $openssl = Join-Path $env:ProgramFiles 'Git/usr/bin/openssl.exe'
+          $payload = @("$bundle/nsis/*.exe","$bundle/SHA256SUMS.txt","$bundle/BUILD-INFO.json",$path,
+            'NOTICE.md','LICENSE.md','resources/licenses/OFL-Inter.txt','resources/licenses/OFL-Fraunces.txt',
+            'vendor/wry/LICENSE-APACHE','vendor/wry/LICENSE-MIT','vendor/wry/DNMINH-PATCH.md')
+          Compress-Archive -Path $payload -DestinationPath $zip -CompressionLevel NoCompression
+          & $openssl cms -encrypt -binary -aes-256-gcm -outform DER -in $zip -out "$env:RUNNER_TEMP/diagnostic.cms" .github/windows-receiver.crt
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic encryption failed' }
+      - uses: actions/upload-artifact@v6
+        if: failure() && steps.diagnostic_setup.outcome == 'success'
+        with:
+          name: Workspace-Windows-DIAGNOSTIC-UI-FAILED
+          path: ${{ runner.temp }}/diagnostic.cms
+          if-no-files-found: error
+          retention-days: 1

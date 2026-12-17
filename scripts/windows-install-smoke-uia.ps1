@@ -219,9 +219,12 @@ try {
         $result.status = 'quit_requested'
     } else {
         $stage = 'navigate_to_chatgpt'
-        Invoke-Control $nav
+        # Focus the local shell before invoking the navigation button on a cold desktop.
+        $nav.SetFocus()
+        Start-Sleep -Milliseconds 300
+        Invoke-Control (Find-BrowserNav)
         $stage = 'wait_for_browser_page'
-        # Do not use an accessible document captured before lazy navigation.
+        # Do not use an accessible document captured before navigation.
         # Wait on the original, trusted shell HWND. There are no website HWNDs yet.
         $null = Find-Control $shellNativeRoot @('Thêm hồ sơ', 'Add profile') ([System.Windows.Automation.ControlType]::Button) 15
         $shell = Get-ShellDocument (Find-BrowserNav)
