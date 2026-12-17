@@ -49,6 +49,18 @@ test('bundled product history starts with the installed version and preserves th
   }
 });
 
+test('the current release has visible highlights in every bundled language', () => {
+  const { version } = JSON.parse(source('src-tauri/tauri.conf.json'));
+  const titles = { 'CHANGELOG.md': 'Highlights', 'CHANGELOG.vi.md': 'Điểm nổi bật', 'CHANGELOG.zh-CN.md': '重要更新' };
+  for (const [name, title] of Object.entries(titles)) {
+    const notes = source(name).split(/^## /m).find((block) => block.startsWith(`[${version}]`));
+    assert.ok(notes, name);
+    const lines = notes.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    assert.equal(lines[1], '### ' + title, name);
+    assert.match(lines[2], /^- \S/, name);
+  }
+});
+
 test('the inherited macOS publisher stops before any build or publication', () => {
   const script = fileURLToPath(new URL('../scripts/release/publish_github_release_and_cask.cjs', import.meta.url));
   const result = spawnSync(process.execPath, [script, '--dry-run'], { encoding: 'utf8' });
