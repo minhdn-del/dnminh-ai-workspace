@@ -3,6 +3,21 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::io::Write;
 
+// Git for Windows expands short TEMP aliases (e.g. RUNNER~1) when
+// registering a worktree. Validate the real directory, not its spelling.
+fn registered(root: &Path, registry: &[Value], head: &str, branch: &str) -> Result<bool, String> {
+    let actual = root.canonicalize().map_err(err)?;
+    Ok(registry.iter().any(|r| {
+        field(r, "head") == head
+            && field(r, "branch") == branch
+            && r["locked"] == false
+            && r["stale"] == false
+            && Path::new(field(r, "path"))
+                .canonicalize()
+                .is_ok_and(|registered| registered == actual)
+    }))
+}
+
 const INVALID: &str = "Thay đổi ngoài phạm vi, trùng tệp hoặc sai mốc Git. Đã dừng ghép.";
 fn allowed(path: &str) -> bool {
     path.len() <= 190
@@ -136,17 +151,13 @@ pub(crate) async fn integrate(req: &Value) -> Answer {
             || !id.bytes().all(|c| c.is_ascii_hexdigit())
             || root != origin.with_file_name(format!("dn-work-{id}"))
             || root == origin
-            || !registry.iter().any(|r| {
-                Path::new(field(r, "path")) == root
-                    && field(r, "head") == head
-                    && field(r, "branch") == branch
-                    && r["locked"] == false
-                    && r["stale"] == false
-            })
         {
-            return Err(INVALID.into());
+            return Err("Tên thư mục không khớp với nhánh riêng.".into());
         }
         check_node(root, true)?;
+        if !registered(root, &registry, head, branch)? {
+            return Err("Thư mục, nhánh hoặc phiên bản không khớp danh sách Git.".into());
+        }
         leases.push(claim(
             &uuid::Uuid::new_v4().to_string(),
             root,
@@ -160,9 +171,10 @@ pub(crate) async fn integrate(req: &Value) -> Answer {
         verify_stamp(root, expected).await?;
         let records = changes(root).await?;
         let files = lane["files"].as_array().ok_or(INVALID)?;
-        let actual = paths(&records)?;
+        let actual = paths(&records)
+            .map_err(|_| "Phát hiện thay đổi không phải sửa hoặc thêm tệp bình thường.")?;
         if files.is_empty() || files.len() > 12 || actual.len() != files.len() {
-            return Err(INVALID.into());
+            return Err("Số tệp thay đổi không khớp phần việc đã giao.".into());
         }
         for (name, new) in actual {
             if !files.iter().any(|f| f.as_str() == Some(name))
@@ -182,7 +194,9 @@ pub(crate) async fn integrate(req: &Value) -> Answer {
             edits.push((name.to_owned(), new, data));
         }
         if digest_changes(root, branch, head, &records)? != expected {
-            return Err(INVALID.into());
+            return Err(
+                "Nội dung tệp hoặc trạng thái mô-đun con thay đổi trong lúc đối chiếu.".into(),
+            );
         }
     }
     let created=inspect(&json!({"action":"worktree","group":req["group"],"head":head,"folder":origin,"confirm":true})).await?;
@@ -298,9 +312,19 @@ mod tests {
             row["files"] = json!([name]);
             lanes.push(row);
         }
+        let registry = list(&dir).await.unwrap();
+        for lane in &lanes {
+            let path = Path::new(field(lane, "folder"));
+            assert!(
+                registered(path, &registry, field(&req, "head"), field(lane, "branch")).unwrap()
+            );
+            assert!(
+                !registered(&dir, &registry, field(&req, "head"), field(lane, "branch")).unwrap()
+            );
+        }
         req["lanes"] = json!(lanes);
         req["lanes"][1]["files"] = json!(["a.txt"]);
-        assert!(integrate(&req).await.is_err());
+        assert_eq!(integrate(&req).await.unwrap_err(), INVALID);
         req["lanes"] = json!(lanes);
         let state = integrate(&req).await.unwrap();
         for name in ["a.txt", "b.txt"] {
