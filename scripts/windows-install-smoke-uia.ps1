@@ -17,6 +17,9 @@ $result = [ordered]@{
     phase = $Phase
     status = 'running'
     failureStage = $null
+    failureLine = $null
+    failureHResult = $null
+    navigationReady = $false
     shellDocumentBound = $false
     createdProfiles = 0
     warmSwitchesCompleted = 0
@@ -63,8 +66,14 @@ try {
                     [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $name)
                 )
                 $condition = [System.Windows.Automation.AndCondition]::new($conditions)
-                $element = $Scope.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-                if ($null -ne $element -and $element.Current.IsEnabled -and -not $element.Current.IsOffscreen) { return $element }
+                try {
+                    $element = $Scope.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                    if ($null -ne $element -and $element.Current.IsEnabled -and -not $element.Current.IsOffscreen) { return $element }
+                } catch [System.Windows.Automation.ElementNotAvailableException] {
+                    # React may replace a control between the lookup and its property reads.
+                    # Only retry reads, under the original deadline. Never repeat a command.
+                    break
+                }
             }
             Start-Sleep -Milliseconds 150
         } while ([DateTime]::UtcNow -lt $deadline)
@@ -98,14 +107,20 @@ try {
     # WRY children are sibling HWNDs, so even the binding query excludes them.
     $shellNativeRoot = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$baselineWindows[0])
     if ($null -eq $shellNativeRoot) { throw 'Shell accessibility root unavailable' }
-    $nav = Find-Control $shellNativeRoot @('Trình duyệt AI', 'ChatGPT') ([System.Windows.Automation.ControlType]::Button)
-    $shell = $nav
-    for ($depth = 0; $depth -lt 20; $depth++) {
-        if ($shell.Current.ControlType -eq [System.Windows.Automation.ControlType]::Document) { break }
-        $shell = $walker.GetParent($shell)
-        if ($null -eq $shell -or $shell.Current.ControlType -eq [System.Windows.Automation.ControlType]::Window) { throw 'Local shell document not found' }
+    function Get-ShellDocument($NavigationButton) {
+        $document = $NavigationButton
+        for ($depth = 0; $depth -lt 20; $depth++) {
+            if ($document.Current.ControlType -eq [System.Windows.Automation.ControlType]::Document) { return $document }
+            $document = $walker.GetParent($document)
+            if ($null -eq $document -or $document.Current.ControlType -eq [System.Windows.Automation.ControlType]::Window) { break }
+        }
+        throw 'Local shell document not found'
     }
-    if ($shell.Current.ControlType -ne [System.Windows.Automation.ControlType]::Document) { throw 'Local shell document not found' }
+    function Find-BrowserNav {
+        return Find-Control $shellNativeRoot @('Trình duyệt AI', 'ChatGPT') ([System.Windows.Automation.ControlType]::Button)
+    }
+    $nav = Find-BrowserNav
+    $shell = Get-ShellDocument $nav
     $result.shellDocumentBound = $true
     $profileWindows = @{}
 
@@ -205,6 +220,13 @@ try {
     } else {
         $stage = 'navigate_to_chatgpt'
         Invoke-Control $nav
+        $stage = 'wait_for_browser_page'
+        # Do not use an accessible document captured before lazy navigation.
+        # Wait on the original, trusted shell HWND. There are no website HWNDs yet.
+        $null = Find-Control $shellNativeRoot @('Thêm hồ sơ', 'Add profile') ([System.Windows.Automation.ControlType]::Button) 15
+        $shell = Get-ShellDocument (Find-BrowserNav)
+        $null = Find-ShellButton @('Thêm hồ sơ', 'Add profile')
+        $result.navigationReady = $true
         $stage = 'create_profile_a'
         New-SmokeProfile 'Windows smoke A' 1
         $stage = 'create_profile_b'
@@ -251,6 +273,8 @@ try {
 } catch {
     $result.status = 'failed'
     $result.failureStage = $stage
+    $result.failureLine = $_.InvocationInfo.ScriptLineNumber
+    $result.failureHResult = $_.Exception.GetBaseException().HResult
     # No arbitrary exception, UI labels, accessibility tree or website data.
 } finally {
     $result | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $ResultPath -Encoding UTF8
