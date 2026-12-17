@@ -16,8 +16,8 @@ const base = fs.mkdtempSync(path.join(os.tmpdir(), 'dnminh-browser-ui-'));
 const screenshotPath = process.env.AI_BROWSER_TEST_SCREENSHOT || path.join(os.tmpdir(), 'dnminh-ai-browser-preview.png');
 const electronFixture = process.env.AI_BROWSER_TEST_ELECTRON === '1';
 const browserPath = [process.env.AI_BROWSER_TEST_EXECUTABLE,
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome',
@@ -49,7 +49,8 @@ async function run() {
     });
   });
   const fixtureFile = path.resolve(base, 'fixture.html');
-  let entry = pathToFileURL(fixtureFile).href;
+  const fixtureUrl = pathToFileURL(fixtureFile).href;
+  let entry = 'about:blank';
   if (electronFixture) {
     entry = path.join(base, 'offline-browser.cjs');
     fs.writeFileSync(entry, `const {app,BrowserWindow}=require('electron');
@@ -69,15 +70,17 @@ async function run() {
   browserProcess.stderr.on('data', (chunk) => { browserLog = (browserLog + chunk).slice(-6000); });
   browserProcess.on('error', (error) => { launchError = error; });
   let target;
-  // A cold Edge launch can expose about:blank or a welcome page first.
-  // Only connect to our disposable fixture, even for failure screenshots.
+  // Start with a blank target in our temporary profile, then navigate via CDP.
+  // Electron owns its first navigation so match the exact fixture in that case.
   const deadline = Date.now() + 45000;
   while (Date.now() < deadline) {
     if (launchError) throw launchError;
     try {
       const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
       target = pages.find((page) => {
-        if (page.type !== 'page' || !page.url?.startsWith('file:')) return false;
+        if (page.type !== 'page') return false;
+        if (!electronFixture) return page.url === 'about:blank';
+        if (!page.url?.startsWith('file:')) return false;
         try { return path.relative(fixtureFile, fileURLToPath(page.url)) === ''; }
         catch { return false; }
       });
@@ -104,7 +107,7 @@ async function run() {
   });
   const send = (method, params = {}) => new Promise((resolve, reject) => {
     const id = ++nextMessage;
-    const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timed out: ${method}`)); }, 15000);
+    const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`CDP timed out: ${method}`)); }, method === 'Page.navigate' ? 45000 : 15000);
     pending.set(id, { resolve, reject, timeout });
     socket.send(JSON.stringify({ id, method, params }));
   });
@@ -118,7 +121,7 @@ async function run() {
     selectedProfile: document.querySelector('.ai-browser-profile.is-selected strong')?.textContent,
     bookmarkFormOpen: !!document.querySelector('.ai-browser-bookmark-form'),
     editorOpen: !!document.querySelector('.ai-browser-editor')?.open,
-    ready: document.readyState,
+    ready: document.readyState, protocol: location.protocol, scripts: document.scripts.length,
     nativeVisible: window.fixture?.native?.visible,
     nativeProfile: window.fixture?.native?.activeProfile,
     nativeBounds: window.fixture?.native?.bounds,
@@ -194,7 +197,11 @@ async function run() {
     assert.ok(Number.isFinite(rate) && rate >= 1, 'AI_BROWSER_TEST_CPU_THROTTLE must be a finite number >= 1');
     await send('Emulation.setCPUThrottlingRate', { rate });
   }
-  const readyBy = Date.now() + 30000;
+  if (!electronFixture) {
+    const navigation = await send('Page.navigate', { url: fixtureUrl });
+    if (navigation.errorText) throw new Error('Failed to load local fixture: ' + navigation.errorText);
+  }
+  const readyBy = Date.now() + 45000;
   while (!await ev("document.readyState === 'complete' && !!window.fixture?.native")) {
     if (Date.now() > readyBy || exceptions.length) {
       throw new Error('Browser fixture did not initialize: ' + JSON.stringify({exceptions, state: await uiState()}));
