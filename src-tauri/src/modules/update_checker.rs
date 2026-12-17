@@ -168,11 +168,11 @@ fn parse_release_header(line: &str) -> Option<(String, String)> {
 fn parse_release_section(line: &str) -> Option<ReleaseHistorySection> {
     let heading = line.strip_prefix("### ")?.trim().to_lowercase();
     match heading.as_str() {
-        "highlights" | "重要更新" => Some(ReleaseHistorySection::Highlights),
-        "added" | "新增" => Some(ReleaseHistorySection::Added),
-        "changed" | "变更" => Some(ReleaseHistorySection::Changed),
-        "fixed" | "修复" => Some(ReleaseHistorySection::Fixed),
-        "removed" | "移除" => Some(ReleaseHistorySection::Removed),
+        "highlights" | "điểm nổi bật" | "重要更新" => Some(ReleaseHistorySection::Highlights),
+        "added" | "bổ sung" | "新增" => Some(ReleaseHistorySection::Added),
+        "changed" | "thay đổi" | "变更" => Some(ReleaseHistorySection::Changed),
+        "fixed" | "sửa lỗi" | "修复" => Some(ReleaseHistorySection::Fixed),
+        "removed" | "loại bỏ" | "移除" => Some(ReleaseHistorySection::Removed),
         _ => Some(ReleaseHistorySection::Unknown),
     }
 }

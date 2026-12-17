@@ -6,11 +6,11 @@
 
 ## [1.4.0] - 2026-12-17
 
-### Điều phối ngay trong cuộc trò chuyện
+### 重要更新
 
-- Chọn Codex hoặc Claude làm CEO của dự án. Giới hạn số tài khoản và nhận kết quả tại cùng phiên.
-- Tìm lại dự án và điểm lưu trên máy. Giữ các phiên đang chạy khi đổi tài khoản.
-- Chặn đổi CEO giữa lúc giao việc. Tách lượt phân công và tổng hợp khỏi quyền sửa tệp.
+- 选择 Codex 或 Claude 负责项目。在同一对话中设置账号数量上限并接收汇总结果。
+- 在本机查找项目和保存的进度。切换账号时开启新对话。
+- 任务进行期间禁止更换负责人。分配任务和汇总结果不会授予文件写入权限。
 
 ## [1.3.2] - 2026-12-17
 

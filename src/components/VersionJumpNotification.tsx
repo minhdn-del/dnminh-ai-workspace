@@ -7,6 +7,8 @@ import { useEscClose } from '../hooks/useEscClose';
 import { prependUpdaterReleaseHighlights } from '../utils/updaterReleaseNotes';
 import './UpdateNotification.css';
 
+interface Notes { release_notes: string; release_notes_zh: string; release_notes_vi?: string }
+
 interface VersionJumpNotificationProps {
   info: VersionJumpInfo;
   onClose: () => void;
@@ -17,18 +19,18 @@ export const VersionJumpNotification: React.FC<VersionJumpNotificationProps> = (
   onClose,
 }) => {
   const { t, i18n } = useTranslation();
-  const [localNotes, setLocalNotes] = useState<{ release_notes: string; release_notes_zh: string } | null>(null);
+  const [localNotes, setLocalNotes] = useState<Notes | null>(null);
+  const [pendingNotes, setPendingNotes] = useState<Notes | null>(null);
 
   useEffect(() => {
     let active = true;
-    let pendingLoaded = false;
+    setPendingNotes(null);
     setLocalNotes(null);
-    type Notes = { release_notes: string; release_notes_zh: string };
     void invoke<Notes>('get_bundled_release_notes', { version: info.current_version })
-      .then((notes) => { if (active && !pendingLoaded) setLocalNotes(notes); })
+      .then((notes) => { if (active) setLocalNotes(notes); })
       .catch((error) => { console.error('Failed to read bundled release notes:', error); });
     void invoke<Notes | null>('get_pending_release_notes', { version: info.current_version })
-      .then((notes) => { if (active && notes) { pendingLoaded = true; setLocalNotes(notes); } })
+      .then((notes) => { if (active) setPendingNotes(notes); })
       .catch((error) => { console.error('Failed to read pending release notes:', error); });
     return () => { active = false; };
   }, [info.current_version]);
@@ -53,15 +55,16 @@ export const VersionJumpNotification: React.FC<VersionJumpNotificationProps> = (
 
   const releaseNotes = useMemo(() => {
     const isZh = i18n.language.startsWith('zh');
-    const notes = isZh && localNotes?.release_notes_zh
-      ? localNotes.release_notes_zh
-      : localNotes?.release_notes || '';
+    const source = pendingNotes ?? localNotes;
+    const notes = i18n.language.startsWith('vi')
+      ? localNotes?.release_notes_vi || ''
+      : (isZh && source?.release_notes_zh) || source?.release_notes || '';
     return prependUpdaterReleaseHighlights(
       info.current_version,
       notes,
       i18n.language,
     );
-  }, [info.current_version, localNotes, i18n.language]);
+  }, [info.current_version, localNotes, pendingNotes, i18n.language]);
 
   const formattedNotes = useMemo(() => {
     const formatStartedAt = performance.now();

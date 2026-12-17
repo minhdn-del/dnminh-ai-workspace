@@ -41,6 +41,7 @@ if (-not $manifestTool) { throw 'Windows SDK manifest tool not found' }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $filters = @(
+    'commands::agent_hub::'
     'modules::ai_browser'
     'commands::codex::switch_safety'
     'modules::codex_app_injection::activity_state'

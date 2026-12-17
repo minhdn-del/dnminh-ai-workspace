@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub struct ReleaseNotes {
     pub release_notes: String,
     pub release_notes_zh: String,
+    #[serde(default)]
+    pub release_notes_vi: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -68,9 +70,11 @@ fn read_pending(path: &std::path::Path, version: &str) -> Option<ReleaseNotes> {
     Some(ReleaseNotes {
         release_notes: pending.release_notes,
         release_notes_zh: pending.release_notes_zh,
+        release_notes_vi: String::new(),
     })
 }
 
+const VI: &str = include_str!("../../../CHANGELOG.vi.md");
 const EN: &str = include_str!("../../../CHANGELOG.md");
 const ZH: &str = include_str!("../../../CHANGELOG.zh-CN.md");
 
@@ -101,6 +105,7 @@ pub fn get_bundled_release_notes(version: &str) -> ReleaseNotes {
     let version = version.trim().trim_start_matches('v');
     ReleaseNotes {
         release_notes: version_notes(EN, version),
+        release_notes_vi: version_notes(VI, version),
         release_notes_zh: version_notes(ZH, version),
     }
 }
@@ -109,7 +114,10 @@ pub fn get_local_release_history(
     locale: Option<&str>,
     limit: Option<usize>,
 ) -> Vec<ReleaseHistoryItem> {
-    let markdown = if locale.unwrap_or("en").to_lowercase().starts_with("zh") {
+    let locale = locale.unwrap_or("en").to_lowercase();
+    let markdown = if locale.starts_with("vi") {
+        VI
+    } else if locale.starts_with("zh") {
         ZH
     } else {
         EN
@@ -125,6 +133,23 @@ pub fn get_local_release_history(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vietnamese_history_matches_the_installed_version_and_has_readable_sections() {
+        let history = get_local_release_history(Some("vi-VN"), None);
+        let version = super::super::CURRENT_VERSION;
+        assert_eq!(history[0].version, version);
+        assert_eq!(history.len(), get_local_release_history(Some("en"), None).len());
+        for item in history {
+            let notes = get_bundled_release_notes(&item.version);
+            assert!(!notes.release_notes_vi.is_empty());
+            assert_ne!(notes.release_notes_vi, notes.release_notes);
+            let sections = [&item.highlights, &item.added, &item.changed, &item.fixed, &item.removed];
+            let parsed: usize = sections.iter().map(|s| s.len()).sum();
+            assert!(parsed > 0);
+            assert_eq!(parsed, notes.release_notes_vi.lines().filter(|s| s.starts_with("- ")).count());
+        }
+    }
 
     #[test]
     fn local_notes_are_available_without_network_and_match_exact_version() {

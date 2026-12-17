@@ -6,11 +6,11 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [1.4.0] - 2026-12-17
 
-### Điều phối ngay trong cuộc trò chuyện
+### Highlights
 
-- Chọn Codex hoặc Claude làm CEO của dự án. Giới hạn số tài khoản và nhận kết quả tại cùng phiên.
-- Tìm lại dự án và điểm lưu trên máy. Giữ các phiên đang chạy khi đổi tài khoản.
-- Chặn đổi CEO giữa lúc giao việc. Tách lượt phân công và tổng hợp khỏi quyền sửa tệp.
+- Choose Codex or Claude as the project lead. Set an account limit and receive results in the same conversation.
+- Locate projects and checkpoints on this PC. Start a fresh thread when switching accounts.
+- Prevent a change of lead during active work. Planning and synthesis do not grant write access.
 
 ## [1.3.2] - 2026-12-17
 
