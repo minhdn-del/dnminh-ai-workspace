@@ -10,7 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const root = path.resolve(__dirname, '..');
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'dnminh-browser-ui-'));
 const screenshotPath = process.env.AI_BROWSER_TEST_SCREENSHOT || path.join(os.tmpdir(), 'dnminh-ai-browser-preview.png');
@@ -48,7 +48,8 @@ async function run() {
       server.close((error) => error ? reject(error) : resolve(port));
     });
   });
-  let entry = pathToFileURL(path.join(base, 'fixture.html')).href;
+  const fixtureFile = path.resolve(base, 'fixture.html');
+  let entry = pathToFileURL(fixtureFile).href;
   if (electronFixture) {
     entry = path.join(base, 'offline-browser.cjs');
     fs.writeFileSync(entry, `const {app,BrowserWindow}=require('electron');
@@ -68,11 +69,18 @@ async function run() {
   browserProcess.stderr.on('data', (chunk) => { browserLog = (browserLog + chunk).slice(-6000); });
   browserProcess.on('error', (error) => { launchError = error; });
   let target;
-  for (let attempt = 0; attempt < 60; attempt++) {
+  // A cold Edge launch can expose about:blank or a welcome page first.
+  // Only connect to our disposable fixture, even for failure screenshots.
+  const deadline = Date.now() + 45000;
+  while (Date.now() < deadline) {
     if (launchError) throw launchError;
     try {
       const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-      target = pages.find((page) => page.type === 'page');
+      target = pages.find((page) => {
+        if (page.type !== 'page' || !page.url?.startsWith('file:')) return false;
+        try { return path.relative(fixtureFile, fileURLToPath(page.url)) === ''; }
+        catch { return false; }
+      });
       if (target) break;
     } catch {}
     await wait(150);
@@ -110,10 +118,11 @@ async function run() {
     selectedProfile: document.querySelector('.ai-browser-profile.is-selected strong')?.textContent,
     bookmarkFormOpen: !!document.querySelector('.ai-browser-bookmark-form'),
     editorOpen: !!document.querySelector('.ai-browser-editor')?.open,
-    nativeVisible: window.fixture.native.visible,
-    nativeProfile: window.fixture.native.activeProfile,
-    nativeBounds: window.fixture.native.bounds,
-    recentCalls: window.fixture.calls.slice(-12),
+    ready: document.readyState,
+    nativeVisible: window.fixture?.native?.visible,
+    nativeProfile: window.fixture?.native?.activeProfile,
+    nativeBounds: window.fixture?.native?.bounds,
+    recentCalls: window.fixture?.calls?.slice(-12),
     viewport: document.querySelector('.ai-browser-native-viewport')?.getBoundingClientRect().toJSON(),
     openDialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].map(e => e.className),
     buttons: [...document.querySelectorAll('button')].map(e => ({text:e.textContent.trim(), disabled:e.disabled})),
@@ -184,6 +193,13 @@ async function run() {
     const rate = Number(process.env.AI_BROWSER_TEST_CPU_THROTTLE);
     assert.ok(Number.isFinite(rate) && rate >= 1, 'AI_BROWSER_TEST_CPU_THROTTLE must be a finite number >= 1');
     await send('Emulation.setCPUThrottlingRate', { rate });
+  }
+  const readyBy = Date.now() + 30000;
+  while (!await ev("document.readyState === 'complete' && !!window.fixture?.native")) {
+    if (Date.now() > readyBy || exceptions.length) {
+      throw new Error('Browser fixture did not initialize: ' + JSON.stringify({exceptions, state: await uiState()}));
+    }
+    await wait(100);
   }
   await until(`!!document.querySelector('.ai-browser-empty h2') && !document.querySelector('.ai-browser-header button').disabled`, 'initial empty state and browser detection');
   assert.equal(await commandCount('ai_browser_open_profile'), 0, 'mounting must never launch a browser');
