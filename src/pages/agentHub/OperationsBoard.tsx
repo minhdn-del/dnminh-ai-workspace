@@ -56,8 +56,8 @@ export function Operations(){
    <header><div className="op-head"><span className="op-glyph"><Layers3/></span><div><h2>Điều phối</h2>
       <small>{leaders.length} CEO · {b.parallel} phiên song song theo tải máy</small></div></div>
       <div className="op-actions">
-        <button onClick={()=>show('metrics')}>Hiệu suất</button>
         <button onClick={()=>{setCap(String(op.limit||''));setCaps({...op.caps});show('budget')}}><Gauge/>{used}{op.limit?' / '+op.limit:''} lượt hôm nay</button>
+        <button onClick={()=>show('metrics')}>Hiệu suất</button>
         <button disabled={all||!path} onClick={()=>{setNote(op.notes[path]||'');show('note')}}><BookOpen/>Ghi nhớ</button>
         <button className="primary" disabled={!path||!op.ready||!!op.error} onClick={()=>newCard()}><Plus/>Thêm việc</button>
       </div>
@@ -122,10 +122,10 @@ export function Operations(){
     </form></Dialog>}
     {popup==='metrics'&&<Dialog name="Hiệu suất theo công việc" close={close}><div className="tm-form">
       <small>480 lượt gần nhất trong 90 ngày trên máy. Tỷ lệ ghi nhận nhóm hoàn thành đến bước chờ duyệt. CEO ưu tiên tỷ lệ cao rồi thời gian ngắn khi có ít nhất 3 lượt so sánh cùng loại.</small>
-      {!op.measures?.length&&<p>Chưa có lượt tự điều phối.</p>}
-      {[...metrics(op.measures||[])].map(([key,v])=><div key={key} className="op-limit">
+      {!metrics(op.measures||[]).size&&<p>Chưa có lượt tự điều phối.</p>}
+      {[...metrics(op.measures||[])].map(([key,v])=><div key={key} className="op-limit op-measure">
         <span><b>{v.slot.toUpperCase()} · {v.kind}</b><small>{v.model}</small></span>
-        <span><b>{v.ok}/{v.n} · {Math.round(v.ms/v.n/1000)} giây/lượt</b>
+        <span><b>{v.ok}/{v.n} · {Math.max(1,Math.round(v.ms/v.n/1000))} giây/lượt</b>
         <small>{v.measured?Math.round(v.tokens/v.measured).toLocaleString('vi-VN')+' token/lượt có số liệu':'Chưa có số token'}{v.n<3?' · Ít mẫu':''}</small></span>
       </div>)}
     </div></Dialog>}
@@ -171,7 +171,7 @@ export function Operations(){
        {stages(selected)===2&&<button disabled={selected.status==='review'&&!feedback.trim()} onClick={()=>{
          editCard(selected.id,{status:'pending',feedback:feedback.trim(),history:[...selected.history||[],selected.result||''].slice(-5),result:'',due:undefined});close();advance()
        }}><RotateCcw/>Giao lại</button>}
-       {selected.status==='review'&&<button className="primary" onClick={()=>{acceptCard(selected);close()}}><Check/>Duyệt kết quả</button>}
+       {selected.status==='review'&&<button className="primary" disabled={op.saving||!!op.error} onClick={async()=>{if(await acceptCard(selected))show(id=>id===selected.id?'':id)}}><Check/>Duyệt kết quả</button>}
       </footer>
     </div></Dialog>}
  </section>;

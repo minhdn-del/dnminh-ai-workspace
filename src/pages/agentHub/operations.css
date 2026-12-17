@@ -53,3 +53,8 @@
 @container (max-width:490px){.ops .op-grid{grid-template-columns:1fr}.ops .op-col{min-height:140px}}
 @media(max-width:590px){.dh .op-options{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.dh button.op-card,.dh button.op-card em:before{animation:none!important;transition:none}}
+
+.dh .op-measure{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #384260;border-radius:12px;background:#101523;font-variant-numeric:tabular-nums}
+.dh .op-measure span{min-width:0}
+.dh .op-measure span:last-child{text-align:right;color:#c4b3ff}
+.dh .op-measure small{color:#a8b1ca}

@@ -1,4 +1,5 @@
 import {useSyncExternalStore} from 'react';
+import {relevant} from './teamwork';
 import {readBoard,writeBoard} from './recovery';
 import type {Identity,Session} from './hub';
 import type {Cutover} from './continuity';
@@ -6,7 +7,7 @@ import type {Cutover} from './continuity';
 export type Stage='pending'|'running'|'blocked'|'review'|'done';
 export type Receipt={name:string;text:string;key:string};
 export type Card={id:string;folder:string;goal:string;after?:string;depends?:string[];status:Stage;result?:string;lead?:string;at:number;attempt:number;due?:number;priority?:boolean;batch?:string;feedback?:string;history?:string[];reports?:Receipt[];usage?:string;transfers?:Cutover[];
- recovery?:{identity:string;point:string}};
+ approvalId?:string; recovery?:{identity:string;point:string}};
 export type Reminder={id:string;session:string;identity:string;folder:string;due:number;interval:number;visible:boolean;text:string;model:string;effort:string;active:boolean};
 type Data={measures?:import('./teamwork').Measure[];recentProject?:import('./discovery').Recent;notes:Record<string,string>;items:Card[];limit:number;day:string;counts:Record<string,number>;caps?:Record<string,number>;usage?:Record<string,number>;archive?:Session[];alarms?:Reminder[]};
 const today=()=>new Date().toLocaleDateString('sv-SE');
@@ -35,17 +36,40 @@ export async function flushed(){
  await saves;return state.ready&&!state.error;
 }
 let boot:Promise<void>|undefined;
+// Keep only a one-time receipt until the encrypted transaction finishes.
+// No task data in the receipt, no re-arming queued work after startup.
+const ackKey=(nonce:string)=>'dnminh.agentHub.accepted.'+nonce;
+function forgetAck(nonce:string){
+ try{localStorage.removeItem(ackKey(nonce))}catch{ /* fresh nonce on each review */ }
+}
+export async function approve(t:Card){
+ if(!state.ready||state.error||t.status!=='review'||!data.items.includes(t))return false;
+ const nonce=t.approvalId;
+ if(nonce)try{localStorage.setItem(ackKey(nonce),'1')}catch{ /* wait for the board */ }
+ if(!editCard(t.id,{status:'done'})||!await flushed())return false;
+ if(nonce)forgetAck(nonce);
+ return true;
+}
 export function initOps(){
  return boot??=(async()=>{
   try{
    const raw=await readBoard();
+   const accepted:string[]=[];
    if(raw){
     const saved=JSON.parse(raw) as Data;
     if(!Array.isArray(saved.items)||!saved.notes||!saved.counts)throw Error();
+    for(const card of saved.items){
+     if(card.status!=='review'||!card.approvalId)continue;
+     try{
+      if(localStorage.getItem(ackKey(card.approvalId))==='1'){
+       accepted.push(card.approvalId);card.status='done';card.approvalId=undefined;
+      }
+     }catch{ /* Without a receipt the result remains pending review. */ }
+    }
     data={...saved,alarms:saved.alarms?.map(a=>({...a,active:false})),items:saved.items.map(t=>t.status==='running'?{...t,status:'blocked',result:'Bị ngắt khi đang làm. Kiểm tra tệp đã thay đổi trước khi chạy lại.'}:t)};
    }
    signal({ready:true});
-   if(raw)persist({});
+   if(raw&&persist({})&&accepted.length&&await flushed())accepted.forEach(forgetAck);
   } catch{signal({error:'Không mở được dữ liệu đã lưu. Hãy mở lại Workspace. Đã khóa chạy tự động để bảo vệ bản gốc.'})}
  })();
 }
@@ -110,7 +134,6 @@ export function reserveTurn(a:Identity,group?:string){
  persist({counts,usage,day});return '';
 }
 export function clean(text:string){return text.replace(/(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[a-zA-Z0-9_]{12,}|(?:api[_-]?key|password|access_token|refresh_token|mật khẩu)\s*[:=]\s*["']?[^\s"']+)/gi,'[đã ẩn]')}
-import {relevant} from './teamwork';
 export function memory(folder:string,provided='',withNotes=true){
  const summaries=relevant(data.items.filter(t=>t.folder===folder&&t.status==='done'),provided)
    .map(t=>({việc:t.goal.slice(0,200),kếtQuả:t.result?.slice(0,600)}))
@@ -140,7 +163,8 @@ export function enqueue(folder:string,goal:string,after?:string,due?:number,prio
  return persist({items:[...data.items,card]});
 }
 export function editCard(id:string,changes:Partial<Omit<Card,'id'|'folder'|'after'|'depends'>>){
- return persist({items:data.items.map(t=>t.id===id?{...t,...changes,at:Date.now()}:t)});
+ const review=changes.status?{approvalId:changes.status==='review'?crypto.randomUUID():undefined}:{};
+ return persist({items:data.items.map(t=>t.id===id?{...t,...changes,...review,at:Date.now()}:t)});
 }
 export function recordBatch(id:string,folder:string,lead:string,goal:string,batch:string){
  if(id)return editCard(id,{batch,recovery:undefined,reports:undefined});

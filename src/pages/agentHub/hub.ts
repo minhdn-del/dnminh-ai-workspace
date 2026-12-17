@@ -3,7 +3,7 @@ import {chooseModel,idleMs,isolatedRequest,maxCorrections,memoKey,monitor,nextRe
 import { Channel, invoke } from '@tauri-apps/api/core';
 import {choose,creativeText,describe,localCandidates,lookupIntent,ordinaryChat,type Candidate,type Found,type IndexReply,type Search} from './discovery';
 import { changeRequest, captureTransfer, matchesAccount, reducePool, bindingFor, recoveryBundle, liveCommand, type LimitChange } from './continuity';
-import { moveTurn, saveTransfer, progress } from './operations';
+import { approve, moveTurn, saveTransfer, progress } from './operations';
 import { appBatch, appCommand, capabilities, helpers, requestedTree, resolveTree } from './ceoActions';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useSyncExternalStore } from 'react';
@@ -1923,7 +1923,11 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
       if(!state||!samePath(state.root,folder)||state.branch!==branch||state.group!==repo.group||state.head!==repo.head||
          state.dirty!==dirty||!state.stamp||state.stamp.length!==64||board.sessions.some(s=>samePath(s.folder,folder))||
          session(workers[i].id)?.job!==workers[i].job)throw Error('Chưa xác minh được thư mục riêng.');
-      patch(workers[i].id,{folder,repo:state},true);
+      // Provision a fresh worker without detaching its owner and batch.
+      const row=session(workers[i].id)!;
+      if(row.paused||row.running||row.thread||row.log.length||row.branch?.owner!==lead.id||row.branch.batch!==group.id)
+        throw Error('Phiên con đã thay đổi trước khi nhận thư mục.');
+      update({sessions:board.sessions.map(w=>w===row?{...row,folder,repo:state}:w)},true);
       workers[i]=session(workers[i].id)!;
       if(group.cancelled||group.block||!journal()||!await flushed())throw Error('Đã dừng trước khi giao việc tiếp.');
     }
@@ -1942,6 +1946,7 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
       folder:w.folder,branch:w.repo!.branch,stamp:await writeStamp(w),files:lanes[i]
     })));
     if(group.cancelled||group.block||!journal()||!await flushed())return false;
+    if(group.cancelled||group.block)return false;
     patch(lead.id,{step:'Đối chiếu tệp và tạo bản ghép riêng'});
     const merged=await hub<Repo>({...request,action:'integrateWork',stamp:group.scope!.stamp,lanes:sources});
     await attach(2,merged.root,merged.branch,true);
@@ -2057,6 +2062,9 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
     const failed:RecordLine={type:'error',text:note+'. Xem Hoạt động để kiểm tra lại.'};
     const usage=group.meter?.label();
     finishBatch(group.id,workers.map(w=>({name:clean(titleOf(w)),key:session(w.id)?.key||w.key,text:clean((group.lanes?w.folder+'\n':'')+(results.get(w.id)||'Chưa có kết quả'))})),block||group.cancelled?'':summary,note,usage);
+    if(group.scope?.automatic&&!await flushed()){
+      signal({armed:'',notice:'Chưa lưu được kết quả. Giữ cửa sổ mở để sao chép báo cáo.'});
+    }
     const sessions=board.sessions.map(s=>s.job?.id===group.id ?
       {...s,job:undefined,interrupted:undefined,localNotice:undefined,mode:'read' as const,step:s.id===lead.id?note:results.has(s.id)?'Đã trả lời':'Đã dừng',
         distribution:s.id===lead.id&&usage?(s.distribution||'')+'  ·  '+usage:s.distribution,
@@ -2096,7 +2104,7 @@ export function archiveRows(owner?:string){
     &&!s.draft&&!s.files?.length&&!s.queuedMessages?.length&&!ops().alarms?.some(a=>a.session===s.id)&&!s.loading&&!s.running&&!s.job&&!s.ticket&&!s.paused&&!s.lead&&!s.director&&s.log.length<=6&&s.step==='Đã trả lời');
 }
 export async function archiveDone(path:string,owner?:string){
-  const rows=archiveRows(owner).filter(s=>s.folder===path&&(!owner||s.branch?.owner===owner));
+  const rows=archiveRows(owner).filter(s=>(s.folder===path||ops().items.some(t=>t.folder===path&&t.batch===s.branch?.batch&&t.lead===s.branch?.owner))&&(!owner||s.branch?.owner===owner));
   if(!rows.length)return false;
   const old=ops().archive||[];
   if(!persist({archive:[...old.filter(r=>!rows.some(s=>s.id===r.id)),...rows.map(s=>({...s,mode:'read' as const,auto:false,network:false}))]}))return false;
@@ -2153,10 +2161,10 @@ export function stopCard(t:Card){
   const s=session(t.lead);
   if(s?.job&&s.folder===t.folder)cancelTeam(s.job.id);
 }
-export function acceptCard(t:Card){
-  if(ops().items.find(x=>x.id===t.id)?.status!=='review')return;
-  editCard(t.id,{status:'done'});
+export async function acceptCard(t:Card){
+  if(!await approve(t))return false;
   advance();
+  return true;
 }
 export function advance(){
   if(!ops().armed)return;
