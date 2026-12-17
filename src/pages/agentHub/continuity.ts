@@ -15,12 +15,14 @@ export function recoveryBundle(owner:Session,goal:string,workers:Session[],resul
     const name=clean(s.title);
     if(result)reports.push({name,key:s.key,text:clean(result)});
     const status=result?'Đã nhận':s.job?.role==='write'?'Chưa rõ phần đã ghi, phải kiểm tra tệp, không chạy lại':'Chưa nhận kết quả';
-    return [name.slice(0,80),status,result?clean(result).slice(-480):''].filter(Boolean).join(' · ');
+    const location=s.folder&&s.folder!==owner.folder?s.folder+' · '+(s.repo?.branch||''):'';
+    const detail=result?clean(result).slice(-360):clean([s.step,s.goal?.slice(0,150),s.output?.slice(-220)].filter(Boolean).join(' · '));
+    return [name.slice(0,80),location,status,detail].filter(Boolean).join(' · ');
   });
   const hint='Chỉ đối chiếu tiến độ đã lưu. Không lặp thao tác. Xem toàn bộ kết quả đã nhận trên Bảng việc.';
   const subject=clean(goal);
   const task=subject.length<=2600?subject:subject.slice(0,1800)+'\n[…Xem mục tiêu đầy đủ trên Bảng việc…]\n'+subject.slice(-700);
-  const point=checkpointText({...owner,log:[],goal:''},parts.join('\n'),hint+'\n'+task,at);
+  const point=checkpointText({...owner,log:[],goal:''},[...parts,owner.output?'CEO · '+clean(owner.output).slice(-360):''].join('\n'),hint+'\n'+task,at);
   return {identity:bindingFor(owner),point,reports};
 }
 

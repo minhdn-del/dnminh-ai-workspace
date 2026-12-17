@@ -4,6 +4,14 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-17
+
+### Highlights
+
+- Parallel edits in two separate Git folders with a third folder for review.
+- Recovery snapshots include partial progress and work paths.
+- Approved project history and local performance by account and model.
+
 ## [1.5.0] - 2026-12-17
 
 ### Highlights

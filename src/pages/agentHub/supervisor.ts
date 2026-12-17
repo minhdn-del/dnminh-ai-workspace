@@ -49,8 +49,11 @@ export function takeMemo(cache:Map<string,ReadMemo>,key:string,now=Date.now()){
 export const idleMs=8*60_000;
 export function monitor(onIdle:()=>void,delay=idleMs){
   let timer:ReturnType<typeof setTimeout>|undefined,closed=false,waiting=false;
-  function beat(event='start'){
+  let last='';
+  function beat(event='start',detail=''){
     if(closed||event==='quota'||event==='context')return;
+    if(event==='step'&&detail&&detail===last)return;
+    if(event==='step'||event==='delta')last=event==='step'?detail:'';
     if(event==='approval')waiting=true;
     if(event==='decision')waiting=false;
     if(timer!==undefined)clearTimeout(timer);

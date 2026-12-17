@@ -3,6 +3,7 @@ import {ArrowUp, BookOpen, Check, ChevronRight, Clock3, Crown, FolderOpen, Gauge
 import {acceptCard,advance,armQueue,folder as chooseFolder,pauseQueue,short,stopCard,useBoard,zoom,available,keyOf,identityChanged,changeView,archiveDone,archiveRows,reopenWorker} from './hub';
 import {useOps,allowance,persist,signal,enqueue,editCard,removeCard,ready,dependencies,accountKey,usedBy,type Card} from './operations';
 import {DirectorPanel} from './DirectorPanel';
+import {metrics} from './teamwork';
 import './operations.css';
 import {Worktrees} from './Worktrees';
 
@@ -55,6 +56,7 @@ export function Operations(){
    <header><div className="op-head"><span className="op-glyph"><Layers3/></span><div><h2>Điều phối</h2>
       <small>{leaders.length} CEO · {b.parallel} phiên song song theo tải máy</small></div></div>
       <div className="op-actions">
+        <button onClick={()=>show('metrics')}>Hiệu suất</button>
         <button onClick={()=>{setCap(String(op.limit||''));setCaps({...op.caps});show('budget')}}><Gauge/>{used}{op.limit?' / '+op.limit:''} lượt hôm nay</button>
         <button disabled={all||!path} onClick={()=>{setNote(op.notes[path]||'');show('note')}}><BookOpen/>Ghi nhớ</button>
         <button className="primary" disabled={!path||!op.ready||!!op.error} onClick={()=>newCard()}><Plus/>Thêm việc</button>
@@ -118,6 +120,15 @@ export function Operations(){
      <small>{op.armed?'Việc đủ điều kiện sẽ tự chạy nếu dự án đang được điều phối.':'Bấm Chạy hàng đợi khi đã sẵn sàng.'} {due&&'Cần giữ ứng dụng mở.'}</small>
      <footer><button type="button" onClick={close}>Hủy</button><button type="submit" className="primary" disabled={!goal.trim()}>Thêm vào bảng</button></footer>
     </form></Dialog>}
+    {popup==='metrics'&&<Dialog name="Hiệu suất theo công việc" close={close}><div className="tm-form">
+      <small>480 lượt gần nhất trong 90 ngày trên máy. Tỷ lệ ghi nhận nhóm hoàn thành đến bước chờ duyệt. CEO ưu tiên tỷ lệ cao rồi thời gian ngắn khi có ít nhất 3 lượt so sánh cùng loại.</small>
+      {!op.measures?.length&&<p>Chưa có lượt tự điều phối.</p>}
+      {[...metrics(op.measures||[])].map(([key,v])=><div key={key} className="op-limit">
+        <span><b>{v.slot.toUpperCase()} · {v.kind}</b><small>{v.model}</small></span>
+        <span><b>{v.ok}/{v.n} · {Math.round(v.ms/v.n/1000)} giây/lượt</b>
+        <small>{v.measured?Math.round(v.tokens/v.measured).toLocaleString('vi-VN')+' token/lượt có số liệu':'Chưa có số token'}{v.n<3?' · Ít mẫu':''}</small></span>
+      </div>)}
+    </div></Dialog>}
     {popup==='note'&&<Dialog name={'Ghi nhớ · '+short(path)} close={close}><div className="tm-form">
       <small>CEO chỉ dùng nội dung này nếu bạn bật Dùng ghi nhớ dự án. Không ghi mật khẩu hay mã truy cập.</small>
       <textarea aria-label="Ghi nhớ dự án" maxLength={3000} value={note} placeholder="Mục tiêu, quy ước, quyết định cần giữ…" onChange={e=>setNote(e.target.value)}/>
@@ -143,6 +154,7 @@ export function Operations(){
         return item?<button key={id} className="op-link" onClick={()=>{report('');show(id)}}>{item.status==='done'?<Check/>:<Clock3/>}{item.goal.slice(0,60)}<ChevronRight/></button>:null;
       })}
       {selected.result&&<pre>{selected.result}</pre>}
+      {selected.recovery&&<details><summary>Điểm lưu gần nhất · Chưa nghiệm thu</summary><pre>{selected.recovery.point}</pre></details>}
       {selected.usage&&<small>{selected.usage}</small>}
       {selected.transfers?.map((t,i)=><details key={t.batch+'-'+i}>
        <summary>Đổi nhóm · {t.keep.map(k=>k.toUpperCase()).join(', ')} · {new Date(t.at).toLocaleString('vi-VN')}</summary>

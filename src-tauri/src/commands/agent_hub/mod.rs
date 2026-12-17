@@ -263,6 +263,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "discover" => return discovery::find(&req).await,
         "chatFolder" => return discovery::chat_folder(),
         "capacity" => return Ok(json!(projects::capacity())),
+        "integrateWork" => return projects::combine::integrate(&req).await,
         "project" | "worktree" | "worktrees" | "selectWorktree" => return projects::inspect(&req).await,
         "login" if slot!="desktop" => return login(kind, slot),
         "stop" | "decision" => {

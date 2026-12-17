@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-17
+
+### Điểm nổi bật
+
+- Hai phiên sửa song song trong thư mục riêng, bản ghép được soát riêng trước khi dùng.
+- Điểm lưu gồm đường dẫn và tiến độ dở dang. CEO nhận biết việc trùng và bước lặp.
+- Tự tìm kết quả đã duyệt theo dự án. Xem hiệu suất theo tài khoản và mô hình trong Điều phối.
+
 ## [1.5.0] - 2026-12-17
 
 ### Điểm nổi bật

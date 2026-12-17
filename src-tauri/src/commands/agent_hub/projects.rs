@@ -1,4 +1,5 @@
 use super::*;
+pub(super) mod combine;
 
 // A conservative ceiling for simultaneous team members, not for open chats.
 pub(super) fn capacity() -> usize {

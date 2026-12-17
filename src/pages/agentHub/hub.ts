@@ -1,3 +1,4 @@
+import {splitFiles,duplicate,metrics,category,prefer,type Measure} from './teamwork';
 import {chooseModel,idleMs,isolatedRequest,maxCorrections,memoKey,monitor,nextRepair,successors,takeMemo,type ReadMemo} from './supervisor';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import {choose,creativeText,describe,localCandidates,lookupIntent,ordinaryChat,type Candidate,type Found,type IndexReply,type Search} from './discovery';
@@ -1079,7 +1080,7 @@ async function dispatchTurn(id:string,assigned?:Order,queued?:string):Promise<st
         if(group.cancelled)return;
         // Reconcile through independent read-only review. Never retry the
         // interrupted write directly, even if no tracked changes are visible.
-        if(scope.automatic&&scope.handoff&&!scope.network&&!scope.skill&&!scope.server&&scope.stamp?.length===64&&
+        if(!group.lanes&&scope.automatic&&scope.handoff&&!scope.network&&!scope.skill&&!scope.server&&scope.stamp?.length===64&&
            s.repo?.root&&s.repo.head&&point&&!s.temporary&&!s.ticket&&!group.transition&&group.writerSafe&&
            session(id)?.job===assigned.job&&owner?.director?.automatic){
           group.interruptedWriter=point;
@@ -1090,7 +1091,7 @@ async function dispatchTurn(id:string,assigned?:Order,queued?:string):Promise<st
       }
       return;
     }
-    if(assigned?.peer||!scope.handoff||scope.server||s.temporary||s.running||s.loading||s.ticket||
+    if(group?.lanes||assigned?.peer||!scope.handoff||scope.server||s.temporary||s.running||s.loading||s.ticket||
       s.key!==current.key||board.sessions.length>=12||cancelled.has(id)||!scope.automatic&&tried.size>1)return;
     if(!assigned&&(s.log[s.log.length-1]?.detail||s.log[s.log.length-1]?.type==='error'||queued&&!permissions.has(id)))return;
     if(assigned&&(!group||group.transition||group.cancelled||group.block||s.job!==assigned.job))return;
@@ -1187,7 +1188,8 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     },idleMs):undefined;
   const onEvent = (msg: HubMessage) => {
     if (done||paused) return;
-    watch?.beat(msg.type);
+    watch?.beat(msg.type,msg.text);
+    if(msg.type==='step'||msg.type==='delta'||msg.type==='thread')batch?.save?.();
     if(msg.type==='approval'&&batch&&assigned?.job.role==='write')batch.writerSafe=false;
     if (msg.type === 'thread') patch(id, { thread: msg.text }, true);
     if (msg.type === 'clear') {
@@ -1224,7 +1226,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
         action: 'run',
         requiredMcp:assigned?.requiredMcp,
         purpose: assigned?.advisor?'advisor':natural?'conversation':assigned?.job.role==='lead'&&a.kind==='claude'?'summary':undefined,
-        ...(assigned?.job.role==='write'&&scope?.automatic?{expectedStamp:scope.stamp||''}:{}),
+        ...(assigned?.job.role==='write'&&scope?.automatic?{expectedStamp:(batch?.lanes?s.repo?.stamp:scope.stamp)||''}:{}),
         interactive:!assigned&&!queued&&!s.director,
         full:!natural&&!assigned&&!queued&&!!s.full,server:s.server,connectors:!!s.server,
         images:files.filter(f=>/\.(png|jpe?g|gif|webp)$/i.test(f)),speed:s.speed,
@@ -1363,7 +1365,7 @@ export function alternative(s:Session,a:Identity){
 }
 
 type Assignment = Work & {account: Identity};
-type Group = {id:string;cancelled:boolean;scope?:Director;pause?:{owner:string;goal:string;parts:string[]};
+type Group = {lanes?:string[][];save?:()=>void;id:string;cancelled:boolean;scope?:Director;pause?:{owner:string;goal:string;parts:string[]};
   reduced?:boolean;auditOnly?:boolean;writerEmail?:string;writerSafe?:boolean;interruptedWriter?:string;round?:number;
   meter?:ReturnType<typeof usageMeter>;block?:string;transition?:Promise<void>;limit?:number;
   resize?:(keep:Identity[],change:LimitChange)=>Promise<void>};
@@ -1373,6 +1375,7 @@ const cancelled=new Set<string>();
 function limitGroup(s:Session,a:Identity,change:LimitChange){
   const group=s.job&&groups.get(s.job.id),scope=group?.scope;
   if(!group||!scope?.automatic||group.cancelled||group.block||!s.director)return;
+  if(group.lanes){pauseCEO(s.id);return tell('Đã yêu cầu dừng và lưu cả nhóm trước khi thay đổi số người sửa song song.')}
   if(group.interruptedWriter)return tell('Đang kiểm tra phiên sửa bị gián đoạn. Giữ nguyên nhóm cho đến khi xác minh xong.');
   if(group.transition)return tell('Đang lưu lần đổi trước. Đợi lưu xong rồi gửi lại giới hạn.');
   if(change.total>(group.limit??scope.budget?.total??scope.allowed.length+Number(!!scope.claude)+Number(!!scope.advisor))){
@@ -1447,6 +1450,11 @@ async function direct(lead:Session,a:Identity,goal:string,queued:boolean,scope:D
   const warning=reserveTurn(a);
   if(warning){tell(warning);signal({notice:warning});return}
   const list=[lead,...board.sessions.filter(s=>s.folder===lead.folder&&s.id!==id&&!s.running&&!s.job&&!s.loading)];
+  const freePool=()=>eligible(board.accounts,board.sessions,scope).filter(x=>availableTurns(x)>0&&
+    !board.sessions.some(s=>s.id!==lead.id&&(s.running||s.job)&&s.email?.toLowerCase()===emailOf(x)));
+  scope.split=!!(scope.automatic&&scope.write&&!queued&&!scope.isolated&&!scope.claude&&!scope.advisor&&!scope.network&&
+    !scope.skill&&!scope.server&&scope.limit>=3&&board.sessions.length<=9&&lead.repo?.head&&lead.repo.branch&&!lead.repo.dirty&&
+    samePath(lead.repo.root,lead.folder)&&scope.stamp?.length===64&&freePool().length>=3&&(scope.minWorkers||0)<=3);
   const meter=usageMeter(),measure=meter.turn(lead);
   const group:Group={id:crypto.randomUUID(),cancelled:false,scope,meter};
   groups.set(group.id,group);
@@ -1462,9 +1470,9 @@ async function direct(lead:Session,a:Identity,goal:string,queued:boolean,scope:D
   try{
     const result=await hub<{text:string;thread:string}>({action:'run',id,kind:a.kind,mode:'read',purpose:'director',folder:lead.folder,
       slot:a.slot,email:a.email,space:a.space,thread:lead.thread,model:lead.model,effort:lead.effort,speed:lead.speed,network:false,auto:false,
-      text:instruction(goal,scope,list.map(s=>s.title||s.key.toUpperCase()),12-board.sessions.length)+(scope.memory?memory(lead.folder,goal):'')},msg=>{
+      text:instruction(goal,scope,list.map(s=>s.title||s.key.toUpperCase()),12-board.sessions.length)+((scope.memory||scope.automatic)&&!scope.server?memory(lead.folder,goal,!!scope.memory):'')},msg=>{
         if(saving||group.cancelled||session(id)?.job!==job)return;
-        watch?.beat(msg.type);
+        watch?.beat(msg.type,msg.text);
         if(msg.type==='thread')patch(id,{thread:msg.text},true);
         if(msg.type==='context')measure(msg.total);
         if(msg.type==='context'&&typeof msg.used==='number')patch(id,{context:{used:msg.used,limit:msg.limit,total:msg.total,input:msg.input,cached:msg.cached,output:msg.output}});
@@ -1504,7 +1512,10 @@ async function direct(lead:Session,a:Identity,goal:string,queued:boolean,scope:D
       return plan.action==='reply'?answer:undefined;
     }
     const write=plan.action==='implement';
-    const pool=eligible(board.accounts,board.sessions,scope).filter(x=>availableTurns(x)>0);
+    if(duplicate(plan.tasks.map(t=>t.task)))throw Error('CEO phát hiện nhiệm vụ trùng nhau. Đã chặn trước khi giao việc.');
+    if(write)group.lanes=splitFiles(plan.answer,plan.tasks,!!scope.split);
+    const pool=group.lanes?freePool():eligible(board.accounts,board.sessions,scope).filter(x=>availableTurns(x)>0);
+    const historyTable=metrics(ops().measures||[]);
     if(scope.automatic||scope.budget)pool.sort((x,y)=>Number(emailOf(x)===emailOf(a))-Number(emailOf(y)===emailOf(a)));
     // A solo Claude CEO may inspect the project in a separate read-only thread.
     // Keep automated writes on the workspace-scoped Codex runner.
@@ -1517,8 +1528,16 @@ async function direct(lead:Session,a:Identity,goal:string,queued:boolean,scope:D
     const readers=[...(claude?[claude]:[]),...pool];
     const insufficient='Không đủ lượt để thực hiện, kiểm tra và tổng hợp. Xem giới hạn trong Bảng việc.';
     for(const task of plan.tasks){
-      const choices=write&&!work.length?pool:write&&scope.automatic&&readers.some(x=>!same(x,work[0].account))
+      const writing=write&&work.length<(group.lanes?2:1);
+      const role=writing?'write':write?'review':'read';
+      let choices=group.lanes?pool.filter(x=>!work.some(w=>same(w.account,x))&&(!writing||!same(a,x))):write&&!work.length?pool:write&&scope.automatic&&readers.some(x=>!same(x,work[0].account))
         ?readers.filter(x=>!same(x,work[0].account)):readers;
+      if(scope.automatic&&!scope.server&&!scope.advisor&&!scope.claude){
+        const others=choices.filter(x=>x.kind==='codex'&&!same(x,a)&&!board.sessions.some(s=>(s.job||s.running)&&s.key===x.slot));
+        const ranked=prefer(others,historyTable,x=>JSON.stringify([signature(x),category(role,task.task),chooseModel(x,role,goal+' '+task.task).model||'Mặc định']));
+        let ri=0;
+        choices=choices.map(x=>others.includes(x)?ranked[ri++]:x);
+      }
       const person=choices.find(x=>
         (!scope.server||work.length||scope.serverSlots?.includes(signature(x)))&&
         (work.length>=(scope.minWorkers||0)||write&&!work.length&&!!claude&&scope.minWorkers===1||
@@ -1535,15 +1554,15 @@ async function direct(lead:Session,a:Identity,goal:string,queued:boolean,scope:D
     if(!holdTurns(group.id,[a,...work.map(w=>w.account)]))throw Error(insufficient);
     const name=plan.title||titleFrom(goal);
     const workers=work.map((w,i):Session=>{
-      const role=!write?'read':!i?'write':'review';
+      const role=!write?'read':i<(group.lanes?2:1)?'write':'review';
       return {...fresh(keyOf(w.account),lead.folder),title:w.title,goal:w.task.slice(0,300),email:w.account.email,space:w.account.space,
         repo:lead.repo,branch:{owner:id,batch:group.id,name},job:{id:group.id,owner:id,role},mode:role==='write'?'write':'read',
         step:role==='review'?'Chờ phiên thực hiện':'Đang xếp hàng'};
     });
     const assigned=[a,...work.map(w=>w.account)];
     const count=new Set(assigned.map(p=>p.kind+'|'+(emailOf(p)||p.slot))).size;
-    const distribution=[count+' tài khoản',(a.kind==='claude'?'Claude':a.slot.toUpperCase())+' điều phối',...workers.map((w,i)=>
-      w.key.toUpperCase()+' '+(w.key==='agy'?'tư vấn':write?(i?'soát':'sửa'):'đọc')+' · '+w.title),
+    const distribution=[count+' tài khoản',(a.kind==='claude'?'Claude':a.slot.toUpperCase())+' điều phối',...workers.map(w=>
+      w.key.toUpperCase()+' '+(w.key==='agy'?'tư vấn':write?(w.job?.role==='write'?'sửa':'soát'):'đọc')+' · '+w.title),
       write&&workers.slice(1).some(w=>w.key===workers[0].key)?'Soát ở phiên khác cùng tài khoản':''].filter(Boolean).join('  /  ');
     const route=scope.isolated?lead.repo?.branch+' · '+distribution:distribution;
     const owner:Session={...session(id)!,title,thread:result.thread,running:false,distribution:route,step:'Chờ '+workers.length+' phần việc'};
@@ -1622,7 +1641,7 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
   const results=new Map<string,string>();
   let block='',repair='';
   const autoRepair=write&&(group.scope||lead.director)?.verify;
-  const maxRounds=autoRepair?(group.scope?.automatic?maxCorrections:1):0;
+  const maxRounds=autoRepair&&!group.lanes?(group.scope?.automatic?maxCorrections:1):0;
   const issues=new Set<string>();
   let baseline:Repo|null= null;
   const activeMemo=new Map<string,string>();
@@ -1640,6 +1659,15 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
     const entry=recoveryBundle(owner,goal,live(),results);
     return progress(group.id,entry.identity,entry.point,entry.reports);
   }
+  let saveTimer:ReturnType<typeof setTimeout>|undefined;
+  const samples:Measure[]=[];
+  if(group.scope?.automatic)group.save=()=>{
+    if(saveTimer!==undefined||group.cancelled)return;
+    saveTimer=setTimeout(()=>{
+      saveTimer=undefined;
+      if(!group.cancelled&&!journal())pauseMove('Không ghi được điểm lưu, đã dừng nhóm.');
+    },2500);
+  };
   const pauseMove=(reason:string)=>{
     group.block=reason;
     if(!group.cancelled)pauseCEO(lead.id);
@@ -1703,6 +1731,7 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
   }
   // Rebalance unstarted tasks only. Do not interrupt active work to keep accounts busy.
   function rebalance(index:number){
+    if(group.lanes)return;
     const scope=group.scope,row=session(workers[index].id);
     if(!scope?.automatic||scope.claude||scope.advisor||scope.server||!row||row.running||row.paused||
       row.job?.role==='write'||row.thread||row.log.length||moves.has(row.id)||row.key==='claude')return;
@@ -1752,8 +1781,10 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
         workers.flatMap((w,i)=>i===index?[]:[(i+1)+' '+w.title]).join(', '):'';
     const requiredMcp=index===0?group.scope?.server:undefined;
     const proof=requiredMcp?'Chỉ dùng thao tác đọc trên MCP '+requiredMcp+'. Phải gọi công cụ của máy chủ này trong lượt hiện tại. Không suy đoán kết quả.':'';
-    const text=brief(advisor?'Không truy cập dự án. Chỉ tư vấn từ mô tả.':rule,[check,help,proof].filter(Boolean).join('\n'),goal,order.task,
-      lead.director?.memory&&!advisor?memory(lead.folder,goal):'',role==='write'?repair:'');
+    const constraint=group.lanes?(role==='write'?'Bạn chỉ phụ trách danh sách tệp này trong thư mục riêng hiện tại. Không rời thư mục, không git add, không đổi nhánh, không sửa phần của phiên khác. '+JSON.stringify(group.lanes[index]):
+      'Đối chiếu từng tệp trong bản ghép với mục tiêu gốc, nêu tên từng tệp và bằng chứng trong kết luận. '+JSON.stringify(group.lanes.flat())):'';
+    const text=brief(advisor?'Không truy cập dự án. Chỉ tư vấn từ mô tả.':rule,[check,help,proof,constraint].filter(Boolean).join('\n'),goal,order.task,
+      (lead.director?.memory||group.scope?.automatic)&&!advisor&&!group.scope?.server?memory(lead.folder,goal,!!lead.director?.memory):'',role==='write'?repair:'');
     if(!fitsMessage(text)){block='Dữ liệu quá dài. Đã dừng để tránh bỏ mất bằng chứng.';return}
     if(group.cancelled||group.block)return;
     const result=await gated(group,async()=>{
@@ -1766,7 +1797,14 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
       if(role==='write')patch(s.id,{mode:'write',auto:!!group.scope?.automatic,network:!!group.scope?.network});
       if(baseline)await restoreRead(index);
       if(group.cancelled||group.block)return;
+      const started=Date.now(),before=session(s.id),prior=before?.thread?before.context?.total:0;
       const answer=await run(s.id,{job:s.job!,text:task,advisor,requiredMcp,complexity:goal+' '+order.task});
+      const after=session(s.id);
+      if(after&&before&&group.scope?.automatic&&!group.cancelled&&!group.transition&&!after.paused&&matchesAccount(after,order.account)){
+        const total=after.context?.total;
+        samples.push({who:signature(order.account),slot:after.key,kind:category(role,order.task),model:after.routedModel||after.model||'Mặc định',
+          ok:!!answer?.trim(),at:Date.now(),ms:Date.now()-started,tokens:total&&prior!==undefined&&total>prior?total-prior:undefined});
+      }
       if(group.transition)await group.transition;
       if(group.cancelled||group.block||answer?.trim()||!moves.has(s.id)||role==='write')return answer;
       const next=transfer(index,text);
@@ -1869,6 +1907,48 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
     await execute(0);
     return results.has(row.id)&&!group.interruptedWriter;
   }
+  const locations:string[]=[];
+  let candidate:Session|undefined;
+  async function unchanged(){
+    if(!candidate)return true;
+    if(await writeStamp(candidate)===candidate.repo?.stamp)return true;
+    block='Bản ghép đã thay đổi khi kiểm tra. Cần soát lại.';return false;
+  }
+  async function parallel(){
+    const lanes=group.lanes!,repo=lead.repo!;
+    const request={folder:lead.folder,head:repo.head,group:repo.group,confirm:true};
+    async function attach(i:number,folder:string,branch:string,dirty:boolean){
+      locations.push(branch+' · '+folder);
+      const state=await hub<Repo>({action:'project',folder,fingerprint:true});
+      if(!state||!samePath(state.root,folder)||state.branch!==branch||state.group!==repo.group||state.head!==repo.head||
+         state.dirty!==dirty||!state.stamp||state.stamp.length!==64||board.sessions.some(s=>samePath(s.folder,folder))||
+         session(workers[i].id)?.job!==workers[i].job)throw Error('Chưa xác minh được thư mục riêng.');
+      patch(workers[i].id,{folder,repo:state},true);
+      workers[i]=session(workers[i].id)!;
+      if(group.cancelled||group.block||!journal()||!await flushed())throw Error('Đã dừng trước khi giao việc tiếp.');
+    }
+    for(let i=0;i<2;i++){
+      if(!await verifyFolder()||group.block)return false;
+      const created=await hub<{folder:string;branch:string}>({...request,action:'worktree'});
+      await attach(i,created.folder,created.branch,false);
+    }
+    if(group.cancelled||group.block)return false;
+    noteOwner('Hai thư mục riêng · chờ soát bản ghép');
+    await capacityNow();
+    const completed=await Promise.allSettled([execute(0),execute(1)]);
+    if(group.cancelled||group.block||completed.some(r=>r.status==='rejected')||results.size!==2||!await verifyFolder())return false;
+    if(duplicate([...results.values()],64))throw Error('Hai báo cáo trùng nhau. Chưa đủ bằng chứng để ghép.');
+    const sources=await Promise.all(workers.slice(0,2).map(async(w,i)=>({
+      folder:w.folder,branch:w.repo!.branch,stamp:await writeStamp(w),files:lanes[i]
+    })));
+    if(group.cancelled||group.block||!journal()||!await flushed())return false;
+    patch(lead.id,{step:'Đối chiếu tệp và tạo bản ghép riêng'});
+    const merged=await hub<Repo>({...request,action:'integrateWork',stamp:group.scope!.stamp,lanes:sources});
+    await attach(2,merged.root,merged.branch,true);
+    if(workers[2].repo?.stamp!==merged.stamp)throw Error('Bản ghép đã đổi.');
+    candidate=workers[2];
+    return !group.cancelled;
+  }
   async function writeOnce(){
     await execute(0);
     if(group.interruptedWriter){
@@ -1895,11 +1975,11 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
     }
     if(write) {
       if(!await flushed()){block='Chưa lưu được công việc. Dừng trước khi sửa tệp.';return}
-      if(!await writeOnce())return;
+      if(group.lanes){if(!await parallel())return}else if(!await writeOnce())return;
     }
     for(let round=0;round<=maxRounds;round++){
       group.round=round;
-      const pending=workers.map((_,i)=>i).filter(i=>(!write||i>0)&&(!round||workers[i].key!=='agy'));
+      const pending=workers.map((_,i)=>i).filter(i=>(!write||i>=(group.lanes?2:1))&&(!round||workers[i].key!=='agy'));
       while(pending.length&&!group.cancelled&&!group.block){
         const capacity=await capacityNow();
         if(group.cancelled)return;
@@ -1908,8 +1988,16 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
         await Promise.all(pending.splice(0,count).map(execute));
       }
       if(group.cancelled||group.block||results.size!==workers.length)return;
-      if(!write){await resolveQuestions();break}
-      const reports=workers.slice(1).filter(s=>s.key!=='agy').map(s=>results.get(s.id)!);
+      if(!write){
+        await resolveQuestions();
+        if(duplicate([...results.values()],120)){block='Có báo cáo trùng nhau, cần kiểm tra tính độc lập.';return}
+        break;
+      }
+      if(!await unchanged())return;
+      const reports=workers.slice(group.lanes?2:1).filter(s=>s.key!=='agy').map(s=>results.get(s.id)!);
+      if(group.lanes&&!group.lanes.flat().every(f=>reports[0]?.includes(f))){
+        block='Báo cáo soát còn thiếu tên tệp cần kiểm chứng.';break;
+      }
       const outcome=nextRepair(reports,issues,round,maxRounds);
       if(outcome==='pass')break;
       const retry=workers.filter(w=>w.key!=='agy').map(w=>board.accounts.find(a=>keyOf(a)===session(w.id)?.key));
@@ -1936,11 +2024,12 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
       return;
     }
     if(!await verifyFolder())return;
-    const full=synthesis(goal,notes,block);
+    const full=synthesis(goal,notes,candidate?'Bản ghép riêng tại '+candidate.folder+'. Thư mục gốc không thay đổi. Chưa commit, chưa nhập nhánh.':block);
     if(!fitsMessage(full)){block='Báo cáo vượt giới hạn. Xem từng phiên trước khi tổng hợp.';return}
     summary=await gated(group,()=>run(lead.id,{job:lead.job!,text:full})) || '';
     if(!group.cancelled&&!block&&summary.trim()){
-      if(write&&!await verifyFolder())return;
+      if(write&&(!await verifyFolder()||!await unchanged()))return;
+      if(candidate)summary+='\nBản ghép đã soát · '+candidate.folder;
       if(baseline)for(const [id,key] of activeMemo){
         const row=session(id);
         if(!row?.thread||row.paused||!results.has(id)||row.server||row.mode!=='read'||row.key!==workers.find(w=>w.id===id)?.key)continue;
@@ -1949,14 +2038,25 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
       }
       return summary;
     }
+  } catch(e){
+    block=clean(String(e)).slice(0,600);
   } finally {
+    clearTimeout(saveTimer);
+    group.save=undefined;
     if(group.transition)await group.transition;
     block=group.block||block;
+    const success=!!summary.trim()&&!block&&!group.cancelled;
+    if(samples.length)persist({measures:[...ops().measures||[],...samples.map(s=>({...s,ok:s.ok&&success}))].slice(-480)});
+    if(locations.length){
+      const current=session(lead.id);
+      const label=success?'Đã soát bản ghép riêng. Chưa nhập vào thư mục gốc.':'Giữ nguyên các thư mục riêng để kiểm tra tiếp.';
+      if(current)patch(lead.id,{log:[...current.log,{type:'reply',text:[label,...locations].join('\n')}]});
+    }
     releaseTurns(group.id);groups.delete(group.id);
     const note=block||(group.cancelled?'Nhóm đã dừng':summary?'Đã tổng hợp, chờ bạn xem':'Nhóm còn thiếu kết quả, chưa hoàn tất');
     const failed:RecordLine={type:'error',text:note+'. Xem Hoạt động để kiểm tra lại.'};
     const usage=group.meter?.label();
-    finishBatch(group.id,workers.map(w=>({name:clean(titleOf(w)),key:session(w.id)?.key||w.key,text:clean(results.get(w.id)||'Chưa có kết quả')})),block||group.cancelled?'':summary,note,usage);
+    finishBatch(group.id,workers.map(w=>({name:clean(titleOf(w)),key:session(w.id)?.key||w.key,text:clean((group.lanes?w.folder+'\n':'')+(results.get(w.id)||'Chưa có kết quả'))})),block||group.cancelled?'':summary,note,usage);
     const sessions=board.sessions.map(s=>s.job?.id===group.id ?
       {...s,job:undefined,interrupted:undefined,localNotice:undefined,mode:'read' as const,step:s.id===lead.id?note:results.has(s.id)?'Đã trả lời':'Đã dừng',
         distribution:s.id===lead.id&&usage?(s.distribution||'')+'  ·  '+usage:s.distribution,
