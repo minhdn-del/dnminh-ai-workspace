@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-20
+
+### Điểm nổi bật
+
+- Sửa lỗi mở Codex sau khi chuyển tài khoản trên Windows khi Codex và Skydive cùng dùng ChatGPT.exe. Workspace chọn cửa sổ chính và báo rõ nếu không thể xác định duy nhất một mục mặc định.
+
 ## [1.8.0] - 2026-12-20
 
 ### Điểm nổi bật

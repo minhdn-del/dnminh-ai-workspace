@@ -56,51 +56,13 @@ fn codex_package_hint_from_manifest(path: &Path, text: &str) -> Option<CodexRegi
 
 #[cfg(any(test, target_os = "windows"))]
 fn codex_manifest_app_id(root: &Path, path: &Path, text: &str) -> Option<String> {
-    use quick_xml::{events::Event, Reader};
     let root = root.to_string_lossy();
     let expected = normalized_windows_path_text(path);
-    let mut reader = Reader::from_str(text);
-    let mut matched = None;
-    loop {
-        match reader.read_event().ok()? {
-            Event::Start(element) | Event::Empty(element)
-                if element.local_name().as_ref() == b"Application" =>
-            {
-                let mut id = None;
-                let mut executable = None;
-                for attribute in element.attributes() {
-                    let attribute = attribute.ok()?;
-                    let value = attribute.decode_and_unescape_value(reader.decoder()).ok()?;
-                    match attribute.key.as_ref() {
-                        b"Id" => id = Some(value.into_owned()),
-                        b"Executable" => executable = Some(value.into_owned()),
-                        _ => {}
-                    }
-                }
-                if let (Some(app_id), Some(relative)) = (id, executable) {
-                    if relative.contains(':')
-                        || relative.starts_with(['/', '\\'])
-                        || relative.split(['/', '\\']).any(|part| part == "..")
-                    {
-                        continue;
-                    }
-                    let candidate =
-                        PathBuf::from(format!(r"{}\{}", root, relative.replace('/', "\\")));
-                    if normalized_windows_path_text(&candidate) == expected
-                        && is_chatgpt_store_gui_exe(&candidate)
-                        && !app_id.trim().is_empty()
-                    {
-                        if matched.is_some() {
-                            return None;
-                        }
-                        matched = Some(app_id);
-                    }
-                }
-            }
-            Event::Eof => return matched,
-            _ => {}
-        }
-    }
+    codex_manifest_gui_entry(text, |relative| {
+        let candidate = PathBuf::from(format!(r"{}\{}", root, relative.replace('/', "\\")));
+        normalized_windows_path_text(&candidate) == expected
+    })
+    .map(|(id, _)| id)
 }
 
 #[cfg(target_os = "windows")]
@@ -221,13 +183,17 @@ foreach ($pkg in $packages) {{
     $isTarget = $candidate -ieq $target
     $isUpdatedGui = $storeFamily -and $pkg.PackageFamilyName -ieq $storeFamily -and [IO.Path]::GetFileName($candidate) -ieq 'ChatGPT.exe'
     if (($isTarget -or $isUpdatedGui) -and (Test-Path -LiteralPath $candidate -PathType Leaf) -and $application.Id) {{
+      # Mirror codex_manifest_gui_entry, including namespaced launch parameters.
+      $mode = $application.Attributes | Where-Object {{ $_.LocalName -ceq 'Parameters' -and -not [string]::IsNullOrWhiteSpace($_.Value) }}
+      if ($mode) {{ continue }}
       $matches += [PSCustomObject]@{{ family_name = [string]$pkg.PackageFamilyName; app_id = [string]$application.Id; executable = $candidate }}
     }}
   }}
   if ($matches.Count -gt 0) {{ break }}
 }}
-if ($matches.Count -gt 1) {{ throw 'Ambiguous registered Codex GUI applications' }}
-if ($matches.Count -eq 1) {{ $payload = $matches[0] | ConvertTo-Json -Compress }} else {{ $payload = 'null' }}
+if ($matches.Count -gt 1) {{ $payload = 'ambiguous' }}
+elseif ($matches.Count -eq 1) {{ $payload = $matches[0] | ConvertTo-Json -Compress }}
+else {{ $payload = 'null' }}
 Write-Output ('{result_prefix}' + $payload)"#,
         exe = escape_powershell_single_quoted(&launch_path.to_string_lossy()),
         result_prefix = CODEX_REGISTRATION_RESULT_PREFIX,
@@ -295,6 +261,9 @@ fn parse_codex_registered_launch(output: &str) -> Result<Option<CodexRegisteredL
     let payload = records.next().ok_or("Missing Codex package registration result")?;
     if records.next().is_some() {
         return Err("Multiple Codex package registration results".to_string());
+    }
+    if payload == "ambiguous" {
+        return Err("Windows đăng ký nhiều mục khởi chạy mặc định cho Codex. Workspace đã dừng để tránh mở nhầm ứng dụng.".into());
     }
     let registered: Option<CodexRegisteredLaunch> =
         serde_json::from_str(payload)

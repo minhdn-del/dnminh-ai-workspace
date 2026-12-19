@@ -4,6 +4,12 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-20
+
+### Highlights
+
+- Fixed Codex startup after switching accounts on Windows when Codex and Skydive share ChatGPT.exe. Workspace now selects the main window and reports any remaining ambiguity.
+
 ## [1.8.0] - 2026-12-20
 
 ### Highlights
