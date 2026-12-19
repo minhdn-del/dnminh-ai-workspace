@@ -340,6 +340,86 @@ fn package_refresh_keeps_publisher_identity() {
     );
 }
 
+// Reduced AppxManifest. Put the secondary entry first so order can't select the GUI.
+const SHARED_GUI_MANIFEST: &str = r#"<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10">
+  <Applications>
+    <Application Id="Skydive" Executable="app/ChatGPT.exe" uap10:Parameters="--open-skydive" />
+    <Application Id="App" Executable="app/ChatGPT.exe">
+      <Extensions><Protocol Name="codex" Parameters="--single-argument %1" /></Extensions>
+    </Application>
+  </Applications>
+</Package>"#;
+
+#[test]
+fn manifest_selects_default_over_skydive_for_discovery_and_native_launch() {
+    let mut request = request(None, None, &[], &[]);
+    let path = PathBuf::from(&request.executable);
+    let root = windowsapps_install_location_from_launch_path(&path).unwrap();
+    assert_eq!(
+        appx_manifest_gui_executable_from_text(SHARED_GUI_MANIFEST).as_deref(),
+        Some("app/ChatGPT.exe")
+    );
+    let hint = codex_package_hint_from_manifest(&path, SHARED_GUI_MANIFEST).unwrap();
+    assert_eq!(hint.app_id, "App");
+    assert_eq!(
+        codex_default_store_app_id(&hint, None, false).unwrap(),
+        format!("{}!App", hint.family_name)
+    );
+    for id in ["App", "Skydive"] {
+        request.app_id = id.into();
+        assert_eq!(
+            codex_package_launcher::matches_package_entry(
+                &request,
+                &request.family_name,
+                Path::new(&root),
+                SHARED_GUI_MANIFEST
+            ),
+            id == "App"
+        );
+    }
+    let renamed = SHARED_GUI_MANIFEST
+        .replace("uap10:", "mode:")
+        .replace("xmlns:uap10", "xmlns:mode")
+        .replace(r#"Id="App""#, r#"Id="DesktopGui""#);
+    let renamed_hint = codex_package_hint_from_manifest(&path, &renamed).unwrap();
+    assert_eq!(renamed_hint.app_id, "DesktopGui");
+    for invalid in [
+        SHARED_GUI_MANIFEST.replace("--open-skydive", " "),
+        SHARED_GUI_MANIFEST.replace(r#"Id="App""#, r#"Id="App" Parameters="--special""#),
+    ] {
+        assert!(appx_manifest_gui_executable_from_text(&invalid).is_none());
+        assert!(codex_package_hint_from_manifest(&path, &invalid).is_none());
+    }
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn registration_probe_resolves_skydive_sibling_after_store_update() {
+    // Exercise the generated PowerShell against actual XML nodes, without launching a GUI.
+    let probe = build_codex_registered_launch_probe(Path::new(
+        r"C:\Program Files\WindowsApps\OpenAI.Codex_26.900_x64__pub\app\ChatGPT.exe",
+    ));
+    let query = |xml: &str| {
+        let script = format!(
+            r#"
+function Get-AppxPackage {{
+  [PSCustomObject]@{{ Version=[version]'26.924'; PackageFamilyName='OpenAI.Codex_pub'; InstallLocation='C:\Program Files\WindowsApps\OpenAI.Codex_26.924_x64__pub' }}
+}}
+function Get-AppxPackageManifest {{ [xml]'{}' }}
+function Test-Path {{ return $true }}
+{probe}"#,
+            escape_powershell_single_quoted(&xml.replace('"', "'"))
+        );
+        parse_codex_registered_launch(&codex_launch_powershell_output(&script).unwrap())
+    };
+    let registered = query(SHARED_GUI_MANIFEST).unwrap().unwrap();
+    assert_eq!(registered.app_id, "App");
+    assert!(registered.executable.contains("26.924"));
+    let ambiguous = SHARED_GUI_MANIFEST.replace("--open-skydive", " ");
+    assert!(query(&ambiguous).unwrap_err().contains("nhiều mục"));
+}
+
 #[test]
 fn manifest_hint_matches_selected_executable_and_rejects_ambiguity() {
     let path = PathBuf::from(&package().executable);

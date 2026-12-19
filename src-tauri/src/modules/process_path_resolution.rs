@@ -2294,6 +2294,17 @@ fn appx_manifest_gui_executable(install_location: &std::path::Path) -> Option<St
 
 #[cfg(any(test, target_os = "windows"))]
 fn appx_manifest_gui_executable_from_text(text: &str) -> Option<String> {
+    codex_manifest_gui_entry(text, |_| true).map(|(_, executable)| executable)
+}
+
+// The main app and a secondary mode (e.g. Skydive) can share ChatGPT.exe.
+// Only launch parameters on Application itself select a different mode.
+// Nested protocol handlers may have parameters even on the main app.
+#[cfg(any(test, target_os = "windows"))]
+fn codex_manifest_gui_entry(
+    text: &str,
+    accepts_path: impl Fn(&str) -> bool,
+) -> Option<(String, String)> {
     use quick_xml::{events::Event, Reader};
     let mut reader = Reader::from_str(text);
     let mut matched = None;
@@ -2304,26 +2315,32 @@ fn appx_manifest_gui_executable_from_text(text: &str) -> Option<String> {
             {
                 let mut id = None;
                 let mut executable = None;
+                let mut has_parameters = false;
                 for attribute in element.attributes() {
                     let attribute = attribute.ok()?;
                     let value = attribute.decode_and_unescape_value(reader.decoder()).ok()?;
                     match attribute.key.as_ref() {
                         b"Id" => id = Some(value.into_owned()),
                         b"Executable" => executable = Some(value.into_owned()),
+                        _ if attribute.key.local_name().as_ref() == b"Parameters" => {
+                            has_parameters |= !value.trim().is_empty();
+                        }
                         _ => {}
                     }
                 }
                 if let (Some(id), Some(executable)) = (id, executable) {
-                    if !id.trim().is_empty()
+                    if !has_parameters
+                        && !id.trim().is_empty()
                         && is_chatgpt_store_gui_exe(Path::new(&executable))
                         && !executable.contains(':')
                         && !executable.starts_with(['/', '\\'])
                         && !executable.split(['/', '\\']).any(|part| part == "..")
+                        && accepts_path(&executable)
                     {
                         if matched.is_some() {
                             return None;
                         }
-                        matched = Some(executable);
+                        matched = Some((id, executable));
                     }
                 }
             }
