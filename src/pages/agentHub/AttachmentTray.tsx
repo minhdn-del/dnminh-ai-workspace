@@ -97,7 +97,7 @@ export function ComposerFrame(props:Props){
   }
   return <div className="dh-composer" ref={ref} data-drag={over} onPaste={paste}
     onDragOver={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();setOver(props.enabled)}}}
-    onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setOver(false)}}
+    onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setOver(false)}}
     onDrop={e=>{
       if(!e.dataTransfer.files.length)return;
       e.preventDefault();setOver(false);

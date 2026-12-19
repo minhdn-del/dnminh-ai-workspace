@@ -784,11 +784,16 @@ export function pickFound(id:string,index:number){
 }
 async function fromChat(s:Session,a:Identity){
   // Media is addressed to this chat only. Never forward it in a CEO plan.
-  if(s.files?.length&&s.director){
+  if(s.files?.length){
     const cmd=command(s.draft);
-    if(!s.director.automatic||cmd.total||cmd.server||cmd.issue||s.full||s.server||s.auto||s.network||s.mode!=='read')
-      return tell('Tệp chỉ gửi cho phiên hiện tại. Hãy bỏ yêu cầu điều phối hoặc tắt CEO.');
-    return run(s.id,undefined,undefined,true);
+    if(cmd.only&&cmd.only!==s.key.toLowerCase())return tell('Hãy mở phiên '+cmd.only.toUpperCase()+' và đính kèm ở đó. Chưa gửi tệp.');
+    if(cmd.total&&cmd.total>1||cmd.codex&&a.kind!=='codex'||cmd.issue||s.director&&cmd.server)
+      return tell('Tệp chỉ gửi cho phiên hiện tại. Hãy bỏ yêu cầu điều phối. Chưa gửi tệp.');
+    if(s.director){
+      if(!s.director.automatic||s.full||s.server||s.auto||s.network||s.mode!=='read')
+        return tell('Hãy tắt CEO để gửi tệp trong phiên này.');
+      return run(s.id,undefined,undefined,true);
+    }
   }
   if(canLead(a)&&!s.files?.length&&!s.branch&&!s.full&&!s.server&&(!s.director||s.director.automatic)){
     const choice=s.found?.rows.length&&s.draft.trim().match(/^(?:chọn\s+)?([1-5])$/iu);
