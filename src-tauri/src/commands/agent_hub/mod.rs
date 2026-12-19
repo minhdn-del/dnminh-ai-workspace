@@ -29,6 +29,7 @@ fn director_schema()->Value{
             }
         })
 }
+mod activity;
 mod codex;
 #[path = "../../modules/codex_proxy_engine_process.rs"]
 mod hosted;

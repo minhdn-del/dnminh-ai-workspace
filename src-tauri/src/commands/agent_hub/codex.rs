@@ -48,34 +48,74 @@ fn quota(q: &Value) -> Value {
 }
 // Count only a completed call on the requested server in this exact turn.
 // A tool receipt never proves that the underlying business result is correct.
-fn tool_receipt(p:&Value,thread:&str,turn:&str,server:&str)->Option<bool>{
+fn tool_receipt(p:&Value,thread:&str,turn:&str,server:&str,tool:&str)->Option<bool>{
     let item=&p["item"];
     if server.is_empty()||thread.is_empty()||turn.is_empty()||field(p,"threadId")!=thread||
         field(p,"turnId")!=turn||field(item,"type")!="mcpToolCall"||
-        !field(item,"server").eq_ignore_ascii_case(server){return None}
+        field(item,"server")!=server || (!tool.is_empty() && field(item,"tool")!=tool){return None}
     Some(item["status"]=="completed"&&item["error"].is_null()&&
         item["result"].is_object()&&item["result"]["isError"]!=true&&
         !field(item,"tool").is_empty()&&!field(item,"id").is_empty())
 }
+// Never send descriptions, URLs or authentication details to the webview.
+fn probe_report(row: &Value, tool: &str) -> Value {
+    let tools = row["tools"].as_object();
+    let count = tools.map_or(0, |entries| entries.len());
+    let status = field(row, "runtimeStatus");
+    if status == "authenticationRequired" || row["authStatus"] == "notLoggedIn" {
+        return json!({"connected":false,"reason":"login"});
+    }
+    if !row["toolsError"].is_null() ||
+        matches!(status, "failed" | "cancelled" | "disabled" | "starting" | "disconnected") ||
+        (count == 0 && row["serverInfo"].is_null() && status != "connected") {
+        return json!({"connected":false,"reason":"unavailable"});
+    }
+    let found = tools.is_some_and(|entries| entries.contains_key(tool));
+    json!({"connected":true,"tools":count,"hasTool":found})
+}
+
 #[cfg(test)]
 mod proof_tests{
     use super::*;
     #[test]
+    fn probe_only_reports_the_requested_capability() {
+        let mut row = json!({"tools":{"read":{"description":"private"}},"serverInfo":{"name":"private"}});
+        assert_eq!(probe_report(&row, "read"), json!({"connected":true,"tools":1,"hasTool":true}));
+        assert_eq!(probe_report(&row, "Read")["hasTool"], false);
+        row["runtimeStatus"] = json!("failed");
+        assert_eq!(probe_report(&row, "read")["connected"], false);
+        row["authStatus"] = json!("notLoggedIn");
+        assert_eq!(probe_report(&row, "read")["reason"], "login");
+    }
+    #[test]
     fn requires_matching_turn_and_successful_tool(){
         let mut p=json!({"threadId":"th","turnId":"t","item":{"id":"m","type":"mcpToolCall","tool":"lookup","server":"demo","status":"completed","result":{"content":[]}}});
-        assert_eq!(tool_receipt(&p,"th","t","demo"),Some(true));
-        assert_eq!(tool_receipt(&p,"th","old","demo"),None);
-        assert_eq!(tool_receipt(&p,"another","t","demo"),None);
-        assert_eq!(tool_receipt(&p,"th","t","elsewhere"),None);
+        assert_eq!(tool_receipt(&p,"th","t","demo",""),Some(true));
+        assert_eq!(tool_receipt(&p,"th","old","demo",""),None);
+        assert_eq!(tool_receipt(&p,"another","t","demo",""),None);
+        assert_eq!(tool_receipt(&p,"th","t","elsewhere",""),None);
+        assert_eq!(tool_receipt(&p,"th","t","demo","lookup"),Some(true));
+        assert_eq!(tool_receipt(&p,"th","t","demo","other"),None);
+        assert_eq!(tool_receipt(&p,"th","t","Demo","lookup"),None);
         p["item"]["status"]=json!("failed");
-        assert_eq!(tool_receipt(&p,"th","t","demo"),Some(false));
+        assert_eq!(tool_receipt(&p,"th","t","demo",""),Some(false));
         p["item"]["status"]=json!("completed");
         p["item"]["result"]=Value::Null;
-        assert_eq!(tool_receipt(&p,"th","t","demo"),Some(false));
+        assert_eq!(tool_receipt(&p,"th","t","demo",""),Some(false));
     }
 }
 pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) -> Answer {
     let slot = field(req, "slot");
+    let route_probe = req["action"] == "connections" && req["op"] == "probe" && req["forDispatch"] == true;
+    let server = field(req, "requiredMcp");
+    let tool = field(req, "requiredTool");
+    if route_probe {
+        if connections::check_route(req, field(req, "key")).is_err() {
+            return Ok(json!({"connected":false,"reason":"profileOrProject"}));
+        }
+    } else if !server.is_empty() {
+        connections::check_route(req, server)?;
+    }
     let mut cmd = command("codex", slot)?;
     let cwd = if decisions.is_some() {
         PathBuf::from(field(req, "folder"))
@@ -102,22 +142,25 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     rpc(&mut input,&mut out,1,"initialize",json!({"clientInfo":{"name":"dnminh_agent_hub","title":"DNMINH AI Workspace","version":env!("CARGO_PKG_VERSION")}})).await?;
     send(&mut input, json!({"method":"initialized"})).await?;
     if req["action"] == "connections" && req["op"] == "probe" {
+        if route_probe {
+            let profile = rpc(&mut input, &mut out, 3, "account/read", json!({"refreshToken":false})).await?;
+            let account = &profile["account"];
+            if field(account, "email") != field(req, "email") ||
+                field(account, "workspaceName") != field(req, "space") {
+                return Ok(json!({"connected":false,"reason":"identity"}));
+            }
+        }
         let server = field(req, "key");
         let v = rpc(&mut input,&mut out,2,"mcpServerStatus/list",
             json!({"serverName":server,"detail":"toolsAndAuthOnly"})).await
             .map_err(|_| "Không đọc được trạng thái MCP từ Codex.")?;
         let row = v["data"].as_array().and_then(|rows| rows.iter().find(|s| s["name"] == server))
             .ok_or("Chưa tìm thấy máy chủ trong hồ sơ này.")?;
-        let tools = row["tools"].as_object().map_or(0, |items|items.len());
-        if row["runtimeStatus"] == "authenticationRequired" || row["authStatus"] == "notLoggedIn" {
-            return Err("Máy chủ yêu cầu đăng nhập.".into())
+        let report = probe_report(row, tool);
+        if !route_probe && report["connected"] != true {
+            return Err("Chưa xác nhận được kết nối. Kiểm tra máy chủ và đăng nhập.".into());
         }
-        if !row["toolsError"].is_null() || matches!(field(row,"runtimeStatus"),"failed"|"cancelled"|"disabled")
-            || (tools == 0 && row["serverInfo"].is_null() && row["runtimeStatus"] != "connected") {
-            return Err("Chưa xác nhận được kết nối. Kiểm tra máy chủ và quyền truy cập.".into())
-        }
-        // Never return a server URL, headers, descriptions or tool arguments.
-        return Ok(json!({"tools":tools,"connected":true}));
+        return Ok(report);
     }
     let profile = rpc(
         &mut input,
@@ -292,7 +335,6 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     }
     let turn = rpc(&mut input, &mut out, 6, "turn/start", payload).await?;
     let turn_id = field(&turn["turn"], "id");
-    let server=field(req,"requiredMcp");
     let mut verified=false;
     let mut deltas = String::new();
     let mut latest = String::new();
@@ -369,26 +411,21 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 deltas.push_str(delta);
                 emit(json!({"type":"delta","text":delta}))?;
             }
-            "item/started" => {
-                let item = &p["item"];
-                let step = match field(item, "type") {
-                    "commandExecution" => "Chạy lệnh",
-                    "fileChange" => "Chỉnh tệp",
-                    "mcpToolCall" => "Dùng công cụ",
-                    "webSearch" => "Tìm kiếm",
-                    "reasoning" => "Đang phân tích",
-                    _ => continue,
-                };
-                emit(json!({"type":"step","text":step}))?;
+            "item/started" | "item/completed" if p["item"]["type"] != "agentMessage" => {
+                let completed = method == "item/completed";
+                if completed {
+                    if let Some(ok) = tool_receipt(p, &thread, turn_id, server, tool) { verified = ok; }
+                }
+                if let Some(event) = activity::item(&p["item"], completed) { emit(event)?; }
             }
-            "item/completed" if p["item"]["type"] == "mcpToolCall" => {
-                if let Some(ok)=tool_receipt(p,&thread,turn_id,server){verified=ok;}
+            "turn/plan/updated" => {
+                if let Some(event) = activity::plan(p) { emit(event)?; }
             }
             "item/completed" if p["item"]["type"] == "agentMessage" => {
                 latest = field(&p["item"], "text").to_string();
                 if p["item"]["phase"] == "commentary" {
                     emit(json!({"type":"clear","text":""}))?;
-                    emit(json!({"type":"step","text":latest}))?;
+                    emit(json!({"type":"commentary","text":latest}))?;
                     deltas.clear();
                     latest.clear();
                 }
@@ -408,7 +445,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 }
                 if !server.is_empty(){
                     if !verified{return Ok(json!({"thread":thread,"text":"","verifiedMcp":null}))}
-                    return Ok(json!({"thread":thread,"text":msg,"verifiedMcp":server}));
+                    return Ok(json!({"thread":thread,"text":msg,"verifiedMcp":server,"verifiedTool":tool}));
                 }
                 return Ok(json!({"thread":thread,"text":msg}));
             }

@@ -602,6 +602,20 @@ async function run() {
   assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink + 1, 'saving again must not create another profile');
   result.codexLinkStorageRetryNoDuplicates = true;
 
+  await ev('window.showTurnProgress()');
+  await until("document.querySelector('.dn-progress ol')?.textContent.includes('main.rs')", 'live activity');
+  await ev("window.turnFeed.event('TK3',{type:'commentary',text:'Đã kiểm tra kết nối.'})");
+  await until("document.querySelector('.dn-progress ol')?.textContent.includes('Đã kiểm tra kết nối.')", 'worker commentary');
+  if (process.env.AI_BROWSER_TEST_REPORT) {
+    const shot = await send('Page.captureScreenshot', {format:'png'});
+    fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'turn-progress.png'),Buffer.from(shot.data,'base64'));
+  }
+  await ev("window.turnFeed.finish('finished')");
+  await until("!!document.querySelector('.dn-progress[data-state=finished]') && !document.querySelector('.dn-progress ol')", 'activity collapses on reply');
+  await ev("document.querySelector('.dn-progress button').click()");
+  await until("document.querySelectorAll('.dn-progress li').length === 3", 'reopen turn activity');
+  result.turnProgress = true;
+
   assert.deepEqual(exceptions, [], 'browser must not emit uncaught runtime errors');
   result.runtimeErrors = 0;
   if (process.env.AI_BROWSER_TEST_REPORT) fs.writeFileSync(process.env.AI_BROWSER_TEST_REPORT, JSON.stringify(result, null, 2));

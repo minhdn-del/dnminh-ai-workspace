@@ -4,7 +4,7 @@ import type {Allocation} from './autopilot';
 
 // User consent is tied to identities rather than mutable slot numbers. Never persisted.
 export type Director = {limit:number; write:boolean; allowed:string[];handoff?:boolean;verify?:boolean;memory?:boolean;claude?:string;advisor?:boolean;
-  split?:boolean;automatic?:boolean; isolated?:boolean; continuation?:string; budget?:Allocation; minWorkers?:number; server?:string; serverSlots?:string[];network?:boolean;skill?:boolean;stamp?:string};
+  split?:boolean;automatic?:boolean; isolated?:boolean; continuation?:string; budget?:Allocation; minWorkers?:number; server?:string; tool?:string; serverSlots?:string[];network?:boolean;skill?:boolean;stamp?:string};
 export type Branch = {owner:string; batch:string; name:string};
 export type Decision = {
   action:'reply'|'research'|'implement'|'rename'; title:string; answer:string;
@@ -45,7 +45,7 @@ export function instruction(goal:string,scope:Director,names:string[],free:numbe
     'research: giao từ 1 đến '+max+' nhiệm vụ chỉ đọc, độc lập, chạy song song. Viết tasks với title ngắn và task nêu đầu ra cần kiểm chứng. Chỉ mở số phiên thực sự cần.',
     scope.minWorkers?'Chủ đã yêu cầu đúng '+(scope.minWorkers+1)+' tài khoản tính cả CEO. Cần ít nhất '+scope.minWorkers+' nhiệm vụ riêng. Dùng các góc kiểm tra độc lập, không giao trùng. Không trả lời thay cho nhóm.':
       'Với câu hỏi đơn giản hãy dùng reply ngay. Khi cần mở nhóm, ghi ngắn lý do trong answer. Ứng dụng tự chọn tài khoản.',
-    scope.server?'Phần việc đầu tiên cần MCP '+scope.server+'. Chỉ đọc. Phải có bằng chứng gọi thành công, nếu chưa kết nối được hãy nêu rõ.':'',
+    scope.server?'Chọn research. Phần việc đầu tiên cần MCP '+scope.server+(scope.tool?' với công cụ '+scope.tool:'')+'. Chỉ đọc. Các phần khác chỉ soát độc lập, không gọi lại MCP. Nếu chưa kiểm chứng được hãy nêu rõ.':'',
     scope.automatic&&scope.advisor?'Ứng dụng tự thêm một phiên tư vấn Antigravity ngoài tasks. Không ghi trùng trong kế hoạch.':'',
     scope.automatic&&scope.claude?'Phần chỉ đọc đầu tiên do Claude kiểm tra. Không giao quyền ghi hay thao tác bên ngoài.':'',
     scope.write&&max>=2?'implement: khi chủ giao thực hiện, tự tổ chức làm ngay, không yêu cầu chủ thiết lập quyền. Dùng 2 đến '+max+' nhiệm vụ. Phần đầu là phiên duy nhất được sửa, phần tiếp chỉ kiểm tra sau khi xong.':'Chỉ đọc. Không được implement. Nếu cần làm rõ mục tiêu, hỏi ngắn trong chat.',
