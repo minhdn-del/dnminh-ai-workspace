@@ -64,7 +64,11 @@ import { liveOverview } from './continuity';
 import { Message } from './Message';
 import {DirectorPanel, RecoveryPanel} from './DirectorPanel';
 import {Operations,BoardBadge} from './OperationsBoard';
-import {ChatBar,Attachments} from './ChatBar';
+import {ChatBar} from './ChatBar';
+import {AttachmentTray,ComposerFrame} from './AttachmentTray';
+import {withoutFile} from './attachments';
+import {canAttach,addToDraft,hub as invokeHub} from './hub';
+const previewImage=(path:string)=>invokeHub<string>({action:'attachmentPreview',path});
 import {Connections,DesktopAccounts,BrowserAccounts} from './Connections';
 
 const logo = (a: Identity, size = 20) =>
@@ -701,12 +705,13 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         {s.log.map((row, i) => (
           <Fragment key={i}>
           <div data-match={i===hit} className={'dh-msg ' + row.type}>
+            {s.lastFiles?.prompt===row&&<AttachmentTray media={s.lastFiles.media} read={previewImage}/>}
             {row.type === 'reply' ? <Message text={row.text}/> : <div>{row.text}</div>}
             {row.detail && <details className="tm-prompt"><summary>Xem nội dung đã gửi</summary>{row.detail}</details>}
             {row.type === 'reply' && (
               <div className="dh-buttons">
                 <button
-                  title="Sao chép"
+                  title="Sao chép toàn bộ câu trả lời" aria-label="Sao chép toàn bộ câu trả lời"
                   onClick={() =>
                     void writeText(row.text)
                       .then(() => tell('Đã sao chép.'))
@@ -751,7 +756,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         </div>}
         {s.job && <TeamStatus s={s}/>}
         {s.job && s.localNotice && <LiveNotice s={s}/>}
-        {s.output && <div className="dh-msg reply">{s.output}</div>}
+        {s.output && <div className="dh-msg reply"><Message text={s.output} follow={follow}/></div>}
       </div>
       {away&&search===null&&<button type="button" className="dn-jump" onClick={()=>{
         stick.current=true;setAway(false);follow();
@@ -788,8 +793,11 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           {changed ? 'Mở phiên mới với tài khoản hiện tại' : 'Kiểm tra tài khoản'}
         </button>
       ) : (
-        <div className="dh-composer">
-          <Attachments s={s}/>
+        <ComposerFrame key={s.id} enabled={canAttach(s)} busy={s.addingImages} notice={tell}
+          onBusy={addingImages=>patch(s.id,{addingImages})}
+          onPaths={paths=>addToDraft(s,paths)} onClips={clips=>addToDraft(s,[],clips)}>
+          <AttachmentTray media={s} read={previewImage} remove={path=>patch(s.id,withoutFile(s,path))}/>
+          {!!s.files?.length&&s.director&&<small>Chỉ gửi tệp cho phiên này, không chuyển cho phiên con.</small>}
           {!s.folder&&a.kind!=='agy'&&!!s.draft.trim()&&!s.running&&!s.loading&&!can&&<small>Nhắn “Tiếp tục” để tìm đúng dự án trước khi giao việc.</small>}
           <textarea
             value={s.draft}
@@ -838,7 +846,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
               </button>
             )}
           </div>
-        </div>
+        </ComposerFrame>
       )}
       {options && <Configure s={s} a={a} close={() => set(false)} />}
       {director&&<Pop title="CEO · Nâng cao" close={()=>manage(false)}><DirectorPanel s={s} a={a} close={()=>manage(false)}/></Pop>}

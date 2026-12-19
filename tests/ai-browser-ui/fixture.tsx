@@ -1,4 +1,8 @@
 import '../../src/App.css';
+import '../../src/pages/agentHub/hub.css';
+import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
+import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
+import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TurnProgress } from '../../src/pages/agentHub/TurnProgress';
@@ -92,6 +96,7 @@ Object.assign(window, {
       const failure = failures.get(command);
       if (failure) { failures.delete(command); throw new Error(failure); }
       switch (command) {
+        case 'plugin:clipboard-manager|write_text': Object.assign(window,{spreadsheetText:args.text});return;
         case 'plugin:window|scale_factor': return 1;
         case 'plugin:event|listen': { const id = nextListener++; listeners.set(id, { event: String(args.event), handler: Number(args.handler) }); return id; }
         case 'plugin:event|unlisten': listeners.delete(Number(args.eventId)); return;
@@ -211,17 +216,45 @@ Object.assign(window, {
 });
 
 // Mount only on request, after the profile tests. No CLI or user data.
+function ChatExample(){
+  const [media,setMedia]=useState<DraftFiles>({});
+  const [busy,setBusy]=useState(false);
+  const [error,warn]=useState('');
+  const [text,stream]=useState('## So sánh hai phiên bản\n\n| Tính năng | 1.7 | 1.8 |\n| --- | :---: | :---: |\n| Bảng Markdown | — | **Có** |');
+  Object.assign(window,{streamMore:()=>stream(t=>t+'\n| Dán ảnh bằng Ctrl+V | — | Có |\n| Xem trước ảnh | — | Có |\n\n**Mẹo** Dùng `Windows + Shift + S` để chụp một vùng rồi dán vào ô bên dưới.'),
+    unsafeMessage:()=>stream('1. **Đậm**\n2. [Tài liệu](https://example.com/)\n\n<img src=x onerror=alert(1)>\n\n[Bị chặn](javascript:alert(1))\n\n```ts\nconst a = 2;\n```'),
+    simulateDrop:()=>{
+      const rect=document.querySelector('.dn-sample textarea')!.getBoundingClientRect();
+      emit('tauri://drag-drop',{paths:['C:/example/tong-hop.pdf'],position:{x:(rect.left+20)*devicePixelRatio,y:(rect.top+10)*devicePixelRatio}});
+    }});
+  return <div className="dn-sample dh-pane" style={{padding:'16px',height:'auto',flex:'none',width:'min(760px,100%)',margin:'auto'}}>
+    <div className="dh-chat" style={{flex:'none'}}>
+      <div className="dh-msg you">So sánh tính năng chat bản 1.7 và 1.8 theo bảng.</div>
+      <div className="dh-msg reply"><Message text={text}/></div>
+    </div>
+    <ComposerFrame enabled={!busy} busy={busy} notice={warn} onBusy={setBusy}
+      onPaths={paths=>setMedia(m=>appendFiles(m,paths))} onClips={clips=>setMedia(m=>appendFiles(m,[],clips))}>
+      <AttachmentTray media={media} read={async()=>''} remove={path=>setMedia(m=>withoutFile(m,path))}/>
+      <textarea aria-label="Tin nhắn" placeholder="Hỏi thêm hoặc dán ảnh…"/>
+      {error&&<p role="alert">{error}</p>}
+    </ComposerFrame>
+  </div>;
+}
 Object.assign(window, {showTurnProgress(){
+  nativeVisible=false;
+  paintNative();
   const container=document.createElement('div');
   container.className='dh';
-  container.style.cssText='position:fixed;inset:0;z-index:99999;background:#141722;color:white;padding:20px;overflow:auto';
+  container.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#141722;color:white;padding:20px;overflow:auto';
   document.body.appendChild(container);
   const prompt={text:'Kiểm tra kết nối và rà soát thay đổi'};
   const feed=startProgress(prompt);
   feed.add('CEO','Đã giao 2 phần việc');
   feed.event('TK2',{type:'activity',state:'started',text:'Đọc tệp · main.rs',item:'item-1'});
   Object.assign(window,{turnFeed:feed});
-  createRoot(container).render(<div style={{maxWidth:640,margin:'auto',containerType:'inline-size'}}>
+  const root=createRoot(container);
+  Object.assign(window,{showChat:()=>root.render(<ChatExample/>)});
+  root.render(<div style={{width:'min(640px,100%)',margin:'auto',containerType:'inline-size'}}>
     <p>{prompt.text}</p><TurnProgress prompt={prompt} follow={()=>{}}/>
   </div>);
 }});

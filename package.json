@@ -1,7 +1,7 @@
 {
   "name": "dnminh-ai-workspace",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -45,6 +45,7 @@
     "i18next": "^25.7.4",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.562.0",
+    "marked": "17.0.1",
     "otpauth": "^9.5.0",
     "otplib": "^13.4.0",
     "protobufjs": "^8.7.1",

@@ -8,6 +8,9 @@ pub async fn agent_hub(
     if window.label() != "main" {
         return Err("Chỉ cửa sổ chính được mở phiên.".into());
     }
+    if req["action"] == "attachmentPreview" {
+        return super::agent_hub::attachments::preview(&window, &req).await;
+    }
     if req["action"]=="desktopAccounts" {
         return tauri::async_runtime::spawn_blocking(||{
             let index=crate::modules::codex_account::load_account_index();

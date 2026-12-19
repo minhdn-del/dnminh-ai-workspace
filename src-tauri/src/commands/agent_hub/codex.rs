@@ -313,6 +313,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         if speed.len()>40||!speed.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b)){return Err("Tốc độ không hợp lệ.".into())}
         payload["serviceTierForTurn"]=json!(speed);
     }
+    payload["input"].as_array_mut().unwrap().extend(attachments::pasted(req, false)?);
     if let Some(paths)=req["images"].as_array(){
         for image in paths.iter().take(6){
             let path=image.as_str().ok_or("Thiếu đường dẫn ảnh.")?;

@@ -615,6 +615,53 @@ async function run() {
   await ev("document.querySelector('.dn-progress button').click()");
   await until("document.querySelectorAll('.dn-progress li').length === 3", 'reopen turn activity');
   result.turnProgress = true;
+  await ev("window.showChat()");
+  await until("document.querySelectorAll('.dn-table tbody tr').length===1", 'partial table');
+  await ev("window.streamMore()");
+  await until("document.querySelectorAll('.dn-table tbody tr').length===3", 'streamed table complete');
+  await ev("document.querySelector('.dn-table button').click()");
+  await until("typeof window.spreadsheetText==='string'", 'copy table');
+  assert.equal(await ev("window.spreadsheetText"),'Tính năng\t1.7\t1.8\r\nBảng Markdown\t—\tCó\r\nDán ảnh bằng Ctrl+V\t—\tCó\r\nXem trước ảnh\t—\tCó');
+  assert.equal(await ev(`(()=>{
+    const clipboardData=new DataTransfer();
+    clipboardData.setData('text/plain','bản nháp');
+    return document.querySelector('.dn-sample textarea').dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));
+  })()`),true,'preserve normal text paste');
+  await ev(`(async()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=156;canvas.height=120;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#f7f8fe';ctx.fillRect(0,0,156,120);
+    [45,90,62,72,38,78].forEach((h,i)=>{ctx.fillStyle=i%2?'#886eda':'#a49cf2';ctx.fillRect(8+i*24,108-h,16,h)});
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+    const clipboardData=new DataTransfer();
+    for(const name of ['one.png','two.png'])clipboardData.items.add(new File([blob],name,{type:'image/png'}));
+    const input=document.querySelector('.dn-sample textarea');
+    input.value='Xem giúp mình biểu đồ này.';
+    input.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));
+  })()`);
+  await until("document.querySelectorAll('.dn-thumb img').length===2",'two images pasted');
+  await ev("document.querySelector('.dn-thumb').click()");
+  await until("!!document.querySelector('.dn-preview[open] img')",'image dialog');
+  await ev("document.querySelector('.dn-preview img').click()");
+  await until("!!document.querySelector('.dn-preview img.zoom')",'zoom');
+  await ev("document.querySelector('.dn-preview header button:last-child').click()");
+  await until("!document.querySelector('.dn-preview')",'dismiss image');
+  await ev("document.querySelector('.dn-remove').click()");
+  await until("document.querySelectorAll('.dn-thumb').length===1",'remove just one image');
+  await ev("window.simulateDrop()");
+  await until("document.querySelector('.dn-attachments')?.textContent.includes('tong-hop.pdf')",'native drop');
+  assert.equal(await ev("document.querySelector('.dn-sample textarea').value"),'Xem giúp mình biểu đồ này.');
+  if(process.env.AI_BROWSER_TEST_REPORT){
+    const shot=await send('Page.captureScreenshot',{format:'png'});
+    fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'chat-1.8.png'),Buffer.from(shot.data,'base64'));
+  }
+  await ev("window.unsafeMessage()");
+  await until("!!document.querySelector('.dn-rich .dh-snippet')",'code block');
+  assert.equal(await ev("document.querySelectorAll('.dn-rich a').length"),1);
+  assert.equal(await ev("document.querySelectorAll('.dn-rich img,.dn-rich script').length"),0);
+  assert.equal(await ev("document.querySelectorAll('.dn-rich ol li').length"),2);
+  result.chatMarkdownAndImages=true;
 
   assert.deepEqual(exceptions, [], 'browser must not emit uncaught runtime errors');
   result.runtimeErrors = 0;

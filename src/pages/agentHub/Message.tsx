@@ -1,17 +1,12 @@
-import { Fragment, memo, useState } from 'react';
+import { Fragment, memo, useDeferredValue, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type {MarkedToken,Token,Tokens} from 'marked';
+import {openUrl} from '@tauri-apps/plugin-opener';
+import {tableText,tokenize,webLink} from './chatMarkdown';
 import { Check, ChevronDown, CodeXml, Copy, WrapText } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { diffType, splitMessage } from './messageParts';
+import { diffType } from './messageParts';
 import { tell } from './hub';
 import './message.css';
-
-function inline(text: string) {
-  if (text.length > 12_000) return text;
-  return text.split(/(`[^`\r\n]+`|\*\*[^*\r\n]+\*\*)/g).map((part, i) => {
-    if (i % 2 === 0) return part;
-    return part[0] === '`' ? <code key={i}>{part.slice(1, -1)}</code> : <strong key={i}>{part.slice(2, -2)}</strong>;
-  });
-}
 
 // Only style short, complete lines. All output remains React text, including HTML.
 const tokens = /(\/\/.*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|\b(?:function|export|type|class|const|let|var|import|from|default|async|await|return|if|else|throw|new|for|of|in|true|false|null|undefined|interface|def|fn|pub|use|mut|match|struct|try|catch|void|number|string|boolean)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*(?=\())/g;
@@ -68,10 +63,81 @@ function Snippet({language, text}: {language: string; text: string}) {
   </section>;
 }
 
-export const Message = memo(function Message({text}: {text: string}) {
-  return <div className="dh-response">
-    {splitMessage(text).map((part, i) => part.kind === 'code'
-      ? <Snippet text={part.text} language={part.language} key={i}/>
-      : <Fragment key={i}>{inline(part.text.replace(/^\r?\n|\r?\n$/g,''))}</Fragment>)}
-  </div>;
+function AnswerTable({token,depth}:{token:Tokens.Table;depth:number}){
+  const ref=useRef<HTMLTableElement>(null);
+  const [copied,show]=useState(false);
+  async function copy(){
+    const table=ref.current;
+    if(!table)return;
+    const rows=Array.from(table.rows,row=>Array.from(row.cells,cell=>cell.innerText));
+    try{
+      await writeText(tableText(rows));
+      show(true);window.setTimeout(()=>show(false),1500);
+    }catch{tell('Không chép được bảng. Hãy chọn nội dung để sao chép.')}
+  }
+  function cells(values:Tokens.TableCell[],head=false){
+    const Tag=head?'th':'td';
+    return values.map((cell,i)=><Tag key={i} scope={head?'col':undefined} style={{textAlign:cell.align||'left'}}>
+      {renderTokens(cell.tokens,depth+1)}
+    </Tag>);
+  }
+  return <section className="dn-table">
+    <button type="button" title="Sao chép để dán vào Excel hoặc Google Sheets" onClick={copy}>
+      {copied?<Check/>:<Copy/>}<span aria-live="polite">{copied?'Đã chép':'Sao chép bảng'}</span>
+    </button>
+    <div tabIndex={0} role="region" aria-label="Bảng dữ liệu">
+      <table ref={ref}><thead><tr>{cells(token.header,true)}</tr></thead>
+        <tbody>{token.rows.map((row,i)=><tr key={i}>{cells(row)}</tr>)}</tbody>
+      </table>
+    </div>
+  </section>;
+}
+
+function renderTokens(tokens:Token[],depth=0):ReactNode{
+  if(depth>24)return tokens.map(t=>t.raw).join('');
+  return tokens.map((token,i)=><Fragment key={i}>{renderToken(token as MarkedToken,depth)}</Fragment>);
+}
+function renderToken(t:MarkedToken,depth:number):ReactNode{
+  const children=(tokens:Token[])=>renderTokens(tokens,depth+1);
+  switch(t.type){
+    case 'space':case 'def':return null;
+    case 'text':return t.tokens?children(t.tokens):t.text;
+    case 'escape':return t.text;
+    case 'strong':return <strong>{children(t.tokens)}</strong>;
+    case 'em':return <em>{children(t.tokens)}</em>;
+    case 'del':return <del>{children(t.tokens)}</del>;
+    case 'codespan':return <code>{t.text}</code>;
+    case 'code':return <Snippet text={t.text} language={(t.lang||'').split(/\s/,1)[0].slice(0,36)}/>;
+    case 'br':return <br/>;
+    case 'hr':return <hr/>;
+    case 'heading':{
+      const Heading=(['h1','h2','h3','h4','h5','h6'] as const)[t.depth-1]||'h3';
+      return <Heading>{children(t.tokens)}</Heading>;
+    }
+    case 'paragraph':return <p>{children(t.tokens)}</p>;
+    case 'blockquote':return <blockquote>{children(t.tokens)}</blockquote>;
+    case 'list':return t.ordered?<ol start={t.start||1}>{children(t.items)}</ol>:<ul>{children(t.items)}</ul>;
+    case 'list_item':return <li className={t.task?'dn-task':undefined}>{children(t.tokens)}</li>;
+    case 'checkbox':return <input type="checkbox" disabled checked={t.checked}/>;
+    case 'table':return <AnswerTable token={t} depth={depth}/>;
+    case 'link':case 'image':{
+      const url=webLink(t.href);
+      const label=t.type==='image'?(t.text||'Hình ảnh'):children(t.tokens);
+      if(!url)return <span title={t.href}>{label}</span>;
+      return <a href={url} title={url} onAuxClick={e=>e.preventDefault()}
+        onClick={e=>{e.preventDefault();void openUrl(url).catch(()=>tell('Không mở được liên kết.'))}}>{label}</a>;
+    }
+    case 'html':return /^<br\s*\/?>$/i.test(t.raw)?<br/>:t.raw;
+  }
+}
+
+const RichAnswer=memo(function RichAnswer({text}:{text:string}){
+  const tokens=tokenize(text);
+  if(!tokens)return <div className="dh-response">{text}</div>;
+  return <div className="dh-response dn-rich">{renderTokens(tokens)}</div>;
+});
+export const Message=memo(function Message({text,follow}:{text:string;follow?:()=>void}){
+  const deferred=useDeferredValue(text);
+  useLayoutEffect(()=>{follow?.()},[deferred,follow]);
+  return <RichAnswer text={deferred}/>;
 });
