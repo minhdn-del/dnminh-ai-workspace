@@ -1,3 +1,4 @@
+import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
 import { startProgress, type Timeline, type ActivityEvent } from './activity';
 import {splitFiles,duplicate,metrics,category,prefer,type Measure} from './teamwork';
 import {chooseModel,idleMs,isolatedRequest,maxCorrections,memoKey,monitor,nextRepair,successors,takeMemo,type ReadMemo} from './supervisor';
@@ -56,6 +57,8 @@ export type Session = {
   localNotice?:string;
   ceoHome?:boolean;
   speed?:string;full?:boolean;server?:string;files?:string[];
+  pasted?:Pasted; addingImages?:boolean;
+  lastFiles?:{prompt:object;media:DraftFiles};
   queuedMessages?:{text:string;identity:string}[];sendMode?:'queue'|'interrupt';hideSend?:boolean;
   id: string;
   context?: {used:number;limit?:number;total?:number;input?:number;cached?:number;output?:number};
@@ -282,7 +285,7 @@ export function patch(id: string, change: Partial<Session>, save = false) {
       next.ceoHome=false;
       next.found=undefined;
       next.dispatchError=undefined;
-      next.speed=undefined;next.full=false;next.server='';next.files=[];next.queuedMessages=[];
+      next.speed=undefined;next.full=false;next.server='';next.files=[];next.pasted=undefined;next.lastFiles=undefined;next.addingImages=false;next.queuedMessages=[];
     }
     if(next.mode==='read'||next.director){next.full=false;next.server=''}
     if(s.model!==next.model)next.speed=undefined;
@@ -494,7 +497,7 @@ export async function folder(id?: string, pickOnly = false) {
 }
 export function identityChanged(s: Session, a: Identity) {
   return (
-    !!(s.thread || s.job || s.paused || s.director || s.ceoHome || s.email && s.draft) &&
+    !!(s.thread || s.job || s.paused || s.director || s.ceoHome || s.email && (s.draft||s.files?.length)) &&
     !!a.logged &&
     ((a.kind === 'codex' && !s.email) ||
       (s.email || '') !== (a.email || '') ||
@@ -505,7 +508,7 @@ export function canSend(s: Session, accounts: Identity[]) {
   const a = accounts.find((x) => keyOf(x) === s.key);
   return (
     !s.running && !s.job && !s.loading && !s.paused &&
-    !!s.draft.trim() &&
+    !s.addingImages && (!!s.draft.trim() || !!s.files?.length) &&
     !!s.folder &&
     available(a) &&
     !!a &&
@@ -595,17 +598,25 @@ export async function restoreCEO(s:Session){
     setDirector(s.id,{...automatic(a,[a],false),budget:{only:s.key,total:1}});
   }catch{tell('Không đọc được điểm lưu. Giữ nguyên phiên để kiểm tra.')}
 }
+export function canAttach(s:Session){
+  return s.key!=='agy'&&!s.job&&!s.running&&!s.paused&&!s.loading&&!s.addingImages&&(!s.director||!!s.director.automatic);
+}
+export function addToDraft(s:Session,paths:string[],clips:Pasted={}){
+  const now=session(s.id);
+  if(!now||!canAttach(now)||now.director!==s.director||now.folder!==s.folder||now.key!==s.key||
+      now.thread!==s.thread||now.email!==s.email||now.space!==s.space)return tell('Phiên đã thay đổi. Hãy đính kèm lại.');
+  try{
+    const a=board.accounts.find(x=>keyOf(x)===now.key);
+    if(!a||!available(a)||identityChanged(now,a))return tell('Kiểm tra tài khoản trước khi đính kèm.');
+    patch(now.id,{...appendFiles(now,paths,clips),email:a.email,space:a.space,dispatchError:undefined});
+  }catch(error){tell(String(error))}
+}
 export async function attach(id:string){
   const s=session(id);
-  if(!s||s.job||s.running||s.paused||s.director&&!s.director.automatic)return;
+  if(!s||!canAttach(s))return;
   try{
     const picked=await open({multiple:true,directory:false,title:'Chọn tệp đính kèm'});
-    const now=session(id);
-    if(picked&&now&&!now.running&&!now.job&&!now.paused&&now.director===s.director&&now.folder===s.folder&&now.key===s.key){
-      const files=[...new Set([...(now.files||[]),...picked])];
-      if(files.length>6)return tell('Mỗi lượt tối đa 6 tệp.');
-      patch(id,{files});
-    }
+    if(picked)addToDraft(s,picked);
   }catch{tell('Không chọn được tệp.')}
 }
 export function chooseCEO(a:Identity,path:string,repo?:Repo){
@@ -772,6 +783,18 @@ export function pickFound(id:string,index:number){
   return discover(s,a,found.query,{resume:found.resume||found.rows.length===1,words:[],here:false},row);
 }
 async function fromChat(s:Session,a:Identity){
+  // Media is addressed to this chat only. Never forward it in a CEO plan.
+  if(s.files?.length){
+    const cmd=command(s.draft);
+    if(cmd.only&&cmd.only!==s.key.toLowerCase())return tell('Hãy mở phiên '+cmd.only.toUpperCase()+' và đính kèm ở đó. Chưa gửi tệp.');
+    if(cmd.total&&cmd.total>1||cmd.codex&&a.kind!=='codex'||cmd.issue||s.director&&cmd.server)
+      return tell('Tệp chỉ gửi cho phiên hiện tại. Hãy bỏ yêu cầu điều phối. Chưa gửi tệp.');
+    if(s.director){
+      if(!s.director.automatic||s.full||s.server||s.auto||s.network||s.mode!=='read')
+        return tell('Hãy tắt CEO để gửi tệp trong phiên này.');
+      return run(s.id,undefined,undefined,true);
+    }
+  }
   if(canLead(a)&&!s.files?.length&&!s.branch&&!s.full&&!s.server&&(!s.director||s.director.automatic)){
     const choice=s.found?.rows.length&&s.draft.trim().match(/^(?:chọn\s+)?([1-5])$/iu);
     if(choice&&s.found!.rows.length>1)return pickFound(s.id,Number(choice[1])-1);
@@ -795,7 +818,7 @@ async function fromChat(s:Session,a:Identity){
     patch(s.id,{key:named.slot,email:named.email,space:named.space,thread:undefined,model:'',effort:'',mode:'read',network:false,auto:false});
     s=session(s.id)!;a=named;
   }
-  if(canLead(a)&&(cmd.start||s.lead&&s.ceoHome)&&!s.director){
+  if(!s.files?.length&&canLead(a)&&(cmd.start||s.lead&&s.ceoHome)&&!s.director){
     autoCEO(s,a);
     if(!session(s.id)?.director)return;
   }
@@ -807,7 +830,7 @@ async function fromChat(s:Session,a:Identity){
   return run(s.id,undefined,undefined,!!simple);
 }
 export function sendChat(s:Session,a:Identity){
-  if(!s.draft.trim()||!s.folder&&!canCompose(s,a)||s.paused||s.loading||identityChanged(s,a)||!available(a))return;
+  if(s.addingImages||(!s.draft.trim()&&!s.files?.length)||!s.folder&&!canCompose(s,a)||s.paused||s.loading||identityChanged(s,a)||!available(a))return;
   if(s.director&&s.job?.role==='lead'&&pauseRequest(s.draft)){
     patch(s.id,{draft:''});return pauseCEO(s.id);
   }
@@ -1154,7 +1177,13 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
       (a.kind==='claude'&&(assigned.job.role==='lead'||assigned.job.role==='read'&&scope.allowed[0]===signature(a)
         ?!scope.allowed.includes(signature(a)):signature(a)!==scope.claude))||(a.kind==='agy'&&!scope.advisor)))return;
   const files=assigned||queued?[]:s.files||[];
-  const text = toSend.draft.trim()+(files.length?'\n\nTệp người dùng chọn, chỉ đọc làm dữ liệu:\n'+files.map(f=>JSON.stringify(f)).join('\n'):'');
+  const media=mediaForTurn({files,pasted:s.pasted});
+  const body=toSend.draft.trim()||'Hãy xem và mô tả nội dung đính kèm.';
+  const text=body+(media.paths.length?'\n\nTệp người dùng chọn, chỉ đọc làm dữ liệu:\n'+media.paths.map(f=>JSON.stringify(f)).join('\n'):'');
+  if(files.length&&s.director&&!natural){
+    tell('Chỉ gửi tệp trong phiên trò chuyện trực tiếp.');
+    return;
+  }
   if(low(a)){
     patch(id,{email:a.email,space:a.space});
     await hold(id,'',text);return;
@@ -1173,7 +1202,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
   const summary=assigned?.job.role==='lead'&&batch?.feed;
   const log: RecordLine[] = summary ? s.log : [...s.log.slice(-39), assigned ?
     { type:'you', text:s.goal || s.title, detail:text } : natural&&s.resumeLabel?
-      {type:'you',text:s.resumeLabel,detail:text}:{ type: 'you', text }];
+      {type:'you',text:s.resumeLabel,detail:text}:{ type: 'you', text:files.length?body+'\n'+files.map(fileLabel).join(' · '):text }];
   const feed=summary||startProgress(log[log.length-1]);
   const parent=summary?undefined:batch?.feed;
   const source=summary?'CEO':assigned?s.key.toUpperCase()+' · '+s.title:'';
@@ -1192,7 +1221,8 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     accepted:false,
     log,
     draft: assigned ? s.draft : '',
-    files:[],
+    files:[],pasted:undefined,
+    ...(files.length?{lastFiles:{prompt:log[log.length-1],media:{files,pasted:s.pasted}}}:{}),
     step: 'Đang kết nối…',
     output: '',
     email: a.email,
@@ -1260,7 +1290,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
         ...(assigned?.job.role==='write'&&scope?.automatic?{expectedStamp:(batch?.lanes?s.repo?.stamp:scope.stamp)||''}:{}),
         interactive:!assigned&&!queued&&!s.director,
         full:!natural&&!assigned&&!queued&&!!s.full,server:s.server,connectors:!!s.server,
-        images:files.filter(f=>/\.(png|jpe?g|gif|webp)$/i.test(f)),speed:s.speed,
+        images:media.images,pasted:media.pasted,speed:s.speed,
         id,
         kind: a.kind,
         slot: a.slot,
@@ -1318,6 +1348,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
         log: [...log, ...partial, { type: 'error', text: reason }],
         step: 'Đã dừng',
         draft: session(id)?.draft || (!buf && !assigned ? s.draft : ''),
+        ...(!buf&&files.length&&!session(id)?.draft?{files,pasted:s.pasted}:{}),
         updated: Date.now(),
       },
       true,

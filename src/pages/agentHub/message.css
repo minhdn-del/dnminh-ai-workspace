@@ -5,7 +5,7 @@
   white-space: pre-wrap;
   user-select: text;
 }
-.dh-response > code {
+.dh-response :not(pre) > code {
   font: .93em/1.5 'Cascadia Mono', Consolas, monospace;
   color: #d0c1ff;
   padding: 1px 5px 2px;
@@ -74,3 +74,35 @@
 .dh-token-number { color: #ffc785 }
 .dh-token-fn { color: #82c5ff }
 .dh .ws-result .dh-response { margin-block: 14px; font-size: 14px }
+.dh .dh-msg {min-width:0}
+.dh .dn-rich {white-space:normal;line-height:1.68;max-width:100%;color:#edf0f6}
+.dh .dn-rich :where(p,ul,ol,blockquote) {margin:.66em 0}
+.dh .dn-rich :where(h1,h2,h3,h4,h5,h6) {margin:1.15em 0 .48em;line-height:1.35;letter-spacing:-.014em;font-weight:650;color:#f7f8fc}
+.dn-rich h1 {font-size:1.47em}
+.dn-rich h2 {font-size:1.28em}
+.dn-rich h3 {font-size:1.12em}
+.dn-rich hr {margin:1.15em 0;border:0;border-top:1px solid #383e4e}
+.dn-rich :where(ul,ol) {padding-inline-start:1.6em}
+.dn-rich ul {list-style:disc}
+.dn-rich ol {list-style:decimal}
+.dn-rich li {padding-left:.2em;margin:.32em 0}
+.dn-rich li :where(ul,ol) {margin:.28em 0}
+.dn-rich li.dn-task {list-style:none}
+.dn-rich .dn-task input {margin:0 .5em 0 -1.4em;accent-color:#b69aff}
+.dn-rich blockquote {border-inline-start:3px solid #62687d;padding-inline-start:1em;color:#c5c9d6}
+.dn-rich a {color:#bcd6ff;text-decoration:underline;text-decoration-color:#64718c;text-underline-offset:.18em;cursor:pointer}
+.dn-rich a:hover {color:white}
+.dn-rich > :first-child,.dn-rich li>p:first-child {margin-top:0}
+.dn-rich > :last-child,.dn-rich li>p:last-child {margin-bottom:0}
+.dn-rich .dn-table {margin:.65em 0 1em;max-width:100%;display:flex;flex-direction:column;gap:5px}
+.dh .dn-rich .dn-table>button {align-self:flex-end;font-size:12px;color:#c9cedd;padding:4px 7px;gap:5px}
+.dh .dn-rich .dn-table>button svg {width:14px;height:14px}
+.dn-table>div {max-width:100%;overflow:auto;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.dn-table>div:focus-visible {outline:1px solid #ba9afd;outline-offset:-2px}
+.dn-table table {width:100%;border-collapse:collapse;line-height:1.52;font-size:.96em;font-variant-numeric:tabular-nums}
+.dn-table :is(td,th) {vertical-align:top;padding:10px 14px 10px 0;min-width:5.75em;border-bottom:1px solid #363b4c}
+.dn-table :is(td,th):last-child {padding-right:0}
+.dn-table th {color:#fff;font-weight:620;border-color:#555c70}
+.dn-table tr:hover td {background:#ffffff05}
+.dn-table :is(td,th)[style*="center"] {vertical-align:middle}
+@container (max-width:470px){.dn-table table{font-size:13px}.dn-table :is(td,th){padding:8px 10px 8px 0}}

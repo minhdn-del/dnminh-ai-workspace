@@ -4,6 +4,13 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
+### Highlights
+
+- Stream formatted tables, lists, headings, links and code. Copy table rows into spreadsheets.
+- Paste images, drop files into chat and preview or remove images before sending to the current session.
+
 ## [1.7.0] - 2026-12-20
 
 ### Highlights

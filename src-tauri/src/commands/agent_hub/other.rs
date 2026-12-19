@@ -111,7 +111,12 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
                 cmd.args(["--allowedTools",&format!("mcp__{server}__*")]);
             }
             // An explicit frame avoids the CLI's 3-second piped-text detection window.
-            format!("{}\n",json!({"type":"user","message":{"role":"user","content":req["text"]}}))
+            let mut images = attachments::pasted(req, true)?;
+            let content = if images.is_empty() { req["text"].clone() } else {
+                images.push(json!({"type":"text","text":req["text"]}));
+                Value::Array(images)
+            };
+            format!("{}\n",json!({"type":"user","message":{"role":"user","content":content}}))
         }
         "agy" => {
             cmd.args([

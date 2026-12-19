@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
+### Điểm nổi bật
+
+- Hiện bảng, tiêu đề, danh sách, liên kết và mã ngay khi AI trả lời. Sao chép bảng sang Excel.
+- Dán ảnh bằng Ctrl+V, kéo thả tệp, phóng to và bỏ ảnh trước khi gửi. Ảnh dán chỉ gửi cho phiên đang trò chuyện.
+
 ## [1.7.0] - 2026-12-20
 
 ### Điểm nổi bật

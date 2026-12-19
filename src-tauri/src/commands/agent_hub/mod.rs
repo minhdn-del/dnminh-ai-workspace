@@ -30,6 +30,7 @@ fn director_schema()->Value{
         })
 }
 mod activity;
+pub(super) mod attachments;
 mod codex;
 #[path = "../../modules/codex_proxy_engine_process.rs"]
 mod hosted;

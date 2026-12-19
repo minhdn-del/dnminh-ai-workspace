@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Brain,CalendarClock,Check,ChevronDown,Clock3,Layers,Paperclip,Plug,Search,ShieldCheck,Square,Trash2,X,Zap} from 'lucide-react';
-import {attach,connections,hub,patch,short,addReminder,changeReminder,keyOf,type Session,type Identity} from './hub';
+import {attach,canAttach,connections,hub,patch,addReminder,changeReminder,keyOf,type Session,type Identity} from './hub';
 import {useOps} from './operations';
 import './chatbar.css';
 import {Worktrees} from './Worktrees';
@@ -9,9 +9,6 @@ const levels:Record<string,string>={low:'Thấp',minimal:'Tối thiểu',medium:
 const claudeModels=['opus','sonnet','haiku','fable'].map(id=>({id,label:'Claude '+id[0].toUpperCase()+id.slice(1),efforts:id==='haiku'?[]:id==='sonnet'?['low','medium','high']:['low','medium','high','xhigh','max'],tiers:['opus','fable'].includes(id)?['fast']:[]}));
 const speedName=(k?:string)=>k==='fast'||k==='priority'?'Nhanh':k==='default'?'Tiêu chuẩn':k||'Tự động';
 const titles:Record<string,string>={model:'Mô hình',effort:'Mức suy luận',speed:'Tốc độ',access:'Quyền làm việc',send:'Cách gửi',schedule:'Hẹn giờ',queue:'Tin đang chờ',server:'Kết nối MCP'};
-export function Attachments({s}:{s:Session}){
- return !s.files?.length?null:<div className="cb-files">{s.files.map(f=><button key={f} title={f} onClick={()=>patch(s.id,{files:s.files?.filter(v=>v!==f)})}>{short(f)}<X/></button>)}</div>
-}
 export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}){
  const [menu,open]=useState(''),[search,find]=useState('');
  const trigger=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLDialogElement>(null);
@@ -52,7 +49,7 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
  return <>
  <div className="cb-row">
    <div className="cb-opts">
-    {!agy&&<button type="button" aria-label="Đính kèm tệp" title="Đính kèm tệp" disabled={locked||!!s.director&&!s.director.automatic} onClick={()=>void attach(s.id)}><Paperclip/></button>}
+    {!agy&&<button type="button" aria-label="Đính kèm tệp" title="Đính kèm tệp · Dán ảnh bằng Ctrl+V hoặc kéo thả" disabled={!canAttach(s)} onClick={()=>void attach(s.id)}><Paperclip/></button>}
     {!agy&&button('model',null,label,locked)}
     {!agy&&button('effort',<Brain/>,levels[s.effort||model?.defaultEffort||'']||'Suy luận',locked)}
     {!agy&&button('speed',<Zap/>,speedName(s.speed),locked)}
