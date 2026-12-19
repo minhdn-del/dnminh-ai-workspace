@@ -170,7 +170,11 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
         if let Some(content)=v["message"]["content"].as_array(){
         for item in content{
         if !planning&&item["type"]=="text"{emit(json!({"type":"delta","text":item["text"]}))?;}
-        if item["type"]=="tool_use"{emit(json!({"type":"step","text":item["name"]}))?;}
+        if item["type"]=="tool_use"{
+            let name = field(item, "name");
+            let label = if connections::valid_name(name) { name } else { "Dùng công cụ" };
+            emit(json!({"type":"step","text":label}))?;
+        }
         }
         }
         }

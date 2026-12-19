@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-20
+
+### Điểm nổi bật
+
+- Theo dõi từng yêu cầu ngay trong chat, gồm thời gian, cập nhật của AI và hoạt động từng phiên. Mở lại các bước sau khi nhận câu trả lời.
+- CEO kiểm tra kết nối MCP và công cụ trước khi giao việc tra cứu cho tài khoản Codex.
+
 ## [1.6.0] - 2026-12-17
 
 ### Điểm nổi bật

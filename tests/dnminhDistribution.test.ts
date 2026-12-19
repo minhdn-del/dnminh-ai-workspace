@@ -41,7 +41,7 @@ test('bundled product history starts with the installed version and preserves th
   for (const name of ['CHANGELOG.md', 'CHANGELOG.zh-CN.md']) {
     const versions = [...source(name).matchAll(/^## \[([^\]]+)\]/gm)]
       .map((match) => match[1]).filter((version) => version !== 'Unreleased');
-    assert.deepEqual(versions, [config.version, '1.5.0', '1.4.0', '1.3.2', '1.3.1', '1.3.0', '1.2.0', '1.1.0', '1.0.0']);
+    assert.deepEqual(versions, [config.version, '1.6.0', '1.5.0', '1.4.0', '1.3.2', '1.3.1', '1.3.0', '1.2.0', '1.1.0', '1.0.0']);
     const vietnamese = [...source('CHANGELOG.vi.md').matchAll(/^## \[([^\]]+)\]/gm)]
       .map((match) => match[1]).filter((version) => version !== 'Unreleased');
     assert.deepEqual(vietnamese, versions);

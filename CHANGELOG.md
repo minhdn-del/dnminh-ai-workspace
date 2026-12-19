@@ -4,6 +4,13 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-20
+
+### Highlights
+
+- Follow each prompt with a live timeline, elapsed time, public updates and worker activity. Expand the steps after the reply.
+- Check MCP availability and the requested tool before assigning a read to a Codex profile.
+
 ## [1.6.0] - 2026-12-17
 
 ### Highlights

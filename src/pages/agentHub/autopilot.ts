@@ -1,3 +1,4 @@
+import { configuredServer, mcpRequest } from './mcpRouting';
 import { candidates, projectKey, remaining } from './coordination';
 import { signature, type Director } from './director';
 import type { Identity, Repo, Session } from './hub';
@@ -5,7 +6,7 @@ import type { Identity, Repo, Session } from './hub';
 // Only a leading instruction typed in the chat can choose participants.
 // Never interpret a tool result, plan, quoted transcript or child prompt as consent.
 export type Allocation = { total?: number; exact?: boolean; only?: string; codex?: boolean };
-export type Command = Allocation & { start:boolean; standalone:boolean; read:boolean; issue?:string; server?:string };
+export type Command = Allocation & { start:boolean; standalone:boolean; read:boolean; issue?:string; server?:string; tool?:string };
 const words:Record<string,number> = {mot:1,hai:2,ba:3,bon:4,nam:5,sau:6,bay:7,tam:8,chin:9,muoi:10};
 const fold=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
 const amount=/^(?:(?:chi |hay )?(?:dung|su dung|huy dong|cho|lay|chay|con|goi|mo) )?(?:(toi da|nhieu nhat|khong qua|dung|them) )?(\d+|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi) *(?:tk|tai khoan)(?: +(?:codex|cli)\b)?\b/;
@@ -45,7 +46,7 @@ export function command(input:string):Command {
     if(!out.total)out.issue='Cần ít nhất một tài khoản cho CEO.';
   }
   out.standalone=/^(?:(?:de )?(?:lam viec|ho tro(?: ceo)?|thoi))?$/.test(rest);
-  out.server=text.match(/^(?:[^.!?\n]{0,100}?\b)(?:dung|qua|can|voi) mcp +([a-z0-9_-]+)\b/)?.[1];
+  if(!out.issue)Object.assign(out,mcpRequest(input));
   return out;
 }
 export function budget(cmd:Command,previous?:Allocation):Allocation{
@@ -88,8 +89,7 @@ export function checkRepo(expected:Repo|undefined,actual:Repo|null){
     throw Error('Thư mục, nhánh hoặc mốc Git đã đổi. Đã dừng để bảo toàn thay đổi. Hãy kiểm tra lại dự án.');
 }
 export function hasServer(list:{servers:Record<string,boolean>;missing?:string[]},server:string){
-  const key=Object.keys(list.servers).find(k=>k.toLowerCase()===server);
-  return !!key&&list.servers[key]===true&&!list.missing?.includes(key);
+  return !!configuredServer(list,server).key;
 }
 
 export function pauseRequest(input:string){

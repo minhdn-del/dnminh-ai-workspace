@@ -1,6 +1,6 @@
 import type { Identity, Repo } from './hub';
 import {projectKey} from './coordination';
-import { hasServer } from './autopilot';
+import { configuredServer } from './mcpRouting';
 
 export type Capabilities={write:boolean;network:boolean;skill:boolean};
 export function capabilities(text:string,readOnly:boolean):Capabilities{
@@ -143,7 +143,9 @@ export async function performApp(cmd:Command,a:Identity,send:Request,stillCurren
     return 'Đã gỡ '+key+' khỏi '+a.slot.toUpperCase()+'.';
   }
   if(cmd.op==='probe'){
-    if(!hasServer(data,key.toLowerCase()))throw Error('MCP '+key+' chưa bật hoặc thiếu tệp khởi động.');
+    const config=configuredServer(data,key);
+    if(!config.key)throw Error('MCP '+key+' '+config.issue+'.');
+    key=config.key;
     const result=await call('probe',key) as {connected:boolean;tools?:number};
     if(!result.connected)throw Error('Chưa xác nhận được kết nối với '+key+'.');
     return 'Đã kết nối '+key+(result.tools!==undefined?' · '+result.tools+' công cụ':'')+'.';

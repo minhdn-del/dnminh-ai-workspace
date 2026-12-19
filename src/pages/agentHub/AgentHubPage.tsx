@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {TurnProgress} from './TurnProgress';
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Trash2, Activity, ChartNoAxesCombined, ChevronRight, ListChecks, Search, Quote, BookOpen, ChevronUp,
   ArrowUp,
@@ -575,10 +576,12 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     [relay, pass] = useState('');
   const bottom = useRef<HTMLDivElement>(null),
     stick = useRef(true);
-  useEffect(() => {
-    const el = bottom.current;
-    if (stick.current && el && search===null) el.scrollTop = el.scrollHeight;
-  }, [s.output, s.log, s.ticket, s.step, s.localNotice, focus]);
+  const [away,setAway]=useState(false);
+  const follow=useCallback(()=>{
+    const el=bottom.current;
+    if(stick.current&&el&&search===null)el.scrollTop=el.scrollHeight;
+  },[search]);
+  useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,s.localNotice,focus]);
   const title = s.title || nameOf(a.kind);
   const changed = identityChanged(s, a);
   const empty = !s.log.length;
@@ -656,6 +659,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         onScroll={(e) => {
           const t = e.currentTarget;
           stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 48;
+          setAway(!stick.current);
         }}
       >
         {empty && !s.job && (
@@ -695,7 +699,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           </div>
         )}
         {s.log.map((row, i) => (
-          <div key={i} data-match={i===hit} className={'dh-msg ' + row.type}>
+          <Fragment key={i}>
+          <div data-match={i===hit} className={'dh-msg ' + row.type}>
             {row.type === 'reply' ? <Message text={row.text}/> : <div>{row.text}</div>}
             {row.detail && <details className="tm-prompt"><summary>Xem nội dung đã gửi</summary>{row.detail}</details>}
             {row.type === 'reply' && (
@@ -725,7 +730,10 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
               </div>
             )}
           </div>
+          {row.type==='you'&&<TurnProgress prompt={row} follow={follow}/>}
+          </Fragment>
         ))}
+        {!s.job&&!s.running&&s.step.startsWith('Kiểm tra MCP ')&&<div className="dh-step" role="status"><RefreshCw className="dh-spin"/>{s.step}</div>}
         {s.loading&&s.step==='Đang tìm dự án và điểm lưu'&&<div className="dh-step" role="status"><RefreshCw className="dh-spin"/>{s.step}</div>}
         {!!s.found?.rows.length&&!s.job&&!s.running&&<div className="dn-found" aria-label="Công việc tìm được">
           {s.found.rows.map((item,i)=><div className="dn-result" key={item.folder}>
@@ -744,13 +752,10 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         {s.job && <TeamStatus s={s}/>}
         {s.job && s.localNotice && <LiveNotice s={s}/>}
         {s.output && <div className="dh-msg reply">{s.output}</div>}
-        {s.running && (
-          <div className="dh-step">
-            <RefreshCw className="dh-spin" />
-            {s.step}
-          </div>
-        )}
       </div>
+      {away&&search===null&&<button type="button" className="dn-jump" onClick={()=>{
+        stick.current=true;setAway(false);follow();
+      }}><ChevronDown/>Về mới nhất</button>}
       {s.paused&&s.pausedCEO?<div className="ceo-resume">
         <button disabled={s.running||!!s.job||s.loading} onClick={()=>changed||!available(a)||a.kind==='codex'&&(remaining(a)??0)<=5?recover(true):void restoreCEO(s)}>
           <Crown/>{s.loading?'Đang lưu…':'Tiếp tục với CEO'}

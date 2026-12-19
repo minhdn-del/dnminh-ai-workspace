@@ -1,6 +1,8 @@
 import '../../src/App.css';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { TurnProgress } from '../../src/pages/agentHub/TurnProgress';
+import { startProgress } from '../../src/pages/agentHub/activity';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AiBrowserPage } from '../../src/pages/AiBrowserPage';
@@ -207,6 +209,22 @@ Object.assign(window, {
     releaseBookmark() { holdBookmark = false; releaseBookmark?.(); releaseBookmark = null; },
   },
 });
+
+// Mount only on request, after the profile tests. No CLI or user data.
+Object.assign(window, {showTurnProgress(){
+  const container=document.createElement('div');
+  container.className='dh';
+  container.style.cssText='position:fixed;inset:0;z-index:99999;background:#141722;color:white;padding:20px;overflow:auto';
+  document.body.appendChild(container);
+  const prompt={text:'Kiểm tra kết nối và rà soát thay đổi'};
+  const feed=startProgress(prompt);
+  feed.add('CEO','Đã giao 2 phần việc');
+  feed.event('TK2',{type:'activity',state:'started',text:'Đọc tệp · main.rs',item:'item-1'});
+  Object.assign(window,{turnFeed:feed});
+  createRoot(container).render(<div style={{maxWidth:640,margin:'auto',containerType:'inline-size'}}>
+    <p>{prompt.text}</p><TurnProgress prompt={prompt} follow={()=>{}}/>
+  </div>);
+}});
 
 function FixtureApp() {
   const [visible, setVisible] = useState(true);

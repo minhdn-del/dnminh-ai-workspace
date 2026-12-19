@@ -1,0 +1,45 @@
+.dh .dn-progress {
+  align-self: center;
+  flex: none;
+  width: min(100%,820px);
+  font-size: 13px;
+  color: #b9c0d3;
+}
+.dh .dn-progress > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 2px;
+  font-size: 12px;
+  color: #bbc2d7;
+}
+.dh .dn-progress > button svg {width:15px;height:15px;color:#c1a6ff}
+.dh .dn-progress strong {color:#e4def8;font-weight:600}
+.dh .dn-progress[data-state=finished] button svg:first-child {color:#99d7bc}
+.dh .dn-progress[data-state=stopped] button svg:first-child {color:#f4b488}
+.dh .dn-progress > button:hover,.dh .dn-progress > button:focus-visible {color:white}
+.dn-progress .dn-duration,.dn-progress time {font-variant-numeric:tabular-nums}
+.dn-progress .dn-duration {padding-right:10px;border-right:1px solid #44485e}
+.dn-progress ol {list-style:none;padding:0 0 0 15px;margin:5px 0 0 9px;border-left:1px solid #3e4058}
+.dn-progress li {position:relative;display:flex;align-items:baseline;gap:10px;padding:4px 0;line-height:1.55;overflow-wrap:anywhere}
+.dn-progress li::before {content:'';position:absolute;left:-19px;top:11px;background:#737891;width:7px;height:7px;border-radius:50%}
+.dn-progress li[data-kind=done]::before {background:#86ccb2}
+.dn-progress li[data-kind=waiting]::before,.dn-progress li[data-kind=error]::before {background:#f6b685}
+.dn-progress time {color:#9da7bd;font-size:11px;white-space:nowrap}
+.dn-progress li div {min-width:0;white-space:pre-wrap}
+.dn-progress li b {color:#c9b6fa;margin-right:8px;font-size:12px;font-weight:500}
+.dn-progress li em {font-style:normal;color:#ffc598}
+.dn-progress li[data-kind=note] {color:#edeef7;font-size:14px}
+.dn-progress[data-state=active] li:last-child {color:#edf0fc}
+.dn-progress[data-state=active] li[data-kind=step]:last-child::before {background:#c5a8ff;box-shadow:0 0 0 3px #a377e329}
+.dn-progress .dn-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dh .dn-jump {align-self:center;color:#daccff;background:#302946;margin:4px;padding:5px 12px;font-size:12px;border-radius:14px}
+@container (max-width:420px) {
+  .dn-progress li {display:block}
+  .dn-progress li time {display:block}
+  .dh .dn-progress > button {gap:5px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .dh .dn-progress .dh-spin {animation:none}
+}
