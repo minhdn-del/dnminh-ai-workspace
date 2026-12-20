@@ -3,7 +3,8 @@ import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
-import {ops,flushed,backupOps,recoverOps,persist} from '../../src/pages/agentHub/operations';
+import {addReminder,changeReminder,patch,run,session,stop} from '../../src/pages/agentHub/hub';
+import {ops,flushed,backupOps,recoverOps,persist,allowance} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -26,6 +27,9 @@ Object.defineProperty(navigator, 'platform', { value: 'Win32', configurable: tru
 const i18n = createInstance();
 const profiles: AiBrowserProfile[] = [];
 const calls: Array<{ command: string; args: Record<string, unknown> }> = [];
+const requests:Array<Record<string,unknown>>=[];
+let completeHub:((v:unknown)=>void)|undefined;
+let failConnect=false,stopCount=0;
 const failures = new Map<string, string>();
 const opened = new Set<string>();
 let holdOpen = false;
@@ -97,6 +101,14 @@ Object.assign(window, {
       if(command==='agent_hub'){
         const request=args.req as {action:string;slot:string;op?:string;query?:string};
         switch(request.action){
+          case 'run':
+            requests.push(request);
+            if(failConnect){failConnect=false;throw 'Chưa gửi tin · Codex chưa trả lời thread/start.'}
+            return new Promise(resolve=>{completeHub=resolve});
+          case 'stop':
+            stopCount++;
+            completeHub?.({thread:'old',text:''});completeHub=undefined;
+            return;
           case 'list':return {parallel:3,slots:['tk1','tk2'],codex:true,claude:false,agy:false};
           case 'profile':return {logged:true,email:request.slot+'@example.test',space:'Example',quota:[{used:20,minutes:300,reset:0}]};
           case 'resources':return {parallel:3,cpu:23,available:8589934592,total:17179869184};
@@ -275,6 +287,45 @@ Object.assign(window, {showTurnProgress(){
   Object.assign(window,{showChat:()=>root.render(<ChatExample/>),
     showControl:()=>{container.className='';container.style.padding='0';root.render(<AgentHubPage/>)},
     boardReady:()=>ops().ready&&!ops().saving&&!ops().error,
+    async verifyRuntime(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const waitUntil=async (condition:()=>boolean)=>{
+        for(let n=0;n<120&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Hub runtime fixture timed out. Requests '+requests.length);
+      };
+      const a={slot:'tk1',kind:'codex' as const,logged:true,installed:true,email:'tk1@example.test',space:'Example'};
+      patch(id,{folder:'C:/example',draft:'Write test',mode:'write'});
+      const before=allowance();
+      await run(id);
+      if(requests.length||allowance()!==before)throw Error('Blocked turn must not spend a slot');
+      patch(id,{mode:'read',draft:'First read'});
+      failConnect=true;
+      const first=run(id);
+      await waitUntil(()=>!!session(id)?.step.startsWith('Kết nối lại'));
+      await stop(session(id)!);
+      await first;
+      if(requests.length!==1||stopCount)throw Error('Stop did not cancel backoff');
+      patch(id,{draft:'Try again'});
+      failConnect=true;
+      const second=run(id);
+      await waitUntil(()=>!!completeHub);
+      await stop(session(id)!);
+      await second;
+      if(Number(requests.length)!==3||Number(stopCount)!==1)throw Error('Live request missed stop');
+      patch(id,{draft:'Read once',thread:'original',email:a.email,space:a.space});
+      if(!addReminder(session(id)!,a,Date.now()+150,3600000,false,true))throw Error('Could not schedule');
+      await waitUntil(()=>!!completeHub);
+      const claimed=ops().alarms![0];
+      changeReminder(claimed.id,true);
+      if(!claimed.claimed||ops().alarms![0].active)throw Error('Claim replay');
+      const sent=requests[3];
+      if(sent.interactive||sent.thread||sent.purpose!=='schedule'||sent.mode!=='read')throw Error('Schedule scope');
+      completeHub!({thread:'temporary',text:'ok'});completeHub=undefined;
+      await waitUntil(()=>!!ops().alarms?.[0].last);
+      if(Number(requests.length)!==4||session(id)?.thread!=='original'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
+      changeReminder(claimed.id);
+      return flushed();
+    },
     async verifySnapshot(){
       const text='Thông tin thử nghiệm';
       if(!persist({notes:{demo:text}})||!await flushed()||!await backupOps())return false;

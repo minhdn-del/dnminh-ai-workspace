@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Activity, BookOpen, CalendarClock, ChevronRight, Cpu, DatabaseBackup, Folder, Gauge, LockKeyhole, Pause, Plug, Store, Trash2 } from 'lucide-react';
 import { available, changeReminder, changeView, connections, pauseAutomation, sampleResources, short, useBoard, zoom, type Resources } from './hub';
 import { allowance, backupOps, clean, persist, recoverOps, useOps } from './operations';
-import { controls, workerLimit, type Controls, type SharedNote } from './control';
+import { approvalTarget, controls, workerLimit, type Controls, type SharedNote } from './control';
 import { Business } from './Business';
 import './control.css';
 
@@ -53,7 +53,7 @@ function Live(){
     <div className="cr-split">
       <section className="cr-panel"><h3><Activity/> Phiên làm việc</h3>
         {!rows.length&&<p>Chọn Mở phiên để bắt đầu.</p>}
-        {rows.map(s=><button key={s.id} className="cr-row" onClick={()=>zoom(s.id)}>
+        {rows.map(s=><button key={s.id} className="cr-row" onClick={()=>zoom(approvalTarget(b.sessions,s))}>
           <i className={s.ticket||s.paused?'wait':s.running?'on':''}/>
           <span><b>{s.title||s.key.toUpperCase()}</b>
             <small>{[s.key.toUpperCase(),short(s.folder),s.routedModel||s.model,
@@ -68,7 +68,7 @@ function Live(){
             <button onClick={()=>zoom(x.session)}><b>{x.text.slice(0,80)}</b><small>{when(x.due)}{x.resume?' · Tự tiếp tục':''}</small></button>
             {x.last&&<small>Hoàn tất gần nhất {when(x.last)}</small>}
             {x.reason&&<small>{x.reason}</small>}
-            <div className="cr-actions"><button className="outlined" onClick={()=>changeReminder(x.id,!x.active)}>{x.active?'Tạm dừng':'Bật lịch'}</button>
+            <div className="cr-actions"><button className="outlined" disabled={x.claimed} onClick={()=>changeReminder(x.id,!x.active)}>{x.claimed?'Đang xử lý':x.active?'Tạm dừng':'Bật lịch'}</button>
             <button aria-label="Xóa lịch" onClick={()=>{if(window.confirm('Xóa lịch gửi này?'))changeReminder(x.id)}}><Trash2/></button></div>
           </div>)}
           <div className="cr-actions"><button className="outlined" disabled={!op.armed&&!active} onClick={pauseAutomation}><Pause/> Dừng nhận việc và lịch mới</button></div>
@@ -184,6 +184,7 @@ export function ControlRoom(){
     <nav aria-label="Điều hành">{tabs.map(([value,title,Icon])=>
       <button key={value} aria-pressed={tab===value} onClick={()=>select(value)}><Icon/>{title}</button>)}</nav>
     {op.error&&<p role="alert">{op.error}</p>}
+    {op.reviewBudget&&<p role="alert">Chưa khôi phục được số lượt đã dùng. Kiểm tra quyền và lưu lại giới hạn trên Bảng việc trước khi gửi yêu cầu.</p>}
     {tab==='live'?<Live/>:tab==='policy'?<Policy/>:tab==='notes'?<Notes/>:<Business/>}
   </div>;
 }

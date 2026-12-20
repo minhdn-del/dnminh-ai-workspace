@@ -129,6 +129,11 @@ export function available(a?: Identity) {
   return !!(a?.installed && a.logged && !a.pending && !a.error);
 }
 export function hub<T>(req: object, receive?: (msg: HubMessage) => void) {
+  const action=(req as {action?:string;op?:string});
+  if((action.action==='run'||action.action==='worktree'||action.action==='integrateWork'||
+     action.action==='connections'&&!['list','catalog','probe','business'].includes(action.op||''))&&
+     (!ops().ready||ops().error||ops().reviewBudget))
+    return Promise.reject(new Error(ops().error||'Hãy kiểm tra bảng việc và giới hạn lượt trước khi tiếp tục.'));
   const issue=blockedAction(req,activeControls());
   if(issue)return Promise.reject(new Error(issue));
   const events = new Channel<HubMessage>();
@@ -390,6 +395,12 @@ async function recoverAfterRestart(){
     }
   }
 }
+let booted=false;
+export function bootAgentHub(){
+  if(booted)return;
+  booted=true;
+  void refresh();
+}
 export async function refresh() {
   void (restoring??=recoverAfterRestart());
   if (board.refreshing || board.checking.length) return;
@@ -535,8 +546,10 @@ export function newIdentityChat(s:Session,a:Identity){
   const row={...fresh(keyOf(a),''),email:a.email,space:a.space};
   update({sessions:[...board.sessions,row],focus:row.id,focusProject:'',view:'agents',notice:'Phiên mới sẵn sàng. Nhắn “Tiếp tục” để tìm lại công việc.'},true);
 }
+const backingOff=new Set<string>();
 export async function stop(s: Session, approve?: boolean) {
-  if(approve===undefined&&session(s.id)?.step.startsWith('Kết nối lại · ')){
+  if(approve!==undefined&&(!s.ticket||session(s.id)?.ticket!==s.ticket))return;
+  if(approve===undefined&&backingOff.has(s.id)){
     patch(s.id,{step:'Đang dừng…'});return;
   }
   try {
@@ -896,6 +909,7 @@ function schedule(){
 }
 export function changeReminder(id:string,active?:boolean){
   const alarms=ops().alarms||[];
+  if(active&&alarms.some(x=>x.id===id&&x.claimed))return;
   persist({alarms:active===undefined?alarms.filter(x=>x.id!==id):alarms.map(x=>x.id===id?{...x,active,reason:undefined}:x)});
   schedule();
 }
@@ -912,6 +926,7 @@ async function fire(){
   const alarm=ops().alarms?.find(x=>x.active&&x.due<=Date.now());
   if(!alarm)return schedule();
   firing=true;
+  let dispatched=false;
   const replace=(old:Reminder,change:Partial<Reminder>)=>{
     if(ops().alarms?.includes(old))persist({alarms:ops().alarms?.map(x=>x===old?{...x,...change}:x)});
   };
@@ -934,18 +949,24 @@ async function fire(){
        board.sessions.some(x=>(x.job||x.running&&x.mode==='write')&&groupOf(x)===groupOf(s))){
       replace(alarm,{due:Date.now()+15000,reason:'Chờ phiên rảnh'});return;
     }
-    const reserved={...alarm,active:false,reason:'Đã nhận lượt. Nếu bị ngắt, hãy kiểm tra trước khi bật lại.'};
+    const reserved={...alarm,active:false,claimed:true,reason:'Đã nhận lượt. Nếu bị ngắt, hãy kiểm tra trước khi bật lại.'};
     if(!persist({alarms:ops().alarms?.map(x=>x===alarm?reserved:x)})||!await flushed()||
        session(s.id)!==s||!board.accounts.includes(a)||!ops().alarms?.includes(reserved))return;
     if(alarm.visible)zoom(s.id);
+    dispatched=true;
     const result=await attempt(s.id,undefined,undefined,undefined,false,alarm);
     if(!ops().alarms?.includes(reserved))return;
     if(!result){replace(reserved,{reason:'Chưa hoàn tất. Kiểm tra phiên trước khi bật lại.'});return}
     const last=Date.now(),due=nextDue(alarm.due,alarm.interval,last);
     persist({alarms:ops().alarms?.flatMap(x=>x!==reserved?[x]:due?[{...alarm,due,last,reason:undefined}]:[])});
-    if(session(s.id)?.queuedMessages?.length)void drainMessages(s.id);
+
   }catch{tell('Lịch đã dừng. Hãy kiểm tra kết quả trong phiên.')}
-  finally{firing=false;schedule()}
+  finally{
+    const current=ops().alarms?.find(x=>x.id===alarm.id);
+    if(current?.claimed)replace(current,{claimed:false});
+    firing=false;schedule();
+    if(dispatched&&session(alarm.session)?.queuedMessages?.length)void drainMessages(alarm.session);
+  }
 }
 export function pauseAutomation(){
   pauseQueue('Đã dừng nhận việc và lịch mới. Các lượt đang làm vẫn tiếp tục.');
@@ -1027,6 +1048,7 @@ async function prepareCEO(s:Session,goal:string,card=false){
     }finally{patch(s.id,{loading:false})}
     return;
   }
+  if(!d.automatic&&d.write&&!cmd.read&&activeControls().freezeEdits)throw Error('Đã khóa sửa tệp trong Điều hành.');
   const constrained=d.automatic||b.total!==undefined||b.codex||cmd.server;
   if(!constrained)return {...d,write:d.write&&!cmd.read};
   const isolated=!card&&!!d.automatic&&isolatedRequest(goal);
@@ -1184,11 +1206,12 @@ async function dispatchTurn(id:string,assigned?:Order,queued?:string):Promise<st
     try{point=await getPoint(s);await savePoint(backup,point)}catch{return}
     const active=()=>session(id)===s&&!group?.cancelled&&!group?.transition&&!group?.block&&!cancelled.has(id)&&
       board.sessions.length<12&&(!queued||permissions.has(id));
-    const busy=new Set(board.sessions.filter(r=>r.running).map(r=>r.email?.toLowerCase()||''));
+    const busy=new Set(board.sessions.filter(r=>r.running||r.loading||r.ticket).map(r=>r.email?.toLowerCase()||''));
     const writer=assigned?.job.role==='review'?group?.writerEmail:undefined;
     const target=successors(board.accounts,scope.allowed,tried,busy,writer).find(x=>availableTurns(x)>0&&!busy.has(emailOf(x)!));
     const nextTask=original&&resumeText(point,original.text);
-    if(!active()||!target||!room(1)||nextTask&&!fitsMessage(nextTask)||target.slot==='desktop'&&scope.automatic&&before.key!=='desktop'){
+    if(!active()||!target||!room(1)||nextTask&&!fitsMessage(nextTask)||target.slot==='desktop'&&scope.automatic&&before.key!=='desktop'||
+        assigned&&!holdTurns(assigned.job.id,[target])){
       void discardPoint(backup.id);return;
     }
     const next:Session={...s,key:target.slot,email:target.email,space:target.space,thread:undefined,context:undefined,model:'',effort:'',
@@ -1234,6 +1257,8 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     await hold(id,'',text);return;
   }
   if(s.director&&!assigned&&!natural)return direct(s,a,text,!!queued,scope||s.director);
+  const policyError=blockedAction({action:'run',kind:a.kind,mode:s.mode,network:s.network,full:s.full},activeControls());
+  if(policyError){tell(policyError);patch(id,{step:policyError});return}
   if(!assigned&&s.full&&!window.confirm('Gửi một lượt toàn quyền? AI có thể sửa ngoài dự án và truy cập mạng. Chỉ tiếp tục nếu bạn tin tưởng nội dung này.'))return;
   const warning=reserveTurn(a,assigned?.job.id);
   if(warning){tell(warning);patch(id,{step:warning});return}
@@ -1373,8 +1398,11 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
           if(n>=attempts||!transientRead(e)||!valid())throw e;
           const note='Kết nối lại · '+(n+1)+'/'+attempts;
           feed.add(source,note);patch(id,{step:note});
-          await new Promise(resolve=>window.setTimeout(resolve,1500*(n+1)));
-          if(!valid()||session(id)?.step!==note)throw e;
+          backingOff.add(id);
+          try{await new Promise(resolve=>window.setTimeout(resolve,1500*(n+1)))}
+          finally{backingOff.delete(id)}
+          if(!valid()||session(id)?.step!==note)throw Error('Đã dừng kết nối lại.');
+          patch(id,{step:'Đang kết nối…'});
         }
       }
     };
@@ -1758,6 +1786,7 @@ export function cancelTeam(id:string) {
   for (const s of board.sessions) if(s.job?.id===id && s.running) void stop(s);
 }
 export function beginTeam(path:string,goal:string,lead:Identity,work:Assignment[],write:boolean,parallel:number,name='') {
+  if(write&&activeControls().freezeEdits)return 'Đã khóa sửa tệp trong Điều hành.';
   const chosen=[lead,...work.map(w=>w.account)];
   if(!path || !goal.trim() || goal.length>8000 || !work.length || work.length>4 || work.some(w=>!w.task.trim()||w.task.length>2500)) return 'Hãy kiểm tra mục tiêu và từng phần việc.';
   if(chosen.some(a=>!board.accounts.includes(a)||!available(a)||a.kind!=='codex'||!a.email||(remaining(a)??100)<=5)) return 'Tài khoản đã thay đổi. Hãy chọn lại.';
@@ -1907,7 +1936,7 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
     if(!baseline||!row||row.job?.role!=='read'||row.thread||row.paused||row.running||group.cancelled||
        row.log.length||!matchesAccount(row,account))return;
     const model=chooseModel(account,'read',goal+' '+work[index].task);
-    const key=memoKey(account,row.folder,baseline,goal,work[index].task,model.model+'|'+model.effort);
+    const key=memoKey(account,row.folder,baseline,goal,work[index].task+memory(lead.folder,goal,!!lead.director?.memory),model.model+'|'+model.effort);
     if(!key)return;
     activeMemo.set(row.id,key);
     const memo=takeMemo(recentReads,key);

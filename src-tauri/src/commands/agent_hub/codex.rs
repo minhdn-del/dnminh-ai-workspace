@@ -30,7 +30,9 @@ pub(super) async fn rpc(input: &mut ChildStdin, out: &mut Pipe, id: u32, name: &
         }
     })
     .await
-    .map_err(|_| format!("Codex chưa trả lời {name}."))?
+    .map_err(|_| if matches!(name,"initialize"|"account/read"|"thread/start") {
+        format!("Chưa gửi tin · Codex chưa trả lời {name}.")
+    } else {format!("Codex chưa trả lời {name}.")})?
 }
 async fn reject(input: &mut ChildStdin, v: &Value) -> Result<(), String> {
     send(

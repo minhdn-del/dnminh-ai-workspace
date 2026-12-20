@@ -43,7 +43,7 @@ fn resolve(row: &Value, name: &str) -> Result<String,String> {
     let tool = candidates.next().ok_or("Chưa thấy bộ công cụ tra cứu Mộc Sinh trên kết nối này.")?;
     if candidates.next().is_some() { return Err("Có nhiều kết nối cùng tên. Hãy chọn máy chủ riêng.".into()); }
     let spec = tools.get(&tool).ok_or("Thiếu công cụ đọc được yêu cầu.")?;
-    if spec["annotations"]["readOnlyHint"] == false || spec["annotations"]["destructiveHint"] == true {
+    if spec["annotations"]["readOnlyHint"] != true || spec["annotations"]["destructiveHint"] == true {
         return Err("Máy chủ không xác nhận công cụ đọc.".into());
     }
     Ok(tool)
@@ -97,6 +97,8 @@ mod tests {
     #[test]
     fn tool_family_must_be_unique_and_readable(){
         let mut status=json!({"tools":{"demo_gioi_thieu":{},"demo_tra_cuu":{},"demo_xem_nghiep_vu":{}}});
+        assert!(resolve(&status,"tra_cuu").is_err());
+        status["tools"]["demo_tra_cuu"]=json!({"annotations":{"readOnlyHint":true}});
         assert_eq!(resolve(&status,"tra_cuu").unwrap(),"demo_tra_cuu");
         assert!(resolve(&status,"xem_tra_cuu").is_err());
         status["tools"]["demo_tra_cuu"]=json!({"annotations":{"readOnlyHint":false}});

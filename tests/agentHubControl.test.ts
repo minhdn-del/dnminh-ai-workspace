@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {alarmMismatch,blockedAction,controls,matchingSessions,nextDue,periods,pooled,restoreAlarm,sharedContext,transientRead,workerLimit} from '../src/pages/agentHub/control';
+import {approvalTarget,alarmMismatch,blockedAction,controls,matchingSessions,nextDue,periods,pooled,restoreAlarm,sharedContext,transientRead,workerLimit} from '../src/pages/agentHub/control';
 import {formFor,overview,values} from '../src/pages/agentHub/businessData';
 import {signature} from '../src/pages/agentHub/director';
 import {chooseModel} from '../src/pages/agentHub/supervisor';
@@ -15,7 +15,7 @@ test('periodic alarms skip missed occurrences and never replay an interrupted cl
   assert.equal(nextDue(1000,3600000,999),1000);
   assert.equal(nextDue(1000,3600000,1000),3601000);
   assert.equal(restoreAlarm(alarm,7201500).due,10801000);
-  for(const change of [{resume:undefined},{active:false},{interval:0},{interval:-1},{text:''},{folder:''}])
+  for(const change of [{claimed:true},{resume:undefined},{active:false},{interval:0},{interval:-1},{text:''},{folder:''}])
     assert.equal(restoreAlarm({...alarm,...change},10000).active,false);
 });
 test('schedule is bound to identity, working directory, model and read access',()=>{
@@ -47,8 +47,17 @@ test('central restrictions cover direct, team, configuration and project operati
   for(const input of [{action:'run',mode:'write'},{action:'run',mode:'read',kind:'agy'},{action:'run',full:true},
     {action:'worktree'},{action:'integrateWork'},{action:'connections',op:'install'}])assert.ok(blockedAction(input,caps));
   for(const input of [{action:'stop'},{action:'run',mode:'read'},{action:'connections',op:'probe'}])assert.equal(blockedAction(input,caps),'');
-  assert.ok(transientRead('ECONNRESET'));
+  assert.ok(transientRead('Chưa gửi tin · Codex chưa trả lời thread/start.'));
+  assert.equal(transientRead('Codex chưa trả lời turn/start.'),false);
+  assert.equal(transientRead('ECONNRESET'),false);
+  assert.equal(blockedAction({action:'connections',op:'business'},caps),'');
   for(const e of ['429','Đã dừng','quota','MCP network error','auth timeout','permission denied','bad request'])assert.equal(transientRead(e),false);
+});
+test('approval opens the exact CEO job, with fallback to the original worker',()=>{
+  const lead={...row,job:{id:'job',owner:'one',role:'lead' as const}};
+  const worker={...row,id:'two',job:{id:'job',owner:'one',role:'write' as const}};
+  assert.equal(approvalTarget([lead,worker],worker),'one');
+  assert.equal(approvalTarget([{...lead,job:{...lead.job,id:'other'}},worker],worker),'two');
 });
 test('notes travel only to explicit project folders and search handles Vietnamese without accents',()=>{
   const notes=[{id:'1',title:'Lịch',text:'Nội dung',folders:['A','B'],updated:100}];

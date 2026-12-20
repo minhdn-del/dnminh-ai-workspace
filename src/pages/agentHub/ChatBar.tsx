@@ -103,7 +103,7 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
       {item('Chuyển về bản nháp',false,()=>update({draft:[...pending.map(x=>x.text),s.draft].join('\n\n'),queuedMessages:[]}))}
    </>}
    {menu==='schedule'&&<>
-     {alarms.map(x=><section key={x.id}><span>{x.text.slice(0,90)}<small>{new Date(x.due).toLocaleString('vi-VN')}</small></span><button onClick={()=>changeReminder(x.id,!x.active)}>{x.active?'Dừng':'Bật'}</button><button aria-label="Xóa lịch" onClick={()=>changeReminder(x.id)}><Trash2/></button></section>)}
+     {alarms.map(x=><section key={x.id}><span>{x.text.slice(0,90)}<small>{new Date(x.due).toLocaleString('vi-VN')}</small></span><button disabled={x.claimed} onClick={()=>changeReminder(x.id,!x.active)}>{x.claimed?'Đang xử lý':x.active?'Dừng':'Bật'}</button><button aria-label="Xóa lịch" onClick={()=>changeReminder(x.id)}><Trash2/></button></section>)}
      <p>Gửi tin đang soạn ở phiên chỉ đọc, tốc độ tiêu chuẩn. Cần máy đang thức và Workspace đang mở.</p>
      <input aria-label="Thời điểm gửi" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/>
      <select value={period} aria-label="Lặp lại" onChange={e=>repeat(+e.target.value)}>

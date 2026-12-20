@@ -26,7 +26,7 @@ export function controls(input?: Partial<Controls>): Controls {
 type Action = {action?:string; kind?:string; op?:string; mode?:string; full?:boolean; network?:boolean};
 export function blockedAction(request: Action, policy: Controls) {
   const {action, kind, op, mode, full, network} = request;
-  if (policy.blockConnections && action === 'connections' && !['list','catalog','probe'].includes(op || ''))
+  if (policy.blockConnections && action === 'connections' && !['list','catalog','probe','business'].includes(op || ''))
     return 'Đã khóa thay đổi kết nối trong Điều hành.';
   if (policy.blockFull && full) return 'Đã khóa toàn quyền trong Điều hành.';
   if (policy.freezeEdits && (action === 'worktree' || action === 'integrateWork' ||
@@ -49,8 +49,7 @@ export async function pooled<T>(list: T[], width: number, visit: (value: T) => P
 
 export function transientRead(error: unknown) {
   const text = String(error);
-  return !/login|đăng nhập|tài khoản|denied|hạn mức|quota|429|auth|permission|dừng|cancel|mcp/i.test(text)
-    && /timed? ?out|econnreset|etimedout|connection (?:reset|closed)|temporarily unavailable|network error|quá thời gian|codex chưa trả lời|(?:^|\D)50[234](?:\D|$)/i.test(text);
+  return /^Chưa gửi tin · Codex chưa trả lời (?:initialize|account\/read|thread\/start)\.$/.test(text);
 }
 
 export const periods = [3600000, 86400000, 604800000];
@@ -60,22 +59,28 @@ export function nextDue(due:number, interval:number, now:number) {
 }
 export function restoreAlarm(alarm:Reminder, now:number):Reminder {
   // A claimed run is saved as inactive before dispatch. Never send it twice.
+  if (alarm.claimed) return {...alarm,active:false,claimed:false};
   if (!alarm.active || !alarm.resume || !alarm.identity || !alarm.session || !alarm.folder || !alarm.text?.trim())
     return {...alarm, active:false};
   const due = nextDue(alarm.due, alarm.interval, now);
   return due ? {...alarm,due} : {...alarm,active:false};
 }
 export function alarmMismatch(alarm:Reminder, s:Session | undefined, a:Identity | undefined) {
-  if (!s || !a || !a.logged || !a.installed || a.pending || a.error || a.kind === 'agy' ||
+  if (!s || alarm.session!==s.id || !a || !a.logged || !a.installed || a.pending || a.error || a.kind === 'agy' ||
       signature(a) !== alarm.identity || (a.slot || a.kind) !== s.key ||
       (s.email && (s.email !== a.email || (s.space || '') !== (a.space || ''))))
     return 'Cần kiểm tra lại tài khoản';
   if (s.paused || s.full || s.server || s.mode !== 'read' || s.auto || s.network || s.director ||
       s.folder !== alarm.folder || s.model !== alarm.model || s.effort !== alarm.effort)
     return 'Thư mục, quyền hoặc mô hình đã đổi';
-  if (alarm.resume && (a.kind !== 'codex' || !a.email || !periods.includes(alarm.interval)))
+  if (alarm.resume && (a.kind !== 'codex' || a.slot==='desktop' || !a.email || !periods.includes(alarm.interval)))
     return 'Chỉ tiếp tục lịch Codex định kỳ';
   return '';
+}
+
+export function approvalTarget(rows:Session[],worker:Session){
+  const job=worker.job;
+  return job&&rows.find(s=>s.id===job.owner&&s.job?.id===job.id&&s.job.role==='lead')?.id||worker.id;
 }
 
 export type SharedNote = { id:string; title:string; text:string; folders:string[]; updated:number };

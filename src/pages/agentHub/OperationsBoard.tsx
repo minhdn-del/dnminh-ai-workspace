@@ -145,7 +145,7 @@ export function Operations(){
             <input aria-label={'Giới hạn '+name} type="number" min={1} max={100000} placeholder="Tự do" value={caps[k]||''} onChange={e=>setCaps({...caps,[k]:Number(e.target.value)})}/></label>
         })}
       </div>}
-      <footer><button onClick={close}>Hủy</button><button className="primary" disabled={!!cap&&(!Number.isInteger(+cap)||+cap<1||+cap>100000)||Object.values(caps).some(n=>!Number.isInteger(n)||n<0||n>100000)} onClick={()=>{persist({limit:Number(cap),caps});close()}}>Lưu giới hạn</button></footer>
+      <footer><button onClick={close}>Hủy</button><button className="primary" disabled={!!cap&&(!Number.isInteger(+cap)||+cap<1||+cap>100000)||Object.values(caps).some(n=>!Number.isInteger(n)||n<0||n>100000)} onClick={()=>{persist({limit:Number(cap),caps,reviewBudget:false});close()}}>Lưu giới hạn</button></footer>
     </div></Dialog>}
     {selected&&<Dialog name={columns[stages(selected)]+' · '+short(selected.folder)} close={close}><div className="tm-form">
       <b>{selected.goal}</b>

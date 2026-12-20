@@ -643,6 +643,14 @@ function isWindowsPlatform(): boolean {
 }
 
 function MainApp() {
+  useEffect(() => {
+    // Only the main window can boot scheduled reads. The hint contains no
+    // account, task or permission. The encrypted board must still authorize it.
+    try {
+      if (localStorage.getItem('dnminh.agentHub.hasRecurring') === '1')
+        void import('./pages/agentHub/hub').then(({bootAgentHub})=>bootAgentHub()).catch(()=>{});
+    } catch { /* Agent Hub will load when opened. */ }
+  }, []);
   const { t } = useTranslation();
   const isLinux = /^linux\b/i.test(navigator.platform);
   const sideNavLayoutMode = useSideNavLayoutStore((state) => state.mode);

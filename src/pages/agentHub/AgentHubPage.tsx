@@ -1,5 +1,5 @@
 import {ControlRoom} from './ControlRoom';
-import {matchingSessions} from './control';
+import {approvalTarget,matchingSessions} from './control';
 import {TurnProgress} from './TurnProgress';
 import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -44,7 +44,7 @@ import {
   nameOf,
   patch,
   refresh,
-  run,sendChat,chooseCEO,autoCEO,setDirector,restoreCEO,
+  run,sendChat,chooseCEO,autoCEO,bootAgentHub,setDirector,restoreCEO,
   same,
   short,
   stop,
@@ -884,14 +884,14 @@ function Jump({close}:{close:()=>void}){
     {!rows.length&&<p>Không tìm thấy phiên đang mở.</p>}
   </Pop>
 }
-let fetched = false;
+
 export default function AgentHubPage() {
   const b = useBoard();
   const [jump,setJump]=useState(false);
   const root=useRef<HTMLElement>(null);
   useEffect(()=>{
     const handle=(e:KeyboardEvent)=>{
-      if(e.defaultPrevented||e.isComposing||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||
+      if(e.defaultPrevented||e.isComposing||e.altKey||!e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||
          !root.current?.getClientRects().length||document.querySelector('dialog[open]'))return;
       e.preventDefault();setJump(true);
     };
@@ -905,10 +905,7 @@ export default function AgentHubPage() {
   const [accounts, show] = useState(false),
     [batch, setBatch] = useState<string[]>([]);
   useEffect(() => {
-    if (!fetched) {
-      fetched = true;
-      void refresh();
-    }
+    bootAgentHub();
   }, []);
   const running = b.sessions.filter((s) => s.running && !s.ticket).length;
   const ready = b.sessions.filter((s) => !s.director&&!s.full&&!s.server && canSend(s, b.accounts));
@@ -928,7 +925,7 @@ export default function AgentHubPage() {
       {jump&&<Jump close={()=>setJump(false)}/>}
       <div className="dh-bar">
         <div className="dh-brand">
-          <button title="Tìm phiên (Ctrl+K)" aria-label="Tìm phiên (Ctrl+K)" aria-keyshortcuts="Control+k" onClick={()=>setJump(true)}><Search/></button>
+          <button title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>
           <h1 title={currentFolder}>{short(currentFolder || '') || 'Không gian làm việc'}</h1>
           {running>0 && <span className="ws-live">{running} đang chạy</span>}
         </div>
@@ -971,7 +968,7 @@ export default function AgentHubPage() {
           <ChevronDown />
         </button>
         <Worktrees path={b.folder||currentFolder||''} apply={repo=>selectTree(repo)}/>
-        {b.sessions.some(s=>s.ticket) && <button className="ws-alert" onClick={()=>zoom(b.sessions.find(s=>s.ticket)!.id)}>Chờ duyệt</button>}
+        {b.sessions.some(s=>s.ticket) && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,b.sessions.find(s=>s.ticket)!))}>Chờ duyệt</button>}
         <button
           title="Gửi các bản nháp cùng lúc"
           disabled={ready.length < 2}
