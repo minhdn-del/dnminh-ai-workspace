@@ -51,7 +51,7 @@ export function PlatformSearch({ showLabel, iconSize, onNavigate }: PlatformSear
     let stopNativeShortcut: (() => void) | null = null;
     function handleKey(event: KeyboardEvent) {
       if (!event.defaultPrevented && (event.ctrlKey || event.metaKey)
-        && !event.altKey && event.key.toLowerCase() === 'k') {
+        && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         openSearch();
       }

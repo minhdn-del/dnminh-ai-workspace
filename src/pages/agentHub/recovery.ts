@@ -47,6 +47,20 @@ export const discardPoint=(id:string)=>record(id,'delete').catch(()=>{});
 const vault={id:'_projectBoard',key:'v1',folder:'local'} as Session;
 export async function readBoard(){return (await record(vault.id,'get'))?getPoint(vault):''}
 export function writeBoard(value:string){return savePoint(vault,value)}
+// Separate authenticated record. Only its timestamp is exposed to the UI.
+const snapshot = {...vault, id:'_projectBoard.snapshot.v2'};
+export async function saveSnapshot(value:string) {
+  const at = Date.now();
+  await savePoint(snapshot,JSON.stringify({at,value}));
+  if ((await readSnapshot()).value !== value) throw Error('Chưa xác minh được bản sao.');
+  return at;
+}
+export async function readSnapshot():Promise<{at:number;value:string}> {
+  const result=JSON.parse(await getPoint(snapshot));
+  if(!Number.isSafeInteger(result.at)||typeof result.value!=='string')throw Error('Bản sao không hợp lệ.');
+  return result;
+}
+export async function snapshotExists(){return !!await record(snapshot.id,'get')}
 export function checkpointText(s:Session,partial:string,pending:string,at:number){
   const last=s.log.filter(x=>x.type==='reply').slice(-2).map(x=>x.text.slice(-2400)).join('\n');
   const blocks=[

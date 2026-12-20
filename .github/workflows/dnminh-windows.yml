@@ -2,7 +2,7 @@ name: DNMINH AI Workspace Windows x64
 
 on:
   push:
-    branches: [main, 'dnminh/**']
+    branches: [main, 'dnminh/**', 'v2/workspace-2.0.0']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -52,6 +52,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Exercise the upgrade backup with disposable Windows data
+        run: ./scripts/windows/workspace-update.test.ps1
 
       - name: Check TypeScript and run regression tests
         run: |

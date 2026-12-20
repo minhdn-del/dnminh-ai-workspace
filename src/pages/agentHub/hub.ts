@@ -1,3 +1,5 @@
+import {alarmMismatch,blockedAction,nextDue,periods,pooled,transientRead,workerLimit} from './control';
+import {activeControls, type Reminder} from './operations';
 import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
 import { startProgress, type Timeline, type ActivityEvent } from './activity';
 import {splitFiles,duplicate,metrics,category,prefer,type Measure} from './teamwork';
@@ -93,7 +95,7 @@ export type Session = {
   ticket?: string;
   request?: string;
 };
-export type View = 'agents' | 'activity' | 'review' | 'usage' | 'board'|'connections';
+export type View = 'agents' | 'activity' | 'review' | 'usage' | 'board'|'connections'|'control';
 let targetConnection='';
 let targetFolder='';
 export function connections(key?:string,path=''){
@@ -127,6 +129,13 @@ export function available(a?: Identity) {
   return !!(a?.installed && a.logged && !a.pending && !a.error);
 }
 export function hub<T>(req: object, receive?: (msg: HubMessage) => void) {
+  const action=(req as {action?:string;op?:string});
+  if((action.action==='run'||action.action==='worktree'||action.action==='integrateWork'||
+     action.action==='connections'&&!['list','catalog','probe','business'].includes(action.op||''))&&
+     (!ops().ready||ops().error||ops().reviewBudget))
+    return Promise.reject(new Error(ops().error||'Hãy kiểm tra bảng việc và giới hạn lượt trước khi tiếp tục.'));
+  const issue=blockedAction(req,activeControls());
+  if(issue)return Promise.reject(new Error(issue));
   const events = new Channel<HubMessage>();
   events.onmessage = (msg) => receive?.(msg);
   return invoke<T>('agent_hub', { req, events });
@@ -386,6 +395,12 @@ async function recoverAfterRestart(){
     }
   }
 }
+let booted=false;
+export function bootAgentHub(){
+  if(booted)return;
+  booted=true;
+  void refresh();
+}
 export async function refresh() {
   void (restoring??=recoverAfterRestart());
   if (board.refreshing || board.checking.length) return;
@@ -401,10 +416,7 @@ export async function refresh() {
     ];
     const accounts = discovered.filter(a=>!board.removed.includes(keyOf(a)));
     update({ parallel: found.parallel || 2, accounts: accounts.map((a) => ({ ...a, pending: a.installed })) });
-    await Promise.all(
-      accounts
-        .filter((a) => a.installed)
-        .map(async (a) => {
+    await pooled(accounts.filter((a) => a.installed),Math.min(3,workerLimit(board.parallel,activeControls())),async (a) => {
           let data: Partial<Identity>;
           try {
             data = await hub<Identity>({ action: 'profile', kind: a.kind, slot: a.slot });
@@ -416,8 +428,7 @@ export async function refresh() {
               keyOf(a) === keyOf(b) ? { ...b, ...data, pending: false } : b,
             ),
           });
-        }),
-    );
+    });
     if (!board.sessions.length && !localStorage.getItem(storageKey)) {
       const unique = board.accounts.filter(
         (a, i, all) =>
@@ -433,6 +444,8 @@ export async function refresh() {
     tell(String(e));
   } finally {
     update({ refreshing: false });
+    await restoring;
+    schedule();
   }
 }
 export async function login(a?: Identity) {
@@ -533,7 +546,12 @@ export function newIdentityChat(s:Session,a:Identity){
   const row={...fresh(keyOf(a),''),email:a.email,space:a.space};
   update({sessions:[...board.sessions,row],focus:row.id,focusProject:'',view:'agents',notice:'Phiên mới sẵn sàng. Nhắn “Tiếp tục” để tìm lại công việc.'},true);
 }
+const backingOff=new Set<string>();
 export async function stop(s: Session, approve?: boolean) {
+  if(approve!==undefined&&(!s.ticket||session(s.id)?.ticket!==s.ticket))return;
+  if(approve===undefined&&backingOff.has(s.id)){
+    patch(s.id,{step:'Đang dừng…'});return;
+  }
   try {
     await hub({
       action: approve === undefined ? 'stop' : 'decision',
@@ -873,40 +891,107 @@ async function drainMessages(id:string){
   const current=session(id);
   if(current)await fromChat(current,a);
 }
+export type Resources={parallel:number;cpu:number|null;available:number;total:number};
+export async function sampleResources(){
+  const stats=await hub<Resources>({action:'resources'});
+  if(Number.isInteger(stats.parallel)&&stats.parallel>0&&stats.parallel<=4&&board.parallel!==stats.parallel){
+    update({parallel:stats.parallel});drain();
+  }
+  return stats;
+}
 let alarmTimer:number|undefined;
+let firing=false;
+const retryAlarm=new WeakMap<Reminder,number>();
+// Keep the exact reservation valid until its receipt is applied. A pause
+// changes the next occurrence, never the identity of an in-flight request.
+const pauseAfterRun=new WeakSet<Reminder>();
+function pauseReminder(x:Reminder){
+  if(x.claimed){pauseAfterRun.add(x);return x}
+  return x.active?{...x,active:false}:x;
+}
+export const stoppingReminder=(x:Reminder)=>pauseAfterRun.has(x);
+const wakeTime=(x:Reminder)=>Math.max(x.due,retryAlarm.get(x)??0);
 function schedule(){
   window.clearTimeout(alarmTimer);
-  const times=ops().alarms?.filter(x=>x.active).map(x=>x.due)||[];
-  if(times.length)alarmTimer=window.setTimeout(()=>void fire(),Math.min(2147483600,Math.max(500,Math.min(...times)-Date.now())));
+  if(firing||!ops().ready||ops().error)return;
+  const times=ops().alarms?.filter(x=>x.active).map(wakeTime)||[];
+  if(times.length)alarmTimer=window.setTimeout(()=>void fire(),Math.min(60_000,Math.max(500,Math.min(...times)-Date.now())));
 }
 export function changeReminder(id:string,active?:boolean){
   const alarms=ops().alarms||[];
-  persist({alarms:active===undefined?alarms.filter(x=>x.id!==id):alarms.map(x=>x.id===id?{...x,active}:x)});
+  if(active&&alarms.some(x=>x.id===id&&x.claimed))return;
+  persist({alarms:active===undefined?alarms.filter(x=>x.id!==id):alarms.map(x=>x.id!==id?x:active?{...x,active:true,reason:undefined}:pauseReminder(x))});
   schedule();
 }
-export function addReminder(s:Session,a:Identity,due:number,interval:number,visible:boolean){
-  if(!s.draft.trim()||s.full||s.files?.length||s.director||s.job||s.server||s.mode!=='read'||!s.folder||s.paused||!available(a)||identityChanged(s,a)||!Number.isFinite(due)||due<=Date.now()||a.kind==='agy'||s.key==='agy')return false;
-  if(!persist({alarms:[...ops().alarms||[],{id:crypto.randomUUID(),session:s.id,identity:signature(a),folder:s.folder,due,interval,visible,text:s.draft,model:s.model,effort:s.effort,active:true}]}))return false;
-  patch(s.id,{draft:''});schedule();return true
+export function addReminder(s:Session,a:Identity,due:number,interval:number,visible:boolean,resume=false){
+  if(!s.draft.trim()||s.full||s.files?.length||s.director||s.job||s.server||s.auto||s.network||s.running||s.loading||
+     s.mode!=='read'||!s.folder||s.paused||!available(a)||identityChanged(s,a)||!Number.isSafeInteger(due)||due<=Date.now()||
+     a.kind==='agy'||s.key==='agy'||(interval!==0&&!periods.includes(interval))||
+     resume&&(!interval||a.kind!=='codex'||!a.email||a.slot==='desktop'))return false;
+  if(!persist({alarms:[...ops().alarms||[],{id:crypto.randomUUID(),session:s.id,identity:signature(a),folder:s.folder,due,interval,visible,text:s.draft,model:s.model,effort:s.effort,active:true,resume}]}))return false;
+  patch(s.id,{draft:'',email:a.email,space:a.space},true);schedule();return true
 }
 async function fire(){
-  const alarm=ops().alarms?.find(x=>x.active&&x.due<=Date.now());
+  if(firing||!ops().ready||ops().error)return;
+  const alarm=ops().alarms?.find(x=>x.active&&wakeTime(x)<=Date.now());
   if(!alarm)return schedule();
-  const s=session(alarm.session);
-  const a=board.accounts.find(x=>keyOf(x)===s?.key);
-  if(!s||s.paused||s.full||s.server||s.mode!=='read'||s.auto||s.network||s.director||s.folder!==alarm.folder||s.model!==alarm.model||s.effort!==alarm.effort||!a||!available(a)||low(a)||signature(a)!==alarm.identity||identityChanged(s,a)||!fitsTurns([a])){
-    changeReminder(alarm.id,false);tell('Đã tạm dừng lịch. Kiểm tra tài khoản, quyền chỉ đọc và mô hình.');return;
+  firing=true;
+  let dispatched=false;
+  const replace=(old:Reminder,change:Partial<Reminder>)=>{
+    if(ops().alarms?.includes(old))persist({alarms:ops().alarms?.map(x=>x===old?{...x,...change}:x)});
+  };
+  try{
+    if(alarm.resume&&alarm.interval>0&&Date.now()-alarm.due>=alarm.interval){
+      const next=nextDue(alarm.due,alarm.interval,Date.now());
+      if(next)replace(alarm,{due:next,reason:'Đã bỏ qua các kỳ bị lỡ'});
+      else replace(alarm,{active:false,reason:'Cần kiểm tra lại chu kỳ'});
+      return;
+    }
+    const initial=session(alarm.session);
+    const profile=board.accounts.find(x=>keyOf(x)===initial?.key);
+    if(board.refreshing||profile&&board.checking.includes(keyOf(profile))){
+      retryAlarm.set(alarm,Date.now()+15000);return;
+    }
+    if(profile?.kind==='codex'&&signature(profile)===alarm.identity)await checkUsage(profile);
+    if(!ops().alarms?.includes(alarm))return;
+    const s=session(alarm.session);
+    const a=board.accounts.find(x=>keyOf(x)===s?.key);
+    const mismatch=alarmMismatch(alarm,s,a);
+    if(!s||!a||mismatch||low(a)||a.kind==='codex'&&remaining(a)===null||!fitsTurns([a])){
+      const reason=mismatch||'Chưa xác minh được hạn mức hoặc đã hết lượt';
+      replace(alarm,{active:false,reason});tell('Đã tạm dừng lịch. '+reason+'.');return;
+    }
+    if(s.running||s.job||s.loading||s.draft||s.queuedMessages?.length||s.files?.length||s.addingImages||
+       board.sessions.some(x=>(x.job||x.running&&x.mode==='write')&&groupOf(x)===groupOf(s))){
+      retryAlarm.set(alarm,Date.now()+15000);return;
+    }
+    const reserved={...alarm,active:false,claimed:true,reason:'Đã nhận lượt. Nếu bị ngắt, hãy kiểm tra trước khi bật lại.'};
+    if(!persist({alarms:ops().alarms?.map(x=>x===alarm?reserved:x)})||!await flushed()||
+       session(s.id)!==s||!board.accounts.includes(a)||!ops().alarms?.includes(reserved))return;
+    if(pauseAfterRun.has(reserved)){replace(reserved,{reason:'Đã tạm dừng trước khi gửi.'});return}
+    if(alarm.visible)zoom(s.id);
+    dispatched=true;
+    const result=await attempt(s.id,undefined,undefined,undefined,false,alarm);
+    if(!ops().alarms?.includes(reserved))return;
+    if(!result){replace(reserved,{reason:'Chưa hoàn tất. Kiểm tra phiên trước khi bật lại.'});return}
+    const last=Date.now(),due=nextDue(alarm.due,alarm.interval,last);
+    const lastReport=alarm.resume?clean(result).slice(0,12000):undefined;
+    const paused=pauseAfterRun.has(reserved);
+    const finished={...alarm,due:due??alarm.due,last,lastReport,active:!paused,
+      reason:paused?'Đã hoàn tất lượt hiện tại và tạm dừng các kỳ sau.':undefined};
+    persist({alarms:ops().alarms?.flatMap(x=>x!==reserved?[x]:due?[finished]:[])});
+
+  }catch{tell('Lịch đã dừng. Hãy kiểm tra kết quả trong phiên.')}
+  finally{
+    const current=ops().alarms?.find(x=>x.id===alarm.id);
+    if(current?.claimed)replace(current,{claimed:false});
+    firing=false;schedule();
+    if(dispatched&&session(alarm.session)?.queuedMessages?.length)void drainMessages(alarm.session);
   }
-  if(s.running||s.job||s.loading||s.draft||s.queuedMessages?.length||s.files?.length||board.sessions.some(x=>x.job&&groupOf(x)===groupOf(s))){
-    persist({alarms:ops().alarms?.map(x=>x.id===alarm.id?{...x,due:Date.now()+15000}:x)});return schedule()
-  }
-  const reserved={...alarm,active:false};
-  persist({alarms:ops().alarms?.map(x=>x.id===alarm.id?reserved:x)});
-  if(!await flushed()||session(s.id)!==s||!ops().alarms?.includes(reserved))return schedule();
-  if(alarm.visible)zoom(s.id);
-  patch(s.id,{draft:alarm.text,speed:'default'});
-  const result=await run(s.id);
-  if(result&&ops().alarms?.includes(reserved))persist({alarms:ops().alarms?.flatMap(x=>x.id!==alarm.id?[x]:alarm.interval?[{...alarm,due:alarm.due+(Math.floor((Date.now()-alarm.due)/alarm.interval)+1)*alarm.interval}]:[])});
+}
+export function pauseAutomation(){
+  pauseQueue('Đã dừng nhận việc và lịch mới. Các lượt đang làm vẫn tiếp tục.');
+  persist({alarms:ops().alarms?.map(pauseReminder)});
   schedule();
 }
 type Order={job:TeamJob;text:string;complexity?:string;advisor?:boolean;peer?:boolean;requiredMcp?:string};
@@ -984,6 +1069,7 @@ async function prepareCEO(s:Session,goal:string,card=false){
     }finally{patch(s.id,{loading:false})}
     return;
   }
+  if(!d.automatic&&d.write&&!cmd.read&&activeControls().freezeEdits)throw Error('Đã khóa sửa tệp trong Điều hành.');
   const constrained=d.automatic||b.total!==undefined||b.codex||cmd.server;
   if(!constrained)return {...d,write:d.write&&!cmd.read};
   const isolated=!card&&!!d.automatic&&isolatedRequest(goal);
@@ -996,7 +1082,7 @@ async function prepareCEO(s:Session,goal:string,card=false){
   if(b.only&&b.only!==s.key.toLowerCase())throw Error('CEO hiện tại dùng '+s.key.toUpperCase()+'. Chưa gửi tin cho tài khoản nào. Vui lòng chọn phiên '+b.only.toUpperCase()+'.');
   if(!cmd.standalone){
     const profiles=board.accounts.filter(a=>a.kind==='codex'&&d.allowed.includes(signature(a))&&(b.total!==1||a===lead));
-    await Promise.all(profiles.map(checkUsage));
+    await pooled(profiles,Math.min(3,workerLimit(board.parallel,activeControls())),checkUsage);
   }
   const now=active();
   if(!now||identityChanged(s,now)||now.kind==='codex'&&remaining(now)===null)throw Error('Chưa xác minh được danh tính hoặc hạn mức CEO. Giữ nguyên yêu cầu.');
@@ -1039,6 +1125,7 @@ async function prepareCEO(s:Session,goal:string,card=false){
   if(cmd.server&&!participants.some(p=>slots.includes(signature(p))))throw Error('MCP không thuộc các tài khoản được giao.');
   if(!cmd.standalone&&d.automatic&&board.sessions.length+d.limit>12)await archiveDone(s.folder,s.id);
   const write=(d.automatic?intent.write:d.write)&&!cmd.read&&!cmd.server;
+  if(write&&activeControls().freezeEdits)throw Error('Đã khóa sửa tệp trong Điều hành. Hãy chuyển sang yêu cầu chỉ đọc.');
   let stamp=!cmd.standalone&&d.automatic&&write?await writeStamp(s):undefined;
   if(!stillPreparing(s)||board.refreshing||!ready(now)||!board.accounts.includes(now))throw Error('Phiên hoặc hạn mức đã thay đổi. Hãy kiểm tra bản nháp.');
   if(!cmd.standalone&&(min+extra>12-board.sessions.length||min+extra>d.limit))throw Error('Chưa đủ chỗ cho nhóm này. Hãy lưu các phiên đã xong.');
@@ -1140,11 +1227,12 @@ async function dispatchTurn(id:string,assigned?:Order,queued?:string):Promise<st
     try{point=await getPoint(s);await savePoint(backup,point)}catch{return}
     const active=()=>session(id)===s&&!group?.cancelled&&!group?.transition&&!group?.block&&!cancelled.has(id)&&
       board.sessions.length<12&&(!queued||permissions.has(id));
-    const busy=new Set(board.sessions.filter(r=>r.running).map(r=>r.email?.toLowerCase()||''));
+    const busy=new Set(board.sessions.filter(r=>r.running||r.loading||r.ticket).map(r=>r.email?.toLowerCase()||''));
     const writer=assigned?.job.role==='review'?group?.writerEmail:undefined;
-    const target=successors(board.accounts,scope.allowed,tried,busy,writer).find(x=>availableTurns(x)>0);
+    const target=successors(board.accounts,scope.allowed,tried,busy,writer).find(x=>availableTurns(x)>0&&!busy.has(emailOf(x)!));
     const nextTask=original&&resumeText(point,original.text);
-    if(!active()||!target||!room(1)||nextTask&&!fitsMessage(nextTask)||target.slot==='desktop'&&scope.automatic&&before.key!=='desktop'){
+    if(!active()||!target||!room(1)||nextTask&&!fitsMessage(nextTask)||target.slot==='desktop'&&scope.automatic&&before.key!=='desktop'||
+        assigned&&!holdTurns(assigned.job.id,[target])){
       void discardPoint(backup.id);return;
     }
     const next:Session={...s,key:target.slot,email:target.email,space:target.space,thread:undefined,context:undefined,model:'',effort:'',
@@ -1165,12 +1253,13 @@ async function dispatchTurn(id:string,assigned?:Order,queued?:string):Promise<st
     current=next;
   }
 }
-async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,natural=false) {
+async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,natural=false,alarm?:Reminder) {
   const s = session(id);
   if (!s || (assigned && s.job !== assigned.job)) return;
-  const toSend = assigned ? {...s, job:undefined, draft:assigned.text} : queued?{...s,draft:queued}:s;
+  const toSend = alarm?{...s,draft:alarm.text}:assigned ? {...s, job:undefined, draft:assigned.text} : queued?{...s,draft:queued}:s;
   if (!canSend(natural&&!s.folder?{...toSend,folder:'conversation'}:toSend, board.accounts)) return;
   const a = board.accounts.find((x) => keyOf(x) === s.key)!;
+  if(alarm&&alarmMismatch(alarm,s,a))return;
   if(natural&&(!canLead(a)||s.full||s.server||s.job||s.auto||s.mode!=='read'||s.network))return;
   if (assigned && identityChanged(s,a)) return;
   if(assigned&&scope?.automatic&&((a.kind==='codex'&&!scope.allowed.includes(signature(a)))||
@@ -1189,6 +1278,8 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     await hold(id,'',text);return;
   }
   if(s.director&&!assigned&&!natural)return direct(s,a,text,!!queued,scope||s.director);
+  const policyError=blockedAction({action:'run',kind:a.kind,mode:s.mode,network:s.network,full:s.full},activeControls());
+  if(policyError){tell(policyError);patch(id,{step:policyError});return}
   if(!assigned&&s.full&&!window.confirm('Gửi một lượt toàn quyền? AI có thể sửa ngoài dự án và truy cập mạng. Chỉ tiếp tục nếu bạn tin tưởng nội dung này.'))return;
   const warning=reserveTurn(a,assigned?.job.id);
   if(warning){tell(warning);patch(id,{step:warning});return}
@@ -1220,7 +1311,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     updated: Date.now(),
     accepted:false,
     log,
-    draft: assigned ? s.draft : '',
+    draft: assigned||alarm ? s.draft : '',
     files:[],pasted:undefined,
     ...(files.length?{lastFiles:{prompt:log[log.length-1],media:{files,pasted:s.pasted}}}:{}),
     step: 'Đang kết nối…',
@@ -1233,15 +1324,20 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
   let buf = '',
     frame = 0,
     done = false;
-  const watch=scope?.automatic&&batch&&assigned&&!assigned.peer&&!assigned.advisor&&!scope.server&&a.kind==='codex'?
+  const watch=alarm?monitor(()=>{
+    const live=session(id);
+    if(!done&&live?.running&&!live.ticket)void stop(live);
+  }):scope?.automatic&&batch&&assigned&&!assigned.peer&&!assigned.advisor&&!scope.server&&a.kind==='codex'?
     monitor(()=>{
       const live=session(id);
       if(done||paused||batch.cancelled||batch.transition||!live?.running||live.job!==assigned.job||live.ticket||live.paused||live.step==='Đang dừng…')return;
       paused=hold(id,buf,text,false,true);
       void stop(live);
     },idleMs):undefined;
+  let opened=false;
   const onEvent = (msg: HubMessage) => {
     if (done||paused) return;
+    if(msg.type!=='quota')opened=true;
     watch?.beat(msg.type,msg.text);
     if(['step','activity','commentary','approval','decision'].includes(msg.type)){
       const event={...msg,text:clean(msg.text||'')};
@@ -1251,7 +1347,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     }
     if(msg.type==='step'||msg.type==='activity'||msg.type==='commentary'||msg.type==='delta'||msg.type==='thread')batch?.save?.();
     if(msg.type==='approval'&&batch&&assigned?.job.role==='write')batch.writerSafe=false;
-    if (msg.type === 'thread') patch(id, { thread: msg.text }, true);
+    if (msg.type === 'thread'&&!alarm?.resume) patch(id, { thread: msg.text }, true);
     if (msg.type === 'clear') {
       buf = '';
       patch(id,{output:''});
@@ -1281,16 +1377,16 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
       patch(id, { step: 'Chờ bạn duyệt', ticket: msg.ticket, request: msg.text });
   };
   try {
-    const result = await hub<{ thread: string; text: string; verifiedMcp?:string;verifiedTool?:string }>(
+    const request=async()=>hub<{ thread: string; text: string; verifiedMcp?:string;verifiedTool?:string }>(
       {
         action: 'run',
         requiredMcp:assigned?.requiredMcp,
         ...(assigned?.requiredMcp?{requiredTool:scope?.tool,projectRoot:s.repo?.root||s.folder}:{}),
-        purpose: assigned?.advisor?'advisor':natural?'conversation':assigned?.job.role==='lead'&&a.kind==='claude'?'summary':undefined,
+        purpose: alarm?.resume?'schedule':assigned?.advisor?'advisor':natural?'conversation':assigned?.job.role==='lead'&&a.kind==='claude'?'summary':undefined,
         ...(assigned?.job.role==='write'&&scope?.automatic?{expectedStamp:(batch?.lanes?s.repo?.stamp:scope.stamp)||''}:{}),
-        interactive:!assigned&&!queued&&!s.director,
+        interactive:!assigned&&!queued&&!alarm&&!s.director,
         full:!natural&&!assigned&&!queued&&!!s.full,server:s.server,connectors:!!s.server,
-        images:media.images,pasted:media.pasted,speed:s.speed,
+        images:media.images,pasted:media.pasted,speed:alarm?'default':s.speed,
         id,
         kind: a.kind,
         slot: a.slot,
@@ -1298,7 +1394,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
         mode: s.mode,
         network: s.network,
         auto: s.auto,
-        thread: s.thread,
+        thread: alarm?.resume?undefined:s.thread,
         email: a.email,
         space: a.space,
         model: profile?.model||s.model,
@@ -1307,6 +1403,31 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
       },
       onEvent,
     );
+    // Only retry a cold read before the CLI has even opened a thread.
+    // An accepted user turn (including MCP calls) is never submitted twice.
+    const retry=async()=>{
+      const attempts=a.kind==='codex'&&!s.thread&&!s.full&&!s.server&&!files.length&&s.mode==='read'&&
+        !s.network&&!s.auto&&!assigned?.requiredMcp&&!scope?.server&&!s.ticket?activeControls().retries:0;
+      for(let n=0;;n++){
+        try{return await request()}catch(e){
+          const valid=()=>{
+            const row=session(id);
+            return !opened&&!paused&&!buf&&!batch?.cancelled&&!batch?.transition&&!!row?.running&&!row.ticket&&
+              !row.thread&&row.step!=='Đang dừng…'&&row.job===s.job&&row.folder===s.folder&&row.key===s.key&&
+              board.accounts.some(x=>signature(x)===signature(a)&&available(x)&&!low(x));
+          };
+          if(n>=attempts||!transientRead(e)||!valid())throw e;
+          const note='Kết nối lại · '+(n+1)+'/'+attempts;
+          feed.add(source,note);patch(id,{step:note});
+          backingOff.add(id);
+          try{await new Promise(resolve=>window.setTimeout(resolve,1500*(n+1)))}
+          finally{backingOff.delete(id)}
+          if(!valid()||session(id)?.step!==note)throw Error('Đã dừng kết nối lại.');
+          patch(id,{step:'Đang kết nối…'});
+        }
+      }
+    };
+    const result=await retry();
     if(paused)return;
     if(assigned?.requiredMcp&&(result.verifiedMcp!==assigned.requiredMcp||scope?.tool&&result.verifiedTool!==scope.tool)){
       buf='';
@@ -1317,7 +1438,7 @@ async function attempt(id:string,assigned?:Order,queued?:string,scope?:Director,
     patch(
       id,
       {
-        thread: result.thread,
+        thread: alarm?.resume?s.thread:result.thread,
         updated: Date.now(),
         log: [...log, { type: 'reply', text: result.text }],
         step: 'Đã trả lời',
@@ -1686,6 +1807,7 @@ export function cancelTeam(id:string) {
   for (const s of board.sessions) if(s.job?.id===id && s.running) void stop(s);
 }
 export function beginTeam(path:string,goal:string,lead:Identity,work:Assignment[],write:boolean,parallel:number,name='') {
+  if(write&&activeControls().freezeEdits)return 'Đã khóa sửa tệp trong Điều hành.';
   const chosen=[lead,...work.map(w=>w.account)];
   if(!path || !goal.trim() || goal.length>8000 || !work.length || work.length>4 || work.some(w=>!w.task.trim()||w.task.length>2500)) return 'Hãy kiểm tra mục tiêu và từng phần việc.';
   if(chosen.some(a=>!board.accounts.includes(a)||!available(a)||a.kind!=='codex'||!a.email||(remaining(a)??100)<=5)) return 'Tài khoản đã thay đổi. Hãy chọn lại.';
@@ -1835,7 +1957,7 @@ async function coordinate(group:Group,rows:Session[],work:Assignment[],goal:stri
     if(!baseline||!row||row.job?.role!=='read'||row.thread||row.paused||row.running||group.cancelled||
        row.log.length||!matchesAccount(row,account))return;
     const model=chooseModel(account,'read',goal+' '+work[index].task);
-    const key=memoKey(account,row.folder,baseline,goal,work[index].task,model.model+'|'+model.effort);
+    const key=memoKey(account,row.folder,baseline,goal,work[index].task+memory(lead.folder,goal,!!lead.director?.memory),model.model+'|'+model.effort);
     if(!key)return;
     activeMemo.set(row.id,key);
     const memo=takeMemo(recentReads,key);
@@ -2173,13 +2295,13 @@ async function capacityNow(){
     const n=await hub<number>({action:'capacity'});
     if(Number.isInteger(n)&&n>=1&&n<=4&&n!==board.parallel)update({parallel:n});
   }catch{ /* Use most recent measured capacity. */ }
-  return board.parallel;
+  return workerLimit(board.parallel,activeControls());
 }
 // A shared budget for worker calls across projects. FIFO wake-ups, no polling.
 let inFlight=0;
 const slots:Array<()=>void>=[];
 function drain(){
-  while(slots.length&&inFlight<board.parallel){
+  while(slots.length&&inFlight<workerLimit(board.parallel,activeControls())){
     inFlight++;slots.shift()!();
   }
 }
@@ -2261,7 +2383,7 @@ export function advance(){
   window.clearTimeout(wake);
   const {items}=ops();
   const ids=[...permissions.keys()];
-  const limit=Math.min(board.parallel,2);
+  const limit=Math.min(workerLimit(board.parallel,activeControls()),2);
   let next=Infinity,pending=false;
   const start=roundRobin%ids.length;
   for(let n=0;n<ids.length;n++){

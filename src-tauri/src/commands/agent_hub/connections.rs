@@ -139,6 +139,18 @@ fn shadowed(config:&Value,path:&Path,key:&str)->bool{
         (expected==f||expected.starts_with(&(f+"/"))) && !scope["mcpServers"][key].is_null()
     }))
 }
+pub(super) fn isolate(cmd:&mut Command, slot:&str)->Result<(),String>{
+    let config=inventory("codex",&base("codex",slot)?)?;
+    cmd.args(["-c","features.apps=false","-c","web_search=\"disabled\""]);
+    for section in ["mcp_servers","plugins"] {
+        let entries=&config[if section=="plugins"{"plugins"}else{"servers"}];
+        for name in entries.as_object().ok_or("Không đọc được cấu hình lịch.")?.keys() {
+            if !valid_name(name) && !plugin(name) {return Err("Không tách được kết nối cho lịch.".into())}
+            cmd.arg("-c").arg(format!("{section}.\"{name}\".enabled=false"));
+        }
+    }
+    Ok(())
+}
 fn inventory(kind: &str, dir: &Path) -> Answer {
     let mut plugins = BTreeMap::new();
     let mut servers = BTreeMap::new();
@@ -258,6 +270,12 @@ pub(super) async fn handle(req: &Value) -> Answer {
             let guard = Change(identity);
             let is_server = valid_name(key) && config["servers"].get(key).is_some();
             match op {
+                "business" if is_codex && slot!="desktop" && !field(req,"email").is_empty()
+                    && (is_server && config["servers"][key]==true || key=="codex_apps" && !is_server) => {
+                    let _keep = guard;
+                    return timeout(Duration::from_secs(70),codex::run(req,&|_|Ok(()),None))
+                        .await.map_err(|_|"Hết thời gian chờ kết nối Mộc Sinh.")?;
+                }
                 "probe" if is_server && config["servers"][key] == true => {
                     if is_codex {
                         if config["missing"].as_array().is_some_and(|list|list.iter().any(|k|k==key)){

@@ -13,6 +13,7 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
  const [menu,open]=useState(''),[search,find]=useState('');
  const trigger=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLDialogElement>(null);
  const [date,setDate]=useState(''),[period,repeat]=useState(0),[visible,focus]=useState(false),[warn,say]=useState('');
+ const [resume,setResume]=useState(false);
  const [servers,save]=useState<string[]>([]);
  const op=useOps(),alarms=op.alarms?.filter(x=>x.session===s.id)||[];
  const running=!!(s.job||s.running),locked=!!(s.paused||s.loading||running);
@@ -102,14 +103,16 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
       {item('Chuyển về bản nháp',false,()=>update({draft:[...pending.map(x=>x.text),s.draft].join('\n\n'),queuedMessages:[]}))}
    </>}
    {menu==='schedule'&&<>
-     {alarms.map(x=><section key={x.id}><span>{x.text.slice(0,90)}<small>{new Date(x.due).toLocaleString('vi-VN')}</small></span><button onClick={()=>changeReminder(x.id,!x.active)}>{x.active?'Dừng':'Bật'}</button><button aria-label="Xóa lịch" onClick={()=>changeReminder(x.id)}><Trash2/></button></section>)}
-     <p>Áp dụng cho tin đang soạn ở phiên chỉ đọc, tốc độ tiêu chuẩn. Giữ Workspace mở. Lịch tạm dừng sau khi mở lại.</p>
+     {alarms.map(x=><section key={x.id}><span>{x.text.slice(0,90)}<small>{new Date(x.due).toLocaleString('vi-VN')}</small></span><button disabled={x.claimed} onClick={()=>changeReminder(x.id,!x.active)}>{x.claimed?'Đang xử lý':x.active?'Dừng':'Bật'}</button><button aria-label="Xóa lịch" onClick={()=>changeReminder(x.id)}><Trash2/></button></section>)}
+     <p>Gửi tin đang soạn ở phiên chỉ đọc, tốc độ tiêu chuẩn. Cần máy đang thức và Workspace đang mở.</p>
      <input aria-label="Thời điểm gửi" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/>
      <select value={period} aria-label="Lặp lại" onChange={e=>repeat(+e.target.value)}>
        <option value={0}>Một lần</option><option value={3600000}>Mỗi giờ</option><option value={86400000}>Mỗi ngày</option><option value={604800000}>Mỗi tuần</option>
      </select>
      <label className="cb-choice"><input type="checkbox" checked={visible} onChange={e=>focus(e.target.checked)}/> Hiện phiên trong Hub khi bắt đầu</label>
-     <button className="primary" onClick={()=>{if(addReminder(s,a,new Date(date).getTime(),period,visible))close();else say('Nhập tin nhắn và chọn giờ tương lai trong phiên riêng chỉ đọc, không đính kèm.')}}>Lưu lịch gửi</button>
+     {period>0&&a.kind==='codex'&&a.slot!=='desktop'&&<label className="cb-choice"><input type="checkbox" checked={resume} onChange={e=>setResume(e.target.checked)}/> Tiếp tục khi mở lại Workspace</label>}
+     <p>{resume&&period>0?'Mỗi kỳ dùng phiên đọc mới, không dùng MCP hay lịch sử cũ. Bỏ qua kỳ lỡ. Lưu tối đa 12.000 ký tự kết quả gần nhất trong Điều hành.':'Lịch tạm dừng khi thoát ứng dụng.'}</p>
+     <button className="primary" onClick={()=>{if(addReminder(s,a,new Date(date).getTime(),period,visible,resume&&period>0&&a.kind==='codex'&&a.slot!=='desktop')){setResume(false);close()}else say('Nhập tin nhắn và chọn giờ tương lai trong phiên riêng chỉ đọc, không đính kèm.')}}>Lưu lịch gửi</button>
    </>}
    {warn&&<p role="alert">{warn}</p>}
   </div>

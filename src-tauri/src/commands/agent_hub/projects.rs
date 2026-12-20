@@ -2,11 +2,13 @@ use super::*;
 pub(super) mod combine;
 
 // A conservative ceiling for simultaneous team members, not for open chats.
-pub(super) fn capacity() -> usize {
+pub(super) fn capacity() -> usize { resources().0 }
+pub(super) fn resources() -> (usize,Value) {
     static MONITOR: LazyLock<Mutex<(sysinfo::System,Option<std::time::Instant>,f32)>> =
         LazyLock::new(||Mutex::new((sysinfo::System::new(),None,0.0)));
     let mut state = MONITOR.lock().unwrap_or_else(|e|e.into_inner());
     let (sys,at,usage)=&mut *state;
+    let sampled=at.is_some();
     sys.refresh_memory();
     // Windows needs two CPU samples. The first one often reports 100% on idle systems.
     if at.is_none_or(|t|t.elapsed()>=sysinfo::MINIMUM_CPU_UPDATE_INTERVAL){
@@ -19,7 +21,9 @@ pub(super) fn capacity() -> usize {
         .map(|n| n.get())
         .unwrap_or(2);
     let memory = sys.available_memory() / 1_073_741_824;
-    (threads / 2).min((memory / 2) as usize).clamp(1, load_cap)
+    let capacity=(threads / 2).min((memory / 2) as usize).clamp(1, load_cap);
+    (capacity,json!({"parallel":capacity,"cpu":sampled.then_some(*usage),
+        "available":sys.available_memory(),"total":sys.total_memory()}))
 }
 
 async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {

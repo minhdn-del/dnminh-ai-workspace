@@ -13,7 +13,7 @@ async fn next(lines: &mut Pipe) -> Answer {
         .ok_or("Codex đã đóng kết nối. Kiểm tra đăng nhập hoặc cập nhật CLI.")?;
     serde_json::from_str(&l).map_err(err)
 }
-async fn rpc(input: &mut ChildStdin, out: &mut Pipe, id: u32, name: &str, params: Value) -> Answer {
+pub(super) async fn rpc(input: &mut ChildStdin, out: &mut Pipe, id: u32, name: &str, params: Value) -> Answer {
     send(input, json!({"id":id,"method":name,"params":params})).await?;
     timeout(Duration::from_secs(45), async {
         loop {
@@ -30,7 +30,9 @@ async fn rpc(input: &mut ChildStdin, out: &mut Pipe, id: u32, name: &str, params
         }
     })
     .await
-    .map_err(|_| format!("Codex chưa trả lời {name}."))?
+    .map_err(|_| if matches!(name,"initialize"|"account/read"|"thread/start") {
+        format!("Chưa gửi tin · Codex chưa trả lời {name}.")
+    } else {format!("Codex chưa trả lời {name}.")})?
 }
 async fn reject(input: &mut ChildStdin, v: &Value) -> Result<(), String> {
     send(
@@ -129,6 +131,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         "-c",
         "windows.sandbox=\"mxc\"",
     ]);
+    let scheduled=req["purpose"]=="schedule";
+    if scheduled {connections::isolate(&mut cmd,slot)?;}
     if req["mode"] == "write" && req["network"] == true {
         cmd.args(["-c", "sandbox_workspace_write.network_access=true"]);
     }
@@ -172,6 +176,12 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     .await?;
     let account = &profile["account"];
     let email = field(account, "email");
+    if req["action"]=="connections" && req["op"]=="business" {
+        if email.is_empty() || email!=field(req,"email") || field(account,"workspaceName")!=field(req,"space") {
+            return Err("Hồ sơ đã thay đổi. Hãy làm mới tài khoản.".into());
+        }
+        return business::read(req,&mut input,&mut out,&cwd).await;
+    }
     if req["action"] == "history" {
         if email.is_empty()
             || email != field(req, "email")
@@ -288,6 +298,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     if !field(req, "model").is_empty() {
         params["model"] = req["model"].clone();
     }
+    if scheduled {params["ephemeral"]=json!(true);}
     let name = if !field(req, "thread").is_empty() {
         params["threadId"] = req["thread"].clone();
         "thread/resume"
@@ -298,6 +309,14 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     let thread = field(&started["thread"], "id");
     if thread.is_empty() {
         return Err("Codex không trả về mã hội thoại.".into());
+    }
+    if scheduled {
+        let status=rpc(&mut input,&mut out,7,"mcpServerStatus/list",
+            json!({"threadId":thread,"detail":"toolsAndAuthOnly"})).await
+            .map_err(|_|"Không xác nhận được lịch đã tách khỏi MCP.")?;
+        if !status["data"].as_array().is_some_and(|rows| rows.is_empty()) || !status["nextCursor"].is_null(){
+            return Err("Phiên lịch vẫn có kết nối MCP. Chưa gửi yêu cầu.".into());
+        }
     }
     emit(json!({"type":"thread","text":thread}))?;
     let policy = if full {

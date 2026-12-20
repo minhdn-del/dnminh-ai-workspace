@@ -2,6 +2,9 @@ import '../../src/App.css';
 import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
+import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
+import {addReminder,changeReminder,pauseAutomation,patch,run,session,stop} from '../../src/pages/agentHub/hub';
+import {ops,flushed,backupOps,recoverOps,persist,allowance} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -24,6 +27,9 @@ Object.defineProperty(navigator, 'platform', { value: 'Win32', configurable: tru
 const i18n = createInstance();
 const profiles: AiBrowserProfile[] = [];
 const calls: Array<{ command: string; args: Record<string, unknown> }> = [];
+const requests:Array<Record<string,unknown>>=[];
+let completeHub:((v:unknown)=>void)|undefined;
+let failConnect=false,stopCount=0;
 const failures = new Map<string, string>();
 const opened = new Set<string>();
 let holdOpen = false;
@@ -92,6 +98,41 @@ Object.assign(window, {
     transformCallback: (callback: (value: unknown) => void) => { const id = nextCallback++; callbacks.set(id, callback); return id; },
     unregisterCallback(id: number) { callbacks.delete(id); },
     async invoke(command: string, args: Record<string, unknown> = {}) {
+      if(command==='agent_hub'){
+        const request=args.req as {action:string;slot:string;op?:string;query?:string;code?:string;
+          profile?:string;entity?:string;user?:string;revision?:string;params?:{legalEntityId?:string}};
+        switch(request.action){
+          case 'run':
+            requests.push(request);
+            if(failConnect){failConnect=false;throw 'Chưa gửi tin · Codex chưa trả lời thread/start.'}
+            return new Promise(resolve=>{completeHub=resolve});
+          case 'stop':
+            stopCount++;
+            completeHub?.({thread:'old',text:''});completeHub=undefined;
+            return;
+          case 'list':return {parallel:3,slots:['tk1','tk2'],codex:true,claude:false,agy:false};
+          case 'profile':return {logged:true,email:request.slot+'@example.test',space:'Example',quota:[{used:20,minutes:300,reset:0}]};
+          case 'resources':return {parallel:3,cpu:23,available:8589934592,total:17179869184};
+          case 'connections':
+            if(request.op==='list')return {servers:{demo:true}};
+            if(request.op==='business'&&request.query==='overview')
+              return {tool:'gioi_thieu',data:{nguoiDung:{ten:'Minh họa',ma:'demo-user'},cheDo:'STANDARD',phapNhan:'demo',traCuu:[{loai:'ton',moTa:'Tồn kho'}]}};
+            if(request.op==='business'&&(request.user!=='demo-user'||request.entity!=='demo'||request.profile!=='STANDARD'))
+              throw Error('User or company binding missing');
+            if(request.op==='business'&&request.query==='books')
+              return {tool:'code_mode_search',data:{operations:[{id:'accounting:GET:/demo',kind:'accounting',namespace:'accounting',
+                title:'Báo cáo minh họa',readOnly:true,available:true}]}};
+            if(request.op==='business'&&request.query==='bookForm'&&request.code==='accounting:GET:/demo')
+              return {tool:'code_mode_describe',data:{loai:request.code,revision:'r1',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
+            if(request.op==='business'&&request.query==='bookRead'&&request.revision==='r1'&&request.params?.legalEntityId==='demo')
+              return {tool:'code_mode_read',data:{status:'completed',value:{rows:[{doanhThu:75000}]},receipts:[]}};
+            if(request.op==='business'&&request.query==='schema')
+              return {tool:'xem_tra_cuu',data:{loai:'ton',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
+            if(request.op==='business'&&request.query==='lookup')
+              return {tool:'tra_cuu',data:[{hang:'Táo',gram:9000}]};
+        }
+        throw Error('Unexpected Hub operation '+request.action);
+      }
       calls.push({ command, args: clone(args) });
       const failure = failures.get(command);
       if (failure) { failures.delete(command); throw new Error(failure); }
@@ -253,7 +294,86 @@ Object.assign(window, {showTurnProgress(){
   feed.event('TK2',{type:'activity',state:'started',text:'Đọc tệp · main.rs',item:'item-1'});
   Object.assign(window,{turnFeed:feed});
   const root=createRoot(container);
-  Object.assign(window,{showChat:()=>root.render(<ChatExample/>)});
+  Object.assign(window,{showChat:()=>root.render(<ChatExample/>),
+    showControl:()=>{container.className='';container.style.padding='0';root.render(<AgentHubPage/>)},
+    boardReady:()=>ops().ready&&!ops().saving&&!ops().error,
+    async verifyRuntime(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const waitUntil=async (condition:()=>boolean)=>{
+        for(let n=0;n<120&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Hub runtime fixture timed out. Requests '+requests.length);
+      };
+      const a={slot:'tk1',kind:'codex' as const,logged:true,installed:true,email:'tk1@example.test',space:'Example'};
+      patch(id,{folder:'C:/example',draft:'Write test',mode:'write'});
+      const before=allowance();
+      await run(id);
+      if(requests.length||allowance()!==before)throw Error('Blocked turn must not spend a slot');
+      patch(id,{mode:'read',draft:'First read'});
+      failConnect=true;
+      const first=run(id);
+      await waitUntil(()=>!!session(id)?.step.startsWith('Kết nối lại'));
+      await stop(session(id)!);
+      await first;
+      if(requests.length!==1||stopCount)throw Error('Stop did not cancel backoff');
+      patch(id,{draft:'Try again'});
+      failConnect=true;
+      const second=run(id);
+      await waitUntil(()=>!!completeHub);
+      await stop(session(id)!);
+      await second;
+      if(Number(requests.length)!==3||Number(stopCount)!==1)throw Error('Live request missed stop');
+      patch(id,{draft:'Read once',thread:'original',email:a.email,space:a.space});
+      if(!addReminder(session(id)!,a,Date.now()+150,3600000,false,true))throw Error('Could not schedule');
+      await waitUntil(()=>!!completeHub);
+      const claimed=ops().alarms![0];
+      changeReminder(claimed.id,true);
+      if(!claimed.claimed||ops().alarms![0].active)throw Error('Claim replay');
+      const sent=requests[3];
+      if(sent.interactive||sent.thread||sent.purpose!=='schedule'||sent.mode!=='read')throw Error('Schedule scope');
+      completeHub!({thread:'temporary',text:'ok password=example'});completeHub=undefined;
+      await waitUntil(()=>!!ops().alarms?.[0].last);
+      if(Number(requests.length)!==4||session(id)?.thread!=='original'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
+      if(ops().alarms?.[0].lastReport!=='ok [đã ẩn]')throw Error('Last encrypted report missing or not redacted');
+      changeReminder(claimed.id);
+      return flushed();
+    },
+    async verifyPause(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const a={slot:'tk1',kind:'codex' as const,logged:true,installed:true,email:'tk1@example.test',space:'Example'};
+      const waitUntil=async (condition:()=>boolean)=>{
+        for(let n=0;n<120&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Timeout while pausing an in-flight claim');
+      };
+      for(const interval of [3600000,0]){
+        const start=requests.length;
+        patch(id,{draft:'Check paused occurrence'});
+        if(!addReminder(session(id)!,a,Date.now()+150,interval,false,!!interval))throw Error('Missing reminder');
+        await waitUntil(()=>!!completeHub);
+        const claim=ops().alarms![0];
+        pauseAutomation();pauseAutomation();changeReminder(claim.id,true);
+        if(ops().alarms![0].active||!ops().alarms![0].claimed)throw Error('Premature reactivation');
+        completeHub!({thread:'temporary',text:'completed during pause'});completeHub=undefined;
+        await waitUntil(()=>!ops().alarms?.[0]?.claimed);
+        const receipt=ops().alarms?.[0];
+        if(interval){
+          if(!receipt||receipt.active||!receipt.last||receipt.lastReport!=='completed during pause'||
+             receipt.due!==claim.due+interval)throw Error('Lost receipt or wrong next occurrence');
+          changeReminder(claim.id,true);
+          if(!ops().alarms![0].active||ops().alarms![0].due<=Date.now())throw Error('Resent completed occurrence');
+          changeReminder(claim.id);
+        }else if(receipt)throw Error('Completed one-shot was not removed');
+        if(requests.length!==start+1)throw Error('More than one dispatch for the occurrence');
+      }
+      return flushed();
+    },
+    async verifySnapshot(){
+      const text='Thông tin thử nghiệm';
+      if(!persist({notes:{demo:text}})||!await flushed()||!await backupOps())return false;
+      if(!persist({notes:{}})||!await flushed()||!await recoverOps())return false;
+      const {readBoard}=await import('../../src/pages/agentHub/recovery');
+      return JSON.parse(await readBoard()).notes.demo===text&&!JSON.stringify(localStorage).includes(text);
+    }
+  });
   root.render(<div style={{width:'min(640px,100%)',margin:'auto',containerType:'inline-size'}}>
     <p>{prompt.text}</p><TurnProgress prompt={prompt} follow={()=>{}}/>
   </div>);
