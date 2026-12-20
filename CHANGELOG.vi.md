@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-20
+
+### Điểm nổi bật
+
+- Mở Điều hành để xem các phiên, lịch, hạn mức, CPU và RAM. Nhấn Ctrl+K để chuyển phiên theo nội dung, dự án hoặc nhánh.
+- Giới hạn số phiên con, chọn cách phân bổ mô hình, khóa quyền sửa và chia sẻ ghi chú với từng dự án.
+- Sao lưu bảng việc trên máy. Lịch đọc Codex định kỳ có thể tiếp tục sau khi mở lại ứng dụng nếu Chủ đã bật tùy chọn này.
+- Tra cứu Mộc Sinh từ hồ sơ MCP đã kết nối và xem điều kiện nghiệp vụ theo danh mục máy chủ.
+
 ## [1.8.1] - 2026-12-20
 
 ### Điểm nổi bật

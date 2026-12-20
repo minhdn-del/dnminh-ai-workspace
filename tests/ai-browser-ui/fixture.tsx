@@ -2,6 +2,8 @@ import '../../src/App.css';
 import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
+import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
+import {ops,flushed,backupOps,recoverOps,persist} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -92,6 +94,23 @@ Object.assign(window, {
     transformCallback: (callback: (value: unknown) => void) => { const id = nextCallback++; callbacks.set(id, callback); return id; },
     unregisterCallback(id: number) { callbacks.delete(id); },
     async invoke(command: string, args: Record<string, unknown> = {}) {
+      if(command==='agent_hub'){
+        const request=args.req as {action:string;slot:string;op?:string;query?:string};
+        switch(request.action){
+          case 'list':return {parallel:3,slots:['tk1','tk2'],codex:true,claude:false,agy:false};
+          case 'profile':return {logged:true,email:request.slot+'@example.test',space:'Example',quota:[{used:20,minutes:300,reset:0}]};
+          case 'resources':return {parallel:3,cpu:23,available:8589934592,total:17179869184};
+          case 'connections':
+            if(request.op==='list')return {servers:{demo:true}};
+            if(request.op==='business'&&request.query==='overview')
+              return {tool:'gioi_thieu',data:{nguoiDung:{ten:'Minh họa'},cheDo:'STANDARD',phapNhan:'demo',traCuu:[{loai:'ton',moTa:'Tồn kho'}]}};
+            if(request.op==='business'&&request.query==='schema')
+              return {tool:'xem_tra_cuu',data:{loai:'ton',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
+            if(request.op==='business'&&request.query==='lookup')
+              return {tool:'tra_cuu',data:[{hang:'Táo',gram:9000}]};
+        }
+        throw Error('Unexpected Hub operation '+request.action);
+      }
       calls.push({ command, args: clone(args) });
       const failure = failures.get(command);
       if (failure) { failures.delete(command); throw new Error(failure); }
@@ -253,7 +272,17 @@ Object.assign(window, {showTurnProgress(){
   feed.event('TK2',{type:'activity',state:'started',text:'Đọc tệp · main.rs',item:'item-1'});
   Object.assign(window,{turnFeed:feed});
   const root=createRoot(container);
-  Object.assign(window,{showChat:()=>root.render(<ChatExample/>)});
+  Object.assign(window,{showChat:()=>root.render(<ChatExample/>),
+    showControl:()=>{container.className='';container.style.padding='0';root.render(<AgentHubPage/>)},
+    boardReady:()=>ops().ready&&!ops().saving&&!ops().error,
+    async verifySnapshot(){
+      const text='Thông tin thử nghiệm';
+      if(!persist({notes:{demo:text}})||!await flushed()||!await backupOps())return false;
+      if(!persist({notes:{}})||!await flushed()||!await recoverOps())return false;
+      const {readBoard}=await import('../../src/pages/agentHub/recovery');
+      return JSON.parse(await readBoard()).notes.demo===text&&!JSON.stringify(localStorage).includes(text);
+    }
+  });
   root.render(<div style={{width:'min(640px,100%)',margin:'auto',containerType:'inline-size'}}>
     <p>{prompt.text}</p><TurnProgress prompt={prompt} follow={()=>{}}/>
   </div>);

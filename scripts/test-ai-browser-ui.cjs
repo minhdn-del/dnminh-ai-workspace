@@ -662,6 +662,37 @@ async function run() {
   assert.equal(await ev("document.querySelectorAll('.dn-rich img,.dn-rich script').length"),0);
   assert.equal(await ev("document.querySelectorAll('.dn-rich ol li').length"),2);
   result.chatMarkdownAndImages=true;
+  await ev('window.showControl()');
+  await until("window.boardReady() && document.querySelector('.dh .ws-tabs')?.textContent.includes('Điều hành')", 'open Agent Hub');
+  await ev("window.dispatchEvent(new KeyboardEvent('keydown',{ctrlKey:true,key:'k',cancelable:true}))");
+  await until("document.querySelectorAll('#jump-list button').length===2", 'find two loaded Codex profiles');
+  await ev("document.querySelector('#jump-list button').click()");
+  const hubClick=async(label)=>{
+    const expression="Array.from(document.querySelectorAll('.dh button')).find(b=>b.textContent.trim()==="+JSON.stringify(label)+"&&!b.disabled)";
+    await until("!!("+expression+")",label);
+    await ev(expression+".click()");
+  };
+  await hubClick('Điều hành');
+  await until("document.querySelector('.cr-machine')?.textContent.includes('23%')",'resource telemetry');
+  if(process.env.AI_BROWSER_TEST_REPORT){
+    const shot=await send('Page.captureScreenshot',{format:'png'});
+    fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'control-2.0.png'),Buffer.from(shot.data,'base64'));
+  }
+  await hubClick('Tài nguyên và quyền');
+  await ev("document.querySelector('.cr-check input').click()");
+  await until("window.boardReady() && document.querySelector('.cr-check input')?.checked",'policy save');
+  await hubClick('Mộc Sinh');
+  const chooseHubOption=async selector=>{
+    await until('document.querySelector('+JSON.stringify(selector)+')?.options.length>1','load '+selector);
+    await ev('(()=>{const el=document.querySelector('+JSON.stringify(selector)+');el.selectedIndex=1;el.dispatchEvent(new Event("change",{bubbles:true}))})()');
+  };
+  await chooseHubOption('.cr-business>label select');
+  await hubClick('Đọc quyền và danh mục');
+  await chooseHubOption('.cr-business .cr-split select');
+  await hubClick('Tra cứu');
+  await until("document.querySelector('.cr-table')?.textContent.includes('9000')",'MCP read receipt');
+  assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');
+  result.agentHubV2=true;
 
   assert.deepEqual(exceptions, [], 'browser must not emit uncaught runtime errors');
   result.runtimeErrors = 0;

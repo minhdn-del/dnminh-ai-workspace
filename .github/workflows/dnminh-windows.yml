@@ -2,7 +2,7 @@ name: DNMINH AI Workspace Windows x64
 
 on:
   push:
-    branches: [main, 'dnminh/**']
+    branches: [main, 'dnminh/**', 'v2/workspace-2.0.0']
   pull_request:
     branches: [main]
   workflow_dispatch:

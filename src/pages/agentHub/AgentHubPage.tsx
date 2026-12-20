@@ -1,3 +1,5 @@
+import {ControlRoom} from './ControlRoom';
+import {matchingSessions} from './control';
 import {TurnProgress} from './TurnProgress';
 import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -468,6 +470,7 @@ function Relay({ s, text, close }: { s: Session; text: string; close: () => void
 }
 const views = [
   ['agents', 'Phiên làm việc', PanelsTopLeft],
+  ['control', 'Điều hành', Monitor],
   ['activity', 'Hoạt động', Activity],
   ['review', 'Kết quả', ListChecks],
   ['usage', 'Hạn mức', ChartNoAxesCombined],
@@ -643,7 +646,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           <Pin/>{s.lead ? 'Phiên chính' : 'Ghim'}
         </button>}
         {control&&<button title="Tổng hợp nhiều dự án" aria-label="Tổng hợp nhiều dự án" className="tm-overview" onClick={()=>setOverview(true)}><Inbox/></button>}
-        {s.director?.automatic||s.pausedCEO||s.lead&&s.ceoHome?<span className="ceo-auto"><ShieldCheck/>{s.pausedCEO?'CEO tạm dừng':'CEO tự điều phối'}</span>:<button className={s.mode==='write'||a.kind==='agy'?'write-access':''} onClick={choose}>
+        {s.director?.automatic||s.pausedCEO||s.lead&&s.ceoHome?<span className="ceo-auto" title="CEO có thể giao sửa tệp theo yêu cầu. Bạn có thể chặn lượt sửa trong Điều hành."><ShieldCheck/>{s.pausedCEO?'CEO tạm dừng':'CEO tự điều phối'}</span>:<button className={s.mode==='write'||a.kind==='agy'?'write-access':''} onClick={choose}>
           {s.mode === 'read' ? <ShieldCheck /> : <PencilLine />}
           {s.director?.write?'Một phiên sửa':s.full?'Toàn quyền':s.mode === 'write' ? 'Được sửa' : a.kind === 'agy' ? 'Lập kế hoạch' : 'Chỉ đọc'}
           <ChevronDown />
@@ -856,9 +859,45 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     </article>
   );
 });
+function Jump({close}:{close:()=>void}){
+  const {sessions}=useBoard();
+  const [term,search]=useState('');
+  const [index,setIndex]=useState(0);
+  const rows=matchingSessions(sessions,term);
+  const selected=rows[Math.min(index,rows.length-1)];
+  useEffect(()=>{document.getElementById('jump-'+selected?.id)?.scrollIntoView({block:'nearest'})},[selected?.id]);
+  const openRow=(id:string)=>{zoom(id);close()};
+  return <Pop title="Tìm phiên" close={close}>
+    <label className="cr-search"><Search/><input autoFocus aria-label="Tìm phiên" placeholder="Tên, dự án, nhánh hoặc nội dung gần đây" value={term}
+      role="combobox" aria-expanded="true" aria-controls="jump-list" aria-activedescendant={selected?'jump-'+selected.id:undefined}
+      onChange={e=>{search(e.target.value);setIndex(0)}} onKeyDown={e=>{
+        if(e.nativeEvent.isComposing||!rows.length)return;
+        if(e.key==='Enter'&&selected){e.preventDefault();openRow(selected.id)}
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setIndex((index+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length)}
+      }}/></label>
+    <div role="listbox" id="jump-list" aria-label="Phiên đang mở">
+      {rows.map(s=><button className="cr-jump" role="option" aria-selected={s===selected} id={'jump-'+s.id} key={s.id} onClick={()=>openRow(s.id)}>
+        <span><b>{s.title||s.key.toUpperCase()}</b><small>{[s.key.toUpperCase(),s.folder,s.repo?.branch].filter(Boolean).join(' · ')}</small></span>
+        {s.ticket?'Chờ duyệt':s.running?'Đang làm':s.paused?'Đã lưu':''}<ChevronRight/>
+      </button>)}
+    </div>
+    {!rows.length&&<p>Không tìm thấy phiên đang mở.</p>}
+  </Pop>
+}
 let fetched = false;
 export default function AgentHubPage() {
   const b = useBoard();
+  const [jump,setJump]=useState(false);
+  const root=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const handle=(e:KeyboardEvent)=>{
+      if(e.defaultPrevented||e.isComposing||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||
+         !root.current?.getClientRects().length||document.querySelector('dialog[open]'))return;
+      e.preventDefault();setJump(true);
+    };
+    window.addEventListener('keydown',handle);
+    return ()=>window.removeEventListener('keydown',handle);
+  },[]);
   const [leadPicker,chooseLead]=useState(false);
   const [picker,showPicker]=useState(false);
   const [pickedRepo,chooseRepo]=useState<Repo>();
@@ -885,9 +924,11 @@ export default function AgentHubPage() {
   const matches = candidates(b.accounts,b.sessions);
   const start = b.view==='agents' && !!visible.length && visible.length<=2 && !b.focus && visible.every(s=>!s.folder&&!s.thread&&!s.log.length&&!s.job);
   return (
-    <section className={'dh'+(start?' tm-start':'')}>
+    <section ref={root} className={'dh'+(start?' tm-start':'')}>
+      {jump&&<Jump close={()=>setJump(false)}/>}
       <div className="dh-bar">
         <div className="dh-brand">
+          <button title="Tìm phiên (Ctrl+K)" aria-label="Tìm phiên (Ctrl+K)" aria-keyshortcuts="Control+k" onClick={()=>setJump(true)}><Search/></button>
           <h1 title={currentFolder}>{short(currentFolder || '') || 'Không gian làm việc'}</h1>
           {running>0 && <span className="ws-live">{running} đang chạy</span>}
         </div>
@@ -974,7 +1015,7 @@ export default function AgentHubPage() {
           ))}
         </div>
       )}
-      {b.view==='connections'?<Connections/>:b.view==='board'?<Operations/>:b.view!=='agents'? <WorkspaceView openAccounts={openAccounts}/> : visible.length ? (
+      {b.view==='control'?<ControlRoom/>:b.view==='connections'?<Connections/>:b.view==='board'?<Operations/>:b.view!=='agents'? <WorkspaceView openAccounts={openAccounts}/> : visible.length ? (
         <div className={'dh-grid ' + (visible.length === 1 ? 'one' : visible.length > 2 ? 'many' : '')}>
           {visible.map((s) => {
             const a = b.accounts.find((x) => keyOf(x) === s.key) || {

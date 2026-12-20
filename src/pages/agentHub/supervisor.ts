@@ -1,11 +1,11 @@
 import type {Identity,Session,TeamJob,Repo} from './hub';
 import {remaining,projectKey} from './coordination';
 import {signature} from './director';
-import {verdict} from './operations';
+import {verdict,activeControls} from './operations';
 
 // All parameters are derived locally. A planner can propose tasks but cannot supply
 // a slot, another folder, a provider id, permissions or a service tier.
-export function chooseModel(a:Identity,role:TeamJob['role'],task:string,round=0){
+export function chooseModel(a:Identity,role:TeamJob['role'],task:string,round=0,strategy=activeControls().strategy){
   const defaults={model:'',effort:''};
   if(a.kind!=='codex')return defaults;
   const models=a.models?.filter(m=>!!m.id&&Array.isArray(m.efforts))||[];
@@ -14,8 +14,9 @@ export function chooseModel(a:Identity,role:TeamJob['role'],task:string,round=0)
   const hard=role==='write'||role==='review'||round>0||/(?:security|migration|quyền|phân tích|bảo mật|đối soát|kiến trúc|giao dịch|kế toán|dữ liệu|tài chính|bất biến|hồi quy)/iu.test(task);
   const simple=!hard&&role==='read'&&task.length<=420&&/(?:đếm|liệt kê|tìm tệp|danh sách|count|list files)/iu.test(task);
   const light=models.find(m=>/^(?:gpt-|codex-)/.test(m.id)&&/(?:^|-)mini(?:-|$)/.test(m.id)&&!/preview|deprecated/.test(m.id));
-  const model=simple&&light?light:base;
-  const order=hard?['high','medium']:simple?['low','medium']:['medium','high'];
+  const saving=!hard&&role==='read'&&strategy!=='thorough'&&(simple||strategy==='economy');
+  const model=saving&&light?light:base;
+  const order=hard||strategy==='thorough'?['high','medium']:saving?['low','medium']:['medium','high'];
   return {model:model.id,effort:order.find(e=>model.efforts.includes(e))||''};
 }
 

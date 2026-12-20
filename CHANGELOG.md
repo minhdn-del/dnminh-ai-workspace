@@ -4,6 +4,14 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-20
+
+### Highlights
+
+- Monitor sessions and resource use, switch with Ctrl+K, manage limits and choose a worker model strategy.
+- Share selected notes across projects, back up the encrypted board and opt in to resuming recurring read schedules.
+- Inspect Mộc Sinh permissions and run read-only lookups through a connected Codex MCP profile.
+
 ## [1.8.1] - 2026-12-20
 
 ### Highlights

@@ -30,6 +30,7 @@ fn director_schema()->Value{
         })
 }
 mod activity;
+mod business;
 pub(super) mod attachments;
 mod codex;
 #[path = "../../modules/codex_proxy_engine_process.rs"]
@@ -264,6 +265,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "list" => return inventory(),
         "discover" => return discovery::find(&req).await,
         "chatFolder" => return discovery::chat_folder(),
+        "resources" => return Ok(projects::resources().1),
         "capacity" => return Ok(json!(projects::capacity())),
         "integrateWork" => return projects::combine::integrate(&req).await,
         "project" | "worktree" | "worktrees" | "selectWorktree" => return projects::inspect(&req).await,
@@ -316,6 +318,13 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
          ["full","network","auto","connectors","interactive"].iter().any(|flag|req[*flag]==true) ||
          !field(&req,"server").is_empty()){
         return Err("Lượt phân công và tổng hợp chỉ được đọc, không được thay đổi quyền.".into());
+    }
+    if req["purpose"] == "schedule" &&
+        (kind != "codex" || !valid_slot(slot) || !thread.is_empty() || req["mode"] != "read"
+        || field(&req,"email").is_empty() || !field(&req,"requiredMcp").is_empty()
+        || !field(&req,"server").is_empty()
+        || ["full","auto","network","interactive","connectors"].iter().any(|k|req[*k]==true)) {
+        return Err("Lịch tự tiếp tục cần một phiên Codex chỉ đọc, không dùng kết nối.".into());
     }
     let writer = match field(&req, "mode") {
         "read" => kind == "agy",
