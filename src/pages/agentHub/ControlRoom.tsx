@@ -67,6 +67,7 @@ function Live(){
           {alarms.map(x=><div key={x.id} className="cr-alarm">
             <button onClick={()=>zoom(x.session)}><b>{x.text.slice(0,80)}</b><small>{when(x.due)}{x.resume?' · Tự tiếp tục':''}</small></button>
             {x.last&&<small>Hoàn tất gần nhất {when(x.last)}</small>}
+            {x.lastReport&&<details><summary>Kết quả gần nhất</summary><pre>{x.lastReport}</pre></details>}
             {x.reason&&<small>{x.reason}</small>}
             <div className="cr-actions"><button className="outlined" disabled={x.claimed} onClick={()=>changeReminder(x.id,!x.active)}>{x.claimed?'Đang xử lý':x.active?'Tạm dừng':'Bật lịch'}</button>
             <button aria-label="Xóa lịch" onClick={()=>{if(window.confirm('Xóa lịch gửi này?'))changeReminder(x.id)}}><Trash2/></button></div>

@@ -694,6 +694,12 @@ async function run() {
   await chooseHubOption('.cr-business .cr-split select');
   await hubClick('Tra cứu');
   await until("document.querySelector('.cr-table')?.textContent.includes('9000')",'MCP read receipt');
+  await hubClick('Tìm báo cáo kế toán');
+  await until("document.querySelector('.cr-business .cr-split select')?.textContent.includes('Báo cáo minh họa')",'accounting reads');
+  await chooseHubOption('.cr-business .cr-split select');
+  await hubClick('Tra cứu');
+  await until("document.querySelector('.cr-table')?.textContent.includes('75000')",'accounting report receipt');
+  await hubClick('Về tra cứu');
   assert.equal(await ev('window.verifyRuntime()'),true,'scheduler and connection recovery');
   assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');
   result.agentHubV2=true;

@@ -12,6 +12,12 @@ fn operation(req: &Value) -> Result<(&'static str, Value), String> {
         "schema" if valid => Ok(("xem_tra_cuu", json!({"loai":code}))),
         "command" if valid => Ok(("xem_nghiep_vu", json!({"ma":code}))),
         "catalog" => Ok(("xem_nghiep_vu", json!({}))),
+        "books" if code.chars().count()<=240 => Ok(("code_mode_search",json!({
+            "kind":"accounting","query":code,"includeUnavailable":false,"limit":40,
+            "offset":req["offset"].as_u64().unwrap_or(0)
+        }))),
+        "bookForm"|"bookRead" if code.starts_with("accounting:GET:") && code.len()<=200 =>
+            Ok(("code_mode_describe",json!({"ids":[code]}))),
         "lookup" if valid && params.as_object().is_some_and(|args|
             args.len() <= 80 && args.values().all(|v| v.is_boolean() || v.is_number() || v.is_string() ||
                 v.as_array().is_some_and(|items| items.iter().all(|i| i.is_string() || i.is_number() || i.is_boolean()))))
@@ -49,6 +55,54 @@ fn resolve(row: &Value, name: &str) -> Result<String,String> {
     Ok(tool)
 }
 
+fn same_principal(req:&Value, intro:&Value)->bool{
+    !field(req,"user").is_empty() && req["user"]==intro["nguoiDung"]["ma"] &&
+        !field(req,"entity").is_empty() && req["entity"]==intro["phapNhan"] &&
+        !field(req,"profile").is_empty() && req["profile"]==intro["cheDo"]
+}
+
+fn accounting_read(req:&Value, details:&Value)->Answer{
+    let item=&details["operations"][0];
+    let op=&item["operation"];
+    let name=field(op,"name");
+    let id=field(req,"code");
+    if !id.starts_with("accounting:GET:") || field(op,"id")!=id || op["available"]!=true ||
+        op["readOnly"]!=true || op["namespace"]!="accounting" ||
+        item["guidance"]["method"]!="GET" || !item["inputSchema"].is_object() ||
+        !name.starts_with("get_") || name.len()>160 ||
+        !name.bytes().all(|c| c.is_ascii_alphanumeric() || c==b'_'){
+        return Err("Chưa xác nhận được thao tác đọc Kế toán.".into());
+    }
+    if req["query"]=="bookForm"{
+        return Ok(json!({"loai":id,"schemaThamSo":item["inputSchema"],"revision":details["revision"]}));
+    }
+    let params=&req["params"];
+    if req["query"]!="bookRead" || field(req,"revision").is_empty() || req["revision"]!=details["revision"] ||
+        !params.is_object() || params.to_string().len()>16_000 ||
+        (!params["legalEntityId"].is_null() && params["legalEntityId"]!=req["entity"]) {
+        return Err("Danh mục hoặc phạm vi Kế toán đã đổi. Chọn lại báo cáo.".into());
+    }
+    // Only the validated server identifier enters this fixed expression. All
+    // user data is a separate JSON argument and the capability list has one GET.
+    Ok(json!({"executionId":uuid::Uuid::now_v7().to_string(),"operations":[id],
+        "code":format!("return await mocsinh.accounting.{name}(input.data);"),"input":params}))
+}
+
+async fn call(input:&mut ChildStdin,out:&mut Pipe,row:&Value,thread:&str,seq:u32,name:&str,args:Value)->Answer{
+    let tool=resolve(row,name)?;
+    let result=codex::rpc(input,out,seq,"mcpServer/tool/call", json!({
+        "threadId":thread,"server":row["name"],"tool":tool,"arguments":args
+    })).await.map_err(|_|"Không gọi được công cụ đọc. Kiểm tra quyền, đăng nhập và phiên bản CLI.")?;
+    if result["isError"]==true {return Err("Cổng từ chối tra cứu. Kiểm tra quyền và các tham số theo mẫu.".into())}
+    if result.to_string().len()>1_000_000 {return Err("Kết quả quá dài. Hãy thu hẹp phạm vi tra cứu.".into())}
+    if !result["structuredContent"].is_null(){return Ok(result["structuredContent"].clone())}
+    let content=result["content"].as_array().ok_or("Thiếu nội dung phản hồi.")?;
+    if content.len()!=1 || content[0]["type"]!="text" {return Err("Không nhận được một kết quả dạng văn bản.".into())}
+    let text=field(&content[0],"text");
+    if text.trim().is_empty(){return Err("Không có dữ liệu trả về.".into())}
+    Ok(serde_json::from_str(text).unwrap_or_else(|_|json!(text)))
+}
+
 pub(super) async fn read(req:&Value, input:&mut ChildStdin, out:&mut Pipe, cwd:&Path) -> Answer {
     let (name,args) = operation(req)?;
     let server = field(req,"key");
@@ -63,20 +117,23 @@ pub(super) async fn read(req:&Value, input:&mut ChildStdin, out:&mut Pipe, cwd:&
     let rows=status["data"].as_array().ok_or("Thiếu danh mục công cụ.")?;
     if rows.len()!=1 || rows[0]["name"]!=server || !rows[0]["toolsError"].is_null() ||
        !status["nextCursor"].is_null() {return Err("Chưa xác minh được máy chủ duy nhất.".into())}
-    let tool=resolve(&rows[0],name)?;
-    let result=codex::rpc(input,out,12,"mcpServer/tool/call", json!({
-        "threadId":id,"server":server,"tool":tool,"arguments":args
-    })).await.map_err(|_|"Không gọi được công cụ đọc. Kiểm tra quyền, đăng nhập và phiên bản CLI.")?;
-    if result["isError"]==true {return Err("Cổng từ chối tra cứu. Kiểm tra quyền và các tham số theo mẫu.".into())}
-    if result.to_string().len()>1_000_000 {return Err("Kết quả quá dài. Hãy thu hẹp phạm vi tra cứu.".into())}
-    let data=if !result["structuredContent"].is_null(){result["structuredContent"].clone()}else{
-        let content=result["content"].as_array().ok_or("Thiếu nội dung phản hồi.")?;
-        if content.len()!=1 || content[0]["type"]!="text" {return Err("Không nhận được một kết quả dạng văn bản.".into())}
-        let text=field(&content[0],"text");
-        if text.trim().is_empty(){return Err("Không có dữ liệu trả về.".into())}
-        serde_json::from_str(text).unwrap_or_else(|_|json!(text))
-    };
-    Ok(json!({"tool":tool,"data":data}))
+    let row=&rows[0];
+    let intro=call(input,out,row,id,12,"gioi_thieu",json!({})).await?;
+    if name=="gioi_thieu" {return Ok(json!({"tool":resolve(row,name)?,"data":intro}))}
+    if !same_principal(req,&intro) {return Err("Kết nối nghiệp vụ đã đổi. Hãy đọc lại quyền và danh mục.".into())}
+    if name=="tra_cuu" && !req["params"]["legalEntityId"].is_null() && req["params"]["legalEntityId"]!=req["entity"]{
+        return Err("Pháp nhân không khớp với kết nối.".into());
+    }
+    let mut data=call(input,out,row,id,13,name,args).await?;
+    let mut resolved=name;
+    if name=="code_mode_describe"{
+        data=accounting_read(req,&data)?;
+        if req["query"]=="bookRead" {
+            resolved="code_mode_read";
+            data=call(input,out,row,id,14,resolved,data).await?;
+        }
+    }
+    Ok(json!({"tool":resolve(row,resolved)?,"data":data}))
 }
 
 #[cfg(test)]
@@ -93,6 +150,29 @@ mod tests {
         for query in ["execute","thuc_hien","ghi","code_mode_execute",""] {
             assert!(operation(&json!({"query":query})).is_err());
         }
+    }
+    #[test]
+    fn bind_business_scope_and_limit_accounting_to_declared_reads(){
+        let mut req=json!({"query":"bookRead","code":"accounting:GET:/demo","user":"one",
+            "entity":"demo","profile":"STANDARD","params":{"label":"example"},"revision":"r1"});
+        let intro=json!({"nguoiDung":{"ma":"one"},"phapNhan":"demo","cheDo":"STANDARD"});
+        assert!(same_principal(&req,&intro));
+        req["user"]=json!("two");
+        assert!(!same_principal(&req,&intro));
+        let mut detail=json!({"revision":"r1","operations":[{"inputSchema":{},"guidance":{"method":"GET"},
+            "operation":{"name":"get_demo","namespace":"accounting","available":true,"readOnly":true,"id":"accounting:GET:/demo"}}]});
+        let input=accounting_read(&req,&detail).unwrap();
+        assert_eq!(input["input"],req["params"]);
+        assert_eq!(input["operations"],json!(["accounting:GET:/demo"]));
+        assert_eq!(input["code"],"return await mocsinh.accounting.get_demo(input.data);");
+        req["revision"]=json!("old");
+        assert!(accounting_read(&req,&detail).is_err());
+        req["revision"]=json!("r1");
+        detail["operations"][0]["operation"]["readOnly"]=json!(false);
+        assert!(accounting_read(&req,&detail).is_err());
+        detail["operations"][0]["operation"]["readOnly"]=json!(true);
+        detail["operations"][0]["operation"]["name"]=json!("get_x()");
+        assert!(accounting_read(&req,&detail).is_err());
     }
     #[test]
     fn tool_family_must_be_unique_and_readable(){

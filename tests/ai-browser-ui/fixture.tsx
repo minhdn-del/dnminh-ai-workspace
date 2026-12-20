@@ -99,7 +99,8 @@ Object.assign(window, {
     unregisterCallback(id: number) { callbacks.delete(id); },
     async invoke(command: string, args: Record<string, unknown> = {}) {
       if(command==='agent_hub'){
-        const request=args.req as {action:string;slot:string;op?:string;query?:string};
+        const request=args.req as {action:string;slot:string;op?:string;query?:string;code?:string;
+          profile?:string;entity?:string;user?:string;revision?:string;params?:{legalEntityId?:string}};
         switch(request.action){
           case 'run':
             requests.push(request);
@@ -115,7 +116,16 @@ Object.assign(window, {
           case 'connections':
             if(request.op==='list')return {servers:{demo:true}};
             if(request.op==='business'&&request.query==='overview')
-              return {tool:'gioi_thieu',data:{nguoiDung:{ten:'Minh họa'},cheDo:'STANDARD',phapNhan:'demo',traCuu:[{loai:'ton',moTa:'Tồn kho'}]}};
+              return {tool:'gioi_thieu',data:{nguoiDung:{ten:'Minh họa',ma:'demo-user'},cheDo:'STANDARD',phapNhan:'demo',traCuu:[{loai:'ton',moTa:'Tồn kho'}]}};
+            if(request.op==='business'&&(request.user!=='demo-user'||request.entity!=='demo'||request.profile!=='STANDARD'))
+              throw Error('User or company binding missing');
+            if(request.op==='business'&&request.query==='books')
+              return {tool:'code_mode_search',data:{operations:[{id:'accounting:GET:/demo',kind:'accounting',namespace:'accounting',
+                title:'Báo cáo minh họa',readOnly:true,available:true}]}};
+            if(request.op==='business'&&request.query==='bookForm'&&request.code==='accounting:GET:/demo')
+              return {tool:'code_mode_describe',data:{loai:request.code,revision:'r1',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
+            if(request.op==='business'&&request.query==='bookRead'&&request.revision==='r1'&&request.params?.legalEntityId==='demo')
+              return {tool:'code_mode_read',data:[{doanhThu:75000}]};
             if(request.op==='business'&&request.query==='schema')
               return {tool:'xem_tra_cuu',data:{loai:'ton',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
             if(request.op==='business'&&request.query==='lookup')
@@ -320,9 +330,10 @@ Object.assign(window, {showTurnProgress(){
       if(!claimed.claimed||ops().alarms![0].active)throw Error('Claim replay');
       const sent=requests[3];
       if(sent.interactive||sent.thread||sent.purpose!=='schedule'||sent.mode!=='read')throw Error('Schedule scope');
-      completeHub!({thread:'temporary',text:'ok'});completeHub=undefined;
+      completeHub!({thread:'temporary',text:'ok password=example'});completeHub=undefined;
       await waitUntil(()=>!!ops().alarms?.[0].last);
       if(Number(requests.length)!==4||session(id)?.thread!=='original'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
+      if(ops().alarms?.[0].lastReport!=='ok [đã ẩn]')throw Error('Last encrypted report missing or not redacted');
       changeReminder(claimed.id);
       return flushed();
     },

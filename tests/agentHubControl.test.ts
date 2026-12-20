@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {approvalTarget,alarmMismatch,blockedAction,controls,matchingSessions,nextDue,periods,pooled,restoreAlarm,sharedContext,transientRead,workerLimit} from '../src/pages/agentHub/control';
-import {formFor,overview,values} from '../src/pages/agentHub/businessData';
+import {formFor,overview,reports,values} from '../src/pages/agentHub/businessData';
 import {signature} from '../src/pages/agentHub/director';
 import {chooseModel} from '../src/pages/agentHub/supervisor';
 import type {Identity,Session} from '../src/pages/agentHub/hub';
@@ -17,6 +17,18 @@ test('periodic alarms skip missed occurrences and never replay an interrupted cl
   assert.equal(restoreAlarm(alarm,7201500).due,10801000);
   for(const change of [{claimed:true},{resume:undefined},{active:false},{interval:0},{interval:-1},{text:''},{folder:''}])
     assert.equal(restoreAlarm({...alarm,...change},10000).active,false);
+});
+test('a week of hourly restarts preserves cadence, skips downtime and never revives a claim',()=>{
+  let current=alarm;
+  for(let hour=0;hour<168;hour++){
+    const now=alarm.due+hour*alarm.interval+1711;
+    current=restoreAlarm(current,now);
+    assert.equal(current.due,alarm.due+(hour+1)*alarm.interval);
+    assert.equal(current.active,true);
+    assert.deepEqual(restoreAlarm(current,now),current);
+  }
+  const paused=restoreAlarm({...current,claimed:true},current.due);
+  assert.equal(restoreAlarm(paused,current.due+10*alarm.interval).active,false);
 });
 test('schedule is bound to identity, working directory, model and read access',()=>{
   assert.equal(alarmMismatch(alarm,row,owner),'');
@@ -67,9 +79,21 @@ test('notes travel only to explicit project folders and search handles Vietnames
   assert.deepEqual(matchingSessions([row],'doi bang'),[row]);
   assert.deepEqual(matchingSessions([row],'other'),[]);
 });
+test('accounting discovery filters unavailable and mutating routes and binds a catalog revision',()=>{
+  const row={kind:'accounting',namespace:'accounting',id:'accounting:GET:/summary',title:'Tổng hợp',readOnly:true,available:true};
+  const page={offset:40,nextOffset:80,operations:[row,{...row,available:false},{...row,readOnly:false},
+    {...row,id:'accounting:POST:/other'},{...row,namespace:'other'}]};
+  assert.deepEqual(reports(page),{items:[{loai:row.id,moTa:row.title}],next:80});
+  assert.equal(reports({...page,nextOffset:40}).next,undefined);
+  assert.throws(()=>reports({...page,accounting:{unavailable:'DISABLED'}}));
+  const data={loai:row.id,schemaThamSo:{properties:{}}};
+  assert.throws(()=>formFor(data,row.id));
+  assert.equal(formFor({...data,revision:'r1'},row.id).revision,'r1');
+});
 test('business lookup parameters come from the matching schema and preserve zero values',()=>{
-  const valid={nguoiDung:{ten:'Demo'},phapNhan:'demo',cheDo:'STANDARD',traCuu:[{loai:'ton',moTa:'Tồn'}]};
+  const valid={nguoiDung:{ten:'Demo',ma:'one'},phapNhan:'demo',cheDo:'STANDARD',traCuu:[{loai:'ton',moTa:'Tồn'}]};
   assert.equal(overview(valid).traCuu.length,1);
+  assert.throws(()=>overview({...valid,nguoiDung:{ten:'Demo'}}));
   assert.throws(()=>overview({...valid,traCuu:[null]}));
   const response={loai:'ton',schemaThamSo:{required:['id'],properties:{id:{type:'string'},limit:{type:'integer'},show:{type:'boolean'},list:{type:'array'}}}};
   const form=formFor(response,'ton');

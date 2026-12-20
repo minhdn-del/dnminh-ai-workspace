@@ -901,10 +901,12 @@ export async function sampleResources(){
 }
 let alarmTimer:number|undefined;
 let firing=false;
+const retryAlarm=new WeakMap<Reminder,number>();
+const wakeTime=(x:Reminder)=>Math.max(x.due,retryAlarm.get(x)??0);
 function schedule(){
   window.clearTimeout(alarmTimer);
   if(firing||!ops().ready||ops().error)return;
-  const times=ops().alarms?.filter(x=>x.active).map(x=>x.due)||[];
+  const times=ops().alarms?.filter(x=>x.active).map(wakeTime)||[];
   if(times.length)alarmTimer=window.setTimeout(()=>void fire(),Math.min(60_000,Math.max(500,Math.min(...times)-Date.now())));
 }
 export function changeReminder(id:string,active?:boolean){
@@ -923,7 +925,7 @@ export function addReminder(s:Session,a:Identity,due:number,interval:number,visi
 }
 async function fire(){
   if(firing||!ops().ready||ops().error)return;
-  const alarm=ops().alarms?.find(x=>x.active&&x.due<=Date.now());
+  const alarm=ops().alarms?.find(x=>x.active&&wakeTime(x)<=Date.now());
   if(!alarm)return schedule();
   firing=true;
   let dispatched=false;
@@ -931,10 +933,16 @@ async function fire(){
     if(ops().alarms?.includes(old))persist({alarms:ops().alarms?.map(x=>x===old?{...x,...change}:x)});
   };
   try{
+    if(alarm.resume&&alarm.interval>0&&Date.now()-alarm.due>=alarm.interval){
+      const next=nextDue(alarm.due,alarm.interval,Date.now());
+      if(next)replace(alarm,{due:next,reason:'Đã bỏ qua các kỳ bị lỡ'});
+      else replace(alarm,{active:false,reason:'Cần kiểm tra lại chu kỳ'});
+      return;
+    }
     const initial=session(alarm.session);
     const profile=board.accounts.find(x=>keyOf(x)===initial?.key);
     if(board.refreshing||profile&&board.checking.includes(keyOf(profile))){
-      replace(alarm,{due:Date.now()+15000});return;
+      retryAlarm.set(alarm,Date.now()+15000);return;
     }
     if(profile?.kind==='codex'&&signature(profile)===alarm.identity)await checkUsage(profile);
     if(!ops().alarms?.includes(alarm))return;
@@ -947,7 +955,7 @@ async function fire(){
     }
     if(s.running||s.job||s.loading||s.draft||s.queuedMessages?.length||s.files?.length||s.addingImages||
        board.sessions.some(x=>(x.job||x.running&&x.mode==='write')&&groupOf(x)===groupOf(s))){
-      replace(alarm,{due:Date.now()+15000,reason:'Chờ phiên rảnh'});return;
+      retryAlarm.set(alarm,Date.now()+15000);return;
     }
     const reserved={...alarm,active:false,claimed:true,reason:'Đã nhận lượt. Nếu bị ngắt, hãy kiểm tra trước khi bật lại.'};
     if(!persist({alarms:ops().alarms?.map(x=>x===alarm?reserved:x)})||!await flushed()||
@@ -958,7 +966,8 @@ async function fire(){
     if(!ops().alarms?.includes(reserved))return;
     if(!result){replace(reserved,{reason:'Chưa hoàn tất. Kiểm tra phiên trước khi bật lại.'});return}
     const last=Date.now(),due=nextDue(alarm.due,alarm.interval,last);
-    persist({alarms:ops().alarms?.flatMap(x=>x!==reserved?[x]:due?[{...alarm,due,last,reason:undefined}]:[])});
+    const lastReport=alarm.resume?clean(result).slice(0,12000):undefined;
+    persist({alarms:ops().alarms?.flatMap(x=>x!==reserved?[x]:due?[{...alarm,due,last,lastReport,reason:undefined}]:[])});
 
   }catch{tell('Lịch đã dừng. Hãy kiểm tra kết quả trong phiên.')}
   finally{

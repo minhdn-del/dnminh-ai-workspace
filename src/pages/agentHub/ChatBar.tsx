@@ -111,7 +111,7 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
      </select>
      <label className="cb-choice"><input type="checkbox" checked={visible} onChange={e=>focus(e.target.checked)}/> Hiện phiên trong Hub khi bắt đầu</label>
      {period>0&&a.kind==='codex'&&a.slot!=='desktop'&&<label className="cb-choice"><input type="checkbox" checked={resume} onChange={e=>setResume(e.target.checked)}/> Tiếp tục khi mở lại Workspace</label>}
-     <p>{resume&&period>0?'Mỗi kỳ dùng phiên đọc mới, không dùng MCP hay lịch sử cũ. Bỏ qua kỳ bị lỡ.':'Lịch tạm dừng khi thoát ứng dụng.'}</p>
+     <p>{resume&&period>0?'Mỗi kỳ dùng phiên đọc mới, không dùng MCP hay lịch sử cũ. Bỏ qua kỳ lỡ. Lưu tối đa 12.000 ký tự kết quả gần nhất trong Điều hành.':'Lịch tạm dừng khi thoát ứng dụng.'}</p>
      <button className="primary" onClick={()=>{if(addReminder(s,a,new Date(date).getTime(),period,visible,resume&&period>0&&a.kind==='codex'&&a.slot!=='desktop')){setResume(false);close()}else say('Nhập tin nhắn và chọn giờ tương lai trong phiên riêng chỉ đọc, không đính kèm.')}}>Lưu lịch gửi</button>
    </>}
    {warn&&<p role="alert">{warn}</p>}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CircleCheck, Plug, Search, Store } from 'lucide-react';
 import { available, connections, hub, useBoard, type Identity } from './hub';
 import { signature } from './director';
-import { formFor, object, overview, values, type Form, type Overview, type Query, type Receipt } from './businessData';
+import { formFor, object, overview, reports, values, type Form, type Overview, type Query, type Receipt } from './businessData';
 import { searchKey } from './control';
 
 const raw=(data:unknown)=>JSON.stringify(data,null,2);
@@ -21,6 +21,7 @@ function Reader({account}:{account:Identity}){
   const [servers,setServers]=useState<string[]>([]);
   const [key,choose]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false);
   const [info,save]=useState<Overview>(),[term,find]=useState(''),[code,select]=useState('');
+  const [books,setBooks]=useState<ReturnType<typeof reports>>();
   const [form,load]=useState<Form>(),[fields,edit]=useState<Record<string,string>>({});
   const [result,show]=useState<Receipt>(),[command,setCommand]=useState('');
   const base={action:'connections',kind:account.kind,slot:account.slot,email:account.email,space:account.space};
@@ -34,22 +35,26 @@ function Reader({account}:{account:Identity}){
     }).catch(()=>{if(live)warn('Chưa đọc được cấu hình MCP.')});
     return ()=>{live=false};
   },[]);
-  const reset=()=>{show(undefined);warn('');load(undefined);select('');edit({})};
+  const reset=(keepReports=false)=>{show(undefined);warn('');load(undefined);select('');edit({});if(!keepReports)setBooks(undefined)};
   async function query(query:Query, target='',offset?:number){
     if(!key||busy)return;
     wait(true);warn('');show(undefined);
     try{
-      const params=query==='lookup'&&form?values(form,fields):undefined;
-      const reply=await hub<Receipt>({...base,op:'business',confirm:true,key,query,code:target,params,offset});
+      const params=(query==='lookup'||query==='bookRead')&&form?values(form,fields):undefined;
+      const reply=await hub<Receipt>({...base,op:'business',confirm:true,key,query,code:target,params,offset,
+        user:info?.nguoiDung.ma,entity:info?.phapNhan,profile:info?.cheDo,revision:form?.revision});
       if(query==='overview'){save(overview(reply.data));reset()}
-      else if(query==='schema'){
+      else if(query==='books'){
+        const page=reports(reply.data);
+        reset(true);setBooks(page);
+      }else if(query==='schema'||query==='bookForm'){
         const next=formFor(reply.data,target);load(next);
         edit(next.properties.legalEntityId&&info?{legalEntityId:info.phapNhan}:{});
       }else show(reply);
     }catch(e){warn(e instanceof Error?e.message:String(e))}
     finally{wait(false)}
   }
-  const kinds=info?.traCuu.filter(k=>searchKey(k.loai+' '+k.moTa).includes(searchKey(term)));
+  const kinds=books?.items??info?.traCuu.filter(k=>searchKey(k.loai+' '+k.moTa).includes(searchKey(term)));
   const index=object(result?.data)&&object(result.data.conTiep)?result.data.conTiep.boQua:undefined;
   return <>
     <div className="cr-actions">
@@ -65,18 +70,24 @@ function Reader({account}:{account:Identity}){
       <p className="cr-principal"><CircleCheck/> {info.nguoiDung.ten} · {info.cheDo} · {info.phapNhan}</p>
       <div className="cr-split">
         <section className="cr-panel">
-          <h3><Search/> Tra cứu · {info.traCuu.length}</h3>
-          <label>Tìm theo tên hoặc nội dung<input value={term} placeholder="Ví dụ, tồn kho" disabled={busy} onChange={e=>{find(e.target.value);reset()}}/></label>
+          <h3><Search/> {books?'Kế toán':'Tra cứu'} · {kinds?.length}</h3>
+          <label>Tìm theo tên hoặc nội dung<input maxLength={240} value={term} placeholder="Ví dụ, tồn kho" disabled={busy} onChange={e=>{find(e.target.value);reset()}}/></label>
+          <div className="cr-actions">
+            <button className="outlined" disabled={busy} onClick={()=>void query('books',term)}>Tìm báo cáo kế toán</button>
+            {books&&<button disabled={busy} onClick={()=>{find('');reset()}}>Về tra cứu</button>}
+            {books?.next!==undefined&&<button disabled={busy} onClick={()=>void query('books',term,books.next)}>Trang báo cáo tiếp</button>}
+          </div>
+          {books&&!books.items.length&&<small>Trang này không có báo cáo được phép đọc.</small>}
           <label>Loại tra cứu<select value={code} disabled={busy} onChange={e=>{
-            reset();const value=e.target.value;select(value);if(value)void query('schema',value);
+            reset(true);const value=e.target.value;select(value);if(value)void query(books?'bookForm':'schema',value);
           }}><option value="">Chọn loại tra cứu</option>
-            {kinds?.map(x=><option value={x.loai} key={x.loai}>{x.loai} · {x.moTa}</option>)}
+            {kinds?.map(x=><option value={x.loai} key={x.loai}>{books?x.moTa:x.loai+' · '+x.moTa}</option>)}
           </select></label>
           {code&&<p>{kinds?.find(x=>x.loai===code)?.moTa}</p>}
-          {form&&<form onSubmit={e=>{e.preventDefault();void query('lookup',code)}}>
+          {form&&<form onSubmit={e=>{e.preventDefault();void query(books?'bookRead':'lookup',code)}}>
             {Object.entries(form.properties).map(([name,v])=>{
               const options=v.enum||(v.type==='boolean'?[true,false]:undefined);
-              const props={value:fields[name]||'',disabled:busy,required:form.required?.includes(name),onChange:(e:{target:{value:string}})=>{show(undefined);edit({...fields,[name]:e.target.value})}};
+              const props={value:fields[name]||'',disabled:busy||name==='legalEntityId',required:form.required?.includes(name),onChange:(e:{target:{value:string}})=>{show(undefined);edit({...fields,[name]:e.target.value})}};
               return <label key={name}>{name}{props.required?' *':''}
                 {options?<select {...props}><option value="">Chọn</option>{options.map(o=><option key={String(o)}>{String(o)}</option>)}</select>:
                   <input {...props} type={v.format==='date'?'date':'text'} placeholder={v.type==='array'?'Ngăn cách bằng dấu phẩy':v.description}/>}

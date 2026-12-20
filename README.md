@@ -1,5 +1,15 @@
 # DNMINH AI Workspace
 
+## Bản Windows 2.0.0
+
+Mở **Agent Hub → Điều hành** để xem các phiên, yêu cầu duyệt, hạn mức, CPU và RAM. Nhấn **Ctrl+Shift+K** để tìm phiên theo tên, dự án hoặc hội thoại, kể cả khi gõ tiếng Việt không dấu. **Ctrl+K** vẫn mở tìm kiếm toàn ứng dụng.
+
+- **Tài nguyên và quyền** cho phép chọn cách CEO phân công, giới hạn số AI chạy cùng lúc, khóa sửa tệp và hạn chế quyền mở rộng. Chế độ tiết kiệm vẫn giữ bước kiểm tra. Workspace chỉ thử kết nối lại khi chắc chắn chưa gửi yêu cầu cho mô hình.
+- **Ghi nhớ** lưu ghi chú chung cho đúng các thư mục bạn chọn. Dữ liệu bảng việc được mã hóa trong hồ sơ ứng dụng. Dùng **Sao lưu** trước khi thay đổi lớn. Khôi phục sẽ dừng lịch và hàng đợi. Bản sao trong hồ sơ không thay thế bản sao lưu toàn máy.
+- **Mộc Sinh** dùng một hồ sơ Codex CLI đã đăng nhập. Chọn máy chủ đáng tin cậy, bấm **Đọc quyền và danh mục** rồi chọn loại tra cứu hoặc tìm báo cáo kế toán. Máy chủ quyết định phạm vi. Màn này chỉ tra cứu và xem điều kiện nghiệp vụ, không tự gửi giao dịch.
+- Trong phiên Codex CLI chỉ đọc, soạn nội dung rồi vào **Cách gửi** để đặt lịch định kỳ. Bật **Tiếp tục khi mở lại Workspace** nếu cần. Mỗi lượt tự tiếp tục dùng phiên tạm không MCP, giữ tối đa 12.000 ký tự kết quả gần nhất trong bảng việc. Workspace phải đang mở và máy phải thức để chạy. Khi mở lại, các kỳ đã lỡ được bỏ qua. Lượt bị ngắt giữa chừng cần kiểm tra trước khi bật lại.
+- Dùng **Dừng nhận việc và lịch mới** để ngừng giao thêm việc. Các lượt đã chạy có nút dừng trong từng phiên.
+
 ## Điều phối dự án trong bản Windows 1.4.0
 
 Mở Agent Hub, chọn dự án rồi chọn **Chọn CEO**. Nếu đang trò chuyện, bấm vương miện trong phiên Codex hoặc Claude muốn dùng. Bạn có thể nhắn “Dùng 3 tài khoản” rồi giao mục tiêu. Ba tài khoản đã gồm CEO. Khi muốn xem lại việc đang dở, nhắn “Tiếp tục”. Ứng dụng chỉ tự chọn khi tìm được một kết quả đủ rõ.

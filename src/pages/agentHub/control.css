@@ -18,6 +18,7 @@
 .cr-stats small{display:flex;align-items:center}
 .cr-stats span{color:#dbd6eb;font-size:13px}
 .cr-panel h3{font-size:15px;letter-spacing:-.2px;font-weight:600;margin:0 0 14px}
+.dh .cr-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;font-size:13px;line-height:1.5}
 .dh .cr-panel p{margin-block:9px;white-space:pre-line}
 .cr-panel>small,.cr-alarm small,.cr-row small{display:block}
 .cr-panel label{display:grid;gap:6px;margin:15px 0 9px;font-size:13px;color:#e0daef}
