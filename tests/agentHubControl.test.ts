@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {approvalTarget,alarmMismatch,blockedAction,controls,matchingSessions,nextDue,periods,pooled,restoreAlarm,sharedContext,transientRead,workerLimit} from '../src/pages/agentHub/control';
-import {formFor,overview,reports,values} from '../src/pages/agentHub/businessData';
+import {formsFor,initialFields,overview,reports,values} from '../src/pages/agentHub/businessData';
 import {signature} from '../src/pages/agentHub/director';
 import {chooseModel} from '../src/pages/agentHub/supervisor';
 import type {Identity,Session} from '../src/pages/agentHub/hub';
@@ -87,8 +87,24 @@ test('accounting discovery filters unavailable and mutating routes and binds a c
   assert.equal(reports({...page,nextOffset:40}).next,undefined);
   assert.throws(()=>reports({...page,accounting:{unavailable:'DISABLED'}}));
   const data={loai:row.id,schemaThamSo:{properties:{}}};
-  assert.throws(()=>formFor(data,row.id));
-  assert.equal(formFor({...data,revision:'r1'},row.id).revision,'r1');
+  assert.throws(()=>formsFor(data,row.id));
+  assert.equal(formsFor({...data,revision:'r1'},row.id)[0].revision,'r1');
+});
+test('report alternatives retain legal entity, typed choices and required constants independently',()=>{
+  const report={loai:'accounting:GET:/choices',revision:'r2',schemaThamSo:{allOf:[
+    {properties:{legalEntityId:{type:'string'}},required:['legalEntityId']},
+    {oneOf:[{properties:{purpose:{const:'LIST'},limit:{enum:[0,1,2]}},required:['purpose']},
+      {properties:{purpose:{const:'DETAIL'},detail:{type:'string'}},required:['detail']}]}
+  ]}};
+  const [first,second]=formsFor(report,report.loai);
+  const fields=initialFields(first,'demo');
+  assert.deepEqual({...fields},{purpose:'LIST',legalEntityId:'demo'});
+  assert.deepEqual({...values(first,{...fields,purpose:'DETAIL',detail:'ignored',limit:'0'})},
+    {legalEntityId:'demo',purpose:'LIST',limit:0});
+  assert.throws(()=>values(first,{...fields,limit:'3'}));
+  assert.throws(()=>values(second,fields));
+  assert.throws(()=>formsFor({...report,schemaThamSo:{anyOf:Array(25).fill({properties:{}})}},report.loai));
+  assert.throws(()=>initialFields({properties:{legalEntityId:{const:'another'}}},'demo'));
 });
 test('business lookup parameters come from the matching schema and preserve zero values',()=>{
   const valid={nguoiDung:{ten:'Demo',ma:'one'},phapNhan:'demo',cheDo:'STANDARD',traCuu:[{loai:'ton',moTa:'Tồn'}]};
@@ -96,8 +112,8 @@ test('business lookup parameters come from the matching schema and preserve zero
   assert.throws(()=>overview({...valid,nguoiDung:{ten:'Demo'}}));
   assert.throws(()=>overview({...valid,traCuu:[null]}));
   const response={loai:'ton',schemaThamSo:{required:['id'],properties:{id:{type:'string'},limit:{type:'integer'},show:{type:'boolean'},list:{type:'array'}}}};
-  const form=formFor(response,'ton');
-  assert.throws(()=>formFor(response,'other'));
+  const form=formsFor(response,'ton')[0];
+  assert.throws(()=>formsFor(response,'other'));
   assert.throws(()=>values(form,{}));
   assert.throws(()=>values(form,{id:'1',limit:'3.4'}));
   assert.deepEqual({...values(form,{id:'001',limit:'0',show:'false',extra:'ignored',list:'a,b'})},{id:'001',limit:0,show:false,list:['a','b']});

@@ -78,8 +78,9 @@ fn accounting_read(req:&Value, details:&Value)->Answer{
     }
     let params=&req["params"];
     if req["query"]!="bookRead" || field(req,"revision").is_empty() || req["revision"]!=details["revision"] ||
-        !params.is_object() || params.to_string().len()>16_000 ||
-        (!params["legalEntityId"].is_null() && params["legalEntityId"]!=req["entity"]) {
+        !params.as_object().is_some_and(|fields|fields.len()<=80 && fields.values().all(|v|
+            v.is_boolean() || v.is_string() || v.is_i64() || v.is_u64())) ||
+        params.to_string().len()>16_000 || field(req,"entity").is_empty() || params["legalEntityId"]!=req["entity"] {
         return Err("Danh mục hoặc phạm vi Kế toán đã đổi. Chọn lại báo cáo.".into());
     }
     // Only the validated server identifier enters this fixed expression. All
@@ -130,7 +131,12 @@ pub(super) async fn read(req:&Value, input:&mut ChildStdin, out:&mut Pipe, cwd:&
         data=accounting_read(req,&data)?;
         if req["query"]=="bookRead" {
             resolved="code_mode_read";
+            let execution=data["executionId"].clone();
             data=call(input,out,row,id,14,resolved,data).await?;
+            if data["status"]!="completed" || data["executionId"]!=execution ||
+               data["catalogRevision"]!=req["revision"] || data.get("value").is_none() {
+                return Err("Không xác nhận được kết quả đọc Kế toán. Hãy tải lại danh mục.".into());
+            }
         }
     }
     Ok(json!({"tool":resolve(row,resolved)?,"data":data}))
@@ -154,7 +160,7 @@ mod tests {
     #[test]
     fn bind_business_scope_and_limit_accounting_to_declared_reads(){
         let mut req=json!({"query":"bookRead","code":"accounting:GET:/demo","user":"one",
-            "entity":"demo","profile":"STANDARD","params":{"label":"example"},"revision":"r1"});
+            "entity":"demo","profile":"STANDARD","params":{"label":"example","legalEntityId":"demo"},"revision":"r1"});
         let intro=json!({"nguoiDung":{"ma":"one"},"phapNhan":"demo","cheDo":"STANDARD"});
         assert!(same_principal(&req,&intro));
         req["user"]=json!("two");
@@ -173,6 +179,26 @@ mod tests {
         detail["operations"][0]["operation"]["readOnly"]=json!(true);
         detail["operations"][0]["operation"]["name"]=json!("get_x()");
         assert!(accounting_read(&req,&detail).is_err());
+    }
+    #[tokio::test]
+    async fn read_via_private_pipe_checks_identity_catalog_and_scoped_receipt(){
+        let fixture=Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/agent-hub-mcp.cjs");
+        let req=json!({"key":"demo","query":"bookRead","user":"one","entity":"entity","profile":"OWNER_FULL",
+            "code":"accounting:GET:/demo","revision":"v1","params":{"legalEntityId":"entity","bookId":"demo"}});
+        for scenario in ["ok","changed","stale"] {
+            let mut child=Command::new("node").arg(&fixture).arg(scenario)
+                .stdin(Stdio::piped()).stdout(Stdio::piped()).kill_on_drop(true).spawn().unwrap();
+            let mut input=child.stdin.take().unwrap();
+            let mut lines=BufReader::new(child.stdout.take().unwrap()).lines();
+            let answer=timeout(Duration::from_secs(12),read(&req,&mut input,&mut lines,Path::new("."))).await.unwrap();
+            drop(input);
+            assert!(timeout(Duration::from_secs(5),child.wait()).await.unwrap().unwrap().success());
+            match scenario {
+                "ok"=>assert_eq!(answer.unwrap()["data"]["value"]["rows"][0]["total"],1000),
+                "changed"=>assert!(answer.unwrap_err().contains("Kết nối nghiệp vụ đã đổi")),
+                _=>assert!(answer.unwrap_err().contains("Không xác nhận được kết quả")),
+            }
+        }
     }
     #[test]
     fn tool_family_must_be_unique_and_readable(){

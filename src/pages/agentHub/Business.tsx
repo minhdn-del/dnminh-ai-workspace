@@ -1,19 +1,36 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck, Plug, Search, Store } from 'lucide-react';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { tableText } from './chatMarkdown';
 import { available, connections, hub, useBoard, type Identity } from './hub';
 import { signature } from './director';
-import { formFor, object, overview, reports, values, type Form, type Overview, type Query, type Receipt } from './businessData';
+import { formsFor, initialFields, object, overview, reports, values, type Form, type Overview, type Query, type Receipt } from './businessData';
 import { searchKey } from './control';
 
 const raw=(data:unknown)=>JSON.stringify(data,null,2);
 function Result({data}:{data:unknown}){
-  const rows=Array.isArray(data)?data:object(data)?Object.values(data).find(Array.isArray):undefined;
+  const [message,say]=useState('');
+  const view=object(data)&&data.status==='completed'&&'value' in data?data.value:data;
+  const rows=Array.isArray(view)?view:object(view)?Object.values(view).find(x=>Array.isArray(x)&&x.some(object)):undefined;
   const records=Array.isArray(rows)?rows.filter(object):[];
-  const keys=[...new Set(records.flatMap(row=>Object.keys(row)))].filter(k=>records.every(r=>typeof r[k]!=='object'||r[k]===null));
+  const keys=[...new Set(records.slice(0,100).flatMap(row=>Object.keys(row)))].slice(0,64)
+    .filter(k=>records.every(r=>typeof r[k]!=='object'||r[k]===null));
   if(!keys.length||!records.length)return <pre>{raw(data)}</pre>;
+  const visible=records.slice(0,100);
+  const cell=(r:Record<string,unknown>,key:string)=>Object.prototype.hasOwnProperty.call(r,key)?String(r[key]??''):'';
+  async function copy(){
+    try{
+      await writeText(tableText([keys,...visible.map(r=>keys.map(k=>cell(r,k)))]));
+      say('Đã chép '+visible.length+' dòng.');
+    }catch{say('Không chép được bảng. Chọn dữ liệu để sao chép.')}
+  }
   return <>
+    <div className="cr-actions">
+      <button className="outlined" onClick={()=>void copy()}>Sao chép bảng đang hiện</button>
+      <small role="status">{message||('Hiện '+visible.length+' / '+records.length+' dòng trong trang.')}</small>
+    </div>
     <div className="cr-table"><table><thead><tr>{keys.map(k=><th key={k}>{k}</th>)}</tr></thead>
-      <tbody>{records.slice(0,100).map((r,i)=><tr key={i}>{keys.map(k=><td key={k}>{String(r[k]??'—')}</td>)}</tr>)}</tbody></table></div>
+      <tbody>{visible.map((r,i)=><tr key={i}>{keys.map(k=><td key={k} title={cell(r,k)}>{cell(r,k)||'—'}</td>)}</tr>)}</tbody></table></div>
     <details><summary>Phản hồi đầy đủ của trang này · {records.length} dòng</summary><pre>{raw(data)}</pre></details>
   </>;
 }
@@ -22,7 +39,8 @@ function Reader({account}:{account:Identity}){
   const [key,choose]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false);
   const [info,save]=useState<Overview>(),[term,find]=useState(''),[code,select]=useState('');
   const [books,setBooks]=useState<ReturnType<typeof reports>>();
-  const [form,load]=useState<Form>(),[fields,edit]=useState<Record<string,string>>({});
+  const [forms,load]=useState<Form[]>([]),[variant,pick]=useState(0),[fields,edit]=useState<Record<string,string>>({});
+  const form=forms[variant];
   const [result,show]=useState<Receipt>(),[command,setCommand]=useState('');
   const base={action:'connections',kind:account.kind,slot:account.slot,email:account.email,space:account.space};
   useEffect(()=>{
@@ -35,7 +53,7 @@ function Reader({account}:{account:Identity}){
     }).catch(()=>{if(live)warn('Chưa đọc được cấu hình MCP.')});
     return ()=>{live=false};
   },[]);
-  const reset=(keepReports=false)=>{show(undefined);warn('');load(undefined);select('');edit({});if(!keepReports)setBooks(undefined)};
+  const reset=(keepReports=false)=>{show(undefined);warn('');load([]);pick(0);select('');edit({});if(!keepReports)setBooks(undefined)};
   async function query(query:Query, target='',offset?:number){
     if(!key||busy)return;
     wait(true);warn('');show(undefined);
@@ -48,8 +66,9 @@ function Reader({account}:{account:Identity}){
         const page=reports(reply.data);
         reset(true);setBooks(page);
       }else if(query==='schema'||query==='bookForm'){
-        const next=formFor(reply.data,target);load(next);
-        edit(next.properties.legalEntityId&&info?{legalEntityId:info.phapNhan}:{});
+        const next=formsFor(reply.data,target);
+        const initial=next.map(f=>initialFields(f,info?.phapNhan||''));
+        edit(initial[0]);pick(0);load(next);
       }else show(reply);
     }catch(e){warn(e instanceof Error?e.message:String(e))}
     finally{wait(false)}
@@ -84,10 +103,14 @@ function Reader({account}:{account:Identity}){
             {kinds?.map(x=><option value={x.loai} key={x.loai}>{books?x.moTa:x.loai+' · '+x.moTa}</option>)}
           </select></label>
           {code&&<p>{kinds?.find(x=>x.loai===code)?.moTa}</p>}
+          {forms.length>1&&<label>Mẫu tham số<select value={variant} disabled={busy} onChange={e=>{
+            const index=Number(e.target.value);show(undefined);warn('');pick(index);edit(initialFields(forms[index],info.phapNhan));
+          }}>{forms.map((f,i)=><option key={i} value={i}>{i+1} · {Object.entries(f.properties)
+              .filter(([,v])=>v.const!==undefined).map(([k,v])=>k+' = '+v.const).join(', ')||f.required?.join(', ')||'Tùy chọn'}</option>)}</select></label>}
           {form&&<form onSubmit={e=>{e.preventDefault();void query(books?'bookRead':'lookup',code)}}>
             {Object.entries(form.properties).map(([name,v])=>{
               const options=v.enum||(v.type==='boolean'?[true,false]:undefined);
-              const props={value:fields[name]||'',disabled:busy||name==='legalEntityId',required:form.required?.includes(name),onChange:(e:{target:{value:string}})=>{show(undefined);edit({...fields,[name]:e.target.value})}};
+              const props={value:fields[name]||'',disabled:busy||name==='legalEntityId'||v.const!==undefined,required:form.required?.includes(name),onChange:(e:{target:{value:string}})=>{show(undefined);edit({...fields,[name]:e.target.value})}};
               return <label key={name}>{name}{props.required?' *':''}
                 {options?<select {...props}><option value="">Chọn</option>{options.map(o=><option key={String(o)}>{String(o)}</option>)}</select>:
                   <input {...props} type={v.format==='date'?'date':'text'} placeholder={v.type==='array'?'Ngăn cách bằng dấu phẩy':v.description}/>}

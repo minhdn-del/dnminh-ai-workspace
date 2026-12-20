@@ -53,6 +53,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Exercise the upgrade backup with disposable Windows data
+        run: ./scripts/windows/workspace-update.test.ps1
+
       - name: Check TypeScript and run regression tests
         run: |
           npm run typecheck

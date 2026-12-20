@@ -677,13 +677,16 @@ async function run() {
   };
   await hubClick('Điều hành');
   await until("document.querySelector('.cr-machine')?.textContent.includes('23%')",'resource telemetry');
-  if(process.env.AI_BROWSER_TEST_REPORT){
+  const capturePanel=async file=>{
+    if(!process.env.AI_BROWSER_TEST_REPORT)return;
     const shot=await send('Page.captureScreenshot',{format:'png'});
-    fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'control-2.0.png'),Buffer.from(shot.data,'base64'));
-  }
+    fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),file),Buffer.from(shot.data,'base64'));
+  };
+  await capturePanel('control-2.0.png');
   await hubClick('Tài nguyên và quyền');
   await ev("document.querySelector('.cr-check input').click()");
   await until("window.boardReady() && document.querySelector('.cr-check input')?.checked",'policy save');
+  await capturePanel('policy-2.0.png');
   await hubClick('Mộc Sinh');
   const chooseHubOption=async selector=>{
     await until('document.querySelector('+JSON.stringify(selector)+')?.options.length>1','load '+selector);
@@ -699,6 +702,10 @@ async function run() {
   await chooseHubOption('.cr-business .cr-split select');
   await hubClick('Tra cứu');
   await until("document.querySelector('.cr-table')?.textContent.includes('75000')",'accounting report receipt');
+  await hubClick('Sao chép bảng đang hiện');
+  await until("window.spreadsheetText==='doanhThu\\r\\n75000'",'accounting clipboard content');
+  await ev("document.querySelector('.cr-table').scrollIntoView({block:'end'})");
+  await capturePanel('business-2.0.png');
   await hubClick('Về tra cứu');
   assert.equal(await ev('window.verifyRuntime()'),true,'scheduler and connection recovery');
   assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');

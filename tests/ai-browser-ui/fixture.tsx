@@ -125,7 +125,7 @@ Object.assign(window, {
             if(request.op==='business'&&request.query==='bookForm'&&request.code==='accounting:GET:/demo')
               return {tool:'code_mode_describe',data:{loai:request.code,revision:'r1',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
             if(request.op==='business'&&request.query==='bookRead'&&request.revision==='r1'&&request.params?.legalEntityId==='demo')
-              return {tool:'code_mode_read',data:[{doanhThu:75000}]};
+              return {tool:'code_mode_read',data:{status:'completed',value:{rows:[{doanhThu:75000}]},receipts:[]}};
             if(request.op==='business'&&request.query==='schema')
               return {tool:'xem_tra_cuu',data:{loai:'ton',schemaThamSo:{properties:{legalEntityId:{type:'string'}}}}};
             if(request.op==='business'&&request.query==='lookup')
