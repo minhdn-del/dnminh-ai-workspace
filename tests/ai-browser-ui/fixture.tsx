@@ -3,7 +3,7 @@ import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
-import {addReminder,changeReminder,patch,run,session,stop} from '../../src/pages/agentHub/hub';
+import {addReminder,changeReminder,pauseAutomation,patch,run,session,stop} from '../../src/pages/agentHub/hub';
 import {ops,flushed,backupOps,recoverOps,persist,allowance} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
@@ -335,6 +335,35 @@ Object.assign(window, {showTurnProgress(){
       if(Number(requests.length)!==4||session(id)?.thread!=='original'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
       if(ops().alarms?.[0].lastReport!=='ok [đã ẩn]')throw Error('Last encrypted report missing or not redacted');
       changeReminder(claimed.id);
+      return flushed();
+    },
+    async verifyPause(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const a={slot:'tk1',kind:'codex' as const,logged:true,installed:true,email:'tk1@example.test',space:'Example'};
+      const waitUntil=async (condition:()=>boolean)=>{
+        for(let n=0;n<120&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Timeout while pausing an in-flight claim');
+      };
+      for(const interval of [3600000,0]){
+        const start=requests.length;
+        patch(id,{draft:'Check paused occurrence'});
+        if(!addReminder(session(id)!,a,Date.now()+150,interval,false,!!interval))throw Error('Missing reminder');
+        await waitUntil(()=>!!completeHub);
+        const claim=ops().alarms![0];
+        pauseAutomation();pauseAutomation();changeReminder(claim.id,true);
+        if(ops().alarms![0].active||!ops().alarms![0].claimed)throw Error('Premature reactivation');
+        completeHub!({thread:'temporary',text:'completed during pause'});completeHub=undefined;
+        await waitUntil(()=>!ops().alarms?.[0]?.claimed);
+        const receipt=ops().alarms?.[0];
+        if(interval){
+          if(!receipt||receipt.active||!receipt.last||receipt.lastReport!=='completed during pause'||
+             receipt.due!==claim.due+interval)throw Error('Lost receipt or wrong next occurrence');
+          changeReminder(claim.id,true);
+          if(!ops().alarms![0].active||ops().alarms![0].due<=Date.now())throw Error('Resent completed occurrence');
+          changeReminder(claim.id);
+        }else if(receipt)throw Error('Completed one-shot was not removed');
+        if(requests.length!==start+1)throw Error('More than one dispatch for the occurrence');
+      }
       return flushed();
     },
     async verifySnapshot(){

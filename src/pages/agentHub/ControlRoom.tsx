@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Activity, BookOpen, CalendarClock, ChevronRight, Cpu, DatabaseBackup, Folder, Gauge, LockKeyhole, Pause, Plug, Store, Trash2 } from 'lucide-react';
-import { available, changeReminder, changeView, connections, pauseAutomation, sampleResources, short, useBoard, zoom, type Resources } from './hub';
+import { available, changeReminder, changeView, connections, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
 import { allowance, backupOps, clean, persist, recoverOps, useOps } from './operations';
 import { approvalTarget, controls, workerLimit, type Controls, type SharedNote } from './control';
 import { Business } from './Business';
@@ -68,11 +68,11 @@ function Live(){
             <button onClick={()=>zoom(x.session)}><b>{x.text.slice(0,80)}</b><small>{when(x.due)}{x.resume?' · Tự tiếp tục':''}</small></button>
             {x.last&&<small>Hoàn tất gần nhất {when(x.last)}</small>}
             {x.lastReport&&<details><summary>Kết quả gần nhất</summary><pre>{x.lastReport}</pre></details>}
-            {x.reason&&<small>{x.reason}</small>}
+            {x.reason&&<small>{stoppingReminder(x)?'Sẽ tạm dừng sau lượt hiện tại.':x.reason}</small>}
             <div className="cr-actions"><button className="outlined" disabled={x.claimed} onClick={()=>changeReminder(x.id,!x.active)}>{x.claimed?'Đang xử lý':x.active?'Tạm dừng':'Bật lịch'}</button>
             <button aria-label="Xóa lịch" onClick={()=>{if(window.confirm('Xóa lịch gửi này?'))changeReminder(x.id)}}><Trash2/></button></div>
           </div>)}
-          <div className="cr-actions"><button className="outlined" disabled={!op.armed&&!active} onClick={pauseAutomation}><Pause/> Dừng nhận việc và lịch mới</button></div>
+          <div className="cr-actions"><button className="outlined" disabled={!op.armed&&!active&&!alarms.some(x=>x.claimed&&!stoppingReminder(x))} onClick={pauseAutomation}><Pause/> Dừng nhận việc và lịch mới</button></div>
           <small>Giữ nguyên lượt đang chạy. Đặt lịch trong menu Cách gửi của phiên chỉ đọc.</small>
         </section>
         <section className="cr-panel"><h3><Plug/> Kết nối</h3>

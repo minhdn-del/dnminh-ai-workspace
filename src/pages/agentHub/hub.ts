@@ -902,6 +902,14 @@ export async function sampleResources(){
 let alarmTimer:number|undefined;
 let firing=false;
 const retryAlarm=new WeakMap<Reminder,number>();
+// Keep the exact reservation valid until its receipt is applied. A pause
+// changes the next occurrence, never the identity of an in-flight request.
+const pauseAfterRun=new WeakSet<Reminder>();
+function pauseReminder(x:Reminder){
+  if(x.claimed){pauseAfterRun.add(x);return x}
+  return x.active?{...x,active:false}:x;
+}
+export const stoppingReminder=(x:Reminder)=>pauseAfterRun.has(x);
 const wakeTime=(x:Reminder)=>Math.max(x.due,retryAlarm.get(x)??0);
 function schedule(){
   window.clearTimeout(alarmTimer);
@@ -912,7 +920,7 @@ function schedule(){
 export function changeReminder(id:string,active?:boolean){
   const alarms=ops().alarms||[];
   if(active&&alarms.some(x=>x.id===id&&x.claimed))return;
-  persist({alarms:active===undefined?alarms.filter(x=>x.id!==id):alarms.map(x=>x.id===id?{...x,active,reason:undefined}:x)});
+  persist({alarms:active===undefined?alarms.filter(x=>x.id!==id):alarms.map(x=>x.id!==id?x:active?{...x,active:true,reason:undefined}:pauseReminder(x))});
   schedule();
 }
 export function addReminder(s:Session,a:Identity,due:number,interval:number,visible:boolean,resume=false){
@@ -960,6 +968,7 @@ async function fire(){
     const reserved={...alarm,active:false,claimed:true,reason:'Đã nhận lượt. Nếu bị ngắt, hãy kiểm tra trước khi bật lại.'};
     if(!persist({alarms:ops().alarms?.map(x=>x===alarm?reserved:x)})||!await flushed()||
        session(s.id)!==s||!board.accounts.includes(a)||!ops().alarms?.includes(reserved))return;
+    if(pauseAfterRun.has(reserved)){replace(reserved,{reason:'Đã tạm dừng trước khi gửi.'});return}
     if(alarm.visible)zoom(s.id);
     dispatched=true;
     const result=await attempt(s.id,undefined,undefined,undefined,false,alarm);
@@ -967,7 +976,10 @@ async function fire(){
     if(!result){replace(reserved,{reason:'Chưa hoàn tất. Kiểm tra phiên trước khi bật lại.'});return}
     const last=Date.now(),due=nextDue(alarm.due,alarm.interval,last);
     const lastReport=alarm.resume?clean(result).slice(0,12000):undefined;
-    persist({alarms:ops().alarms?.flatMap(x=>x!==reserved?[x]:due?[{...alarm,due,last,lastReport,reason:undefined}]:[])});
+    const paused=pauseAfterRun.has(reserved);
+    const finished={...alarm,due:due??alarm.due,last,lastReport,active:!paused,
+      reason:paused?'Đã hoàn tất lượt hiện tại và tạm dừng các kỳ sau.':undefined};
+    persist({alarms:ops().alarms?.flatMap(x=>x!==reserved?[x]:due?[finished]:[])});
 
   }catch{tell('Lịch đã dừng. Hãy kiểm tra kết quả trong phiên.')}
   finally{
@@ -979,7 +991,7 @@ async function fire(){
 }
 export function pauseAutomation(){
   pauseQueue('Đã dừng nhận việc và lịch mới. Các lượt đang làm vẫn tiếp tục.');
-  persist({alarms:ops().alarms?.map(a=>({...a,active:false}))});
+  persist({alarms:ops().alarms?.map(pauseReminder)});
   schedule();
 }
 type Order={job:TeamJob;text:string;complexity?:string;advisor?:boolean;peer?:boolean;requiredMcp?:string};

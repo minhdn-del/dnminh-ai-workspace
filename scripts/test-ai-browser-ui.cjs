@@ -708,6 +708,8 @@ async function run() {
   await capturePanel('business-2.0.png');
   await hubClick('Về tra cứu');
   assert.equal(await ev('window.verifyRuntime()'),true,'scheduler and connection recovery');
+  assert.equal(await ev('window.verifyPause()'),true,'a global pause preserves the receipt and skips the completed occurrence');
+  result.schedulePause=true;
   assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');
   result.agentHubV2=true;
 
