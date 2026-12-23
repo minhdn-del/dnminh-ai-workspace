@@ -57,6 +57,14 @@ impl Key {
         Ok(Key(k))
     }
 
+    /// Deletes a key with everything below it.
+    pub fn remove(root: HKEY, path: &str) {
+        // SAFETY: valid path pointer.
+        unsafe {
+            let _ = RegDeleteTreeW(root, W::new(path).p());
+        }
+    }
+
     pub fn sub(&self, name: &str) -> Option<Key> {
         Self::open_as(self.0, name, KEY_READ | KEY_WOW64_64KEY).ok()
     }

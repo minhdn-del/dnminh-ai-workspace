@@ -2,10 +2,12 @@
 
 #[cfg(feature = "demo")]
 mod demo;
+pub mod install;
 pub mod jobs;
 pub mod mail;
 pub mod monitor;
 mod pages;
+pub mod setup;
 pub mod state;
 pub mod tray;
 pub mod window;
@@ -24,6 +26,7 @@ use crate::sys::{battery, disk, files, startup};
 use crate::ui::{id, Align, Color, Font, Icon, Kind, Rect, Tone, Ui};
 use mail::{Live, Mail, Msg, Power};
 use monitor::Cmd;
+use setup::Setup;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
@@ -60,7 +63,6 @@ impl Page {
 pub enum ToastAct {
     Undo(i64),
     Reopen(Vec<String>),
-    Open(String),
 }
 
 struct Toast {
@@ -109,8 +111,6 @@ pub struct App {
     pub ram: VecDeque<f32>,
     pub cpu: VecDeque<f32>,
     pub optimizing: bool,
-    /// Bytes from the last clean-up by hand, for the figure under the button.
-    pub gained: Option<(u64, Instant)>,
 
     pub bg_tab: usize,
     /// Suggested apps the user wants to spare this time.
@@ -150,11 +150,15 @@ pub struct App {
     pub pictures: Vec<(String, crate::sys::icons::Pixels)>,
     /// Note for the notification area.
     pub notice: Option<(String, String)>,
+    /// Installing or removing instead of running.
+    pub setup: Option<Setup>,
+    /// The window should close.
+    pub leave: bool,
     pub demo: bool,
 }
 
 impl App {
-    pub fn new(page: Page) -> App {
+    pub fn new(page: Page, setup: Option<Setup>) -> App {
         let (tx, rx) = channel();
         let mail = Mail::new(tx);
         let set = state::load_settings();
@@ -174,7 +178,6 @@ impl App {
             ram: VecDeque::new(),
             cpu: VecDeque::new(),
             optimizing: false,
-            gained: None,
             bg_tab: 0,
             spared: HashSet::new(),
             show_rest: false,
@@ -204,18 +207,24 @@ impl App {
             toast: None,
             pictures: vec![],
             notice: None,
+            setup,
+            leave: false,
             demo: false,
             set,
         };
         #[cfg(feature = "demo")]
-        demo::fill(&mut app);
-        if !app.demo {
+        if app.setup.is_none() {
+            demo::fill(&mut app);
+        }
+        if !app.demo && app.setup.is_none() {
             app.monitor = Some(monitor::start(app.mail.clone(), app.set.clone()));
         }
         app
     }
 
-    pub fn quit(&mut self) {
+    /// Finishes work on files, then lets go of other programs.
+    pub fn quit(&mut self, most: Duration) {
+        jobs::settle(most);
         if let Some(m) = &mut self.monitor {
             m.quit();
         }
@@ -270,9 +279,25 @@ impl App {
         }
     }
 
+    /// Has everything the advice rests on been looked at?
+    pub fn is_checked(&self) -> bool {
+        self.junk.len() == junk::KINDS.len() && self.growth.is_some() && self.startup.is_some() && self.programs.is_some()
+    }
+
+    /// Reads everything on this page again.
+    fn refresh(&mut self) {
+        (self.junk_at, self.power_at) = (None, None);
+        match self.page {
+            Page::Sort if !self.sort.running => self.analyse(),
+            Page::Space if self.scan.is_none() => self.scan = jobs::scan(&self.mail, false),
+            _ => {}
+        }
+        self.enter();
+    }
+
     /// Loads what the page needs, keeping what is still fresh.
     fn enter(&mut self) {
-        if self.demo {
+        if self.demo || self.setup.is_some() {
             return;
         }
         self.tell(Cmd::Detail(matches!(self.page, Page::Memory | Page::Background | Page::Power)));
@@ -520,7 +545,6 @@ impl App {
             }
             Msg::Optimized { freed, trimmed, closed } => {
                 self.optimizing = false;
-                self.gained = Some((freed, Instant::now()));
                 let names: Vec<&str> = closed.iter().map(|c| c.name.as_str()).collect();
                 let act = (!closed.is_empty()).then(|| ("Mở lại", ToastAct::Reopen(closed.iter().map(|c| c.target.clone()).collect())));
                 // Below this it is measuring noise, so do not claim a gain.
@@ -674,14 +698,22 @@ impl App {
     }
 
     pub fn draw(&mut self, ui: &mut Ui) {
+        if let Some(s) = &mut self.setup {
+            self.leave |= s.draw(ui);
+            return;
+        }
         for (k, p) in self.pictures.drain(..) {
             ui.g.add_image(&k, &p);
         }
         for k in ui.i.keys.clone() {
-            if let crate::ui::Key::Page(n) = k {
-                if let Some(p) = Page::ALL.get(n) {
-                    self.go(*p);
+            match k {
+                crate::ui::Key::Page(n) => {
+                    if let Some(p) = Page::ALL.get(n) {
+                        self.go(*p);
+                    }
                 }
+                crate::ui::Key::Refresh if !self.demo => self.refresh(),
+                _ => {}
             }
         }
         let mut body = ui.area;
@@ -716,10 +748,7 @@ impl App {
         let accent = ui.t.accent;
         let mut c = r.pad(8.0, 0.0);
         c.skip(18.0);
-        let logo = c.top(30.0).middle(30.0, 30.0);
-        ui.g.fill(logo, 9.0, accent);
-        let on = ui.t.on_accent;
-        ui.icon(Icon::Mark, logo, 20.0, on);
+        logo(ui, c.top(30.0).middle(30.0, 30.0));
         c.skip(18.0);
         let step = ((r.h - 66.0 - 70.0) / 7.0).clamp(54.0, 64.0);
         let slot = |p: Page| -> Rect {
@@ -811,7 +840,6 @@ impl App {
             match self.toast.take().and_then(|t| t.act).map(|a| a.1) {
                 Some(ToastAct::Undo(id)) => jobs::undo(&self.mail, id),
                 Some(ToastAct::Reopen(v)) => jobs::open(&self.mail, v),
-                Some(ToastAct::Open(p)) => jobs::reveal(&self.mail, p),
                 None => {}
             }
         }
@@ -863,6 +891,17 @@ impl App {
         } else if !open {
             ui.again();
         }
+    }
+}
+
+/// The app's own mark, the same in light and dark.
+fn logo(ui: &mut Ui, r: Rect) {
+    const GREEN: Color = Color::hex(0x128C71);
+    ui.g.fill(r, r.w * 0.27, GREEN);
+    let (x, y) = r.center();
+    ui.g.icon(Icon::Drop, x, y, r.w * 0.8, Color::WHITE, 0.0);
+    if r.w >= 28.0 {
+        ui.g.icon(Icon::Shine, x, y, r.w * 0.8, GREEN, r.w * 0.045);
     }
 }
 

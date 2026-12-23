@@ -335,12 +335,21 @@ pub fn own_on() -> bool {
 }
 
 pub fn set_own(on: bool) -> bool {
+    let me = std::env::current_exe().map(|e| e.display().to_string());
+    set_own_to(me.ok().as_deref().filter(|_| on))
+}
+
+/// Starts this program at sign-in, or nothing.
+pub fn set_own_to(exe: Option<&str>) -> bool {
     let Ok(k) = Key::write(HKCU, RUN) else { return false };
-    if !on {
+    let Some(exe) = exe else {
+        // Leave no trace of a choice about a program that is not there.
+        if let Ok(a) = Key::write(HKCU, &format!(r"{APPROVED}\Run")) {
+            let _ = a.delete(OWN);
+        }
         return k.delete(OWN).is_ok();
-    }
-    let Ok(exe) = std::env::current_exe() else { return false };
-    k.set_string(OWN, &format!("\"{}\" --hidden", exe.display())).is_ok() && approve(HKCU, "Run", OWN, true).is_ok()
+    };
+    k.set_string(OWN, &format!("\"{exe}\" --hidden")).is_ok() && approve(HKCU, "Run", OWN, true).is_ok()
 }
 
 #[cfg(test)]

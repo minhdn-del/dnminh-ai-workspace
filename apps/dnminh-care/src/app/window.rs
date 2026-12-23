@@ -1,13 +1,14 @@
 //! The window: its frame, input, painting, and life in the notification area.
 
 use super::mail::{self, WM_MAIL, WM_SHOW, WM_TRAY};
+use super::setup::{self, Setup};
 use super::{state, tray::Tray, App, Page};
 use crate::sys::reg::{Key as Reg, HKCU};
 use crate::sys::{memory, W};
 use crate::ui::ctx::{Input, Memory};
 use crate::ui::{theme, Color, Gfx, Icon, Key, Rect, Ui};
 use std::cell::RefCell;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use windows::core::{w, Result, BOOL, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
@@ -21,12 +22,20 @@ use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABS_AUTOHIDE, APP
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub const CLASS: PCWSTR = w!("DNMINH.Care");
+pub const SETUP_CLASS: PCWSTR = w!("DNMINH.Care.Setup");
 /// Asks a running copy to end; used by the installer.
 pub const WM_LEAVE: u32 = WM_APP + 4;
 
 const CAPTION: f32 = 40.0;
 const BUTTON: (f32, f32) = (46.0, 32.0);
 const FRAME_TIMER: usize = 1;
+
+/// How the program was asked to start.
+pub struct Start {
+    pub page: Page,
+    pub hidden: bool,
+    pub setup: Option<Setup>,
+}
 
 /// Things to do once the window state is no longer borrowed, because they send messages back.
 #[derive(Clone, Copy, PartialEq)]
@@ -59,6 +68,8 @@ struct Shell {
     seen: bool,
     last: Instant,
     moving: bool,
+    /// The small installer window: one size, no notification icon, nothing to remember.
+    fixed: bool,
 }
 
 thread_local! {
@@ -164,7 +175,7 @@ impl Shell {
         self.app.draw(&mut ui);
         // SAFETY: plain query.
         let zoomed = unsafe { IsZoomed(self.hwnd) }.as_bool();
-        caption(&mut ui, self.hot, self.down, zoomed);
+        caption(&mut ui, self.hot, self.down, zoomed, self.fixed);
         let next = ui.finish();
         if !g.end() {
             // The surface was lost; pictures live on it, so ask for them again.
@@ -175,6 +186,9 @@ impl Shell {
         self.moving = next == Some(0);
         // SAFETY: own window.
         unsafe {
+            if self.app.leave {
+                let _ = PostMessageW(Some(self.hwnd), WM_LEAVE, WPARAM(0), LPARAM(0));
+            }
             let _ = KillTimer(Some(self.hwnd), FRAME_TIMER);
             match next {
                 Some(0) => self.invalidate(),
@@ -197,6 +211,10 @@ impl Shell {
         let (px, py, w) = (p.x as f32 / s, p.y as f32 / s, self.size().0 as f32 / s);
         // SAFETY: plain query.
         let zoomed = unsafe { IsZoomed(self.hwnd) }.as_bool();
+        if self.fixed {
+            let free = !self.mem.controls.iter().any(|r| r.contains((px, py)));
+            return if py < BUTTON.1 && px >= w - BUTTON.0 { HTCLOSE } else if free { HTCAPTION } else { HTCLIENT };
+        }
         if !zoomed && py < 5.0 {
             return if px < 10.0 { HTTOPLEFT } else if px > w - 10.0 { HTTOPRIGHT } else { HTTOP };
         }
@@ -414,6 +432,15 @@ impl Shell {
                 self.invalidate();
                 if asleep { Act::None } else { Act::Paint }
             }
+            // Behind the lock screen nobody is looking.
+            WM_WTSSESSION_CHANGE => {
+                match wp.0 as u32 {
+                    WTS_SESSION_LOCK => self.app.rest(true),
+                    WTS_SESSION_UNLOCK if !self.asleep => self.app.rest(false),
+                    _ => {}
+                }
+                Act::None
+            }
             WM_SETTINGCHANGE | WM_THEMECHANGED => {
                 self.dark = system_dark();
                 self.mem.still = animations_off();
@@ -421,13 +448,14 @@ impl Shell {
                 self.invalidate();
                 Act::Default
             }
+            WM_CLOSE if self.app.setup.as_ref().is_some_and(Setup::is_busy) => Act::None,
             WM_CLOSE => {
                 if self.app.set.stay && self.tray.is_there() { Act::Hide } else { Act::Quit }
             }
             WM_SHOW => Act::Show,
             WM_LEAVE => Act::Quit,
             WM_ENDSESSION if wp.0 != 0 => {
-                self.app.quit();
+                self.app.quit(Duration::from_secs(4));
                 Act::None
             }
             WM_TRAY => match (lp.0 & 0xFFFF) as u32 {
@@ -436,7 +464,7 @@ impl Shell {
                 WM_CONTEXTMENU => Act::Menu((wp.0 & 0xFFFF) as i16 as i32, ((wp.0 >> 16) & 0xFFFF) as i16 as i32),
                 _ => Act::None,
             },
-            _ if msg == TASKBAR.with(|m| *m) => {
+            _ if msg == TASKBAR.with(|m| *m) && !self.fixed => {
                 self.tray.add();
                 Act::None
             }
@@ -446,7 +474,7 @@ impl Shell {
 }
 
 /// Minimise, maximise and close, where Windows users expect them.
-fn caption(ui: &mut Ui, hot: u32, down: u32, zoomed: bool) {
+fn caption(ui: &mut Ui, hot: u32, down: u32, zoomed: bool, fixed: bool) {
     let (text, muted, line) = (ui.t.text, ui.t.muted, ui.t.line);
     let red = Color::hex(0xD13438);
     let list = [
@@ -454,7 +482,7 @@ fn caption(ui: &mut Ui, hot: u32, down: u32, zoomed: bool) {
         (HTMAXBUTTON, if zoomed { Icon::Restore } else { Icon::Maximize }),
         (HTMINBUTTON, Icon::Minimize),
     ];
-    for (i, (code, icon)) in list.into_iter().enumerate() {
+    for (i, (code, icon)) in list.into_iter().enumerate().take(if fixed { 1 } else { 3 }) {
         let r = Rect::new(ui.area.w - (i + 1) as f32 * BUTTON.0, 0.0, BUTTON.0, BUTTON.1);
         let h = ui.anim(crate::ui::id(("caption", i)), if hot == code { 1.0 } else { 0.0 }, 24.0);
         let press = if down == code { 0.75 } else { 1.0 };
@@ -487,7 +515,7 @@ fn show(hwnd: HWND) {
             // Draw before the window can be seen, so it never flashes empty.
             let hide = BOOL(1);
             let _ = DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &hide as *const _ as *const _, 4);
-            let how = if first && state::load().maximized { SW_SHOWMAXIMIZED } else { SW_SHOW };
+            let how = if first && !is_fixed() && state::load().maximized { SW_SHOWMAXIMIZED } else { SW_SHOW };
             let _ = ShowWindow(hwnd, how);
             let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
             let hide = BOOL(0);
@@ -497,7 +525,14 @@ fn show(hwnd: HWND) {
     }
 }
 
+fn is_fixed() -> bool {
+    with(|s| s.fixed).unwrap_or(false)
+}
+
 fn remember(hwnd: HWND) {
+    if is_fixed() {
+        return;
+    }
     let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
     // SAFETY: struct carries its size.
     if unsafe { GetWindowPlacement(hwnd, &mut p) }.is_ok() {
@@ -546,8 +581,8 @@ fn quit(hwnd: HWND) {
             let _ = ShowWindow(hwnd, SW_HIDE);
         }
         with(|s| {
-            s.app.quit();
             s.tray.remove();
+            s.app.quit(Duration::from_secs(20));
         });
         let _ = DestroyWindow(hwnd);
     }
@@ -581,7 +616,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             WM_NCHITTEST => {
                 let r = DefWindowProcW(hwnd, msg, wp, lp);
                 if r.0 as u32 != HTCLIENT {
-                    return r;
+                    return if is_fixed() && (HTLEFT..=HTBOTTOMRIGHT).contains(&(r.0 as u32)) { LRESULT(HTBORDER as isize) } else { r };
                 }
                 let (x, y) = ((lp.0 & 0xFFFF) as i16 as i32, ((lp.0 >> 16) & 0xFFFF) as i16 as i32);
                 return with(|s| s.hit(x, y)).map_or(r, |h| LRESULT(h as isize));
@@ -590,6 +625,11 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 let m = &mut *(lp.0 as *mut MINMAXINFO);
                 let s = GetDpiForWindow(hwnd) as f32 / 96.0;
                 let w = work_area(hwnd);
+                if is_fixed() {
+                    let (x, y) = setup_size(hwnd);
+                    (m.ptMinTrackSize, m.ptMaxTrackSize) = (POINT { x, y }, POINT { x, y });
+                    return LRESULT(0);
+                }
                 m.ptMinTrackSize = POINT {
                     x: ((880.0 * s) as i32).min(w.right - w.left),
                     y: ((600.0 * s) as i32).min(w.bottom - w.top),
@@ -626,8 +666,16 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     }
 }
 
+/// Outer size of the installer window, with the invisible borders around it.
+fn setup_size(hwnd: HWND) -> (i32, i32) {
+    // SAFETY: plain query.
+    let s = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
+    let f = frame(hwnd);
+    ((setup::SIZE.0 * s) as i32 + 2 * f, (setup::SIZE.1 * s) as i32 + f)
+}
+
 /// First size: comfortable, but never larger than the screen.
-fn place(hwnd: HWND, saved: Option<[i32; 4]>) {
+fn place(hwnd: HWND, saved: Option<[i32; 4]>, fixed: bool) {
     let area = work_area(hwnd);
     // SAFETY: own window.
     unsafe {
@@ -638,6 +686,10 @@ fn place(hwnd: HWND, saved: Option<[i32; 4]>) {
             r[2] - r[0] > 200 && r[3] - r[1] > 200 && !MonitorFromRect(&p, MONITOR_DEFAULTTONULL).is_invalid()
         });
         let (x, y, w, h) = match on_screen {
+            _ if fixed => {
+                let (w, h) = setup_size(hwnd);
+                (area.left + (aw - w) / 2, area.top + (ah - h) / 2, w, h)
+            }
             Some(r) => (r[0], r[1], r[2] - r[0], r[3] - r[1]),
             None => {
                 let w = ((1056.0 * s) as i32).min(aw * 94 / 100);
@@ -649,7 +701,9 @@ fn place(hwnd: HWND, saved: Option<[i32; 4]>) {
     }
 }
 
-pub fn run(page: Page, hidden: bool) -> Result<()> {
+pub fn run(start: Start) -> Result<()> {
+    let fixed = start.setup.is_some();
+    let class_name = if fixed { SETUP_CLASS } else { CLASS };
     // SAFETY: creates one window on this thread and pumps its messages until it is destroyed.
     unsafe {
         let me: HINSTANCE = GetModuleHandleW(None)?.into();
@@ -662,15 +716,15 @@ pub fn run(page: Page, hidden: bool) -> Result<()> {
             hIcon: icon(GetSystemMetrics(SM_CXICON)),
             hIconSm: icon(GetSystemMetrics(SM_CXSMICON)),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
-            lpszClassName: CLASS,
+            lpszClassName: class_name,
             ..Default::default()
         };
         RegisterClassExW(&class);
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            CLASS,
+            class_name,
             W::new("DNMINH Care").p(),
-            WS_OVERLAPPEDWINDOW,
+            if fixed { WS_OVERLAPPEDWINDOW & !WS_MAXIMIZEBOX } else { WS_OVERLAPPEDWINDOW },
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -685,7 +739,7 @@ pub fn run(page: Page, hidden: bool) -> Result<()> {
         let saved = state::load();
         let shell = Shell {
             hwnd,
-            app: App::new(page),
+            app: App::new(start.page, start.setup),
             gfx: None,
             mem: Memory::new(animations_off()),
             input: Input::default(),
@@ -699,13 +753,16 @@ pub fn run(page: Page, hidden: bool) -> Result<()> {
             seen: false,
             last: Instant::now(),
             moving: false,
+            fixed,
         };
         shell.dress();
         SHELL.with(|s| *s.borrow_mut() = Some(shell));
-        place(hwnd, saved.window);
-        with(|s| s.tray.add());
-        let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
-        if hidden {
+        place(hwnd, saved.window, fixed);
+        if !fixed {
+            with(|s| s.tray.add());
+            let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
+        }
+        if start.hidden {
             memory::trim_self();
         } else {
             show(hwnd);

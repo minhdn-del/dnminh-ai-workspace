@@ -71,7 +71,7 @@ fn empty(ui: &mut Ui, r: Rect, icon: Icon, text: &str) {
 }
 
 /// Turning arc, with an optional known share of the work done.
-fn busy(ui: &mut Ui, x: f32, y: f32, radius: f32, share: Option<f32>) {
+pub fn busy(ui: &mut Ui, x: f32, y: f32, radius: f32, share: Option<f32>) {
     let (track, accent) = (ui.t.track, ui.t.accent);
     let w = (radius * 0.2).max(2.0);
     ui.g.ring(x, y, radius, 1.0, w, track);

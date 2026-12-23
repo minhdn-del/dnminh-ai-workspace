@@ -285,9 +285,10 @@ impl Gfx {
         }
     }
 
+    /// Draws an icon in lines of the given weight, or filled when the weight is 0.
     pub fn icon(&mut self, i: Icon, cx: f32, cy: f32, size: f32, color: Color, weight: f32) {
         if !self.shapes.contains_key(&i) {
-            let Ok(g) = self.geometry(&path::parse(i.path()), false) else { return };
+            let Ok(g) = self.geometry(&path::parse(i.path()), true) else { return };
             self.shapes.insert(i, g);
         }
         let g = &self.shapes[&i];
@@ -296,7 +297,11 @@ impl Gfx {
         // SAFETY: as above; the transform is put back.
         unsafe {
             t.rt.SetTransform(&Matrix3x2 { M11: k, M12: 0.0, M21: 0.0, M22: k, M31: cx - size / 2.0, M32: cy - size / 2.0 });
-            t.rt.DrawGeometry(g, &t.brush, weight / k, &self.round);
+            if weight > 0.0 {
+                t.rt.DrawGeometry(g, &t.brush, weight / k, &self.round);
+            } else {
+                t.rt.FillGeometry(g, &t.brush, None);
+            }
             t.rt.SetTransform(&Matrix3x2::identity());
         }
     }

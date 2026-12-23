@@ -7,9 +7,33 @@ use crate::core::settings::Settings;
 use crate::core::store;
 use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, organizer, recycle, startup, usage, Com};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
+
+/// Jobs that are changing files right now.
+static WRITING: AtomicUsize = AtomicUsize::new(0);
+
+struct Writing;
+impl Writing {
+    fn new() -> Writing {
+        WRITING.fetch_add(1, Ordering::AcqRel);
+        Writing
+    }
+}
+impl Drop for Writing {
+    fn drop(&mut self) {
+        WRITING.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+/// Lets work on files come to an end before the process does.
+pub fn settle(most: Duration) {
+    let t = Instant::now();
+    while WRITING.load(Ordering::Acquire) > 0 && t.elapsed() < most {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
 
 fn job(name: &str, mail: &Mail, f: impl FnOnce(&Mail) + Send + 'static) {
     let mail = mail.clone();
@@ -30,7 +54,9 @@ pub fn measure_junk(mail: &Mail) {
 }
 
 pub fn clean_junk(mail: &Mail, ids: Vec<&'static str>) {
+    let busy = Writing::new();
     job("clean", mail, move |m| {
+        let _busy = busy;
         let is_admin = |id: &&'static str| junk::KINDS.iter().any(|k| k.id == *id && k.admin);
         let (admin, plain): (Vec<_>, Vec<_>) = ids.into_iter().partition(is_admin);
         let mut bytes = 0;
@@ -99,7 +125,9 @@ pub fn scan(mail: &Mail, quiet: bool) -> Option<Arc<disk::Progress>> {
 
 /// Sends items to the Recycle Bin.
 pub fn trash(mail: &Mail, items: Vec<(String, u64)>) {
+    let busy = Writing::new();
     job("trash", mail, move |m| {
+        let _busy = busy;
         let ok = recycle::send(&items);
         m.send(Msg::Trashed(items.into_iter().zip(ok).map(|((p, n), k)| (p, n, k)).collect()));
     });
@@ -129,7 +157,9 @@ pub fn analyse(mail: &Mail, root: String, fresh_hours: u32) -> Arc<organizer::Pr
 }
 
 pub fn sort(mail: &Mail, root: String, entries: Vec<Entry>, todo: Vec<Decision>, learned: Vec<(usize, String)>) {
+    let busy = Writing::new();
     job("sort", mail, move |m| {
+        let _busy = busy;
         if !learned.is_empty() {
             let mut rules = organizer::load_rules();
             for (i, dest) in &learned {
@@ -148,7 +178,9 @@ pub fn auto_sort(mail: &Mail, set: &Settings) {
     let mut roots: Vec<String> = files::downloads().into_iter().collect();
     roots.extend(set.folders.iter().cloned());
     let hours = set.fresh_hours.max(24 * 7);
+    let busy = Writing::new();
     job("auto sort", mail, move |m| {
+        let _busy = busy;
         let rules = organizer::load_rules();
         for r in roots {
             let Some(j) = organizer::analyse(&r, &rules, hours, &organizer::Progress::default()) else { continue };
@@ -163,7 +195,9 @@ pub fn auto_sort(mail: &Mail, set: &Settings) {
 }
 
 pub fn undo(mail: &Mail, id: i64) {
+    let busy = Writing::new();
     job("undo", mail, move |m| {
+        let _busy = busy;
         let (good, bad) = organizer::undo(id);
         m.send(Msg::Undone(good, bad));
         m.send(Msg::History(organizer::history()));

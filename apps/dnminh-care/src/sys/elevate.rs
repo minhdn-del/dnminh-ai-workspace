@@ -69,6 +69,24 @@ fn launch(exe: &str, args: &str, admin: bool, wait: bool) -> Option<u32> {
     }
 }
 
+/// Does this process have administrator rights already?
+pub fn is_admin() -> bool {
+    use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    let mut t = Default::default();
+    let mut e = TOKEN_ELEVATION::default();
+    let mut n = 0;
+    // SAFETY: buffer and size match; the token is closed by the guard.
+    unsafe {
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t).is_err() {
+            return false;
+        }
+        let t = Handle(t);
+        GetTokenInformation(t.0, TokenElevation, Some(&mut e as *mut _ as *mut _), size_of::<TOKEN_ELEVATION>() as u32, &mut n).is_ok()
+            && e.TokenIsElevated != 0
+    }
+}
+
 /// Starts another program normally; it may ask for elevation by itself.
 pub fn start(exe: &str, args: &str) -> bool {
     !exe.is_empty() && launch(exe, args, false, false).is_some()

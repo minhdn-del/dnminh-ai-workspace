@@ -49,7 +49,9 @@ fn read(color: HBITMAP, mask: Option<HBITMAP>) -> Option<Pixels> {
         ReleaseDC(None, dc);
         let mut data = data?;
         settle(&mut data, mask.as_deref());
-        Some(Pixels { width: w as u32, height: h as u32, data })
+        // A solid black square means Windows had nothing to give.
+        let blank = data.chunks_exact(4).all(|p| p == [0, 0, 0, 255]);
+        (!blank).then_some(Pixels { width: w as u32, height: h as u32, data })
     }
 }
 

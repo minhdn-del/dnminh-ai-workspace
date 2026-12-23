@@ -40,9 +40,7 @@ fn ring(a: &mut App, ui: &mut Ui, r: Rect) {
     ui.text_mid("RAM", Font::SmallStrong, row(-52.0, 20.0), muted);
     ui.text_mid(&fmt::percent(v * 100.0), Font::Hero, row(-36.0, 64.0), text);
     if m.total > 0 {
-        let (used, unit) = size(m.used());
-        let (total, _) = size(m.total);
-        ui.text_mid(&format!("{used} / {total} {unit}"), Font::Small, row(30.0, 20.0), muted);
+        ui.text_mid(&fmt::part_of(m.used(), m.total), Font::Small, row(30.0, 20.0), muted);
     }
     let b = Rect::new(x - 84.0, r.bottom() - 64.0, 168.0, 42.0);
     if a.optimizing {
@@ -167,9 +165,15 @@ fn tips(a: &mut App, ui: &mut Ui, mut r: Rect) {
         ui.card(b);
         let mut c = b.pad(20.0, 0.0);
         let at = c.left(36.0).band(36.0);
-        ui.badge(Icon::Check, at, Tone::Accent);
         c.left(14.0);
-        ui.text("Máy đang ổn", Font::Head, c, text);
+        if a.is_checked() {
+            ui.badge(Icon::Check, at, Tone::Accent);
+            ui.text("Máy đang ổn", Font::Head, c, text);
+        } else {
+            // Good news has to wait until everything has been looked at.
+            busy(ui, at.x + 18.0, at.y + 18.0, 11.0, None);
+            ui.text("Đang xem máy", Font::Head, c, muted);
+        }
         return;
     }
     r.skip(6.0);

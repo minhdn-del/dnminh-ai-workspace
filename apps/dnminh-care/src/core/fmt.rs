@@ -22,21 +22,32 @@ pub fn bytes(n: u64) -> String {
     format!("{v} {unit}")
 }
 
+/// The unit a size reads best in.
+fn unit(n: u64) -> (u64, &'static str) {
+    // Switch units slightly early so "1000 MB" reads "1 GB".
+    if n >= 1000 * GB {
+        (1024 * GB, "TB")
+    } else if n >= 1000 * MB {
+        (GB, "GB")
+    } else if n >= 1000 * KB || n == 0 {
+        (MB, "MB")
+    } else {
+        (KB, "KB")
+    }
+}
+
 /// ("5,9", "GB") for layouts that style the unit separately.
 pub fn split_bytes(n: u64) -> (String, &'static str) {
-    let f = n as f64;
-    // Switch units slightly early so "1000 MB" reads "1 GB".
-    if f >= 1000.0 * GB as f64 {
-        (decimal(f / (1024.0 * GB as f64)), "TB")
-    } else if f >= 1000.0 * MB as f64 {
-        (decimal(f / GB as f64), "GB")
-    } else if f >= 1000.0 * KB as f64 {
-        (format!("{:.0}", f / MB as f64), "MB")
-    } else if n == 0 {
-        ("0".into(), "MB")
-    } else {
-        (format!("{:.0}", (f / KB as f64).max(1.0)), "KB")
-    }
+    let (per, name) = unit(n);
+    let v = n as f64 / per as f64;
+    (if per >= GB { decimal(v) } else { format!("{:.0}", v.max((n > 0) as u8 as f64)) }, name)
+}
+
+/// "9,7 / 15,7 GB": both in the unit of the second.
+pub fn part_of(part: u64, whole: u64) -> String {
+    let (per, name) = unit(whole);
+    let n = |x: u64| if per >= GB { decimal(x as f64 / per as f64) } else { format!("{:.0}", x as f64 / per as f64) };
+    format!("{} / {} {name}", n(part), n(whole))
 }
 
 /// 12.345
@@ -126,6 +137,8 @@ mod tests {
         assert_eq!(bytes((5.9 * GB as f64) as u64), "5,9 GB");
         assert_eq!(bytes(238 * GB), "238 GB");
         assert_eq!(bytes(1863 * GB), "1,8 TB");
+        assert_eq!(part_of(738 * MB, 16 * GB), "0,7 / 16 GB");
+        assert_eq!(part_of(300 * GB, 2048 * GB), "0,3 / 2 TB");
     }
 
     #[test]

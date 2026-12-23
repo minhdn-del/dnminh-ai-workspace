@@ -41,6 +41,13 @@ pub fn local_low() -> String {
 pub fn program_data() -> String {
     known(&FOLDERID_ProgramData).unwrap_or_else(|| super::env("ProgramData"))
 }
+/// Where programs of this user live, without administrator rights.
+pub fn user_programs() -> String {
+    known(&FOLDERID_UserProgramFiles).unwrap_or_else(|| format!(r"{}\Programs", local()))
+}
+pub fn start_menu() -> Option<String> {
+    known(&FOLDERID_Programs)
+}
 pub fn startup_user() -> Option<String> {
     known(&FOLDERID_Startup)
 }
