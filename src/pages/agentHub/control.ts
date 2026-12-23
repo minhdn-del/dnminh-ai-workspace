@@ -1,47 +1,42 @@
 import type { Identity, Session } from './hub';
 import type { Reminder } from './operations';
-import { normalizeAccess, type Access } from './workspace';
+import { grantOf, type Grant } from './workspace';
 
 export type Strategy = 'balanced' | 'economy' | 'thorough';
 export type Controls = {
   workers: number;
   strategy: Strategy;
-  freezeEdits: boolean;
   blockFull: boolean;
   blockConnections: boolean;
   retries: number;
-  /** The access a new session starts with. The user's choice, never the app's. */
-  defaultAccess: Access;
+  /** Whether a new session starts with full access. The user's choice, never the app's. */
+  defaultAccess: Grant;
 };
 export const defaults: Controls = {
-  workers: 0, strategy: 'balanced', freezeEdits: false, blockFull: false, blockConnections: false, retries: 1, defaultAccess: 'agent',
+  workers: 0, strategy: 'balanced', blockFull: false, blockConnections: false, retries: 1, defaultAccess: 'agent',
 };
 export function controls(input?: Partial<Controls>): Controls {
   return {
     workers: Number.isInteger(input?.workers) && input!.workers! >= 1 && input!.workers! <= 8 ? input!.workers! : 0,
     strategy: input?.strategy === 'economy' || input?.strategy === 'thorough' ? input.strategy : 'balanced',
-    freezeEdits: !!input?.freezeEdits, blockFull: !!input?.blockFull, blockConnections: !!input?.blockConnections,
+    blockFull: !!input?.blockFull, blockConnections: !!input?.blockConnections,
     retries: input?.retries === 0 || input?.retries === 2 ? input.retries : 1,
-    defaultAccess: normalizeAccess(input?.defaultAccess, 'agent'),
+    defaultAccess: grantOf(input?.defaultAccess),
   };
 }
 
-type Action = {action?:string; kind?:string; op?:string; access?:string};
+type Action = {action?:string; op?:string; access?:string};
 // Only switches the user turned on in Điều hành. Nothing here is on by default.
 export function blockedAction(request: Action, policy: Controls) {
-  const {action, kind, op, access} = request;
+  const {action, op, access} = request;
   if (policy.blockConnections && action === 'connections' && !['list','catalog','probe','business'].includes(op || ''))
     return 'Đã khóa thay đổi kết nối trong Điều hành.';
   if (policy.blockFull && action === 'run' && access === 'full') return 'Đã khóa toàn quyền trong Điều hành.';
-  if (policy.freezeEdits && (action === 'worktree' || action === 'integrateWork' ||
-      action === 'run' && (access !== 'read' || kind === 'agy')))
-    return 'Đã khóa sửa tệp trong Điều hành. Chỉ có thể gửi lượt đọc.';
   return '';
 }
-/** What a session can use right now, after the user's own switches. */
-export function effectiveAccess(wanted: Access, policy: Controls): Access {
-  if (policy.freezeEdits) return 'read';
-  return policy.blockFull && wanted === 'full' ? 'agent' : wanted;
+/** What a session can use right now, after the user's own switch. */
+export function effectiveAccess(wanted: Grant, policy: Controls): Grant {
+  return policy.blockFull ? 'agent' : wanted;
 }
 export function workerLimit(measured:number, policy:Controls) {
   const machine = Math.max(1, Math.min(8, Math.trunc(measured) || 1));

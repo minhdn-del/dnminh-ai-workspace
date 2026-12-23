@@ -684,8 +684,12 @@ async function run() {
   };
   await capturePanel('control-2.0.png');
   await hubClick('Tài nguyên và quyền');
-  await ev("document.querySelector('.cr-check input').click()");
-  await until("window.boardReady() && document.querySelector('.cr-check input')?.checked",'policy save');
+  // The only access lock left is the one that refuses full access. Nothing makes a session read-only.
+  const lock="Array.from(document.querySelectorAll('.cr-check')).find(l=>l.textContent.includes('Không cho dùng toàn quyền'))?.querySelector('input')";
+  await until('!!'+lock,'the lock the user can turn on');
+  assert.equal(await ev("document.querySelector('.cr').textContent.includes('Chỉ đọc') || document.querySelector('.cr').textContent.includes('Chỉ cho đọc')"),false,'no read-only level or lock is offered to the user');
+  await ev(lock+'.click()');
+  await until('window.boardReady() && '+lock+'?.checked','policy save');
   await capturePanel('policy-2.0.png');
   await hubClick('Mộc Sinh');
   const chooseHubOption=async selector=>{
@@ -715,9 +719,11 @@ async function run() {
   await ev('void (window.fixturePause = name => new Promise(resume => { window.fixturePaused = {name, resume}; }))');
   const autonomy = ev('window.verifyAutonomy()');
   autonomy.catch(() => {});
-  await Promise.race([until("window.fixturePaused?.name === 'question'", 'the AI asks a question with choices'), autonomy.then(() => { throw new Error('The question step was skipped'); })]);
-  await capturePanel('question-2.0.png');
-  await ev('void window.fixturePaused.resume()');
+  for (const name of ['access', 'question', 'quota']) {
+    await Promise.race([until('window.fixturePaused?.name === ' + JSON.stringify(name), 'pause at ' + name), autonomy.then(() => { throw new Error('The ' + name + ' step was skipped'); })]);
+    await capturePanel(name + '-2.0.png');
+    await ev('void window.fixturePaused.resume()');
+  }
   assert.equal(await autonomy,true,'the AI directs the Workspace and work continues across accounts');
   await until("document.querySelectorAll('.dh-msg.note').length>=1 && !document.querySelector('.dh-approval')", 'conversation shows what the Workspace did');
   await capturePanel('autonomy-2.0.png');

@@ -26,7 +26,7 @@ test('a message can be sent whenever there is something to send and the account 
 });
 test('nothing but the message and the account decides whether a prompt can go', () => {
   // A running session queues the message. No folder means a plain conversation.
-  for (const changed of [{running:true},{folder:''},{access:'read' as const},{access:'full' as const},{lead:true},
+  for (const changed of [{running:true},{folder:''},{assigned:'read' as const},{access:'full' as const},{lead:true},
     {job:{id:'1',owner:'2',role:'worker' as const}},{thread:'saved',email:'other@example.com'},{thread:'saved',space:'Team B'}])
     assert.equal(canSend({...s,...changed},[user]),true);
 });

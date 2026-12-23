@@ -11,10 +11,10 @@ import {startProgress,type Timeline,type ActivityEvent,type Option} from './acti
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
-import {groupOf,projectKey,setProjectLead,titleFrom,type Work} from './coordination';
-import {capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,handoffText,low,normalizeAccess,parseDirectives,
+import {groupOf,projectKey,setProjectLead,titleFrom} from './coordination';
+import {accountStatus,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,grantOf,handoffText,low,nextReset,normalizeAccess,parseDirectives,
   pickAccounts,pool,quotaError,resultsMessage,signature,successor,visibleText,workerBrief,
-  type Access,type Assignment,type Line,type Parsed,type Report,type Task} from './workspace';
+  type Access,type Assignment,type Grant,type Line,type Parsed,type Report} from './workspace';
 import {activeControls,approve,approvedInputs,clean,editCard,flushed,initOps,ops,persist,projectNotes,ready,reserveTurn,signal,
   type Card,type Reminder} from './operations';
 
@@ -48,7 +48,7 @@ type HubMessage = ActivityEvent & {
   secret?: boolean;
 };
 export type RecordLine = Line;
-export type Repo = {group:string; name:string; branch:string; head:string; dirty:boolean; root:string;stamp?:string;connections?:{codex:string[]|null;claude:string[]|null}|null};
+export type Repo = {group:string; name:string; branch:string; head:string; dirty:boolean; root:string;connections?:{codex:string[]|null;claude:string[]|null}|null};
 export type Branch = {owner:string; batch:string; name:string};
 export type TeamJob = {id:string; owner:string; role:'lead'|'worker'};
 export type Decision = 'deny' | 'once' | 'always';
@@ -57,8 +57,10 @@ export type Session = {
   key: string;
   title: string;
   folder: string;
-  /** What the AI may do without asking. Chosen by the user and kept until they change it. */
-  access: Access;
+  /** Whether the AI asks before going beyond the project. The user's choice, kept until they change it. */
+  access: Grant;
+  /** The access the lead AI chose for the work it handed to this session. */
+  assigned?: Access;
   network: boolean;
   auto: boolean;
   /** Claude tools the user allowed for the rest of this session. */
@@ -100,6 +102,8 @@ export type Session = {
   lead?: boolean;
   distribution?: string;
   dispatchError?: string;
+  /** Every account ran out of quota: when the first one is back, and which. */
+  quotaBack?: {at: number; key: string};
   routedModel?: string;
   routedEffort?: string;
 };
@@ -130,7 +134,7 @@ type Board = {
 /** Open sessions. Finished sessions the AI opened are put away first when this fills up. */
 export const maxSessions = 24;
 /** Rounds of "AI asks, Workspace answers" for one user message. */
-export const maxRounds = 8;
+export const maxRounds = 16;
 const logLimit = 200;
 export const nameOf = (k: Kind) =>
   k === 'codex' ? 'Codex' : k === 'claude' ? 'Claude Code' : 'Antigravity';
@@ -150,7 +154,7 @@ export function hub<T>(req: object, receive?: (msg: HubMessage) => void) {
   events.onmessage = (msg) => receive?.(msg);
   return invoke<T>('agent_hub', { req, events });
 }
-function fresh(key: string, folder: string, access: Access = activeControls().defaultAccess): Session {
+function fresh(key: string, folder: string, access: Grant = activeControls().defaultAccess): Session {
   return {
     id: crypto.randomUUID(),
     key,
@@ -198,8 +202,11 @@ function restore(): Board {
           const key = projectKey(path);
           const lead = Boolean(key && x.lead === true && !pinned.has(key));
           if (lead) pinned.add(key);
+          const branch = x.branch && typeof x.branch.owner==='string' && typeof x.branch.batch==='string' && typeof x.branch.name==='string' ? x.branch : undefined;
           return {
-            ...fresh(x.key, path, normalizeAccess(x.access, 'agent')),
+            // A layout saved while sessions could still be read-only opens at the normal level.
+            ...fresh(x.key, path, grantOf(x.access)),
+            assigned: branch && x.assigned ? normalizeAccess(x.assigned) : undefined,
             id: x.id,
             lead,
             title: text(x.title),
@@ -209,7 +216,7 @@ function restore(): Board {
             briefed: text(x.briefed) || undefined,
             updated:typeof x.updated==='number'?x.updated:undefined,
             restored:x.restored==='reply'||x.restored==='error'?x.restored:undefined,
-            branch: x.branch && typeof x.branch.owner==='string' && typeof x.branch.batch==='string' && typeof x.branch.name==='string' ? x.branch : undefined,
+            branch,
             thread: text(x.thread) || undefined,
             model: text(x.model),
             effort: text(x.effort),
@@ -233,7 +240,7 @@ function update(change: Partial<Board>, save = false) {
   if (save)
     try {
       const sessions = board.sessions.map(
-        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, updated, access, network, auto, allowed, briefed }) => ({
+        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, updated, access, assigned, network, auto, allowed, briefed }) => ({
           id,
           updated,
           hideSend,sendMode,
@@ -248,7 +255,7 @@ function update(change: Partial<Board>, save = false) {
           space,
           model,
           effort,
-          access, network, auto, allowed, briefed,
+          access, assigned, network, auto, allowed, briefed,
         }),
       );
       localStorage.setItem(storageKey, JSON.stringify({ sessions, folder: board.folder, removed: board.removed, control: board.control }));
@@ -314,10 +321,10 @@ export function patch(id: string, change: Partial<Session>, save = false) {
   }) }, save);
 }
 /** One confirmation when a session is given full access, not one per message. */
-export function setAccess(id: string, access: Access) {
+export function setAccess(id: string, access: Grant) {
   const s = session(id);
   if (!s || s.access === access) return;
-  if (access === 'full' && !window.confirm('Bật toàn quyền cho phiên này?\n\nAI sẽ chạy lệnh, sửa tệp ở mọi nơi trên máy và dùng mạng mà không hỏi lại, cho đến khi bạn đổi quyền.')) return;
+  if (access === 'full' && !window.confirm('Bật toàn quyền cho phiên này?\n\nAI sẽ chạy lệnh, sửa tệp ở mọi nơi trên máy và dùng mạng mà không hỏi lại, cho đến khi bạn tắt.')) return;
   patch(id, {access}, true);
 }
 export function create(keys: string[],path=board.folder,repo?:Repo) {
@@ -606,6 +613,8 @@ type Options = {
   label?: string;
   media?: Media;
   brief?: (a: Identity, s: Session, access: Access) => string;
+  /** The access the lead AI chose for this piece of work. Never above the session's own. */
+  access?: Access;
   /** A scheduled run that leaves the conversation untouched. */
   ephemeral?: boolean;
   /** The reply may carry requests for the Workspace. */
@@ -616,14 +625,14 @@ type Options = {
   /** First message of a new session: there is nothing to hand over. */
   fresh?: boolean;
 };
-type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean};
+type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean; quotaBack?: {at: number; key: string}};
 
 /** One call to the provider's own CLI. */
 async function call(id: string, a: Identity, text: string, o: Options): Promise<Outcome> {
   const s = session(id)!;
   const policy = activeControls();
-  const access = effectiveAccess(s.access, policy);
-  const refused = blockedAction({action: 'run', kind: a.kind, access}, policy) || reserveTurn(a);
+  const access = capAccess(o.access, effectiveAccess(s.access, policy));
+  const refused = reserveTurn(a);
   if (refused) return {ok: false, error: refused, partial: '', stopped: false};
   const source = o.label ? s.key.toUpperCase() + ' · ' + o.label : '';
   let context = '', key = '';
@@ -775,6 +784,8 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
       if (now?.kind === 'codex') await checkUsage(now);
       const next = others();
       if (next && !halted(id) && session(id)) { moved = transfer(id, next, 'hết hạn mức', o); continue; }
+      // Nobody is left. Say when the first account is back so the user can pick the work up then.
+      return {...out, partial, quotaBack: nextReset(board.accounts)};
     }
     return {...out, partial};
   }
@@ -785,8 +796,6 @@ export type RunOptions = {
   text?: string;
   card?: Card;
   alarm?: Reminder;
-  /** Work the user split by hand before asking. */
-  plan?: Task[];
 };
 /**
  * A user message and everything that follows from it: the AI's answer, any
@@ -818,32 +827,27 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     output: '',
     dispatchError: undefined,
     distribution: undefined,
+    quotaBack: undefined,
+    // The user's own message runs with the session's access, not with what an earlier task was given.
+    assigned: undefined,
   });
   state.feed.add('', 'Đang kết nối');
   const directs = () => kindOfKey(session(id)?.key || '') !== 'agy';
   let final: string | undefined, replied = false;
   let anchor = prompt, message = text;
   try {
-    if (opts.plan?.length) {
-      const plan = pickAccounts(opts.plan, board.accounts, accountOf(s), busyKeys(id));
-      const row = handOut(id, state, ['Giao ' + plan.length + ' phần việc: ' + describeTasks(plan)]);
-      const done = await delegate(id, plan, state, opts.card);
-      message = 'Người dùng đã tự chia việc cho các tài khoản khác trước khi hỏi bạn. Yêu cầu của họ:\n' + text + '\n\n' +
-        resultsMessage({reports: done.reports, notes: done.notes});
-      row.detail = message; anchor = row;
-    }
     for (let round = 0; !state.stopped; round++) {
       const out = await turn(id, message, {
-        feed: state.feed, anchor, media: round === 0 && !opts.plan?.length ? media : undefined,
+        feed: state.feed, anchor, media: round === 0 ? media : undefined,
         ephemeral: !!opts.alarm?.resume, directives: directs(), speed: opts.alarm ? 'default' : undefined,
       });
       if (!out.ok) {
         const shown = out.partial ? visibleText(out.partial) : '';
         const now = session(id);
         say(id, [...(shown ? [{type: 'reply' as const, text: shown}] : []), {type: 'error', text: out.error}], {
-          step: 'Đã dừng', updated: Date.now(),
+          step: 'Đã dừng', updated: Date.now(), quotaBack: out.quotaBack,
           // Nothing was produced, so the user gets their words back to edit.
-          ...(typed && round === 0 && !shown && !now?.draft && !opts.plan?.length ? {draft: s.draft, files, pasted: s.pasted} : {}),
+          ...(typed && round === 0 && !shown && !now?.draft ? {draft: s.draft, files, pasted: s.pasted} : {}),
         }, true);
         break;
       }
@@ -909,7 +913,7 @@ async function execute(id: string, parsed: Parsed, state: Live, card?: Card) {
     const done = await delegate(id, plan, state, card);
     reports = done.reports; notes.push(...done.notes);
   }
-  const message = resultsMessage({reports, notes, errors: parsed.errors});
+  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(board.accounts, busyKeys(id))});
   // Changed in place so the progress feed stays attached to this row.
   row.detail = message;
   const now = session(id);
@@ -1003,13 +1007,13 @@ async function delegate(id: string, plan: Assignment[], state: Live, card?: Card
     const access = capAccess(p.task.access, ceiling);
     const choice = usable(p.account, p.task.model, p.task.effort);
     const job: TeamJob = {id: group, owner: id, role: 'worker'};
-    const shared = {job, branch, access, goal: p.task.task.slice(0, 300), step: 'Đang xếp hàng', accepted: false,
+    const shared = {job, branch, access: lead.access, assigned: access, goal: p.task.task.slice(0, 300), step: 'Đang xếp hàng', accepted: false,
       ...(choice.model ? {model: choice.model, effort: choice.effort, routedModel: choice.model, routedEffort: choice.effort || undefined} : {})};
     const old = again[i];
     if (old) { patch(old.id, shared); rows[i] = old.id; continue; }
     if (free <= 0) { refuse(i, 'Hết chỗ: Workspace mở tối đa ' + maxSessions + ' phiên cùng lúc. Hãy giao lại phần này sau khi các phiên khác xong.'); continue; }
     free--;
-    const row: Session = {...fresh(keyOf(p.account), path, access), ...shared, title: p.task.title, email: p.account.email, space: p.account.space,
+    const row: Session = {...fresh(keyOf(p.account), path), ...shared, title: p.task.title, email: p.account.email, space: p.account.space,
       repo, network: lead.network, auto: lead.auto};
     added.push(row); rows[i] = row.id;
   }
@@ -1048,7 +1052,7 @@ async function work(rowId: string, p: Assignment, leadId: string, state: Live, r
   const started = Date.now();
   const leadName = lead.title || lead.key.toUpperCase();
   const out = await turn(rowId, p.task.task, {
-    feed, parent: state.feed, label: p.task.title, anchor: prompt, fresh: !reused,
+    feed, parent: state.feed, label: p.task.title, anchor: prompt, fresh: !reused, access: row.assigned,
     brief: (a, s, access) => workerBrief({account: a, folder: s.folder, repo: s.repo, access, lead: leadName, goal: state.goal}),
   });
   const now = session(rowId);
@@ -1072,21 +1076,6 @@ export function cancelTeam(id:string) {
   const lead=session(groups.get(id)||'');
   if(lead)void stop(lead);
 }
-type Share = Work & {account: Identity};
-/** The user splits the work by hand. The lead AI takes the results from there and may hand out more. */
-export function beginTeam(path:string,goal:string,lead:Identity,work:Share[],access:Access,name='') {
-  if(!goal.trim()||!work.length||work.some(w=>!w.task.trim()))return 'Hãy nhập mục tiêu và nội dung từng phần việc.';
-  if(!board.accounts.includes(lead)||!available(lead)||work.some(w=>!board.accounts.includes(w.account)||!available(w.account)))
-    return 'Tài khoản đã thay đổi. Hãy chọn lại.';
-  if(board.sessions.length+1>maxSessions)return 'Đang mở đủ '+maxSessions+' phiên. Hãy đóng hoặc lưu bớt phiên đã xong.';
-  const row:Session={...fresh(keyOf(lead),path,access),title:name.trim()||titleFrom(goal),email:lead.email,space:lead.space,
-    repo:board.sessions.find(s=>s.folder===path)?.repo};
-  update({sessions:[...board.sessions,row],focus:row.id,focusProject:path,notice:'',view:'agents'},true);
-  if(path)void inspect(path);
-  void run(row.id,{text:goal.trim(),plan:work.map(w=>({title:w.title.trim()||titleFrom(w.task),task:w.task.trim(),account:keyOf(w.account).toLowerCase()}))});
-  return '';
-}
-
 export type Resources={parallel:number;cpu:number|null;available:number;total:number};
 export async function sampleResources(){
   const stats=await hub<Resources>({action:'resources'});
@@ -1127,6 +1116,19 @@ export function addReminder(s:Session,a:Identity,due:number,interval:number,visi
      a.kind==='agy'||(interval!==0&&!periods.includes(interval))||resume&&(!interval||a.kind!=='codex'))return false;
   if(!persist({alarms:[...ops().alarms||[],{id:crypto.randomUUID(),session:s.id,identity:signature(a),folder:s.folder,due,interval,visible,text:s.draft,model:s.model,effort:s.effort,active:true,resume}]}))return false;
   patch(s.id,{draft:'',email:a.email,space:a.space},true);schedule();return true
+}
+/** Every account is out of quota: send the rest of the work once the first one is back. Started by the user, never by the app. */
+export function resumeWhenBack(id:string){
+  const s=session(id),a=accountOf(s),back=s?.quotaBack;
+  if(!s||!a||!back||busy(s)||back.at<=Date.now()||a.kind==='agy')return false;
+  const text=s.draft.trim()||'Tiếp tục phần việc đang dở.';
+  // A minute of slack: the provider's window opens a little after the time it reports.
+  const alarm:Reminder={id:crypto.randomUUID(),session:s.id,identity:signature(a),folder:s.folder,due:back.at+60_000,interval:0,visible:false,
+    text,model:s.model,effort:s.effort,active:true,resume:false};
+  if(!persist({alarms:[...ops().alarms||[],alarm]}))return false;
+  patch(id,{draft:'',quotaBack:undefined},true);schedule();
+  tell('Đã hẹn làm tiếp lúc '+new Date(alarm.due).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+'. Xem hoặc hủy trong nút hẹn giờ của phiên.');
+  return true;
 }
 async function fire(){
   if(firing||!ops().ready||ops().error)return;
@@ -1263,8 +1265,8 @@ export function archiveDone(path:string,owner?:string){
 export function reopenWorker(id:string){
   const row=ops().archive?.find(s=>s.id===id);
   if(!row||board.sessions.length>=maxSessions||session(id))return tell('Hãy đóng bớt phiên trước khi mở lại.');
-  const restored:Session={...fresh(row.key,row.folder,normalizeAccess(row.access,activeControls().defaultAccess)),...row,
-    access:normalizeAccess(row.access,activeControls().defaultAccess),network:row.network!==false,auto:!!row.auto,
+  const restored:Session={...fresh(row.key,row.folder),...row,
+    access:grantOf(row.access),assigned:row.assigned?normalizeAccess(row.assigned):undefined,network:row.network!==false,auto:!!row.auto,
     running:false,job:undefined,loading:false,...settled,output:'',log:Array.isArray(row.log)?row.log:[]};
   update({sessions:[...board.sessions,restored],focus:id,focusProject:row.folder,view:'agents'},true);
   persist({archive:ops().archive?.filter(s=>s.id!==id)});

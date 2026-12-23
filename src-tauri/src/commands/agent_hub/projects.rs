@@ -1,5 +1,4 @@
 use super::*;
-pub(super) mod combine;
 
 // A conservative ceiling for simultaneous team members, not for open chats.
 pub(super) fn capacity() -> usize { resources().0 }
@@ -97,70 +96,6 @@ async fn list(root:&Path)->Result<Vec<Value>,String>{
     Ok(worktree_rows(&raw))
 }
 
-// Only a guarded write needs this. Status codes alone cannot distinguish
-// two different edits of a file that was already dirty at planning time.
-fn digest_changes(root:&Path, branch:&str, head:&str, records:&str)->Result<String,String>{
-    use sha2::{Digest,Sha256};
-    use std::io::Read;
-    let bad="Không xác minh được các thay đổi trong dự án. Chưa cho phép ghi.";
-    let mut hash=Sha256::new();
-    for value in [root.canonicalize().map_err(|_|bad)?.to_string_lossy().as_ref(),branch,head,records]{
-        hash.update((value.len() as u64).to_le_bytes());
-        hash.update(value.as_bytes());
-    }
-    let mut remaining=128_u64*1024*1024;
-    let mut buffer=[0u8;32768];
-    for (i,record) in records.split_terminator('\0').enumerate(){
-        if i>=5000||record.contains('\u{fffd}'){return Err(bad.into())}
-        // Porcelain v2, NUL-delimited, no rename records or quoted paths.
-        let name=if let Some(name)=record.strip_prefix("? "){name}
-            else if record.starts_with("1 "){record.splitn(9,' ').nth(8).ok_or(bad)?}
-            else{return Err("Có tệp xung đột hoặc trạng thái Git chưa xác định. Chưa cho phép ghi.".into())};
-        let mut path=root.to_owned();
-        let mut missing=false;
-        if name.is_empty(){return Err(bad.into())}
-        for part in Path::new(name).components(){
-            let std::path::Component::Normal(piece)=part else{return Err(bad.into())};
-            path.push(piece);
-            let meta=match path.symlink_metadata(){
-                Ok(m)=>m,
-                Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{missing=true;break},
-                Err(_)=>return Err(bad.into()),
-            };
-            if meta.is_symlink(){return Err(bad.into())}
-            #[cfg(windows)]
-            if std::os::windows::fs::MetadataExt::file_attributes(&meta)&0x400!=0{return Err(bad.into())}
-        }
-        if missing{
-            if !record.starts_with("1 ")||!record[2..4].contains('D'){return Err(bad.into())}
-            hash.update([0]);continue
-        }
-        if !path.is_file(){return Err(bad.into())}
-        let mut file=std::fs::File::open(path).map_err(|_|bad)?;
-        let meta=file.metadata().map_err(|_|bad)?;
-        remaining=remaining.checked_sub(meta.len()).ok_or("Các tệp thay đổi vượt 128 MB. Hãy thu gọn phạm vi trước khi ghi.")?;
-        hash.update([1]);hash.update(meta.len().to_le_bytes());
-        let mut seen=0;
-        loop{
-            let n=file.read(&mut buffer).map_err(|_|bad)?;
-            if n==0{break}
-            seen+=n as u64;
-            if seen>meta.len(){return Err(bad.into())}
-            hash.update(&buffer[..n]);
-        }
-        let after=file.metadata().map_err(|_|bad)?;
-        if seen!=meta.len()||meta.modified().ok()!=after.modified().ok(){return Err(bad.into())}
-    }
-    Ok(format!("{:x}",hash.finalize()))
-}
-
-pub(super) async fn verify_stamp(dir:&Path,expected:&str)->Result<(),String>{
-    let state=inspect(&json!({"action":"project","folder":dir,"fingerprint":true})).await?;
-    if (state.is_null()&&expected=="no-git")||
-        (expected.len()==64&&field(&state,"stamp")==expected){return Ok(())}
-    Err("Tệp hoặc thư mục dự án đã đổi sau khi lập kế hoạch. Đã chặn lệnh ghi.".into())
-}
-
 pub(super) async fn inspect(req: &Value) -> Answer {
     let dir = Path::new(field(req, "folder"));
     if !dir.is_absolute() || !dir.is_dir() {
@@ -202,14 +137,7 @@ pub(super) async fn inspect(req: &Value) -> Answer {
     let head = git(root, &["rev-parse", "--verify", "HEAD"])
         .await
         .unwrap_or_default();
-    let guarded=req["action"]=="project"&&req["fingerprint"]==true;
-    let (dirty,stamp)=if guarded{
-        let records=git(root,&["status","--porcelain=v2","-z","--no-renames","--untracked-files=all","--ignore-submodules=all"]).await?;
-        let dirty=!records.is_empty();
-        let (base,b,h)=(root.to_owned(),branch.clone(),head.clone());
-        let digest=tokio::task::spawn_blocking(move||digest_changes(&base,&b,&h,&records)).await.map_err(err)??;
-        (dirty,Some(digest))
-    }else{(!git(
+    let dirty = !git(
         root,
         &[
             "status",
@@ -219,7 +147,7 @@ pub(super) async fn inspect(req: &Value) -> Answer {
         ],
     )
     .await?
-    .is_empty(),None)};
+    .is_empty();
     if !create {
         if checked && (head!=field(req,"head") || branch!=field(req,"branch")){
             return Err("Nhánh hoặc phiên bản đã đổi. Hãy làm mới.".into())
@@ -230,7 +158,7 @@ pub(super) async fn inspect(req: &Value) -> Answer {
             .unwrap_or_default()
             .to_string_lossy();
         return Ok(
-            json!({"group":common,"name":name,"branch":branch,"head":head,"dirty":dirty,"root":root,"stamp":stamp,
+            json!({"group":common,"name":name,"branch":branch,"head":head,"dirty":dirty,"root":root,
                 "connections":if checked{connections::project_names(root)}else{Value::Null}}),
         );
     }
@@ -271,28 +199,6 @@ pub(super) async fn inspect(req: &Value) -> Answer {
 #[cfg(test)]
 mod worktree_tests {
     use super::*;
-    #[test]
-    fn digest_detects_dirty_edits_and_rejects_unsupported_paths(){
-        let tmp=tempfile::tempdir().unwrap();
-        let file=tmp.path().join("Bảng kê.txt");
-        let hash=|line:&str|digest_changes(tmp.path(),"main","test",line);
-        std::fs::write(&file,"123").unwrap();
-        let before=hash("? Bảng kê.txt\0").unwrap();
-        std::fs::write(&file,"321").unwrap();
-        assert_ne!(before,hash("? Bảng kê.txt\0").unwrap());
-        assert!(hash("? ../secret\0").is_err());
-        assert!(hash("u UU unresolved\0").is_err());
-        assert!(hash("? missing\0").is_err());
-    }
-    #[tokio::test]
-    async fn no_git_stamp_cannot_be_reused_after_init(){
-        let tmp=tempfile::tempdir().unwrap();
-        if tmp.path().ancestors().any(|p|p.join(".git").exists()){return}
-        assert!(verify_stamp(tmp.path(),"no-git").await.is_ok());
-        assert!(verify_stamp(tmp.path(),"").await.is_err());
-        std::fs::create_dir(tmp.path().join(".git")).unwrap();
-        assert!(verify_stamp(tmp.path(),"no-git").await.is_err());
-    }
     #[test]
     fn porcelain_keeps_unicode_and_excludes_lock_reason(){
         let rows=worktree_rows("worktree C:/Trúc Xanh/nhánh 2\0HEAD 1337\0branch refs/heads/v2/kế-toán\0locked private\0\0worktree X:/test\0HEAD f00\0detached\0prunable old\0\0worktree /test\0bare\0\0");

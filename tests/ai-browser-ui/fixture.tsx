@@ -95,6 +95,8 @@ const getProfile = (id: unknown) => {
   return profile;
 };
 const clone = <T,>(value: T): T => structuredClone(value);
+/** Codex slots the scenario marked as out of quota, with the time their window opens again. */
+const spent: Record<string, number> = {};
 
 Object.assign(window, {
   isTauri: true,
@@ -131,7 +133,8 @@ Object.assign(window, {
           }
           case 'findRepos':return (request.query||'').includes('shop')?[{name:'shop',root:'C:/code/shop'}]:[];
           case 'list':return {parallel:3,slots:['tk1','tk2'],codex:true,claude:false,agy:false};
-          case 'profile':return {logged:true,email:request.slot+'@example.test',space:'Example',quota:[{used:20,minutes:300,reset:0}]};
+          case 'profile':return {logged:true,email:request.slot+'@example.test',space:'Example',
+            quota:[spent[request.slot]?{used:100,minutes:300,reset:spent[request.slot]}:{used:20,minutes:300,reset:0}]};
           case 'resources':return {parallel:3,cpu:23,available:8589934592,total:17179869184};
           case 'connections':
             if(request.op==='list')return {servers:{demo:true}};
@@ -324,8 +327,8 @@ Object.assign(window, {showTurnProgress(){
         if(!condition())throw Error('Hub runtime fixture timed out. Requests '+requests.length+' · '+session(id)?.step);
       };
       const a={slot:'tk1',kind:'codex' as const,logged:true,installed:true,email:'tk1@example.test',space:'Example'};
-      // The test turned on "Chỉ cho đọc ở mọi phiên". It caps a turn, it does not refuse it.
-      if(!activeControls().freezeEdits)throw Error('The policy switch was not saved');
+      // The test turned on "Không cho dùng toàn quyền". It caps a turn, it does not refuse it.
+      if(!activeControls().blockFull)throw Error('The policy switch was not saved');
       patch(id,{folder:'C:/example',draft:'First read',access:'full'});
       failConnect=true;
       const first=run(id);
@@ -333,7 +336,7 @@ Object.assign(window, {showTurnProgress(){
       await stop(session(id)!);
       await first;
       if(requests.length!==1)throw Error('Stop did not cancel backoff');
-      if(requests[0].access!=='read'||requests[0].text!=='First read')throw Error('The switch must cap access and leave the prompt untouched');
+      if(requests[0].access!=='agent'||requests[0].text!=='First read')throw Error('The switch must cap access and leave the prompt untouched');
       if(session(id)?.draft!=='First read')throw Error('An unsent message must return to the composer');
       patch(id,{draft:'Try again'});
       failConnect=true;
@@ -350,7 +353,7 @@ Object.assign(window, {showTurnProgress(){
       changeReminder(claimed.id,true);
       if(!claimed.claimed||ops().alarms![0].active)throw Error('Claim replay');
       const sent=requests[3];
-      if(sent.thread||sent.ephemeral!==true||sent.access!=='read'||sent.text!=='Read once')throw Error('Schedule scope');
+      if(sent.thread||sent.ephemeral!==true||sent.access!=='agent'||sent.text!=='Read once')throw Error('Schedule scope');
       answer(openRuns[0],'ok password=example','33333333-3333-4333-8333-333333333333');
       await waitUntil(()=>!!ops().alarms?.[0].last);
       if(Number(requests.length)!==4||session(id)?.thread!=='22222222-2222-4222-8222-222222222222'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
@@ -398,9 +401,19 @@ Object.assign(window, {showTurnProgress(){
       const block=(value:unknown)=>'```dnminh\n'+JSON.stringify(value)+'\n```';
       const stored=()=>JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions as Array<Record<string,any>>;
       const mine=()=>openRuns.find(r=>r.request.id===id);
-      if(!persist({controls:{...activeControls(),freezeEdits:false}}))throw Error('Could not release the switch');
+      if(!persist({controls:{...activeControls(),blockFull:false}}))throw Error('Could not release the switch');
       patch(id,{folder:'C:/example',thread:undefined,log:[],access:'agent',draft:'Chia việc kiểm thử và rà soát cho các tài khoản'});
       changeView('agents');zoom(id);
+      // The user grants full access or not. Read-only is no longer theirs to pick: the AI narrows the work it hands out.
+      await waitUntil(()=>!!document.querySelector('.cb-access'),'access button');
+      (document.querySelector('.cb-access') as HTMLButtonElement).click();
+      await waitUntil(()=>!!document.querySelector('.cb-popup input[type=checkbox]'),'access menu');
+      const menu=document.querySelector('.cb-popup')!;
+      await (window as any).fixturePause?.('access');
+      if(menu.textContent!.includes('Chỉ đọc')||menu.querySelector('button[aria-pressed]')||!menu.textContent!.includes('Toàn quyền')||
+         (menu.querySelector('input[type=checkbox]') as HTMLInputElement).checked)throw Error('The session offers full access as a switch, and nothing read-only');
+      (menu.querySelector('header button') as HTMLButtonElement).click();
+      await waitUntil(()=>!document.querySelector('.cb-popup'),'access menu closed');
       const start=requests.length,rows=stored().length;
       const job=run(id);
       await waitUntil(()=>!!mine(),'lead request');
@@ -439,13 +452,18 @@ Object.assign(window, {showTurnProgress(){
       hubEvent(lead,{type:'decision',text:'Đã bỏ qua câu hỏi'});
       await waitUntil(()=>!document.querySelector('.dh-approval'),'skipped question closed');
       answer(lead,'Tôi chia làm hai phần.\n\n'+block({delegate:[
-        {title:'Kiểm thử',task:'Chạy npm test và báo lỗi',account:'tk2',access:'full'},{title:'Rà soát',task:'Xem diff và nêu rủi ro'}]}));
+        {title:'Kiểm thử',task:'Chạy npm test và báo lỗi',account:'tk2',access:'full'},{title:'Rà soát',task:'Xem diff và nêu rủi ro',access:'read'}]}));
       await waitUntil(()=>openRuns.filter(r=>r.request.id!==id).length===2,'two delegated sessions');
       const workers=openRuns.filter(r=>r.request.id!==id);
       const tester=workers.find(r=>r.request.text.includes('Chạy npm test'))!;
       const reviewer=workers.find(r=>r.request.text.includes('Xem diff'))!;
       if(!tester||!reviewer||tester.request.slot!=='tk2')throw Error('The account the AI named must be used');
       if(tester.request.access!=='agent')throw Error('A delegated session cannot exceed the access of the one that asked');
+      if(reviewer.request.access!=='read')throw Error('The AI narrows a piece of work to reading');
+      const given=stored().filter(r=>r.branch);
+      if(given.length!==2||given.some(r=>r.access!=='agent')||given.map(r=>r.assigned).sort().join()!=='agent,read')
+        throw Error('A session keeps what the user granted, the work keeps what the AI chose: '+JSON.stringify(given.map(r=>[r.access,r.assigned])));
+      await waitUntil(()=>Array.from(document.querySelectorAll('.tm-assignment em')).some(e=>e.textContent!.includes('Chỉ đọc')),'the access the AI chose is shown');
       const brief=String(tester.request.context);
       if(!brief.startsWith('[DNMINH Workspace')||!brief.includes('Phiên chính')||!brief.includes('Chia việc kiểm thử và rà soát')||brief.includes('"delegate"'))
         throw Error('A delegated session knows who asked and why, and does not delegate further: '+brief.slice(0,300));
@@ -490,6 +508,31 @@ Object.assign(window, {showTurnProgress(){
       answer(next,'Đã làm tiếp.','44444444-4444-4444-8444-444444444444');
       if(await handed!=='Đã làm tiếp.'||requests.length!==before+2)throw Error('Hand-over answer');
       if(!session(id)!.log.some(l=>l.type==='note'&&l.text.includes('Chuyển từ TK1 sang TK2')))throw Error('The hand-over must be shown');
+
+      // Every account runs out. The Workspace names the first one to come back, and one click picks the work up then.
+      const soon=Math.floor(Date.now()/1000)+1800;
+      Object.assign(spent,{tk2:soon,tk1:soon+1800});
+      const alarms=ops().alarms?.length||0;
+      patch(id,{draft:'Viết nốt báo cáo'});
+      const stuck=run(id);
+      await waitUntil(()=>!!mine(),'request before every account runs out');
+      refuse(mine()!,"Codex · failed You've hit your usage limit. Try again later.");
+      await waitUntil(()=>mine()?.request.slot==='tk1','the other account is tried first');
+      refuse(mine()!,"Codex · failed You've hit your usage limit. Try again later.");
+      if(await stuck!==undefined)throw Error('Nobody could answer');
+      const reset=session(id)!.quotaBack;
+      if(reset?.key!=='tk2'||reset.at!==soon*1000)throw Error('The first account to come back must be named: '+JSON.stringify(reset));
+      if(session(id)!.draft!=='Viết nốt báo cáo')throw Error('A message nobody answered returns to the composer');
+      const offer=()=>Array.from(document.querySelectorAll('.tm-low')).find(b=>b.textContent!.includes('Hẹn làm tiếp')) as HTMLButtonElement|undefined;
+      await waitUntil(()=>!!offer(),'offer to continue when quota is back');
+      await (window as any).fixturePause?.('quota');
+      offer()!.click();
+      await waitUntil(()=>(ops().alarms?.length||0)===alarms+1,'continuation scheduled');
+      const later=ops().alarms![alarms];
+      if(later.session!==id||later.due!==soon*1000+60000||later.interval!==0||later.text!=='Viết nốt báo cáo'||session(id)!.draft||session(id)!.quotaBack||offer())
+        throw Error('The continuation must carry the message and wait for the quota: '+JSON.stringify(later));
+      changeReminder(later.id);
+      for(const slot of Object.keys(spent))delete spent[slot];
       return flushed();
     },
     async verifySnapshot(){

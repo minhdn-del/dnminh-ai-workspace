@@ -50,15 +50,16 @@ fn field<'a>(v: &'a Value, k: &str) -> &'a str {
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-/// How far the AI may go without asking. The provider's own sandbox and
+/// How far one run may go without asking. The provider's own sandbox and
 /// approval flow enforce it, so it behaves the same as in the CLI.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Access {
-    /// Read and analyse. A change or a command is asked first.
+    /// Read and analyse. A change or a command is asked first. The user never
+    /// picks this for a session: the AI does, for a piece of work it hands out.
     Read,
     /// Work inside the project. Anything beyond it is asked first.
     Agent,
-    /// No sandbox and no questions.
+    /// No sandbox and no questions. Only when the user turned it on.
     Full,
 }
 fn access(req: &Value) -> Result<Access, String> {
@@ -66,7 +67,7 @@ fn access(req: &Value) -> Result<Access, String> {
         "read" => Ok(Access::Read),
         "agent" => Ok(Access::Agent),
         "full" => Ok(Access::Full),
-        _ => Err("Hãy chọn quyền cho phiên.".into()),
+        _ => Err("Lượt chạy thiếu mức quyền.".into()),
     }
 }
 /// Waits for the user's answer to one request. There is no time limit: the
@@ -296,7 +297,6 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "findRepos" => return discovery::find_repos(field(&req, "query")).await,
         "resources" => return Ok(projects::resources().1),
         "capacity" => return Ok(json!(projects::capacity())),
-        "integrateWork" => return projects::combine::integrate(&req).await,
         "project" | "worktree" | "worktrees" | "selectWorktree" => return projects::inspect(&req).await,
         "login" if slot!="desktop" => return login(kind, slot),
         "stop" | "decision" => {
@@ -379,7 +379,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
 mod hub_tests {
     use super::*;
     #[test]
-    fn access_is_the_users_explicit_choice() {
+    fn a_run_must_name_its_access_level() {
         assert_eq!(access(&json!({"access":"read"})), Ok(Access::Read));
         assert_eq!(access(&json!({"access":"agent"})), Ok(Access::Agent));
         assert_eq!(access(&json!({"access":"full"})), Ok(Access::Full));

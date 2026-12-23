@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  accessLabel, capAccess, contextBlock, contextKey, contextMark, fingerprint, handoffText, low, normalizeAccess,
+  accessLabel, accountStatus, capAccess, contextBlock, contextKey, contextMark, fingerprint, grantOf, handoffText, low, nextReset, normalizeAccess,
   parseDirectives, pickAccounts, pool, quotaError, resultsMessage, successor, signature, visibleText, workerBrief,
 } from '../src/pages/agentHub/workspace';
 import type {Identity} from '../src/pages/agentHub/hub';
@@ -13,15 +13,20 @@ const account = (slot: string, used: number, more: Partial<Identity> = {}): Iden
 const claude: Identity = {kind: 'claude', slot: '', email: 'c@example.test', logged: true, installed: true};
 const block = (json: string) => '```dnminh\n' + json + '\n```';
 
-test('access is three levels, and a session opened by the AI never exceeds the one that asked', () => {
+test('a session of the user is never read-only, and work the AI hands out never exceeds the session that asked', () => {
+  // What the user grants: work in the project and ask first, or full access. A saved "read" is an old layout.
+  for (const saved of ['read', 'agent', 'write', undefined, null, 7]) assert.equal(grantOf(saved), 'agent');
+  assert.equal(grantOf('full'), 'full');
+  // What the AI picks for one piece of work.
   assert.equal(normalizeAccess('full'), 'full');
   assert.equal(normalizeAccess('write'), 'agent');
   assert.equal(normalizeAccess(undefined, 'read'), 'read');
   assert.equal(capAccess('full', 'agent'), 'agent');
   assert.equal(capAccess('read', 'full'), 'read');
+  assert.equal(capAccess('read', 'agent'), 'read');
   assert.equal(capAccess(undefined, 'agent'), 'agent');
-  assert.equal(accessLabel('read', 'agy'), 'Lập kế hoạch');
-  assert.equal(accessLabel('full'), 'Toàn quyền');
+  assert.equal(capAccess(undefined, 'full'), 'full');
+  assert.deepEqual((['read', 'agent', 'full'] as const).map(a => accessLabel(a)), ['Chỉ đọc', 'Đọc và sửa', 'Toàn quyền']);
 });
 
 test('a reply without a dnminh block is left exactly as the AI wrote it', () => {
@@ -123,9 +128,38 @@ test('the context tells the AI what it has, names accounts by slot and never by 
   assert.equal(contextKey(around), contextKey({...around, accounts: [me, account('tk2', 61), claude]}));
   assert.notEqual(contextKey(around), contextKey({...around, folder: 'D:/code/shop'}));
   assert.notEqual(contextKey(around), contextKey({...around, access: 'full' as const}));
+  // The AI is told that the access of each piece of work is its own call, and what it shares with the sessions it opens.
+  for (const part of ['"read"', '"agent"', 'do bạn chọn', 'dùng chung thư mục', 'git worktree'])
+    assert.ok(text.includes(part), part);
+  assert.ok(!text.includes('"full" khi'), 'a session without full access cannot hand it out');
+  assert.ok(contextBlock({...around, access: 'full'}).includes('"full" khi'));
   const brief = workerBrief({account: claude, folder: 'D:/code/app', access: 'read', lead: 'TK1', goal: 'Sửa lỗi đăng nhập'});
   assert.ok(brief.startsWith(contextMark) && brief.includes('TK1') && brief.includes('Sửa lỗi đăng nhập'));
   assert.doesNotMatch(brief, /@example\.test|```dnminh/);
+});
+
+test('the AI learns which models each provider offers, and that one account can still run work side by side', () => {
+  const me = account('tk1', 20, {models: [{id: 'gpt-main', label: 'Main', efforts: ['low', 'high'], base: true}, {id: 'gpt-mini', label: 'Mini', efforts: []}]});
+  const other = account('tk2', 60, {models: [{id: 'gpt-main', label: 'Main', efforts: ['low', 'high']}]});
+  const base = {account: me, folder: 'D:/code/app', access: 'agent' as const, accounts: [me, other, claude]};
+  const text = contextBlock(base);
+  assert.ok(text.includes('Codex: gpt-main, gpt-mini') && text.includes('Claude Code: opus, sonnet, haiku'), 'model names');
+  assert.notEqual(contextKey(base), contextKey({...base, accounts: [{...me, models: []}, other, claude]}));
+  const alone = contextBlock({...base, accounts: [me]});
+  assert.ok(alone.includes('chính tài khoản này') && !alone.includes('Claude Code: opus'));
+  assert.ok(!contextBlock({...base, accounts: [{...me, models: undefined}]}).includes('Mô hình có thể chỉ định'));
+});
+
+test('when every account is out of quota the Workspace knows which one is back first', () => {
+  const now = 1_000_000_000_000, at = (minutes: number) => now / 1000 + minutes * 60;
+  const spent = (slot: string, ...windows: [number, number][]) =>
+    account(slot, 0, {quota: windows.map(([used, minutes]) => ({used, minutes: 300, reset: at(minutes)}))});
+  // An account works again only when each of its used-up windows has passed.
+  assert.deepEqual(nextReset([spent('tk1', [100, 90]), spent('tk2', [100, 30], [97, 240]), spent('tk3', [40, 10])], now), {key: 'tk1', at: now + 90 * 60_000});
+  assert.deepEqual(nextReset([spent('tk2', [100, 30], [50, 240])], now), {key: 'tk2', at: now + 30 * 60_000});
+  // No reported window, a window already over, an account that is signed out: nothing to wait for.
+  assert.equal(nextReset([claude, spent('tk1', [100, -5]), {...spent('tk2', [100, 30]), logged: false}], now), undefined);
+  assert.equal(nextReset([], now), undefined);
 });
 
 test('results go back to the AI whole, long reports keep their start and their end', () => {
@@ -137,6 +171,12 @@ test('results go back to the AI whole, long reports keep their start and their e
     assert.ok(text.includes(part), part);
   assert.ok(text.length < 110000);
   assert.ok(!resultsMessage({notes: ['Đã chuyển thư mục.']}).includes('tự đánh giá'));
+  // Quota has moved since the session was briefed, so the current figures travel with the results.
+  const status = accountStatus([account('tk1', 38), account('tk2', 92), claude], ['tk2']);
+  assert.equal(status, 'Tài khoản lúc này: tk1 · còn 62% hạn mức | claude | tk2 · còn 8% hạn mức · đang bận');
+  assert.doesNotMatch(status, /@example\.test/);
+  assert.ok(resultsMessage({reports: [{title: 'A', who: 'TK2', text: 'ok', ok: true}], status}).includes(status));
+  assert.ok(!resultsMessage({notes: ['Đã chuyển thư mục.'], status}).includes(status), 'no delegation, no status line');
 });
 
 test('a hand-over carries the goal, the recent turns and the unfinished answer, with secrets masked', () => {

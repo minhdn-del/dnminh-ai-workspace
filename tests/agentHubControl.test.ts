@@ -31,7 +31,7 @@ test('a week of hourly restarts preserves cadence, skips downtime and never revi
 });
 test('a schedule follows its session in any access, and stops only when the account or the folder is gone',()=>{
   assert.equal(alarmMismatch(alarm,row,owner),'');
-  for(const change of [{effort:'high'},{auto:true},{network:true},{access:'read' as const},{access:'full' as const},{model:'gpt-x'}])
+  for(const change of [{effort:'high'},{auto:true},{network:true},{assigned:'read' as const},{access:'full' as const},{model:'gpt-x'}])
     assert.equal(alarmMismatch(alarm,{...row,...change},owner),'');
   // The session may have moved to another account of the user. The schedule goes with it.
   assert.equal(alarmMismatch(alarm,row,{...owner,space:'other',email:'other@example.test'}),'');
@@ -63,22 +63,23 @@ test('parallel work follows the machine unless the user sets a number',()=>{
 });
 test('nothing is restricted until the user turns a switch on',()=>{
   const open=controls();
-  assert.deepEqual([open.freezeEdits,open.blockFull,open.blockConnections,open.defaultAccess],[false,false,false,'agent']);
+  assert.deepEqual([open.blockFull,open.blockConnections,open.defaultAccess],[false,false,'agent']);
   assert.equal(controls({defaultAccess:'full'}).defaultAccess,'full');
-  assert.equal(controls({defaultAccess:'write' as never}).defaultAccess,'agent');
-  for(const input of [{action:'run',access:'full'},{action:'run',access:'agent'},{action:'run',access:'read',kind:'agy'},
+  // A saved default of "read" or anything unknown is an old setting. New sessions are never read-only.
+  for(const saved of ['read','write',undefined])assert.equal(controls({defaultAccess:saved as never}).defaultAccess,'agent');
+  assert.ok(!('freezeEdits' in controls({freezeEdits:true} as never)),'the read-only lock is gone');
+  for(const input of [{action:'run',access:'full'},{action:'run',access:'agent'},{action:'run',access:'read'},
     {action:'worktree'},{action:'connections',op:'install'},{action:'findRepos'},{action:'checkFolder'}])
     assert.equal(blockedAction(input,open),'');
-  for(const level of ['read','agent','full'] as const)assert.equal(effectiveAccess(level,open),level);
+  for(const level of ['agent','full'] as const)assert.equal(effectiveAccess(level,open),level);
 });
-test('the switches in Điều hành cap every session while they are on',()=>{
-  const caps=controls({freezeEdits:true,blockConnections:true,blockFull:true});
-  for(const input of [{action:'run',access:'agent'},{action:'run',access:'read',kind:'agy'},{action:'run',access:'full'},
-    {action:'worktree'},{action:'integrateWork'},{action:'connections',op:'install'}])assert.ok(blockedAction(input,caps));
-  for(const input of [{action:'stop'},{action:'run',access:'read'},{action:'connections',op:'probe'},{action:'findRepos'}])assert.equal(blockedAction(input,caps),'');
-  assert.equal(effectiveAccess('full',caps),'read');
-  assert.equal(effectiveAccess('full',controls({blockFull:true})),'agent');
-  assert.equal(effectiveAccess('agent',controls({blockFull:true})),'agent');
+test('the two switches in Điều hành hold only what the user locked',()=>{
+  const caps=controls({blockConnections:true,blockFull:true});
+  for(const input of [{action:'run',access:'full'},{action:'connections',op:'install'}])assert.ok(blockedAction(input,caps));
+  for(const input of [{action:'stop'},{action:'run',access:'agent'},{action:'run',access:'read'},{action:'worktree'},
+    {action:'connections',op:'probe'},{action:'findRepos'}])assert.equal(blockedAction(input,caps),'');
+  assert.equal(effectiveAccess('full',caps),'agent');
+  assert.equal(effectiveAccess('agent',caps),'agent');
   assert.ok(transientRead('Chưa gửi tin · Codex chưa trả lời thread/start.'));
   assert.equal(transientRead('Codex chưa trả lời turn/start.'),false);
   assert.equal(transientRead('ECONNRESET'),false);

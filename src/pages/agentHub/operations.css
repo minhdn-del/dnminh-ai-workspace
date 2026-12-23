@@ -1,5 +1,5 @@
 .dh .ops{padding:6px 22px 22px;container-type:inline-size;color:#e6eafa}
-.ops header,.ops .op-toolbar,.ops .op-head,.ops .op-actions,.ops .op-meta,.op-options label,.dh label.op-verify{display:flex;align-items:center;gap:10px}
+.ops header,.ops .op-toolbar,.ops .op-head,.ops .op-actions,.ops .op-meta,.dh label.op-verify{display:flex;align-items:center;gap:10px}
 .ops header,.ops .op-toolbar,.ops .op-meta{justify-content:space-between;flex-wrap:wrap}
 .ops .op-actions{flex-wrap:wrap}
 .dh .ops h2{font-size:21px;margin:0 0 4px;color:#f3f4ff;letter-spacing:-.5px}
@@ -11,7 +11,6 @@
 .ops .op-search svg{width:16px;margin-left:8px}
 .dh .op-search input{min-width:120px;width:100%;outline:0;background:none;border:0;color:#e8eefe;font:14px 'Segoe UI'}
 .dh .op-search input::placeholder{color:#a3aec9}
-.dh button.op-ceo{color:#d5c4ff;background:#2d2445}
 .dh button.op-run{color:#9bf5d8;background:#153831;border:1px solid #235548}
 .dh .op-meta{padding:12px 4px 19px;color:#aebbd7;font-size:13px}
 .ops .op-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -33,14 +32,12 @@
 @keyframes op-pulse{to{opacity:.35;transform:scale(.7)}}
 .dh .op-empty{padding:22px 6px;text-align:center;border-radius:10px;border:1px dashed #32394f;color:#9daac6;font-size:13px}
 .dh .op-dialog .tm-form{overflow-wrap:anywhere}
-.dh .op-dialog label:not(.op-verify):not(.ceo-account):not(.op-options label){display:grid;gap:7px}
+.dh .op-dialog .tm-form label:not(.op-verify){display:grid;gap:7px}
 .dh .op-dialog input:not([type=checkbox]),.dh .op-dialog select,.dh .op-dialog textarea{min-width:0;max-width:100%;border:1px solid #404a65;background:#101622;color:#f1f3ff;padding:11px;border-radius:9px;font:14px/1.5 'Segoe UI';color-scheme:dark}
 .dh .op-dialog textarea{min-height:105px;resize:vertical}
 .dh .op-dialog details{cursor:pointer;color:#c9c1f4}
 .dh .op-dialog footer{flex-wrap:wrap}
-.dh .op-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.dh .op-options label,.dh label.op-verify{align-items:flex-start;padding:11px;font-size:13px;background:#202637;border-radius:9px;line-height:1.45}
-.dh .op-options small{display:block;margin-top:3px;font-size:12px;color:#adb9d3}
+.dh label.op-verify{align-items:flex-start;padding:11px;font-size:13px;background:#202637;border-radius:9px;line-height:1.45}
 .dh .op-limits,.dh .op-more[open]{display:grid;gap:8px;max-height:260px;overflow:auto;padding:12px 16px;border:1px solid #384260;border-radius:12px;background:#0d1323}
 .dh .op-more summary{cursor:pointer;color:#b29bff}
 .dh .tm-form label.op-limit{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;align-items:center;padding-top:8px;border-top:1px solid #29334b}
@@ -48,10 +45,9 @@
 .dh .op-limit input{font-variant-numeric:tabular-nums;text-align:right}
 .dh .tm-form button.op-link{white-space:normal;text-align:left;justify-content:flex-start;height:auto;padding:9px}
 .dh .op-link svg:last-child{margin-left:auto}
-.dh .op-options input,.dh .op-verify input{accent-color:#a88bff;margin:3px 0;flex-shrink:0}
+.dh .op-verify input{accent-color:#a88bff;margin:3px 0;flex-shrink:0}
 @container (max-width:860px){.ops .op-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ops .op-col{min-height:180px}}
 @container (max-width:490px){.ops .op-grid{grid-template-columns:1fr}.ops .op-col{min-height:140px}}
-@media(max-width:590px){.dh .op-options{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.dh button.op-card,.dh button.op-card em:before{animation:none!important;transition:none}}
 
 .dh .op-measure{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #384260;border-radius:12px;background:#101523;font-variant-numeric:tabular-nums}

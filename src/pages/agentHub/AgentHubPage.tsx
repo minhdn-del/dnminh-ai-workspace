@@ -32,7 +32,7 @@ import { renderPlatformIcon } from '../../utils/platformMeta';
 import {
   checkUsage, removeAccount, reconnect,
   available,
-  canSend,canCompose,setAccess,maxSessions,kindOfKey,
+  canSend,canCompose,setAccess,maxSessions,
   changeView,
   create,
   hasWork, selectTree, type Repo,
@@ -51,17 +51,17 @@ import {
   useBoard,
   useChecking,
   pinLead,
-  alternative, loadHistory, setControl, separate, inspect,
+  alternative, loadHistory, setControl, separate, inspect, resumeWhenBack,
   zoom,
   type Identity,
   type Session,
 } from './hub';
 import './hub.css';
-import {accessDetail,accessLabel,accessLevels,type Access} from './workspace';
+import {accessDetail,accessLabel} from './workspace';
 import {effectiveAccess} from './control';
 import {Worktrees} from './Worktrees';
 import { candidates, focusTarget, leadFor, railOrder, remaining } from './coordination';
-import { TeamForm, TeamStatus, Overview } from './Teams';
+import { TeamStatus, Overview } from './Teams';
 import { Message } from './Message';
 import {Operations,BoardBadge} from './OperationsBoard';
 import {ChatBar} from './ChatBar';
@@ -364,22 +364,20 @@ function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void
             </label>
           </div>
         )}
-        <label>
-          Quyền làm việc
-          <select value={s.access} disabled={!!s.loading} onChange={(e) => setAccess(s.id, e.target.value as Access)}>
-            {accessLevels.filter(level => a.kind !== 'agy' || level !== 'full').map(level =>
-              <option key={level} value={level}>{accessLabel(level, a.kind)}</option>)}
-          </select>
-        </label>
-        {a.kind === 'codex' && <label className="dh-check">
-          <input type="checkbox" checked={s.network} onChange={(e) => patch(s.id, { network: e.target.checked }, true)}/>
-          Cho dùng mạng ở mức Agent
-        </label>}
         {a.kind !== 'agy' && <label className="dh-check">
-          <input type="checkbox" checked={s.auto} onChange={(e) => patch(s.id, { auto: e.target.checked }, true)}/>
-          Để công cụ tự xét quyền thay vì hỏi từng lần
+          <input type="checkbox" checked={s.access === 'full'} disabled={!!s.loading || activeControls().blockFull && s.access !== 'full'}
+            onChange={(e) => setAccess(s.id, e.target.checked ? 'full' : 'agent')}/>
+          Toàn quyền: chạy lệnh và sửa tệp ở mọi nơi, không hỏi lại
         </label>}
-        <small>{accessDetail(s.access, a.kind)} Quyền được giữ cho đến khi bạn đổi.</small>
+        {a.kind === 'codex' && s.access !== 'full' && <label className="dh-check">
+          <input type="checkbox" checked={s.network} onChange={(e) => patch(s.id, { network: e.target.checked }, true)}/>
+          Cho dùng mạng khi chạy lệnh
+        </label>}
+        {a.kind !== 'agy' && s.access !== 'full' && <label className="dh-check">
+          <input type="checkbox" checked={s.auto} onChange={(e) => patch(s.id, { auto: e.target.checked }, true)}/>
+          Để công cụ tự xét các yêu cầu thay vì hỏi từng lần
+        </label>}
+        <small>{accessDetail(effectiveAccess(s.access, activeControls()))} Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.</small>
         <button className="primary" onClick={close}>
           <Check />
           Xong
@@ -590,11 +588,11 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           <Pin/>{s.lead ? 'Phiên chính' : 'Ghim'}
         </button>}
         {control&&<button title="Tổng hợp nhiều dự án" aria-label="Tổng hợp nhiều dự án" className="tm-overview" onClick={()=>setOverview(true)}><Inbox/></button>}
-        <button className={real!=='read'?'write-access':''} title={accessDetail(real,a.kind)} onClick={choose}>
-          {real === 'read' ? <ShieldCheck /> : <PencilLine />}
-          {accessLabel(real,a.kind)}{real!==s.access?' · Đang khóa':''}
-          <ChevronDown />
-        </button>
+        {s.assigned ? <span className="dh-assigned" title={'AI ở phiên chính chọn quyền này cho phần việc. ' + accessDetail(s.assigned)}>
+          {s.assigned === 'read' ? <ShieldCheck /> : <PencilLine />}AI giao · {accessLabel(s.assigned)}
+        </span> : real === 'full' && <button className="write-access" title={accessDetail(real)} onClick={choose}>
+          <PencilLine />{accessLabel(real)}<ChevronDown />
+        </button>}
       </div>
       {search!==null&&<div className="dh-find">
         <input autoFocus value={search} aria-label="Tìm trong tin đã tải" placeholder="Gõ có dấu hoặc không dấu…" onChange={e=>{find(e.target.value);move(0)}}
@@ -692,11 +690,15 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {suggestion&&<button className="tm-low" onClick={()=>alternative(s,suggestion)} title="Mở ngay một phiên riêng trên tài khoản này">
         Sắp hết hạn mức · Sẽ tự chuyển sang {keyOf(suggestion).toUpperCase()} còn {remaining(suggestion)}% khi cần <ChevronRight/>
       </button>}
-      {!suggestion&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
+      {!suggestion&&s.quotaBack&&s.quotaBack.at>Date.now()&&!s.running&&!s.job&&<button className="tm-low" onClick={()=>resumeWhenBack(s.id)}
+        title="Workspace gửi tin đang soạn, hoặc lời nhắn làm tiếp, khi tài khoản đầu tiên có lại hạn mức">
+        Mọi tài khoản đã hết hạn mức · Hẹn làm tiếp lúc {new Date(s.quotaBack.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} khi {s.quotaBack.key.toUpperCase()} hồi lại <ChevronRight/>
+      </button>}
+      {!suggestion&&!s.quotaBack&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
         Còn {remaining(a)}% · Xem tài khoản <ChevronRight/>
       </button>}
       {available(a)&&<Usage a={a} context={s.context}/>}
-      {(s.dispatchError||s.distribution)&&<div className="ceo-route" role="status">
+      {(s.dispatchError||s.distribution)&&<div className="dh-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
       {s.ticket && <Approval key={s.ticket} s={s}/>}
@@ -798,7 +800,6 @@ export default function AgentHubPage() {
   },[]);
   const [picker,showPicker]=useState(false);
   const [pickedRepo,chooseRepo]=useState<Repo>();
-  const [team,showTeam]=useState(false);
   const [accounts, show] = useState(false),
     [batch, setBatch] = useState<string[]>([]);
   useEffect(() => {
@@ -815,7 +816,6 @@ export default function AgentHubPage() {
   const openAccounts = useCallback(() => show(true), []);
   const target = focusTarget(b.sessions, b.focusProject ?? b.folder);
   const currentFolder = b.view !== 'agents' ? b.folder : b.focus ? visible[0]?.folder : target?.folder ?? b.folder;
-  const destination = b.focus ? currentFolder||b.folder : b.focusProject||b.folder||currentFolder||'';
   const matches = candidates(b.accounts,b.sessions);
   const start = b.view==='agents' && !!visible.length && visible.length<=2 && !b.focus && visible.every(s=>!s.folder&&!s.thread&&!s.log.length&&!s.job);
   return (
@@ -842,7 +842,6 @@ export default function AgentHubPage() {
           <button className="primary" onClick={()=>{chooseRepo(undefined);showPicker(true)}}>
             <Plus /> Mở phiên
           </button>
-          <button className="tm-launch" onClick={()=>showTeam(true)}><Workflow/>Giao việc</button>
         </div>
       </div>
       <div className="dh-navigation">
@@ -935,9 +934,6 @@ export default function AgentHubPage() {
           </button>
         </div>
       )}
-      {team && <Pop title="Giao việc cho nhóm" close={()=>showTeam(false)}>
-        <TeamForm initial={destination} close={()=>showTeam(false)} onAccounts={()=>{showTeam(false);openAccounts()}}/>
-      </Pop>}
       {picker && <Pop title="Mở phiên" close={()=>showPicker(false)}>
         <div className="dh-form">
         <div className="wt-destination"><small>{pickedRepo?.branch&&<b>{pickedRepo.branch} · </b>}{pickedRepo?.root||b.folder||'Chưa chọn thư mục'}</small>
@@ -961,8 +957,7 @@ export default function AgentHubPage() {
               .map((s) => (
                 <div key={s.id}>
                   <b>
-                    {s.key.toUpperCase()} · {short(s.folder)} ·{' '}
-                    {accessLabel(s.access, kindOfKey(s.key))}
+                    {s.key.toUpperCase()} · {short(s.folder)}{s.access === 'full' ? ' · Toàn quyền' : ''}
                   </b>
                   <pre>{s.draft}</pre>
                 </div>

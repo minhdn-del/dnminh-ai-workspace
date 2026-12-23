@@ -487,11 +487,6 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         if speed.len()>40||!speed.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b)){return Err("Tốc độ không hợp lệ.".into())}
         payload["serviceTierForTurn"]=json!(speed);
     }
-    if req["purpose"] == "plan" {
-        payload["outputSchema"] = json!({"type":"object","additionalProperties":false,"required":["title","tasks"],
-          "properties":{"title":{"type":"string"},"tasks":{"type":"array","items":{"type":"object","additionalProperties":false,
-          "required":["title","task"],"properties":{"title":{"type":"string"},"task":{"type":"string"}}}}}});
-    }
     if !field(req, "effort").is_empty() {
         payload["effort"] = req["effort"].clone();
     }

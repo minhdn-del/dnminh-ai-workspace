@@ -5,22 +5,20 @@
 .dh .dh-find button{padding:4px;height:28px}
 .dh .dh-msg[data-match=true]{outline:2px solid #cca4ff;outline-offset:3px;scroll-margin:18px}
 .dh .dh-msg .dh-buttons{flex-wrap:wrap}
-.dh .cb-line,.dh .cb-row,.dh .cb-opts,.cb-files,.cx-flex,.cx-heading,.cx-page header,.cx-row,.cx-search,.cb-popup header,.cb-choice,.cb-popup section{display:flex;align-items:center;gap:6px}
+.dh .cb-line,.dh .cb-row,.dh .cb-opts,.cx-flex,.cx-heading,.cx-page header,.cx-row,.cx-search,.cb-popup header,.cb-choice,.cb-popup section{display:flex;align-items:center;gap:6px}
 .dh .cb-line{justify-content:flex-end;flex-wrap:wrap;gap:6px}
 .dh .cb-row{flex:1;min-width:0;flex-wrap:wrap;gap:4px}
 .dh .cb-opts{flex-wrap:wrap;gap:2px;flex:1;min-width:0}
-.dh .cb-row button:not(.ceo-switch),.dh .cb-files button{padding:5px;gap:4px;min-height:28px;font:12px var(--editor);color:#c3cbe6;border:1px solid transparent;border-radius:7px}
-.dh .cb-row button svg,.dh .cb-files svg{width:15px;height:15px;flex-shrink:0}
+.dh .cb-line .cb-row button{padding:5px;gap:4px;min-height:28px;font:12px var(--editor);color:#c3cbe6;border:1px solid transparent;border-radius:7px}
+.dh .cb-row button svg{width:15px;height:15px;flex-shrink:0}
 .dh .cb-row button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dh .cb-row button.cb-model{max-width:170px;color:#ecedfa;background:#302e49;border-color:#4c4666;padding:4px 8px}
 .dh .cb-row button.cb-btn svg:last-child:not(:only-child){width:11px;color:#a5a4c8}
 .dh .cb-row .cb-access svg:first-child,.dh .cb-row button.cb-queue{color:var(--mint)}
 .dh .cb-row .cb-speed svg:first-child,.dh .cb-row .cb-effort svg:first-child{color:#bf9fff}
 .dh .cb-row .cb-send{margin-left:auto}
-.dh .cb-files{flex-wrap:wrap}
-.dh .cb-files button{max-width:220px;text-overflow:ellipsis;overflow:hidden;background:#2a3246}
-@container (max-width:670px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) svg:last-child:not(:only-child){display:none}.dh .cb-row button.cb-model{max-width:142px}.dh .cb-row button:not(.ceo-switch){font-size:11px;padding:4px}}
-@container (max-width:530px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) span{display:none}.dh .cb-row button.cb-model{max-width:115px}.dh .cb-row .ceo-switch{padding:4px;margin:0}.dh .cb-opts{flex:1 1 auto}}
+@container (max-width:670px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) svg:last-child:not(:only-child){display:none}.dh .cb-row button.cb-model{max-width:142px}.dh .cb-line .cb-row button{font-size:11px;padding:4px}}
+@container (max-width:530px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) span{display:none}.dh .cb-row button.cb-model{max-width:115px}.dh .cb-opts{flex:1 1 auto}}
 @container (max-width:365px){.dh .cb-opts{flex:1 1 100%}.dh .cb-row button.cb-model{max-width:116px}.dh .cb-line{align-items:flex-end}}
 .dh dialog.cb-popup{position:fixed;inset:auto;margin:0;border-radius:15px;padding:0;width:min(356px,94vw);max-height:min(560px,85vh);background:linear-gradient(152deg,#252137,#181b2a 54%);color:#eeeefe;border:1px solid #514760;box-shadow:0 16px 50px #06041488;overflow:auto;scrollbar-width:thin;animation:ws-appear .14s ease-out}
 .dh dialog.cb-popup::backdrop{background:#0806164f}

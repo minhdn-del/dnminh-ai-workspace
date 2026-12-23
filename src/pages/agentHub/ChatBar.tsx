@@ -3,14 +3,14 @@ import {Brain,CalendarClock,Check,ChevronDown,Clock3,Layers,Paperclip,Plug,Searc
 import {attach,canAttach,connections,patch,addReminder,changeReminder,keyOf,setAccess,type Session,type Identity} from './hub';
 import {activeControls,useOps} from './operations';
 import {effectiveAccess} from './control';
-import {accessDetail,accessLabel,accessLevels} from './workspace';
+import {accessDetail} from './workspace';
 import './chatbar.css';
 import {Worktrees} from './Worktrees';
 
 const levels:Record<string,string>={low:'Thấp',minimal:'Tối thiểu',medium:'Vừa',high:'Cao',xhigh:'Rất cao',max:'Tối đa',none:'Tắt'};
 const claudeModels=['opus','sonnet','haiku','fable'].map(id=>({id,label:'Claude '+id[0].toUpperCase()+id.slice(1),efforts:id==='haiku'?[]:id==='sonnet'?['low','medium','high']:['low','medium','high','xhigh','max'],tiers:['opus','fable'].includes(id)?['fast']:[]}));
 const speedName=(k?:string)=>k==='fast'||k==='priority'?'Nhanh':k==='default'?'Tiêu chuẩn':k||'Tự động';
-const titles:Record<string,string>={model:'Mô hình',effort:'Mức suy luận',speed:'Tốc độ',access:'Quyền làm việc',send:'Cách gửi',schedule:'Hẹn giờ',queue:'Tin đang chờ',server:'Tiện ích và MCP'};
+const titles:Record<string,string>={model:'Mô hình',effort:'Mức suy luận',speed:'Tốc độ',access:'Hỏi và cấp quyền',send:'Cách gửi',schedule:'Hẹn giờ',queue:'Tin đang chờ',server:'Tiện ích và MCP'};
 export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}){
  const [menu,open]=useState(''),[search,find]=useState('');
  const trigger=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLDialogElement>(null);
@@ -25,7 +25,8 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
  const options=model?.efforts||(claude?['low','medium','high','xhigh','max']:[]);
  const speeds=[...new Set(model?.tiers?.filter(t=>t&&t!=='default'&&(t!=='fast'||!model.tiers?.includes('priority')))||[])];
  const label=model?.label||s.model||(claude?'Claude':'Codex');
- const access=accessLabel(real,a.kind)+(s.auto&&real!=='full'&&!agy?' · Tự xét':'');
+ // Nothing to choose in the normal case, so the button only speaks up when the session differs from it.
+ const access=real==='full'?'Toàn quyền':s.auto&&!agy?'Tự xét':'';
  const close=()=>{open('');find('');say('')};
  const update=(x:Partial<Session>)=>{patch(s.id,x,true);close()};
  const show=(e:React.MouseEvent<HTMLButtonElement>,name:string)=>{trigger.current=e.currentTarget;open(name);find('');say('')};
@@ -52,7 +53,7 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
     {!agy&&button('model',null,label,locked)}
     {!agy&&button('effort',<Brain/>,levels[s.effort||model?.defaultEffort||'']||'Suy luận',locked)}
     {!agy&&button('speed',<Zap/>,speedName(s.speed),locked)}
-    {button('access',<ShieldCheck/>,access,!!s.loading)}
+    {!agy&&button('access',<ShieldCheck/>,access,!!s.loading)}
     {!agy&&button('server',<Plug/>,'')}
    </div>
    {children}
@@ -76,12 +77,12 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
      {speeds.map(v=>item(speedName(v),s.speed===v,()=>{if(window.confirm('Tốc độ này có thể tính phí thêm hoặc sử dụng hạn mức nhanh hơn. Bật cho phiên hiện tại?'))update({speed:v})},claude?'Có thể cần tín dụng trả phí và quyền của tổ chức.':'Có thể tốn thêm hạn mức.'))}
      {!speeds.length&&<p>Chọn mô hình cho phép chế độ nhanh. Tốc độ thực tế do nhà cung cấp quyết định.</p>}</>}
    {menu==='access'&&<>
-     {accessLevels.filter(level=>!agy||level!=='full').map(level=>item(accessLabel(level,a.kind),s.access===level,()=>{setAccess(s.id,level);close()},
-       accessDetail(level,a.kind),level==='full'&&policy.blockFull||level!=='read'&&policy.freezeEdits))}
-     {a.kind==='codex'&&<label className="cb-choice"><input type="checkbox" checked={s.network} onChange={e=>patch(s.id,{network:e.target.checked},true)}/> Cho dùng mạng ở mức Agent</label>}
-     {!agy&&<label className="cb-choice"><input type="checkbox" checked={s.auto} onChange={e=>patch(s.id,{auto:e.target.checked},true)}/> Để công cụ tự xét quyền thay vì hỏi từng lần</label>}
+     <p>{accessDetail(real)} Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.</p>
+     <label className="cb-choice"><input type="checkbox" checked={s.access==='full'} disabled={policy.blockFull&&s.access!=='full'} onChange={e=>setAccess(s.id,e.target.checked?'full':'agent')}/> Toàn quyền: chạy lệnh và sửa tệp ở mọi nơi, không hỏi lại</label>
+     {a.kind==='codex'&&real!=='full'&&<label className="cb-choice"><input type="checkbox" checked={s.network} onChange={e=>patch(s.id,{network:e.target.checked},true)}/> Cho dùng mạng khi chạy lệnh</label>}
+     {real!=='full'&&<label className="cb-choice"><input type="checkbox" checked={s.auto} onChange={e=>patch(s.id,{auto:e.target.checked},true)}/> Để công cụ tự xét các yêu cầu thay vì hỏi từng lần</label>}
      {claude&&!!s.allowed?.length&&<section><span>Đã cho phép cả phiên<small>{s.allowed.join(', ')}</small></span><button onClick={()=>patch(s.id,{allowed:[]},true)}>Xóa</button></section>}
-     <p>{real!==s.access?'Điều hành đang khóa nên phiên chạy ở mức '+accessLabel(real,a.kind)+'. ':''}{running?'Thay đổi áp dụng từ lượt kế tiếp. ':''}Quyền được giữ cho đến khi bạn đổi.</p>
+     {(real!==s.access||running)&&<p>{real!==s.access?'Bạn đang khóa toàn quyền trong Điều hành. ':''}{running?'Thay đổi áp dụng từ lượt kế tiếp.':''}</p>}
    </>}
    {menu==='server'&&<>
      <p>Phiên dùng đúng MCP, plugin, skill và thiết lập của {claude?'Claude Code':'Codex'} như khi bạn chạy trực tiếp trong CLI.</p>

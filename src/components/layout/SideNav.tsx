@@ -32,8 +32,8 @@ const apps: [Page, string][] = [
   ['overview','Antigravity'],['codex-api-service','Dịch vụ API Codex'],['t3code','T3 Code'],['zed','Zed'],
 ];
 
-const SessionRow = memo(function SessionRow({id, label, provider, lead, ceo, status, selected, open}: {
-  id: string; label: string; provider: string; lead: boolean; ceo:boolean;
+const SessionRow = memo(function SessionRow({id, label, provider, lead, leading, status, selected, open}: {
+  id: string; label: string; provider: string; lead: boolean; leading: boolean;
   status: keyof typeof statusLabels; selected: boolean; open: (id: string) => void;
 }) {
   const kind = provider === 'agy' ? 'antigravity' : provider === 'claude' ? 'claude_manager' : 'codex';
@@ -41,11 +41,11 @@ const SessionRow = memo(function SessionRow({id, label, provider, lead, ceo, sta
   return (
     <button className={'ws-session' + (selected ? ' current' : '')} aria-current={selected || undefined}
       onClick={() => open(id)} title={(label || account) + ' · ' + statusLabels[status]}>
-      {ceo?<Crown className="ceo-icon"/>:renderPlatformIcon(kind, 17)}
+      {leading?<Crown className="ws-crown"/>:renderPlatformIcon(kind, 17)}
       <span>
         <strong>{label || account}</strong>
         <small className={'ws-phase ' + status}>
-          {ceo?<><b className="ceo-icon">Điều phối</b><span>·</span></>:lead&&<><Pin size={11}/>Chính<span>·</span></>}
+          {leading?<><b className="ws-crown">Điều phối</b><span>·</span></>:lead&&<><Pin size={11}/>Chính<span>·</span></>}
           <i className={status}/>{statusLabels[status]}
         </small>
       </span>
@@ -58,7 +58,7 @@ function ProjectTree({open}: {open:(id:string)=>void}) {
   const [frozen, freeze] = useState<string[]>();
   const [collapsed,fold] = useState<Record<string,boolean>>({});
   const item=(s:Session)=><SessionRow key={s.id} id={s.id} label={s.id===b.control?'★ '+(s.title||s.key.toUpperCase()):s.title}
-    provider={s.key} status={phase(s)} lead={!!s.lead} ceo={s.job?.role==='lead'}
+    provider={s.key} status={phase(s)} lead={!!s.lead} leading={s.job?.role==='lead'}
     selected={b.focus === s.id && b.view === 'agents'} open={open}/>;
   const groups=new Map<string,Session[]>();
   for(const s of b.sessions){
@@ -87,18 +87,18 @@ function ProjectTree({open}: {open:(id:string)=>void}) {
           const children=rows.filter(c=>c.branch?.owner===s.id);
           if(!children.length)return item(s);
           const batches=[...new Set(children.map(c=>c.branch!.batch))].reverse();
-          return <div key={s.id} className="ceo-tree">{item(s)}{batches.map((batch,index)=>{
+          return <div key={s.id} className="ws-tree">{item(s)}{batches.map((batch,index)=>{
             const branch=children.filter(c=>c.branch!.batch===batch);
             const attention=branch.some(c=>c.ticket||phase(c)==='error');
             const reveal=attention||branch.some(c=>c.id===b.focus);
             const closed=collapsed[batch]??(index>0&&!reveal);
             const count=branch.filter(c=>phase(c)==='accepted'||phase(c)==='reply').length;
             const label=branch[0].branch!.name;
-            return <div key={batch} className={'ceo-branch'+(attention?' alert':'')}>
-              <button className="ceo-fold" aria-expanded={!closed} title={label} onClick={()=>fold(p=>({...p,[batch]:!closed}))}>
+            return <div key={batch} className={'ws-branch'+(attention?' alert':'')}>
+              <button className="ws-fold" aria-expanded={!closed} title={label} onClick={()=>fold(p=>({...p,[batch]:!closed}))}>
                 {closed?<ChevronRight/>:<ChevronDown/>}<span>{label}</span><small>{attention?'! ':''}{count}/{branch.length}</small>
               </button>
-              {!closed&&<div className="ceo-children">{railOrder(branch,frozen).map(item)}</div>}
+              {!closed&&<div className="ws-children">{railOrder(branch,frozen).map(item)}</div>}
             </div>
           })}</div>
         })}

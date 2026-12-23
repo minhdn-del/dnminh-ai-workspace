@@ -8,47 +8,23 @@
 .dn-workspace .ws-brand b {letter-spacing:.3px}
 .dn-workspace .ws-brand small {display:block;font:400 10.5px var(--editor);margin-top:2px}
 .ws-phase.accepted, .ws-phase.reply {color:#92d4e7}
-.ws-phase.paused,.ws-rail .ceo-branch.alert .ceo-fold small {color:#ffc77e}
+.ws-phase.paused,.ws-rail .ws-branch.alert .ws-fold small {color:#ffc77e}
 .ws-phase i.paused {background:#ffc77e}
-.ws-rail .ceo-icon {color:#dfc6ff}
-.ws-rail .ws-project .ceo-fold {color:#adacd3;gap:6px;padding:4px 7px;font-size:11.5px;font-weight:500;height:29px}
-.ws-rail .ceo-fold small {font:11px var(--editor);color:#9cdecf}
-.ws-rail .ws-project button.ceo-fold svg {width:13px;height:13px}
-.ws-rail .ceo-children {margin:0 0 5px 13px;border-left:1px solid #404259;padding-left:6px}
-.ws-rail .ws-project .ceo-children button.ws-session {height:47px;padding:4px 6px;gap:7px;font-size:12px}
-.ws-rail .ceo-tree {padding-bottom:4px}
-.dh .dh-composer .ceo-switch{font:600 12px var(--editor);border:1px solid #474a62;color:#ccc8e7;background:#282c40;gap:5px;min-height:26px;padding:5px 9px;margin-left:6px}
-.dh .dh-composer .ceo-switch svg{height:14px;width:14px}
-.dh .dh-composer .ceo-switch[aria-pressed=true]{border-color:#746097;background:#412f62;color:#edd6ff}
-.dh .dh-composer:has(.ceo-switch[aria-pressed=true]) {border-color:#8665b3}
-.dh .ceo-controls{display:inline-flex;align-items:center;gap:2px}
-.dh .ceo-controls .ceo-switch{margin-left:0}
-.dh .ceo-controls .ceo-more{padding:5px;color:#bdb5d7}
-.dh .ceo-controls .ceo-more svg,.dh .ceo-route svg{width:14px;height:14px;flex:none}
-.dh .ceo-route{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:8px;color:#dbceff;background:#a77efa14;font:12px/1.55 var(--editor);overflow:auto;max-height:72px;flex:none;overflow-wrap:anywhere}
-.dh .ceo-route svg{margin-top:2px;color:#c7a4ff}
-.dh .ceo-route{margin:0 12px 6px}
-.dh .dh-strip .ceo-auto{display:flex;align-items:center;gap:5px;color:#95dccb;font-size:12px;margin-left:auto}
-.dh .dh-strip .ceo-auto svg{width:14px;height:14px}
-.dh .dh-grid.one .ceo-route{margin-inline:max(12px,calc((100% - 850px) / 2))}
+.ws-rail .ws-crown {color:#dfc6ff}
+.ws-rail .ws-project .ws-fold {color:#adacd3;gap:6px;padding:4px 7px;font-size:11.5px;font-weight:500;height:29px}
+.ws-rail .ws-fold small {font:11px var(--editor);color:#9cdecf}
+.ws-rail .ws-project button.ws-fold svg {width:13px;height:13px}
+.ws-rail .ws-children {margin:0 0 5px 13px;border-left:1px solid #404259;padding-left:6px}
+.ws-rail .ws-project .ws-children button.ws-session {height:47px;padding:4px 6px;gap:7px;font-size:12px}
+.ws-rail .ws-tree {padding-bottom:4px}
+.dh .dh-route svg{width:14px;height:14px;flex:none}
+.dh .dh-route{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:8px;color:#dbceff;background:#a77efa14;font:12px/1.55 var(--editor);overflow:auto;max-height:72px;flex:none;overflow-wrap:anywhere}
+.dh .dh-route svg{margin-top:2px;color:#c7a4ff}
+.dh .dh-route{margin:0 12px 6px}
+.dh .dh-grid.one .dh-route{margin-inline:max(12px,calc((100% - 850px) / 2))}
 .dh .dh-composer .dh-model{min-width:0;max-width:52%}
-.dh .ceo-form p {color:#e6e6fb;font-size:14px;line-height:1.55;margin:0}
-.dh .ceo-form .ceo-account {display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;background:#202637;border-radius:9px;min-width:0;font-size:13px}
-.dh .ceo-account input {accent-color:#bca9ff;margin:0;width:16px;height:16px;flex:none}
-.dh .ceo-account span{flex:1;overflow-wrap:anywhere;color:#e6e7f5}
-.dh .ceo-account b{font:600 12px var(--editor);color:#cbb6ff;margin-right:6px}
-.dh .ceo-form small{color:#b9c3dc;line-height:1.5}
-.dh .ceo-form small svg{height:15px;vertical-align:middle;color:var(--mint)}
-.dh .ceo-pool{display:grid;gap:5px;max-height:210px;overflow:auto}
-.dh .ceo-form textarea.ceo-preview{min-height:clamp(150px,33vh,320px);resize:vertical;padding:12px;line-height:1.6}
-.dh .dh-pane button.ceo-saved{border:1px solid #775935;min-height:34px}
 .ws-project i.accepted {background:var(--mint)}
 .ws-project i.queued {background:#ffcf82}
-.dh .dh-bar .tm-launch {
-  color:#bdf8e6;background:#17332e;border:1px solid #285d50;
-  padding-inline:13px;font-weight:600;
-}
-.dh .dh-bar button.tm-launch:hover:not(:disabled) {color:#dbfff3;background:#225044}
 .dh .dh-brand .ws-live {font:500 11px var(--editor);color:var(--mint)}
 .dh .dh-pane {isolation:isolate}
 .dh .dh-title em,.dh .dh-model span,.dh .ws-usage>button b,.dh .tm-context,.dh .ws-tabs small,.ws-project-name small,
@@ -67,23 +43,6 @@
 .dh .ws-usage>button.tm-context {font-size:11px;color:var(--iris);white-space:nowrap}
 .dh .ws-usage>button.high {color:#ffbf78}
 .dh .dh-pane .tm-low {color:#ffcb86;background:#322820;margin:2px 10px 0;flex:none;font-weight:500;padding:5px 6px;white-space:normal}
-.dh .dh-pane .ceo-resume{display:flex;flex-wrap:wrap;flex:none;gap:6px;justify-content:center;margin:8px 12px 4px}
-.dh .dh-pane .ceo-resume button{font-weight:500;min-height:34px;border-radius:8px;padding:5px 12px;white-space:normal}
-.dh .dh-pane .ceo-resume button:first-child{background:#b9a2fa;color:#151224;font-weight:650}
-.dh .dh-pane .ceo-resume button:first-child:hover{background:#d4c5ff}
-.dh .dh-pane .ceo-resume button.ceo-saved{color:#c6bddd;background:transparent;border:1px solid #403855}
-.dh .dh-pane .ceo-resume button.ceo-saved:hover{background:#302942}
-.dh .dn-found{display:grid;gap:8px;margin:10px auto 18px;width:min(100%,740px)}
-.dh .dn-result{border:1px solid #40375b;border-radius:14px;background:#1b192c;padding:15px 17px;display:grid;gap:10px;min-width:0}
-.dh .dn-caption{display:flex;align-items:center;gap:9px;font-size:14px;color:#f1edff}
-.dh .dn-caption strong{overflow-wrap:anywhere}
-.dh .dn-caption svg{color:#bba3fd;flex:none;width:18px}
-.dh .dn-caption span{margin-left:auto;color:#8cdfcf;white-space:nowrap;font-size:11px}
-.dh .dn-result details{min-width:0;overflow-wrap:anywhere}
-.dh .dn-result summary{cursor:pointer;color:#bdb3d6;font-size:12px}
-.dh .dn-result code,.dh .dn-result small{display:block;color:#b2b8d2;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.55;margin-top:6px}
-.dh .dh-pane .dn-result button{justify-self:start;display:flex;gap:6px;align-items:center;border-radius:8px;background:#bda8f8;color:#17102a;padding:7px 12px;font-weight:600}
-.dh .dh-pane .dn-result button:hover{background:#cebbff}
 .dh .tm-info {margin:15px 0;padding:12px 15px;border-radius:9px;background:#222639}
 .dh .tm-info small {display:block;margin-top:6px}
 .dh .tm-config {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -91,8 +50,6 @@
 .dh .tm-config button[aria-pressed=true],.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:#193931}
 .dh .ws-result .outlined {margin-right:5px}
 .tm-goal {margin-top:10px;overflow-wrap:anywhere}
-.dh .tm-empty {text-align:center;display:grid;gap:14px;justify-items:center;padding:36px}
-.dh .tm-empty>svg {width:38px;height:38px;color:var(--iris)}
 .dh .dh-dialog:has(.tm-form) {width:min(670px,92vw);padding:23px;border-color:#3f465c;background:#171b28;scrollbar-width:thin}
 .dh .tm-form,.tm-form fieldset {display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
 .dh .tm-form>strong {white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto}
@@ -103,23 +60,10 @@
 .dh .tm-form fieldset>textarea {font-size:15px;min-height:70px;max-height:128px;padding:11px 13px}
 .dh .tm-form textarea::placeholder {color:var(--quiet)}
 .dh .tm-form :is(textarea,select,input):focus-visible {border-color:#bca9ff;box-shadow:0 0 0 2px #bca9ff2d}
-.tm-form .tm-target,.tm-form .tm-summary,.tm-mode,.tm-line,.tm-form footer,.tm-report {display:flex;align-items:center;gap:9px;justify-content:space-between}
-.dh .tm-target svg,.dh .tm-summary svg {width:17px;flex:none;color:var(--iris)}
-.dh .tm-summary {justify-content:flex-start;overflow-wrap:anywhere;color:#cebcff;font:13px/1.5 var(--editor)}
-.tm-mode {border-radius:10px;background:#0e111b;padding:4px}
-.dh .tm-mode button {flex:1;color:var(--quiet);font-size:13px}
-.dh .tm-mode button[aria-pressed=true] {color:#b4ffe5;background:#183932}
-.dh .tm-mode button:last-child[aria-pressed=true] {color:#ffd193;background:#3d3020}
+.tm-form .tm-target,.tm-line,.tm-form footer,.tm-report{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.dh .tm-target svg {width:17px;flex:none;color:var(--iris)}
 .dh .tm-line>button {color:#d4c6ff}
 .dh .tm-line select {width:auto;max-width:70%;min-width:0}
-.dh .tm-task,.tm-confirm {padding:9px 11px;border-radius:10px;background:#202536;border:1px solid #30384c}
-.dh .tm-task .tm-line input {font-weight:600;background:none;border:1px solid transparent;padding:5px 4px;flex:1}
-.dh .tm-task .tm-line select {max-width:58%;font-size:12px;padding:5px}
-.dh .tm-task .tm-line button {padding:5px}
-.dh .tm-task textarea {display:block;margin-top:6px;min-height:42px;padding:5px;line-height:1.45;background:transparent;border-color:transparent;color:#d3dbf4;resize:vertical}
-.tm-confirm {overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.7}
-.tm-confirm b {margin-right:10px}
-.tm-confirm em {color:var(--mint);font-style:normal;font-size:12px}
 .tm-form p[role=alert] {color:#ffb2be}
 .dh .tm-form footer {position:sticky;bottom:-23px;background:#171b28;padding-block:14px;border-top:1px solid var(--border);z-index:1}
 .dh .tm-form footer button.primary {padding:10px 19px}
@@ -149,12 +93,6 @@
   .dh .dh-bar .dh-buttons button {padding-inline:6px;font-size:11px}
   .dh .dh-bar .outlined span {display:none}
   .dh .dh-pane .tm-low {font-size:11px}
-}
-@media(max-width:650px){
- .dh .tm-mode button {white-space:normal;font-size:11px}
- .dh .tm-task .tm-line {flex-wrap:wrap;gap:5px}
- .dh .tm-task .tm-line input {min-width:78%}
- .dh .tm-task .tm-line select {width:100%;max-width:100%;order:3}
 }
 
 .dh .tm-prompt {margin-top:5px;font-size:12px;color:#d3c9ef;max-height:148px;overflow:auto}
@@ -198,23 +136,11 @@
 .dh .ws-usage .dh-limit {gap:4px}
 .dh .dh-grid .ws-usage>button.tm-context {font-family:var(--font-sans)}
 .dh .dh-grid.one .dh-pane .ws-usage {padding-block:7px}
-.dh .tm-rail-action {justify-content:flex-start}
 .dh .dh-strip button:first-child span {overflow:hidden;text-overflow:ellipsis}
 .dh .ws-usage>button:first-child {flex-shrink:0}
 .dh .ws-usage>button.tm-context {margin-left:auto}
 @media(max-height:700px) { .tm-orbit .ws-face {width:36px;height:30px} }
 @media(max-height:562px){.tm-orbit{display:none}}
-
-
-.dh .dh-buttons .dh-ceo-pick{border:1px solid #765aa3;background:#302642;color:#eadbff;gap:6px}
-.dh .dh-buttons .dh-ceo-pick:hover{background:#48345e}
-.dh .dh-lead-list>small{display:flex;align-items:center;gap:8px;line-height:1.55;overflow-wrap:anywhere}
-.dh .dh-lead-list>small svg{width:16px;height:16px;flex-shrink:0}
-.dh .dh-lead-list section{display:grid;gap:7px;min-width:0}
-.dh .dh-lead-list .tm-pick{width:100%;padding:10px 12px;text-align:left}
-.dh .dh-lead-list .tm-pick:has(em){border-color:#9275bc;background:#2d2843}
-.dh .dh-lead-list .tm-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.dh .dh-lead-list .tm-pick em,.dh .dh-lead-list .tm-pick small{margin-left:auto;white-space:nowrap}
 
 .dh .tm-status .tm-assignment em{display:block;overflow:hidden;text-overflow:ellipsis;font:11px/1.7 var(--editor);color:var(--quiet)}
 .dh .tm-status .tm-track{display:flex;gap:5px;margin:9px 9px 3px}

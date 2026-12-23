@@ -87,19 +87,3 @@ export function candidates(accounts: Identity[], rows: Session[]) {
         || (remaining(b) ?? 50) - (remaining(a) ?? 50))
     .filter((a,i,all) => all.findIndex(b=>person(b)===person(a))===i);
 }
-export type Work = {title: string; task: string};
-/** The JSON object inside an AI reply, whatever prose or code fence surrounds it. */
-export function planJson(text: string) {
-  const from = text.indexOf('{'), to = text.lastIndexOf('}');
-  return JSON.parse(from >= 0 && to > from ? text.slice(from, to + 1) : text);
-}
-export function readPlan(text: string, max: number): Work[] {
-  const data = planJson(text);
-  if (!Array.isArray(data?.tasks) || !data.tasks.length || data.tasks.length > max)
-    throw Error('Số phần việc chưa phù hợp. Bạn có thể sửa phân công bên dưới.');
-  return data.tasks.map((w:Work) => {
-    if (typeof w?.title !== 'string' || typeof w?.task !== 'string' || !w.task.trim())
-      throw Error('Chưa đọc được đề xuất. Hãy dùng các phần việc có sẵn.');
-    return {title: w.title.trim().slice(0,48) || 'Phân tích', task: w.task.trim()};
-  });
-}

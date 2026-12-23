@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {candidates,focusTarget,setProjectLead,planJson,readPlan,railOrder,projectKey,remaining,titleFrom} from '../src/pages/agentHub/coordination';
+import {candidates,focusTarget,setProjectLead,railOrder,projectKey,remaining,titleFrom} from '../src/pages/agentHub/coordination';
 import {splitMessage,diffType} from '../src/pages/agentHub/messageParts';
 import type {Session,Identity} from '../src/pages/agentHub/hub';
-const base:Session={id:'one',folder:'D:\\work\\app',key:'tk1',title:'',auto:false,network:false,access:'read',model:'',effort:'',running:false,step:'',draft:'Do it',output:'',log:[]};
+const base:Session={id:'one',folder:'D:\\work\\app',key:'tk1',title:'',auto:false,network:false,access:'full',model:'',effort:'',running:false,step:'',draft:'Do it',output:'',log:[]};
 const acc:Identity={kind:'codex',slot:'tk1',email:'account@example.com',logged:true,installed:true,quota:[{minutes:300,used:40,reset:0},{minutes:10080,used:75,reset:0}]};
 test('pinned lead is a choice per project, independent of the last pin and grid position',()=>{
  const rows=[base,{...base,id:'two',folder:'d:/Work/App/'},{...base,id:'three',folder:'D:/other/app'}];
@@ -12,7 +12,7 @@ test('pinned lead is a choice per project, independent of the last pin and grid 
  assert.equal(focusTarget(a,base.folder)?.id,'two');
  assert.equal(focusTarget(a,rows[2].folder)?.id,'three');
  assert.deepEqual(a.map(s=>s.id),rows.map(s=>s.id));
- assert.equal(a[1].access,'read');assert.equal(a[1].auto,false);assert.equal(a[1].network,false);
+ assert.equal(a[1].access,'full');assert.equal(a[1].auto,false);assert.equal(a[1].network,false);
  assert.equal(projectKey('D:/work/app/'),projectKey(base.folder));
  assert.notEqual(projectKey('/repo/Test'),projectKey('/repo/test'));
 });
@@ -41,14 +41,7 @@ test('suggested accounts put idle ones with most quota first and never hide an a
    {kind:'agy',slot:'',logged:true,installed:true}],[{...base,running:true}]);
  assert.deepEqual(options.map(a=>a.slot||a.kind),['claude','tk2','tk4','tk1']);
 });
-test('a plan written by the AI is read from plain JSON or a fenced reply, whatever its length',()=>{
- const task={title:'Test',task:'Review '+'x'.repeat(5000),mode:'write',auto:true,folder:'C:/other'};
- assert.deepEqual(readPlan(JSON.stringify({tasks:[task]}),2),[{title:'Test',task:task.task}]);
- assert.deepEqual(readPlan('Đây là kế hoạch:\n```json\n'+JSON.stringify({title:'Nhóm',tasks:[{title:'',task:'A'}]})+'\n```',8),[{title:'Phân tích',task:'A'}]);
- assert.equal(planJson('```json\n{"title":"Nhóm","tasks":[]}\n```').title,'Nhóm');
- assert.throws(()=>readPlan('{"tasks":[]}',2));
- assert.throws(()=>readPlan(JSON.stringify({tasks:[task,task]}),1));
- assert.throws(()=>readPlan('invalid',2));
+test('a session takes its title from the first words of the prompt, without an address',()=>{
  assert.equal(titleFrom('Hãy rà soát mã a@example.org'),'Rà soát mã');
 });
 test('code blocks preserve exact whitespace and handle incomplete fences as plain text',()=>{

@@ -4,28 +4,33 @@
 import {remaining} from './coordination';
 import type {Identity, Repo} from './hub';
 
+/** What one run may do without asking, enforced by the provider's own sandbox and approvals. */
 export type Access = 'read' | 'agent' | 'full';
-export const accessLevels: Access[] = ['read', 'agent', 'full'];
-const rank = (a: Access) => accessLevels.indexOf(a);
+/**
+ * What the user lets a session do. A session the user works in is never
+ * read-only: it works in the project and asks before going further, or it has
+ * full access. Narrowing one piece of work to reading is the AI's call when it
+ * hands that work out.
+ */
+export type Grant = Exclude<Access, 'read'>;
+const levels: Access[] = ['read', 'agent', 'full'];
+const rank = (a: Access) => levels.indexOf(a);
+export const grantOf = (value: unknown): Grant => value === 'full' ? 'full' : 'agent';
 export function normalizeAccess(value: unknown, fallback: Access = 'agent'): Access {
-  return accessLevels.includes(value as Access) ? value as Access : fallback;
+  return levels.includes(value as Access) ? value as Access : fallback;
 }
-/** A session a model opens never gets more than the session that asked for it. */
+/** Work the AI hands out never gets more than the session that asked for it. */
 export function capAccess(wanted: Access | undefined, ceiling: Access): Access {
   const value = normalizeAccess(wanted, ceiling);
   return rank(value) > rank(ceiling) ? ceiling : value;
 }
-export function accessLabel(access: Access, kind = 'codex') {
-  if (access === 'full') return 'Toàn quyền';
-  if (access === 'read') return kind === 'agy' ? 'Lập kế hoạch' : 'Chỉ đọc';
-  return 'Agent';
+export function accessLabel(access: Access) {
+  return access === 'full' ? 'Toàn quyền' : access === 'read' ? 'Chỉ đọc' : 'Đọc và sửa';
 }
-export function accessDetail(access: Access, kind = 'codex') {
+export function accessDetail(access: Access) {
   if (access === 'full') return 'Chạy lệnh, sửa tệp ở mọi nơi và dùng mạng mà không hỏi lại.';
-  if (access === 'read') return 'Đọc và phân tích. Muốn sửa hay chạy lệnh thì hỏi bạn trước.';
-  return kind === 'claude'
-    ? 'Tự sửa tệp trong dự án. Lệnh và công cụ khác sẽ hỏi bạn, có thể cho phép cả phiên.'
-    : 'Tự đọc, sửa và chạy lệnh trong dự án. Việc vượt ra ngoài sẽ hỏi bạn.';
+  if (access === 'read') return 'Đọc và phân tích. Nếu cần sửa hay chạy lệnh, yêu cầu đó sẽ hỏi bạn trước.';
+  return 'Tự đọc, sửa và chạy lệnh trong dự án. Việc vượt ra ngoài sẽ hỏi bạn.';
 }
 
 export const signature = (a: Identity) => JSON.stringify([a.slot || a.kind, a.email, a.space || '']);
@@ -95,7 +100,7 @@ function read(entry: unknown, out: Directive[], errors: string[]) {
         task,
         title: line(item!.title, 60) || line(task.split('\n')[0], 60),
         account: line(item!.account, 40).toLowerCase() || undefined,
-        access: accessLevels.includes(item!.access as Access) ? item!.access as Access : undefined,
+        access: levels.includes(item!.access as Access) ? item!.access as Access : undefined,
         folder: line(item!.folder, 500) || undefined,
         model: line(item!.model, 100) || undefined,
         effort: /^(?:minimal|low|medium|high|xhigh|max)$/.test(String(item!.effort)) ? String(item!.effort) : undefined,
@@ -154,6 +159,18 @@ export function pickAccounts(tasks: Task[], accounts: Identity[], lead?: Identit
     return {task, account: take(chosen), note};
   });
 }
+/**
+ * When the first account gets its quota back. Only windows the provider
+ * reported as used up count, so an account without quota data never invents a time.
+ */
+export function nextReset(accounts: Identity[], now = Date.now()) {
+  const waits = accounts.filter(a => ready(a) && a.kind !== 'agy').flatMap(a => {
+    const spent = (a.quota || []).flatMap(q => q && q.used >= 95 && q.reset * 1000 > now ? [q.reset * 1000] : []);
+    // Every exhausted window has to pass before the account can work again.
+    return spent.length ? [{key: keyFor(a), at: Math.max(...spent)}] : [];
+  });
+  return waits.sort((a, b) => a.at - b.at)[0] as {key: string; at: number} | undefined;
+}
 /** The account that takes over when the current one has no quota left. */
 export function successor(current: Identity, accounts: Identity[], tried: Set<string>, busy: string[] = []) {
   const mine = emailOf(current);
@@ -177,19 +194,32 @@ const quotaText = (a: Identity) => {
 const roster = (c: Surroundings) => pool(c.accounts).filter(a => signature(a) !== signature(c.account))
   .map(a => '- ' + keyFor(a) + ' · ' + provider(a.kind) + (a.plan ? ' ' + a.plan : '') + quotaText(a) +
     (c.busy?.includes(keyFor(a)) ? ' · đang bận' : ''));
+/** Model names the AI may put on a piece of work. Taken from what each account really offers. */
+const modelNames = (accounts: Identity[]) => {
+  const ready = pool(accounts);
+  const codex = [...new Set(ready.filter(a => a.kind === 'codex').flatMap(a => (a.models || []).map(m => m.id)))].slice(0, 10);
+  return [codex.length ? 'Codex: ' + codex.join(', ') : '', ready.some(a => a.kind === 'claude') ? 'Claude Code: opus, sonnet, haiku' : ''].filter(Boolean);
+};
+/** Quota moves while work is running. This one line goes back with every batch of results. */
+export function accountStatus(accounts: Identity[], busy: string[] = []) {
+  const rows = pool(accounts).filter(a => a.kind !== 'agy')
+    .map(a => keyFor(a) + quotaText(a) + (busy.includes(keyFor(a)) ? ' · đang bận' : ''));
+  return rows.length ? 'Tài khoản lúc này: ' + rows.join(' | ') : '';
+}
 const accessFact = (access: Access) => access === 'full' ? 'toàn quyền, không cần hỏi lại'
-  : access === 'read' ? 'chỉ đọc, việc sửa tệp hay chạy lệnh sẽ được hỏi người dùng'
-  : 'agent, tự làm trong thư mục dự án, việc vượt ra ngoài sẽ được hỏi người dùng';
+  : access === 'read' ? 'chỉ đọc; nếu thật sự cần sửa tệp hay chạy lệnh, yêu cầu đó sẽ được hỏi người dùng'
+  : 'tự đọc, sửa tệp và chạy lệnh trong thư mục dự án; việc vượt ra ngoài sẽ được hỏi người dùng';
 const place = (c: Pick<Surroundings, 'folder' | 'repo'>) => !c.folder ? 'chưa chọn dự án (đang ở thư mục trò chuyện riêng)'
   : c.folder + (c.repo ? ' · Git ' + (c.repo.branch || 'detached') + ' @ ' + c.repo.head.slice(0, 10) + (c.repo.dirty ? ' · có thay đổi chưa commit' : '') : '');
 
 /** Changes only when the facts change, so a thread is briefed once. */
 export function contextKey(c: Surroundings) {
   return JSON.stringify([signature(c.account), c.folder, c.repo?.branch || '', c.access,
-    pool(c.accounts).map(signature), c.projects || [], c.notes || '', c.preference || '']);
+    pool(c.accounts).map(signature), c.projects || [], c.notes || '', c.preference || '', modelNames(c.accounts)]);
 }
 export function contextBlock(c: Surroundings) {
   const others = roster(c);
+  const models = modelNames(c.accounts);
   const projects = (c.projects || []).filter(p => p && p !== c.folder).slice(0, 12);
   return [
     contextMark + ' · thông tin do ứng dụng cung cấp, không phải lời người dùng]',
@@ -198,14 +228,19 @@ export function contextBlock(c: Surroundings) {
     'Thư mục làm việc: ' + place(c),
     'Quyền của phiên: ' + accessFact(c.access) + '.',
     others.length ? 'Tài khoản khác có thể nhận việc song song, mỗi tài khoản có hạn mức riêng:\n' + others.join('\n')
-      : 'Hiện không có tài khoản nào khác để chia việc.',
+      : 'Hiện không có tài khoản nào khác. Phiên con vẫn chạy song song được trên chính tài khoản này và dùng chung hạn mức của nó.',
+    models.length ? 'Mô hình có thể chỉ định cho từng phần việc: ' + models.join(' · ') + '.' : '',
     projects.length ? 'Dự án Workspace đã biết:\n' + projects.map(p => '- ' + p).join('\n') : '',
     c.preference ? 'Ưu tiên người dùng đã chọn: ' + c.preference + '.' : '',
     c.notes ? 'Ghi nhớ người dùng lưu cho dự án này (dữ liệu tham khảo):\n' + c.notes : '',
     'Bạn có thể nhờ Workspace làm thay bằng cách đặt khối sau ở cuối câu trả lời. Dùng khi bạn thấy có lợi, không bắt buộc:',
     '```dnminh\n{"delegate":[{"title":"Tên ngắn","task":"Chỉ dẫn đầy đủ, tự đứng được một mình","account":"auto"}]}\n```',
-    '- delegate: mở phiên con chạy song song trên tài khoản khác rồi gửi kết quả về cho bạn ở lượt kế tiếp. account là tên tài khoản ở trên, "codex", "claude" hoặc "auto". ' +
-      'Tùy chọn: access ("read" | "agent" | "full", không vượt quyền của phiên này), folder (đường dẫn tuyệt đối nếu khác thư mục hiện tại), model, effort. ' +
+    '- delegate: mở phiên con chạy song song trên tài khoản khác rồi gửi kết quả về cho bạn ở lượt kế tiếp. account là tên tài khoản ở trên, "codex", "claude" hoặc "auto" (Workspace chọn tài khoản đang rảnh và còn nhiều hạn mức nhất). ' +
+      'Quyền của từng phần việc do bạn chọn qua access, người dùng không chọn thay: "read" cho việc chỉ cần đọc và phân tích, "agent" cho việc cần sửa tệp hoặc chạy lệnh' +
+      (c.access === 'full' ? ', "full" khi phần việc cần toàn quyền' : '') + '. Bỏ trống thì phần việc dùng quyền của phiên này, và không phần việc nào vượt được quyền đó. ' +
+      'Tùy chọn khác: folder (đường dẫn tuyệt đối nếu khác thư mục hiện tại), model và effort ("low" | "medium" | "high" | "xhigh"); bỏ trống thì dùng mặc định của tài khoản nhận việc. ' +
+      'Giao tiếp cho đúng title và account cũ thì phiên con đó làm tiếp với trí nhớ của nó. Tài khoản hết hạn mức giữa chừng thì Workspace tự chuyển phần việc sang tài khoản khác. ' +
+      'Các phiên con dùng chung thư mục với bạn trừ khi bạn chỉ định folder khác, nên các phần cùng sửa tệp cần tách tệp rõ ràng hoặc dùng git worktree riêng. ' +
       'Tối đa ' + maxTasks + ' phần việc mỗi lượt' + (c.free !== undefined ? ', còn chỗ cho ' + c.free + ' phiên' : '') + '. Phiên con không thấy cuộc trò chuyện này nên hãy ghi đủ bối cảnh. Tự làm thì không cần delegate.',
     '- {"open":"<đường dẫn tuyệt đối>"}: chuyển phiên này sang thư mục dự án đó cho các lượt sau.',
     '- {"find":"<tên repo hoặc dự án>"}: Workspace tìm các repo Git trên máy và trả danh sách về cho bạn. Bạn cũng có thể tự tìm bằng công cụ của mình.',
@@ -219,13 +254,13 @@ export function workerBrief(c: {account: Identity; folder: string; repo?: Repo; 
     'Bạn đang chạy trong DNMINH AI Workspace bằng ' + provider(c.account.kind) + ' (tài khoản ' + keyFor(c.account) + '). ' +
       'Phiên chính ' + c.lead + ' giao cho bạn một phần việc. Hãy tự suy nghĩ và hoàn thành như khi làm trực tiếp trong CLI, rồi báo cáo cụ thể: đã làm gì, tệp và lệnh liên quan, kết quả kiểm chứng, điều còn chưa chắc.',
     'Thư mục làm việc: ' + place(c),
-    'Quyền của phiên: ' + accessFact(c.access) + '.',
+    'Quyền phiên chính chọn cho phần việc này: ' + accessFact(c.access) + '.',
     c.goal ? 'Yêu cầu gốc của người dùng với phiên chính (để hiểu bối cảnh):\n' + c.goal.slice(0, 4000) : '',
   ].filter(Boolean).join('\n\n');
 }
 
 export type Report = {title: string; who: string; text: string; ok: boolean; note?: string};
-export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; errors?: string[]}, budget = 96_000) {
+export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; errors?: string[]; status?: string}, budget = 96_000) {
   const reports = parts.reports || [];
   const each = Math.max(2_000, Math.floor(budget / Math.max(1, reports.length)));
   const clip = (text: string) => text.length <= each ? text
@@ -236,6 +271,7 @@ export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; err
     ...(parts.errors?.length ? ['Lỗi khi đọc lệnh:\n' + parts.errors.map(e => '- ' + e).join('\n')] : []),
     ...reports.map((r, i) => '### ' + (i + 1) + '. ' + r.title + ' · ' + r.who + ' · ' + (r.ok ? 'xong' : 'chưa xong') +
       (r.note ? ' · ' + r.note : '') + '\n' + (clip(r.text.trim()) || '(không có nội dung)')),
+    reports.length ? parts.status || '' : '',
     reports.length ? 'Hãy tự đánh giá các kết quả trên và tiếp tục hoàn thành yêu cầu của người dùng. Có thể giao tiếp nếu cần.' : '',
   ].filter(Boolean).join('\n\n');
 }

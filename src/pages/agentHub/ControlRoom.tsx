@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, BookOpen, CalendarClock, ChevronRight, Cpu, DatabaseBackup, Folder, Gauge, LockKeyhole, Pause, Plug, Store, Trash2 } from 'lucide-react';
-import { available, changeReminder, changeView, connections, kindOfKey, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
-import { accessLabel, accessLevels, type Access } from './workspace';
+import { available, changeReminder, changeView, connections, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
+import { accessLabel } from './workspace';
 import { allowance, backupOps, clean, persist, recoverOps, useOps } from './operations';
 import { approvalTarget, controls, workerLimit, type Controls, type SharedNote } from './control';
 import { Business } from './Business';
@@ -58,7 +58,7 @@ function Live(){
           <i className={s.ticket?'wait':s.running?'on':''}/>
           <span><b>{s.title||s.key.toUpperCase()}</b>
             <small>{[s.key.toUpperCase(),short(s.folder),s.routedModel||s.model,
-              accessLabel(s.access,kindOfKey(s.key))].filter(Boolean).join(' · ')}</small></span>
+              s.assigned&&s.branch?'AI giao: '+accessLabel(s.assigned):s.access==='full'?'Toàn quyền':''].filter(Boolean).join(' · ')}</small></span>
           <em>{s.question?'Chờ trả lời':s.ticket?'Chờ duyệt':s.step||'Sẵn sàng'}</em><ChevronRight/>
         </button>)}
       </section>
@@ -102,16 +102,11 @@ function Policy(){
   return <div className="cr-split">
     <div className="cr-stack">
       <section className="cr-panel"><h3><Gauge/> Cách AI làm việc</h3>
-        <label>Quyền mặc định cho phiên mới
-          <select value={p.defaultAccess} onChange={e=>{
-            const level=e.target.value as Access;
-            if(level==='full'&&!window.confirm('Đặt toàn quyền làm mặc định?\n\nMọi phiên mới sẽ chạy lệnh, sửa tệp ở mọi nơi và dùng mạng mà không hỏi lại.'))return;
-            change({defaultAccess:level});
-          }}>
-            {accessLevels.map(level=><option key={level} value={level}>{accessLabel(level)}</option>)}
-          </select>
-        </label>
-        <small>Phiên đang mở giữ quyền của nó qua các lần khởi động lại. Đổi quyền từng phiên bằng nút quyền trong khung chat.</small>
+        <label className="cr-check"><input type="checkbox" checked={p.defaultAccess==='full'} onChange={e=>{
+            if(e.target.checked&&!window.confirm('Cho phiên mới chạy toàn quyền?\n\nMọi phiên mới sẽ chạy lệnh, sửa tệp ở mọi nơi và dùng mạng mà không hỏi lại.'))return;
+            change({defaultAccess:e.target.checked?'full':'agent'});
+          }}/>Phiên mới chạy toàn quyền, không hỏi lại</label>
+        <small>Bình thường AI tự làm trong thư mục dự án và hỏi bạn trước khi vượt ra ngoài. Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc và không vượt quyền của phiên giao việc.</small>
         <label>Ưu tiên gợi ý cho AI
           <select value={p.strategy} onChange={e=>change({strategy:e.target.value as Controls['strategy']})}>
             <option value="balanced">Để AI tự quyết</option><option value="economy">Tiết kiệm hạn mức</option><option value="thorough">Ưu tiên chất lượng</option>
@@ -133,9 +128,9 @@ function Policy(){
     </div>
     <div className="cr-stack">
       <section className="cr-panel"><h3><LockKeyhole/> Khóa do bạn bật</h3>
-        {([['freezeEdits','Chỉ cho đọc ở mọi phiên'],['blockFull','Không cho dùng toàn quyền'],['blockConnections','Không cho đổi cấu hình MCP và tiện ích']] as const).map(([key,label])=>
+        {([['blockFull','Không cho dùng toàn quyền'],['blockConnections','Không cho đổi cấu hình MCP và tiện ích']] as const).map(([key,label])=>
           <label className="cr-check" key={key}><input type="checkbox" checked={p[key]} onChange={e=>change({[key]:e.target.checked})}/>{label}</label>)}
-        <small>Mặc định đều tắt. Workspace không tự bật khóa nào. Khi bạn bật, mọi phiên hạ về mức tương ứng cho đến khi bạn tắt.</small>
+        <small>Mặc định đều tắt. Workspace không tự bật khóa nào.</small>
       </section>
       <section className="cr-panel"><h3><DatabaseBackup/> Bản sao bảng việc</h3>
         <p>{op.snapshotAt?'Đã sao lưu '+when(op.snapshotAt):'Chưa tạo bản sao'}</p>
