@@ -4,13 +4,16 @@ use super::mail::{Mail, Msg, Power};
 use crate::core::growth::Growth;
 use crate::core::organize::{Action, Decision, Entry};
 use crate::core::settings::Settings;
-use crate::core::store;
+use crate::core::{personal, store};
+use crate::sys::twins::{self, Spare};
 use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, organizer, recycle, startup, usage, Com};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
-use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
+use windows::Win32::System::Threading::{
+    GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_PRIORITY, THREAD_PRIORITY_BELOW_NORMAL,
+};
 
 /// Jobs that are changing files right now.
 static WRITING: AtomicUsize = AtomicUsize::new(0);
@@ -36,14 +39,18 @@ pub fn settle(most: Duration) {
     }
 }
 
+fn pace(p: THREAD_PRIORITY) {
+    // SAFETY: pseudo handle to this thread.
+    unsafe {
+        let _ = SetThreadPriority(GetCurrentThread(), p);
+    }
+}
+
 fn job(name: &str, mail: &Mail, f: impl FnOnce(&Mail) + Send + 'static) {
     let mail = mail.clone();
     let _ = std::thread::Builder::new().name(name.into()).spawn(move || {
         // The window and the app in front come first.
-        // SAFETY: pseudo handle to this thread.
-        unsafe {
-            let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-        }
+        pace(THREAD_PRIORITY_BELOW_NORMAL);
         let _com = Com::new();
         f(&mail);
     });
@@ -107,7 +114,30 @@ pub fn scan_due(hours: u64) -> bool {
 }
 
 pub fn load_growth(mail: &Mail) {
-    job("growth", mail, |m| m.send(Msg::Growth(Box::new(store::load_json(&growth_path())))));
+    job("growth", mail, |m| {
+        let g: Growth = store::load_json(&growth_path());
+        let list = copies(&g);
+        m.send(Msg::Growth(Box::new(g)));
+        compare(m, &list, false, &AtomicBool::new(false));
+    });
+}
+
+/// Large files of the user that are worth comparing with each other.
+fn copies(g: &Growth) -> Vec<String> {
+    let home = files::home();
+    g.files().filter(|p| personal::is_copy_waste(p, &home)).map(str::to_owned).collect()
+}
+
+/// Looks for second copies. Without `read` it relies on what was compared before.
+fn compare(mail: &Mail, list: &[String], read: bool, cancel: &AtomicBool) {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _held = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut known = twins::Known::load();
+    let found = twins::find(list, &mut known, read, cancel);
+    if read {
+        known.save();
+    }
+    mail.send(Msg::Spares(found));
 }
 
 pub fn save_growth(g: &Growth) {
@@ -133,25 +163,34 @@ pub fn scan(mail: &Mail, quiet: bool) -> Option<Arc<disk::Progress>> {
     *current() = Some(p.clone());
     let (watch, mail) = (p.clone(), mail.clone());
     let _ = std::thread::Builder::new().name("scan".into()).spawn(move || {
+        let mut list = vec![];
         if let Some(s) = disk::scan(&watch) {
             let mut g: Growth = store::load_json(&growth_path());
             g.ingest(s);
             save_growth(&g);
+            list = copies(&g);
             mail.send(Msg::Growth(Box::new(g)));
         }
         *current() = None;
         mail.send(Msg::ScanEnded);
+        // Reading whole files is slow and never urgent.
+        pace(THREAD_MODE_BACKGROUND_BEGIN);
+        compare(&mail, &list, true, &watch.cancel);
     });
     Some(p)
 }
 
-/// Sends items to the Recycle Bin.
-pub fn trash(mail: &Mail, items: Vec<(String, u64)>) {
+/// Sends items to the Recycle Bin. Second copies only go while the first one is still there.
+pub fn trash(mail: &Mail, items: Vec<(String, u64)>, spares: Vec<Spare>) {
     let busy = Writing::new();
     job("trash", mail, move |m| {
         let _busy = busy;
-        let ok = recycle::send(&items);
-        m.send(Msg::Trashed(items.into_iter().zip(ok).map(|((p, n), k)| (p, n, k)).collect()));
+        let known = if spares.is_empty() { Default::default() } else { twins::Known::load() };
+        let (go, stay): (Vec<_>, Vec<_>) =
+            items.into_iter().partition(|i| spares.iter().find(|s| s.path == i.0).is_none_or(|s| known.holds(s)));
+        let ok = recycle::send(&go);
+        let sent = go.into_iter().zip(ok).map(|((p, n), k)| (p, n, k));
+        m.send(Msg::Trashed(sent.chain(stay.into_iter().map(|(p, n)| (p, n, false))).collect()));
     });
 }
 
@@ -159,9 +198,16 @@ pub fn trash(mail: &Mail, items: Vec<(String, u64)>) {
 
 pub fn count_mess(mail: &Mail, roots: Vec<String>) {
     job("mess", mail, move |m| {
-        for r in roots {
+        // Where chat apps drop received files, once enough has piled up there.
+        let chats: Vec<String> = files::chat_folders().into_iter().filter(|c| !roots.iter().any(|r| r.eq_ignore_ascii_case(c))).collect();
+        for r in &roots {
+            m.send(Msg::Mess(r.clone(), organizer::mess(r)));
+        }
+        for r in chats {
             let n = organizer::mess(&r);
-            m.send(Msg::Mess(r, n));
+            if n >= 10 {
+                m.send(Msg::Mess(r, n));
+            }
         }
     });
 }

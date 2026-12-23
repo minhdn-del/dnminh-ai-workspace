@@ -121,9 +121,14 @@ pub fn list() -> Vec<Entry> {
     }
     store_apps(&mut v);
     let _ = tasks(&mut v);
-    v.retain(|e| !e.path.to_lowercase().ends_with("dnminh-care.exe"));
+    v.retain(|e| !e.path.to_lowercase().ends_with("dnminh-care.exe") && !is_gone(&e.path));
     v.sort_by(|a, b| b.on.cmp(&a.on).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
     v
+}
+
+/// Entries of programs that were removed long ago start nothing.
+fn is_gone(path: &str) -> bool {
+    path.get(1..3) == Some(r":\") && path.to_lowercase().ends_with(".exe") && !files::exists(path)
 }
 
 fn shortcut_target(lnk: &str) -> Option<String> {

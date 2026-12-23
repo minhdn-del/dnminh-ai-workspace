@@ -16,6 +16,7 @@ use crate::sys::junk::Tally;
 use crate::sys::memory::Memory;
 use crate::sys::organizer::Job;
 use crate::sys::startup::{self, Source};
+use crate::sys::twins::Spare;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -171,21 +172,53 @@ pub fn fill(a: &mut App) {
             items.insert(p.to_owned(), Size { bytes: (gb * GB as f64) as u64, fresh: [0; 3], is_dir: dir, written: hour - 200 });
         };
         let t = (30 - step) as f64;
-        add(r"C:\Users\Minh\AppData\Roaming\ZaloPC", true, 3.0 + t * 0.21);
-        add(r"C:\Users\Minh\Downloads", true, 11.0 + t * 0.32);
-        add(r"C:\Users\Minh\AppData\Local\Google\Chrome\User Data", true, 2.4 + (t * 0.11).min(2.0));
-        add(r"C:\Users\Minh\AppData\Local\CapCut", true, 1.0 + if t > 18.0 { (t - 18.0) * 0.4 } else { 0.0 });
+        let me = r"C:\Users\Minh";
+        for (p, dir, gb) in [
+            (r"AppData\Roaming\ZaloPC", true, 3.0 + t * 0.21),
+            (r"Downloads", true, 11.0 + t * 0.32),
+            (r"Downloads\Phim", true, 5.1),
+            (r"Downloads\ubuntu-24.04.iso", false, 5.8),
+            (r"Downloads\Khoa hoc Excel.zip", false, 2.3),
+            (r"Downloads\Office 2021.img", false, 1.9),
+            (r"Videos", true, 18.4),
+            (r"Pictures", true, 12.7),
+            (r"Documents", true, 7.9),
+            (r"Desktop", true, 2.2),
+            (r"AppData\Local\Google\Chrome\User Data", true, 2.4 + (t * 0.11).min(2.0)),
+            (r"AppData\Local\Microsoft\Edge\User Data", true, 1.3),
+            (r"AppData\Local\Temp", true, 1.2),
+            (r"AppData\Local\CapCut", true, 1.0 + if t > 18.0 { (t - 18.0) * 0.4 } else { 0.0 }),
+            (r"AppData\Roaming\Code", true, 1.9),
+            (r"Videos\quay man hinh.mkv", false, 4.2),
+        ] {
+            add(&format!(r"{me}\{p}"), dir, gb);
+        }
+        for (p, gb) in [("Riot Games", 16.0), ("Adobe", 14.8), ("Autodesk", 7.0), ("Microsoft Office", 5.0), ("BlueStacks_nxt", 4.2), ("Google", 0.7)] {
+            add(&format!(r"C:\Program Files\{p}"), true, gb);
+        }
+        add(me, true, 90.0);
+        add(r"C:\Users", true, 90.0);
+        add(r"C:\Program Files", true, 49.0);
+        add(r"C:\hiberfil.sys", false, 6.3);
+        add(r"C:\pagefile.sys", false, 4.8);
+        add(r"C:\", true, 158.0);
+        add(r"D:\May ao", true, 24.7);
         add(r"D:\May ao\ubuntu.vmdk", false, 21.0 + t * 0.12);
-        add(r"C:\Users\Minh\Videos\quay man hinh.mkv", false, 4.2);
+        add(r"D:\Phim", true, 96.0);
         add(r"D:\Phim\Dune 2.mkv", false, 9.6);
+        add(r"D:\Anh cuoi", true, 31.0);
+        add(r"D:\Game", true, 22.0);
         add(r"D:\Game\pak01.vpk", false, 6.1);
-        add(r"C:\Users\Minh\Downloads\ubuntu-24.04.iso", false, 5.8);
+        add(r"D:\", true, 177.0);
         let mut drives = BTreeMap::new();
         drives.insert('C', ((41.0 + step as f64 * 0.95) as u64 * GB, 237 * GB));
         drives.insert('D', (288 * GB, 466 * GB));
         growth.ingest(Snapshot { hour: hour - step * 24, items, drives });
     }
     a.growth = Some(Box::new(growth));
+    a.spares = [("Office 2021.img", 1.9, r"D:\Bo cai"), ("Khoa hoc Excel.zip", 2.3, r"C:\Users\Minh\Documents\Hoc tap")]
+        .map(|(n, gb, kept)| Spare { path: format!(r"C:\Users\Minh\Downloads\{n}"), bytes: (gb * GB as f64) as u64, kept: format!(r"{kept}\{n}") })
+        .to_vec();
     a.refresh_growth();
     a.growers.push(Grower {
         path: r"C:\Users\Minh\AppData\Roaming\Code\Cache".into(),
@@ -270,6 +303,7 @@ pub fn fill(a: &mut App) {
             junk: a.junk_total(),
             messy: 101,
             removable: 800 * MB,
+            spares: (0, 0),
             grower: Some(("Downloads".into(), 2300 * MB)),
             tight: Some(('C', 41 * GB, 237 * GB, Some(43))),
             forgotten: (4, 36 * GB),

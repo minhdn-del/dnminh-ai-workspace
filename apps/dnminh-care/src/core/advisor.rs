@@ -14,6 +14,8 @@ pub struct Facts {
     /// Files waiting in Downloads and the bytes that can go.
     pub messy: usize,
     pub removable: u64,
+    /// Second copies of large files: count and bytes.
+    pub spares: (usize, u64),
     /// Name of the fastest grower and how much it gained this week.
     pub grower: Option<(String, u64)>,
     /// Drive letter, free bytes, total bytes, days until full.
@@ -30,6 +32,7 @@ pub enum Topic {
     Background,
     Leak,
     Junk,
+    Spares,
     Sort,
     Growth,
     Drive,
@@ -76,6 +79,9 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
     }
     if f.junk >= 300 * MB {
         add(Topic::Junk, "Rác an toàn để dọn".into(), fmt::bytes(f.junk), false, 25.0 + gb(f.junk).min(20.0) * 2.0);
+    }
+    if f.spares.1 >= 200 * MB {
+        add(Topic::Spares, format!("{} file lớn bị trùng", f.spares.0), fmt::bytes(f.spares.1), false, 26.0 + gb(f.spares.1).min(20.0) * 2.0);
     }
     if f.messy >= 15 {
         let value = if f.removable >= 50 * MB { format!("bỏ được {}", fmt::bytes(f.removable)) } else { String::new() };

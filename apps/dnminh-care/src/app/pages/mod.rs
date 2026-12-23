@@ -3,12 +3,14 @@
 mod apps;
 mod background;
 mod home;
+mod map;
 mod memory;
 mod power;
 mod settings;
 mod sort;
 mod space;
 
+pub use map::Map;
 pub use sort::history;
 pub use space::trash_sheet;
 
@@ -93,6 +95,13 @@ fn waiting(ui: &mut Ui, r: Rect, text: &str, detail: &str, share: Option<f32>) {
     let (c, m) = (ui.t.text, ui.t.muted);
     ui.text_mid(text, Font::Body, Rect::new(r.x, r.y + 64.0, r.w, 24.0), c);
     ui.text_mid(detail, Font::Small, Rect::new(r.x, r.y + 88.0, r.w, 20.0), m);
+}
+
+/// Coloured dot with a word next to it.
+fn label_dot(ui: &mut Ui, mut r: Rect, text: &str, dot: Color, ink: Color) {
+    ui.g.dot(r.x + 4.0, r.y + r.h / 2.0, 4.0, dot);
+    r.left(13.0);
+    ui.text(text, Font::Small, r, ink);
 }
 
 /// Small line chart without axes; `v` is 0 to 1.

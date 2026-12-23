@@ -5,12 +5,13 @@ use crate::app::{jobs, App};
 use crate::core::category::{self, Category};
 use crate::core::fmt;
 use crate::core::organize::{Action, Bucket, Decision, Entry, Reason};
+use crate::sys::files;
 use crate::sys::organizer::Job;
 use crate::ui::{Flow, Font, Icon, Kind, MenuItem, Rect, Tick, Tone, Ui};
 use std::sync::atomic::Ordering;
 
 fn name_of(root: &str) -> &str {
-    root.trim_end_matches('\\').rsplit('\\').next().unwrap_or(root)
+    files::chat_of(root).unwrap_or_else(|| root.trim_end_matches('\\').rsplit('\\').next().unwrap_or(root))
 }
 
 pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {

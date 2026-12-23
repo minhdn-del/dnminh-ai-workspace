@@ -64,6 +64,7 @@ const PLACES: &[(&str, &str, Advice)] = &[
     (r"\.cargo\registry\", "Cargo", Advice::Cache),
     (r"\.nuget\packages\", "NuGet", Advice::Cache),
     (r"\appdata\local\temp\", "File tạm", Advice::Cache),
+    (r"\windows defender\", "Microsoft Defender", Advice::Windows),
     (r"\windows\temp\", "File tạm Windows", Advice::Windows),
     (r"\windows\softwaredistribution\", "Windows Update", Advice::Windows),
     (r"\windows\winsxs\", "Thành phần Windows", Advice::Windows),
@@ -113,6 +114,12 @@ pub fn describe(path: &str) -> Place {
     Place { name: last.to_owned(), advice: Advice::Look }
 }
 
+/// A place that is one thing to the user, whatever lies inside it.
+pub fn is_whole(path: &str) -> bool {
+    let low = format!("{}\\", path.to_lowercase().trim_end_matches('\\'));
+    PLACES.iter().any(|(frag, _, advice)| *advice != Advice::Look && frag.ends_with('\\') && low.ends_with(frag))
+}
+
 /// Folders too broad to blame: the report looks inside them instead.
 pub fn is_container(path: &str) -> bool {
     let low = path.to_lowercase();
@@ -141,6 +148,8 @@ mod tests {
         assert_eq!(d(r"D:\Phim\Bộ mới"), "Bộ mới");
         assert_eq!(d(r"C:\hiberfil.sys"), "File ngủ đông");
         assert_eq!(describe(r"C:\Users\a\AppData\Local\Docker\wsl\disk\docker_data.vhdx").advice, Advice::Disk);
+        assert!(is_whole(r"C:\ProgramData\Microsoft\Windows Defender") && is_whole(r"C:\Users\a\AppData\Local\Temp"));
+        assert!(!is_whole(r"C:\Users\a\AppData\Local\CapCut") && !is_whole(r"C:\ProgramData\Microsoft"));
     }
 
     #[test]

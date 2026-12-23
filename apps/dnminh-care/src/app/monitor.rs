@@ -147,6 +147,22 @@ struct Monitor {
     freed: (i64, u64),
 }
 
+/// How much more memory is available than `before`. Windows first writes changed pages to disk, so
+/// the figure is read until it stops rising.
+fn gain(before: &Memory) -> u64 {
+    let (mut now, mut best, mut still) = (0, 0, 0);
+    for _ in 0..16 {
+        std::thread::sleep(Duration::from_millis(150));
+        now = memory::read().available.saturating_sub(before.available);
+        still = if now > best + (4 << 20) { 0 } else { still + 1 };
+        best = best.max(now);
+        if still == 3 {
+            break;
+        }
+    }
+    now
+}
+
 impl Monitor {
     fn new(mail: Mail, set: Settings) -> Monitor {
         let t = Instant::now();
@@ -257,10 +273,11 @@ impl Monitor {
             }
             Cmd::Optimize { close } => self.optimize(close),
             Cmd::Close(keys) => {
+                // The list on screen may be seconds old; an app opened since then is only asked.
+                self.sample();
                 let before = memory::read();
                 let (done, failed) = self.close(&keys);
-                std::thread::sleep(Duration::from_millis(350));
-                let freed = memory::read().available.saturating_sub(before.available);
+                let freed = gain(&before);
                 self.mail.send(Msg::Closed { done, failed, freed });
                 self.next_full = Instant::now();
             }
@@ -268,8 +285,7 @@ impl Monitor {
                 let before = memory::read();
                 let list = self.groups.clone();
                 let n = list.iter().filter(|g| g.key == key).flat_map(|g| &g.pids).filter(|p| memory::trim(p.0, p.1)).count();
-                std::thread::sleep(Duration::from_millis(250));
-                let freed = memory::read().available.saturating_sub(before.available);
+                let freed = gain(&before);
                 self.mail.send(Msg::Optimized { freed, trimmed: n.min(1), closed: vec![] });
                 self.next_full = Instant::now();
             }
@@ -353,8 +369,7 @@ impl Monitor {
         if self.trim_idle() == 0 {
             return;
         }
-        std::thread::sleep(Duration::from_millis(400));
-        let freed = memory::read().available.saturating_sub(m.available);
+        let freed = gain(m);
         let day = now() / 86_400;
         self.freed = (day, freed + if self.freed.0 == day { self.freed.1 } else { 0 });
         let f = self.freed;
@@ -376,8 +391,7 @@ impl Monitor {
             closed = self.close(&keys).0;
         }
         let trimmed = self.trim_idle();
-        std::thread::sleep(Duration::from_millis(500));
-        let freed = memory::read().available.saturating_sub(before.available);
+        let freed = gain(&before);
         self.last_auto = Some(Instant::now());
         self.mail.send(Msg::Optimized { freed, trimmed, closed });
         self.next_full = Instant::now();

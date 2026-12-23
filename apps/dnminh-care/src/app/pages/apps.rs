@@ -45,7 +45,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
         })
         .collect();
     if list.is_empty() {
-        let (icon, text) = if q.is_empty() { (Icon::Check, "Ứng dụng nào cũng được dùng gần đây") } else { (Icon::Search, "Không tìm thấy") };
+        let (icon, text) = if q.is_empty() { (Icon::Check, "Chưa thấy app nào bị bỏ quên") } else { (Icon::Search, "Không tìm thấy") };
         return empty(ui, r, icon, text);
     }
     list.sort_by(|x, y| (x.component, y.bytes).cmp(&(y.component, x.bytes)).then_with(|| x.name.to_lowercase().cmp(&y.name.to_lowercase())));

@@ -15,13 +15,14 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | **Tổng quan** | RAM, ổ đĩa, pin, CPU và vài việc nên làm ngay |
 | **Bộ nhớ** | Trả lại RAM từ app đang nghỉ, tự làm khi vượt ngưỡng, chỉ ra app ngốn RAM tăng dần |
 | **Chạy ngầm** | App nền không cần thiết, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
-| **Dung lượng** | File và thư mục đang phình dần, file rác, file lớn, ngày ổ đĩa sẽ đầy |
-| **Sắp xếp** | Phân loại Downloads và Desktop, gom bản trùng và file không còn cần, hoàn tác được |
+| **Dung lượng** | File và thư mục đang phình dần, bản đồ ổ đĩa, file lớn và bản trùng của chúng, file rác, ngày ổ đĩa sẽ đầy |
+| **Sắp xếp** | Phân loại Downloads, Desktop và thư mục Zalo, Telegram khi chúng bừa; gom bản trùng và file không còn cần; hoàn tác được |
 | **Ứng dụng** | App lâu không dùng và dung lượng từng app |
 | **Pin** | Sức khỏe pin, app tốn điện, chế độ nguồn |
 
 ## Nguyên tắc
 
+- Hai file chỉ bị coi là trùng khi toàn bộ nội dung khớp nhau, không chỉ tên và kích thước; bản thừa chỉ được bỏ khi bản kia vẫn còn nguyên.
 - File cá nhân chỉ vào Thùng rác, không bao giờ bị xóa hẳn. Mỗi lần sắp xếp đều được ghi lại từng bước để hoàn tác.
 - Không đụng vào Windows, driver, bảo mật và bộ gõ.
 - Chỉ trả lại RAM của app đang nghỉ và báo đúng số đo được. Không xóa bộ nhớ đệm của Windows, vì làm vậy máy chậm hơn.

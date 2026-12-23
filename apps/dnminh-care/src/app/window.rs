@@ -32,7 +32,8 @@ const FRAME_TIMER: usize = 1;
 
 /// How the program was asked to start.
 pub struct Start {
-    pub page: Page,
+    /// Page and tab to begin with.
+    pub page: (Page, Option<usize>),
     pub hidden: bool,
     pub setup: Option<Setup>,
 }
@@ -476,8 +477,8 @@ impl Shell {
                 if self.app.set.stay && self.tray.is_there() { Act::Hide } else { Act::Quit }
             }
             WM_SHOW => {
-                if let Some(p) = wp.0.checked_sub(1).and_then(|n| Page::ALL.get(n)) {
-                    self.app.go(*p);
+                if let Some(p) = (wp.0 & 0xFF).checked_sub(1).and_then(|n| Page::ALL.get(n)) {
+                    self.app.open(*p, (wp.0 >> 8).checked_sub(1));
                 }
                 Act::Show
             }
@@ -779,7 +780,11 @@ pub fn run(start: Start) -> Result<()> {
         let saved = state::load();
         let shell = Shell {
             hwnd,
-            app: App::new(start.page, start.setup),
+            app: {
+                let mut a = App::new(start.page.0, start.setup);
+                a.open(start.page.0, start.page.1);
+                a
+            },
             gfx: None,
             mem: Memory::new(animations_off()),
             input: Input::default(),

@@ -108,6 +108,76 @@ fn trims_slows_and_closes_a_process() {
     assert!(child.try_wait().unwrap().is_some());
 }
 
+/// The promise of the big button: an idle app gives its memory back and lives on.
+#[test]
+fn trimming_gives_memory_back() {
+    let _c = Com::new();
+    let hold = "$a = [byte[]]::new(600MB); for ($i = 0; $i -lt $a.Length; $i += 4096) { $a[$i] = 1 }; 'full'; Start-Sleep 60";
+    let mut child = Command::new("powershell").args(["-NoProfile", "-Command", hold]).stdout(Stdio::piped()).spawn().unwrap();
+    let mut line = String::new();
+    std::io::BufRead::read_line(&mut std::io::BufReader::new(child.stdout.take().unwrap()), &mut line).unwrap();
+    assert_eq!(line.trim(), "full");
+    let mut s = process::Sampler::new();
+    let mut look = || s.processes().into_iter().find(|p| p.pid == child.id()).expect("child in list");
+    let (full, before) = (look(), memory::read());
+    assert!(full.memory > 600 << 20, "{full:?}");
+    assert!(memory::trim(full.pid, full.created));
+    let t = std::time::Instant::now();
+    for _ in 0..8 {
+        std::thread::sleep(Duration::from_millis(300));
+        let gained = (memory::read().available as i64 - before.available as i64) >> 20;
+        println!("{} ms after trimming: app {} MB, {gained} MB more available", t.elapsed().as_millis(), look().memory >> 20);
+    }
+    assert!(look().memory < 100 << 20);
+    assert!(child.try_wait().unwrap().is_none());
+    child.kill().unwrap();
+}
+
+#[test]
+fn finds_second_copies_of_large_files() {
+    let p = Place::new("twins");
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let data = |seed: u8| (0..700_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8 ^ seed).collect::<Vec<u8>>();
+    let film = p.put(r"Phim\kỷ niệm.mp4", &data(1), 90);
+    let copy = p.put(r"Downloads\kỷ niệm (1).mp4", &data(1), 5);
+    // Same size and same samples; only a byte far from them differs.
+    let mut near = data(1);
+    near[200_000] ^= 1;
+    p.put(r"Phim\bản dựng.mp4", &near, 30);
+    p.put(r"Phim\khác.mp4", &data(2), 30);
+    // One file under two names takes its space only once.
+    fs::hard_link(&film, p.0.join(r"Phim\tên khác.mp4")).unwrap();
+    let all: Vec<String> = p.tree().into_iter().filter(|x| x.1 != u64::MAX).map(|x| format!(r"{}\{}", p.s(), x.0)).collect();
+    assert_eq!(all.len(), 5);
+
+    let mut known = twins::Known::default();
+    assert_eq!(twins::find(&all, &mut known, false, &never), [], "nothing is known before reading");
+    let found = twins::find(&all, &mut known, true, &never);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!((found[0].path.as_str(), found[0].bytes), (copy.to_str().unwrap(), 700_000));
+    assert!(found[0].kept.contains(r"\Phim\"), "{found:?}");
+    assert_eq!(twins::find(&all, &mut known, false, &never), found, "remembered");
+    assert!(known.holds(&found[0]));
+
+    // As soon as the copy that stays is touched or gone, nothing may be removed on its account.
+    let kept = PathBuf::from(&found[0].kept);
+    age(&kept, 1);
+    assert!(!known.holds(&found[0]));
+    fs::remove_file(&kept).unwrap();
+    assert!(!known.holds(&found[0]));
+}
+
+#[test]
+fn drives_given_with_subst_are_left_out() {
+    let p = Place::new("alias");
+    let free = ('P'..='Y').find(|l| !Path::new(&format!(r"{l}:\")).exists()).expect("a free letter");
+    let before = disk::drives();
+    assert!(Command::new("subst").arg(format!("{free}:")).arg(&p.0).status().unwrap().success());
+    let after = disk::drives();
+    let _ = Command::new("subst").arg(format!("{free}:")).arg("/D").status();
+    assert_eq!(after.iter().map(|d| d.letter).collect::<String>(), before.iter().map(|d| d.letter).collect::<String>());
+}
+
 #[test]
 fn measures_folders() {
     let p = Place::new("disk");

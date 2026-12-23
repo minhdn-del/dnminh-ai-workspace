@@ -2,6 +2,7 @@
 
 use super::files::{self, Item};
 use super::reg::{Key, HKCU, HKLM};
+use super::twins::hash;
 use super::{data_dir, long, now, now_ms, recycle};
 use crate::core::category::{self, Category};
 use crate::core::journal::{self, Record, Step, Writer};
@@ -10,10 +11,8 @@ use crate::core::text::{fold, split_ext};
 use crate::core::{store, zip};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use xxhash_rust::xxh3::Xxh3;
 
 /// Shared with the interface while a folder is being read.
 #[derive(Default)]
@@ -73,42 +72,6 @@ pub fn is_allowed(root: &str) -> bool {
 fn is_setup(v: &files::Version) -> bool {
     let d = format!("{} {}", v.description, v.product).to_lowercase();
     ["setup", "installer", "install", "bootstrapper"].iter().any(|w| d.contains(w))
-}
-
-fn hash(path: &str, size: u64, whole: bool, p: &Progress) -> Option<u64> {
-    const PART: u64 = 64 * 1024;
-    let mut f = File::open(long(path)).ok()?;
-    let mut h = Xxh3::new();
-    let mut b = vec![0u8; if whole { 1 << 20 } else { PART as usize }];
-    if whole {
-        let mut n = 0u64;
-        loop {
-            if p.cancel.load(Ordering::Relaxed) {
-                return None;
-            }
-            let r = f.read(&mut b).ok()?;
-            if r == 0 {
-                break;
-            }
-            h.update(&b[..r]);
-            n += r as u64;
-        }
-        // Changed while we were reading.
-        (n == size).then(|| h.digest())
-    } else {
-        for from in [0, size / 2, size.saturating_sub(PART)] {
-            f.seek(SeekFrom::Start(from)).ok()?;
-            let mut n = 0;
-            while n < b.len() {
-                match f.read(&mut b[n..]).ok()? {
-                    0 => break,
-                    r => n += r,
-                }
-            }
-            h.update(&b[..n]);
-        }
-        Some(h.digest())
-    }
 }
 
 /// Files inside folders this app has sorted before, as paths relative to the root.
@@ -171,7 +134,7 @@ fn twins(root: &str, entries: &[Entry], p: &Progress) -> Vec<Twins> {
     for (size, list) in groups {
         let mut quick: HashMap<u64, Vec<Who>> = HashMap::new();
         for w in list {
-            if let Some(h) = hash(&path(&w), size, false, p) {
+            if let Some(h) = hash(&path(&w), size, false, &p.cancel) {
                 quick.entry(h).or_default().push(w);
             }
         }
@@ -181,7 +144,7 @@ fn twins(root: &str, entries: &[Entry], p: &Progress) -> Vec<Twins> {
                 if p.cancel.load(Ordering::Relaxed) {
                     return out;
                 }
-                if let Some(h) = hash(&path(&w), size, true, p) {
+                if let Some(h) = hash(&path(&w), size, true, &p.cancel) {
                     full.entry(h).or_default().push(w);
                 }
                 done += size;

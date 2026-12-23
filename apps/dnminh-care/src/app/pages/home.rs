@@ -1,7 +1,7 @@
 //! Overview: one figure, three facts, and the few things worth doing now.
 
 use super::{busy, figure, key, size, spark};
-use crate::app::{is_tight, App, Page, Sheet};
+use crate::app::{is_tight, App, Disk, Page, Sheet};
 use crate::core::advisor::{Tip, Topic};
 use crate::core::fmt;
 use crate::ui::{Font, Icon, Kind, Rect, Tone, Ui};
@@ -94,7 +94,8 @@ fn tiles(a: &mut App, ui: &mut Ui, r: Rect) {
         ui.text(&fmt::bytes(d.total), Font::Small, Rect { y: low.y - 2.0, ..low }, muted);
         ui.meter(key(("drive", d.letter)), bar, 1.0 - d.free as f32 / d.total as f32, true);
         if hit {
-            a.space_tab = 0;
+            a.map = super::Map::of(d.letter);
+            a.space_tab = Disk::Map;
             a.go(Page::Space);
         }
     }
@@ -145,6 +146,7 @@ fn topic_look(t: Topic, urgent: bool) -> (Icon, Tone) {
         Topic::Background => Icon::Layers,
         Topic::Leak => Icon::Trend,
         Topic::Junk => Icon::Broom,
+        Topic::Spares => Icon::Copy,
         Topic::Sort => Icon::Sort,
         Topic::Growth => Icon::Trend,
         Topic::Drive => Icon::Disk,
@@ -225,11 +227,19 @@ fn follow(a: &mut App, t: &Tip) {
         }
         Topic::Leak => Page::Memory,
         Topic::Junk => {
-            a.space_tab = 1;
+            a.space_tab = Disk::Junk;
             Page::Space
         }
-        Topic::Growth | Topic::Drive => {
-            a.space_tab = 0;
+        Topic::Spares => {
+            a.space_tab = Disk::Large;
+            Page::Space
+        }
+        Topic::Drive => {
+            a.space_tab = Disk::Map;
+            Page::Space
+        }
+        Topic::Growth => {
+            a.space_tab = Disk::Growing;
             Page::Space
         }
         Topic::Sort => {

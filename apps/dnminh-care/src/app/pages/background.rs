@@ -188,7 +188,8 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         c.left(14.0);
         let sw = c.tail(40.0).band(22.0);
         // Security tools and parts of Windows stay on.
-        if matches!(e.role, Some(Role::System | Role::Security)) {
+        let fixed = matches!(e.role, Some(Role::System | Role::Security));
+        if fixed {
             let at = Rect { x: sw.right() - 22.0, w: 22.0, ..sw };
             ui.icon(Icon::Shield, at, 18.0, faint);
             let over = ui.over(at);
@@ -198,7 +199,7 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         }
         c.tail(14.0);
         let sh = c.tail(20.0);
-        if e.needs_admin() {
+        if e.needs_admin() && !fixed {
             ui.icon(Icon::Shield, sh, 15.0, faint);
             let over = ui.over(sh.band(20.0));
             ui.hint(me ^ 42, sh.band(20.0), over, "Cần quyền quản trị");

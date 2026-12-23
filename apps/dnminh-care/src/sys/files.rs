@@ -26,6 +26,30 @@ pub fn downloads() -> Option<String> {
 pub fn desktop() -> Option<String> {
     known(&FOLDERID_Desktop)
 }
+pub fn documents() -> Option<String> {
+    known(&FOLDERID_Documents)
+}
+/// Folders where chat apps put received files.
+pub fn chat_folders() -> Vec<String> {
+    let mut v = Vec::new();
+    for (base, names) in [
+        (documents(), &["Zalo Received Files", "ViberDownloads"][..]),
+        (downloads(), &["Zalo Received Files", "Telegram Desktop"][..]),
+    ] {
+        let Some(base) = base else { continue };
+        v.extend(names.iter().map(|n| format!(r"{base}\{n}")).filter(|p| exists(p)));
+    }
+    v
+}
+/// Name of the chat app behind such a folder.
+pub fn chat_of(path: &str) -> Option<&'static str> {
+    match path.trim_end_matches('\\').rsplit('\\').next()?.to_lowercase().as_str() {
+        "zalo received files" => Some("Zalo"),
+        "telegram desktop" => Some("Telegram"),
+        "viberdownloads" => Some("Viber"),
+        _ => None,
+    }
+}
 pub fn home() -> String {
     known(&FOLDERID_Profile).unwrap_or_else(|| super::env("USERPROFILE"))
 }

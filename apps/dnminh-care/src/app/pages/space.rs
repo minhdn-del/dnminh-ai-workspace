@@ -1,10 +1,11 @@
 //! Disk space: what keeps growing, what is junk, and the largest files.
 
-use super::{at_mouse, busy, category_icon, empty, file_picture, head, key, label, sheet, size, spark, waiting, ROW};
-use crate::app::{is_tight, jobs, App, Sheet};
+use super::{at_mouse, busy, category_icon, empty, file_picture, head, key, label, map, sheet, size, spark, waiting, ROW};
+use crate::app::{is_tight, jobs, App, Disk, Sheet};
 use crate::core::category::Category;
 use crate::core::fmt;
 use crate::core::growth::Period;
+use crate::core::personal;
 use crate::core::places::{self, Advice};
 use crate::core::text::split_ext;
 use crate::sys::junk;
@@ -13,22 +14,24 @@ use std::sync::atomic::Ordering;
 
 pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let mut h = head(&mut r);
-    let tabs = ["Đang phình".to_owned(), "Dọn rác".to_owned(), "File lớn".to_owned()];
+    let tabs = ["Đang phình", "Bản đồ", "File lớn", "Dọn rác"].map(str::to_owned);
     let w = ui.segments_width(&tabs);
-    if let Some(i) = ui.segments(key("space tabs"), h.left(w), &tabs, a.space_tab) {
-        a.space_tab = i;
+    if let Some(i) = ui.segments(key("space tabs"), h.left(w), &tabs, a.space_tab as usize) {
+        a.space_tab = Disk::ALL[i];
     }
     drives(a, ui, r.top(74.0));
     r.skip(14.0);
     match a.space_tab {
-        0 => growing(a, ui, h, r),
-        1 => rubbish(a, ui, h, r),
-        _ => large(a, ui, h, r),
+        Disk::Growing => growing(a, ui, h, r),
+        Disk::Map => map::draw(a, ui, h, r),
+        Disk::Large => large(a, ui, h, r),
+        Disk::Junk => rubbish(a, ui, h, r),
     }
 }
 
-fn drives(a: &App, ui: &mut Ui, r: Rect) {
-    let d = &a.live.drives;
+/// The drives; above the map they choose which one it shows.
+fn drives(a: &mut App, ui: &mut Ui, r: Rect) {
+    let d = a.live.drives.clone();
     let n = d.len().clamp(1, 4);
     let gap = 14.0;
     let w = (r.w - gap * (n - 1) as f32) / n as f32;
@@ -36,6 +39,19 @@ fn drives(a: &App, ui: &mut Ui, r: Rect) {
     for (i, d) in d.iter().take(4).enumerate() {
         let b = Rect { x: r.x + i as f32 * (w + gap), w, ..r };
         ui.card(b);
+        if a.space_tab == Disk::Map && n > 1 {
+            let me = key(("map of", d.letter));
+            let on = a.map.path.first().is_some_and(|p| p.starts_with(d.letter));
+            let q = ui.touch(me, b);
+            let v = ui.anim(me, if on { 1.0 } else if q.hover || q.focus { 0.45 } else { 0.0 }, 20.0);
+            let accent = ui.t.accent;
+            if v > 0.0 {
+                ui.g.stroke(b, 16.0, accent.alpha(v), 1.6);
+            }
+            if q.click {
+                a.map = map::Map::of(d.letter);
+            }
+        }
         let mut c = b.pad(18.0, 13.0);
         let bar = c.end(8.0);
         c.end(8.0);
@@ -57,10 +73,10 @@ fn drives(a: &App, ui: &mut Ui, r: Rect) {
 }
 
 /// Measuring now, or a button to measure again.
-fn scan_state(a: &mut App, ui: &mut Ui, h: &mut Rect) {
+pub fn scan_state(a: &mut App, ui: &mut Ui, h: &mut Rect) {
     let b = h.tail(34.0).band(34.0);
     if a.scan.is_some() {
-        busy(ui, b.x + 17.0, b.y + 17.0, 8.0, None);
+        busy(ui, b.x + 17.0, b.y + 17.0, 8.0, scan_share(a));
         let over = ui.over(b);
         ui.hint(key("scan now"), b, over, "Đang đo ổ đĩa");
     } else if ui.icon_button(key("scan"), b, Icon::Refresh, "Đo lại", Tone::Plain) {
@@ -69,10 +85,19 @@ fn scan_state(a: &mut App, ui: &mut Ui, h: &mut Rect) {
     h.tail(8.0);
 }
 
-fn first_scan(a: &App, ui: &mut Ui, r: Rect) {
+/// How far the running scan is, judged by the space it has accounted for.
+fn scan_share(a: &App) -> Option<f32> {
+    let done = a.scan.as_ref()?.bytes.load(Ordering::Relaxed);
+    let used: u64 = a.live.drives.iter().map(|d| d.total - d.free).sum();
+    // Windows itself is left out of the scan and takes about this much.
+    let due = used.saturating_sub(24 * fmt::GB).max(used / 2).max(1);
+    Some((done as f32 / due as f32).min(0.97))
+}
+
+pub fn first_scan(a: &App, ui: &mut Ui, r: Rect) {
     let n = a.scan.as_ref().map_or(0, |s| s.files.load(Ordering::Relaxed));
     let detail = if n > 0 { format!("{} file", fmt::count(n as usize)) } else { String::new() };
-    waiting(ui, r, "Đang đo ổ đĩa", &detail, None);
+    waiting(ui, r, "Đang đo ổ đĩa", &detail, scan_share(a));
 }
 
 fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
@@ -133,7 +158,7 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
             items.push((1, item(Icon::Broom, "Sang Dọn rác", false)));
         }
         items.push((2, item(Icon::Eye, "Ẩn khỏi danh sách", false)));
-        if !g.is_dir && place.advice == Advice::Look {
+        if !g.is_dir && personal::is_users(&g.path) {
             items.push((3, item(Icon::Trash, "Bỏ vào Thùng rác", true)));
         }
         if let Some(at) = open {
@@ -151,7 +176,7 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     ui.scroll_end(f);
     match act {
         Some((0, g)) => jobs::reveal(&a.mail, g.path),
-        Some((1, _)) => a.space_tab = 1,
+        Some((1, _)) => a.space_tab = Disk::Junk,
         Some((2, g)) => {
             a.change(|s| s.ignore_growth.push(g.path));
             a.refresh_growth();
@@ -222,8 +247,41 @@ fn rubbish(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     ui.scroll_end(f);
 }
 
+/// Tick, picture, name, a line below, age and size of one large file.
+fn file_row(a: &mut App, ui: &mut Ui, b: Rect, path: &str, bytes: u64, note: &str, age: &str) {
+    let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
+    let me = key(("big", path));
+    let q = ui.row(me, b);
+    let on = a.big_on.contains(path);
+    let mut c = b.pad(14.0, 0.0);
+    let t = c.left(18.0).band(18.0);
+    ui.draw_tick(me, t, if on { Tick::On } else { Tick::Off }, q.hover);
+    c.left(16.0);
+    let name = path.rsplit('\\').next().unwrap_or(path);
+    let pic = c.left(30.0).band(30.0);
+    ui.picture(&file_picture(path, name), name, pic);
+    c.left(14.0);
+    let go = c.tail(32.0).band(32.0);
+    if ui.icon_button(me ^ 31, go, Icon::Folder, "Mở vị trí", Tone::Plain) {
+        jobs::reveal(&a.mail, path.to_owned());
+    }
+    c.tail(10.0);
+    ui.text_right(&fmt::bytes(bytes), Font::Strong, c.tail(74.0), text);
+    c.tail(16.0);
+    if !age.is_empty() {
+        ui.text_right(age, Font::Small, c.tail(104.0), muted);
+        c.tail(20.0);
+    }
+    ui.text(name, Font::Body, Rect { y: b.y + 8.0, h: 20.0, ..c }, text);
+    ui.text(note, Font::Small, Rect { y: b.y + 28.0, h: 18.0, ..c }, faint);
+    if q.click && !ui.over(go) && !a.big_on.remove(path) {
+        a.big_on.insert(path.to_owned());
+    }
+}
+
 fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
-    let picked: Vec<(String, u64)> = a.big.iter().filter(|b| a.big_on.contains(&b.0)).map(|b| (b.0.clone(), b.1)).collect();
+    let all = a.big.iter().map(|b| (&b.0, b.1)).chain(a.spares.iter().map(|s| (&s.path, s.bytes)));
+    let picked: Vec<(String, u64)> = all.filter(|b| a.big_on.contains(b.0)).map(|b| (b.0.clone(), b.1)).collect();
     if !picked.is_empty() {
         let (n, u) = size(picked.iter().map(|p| p.1).sum());
         let text = format!("Bỏ {} file · {n} {u}", picked.len());
@@ -239,46 +297,48 @@ fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     if !ready {
         return first_scan(a, ui, r);
     }
-    if a.big.is_empty() {
-        return empty(ui, r, Icon::Check, "Không có file nào trên 200 MB");
+    if a.big.is_empty() && a.spares.is_empty() {
+        return empty(ui, r, Icon::Check, "Không có file lớn nào cần xem");
     }
-    let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
     let hour = (crate::sys::now() / 3600) as u32;
-    let list = a.big.clone();
+    let (list, spares) = (a.big.clone(), a.spares.clone());
     let mut f = ui.scroll(key("big list"), view);
-    if list.len() > 1 {
+    let dir = |p: &str, home: &str| fmt::crumbs(p.rsplit_once('\\').map_or("", |x| x.0), home);
+    if !spares.is_empty() {
+        if let Some(b) = f.take(42.0) {
+            let n = spares.iter().filter(|s| a.big_on.contains(&s.path)).count();
+            let state = if n == 0 { Tick::Off } else if n < spares.len() { Tick::Some } else { Tick::On };
+            let mut c = b.pad(14.0, 0.0);
+            if ui.tick(key("all spares"), c.left(18.0).band(18.0), state) {
+                for s in &spares {
+                    if state == Tick::On {
+                        a.big_on.remove(&s.path);
+                    } else {
+                        a.big_on.insert(s.path.clone());
+                    }
+                }
+            }
+            c.left(16.0);
+            let (muted, faint) = (ui.t.muted, ui.t.faint);
+            let w = ui.text("Trùng nhau", Font::SmallStrong, c, muted);
+            c.left(w + 8.0);
+            let sum = spares.iter().map(|s| s.bytes).sum();
+            ui.text(&format!("{} file · {}", spares.len(), fmt::bytes(sum)), Font::Small, c, faint);
+        }
+        for s in &spares {
+            let Some(b) = f.take(56.0) else { continue };
+            let note = format!("{}  ·  còn bản ở {}", dir(&s.path, &a.home), dir(&s.kept, &a.home));
+            file_row(a, ui, b, &s.path, s.bytes, &note, "");
+        }
+    }
+    if !list.is_empty() && list.len() + spares.len() > 1 {
         let sum = list.iter().map(|b| b.1).sum();
         label(ui, &mut f, "Trên 200 MB", &format!("{} file · {}", list.len(), fmt::bytes(sum)));
     }
     for (path, bytes, written) in &list {
         let Some(b) = f.take(56.0) else { continue };
-        let me = key(("big", path));
-        let q = ui.row(me, b);
-        let on = a.big_on.contains(path);
-        let mut c = b.pad(14.0, 0.0);
-        let t = c.left(18.0).band(18.0);
-        ui.draw_tick(me, t, if on { Tick::On } else { Tick::Off }, q.hover);
-        c.left(16.0);
-        let name = path.rsplit('\\').next().unwrap_or(path);
-        let pic = c.left(30.0).band(30.0);
-        ui.picture(&file_picture(path, name), name, pic);
-        c.left(14.0);
-        let go = c.tail(32.0).band(32.0);
-        if ui.icon_button(me ^ 31, go, Icon::Folder, "Mở vị trí", Tone::Plain) {
-            jobs::reveal(&a.mail, path.clone());
-        }
-        c.tail(10.0);
-        ui.text_right(&fmt::bytes(*bytes), Font::Strong, c.tail(74.0), text);
-        c.tail(16.0);
-        let age = hour.saturating_sub(*written) as i64 * 3600;
-        ui.text_right(&fmt::ago(age), Font::Small, c.tail(104.0), muted);
-        c.tail(20.0);
-        ui.text(name, Font::Body, Rect { y: b.y + 8.0, h: 20.0, ..c }, text);
-        let dir = path.rsplit_once('\\').map_or("", |x| x.0);
-        ui.text(&fmt::crumbs(dir, &a.home), Font::Small, Rect { y: b.y + 28.0, h: 18.0, ..c }, faint);
-        if q.click && !ui.over(go) && !a.big_on.remove(path) {
-            a.big_on.insert(path.clone());
-        }
+        let age = fmt::ago(hour.saturating_sub(*written) as i64 * 3600);
+        file_row(a, ui, b, path, *bytes, &dir(path, &a.home), &age);
     }
     ui.scroll_end(f);
 }

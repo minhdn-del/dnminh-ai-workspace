@@ -66,6 +66,24 @@ pub struct Growth {
     free: BTreeMap<char, Vec<(u32, u64)>>,
 }
 
+/// A folder or file that takes a noticeable share of its surroundings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Part {
+    pub path: String,
+    pub is_dir: bool,
+    pub bytes: u64,
+    /// Something inside it is known as well.
+    pub open: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Makeup {
+    /// Largest first.
+    pub parts: Vec<Part>,
+    /// Everything too small to stand on its own.
+    pub rest: u64,
+}
+
 /// One line of the growth report.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Grower {
@@ -182,6 +200,55 @@ impl Growth {
         t.now().saturating_sub(before)
     }
 
+    /// The nearest folder above that is followed too.
+    fn owner<'a>(&self, path: &'a str) -> Option<&'a str> {
+        let mut up = parent(path)?;
+        loop {
+            if up != path && self.tracks.contains_key(up) {
+                return Some(up);
+            }
+            if up.len() <= 3 {
+                return None;
+            }
+            up = parent(up)?;
+        }
+    }
+
+    /// Paths of all followed files.
+    pub fn files(&self) -> impl Iterator<Item = &str> {
+        self.tracks.iter().filter(|t| !t.1.dir).map(|t| t.0.as_str())
+    }
+
+    /// What a drive or folder is made of. Broad folders such as AppData are looked through.
+    pub fn makeup(&self, root: &str, limit: usize) -> Makeup {
+        let Some(top) = self.tracks.get(root) else { return Makeup::default() };
+        let mut kids: HashMap<&str, Vec<&str>> = HashMap::new();
+        for path in self.tracks.keys().filter(|p| p.starts_with(root) && *p != root) {
+            if let Some(up) = self.owner(path) {
+                kids.entry(up).or_default().push(path);
+            }
+        }
+        let mut parts: Vec<(&str, &Track)> = Vec::new();
+        let mut open = vec![root];
+        while let Some(path) = open.pop() {
+            for k in kids.get(path).into_iter().flatten() {
+                if kids.contains_key(k) && places::is_container(k) {
+                    open.push(k);
+                } else {
+                    parts.push((k, &self.tracks[*k]));
+                }
+            }
+        }
+        parts.sort_by(|a, b| b.1.now().cmp(&a.1.now()).then(a.0.cmp(b.0)));
+        let floor = top.now() / 250;
+        parts.truncate(limit.min(parts.iter().take_while(|p| p.1.now() > floor).count()));
+        let sum: u64 = parts.iter().map(|p| p.1.now()).sum();
+        Makeup {
+            parts: parts.into_iter().map(|(p, t)| Part { path: p.to_owned(), is_dir: t.dir, bytes: t.now(), open: kids.contains_key(p) }).collect(),
+            rest: top.now().saturating_sub(sum),
+        }
+    }
+
     /// Where space went during the period: the most specific folders or files that explain it.
     pub fn report(&self, p: Period, limit: usize) -> Vec<Grower> {
         let measured = self.covers(p);
@@ -197,22 +264,9 @@ impl Growth {
             if d < min {
                 continue;
             }
-            // Attach to the nearest tracked ancestor.
-            let mut up = parent(path);
-            while let Some(q) = up {
-                if q != path && self.tracks.contains_key(q) {
-                    break;
-                }
-                let next = parent(q);
-                if next == Some(q) || q.len() <= 3 {
-                    up = None;
-                    break;
-                }
-                up = next;
-            }
-            match up {
-                Some(q) if q != path => kids.entry(q).or_default().push((path, d)),
-                _ => roots.push((path, d)),
+            match self.owner(path) {
+                Some(q) => kids.entry(q).or_default().push((path, d)),
+                None => roots.push((path, d)),
             }
         }
         let mut found: Vec<(&str, u64)> = Vec::new();
@@ -318,11 +372,11 @@ impl Growth {
     }
 
     /// Largest single files, biggest first.
-    pub fn big_files(&self, min: u64, limit: usize) -> Vec<(String, u64, u32)> {
+    pub fn big_files(&self, min: u64, limit: usize, wanted: impl Fn(&str) -> bool) -> Vec<(String, u64, u32)> {
         let mut v: Vec<(String, u64, u32)> = self
             .tracks
             .iter()
-            .filter(|(_, t)| !t.dir && t.now() >= min)
+            .filter(|(p, t)| !t.dir && t.now() >= min && wanted(p))
             .map(|(p, t)| (p.clone(), t.now(), t.written))
             .collect();
         v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
@@ -357,7 +411,8 @@ fn explain<'a>(
     out: &mut Vec<(&'a str, u64)>,
     depth: usize,
 ) {
-    let Some(children) = kids.get(path) else {
+    // What lies inside a cache or a part of Windows means nothing to anyone.
+    let Some(children) = kids.get(path).filter(|_| !places::is_whole(path)) else {
         if !places::is_container(path) {
             out.push((path, delta));
         }
@@ -388,6 +443,55 @@ fn explain<'a>(
 mod tests {
     use super::*;
     use crate::core::fmt::GB;
+
+    #[test]
+    fn a_drive_is_made_of_things_people_know() {
+        let mut g = Growth::default();
+        g.ingest(snap(0, &[
+            (r"C:\", true, 100_000),
+            (r"C:\Users", true, 70_000),
+            (r"C:\Users\an", true, 70_000),
+            (r"C:\Users\an\Downloads", true, 30_000),
+            (r"C:\Users\an\Downloads\phim.mkv", false, 9_000),
+            (r"C:\Users\an\AppData", true, 38_000),
+            (r"C:\Users\an\AppData\Local", true, 37_000),
+            (r"C:\Users\an\AppData\Local\CapCut", true, 20_000),
+            (r"C:\Users\an\AppData\Local\Tiny", true, 60),
+            (r"C:\Program Files", true, 25_000),
+            (r"C:\Program Files\Adobe", true, 24_000),
+            (r"C:\pagefile.sys", false, 4_000),
+        ]));
+        let m = g.makeup(r"C:\", 40);
+        let names: Vec<&str> = m.parts.iter().map(|p| p.path.as_str()).collect();
+        assert_eq!(names, [r"C:\Users\an\Downloads", r"C:\Program Files\Adobe", r"C:\Users\an\AppData\Local\CapCut", r"C:\pagefile.sys"]);
+        assert_eq!(m.rest, (100_000 - 30_000 - 24_000 - 20_000 - 4_000) * MB);
+        assert_eq!(m.parts.iter().map(|p| p.open).collect::<Vec<_>>(), [true, false, false, false]);
+        let inner = g.makeup(r"C:\Users\an\Downloads", 40);
+        assert_eq!((inner.parts.len(), inner.rest), (1, 21_000 * MB));
+        assert_eq!(g.makeup(r"C:\", 2).parts.len(), 2);
+        assert_eq!(g.makeup(r"E:\", 9), Makeup::default());
+        assert_eq!(g.files().count(), 2);
+    }
+
+    #[test]
+    fn a_known_place_is_blamed_as_a_whole() {
+        let mut g = Growth::default();
+        let base = r"C:\ProgramData\Microsoft\Windows Defender";
+        let (a, b) = (format!(r"{base}\Scans"), format!(r"{base}\Definition Updates"));
+        for d in 0..8u32 {
+            let mb = d as u64 * 40;
+            g.ingest(snap(d, &[
+                (r"C:\", true, 50_000 + 2 * mb),
+                (r"C:\ProgramData", true, 900 + 2 * mb),
+                (r"C:\ProgramData\Microsoft", true, 800 + 2 * mb),
+                (base, true, 500 + 2 * mb),
+                (&a, true, 200 + mb),
+                (&b, true, 200 + mb),
+            ]));
+        }
+        let r = g.report(Period::Week, 9);
+        assert_eq!(r.iter().map(|x| x.path.as_str()).collect::<Vec<_>>(), [base]);
+    }
 
     const H0: u32 = 480_000;
 
@@ -503,7 +607,7 @@ mod tests {
         let mut g = Growth::default();
         g.ingest(snap(0, &[(&dl, true, 5000), (&f, false, 4000)]));
         g.forget(&f);
-        assert!(g.big_files(MB, 9).is_empty());
+        assert!(g.big_files(MB, 9, |_| true).is_empty());
         assert_eq!(g.tracks[&dl].now(), 1000 * MB);
     }
 

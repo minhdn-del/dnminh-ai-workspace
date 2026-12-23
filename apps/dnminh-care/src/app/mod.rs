@@ -18,10 +18,13 @@ use crate::core::fmt::{self, DAY, GB, MB};
 use crate::core::growth::{Grower, Growth, Period};
 use crate::core::journal::Record;
 use crate::core::organize::Action;
+use crate::core::personal::{self, Owner};
+use crate::core::places;
 use crate::core::settings::{Look, Settings};
 use crate::sys::installed::App as Program;
 use crate::sys::junk::{self, Tally};
 use crate::sys::organizer::{self, Job};
+use crate::sys::twins::Spare;
 use crate::sys::{battery, disk, files, startup};
 use crate::ui::{id, Align, Color, Font, Icon, Kind, Rect, Tone, Ui};
 use mail::{Live, Mail, Msg, Power};
@@ -31,6 +34,18 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+
+/// Tabs of the disk space page.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Disk {
+    Growing,
+    Map,
+    Large,
+    Junk,
+}
+impl Disk {
+    pub const ALL: [Disk; 4] = [Disk::Growing, Disk::Map, Disk::Large, Disk::Junk];
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
@@ -48,9 +63,11 @@ impl Page {
     pub const ALL: [Page; 8] =
         [Page::Home, Page::Memory, Page::Background, Page::Space, Page::Sort, Page::Apps, Page::Power, Page::Settings];
 
-    pub fn from_name(n: &str) -> Option<Page> {
+    /// "space" or, with a tab, "space:2".
+    pub fn from_name(n: &str) -> Option<(Page, Option<usize>)> {
         let names = ["home", "memory", "background", "space", "sort", "apps", "power", "settings"];
-        names.iter().position(|x| *x == n).map(|i| Page::ALL[i])
+        let (page, tab) = n.split_once(':').unwrap_or((n, ""));
+        names.iter().position(|x| *x == page).map(|i| (Page::ALL[i], tab.parse().ok()))
     }
     fn icon(self) -> Icon {
         [Icon::Home, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings][self as usize]
@@ -119,13 +136,16 @@ pub struct App {
     pub startup: Option<Vec<startup::Entry>>,
     pub closing: bool,
 
-    pub space_tab: usize,
+    pub space_tab: Disk,
+    pub map: pages::Map,
     pub growth: Option<Box<Growth>>,
     pub scan: Option<Arc<disk::Progress>>,
     pub period: Period,
     pub growers: Vec<Grower>,
     pub big: Vec<(String, u64, u32)>,
     pub big_on: HashSet<String>,
+    /// Second copies of large files.
+    pub spares: Vec<Spare>,
     pub junk: HashMap<&'static str, Tally>,
     junk_at: Option<Instant>,
     /// Does this app start with Windows? Read when settings open.
@@ -183,13 +203,15 @@ impl App {
             show_rest: false,
             startup: None,
             closing: false,
-            space_tab: 0,
+            space_tab: Disk::Growing,
+            map: Default::default(),
             growth: None,
             scan: None,
             period: Period::Week,
             growers: vec![],
             big: vec![],
             big_on: HashSet::new(),
+            spares: vec![],
             junk: HashMap::new(),
             junk_at: None,
             own_startup: false,
@@ -254,6 +276,8 @@ impl App {
             self.growth = None;
             self.growers = vec![];
             self.big = vec![];
+            self.spares = vec![];
+            self.map.view = None;
             self.sheet = None;
             self.query.clear();
             if !self.sort.running {
@@ -278,6 +302,18 @@ impl App {
             self.query.clear();
             self.enter();
         }
+    }
+
+    pub fn open(&mut self, p: Page, tab: Option<usize>) {
+        if let Some(n) = tab {
+            match p {
+                Page::Background => self.bg_tab = n.min(1),
+                Page::Space => self.space_tab = Disk::ALL[n.min(3)],
+                Page::Apps => self.apps_tab = n.min(1),
+                _ => {}
+            }
+        }
+        self.go(p);
     }
 
     /// Has everything the advice rests on been looked at?
@@ -371,7 +407,9 @@ impl App {
         self.sort.open.clear();
         self.sort.learned.clear();
         self.sort.menu = None;
-        self.sort.reading = Some(jobs::analyse(&self.mail, root, self.set.fresh_hours));
+        // Chats still open lately received files by their old place, so those rest for a week.
+        let hours = if files::chat_of(&root).is_some() { self.set.fresh_hours.max(24 * 7) } else { self.set.fresh_hours };
+        self.sort.reading = Some(jobs::analyse(&self.mail, root, hours));
     }
 
     pub fn change(&mut self, f: impl FnOnce(&mut Settings)) {
@@ -460,15 +498,10 @@ impl App {
         self.growers = g.report(self.period, 60);
         let hidden = &self.set.ignore_growth;
         self.growers.retain(|x| !hidden.iter().any(|h| h.eq_ignore_ascii_case(&x.path)));
-        self.big = g.big_files(200 * MB, 200);
-        self.big.retain(|b| {
-            let low = b.0.to_lowercase();
-            // Windows and programs own these; removing them by hand only breaks things.
-            !low[2..].starts_with(r"\windows\") && !low[2..].starts_with(r"\program files") && !low.contains(r"\windowsapps\")
-                && !low.ends_with(r"\pagefile.sys") && !low.ends_with(r"\hiberfil.sys") && !low.ends_with(r"\swapfile.sys")
-                && !low.contains(r"\$recycle.bin\") && !low.contains(r"\system volume information\")
-        });
-        self.big_on.retain(|p| self.big.iter().any(|b| b.0 == *p));
+        // Windows and programs own many large files; removing those by hand only breaks things.
+        self.big = g.big_files(200 * MB, 200, |p| personal::is_users(p) && !self.spares.iter().any(|s| s.path == p));
+        self.big_on.retain(|p| self.big.iter().any(|b| b.0 == *p) || self.spares.iter().any(|s| s.path == *p));
+        self.map.view = None;
     }
 
     /// Programs that have not been opened for three months.
@@ -495,9 +528,11 @@ impl App {
             f.removable = j.plan.decisions.iter().filter(|d| matches!(d.action, Action::Trash(_))).map(|d| j.entries[d.entry].size).sum();
         }
         if let Some(g) = &self.growth {
-            let week = g.report(Period::Week, 1);
-            f.grower = week.first().map(|w| (crate::core::places::describe(&w.path).name, w.delta));
+            // What Windows manages by itself is nothing to act on.
+            let week = g.report(Period::Week, 12).into_iter().filter(|w| personal::owner(&w.path) != Owner::Windows);
+            f.grower = week.map(|w| (places::describe(&w.path).name, w.delta)).next();
         }
+        f.spares = (self.spares.len(), self.spares.iter().map(|s| s.bytes).sum());
         f.tight = self
             .live
             .drives
@@ -524,6 +559,10 @@ impl App {
     }
 
     fn receive(&mut self, m: Msg) {
+        // Nobody is looking; lists are read again when the window returns.
+        if !self.shown && matches!(m, Msg::Growth(_) | Msg::Spares(_) | Msg::Installed(_) | Msg::Startup(_)) {
+            return;
+        }
         match m {
             Msg::Live(mut l) => {
                 if let Some(g) = l.groups.take() {
@@ -592,8 +631,16 @@ impl App {
                 self.growth = Some(g);
                 self.refresh_growth();
             }
+            Msg::Spares(v) => {
+                self.spares = v;
+                self.refresh_growth();
+            }
             Msg::ScanEnded => self.scan = None,
             Msg::Mess(root, n) => {
+                // Folders of chat apps show up on their own once they are messy.
+                if !self.sort.roots.contains(&root) && files::chat_of(&root).is_some() {
+                    self.sort.roots.push(root.clone());
+                }
                 self.mess.insert(root, n);
             }
             Msg::Analysed(root, job) => {
@@ -602,7 +649,17 @@ impl App {
                     self.sort.failed = job.is_none();
                     self.sort.job = job;
                     self.sort.made = Some(Instant::now());
-                    self.sort.tab = 0;
+                    // Start with the first pile that holds something.
+                    self.sort.tab = self.sort.job.as_ref().map_or(0, |j| {
+                        let has = |f: fn(&Action) -> bool| j.plan.decisions.iter().any(|d| f(&d.action));
+                        if has(|a| *a == Action::Move) {
+                            0
+                        } else if has(|a| matches!(a, Action::Trash(_))) {
+                            1
+                        } else {
+                            2 * has(|a| matches!(a, Action::Review(_))) as usize
+                        }
+                    });
                 }
             }
             Msg::Sorted(o) => {
@@ -638,6 +695,7 @@ impl App {
                     (g, b) => format!("Đã đưa về {g} mục, {b} mục không khôi phục được"),
                 };
                 self.say(text, bad == 0, None);
+                jobs::count_mess(&self.mail, self.sort.roots.clone());
                 if self.page == Page::Sort {
                     self.analyse();
                 }
@@ -672,6 +730,8 @@ impl App {
                         if let Some(g) = &mut self.growth {
                             g.forget(&p);
                         }
+                        // Without its twin, the other copy is the only one left.
+                        self.spares.retain(|s| s.path != p && s.kept != p);
                     }
                 }
                 if let Some(g) = self.growth.as_ref().filter(|_| n > 0) {
@@ -870,7 +930,8 @@ impl App {
             Sheet::History => open &= pages::history(self, ui, r.inset(22.0)),
             Sheet::Trash { title, detail, items } => match ask(ui, r, Icon::Trash, title, detail, "Vào Thùng rác", "Để lại") {
                 Some(true) => {
-                    jobs::trash(&self.mail, items.clone());
+                    let mine = |s: &&Spare| items.iter().any(|i| i.0 == s.path);
+                    jobs::trash(&self.mail, items.clone(), self.spares.iter().filter(mine).cloned().collect());
                     open = false;
                 }
                 Some(false) => open = false,

@@ -54,14 +54,14 @@ pub fn start() {
                 GetWindowThreadProcessId(h, Some(&mut pid));
                 let _ = AllowSetForegroundWindow(pid);
                 if !has("--hidden") {
-                    // The page travels as its number plus one; 0 leaves it as it is.
-                    let page = WPARAM(page.map_or(0, |p| p as usize + 1));
+                    // Page and tab travel as their numbers plus one; 0 leaves them as they are.
+                    let page = WPARAM(page.map_or(0, |(p, tab)| p as usize + 1 + (tab.map_or(0, |t| t.min(9) + 1) << 8)));
                     let _ = PostMessageW(Some(h), if leave { WM_LEAVE } else { app::mail::WM_SHOW }, page, LPARAM(0));
                 }
             }
             return;
         }
-        let start = Start { page: page.unwrap_or(Page::Home), hidden: has("--hidden") && setup.is_none(), setup };
+        let start = Start { page: page.unwrap_or((Page::Home, None)), hidden: has("--hidden") && setup.is_none(), setup };
         if let Err(e) = app::window::run(start) {
             use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR};
             MessageBoxW(None, sys::W::new(&format!("Không mở được cửa sổ.\n{e}")).p(), w!("DNMINH Care"), MB_ICONERROR);

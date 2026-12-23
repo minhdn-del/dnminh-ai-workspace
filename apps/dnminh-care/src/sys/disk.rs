@@ -31,7 +31,7 @@ pub fn drives() -> Vec<Drive> {
             .filter_map(|i| {
                 let letter = (b'A' + i) as char;
                 let root = super::W::new(&format!(r"{letter}:\"));
-                if GetDriveTypeW(root.p()) != 3 {
+                if GetDriveTypeW(root.p()) != 3 || is_alias(letter) {
                     return None;
                 }
                 let (mut free, mut total) = (0, 0);
@@ -40,6 +40,14 @@ pub fn drives() -> Vec<Drive> {
             })
             .collect()
     }
+}
+
+/// A letter given to a folder with "subst" shows a drive that is already in the list.
+fn is_alias(letter: char) -> bool {
+    let mut b = [0u16; 512];
+    // SAFETY: the buffer carries its length.
+    let n = unsafe { QueryDosDeviceW(W::new(&format!("{letter}:")).p(), Some(&mut b)) } as usize;
+    n > 0 && super::from_wide(&b).starts_with(r"\??\")
 }
 
 /// Without a moving head, many small reads at once cost no more than one.

@@ -132,15 +132,25 @@ $files = @(
     @('Screenshot 2026-05-01 101010.png', 80, 120), @('clip du lịch.mp4', 75, 9000), @('nhạc chill.mp3', 70, 3000), @('Unconfirmed 1234.crdownload', 20, 5000),
     @('ZoomInstallerFull.exe', 90, 7000), @('font đẹp.ttf', 100, 60), @('invoice_8841.pdf', 33, 44), @('data.csv', 25, 12), @('mới tải.pdf', 0, 5)
 )
-foreach ($f in $files) {
-    $p = Join-Path $down $f[0]
-    $seed = if ($f[0] -like 'Bài tập*') { 7 } else { $f[0].GetHashCode() }
-    $bytes = New-Object byte[] ($f[2] * 1000); (New-Object Random $seed).NextBytes($bytes)
+function Put([string] $p, [int] $days, [int] $kb, [int] $seed) {
+    New-Item -ItemType Directory -Force (Split-Path $p) | Out-Null
+    $bytes = New-Object byte[] ($kb * 1000); (New-Object Random $seed).NextBytes($bytes)
     [IO.File]::WriteAllBytes($p, $bytes)
-    $when = (Get-Date).AddDays(-$f[1])
+    $when = (Get-Date).AddDays(-$days)
     (Get-Item -LiteralPath $p).CreationTime = $when; (Get-Item -LiteralPath $p).LastWriteTime = $when
 }
+foreach ($f in $files) {
+    Put (Join-Path $down $f[0]) $f[1] $f[2] $(if ($f[0] -like 'Bài tập*') { 7 } else { $f[0].GetHashCode() })
+}
 $before = Get-ChildItem $down -Recurse -File | ForEach-Object { $_.FullName } | Sort-Object
+# The same film twice, one that only looks like it, and what a chat app leaves behind.
+$film = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Đà Lạt\Chuyến đi.mp4'
+$spare = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Chuyến đi (1).mp4'
+Put $film 200 41000 5
+Put $spare 90 41000 5
+Put (Join-Path (Split-Path $film) 'Chuyến đi khác.mp4') 90 41000 6
+$zalo = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Zalo Received Files'
+1..14 | ForEach-Object { Put (Join-Path $zalo "z$_$(('.jpg', '.pdf', '.docx', '.mp4')[$_ % 4])") (20 + $_) (30 * $_) $_ }
 
 Write-Host "        modes: $([Win]::Resolution(1920, 1200))"
 Start-Sleep -Milliseconds 800
@@ -182,8 +192,8 @@ Check 'starts with Windows' ((Autostart) -like "*$exe*--hidden*")
 # ---- The first measurement of the disks, with someone watching. ----
 $h = Window
 Shot 'first-look'
-$w, $t = [math]::Min(1160, $width), [math]::Min(800, $height - 48)
-[void][Win]::SetWindowPos($h, [IntPtr](-1), [int](($width - $w) / 2), [int](($height - 48 - $t) / 2), $w, $t, 0)
+$w, $tall = [math]::Min(1160, $width), [math]::Min(800, $height - 48)
+[void][Win]::SetWindowPos($h, [IntPtr](-1), [int](($width - $w) / 2), [int](($height - 48 - $tall) / 2), $w, $tall, 0)
 function Go([string] $page) { Start-Process $exe "--page $page" }
 # In the window's own coordinates, as seen on the screenshots.
 function Tap([int] $x, [int] $y) { $r = Rect $h; $s = [Win]::Click($r.L + $x, $r.T + $y); Start-Sleep -Milliseconds 700; $s }
@@ -195,26 +205,23 @@ Note 'Measuring the disks (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1)
 Check 'the disks get measured' (Test-Path $growth)
 Start-Sleep -Milliseconds 500
 if (Test-Path $growth) { Note 'What it remembers (KB)' ([math]::Round((Get-Item $growth).Length / 1KB)) }
+$t = Get-Date
+Check 'large files get compared' (Wait-For { Test-Path (Join-Path $env:LOCALAPPDATA 'DNMINH Care\twins.json') } 60)
+Note 'Comparing large files (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
 
 # ---- Look at every page. ----
-$pages = 'home', 'memory', 'background', 'space', 'sort', 'apps', 'power', 'settings'
-$tabs = @{ background = @(, @(284, 'startup')); space = @(@(250, 'junk'), @(326, 'large')); apps = @(, @(273, 'all')) }
+[void][Win]::SetCursorPos(10, 10)
+$pages = 'home', 'memory', 'background:0', 'background:1', 'space:0', 'space:1', 'space:2', 'space:3', 'sort', 'apps:0', 'apps:1', 'power', 'settings'
 foreach ($p in $pages) {
     Go $p
-    Start-Sleep -Milliseconds 1200
-    Shot "light-$p" $h
-    foreach ($tab in $tabs[$p]) {
-        [void](Tap $tab[0] 64)
-        Shot "light-$p-$($tab[1])" $h
-    }
-    if ($tabs[$p]) { [void](Tap 150 64) }
-    [void][Win]::SetCursorPos(10, 10)
+    Start-Sleep -Milliseconds 1100
+    Shot "light-$($p -replace ':', '-')" $h
 }
 Theme 0
-foreach ($p in $pages) {
+foreach ($p in 'home', 'memory', 'background:0', 'space:0', 'space:1', 'space:2', 'sort', 'apps:0', 'power', 'settings') {
     Go $p
     Start-Sleep -Milliseconds 900
-    Shot "dark-$p" $h
+    Shot "dark-$($p -replace ':', '-')" $h
 }
 [void][Win]::PostMessageW($h, 0x8002, [IntPtr](($height - 60) * 65536 + $width - 300), [IntPtr] 0x7B)
 Start-Sleep -Milliseconds 700
@@ -225,6 +232,25 @@ Check 'still running after all pages' (Shown)
 Go 'home'
 Start-Sleep -Seconds 4
 Measure-App 'Open' 10
+
+# ---- Walk into a folder on the map and back. ----
+Go 'space:1'
+Start-Sleep -Milliseconds 900
+[void](Tap 200 400)
+Shot 'map-inside' $h
+
+# ---- Remove the second copy of the film. ----
+Go 'space:2'
+Start-Sleep -Milliseconds 1200
+[void](Tap 137 212)
+Shot 'twins-ticked' $h
+[void](Tap ($w - 118) 64)
+Shot 'twins-ask' $h
+[void](Tap ([int]($w / 2) + 118) ([int]($tall / 2) + 58))
+Check 'the second copy goes' (Wait-For { -not (Test-Path -LiteralPath $spare) } 5)
+Check 'the first copy stays' (Test-Path -LiteralPath $film)
+Start-Sleep -Milliseconds 600
+Shot 'twins-gone' $h
 
 # ---- Tidy Downloads, then take it back. ----
 Go 'sort'
@@ -253,8 +279,23 @@ Check 'opening it again brings the window back' (Wait-For { Shown } 4)
 Start-Sleep -Milliseconds 600
 Shot 'again' $h
 
-# ---- Remove. ----
+# ---- Install over a running copy, as an update does. ----
 [void][Win]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 3)
+$old = (Mine | Select-Object -First 1).Id
+Set-ItemProperty $entry DisplayVersion '1.0.0'
+Start-Process $Setup
+Check 'the installer opens beside the app' (Wait-For { Shown 'DNMINH.Care.Setup' } 10)
+Start-Sleep -Milliseconds 700
+$s = Window 'DNMINH.Care.Setup'
+Shot 'update' $s
+$r = Rect $s
+[void][Win]::Click(($r.L + $r.R) / 2, $r.B - 58)
+Check 'the update replaces the running copy' (Wait-For { (Shown) -and (@(Mine | Where-Object Id -eq $old).Count -eq 0) } 30)
+Check 'the new version is registered' ((Get-ItemProperty $entry).DisplayVersion -eq (Get-Item $exe).VersionInfo.ProductVersion)
+Check 'what it learned stays' (Test-Path $growth)
+Check 'nothing is left beside it' (@(Get-ChildItem $home_dir).Count -eq 1)
+
+# ---- Remove. ----
 Start-Process $exe '--uninstall'
 Check 'the removal window opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 6)
 Start-Sleep -Milliseconds 700

@@ -11,6 +11,7 @@ use crate::sys::junk::Tally;
 use crate::sys::memory::Memory;
 use crate::sys::organizer::{Job, Outcome};
 use crate::sys::startup;
+use crate::sys::twins::Spare;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
@@ -60,6 +61,8 @@ pub enum Msg {
     Junk(&'static str, Tally),
     Cleaned { bytes: u64, declined: bool },
     Growth(Box<Growth>),
+    /// Second copies of large files.
+    Spares(Vec<Spare>),
     ScanEnded,
     Mess(String, usize),
     Analysed(String, Option<Box<Job>>),
