@@ -1,15 +1,18 @@
 //! Walks the disks and adds up what takes space.
 
 use super::files::{allocated, each};
-use super::now;
+use super::{now, Handle, W};
 use crate::core::growth::{Size, Snapshot, DIR_MIN, FILE_MIN};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex, MutexGuard};
+use std::time::Duration;
 use windows::Win32::Storage::FileSystem::*;
+use windows::Win32::System::Ioctl::*;
 use windows::Win32::System::Threading::{
-    GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END,
+    GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END, THREAD_PRIORITY_BELOW_NORMAL,
 };
+use windows::Win32::System::IO::DeviceIoControl;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Drive {
@@ -39,17 +42,71 @@ pub fn drives() -> Vec<Drive> {
     }
 }
 
+/// Without a moving head, many small reads at once cost no more than one.
+fn is_solid(letter: char) -> bool {
+    let ask = STORAGE_PROPERTY_QUERY { PropertyId: StorageDeviceSeekPenaltyProperty, QueryType: PropertyStandardQuery, ..Default::default() };
+    let mut a = DEVICE_SEEK_PENALTY_DESCRIPTOR::default();
+    let mut n = 0;
+    // SAFETY: plain structs with their sizes; asking needs no rights on the drive.
+    unsafe {
+        let name = W::new(&format!(r"\\.\{letter}:"));
+        let share = FILE_SHARE_READ | FILE_SHARE_WRITE;
+        let Some(h) = Handle::ok(CreateFileW(name.p(), 0, share, None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None)) else { return false };
+        let done = DeviceIoControl(
+            h.0,
+            IOCTL_STORAGE_QUERY_PROPERTY,
+            Some(&ask as *const _ as *const _),
+            size_of_val(&ask) as u32,
+            Some(&mut a as *mut _ as *mut _),
+            size_of_val(&a) as u32,
+            Some(&mut n),
+            None,
+        );
+        done.is_ok() && n as usize >= size_of_val(&a) && !a.IncursSeekPenalty
+    }
+}
+
 /// Shared with the interface while a scan runs.
 #[derive(Default)]
 pub struct Progress {
     pub files: AtomicU64,
     pub bytes: AtomicU64,
     pub cancel: AtomicBool,
+    /// Nobody is waiting for the result: one thread, and everyone else goes first.
+    pub quiet: AtomicBool,
 }
 
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A folder that was handed out as a piece of work, and what was found in it so far.
+struct Node {
+    path: String,
+    parent: Option<usize>,
+    own: Size,
+}
+
+/// A folder being walked right now.
+struct Frame {
+    path: String,
+    total: Size,
+    subs: Vec<String>,
+    /// Set once part of it went to another thread; the pieces are added up at the end.
+    node: Option<usize>,
+}
+
+/// Threads walk whole branches on their own, and cut off a piece whenever another one runs dry.
 struct Walk<'a> {
     now: i64,
     progress: &'a Progress,
+    nodes: Mutex<Vec<Node>>,
+    queue: Mutex<Vec<usize>>,
+    bell: Condvar,
+    /// Threads waiting for work.
+    idle: AtomicUsize,
+    /// Pieces not finished yet.
+    open: AtomicUsize,
 }
 
 /// Parts of the Windows folder that grow; the rest is hard-linked and misleading.
@@ -67,7 +124,7 @@ impl Walk<'_> {
     /// Sizes the files of one folder and returns its subfolders.
     fn files(&self, dir: &str, total: &mut Size, out: &mut HashMap<String, Size>) -> Vec<String> {
         let mut subs = Vec::new();
-        let windows_root = dir.len() > 3 && dir[1..].eq_ignore_ascii_case(r":\windows");
+        let windows_root = dir.get(1..).is_some_and(|d| d.eq_ignore_ascii_case(r":\windows"));
         let (mut n, mut b) = (0u64, 0u64);
         let base = dir.trim_end_matches('\\');
         each(dir, |i| {
@@ -113,17 +170,103 @@ impl Walk<'_> {
         subs
     }
 
-    fn tree(&self, dir: &str, out: &mut HashMap<String, Size>, depth: u32) -> Size {
+    fn frame(&self, path: String, node: Option<usize>, out: &mut HashMap<String, Size>) -> Frame {
         let mut total = Size { is_dir: true, ..Default::default() };
-        if depth > 120 || self.progress.cancel.load(Ordering::Relaxed) {
-            return total;
+        let subs = self.files(&path, &mut total, out);
+        Frame { path, total, subs, node }
+    }
+
+    fn branch(&self, node: usize, out: &mut HashMap<String, Size>, calm: &mut bool) {
+        let path = lock(&self.nodes)[node].path.clone();
+        let mut stack = vec![self.frame(path, Some(node), out)];
+        while let Some(top) = stack.last_mut() {
+            if self.progress.cancel.load(Ordering::Relaxed) {
+                return;
+            }
+            if let Some(sub) = top.subs.pop() {
+                if stack.len() < 120 {
+                    self.manner(calm);
+                    let f = self.frame(sub, None, out);
+                    stack.push(f);
+                }
+                if self.idle.load(Ordering::Relaxed) > 0 {
+                    self.share(&mut stack);
+                }
+                continue;
+            }
+            let Some(f) = stack.pop() else { return };
+            match (f.node, stack.last_mut()) {
+                (Some(n), _) => lock(&self.nodes)[n].own = f.total,
+                (None, up) => {
+                    keep(&f.path, f.total, out);
+                    if let Some(up) = up {
+                        Self::add(&mut up.total, &f.total);
+                    }
+                }
+            }
         }
-        for sub in self.files(dir, &mut total, out) {
-            let s = self.tree(&sub, out, depth + 1);
-            Self::add(&mut total, &s);
+    }
+
+    /// Hands half of the outermost waiting folders to the others.
+    fn share(&self, stack: &mut [Frame]) {
+        let Some(at) = stack.iter().position(|f| !f.subs.is_empty()) else { return };
+        let mut nodes = lock(&self.nodes);
+        // Everything above them can only be added up once they are done.
+        let mut parent = None;
+        for f in &mut stack[..=at] {
+            parent = Some(*f.node.get_or_insert_with(|| {
+                nodes.push(Node { path: f.path.clone(), parent, own: Size::default() });
+                nodes.len() - 1
+            }));
         }
-        keep(dir, total, out);
-        total
+        let subs = &mut stack[at].subs;
+        let first = nodes.len();
+        nodes.extend(subs.drain(..subs.len().div_ceil(2)).map(|path| Node { path, parent, own: Size::default() }));
+        let new = first..nodes.len();
+        drop(nodes);
+        self.open.fetch_add(new.len(), Ordering::AcqRel);
+        lock(&self.queue).extend(new);
+        self.bell.notify_all();
+    }
+
+    /// Follows a change of mind about being quiet.
+    fn manner(&self, calm: &mut bool) {
+        let quiet = self.progress.quiet.load(Ordering::Relaxed);
+        if quiet != *calm {
+            *calm = quiet;
+            // SAFETY: pseudo handle to this thread.
+            unsafe {
+                let _ = SetThreadPriority(GetCurrentThread(), if quiet { THREAD_MODE_BACKGROUND_BEGIN } else { THREAD_MODE_BACKGROUND_END });
+            }
+        }
+    }
+
+    fn work(&self, first: bool, out: &mut HashMap<String, Size>) {
+        // SAFETY: pseudo handle to this thread.
+        unsafe {
+            let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        }
+        let mut calm = false;
+        loop {
+            self.manner(&mut calm);
+            let mut q = lock(&self.queue);
+            if self.open.load(Ordering::Acquire) == 0 || self.progress.cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let may = first || !self.progress.quiet.load(Ordering::Relaxed);
+            if let Some(n) = may.then(|| q.pop()).flatten() {
+                drop(q);
+                self.branch(n, out, &mut calm);
+                if self.open.fetch_sub(1, Ordering::AcqRel) == 1 {
+                    self.bell.notify_all();
+                }
+            } else {
+                // Asking for work is part of waiting for it, except while standing aside.
+                self.idle.fetch_add(may as usize, Ordering::Relaxed);
+                drop(self.bell.wait_timeout(q, Duration::from_millis(60)));
+                self.idle.fetch_sub(may as usize, Ordering::Relaxed);
+            }
+        }
     }
 }
 
@@ -133,11 +276,26 @@ fn keep(dir: &str, s: Size, out: &mut HashMap<String, Size>) {
     }
 }
 
-/// Measures all built-in drives. `quiet` keeps the machine responsive and the disk mostly idle.
-pub fn scan(progress: &Progress, quiet: bool) -> Option<Snapshot> {
+/// How many threads read a drive at once.
+fn hands(solid: bool) -> usize {
+    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+    if solid { cores.clamp(4, 8) } else { 2 }
+}
+
+/// Measures all built-in drives.
+pub fn scan(progress: &Progress) -> Option<Snapshot> {
     let list = drives();
-    let roots = list.iter().map(|d| format!(r"{}:\", d.letter)).collect();
-    let items = measure(roots, progress, quiet)?;
+    let (solid, slow): (Vec<char>, Vec<char>) = list.iter().map(|d| d.letter).partition(|l| is_solid(*l));
+    let read = |letters: &[char], solid| {
+        let roots = letters.iter().map(|l| format!(r"{l}:\")).collect();
+        measure(roots, progress, hands(solid)).map(|m| m.0)
+    };
+    let (a, b) = std::thread::scope(|s| {
+        let other = s.spawn(|| read(&slow, false));
+        (read(&solid, true), other.join().ok().flatten())
+    });
+    let mut items = a?;
+    items.extend(b?);
     Some(Snapshot {
         hour: (now() / 3600) as u32,
         items,
@@ -145,84 +303,55 @@ pub fn scan(progress: &Progress, quiet: bool) -> Option<Snapshot> {
     })
 }
 
-/// Sizes of everything large under the given folders; None when cancelled.
-pub fn measure(roots: Vec<String>, progress: &Progress, quiet: bool) -> Option<HashMap<String, Size>> {
-    struct Node {
-        path: String,
-        parent: Option<usize>,
-        own: Size,
-    }
-    let walk = Walk { now: now(), progress };
+/// Sizes of everything large under the given folders, and the total of each of them.
+/// None when cancelled.
+pub fn measure(roots: Vec<String>, progress: &Progress, threads: usize) -> Option<(HashMap<String, Size>, Vec<u64>)> {
+    let n = roots.len();
+    let walk = Walk {
+        now: now(),
+        progress,
+        nodes: Mutex::new(roots.into_iter().map(|path| Node { path, parent: None, own: Size::default() }).collect()),
+        queue: Mutex::new((0..n).rev().collect()),
+        bell: Condvar::new(),
+        idle: AtomicUsize::new(0),
+        open: AtomicUsize::new(n),
+    };
     let mut out = HashMap::new();
-    let mut nodes: Vec<Node> = Vec::new();
-    // Open folders level by level until there is enough to share between threads.
-    let mut open: Vec<(String, Option<usize>)> = roots.into_iter().map(|r| (r, None)).collect();
-    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
-    let threads = if quiet { 1 } else { (cores / 2).clamp(2, 6) };
-    for _ in 0..5 {
-        if open.len() >= threads * 24 || open.is_empty() {
-            break;
-        }
-        let mut next = Vec::new();
-        for (path, parent) in open {
-            let mut own = Size { is_dir: true, ..Default::default() };
-            let subs = walk.files(&path, &mut own, &mut out);
-            let me = nodes.len();
-            nodes.push(Node { path, parent, own });
-            next.extend(subs.into_iter().map(|s| (s, Some(me))));
-        }
-        open = next;
+    if n > 0 {
+        std::thread::scope(|s| {
+            let v: Vec<_> = (0..threads.max(1))
+                .map(|i| {
+                    let walk = &walk;
+                    s.spawn(move || {
+                        let mut part = HashMap::new();
+                        walk.work(i == 0, &mut part);
+                        part
+                    })
+                })
+                .collect();
+            for t in v {
+                out.extend(t.join().unwrap_or_default());
+            }
+        });
     }
-
-    let turn = AtomicUsize::new(0);
-    let merged = Mutex::new((&mut out, vec![Size::default(); nodes.len()]));
-    std::thread::scope(|s| {
-        for _ in 0..threads {
-            s.spawn(|| {
-                // SAFETY: pseudo handle to this thread.
-                unsafe {
-                    if quiet {
-                        let _ = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
-                    }
-                }
-                while let Some((path, parent)) = open.get(turn.fetch_add(1, Ordering::Relaxed)) {
-                    let mut part = HashMap::new();
-                    let total = walk.tree(path, &mut part, 0);
-                    let mut m = merged.lock().unwrap_or_else(|e| e.into_inner());
-                    m.0.extend(part);
-                    if let Some(p) = parent {
-                        Walk::add(&mut m.1[*p], &total);
-                    }
-                }
-                // SAFETY: as above.
-                unsafe {
-                    if quiet {
-                        let _ = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
-                    }
-                }
-            });
-        }
-    });
-    let (_, mut below) = merged.into_inner().unwrap_or_else(|e| e.into_inner());
     if progress.cancel.load(Ordering::Relaxed) {
         return None;
     }
-    // Children were created after their parents, so walk backwards.
+    // Pieces come after the folder they were cut from, so walk backwards.
+    let nodes = walk.nodes.into_inner().unwrap_or_else(|e| e.into_inner());
+    let mut total: Vec<Size> = nodes.iter().map(|x| Size { is_dir: true, ..x.own }).collect();
     for i in (0..nodes.len()).rev() {
-        let mut total = nodes[i].own;
-        let b = below[i];
-        Walk::add(&mut total, &b);
-        keep(&nodes[i].path, total, &mut out);
+        let t = total[i];
+        keep(&nodes[i].path, t, &mut out);
         if let Some(p) = nodes[i].parent {
-            Walk::add(&mut below[p], &total);
+            Walk::add(&mut total[p], &t);
         }
     }
-    Some(out)
+    Some((out, total[..n].iter().map(|t| t.bytes).collect()))
 }
 
-/// Total bytes under one folder, without following links.
-pub fn size_of_dir(dir: &str) -> u64 {
-    let p = Progress::default();
-    let w = Walk { now: now(), progress: &p };
-    w.tree(dir, &mut HashMap::new(), 0).bytes
+/// Total bytes under each folder, without following links.
+pub fn sizes_of(dirs: Vec<String>) -> Vec<u64> {
+    let drive = dirs.first().and_then(|d| d.chars().next()).unwrap_or('C');
+    measure(dirs, &Progress::default(), hands(is_solid(drive))).map(|m| m.1).unwrap_or_default()
 }

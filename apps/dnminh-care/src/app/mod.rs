@@ -247,6 +247,7 @@ impl App {
             self.entered = Instant::now();
             self.enter();
         } else {
+            self.scan = jobs::watch_scan(true);
             // Lists are rebuilt on return; no reason to hold them in memory.
             self.programs = None;
             self.startup = None;
@@ -301,6 +302,8 @@ impl App {
             return;
         }
         self.tell(Cmd::Detail(matches!(self.page, Page::Memory | Page::Background | Page::Power)));
+        // Hurry only while someone watches.
+        self.scan = jobs::watch_scan(self.page != Page::Space);
         let m = &self.mail.clone();
         match self.page {
             Page::Home => {
@@ -325,7 +328,7 @@ impl App {
                 if self.growth.is_none() {
                     jobs::load_growth(m);
                 }
-                if self.scan.is_none() && jobs::scan_due(12) {
+                if jobs::scan_due(12) {
                     self.scan = jobs::scan(m, false);
                 }
                 if self.junk_at.is_none_or(|t| t.elapsed() > Duration::from_secs(120)) {

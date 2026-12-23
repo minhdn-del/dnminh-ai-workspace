@@ -49,8 +49,7 @@ fn item(ui: &mut Ui, f: &mut Flow, picture: &str, name: &str) -> bool {
     ui.icon_button(me ^ 31, x, Icon::Close, "Bỏ khỏi danh sách", Tone::Plain)
 }
 
-pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
-    r.skip(8.0);
+pub fn draw(a: &mut App, ui: &mut Ui, r: Rect) {
     let view = sheet(ui, r);
     let mut f = ui.scroll(key("settings"), view);
     let s = a.set.clone();

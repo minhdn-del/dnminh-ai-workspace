@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::time::Instant;
 use windows::core::PWSTR;
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
-use windows::Win32::Foundation::{ERROR_SUCCESS, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING};
+use windows::Win32::Foundation::{ERROR_INVALID_PARAMETER, ERROR_SUCCESS, STATUS_INFO_LENGTH_MISMATCH, STILL_ACTIVE, UNICODE_STRING};
 use windows::Win32::Storage::Packaging::Appx::{GetApplicationUserModelId, GetPackageFamilyName};
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::*;
@@ -211,7 +211,10 @@ impl Sampler {
             };
             let detail = match before {
                 Some(b) => b.detail,
-                None => Rc::new(self.detail(r.pid)),
+                None => match self.detail(r.pid) {
+                    Some(d) => Rc::new(d),
+                    None => continue,
+                },
             };
             let w = windows.get(&r.pid);
             out.push(Proc {
@@ -242,8 +245,9 @@ impl Sampler {
         out
     }
 
-    fn detail(&mut self, pid: u32) -> Detail {
-        let (path, package, aumid) = identity(pid);
+    /// None when the process has ended in the meantime.
+    fn detail(&mut self, pid: u32) -> Option<Detail> {
+        let (path, package, aumid) = identity(pid)?;
         let exe = if path.is_empty() {
             Rc::default()
         } else if let Some(e) = self.exes.get(&path) {
@@ -255,7 +259,7 @@ impl Sampler {
             self.exes.insert(path.clone(), e.clone());
             e
         };
-        Detail { path, package, exe }
+        Some(Detail { path, package, exe })
     }
 
     /// Processes grouped into apps.
@@ -275,34 +279,43 @@ impl Sampler {
     }
 }
 
-/// Path and Store package family of a process.
-fn identity(pid: u32) -> (String, String, String) {
+/// Path and Store package family of a process; empty when Windows keeps them to itself, None
+/// when the process is gone.
+fn identity(pid: u32) -> Option<(String, String, String)> {
     let (mut path, mut package, mut aumid) = (String::new(), String::new(), String::new());
     // SAFETY: handle is owned; buffers carry their length.
     unsafe {
-        if let Some(h) = Handle::ok(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)) {
-            let mut b = [0u16; 1024];
-            let mut n = b.len() as u32;
-            if QueryFullProcessImageNameW(h.0, PROCESS_NAME_WIN32, PWSTR(b.as_mut_ptr()), &mut n).is_ok() {
-                path = from_wide(&b[..n as usize]);
+        let h = match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
+            Ok(h) => Handle(h),
+            Err(e) if e.code() == ERROR_INVALID_PARAMETER.to_hresult() => return None,
+            Err(_) => return Some((path, package, aumid)),
+        };
+        let mut b = [0u16; 1024];
+        let mut n = b.len() as u32;
+        if QueryFullProcessImageNameW(h.0, PROCESS_NAME_WIN32, PWSTR(b.as_mut_ptr()), &mut n).is_ok() {
+            path = from_wide(&b[..n as usize]);
+        } else {
+            let mut code = 0;
+            if GetExitCodeProcess(h.0, &mut code).is_ok() && code != STILL_ACTIVE.0 as u32 {
+                return None;
             }
-            let mut b = [0u16; 256];
+        }
+        let mut b = [0u16; 256];
+        let mut n = b.len() as u32;
+        if GetPackageFamilyName(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
+            package = from_wide(&b);
             let mut n = b.len() as u32;
-            if GetPackageFamilyName(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
-                package = from_wide(&b);
-                let mut n = b.len() as u32;
-                if GetApplicationUserModelId(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
-                    aumid = from_wide(&b);
-                }
+            if GetApplicationUserModelId(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
+                aumid = from_wide(&b);
             }
         }
     }
-    (path, package, aumid)
+    Some((path, package, aumid))
 }
 
 /// The key `apps::Group` uses for a process that leads its own group.
 pub fn key_of(pid: u32) -> Option<String> {
-    let (path, package, _) = identity(pid);
+    let (path, package, _) = identity(pid)?;
     let k = if package.is_empty() { path } else { package };
     (!k.is_empty()).then(|| k.to_lowercase())
 }

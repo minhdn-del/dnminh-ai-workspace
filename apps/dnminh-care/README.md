@@ -6,7 +6,7 @@ App giữ cho laptop Windows nhẹ và gọn. Một file `.exe` khoảng 2 MB, v
 
 Mở `DNMINH-Care-Setup.exe`, bấm **Cài đặt**. Không cần quyền quản trị. File chưa ký số nên Windows có thể hỏi: chọn **More info** rồi **Run anyway**.
 
-Gỡ trong **Settings › Apps** của Windows, hoặc trong mục Ứng dụng của chính app.
+Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở nguyên chỗ mới.
 
 ## Làm được gì
 

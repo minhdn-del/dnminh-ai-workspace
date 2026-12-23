@@ -3,6 +3,8 @@
 use super::reg::{Key, HKCU, HKLM};
 use super::{disk, files, startup, usage::Usage};
 use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use windows::Win32::System::Registry::HKEY;
 
 #[derive(Clone, Debug, Default)]
@@ -124,6 +126,23 @@ fn low_dir(d: &str) -> String {
     format!("{}\\", d.to_lowercase().trim_end_matches('\\'))
 }
 
+/// Fills in sizes Windows does not know. Programs rarely change size, so the figures are kept.
+fn measure_unknown(v: &mut [App]) {
+    static KNOWN: Mutex<Option<(Instant, HashMap<String, u64>)>> = Mutex::new(None);
+    let mut kept = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    kept.take_if(|k| k.0.elapsed() > Duration::from_secs(12 * 3600));
+    let known = &mut kept.get_or_insert_with(|| (Instant::now(), HashMap::new())).1;
+    let wants = |a: &App| a.bytes == 0 && a.dir.len() > 3 && !a.component;
+    let mut dirs: Vec<String> = v.iter().filter(|a| wants(a)).map(|a| low_dir(&a.dir)).filter(|d| !known.contains_key(d)).collect();
+    dirs.sort_unstable();
+    dirs.dedup();
+    let bytes = disk::sizes_of(dirs.clone());
+    known.extend(dirs.into_iter().zip(bytes));
+    for a in v.iter_mut().filter(|a| wants(a)) {
+        a.bytes = known.get(&low_dir(&a.dir)).copied().unwrap_or(0);
+    }
+}
+
 /// Lists programs. Sizes that Windows does not know are measured, which can take a few seconds.
 pub fn list(usage: &Usage, measure: bool) -> Vec<App> {
     let mut v = Vec::new();
@@ -143,6 +162,9 @@ pub fn list(usage: &Usage, measure: bool) -> Vec<App> {
         let e = runs.entry(k.clone()).or_insert(0);
         *e = (*e).max(s.last);
     }
+    if measure {
+        measure_unknown(&mut v);
+    }
     for a in &mut v {
         a.last_used = if a.package.is_empty() {
             let dir = (a.dir.len() > 3).then(|| low_dir(&a.dir));
@@ -151,9 +173,6 @@ pub fn list(usage: &Usage, measure: bool) -> Vec<App> {
             let family = a.icon.trim_start_matches("pkg:").to_lowercase();
             runs.iter().filter(|(p, _)| p.starts_with(&family)).map(|x| *x.1).max()
         };
-        if measure && a.bytes == 0 && a.dir.len() > 3 && !a.component {
-            a.bytes = disk::size_of_dir(&a.dir);
-        }
     }
     v
 }

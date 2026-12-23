@@ -8,14 +8,18 @@ use crate::sys::reg::{Key, HKCU};
 use crate::sys::{data_dir, elevate, files, startup, Com, Handle, W};
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::time::Duration;
 use windows::core::{w, Interface};
 use windows::Win32::Foundation::{SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT, LPARAM, WAIT_OBJECT_0, WPARAM};
 use windows::Win32::Storage::FileSystem::{DELETE, FILE_FLAG_DELETE_ON_CLOSE, FILE_GENERIC_READ, FILE_SHARE_DELETE, FILE_SHARE_READ};
 use windows::Win32::System::Com::{CoCreateInstance, IPersistFile, CLSCTX_INPROC_SERVER};
 use windows::Win32::System::SystemInformation::GetLocalTime;
-use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE};
+use windows::Win32::System::Threading::{
+    OpenProcess, TerminateProcess, WaitForSingleObject, CREATE_NO_WINDOW, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+};
 use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW};
 
@@ -193,8 +197,17 @@ pub fn leave(wipe: bool) -> std::io::Result<()> {
         .open(&copy)?;
     // SAFETY: the handle is open for the duration of the call.
     unsafe { SetHandleInformation(HANDLE(hold.as_raw_handle()), HANDLE_FLAG_INHERIT.0, HANDLE_FLAG_INHERIT) }?;
-    std::process::Command::new(&copy).args(["--remove", if wipe { "all" } else { "keep" }]).current_dir(std::env::temp_dir()).spawn()?;
+    Command::new(&copy).args(["--remove", if wipe { "all" } else { "keep" }]).current_dir(std::env::temp_dir()).spawn()?;
     Ok(())
+}
+
+/// Windows deletes this copy when the last handle to it closes, but not while it still runs.
+/// So a small system tool inherits one and ends right after us, when its input closes.
+fn outlive() {
+    let tool = format!(r"{}\System32\sort.exe", crate::sys::windir());
+    let quiet = Stdio::null;
+    let child = Command::new(tool).stdin(Stdio::piped()).stdout(quiet()).stderr(quiet()).creation_flags(CREATE_NO_WINDOW.0).spawn();
+    std::mem::forget(child);
 }
 
 /// Second half, in that copy.
@@ -212,6 +225,7 @@ pub fn remove(wipe: bool) -> bool {
         let _ = std::fs::remove_file(l);
     }
     startup::set_own_to(None);
+    outlive();
     if gone {
         Key::remove(HKCU, ENTRY);
         if wipe {

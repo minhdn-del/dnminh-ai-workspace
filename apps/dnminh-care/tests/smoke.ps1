@@ -179,59 +179,85 @@ Check 'Desktop shortcut' (Test-Path $desk)
 Check 'shortcut leads to the program' ((New-Object -ComObject WScript.Shell).CreateShortcut($menu).TargetPath -eq $exe)
 Check 'starts with Windows' ((Autostart) -like "*$exe*--hidden*")
 
-# ---- Look at every page. ----
+# ---- The first measurement of the disks, with someone watching. ----
 $h = Window
 Shot 'first-look'
 $w, $t = [math]::Min(1160, $width), [math]::Min(800, $height - 48)
 [void][Win]::SetWindowPos($h, [IntPtr](-1), [int](($width - $w) / 2), [int](($height - 48 - $t) / 2), $w, $t, 0)
-[void][Win]::SetCursorPos(10, 10)
-Start-Sleep -Seconds 4
+function Go([string] $page) { Start-Process $exe "--page $page" }
+# In the window's own coordinates, as seen on the screenshots.
+function Tap([int] $x, [int] $y) { $r = Rect $h; $s = [Win]::Click($r.L + $x, $r.T + $y); Start-Sleep -Milliseconds 700; $s }
+$growth = Join-Path $env:LOCALAPPDATA 'DNMINH Care\growth.json'
+$t = Get-Date
+Go 'space'
+while (-not (Test-Path $growth) -and ((Get-Date) - $t).TotalSeconds -lt 180) { Start-Sleep -Milliseconds 500; Shot 'measuring' $h }
+Note 'Measuring the disks (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
+Check 'the disks get measured' (Test-Path $growth)
+Start-Sleep -Milliseconds 500
+if (Test-Path $growth) { Note 'What it remembers (KB)' ([math]::Round((Get-Item $growth).Length / 1KB)) }
+
+# ---- Look at every page. ----
 $pages = 'home', 'memory', 'background', 'space', 'sort', 'apps', 'power', 'settings'
+$tabs = @{ background = @(, @(284, 'startup')); space = @(@(250, 'junk'), @(326, 'large')); apps = @(, @(273, 'all')) }
 foreach ($p in $pages) {
-    Start-Process $exe "--page $p"
-    Start-Sleep -Milliseconds 1500
+    Go $p
+    Start-Sleep -Milliseconds 1200
     Shot "light-$p" $h
+    foreach ($tab in $tabs[$p]) {
+        [void](Tap $tab[0] 64)
+        Shot "light-$p-$($tab[1])" $h
+    }
+    if ($tabs[$p]) { [void](Tap 150 64) }
+    [void][Win]::SetCursorPos(10, 10)
 }
 Theme 0
 foreach ($p in $pages) {
-    Start-Process $exe "--page $p"
+    Go $p
     Start-Sleep -Milliseconds 900
     Shot "dark-$p" $h
 }
+[void][Win]::PostMessageW($h, 0x8002, [IntPtr](($height - 60) * 65536 + $width - 300), [IntPtr] 0x7B)
+Start-Sleep -Milliseconds 700
+Shot 'dark-tray'
+[void][Win]::PostMessageW($h, 0x1F, [IntPtr]::Zero, [IntPtr]::Zero)
 Theme 1
 Check 'still running after all pages' (Shown)
-Measure-App 'Open' 6
+Go 'home'
+Start-Sleep -Seconds 4
+Measure-App 'Open' 10
 
 # ---- Tidy Downloads, then take it back. ----
-Start-Process $exe '--page sort'
+Go 'sort'
 Start-Sleep -Milliseconds 1200
-$r = Rect $h
-Write-Host "        click: $([Win]::Click($r.R - 90, $r.T + 63))"
-Start-Sleep -Milliseconds 400
+Write-Host "        click: $(Tap ($w - 90) 64)"
 Shot 'sort-running' $h
-Start-Sleep -Milliseconds 2500
+Start-Sleep -Milliseconds 2000
 Shot 'sort-done' $h
 $after = Get-ChildItem $down -Recurse -File | ForEach-Object { $_.FullName } | Sort-Object
 Check 'the sort button moved files' (@(Compare-Object $before $after).Count -gt 10)
 $after | ForEach-Object { $_.Substring($down.Length + 1) } | Out-File (Join-Path $Out 'downloads-after.txt')
+Write-Host "        click: $(Tap ([int]($w / 2) + 153) 749)"
+Start-Sleep -Milliseconds 2000
+Shot 'sort-undone' $h
+$again = Get-ChildItem $down -Recurse -File | ForEach-Object { $_.FullName } | Sort-Object
+Check 'undo puts every file back, the recycled ones too' (@(Compare-Object $before $again).Count -eq 0)
 
 # ---- In the notification area. ----
-Start-Process $exe '--page home'
-Start-Sleep -Milliseconds 700
 [void][Win]::PostMessageW($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
 Check 'closing hides the window' (Wait-For { -not (Shown) } 4)
 Check 'and keeps it running' (@(Mine).Count -eq 1)
-Start-Sleep -Seconds 3
-Measure-App 'Hidden' 12
+Start-Sleep -Seconds 4
+Measure-App 'Hidden' 20
 Start-Process $exe
 Check 'opening it again brings the window back' (Wait-For { Shown } 4)
 Start-Sleep -Milliseconds 600
 Shot 'again' $h
 
 # ---- Remove. ----
+[void][Win]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 3)
 Start-Process $exe '--uninstall'
 Check 'the removal window opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 6)
-Start-Sleep -Milliseconds 500
+Start-Sleep -Milliseconds 700
 Shot 'remove' (Window 'DNMINH.Care.Setup')
 [void][Win]::PostMessageW((Window 'DNMINH.Care.Setup'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
 Start-Sleep -Milliseconds 500

@@ -117,7 +117,8 @@ fn measures_folders() {
     // A junction back to the top would loop forever if it were followed.
     let _ = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(p.0.join(r"sub\loop")).arg(&p.0).stdout(Stdio::null()).status();
     let g = disk::Progress::default();
-    let m = disk::measure(vec![p.s()], &g, false).unwrap();
+    let (m, sum) = disk::measure(vec![p.s()], &g, 4).unwrap();
+    assert_eq!(sum, [77 << 20]);
     let mb = |n: u64| n << 20;
     let root = &m[&p.s()];
     assert_eq!(root.bytes, mb(77));
@@ -125,9 +126,40 @@ fn measures_folders() {
     assert_eq!(m[&format!(r"{}\sub", p.s())].bytes, mb(57));
     assert_eq!(m[&format!(r"{}\a.bin", p.s())].bytes, mb(20));
     assert_eq!(g.files.load(std::sync::atomic::Ordering::Relaxed), 3);
-    assert_eq!(disk::size_of_dir(&p.s()), mb(77));
+    assert_eq!(disk::sizes_of(vec![p.s(), format!(r"{}\sub\deep", p.s()), r"C:\not here".into()]), [mb(77), mb(40), 0]);
     assert!(!disk::drives().is_empty());
     let _ = fs::remove_dir(p.0.join(r"sub\loop"));
+}
+
+/// Threads cut branches into pieces as they go; the sums must not notice.
+#[test]
+fn sharing_work_does_not_change_the_sums() {
+    let p = Place::new("share");
+    for a in 0..6 {
+        for b in 0..6 {
+            let d = p.0.join(format!(r"a{a}\b{b}"));
+            for c in 0..5 {
+                fs::create_dir_all(d.join(format!(r"c{c}\d"))).unwrap();
+                fs::write(d.join(format!(r"c{c}\d\{a}{b}{c}.txt")), vec![7; 100 * a + 10 * b + c]).unwrap();
+            }
+            fs::File::create(d.join("big.bin")).unwrap().set_len(17 << 20).unwrap();
+        }
+    }
+    let run = |threads| {
+        let g = disk::Progress::default();
+        let (mut m, sum) = disk::measure(vec![p.s(), format!(r"{}\a3", p.s())], &g, threads).unwrap();
+        // Time of the last change is not part of the sums.
+        m.values_mut().for_each(|s| s.written = 0);
+        (m, sum, g.files.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    let one = run(1);
+    assert_eq!(one.0.len(), 36 + 36 / 6 + 1);
+    assert_eq!(one.2, 36 * 6 * 7 / 6);
+    for threads in [2, 5, 8, 8, 8] {
+        let many = run(threads);
+        assert_eq!((many.1, many.2), (one.1.clone(), one.2));
+        assert_eq!(many.0, one.0);
+    }
 }
 
 #[test]

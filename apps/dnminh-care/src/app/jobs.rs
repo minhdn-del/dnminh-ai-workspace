@@ -7,9 +7,10 @@ use crate::core::settings::Settings;
 use crate::core::store;
 use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, organizer, recycle, startup, usage, Com};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
+use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
 
 /// Jobs that are changing files right now.
 static WRITING: AtomicUsize = AtomicUsize::new(0);
@@ -38,6 +39,11 @@ pub fn settle(most: Duration) {
 fn job(name: &str, mail: &Mail, f: impl FnOnce(&Mail) + Send + 'static) {
     let mail = mail.clone();
     let _ = std::thread::Builder::new().name(name.into()).spawn(move || {
+        // The window and the app in front come first.
+        // SAFETY: pseudo handle to this thread.
+        unsafe {
+            let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        }
         let _com = Com::new();
         f(&mail);
     });
@@ -84,11 +90,16 @@ fn growth_path() -> PathBuf {
     data_dir().join("growth.json")
 }
 
-static SCANNING: AtomicBool = AtomicBool::new(false);
+/// The scan that is running now.
+static SCAN: Mutex<Option<Arc<disk::Progress>>> = Mutex::new(None);
+
+fn current() -> std::sync::MutexGuard<'static, Option<Arc<disk::Progress>>> {
+    SCAN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Has it been this many hours since the disks were last measured?
 pub fn scan_due(hours: u64) -> bool {
-    if SCANNING.load(Ordering::Relaxed) {
+    if current().is_some() {
         return false;
     }
     let age = std::fs::metadata(growth_path()).and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok());
@@ -103,21 +114,32 @@ pub fn save_growth(g: &Growth) {
     let _ = store::save_json(&growth_path(), g);
 }
 
-/// Measures the disks. Returns the progress to watch, or None when a scan is already running.
+/// The running scan, if any, at the pace that suits the caller.
+pub fn watch_scan(quiet: bool) -> Option<Arc<disk::Progress>> {
+    let p = current().clone();
+    if let Some(p) = &p {
+        p.quiet.store(quiet, Ordering::Relaxed);
+    }
+    p
+}
+
+/// Measures the disks, or joins the scan that is already doing so.
 pub fn scan(mail: &Mail, quiet: bool) -> Option<Arc<disk::Progress>> {
-    if SCANNING.swap(true, Ordering::AcqRel) {
-        return None;
+    if let Some(p) = watch_scan(quiet) {
+        return Some(p);
     }
     let p = Arc::new(disk::Progress::default());
+    p.quiet.store(quiet, Ordering::Relaxed);
+    *current() = Some(p.clone());
     let (watch, mail) = (p.clone(), mail.clone());
     let _ = std::thread::Builder::new().name("scan".into()).spawn(move || {
-        if let Some(s) = disk::scan(&watch, quiet) {
+        if let Some(s) = disk::scan(&watch) {
             let mut g: Growth = store::load_json(&growth_path());
             g.ingest(s);
             save_growth(&g);
             mail.send(Msg::Growth(Box::new(g)));
         }
-        SCANNING.store(false, Ordering::Release);
+        *current() = None;
         mail.send(Msg::ScanEnded);
     });
     Some(p)
