@@ -712,7 +712,13 @@ async function run() {
   result.schedulePause=true;
   // The AI answers through a scripted provider: delegation to another account,
   // approvals, finding and opening a project, and hand-over on quota.
-  assert.equal(await ev('window.verifyAutonomy()'),true,'the AI directs the Workspace and work continues across accounts');
+  await ev('void (window.fixturePause = name => new Promise(resume => { window.fixturePaused = {name, resume}; }))');
+  const autonomy = ev('window.verifyAutonomy()');
+  autonomy.catch(() => {});
+  await Promise.race([until("window.fixturePaused?.name === 'question'", 'the AI asks a question with choices'), autonomy.then(() => { throw new Error('The question step was skipped'); })]);
+  await capturePanel('question-2.0.png');
+  await ev('void window.fixturePaused.resume()');
+  assert.equal(await autonomy,true,'the AI directs the Workspace and work continues across accounts');
   await until("document.querySelectorAll('.dh-msg.note').length>=1 && !document.querySelector('.dh-approval')", 'conversation shows what the Workspace did');
   await capturePanel('autonomy-2.0.png');
   result.autonomousWorkspace=true;

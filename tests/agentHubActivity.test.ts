@@ -31,12 +31,15 @@ test('the list shows what the AI really did: the command, its output, its thinki
   const rows=feed.snapshot().rows;
   assert.deepEqual(rows.map(r=>r.kind),['think','error','waiting','note']);
   assert.deepEqual([rows[1].text,rows[1].detail],['$ npm test','Mã thoát 1\n2 failed']);
-  assert.equal(rows[2].detail,'$ npm install\nTại D:/app');
+  assert.deepEqual([rows[2].text,rows[2].detail],['Chờ bạn duyệt','$ npm install\nTại D:/app']);
   assert.equal(rows[3].text.length,1200);
   assert.equal(rows[3].detail?.length,1500);
   // A result for a row that is no longer listed adds nothing.
   feed.event('TK1',{type:'activity',text:'',state:'ended',item:'gone',detail:'ok'});
   assert.equal(feed.snapshot().rows.length,4);
+  // A question is waited on as a question, not as a permission.
+  feed.event('TK1',{type:'approval',text:'Dùng cơ sở dữ liệu nào?',options:[{label:'SQLite',detail:'Một tệp'}]});
+  assert.deepEqual([feed.snapshot().rows[4].text,feed.snapshot().rows[4].detail],['Chờ bạn trả lời','Dùng cơ sở dữ liệu nào?']);
 });
 
 test('parallel tasks finish independently, late events cannot revive stopped runs',()=>{

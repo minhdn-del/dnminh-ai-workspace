@@ -140,7 +140,7 @@ mod proof_tests{
             json!({"answers":{"mcp_tool_call_approval_1":{"answers":["Allow"]},"note":{"answers":["be careful"]}}}));
         let seen = seen.lock().unwrap();
         assert_eq!(field(&seen[0], "text"), "Approve app tool call?\nAllow docs.update?");
-        assert_eq!((seen[0]["options"][1]["label"].clone(), seen[0]["input"].clone(), seen[2]["input"].clone()), (json!("Cancel"), json!(false), json!(true)));
+        assert_eq!((seen[0]["options"][1]["label"].clone(), seen[0]["free"].clone(), seen[2]["free"].clone()), (json!("Cancel"), json!(false), json!(true)));
     }
     #[tokio::test]
     async fn an_mcp_server_can_ask_for_a_confirmation_a_link_or_a_form() {
@@ -171,7 +171,7 @@ mod proof_tests{
             json!({"action":"accept","content":{"title":"Kế hoạch","count":3,"public":true,"kind":"page"}}));
         let asked = seen.lock().unwrap().iter().filter(|v| v["type"] == "approval").cloned().collect::<Vec<_>>();
         let kind = asked.iter().find(|v| field(v, "text").ends_with("kind")).unwrap();
-        assert_eq!((kind["options"][1]["label"].clone(), kind["input"].clone()), (json!("page"), json!(false)));
+        assert_eq!((kind["options"][1]["label"].clone(), kind["free"].clone()), (json!("page"), json!(false)));
         // A required field without a usable answer declines the whole form.
         let (emit, mut rx, _) = script(vec![("Tiêu đề", Choice::Answer("Kế hoạch".into())), ("count", Choice::Answer("ba".into()))]);
         assert_eq!(elicitation(&emit, &mut rx, &form).await.unwrap(), json!({"action":"decline"}));

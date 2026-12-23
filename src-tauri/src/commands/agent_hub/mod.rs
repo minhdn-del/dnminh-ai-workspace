@@ -84,7 +84,7 @@ async fn verdict(decisions: &mut Inbox, ticket: &str) -> Choice {
 async fn ask(emit: &Stream, decisions: &mut Inbox, text: &str, options: &[(String, String)], free: bool, secret: bool) -> Result<Option<String>, String> {
     let ticket = uuid::Uuid::new_v4().to_string();
     let offered = options.iter().map(|(label, detail)| json!({"label":label,"detail":detail})).collect::<Vec<_>>();
-    emit(json!({"type":"approval","ticket":ticket,"text":text,"options":offered,"input":free || options.is_empty(),"secret":secret}))?;
+    emit(json!({"type":"approval","ticket":ticket,"text":text,"options":offered,"free":free || options.is_empty(),"secret":secret}))?;
     let answer = match verdict(decisions, &ticket).await {
         Choice::Answer(text) if !text.trim().is_empty() => Some(text.trim().to_owned()),
         _ => None,
@@ -416,8 +416,10 @@ mod hub_tests {
         assert_eq!(ask(&emit, &mut rx, "Mật khẩu?", &[], false, true).await.unwrap(), None);
         let seen = seen.lock().unwrap();
         assert_eq!(seen[0]["options"], json!([{"label":"Xanh","detail":"Mát"}]));
-        assert_eq!((seen[0]["input"].clone(), seen[2]["input"].clone(), seen[2]["secret"].clone()), (json!(false), json!(true), json!(true)));
+        assert_eq!((seen[0]["free"].clone(), seen[2]["free"].clone(), seen[2]["secret"].clone()), (json!(false), json!(true), json!(true)));
         assert_eq!((field(&seen[1], "text"), field(&seen[3], "text")), ("Đã trả lời: Xanh", "Đã bỏ qua câu hỏi"));
+        // A run that ends closes every sender, and whatever still waits is refused.
+        drop(emit);
         drop(tx);
         assert_eq!(verdict(&mut rx, "mine").await, Choice::Deny);
     }

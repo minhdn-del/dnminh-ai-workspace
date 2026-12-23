@@ -724,4 +724,15 @@ html[data-reduced-motion="true"] .dh *{animation:none!important}
 .dh .dh-msg.reply > .tm-prompt summary {text-align: left}
 .dh .dh-approval b {display: block; margin-bottom: 4px}
 .dh .dh-approval button {margin: 6px 6px 0 0; padding: 5px 11px; border-radius: 7px; border: 1px solid #5a5673}
-.dh .dh-approval button:nth-of-type(2) {border-color: #dc8c27; color: #ffd9a8}
+.dh .dh-approval > button:nth-of-type(2) {border-color: #dc8c27; color: #ffd9a8}
+.dh .dh-question {border-color: #8e6fe0}
+.dh .dh-question pre {font: inherit; line-height: 1.55}
+.dh .dh-grid.one .dh-approval {margin-inline: max(10px, calc((100% - 850px) / 2))}
+.dh .dh-options {display: grid; gap: 6px; margin-top: 4px}
+.dh .dh-options button {display: grid; gap: 2px; margin: 0; justify-content: start; justify-items: start; text-align: left; border-color: #6d5aa8}
+.dh .dh-options button:hover {background: #a77efa24}
+.dh .dh-options small {opacity: .72; white-space: normal}
+.dh .dh-question form {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; align-items: center}
+.dh .dh-question form button {margin: 0}
+.dh .dh-question input {flex: 1; min-width: 150px; padding: 5px 9px; border-radius: 7px; border: 1px solid #5a5673; background: var(--bg-primary); color: inherit; font: inherit}
+.dh .dh-grid.many .dh-options {max-height: 132px; overflow: auto}

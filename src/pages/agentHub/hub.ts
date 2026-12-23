@@ -7,7 +7,7 @@
 // user set in Điều hành and on the board.
 import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,transientRead,workerLimit} from './control';
 import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
-import {startProgress,type Timeline,type ActivityEvent} from './activity';
+import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
@@ -43,6 +43,9 @@ type HubMessage = ActivityEvent & {
   text: string;
   ticket?: string;
   tool?: string;
+  /** With a question: the user may type an answer of their own. */
+  free?: boolean;
+  secret?: boolean;
 };
 export type RecordLine = Line;
 export type Repo = {group:string; name:string; branch:string; head:string; dirty:boolean; root:string;stamp?:string;connections?:{codex:string[]|null;claude:string[]|null}|null};
@@ -76,6 +79,8 @@ export type Session = {
   ticket?: string;
   request?: string;
   tool?: string;
+  /** The AI is waiting for an answer instead of a permission. */
+  question?: {options: Option[]; free: boolean; secret: boolean};
   files?: string[];
   pasted?: Pasted;
   addingImages?: boolean;
@@ -507,6 +512,8 @@ const live = new Map<string, Live>();
 const groups = new Map<string, string>();
 const briefs = new Map<string, {key: string; text: string}>();
 const halted = (id: string) => !!live.get(id)?.stopped;
+/** Nothing is waiting on the user any more. */
+const settled = {ticket: undefined, request: undefined, tool: undefined, question: undefined};
 
 export async function stop(s: Session, decision?: Decision | boolean) {
   const now = session(s.id);
@@ -527,6 +534,15 @@ export async function stop(s: Session, decision?: Decision | boolean) {
   for (const row of members) { const mine = live.get(row.id); if (mine) mine.stopped = true; }
   if (now.running) patch(now.id, {step: 'Đang dừng…'});
   await Promise.allSettled([now, ...members].filter(r => r.running).map(r => hub({action: 'stop', id: r.id})));
+}
+/** Answer a question the AI asked. An empty answer skips it and the AI carries on by its own judgement. */
+export async function answer(s: Session, text: string) {
+  const now = session(s.id);
+  if (!now?.ticket || !now.question || (s.ticket && s.ticket !== now.ticket)) return;
+  const value = text.trim();
+  try {
+    await hub({action: 'decision', id: now.id, ticket: now.ticket, approve: !!value, always: false, ...(value ? {answer: value} : {})});
+  } catch (e) { tell(reason(e)); }
 }
 export function canAttach(s:Session){
   return s.key!=='agy'&&!s.job&&!s.running&&!s.loading&&!s.addingImages;
@@ -654,10 +670,10 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
           if (!done) patch(id, {output: o.directives ? visibleText(buf) : buf});
         });
     }
-    if (msg.type === 'step' || msg.type === 'decision')
-      patch(id, {step: msg.text, ticket: undefined, request: undefined, tool: undefined});
+    if (msg.type === 'step' || msg.type === 'decision') patch(id, {step: msg.text, ...settled});
     if (msg.type === 'approval')
-      patch(id, {step: 'Chờ bạn duyệt', ticket: msg.ticket, request: msg.text, tool: msg.tool});
+      patch(id, {step: msg.options ? 'Chờ bạn trả lời' : 'Chờ bạn duyệt', ticket: msg.ticket, request: msg.text, tool: msg.tool,
+        question: msg.options ? {options: msg.options, free: !!msg.free || !msg.options.length, secret: !!msg.secret} : undefined});
   };
   try {
     const request = async () => hub<{thread: string; text: string}>({
@@ -709,7 +725,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     cancelAnimationFrame(frame);
     const current = board.accounts.find(x => signature(x) === signature(a));
     if (!receivedQuota && current && current.kind !== 'claude') void checkUsage(current);
-    patch(id, {output: '', ticket: undefined, request: undefined, tool: undefined});
+    patch(id, {output: '', ...settled});
   }
 }
 
@@ -858,7 +874,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     // Stopping by hand must never start the next message on its own.
     const giveBack = state.stopped && !state.interrupt && waiting.length > 0;
     patch(id, {
-      running: false, job: undefined, output: '', ticket: undefined, request: undefined, tool: undefined,
+      running: false, job: undefined, output: '', ...settled,
       ...(replied ? {} : {step: 'Đã dừng'}),
       ...(giveBack ? {draft: [now!.draft, ...waiting.map(m => m.text)].filter(Boolean).join('\n\n'), queuedMessages: []} : {}),
     }, true);
@@ -1249,7 +1265,7 @@ export function reopenWorker(id:string){
   if(!row||board.sessions.length>=maxSessions||session(id))return tell('Hãy đóng bớt phiên trước khi mở lại.');
   const restored:Session={...fresh(row.key,row.folder,normalizeAccess(row.access,activeControls().defaultAccess)),...row,
     access:normalizeAccess(row.access,activeControls().defaultAccess),network:row.network!==false,auto:!!row.auto,
-    running:false,job:undefined,loading:false,ticket:undefined,request:undefined,output:'',log:Array.isArray(row.log)?row.log:[]};
+    running:false,job:undefined,loading:false,...settled,output:'',log:Array.isArray(row.log)?row.log:[]};
   update({sessions:[...board.sessions,restored],focus:id,focusProject:row.folder,view:'agents'},true);
   persist({archive:ops().archive?.filter(s=>s.id!==id)});
 }

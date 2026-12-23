@@ -85,7 +85,7 @@ export function Operations(){
        <strong>{t.goal}</strong>
        {r&&b.sessions.filter(x=>x.job&&x.job.owner===t.lead&&x.id!==t.lead).map(x=><span className="op-member" key={x.id}>{x.running?'● ':x.step==='Đã trả lời'?'✓ ':'· '}{x.title}</span>)}
        {t.result&&<p>{t.result}</p>}
-       <em>{r?s?.ticket?'Cần cấp quyền':s?.step||'Đang nhận việc':t.status==='pending'?(t.due&&t.due>Date.now()?<><Clock3/>{date(t.due)}</>:ready(t,rows)?t.feedback?'Chờ sửa':'Sẵn sàng':pending.length>1?'Chờ duyệt '+pending.length+' việc':'Chờ '+(previous?.goal.slice(0,30)||'việc trước')):t.status==='blocked'?'Bị ngắt · Xem lại':t.status==='review'?'Chờ bạn duyệt':'Đã duyệt'}<ChevronRight/></em>
+       <em>{r?s?.question?'Cần trả lời':s?.ticket?'Cần cấp quyền':s?.step||'Đang nhận việc':t.status==='pending'?(t.due&&t.due>Date.now()?<><Clock3/>{date(t.due)}</>:ready(t,rows)?t.feedback?'Chờ sửa':'Sẵn sàng':pending.length>1?'Chờ duyệt '+pending.length+' việc':'Chờ '+(previous?.goal.slice(0,30)||'việc trước')):t.status==='blocked'?'Bị ngắt · Xem lại':t.status==='review'?'Chờ bạn duyệt':'Đã duyệt'}<ChevronRight/></em>
       </button>
     })}
     {!tasks.length&&<div className="op-empty">{search?'Không có kết quả':i===0?<button disabled={!path} onClick={()=>newCard()}><Plus/>Thêm việc</button>:['','Chưa có việc đang chạy','Chưa cần bạn xử lý','Kết quả đã duyệt'][i]}</div>}

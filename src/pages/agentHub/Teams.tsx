@@ -1,9 +1,10 @@
 import {useEffect, useRef, useState} from 'react';
 import { ArrowRight, Check, ChevronRight, CircleCheck, FolderOpen, Layers3, ListChecks, LoaderCircle, Plus, Sparkles, X } from 'lucide-react';
-import {beginTeam, cancelTeam, stop, folder, hub, patch, session, short, useBoard, zoom, keyOf, kindOfKey, nameOf, maxSessions, type Identity, type Session} from './hub';
+import {beginTeam, cancelTeam, folder, hub, patch, session, short, useBoard, zoom, keyOf, kindOfKey, nameOf, maxSessions, type Identity, type Session} from './hub';
 import {candidates, planJson, readPlan, remaining, type Work} from './coordination';
 import './teams.css';
 import {Worktrees} from './Worktrees';
+import {Approval} from './Approval';
 import {activeControls} from './operations';
 import {effectiveAccess} from './control';
 import {accessDetail, accessLabel, accessLevels, maxTasks, signature, type Access} from './workspace';
@@ -145,13 +146,7 @@ export function TeamStatus({s}:{s:Session}) {
   return <div className="tm-status">
     {s.id===owner?<><div className="tm-line"><b><Layers3/>{s.step}</b>
       <button onClick={()=>cancelTeam(id)}>Dừng nhóm</button></div>
-      {rows.filter(r=>r.ticket).map(r=><div className="dh-approval" key={'approval-'+r.id}>
-        <b>{r.title} · {r.key.toUpperCase()} {r.tool?'xin dùng '+r.tool:'xin phép thực hiện'}</b>
-        <pre>{r.request||'Công cụ không gửi kèm mô tả.'}</pre>
-        <button onClick={()=>void stop(r,'deny')}>Từ chối</button>
-        <button onClick={()=>void stop(r,'once')}>Cho phép một lần</button>
-        <button onClick={()=>void stop(r,'always')}>{kindOfKey(r.key)==='claude'&&r.tool?'Luôn cho phép '+r.tool:'Không hỏi lại trong lượt này'}</button>
-      </div>)}
+      {rows.filter(r=>r.ticket).map(r=><Approval key={r.ticket} s={r} who={r.title+' · '+r.key.toUpperCase()}/>)}
       {rows.length>0&&<div className="tm-track" aria-label="Tiến độ các phiên">
         {rows.map(r=><i key={r.id} className={r.ticket?'waiting':r.running?'working':r.step==='Đã trả lời'?'finished':''}/>)}
       </div>}

@@ -65,6 +65,7 @@ import { TeamForm, TeamStatus, Overview } from './Teams';
 import { Message } from './Message';
 import {Operations,BoardBadge} from './OperationsBoard';
 import {ChatBar} from './ChatBar';
+import {Approval} from './Approval';
 import {AttachmentTray,ComposerFrame} from './AttachmentTray';
 import {withoutFile} from './attachments';
 import {canAttach,addToDraft,hub as invokeHub} from './hub';
@@ -475,7 +476,7 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
         <div className="ws-row">
           {a&&logo(a,21)}
           <div><b>{s.title||s.key.toUpperCase()}</b><small>{short(s.folder)||'Chưa chọn dự án'}</small></div>
-          <button className={s.ticket?'primary':'outlined'} onClick={()=>zoom(s.id)}>{s.ticket?'Duyệt yêu cầu':'Xem phiên'}<ChevronRight/></button>
+          <button className={s.ticket?'primary':'outlined'} onClick={()=>zoom(s.id)}>{s.question?'Trả lời câu hỏi':s.ticket?'Duyệt yêu cầu':'Xem phiên'}<ChevronRight/></button>
         </div>
         {review && result ? <>
           {!final && <small>Phản hồi trước hoặc chưa hoàn chỉnh</small>}
@@ -698,15 +699,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {(s.dispatchError||s.distribution)&&<div className="ceo-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
-      {s.ticket && (
-        <div className="dh-approval">
-          <b>{s.tool?'AI xin dùng '+s.tool:'AI xin phép thực hiện'}</b>
-          <pre>{s.request || 'Công cụ không gửi kèm mô tả.'}</pre>
-          <button onClick={() => stop(s, 'deny')}>Từ chối</button>
-          <button onClick={() => stop(s, 'once')}>Cho phép một lần</button>
-          <button onClick={() => stop(s, 'always')}>{a.kind==='claude'&&s.tool?'Luôn cho phép '+s.tool:'Không hỏi lại trong lượt này'}</button>
-        </div>
-      )}
+      {s.ticket && <Approval key={s.ticket} s={s}/>}
       {!a.pending && !available(a) ? (
         <button className="outlined dh-sign" onClick={onAccounts}>
           Kiểm tra tài khoản
@@ -783,7 +776,7 @@ function Jump({close}:{close:()=>void}){
     <div role="listbox" id="jump-list" aria-label="Phiên đang mở">
       {rows.map(s=><button className="cr-jump" role="option" aria-selected={s===selected} id={'jump-'+s.id} key={s.id} onClick={()=>openRow(s.id)}>
         <span><b>{s.title||s.key.toUpperCase()}</b><small>{[s.key.toUpperCase(),s.folder,s.repo?.branch].filter(Boolean).join(' · ')}</small></span>
-        {s.ticket?'Chờ duyệt':s.running||s.job?'Đang làm':''}<ChevronRight/>
+        {s.question?'Chờ trả lời':s.ticket?'Chờ duyệt':s.running||s.job?'Đang làm':''}<ChevronRight/>
       </button>)}
     </div>
     {!rows.length&&<p>Không tìm thấy phiên đang mở.</p>}
@@ -812,6 +805,7 @@ export default function AgentHubPage() {
     bootAgentHub();
   }, []);
   const running = b.sessions.filter((s) => s.running && !s.ticket).length;
+  const asking = b.sessions.find((s) => s.ticket);
   const ready = b.sessions.filter((s) => !s.running && !s.job && canSend(s, b.accounts));
   const visible = b.focus ? b.sessions.filter((s) => s.id === b.focus) : b.sessions;
   const distinct = b.accounts.filter(
@@ -866,7 +860,7 @@ export default function AgentHubPage() {
           <ChevronDown />
         </button>
         <Worktrees path={b.folder||currentFolder||''} apply={repo=>selectTree(repo)}/>
-        {b.sessions.some(s=>s.ticket) && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,b.sessions.find(s=>s.ticket)!))}>Chờ duyệt</button>}
+        {asking && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,asking))}>{asking.question?'Chờ trả lời':'Chờ duyệt'}</button>}
         <button
           title="Gửi các bản nháp cùng lúc"
           disabled={ready.length < 2}
@@ -904,7 +898,7 @@ export default function AgentHubPage() {
               className={b.focus === s.id ? 'outlined' : ''}
               onClick={() => zoom(s.id)}
             >
-              {s.ticket ? 'Cần duyệt · ' : s.running ? '● ' : ''}
+              {s.question ? 'Cần trả lời · ' : s.ticket ? 'Cần duyệt · ' : s.running ? '● ' : ''}
               {s.title || s.key.toUpperCase()}
             </button>
           ))}

@@ -1,6 +1,10 @@
 export type Phase = 'active'|'finished'|'stopped'|'paused';
+/** One answer the AI offers when it asks the user a question. */
+export type Option = {label:string; detail?:string};
 export type ActivityEvent = {
   type:string; text:string; state?:'started'|'ended'|'failed'; item?:string; detail?:string;
+  /** Present when the AI is asking a question rather than asking for a permission. */
+  options?:Option[];
 };
 export type ActivityRow = {
   at:number; source:string; text:string; kind:'step'|'note'|'think'|'waiting'|'error'|'done';
@@ -57,7 +61,7 @@ export class Timeline {
     }else if(type==='commentary')this.add(source,text,'note',undefined,text.trim().length>1200?text:undefined);
     else if(type==='thinking')this.add(source,text,'think');
     else if(type==='step'||type==='decision')this.add(source,text);
-    else if(type==='approval')this.add(source,'Chờ bạn duyệt','waiting',undefined,text);
+    else if(type==='approval')this.add(source,event.options?'Chờ bạn trả lời':'Chờ bạn duyệt','waiting',undefined,text);
   }
   finish(phase:Exclude<Phase,'active'>){
     if(this.state.phase==='active')this.publish({...this.state,phase,ended:Date.now()});

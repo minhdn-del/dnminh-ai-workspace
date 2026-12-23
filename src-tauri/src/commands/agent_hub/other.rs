@@ -341,7 +341,7 @@ mod usage_tests{
             if let Some(filled)=filled{assert_eq!(filled["questions"],input["questions"]);}
             let seen=seen.lock().unwrap();
             assert_eq!(field(&seen[0],"text"),"Fruit\nWhich fruit do you prefer?");
-            assert_eq!((seen[0]["options"][1]["label"].clone(),seen[0]["input"].clone()),(json!("Banana"),json!(true)));
+            assert_eq!((seen[0]["options"][1]["label"].clone(),seen[0]["free"].clone()),(json!("Banana"),json!(true)));
         }
     }
     #[test]

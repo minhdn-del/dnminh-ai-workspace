@@ -59,7 +59,7 @@ function Live(){
           <span><b>{s.title||s.key.toUpperCase()}</b>
             <small>{[s.key.toUpperCase(),short(s.folder),s.routedModel||s.model,
               accessLabel(s.access,kindOfKey(s.key))].filter(Boolean).join(' · ')}</small></span>
-          <em>{s.ticket?'Chờ duyệt':s.step||'Sẵn sàng'}</em><ChevronRight/>
+          <em>{s.question?'Chờ trả lời':s.ticket?'Chờ duyệt':s.step||'Sẵn sàng'}</em><ChevronRight/>
         </button>)}
       </section>
       <div className="cr-stack">

@@ -419,6 +419,25 @@ Object.assign(window, {showTurnProgress(){
       if(decisions[0].ticket!=='ticket-1'||decisions[0].approve!==true||decisions[0].always!==true)throw Error('Decision');
       hubEvent(lead,{type:'decision',text:'Đã cho phép đến hết lượt'});
       await waitUntil(()=>!document.querySelector('.dh-approval'),'approval closed');
+      // A question from the AI: pick one of its answers, or type your own.
+      hubEvent(lead,{type:'approval',ticket:'ticket-2',text:'Kiểm thử\nChạy bộ kiểm thử nào?',free:true,
+        options:[{label:'Nhanh',detail:'Chỉ kiểm thử đơn vị'},{label:'Đầy đủ',detail:'Cả kiểm thử giao diện'}]});
+      await waitUntil(()=>document.querySelectorAll('.dh-question .dh-options button').length===2,'the answers the AI offers');
+      // Lets the scenario script look at the question before it is answered.
+      await (window as any).fixturePause?.('question');
+      if(session(id)!.step!=='Chờ bạn trả lời'||!document.querySelector('.dh-question input'))throw Error('A question must take a typed answer too');
+      (document.querySelectorAll('.dh-question .dh-options button')[1] as HTMLButtonElement).click();
+      await waitUntil(()=>decisions.length===2,'answer sent');
+      if(decisions[1].ticket!=='ticket-2'||decisions[1].approve!==true||decisions[1].answer!=='Đầy đủ'||decisions[1].always!==false)throw Error('Answer');
+      hubEvent(lead,{type:'decision',text:'Đã trả lời: Đầy đủ'});
+      await waitUntil(()=>!document.querySelector('.dh-approval'),'question closed');
+      hubEvent(lead,{type:'approval',ticket:'ticket-3',text:'Mã truy cập máy chủ thử nghiệm?',options:[],free:true,secret:true});
+      await waitUntil(()=>!!document.querySelector('.dh-question input[type=password]'),'a secret answer is typed hidden');
+      (Array.from(document.querySelectorAll('.dh-question button')).find(b=>b.textContent==='Bỏ qua') as HTMLButtonElement).click();
+      await waitUntil(()=>decisions.length===3,'question skipped');
+      if(decisions[2].ticket!=='ticket-3'||decisions[2].approve!==false||'answer' in decisions[2])throw Error('Skip');
+      hubEvent(lead,{type:'decision',text:'Đã bỏ qua câu hỏi'});
+      await waitUntil(()=>!document.querySelector('.dh-approval'),'skipped question closed');
       answer(lead,'Tôi chia làm hai phần.\n\n'+block({delegate:[
         {title:'Kiểm thử',task:'Chạy npm test và báo lỗi',account:'tk2',access:'full'},{title:'Rà soát',task:'Xem diff và nêu rủi ro'}]}));
       await waitUntil(()=>openRuns.filter(r=>r.request.id!==id).length===2,'two delegated sessions');
