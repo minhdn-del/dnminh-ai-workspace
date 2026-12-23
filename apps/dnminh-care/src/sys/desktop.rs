@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -64,7 +65,9 @@ fn on_taskbar(h: HWND) -> bool {
         if ex & WS_EX_TOOLWINDOW.0 != 0 || owned && ex & WS_EX_APPWINDOW.0 == 0 {
             return false;
         }
-        if GetWindowTextLengthW(h) == 0 {
+        // Asking one of our own windows would wait for the interface thread, and that thread
+        // waits for this one while the app is closing.
+        if pid_of(h) != GetCurrentProcessId() && GetWindowTextLengthW(h) == 0 {
             return false;
         }
         let mut cloaked = 0u32;

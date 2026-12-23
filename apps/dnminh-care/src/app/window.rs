@@ -3,17 +3,17 @@
 use super::mail::{self, WM_MAIL, WM_SHOW, WM_TRAY};
 use super::setup::{self, Setup};
 use super::{state, tray::Tray, App, Page};
-use crate::sys::reg::{Key as Reg, HKCU};
+use crate::sys::reg::{Key as Reg, HKCU, HKLM};
 use crate::sys::{memory, W};
 use crate::ui::ctx::{Input, Memory};
 use crate::ui::{theme, Color, Gfx, Icon, Key, Rect, Ui};
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
-use windows::core::{w, Result, BOOL, PCWSTR};
+use windows::core::{w, Result, BOOL, PCSTR, PCWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
 use windows::Win32::UI::Controls::{MARGINS, WM_MOUSELEAVE};
 use windows::Win32::UI::HiDpi::*;
@@ -59,6 +59,8 @@ struct Shell {
     /// First half of a character outside the basic plane.
     high: u16,
     tray: Tray,
+    /// Page the last notification was about.
+    about: Page,
     dark: bool,
     hot: u32,
     down: u32,
@@ -81,6 +83,25 @@ fn system_dark() -> bool {
     Reg::read(HKCU, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
         .and_then(|k| k.dword("AppsUseLightTheme"))
         .is_some_and(|v| v == 0)
+}
+
+/// Asks Windows to draw the notification-area menu in the same style. The two functions have
+/// no names, only numbers that have stayed the same since Windows 10 version 1903.
+fn dark_menus(dark: bool) {
+    let build = Reg::read(HKLM, r"Software\Microsoft\Windows NT\CurrentVersion").and_then(|k| k.string("CurrentBuildNumber"));
+    if build.and_then(|b| b.parse::<u32>().ok()).is_none_or(|b| b < 18362) {
+        return;
+    }
+    // SAFETY: both functions take at most one number and are present from that build on.
+    unsafe {
+        let Ok(lib) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) else { return };
+        let (set, flush) = (GetProcAddress(lib, PCSTR(135 as *const u8)), GetProcAddress(lib, PCSTR(136 as *const u8)));
+        if let (Some(set), Some(flush)) = (set, flush) {
+            let set: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(set);
+            set(if dark { 2 } else { 3 });
+            flush();
+        }
+    }
 }
 
 fn animations_off() -> bool {
@@ -139,6 +160,7 @@ impl Shell {
         unsafe {
             let _ = DwmSetWindowAttribute(self.hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const _ as *const _, 4);
         }
+        dark_menus(dark.as_bool());
     }
 
     fn paint(&mut self) {
@@ -304,8 +326,9 @@ impl Shell {
             WM_MAIL => {
                 let was = self.app.is_dark(self.dark);
                 self.app.read_mail();
-                if let Some((title, text)) = self.app.notice.take() {
+                if let Some((title, text, page)) = self.app.notice.take() {
                     self.tray.say(&title, &text);
+                    self.about = page;
                 }
                 self.tray.tip(&format!("DNMINH Care · RAM {}%", memory::read().load));
                 if was != self.app.is_dark(self.dark) {
@@ -452,15 +475,25 @@ impl Shell {
             WM_CLOSE => {
                 if self.app.set.stay && self.tray.is_there() { Act::Hide } else { Act::Quit }
             }
-            WM_SHOW => Act::Show,
+            WM_SHOW => {
+                if let Some(p) = wp.0.checked_sub(1).and_then(|n| Page::ALL.get(n)) {
+                    self.app.go(*p);
+                }
+                Act::Show
+            }
             WM_LEAVE => Act::Quit,
             WM_ENDSESSION if wp.0 != 0 => {
                 self.app.quit(Duration::from_secs(4));
                 Act::None
             }
             WM_TRAY => match (lp.0 & 0xFFFF) as u32 {
-                // NIN_SELECT, NIN_KEYSELECT, and a click on a notification.
-                0x400 | 0x401 | 0x405 => Act::Show,
+                // NIN_SELECT and NIN_KEYSELECT.
+                0x400 | 0x401 => Act::Show,
+                // A click on a notification leads to what it was about.
+                0x405 => {
+                    self.app.go(self.about);
+                    Act::Show
+                }
                 WM_CONTEXTMENU => Act::Menu((wp.0 & 0xFFFF) as i16 as i32, ((wp.0 >> 16) & 0xFFFF) as i16 as i32),
                 _ => Act::None,
             },
@@ -745,6 +778,7 @@ pub fn run(start: Start) -> Result<()> {
             input: Input::default(),
             high: 0,
             tray: Tray::new(hwnd),
+            about: Page::Home,
             dark: system_dark(),
             hot: 0,
             down: 0,

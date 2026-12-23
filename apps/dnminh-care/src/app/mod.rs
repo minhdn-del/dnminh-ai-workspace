@@ -148,8 +148,8 @@ pub struct App {
     toast: Option<Toast>,
     /// Pictures that arrived and still have to be handed to the renderer.
     pub pictures: Vec<(String, crate::sys::icons::Pixels)>,
-    /// Note for the notification area.
-    pub notice: Option<(String, String)>,
+    /// Note for the notification area and the page it is about.
+    pub notice: Option<(String, String, Page)>,
     /// Installing or removing instead of running.
     pub setup: Option<Setup>,
     /// The window should close.
@@ -541,7 +541,7 @@ impl App {
             Msg::Optimized { freed, .. } if !self.shown => {
                 self.optimizing = false;
                 let text = if freed >= 30 * MB { format!("Trả lại {} RAM", fmt::bytes(freed)) } else { "RAM đã gọn sẵn".to_owned() };
-                self.notice = Some((text, String::new()));
+                self.notice = Some((text, String::new(), Page::Memory));
             }
             Msg::Optimized { freed, trimmed, closed } => {
                 self.optimizing = false;
@@ -625,7 +625,7 @@ impl App {
             }
             Msg::AutoSorted(root, n) => {
                 let name = root.rsplit('\\').next().unwrap_or(&root).to_owned();
-                self.notice = Some(("Đã xếp gọn".into(), format!("{n} file trong {name}. Hoàn tác được trong mục Sắp xếp.")));
+                self.notice = Some(("Đã xếp gọn".into(), format!("{n} file trong {name}"), Page::Sort));
             }
             Msg::Undone(good, bad) => {
                 self.sheet = None;

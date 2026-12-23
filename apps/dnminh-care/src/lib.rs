@@ -42,6 +42,7 @@ pub fn start() {
     } else {
         None
     };
+    let page = args.iter().position(|a| a == "--page").and_then(|i| args.get(i + 1)).and_then(|n| Page::from_name(n));
     // SAFETY: plain calls; the mutex lives until the process ends.
     unsafe {
         let leave = has("--quit");
@@ -53,12 +54,13 @@ pub fn start() {
                 GetWindowThreadProcessId(h, Some(&mut pid));
                 let _ = AllowSetForegroundWindow(pid);
                 if !has("--hidden") {
-                    let _ = PostMessageW(Some(h), if leave { WM_LEAVE } else { app::mail::WM_SHOW }, WPARAM(0), LPARAM(0));
+                    // The page travels as its number plus one; 0 leaves it as it is.
+                    let page = WPARAM(page.map_or(0, |p| p as usize + 1));
+                    let _ = PostMessageW(Some(h), if leave { WM_LEAVE } else { app::mail::WM_SHOW }, page, LPARAM(0));
                 }
             }
             return;
         }
-        let page = args.iter().position(|a| a == "--page").and_then(|i| args.get(i + 1)).and_then(|n| Page::from_name(n));
         let start = Start { page: page.unwrap_or(Page::Home), hidden: has("--hidden") && setup.is_none(), setup };
         if let Err(e) = app::window::run(start) {
             use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR};
