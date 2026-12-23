@@ -115,6 +115,9 @@ impl Group {
         if self.kept || self.verdict == Verdict::Protected || self.memory < 24 * MB || is_at_work(self.cpu, self.io) {
             return false;
         }
+        if !asked && self.works_quietly() {
+            return false;
+        }
         let rest = if asked { 60 } else { 240 };
         match self.state {
             State::Idle => true,
@@ -126,7 +129,12 @@ impl Group {
 
     /// Fit for low-power mode while it sits in the background.
     pub fn can_eco(&self) -> bool {
-        !self.kept && self.verdict != Verdict::Protected && self.state == State::Idle
+        !self.kept && self.verdict != Verdict::Protected && self.state == State::Idle && !self.works_quietly()
+    }
+
+    /// A slowed-down VPN or sound mixer would be felt at once.
+    fn works_quietly(&self) -> bool {
+        self.role.is_some_and(Role::is_quiet_worker)
     }
 
     pub fn can_close(&self) -> bool {
@@ -344,8 +352,9 @@ pub fn judge(state: State, role: Option<Role>, unused: Option<i64>) -> Verdict {
         return Verdict::Unneeded;
     }
     let forgotten = match role {
-        // Chat and sync are kept for their notifications, so be patient.
-        Some(Role::Chat | Role::Cloud | Role::Signer) => 14 * DAY,
+        Some(r) if r.is_quiet_worker() => return Verdict::Optional,
+        // Chat and sync are kept for their notifications, so be patient. So too with the unknown.
+        Some(Role::Chat | Role::Cloud | Role::Signer) | None => 14 * DAY,
         _ => 7 * DAY,
     };
     match unused {
@@ -514,6 +523,20 @@ mod tests {
         assert_eq!(run_with(&z, &|_| Some(20 * DAY), &|_| true)[0].verdict, Verdict::Keep);
         // Never seen in front yet: we do not know, so we do not accuse.
         assert_eq!(run_with(&z, &|_| None, &|_| false)[0].verdict, Verdict::Optional);
+    }
+
+    #[test]
+    fn tools_without_a_window_are_not_forgotten_apps() {
+        let year = |_: &str| Some(365 * DAY);
+        let of = |path: &str| run_with(&[p(10, 1, path, 80)], &year, &|_| false).remove(0);
+        for path in [r"C:\Program Files\OpenVPN\bin\openvpn-gui.exe", r"C:\Program Files\PowerToys\PowerToys.exe"] {
+            let g = of(path);
+            assert_eq!(g.verdict, Verdict::Optional, "{path}");
+            assert!(!g.can_eco() && !g.can_trim(false) && g.can_trim(true), "{path}");
+        }
+        let unknown = [p(10, 1, r"C:\Program Files\Foo\foo.exe", 80)];
+        assert_eq!(run_with(&unknown, &|_| Some(10 * DAY), &|_| false)[0].verdict, Verdict::Optional);
+        assert_eq!(run_with(&unknown, &|_| Some(15 * DAY), &|_| false)[0].verdict, Verdict::Unneeded);
     }
 
     #[test]

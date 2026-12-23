@@ -56,6 +56,13 @@ public static class Win {
         var i = new INPUT[1]; i[0].m = new MOUSE { x = x, y = y, data = (uint)data, flags = flags };
         return SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
     }
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint id);
+    /// Class and process of the window at this place.
+    public static object[] Under(int x, int y) {
+        var h = WindowFromPoint(new POINT { X = x, Y = y }); uint id; GetWindowThreadProcessId(h, out id);
+        var s = new System.Text.StringBuilder(64); GetClassNameW(h, s, 64);
+        return new object[] { s.ToString(), (int)id };
+    }
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int n);
     /// Moves there like a hand would, presses and lets go. Returns what was under the pointer.
     public static string Click(int x, int y) {
@@ -175,6 +182,16 @@ Start-Sleep -Milliseconds 800
 Add-Type -AssemblyName System.Windows.Forms
 $screen = [System.Windows.Forms.SystemInformation]::PrimaryMonitorSize
 $width, $height = $screen.Width, $screen.Height
+# A fresh Windows 11 greets with questions about privacy, above everything else.
+foreach ($i in 1..8) {
+    $class, $id = [Win]::Under($width / 2, $height / 2)
+    if ($class -ne 'Windows.UI.Core.CoreWindow') { break }
+    Write-Host "        closing $((Get-Process -Id $id).Name)"
+    Stop-Process -Name UserOOBEBroker -Force -ErrorAction SilentlyContinue
+    Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 1500
+}
+Shot 'desktop'
 Note 'Windows' ((Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version)
 Note 'Screen' "$width x $height"
 Note 'Installer (MB)' ([math]::Round((Get-Item $Setup).Length / 1MB, 2))

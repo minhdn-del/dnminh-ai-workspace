@@ -24,6 +24,9 @@ pub enum Role {
     Browser,
     Media,
     Emulator,
+    Vpn,
+    /// Does its whole job without a window: hotkeys, clipboard, screen colour, wallpaper.
+    Resident,
     Tool,
 }
 
@@ -36,6 +39,11 @@ impl Role {
     /// Resident without doing anything for the user while no window is open.
     pub fn is_dead_weight(self) -> bool {
         matches!(self, Role::Updater | Role::Helper | Role::Launcher | Role::Emulator | Role::Browser)
+    }
+
+    /// At work although nobody ever opens it, so "not opened for weeks" says nothing.
+    pub fn is_quiet_worker(self) -> bool {
+        matches!(self, Role::Vpn | Role::Resident)
     }
 
     pub fn label(self) -> &'static str {
@@ -55,6 +63,8 @@ impl Role {
             Role::Browser => "Trình duyệt",
             Role::Media => "Nghe nhìn",
             Role::Emulator => "Giả lập",
+            Role::Vpn => "VPN",
+            Role::Resident => "Công cụ nền",
             Role::Tool => "Công cụ",
         }
     }
@@ -78,6 +88,9 @@ const PROGRAMS: &[Row] = &[
     ("openkey*", Role::Input, "OpenKey"),
     ("gotiengviet", Role::Input, "GoTiengViet"),
     ("vietkey*", Role::Input, "Vietkey"),
+    ("labankey*", Role::Input, "Laban Key"),
+    ("winvnkey*", Role::Input, "WinVNKey"),
+    ("gonhanh*", Role::Input, "Gõ Nhanh"),
     ("ctfmon", Role::Input, ""),
     // Security
     ("msmpeng", Role::Security, "Microsoft Defender"),
@@ -154,6 +167,72 @@ const PROGRAMS: &[Row] = &[
     ("misa*", Role::Signer, "MISA"),
     ("fpt*ca*", Role::Signer, "FPT-CA"),
     ("tokenmanager*", Role::Signer, "Token Manager"),
+    ("vgca*", Role::Signer, "VGCA"),
+    ("easyca*", Role::Signer, "EasyCA"),
+    ("fastca*", Role::Signer, "FastCA"),
+    ("newca*", Role::Signer, "NewCA"),
+    ("*tokenmanager*", Role::Signer, "Token Manager"),
+    ("*token manager*", Role::Signer, "Token Manager"),
+    // Private networks
+    ("nordvpn*", Role::Vpn, "NordVPN"),
+    ("expressvpn*", Role::Vpn, "ExpressVPN"),
+    ("protonvpn*", Role::Vpn, "Proton VPN"),
+    ("surfshark*", Role::Vpn, "Surfshark"),
+    ("openvpn*", Role::Vpn, "OpenVPN"),
+    ("wireguard", Role::Vpn, "WireGuard"),
+    ("tailscale*", Role::Vpn, "Tailscale"),
+    ("zerotier*", Role::Vpn, "ZeroTier"),
+    ("cloudflare warp", Role::Vpn, "Cloudflare WARP"),
+    ("warp-svc", Role::Vpn, "Cloudflare WARP"),
+    ("hamachi*", Role::Vpn, "Hamachi"),
+    ("rvrvpngui", Role::Vpn, "Radmin VPN"),
+    ("forticlient*", Role::Vpn, "FortiClient"),
+    ("fortitray", Role::Vpn, "FortiClient"),
+    ("vpnui", Role::Vpn, "Cisco VPN"),
+    ("csc_ui", Role::Vpn, "Cisco VPN"),
+    ("pangpa", Role::Vpn, "GlobalProtect"),
+    // Working without a window
+    ("powertoys*", Role::Resident, "PowerToys"),
+    ("autohotkey*", Role::Resident, "AutoHotkey"),
+    ("flux", Role::Resident, "f.lux"),
+    ("everything*", Role::Resident, "Everything"),
+    ("ditto", Role::Resident, "Ditto"),
+    ("copyq", Role::Resident, "CopyQ"),
+    ("sharex", Role::Resident, "ShareX"),
+    ("lightshot", Role::Resident, "Lightshot"),
+    ("greenshot", Role::Resident, "Greenshot"),
+    ("snipaste", Role::Resident, "Snipaste"),
+    ("picpick", Role::Resident, "PicPick"),
+    ("snagit*", Role::Resident, "Snagit"),
+    ("quicklook", Role::Resident, "QuickLook"),
+    ("eartrumpet", Role::Resident, "EarTrumpet"),
+    ("twinkle tray", Role::Resident, "Twinkle Tray"),
+    ("monitorian", Role::Resident, "Monitorian"),
+    ("translucenttb", Role::Resident, "TranslucentTB"),
+    ("startallback*", Role::Resident, "StartAllBack"),
+    ("start11*", Role::Resident, "Start11"),
+    ("rainmeter", Role::Resident, "Rainmeter"),
+    ("wallpaper32", Role::Resident, "Wallpaper Engine"),
+    ("wallpaper64", Role::Resident, "Wallpaper Engine"),
+    ("lively*", Role::Resident, "Lively Wallpaper"),
+    ("xmousebuttoncontrol", Role::Resident, "X-Mouse Button Control"),
+    ("msiafterburner", Role::Resident, "MSI Afterburner"),
+    ("rtss*", Role::Resident, "RivaTuner"),
+    ("hwinfo*", Role::Resident, "HWiNFO"),
+    ("fancontrol", Role::Resident, "FanControl"),
+    ("throttlestop", Role::Resident, "ThrottleStop"),
+    ("voicemeeter*", Role::Resident, "Voicemeeter"),
+    ("fxsound", Role::Resident, "FxSound"),
+    ("lghub*", Role::Resident, "Logitech G HUB"),
+    ("razer*", Role::Resident, "Razer Synapse"),
+    ("steelseries*", Role::Resident, "SteelSeries GG"),
+    ("icue*", Role::Resident, "Corsair iCUE"),
+    ("1password*", Role::Resident, "1Password"),
+    ("bitwarden", Role::Resident, "Bitwarden"),
+    ("keepass*", Role::Resident, "KeePass"),
+    ("macrium*", Role::Resident, "Macrium Reflect"),
+    ("acronis*", Role::Resident, "Acronis"),
+    ("veeam*", Role::Resident, "Veeam"),
     // Chat
     ("zalo", Role::Chat, "Zalo"),
     ("telegram", Role::Chat, "Telegram"),
@@ -171,6 +250,10 @@ const PROGRAMS: &[Row] = &[
     ("line", Role::Chat, "LINE"),
     ("kakaotalk", Role::Chat, "KakaoTalk"),
     ("lark", Role::Chat, "Lark"),
+    ("feishu", Role::Chat, "Lark"),
+    ("signal", Role::Chat, "Signal"),
+    ("wxwork", Role::Chat, "WeCom"),
+    ("ciscocollabhost", Role::Chat, "Webex"),
     ("olk", Role::Chat, "Outlook"),
     // Cloud
     ("onedrive*", Role::Cloud, "OneDrive"),
@@ -179,6 +262,10 @@ const PROGRAMS: &[Row] = &[
     ("icloud*", Role::Cloud, "iCloud"),
     ("megasync", Role::Cloud, "MEGA"),
     ("synologydrive*", Role::Cloud, "Synology Drive"),
+    ("nextcloud", Role::Cloud, "Nextcloud"),
+    ("pcloud", Role::Cloud, "pCloud"),
+    ("syncthing*", Role::Cloud, "Syncthing"),
+    ("resilio sync", Role::Cloud, "Resilio Sync"),
     // Remote control
     ("ultraviewer*", Role::Remote, "UltraViewer"),
     ("teamviewer*", Role::Remote, "TeamViewer"),
@@ -365,6 +452,10 @@ pub fn guess(stem: &str, description: &str) -> Option<Role> {
         Some(Role::Driver)
     } else if any(&["antivirus", "endpoint security"]) {
         Some(Role::Security)
+    } else if any(&["vpn"]) {
+        Some(Role::Vpn)
+    } else if any(&["clipboard", "wallpaper", "password manager"]) {
+        Some(Role::Resident)
     } else {
         None
     }
@@ -401,7 +492,18 @@ mod tests {
     fn guesses_from_words() {
         assert_eq!(guess("fooupdate", ""), Some(Role::Updater));
         assert_eq!(guess("foo", "Foo Crash Handler"), Some(Role::Helper));
+        assert_eq!(guess("foo", "Foo VPN Client"), Some(Role::Vpn));
         assert_eq!(guess("foo", "Foo"), None);
+    }
+
+    #[test]
+    fn silent_workers_are_known() {
+        for s in ["powertoys.fancyzones", "autohotkeyu64", "flux", "wallpaper64", "openvpn-gui", "lghub_agent"] {
+            assert!(lookup(s, "").unwrap().role.is_quiet_worker(), "{s}");
+        }
+        assert_eq!(lookup("epass2003 token manager", "").unwrap().role, Role::Signer);
+        // The updater inside such a package is still only an updater.
+        assert_eq!(guess("fooupdater", "Foo VPN Updater"), Some(Role::Updater));
     }
 
     #[test]
