@@ -18,6 +18,17 @@ const LOOSE: &[&str] = &[
     "json", "xml", "parquet", "pst", "nbk", "ipsw", "gguf", "safetensors", "ckpt", "pt", "onnx", "h5", "pcap", "etl", "whl",
 ];
 
+/// Folders that programs and drivers put right at the top of a drive.
+const TOP: &[&str] = &[
+    "acer", "adobetemp", "amd", "anaconda3", "android", "asus", "autodesk", "cygwin64", "dell", "drivers", "esupport", "ghcup",
+    "hostedtoolcache", "hp", "inetpub", "intel", "julia", "laragon", "lenovo", "mingw32", "mingw64", "miniconda", "miniconda3",
+    "msi", "msys64", "nvidia", "oem", "onedrivetemp", "rtools45", "strawberry", "swsetup", "vcpkg", "wamp64", "xampp",
+];
+
+fn is_top_program(path: &str) -> bool {
+    path.split('\\').filter(|p| !p.is_empty()).nth(1).is_some_and(|p| TOP.contains(&p) || p.starts_with("python"))
+}
+
 fn is_program_folder(name: &str) -> bool {
     PROGRAMS.contains(&name) || name.starts_with(['.', '$'])
 }
@@ -35,7 +46,7 @@ pub fn owner(path: &str) -> Owner {
     match places::describe(path).advice {
         Advice::Cache => return Owner::Cache,
         Advice::Windows => return Owner::Windows,
-        Advice::Disk => return Owner::App,
+        Advice::Disk | Advice::Mixed => return Owner::App,
         Advice::Look => {}
     }
     let low = path.to_lowercase();
@@ -43,7 +54,7 @@ pub fn owner(path: &str) -> Owner {
     if parts.peek().is_some_and(|p| matches!(*p, "windows" | "windows.old" | "recovery" | "perflogs" | "system volume information") || p.starts_with('$')) {
         return Owner::Windows;
     }
-    if parts.any(is_program_folder) { Owner::App } else { Owner::User }
+    if parts.any(is_program_folder) || is_top_program(&low) { Owner::App } else { Owner::User }
 }
 
 /// May this file be offered for removal at all? Parts of programs never are.
@@ -51,7 +62,7 @@ pub fn is_users(path: &str) -> bool {
     let low = path.to_lowercase();
     let mut parts: Vec<&str> = low.split('\\').collect();
     let (_, ext) = split_ext(parts.pop().unwrap_or(""));
-    if parts.iter().skip(1).any(|p| is_program_folder(p)) {
+    if parts.iter().skip(1).any(|p| is_program_folder(p)) || !parts.is_empty() && is_top_program(&parts.join("\\")) {
         return false;
     }
     match Category::of(&ext, u64::MAX) {
@@ -145,7 +156,12 @@ mod tests {
         assert_eq!(owner(r"C:\Program Files\Adobe"), Owner::App);
         assert_eq!(owner(r"C:\Users\Minh\AppData\Local\CapCut"), Owner::App);
         assert_eq!(owner(r"C:\Users\Minh\.vscode"), Owner::App);
-        assert_eq!(owner(r"C:\Users\Minh\AppData\Local\Google\Chrome\User Data"), Owner::Cache);
+        assert_eq!(owner(r"C:\Intel"), Owner::App);
+        assert_eq!(owner(r"D:\xampp\mysql"), Owner::App);
+        assert_eq!(owner(r"D:\Sao luu\Dell"), Owner::User);
+        assert!(!is_users(r"C:\Drivers\audio.zip") && is_users(r"D:\Sao luu\Dell\may cu.zip"));
+        assert_eq!(owner(r"C:\Users\Minh\AppData\Local\Google\Chrome\User Data"), Owner::App);
+        assert_eq!(owner(r"C:\Users\Minh\AppData\Local\Temp"), Owner::Cache);
         assert_eq!(owner(r"C:\hiberfil.sys"), Owner::Windows);
         assert_eq!(owner(r"C:\Windows\Fonts"), Owner::Windows);
         assert_eq!(owner(r"C:\"), Owner::User);

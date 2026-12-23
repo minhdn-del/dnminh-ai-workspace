@@ -6,15 +6,21 @@ use crate::app::{jobs, App, Disk};
 use crate::core::fmt;
 use crate::core::growth::Makeup;
 use crate::core::personal::{self, Owner};
-use crate::core::places;
+use crate::core::places::{self, Advice};
 use crate::core::treemap::{tiles, Tile};
 use crate::ui::{Color, Font, Icon, Key, MenuItem, Rect, Ui};
+
+/// A folder that was gone into, under the name of the tile that led there.
+struct Stop {
+    name: String,
+    path: String,
+}
 
 /// Where the map stands.
 #[derive(Default)]
 pub struct Map {
-    /// Folders gone into, starting with the drive.
-    pub path: Vec<String>,
+    /// Starts with the drive.
+    path: Vec<Stop>,
     pub view: Option<Makeup>,
     /// The tile that was opened, as shares of the map; the next view grows out of it.
     from: Option<Rect>,
@@ -23,7 +29,17 @@ pub struct Map {
 impl Map {
     /// Starts at the top of a drive.
     pub fn of(drive: char) -> Map {
-        Map { path: vec![format!(r"{drive}:\")], ..Default::default() }
+        Map { path: vec![Stop { name: format!("Ổ {drive}"), path: format!(r"{drive}:\") }], ..Default::default() }
+    }
+
+    pub fn shows(&self, drive: char) -> bool {
+        self.path.first().is_some_and(|s| s.path.starts_with(drive))
+    }
+
+    fn up(&mut self, len: usize) {
+        self.path.truncate(len);
+        self.view = None;
+        self.from = None;
     }
 }
 
@@ -62,7 +78,7 @@ fn blocks(a: &App, m: &Makeup) -> Vec<Block> {
         })
         .collect();
     let mut rest = m.rest;
-    if let [root] = &a.map.path[..] {
+    if let [Stop { path: root, .. }] = &a.map.path[..] {
         // What the scan leaves out: Windows itself, whose files count twice, and what is off limits.
         let known: u64 = v.iter().map(|b| b.bytes).sum::<u64>() + rest;
         let used = a.live.drives.iter().find(|d| root.starts_with(d.letter)).map_or(known, |d| d.total - d.free);
@@ -75,22 +91,28 @@ fn blocks(a: &App, m: &Makeup) -> Vec<Block> {
         }
     }
     v.sort_by_key(|b| std::cmp::Reverse(b.bytes));
-    let here = a.map.path.last().cloned().unwrap_or_default();
+    let here = a.map.path.last().map_or_else(String::new, |s| s.path.clone());
     v.push(Block { path: here, name: "Phần nhỏ khác".into(), bytes: rest, owner: None, is_dir: true, open: false });
     v.retain(|b| b.bytes > 0);
     v
+}
+
+/// Makes sure the map is of a drive that is there.
+pub fn settle(a: &mut App) {
+    if !a.live.drives.is_empty() && !a.live.drives.iter().any(|d| a.map.shows(d.letter)) {
+        let system = a.home.chars().next().unwrap_or('C');
+        let first = a.live.drives.iter().find(|d| d.letter == system).unwrap_or(&a.live.drives[0]);
+        a.map = Map::of(first.letter);
+    }
 }
 
 pub fn draw(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     scan_state(a, ui, &mut h);
     ui.card(r);
     let Some(g) = a.growth.as_ref().filter(|g| !g.is_empty()) else { return first_scan(a, ui, r) };
-    let there = |a: &App| a.map.path.first().is_some_and(|p| a.live.drives.iter().any(|d| p.starts_with(d.letter)));
-    if !there(a) {
-        a.map = Map::of(a.home.chars().next().unwrap_or('C'));
-    }
-    let deepest = a.map.path.last().cloned().unwrap_or_default();
-    let view = a.map.view.take().unwrap_or_else(|| g.makeup(&deepest, 40));
+    let Some(here) = a.map.path.last() else { return };
+    let view = a.map.view.take().unwrap_or_else(|| g.makeup(&here.path, 40));
+    let grown = ui.anim_from(key(("map", &here.path)), 0.0, 1.0, 13.0);
     let list = blocks(a, &view);
     a.map.view = Some(view);
 
@@ -100,11 +122,10 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     legend(ui, &mut top, &list);
     crumbs(a, ui, top);
     if a.map.path.len() > 1 && !ui.has_menu() && a.sheet.is_none() && ui.take_key(Key::Escape) {
-        up(a, a.map.path.len() - 1);
+        a.map.up(a.map.path.len() - 1);
     }
 
     let whole: u64 = list.iter().map(|b| b.bytes).sum::<u64>().max(1);
-    let grown = ui.anim_from(key(("map", &a.map.path)), 0.0, 1.0, 13.0);
     let from = a.map.from.unwrap_or(Rect::new(0.02, 0.02, 0.96, 0.96));
     let mix = |a: f32, b: f32| a + (b - a) * grown;
     let at = Tile {
@@ -144,7 +165,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         if q.click && b.open {
             let part = |v: f32, lo: f32, all: f32| ((v - lo) / all).clamp(0.0, 1.0);
             a.map.from = Some(Rect::new(part(t.x, r.x, r.w), part(t.y, r.y, r.h), t.w / r.w, t.h / r.h));
-            go = Some(b.path.clone());
+            go = Some(Stop { name: b.name.clone(), path: a.growth.as_ref().map_or_else(|| b.path.clone(), |g| g.enter(&b.path)) });
         } else if q.click && b.is_dir {
             jobs::open(&a.mail, vec![b.path.clone()]);
         } else if q.click {
@@ -154,8 +175,8 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
             menu(a, ui, me, b, q.alt.then(|| at_mouse(ui, t)));
         }
     }
-    if let Some(p) = go {
-        a.map.path.push(p);
+    if let Some(s) = go {
+        a.map.path.push(s);
         a.map.view = None;
     }
 }
@@ -199,24 +220,11 @@ fn legend(ui: &mut Ui, top: &mut Rect, list: &[Block]) {
     }
 }
 
-fn up(a: &mut App, len: usize) {
-    a.map.path.truncate(len);
-    a.map.view = None;
-    a.map.from = None;
-}
-
 fn crumbs(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
     let n = a.map.path.len();
-    let names: Vec<String> = a
-        .map
-        .path
-        .iter()
-        .enumerate()
-        .map(|(i, p)| if i == 0 { format!("Ổ {}", &p[..1]) } else { places::describe(p).name })
-        .collect();
     let mut to = None;
-    for (i, name) in names.iter().enumerate() {
+    for (i, Stop { name, .. }) in a.map.path.iter().enumerate() {
         let last = i + 1 == n;
         let font = if last { Font::Strong } else { Font::Body };
         let w = ui.g.width(name, font).min(r.w);
@@ -234,14 +242,14 @@ fn crumbs(a: &mut App, ui: &mut Ui, mut r: Rect) {
         ui.icon(Icon::Right, s, 13.0, faint);
     }
     if let Some(len) = to {
-        up(a, len);
+        a.map.up(len);
     }
 }
 
 fn menu(a: &mut App, ui: &mut Ui, me: u64, b: &Block, open: Option<Rect>) {
     let item = |icon, l: &str, danger| MenuItem { icon: Some(icon), label: l.to_owned(), danger };
     let mut items = vec![(0, item(Icon::Folder, "Mở vị trí", false))];
-    if b.owner == Some(Owner::Cache) {
+    if matches!(places::describe(&b.path).advice, Advice::Cache | Advice::Mixed) {
         items.push((1, item(Icon::Broom, "Sang Dọn rác", false)));
     }
     if !b.is_dir && personal::is_users(&b.path) {

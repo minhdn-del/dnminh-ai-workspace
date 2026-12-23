@@ -5,7 +5,7 @@ use crate::app::{is_tight, jobs, App, Disk, Sheet};
 use crate::core::category::Category;
 use crate::core::fmt;
 use crate::core::growth::Period;
-use crate::core::personal;
+use crate::core::personal::{self, Owner};
 use crate::core::places::{self, Advice};
 use crate::core::text::split_ext;
 use crate::sys::junk;
@@ -18,6 +18,9 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let w = ui.segments_width(&tabs);
     if let Some(i) = ui.segments(key("space tabs"), h.left(w), &tabs, a.space_tab as usize) {
         a.space_tab = Disk::ALL[i];
+    }
+    if a.space_tab == Disk::Map {
+        map::settle(a);
     }
     drives(a, ui, r.top(74.0));
     r.skip(14.0);
@@ -41,7 +44,7 @@ fn drives(a: &mut App, ui: &mut Ui, r: Rect) {
         ui.card(b);
         if a.space_tab == Disk::Map && n > 1 {
             let me = key(("map of", d.letter));
-            let on = a.map.path.first().is_some_and(|p| p.starts_with(d.letter));
+            let on = a.map.shows(d.letter);
             let q = ui.touch(me, b);
             let v = ui.anim(me, if on { 1.0 } else if q.hover || q.focus { 0.45 } else { 0.0 }, 20.0);
             let accent = ui.t.accent;
@@ -124,7 +127,13 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     let list = a.growers.clone();
     let mut f = ui.scroll(key("growth list"), view);
     let mut act = None;
+    // Windows looks after its own files; they come last.
+    let mine = list.partition_point(|g| personal::owner(&g.path) != Owner::Windows);
     for (i, g) in list.iter().enumerate() {
+        if i == mine {
+            let sum = list[mine..].iter().map(|g| g.delta).sum();
+            label(ui, &mut f, "Windows tự quản", &format!("+{}", fmt::bytes(sum)));
+        }
         let Some(b) = f.take(58.0) else { continue };
         let me = key(("grow", &g.path));
         let hover = ui.row_hover(me, b);
@@ -132,7 +141,7 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         let mut c = b.pad(12.0, 0.0);
         let pic = c.left(34.0).band(34.0);
         let icon = if g.is_dir { Icon::Folder } else { category_icon(Category::of(&split_ext(&g.path).1, g.bytes)) };
-        ui.badge(icon, pic, Tone::Accent);
+        ui.badge(icon, pic, if i < mine { Tone::Accent } else { Tone::Plain });
         c.left(14.0);
         let num = c.tail(92.0);
         ui.text_right(&format!("+{}", fmt::bytes(g.delta)), Font::Strong, Rect { y: b.y + 9.0, h: 20.0, ..num }, text);
@@ -143,9 +152,9 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         let chart = c.tail(96.0).band(26.0);
         spark(ui, chart, &g.trend, accent, 0.1);
         c.tail(22.0);
-        ui.text(&place.name, Font::Body, Rect { y: b.y + 9.0, h: 20.0, ..c }, text);
+        ui.text(&places::title(&g.path), Font::Body, Rect { y: b.y + 9.0, h: 20.0, ..c }, text);
         ui.text(&fmt::crumbs(&g.path, &a.home), Font::Small, Rect { y: b.y + 29.0, h: 18.0, ..c }, faint);
-        if i + 1 < list.len() {
+        if i + 1 < list.len() && i + 1 != mine {
             ui.g.rule(b.x + 60.0, b.bottom(), b.w - 72.0, line.alpha(0.7));
         }
         let mut open = (hover && ui.i.right).then(|| at_mouse(ui, b));
@@ -154,7 +163,7 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         }
         let item = |icon, l: &str, danger| MenuItem { icon: Some(icon), label: l.to_owned(), danger };
         let mut items = vec![(0, item(Icon::Folder, "Mở vị trí", false))];
-        if place.advice == Advice::Cache {
+        if matches!(place.advice, Advice::Cache | Advice::Mixed) {
             items.push((1, item(Icon::Broom, "Sang Dọn rác", false)));
         }
         items.push((2, item(Icon::Eye, "Ẩn khỏi danh sách", false)));

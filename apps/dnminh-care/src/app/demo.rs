@@ -5,7 +5,7 @@ use super::App;
 use crate::core::advisor::{tips, Facts};
 use crate::core::apps::{Group, State, Verdict};
 use crate::core::fmt::{DAY, GB, HOUR, MB};
-use crate::core::growth::{Grower, Growth, Size, Snapshot};
+use crate::core::growth::{Growth, Size, Snapshot};
 use crate::core::journal::{Record, Step};
 use crate::core::knowledge::Role;
 use crate::core::organize::{self, Entry, Options, Rules, Twins};
@@ -188,7 +188,7 @@ pub fn fill(a: &mut App) {
             (r"AppData\Local\Microsoft\Edge\User Data", true, 1.3),
             (r"AppData\Local\Temp", true, 1.2),
             (r"AppData\Local\CapCut", true, 1.0 + if t > 18.0 { (t - 18.0) * 0.4 } else { 0.0 }),
-            (r"AppData\Roaming\Code", true, 1.9),
+            (r"AppData\Roaming\Code", true, 1.3 + t * 0.02),
             (r"Videos\quay man hinh.mkv", false, 4.2),
         ] {
             add(&format!(r"{me}\{p}"), dir, gb);
@@ -200,7 +200,7 @@ pub fn fill(a: &mut App) {
         add(r"C:\Users", true, 90.0);
         add(r"C:\Program Files", true, 49.0);
         add(r"C:\hiberfil.sys", false, 6.3);
-        add(r"C:\pagefile.sys", false, 4.8);
+        add(r"C:\pagefile.sys", false, 3.2 + t * 0.05);
         add(r"C:\", true, 158.0);
         add(r"D:\May ao", true, 24.7);
         add(r"D:\May ao\ubuntu.vmdk", false, 21.0 + t * 0.12);
@@ -220,14 +220,6 @@ pub fn fill(a: &mut App) {
         .map(|(n, gb, kept)| Spare { path: format!(r"C:\Users\Minh\Downloads\{n}"), bytes: (gb * GB as f64) as u64, kept: format!(r"{kept}\{n}") })
         .to_vec();
     a.refresh_growth();
-    a.growers.push(Grower {
-        path: r"C:\Users\Minh\AppData\Roaming\Code\Cache".into(),
-        is_dir: true,
-        bytes: 1900 * MB,
-        delta: 380 * MB,
-        trend: vec![0.0, 0.1, 0.1, 0.4, 0.5, 0.8, 1.0],
-        estimated: false,
-    });
 
     // Sorting runs the real rules on made-up files.
     let list = entries(now);

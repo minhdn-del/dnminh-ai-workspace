@@ -35,7 +35,7 @@ fn by_itself(w: &Grower) -> bool {
     let low = w.path.to_lowercase();
     let data = [r"\appdata\", r"\programdata\"].iter().any(|p| low.contains(p))
         || low.split('\\').any(|p| p.starts_with('.'))
-        || matches!(places::describe(&w.path).advice, Advice::Cache | Advice::Disk);
+        || matches!(places::describe(&w.path).advice, Advice::Cache | Advice::Mixed | Advice::Disk);
     data && matches!(personal::owner(&w.path), Owner::App | Owner::Cache) && w.bytes - w.delta >= 100 * MB
 }
 

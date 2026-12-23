@@ -249,6 +249,19 @@ impl Growth {
         }
     }
 
+    /// Goes on down while a folder holds a single thing worth showing.
+    pub fn enter(&self, path: &str) -> String {
+        let mut at = path.to_owned();
+        for _ in 0..8 {
+            let m = self.makeup(&at, 2);
+            match &m.parts[..] {
+                [only] if only.open && only.bytes / 19 >= m.rest => at = only.path.clone(),
+                _ => break,
+            }
+        }
+        at
+    }
+
     /// Where space went during the period: the most specific folders or files that explain it.
     pub fn report(&self, p: Period, limit: usize) -> Vec<Grower> {
         let measured = self.covers(p);
@@ -257,16 +270,19 @@ impl Growth {
             Period::Week => 50 * MB,
             Period::Month => 100 * MB,
         };
+        let grown: HashMap<&str, u64> =
+            self.tracks.iter().map(|(path, t)| (path.as_str(), self.delta(t, p, measured))).filter(|x| x.1 >= min).collect();
         let mut kids: HashMap<&str, Vec<(&str, u64)>> = HashMap::new();
         let mut roots: Vec<(&str, u64)> = Vec::new();
-        for (path, t) in &self.tracks {
-            let d = self.delta(t, p, measured);
-            if d < min {
-                continue;
+        for (path, d) in &grown {
+            // A folder may stand still as a whole, because something else in it was deleted.
+            let mut up = self.owner(path);
+            while let Some(q) = up.filter(|q| !grown.contains_key(q)) {
+                up = self.owner(q);
             }
-            match self.owner(path) {
-                Some(q) => kids.entry(q).or_default().push((path, d)),
-                None => roots.push((path, d)),
+            match up {
+                Some(q) => kids.entry(q).or_default().push((path, *d)),
+                None => roots.push((path, *d)),
             }
         }
         let mut found: Vec<(&str, u64)> = Vec::new();
@@ -469,8 +485,47 @@ mod tests {
         let inner = g.makeup(r"C:\Users\an\Downloads", 40);
         assert_eq!((inner.parts.len(), inner.rest), (1, 21_000 * MB));
         assert_eq!(g.makeup(r"C:\", 2).parts.len(), 2);
+        assert_eq!(g.enter(r"C:\Users\an\Downloads"), r"C:\Users\an\Downloads");
         assert_eq!(g.makeup(r"E:\", 9), Makeup::default());
         assert_eq!(g.files().count(), 2);
+    }
+
+    #[test]
+    fn folders_with_a_single_thing_inside_are_passed() {
+        let mut g = Growth::default();
+        g.ingest(snap(0, &[
+            (r"C:\VS", true, 31_000),
+            (r"C:\VS\18", true, 30_990),
+            (r"C:\VS\18\Enterprise", true, 30_980),
+            (r"C:\VS\18\Enterprise\VC", true, 9_000),
+            (r"C:\VS\18\Enterprise\Common7", true, 20_000),
+        ]));
+        assert_eq!(g.enter(r"C:\VS"), r"C:\VS\18\Enterprise");
+        assert_eq!(g.enter(r"C:\VS\18\Enterprise\VC"), r"C:\VS\18\Enterprise\VC");
+    }
+
+    #[test]
+    fn deleting_something_does_not_hide_what_grows_beside_it() {
+        let mut g = Growth::default();
+        let (dl, zalo) = (r"C:\Users\an\Downloads", r"C:\Users\an\AppData\Roaming\ZaloPC");
+        for d in 0..8u32 {
+            let (film, grown) = (if d < 4 { 20_000 } else { 0 }, d as u64 * 500);
+            let mut items = vec![
+                (r"C:\", true, 90_000 + film + grown),
+                (r"C:\Users", true, 60_000 + film + grown),
+                (r"C:\Users\an", true, 60_000 + film + grown),
+                (dl, true, 1_000 + film),
+                (r"C:\Users\an\AppData", true, 9_000 + grown),
+                (r"C:\Users\an\AppData\Roaming", true, 8_000 + grown),
+                (zalo, true, 3_000 + grown),
+            ];
+            if film > 0 {
+                items.push((r"C:\Users\an\Downloads\phim.mkv", false, film));
+            }
+            g.ingest(snap(d, &items));
+        }
+        let r = g.report(Period::Week, 9);
+        assert_eq!(r.iter().map(|x| (x.path.as_str(), x.delta / MB)).collect::<Vec<_>>(), [(zalo, 3_500)]);
     }
 
     #[test]

@@ -138,7 +138,7 @@ pub fn look_around(mail: &Mail, hidden: Vec<String>) {
         let g: Growth = store::load_json(&growth_path());
         if let Some((w, p)) = watch::swelling(&g, free, &s.said, &hidden, now) {
             state::update(|s| s.said.note(&w.path, now));
-            let title = format!("{} phình thêm {}", places::describe(&w.path).name, fmt::bytes(w.delta));
+            let title = format!("{} phình thêm {}", places::title(&w.path), fmt::bytes(w.delta));
             let text = if p == Period::Day { "Trong 24 giờ qua. Bấm để xem." } else { "Trong 7 ngày qua. Bấm để xem." };
             return m.send(Msg::Notice(Notice { tab: Some(Disk::Growing as usize), ..Notice::new(title, text.into(), Page::Space) }));
         }

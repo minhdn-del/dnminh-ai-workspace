@@ -133,6 +133,8 @@ pub fn targets(id: &str) -> Vec<Target> {
                     }
                 }
             }
+            // Previews that Premiere and After Effects make again when a project needs them.
+            v.extend(["Media Cache Files", "Peak Files"].map(|d| t(format!(r"{roaming}\Adobe\Common\{d}"), 14)));
             let teams = format!(r"{local}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView");
             for p in subdirs(&teams) {
                 if p == "Default" || p.starts_with("WV2Profile") {

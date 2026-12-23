@@ -506,6 +506,7 @@ impl App {
         self.growers = g.report(self.period, 60);
         let hidden = &self.set.ignore_growth;
         self.growers.retain(|x| !hidden.iter().any(|h| h.eq_ignore_ascii_case(&x.path)));
+        self.growers.sort_by_key(|x| personal::owner(&x.path) == Owner::Windows);
         // Windows and programs own many large files; removing those by hand only breaks things.
         self.big = g.big_files(200 * MB, 200, |p| personal::is_users(p) && !self.spares.iter().any(|s| s.path == p));
         self.big_on.retain(|p| self.big.iter().any(|b| b.0 == *p) || self.spares.iter().any(|s| s.path == *p));
@@ -538,7 +539,7 @@ impl App {
         if let Some(g) = &self.growth {
             // What Windows manages by itself is nothing to act on.
             let week = g.report(Period::Week, 12).into_iter().filter(|w| personal::owner(&w.path) != Owner::Windows);
-            f.grower = week.map(|w| (places::describe(&w.path).name, w.delta)).next();
+            f.grower = week.map(|w| (places::title(&w.path), w.delta)).next();
         }
         f.spares = (self.spares.len(), self.spares.iter().map(|s| s.bytes).sum());
         f.tight = self
