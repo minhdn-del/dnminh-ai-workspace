@@ -1,0 +1,324 @@
+//! Exercises the Windows layer against a real system. Everything happens in folders made here.
+#![cfg(windows)]
+
+use care::core::apps::Verdict;
+use care::core::journal::Step;
+use care::core::organize::{Action, Rules, Why};
+use care::core::settings::Settings;
+use care::sys::*;
+use std::fs::{self, File, FileTimes};
+use std::os::windows::fs::FileTimesExt;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, SystemTime};
+
+/// A folder directly under the user profile; the app refuses to tidy AppData.
+struct Place(PathBuf);
+impl Place {
+    fn new(name: &str) -> Place {
+        let p = PathBuf::from(files::home()).join(format!("care-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(&p).unwrap();
+        Place(p)
+    }
+    fn s(&self) -> String {
+        self.0.to_str().unwrap().to_owned()
+    }
+    fn put(&self, name: &str, data: &[u8], days: u64) -> PathBuf {
+        let p = self.0.join(name);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(&p, data).unwrap();
+        age(&p, days);
+        p
+    }
+    fn tree(&self) -> Vec<(String, u64)> {
+        fn go(base: &Path, d: &Path, out: &mut Vec<(String, u64)>) {
+            for e in fs::read_dir(d).unwrap().flatten() {
+                let m = e.metadata().unwrap();
+                let rel = e.path().strip_prefix(base).unwrap().to_str().unwrap().to_owned();
+                out.push((rel, if m.is_dir() { u64::MAX } else { m.len() }));
+                if m.is_dir() {
+                    go(base, &e.path(), out);
+                }
+            }
+        }
+        let mut v = Vec::new();
+        go(&self.0, &self.0, &mut v);
+        v.sort();
+        v
+    }
+}
+impl Drop for Place {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn age(p: &Path, days: u64) {
+    let t = SystemTime::now() - Duration::from_secs(days * 86_400);
+    let f = File::options().write(true).open(p).unwrap();
+    f.set_times(FileTimes::new().set_accessed(t).set_modified(t).set_created(t)).unwrap();
+}
+
+fn sleeper() -> std::process::Child {
+    Command::new("ping").args(["-n", "60", "127.0.0.1"]).stdout(Stdio::null()).spawn().unwrap()
+}
+
+#[test]
+fn memory_figures_make_sense() {
+    let m = memory::read();
+    assert!(m.total > 256 << 20 && m.available < m.total && m.cached <= m.available, "{m:?}");
+    assert!((1..=100).contains(&m.load));
+}
+
+#[test]
+fn lists_processes_and_groups_them() {
+    let _c = Com::new();
+    let mut s = process::Sampler::new();
+    s.processes();
+    std::thread::sleep(Duration::from_millis(300));
+    let all = s.processes();
+    let me = all.iter().find(|p| p.pid == std::process::id()).expect("own process");
+    assert!(me.path.to_lowercase().ends_with(&me.name.to_lowercase()), "{me:?}");
+    assert!(me.memory > 0 && me.created > 0);
+    let g = s.groups(&|_| false, &|_| None);
+    let own = g.iter().find(|g| g.pids.iter().any(|p| p.0 == std::process::id())).unwrap();
+    assert_eq!(own.verdict, Verdict::Protected);
+    let total: u64 = g.iter().map(|g| g.memory).sum();
+    assert!(total < memory::read().total * 2);
+}
+
+#[test]
+fn trims_slows_and_closes_a_process() {
+    let _c = Com::new();
+    let mut child = sleeper();
+    std::thread::sleep(Duration::from_millis(400));
+    let mut s = process::Sampler::new();
+    let p = s.processes().into_iter().find(|p| p.pid == child.id()).expect("child in list");
+    let id = (p.pid, p.created);
+    assert!(memory::set_eco(id.0, id.1, true));
+    assert!(memory::set_eco(id.0, id.1, false));
+    assert!(memory::trim(id.0, id.1));
+    // A recycled PID has another start time and must be left alone.
+    assert!(!memory::trim(id.0, id.1 + 1));
+    assert!(!process::close(&[(id.0, id.1 + 1)], true) || child.try_wait().unwrap().is_none());
+    assert!(child.try_wait().unwrap().is_none(), "closed the wrong process");
+    assert!(process::close(&[id], true));
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(child.try_wait().unwrap().is_some());
+}
+
+#[test]
+fn measures_folders() {
+    let p = Place::new("disk");
+    p.put("a.bin", &vec![1; 20 << 20], 0);
+    p.put(r"sub\b.bin", &vec![1; 17 << 20], 3);
+    p.put(r"sub\deep\c.bin", &vec![1; 40 << 20], 40);
+    // A junction back to the top would loop forever if it were followed.
+    let _ = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(p.0.join(r"sub\loop")).arg(&p.0).stdout(Stdio::null()).status();
+    let g = disk::Progress::default();
+    let m = disk::measure(vec![p.s()], &g, false).unwrap();
+    let mb = |n: u64| n << 20;
+    let root = &m[&p.s()];
+    assert_eq!(root.bytes, mb(77));
+    assert_eq!(root.fresh, [mb(20), mb(37), mb(37)]);
+    assert_eq!(m[&format!(r"{}\sub", p.s())].bytes, mb(57));
+    assert_eq!(m[&format!(r"{}\a.bin", p.s())].bytes, mb(20));
+    assert_eq!(g.files.load(std::sync::atomic::Ordering::Relaxed), 3);
+    assert_eq!(disk::size_of_dir(&p.s()), mb(77));
+    assert!(!disk::drives().is_empty());
+    let _ = fs::remove_dir(p.0.join(r"sub\loop"));
+}
+
+#[test]
+fn cleaning_keeps_new_files_and_never_follows_links() {
+    let p = Place::new("junk");
+    let precious = Place::new("precious");
+    precious.put("ảnh cưới.jpg", b"keep me", 400);
+    p.put("old.tmp", b"12345", 10);
+    p.put("new.tmp", b"1", 0);
+    let ro = p.put(r"d\ro.tmp", b"123", 10);
+    let mut perm = fs::metadata(&ro).unwrap().permissions();
+    perm.set_readonly(true);
+    fs::set_permissions(&ro, perm).unwrap();
+    let link = p.0.join("link");
+    let _ = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&precious.0).stdout(Stdio::null()).status();
+    let t = [junk::Target { dir: p.s(), min_age: 86_400 }];
+    let r = junk::purge_targets(&t);
+    assert_eq!((r.bytes, r.files), (8, 2));
+    assert!(p.0.join("new.tmp").exists() && !p.0.join("old.tmp").exists());
+    assert!(precious.0.join("ảnh cưới.jpg").exists());
+    // The link itself as a target is refused too.
+    let r = junk::purge_targets(&[junk::Target { dir: link.to_str().unwrap().into(), min_age: 0 }]);
+    assert_eq!(r.files, 0);
+    assert!(precious.0.join("ảnh cưới.jpg").exists());
+    let _ = fs::remove_dir(link);
+}
+
+#[test]
+fn recycle_bin_round_trip() {
+    let _c = Com::new();
+    let p = Place::new("bin");
+    let a = p.put("Hóa đơn.pdf", b"content", 1);
+    let s = a.to_str().unwrap().to_owned();
+    assert_eq!(recycle::send(&[(s.clone(), 7), (format!(r"{}\none", p.s()), 1)])[0], true);
+    assert!(!a.exists());
+    assert_eq!(recycle::restore(&[s]), [true]);
+    assert_eq!(fs::read(&a).unwrap(), b"content");
+    // Too large for the bin: must stay where it is instead of vanishing for good.
+    assert_eq!(recycle::send(&[(a.to_str().unwrap().into(), u64::MAX)]), [false]);
+    assert!(a.exists());
+}
+
+fn stored_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let (mut out, mut dir) = (Vec::new(), Vec::new());
+    for (n, d) in files {
+        let off = out.len() as u32;
+        let tail = |v: &mut Vec<u8>| {
+            v.extend(0u32.to_le_bytes());
+            v.extend((d.len() as u32).to_le_bytes());
+            v.extend((d.len() as u32).to_le_bytes());
+            v.extend((n.len() as u16).to_le_bytes());
+        };
+        out.extend([0x50, 0x4b, 3, 4, 20, 0, 0, 8, 0, 0, 0, 0, 0, 0]);
+        tail(&mut out);
+        out.extend([0, 0]);
+        out.extend(n.as_bytes());
+        out.extend(*d);
+        dir.extend([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 8, 0, 0, 0, 0, 0, 0]);
+        tail(&mut dir);
+        dir.extend([0; 12]);
+        dir.extend(off.to_le_bytes());
+        dir.extend(n.as_bytes());
+    }
+    let (off, n) = (out.len() as u32, files.len() as u16);
+    out.extend(&dir);
+    out.extend([0x50, 0x4b, 5, 6, 0, 0, 0, 0]);
+    out.extend(n.to_le_bytes());
+    out.extend(n.to_le_bytes());
+    out.extend((dir.len() as u32).to_le_bytes());
+    out.extend(off.to_le_bytes());
+    out.extend([0, 0]);
+    out
+}
+
+#[test]
+fn tidies_a_messy_folder_and_takes_it_back() {
+    let _c = Com::new();
+    let p = Place::new("messy");
+    for n in ["Hóa đơn tháng 1.pdf", "Hóa đơn tháng 2.pdf", "invoice-0231.pdf"] {
+        p.put(n, n.as_bytes(), 20);
+    }
+    p.put("IMG_2041.jpg", b"jpeg", 20);
+    p.put("bài hát.mp3", b"mp3", 20);
+    p.put("báo cáo quý.docx", b"same bytes", 30);
+    p.put("báo cáo quý (1).docx", b"same bytes", 20);
+    p.put("phim.mkv.crdownload", b"half", 9);
+    p.put("vừa tải.pdf", b"new", 0);
+    p.put("web.zip", &stored_zip(&[("web/index.html", b"<html>"), ("web/a.js", b"let a")]), 20);
+    p.put(r"web\index.html", b"<html>", 20);
+    p.put(r"web\a.js", b"let a", 20);
+    fs::write(format!(r"{}\IMG_2041.jpg:Zone.Identifier", p.s()), "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://zalo.me/x\r\n").unwrap();
+    fs::create_dir(p.0.join("New folder")).unwrap();
+    // Held open by us, so it must be left alone.
+    let busy = p.put("đang mở.xlsx", b"busy", 20);
+    use std::os::windows::fs::OpenOptionsExt;
+    let hold = File::options().read(true).share_mode(1).open(&busy).unwrap();
+
+    let before = p.tree();
+    let g = organizer::Progress::default();
+    let job = organizer::analyse(&p.s(), &Rules::default(), 24, &g).unwrap();
+    let get = |n: &str| job.plan.decisions.iter().find(|d| job.entries[d.entry].name == n).unwrap_or_else(|| panic!("{n}"));
+    assert_eq!(get("Hóa đơn tháng 1.pdf").dest, r"Tài liệu\Hóa đơn");
+    assert_eq!(get("IMG_2041.jpg").dest, "Hình ảnh");
+    assert_eq!(job.entries[get("IMG_2041.jpg").entry].host, "zalo.me");
+    assert_eq!(get("báo cáo quý (1).docx").action, Action::Trash(Why::Duplicate("báo cáo quý.docx".into())));
+    assert_eq!(get("web.zip").action, Action::Trash(Why::Extracted("web".into())));
+    assert_eq!(get("phim.mkv.crdownload").action, Action::Trash(Why::Partial));
+    assert!(matches!(get("vừa tải.pdf").action, Action::Stay(_)));
+    assert!(matches!(get("đang mở.xlsx").action, Action::Stay(_)));
+
+    let o = organizer::run(&p.s(), &job.entries, &job.plan.decisions, false);
+    assert_eq!((o.trashed, o.skipped), (3, 0), "{o:?}");
+    assert_eq!(o.moved, 6, "{o:?}");
+    assert!(p.0.join(r"Tài liệu\Hóa đơn\invoice-0231.pdf").exists());
+    assert!(!p.0.join("web.zip").exists() && p.0.join(r"web\a.js").exists());
+    assert!(p.0.join("vừa tải.pdf").exists() && busy.exists());
+    let r = organizer::history().into_iter().find(|r| r.id == o.id).expect("record");
+    assert_eq!((r.moved(), r.trashed().0), (6, 3));
+    assert!(r.steps.iter().any(|s| matches!(s, Step::Dir(_))));
+
+    assert_eq!(organizer::undo(o.id), (9, 0));
+    assert_eq!(p.tree(), before);
+    assert!(!organizer::history().iter().any(|r| r.id == o.id));
+    drop(hold);
+}
+
+#[test]
+fn refuses_dangerous_folders() {
+    let home = files::home();
+    for p in [r"C:\", r"C:\Windows", r"C:\Program Files", r"C:\Users", &home, &format!(r"{home}\AppData\Local"), r"\\server\share\x"] {
+        assert!(!organizer::is_allowed(p), "{p}");
+    }
+    assert!(organizer::is_allowed(&format!(r"{home}\Downloads")));
+    assert!(organizer::is_allowed(r"D:\Tải về"));
+}
+
+#[test]
+fn own_startup_entry_switches() {
+    let was = startup::own_on();
+    assert!(startup::set_own(true) && startup::own_on());
+    assert!(startup::set_own(false) && !startup::own_on());
+    if was {
+        startup::set_own(true);
+    }
+}
+
+#[test]
+fn startup_entries_can_be_switched_off_and_on() {
+    let _c = Com::new();
+    let run = reg::Key::write(reg::HKCU, r"Software\Microsoft\Windows\CurrentVersion\Run").unwrap();
+    run.set_string("care-test-entry", r#""C:\Program Files\Care Test\test app.exe" --tray"#).unwrap();
+    let find = || startup::list().into_iter().find(|e| e.id == "care-test-entry").expect("entry");
+    let e = find();
+    assert!(e.on && e.path == r"C:\Program Files\Care Test\test app.exe");
+    assert_eq!(startup::set(&e, false), startup::Outcome::Done);
+    assert!(!find().on);
+    assert_eq!(startup::set(&e, true), startup::Outcome::Done);
+    assert!(find().on);
+    run.delete("care-test-entry").unwrap();
+    let _ = reg::Key::write(reg::HKCU, r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").map(|k| k.delete("care-test-entry"));
+}
+
+#[test]
+fn read_only_queries_do_not_fail() {
+    let _c = Com::new();
+    let u = usage::Usage::default();
+    let apps = installed::list(&u, false);
+    for a in &apps {
+        assert!(!a.name.is_empty());
+    }
+    println!("{} apps, first {:?}", apps.len(), apps.first());
+    println!("battery {:?} mode {:?} ssd {:?} uptime {}", battery::read(), battery::mode(), battery::ssd(), battery::uptime());
+    println!("history {} startup {}", usage::explorer_history().len(), startup::list().len());
+    println!("recycle {:?} idle {} sound {:?}", recycle::info(), desktop::idle_seconds(), audio::active());
+    for k in junk::KINDS {
+        println!("{} {:?}", k.id, junk::measure(k.id));
+    }
+    let s = Settings::default();
+    assert!(!s.is_kept("x"));
+    assert!(battery::uptime() > 0);
+}
+
+#[test]
+fn loads_icons() {
+    let _c = Com::new();
+    let exe = format!(r"{}\explorer.exe", env("SystemRoot"));
+    let p = icons::load(&exe, 48).expect("explorer icon");
+    assert_eq!(p.data.len(), (p.width * p.height * 4) as usize);
+    assert!(p.data.chunks_exact(4).any(|c| c[3] > 0));
+    assert!(p.data.chunks_exact(4).all(|c| c[0].max(c[1]).max(c[2]) <= c[3]), "not premultiplied");
+    let t = icons::load("ext:pdf", 48).expect("type icon");
+    assert!(t.width >= 16);
+    assert!(icons::load(r"C:\nope\nothing.exe", 48).is_none());
+}

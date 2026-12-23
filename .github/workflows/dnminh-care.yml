@@ -1,0 +1,33 @@
+name: DNMINH Care
+
+on:
+  push:
+    branches: ["claude/beautiful-johnson-wuhafa", "care/**"]
+    paths: ["apps/dnminh-care/**", ".github/workflows/dnminh-care.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dnminh-care-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/dnminh-care
+
+jobs:
+  test:
+    name: Tests on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/dnminh-care/target
+          key: care-test-${{ hashFiles('apps/dnminh-care/Cargo.lock') }}
+      - run: cargo test --locked -- --nocapture --test-threads=4

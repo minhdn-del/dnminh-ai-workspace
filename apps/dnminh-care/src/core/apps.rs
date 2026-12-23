@@ -1,0 +1,564 @@
+//! Turns a raw process list into apps, and decides which background apps are worth closing.
+
+use super::fmt::{DAY, MB};
+use super::knowledge::{self, Role};
+use std::collections::HashMap;
+
+/// One process with everything the grouping needs already resolved.
+#[derive(Clone, Debug, Default)]
+pub struct Proc {
+    pub pid: u32,
+    pub ppid: u32,
+    pub session: u32,
+    /// "chrome.exe"
+    pub name: String,
+    /// Full path, empty when Windows does not let us read it.
+    pub path: String,
+    /// File description, e.g. "Google Chrome".
+    pub description: String,
+    pub company: String,
+    /// Package family name for Store apps.
+    pub package: String,
+    pub created: u64,
+    pub memory: u64,
+    /// Percent of the whole machine.
+    pub cpu: f32,
+    /// Bytes read and written per second.
+    pub io: u64,
+    pub foreground: bool,
+    /// Has at least one window on the taskbar.
+    pub window: bool,
+    /// All of its windows are minimised.
+    pub minimized: bool,
+    pub audio: bool,
+    pub microphone: bool,
+    pub suspended: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
+pub enum State {
+    /// The window being used right now.
+    Active,
+    Calling,
+    Playing,
+    /// Has windows, but another app is in front.
+    Open,
+    Minimized,
+    /// No window, but clearly busy.
+    Working,
+    /// No window and nothing going on.
+    Idle,
+    /// Frozen by Windows already.
+    Suspended,
+}
+
+impl State {
+    pub fn is_background(self) -> bool {
+        matches!(self, State::Working | State::Idle | State::Suspended | State::Playing | State::Calling)
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            State::Active => "Đang dùng",
+            State::Calling => "Đang gọi",
+            State::Playing => "Đang phát",
+            State::Open => "Đang mở",
+            State::Minimized => "Thu nhỏ",
+            State::Working => "Đang xử lý",
+            State::Idle => "Chạy nền",
+            State::Suspended => "Tạm dừng",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
+pub enum Verdict {
+    /// Safe and worthwhile to close.
+    Unneeded,
+    /// Depends on the user.
+    Optional,
+    /// In use, or the user asked to keep it.
+    Keep,
+    /// Closing it would break something.
+    Protected,
+}
+
+#[derive(Clone, Debug)]
+pub struct Group {
+    /// Stable identity across restarts: lowercase exe path or package family.
+    pub key: String,
+    pub name: String,
+    pub company: String,
+    /// Main executable, for the icon and for "open folder".
+    pub path: String,
+    pub package: String,
+    pub pids: Vec<(u32, u64)>,
+    pub memory: u64,
+    pub cpu: f32,
+    pub io: u64,
+    pub state: State,
+    pub role: Option<Role>,
+    pub verdict: Verdict,
+    /// Seconds since this app was last in front, if ever seen.
+    pub unused: Option<i64>,
+    pub kept: bool,
+}
+
+impl Group {
+    pub fn is_windows(&self) -> bool {
+        self.key == WINDOWS_KEY
+    }
+
+    /// Can its memory be handed back without the user noticing?
+    pub fn can_trim(&self) -> bool {
+        if self.kept || self.verdict == Verdict::Protected || self.memory < 24 * MB {
+            return false;
+        }
+        match self.state {
+            State::Idle => true,
+            State::Minimized => self.unused.is_none_or(|s| s > 3 * 60),
+            State::Open => self.unused.is_some_and(|s| s > 15 * 60),
+            _ => false,
+        }
+    }
+
+    /// Fit for low-power mode while it sits in the background.
+    pub fn can_eco(&self) -> bool {
+        !self.kept && self.verdict != Verdict::Protected && self.state == State::Idle
+    }
+
+    pub fn can_close(&self) -> bool {
+        self.verdict != Verdict::Protected
+    }
+}
+
+pub const WINDOWS_KEY: &str = "windows";
+
+pub struct Context<'a> {
+    /// Windows folder in lowercase, e.g. `c:\windows`.
+    pub windir: String,
+    pub own_pid: u32,
+    pub session: u32,
+    pub kept: &'a dyn Fn(&str) -> bool,
+    /// Seconds since an app key was last in front.
+    pub unused: &'a dyn Fn(&str) -> Option<i64>,
+}
+
+fn stem_of(name: &str) -> String {
+    let n = name.to_lowercase();
+    n.strip_suffix(".exe").map(str::to_owned).unwrap_or(n)
+}
+
+/// Folder that belongs to one product, so its helper processes can be tied together.
+pub fn install_root(path: &str) -> Option<String> {
+    /// Folders that hold several unrelated products.
+    const SHARED: &[&str] = &[
+        "google", "microsoft", "adobe", "common files", "nvidia corporation", "amd", "intel", "apple", "coccoc",
+        "microsoft office", "jetbrains", "packages", "programs", "temp", "hp", "dell", "lenovo", "asus", "acer",
+    ];
+    let p = path.to_lowercase();
+    let parts: Vec<&str> = p.split('\\').collect();
+    let at = |name: &str| parts.iter().position(|x| *x == name);
+    let mut i = if let Some(i) = at("windowsapps") {
+        i + 1
+    } else if let Some(i) = at("appdata") {
+        i + 2 // skip Local / Roaming / LocalLow
+    } else if let Some(i) = at("program files").or_else(|| at("program files (x86)")).or_else(|| at("programdata")) {
+        i + 1
+    } else {
+        // Portable app: its own folder.
+        return (parts.len() >= 3).then(|| parts[..parts.len() - 1].join("\\"));
+    };
+    while i + 2 < parts.len() && SHARED.contains(&parts[i]) {
+        i += 1;
+    }
+    (i + 1 < parts.len()).then(|| parts[..=i].join("\\"))
+}
+
+/// Groups processes into apps, largest first.
+pub fn group(procs: &[Proc], cx: &Context) -> Vec<Group> {
+    let by_pid: HashMap<u32, usize> = procs.iter().enumerate().map(|(i, p)| (p.pid, i)).collect();
+    let paths: Vec<String> = procs.iter().map(|p| p.path.to_lowercase()).collect();
+    let stems: Vec<String> = procs.iter().map(|p| stem_of(&p.name)).collect();
+    let roots: Vec<Option<String>> = paths.iter().map(|p| install_root(p)).collect();
+    let windir = format!("{}\\", cx.windir.trim_end_matches('\\'));
+
+    let is_windows = |i: usize| -> bool {
+        if !procs[i].package.is_empty() {
+            return matches!(knowledge::lookup(&stems[i], &paths[i]), Some(k) if k.role == Role::System);
+        }
+        paths[i].starts_with(&windir)
+            || paths[i].is_empty() && (procs[i].session != cx.session || knowledge::lookup(&stems[i], "").is_some_and(|k| k.role == Role::System))
+    };
+    // A recycled PID can make a child look older than its "parent".
+    let parent = |i: usize| -> Option<usize> {
+        let j = *by_pid.get(&procs[i].ppid)?;
+        (j != i && procs[j].created <= procs[i].created).then_some(j)
+    };
+
+    // Which process represents the app each process belongs to.
+    let mut leader = vec![0usize; procs.len()];
+    for (i, slot) in leader.iter_mut().enumerate() {
+        let mut at = i;
+        for _ in 0..12 {
+            let Some(up) = parent(at) else { break };
+            let hosted = stems[at] == "msedgewebview2";
+            let same_product = paths[at] == paths[up] && !paths[at].is_empty()
+                || roots[at].is_some() && roots[at] == roots[up]
+                || !procs[at].package.is_empty() && procs[at].package == procs[up].package;
+            if is_windows(up) && !hosted || !(hosted || same_product) {
+                break;
+            }
+            at = up;
+        }
+        *slot = at;
+    }
+
+    let mut map: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut lead_of: HashMap<String, usize> = HashMap::new();
+    for i in 0..procs.len() {
+        if procs[i].pid == 0 {
+            continue;
+        }
+        let l = leader[i];
+        let key = if is_windows(l) {
+            WINDOWS_KEY.to_owned()
+        } else if !procs[l].package.is_empty() {
+            procs[l].package.to_lowercase()
+        } else if !paths[l].is_empty() {
+            paths[l].clone()
+        } else {
+            stems[l].clone()
+        };
+        let e = lead_of.entry(key.clone()).or_insert(l);
+        if procs[l].created < procs[*e].created {
+            *e = l;
+        }
+        map.entry(key).or_default().push(i);
+    }
+
+    let mut out: Vec<Group> = map
+        .into_iter()
+        .map(|(key, members)| {
+            let l = lead_of[&key];
+            build(key, l, &members, procs, &stems, &paths, cx)
+        })
+        .collect();
+    out.sort_by(|a, b| b.memory.cmp(&a.memory).then_with(|| a.name.cmp(&b.name)));
+    out
+}
+
+fn build(key: String, l: usize, members: &[usize], procs: &[Proc], stems: &[String], paths: &[String], cx: &Context) -> Group {
+    let m = || members.iter().map(|&i| &procs[i]);
+    let lead = &procs[l];
+    let known = knowledge::lookup(&stems[l], &paths[l]);
+    let is_win = key == WINDOWS_KEY;
+    let role = if is_win {
+        Some(Role::System)
+    } else {
+        known.map(|k| k.role).or_else(|| knowledge::guess(&stems[l], &lead.description))
+    };
+    let name = if is_win {
+        "Windows".to_owned()
+    } else if let Some(n) = known.and_then(|k| k.name) {
+        n.to_owned()
+    } else {
+        display_name(&lead.description, &lead.name)
+    };
+
+    let cpu: f32 = m().map(|p| p.cpu).sum();
+    let io: u64 = m().map(|p| p.io).sum();
+    let windows = m().filter(|p| p.window).count();
+    let state = if m().any(|p| p.foreground) {
+        State::Active
+    } else if m().any(|p| p.microphone) {
+        State::Calling
+    } else if m().any(|p| p.audio) {
+        State::Playing
+    } else if windows > 0 {
+        if m().filter(|p| p.window).all(|p| p.minimized) {
+            State::Minimized
+        } else {
+            State::Open
+        }
+    } else if m().all(|p| p.suspended) {
+        State::Suspended
+    } else if cpu >= 2.0 || io >= 512 * 1024 {
+        State::Working
+    } else {
+        State::Idle
+    };
+
+    let kept = (cx.kept)(&key);
+    let unused = (cx.unused)(&key);
+    let own = m().any(|p| p.pid == cx.own_pid);
+    // Services run in session 0 and need an administrator to stop.
+    let service = m().all(|p| p.session != cx.session);
+    let verdict = if is_win || own || service || role.is_some_and(Role::is_protected) {
+        Verdict::Protected
+    } else if kept {
+        Verdict::Keep
+    } else {
+        judge(state, role, unused)
+    };
+
+    Group {
+        name,
+        company: lead.company.clone(),
+        path: lead.path.clone(),
+        package: lead.package.clone(),
+        pids: members.iter().map(|&i| (procs[i].pid, procs[i].created)).collect(),
+        memory: m().map(|p| p.memory).sum(),
+        cpu,
+        io,
+        state,
+        role,
+        verdict,
+        unused,
+        kept,
+        key,
+    }
+}
+
+/// The heart of "is this background app needed?".
+pub fn judge(state: State, role: Option<Role>, unused: Option<i64>) -> Verdict {
+    match state {
+        State::Active | State::Calling | State::Playing | State::Open | State::Minimized => return Verdict::Keep,
+        // Windows already froze it; closing gains nothing.
+        State::Suspended => return Verdict::Optional,
+        _ => {}
+    }
+    let dead = role.is_some_and(Role::is_dead_weight);
+    if state == State::Working {
+        // Busy updaters finish by themselves; do not interrupt.
+        return Verdict::Optional;
+    }
+    if dead {
+        return Verdict::Unneeded;
+    }
+    let forgotten = match role {
+        // Chat and sync are kept for their notifications, so be patient.
+        Some(Role::Chat | Role::Cloud | Role::Signer) => 14 * DAY,
+        _ => 7 * DAY,
+    };
+    match unused {
+        Some(s) if s > forgotten => Verdict::Unneeded,
+        _ => Verdict::Optional,
+    }
+}
+
+/// Cleans a file description into something short enough for a list.
+pub fn display_name(description: &str, exe: &str) -> String {
+    let d = description.trim().trim_end_matches(|c: char| c == '.' || c.is_whitespace());
+    if d.is_empty() || d.len() > 60 || d.contains('\\') {
+        let stem = exe.strip_suffix(".exe").or_else(|| exe.strip_suffix(".EXE")).unwrap_or(exe);
+        let mut c = stem.chars();
+        return match c.next() {
+            Some(f) => f.to_uppercase().chain(c).collect(),
+            None => "?".into(),
+        };
+    }
+    d.replace("(R)", "").replace("(TM)", "").replace(['®', '™'], "").trim().to_owned()
+}
+
+/// Watches one app's memory over time and spots steady growth.
+#[derive(Clone, Debug, Default)]
+pub struct LeakWatch {
+    /// (minutes, bytes), oldest first.
+    points: Vec<(u32, u64)>,
+}
+
+impl LeakWatch {
+    const KEEP: u32 = 6 * 60;
+
+    pub fn push(&mut self, minute: u32, memory: u64) {
+        self.points.push((minute, memory));
+        self.points.retain(|p| p.0 + Self::KEEP >= minute);
+    }
+
+    /// Bytes gained when memory has only been climbing for two hours or more.
+    pub fn leaking(&self) -> Option<u64> {
+        let (first, last) = (self.points.first()?, self.points.last()?);
+        if last.0 - first.0 < 120 || self.points.len() < 12 {
+            return None;
+        }
+        // Compare eight equal slices: a leak rises in nearly all of them.
+        let n = 8;
+        let mean = |k: usize| {
+            let (a, b) = (k * self.points.len() / n, (k + 1) * self.points.len() / n);
+            let s = &self.points[a..b.max(a + 1)];
+            s.iter().map(|p| p.1 as f64).sum::<f64>() / s.len() as f64
+        };
+        let m: Vec<f64> = (0..n).map(mean).collect();
+        let rising = m.windows(2).filter(|w| w[1] > w[0] * 1.01).count();
+        let gain = m[n - 1] - m[0];
+        (rising >= n - 2 && gain > 400.0 * MB as f64 && m[n - 1] > m[0] * 1.5).then_some(gain as u64)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p(pid: u32, ppid: u32, path: &str, mem: u64) -> Proc {
+        Proc {
+            pid,
+            ppid,
+            session: 1,
+            name: path.rsplit('\\').next().unwrap().into(),
+            path: path.into(),
+            created: pid as u64,
+            memory: mem * MB,
+            ..Default::default()
+        }
+    }
+
+    fn run(procs: &[Proc]) -> Vec<Group> {
+        run_with(procs, &|_| None, &|_| false)
+    }
+
+    fn run_with(procs: &[Proc], unused: &dyn Fn(&str) -> Option<i64>, kept: &dyn Fn(&str) -> bool) -> Vec<Group> {
+        group(procs, &Context { windir: r"c:\windows".into(), own_pid: 9999, session: 1, kept, unused })
+    }
+
+    const CHROME: &str = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+
+    #[test]
+    fn merges_browser_processes() {
+        let g = run(&[p(10, 1, CHROME, 200), p(11, 10, CHROME, 300), p(12, 10, CHROME, 100)]);
+        assert_eq!(g.len(), 1);
+        assert_eq!((g[0].name.as_str(), g[0].memory, g[0].pids.len()), ("Google Chrome", 600 * MB, 3));
+    }
+
+    #[test]
+    fn helper_joins_its_launcher() {
+        let g = run(&[
+            p(10, 1, r"C:\Program Files (x86)\Steam\steam.exe", 100),
+            p(11, 10, r"C:\Program Files (x86)\Steam\bin\cef\cef.win7x64\steamwebhelper.exe", 400),
+        ]);
+        assert_eq!(g.len(), 1);
+        assert_eq!(g[0].name, "Steam");
+        assert_eq!(g[0].verdict, Verdict::Unneeded);
+    }
+
+    #[test]
+    fn office_apps_stay_apart() {
+        let dir = r"C:\Program Files\Microsoft Office\root\Office16\";
+        let g = run(&[
+            p(5, 1, r"C:\Windows\explorer.exe", 80),
+            p(10, 5, &format!("{dir}WINWORD.EXE"), 100),
+            p(11, 5, &format!("{dir}EXCEL.EXE"), 90),
+        ]);
+        let names: Vec<_> = g.iter().map(|g| g.name.as_str()).collect();
+        assert_eq!(names, ["Word", "Excel", "Windows"]);
+    }
+
+    #[test]
+    fn webview_counts_towards_its_host() {
+        let host = r"C:\Users\a\AppData\Local\Programs\Notes\notes.exe";
+        let wv = r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\120.0\msedgewebview2.exe";
+        let g = run(&[p(10, 1, host, 50), p(11, 10, wv, 100), p(12, 11, wv, 150)]);
+        assert_eq!(g.len(), 1);
+        assert_eq!((g[0].name.as_str(), g[0].memory), ("Notes", 300 * MB));
+    }
+
+    #[test]
+    fn recycled_parent_pid_is_ignored() {
+        let mut child = p(20, 30, r"C:\Apps\Steam\helper.exe", 10);
+        child.created = 5;
+        let mut newer = p(30, 1, r"C:\Apps\Steam\steam.exe", 10);
+        newer.created = 50;
+        assert_eq!(run(&[child, newer]).len(), 2);
+    }
+
+    #[test]
+    fn windows_and_typing_tools_are_protected() {
+        let g = run(&[
+            p(4, 0, r"C:\Windows\System32\svchost.exe", 30),
+            p(8, 1, r"D:\Tools\UniKey\UniKeyNT.exe", 5),
+        ]);
+        assert!(g.iter().all(|g| g.verdict == Verdict::Protected && !g.can_trim() && !g.can_close()));
+    }
+
+    #[test]
+    fn services_and_ourselves_are_protected() {
+        let mut svc = p(10, 1, r"C:\Program Files\Foo\foosvc.exe", 300);
+        svc.session = 0;
+        let g = run(&[svc, p(9999, 1, r"C:\Users\a\AppData\Local\Programs\DNMINH Care\dnminh-care.exe", 20)]);
+        assert!(g.iter().all(|g| g.verdict == Verdict::Protected));
+    }
+
+    #[test]
+    fn music_and_calls_are_never_unneeded() {
+        let mut s = p(10, 1, r"C:\Users\a\AppData\Roaming\Spotify\Spotify.exe", 300);
+        s.audio = true;
+        let mut z = p(11, 1, r"C:\Program Files\Zoom\bin\Zoom.exe", 300);
+        z.microphone = true;
+        let year = |_: &str| Some(365 * DAY);
+        let g = run_with(&[s, z], &year, &|_| false);
+        assert!(g.iter().all(|g| g.verdict == Verdict::Keep && !g.can_trim()));
+    }
+
+    #[test]
+    fn habits_change_the_verdict() {
+        let z = [p(10, 1, r"C:\Users\a\AppData\Local\Programs\Zalo\Zalo.exe", 400)];
+        assert_eq!(run_with(&z, &|_| Some(3 * DAY), &|_| false)[0].verdict, Verdict::Optional);
+        assert_eq!(run_with(&z, &|_| Some(20 * DAY), &|_| false)[0].verdict, Verdict::Unneeded);
+        assert_eq!(run_with(&z, &|_| Some(20 * DAY), &|_| true)[0].verdict, Verdict::Keep);
+        // Never seen in front yet: we do not know, so we do not accuse.
+        assert_eq!(run_with(&z, &|_| None, &|_| false)[0].verdict, Verdict::Optional);
+    }
+
+    #[test]
+    fn busy_background_work_is_left_alone() {
+        let mut g = p(10, 1, r"C:\Program Files (x86)\Google\Update\GoogleUpdate.exe", 60);
+        assert_eq!(run(std::slice::from_ref(&g))[0].verdict, Verdict::Unneeded);
+        g.io = 4 * MB;
+        assert_eq!(run(&[g])[0].verdict, Verdict::Optional);
+    }
+
+    #[test]
+    fn trims_only_what_is_not_being_used() {
+        let mut open = p(10, 1, CHROME, 900);
+        open.window = true;
+        assert!(!run_with(&[open.clone()], &|_| Some(60), &|_| false)[0].can_trim());
+        assert!(run_with(&[open.clone()], &|_| Some(3600), &|_| false)[0].can_trim());
+        open.foreground = true;
+        assert!(!run_with(&[open], &|_| Some(3600), &|_| false)[0].can_trim());
+    }
+
+    #[test]
+    fn install_roots() {
+        assert_eq!(install_root(CHROME).unwrap(), r"c:\program files\google\chrome");
+        assert_eq!(
+            install_root(r"C:\Users\a\AppData\Local\Programs\Zalo\Zalo.exe").unwrap(),
+            r"c:\users\a\appdata\local\programs\zalo"
+        );
+        assert_eq!(install_root(r"C:\Users\a\AppData\Local\Discord\app-1.0\Discord.exe").unwrap(), r"c:\users\a\appdata\local\discord");
+        assert_eq!(install_root(r"D:\Games\Foo\foo.exe").unwrap(), r"d:\games\foo");
+    }
+
+    #[test]
+    fn leak_needs_steady_growth() {
+        let mut leak = LeakWatch::default();
+        let mut busy = LeakWatch::default();
+        for m in 0..180u32 {
+            leak.push(m, (500 + m as u64 * 8) * MB);
+            busy.push(m, if m % 40 < 20 { 1500 * MB } else { 500 * MB });
+        }
+        assert!(leak.leaking().unwrap() > GB_1);
+        assert!(busy.leaking().is_none());
+        let mut short = LeakWatch::default();
+        for m in 0..60u32 {
+            short.push(m, (500 + m as u64 * 20) * MB);
+        }
+        assert!(short.leaking().is_none());
+    }
+    const GB_1: u64 = 1024 * MB;
+
+    #[test]
+    fn names() {
+        assert_eq!(display_name("Intel(R) Foo™ ", "x.exe"), "Intel Foo");
+        assert_eq!(display_name("", "foo.exe"), "Foo");
+    }
+}

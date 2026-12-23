@@ -1,0 +1,15 @@
+//! Platform-independent logic. Everything here is testable on any OS.
+
+pub mod advisor;
+pub mod apps;
+pub mod category;
+pub mod fmt;
+pub mod growth;
+pub mod journal;
+pub mod knowledge;
+pub mod organize;
+pub mod places;
+pub mod settings;
+pub mod store;
+pub mod text;
+pub mod zip;
