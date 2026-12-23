@@ -436,9 +436,13 @@ fn loads_icons() {
 #[test]
 #[ignore = "measures the whole system drive"]
 fn how_fast_is_a_scan() {
-    let threads = std::env::var("THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(4);
-    let (g, t) = (disk::Progress::default(), std::time::Instant::now());
-    let (found, sum) = disk::measure(vec![r"C:\".into()], &g, threads).unwrap();
-    let files = g.files.load(std::sync::atomic::Ordering::Relaxed);
-    println!("{threads} threads: {files} files, {} GB, {} kept, {:.1} s", sum[0] >> 30, found.len(), t.elapsed().as_secs_f32());
+    let first = std::env::var("THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(4);
+    // The first round reads the disk, the others what Windows still has in memory.
+    for (i, threads) in [first, 1, 2, 4, 8, 16].into_iter().enumerate() {
+        let (g, t) = (disk::Progress::default(), std::time::Instant::now());
+        let (found, sum) = disk::measure(vec![r"C:\".into()], &g, threads).unwrap();
+        let files = g.files.load(std::sync::atomic::Ordering::Relaxed);
+        let what = if i == 0 { "cold" } else { "warm" };
+        println!("{what} {threads} threads: {files} files, {} GB, {} kept, {:.1} s", sum[0] >> 30, found.len(), t.elapsed().as_secs_f32());
+    }
 }

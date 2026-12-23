@@ -1,0 +1,29 @@
+# Temporary: which number of threads measures a disk fastest?
+name: DNMINH Care lab
+
+on:
+  push:
+    branches: ["claude/beautiful-johnson-wuhafa"]
+    paths: [".github/workflows/dnminh-care-lab.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/dnminh-care
+
+jobs:
+  scan:
+    name: Scan lab
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: [2, 4, 8, 16]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --locked --test system -- --ignored --nocapture how_fast
+        env:
+          THREADS: ${{ matrix.threads }}
