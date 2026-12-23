@@ -1,5 +1,6 @@
 //! Messages from background work to the window.
 
+use super::Page;
 use crate::core::apps::Group;
 use crate::core::growth::Growth;
 use crate::core::journal::Record;
@@ -78,6 +79,25 @@ pub enum Msg {
     Icon(String, Option<Pixels>),
     Folder(String),
     Trashed(Vec<(String, u64, bool)>),
+    /// Something happened while nobody was looking.
+    Notice(Notice),
+}
+
+/// A word in the notification area and where a click on it leads.
+#[derive(Clone, Debug)]
+pub struct Notice {
+    pub title: String,
+    pub text: String,
+    pub page: Page,
+    pub tab: Option<usize>,
+    /// Drive to show on the map.
+    pub drive: Option<char>,
+}
+
+impl Notice {
+    pub fn new(title: String, text: String, page: Page) -> Notice {
+        Notice { title, text, page, tab: None, drive: None }
+    }
 }
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);

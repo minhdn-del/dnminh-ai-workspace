@@ -1,12 +1,16 @@
 //! Work that takes longer than a frame. Each job runs on its own thread and mails the result.
 
-use super::mail::{Mail, Msg, Power};
+use super::mail::{Mail, Msg, Notice, Power};
+use super::{state, Disk, Page};
 use crate::core::growth::Growth;
 use crate::core::organize::{Action, Decision, Entry};
+use crate::core::fmt;
+use crate::core::growth::Period;
 use crate::core::settings::Settings;
-use crate::core::{personal, store};
+use crate::core::watch::{self, Met};
+use crate::core::{personal, places, store};
 use crate::sys::twins::{self, Spare};
-use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, organizer, recycle, startup, usage, Com};
+use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, now, organizer, recycle, startup, usage, Com};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -111,6 +115,41 @@ pub fn scan_due(hours: u64) -> bool {
     }
     let age = std::fs::metadata(growth_path()).and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok());
     age.is_none_or(|a| a > Duration::from_secs(hours * 3600))
+}
+
+/// Looks whether something happened that is worth a notification; says one thing at most.
+pub fn look_around(mail: &Mail, hidden: Vec<String>) {
+    job("look", mail, move |m| {
+        let (now, s) = (now(), state::load());
+        let drives = disk::drives();
+        let entries = startup::list();
+        let met: Met = entries.iter().flat_map(|e| [e.id.to_lowercase(), e.name.to_lowercase()]).collect();
+        if s.met.is_none() {
+            state::update(|s| s.met = Some(met.clone()));
+        }
+        let full = |d: &&disk::Drive| watch::is_nearly_full(d.free, d.total) && s.said.rested(&format!("full {}", d.letter), now, 7);
+        if let Some(d) = drives.iter().find(full) {
+            state::update(|s| s.said.note(&format!("full {}", d.letter), now));
+            let text = format!("Còn {}. Bấm để xem thứ gì đang chiếm chỗ.", fmt::bytes(d.free));
+            let n = Notice::new(format!("Ổ {} sắp đầy", d.letter), text, Page::Space);
+            return m.send(Msg::Notice(Notice { tab: Some(Disk::Map as usize), drive: Some(d.letter), ..n }));
+        }
+        let free = |l: char| drives.iter().find(|d| d.letter == l).map_or(u64::MAX, |d| d.free);
+        let g: Growth = store::load_json(&growth_path());
+        if let Some((w, p)) = watch::swelling(&g, free, &s.said, &hidden, now) {
+            state::update(|s| s.said.note(&w.path, now));
+            let title = format!("{} phình thêm {}", places::describe(&w.path).name, fmt::bytes(w.delta));
+            let text = if p == Period::Day { "Trong 24 giờ qua. Bấm để xem." } else { "Trong 7 ngày qua. Bấm để xem." };
+            return m.send(Msg::Notice(Notice { tab: Some(Disk::Growing as usize), ..Notice::new(title, text.into(), Page::Space) }));
+        }
+        let Some(old) = s.met else { return };
+        let new = entries.iter().find(|e| e.on && !e.is_protected() && watch::is_newcomer(&old, &e.id, &e.name));
+        state::update(|s| s.met = Some(old.union(&met).cloned().collect()));
+        if let Some(e) = new {
+            let n = Notice::new(format!("{} vừa thêm mình vào khởi động", e.name), "Bấm để xem hoặc tắt.".into(), Page::Background);
+            m.send(Msg::Notice(Notice { tab: Some(1), ..n }));
+        }
+    });
 }
 
 pub fn load_growth(mail: &Mail) {

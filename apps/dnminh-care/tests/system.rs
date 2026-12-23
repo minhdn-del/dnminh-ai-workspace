@@ -380,11 +380,18 @@ fn own_startup_entry_switches() {
 #[test]
 fn startup_entries_can_be_switched_off_and_on() {
     let _c = Com::new();
+    let p = Place::new("startup");
+    let exe = p.put("test app.exe", b"MZ", 0);
+    let exe = exe.to_str().unwrap();
     let run = reg::Key::write(reg::HKCU, r"Software\Microsoft\Windows\CurrentVersion\Run").unwrap();
-    run.set_string("care-test-entry", r#""C:\Program Files\Care Test\test app.exe" --tray"#).unwrap();
+    run.set_string("care-test-entry", &format!(r#""{exe}" --tray"#)).unwrap();
+    run.set_string("care-test-gone", &format!(r#""{}\removed.exe""#, p.s())).unwrap();
     let find = || startup::list().into_iter().find(|e| e.id == "care-test-entry").expect("entry");
     let e = find();
-    assert!(e.on && e.path == r"C:\Program Files\Care Test\test app.exe");
+    assert!(e.on && e.path == exe);
+    // What was removed without cleaning up after itself starts nothing.
+    assert!(!startup::list().iter().any(|e| e.id == "care-test-gone"));
+    run.delete("care-test-gone").unwrap();
     assert_eq!(startup::set(&e, false), startup::Outcome::Done);
     assert!(!find().on);
     assert_eq!(startup::set(&e, true), startup::Outcome::Done);
@@ -424,4 +431,14 @@ fn loads_icons() {
     let t = icons::load("ext:pdf", 48).expect("type icon");
     assert!(t.width >= 16);
     assert!(icons::load(r"C:\nope\nothing.exe", 48).is_none());
+}
+
+#[test]
+#[ignore = "measures the whole system drive"]
+fn how_fast_is_a_scan() {
+    let threads = std::env::var("THREADS").ok().and_then(|t| t.parse().ok()).unwrap_or(4);
+    let (g, t) = (disk::Progress::default(), std::time::Instant::now());
+    let (found, sum) = disk::measure(vec![r"C:\".into()], &g, threads).unwrap();
+    let files = g.files.load(std::sync::atomic::Ordering::Relaxed);
+    println!("{threads} threads: {files} files, {} GB, {} kept, {:.1} s", sum[0] >> 30, found.len(), t.elapsed().as_secs_f32());
 }

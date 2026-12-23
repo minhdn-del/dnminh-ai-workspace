@@ -14,4 +14,5 @@ pub mod settings;
 pub mod store;
 pub mod text;
 pub mod treemap;
+pub mod watch;
 pub mod zip;

@@ -72,3 +72,40 @@ jobs:
         with:
           name: shots
           path: apps/dnminh-care/shots
+
+  # Temporary: measures how Windows hands back trimmed memory.
+  lab:
+    name: Memory lab
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/lab.ps1
+        shell: pwsh
+
+  # Temporary: which number of threads reads a cold disk fastest?
+  scan-lab:
+    name: Scan lab
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: [4, 8, 16, 32]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/dnminh-care/target
+          key: care-test-${{ hashFiles('apps/dnminh-care/Cargo.lock') }}
+      - run: cargo test --locked --test system -- --ignored --nocapture how_fast
+        env:
+          THREADS: ${{ matrix.threads }}

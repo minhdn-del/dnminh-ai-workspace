@@ -327,7 +327,13 @@ fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         }
         for s in &spares {
             let Some(b) = f.take(56.0) else { continue };
-            let note = format!("{}  ·  còn bản ở {}", dir(&s.path, &a.home), dir(&s.kept, &a.home));
+            let (here, there) = (dir(&s.path, &a.home), dir(&s.kept, &a.home));
+            let other = if here == there {
+                format!("giống {}", s.kept.rsplit('\\').next().unwrap_or(&s.kept))
+            } else {
+                format!("còn bản ở {there}")
+            };
+            let note = format!("{here}  ·  {other}");
             file_row(a, ui, b, &s.path, s.bytes, &note, "");
         }
     }

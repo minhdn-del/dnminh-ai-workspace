@@ -1,6 +1,6 @@
 //! The window: its frame, input, painting, and life in the notification area.
 
-use super::mail::{self, WM_MAIL, WM_SHOW, WM_TRAY};
+use super::mail::{self, Notice, WM_MAIL, WM_SHOW, WM_TRAY};
 use super::setup::{self, Setup};
 use super::{state, tray::Tray, App, Page};
 use crate::sys::reg::{Key as Reg, HKCU, HKLM};
@@ -60,8 +60,8 @@ struct Shell {
     /// First half of a character outside the basic plane.
     high: u16,
     tray: Tray,
-    /// Page the last notification was about.
-    about: Page,
+    /// The last notification; a click on it leads to its page.
+    about: Option<Notice>,
     dark: bool,
     hot: u32,
     down: u32,
@@ -327,9 +327,9 @@ impl Shell {
             WM_MAIL => {
                 let was = self.app.is_dark(self.dark);
                 self.app.read_mail();
-                if let Some((title, text, page)) = self.app.notice.take() {
-                    self.tray.say(&title, &text);
-                    self.about = page;
+                if let Some(n) = self.app.notice.take() {
+                    self.tray.say(&n.title, &n.text);
+                    self.about = Some(n);
                 }
                 self.tray.tip(&format!("DNMINH Care · RAM {}%", memory::read().load));
                 if was != self.app.is_dark(self.dark) {
@@ -492,7 +492,9 @@ impl Shell {
                 0x400 | 0x401 => Act::Show,
                 // A click on a notification leads to what it was about.
                 0x405 => {
-                    self.app.go(self.about);
+                    if let Some(n) = self.about.take() {
+                        self.app.follow(&n);
+                    }
                     Act::Show
                 }
                 WM_CONTEXTMENU => Act::Menu((wp.0 & 0xFFFF) as i16 as i32, ((wp.0 >> 16) & 0xFFFF) as i16 as i32),
@@ -790,7 +792,7 @@ pub fn run(start: Start) -> Result<()> {
             input: Input::default(),
             high: 0,
             tray: Tray::new(hwnd),
-            about: Page::Home,
+            about: None,
             dark: system_dark(),
             hot: 0,
             down: 0,

@@ -21,6 +21,7 @@ pub struct Map {
 }
 
 impl Map {
+    /// Starts at the top of a drive.
     pub fn of(drive: char) -> Map {
         Map { path: vec![format!(r"{drive}:\")], ..Default::default() }
     }

@@ -140,6 +140,8 @@ struct Monitor {
     next_full: Instant,
     next_drives: Instant,
     next_save: Instant,
+    /// When to look for something worth a notification.
+    next_look: Instant,
     last_auto: Option<Instant>,
     last_minute: Option<u32>,
     last_trim: Option<Instant>,
@@ -185,6 +187,7 @@ impl Monitor {
             next_full: t,
             next_drives: t,
             next_save: t + Duration::from_secs(300),
+            next_look: t + Duration::from_secs(180),
             last_auto: None,
             last_minute: None,
             last_trim: None,
@@ -480,6 +483,12 @@ impl Monitor {
         let plugged = battery::quick().is_none_or(|b| b.plugged);
         if idle >= 240 && plugged && jobs::scan_due(20) && !is_full_screen() {
             jobs::scan(&self.mail, true);
+        }
+        // A notification only helps someone who is there to see it.
+        if self.set.notify && !self.visible && idle < 60 && Instant::now() >= self.next_look && !is_full_screen() {
+            self.next_look = Instant::now() + Duration::from_secs(2 * 3600);
+            self.last_trim = None;
+            jobs::look_around(&self.mail, self.set.ignore_growth.clone());
         }
         if self.set.auto_sort && idle >= 120 && now() - state::load().auto_sorted > 7 * 86_400 {
             state::update(|s| s.auto_sorted = now());

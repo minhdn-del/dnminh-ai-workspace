@@ -27,7 +27,7 @@ use crate::sys::organizer::{self, Job};
 use crate::sys::twins::Spare;
 use crate::sys::{battery, disk, files, startup};
 use crate::ui::{id, Align, Color, Font, Icon, Kind, Rect, Tone, Ui};
-use mail::{Live, Mail, Msg, Power};
+use mail::{Live, Mail, Msg, Notice, Power};
 use monitor::Cmd;
 use setup::Setup;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -169,7 +169,7 @@ pub struct App {
     /// Pictures that arrived and still have to be handed to the renderer.
     pub pictures: Vec<(String, crate::sys::icons::Pixels)>,
     /// Note for the notification area and the page it is about.
-    pub notice: Option<(String, String, Page)>,
+    pub notice: Option<Notice>,
     /// Installing or removing instead of running.
     pub setup: Option<Setup>,
     /// The window should close.
@@ -314,6 +314,14 @@ impl App {
             }
         }
         self.go(p);
+    }
+
+    /// Goes where a notification points.
+    pub fn follow(&mut self, n: &Notice) {
+        if let Some(d) = n.drive {
+            self.map = pages::Map::of(d);
+        }
+        self.open(n.page, n.tab);
     }
 
     /// Has everything the advice rests on been looked at?
@@ -583,7 +591,7 @@ impl App {
             Msg::Optimized { freed, .. } if !self.shown => {
                 self.optimizing = false;
                 let text = if freed >= 30 * MB { format!("Trả lại {} RAM", fmt::bytes(freed)) } else { "RAM đã gọn sẵn".to_owned() };
-                self.notice = Some((text, String::new(), Page::Memory));
+                self.notice = Some(Notice::new(text, String::new(), Page::Memory));
             }
             Msg::Optimized { freed, trimmed, closed } => {
                 self.optimizing = false;
@@ -636,6 +644,8 @@ impl App {
                 self.refresh_growth();
             }
             Msg::ScanEnded => self.scan = None,
+            Msg::Notice(n) if !self.shown => self.notice = Some(n),
+            Msg::Notice(_) => {}
             Msg::Mess(root, n) => {
                 // Folders of chat apps show up on their own once they are messy.
                 if !self.sort.roots.contains(&root) && files::chat_of(&root).is_some() {
@@ -685,7 +695,7 @@ impl App {
             }
             Msg::AutoSorted(root, n) => {
                 let name = root.rsplit('\\').next().unwrap_or(&root).to_owned();
-                self.notice = Some(("Đã xếp gọn".into(), format!("{n} file trong {name}"), Page::Sort));
+                self.notice = Some(Notice::new("Đã xếp gọn".into(), format!("{n} file trong {name}"), Page::Sort));
             }
             Msg::Undone(good, bad) => {
                 self.sheet = None;

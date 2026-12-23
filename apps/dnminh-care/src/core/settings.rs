@@ -22,6 +22,8 @@ pub struct Settings {
     pub eco: bool,
     /// Tidy the watched folders once a week. Only moves, never removes.
     pub auto_sort: bool,
+    /// Speak up, now and then, about what happens while the window is closed.
+    pub notify: bool,
     /// Leave files younger than this many hours alone.
     pub fresh_hours: u32,
     /// Extra folders to organise, besides Downloads and Desktop.
@@ -45,6 +47,7 @@ impl Default for Settings {
             ram_limit: 80,
             eco: true,
             auto_sort: false,
+            notify: true,
             fresh_hours: 24,
             folders: Vec::new(),
             keep: Vec::new(),

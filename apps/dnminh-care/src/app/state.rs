@@ -2,6 +2,7 @@
 
 use crate::core::settings::Settings;
 use crate::core::store;
+use crate::core::watch::{Met, Said};
 use crate::sys::data_dir;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -19,6 +20,10 @@ pub struct State {
     /// Day number and bytes handed back automatically on that day.
     pub freed_day: i64,
     pub freed: u64,
+    /// What notifications were about, and when.
+    pub said: Said,
+    /// Startup entries met so far; None before the first look.
+    pub met: Option<Met>,
 }
 
 fn settings_path() -> PathBuf {
