@@ -7,7 +7,8 @@
 pub struct Settle {
     before: u64,
     best: u64,
-    /// When it last rose, in seconds since the start.
+    /// How far it had come when it last rose noticeably, and when that was, in seconds since the start.
+    mark: u64,
     rose: f32,
     /// Seconds to wait even if nothing seems to happen.
     least: f32,
@@ -18,7 +19,7 @@ const STEP: u64 = 8 << 20;
 impl Settle {
     /// Memory of closed apps is free right away.
     pub fn after_closing(available: u64) -> Settle {
-        Settle { before: available, best: 0, rose: 0.0, least: 0.5 }
+        Settle { before: available, best: 0, mark: 0, rose: 0.0, least: 0.5 }
     }
 
     pub fn after_trimming(available: u64) -> Settle {
@@ -33,8 +34,8 @@ impl Settle {
     /// How much more there is than before, once that has settled.
     pub fn look(&mut self, seconds: f32, available: u64) -> Option<u64> {
         let now = available.saturating_sub(self.before);
-        if now > self.best + STEP {
-            self.rose = seconds;
+        if now > self.mark + STEP {
+            (self.mark, self.rose) = (now, seconds);
         }
         self.best = self.best.max(now);
         let calm = seconds >= self.least && seconds - self.rose >= 0.7;
@@ -70,9 +71,9 @@ mod tests {
     #[test]
     fn gives_up_in_time() {
         // Without compression it goes to disk and keeps rising for half a minute.
-        let seen: Vec<(f32, u64)> = (0..90).map(|i| (i as f32 / 10.0, 11458 + i * 6)).collect();
+        let seen: Vec<(f32, u64)> = (0..90).map(|i| (i as f32 / 10.0, 11458 + i * 2)).collect();
         let (t, mb) = run(Settle::after_trimming(11458 << 20), &seen).unwrap();
-        assert!((6.0..6.3).contains(&t) && mb > 300, "{t} s, {mb} MB");
+        assert!((6.0..6.3).contains(&t) && mb > 110, "{t} s, {mb} MB");
         assert_eq!(run(Settle::after_trimming(500 << 20), &[(0.0, 500), (1.0, 480)]), Some((2.2, 0)));
     }
 

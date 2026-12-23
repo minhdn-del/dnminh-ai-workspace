@@ -354,6 +354,13 @@ fn tidies_a_messy_folder_and_takes_it_back() {
     assert_eq!(organizer::undo(o.id), (9, 0));
     assert_eq!(p.tree(), before);
     assert!(!organizer::history().iter().any(|r| r.id == o.id));
+
+    // Worked on while the plan was on screen: a copy no longer, whatever its size.
+    let copy = p.put("báo cáo quý (1).docx", b"other text", 0);
+    let o = organizer::run(&p.s(), &job.entries, &job.plan.decisions, false);
+    assert_eq!((o.trashed, o.skipped), (2, 1), "{o:?}");
+    assert_eq!(fs::read(&copy).unwrap(), b"other text");
+    organizer::undo(o.id);
     drop(hold);
 }
 

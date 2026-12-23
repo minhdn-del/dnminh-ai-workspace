@@ -109,15 +109,17 @@ impl Group {
         self.key == WINDOWS_KEY
     }
 
-    /// Can its memory be handed back without the user noticing?
-    pub fn can_trim(&self) -> bool {
-        if self.kept || self.verdict == Verdict::Protected || self.memory < 24 * MB {
+    /// Can its memory be handed back without the user noticing? Unasked, only after a longer rest.
+    pub fn can_trim(&self, asked: bool) -> bool {
+        // A minimised editor may well be busy with an export.
+        if self.kept || self.verdict == Verdict::Protected || self.memory < 24 * MB || is_at_work(self.cpu, self.io) {
             return false;
         }
+        let rest = if asked { 60 } else { 240 };
         match self.state {
             State::Idle => true,
-            State::Minimized => self.unused.is_none_or(|s| s > 3 * 60),
-            State::Open => self.unused.is_some_and(|s| s > 15 * 60),
+            State::Minimized => self.unused.is_none_or(|s| s > 3 * rest),
+            State::Open => self.unused.is_some_and(|s| s > 15 * rest),
             _ => false,
         }
     }
@@ -130,6 +132,11 @@ impl Group {
     pub fn can_close(&self) -> bool {
         self.verdict != Verdict::Protected
     }
+}
+
+/// Clearly busy, by percent of the whole machine and bytes per second.
+fn is_at_work(cpu: f32, io: u64) -> bool {
+    cpu >= 2.0 || io >= 512 * 1024
 }
 
 pub const WINDOWS_KEY: &str = "windows";
@@ -283,7 +290,7 @@ fn build(key: String, l: usize, members: &[usize], procs: &[Proc], stems: &[Stri
         }
     } else if m().all(|p| p.suspended) {
         State::Suspended
-    } else if cpu >= 2.0 || io >= 512 * 1024 {
+    } else if is_at_work(cpu, io) {
         State::Working
     } else {
         State::Idle
@@ -477,7 +484,7 @@ mod tests {
             p(4, 0, r"C:\Windows\System32\svchost.exe", 30),
             p(8, 1, r"D:\Tools\UniKey\UniKeyNT.exe", 5),
         ]);
-        assert!(g.iter().all(|g| g.verdict == Verdict::Protected && !g.can_trim() && !g.can_close()));
+        assert!(g.iter().all(|g| g.verdict == Verdict::Protected && !g.can_trim(true) && !g.can_close()));
     }
 
     #[test]
@@ -496,7 +503,7 @@ mod tests {
         z.microphone = true;
         let year = |_: &str| Some(365 * DAY);
         let g = run_with(&[s, z], &year, &|_| false);
-        assert!(g.iter().all(|g| g.verdict == Verdict::Keep && !g.can_trim()));
+        assert!(g.iter().all(|g| g.verdict == Verdict::Keep && !g.can_trim(true)));
     }
 
     #[test]
@@ -521,10 +528,16 @@ mod tests {
     fn trims_only_what_is_not_being_used() {
         let mut open = p(10, 1, CHROME, 900);
         open.window = true;
-        assert!(!run_with(&[open.clone()], &|_| Some(60), &|_| false)[0].can_trim());
-        assert!(run_with(&[open.clone()], &|_| Some(3600), &|_| false)[0].can_trim());
+        let can = |p: &Proc, unused: i64, asked: bool| run_with(std::slice::from_ref(p), &|_| Some(unused), &|_| false)[0].can_trim(asked);
+        assert!(!can(&open, 60, true));
+        assert!(can(&open, 3000, true) && !can(&open, 3000, false) && can(&open, 4000, false));
+        open.minimized = true;
+        assert!(can(&open, 300, true) && !can(&open, 300, false) && can(&open, 800, false));
+        let mut export = open.clone();
+        export.cpu = 40.0;
+        assert!(!can(&export, 4000, true));
         open.foreground = true;
-        assert!(!run_with(&[open], &|_| Some(3600), &|_| false)[0].can_trim());
+        assert!(!can(&open, 4000, true));
     }
 
     #[test]

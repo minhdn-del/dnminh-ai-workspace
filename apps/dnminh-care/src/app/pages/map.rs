@@ -187,10 +187,11 @@ fn words(ui: &mut Ui, t: Rect, b: &Block, text: Color, muted: Color) {
     if c.w < 30.0 || t.h < 24.0 {
         return;
     }
-    let big = t.w > 170.0 && t.h > 90.0;
+    let big = t.w > 170.0 && t.h > 90.0 && ui.g.width(&b.name, Font::Head) <= c.w;
     let (font, line) = if big { (Font::Head, 24.0) } else { (Font::SmallStrong, 18.0) };
     // Half a word is worse than none.
-    if ui.g.width(&b.name, font) > c.w * 1.6 && c.w < 70.0 {
+    let whole = ui.g.width(&b.name, font);
+    if whole > c.w && c.w - 10.0 < whole * 0.6 {
         return;
     }
     let y = t.y + if t.h > 60.0 { 10.0 } else { ((t.h - if t.h >= 44.0 { line + 18.0 } else { line }) / 2.0).max(2.0) };

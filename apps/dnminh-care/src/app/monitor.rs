@@ -365,8 +365,8 @@ impl Monitor {
 
     // ---- memory ----------------------------------------------------------------------
 
-    fn trim_idle(&self) -> usize {
-        self.groups.iter().filter(|g| g.can_trim()).filter(|g| g.pids.iter().filter(|p| memory::trim(p.0, p.1)).count() > 0).count()
+    fn trim_idle(&self, asked: bool) -> usize {
+        self.groups.iter().filter(|g| g.can_trim(asked)).filter(|g| g.pids.iter().filter(|p| memory::trim(p.0, p.1)).count() > 0).count()
     }
 
     fn follow(&mut self, settle: Settle, then: Then) {
@@ -411,7 +411,7 @@ impl Monitor {
             return;
         }
         self.next_auto = Instant::now() + Duration::from_secs(600);
-        if self.trim_idle() > 0 {
+        if self.trim_idle(false) > 0 {
             self.follow(Settle::after_trimming(m.available), Then::Auto);
         }
     }
@@ -430,7 +430,7 @@ impl Monitor {
                 .collect();
             closed = self.close(&keys).0;
         }
-        let trimmed = self.trim_idle();
+        let trimmed = self.trim_idle(true);
         self.next_auto = Instant::now() + Duration::from_secs(600);
         let settle = if trimmed > 0 { Settle::after_trimming } else { Settle::after_closing };
         self.follow(settle(before.available), Then::Optimized { trimmed, closed });

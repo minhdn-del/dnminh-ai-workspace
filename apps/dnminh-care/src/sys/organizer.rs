@@ -11,6 +11,7 @@ use crate::core::text::{fold, split_ext};
 use crate::core::{store, zip};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
+use std::os::windows::fs::MetadataExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -324,6 +325,11 @@ fn unchanged(root: &str, e: &Entry) -> bool {
 
 /// Is what makes this file unnecessary still true at the last moment?
 fn still_needless(root: &str, e: &Entry, w: &Why) -> bool {
+    // Someone may have worked on it while the plan was on screen.
+    let edited = !e.is_dir && std::fs::metadata(long(&at(root, &e.name))).is_ok_and(|m| (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() > 2);
+    if edited {
+        return false;
+    }
     match w {
         Why::Duplicate(other) => size_of(&at(root, other)) == Some(e.size) && !other.eq_ignore_ascii_case(&e.name),
         Why::Extracted(to) => files::exists(&at(root, to)),
