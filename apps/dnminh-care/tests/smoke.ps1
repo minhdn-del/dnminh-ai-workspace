@@ -29,7 +29,13 @@ public static class Win {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-    [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, int d, UIntPtr e);
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, INPUT[] i, int size);
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] public struct MOUSE { public int x, y; public uint data, flags, time; public UIntPtr extra; }
+    [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public MOUSE m; }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ChangeDisplaySettingsW(ref DEVMODE m, uint f);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettingsW(string d, int n, ref DEVMODE m);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
@@ -46,9 +52,23 @@ public static class Win {
         int r = ChangeDisplaySettingsW(ref best, 0);
         return string.Join(" ", all) + " -> " + best.w + "x" + best.h + " (" + r + ")";
     }
-    public static void Click(int x, int y) {
-        SetCursorPos(x, y); System.Threading.Thread.Sleep(120);
-        mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(40); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    static uint Mouse(uint flags, int x = 0, int y = 0, int data = 0) {
+        var i = new INPUT[1]; i[0].m = new MOUSE { x = x, y = y, data = (uint)data, flags = flags };
+        return SendInput(1, i, Marshal.SizeOf(typeof(INPUT)));
+    }
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int n);
+    /// Moves there like a hand would, presses and lets go. Returns what was under the pointer.
+    public static string Click(int x, int y) {
+        int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+        for (int k = 4; k >= 0; k--) {
+            Mouse(0x8001, (int)(((long)(x + k) * 65536 + w / 2) / w), (int)(((long)(y + k) * 65536 + h / 2) / h));
+            System.Threading.Thread.Sleep(30);
+        }
+        POINT p; GetCursorPos(out p);
+        var s = new System.Text.StringBuilder(64); GetClassNameW(WindowFromPoint(p), s, 64);
+        System.Threading.Thread.Sleep(80);
+        uint a = Mouse(2); System.Threading.Thread.Sleep(60); uint b = Mouse(4);
+        return p.X + "," + p.Y + " " + s + " " + a + b;
     }
 }
 '@
@@ -147,7 +167,7 @@ $h = Window 'DNMINH.Care.Setup'
 Shot 'setup' $h
 $r = Rect $h
 $t = Get-Date
-[Win]::Click(($r.L + $r.R) / 2, $r.B - 40)
+Write-Host "        click: $([Win]::Click(($r.L + $r.R) / 2, $r.B - 58))"
 Check 'one click installs and opens the app' (Wait-For { Shown } 15)
 Note 'Click to open window (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
 Check 'the installer closes by itself' (Wait-For { -not (Shown 'DNMINH.Care.Setup') } 5)
@@ -186,7 +206,7 @@ Measure-App 'Open' 6
 Start-Process $exe '--page sort'
 Start-Sleep -Milliseconds 1200
 $r = Rect $h
-[Win]::Click($r.R - 80, $r.T + 63)
+Write-Host "        click: $([Win]::Click($r.R - 90, $r.T + 63))"
 Start-Sleep -Milliseconds 400
 Shot 'sort-running' $h
 Start-Sleep -Milliseconds 2500

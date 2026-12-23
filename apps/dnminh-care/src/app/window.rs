@@ -536,19 +536,26 @@ fn show(hwnd: HWND) {
         let first = with(|s| {
             let first = !std::mem::replace(&mut s.seen, true);
             s.app.set_shown(true);
-            s.asleep = false;
             first
         })
         .unwrap_or(false);
+        // Coming back from the taskbar, WM_SIZE wakes everything up.
+        let small = IsIconic(hwnd).as_bool();
         if IsWindowVisible(hwnd).as_bool() {
-            if IsIconic(hwnd).as_bool() {
+            if small {
                 let _ = ShowWindow(hwnd, SW_RESTORE);
             }
         } else {
             // Draw before the window can be seen, so it never flashes empty.
             let hide = BOOL(1);
             let _ = DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &hide as *const _ as *const _, 4);
-            let how = if first && !is_fixed() && state::load().maximized { SW_SHOWMAXIMIZED } else { SW_SHOW };
+            let how = if small {
+                SW_RESTORE
+            } else if first && !is_fixed() && state::load().maximized {
+                SW_SHOWMAXIMIZED
+            } else {
+                SW_SHOW
+            };
             let _ = ShowWindow(hwnd, how);
             let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
             let hide = BOOL(0);

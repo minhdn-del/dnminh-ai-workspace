@@ -33,7 +33,7 @@ jobs:
       - run: cargo test --locked -- --nocapture --test-threads=4
 
   build:
-    name: Installer on Windows
+    name: Installer
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -50,6 +50,18 @@ jobs:
           Copy-Item target/release/dnminh-care.exe out/DNMINH-Care-Setup.exe
           (Get-FileHash out/DNMINH-Care-Setup.exe).Hash | Out-File out/SHA256.txt
       - uses: actions/upload-artifact@v4
+        with:
+          name: DNMINH-Care-Setup
+          path: apps/dnminh-care/out
+
+  smoke:
+    name: Install and use it
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
           name: DNMINH-Care-Setup
           path: apps/dnminh-care/out
