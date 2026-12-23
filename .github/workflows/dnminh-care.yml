@@ -31,3 +31,32 @@ jobs:
             apps/dnminh-care/target
           key: care-test-${{ hashFiles('apps/dnminh-care/Cargo.lock') }}
       - run: cargo test --locked -- --nocapture --test-threads=4
+
+  build:
+    name: Installer on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/dnminh-care/target
+          key: care-build-${{ hashFiles('apps/dnminh-care/Cargo.lock') }}
+      - run: cargo build --release --locked
+      - run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item target/release/dnminh-care.exe out/DNMINH-Care-Setup.exe
+          (Get-FileHash out/DNMINH-Care-Setup.exe).Hash | Out-File out/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DNMINH-Care-Setup
+          path: apps/dnminh-care/out
+      - name: Install, use, measure, remove
+        run: ./tests/smoke.ps1 -Setup out/DNMINH-Care-Setup.exe -Out shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: apps/dnminh-care/shots
