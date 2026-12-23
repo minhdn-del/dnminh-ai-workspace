@@ -49,6 +49,7 @@ type HubMessage = ActivityEvent & {
 };
 export type RecordLine = Line;
 export type Repo = {group:string; name:string; branch:string; head:string; dirty:boolean; root:string;connections?:{codex:string[]|null;claude:string[]|null}|null};
+/** A session the AI opened: who asked for it, in which round, and the name that round is listed under. */
 export type Branch = {owner:string; batch:string; name:string};
 export type TeamJob = {id:string; owner:string; role:'lead'|'worker'};
 export type Decision = 'deny' | 'once' | 'always';
@@ -1022,7 +1023,6 @@ async function delegate(id: string, plan: Assignment[], state: Live, card?: Card
   update({sessions: [...board.sessions.map(r => r.id === id
     ? {...r, job: {id: group, owner: id, role: 'lead' as const}, step: 'Đang chờ ' + count + ' phiên', distribution: describeTasks(plan)} : r), ...added]}, true);
   for (const path of new Set(added.map(r => r.folder))) if (path && path !== lead.folder) void inspect(path);
-  if (card) editCard(card.id, {batch: group});
   try {
     await Promise.all(plan.map(async (p, i) => {
       const row = rows[i];
@@ -1355,7 +1355,7 @@ export function advance(){
 }
 async function dispatchCard(id:string,t:Card,token:number){
   try{
-    editCard(t.id,{status:'running',lead:id,attempt:t.attempt+1,result:'',batch:undefined,reports:undefined});
+    editCard(t.id,{status:'running',lead:id,attempt:t.attempt+1,result:'',reports:undefined});
     if(!await flushed()||generation!==token||busy(session(id))){
       editCard(t.id,{status:'pending',lead:undefined});
       if(generation===token)pauseProject(t.folder,'Chưa giao được việc. Kiểm tra phiên rồi tiếp tục.');

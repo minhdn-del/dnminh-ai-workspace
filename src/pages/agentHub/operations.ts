@@ -4,12 +4,8 @@ import {controls, restoreAlarm, type Controls, type SharedNote} from './control'
 import type {Identity,Session} from './hub';
 
 export type Stage='pending'|'running'|'blocked'|'review'|'done';
-// Kept so cards saved by earlier versions still open with their history.
-export type Cutover={batch:string;at:number;total:number;keep:string[];
- parts:{id:string;title:string;from:string;state:'waiting'|'reading'|'writing'|'received';point:string}[]};
 export type Receipt={name:string;text:string;key:string};
-export type Card={id:string;folder:string;goal:string;after?:string;depends?:string[];status:Stage;result?:string;lead?:string;at:number;attempt:number;due?:number;priority?:boolean;batch?:string;feedback?:string;history?:string[];reports?:Receipt[];usage?:string;transfers?:Cutover[];
- approvalId?:string; recovery?:{identity:string;point:string}};
+export type Card={id:string;folder:string;goal:string;after?:string;depends?:string[];status:Stage;result?:string;lead?:string;at:number;attempt:number;due?:number;priority?:boolean;feedback?:string;history?:string[];reports?:Receipt[];approvalId?:string};
 export type Reminder={claimed?:boolean;resume?:boolean;reason?:string;last?:number;lastReport?:string;id:string;session:string;identity:string;folder:string;due:number;interval:number;visible:boolean;text:string;model:string;effort:string;active:boolean};
 type Data={controls?:Controls;shared?:SharedNote[];measures?:import('./teamwork').Measure[];notes:Record<string,string>;items:Card[];limit:number;day:string;counts:Record<string,number>;caps?:Record<string,number>;usage?:Record<string,number>;archive?:Session[];alarms?:Reminder[]};
 const today=()=>new Date().toLocaleDateString('sv-SE');

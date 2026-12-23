@@ -147,13 +147,6 @@ export function Operations(){
         return item?<button key={id} className="op-link" onClick={()=>{report('');show(id)}}>{item.status==='done'?<Check/>:<Clock3/>}{item.goal.slice(0,60)}<ChevronRight/></button>:null;
       })}
       {selected.result&&<pre>{selected.result}</pre>}
-      {selected.recovery&&<details><summary>Điểm lưu gần nhất · Chưa nghiệm thu</summary><pre>{selected.recovery.point}</pre></details>}
-      {selected.usage&&<small>{selected.usage}</small>}
-      {selected.transfers?.map((t,i)=><details key={t.batch+'-'+i}>
-       <summary>Đổi nhóm · {t.keep.map(k=>k.toUpperCase()).join(', ')} · {new Date(t.at).toLocaleString('vi-VN')}</summary>
-       {t.parts.map(p=><details key={p.id}><summary>{p.from.toUpperCase()} · {p.title} · {p.state==='writing'?'Chưa xác nhận ghi':p.state==='received'?'Đã nhận':p.state==='reading'?'Đang đọc':'Chờ làm'}</summary>
-         <pre>{p.point}</pre></details>)}
-      </details>)}
       {selected.reports?.map((r,i)=><details key={i}><summary>{r.key.toUpperCase()} · {r.name}</summary><pre>{r.text}</pre></details>)}
       {selected.history?.map((r,i)=><details key={i}><summary>Kết quả lần {i+1}</summary><pre>{r}</pre></details>)}
       {selected.lead&&b.sessions.some(s=>s.id===selected.lead)&&<button onClick={()=>zoom(selected.lead!)}><MessageSquare/>Mở phiên đang làm</button>}
