@@ -185,8 +185,7 @@ pub fn measure(roots: Vec<String>, progress: &Progress, quiet: bool) -> Option<H
                         let _ = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
                     }
                 }
-                loop {
-                    let Some((path, parent)) = open.get(turn.fetch_add(1, Ordering::Relaxed)) else { break };
+                while let Some((path, parent)) = open.get(turn.fetch_add(1, Ordering::Relaxed)) {
                     let mut part = HashMap::new();
                     let total = walk.tree(path, &mut part, 0);
                     let mut m = merged.lock().unwrap_or_else(|e| e.into_inner());

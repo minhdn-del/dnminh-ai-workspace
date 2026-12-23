@@ -161,7 +161,7 @@ fn recycle_bin_round_trip() {
     let p = Place::new("bin");
     let a = p.put("Hóa đơn.pdf", b"content", 1);
     let s = a.to_str().unwrap().to_owned();
-    assert_eq!(recycle::send(&[(s.clone(), 7), (format!(r"{}\none", p.s()), 1)])[0], true);
+    assert!(recycle::send(&[(s.clone(), 7), (format!(r"{}\none", p.s()), 1)])[0]);
     assert!(!a.exists());
     assert_eq!(recycle::restore(&[s]), [true]);
     assert_eq!(fs::read(&a).unwrap(), b"content");

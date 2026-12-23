@@ -95,7 +95,7 @@ fn dark_menus(dark: bool) {
     // SAFETY: both functions take at most one number and are present from that build on.
     unsafe {
         let Ok(lib) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) else { return };
-        let (set, flush) = (GetProcAddress(lib, PCSTR(135 as *const u8)), GetProcAddress(lib, PCSTR(136 as *const u8)));
+        let (set, flush) = (GetProcAddress(lib, PCSTR(std::ptr::without_provenance(135))), GetProcAddress(lib, PCSTR(std::ptr::without_provenance(136))));
         if let (Some(set), Some(flush)) = (set, flush) {
             let set: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(set);
             set(if dark { 2 } else { 3 });
@@ -740,7 +740,7 @@ pub fn run(start: Start) -> Result<()> {
     // SAFETY: creates one window on this thread and pumps its messages until it is destroyed.
     unsafe {
         let me: HINSTANCE = GetModuleHandleW(None)?.into();
-        let icon = |size: i32| LoadImageW(Some(me), PCWSTR(1 as *const u16), IMAGE_ICON, size, size, LR_SHARED).map(|h| HICON(h.0)).unwrap_or_default();
+        let icon = |size: i32| LoadImageW(Some(me), PCWSTR(std::ptr::without_provenance(1)), IMAGE_ICON, size, size, LR_SHARED).map(|h| HICON(h.0)).unwrap_or_default();
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_DBLCLKS,

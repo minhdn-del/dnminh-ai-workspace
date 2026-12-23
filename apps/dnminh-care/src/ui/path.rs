@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn numbers_may_touch() {
-        assert_eq!(parse("M6 12.9A.9.9 0 1 0 6 11.1").len() > 1, true);
+        assert!(parse("M6 12.9A.9.9 0 1 0 6 11.1").len() > 1);
         assert_eq!(parse("M1.5.5-2")[0], Seg::Move(1.5, 0.5));
     }
 }

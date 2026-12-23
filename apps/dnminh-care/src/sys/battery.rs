@@ -92,7 +92,7 @@ pub fn read() -> Option<Battery> {
             }
             let mut need = 0;
             let _ = SetupDiGetDeviceInterfaceDetailW(set, &d, None, 0, Some(&mut need), None);
-            if need < 8 || need > 4096 {
+            if !(8..=4096).contains(&need) {
                 continue;
             }
             let mut buf = vec![0u64; (need as usize).div_ceil(8) + 1];
@@ -165,7 +165,8 @@ fn overlay() -> Option<(Get, Set)> {
             let m = LoadLibraryW(w!("powrprof.dll")).ok()?;
             let get = GetProcAddress(m, s!("PowerGetEffectiveOverlayScheme"))?;
             let set = GetProcAddress(m, s!("PowerSetActiveOverlayScheme"))?;
-            Some((std::mem::transmute::<_, Get>(get), std::mem::transmute::<_, Set>(set)))
+            type Any = unsafe extern "system" fn() -> isize;
+            Some((std::mem::transmute::<Any, Get>(get), std::mem::transmute::<Any, Set>(set)))
         }
     })
 }

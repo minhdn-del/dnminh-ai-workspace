@@ -93,8 +93,8 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     }
 }
 
-/// One of the three piles, doubling as a tab.
-fn pile(ui: &mut Ui, me: u64, r: Rect, icon: Icon, tone: Tone, name: &str, value: &str, note: &str, on: bool) -> bool {
+/// One of the three piles, doubling as a tab: its name, how many files and a remark.
+fn pile(ui: &mut Ui, me: u64, r: Rect, (icon, tone): (Icon, Tone), [name, value, note]: [&str; 3], on: bool) -> bool {
     let q = ui.touch(me, r);
     let v = ui.anim(me ^ 1, if on { 1.0 } else if q.hover { 0.45 } else { 0.0 }, 20.0);
     ui.card(r);
@@ -134,12 +134,12 @@ fn plan(a: &mut App, ui: &mut Ui, mut r: Rect, j: &mut Job) {
     let folders = j.plan.buckets(&j.entries).len();
     let small = |n: u64| if n > 0 { fmt::bytes(n) } else { String::new() };
     let piles = [
-        (Icon::Folder, Tone::Accent, "Xếp gọn", moves.len(), if moves.is_empty() { String::new() } else { format!("vào {folders} chỗ") }),
-        (Icon::Trash, Tone::Danger, "Nên bỏ", trash.len(), small(trash_bytes)),
-        (Icon::Eye, Tone::Warn, "Xem lại", review.len(), small(review_bytes)),
+        ((Icon::Folder, Tone::Accent), "Xếp gọn", moves.len(), if moves.is_empty() { String::new() } else { format!("vào {folders} chỗ") }),
+        ((Icon::Trash, Tone::Danger), "Nên bỏ", trash.len(), small(trash_bytes)),
+        ((Icon::Eye, Tone::Warn), "Xem lại", review.len(), small(review_bytes)),
     ];
-    for (i, (icon, tone, name, n, note)) in piles.iter().enumerate() {
-        if pile(ui, key(("pile", i)), at(i), *icon, *tone, name, &fmt::count(*n), note, a.sort.tab == i) {
+    for (i, (look, name, n, note)) in piles.iter().enumerate() {
+        if pile(ui, key(("pile", i)), at(i), *look, [name, &fmt::count(*n), note], a.sort.tab == i) {
             a.sort.tab = i;
             ui.scroll_to_top(key(("sort list", i)));
         }
@@ -157,6 +157,12 @@ fn plan(a: &mut App, ui: &mut Ui, mut r: Rect, j: &mut Job) {
 
 fn path_of(j: &Job, e: &Entry) -> String {
     format!(r"{}\{}", j.root.trim_end_matches('\\'), e.name)
+}
+
+/// Icon for a destination, by its outermost folder.
+fn folder_icon(dest: &str) -> Icon {
+    let top = dest.split('\\').next().unwrap_or(dest);
+    Category::from_folder(top).map_or(Icon::Folder, category_icon)
 }
 
 /// Where files go, one line per folder, opening up to single files.
@@ -182,8 +188,7 @@ fn homes(a: &mut App, ui: &mut Ui, view: Rect, j: &mut Job, stay: usize) {
             }
             c.left(16.0);
             let pic = c.left(30.0).band(30.0);
-            let top = b.dest.split('\\').next().unwrap_or("");
-            ui.badge(Category::from_folder(top).map_or(Icon::Folder, category_icon), pic, Tone::Accent);
+            ui.badge(folder_icon(&b.dest), pic, Tone::Accent);
             c.left(14.0);
             let turn = c.tail(24.0);
             ui.icon(if open { Icon::Down } else { Icon::Right }, turn, 16.0, faint);
@@ -292,7 +297,7 @@ fn file_action(a: &mut App, ui: &mut Ui, j: &mut Job, i: usize, k: usize, bucket
                     v.push(c.folder().to_owned());
                 }
             }
-            let items = v.iter().map(|d| MenuItem { icon: Some(Icon::Folder), label: d.replace('\\', " › "), danger: false }).collect();
+            let items = v.iter().map(|d| MenuItem { icon: Some(folder_icon(d)), label: d.replace('\\', " › "), danger: false }).collect();
             let at = at_mouse(ui, ui.area);
             ui.open_menu(key("sort home"), at, items);
             a.sort.menu = Some((i, v));

@@ -801,11 +801,17 @@ impl<'a> Ui<'a> {
             w = w.max(self.g.width(&i.label, Font::Body) + 66.0);
         }
         let h = menu.items.len() as f32 * row + 12.0;
-        // From a button it lines up with the button's right edge; from the pointer it opens rightwards.
-        let x = if menu.at.w > 0.0 { menu.at.right() - w } else { menu.at.x + 1.0 };
-        let x = x.clamp(8.0, self.area.w - w - 8.0);
-        let below = menu.at.bottom() + if menu.at.h > 0.0 { 4.0 } else { 0.0 };
-        let y = if below + h > self.area.h - 8.0 { (menu.at.y - h - 4.0).max(8.0) } else { below };
+        // From a button it lines up with the button's right edge, above it when there is no room
+        // below; from the pointer it opens rightwards and moves up no more than it has to.
+        let (at, floor) = (menu.at, (self.area.h - h - 8.0).max(8.0));
+        let (x, y) = if at.w == 0.0 {
+            (at.x + 1.0, at.y)
+        } else if at.bottom() + 4.0 > floor && at.y - h - 4.0 >= 8.0 {
+            (at.right() - w, at.y - h - 4.0)
+        } else {
+            (at.right() - w, at.bottom() + 4.0)
+        };
+        let (x, y) = (x.min(self.area.w - w - 8.0).max(8.0), y.min(floor));
         let show = self.anim_from(menu.owner ^ 0x3E, 0.0, 1.0, 24.0);
         let r = Rect::new(x, y - 6.0 * (1.0 - show), w, h);
         let (bg, line, hair) = (self.t.surface.mix(self.t.text, if self.t.dark { 0.04 } else { 0.0 }), self.t.line, self.g.hair());

@@ -33,11 +33,18 @@ public static class Win {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ChangeDisplaySettingsW(ref DEVMODE m, uint f);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettingsW(string d, int n, ref DEVMODE m);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
-    public static int Resolution(uint w, uint h) {
-        var m = new DEVMODE(); m.size = (ushort)Marshal.SizeOf(m);
-        EnumDisplaySettingsW(null, -1, ref m);
-        m.w = w; m.h = h; m.fields = 0x80000 | 0x100000;
-        return ChangeDisplaySettingsW(ref m, 0);
+    // Picks the roomiest screen this machine offers, up to a normal laptop's.
+    public static string Resolution(uint most_w, uint most_h) {
+        var best = new DEVMODE(); var all = new System.Collections.Generic.SortedSet<string>();
+        for (int n = 0; ; n++) {
+            var m = new DEVMODE(); m.size = (ushort)Marshal.SizeOf(m);
+            if (!EnumDisplaySettingsW(null, n, ref m)) break;
+            all.Add(m.w + "x" + m.h);
+            if (m.w <= most_w && m.h <= most_h && (ulong)m.w * m.h > (ulong)best.w * best.h) best = m;
+        }
+        best.fields = 0x80000 | 0x100000;
+        int r = ChangeDisplaySettingsW(ref best, 0);
+        return string.Join(" ", all) + " -> " + best.w + "x" + best.h + " (" + r + ")";
     }
     public static void Click(int x, int y) {
         SetCursorPos(x, y); System.Threading.Thread.Sleep(120);
@@ -61,7 +68,8 @@ function Wait-For([scriptblock] $test, [double] $seconds) {
     while ((Get-Date) -lt $end) { if (& $test) { return $true }; Start-Sleep -Milliseconds 100 }
     return [bool](& $test)
 }
-function Window([string] $class = 'DNMINH.Care') { [Win]::FindWindowW($class, $null) }
+# PowerShell would turn $null into an empty title, which matches nothing.
+function Window([string] $class = 'DNMINH.Care') { [Win]::FindWindowW($class, [NullString]::Value) }
 function Shown([string] $class = 'DNMINH.Care') { $h = Window $class; ($h -ne 0) -and [Win]::IsWindowVisible($h) }
 function Rect([IntPtr] $h) { $r = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref] $r); $r }
 function Shot([string] $name, [IntPtr] $h = [IntPtr]::Zero) {
@@ -114,7 +122,7 @@ foreach ($f in $files) {
 }
 $before = Get-ChildItem $down -Recurse -File | ForEach-Object { $_.FullName } | Sort-Object
 
-[void][Win]::Resolution(1600, 1000)
+Write-Host "        modes: $([Win]::Resolution(1920, 1200))"
 Start-Sleep -Milliseconds 800
 Add-Type -AssemblyName System.Windows.Forms
 $screen = [System.Windows.Forms.SystemInformation]::PrimaryMonitorSize
@@ -144,6 +152,7 @@ Check 'one click installs and opens the app' (Wait-For { Shown } 15)
 Note 'Click to open window (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
 Check 'the installer closes by itself' (Wait-For { -not (Shown 'DNMINH.Care.Setup') } 5)
 Check 'the program is in place' (Test-Path $exe)
+if (-not (Test-Path $exe)) { Shot 'not-installed'; exit 1 }
 Check 'it is listed under installed apps' ((Get-ItemProperty $entry -ErrorAction SilentlyContinue).DisplayVersion -eq (Get-Item $exe).VersionInfo.ProductVersion)
 Check 'Start menu shortcut' (Test-Path $menu)
 Check 'Desktop shortcut' (Test-Path $desk)
@@ -152,7 +161,9 @@ Check 'starts with Windows' ((Autostart) -like "*$exe*--hidden*")
 
 # ---- Look at every page. ----
 $h = Window
-[void][Win]::SetWindowPos($h, [IntPtr](-1), 200, 60, 1200, 860, 0)
+Shot 'first-look'
+$w, $t = [math]::Min(1160, $width), [math]::Min(800, $height - 48)
+[void][Win]::SetWindowPos($h, [IntPtr](-1), [int](($width - $w) / 2), [int](($height - 48 - $t) / 2), $w, $t, 0)
 [void][Win]::SetCursorPos(10, 10)
 Start-Sleep -Seconds 4
 $pages = 'home', 'memory', 'background', 'space', 'sort', 'apps', 'power', 'settings'

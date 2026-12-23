@@ -47,7 +47,7 @@ impl Tray {
         unsafe {
             let size = GetSystemMetrics(SM_CXSMICON);
             let me = GetModuleHandleW(None).map(Into::into).ok();
-            d.hIcon = LoadImageW(me, PCWSTR(1 as *const u16), IMAGE_ICON, size, size, LR_SHARED)
+            d.hIcon = LoadImageW(me, PCWSTR(std::ptr::without_provenance(1)), IMAGE_ICON, size, size, LR_SHARED)
                 .map(|h| HICON(h.0))
                 .or_else(|_| LoadIconW(None, IDI_APPLICATION))
                 .unwrap_or_default();
