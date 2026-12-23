@@ -8,6 +8,7 @@ use super::state;
 use crate::core::apps::{Group, LeakWatch, Verdict};
 use crate::core::knowledge::Role;
 use crate::core::settings::Settings;
+use crate::core::settle::Settle;
 use crate::sys::memory::{self, Memory};
 use crate::sys::process::{self, Sampler};
 use crate::sys::usage::Usage;
@@ -142,27 +143,29 @@ struct Monitor {
     next_save: Instant,
     /// When to look for something worth a notification.
     next_look: Instant,
-    last_auto: Option<Instant>,
+    /// Memory that is on its way back.
+    gain: Option<Gain>,
+    /// When idle memory may be handed back without being asked again.
+    next_auto: Instant,
     last_minute: Option<u32>,
     last_trim: Option<Instant>,
     /// Day number and bytes handed back automatically on it.
     freed: (i64, u64),
 }
 
-/// How much more memory is available than `before`. Windows first writes changed pages to disk, so
-/// the figure is read until it stops rising.
-fn gain(before: &Memory) -> u64 {
-    let (mut now, mut best, mut still) = (0, 0, 0);
-    for _ in 0..16 {
-        std::thread::sleep(Duration::from_millis(150));
-        now = memory::read().available.saturating_sub(before.available);
-        still = if now > best + (4 << 20) { 0 } else { still + 1 };
-        best = best.max(now);
-        if still == 3 {
-            break;
-        }
-    }
-    now
+/// What to do once it is known how much came back.
+enum Then {
+    Optimized { trimmed: usize, closed: Vec<Closed> },
+    Closed { done: Vec<Closed>, failed: usize },
+    /// Nobody asked; just count it.
+    Auto,
+}
+
+struct Gain {
+    settle: Settle,
+    began: Instant,
+    next: Instant,
+    then: Then,
 }
 
 impl Monitor {
@@ -188,7 +191,8 @@ impl Monitor {
             next_drives: t,
             next_save: t + Duration::from_secs(300),
             next_look: t + Duration::from_secs(180),
-            last_auto: None,
+            gain: None,
+            next_auto: t,
             last_minute: None,
             last_trim: None,
             freed: (0, 0),
@@ -209,7 +213,10 @@ impl Monitor {
             FRONT.with(|f| f.borrow_mut().push(p));
         }
         'main: loop {
-            let until = if self.visible { self.next_quick.min(self.next_full) } else { self.next_full };
+            let mut until = if self.visible { self.next_quick.min(self.next_full) } else { self.next_full };
+            if let Some(g) = &self.gain {
+                until = until.min(g.next);
+            }
             let ms = until.saturating_duration_since(Instant::now()).as_millis().min(60_000) as u32;
             // SAFETY: pumping keeps COM and the hook alive on this thread.
             unsafe {
@@ -229,6 +236,9 @@ impl Monitor {
                 self.came_to_front(pid);
             }
             let t = Instant::now();
+            if self.gain.as_ref().is_some_and(|g| t >= g.next) {
+                self.measure();
+            }
             if t >= self.next_full {
                 self.full();
             } else if self.visible && t >= self.next_quick {
@@ -280,17 +290,13 @@ impl Monitor {
                 self.sample();
                 let before = memory::read();
                 let (done, failed) = self.close(&keys);
-                let freed = gain(&before);
-                self.mail.send(Msg::Closed { done, failed, freed });
-                self.next_full = Instant::now();
+                self.follow(Settle::after_closing(before.available), Then::Closed { done, failed });
             }
             Cmd::Trim(key) => {
                 let before = memory::read();
                 let list = self.groups.clone();
                 let n = list.iter().filter(|g| g.key == key).flat_map(|g| &g.pids).filter(|p| memory::trim(p.0, p.1)).count();
-                let freed = gain(&before);
-                self.mail.send(Msg::Optimized { freed, trimmed: n.min(1), closed: vec![] });
-                self.next_full = Instant::now();
+                self.follow(Settle::after_trimming(before.available), Then::Optimized { trimmed: n.min(1), closed: vec![] });
             }
             Cmd::Quit => {}
         }
@@ -363,20 +369,51 @@ impl Monitor {
         self.groups.iter().filter(|g| g.can_trim()).filter(|g| g.pids.iter().filter(|p| memory::trim(p.0, p.1)).count() > 0).count()
     }
 
+    fn follow(&mut self, settle: Settle, then: Then) {
+        // A new request before the last one has settled: report what is known so far.
+        if let Some(g) = self.gain.take() {
+            self.report(g.then, g.settle.best());
+        }
+        let t = Instant::now();
+        self.gain = Some(Gain { settle, began: t, next: t, then });
+        self.next_full = t;
+    }
+
+    fn measure(&mut self) {
+        let Some(mut g) = self.gain.take() else { return };
+        match g.settle.look(g.began.elapsed().as_secs_f32(), memory::read().available) {
+            Some(freed) => self.report(g.then, freed),
+            None => {
+                g.next = Instant::now() + Duration::from_millis(200);
+                self.gain = Some(g);
+            }
+        }
+    }
+
+    fn report(&mut self, then: Then, freed: u64) {
+        match then {
+            Then::Optimized { trimmed, closed } => self.mail.send(Msg::Optimized { freed, trimmed, closed }),
+            Then::Closed { done, failed } => self.mail.send(Msg::Closed { done, failed, freed }),
+            Then::Auto => {
+                // Where it hardly helps, the apps are left alone for longer.
+                self.next_auto = Instant::now() + Duration::from_secs(if freed < 128 << 20 { 3600 } else { 600 });
+                let day = now() / 86_400;
+                self.freed = (day, freed + if self.freed.0 == day { self.freed.1 } else { 0 });
+                let f = self.freed;
+                state::update(|s| (s.freed_day, s.freed) = f);
+            }
+        }
+        self.next_full = Instant::now();
+    }
+
     fn auto_ram(&mut self, m: &Memory) {
-        let rested = self.last_auto.is_none_or(|t| t.elapsed() > Duration::from_secs(600));
-        if !self.set.auto_ram || m.load < self.set.ram_limit || !rested || is_full_screen() {
+        if !self.set.auto_ram || m.load < self.set.ram_limit || Instant::now() < self.next_auto || is_full_screen() {
             return;
         }
-        self.last_auto = Some(Instant::now());
-        if self.trim_idle() == 0 {
-            return;
+        self.next_auto = Instant::now() + Duration::from_secs(600);
+        if self.trim_idle() > 0 {
+            self.follow(Settle::after_trimming(m.available), Then::Auto);
         }
-        let freed = gain(m);
-        let day = now() / 86_400;
-        self.freed = (day, freed + if self.freed.0 == day { self.freed.1 } else { 0 });
-        let f = self.freed;
-        state::update(|s| (s.freed_day, s.freed) = f);
     }
 
     fn optimize(&mut self, close: bool) {
@@ -394,10 +431,9 @@ impl Monitor {
             closed = self.close(&keys).0;
         }
         let trimmed = self.trim_idle();
-        let freed = gain(&before);
-        self.last_auto = Some(Instant::now());
-        self.mail.send(Msg::Optimized { freed, trimmed, closed });
-        self.next_full = Instant::now();
+        self.next_auto = Instant::now() + Duration::from_secs(600);
+        let settle = if trimmed > 0 { Settle::after_trimming } else { Settle::after_closing };
+        self.follow(settle(before.available), Then::Optimized { trimmed, closed });
     }
 
     fn close(&mut self, keys: &[String]) -> (Vec<Closed>, usize) {

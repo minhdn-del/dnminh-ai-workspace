@@ -152,8 +152,16 @@ fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         let chart = c.tail(96.0).band(26.0);
         spark(ui, chart, &g.trend, accent, 0.1);
         c.tail(22.0);
-        ui.text(&places::title(&g.path), Font::Body, Rect { y: b.y + 9.0, h: 20.0, ..c }, text);
-        ui.text(&fmt::crumbs(&g.path, &a.home), Font::Small, Rect { y: b.y + 29.0, h: 18.0, ..c }, faint);
+        // The path says what the name does not: "Zalo" lies in ZaloPC, "Downloads" is just that.
+        let name = places::title(&g.path);
+        let folder = g.path.rsplit_once('\\').filter(|x| x.1 == name).map_or(g.path.as_str(), |x| x.0);
+        let trail = fmt::crumbs(folder, &a.home);
+        if trail.is_empty() {
+            ui.text(&name, Font::Body, Rect { y: b.y, h: b.h, ..c }, text);
+        } else {
+            ui.text(&name, Font::Body, Rect { y: b.y + 9.0, h: 20.0, ..c }, text);
+            ui.text(&trail, Font::Small, Rect { y: b.y + 29.0, h: 18.0, ..c }, faint);
+        }
         if i + 1 < list.len() && i + 1 != mine {
             ui.g.rule(b.x + 60.0, b.bottom(), b.w - 72.0, line.alpha(0.7));
         }

@@ -152,6 +152,24 @@ Put (Join-Path (Split-Path $film) 'Chuyến đi khác.mp4') 90 41000 6
 $zalo = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Zalo Received Files'
 1..14 | ForEach-Object { Put (Join-Path $zalo "z$_$(('.jpg', '.pdf', '.docx', '.mp4')[$_ % 4])") (20 + $_) (30 * $_) $_ }
 
+# A program without a window that holds on to memory, like many that start with Windows.
+$idle = Join-Path $env:LOCALAPPDATA 'Programs\PhotoSync\PhotoSync.exe'
+New-Item -ItemType Directory -Force (Split-Path $idle) | Out-Null
+$code = @'
+using System; using System.Threading;
+[assembly: System.Reflection.AssemblyTitle("PhotoSync")]
+[assembly: System.Reflection.AssemblyProduct("PhotoSync")]
+static class P { static byte[][] a; static void Main() {
+    a = new byte[900][]; var r = new Random(1);
+    // Half noise, half zeros: about what the memory of real programs compresses to.
+    for (int i = 0; i < a.Length; i++) { a[i] = new byte[1 << 20]; var b = new byte[2048]; for (int k = 0; k < 1 << 20; k += 4096) { r.NextBytes(b); Buffer.BlockCopy(b, 0, a[i], k, 2048); } }
+    Thread.Sleep(Timeout.Infinite); GC.KeepAlive(a);
+} }
+'@
+$env:CODE = $code; $env:TARGET = $idle
+powershell -NoProfile -Command 'Add-Type -TypeDefinition $env:CODE -OutputAssembly $env:TARGET -OutputType WindowsApplication'
+Start-Process $idle
+
 Write-Host "        modes: $([Win]::Resolution(1920, 1200))"
 Start-Sleep -Milliseconds 800
 Add-Type -AssemblyName System.Windows.Forms
@@ -160,6 +178,15 @@ $width, $height = $screen.Width, $screen.Height
 Note 'Windows' ((Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version)
 Note 'Screen' "$width x $height"
 Note 'Installer (MB)' ([math]::Round((Get-Item $Setup).Length / 1MB, 2))
+
+# ---- What an antivirus makes of an unsigned program that tends to other programs. ----
+$mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe", "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+if ($mp) {
+    & $mp -SignatureUpdate | Out-Null
+    $said = & $mp -Scan -ScanType 3 -File (Resolve-Path $Setup).Path -DisableRemediation | Out-String
+    Note 'Microsoft Defender' ("{0}, signatures {1}" -f (($said -split "`r?`n" | Where-Object { $_ -match 'threat|fail|error' }) -join ' '), (Get-MpComputerStatus -ErrorAction SilentlyContinue).AntivirusSignatureVersion)
+    Check 'Microsoft Defender finds nothing in it' ($LASTEXITCODE -ne 2)
+}
 
 # ---- Install. ----
 $home_dir = Join-Path $env:LOCALAPPDATA 'Programs\DNMINH Care'
@@ -233,6 +260,20 @@ Go 'home'
 Start-Sleep -Seconds 4
 Measure-App 'Open' 10
 
+# ---- Hand back idle memory. ----
+function Held { $p = Get-Process PhotoSync -ErrorAction SilentlyContinue; if ($p) { [int]($p.WorkingSet64 / 1MB) } else { 0 } }
+function Free { [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1KB) }
+Note 'An idle program holds (MB)' (Held)
+$had = Free
+Shot 'optimize-before' $h
+Write-Host "        click: $(Tap 319 372)"
+Start-Sleep -Milliseconds 3200
+Shot 'optimize-after' $h
+Note 'After "Tối ưu" it holds (MB)' (Held)
+Note 'More memory available (MB)' ((Free) - $had)
+Check 'the button takes memory from an idle program' ((Held) -lt 200)
+Check 'and leaves it running' (@(Get-Process PhotoSync -ErrorAction SilentlyContinue).Count -eq 1)
+
 # ---- Walk into a folder on the map and back. ----
 Go 'space:1'
 Start-Sleep -Milliseconds 900
@@ -296,6 +337,7 @@ Check 'what it learned stays' (Test-Path $growth)
 Check 'nothing is left beside it' (@(Get-ChildItem $home_dir).Count -eq 1)
 
 # ---- Remove. ----
+Stop-Process -Name PhotoSync -ErrorAction SilentlyContinue
 Start-Process $exe '--uninstall'
 Check 'the removal window opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 6)
 Start-Sleep -Milliseconds 700

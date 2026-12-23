@@ -20,12 +20,14 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | **Ứng dụng** | App lâu không dùng và dung lượng từng app |
 | **Pin** | Sức khỏe pin, app tốn điện, chế độ nguồn |
 
+Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy, một app phình nhanh bất thường, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
+
 ## Nguyên tắc
 
 - Hai file chỉ bị coi là trùng khi toàn bộ nội dung khớp nhau, không chỉ tên và kích thước; bản thừa chỉ được bỏ khi bản kia vẫn còn nguyên.
 - File cá nhân chỉ vào Thùng rác, không bao giờ bị xóa hẳn. Mỗi lần sắp xếp đều được ghi lại từng bước để hoàn tác.
 - Không đụng vào Windows, driver, bảo mật và bộ gõ.
-- Chỉ trả lại RAM của app đang nghỉ và báo đúng số đo được. Không xóa bộ nhớ đệm của Windows, vì làm vậy máy chậm hơn.
+- Chỉ thu gọn RAM của app đang nghỉ. Windows nén phần đó trong khoảng hai giây; app đợi xong rồi mới báo số đo được. Không xóa bộ nhớ đệm của Windows, vì làm vậy máy chậm hơn.
 - App nền đang nghỉ chạy ở chế độ tiết kiệm điện của Windows và trở lại bình thường ngay khi được mở.
 - Chạy với quyền thường. Chỉ hỏi quyền quản trị cho đúng một thao tác khi cần.
 

@@ -11,6 +11,7 @@ pub mod organize;
 pub mod personal;
 pub mod places;
 pub mod settings;
+pub mod settle;
 pub mod store;
 pub mod text;
 pub mod treemap;
