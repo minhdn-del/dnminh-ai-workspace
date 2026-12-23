@@ -1,0 +1,475 @@
+//! The quiet companion: watches memory and background apps, and acts by the user's settings.
+//!
+//! Hidden, it wakes once a minute and when another app comes to the front.
+
+use super::jobs;
+use super::mail::{Closed, Live, Mail, Msg};
+use super::state;
+use crate::core::apps::{Group, LeakWatch, Verdict};
+use crate::core::knowledge::Role;
+use crate::core::settings::Settings;
+use crate::sys::memory::{self, Memory};
+use crate::sys::process::{self, Sampler};
+use crate::sys::usage::Usage;
+use crate::sys::{battery, desktop, disk, now, Com};
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+use windows::Win32::Foundation::{FILETIME, HWND, LPARAM, WPARAM};
+use windows::Win32::System::Threading::{GetCurrentThreadId, GetSystemTimes};
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+pub enum Cmd {
+    /// Window shown or hidden.
+    Visible(bool),
+    /// The open page lists processes.
+    Detail(bool),
+    Settings(Box<Settings>),
+    /// Hand back idle memory; also close background apps that only take up space.
+    Optimize { close: bool },
+    /// Close these apps by key.
+    Close(Vec<String>),
+    /// Hand back the memory of one app.
+    Trim(String),
+    Quit,
+}
+
+pub struct Handle {
+    tx: Sender<Cmd>,
+    thread: u32,
+    join: Option<JoinHandle<()>>,
+}
+
+impl Handle {
+    pub fn send(&self, c: Cmd) {
+        if self.tx.send(c).is_ok() {
+            // SAFETY: a plain thread message; it only wakes the loop.
+            unsafe {
+                let _ = PostThreadMessageW(self.thread, WM_APP, WPARAM(0), LPARAM(0));
+            }
+        }
+    }
+
+    /// Undoes low-power marks and saves before the process ends.
+    pub fn quit(&mut self) {
+        self.send(Cmd::Quit);
+        if let Some(j) = self.join.take() {
+            let _ = j.join();
+        }
+    }
+}
+
+pub fn start(mail: Mail, set: Settings) -> Handle {
+    let (tx, rx) = channel();
+    let (id_tx, id_rx) = channel();
+    let join = std::thread::Builder::new()
+        .name("monitor".into())
+        .spawn(move || {
+            // SAFETY: creates this thread's message queue before anyone posts to it.
+            unsafe {
+                let _ = PeekMessageW(&mut MSG::default(), None, WM_USER, WM_USER, PM_NOREMOVE);
+                let _ = id_tx.send(GetCurrentThreadId());
+            }
+            Monitor::new(mail, set).run(rx);
+        })
+        .expect("monitor thread");
+    Handle { tx, thread: id_rx.recv().unwrap_or(0), join: Some(join) }
+}
+
+thread_local! {
+    /// Processes that came to the front since the loop last looked.
+    static FRONT: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+}
+
+unsafe extern "system" fn on_front(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i32, _: u32, _: u32) {
+    FRONT.with(|f| f.borrow_mut().push(desktop::pid_of(h)));
+}
+
+struct Cpu(Option<(u64, u64)>);
+impl Cpu {
+    /// Percent of the machine in use since the last call.
+    fn read(&mut self) -> f32 {
+        let (mut idle, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
+        // SAFETY: valid out pointers.
+        if unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }.is_err() {
+            return 0.0;
+        }
+        let n = |f: FILETIME| ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64;
+        // Kernel time already includes idle time.
+        let (idle, all) = (n(idle), n(kernel) + n(user));
+        let r = match self.0 {
+            Some((i, a)) if all > a => (1.0 - (idle - i.min(idle)) as f32 / (all - a) as f32) * 100.0,
+            _ => 0.0,
+        };
+        self.0 = Some((idle, all));
+        r.clamp(0.0, 100.0)
+    }
+}
+
+/// Is a game or presentation filling the screen?
+fn is_full_screen() -> bool {
+    // SAFETY: no arguments.
+    matches!(
+        unsafe { SHQueryUserNotificationState() },
+        Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE | QUNS_BUSY)
+    )
+}
+
+struct Monitor {
+    mail: Mail,
+    set: Settings,
+    visible: bool,
+    detail: bool,
+    sampler: Sampler,
+    usage: Usage,
+    cpu: Cpu,
+    groups: Arc<Vec<Group>>,
+    /// Which app a process belongs to.
+    owner: HashMap<u32, String>,
+    eco: HashMap<String, HashSet<(u32, u64)>>,
+    leaks: HashMap<String, LeakWatch>,
+    front: Option<(String, Instant)>,
+    drives: Vec<disk::Drive>,
+    started: Instant,
+    next_quick: Instant,
+    next_full: Instant,
+    next_drives: Instant,
+    next_save: Instant,
+    last_auto: Option<Instant>,
+    last_minute: Option<u32>,
+    last_trim: Option<Instant>,
+    /// Day number and bytes handed back automatically on it.
+    freed: (i64, u64),
+}
+
+impl Monitor {
+    fn new(mail: Mail, set: Settings) -> Monitor {
+        let t = Instant::now();
+        Monitor {
+            mail,
+            set,
+            visible: false,
+            detail: false,
+            sampler: Sampler::new(),
+            usage: Usage::default(),
+            cpu: Cpu(None),
+            groups: Arc::default(),
+            owner: HashMap::new(),
+            eco: HashMap::new(),
+            leaks: HashMap::new(),
+            front: None,
+            drives: Vec::new(),
+            started: t,
+            next_quick: t,
+            next_full: t,
+            next_drives: t,
+            next_save: t + Duration::from_secs(300),
+            last_auto: None,
+            last_minute: None,
+            last_trim: None,
+            freed: (0, 0),
+        }
+    }
+
+    fn run(mut self, rx: Receiver<Cmd>) {
+        let _com = Com::new();
+        self.usage = Usage::load();
+        let st = state::load();
+        self.freed = (st.freed_day, st.freed);
+        self.cpu.read();
+        // SAFETY: the callback only touches this thread's own queue; unhooked below.
+        let hook = unsafe {
+            SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(on_front), 0, 0, WINEVENT_OUTOFCONTEXT)
+        };
+        if let Some(p) = desktop::foreground_pid() {
+            FRONT.with(|f| f.borrow_mut().push(p));
+        }
+        'main: loop {
+            let until = if self.visible { self.next_quick.min(self.next_full) } else { self.next_full };
+            let ms = until.saturating_duration_since(Instant::now()).as_millis().min(60_000) as u32;
+            // SAFETY: pumping keeps COM and the hook alive on this thread.
+            unsafe {
+                MsgWaitForMultipleObjectsEx(None, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                let mut m = MSG::default();
+                while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
+                    DispatchMessageW(&m);
+                }
+            }
+            while let Ok(c) = rx.try_recv() {
+                if matches!(c, Cmd::Quit) {
+                    break 'main;
+                }
+                self.command(c);
+            }
+            for pid in FRONT.with(|f| std::mem::take(&mut *f.borrow_mut())) {
+                self.came_to_front(pid);
+            }
+            let t = Instant::now();
+            if t >= self.next_full {
+                self.full();
+            } else if self.visible && t >= self.next_quick {
+                self.quick(None);
+            }
+            if t >= self.next_save {
+                self.next_save = t + Duration::from_secs(600);
+                self.usage.save();
+            }
+        }
+        if !hook.is_invalid() {
+            // SAFETY: created above on this thread.
+            unsafe {
+                let _ = UnhookWinEvent(hook);
+            }
+        }
+        self.eco_off();
+        self.leave_front();
+        self.usage.save();
+    }
+
+    fn command(&mut self, c: Cmd) {
+        match c {
+            Cmd::Visible(v) => {
+                self.visible = v;
+                self.last_trim = None;
+                self.next_full = Instant::now();
+                self.next_quick = self.next_full;
+                if v {
+                    self.cpu.read();
+                }
+            }
+            Cmd::Detail(d) => {
+                self.detail = d;
+                if d {
+                    self.next_full = Instant::now();
+                }
+            }
+            Cmd::Settings(s) => {
+                self.set = *s;
+                if !self.set.eco {
+                    self.eco_off();
+                }
+                self.next_full = Instant::now();
+            }
+            Cmd::Optimize { close } => self.optimize(close),
+            Cmd::Close(keys) => {
+                let before = memory::read();
+                let (done, failed) = self.close(&keys);
+                std::thread::sleep(Duration::from_millis(350));
+                let freed = memory::read().available.saturating_sub(before.available);
+                self.mail.send(Msg::Closed { done, failed, freed });
+                self.next_full = Instant::now();
+            }
+            Cmd::Trim(key) => {
+                let before = memory::read();
+                let list = self.groups.clone();
+                let n = list.iter().filter(|g| g.key == key).flat_map(|g| &g.pids).filter(|p| memory::trim(p.0, p.1)).count();
+                std::thread::sleep(Duration::from_millis(250));
+                let freed = memory::read().available.saturating_sub(before.available);
+                self.mail.send(Msg::Optimized { freed, trimmed: n.min(1), closed: vec![] });
+                self.next_full = Instant::now();
+            }
+            Cmd::Quit => {}
+        }
+    }
+
+    fn sample(&mut self) {
+        let (set, usage, t) = (&self.set, &self.usage, now());
+        let g = self.sampler.groups(&|k| set.is_kept(k), &|k| usage.unused(k, t));
+        self.owner = g.iter().flat_map(|g| g.pids.iter().map(|p| (p.0, g.key.clone()))).collect();
+        self.groups = Arc::new(g);
+    }
+
+    fn quick(&mut self, groups: Option<Arc<Vec<Group>>>) {
+        let t = Instant::now();
+        self.next_quick = t + Duration::from_millis(1000);
+        if t >= self.next_drives {
+            self.next_drives = t + Duration::from_secs(10);
+            self.drives = disk::drives();
+        }
+        let leak = self.leaks.iter().filter_map(|(k, w)| Some((k, w.leaking()?))).max_by_key(|x| x.1).and_then(|(k, n)| {
+            let g = self.groups.iter().find(|g| g.key == *k && !g.kept && !g.is_windows())?;
+            Some((g.name.clone(), k.clone(), n))
+        });
+        self.mail.send(Msg::Live(Box::new(Live {
+            memory: memory::read(),
+            cpu: self.cpu.read(),
+            battery: battery::quick(),
+            drives: self.drives.clone(),
+            groups,
+            leak,
+            freed_today: if self.freed.0 == now() / 86_400 { self.freed.1 } else { 0 },
+            eco: Arc::new(self.eco.keys().cloned().collect()),
+        })));
+    }
+
+    fn full(&mut self) {
+        let every = match (self.visible, self.detail) {
+            (true, true) => 2,
+            (true, false) => 6,
+            _ => 60,
+        };
+        self.next_full = Instant::now() + Duration::from_secs(every);
+        self.sample();
+        let mem = memory::read();
+        let minute = (self.started.elapsed().as_secs() / 60) as u32;
+        if self.last_minute != Some(minute) {
+            self.last_minute = Some(minute);
+            let alive: HashSet<&str> = self.groups.iter().map(|g| g.key.as_str()).collect();
+            self.leaks.retain(|k, _| alive.contains(k.as_str()));
+            for g in self.groups.iter().filter(|g| g.memory > 100 << 20) {
+                self.leaks.entry(g.key.clone()).or_default().push(minute, g.memory);
+            }
+            self.auto_ram(&mem);
+            self.chores();
+        }
+        self.eco();
+        if self.visible {
+            let g = self.groups.clone();
+            self.quick(Some(g));
+        } else if self.last_trim.is_none_or(|t| t.elapsed() > Duration::from_secs(900)) {
+            // Nobody is looking: hand back what the window needed.
+            self.last_trim = Some(Instant::now());
+            memory::trim_self();
+        }
+    }
+
+    // ---- memory ----------------------------------------------------------------------
+
+    fn trim_idle(&self) -> usize {
+        self.groups.iter().filter(|g| g.can_trim()).filter(|g| g.pids.iter().filter(|p| memory::trim(p.0, p.1)).count() > 0).count()
+    }
+
+    fn auto_ram(&mut self, m: &Memory) {
+        let rested = self.last_auto.is_none_or(|t| t.elapsed() > Duration::from_secs(600));
+        if !self.set.auto_ram || m.load < self.set.ram_limit || !rested || is_full_screen() {
+            return;
+        }
+        self.last_auto = Some(Instant::now());
+        if self.trim_idle() == 0 {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        let freed = memory::read().available.saturating_sub(m.available);
+        let day = now() / 86_400;
+        self.freed = (day, freed + if self.freed.0 == day { self.freed.1 } else { 0 });
+        let f = self.freed;
+        state::update(|s| (s.freed_day, s.freed) = f);
+    }
+
+    fn optimize(&mut self, close: bool) {
+        self.sample();
+        let before = memory::read();
+        let mut closed = Vec::new();
+        if close {
+            // Only programs known to do nothing useful without a window; the rest is up to the user.
+            let keys: Vec<String> = self
+                .groups
+                .iter()
+                .filter(|g| g.verdict == Verdict::Unneeded && g.role.is_some_and(Role::is_dead_weight))
+                .map(|g| g.key.clone())
+                .collect();
+            closed = self.close(&keys).0;
+        }
+        let trimmed = self.trim_idle();
+        std::thread::sleep(Duration::from_millis(500));
+        let freed = memory::read().available.saturating_sub(before.available);
+        self.last_auto = Some(Instant::now());
+        self.mail.send(Msg::Optimized { freed, trimmed, closed });
+        self.next_full = Instant::now();
+    }
+
+    fn close(&mut self, keys: &[String]) -> (Vec<Closed>, usize) {
+        let list = self.groups.clone();
+        let mut done = Vec::new();
+        let mut failed = 0;
+        for g in list.iter().filter(|g| keys.contains(&g.key) && g.can_close()) {
+            // Apps with windows are only asked, so unsaved work gets its usual question.
+            let force = g.state.is_background();
+            if process::close(&g.pids, force) {
+                let target = if g.package.is_empty() { g.path.clone() } else { format!(r"shell:AppsFolder\{}!App", g.package) };
+                done.push(Closed { name: g.name.clone(), target });
+                self.eco.remove(&g.key);
+            } else {
+                failed += 1;
+            }
+        }
+        (done, failed)
+    }
+
+    // ---- low power -------------------------------------------------------------------
+
+    fn eco(&mut self) {
+        let list = self.groups.clone();
+        let mut seen = HashSet::new();
+        for g in list.iter() {
+            if self.set.eco && g.can_eco() {
+                seen.insert(g.key.clone());
+                let had = self.eco.entry(g.key.clone()).or_default();
+                had.retain(|p| g.pids.contains(p));
+                for p in &g.pids {
+                    if !had.contains(p) && memory::set_eco(p.0, p.1, true) {
+                        had.insert(*p);
+                    }
+                }
+            }
+        }
+        let gone: Vec<String> = self.eco.keys().filter(|k| !seen.contains(*k)).cloned().collect();
+        for k in gone {
+            self.eco_end(&k);
+        }
+        self.eco.retain(|_, v| !v.is_empty());
+    }
+
+    fn eco_end(&mut self, key: &str) {
+        for p in self.eco.remove(key).into_iter().flatten() {
+            memory::set_eco(p.0, p.1, false);
+        }
+    }
+
+    fn eco_off(&mut self) {
+        for k in self.eco.keys().cloned().collect::<Vec<_>>() {
+            self.eco_end(&k);
+        }
+    }
+
+    // ---- who is in front -------------------------------------------------------------
+
+    fn came_to_front(&mut self, pid: u32) {
+        self.leave_front();
+        if pid == std::process::id() || pid == 0 {
+            return;
+        }
+        let key = self.owner.get(&pid).cloned().or_else(|| process::key_of(pid));
+        if let Some(k) = key {
+            // Full speed again before the user notices.
+            self.eco_end(&k);
+            self.usage.touch(&k, 0, now());
+            self.front = Some((k, Instant::now()));
+        }
+    }
+
+    fn leave_front(&mut self) {
+        if let Some((k, since)) = self.front.take() {
+            self.usage.touch(&k, since.elapsed().as_secs() as i64, now());
+        }
+    }
+
+    // ---- rare chores -----------------------------------------------------------------
+
+    fn chores(&mut self) {
+        let idle = desktop::idle_seconds();
+        let plugged = battery::quick().is_none_or(|b| b.plugged);
+        if idle >= 240 && plugged && jobs::scan_due(20) && !is_full_screen() {
+            jobs::scan(&self.mail, true);
+        }
+        if self.set.auto_sort && idle >= 120 && now() - state::load().auto_sorted > 7 * 86_400 {
+            state::update(|s| s.auto_sorted = now());
+            jobs::auto_sort(&self.mail, &self.set);
+        }
+    }
+}

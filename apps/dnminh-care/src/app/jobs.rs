@@ -1,0 +1,258 @@
+//! Work that takes longer than a frame. Each job runs on its own thread and mails the result.
+
+use super::mail::{Mail, Msg, Power};
+use super::state;
+use crate::core::growth::Growth;
+use crate::core::organize::{Action, Decision, Entry};
+use crate::core::settings::Settings;
+use crate::core::store;
+use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, organizer, recycle, startup, usage, Com};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
+
+fn job(name: &str, mail: &Mail, f: impl FnOnce(&Mail) + Send + 'static) {
+    let mail = mail.clone();
+    let _ = std::thread::Builder::new().name(name.into()).spawn(move || {
+        let _com = Com::new();
+        f(&mail);
+    });
+}
+
+// ---- junk ----------------------------------------------------------------------------
+
+pub fn measure_junk(mail: &Mail) {
+    job("junk", mail, |m| {
+        for k in junk::KINDS {
+            m.send(Msg::Junk(k.id, junk::measure(k.id)));
+        }
+    });
+}
+
+pub fn clean_junk(mail: &Mail, ids: Vec<&'static str>) {
+    job("clean", mail, move |m| {
+        let is_admin = |id: &&'static str| junk::KINDS.iter().any(|k| k.id == *id && k.admin);
+        let (admin, plain): (Vec<_>, Vec<_>) = ids.into_iter().partition(is_admin);
+        let mut bytes = 0;
+        let mut declined = false;
+        for id in &plain {
+            bytes += junk::clean(id).bytes;
+            m.send(Msg::Junk(id, junk::measure(id)));
+        }
+        if !admin.is_empty() {
+            match elevate::clean(&admin) {
+                Some(n) => bytes += n,
+                None => declined = true,
+            }
+            for id in &admin {
+                m.send(Msg::Junk(id, junk::measure(id)));
+            }
+        }
+        m.send(Msg::Cleaned { bytes, declined });
+    });
+}
+
+// ---- growth --------------------------------------------------------------------------
+
+fn growth_path() -> PathBuf {
+    data_dir().join("growth.json")
+}
+
+static SCANNING: AtomicBool = AtomicBool::new(false);
+
+/// Has it been this many hours since the disks were last measured?
+pub fn scan_due(hours: u64) -> bool {
+    if SCANNING.load(Ordering::Relaxed) {
+        return false;
+    }
+    let age = std::fs::metadata(growth_path()).and_then(|m| m.modified()).ok().and_then(|t| SystemTime::now().duration_since(t).ok());
+    age.is_none_or(|a| a > Duration::from_secs(hours * 3600))
+}
+
+pub fn load_growth(mail: &Mail) {
+    job("growth", mail, |m| m.send(Msg::Growth(Box::new(store::load_json(&growth_path())))));
+}
+
+pub fn save_growth(g: &Growth) {
+    let _ = store::save_json(&growth_path(), g);
+}
+
+/// Measures the disks. Returns the progress to watch, or None when a scan is already running.
+pub fn scan(mail: &Mail, quiet: bool) -> Option<Arc<disk::Progress>> {
+    if SCANNING.swap(true, Ordering::AcqRel) {
+        return None;
+    }
+    let p = Arc::new(disk::Progress::default());
+    let (watch, mail) = (p.clone(), mail.clone());
+    let _ = std::thread::Builder::new().name("scan".into()).spawn(move || {
+        if let Some(s) = disk::scan(&watch, quiet) {
+            let mut g: Growth = store::load_json(&growth_path());
+            g.ingest(s);
+            save_growth(&g);
+            mail.send(Msg::Growth(Box::new(g)));
+        }
+        SCANNING.store(false, Ordering::Release);
+        mail.send(Msg::ScanEnded);
+    });
+    Some(p)
+}
+
+/// Sends items to the Recycle Bin.
+pub fn trash(mail: &Mail, items: Vec<(String, u64)>) {
+    job("trash", mail, move |m| {
+        let ok = recycle::send(&items);
+        m.send(Msg::Trashed(items.into_iter().zip(ok).map(|((p, n), k)| (p, n, k)).collect()));
+    });
+}
+
+// ---- sorting -------------------------------------------------------------------------
+
+pub fn count_mess(mail: &Mail, roots: Vec<String>) {
+    job("mess", mail, move |m| {
+        for r in roots {
+            let n = organizer::mess(&r);
+            m.send(Msg::Mess(r, n));
+        }
+    });
+}
+
+pub fn analyse(mail: &Mail, root: String, fresh_hours: u32) -> Arc<organizer::Progress> {
+    let p = Arc::new(organizer::Progress::default());
+    let watch = p.clone();
+    job("analyse", mail, move |m| {
+        let r = organizer::analyse(&root, &organizer::load_rules(), fresh_hours, &watch);
+        if !watch.cancel.load(Ordering::Relaxed) {
+            m.send(Msg::Analysed(root, r.map(Box::new)));
+        }
+    });
+    p
+}
+
+pub fn sort(mail: &Mail, root: String, entries: Vec<Entry>, todo: Vec<Decision>, learned: Vec<(usize, String)>) {
+    job("sort", mail, move |m| {
+        if !learned.is_empty() {
+            let mut rules = organizer::load_rules();
+            for (i, dest) in &learned {
+                rules.learn(&entries[*i], dest);
+            }
+            organizer::save_rules(&rules);
+        }
+        m.send(Msg::Sorted(organizer::run(&root, &entries, &todo, false)));
+        m.send(Msg::History(organizer::history()));
+        m.send(Msg::Mess(root.clone(), organizer::mess(&root)));
+    });
+}
+
+/// The weekly tidy-up: moves only, nothing is ever thrown away unasked.
+pub fn auto_sort(mail: &Mail, set: &Settings) {
+    let mut roots: Vec<String> = files::downloads().into_iter().collect();
+    roots.extend(set.folders.iter().cloned());
+    let hours = set.fresh_hours.max(24 * 7);
+    job("auto sort", mail, move |m| {
+        let rules = organizer::load_rules();
+        for r in roots {
+            let Some(j) = organizer::analyse(&r, &rules, hours, &organizer::Progress::default()) else { continue };
+            let todo: Vec<Decision> = j.plan.decisions.iter().filter(|d| d.action == Action::Move).cloned().collect();
+            let o = organizer::run(&r, &j.entries, &todo, true);
+            if o.moved > 0 {
+                m.send(Msg::AutoSorted(r, o.moved));
+            }
+        }
+        m.send(Msg::History(organizer::history()));
+    });
+}
+
+pub fn undo(mail: &Mail, id: i64) {
+    job("undo", mail, move |m| {
+        let (good, bad) = organizer::undo(id);
+        m.send(Msg::Undone(good, bad));
+        m.send(Msg::History(organizer::history()));
+    });
+}
+
+pub fn history(mail: &Mail) {
+    job("history", mail, |m| m.send(Msg::History(organizer::history())));
+}
+
+pub fn pick_folder(mail: &Mail) {
+    job("folder", mail, |m| {
+        if let Some(p) = files::pick_folder(super::mail::window().unwrap_or_default()) {
+            m.send(Msg::Folder(p));
+        }
+    });
+}
+
+// ---- programs ------------------------------------------------------------------------
+
+pub fn programs(mail: &Mail) {
+    job("programs", mail, |m| {
+        let u = usage::Usage::load();
+        m.send(Msg::Installed(installed::list(&u, false)));
+        // Folder sizes that Windows does not know take a little longer.
+        m.send(Msg::Installed(installed::list(&u, true)));
+    });
+}
+
+pub fn uninstall(mail: &Mail, a: installed::App) {
+    job("uninstall", mail, move |_| {
+        installed::uninstall(&a);
+    });
+}
+
+pub fn startup(mail: &Mail) {
+    job("startup", mail, |m| m.send(Msg::Startup(startup::list())));
+}
+
+pub fn set_startup(mail: &Mail, e: startup::Entry, on: bool) {
+    job("startup", mail, move |m| {
+        let done = match startup::set(&e, on) {
+            startup::Outcome::Done => true,
+            startup::Outcome::NeedsAdmin => elevate::startup(&e, on),
+            startup::Outcome::Failed => false,
+        };
+        if !done {
+            m.send(Msg::StartupFailed(e.name.clone()));
+        }
+        m.send(Msg::Startup(startup::list()));
+    });
+}
+
+/// Opens files, folders, settings pages or apps without holding up the window.
+pub fn open(mail: &Mail, targets: Vec<String>) {
+    job("open", mail, move |_| {
+        for t in targets {
+            files::open(&t);
+        }
+    });
+}
+
+pub fn reveal(mail: &Mail, path: String) {
+    job("reveal", mail, move |_| files::reveal(&path));
+}
+
+// ---- power and pictures --------------------------------------------------------------
+
+pub fn power(mail: &Mail) {
+    job("power", mail, |m| {
+        m.send(Msg::Power(Power { battery: battery::read(), mode: battery::mode(), ssd: battery::ssd(), uptime: battery::uptime() }));
+    });
+}
+
+pub fn set_mode(mail: &Mail, mode: battery::Mode) {
+    job("mode", mail, move |m| {
+        battery::set_mode(mode);
+        m.send(Msg::Power(Power { battery: battery::read(), mode: battery::mode(), ssd: battery::ssd(), uptime: battery::uptime() }));
+    });
+}
+
+/// `wanted` entries look like "32|C:\path\app.exe".
+pub fn pictures(mail: &Mail, wanted: Vec<String>) {
+    job("pictures", mail, move |m| {
+        for full in wanted {
+            let Some((px, key)) = full.split_once('|') else { continue };
+            let p = icons::load(key, px.parse().unwrap_or(32));
+            m.send(Msg::Icon(full, p));
+        }
+    });
+}

@@ -243,26 +243,7 @@ impl Sampler {
     }
 
     fn detail(&mut self, pid: u32) -> Detail {
-        let (mut path, mut package, mut aumid) = (String::new(), String::new(), String::new());
-        // SAFETY: handle is owned; buffers carry their length.
-        unsafe {
-            if let Some(h) = Handle::ok(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)) {
-                let mut b = [0u16; 1024];
-                let mut n = b.len() as u32;
-                if QueryFullProcessImageNameW(h.0, PROCESS_NAME_WIN32, PWSTR(b.as_mut_ptr()), &mut n).is_ok() {
-                    path = from_wide(&b[..n as usize]);
-                }
-                let mut b = [0u16; 256];
-                let mut n = b.len() as u32;
-                if GetPackageFamilyName(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
-                    package = from_wide(&b);
-                    let mut n = b.len() as u32;
-                    if GetApplicationUserModelId(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
-                        aumid = from_wide(&b);
-                    }
-                }
-            }
-        }
+        let (path, package, aumid) = identity(pid);
         let exe = if path.is_empty() {
             Rc::default()
         } else if let Some(e) = self.exes.get(&path) {
@@ -292,6 +273,38 @@ impl Sampler {
             },
         )
     }
+}
+
+/// Path and Store package family of a process.
+fn identity(pid: u32) -> (String, String, String) {
+    let (mut path, mut package, mut aumid) = (String::new(), String::new(), String::new());
+    // SAFETY: handle is owned; buffers carry their length.
+    unsafe {
+        if let Some(h) = Handle::ok(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)) {
+            let mut b = [0u16; 1024];
+            let mut n = b.len() as u32;
+            if QueryFullProcessImageNameW(h.0, PROCESS_NAME_WIN32, PWSTR(b.as_mut_ptr()), &mut n).is_ok() {
+                path = from_wide(&b[..n as usize]);
+            }
+            let mut b = [0u16; 256];
+            let mut n = b.len() as u32;
+            if GetPackageFamilyName(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
+                package = from_wide(&b);
+                let mut n = b.len() as u32;
+                if GetApplicationUserModelId(h.0, &mut n, Some(PWSTR(b.as_mut_ptr()))) == ERROR_SUCCESS {
+                    aumid = from_wide(&b);
+                }
+            }
+        }
+    }
+    (path, package, aumid)
+}
+
+/// The key `apps::Group` uses for a process that leads its own group.
+pub fn key_of(pid: u32) -> Option<String> {
+    let (path, package, _) = identity(pid);
+    let k = if package.is_empty() { path } else { package };
+    (!k.is_empty()).then(|| k.to_lowercase())
 }
 
 /// Start-menu name of a Store app.

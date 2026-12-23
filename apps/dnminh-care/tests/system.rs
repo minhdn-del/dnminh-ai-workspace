@@ -209,7 +209,7 @@ fn tidies_a_messy_folder_and_takes_it_back() {
     for n in ["Hóa đơn tháng 1.pdf", "Hóa đơn tháng 2.pdf", "invoice-0231.pdf"] {
         p.put(n, n.as_bytes(), 20);
     }
-    p.put("IMG_2041.jpg", b"jpeg", 20);
+    let photo = p.put("IMG_2041.jpg", b"jpeg", 20);
     p.put("bài hát.mp3", b"mp3", 20);
     p.put("báo cáo quý.docx", b"same bytes", 30);
     p.put("báo cáo quý (1).docx", b"same bytes", 20);
@@ -219,6 +219,7 @@ fn tidies_a_messy_folder_and_takes_it_back() {
     p.put(r"web\index.html", b"<html>", 20);
     p.put(r"web\a.js", b"let a", 20);
     fs::write(format!(r"{}\IMG_2041.jpg:Zone.Identifier", p.s()), "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://zalo.me/x\r\n").unwrap();
+    age(&photo, 20); // writing the mark counts as a change
     fs::create_dir(p.0.join("New folder")).unwrap();
     // Held open by us, so it must be left alone.
     let busy = p.put("đang mở.xlsx", b"busy", 20);

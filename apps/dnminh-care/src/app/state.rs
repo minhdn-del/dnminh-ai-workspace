@@ -1,0 +1,51 @@
+//! Small facts the app remembers between runs.
+
+use crate::core::settings::Settings;
+use crate::core::store;
+use crate::sys::data_dir;
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct State {
+    /// Unix seconds of the last scheduled tidy-up.
+    pub auto_sorted: i64,
+    /// The "still running here" note was shown once.
+    pub welcomed: bool,
+    /// Outer window rectangle in pixels: left, top, right, bottom.
+    pub window: Option<[i32; 4]>,
+    pub maximized: bool,
+    /// Day number and bytes handed back automatically on that day.
+    pub freed_day: i64,
+    pub freed: u64,
+}
+
+fn settings_path() -> PathBuf {
+    data_dir().join("settings.json")
+}
+fn state_path() -> PathBuf {
+    data_dir().join("state.json")
+}
+
+pub fn load_settings() -> Settings {
+    store::load_json::<Settings>(&settings_path()).sane()
+}
+pub fn save_settings(s: &Settings) {
+    let _ = store::save_json(&settings_path(), s);
+}
+pub fn load() -> State {
+    store::load_json(&state_path())
+}
+/// Reads, changes and writes in one go; the monitor and the window both keep facts here.
+pub fn update(f: impl FnOnce(&mut State)) {
+    use std::sync::Mutex;
+    static ONE: Mutex<()> = Mutex::new(());
+    let _held = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = load();
+    let before = s.clone();
+    f(&mut s);
+    if s != before {
+        let _ = store::save_json(&state_path(), &s);
+    }
+}

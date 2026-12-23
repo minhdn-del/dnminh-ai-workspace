@@ -1,0 +1,791 @@
+//! The application: what is known, what is being shown, and what happens on a click.
+
+#[cfg(feature = "demo")]
+mod demo;
+pub mod jobs;
+pub mod mail;
+pub mod monitor;
+mod pages;
+pub mod state;
+
+use crate::core::advisor::{self, Tip};
+use crate::core::apps::{Group, Verdict};
+use crate::core::fmt::{self, DAY, GB, MB};
+use crate::core::growth::{Grower, Growth, Period};
+use crate::core::journal::Record;
+use crate::core::organize::Action;
+use crate::core::settings::{Look, Settings};
+use crate::sys::installed::App as Program;
+use crate::sys::junk::{self, Tally};
+use crate::sys::organizer::{self, Job};
+use crate::sys::{battery, disk, files, startup};
+use crate::ui::{id, Align, Color, Font, Icon, Kind, Rect, Tone, Ui};
+use mail::{Live, Mail, Msg, Power};
+use monitor::Cmd;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Page {
+    Home,
+    Memory,
+    Background,
+    Space,
+    Sort,
+    Apps,
+    Power,
+    Settings,
+}
+
+impl Page {
+    pub const ALL: [Page; 8] =
+        [Page::Home, Page::Memory, Page::Background, Page::Space, Page::Sort, Page::Apps, Page::Power, Page::Settings];
+
+    pub fn from_name(n: &str) -> Option<Page> {
+        let names = ["home", "memory", "background", "space", "sort", "apps", "power", "settings"];
+        names.iter().position(|x| *x == n).map(|i| Page::ALL[i])
+    }
+    fn icon(self) -> Icon {
+        [Icon::Home, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings][self as usize]
+    }
+    fn label(self) -> &'static str {
+        ["Tổng quan", "Bộ nhớ", "Chạy ngầm", "Dung lượng", "Sắp xếp", "Ứng dụng", "Pin", "Cài đặt"][self as usize]
+    }
+}
+
+pub enum ToastAct {
+    Undo(i64),
+    Reopen(Vec<String>),
+    Open(String),
+}
+
+struct Toast {
+    text: String,
+    act: Option<(&'static str, ToastAct)>,
+    good: bool,
+    born: Instant,
+}
+
+/// Something in front of the page that needs an answer.
+pub enum Sheet {
+    History,
+    Trash { title: String, detail: String, items: Vec<(String, u64)> },
+}
+
+/// Destination picked by hand for one file of the plan.
+#[derive(Default)]
+pub struct SortState {
+    pub roots: Vec<String>,
+    pub at: usize,
+    pub reading: Option<Arc<organizer::Progress>>,
+    pub job: Option<Box<Job>>,
+    pub failed: bool,
+    pub running: bool,
+    pub tab: usize,
+    pub open: HashSet<String>,
+    pub learned: Vec<(usize, String)>,
+    pub made: Option<Instant>,
+    /// Decision whose menu is open and the folders offered in it.
+    pub menu: Option<(usize, Vec<String>)>,
+}
+
+pub struct App {
+    pub mail: Mail,
+    rx: Receiver<Msg>,
+    monitor: Option<monitor::Handle>,
+    pub set: Settings,
+    pub page: Page,
+    entered: Instant,
+    pub shown: bool,
+    pub home: String,
+
+    pub live: Live,
+    pub groups: Arc<Vec<Group>>,
+    pub ram: VecDeque<f32>,
+    pub cpu: VecDeque<f32>,
+    pub optimizing: bool,
+    /// Bytes from the last clean-up by hand, for the figure under the button.
+    pub gained: Option<(u64, Instant)>,
+
+    pub bg_tab: usize,
+    /// Suggested apps the user wants to spare this time.
+    pub spared: HashSet<String>,
+    pub show_rest: bool,
+    pub startup: Option<Vec<startup::Entry>>,
+    pub closing: bool,
+
+    pub space_tab: usize,
+    pub growth: Option<Box<Growth>>,
+    pub scan: Option<Arc<disk::Progress>>,
+    pub period: Period,
+    pub growers: Vec<Grower>,
+    pub big: Vec<(String, u64, u32)>,
+    pub big_on: HashSet<String>,
+    pub junk: HashMap<&'static str, Tally>,
+    junk_at: Option<Instant>,
+    pub cleaning: bool,
+
+    pub sort: SortState,
+    pub mess: HashMap<String, usize>,
+    pub history: Vec<Record>,
+
+    pub programs: Option<Vec<Program>>,
+    pub apps_tab: usize,
+    pub query: String,
+
+    pub power: Option<Power>,
+    power_at: Option<Instant>,
+
+    pub tips: Vec<Tip>,
+    pub sheet: Option<Sheet>,
+    toast: Option<Toast>,
+    /// Pictures that arrived and still have to be handed to the renderer.
+    pub pictures: Vec<(String, crate::sys::icons::Pixels)>,
+    /// Note for the notification area.
+    pub notice: Option<(String, String)>,
+    pub demo: bool,
+}
+
+impl App {
+    pub fn new(page: Page) -> App {
+        let (tx, rx) = channel();
+        let mail = Mail::new(tx);
+        let set = state::load_settings();
+        let mut roots: Vec<String> = files::downloads().into_iter().chain(files::desktop()).collect();
+        roots.extend(set.folders.iter().filter(|f| files::exists(f)).cloned());
+        #[allow(unused_mut)]
+        let mut app = App {
+            monitor: None,
+            mail,
+            rx,
+            page,
+            entered: Instant::now(),
+            shown: false,
+            home: files::home(),
+            live: Live::default(),
+            groups: Arc::default(),
+            ram: VecDeque::new(),
+            cpu: VecDeque::new(),
+            optimizing: false,
+            gained: None,
+            bg_tab: 0,
+            spared: HashSet::new(),
+            show_rest: false,
+            startup: None,
+            closing: false,
+            space_tab: 0,
+            growth: None,
+            scan: None,
+            period: Period::Week,
+            growers: vec![],
+            big: vec![],
+            big_on: HashSet::new(),
+            junk: HashMap::new(),
+            junk_at: None,
+            cleaning: false,
+            sort: SortState { roots, ..Default::default() },
+            mess: HashMap::new(),
+            history: vec![],
+            programs: None,
+            apps_tab: 0,
+            query: String::new(),
+            power: None,
+            power_at: None,
+            tips: vec![],
+            sheet: None,
+            toast: None,
+            pictures: vec![],
+            notice: None,
+            demo: false,
+            set,
+        };
+        #[cfg(feature = "demo")]
+        demo::fill(&mut app);
+        if !app.demo {
+            app.monitor = Some(monitor::start(app.mail.clone(), app.set.clone()));
+        }
+        app
+    }
+
+    pub fn quit(&mut self) {
+        if let Some(m) = &mut self.monitor {
+            m.quit();
+        }
+    }
+
+    pub fn tell(&self, c: Cmd) {
+        if let Some(m) = &self.monitor {
+            m.send(c);
+        }
+    }
+
+    /// The window appeared or went away.
+    pub fn set_shown(&mut self, on: bool) {
+        if self.shown == on {
+            return;
+        }
+        self.shown = on;
+        self.tell(Cmd::Visible(on));
+        if on {
+            self.entered = Instant::now();
+            self.enter();
+        } else {
+            // Lists are rebuilt on return; no reason to hold them in memory.
+            self.programs = None;
+            self.startup = None;
+            self.growth = None;
+            self.growers = vec![];
+            self.big = vec![];
+            self.sheet = None;
+            self.query.clear();
+            if !self.sort.running {
+                self.sort.job = None;
+            }
+            self.ram.clear();
+            self.cpu.clear();
+        }
+    }
+
+    pub fn go(&mut self, p: Page) {
+        if self.page != p {
+            self.page = p;
+            self.entered = Instant::now();
+            self.query.clear();
+            self.enter();
+        }
+    }
+
+    /// Loads what the page needs, keeping what is still fresh.
+    fn enter(&mut self) {
+        if self.demo {
+            return;
+        }
+        self.tell(Cmd::Detail(matches!(self.page, Page::Memory | Page::Background | Page::Power)));
+        let m = &self.mail;
+        match self.page {
+            Page::Home => {
+                if self.junk_at.is_none_or(|t| t.elapsed() > Duration::from_secs(600)) {
+                    self.junk_at = Some(Instant::now());
+                    jobs::measure_junk(m);
+                }
+                jobs::count_mess(m, self.sort.roots.clone());
+                if self.growth.is_none() {
+                    jobs::load_growth(m);
+                }
+                if self.startup.is_none() {
+                    jobs::startup(m);
+                }
+                if self.programs.is_none() {
+                    jobs::programs(m);
+                }
+            }
+            Page::Memory => {}
+            Page::Background => jobs::startup(m),
+            Page::Space => {
+                if self.growth.is_none() {
+                    jobs::load_growth(m);
+                }
+                if self.scan.is_none() && jobs::scan_due(12) {
+                    self.scan = jobs::scan(m, false);
+                }
+                if self.junk_at.is_none_or(|t| t.elapsed() > Duration::from_secs(120)) {
+                    self.junk_at = Some(Instant::now());
+                    jobs::measure_junk(m);
+                }
+            }
+            Page::Sort => {
+                let stale = self.sort.made.is_none_or(|t| t.elapsed() > Duration::from_secs(180));
+                if (self.sort.job.is_none() || stale) && self.sort.reading.is_none() && !self.sort.running {
+                    self.analyse();
+                }
+                jobs::count_mess(m, self.sort.roots.clone());
+                jobs::history(m);
+            }
+            Page::Apps => jobs::programs(m),
+            Page::Power => jobs::power(m),
+            Page::Settings => {}
+        }
+    }
+
+    pub fn analyse(&mut self) {
+        let Some(root) = self.sort.roots.get(self.sort.at).cloned() else { return };
+        if let Some(p) = &self.sort.reading {
+            p.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.sort.job = None;
+        self.sort.failed = false;
+        self.sort.open.clear();
+        self.sort.learned.clear();
+        self.sort.menu = None;
+        self.sort.reading = Some(jobs::analyse(&self.mail, root, self.set.fresh_hours));
+    }
+
+    pub fn change(&mut self, f: impl FnOnce(&mut Settings)) {
+        f(&mut self.set);
+        if !self.demo {
+            state::save_settings(&self.set);
+        }
+        self.tell(Cmd::Settings(Box::new(self.set.clone())));
+    }
+
+    pub fn say(&mut self, text: impl Into<String>, good: bool, act: Option<(&'static str, ToastAct)>) {
+        self.toast = Some(Toast { text: text.into(), act, good, born: Instant::now() });
+    }
+
+    pub fn optimize(&mut self) {
+        if !self.optimizing {
+            self.optimizing = true;
+            self.tell(Cmd::Optimize { close: true });
+        }
+    }
+
+    pub fn junk_is_on(&self, k: &junk::Kind) -> bool {
+        let named = |v: &[String]| v.iter().any(|x| x == k.id);
+        named(&self.set.junk_on) || k.on && !named(&self.set.junk_off)
+    }
+
+    /// Bytes that the ticked kinds of junk would give back.
+    pub fn junk_total(&self) -> u64 {
+        junk::KINDS.iter().filter(|k| self.junk_is_on(k)).filter_map(|k| self.junk.get(k.id)).map(|t| t.bytes).sum()
+    }
+
+    pub fn refresh_growth(&mut self) {
+        let Some(g) = &self.growth else { return };
+        self.growers = g.report(self.period, 60);
+        let hidden = &self.set.ignore_growth;
+        self.growers.retain(|x| !hidden.iter().any(|h| h.eq_ignore_ascii_case(&x.path)));
+        self.big = g.big_files(200 * MB, 200);
+        self.big.retain(|b| {
+            let low = b.0.to_lowercase();
+            // Windows and programs own these; removing them by hand only breaks things.
+            !low[2..].starts_with(r"\windows\") && !low[2..].starts_with(r"\program files") && !low.contains(r"\windowsapps\")
+                && !low.ends_with(r"\pagefile.sys") && !low.ends_with(r"\hiberfil.sys") && !low.ends_with(r"\swapfile.sys")
+                && !low.contains(r"\$recycle.bin\") && !low.contains(r"\system volume information\")
+        });
+        self.big_on.retain(|p| self.big.iter().any(|b| b.0 == *p));
+    }
+
+    /// Programs that have not been opened for three months.
+    pub fn is_forgotten(a: &Program, now: i64) -> bool {
+        const LONG: i64 = 90 * DAY;
+        !a.component && a.last_used.is_some_and(|t| now - t > LONG)
+    }
+
+    /// Turned-on startup entries that rarely earn their place.
+    pub fn is_startup_waste(&self, e: &startup::Entry) -> bool {
+        e.on && !e.is_protected() && e.role.is_some_and(|r| r.is_dead_weight())
+    }
+
+    fn advise(&mut self) {
+        let now = crate::sys::now();
+        let mut f = advisor::Facts { memory_load: self.live.memory.load, leak: self.live.leak.clone(), ..Default::default() };
+        for g in self.groups.iter().filter(|g| g.verdict == Verdict::Unneeded) {
+            f.unneeded.0 += 1;
+            f.unneeded.1 += g.memory;
+        }
+        f.junk = self.junk_total();
+        f.messy = self.sort.roots.first().and_then(|r| self.mess.get(r)).copied().unwrap_or(0);
+        if let Some(j) = &self.sort.job {
+            f.removable = j.plan.decisions.iter().filter(|d| matches!(d.action, Action::Trash(_))).map(|d| j.entries[d.entry].size).sum();
+        }
+        if let Some(g) = &self.growth {
+            let week = g.report(Period::Week, 1);
+            f.grower = week.first().map(|w| (crate::core::places::describe(&w.path).name, w.delta));
+        }
+        f.tight = self
+            .live
+            .drives
+            .iter()
+            .map(|d| (d.letter, d.free, d.total, self.growth.as_ref().and_then(|g| g.days_left(d.letter))))
+            .min_by(|a, b| (a.1 as f64 / a.2 as f64).total_cmp(&(b.1 as f64 / b.2 as f64)));
+        for a in self.programs.iter().flatten().filter(|a| Self::is_forgotten(a, now)) {
+            f.forgotten.0 += 1;
+            f.forgotten.1 += a.bytes;
+        }
+        f.uptime = battery::uptime();
+        f.startup = self.startup.iter().flatten().filter(|e| self.is_startup_waste(e)).count();
+        self.tips = advisor::tips(&f, 4);
+    }
+
+    /// Takes in finished work.
+    pub fn read_mail(&mut self) {
+        while let Ok(m) = self.rx.try_recv() {
+            self.receive(m);
+        }
+        if self.shown && !self.demo {
+            self.advise();
+        }
+    }
+
+    fn receive(&mut self, m: Msg) {
+        match m {
+            Msg::Live(mut l) => {
+                if let Some(g) = l.groups.take() {
+                    self.groups = g;
+                }
+                for (q, v) in [(&mut self.ram, l.memory.load as f32), (&mut self.cpu, l.cpu)] {
+                    q.push_back(v);
+                    while q.len() > 121 {
+                        q.pop_front();
+                    }
+                }
+                self.live = *l;
+                if self.page == Page::Power && self.power_at.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
+                    self.power_at = Some(Instant::now());
+                    jobs::power(&self.mail);
+                }
+            }
+            Msg::Optimized { freed, trimmed, closed } => {
+                self.optimizing = false;
+                self.gained = Some((freed, Instant::now()));
+                let names: Vec<&str> = closed.iter().map(|c| c.name.as_str()).collect();
+                let act = (!closed.is_empty()).then(|| ("Mở lại", ToastAct::Reopen(closed.iter().map(|c| c.target.clone()).collect())));
+                // Below this it is measuring noise, so do not claim a gain.
+                let back = freed >= 30 * MB;
+                let text = match (back, closed.len()) {
+                    (true, 0) => format!("Trả lại {} RAM", fmt::bytes(freed)),
+                    (true, 1) => format!("Trả lại {} RAM · đã đóng {}", fmt::bytes(freed), names[0]),
+                    (true, n) => format!("Trả lại {} RAM · đã đóng {n} app", fmt::bytes(freed)),
+                    (false, 0) if trimmed == 0 => "RAM đã gọn sẵn".to_owned(),
+                    (false, 0) => "Đã thu gọn, RAM gần như không đổi".to_owned(),
+                    (false, n) => format!("Đã đóng {n} app"),
+                };
+                self.say(text, true, act);
+            }
+            Msg::Closed { done, failed, freed } => {
+                self.closing = false;
+                self.spared.clear();
+                let act = (!done.is_empty()).then(|| ("Mở lại", ToastAct::Reopen(done.iter().map(|c| c.target.clone()).collect())));
+                let what = if done.len() == 1 { done[0].name.clone() } else { format!("{} app", done.len()) };
+                let text = match (done.is_empty(), failed) {
+                    (true, _) => "App chưa đóng, có thể đang hỏi lưu file".to_owned(),
+                    (false, 0) if freed >= 20 * MB => format!("Đã đóng {what} · trả lại {}", fmt::bytes(freed)),
+                    (false, 0) => format!("Đã đóng {what}"),
+                    (false, n) => format!("Đã đóng {what}, còn {n} app chưa đóng"),
+                };
+                self.say(text, failed == 0, act);
+            }
+            Msg::Junk(id, t) => {
+                self.junk.insert(id, t);
+            }
+            Msg::Cleaned { bytes, declined } => {
+                self.cleaning = false;
+                let text = match (bytes >= MB, declined) {
+                    (true, false) => format!("Đã dọn {}", fmt::bytes(bytes)),
+                    (true, true) => format!("Đã dọn {}, bỏ qua phần cần quyền quản trị", fmt::bytes(bytes)),
+                    (false, true) => "Chưa dọn vì chưa được cấp quyền".to_owned(),
+                    (false, false) => "Không còn gì để dọn".to_owned(),
+                };
+                self.say(text, !declined, None);
+            }
+            Msg::Growth(g) => {
+                self.growth = Some(g);
+                self.refresh_growth();
+            }
+            Msg::ScanEnded => self.scan = None,
+            Msg::Mess(root, n) => {
+                self.mess.insert(root, n);
+            }
+            Msg::Analysed(root, job) => {
+                if self.sort.roots.get(self.sort.at) == Some(&root) {
+                    self.sort.reading = None;
+                    self.sort.failed = job.is_none();
+                    self.sort.job = job;
+                    self.sort.made = Some(Instant::now());
+                    self.sort.tab = 0;
+                }
+            }
+            Msg::Sorted(o) => {
+                self.sort.running = false;
+                let mut parts = Vec::new();
+                if o.moved > 0 {
+                    parts.push(format!("xếp {} mục", fmt::count(o.moved)));
+                }
+                if o.trashed > 0 {
+                    parts.push(format!("bỏ {} ({})", fmt::count(o.trashed), fmt::bytes(o.freed)));
+                }
+                let mut text = if parts.is_empty() { "Chưa có gì thay đổi".to_owned() } else { format!("Đã {}", parts.join(", ")) };
+                if o.skipped > 0 {
+                    text.push_str(&format!(" · {} mục đang bận", o.skipped));
+                }
+                let act = (o.id != 0).then_some(("Hoàn tác", ToastAct::Undo(o.id)));
+                self.say(text, o.moved + o.trashed > 0, act);
+                if self.shown {
+                    self.analyse();
+                } else {
+                    self.sort.job = None;
+                }
+            }
+            Msg::AutoSorted(root, n) => {
+                let name = root.rsplit('\\').next().unwrap_or(&root).to_owned();
+                self.notice = Some(("Đã xếp gọn".into(), format!("{n} file trong {name}. Hoàn tác được trong mục Sắp xếp.")));
+            }
+            Msg::Undone(good, bad) => {
+                self.sheet = None;
+                let text = match (good, bad) {
+                    (0, 0) => "Không còn gì để hoàn tác".to_owned(),
+                    (g, 0) => format!("Đã đưa {} mục về chỗ cũ", fmt::count(g)),
+                    (g, b) => format!("Đã đưa về {g} mục, {b} mục không khôi phục được"),
+                };
+                self.say(text, bad == 0, None);
+                if self.page == Page::Sort {
+                    self.analyse();
+                }
+            }
+            Msg::History(h) => self.history = h,
+            Msg::Installed(v) => self.programs = Some(v),
+            Msg::Startup(v) => self.startup = Some(v),
+            Msg::StartupFailed(n) => self.say(format!("Chưa đổi được {n}"), false, None),
+            Msg::Power(p) => self.power = Some(p),
+            Msg::Icon(k, Some(p)) => self.pictures.push((k, p)),
+            Msg::Icon(..) => {}
+            Msg::Folder(p) => {
+                if !organizer::is_allowed(&p) {
+                    self.say("Thư mục này không nên sắp xếp", false, None);
+                } else if let Some(i) = self.sort.roots.iter().position(|r| r.eq_ignore_ascii_case(&p)) {
+                    self.sort.at = i;
+                    self.analyse();
+                } else {
+                    self.sort.roots.push(p.clone());
+                    self.sort.at = self.sort.roots.len() - 1;
+                    self.change(|s| s.folders.push(p));
+                    self.analyse();
+                }
+            }
+            Msg::Trashed(v) => {
+                let (mut n, mut bytes) = (0, 0);
+                let total = v.len();
+                for (p, size, ok) in v {
+                    if ok {
+                        n += 1;
+                        bytes += size;
+                        if let Some(g) = &mut self.growth {
+                            g.forget(&p);
+                        }
+                    }
+                }
+                if let Some(g) = self.growth.as_ref().filter(|_| n > 0) {
+                    jobs::save_growth(g);
+                }
+                self.refresh_growth();
+                let text = if n == 0 {
+                    "Chưa bỏ được: file đang mở hoặc quá lớn cho Thùng rác".to_owned()
+                } else if n < total {
+                    format!("Đã bỏ {n}/{total} mục vào Thùng rác")
+                } else {
+                    format!("Đã bỏ {} vào Thùng rác", fmt::bytes(bytes))
+                };
+                self.say(text, n > 0, None);
+            }
+        }
+    }
+
+    // ---- frame -----------------------------------------------------------------------
+
+    pub fn is_dark(&self, system_dark: bool) -> bool {
+        match self.set.look {
+            Look::Auto => system_dark,
+            Look::Light => false,
+            Look::Dark => true,
+        }
+    }
+
+    pub fn draw(&mut self, ui: &mut Ui) {
+        for (k, p) in self.pictures.drain(..) {
+            ui.g.add_image(&k, &p);
+        }
+        for k in ui.i.keys.clone() {
+            if let crate::ui::Key::Page(n) = k {
+                if let Some(p) = Page::ALL.get(n) {
+                    self.go(*p);
+                }
+            }
+        }
+        let mut body = ui.area;
+        let rail = body.left(92.0);
+        self.rail(ui, rail);
+
+        body.skip(40.0);
+        let body = Rect { w: body.w - 28.0, ..body };
+        let body = Rect { x: body.x + 8.0, w: body.w - 8.0, ..body };
+        // New pages rise into place.
+        let age = self.entered.elapsed().as_secs_f32();
+        let t = if ui.m.still { 1.0 } else { (age / 0.2).min(1.0) };
+        let ease = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+        if t < 1.0 {
+            ui.again();
+        }
+        ui.g.fade = ease;
+        let body = body.shift(0.0, (1.0 - ease) * 10.0);
+        pages::draw(self, ui, body);
+        ui.g.fade = 1.0;
+        self.draw_sheet(ui);
+        self.draw_toast(ui);
+        let want = std::mem::take(&mut ui.m.want);
+        if !want.is_empty() && !self.demo {
+            jobs::pictures(&self.mail, want);
+        }
+    }
+
+    fn rail(&mut self, ui: &mut Ui, r: Rect) {
+        let accent = ui.t.accent;
+        let mut c = r.pad(8.0, 0.0);
+        c.skip(18.0);
+        let logo = c.top(30.0).middle(30.0, 30.0);
+        ui.g.fill(logo, 9.0, accent);
+        let on = ui.t.on_accent;
+        ui.icon(Icon::Mark, logo, 20.0, on);
+        c.skip(18.0);
+        let step = ((r.h - 66.0 - 70.0) / 7.0).clamp(54.0, 64.0);
+        let slot = |p: Page| -> Rect {
+            if p == Page::Settings {
+                Rect::new(c.x, r.bottom() - 66.0, c.w, 58.0)
+            } else {
+                Rect::new(c.x, c.y + p as usize as f32 * step, c.w, 58.0)
+            }
+        };
+        let y = ui.anim(id("rail"), slot(self.page).y, 20.0);
+        let soft = ui.t.accent_soft;
+        ui.g.fill(Rect::new(r.x + r.w / 2.0 - 27.0, y + 3.0, 54.0, 31.0), 15.5, soft);
+        for p in Page::ALL {
+            let b = slot(p);
+            let me = id(("rail", p as usize));
+            let q = ui.touch(me, b);
+            let on = p == self.page;
+            let h = ui.anim(me ^ 1, if on { 1.0 } else if q.hover { 0.7 } else { 0.0 }, 20.0);
+            let base = if on { ui.t.accent } else { ui.t.text };
+            let color = ui.t.muted.mix(base, h);
+            ui.icon(p.icon(), Rect::new(b.x, b.y + 3.0, b.w, 31.0), 22.0, color);
+            ui.text_mid(p.label(), Font::Tiny, Rect::new(b.x - 6.0, b.y + 37.0, b.w + 12.0, 16.0), color);
+            if q.focus {
+                ui.g.stroke(b, 12.0, accent, 2.0);
+            }
+            // A quiet dot where something waits.
+            let badge = match p {
+                Page::Background => self.groups.iter().any(|g| g.verdict == Verdict::Unneeded),
+                _ => false,
+            };
+            if badge && !on {
+                let warn = ui.t.warn;
+                ui.g.dot(b.x + b.w / 2.0 + 13.0, b.y + 9.0, 3.0, warn);
+            }
+            if q.click {
+                self.go(p);
+            }
+        }
+    }
+
+    fn draw_toast(&mut self, ui: &mut Ui) {
+        let Some(t) = &self.toast else { return };
+        let life = if t.act.is_some() { 9.0 } else { 4.5 };
+        let age = t.born.elapsed().as_secs_f32();
+        if age > life {
+            self.toast = None;
+            return;
+        }
+        let show = if ui.m.still { 1.0 } else { ((age / 0.18).min(1.0)).min((life - age) / 0.25).clamp(0.0, 1.0) };
+        if show < 1.0 {
+            ui.again();
+        }
+        ui.wake_in((((life - 0.25 - age).max(0.02)) * 1000.0) as u32);
+        let (bg, fg, act) = if ui.t.dark {
+            (ui.t.line.mix(ui.t.text, 0.1), ui.t.text, ui.t.accent)
+        } else {
+            (ui.t.text, ui.t.surface, Color::hex(0x7FD9C2))
+        };
+        let label = t.act.as_ref().map(|a| a.0);
+        let act_w = label.map_or(0.0, |l| ui.g.width(l, Font::Strong) + 28.0);
+        let w = (ui.g.width(&t.text, Font::Body) + 62.0 + act_w).min(ui.area.w - 120.0);
+        let mid = 92.0 + (ui.area.w - 92.0) / 2.0;
+        let r = Rect::new(mid - w / 2.0, ui.area.h - 66.0 + (1.0 - show) * 14.0, w, 44.0);
+        ui.g.fade = show;
+        ui.g.fill(r, 14.0, bg);
+        let mut c = r.pad(16.0, 0.0);
+        let at = c.left(18.0);
+        let (i, tint) = if t.good { (Icon::Check, act) } else { (Icon::Warn, Color::hex(0xF0B678)) };
+        ui.icon(i, at, 18.0, tint);
+        c.left(10.0);
+        let mut hit = false;
+        if let Some(l) = label {
+            let b = Rect { w: act_w, ..c.tail(act_w - 8.0) }.pad(0.0, 5.0);
+            let me = id("toast");
+            let layer = ui.layer;
+            ui.layer = 1;
+            let q = ui.touch(me, b);
+            ui.layer = layer;
+            let h = ui.anim(me ^ 1, if q.hover { 1.0 } else { 0.0 }, 20.0);
+            ui.g.fill(b, 9.0, act.alpha(0.1 + 0.1 * h));
+            ui.text_mid(l, Font::Strong, b, act);
+            hit = q.click;
+            c.tail(10.0);
+        }
+        let text = t.text.clone();
+        ui.g.text(&text, Font::Body, Rect { w: c.w + 4.0, ..c }, fg, Align::Left);
+        ui.g.fade = 1.0;
+        if hit {
+            match self.toast.take().and_then(|t| t.act).map(|a| a.1) {
+                Some(ToastAct::Undo(id)) => jobs::undo(&self.mail, id),
+                Some(ToastAct::Reopen(v)) => jobs::open(&self.mail, v),
+                Some(ToastAct::Open(p)) => jobs::reveal(&self.mail, p),
+                None => {}
+            }
+        }
+    }
+
+    fn draw_sheet(&mut self, ui: &mut Ui) {
+        let Some(sheet) = self.sheet.take() else { return };
+        ui.block_below(crate::ui::ctx::LAYER_SHEET);
+        ui.layer = crate::ui::ctx::LAYER_SHEET;
+        let show = ui.anim_from(id("sheet"), 0.0, 1.0, 18.0);
+        let scrim = ui.t.scrim;
+        ui.g.fade = show;
+        ui.g.fill(ui.area, 0.0, scrim);
+        let (w, h) = match &sheet {
+            Sheet::History => (520.0, 460.0f32.min(ui.area.h - 80.0)),
+            Sheet::Trash { .. } => (420.0, 212.0),
+        };
+        let r = ui.area.middle(w, h).shift(0.0, (1.0 - show) * 14.0);
+        let (bg, line, hair) = (ui.t.surface, ui.t.line, ui.g.hair());
+        ui.g.fill(r, 18.0, bg);
+        ui.g.stroke(r, 18.0, line, hair);
+        let outside = ui.i.pressed && ui.i.mouse.is_some_and(|p| !r.contains(p)) && show > 0.6;
+        let mut open = !(outside || ui.take_key(crate::ui::Key::Escape));
+        match &sheet {
+            Sheet::History => open &= pages::history(self, ui, r.inset(22.0)),
+            Sheet::Trash { title, detail, items } => {
+                let mut c = r.inset(24.0);
+                ui.badge(Icon::Trash, c.top(40.0).left(40.0), Tone::Danger);
+                c.skip(14.0);
+                let (text, muted) = (ui.t.text, ui.t.muted);
+                ui.text(title, Font::Head, c.top(22.0), text);
+                c.skip(2.0);
+                ui.text(detail, Font::Small, c.top(20.0), muted);
+                let mut b = c.end(38.0);
+                let w = ui.button_width("Vào Thùng rác", None);
+                if ui.button(id("sheet yes"), b.tail(w), "Vào Thùng rác", None, Kind::Danger) {
+                    jobs::trash(&self.mail, items.clone());
+                    open = false;
+                }
+                b.tail(10.0);
+                let w = ui.button_width("Để lại", None);
+                if ui.button(id("sheet no"), b.tail(w), "Để lại", None, Kind::Quiet) {
+                    open = false;
+                }
+            }
+        }
+        ui.g.fade = 1.0;
+        ui.layer = 0;
+        if open && self.sheet.is_none() {
+            self.sheet = Some(sheet);
+        } else if !open {
+            ui.again();
+        }
+    }
+}
+
+/// Is a drive nearly full?
+pub fn is_tight(free: u64, total: u64) -> bool {
+    free < 8 * GB || free * 10 < total
+}
