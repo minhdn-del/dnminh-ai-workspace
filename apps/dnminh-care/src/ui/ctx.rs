@@ -28,7 +28,6 @@ pub enum Key {
     PageDown,
     Home,
     End,
-    Backspace,
     Refresh,
     /// Ctrl and a digit.
     Page(usize),
@@ -40,17 +39,13 @@ pub struct Input {
     pub mouse: Option<(f32, f32)>,
     pub pressed: bool,
     pub released: bool,
+    /// Right button let go.
+    pub right: bool,
     pub wheel: f32,
     pub keys: Vec<Key>,
+    /// Typed characters in order, with U+0008 for a backspace: Vietnamese typing tools
+    /// erase and retype within one keystroke.
     pub text: String,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Cursor {
-    #[default]
-    Arrow,
-    Hand,
-    Text,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -63,13 +58,15 @@ struct Anim {
 struct Scroll {
     now: f32,
     to: f32,
+    /// Height of the content, measured while it was last drawn.
+    size: f32,
     /// Where inside the thumb the mouse took hold.
     grab: Option<f32>,
 }
 
 #[derive(Clone, Debug)]
 pub struct MenuItem {
-    pub icon: Icon,
+    pub icon: Option<Icon>,
     pub label: String,
     pub danger: bool,
 }
@@ -99,14 +96,21 @@ pub struct Memory {
     chosen: Option<(Id, usize)>,
     /// Clickable places of the last frame, so the title bar knows where not to drag.
     pub controls: Vec<Rect>,
-    pub cursor: Cursor,
     /// Icons wanted but not loaded yet.
     pub want: Vec<String>,
     pub asked: HashSet<String>,
     /// Windows' "show animations" is off.
     pub still: bool,
     last: Option<Instant>,
+    born: Option<Instant>,
     frame: u32,
+}
+
+impl Memory {
+    /// `still`: Windows was told not to animate.
+    pub fn new(still: bool) -> Memory {
+        Memory { still, ..Default::default() }
+    }
 }
 
 #[derive(Clone, Copy, Default, Debug)]
@@ -114,7 +118,32 @@ pub struct Touch {
     pub hover: bool,
     pub held: bool,
     pub click: bool,
+    /// Right-clicked.
+    pub alt: bool,
     pub focus: bool,
+}
+
+/// Room kept free for the scroll bar, so rows never sit under it.
+pub const GUTTER: f32 = 12.0;
+
+/// Strips handed out from top to bottom inside a scrolling view.
+pub struct Flow {
+    id: Id,
+    pub view: Rect,
+    top: f32,
+    y: f32,
+}
+
+impl Flow {
+    /// The next strip, or None when it is scrolled out of sight.
+    pub fn take(&mut self, h: f32) -> Option<Rect> {
+        let r = Rect::new(self.view.x, self.y, self.view.w - GUTTER, h);
+        self.y += h;
+        (r.bottom() > self.view.y && r.y < self.view.bottom()).then_some(r)
+    }
+    pub fn skip(&mut self, h: f32) {
+        self.y += h;
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -156,6 +185,8 @@ pub struct Ui<'a> {
     clips: Vec<Rect>,
     moving: bool,
     tip: Option<(Rect, String)>,
+    /// Bubble above a point of a chart.
+    note: Option<(f32, f32, String)>,
     /// Another frame is needed after this many milliseconds.
     wake: Option<u32>,
 }
@@ -169,10 +200,9 @@ impl<'a> Ui<'a> {
         m.frame = m.frame.wrapping_add(1);
         m.controls.clear();
         m.order.clear();
-        m.cursor = Cursor::Arrow;
         m.top = m.next_top;
         m.next_top = 0;
-        Ui { g, m, t, i, area, layer: 0, enabled: true, dt, clips: vec![], moving: false, tip: None, wake: None }
+        Ui { g, m, t, i, area, layer: 0, enabled: true, dt, clips: vec![], moving: false, tip: None, note: None, wake: None }
     }
 
     /// Finishes the frame. Returns whether to draw again: at once, or after some milliseconds.
@@ -263,6 +293,21 @@ impl<'a> Ui<'a> {
         a.now
     }
 
+    /// Is any part of a menu open right now?
+    pub fn has_menu(&self) -> bool {
+        self.m.menu.is_some()
+    }
+
+    /// Is the pointer over something that reacts to nothing but hovering?
+    pub fn over(&self, r: Rect) -> bool {
+        self.is_live() && self.mouse_in(r)
+    }
+
+    /// Seconds since the first frame, for things that keep moving.
+    pub fn time(&mut self) -> f32 {
+        self.m.born.get_or_insert_with(Instant::now).elapsed().as_secs_f32()
+    }
+
     fn mouse_in(&self, r: Rect) -> bool {
         self.i.mouse.is_some_and(|p| r.contains(p) && self.clips.last().is_none_or(|c| c.contains(p)))
     }
@@ -286,10 +331,7 @@ impl<'a> Ui<'a> {
         if focus && (self.take_key(Key::Enter) || self.take_key(Key::Space)) {
             click = true;
         }
-        if hover {
-            self.m.cursor = Cursor::Hand;
-        }
-        Touch { hover, held: held && hover, click, focus }
+        Touch { hover, held: held && hover, click, alt: hover && self.i.right, focus }
     }
 
     fn focus_ring(&mut self, r: Rect, radius: f32, on: bool) {
@@ -491,6 +533,30 @@ impl<'a> Ui<'a> {
         picked
     }
 
+    /// Value that opens a list of choices. Returns its width and what was picked.
+    pub fn select(&mut self, id: Id, x: f32, mid: f32, value: &str, names: &[String], at: Option<usize>) -> (f32, Option<usize>) {
+        let w = self.g.width(value, Font::Strong) + 36.0;
+        let r = Rect::new(x, mid - 15.0, w, 30.0);
+        let q = self.touch(id, r);
+        let h = self.anim(id ^ 1, if q.hover { 1.0 } else { 0.0 }, 22.0);
+        let (bg, text, muted) = (self.t.sunken.mix(self.t.line, 0.45 + 0.4 * h), self.t.text, self.t.muted);
+        self.g.fill(r, 9.0, bg);
+        let mut c = r.pad(11.0, 0.0);
+        let down = c.tail(12.0);
+        self.text(value, Font::Strong, Rect { w: c.w + 4.0, ..c }, text);
+        self.icon(Icon::Down, down, 13.0, muted);
+        self.focus_ring(r, 9.0, q.focus);
+        if q.click {
+            let items = names
+                .iter()
+                .enumerate()
+                .map(|(i, n)| MenuItem { icon: (Some(i) == at).then_some(Icon::Check), label: n.clone(), danger: false })
+                .collect();
+            self.open_menu(id, r, items);
+        }
+        (w, self.picked(id))
+    }
+
     pub fn segments_width(&mut self, labels: &[String]) -> f32 {
         labels.iter().map(|l| self.g.width(l, Font::Strong) + 28.0).sum::<f32>() + 6.0
     }
@@ -521,13 +587,12 @@ impl<'a> Ui<'a> {
     /// Search field that takes whatever is typed on the page.
     pub fn search(&mut self, id: Id, r: Rect, value: &mut String, hint: &str) {
         if self.is_live() {
-            for _ in 0..self.i.keys.iter().filter(|k| **k == Key::Backspace).count() {
-                value.pop();
-            }
-            if !self.i.text.is_empty() {
-                let more: String = self.i.text.drain(..).collect();
-                value.push_str(more.trim_start_matches(|c| value.is_empty() && c == ' '));
-                *value = value.chars().take(60).collect();
+            for c in std::mem::take(&mut self.i.text).chars() {
+                if c == '\u{8}' {
+                    value.pop();
+                } else if !(value.is_empty() && c == ' ') && value.chars().count() < 60 {
+                    value.push(c);
+                }
             }
             if !value.is_empty() && self.take_key(Key::Escape) {
                 value.clear();
@@ -558,9 +623,8 @@ impl<'a> Ui<'a> {
 
     // ---- scrolling -------------------------------------------------------------------
 
-    /// Starts a scrolling view and returns how far it is scrolled.
-    pub fn scroll(&mut self, id: Id, view: Rect, content: f32) -> f32 {
-        let most = (content - view.h).max(0.0);
+    /// Starts a scrolling view. Take strips from the result, then hand it to `scroll_end`.
+    pub fn scroll(&mut self, id: Id, view: Rect) -> Flow {
         let live = self.is_live();
         let over = live && self.mouse_in(view);
         let page = view.h * 0.85;
@@ -585,6 +649,7 @@ impl<'a> Ui<'a> {
         let dt = self.dt;
         let still = self.m.still;
         let s = self.m.scrolls.entry(id).or_default();
+        let most = (s.size - view.h).max(0.0);
         s.to = (s.to + by).clamp(0.0, most);
         let gap = s.to - s.now;
         if gap.abs() < 0.4 || still || s.grab.is_some() {
@@ -594,24 +659,31 @@ impl<'a> Ui<'a> {
             self.moving = true;
         }
         s.now = s.now.clamp(0.0, most);
-        let at = self.g.snap(s.now);
+        let y = view.y - self.g.snap(s.now);
         let r = self.clips.last().map_or(view, |c| c.overlap(view));
         self.clips.push(r);
         self.g.clip(view);
-        at
+        Flow { id, view, top: y, y }
     }
 
-    pub fn scroll_end(&mut self, id: Id, view: Rect, content: f32) {
+    pub fn scroll_end(&mut self, f: Flow) {
+        let (id, view) = (f.id, f.view);
+        let content = f.y - f.top;
         self.g.unclip();
         self.clips.pop();
+        let s = self.m.scrolls.entry(id).or_default();
+        if (s.size - content).abs() > 0.5 {
+            s.size = content;
+            self.moving = true;
+        }
+        let s = *s;
         if content <= view.h + 1.0 {
             return;
         }
         let most = content - view.h;
         let track = Rect::new(view.right() - 10.0, view.y + 2.0, 10.0, view.h - 4.0);
         let len = (track.h * view.h / content).max(36.0);
-        let s = self.m.scrolls.get(&id).copied().unwrap_or_default();
-        let top = track.y + (track.h - len) * (s.now / most);
+        let top = track.y + (track.h - len) * (s.now / most).min(1.0);
         let thumb = Rect::new(track.x, top, track.w, len);
         let live = self.is_live();
         let mouse = self.i.mouse;
@@ -639,7 +711,7 @@ impl<'a> Ui<'a> {
                 s.grab = None;
             }
         }
-        let shown = self.anim(id ^ 7, if held { 1.0 } else if over { 0.8 } else if near { 0.45 } else { 0.0 }, 12.0);
+        let shown = self.anim(id ^ 7, if held { 1.0 } else if over { 0.8 } else if near { 0.5 } else { 0.25 }, 12.0);
         let wide = self.anim(id ^ 8, if held || over { 6.0 } else { 3.0 }, 20.0);
         let c = self.t.faint.alpha(shown * 0.8);
         self.g.fill(Rect::new(track.right() - wide - 2.0, top, wide, len), wide / 2.0, c);
@@ -676,16 +748,29 @@ impl<'a> Ui<'a> {
         }
     }
 
+    /// Shows a reading above a point, on top of everything else.
+    pub fn note(&mut self, x: f32, y: f32, text: &str) {
+        self.note = Some((x, y, text.to_owned()));
+    }
+
     fn draw_tip(&mut self) {
+        if let Some((x, y, s)) = self.note.take() {
+            let w = self.g.width(&s, Font::Small) + 20.0;
+            let r = Rect::new((x - w / 2.0).clamp(8.0, self.area.w - w - 8.0), (y - 28.0).max(4.0), w, 28.0);
+            self.bubble(r, &s);
+        }
         let Some((at, s)) = self.tip.take() else { return };
         let w = (self.g.width(&s, Font::Small) + 20.0).min(self.area.w - 16.0);
         let x = (at.center().0 - w / 2.0).clamp(8.0, self.area.w - w - 8.0);
         let below = at.bottom() + 6.0;
         let y = if below + 28.0 > self.area.h - 4.0 { at.y - 34.0 } else { below };
-        let r = Rect::new(x, y, w, 28.0);
+        self.bubble(Rect::new(x, y, w, 28.0), &s);
+    }
+
+    fn bubble(&mut self, r: Rect, s: &str) {
         let (bg, fg) = if self.t.dark { (self.t.line.mix(self.t.text, 0.12), self.t.text) } else { (self.t.text, self.t.surface) };
         self.g.fill(r, 8.0, bg);
-        self.text_mid(&s, Font::Small, r.pad(6.0, 0.0), fg);
+        self.text_mid(s, Font::Small, r.pad(6.0, 0.0), fg);
     }
 
     pub fn open_menu(&mut self, owner: Id, at: Rect, items: Vec<MenuItem>) {
@@ -713,11 +798,13 @@ impl<'a> Ui<'a> {
         let row = 34.0;
         let mut w: f32 = 120.0;
         for i in &menu.items {
-            w = w.max(self.g.width(&i.label, Font::Body) + 58.0);
+            w = w.max(self.g.width(&i.label, Font::Body) + 66.0);
         }
         let h = menu.items.len() as f32 * row + 12.0;
-        let x = (menu.at.right() - w).clamp(8.0, self.area.w - w - 8.0);
-        let below = menu.at.bottom() + 4.0;
+        // From a button it lines up with the button's right edge; from the pointer it opens rightwards.
+        let x = if menu.at.w > 0.0 { menu.at.right() - w } else { menu.at.x + 1.0 };
+        let x = x.clamp(8.0, self.area.w - w - 8.0);
+        let below = menu.at.bottom() + if menu.at.h > 0.0 { 4.0 } else { 0.0 };
         let y = if below + h > self.area.h - 8.0 { (menu.at.y - h - 4.0).max(8.0) } else { below };
         let show = self.anim_from(menu.owner ^ 0x3E, 0.0, 1.0, 24.0);
         let r = Rect::new(x, y - 6.0 * (1.0 - show), w, h);
@@ -741,7 +828,9 @@ impl<'a> Ui<'a> {
             let mut c = b.pad(10.0, 0.0);
             let at = c.left(18.0);
             let ic = if i.danger { fg } else { self.t.muted };
-            self.icon(i.icon, at, 17.0, ic);
+            if let Some(k) = i.icon {
+                self.icon(k, at, 17.0, ic);
+            }
             c.left(10.0);
             self.text(&i.label, Font::Body, c, fg);
             if q.click {

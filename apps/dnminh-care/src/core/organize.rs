@@ -117,6 +117,13 @@ pub enum Action {
     Stay(Stay),
 }
 
+impl Action {
+    /// Changes something when the plan runs.
+    pub fn is_doing(&self) -> bool {
+        matches!(self, Action::Move | Action::Trash(_))
+    }
+}
+
 /// Why a destination was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {

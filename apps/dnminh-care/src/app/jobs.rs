@@ -1,7 +1,6 @@
 //! Work that takes longer than a frame. Each job runs on its own thread and mails the result.
 
 use super::mail::{Mail, Msg, Power};
-use super::state;
 use crate::core::growth::Growth;
 use crate::core::organize::{Action, Decision, Entry};
 use crate::core::settings::Settings;
@@ -224,6 +223,13 @@ pub fn open(mail: &Mail, targets: Vec<String>) {
         for t in targets {
             files::open(&t);
         }
+    });
+}
+
+/// Restarts Windows. Programs still get to ask about unsaved work.
+pub fn restart(mail: &Mail) {
+    job("restart", mail, |_| {
+        elevate::start(&format!(r"{}\System32\shutdown.exe", crate::sys::windir()), "/r /t 0");
     });
 }
 

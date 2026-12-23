@@ -7,6 +7,8 @@ pub mod mail;
 pub mod monitor;
 mod pages;
 pub mod state;
+pub mod tray;
+pub mod window;
 
 use crate::core::advisor::{self, Tip};
 use crate::core::apps::{Group, Verdict};
@@ -71,6 +73,7 @@ struct Toast {
 /// Something in front of the page that needs an answer.
 pub enum Sheet {
     History,
+    Restart,
     Trash { title: String, detail: String, items: Vec<(String, u64)> },
 }
 
@@ -125,6 +128,8 @@ pub struct App {
     pub big_on: HashSet<String>,
     pub junk: HashMap<&'static str, Tally>,
     junk_at: Option<Instant>,
+    /// Does this app start with Windows? Read when settings open.
+    own_startup: bool,
     pub cleaning: bool,
 
     pub sort: SortState,
@@ -184,6 +189,7 @@ impl App {
             big_on: HashSet::new(),
             junk: HashMap::new(),
             junk_at: None,
+            own_startup: false,
             cleaning: false,
             sort: SortState { roots, ..Default::default() },
             mess: HashMap::new(),
@@ -248,6 +254,13 @@ impl App {
         }
     }
 
+    /// Minimised: keep everything on screen as it was, but stop sampling every second.
+    pub fn rest(&self, on: bool) {
+        if self.shown {
+            self.tell(Cmd::Visible(!on));
+        }
+    }
+
     pub fn go(&mut self, p: Page) {
         if self.page != p {
             self.page = p;
@@ -263,7 +276,7 @@ impl App {
             return;
         }
         self.tell(Cmd::Detail(matches!(self.page, Page::Memory | Page::Background | Page::Power)));
-        let m = &self.mail;
+        let m = &self.mail.clone();
         match self.page {
             Page::Home => {
                 if self.junk_at.is_none_or(|t| t.elapsed() > Duration::from_secs(600)) {
@@ -305,7 +318,18 @@ impl App {
             }
             Page::Apps => jobs::programs(m),
             Page::Power => jobs::power(m),
-            Page::Settings => {}
+            Page::Settings => self.own_startup = startup::own_on(),
+        }
+    }
+
+    pub fn own_startup(&self) -> bool {
+        self.own_startup
+    }
+    pub fn set_own_startup(&mut self, on: bool) {
+        if self.demo || startup::set_own(on) {
+            self.own_startup = on;
+        } else {
+            self.say("Windows chưa cho đổi mục này", false, None);
         }
     }
 
@@ -337,7 +361,59 @@ impl App {
     pub fn optimize(&mut self) {
         if !self.optimizing {
             self.optimizing = true;
-            self.tell(Cmd::Optimize { close: true });
+            // Closing apps needs the "open again" button at hand, so not from the tray.
+            self.tell(Cmd::Optimize { close: self.shown });
+        }
+    }
+
+    pub fn close_app(&mut self, g: &Group) {
+        self.closing = true;
+        self.tell(Cmd::Close(vec![g.key.clone()]));
+    }
+
+    /// Shows the change at once; the real state follows when Windows confirms it.
+    pub fn set_startup(&mut self, e: &startup::Entry, on: bool) {
+        for x in self.startup.iter_mut().flatten().filter(|x| x.id == e.id && x.source == e.source) {
+            x.on = on;
+        }
+        if !self.demo {
+            jobs::set_startup(&self.mail, e.clone(), on);
+        }
+    }
+
+    pub fn ask_trash(&mut self, items: Vec<(String, u64)>) {
+        self.sheet = Some(pages::trash_sheet(items));
+    }
+
+    pub fn clean(&mut self) {
+        let ids: Vec<&'static str> = junk::KINDS.iter().filter(|k| self.junk_is_on(k)).map(|k| k.id).collect();
+        if !ids.is_empty() && !self.cleaning {
+            self.cleaning = true;
+            jobs::clean_junk(&self.mail, ids);
+        }
+    }
+
+    pub fn toggle_junk(&mut self, k: &junk::Kind) {
+        let on = !self.junk_is_on(k);
+        let (id, default) = (k.id, k.on);
+        self.change(|s| {
+            s.junk_on.retain(|x| x != id);
+            s.junk_off.retain(|x| x != id);
+            // Only differences from the default are stored.
+            match (on, default) {
+                (true, false) => s.junk_on.push(id.to_owned()),
+                (false, true) => s.junk_off.push(id.to_owned()),
+                _ => {}
+            }
+        });
+    }
+
+    pub fn remove_folder(&mut self, path: &str) {
+        self.change(|s| s.folders.retain(|f| f != path));
+        if let Some(i) = self.sort.roots.iter().position(|r| r == path) {
+            self.sort.roots.remove(i);
+            self.sort.at = 0;
+            self.sort.job = None;
         }
     }
 
@@ -436,6 +512,11 @@ impl App {
                     self.power_at = Some(Instant::now());
                     jobs::power(&self.mail);
                 }
+            }
+            Msg::Optimized { freed, .. } if !self.shown => {
+                self.optimizing = false;
+                let text = if freed >= 30 * MB { format!("Trả lại {} RAM", fmt::bytes(freed)) } else { "RAM đã gọn sẵn".to_owned() };
+                self.notice = Some((text, String::new()));
             }
             Msg::Optimized { freed, trimmed, closed } => {
                 self.optimizing = false;
@@ -607,9 +688,11 @@ impl App {
         let rail = body.left(92.0);
         self.rail(ui, rail);
 
-        body.skip(40.0);
-        let body = Rect { w: body.w - 28.0, ..body };
-        let body = Rect { x: body.x + 8.0, w: body.w - 8.0, ..body };
+        body.skip(44.0);
+        body.end(22.0);
+        // Very wide windows keep lines short enough to read across.
+        let w = (body.w - 34.0).min(1180.0);
+        let body = Rect { x: body.x + 6.0 + (body.w - 34.0 - w) / 2.0, w, ..body };
         // New pages rise into place.
         let age = self.entered.elapsed().as_secs_f32();
         let t = if ui.m.still { 1.0 } else { (age / 0.2).min(1.0) };
@@ -743,8 +826,8 @@ impl App {
         ui.g.fade = show;
         ui.g.fill(ui.area, 0.0, scrim);
         let (w, h) = match &sheet {
-            Sheet::History => (520.0, 460.0f32.min(ui.area.h - 80.0)),
-            Sheet::Trash { .. } => (420.0, 212.0),
+            Sheet::History => (520.0, (98.0 + self.history.len().max(2) as f32 * 56.0).min(ui.area.h - 96.0).min(500.0)),
+            Sheet::Trash { .. } | Sheet::Restart => (420.0, 212.0),
         };
         let r = ui.area.middle(w, h).shift(0.0, (1.0 - show) * 14.0);
         let (bg, line, hair) = (ui.t.surface, ui.t.line, ui.g.hair());
@@ -754,24 +837,22 @@ impl App {
         let mut open = !(outside || ui.take_key(crate::ui::Key::Escape));
         match &sheet {
             Sheet::History => open &= pages::history(self, ui, r.inset(22.0)),
-            Sheet::Trash { title, detail, items } => {
-                let mut c = r.inset(24.0);
-                ui.badge(Icon::Trash, c.top(40.0).left(40.0), Tone::Danger);
-                c.skip(14.0);
-                let (text, muted) = (ui.t.text, ui.t.muted);
-                ui.text(title, Font::Head, c.top(22.0), text);
-                c.skip(2.0);
-                ui.text(detail, Font::Small, c.top(20.0), muted);
-                let mut b = c.end(38.0);
-                let w = ui.button_width("Vào Thùng rác", None);
-                if ui.button(id("sheet yes"), b.tail(w), "Vào Thùng rác", None, Kind::Danger) {
+            Sheet::Trash { title, detail, items } => match ask(ui, r, Icon::Trash, title, detail, "Vào Thùng rác", "Để lại") {
+                Some(true) => {
                     jobs::trash(&self.mail, items.clone());
                     open = false;
                 }
-                b.tail(10.0);
-                let w = ui.button_width("Để lại", None);
-                if ui.button(id("sheet no"), b.tail(w), "Để lại", None, Kind::Quiet) {
-                    open = false;
+                Some(false) => open = false,
+                None => {}
+            },
+            Sheet::Restart => {
+                match ask(ui, r, Icon::Power, "Khởi động lại máy?", "Nhớ lưu việc đang làm trước", "Khởi động lại", "Để sau") {
+                    Some(true) => {
+                        jobs::restart(&self.mail);
+                        open = false;
+                    }
+                    Some(false) => open = false,
+                    None => {}
                 }
             }
         }
@@ -783,6 +864,26 @@ impl App {
             ui.again();
         }
     }
+}
+
+/// Short question with a way out. Some(true) means go ahead.
+fn ask(ui: &mut Ui, r: Rect, icon: Icon, title: &str, detail: &str, yes: &str, no: &str) -> Option<bool> {
+    let mut c = r.inset(24.0);
+    let tone = if icon == Icon::Trash { Tone::Danger } else { Tone::Accent };
+    ui.badge(icon, c.top(40.0).left(40.0), tone);
+    c.skip(14.0);
+    let (text, muted) = (ui.t.text, ui.t.muted);
+    ui.text(title, Font::Head, c.top(22.0), text);
+    c.skip(2.0);
+    ui.text(detail, Font::Small, c.top(20.0), muted);
+    let mut b = c.end(38.0);
+    let w = ui.button_width(yes, None);
+    let kind = if icon == Icon::Trash { Kind::Danger } else { Kind::Primary };
+    let go = ui.button(id("sheet yes"), b.tail(w), yes, None, kind);
+    b.tail(10.0);
+    let w = ui.button_width(no, None);
+    let back = ui.button(id("sheet no"), b.tail(w), no, None, Kind::Quiet);
+    if go { Some(true) } else if back { Some(false) } else { None }
 }
 
 /// Is a drive nearly full?

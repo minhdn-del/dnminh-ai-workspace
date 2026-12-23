@@ -56,6 +56,8 @@ struct Layout {
     it: IDWriteTextLayout,
     w: f32,
     h: f32,
+    /// From the top of the line to the baseline.
+    base: f32,
     used: u32,
 }
 
@@ -300,10 +302,16 @@ impl Gfx {
     }
 
     pub fn ring(&self, cx: f32, cy: f32, r: f32, share: f32, width: f32, color: Color) {
+        self.arc(cx, cy, r, 0.0, share, width, color);
+    }
+
+    /// Part of a circle; `from` and `share` are fractions of a full turn, starting at the top.
+    #[allow(clippy::too_many_arguments)]
+    pub fn arc(&self, cx: f32, cy: f32, r: f32, from: f32, share: f32, width: f32, color: Color) {
         if share <= 0.0 {
             return;
         }
-        let Ok(g) = self.geometry(&path::ring(cx, cy, r, share), false) else { return };
+        let Ok(g) = self.geometry(&path::ring(cx, cy, r, from, share), false) else { return };
         let Some(t) = self.paint(color) else { return };
         // SAFETY: as above.
         unsafe { t.rt.DrawGeometry(&g, &t.brush, width, &self.round) }
@@ -397,7 +405,10 @@ impl Gfx {
                 let it = self.dw.CreateTextLayout(&w[..w.len() - 1], &t, width.max(1.0), 1000.0).ok()?;
                 let mut m = DWRITE_TEXT_METRICS::default();
                 it.GetMetrics(&mut m).ok()?;
-                Layout { it, w: m.width, h: m.height, used: 0 }
+                let mut lines = [DWRITE_LINE_METRICS::default(); 1];
+                let mut n = 0;
+                let base = if it.GetLineMetrics(Some(&mut lines), &mut n).is_ok() { lines[0].baseline } else { m.height * 0.8 };
+                Layout { it, w: m.width, h: m.height, base, used: 0 }
             };
             self.layouts.insert(key, l);
         }
@@ -408,6 +419,11 @@ impl Gfx {
 
     pub fn width(&mut self, s: &str, font: Font) -> f32 {
         self.layout(s, font, Align::Left, 4000.0).map_or(0.0, |l| l.w)
+    }
+
+    /// How far the baseline sits below the middle of the line; aligns text of different sizes.
+    pub fn drop(&mut self, font: Font) -> f32 {
+        self.layout("0", font, Align::Left, 4000.0).map_or(0.0, |l| l.base - l.h / 2.0)
     }
 
     /// One line, centred vertically and shortened with an ellipsis when it does not fit.

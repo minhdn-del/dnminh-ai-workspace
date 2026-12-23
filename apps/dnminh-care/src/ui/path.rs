@@ -43,10 +43,10 @@ fn arc(from: (f32, f32), rx: f32, ry: f32, large: bool, sweep: bool, to: (f32, f
     }
 }
 
-/// Points of an arc around a centre, starting at the top and running clockwise. For rings.
-pub fn ring(cx: f32, cy: f32, r: f32, share: f32) -> Vec<Seg> {
+/// Points of an arc around a centre, clockwise. `from` and `share` are fractions of a turn from the top.
+pub fn ring(cx: f32, cy: f32, r: f32, from: f32, share: f32) -> Vec<Seg> {
     let share = share.clamp(0.0, 1.0);
-    let start = -std::f32::consts::FRAC_PI_2;
+    let start = -std::f32::consts::FRAC_PI_2 + from * std::f32::consts::TAU;
     let total = share * std::f32::consts::TAU;
     let mut v = vec![Seg::Move(cx + r * start.cos(), cy + r * start.sin())];
     let n = (share * 8.0).ceil().max(1.0) as usize;
@@ -171,7 +171,7 @@ mod tests {
         assert!((c[4] - 0.0).abs() < 1e-4 && (c[5] - 10.0).abs() < 1e-4);
         // Clockwise quarter around the origin bulges outwards.
         assert!(c[0] > 9.9 && c[3] > 9.9);
-        let r = ring(0.0, 0.0, 10.0, 0.25);
+        let r = ring(0.0, 0.0, 10.0, 0.0, 0.25);
         let Seg::Curve(c) = r[r.len() - 1] else { panic!() };
         assert!((c[4] - 10.0).abs() < 1e-3 && c[5].abs() < 1e-3);
     }
