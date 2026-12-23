@@ -4,6 +4,13 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+### Highlights
+
+- Agent Hub now works like the Codex and Claude Code CLIs. Your prompt reaches the AI word for word, with the CLI's own tools, MCP servers, skills and approvals. Commands, file edits, searches and reasoning summaries appear live.
+- Each session has one access level: Read only, Agent or Full access. Answer an approval with Deny, Allow once or Don't ask again.
+- The AI decides when to split work across your accounts, find or open a project folder and name the session. Workspace carries it out, returns the results to the same conversation and continues on the next account when one runs out of quota.
+- Removed the CEO routing rules, forced plans, tool allowlists and the single-writer lock. The three switches and daily turn limits in Điều hành are yours to turn on and are off by default.
+
 ## [2.0.0] - 2026-12-20
 
 ### Highlights

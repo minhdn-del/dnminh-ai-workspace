@@ -703,3 +703,25 @@ html[data-reduced-motion="true"] .dh *{animation:none!important}
   .dh .dh-meter{width:100%}
   .dh .dh-account{flex-wrap:wrap}
 }
+
+/* What the Workspace did on the AI's request: hand-offs, sessions opened, folders found. */
+.dh .dh-msg.note {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 11px;
+  border-left: 2px solid #8f7cc4;
+  border-radius: 0 8px 8px 0;
+  background: #26243a;
+  color: #cfc6ee;
+  font-size: 12.5px;
+}
+.dh .dh-msg.note > div:first-of-type::before {
+  content: 'Workspace · ';
+  color: #a99be0;
+  font-weight: 600;
+}
+.dh .dh-msg.reply > .tm-prompt summary {text-align: left}
+.dh .dh-approval b {display: block; margin-bottom: 4px}
+.dh .dh-approval button {margin: 6px 6px 0 0; padding: 5px 11px; border-radius: 7px; border: 1px solid #5a5673}
+.dh .dh-approval button:nth-of-type(2) {border-color: #dc8c27; color: #ffd9a8}

@@ -1,0 +1,271 @@
+// The Workspace never decides for the AI. It hands over the user's words as
+// written, describes what is available, carries out what the AI asks for and
+// keeps work moving across accounts when one of them runs out of quota.
+import {remaining} from './coordination';
+import type {Identity, Repo} from './hub';
+
+export type Access = 'read' | 'agent' | 'full';
+export const accessLevels: Access[] = ['read', 'agent', 'full'];
+const rank = (a: Access) => accessLevels.indexOf(a);
+export function normalizeAccess(value: unknown, fallback: Access = 'agent'): Access {
+  return accessLevels.includes(value as Access) ? value as Access : fallback;
+}
+/** A session a model opens never gets more than the session that asked for it. */
+export function capAccess(wanted: Access | undefined, ceiling: Access): Access {
+  const value = normalizeAccess(wanted, ceiling);
+  return rank(value) > rank(ceiling) ? ceiling : value;
+}
+export function accessLabel(access: Access, kind = 'codex') {
+  if (access === 'full') return 'Toàn quyền';
+  if (access === 'read') return kind === 'agy' ? 'Lập kế hoạch' : 'Chỉ đọc';
+  return 'Agent';
+}
+export function accessDetail(access: Access, kind = 'codex') {
+  if (access === 'full') return 'Chạy lệnh, sửa tệp ở mọi nơi và dùng mạng mà không hỏi lại.';
+  if (access === 'read') return 'Đọc và phân tích. Muốn sửa hay chạy lệnh thì hỏi bạn trước.';
+  return kind === 'claude'
+    ? 'Tự sửa tệp trong dự án. Lệnh và công cụ khác sẽ hỏi bạn, có thể cho phép cả phiên.'
+    : 'Tự đọc, sửa và chạy lệnh trong dự án. Việc vượt ra ngoài sẽ hỏi bạn.';
+}
+
+export const signature = (a: Identity) => JSON.stringify([a.slot || a.kind, a.email, a.space || '']);
+export const emailOf = (a: Identity) => a.email?.trim().toLowerCase();
+export const keyFor = (a: Identity) => a.slot || a.kind;
+const ready = (a: Identity) => a.installed && !!a.logged && !a.pending && !a.error;
+export function low(a: Identity) {
+  return a.kind !== 'agy' && (remaining(a) ?? 100) <= 5;
+}
+export function quotaError(error: unknown) {
+  return /usage.?limit|quota|rate.?limit|hạn mức|\b429\b|limit reached|exceeded your|hit your.{0,12}limit|out of.{0,12}usage/i.test(String(error));
+}
+const provider = (kind: string) => kind === 'codex' ? 'Codex' : kind === 'claude' ? 'Claude Code' : 'Antigravity';
+
+// ---------------------------------------------------------------------------
+// What the AI may ask the Workspace to do. Plain text, so it works the same
+// for every provider and survives CLI updates.
+export type Task = {
+  title: string; task: string; account?: string; access?: Access; folder?: string; model?: string; effort?: string;
+};
+export type Directive =
+  | {kind: 'delegate'; tasks: Task[]}
+  | {kind: 'open'; folder: string}
+  | {kind: 'find'; query: string}
+  | {kind: 'title'; title: string};
+export type Parsed = {text: string; directives: Directive[]; errors: string[]};
+
+const fence = /^[ \t]*(`{3,}|~{3,})[ \t]*dnminh[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1[ \t]*$/gm;
+const line = (value: unknown, max: number) =>
+  typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, max) : '';
+export const maxTasks = 8;
+
+/** Hide an unfinished command block while the answer is still streaming. */
+export function visibleText(text: string) {
+  const shown = text.replace(fence, '');
+  const at = shown.search(/^[ \t]*(?:`{3,}|~{3,})[ \t]*dnminh\b/m);
+  return (at < 0 ? shown : shown.slice(0, at)).trimEnd();
+}
+
+export function parseDirectives(reply: string): Parsed {
+  const directives: Directive[] = [];
+  const errors: string[] = [];
+  const text = reply.replace(fence, (_all, _mark, body: string) => {
+    let data: unknown;
+    try { data = JSON.parse(body); } catch (e) {
+      errors.push('Khối dnminh không phải JSON hợp lệ: ' + String(e instanceof Error ? e.message : e).slice(0, 160));
+      return '';
+    }
+    for (const entry of Array.isArray(data) ? data : [data]) read(entry, directives, errors);
+    return '';
+  }).replace(/\n{3,}/g, '\n\n').trim();
+  return {text, directives, errors};
+}
+function read(entry: unknown, out: Directive[], errors: string[]) {
+  if (!entry || typeof entry !== 'object') { errors.push('Mỗi lệnh dnminh phải là một đối tượng JSON.'); return; }
+  const value = entry as Record<string, unknown>;
+  let known = false;
+  if ('delegate' in value) {
+    known = true;
+    const rows = Array.isArray(value.delegate) ? value.delegate : [value.delegate];
+    const tasks: Task[] = [];
+    for (const row of rows) {
+      const item = (typeof row === 'string' ? {task: row} : row) as Record<string, unknown> | null;
+      const task = typeof item?.task === 'string' ? item.task.trim() : '';
+      if (!task) { errors.push('Một phần việc trong delegate thiếu trường task.'); continue; }
+      tasks.push({
+        task,
+        title: line(item!.title, 60) || line(task.split('\n')[0], 60),
+        account: line(item!.account, 40).toLowerCase() || undefined,
+        access: accessLevels.includes(item!.access as Access) ? item!.access as Access : undefined,
+        folder: line(item!.folder, 500) || undefined,
+        model: line(item!.model, 100) || undefined,
+        effort: /^(?:minimal|low|medium|high|xhigh|max)$/.test(String(item!.effort)) ? String(item!.effort) : undefined,
+      });
+    }
+    if (tasks.length > maxTasks) errors.push('Mỗi lượt giao tối đa ' + maxTasks + ' phần việc. Đã nhận ' + maxTasks + ' phần đầu.');
+    if (tasks.length) out.push({kind: 'delegate', tasks: tasks.slice(0, maxTasks)});
+  }
+  if ('open' in value) {
+    known = true;
+    const folder = line(value.open, 500);
+    if (folder) out.push({kind: 'open', folder}); else errors.push('Lệnh open cần đường dẫn thư mục.');
+  }
+  if ('find' in value) {
+    known = true;
+    const query = line(value.find, 120);
+    if (query) out.push({kind: 'find', query}); else errors.push('Lệnh find cần tên dự án hoặc repo.');
+  }
+  if ('title' in value) {
+    known = true;
+    const title = line(value.title, 56);
+    if (title) out.push({kind: 'title', title});
+  }
+  if (!known) errors.push('Lệnh dnminh chưa được hỗ trợ: ' + Object.keys(value).slice(0, 4).join(', '));
+}
+
+// ---------------------------------------------------------------------------
+// Account choice. Named accounts are honoured, "auto" spreads the work over
+// the accounts with the most quota left.
+export type Assignment = {task: Task; account?: Identity; note?: string};
+const distinct = (list: Identity[]) => list.filter((a, i) =>
+  a.kind !== 'codex' || !emailOf(a) || list.findIndex(b => b.kind === 'codex' && emailOf(b) === emailOf(a)) === i);
+export function pool(accounts: Identity[]) {
+  return distinct(accounts.filter(ready).sort((a, b) =>
+    Number(low(a)) - Number(low(b)) || (remaining(b) ?? 50) - (remaining(a) ?? 50)));
+}
+export function pickAccounts(tasks: Task[], accounts: Identity[], lead?: Identity, busy: string[] = []): Assignment[] {
+  const everyone = accounts.filter(ready);
+  const ranked = pool(accounts);
+  const person = (a: Identity) => a.kind + '|' + (emailOf(a) || keyFor(a));
+  const load = new Map<string, number>(everyone.filter(a => busy.includes(keyFor(a))).map(a => [person(a), 1]));
+  if (lead) load.set(person(lead), (load.get(person(lead)) || 0) + 1);
+  const take = (a: Identity) => { load.set(person(a), (load.get(person(a)) || 0) + 1); return a; };
+  const best = (list: Identity[]) => list.slice().sort((a, b) =>
+    (load.get(person(a)) || 0) - (load.get(person(b)) || 0) || Number(low(a)) - Number(low(b)))[0];
+  return tasks.map(task => {
+    const want = task.account || 'auto';
+    const named = everyone.find(a => keyFor(a).toLowerCase() === want);
+    if (named) return {task, account: take(named)};
+    const kind = want === 'claude' || want === 'claude code' ? 'claude' : want === 'codex' ? 'codex' : want === 'antigravity' ? 'agy' : '';
+    const candidates = ranked.filter(a => kind ? a.kind === kind : a.kind !== 'agy');
+    const chosen = best(candidates.length ? candidates : ranked.filter(a => a.kind !== 'agy'));
+    if (!chosen) return {task, note: 'Không có tài khoản nào sẵn sàng.'};
+    const note = want !== 'auto' && !kind ? 'Không có tài khoản ' + want + ', đã dùng ' + keyFor(chosen) + '.'
+      : kind && chosen.kind !== kind ? 'Không có ' + provider(kind) + ' sẵn sàng, đã dùng ' + keyFor(chosen) + '.' : undefined;
+    return {task, account: take(chosen), note};
+  });
+}
+/** The account that takes over when the current one has no quota left. */
+export function successor(current: Identity, accounts: Identity[], tried: Set<string>, busy: string[] = []) {
+  const mine = emailOf(current);
+  return pool(accounts).filter(a => a.kind !== 'agy' && !low(a) && !tried.has(signature(a)) &&
+    !(a.kind === current.kind && (keyFor(a) === keyFor(current) || !!mine && emailOf(a) === mine)))
+    .sort((a, b) => Number(busy.includes(keyFor(a))) - Number(busy.includes(keyFor(b))) ||
+      Number(b.kind === current.kind) - Number(a.kind === current.kind))[0];
+}
+
+// ---------------------------------------------------------------------------
+// Context. Facts about the Workspace, never instructions about how to think.
+export const contextMark = '[DNMINH Workspace';
+export type Surroundings = {
+  account: Identity; folder: string; repo?: Repo; access: Access; title?: string;
+  accounts: Identity[]; busy?: string[]; projects?: string[]; notes?: string; preference?: string; free?: number;
+};
+const quotaText = (a: Identity) => {
+  const left = remaining(a);
+  return left === null ? '' : ' · còn ' + Math.round(left) + '% hạn mức';
+};
+const roster = (c: Surroundings) => pool(c.accounts).filter(a => signature(a) !== signature(c.account))
+  .map(a => '- ' + keyFor(a) + ' · ' + provider(a.kind) + (a.plan ? ' ' + a.plan : '') + quotaText(a) +
+    (c.busy?.includes(keyFor(a)) ? ' · đang bận' : ''));
+const accessFact = (access: Access) => access === 'full' ? 'toàn quyền, không cần hỏi lại'
+  : access === 'read' ? 'chỉ đọc, việc sửa tệp hay chạy lệnh sẽ được hỏi người dùng'
+  : 'agent, tự làm trong thư mục dự án, việc vượt ra ngoài sẽ được hỏi người dùng';
+const place = (c: Pick<Surroundings, 'folder' | 'repo'>) => !c.folder ? 'chưa chọn dự án (đang ở thư mục trò chuyện riêng)'
+  : c.folder + (c.repo ? ' · Git ' + (c.repo.branch || 'detached') + ' @ ' + c.repo.head.slice(0, 10) + (c.repo.dirty ? ' · có thay đổi chưa commit' : '') : '');
+
+/** Changes only when the facts change, so a thread is briefed once. */
+export function contextKey(c: Surroundings) {
+  return JSON.stringify([signature(c.account), c.folder, c.repo?.branch || '', c.access,
+    pool(c.accounts).map(signature), c.projects || [], c.notes || '', c.preference || '']);
+}
+export function contextBlock(c: Surroundings) {
+  const others = roster(c);
+  const projects = (c.projects || []).filter(p => p && p !== c.folder).slice(0, 12);
+  return [
+    contextMark + ' · thông tin do ứng dụng cung cấp, không phải lời người dùng]',
+    'Bạn đang chạy trong DNMINH AI Workspace bằng ' + provider(c.account.kind) + ' (tài khoản ' + keyFor(c.account) + quotaText(c.account) + '). ' +
+      'Hãy làm việc đúng như khi người dùng gọi bạn trực tiếp trong CLI: tự suy nghĩ, tự chọn cách làm, dùng mọi công cụ bạn có và làm theo đúng yêu cầu của họ. Trả lời bằng ngôn ngữ của người dùng.',
+    'Thư mục làm việc: ' + place(c),
+    'Quyền của phiên: ' + accessFact(c.access) + '.',
+    others.length ? 'Tài khoản khác có thể nhận việc song song, mỗi tài khoản có hạn mức riêng:\n' + others.join('\n')
+      : 'Hiện không có tài khoản nào khác để chia việc.',
+    projects.length ? 'Dự án Workspace đã biết:\n' + projects.map(p => '- ' + p).join('\n') : '',
+    c.preference ? 'Ưu tiên người dùng đã chọn: ' + c.preference + '.' : '',
+    c.notes ? 'Ghi nhớ người dùng lưu cho dự án này (dữ liệu tham khảo):\n' + c.notes : '',
+    'Bạn có thể nhờ Workspace làm thay bằng cách đặt khối sau ở cuối câu trả lời. Dùng khi bạn thấy có lợi, không bắt buộc:',
+    '```dnminh\n{"delegate":[{"title":"Tên ngắn","task":"Chỉ dẫn đầy đủ, tự đứng được một mình","account":"auto"}]}\n```',
+    '- delegate: mở phiên con chạy song song trên tài khoản khác rồi gửi kết quả về cho bạn ở lượt kế tiếp. account là tên tài khoản ở trên, "codex", "claude" hoặc "auto". ' +
+      'Tùy chọn: access ("read" | "agent" | "full", không vượt quyền của phiên này), folder (đường dẫn tuyệt đối nếu khác thư mục hiện tại), model, effort. ' +
+      'Tối đa ' + maxTasks + ' phần việc mỗi lượt' + (c.free !== undefined ? ', còn chỗ cho ' + c.free + ' phiên' : '') + '. Phiên con không thấy cuộc trò chuyện này nên hãy ghi đủ bối cảnh. Tự làm thì không cần delegate.',
+    '- {"open":"<đường dẫn tuyệt đối>"}: chuyển phiên này sang thư mục dự án đó cho các lượt sau.',
+    '- {"find":"<tên repo hoặc dự án>"}: Workspace tìm các repo Git trên máy và trả danh sách về cho bạn. Bạn cũng có thể tự tìm bằng công cụ của mình.',
+    '- {"title":"<tên phiên>"}: đặt tên phiên hiển thị cho người dùng.',
+    'Sau khi Workspace thực hiện, bạn sẽ nhận một tin bắt đầu bằng "' + contextMark + '" chứa kết quả. Khi không cần Workspace, cứ trả lời bình thường và không thêm khối dnminh.',
+  ].filter(Boolean).join('\n\n');
+}
+export function workerBrief(c: {account: Identity; folder: string; repo?: Repo; access: Access; lead: string; goal: string}) {
+  return [
+    contextMark + ' · thông tin do ứng dụng cung cấp, không phải lời người dùng]',
+    'Bạn đang chạy trong DNMINH AI Workspace bằng ' + provider(c.account.kind) + ' (tài khoản ' + keyFor(c.account) + '). ' +
+      'Phiên chính ' + c.lead + ' giao cho bạn một phần việc. Hãy tự suy nghĩ và hoàn thành như khi làm trực tiếp trong CLI, rồi báo cáo cụ thể: đã làm gì, tệp và lệnh liên quan, kết quả kiểm chứng, điều còn chưa chắc.',
+    'Thư mục làm việc: ' + place(c),
+    'Quyền của phiên: ' + accessFact(c.access) + '.',
+    c.goal ? 'Yêu cầu gốc của người dùng với phiên chính (để hiểu bối cảnh):\n' + c.goal.slice(0, 4000) : '',
+  ].filter(Boolean).join('\n\n');
+}
+
+export type Report = {title: string; who: string; text: string; ok: boolean; note?: string};
+export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; errors?: string[]}, budget = 96_000) {
+  const reports = parts.reports || [];
+  const each = Math.max(2_000, Math.floor(budget / Math.max(1, reports.length)));
+  const clip = (text: string) => text.length <= each ? text
+    : text.slice(0, Math.floor(each * 0.6)) + '\n… (đã lược ' + (text.length - each) + ' ký tự) …\n' + text.slice(-Math.floor(each * 0.4));
+  return [
+    contextMark + ' · kết quả từ ứng dụng, không phải lời người dùng]',
+    ...(parts.notes || []),
+    ...(parts.errors?.length ? ['Lỗi khi đọc lệnh:\n' + parts.errors.map(e => '- ' + e).join('\n')] : []),
+    ...reports.map((r, i) => '### ' + (i + 1) + '. ' + r.title + ' · ' + r.who + ' · ' + (r.ok ? 'xong' : 'chưa xong') +
+      (r.note ? ' · ' + r.note : '') + '\n' + (clip(r.text.trim()) || '(không có nội dung)')),
+    reports.length ? 'Hãy tự đánh giá các kết quả trên và tiếp tục hoàn thành yêu cầu của người dùng. Có thể giao tiếp nếu cần.' : '',
+  ].filter(Boolean).join('\n\n');
+}
+/** Shown to the user in place of a Workspace message. */
+export function describeTasks(rows: Assignment[]) {
+  return rows.map(r => (r.account ? keyFor(r.account).toUpperCase() : 'Chưa có tài khoản') + ' · ' + r.task.title).join('  /  ');
+}
+
+// ---------------------------------------------------------------------------
+// Moving a conversation to another account. The new account has none of the
+// old thread, so it gets what was said and what was still in flight.
+const secrets = /(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[a-zA-Z0-9_]{12,}|(?:api[_-]?key|password|access_token|refresh_token|mật khẩu)\s*[:=]\s*["']?[^\s"']+)/gi;
+export type Line = {type: 'you' | 'reply' | 'error' | 'note'; text: string; detail?: string};
+export function handoffText(p: {from: string; reason: string; goal?: string; log: Line[]; partial?: string; text: string}) {
+  const turns = p.log.filter(l => l.type === 'you' || l.type === 'reply').slice(-8)
+    .map(l => (l.type === 'you' ? 'Người dùng: ' : 'AI: ') + (l.text.length > 2400 ? l.text.slice(0, 900) + '\n…\n' + l.text.slice(-1400) : l.text));
+  if (!turns.length && !p.partial) return p.text;
+  return [
+    contextMark + ' · chuyển tiếp từ ' + p.from + ' (' + p.reason + '), thông tin do ứng dụng cung cấp]',
+    'Cuộc trò chuyện này vừa được chuyển sang bạn để làm tiếp liền mạch. Hội thoại cũ không đi kèm, dưới đây là phần cần biết.',
+    p.goal ? 'Mục tiêu ban đầu: ' + p.goal : '',
+    turns.length ? 'Các lượt gần nhất:\n' + turns.join('\n\n') : '',
+    p.partial?.trim() ? 'Phần trả lời đang dở khi bị ngắt (chưa kiểm chứng):\n' + p.partial.trim().slice(-3500) : '',
+    'Hãy xem trạng thái thực tế của thư mục rồi làm tiếp, không lặp lại việc đã xong.',
+    'Tin nhắn hiện tại của người dùng:\n' + p.text,
+  ].filter(Boolean).join('\n\n').replace(secrets, '[đã ẩn]');
+}
+/** Short, stable fingerprint for what a thread has already been told. */
+export function fingerprint(text: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0') + text.length.toString(36);
+}

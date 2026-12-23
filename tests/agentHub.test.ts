@@ -4,7 +4,7 @@ import { available, canSend, keyOf, same, short, type Identity, type Session } f
 
 const user: Identity = {kind:'codex',slot:'tk1',email:'test@example.com',logged:true,installed:true};
 const s:Session = {
-  id:'a', key:'tk1',title:'Review',folder:'D:\\project',mode:'read',network:false,auto:false,
+  id:'a', key:'tk1',title:'Review',folder:'D:\\project',access:'agent',network:true,auto:false,
   model:'',effort:'',draft:'Review',output:'',log:[],running:false,step:'',
 };
 test('duplicate emails do not conflate profile selectors or providers', () => {
@@ -14,28 +14,21 @@ test('duplicate emails do not conflate profile selectors or providers', () => {
   assert.equal(same(user,{...alias,kind:'claude'}),false);
   assert.equal(same({...user,email:undefined},{...alias,email:undefined}),false);
 });
-test('profile and session must both be ready before dispatch', () => {
+test('a message can be sent whenever there is something to send and the account is ready', () => {
   assert.equal(canSend(s,[user]),true);
   for (const changed of [{installed:false},{pending:true},{logged:false},{error:'Failure'}]){
     assert.equal(available({...user,...changed}),false);
     assert.equal(canSend(s,[{...user,...changed}]),false);
   }
-  for (const changed of [{running:true},{folder:''},{key:'tk3'},{draft:'  '}]){
+  for (const changed of [{key:'tk3'},{draft:'  '},{loading:true},{addingImages:true}])
     assert.equal(canSend({...s,...changed},[user]),false);
-  }
+  assert.equal(canSend({...s,draft:'',files:['D:/a.png']},[user]),true);
 });
-test('resuming a Codex conversation cannot silently switch email', () => {
-  assert.equal(canSend({...s,thread:'saved',email:'other@example.com'},[user]),false);
-  assert.equal(canSend({...s,thread:'saved',email:user.email},[user]),true);
-});
-test('parallel sends cannot resume a thread in another workspace on the same email', () => {
-  const previous = {...s, thread:'saved', email:user.email, space:'Team A'};
-  assert.equal(canSend(previous,[{...user, space:'Team A'}]),true);
-  assert.equal(canSend(previous,[{...user, space:'Team B'}]),false);
-  assert.equal(canSend(previous,[user]),false);
-  assert.equal(canSend({...previous, space:undefined},[{...user, space:'Team B'}]),false);
-  assert.equal(canSend({...previous, space:undefined},[user]),true);
-  assert.equal(canSend({...previous, email:undefined},[user]),false);
+test('nothing but the message and the account decides whether a prompt can go', () => {
+  // A running session queues the message. No folder means a plain conversation.
+  for (const changed of [{running:true},{folder:''},{access:'read' as const},{access:'full' as const},{lead:true},
+    {job:{id:'1',owner:'2',role:'worker' as const}},{thread:'saved',email:'other@example.com'},{thread:'saved',space:'Team B'}])
+    assert.equal(canSend({...s,...changed},[user]),true);
 });
 test('project names support either path separator and Unicode', () => {
   assert.equal(short('D:\\dự án\\kế toán\\'),'kế toán');

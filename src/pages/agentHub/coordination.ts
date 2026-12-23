@@ -1,6 +1,6 @@
 import type { Identity, Session } from './hub';
 
-type Row = Pick<Session, 'id' | 'key' | 'folder' | 'lead' | 'title' | 'ticket' | 'running' | 'draft' | 'log' | 'job' | 'updated' | 'accepted' | 'paused' | 'restored'>;
+type Row = Pick<Session, 'id' | 'key' | 'folder' | 'lead' | 'title' | 'ticket' | 'running' | 'draft' | 'log' | 'job' | 'updated' | 'accepted' | 'restored'>;
 export const groupOf = (s: Session) => projectKey(s.repo?.group || s.folder);
 
 /** This is a display group, never a filesystem permission or write lock. */
@@ -35,7 +35,6 @@ export function focusTarget(rows: Session[], folder: string) {
 
 export const statusLabels = {
   waiting: 'Chờ duyệt',
-  paused: 'Đã tạm dừng',
   error: 'Đã dừng',
   running: 'Đang chạy',
   queued: 'Đang chờ',
@@ -47,7 +46,6 @@ export const statusLabels = {
 const priority = Object.keys(statusLabels);
 export function phase(s: Row): keyof typeof statusLabels {
   if (s.ticket) return 'waiting';
-  if (s.paused) return 'paused';
   if (s.running) return 'running';
   const last = s.log[s.log.length - 1];
   if (last?.type === 'error') return 'error';
@@ -74,24 +72,33 @@ export function titleFrom(goal: string) {
 }
 
 export function remaining(a: Identity) {
-  const values = (a.quota || []).flatMap(q => q && Number.isFinite(q.used) ? [Math.max(0,100-q.used)] : []);
+  // A window whose reset time has passed is full again.
+  const now = Date.now() / 1000;
+  const values = (a.quota || []).flatMap(q => q && Number.isFinite(q.used) && !(q.reset > 0 && q.reset < now) ? [Math.max(0,100-q.used)] : []);
   return values.length ? Math.min(...values) : null;
 }
+/** Accounts worth suggesting first: idle ones, then the most quota left. Never a gate. */
 export function candidates(accounts: Identity[], rows: Session[]) {
   const active = new Set(rows.filter(r => r.running || r.job).map(r => r.key));
-  const busy = new Set(accounts.filter(a => active.has(a.slot)).map(a=>a.email?.toLowerCase()));
-  return accounts.filter(a => a.kind==='codex' && a.installed && a.logged && !a.pending && !a.error && a.email)
-    .sort((a,b) => Number(busy.has(a.email!.toLowerCase()))-Number(busy.has(b.email!.toLowerCase()))
-        || (remaining(b) ?? -1) - (remaining(a) ?? -1))
-    .filter((a,i,all) => remaining(a)!==0 && all.findIndex(b=>b.email!.toLowerCase()===a.email!.toLowerCase())===i);
+  const person = (a: Identity) => a.kind + '|' + (a.email?.toLowerCase() || a.slot || a.kind);
+  const busy = new Set(accounts.filter(a => active.has(a.slot || a.kind)).map(person));
+  return accounts.filter(a => a.kind!=='agy' && a.installed && a.logged && !a.pending && !a.error)
+    .sort((a,b) => Number(busy.has(person(a)))-Number(busy.has(person(b)))
+        || (remaining(b) ?? 50) - (remaining(a) ?? 50))
+    .filter((a,i,all) => all.findIndex(b=>person(b)===person(a))===i);
 }
 export type Work = {title: string; task: string};
+/** The JSON object inside an AI reply, whatever prose or code fence surrounds it. */
+export function planJson(text: string) {
+  const from = text.indexOf('{'), to = text.lastIndexOf('}');
+  return JSON.parse(from >= 0 && to > from ? text.slice(from, to + 1) : text);
+}
 export function readPlan(text: string, max: number): Work[] {
-  const data = JSON.parse(text);
+  const data = planJson(text);
   if (!Array.isArray(data?.tasks) || !data.tasks.length || data.tasks.length > max)
     throw Error('Số phần việc chưa phù hợp. Bạn có thể sửa phân công bên dưới.');
   return data.tasks.map((w:Work) => {
-    if (typeof w?.title !== 'string' || typeof w?.task !== 'string' || !w.task.trim() || w.task.length > 2500)
+    if (typeof w?.title !== 'string' || typeof w?.task !== 'string' || !w.task.trim())
       throw Error('Chưa đọc được đề xuất. Hãy dùng các phần việc có sẵn.');
     return {title: w.title.trim().slice(0,48) || 'Phân tích', task: w.task.trim()};
   });

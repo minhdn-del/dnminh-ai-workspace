@@ -246,7 +246,7 @@ pub(super) async fn inspect(req: &Value) -> Answer {
                 .into(),
         );
     }
-    let (_guard, _) = claim(&uuid::Uuid::new_v4().to_string(), root, true, "git".into())?;
+    let (_guard, _) = claim(&uuid::Uuid::new_v4().to_string(), "git".into())?;
     let id = uuid::Uuid::new_v4().simple().to_string();
     let folder = root
         .parent()

@@ -1,15 +1,15 @@
 export type Phase = 'active'|'finished'|'stopped'|'paused';
 export type ActivityEvent = {
-  type:string; text:string; state?:'started'|'ended'|'failed'; item?:string;
+  type:string; text:string; state?:'started'|'ended'|'failed'; item?:string; detail?:string;
 };
 export type ActivityRow = {
-  at:number; source:string; text:string; kind:'step'|'note'|'waiting'|'error'|'done';
-  item?:string;
+  at:number; source:string; text:string; kind:'step'|'note'|'think'|'waiting'|'error'|'done';
+  item?:string; detail?:string;
 };
 type Snapshot = {started:number; ended?:number; phase:Phase; rows:ActivityRow[]; trimmed:boolean};
 
-// Ephemeral, scoped to the user message. Never serialize this into a prompt,
-// checkpoint, persisted session or the final answer.
+// Ephemeral, scoped to the user message. It shows what the tool really did:
+// the command, the file, the query. It is never written into a prompt.
 const history = new WeakMap<object, Timeline>();
 export function progressOf(prompt:object){return history.get(prompt)}
 export function startProgress(prompt:object){
@@ -18,6 +18,7 @@ export function startProgress(prompt:object){
   return feed;
 }
 
+export const limit=200;
 export class Timeline {
   private state:Snapshot={started:Date.now(),phase:'active',rows:[],trimmed:false};
   private listeners=new Set<()=>void>();
@@ -30,30 +31,33 @@ export class Timeline {
     this.state=next;
     this.listeners.forEach(fn=>fn());
   }
-  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string){
+  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string){
     const {phase,rows,trimmed}=this.state;
     if(phase!=='active')return;
-    const label=text.trim().replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,900);
+    const tidy=(value:string,max:number)=>value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,max);
+    const label=tidy(text.trim(),1200);
     if(!label)return;
+    const extra=detail?.trim()?tidy(detail.trim().slice(-8000),8000):undefined;
     const prev=rows[rows.length-1];
     if(prev&&prev.text===label&&prev.source===source&&prev.kind===kind&&prev.item===item)return;
-    this.publish({...this.state,trimmed:trimmed||rows.length>=80,
-      rows:[...rows.slice(-79),{at:Date.now(),text:label,source,kind,item}]});
+    this.publish({...this.state,trimmed:trimmed||rows.length>=limit,
+      rows:[...rows.slice(1-limit),{at:Date.now(),text:label,source,kind,item,detail:extra}]});
   }
   event(source:string,event:ActivityEvent){
     if(this.state.phase!=='active')return;
-    const {type,text,item,state}=event;
+    const {type,text,item,state,detail}=event;
     if(type==='activity'){
-      if(state==='started')return this.add(source,text,'step',item);
+      if(state==='started')return this.add(source,text,'step',item,detail);
       const rows=this.state.rows.slice();
       const index=item?rows.findIndex(r=>r.item===item&&r.source===source):-1;
       const kind=state==='failed'?'error':'done';
-      if(index<0)return this.add(source,text,kind);
-      rows[index]={...rows[index],kind,item:undefined};
+      if(index<0)return this.add(source,text,kind,undefined,detail);
+      rows[index]={...rows[index],kind,item:undefined,detail:detail?.trim()?detail.trim().slice(-8000):rows[index].detail};
       this.publish({...this.state,rows});
-    }else if(type==='commentary')this.add(source,text,'note');
+    }else if(type==='commentary')this.add(source,text,'note',undefined,text.trim().length>1200?text:undefined);
+    else if(type==='thinking')this.add(source,text,'think');
     else if(type==='step'||type==='decision')this.add(source,text);
-    else if(type==='approval')this.add(source,'Chờ bạn duyệt','waiting');
+    else if(type==='approval')this.add(source,'Chờ bạn duyệt','waiting',undefined,text);
   }
   finish(phase:Exclude<Phase,'active'>){
     if(this.state.phase==='active')this.publish({...this.state,phase,ended:Date.now()});

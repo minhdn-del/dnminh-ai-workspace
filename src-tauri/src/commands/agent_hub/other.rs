@@ -28,37 +28,74 @@ pub(super) async fn status(kind: &str) -> Answer {
         json!({"logged":result.status.success() && data["status"]=="SUCCESS","usage":field(&data,"response").lines().take(10).collect::<Vec<_>>().join("\n")}),
     )
 }
-fn plan_payload(v:&Value)->Result<String,String>{
-    // Claude Code streams tool events before it delivers the final structured result.
-    // Never accept intermediate assistant text as an instruction to dispatch.
-    let plan=if v["structured_output"].is_object(){
-        v["structured_output"].clone()
-    }else{
-        let raw=field(v,"result").trim();
-        let raw=raw.strip_prefix("```json").and_then(|s|s.strip_suffix("```")).unwrap_or(raw);
-        serde_json::from_str(raw.trim()).map_err(|_|"Claude chưa gửi được kế hoạch hợp lệ. Chưa mở phiên con.")?
-    };
-    if !matches!(field(&plan,"action"),"research"|"reply"|"implement"|"rename")||
-        !plan["tasks"].is_array()||!plan["renames"].is_array()||!plan["answer"].is_string()||!plan["title"].is_string(){
-        return Err("Claude trả kế hoạch thiếu thông tin. Chưa mở phiên con.".into())
-    }
-    Ok(plan.to_string())
+/// A tool name the user allowed for the whole session. It becomes a CLI argument.
+fn tool_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 120 && !name.starts_with('-')
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b))
 }
-pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
-    let kind = field(req, "kind");
-    let planning=kind=="claude" && req["purpose"]=="director";
-    let coordinating=planning||(kind=="claude" && req["purpose"]=="summary");
-    let mut thread = field(req, "thread").to_string();
-    let mut cmd = command(kind, "")?;
-    let write = req["mode"] == "write";
-    let isolated = if kind == "agy" && field(req,"purpose") == "advisor" {
-        if write || !thread.is_empty() {
-            return Err("Phiên tư vấn phải bắt đầu riêng, không có quyền sửa.".into());
+/// The usage windows Claude Code reports while it works.
+fn claude_quota(info: &Value) -> Option<Value> {
+    let window = |name: &str, minutes: u32| {
+        let row = &info["unifiedWindows"][name];
+        row["utilization"].as_f64().map(|used| json!({"used":(used * 1000.0).round() / 10.0,"minutes":minutes,"reset":row["resetsAt"]}))
+    };
+    let rows = [window("five_hour", 300), window("seven_day", 10080)];
+    rows.iter().any(Option::is_some).then(|| json!({"type":"quota","quota":rows}))
+}
+/// What the user is asked when Claude Code wants to use a tool.
+fn permission_text(request: &Value) -> String {
+    let (label, detail) = activity::tool_label(field(request, "tool_name"), &request["input"]);
+    [label, detail].into_iter().filter(|part| !part.trim().is_empty()).collect::<Vec<_>>().join("\n")
+}
+fn permission_reply(id: &Value, request: &Value, allow: bool) -> Value {
+    let response = if allow {
+        json!({"behavior":"allow","updatedInput":request["input"]})
+    } else {
+        json!({"behavior":"deny","message":"Người dùng từ chối thao tác này. Hãy chọn cách khác hoặc hỏi lại họ."})
+    };
+    json!({"type":"control_response","response":{"subtype":"success","request_id":id,"response":response}})
+}
+/// Asks each question of Claude's `AskUserQuestion` and returns the tool input
+/// with the answers filled in. `None` when the user skips one.
+async fn questions(emit: &Stream, decisions: &mut Inbox, input: &Value) -> Result<Option<Value>, String> {
+    let mut answers = serde_json::Map::new();
+    for question in input["questions"].as_array().into_iter().flatten() {
+        let options = question["options"].as_array().into_iter().flatten()
+            .map(|o| (field(o, "label").to_owned(), field(o, "description").to_owned()))
+            .filter(|(label, _)| !label.is_empty()).collect::<Vec<_>>();
+        let text = [field(question, "header"), field(question, "question")].into_iter()
+            .filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n");
+        // Claude Code always lets the user write their own answer.
+        match ask(emit, decisions, &text, &options, true, false).await? {
+            Some(answer) => { answers.insert(field(question, "question").to_owned(), json!(answer)); }
+            None => return Ok(None),
         }
-        Some(tempfile::Builder::new().prefix("dnminh-advisor-").tempdir().map_err(err)?)
-    } else { None };
+    }
+    if answers.is_empty() { return Ok(None); }
+    let mut filled = input.clone();
+    filled["answers"] = Value::Object(answers);
+    Ok(Some(filled))
+}
+async fn write(input: &mut Option<ChildStdin>, value: &Value) -> Result<(), String> {
+    let Some(pipe) = input.as_mut() else { return Ok(()) };
+    pipe.write_all(format!("{value}\n").as_bytes()).await.map_err(err)?;
+    pipe.flush().await.map_err(err)
+}
+pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox) -> Answer {
+    let kind = field(req, "kind");
+    let level = access(req)?;
+    let ephemeral = req["ephemeral"] == true;
+    let mut thread = if ephemeral { String::new() } else { field(req, "thread").to_string() };
+    let mut cmd = command(kind, "")?;
+    let context = field(req, "context").trim();
+    // Tools the user already allowed for this session, plus those allowed during this run.
+    let mut allowed: std::collections::HashSet<String> = req["allowed"].as_array().into_iter().flatten()
+        .filter_map(Value::as_str).filter(|name| tool_name(name)).take(64).map(str::to_owned).collect();
     let body = match kind {
         "claude" => {
+            // The same Claude Code the user runs in a terminal: its own tools,
+            // MCP servers, plugins, skills and project settings. Permission
+            // questions come to the Workspace window instead of the terminal.
             cmd.args([
                 "-p",
                 "--input-format",
@@ -66,15 +103,10 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
                 "--verbose",
                 "--output-format",
                 "stream-json",
+                "--include-partial-messages",
+                "--permission-prompt-tool",
+                "stdio",
             ]);
-            let tools=write&&req["connectors"]==true&&req["interactive"]==true;
-            if !tools{cmd.arg("--strict-mcp-config");}
-            if coordinating{
-                cmd.args(["--restricted","--disable-slash-commands","--tools","","--disallowedTools","mcp__*"]);
-            }
-            if planning{
-                cmd.arg("--json-schema").arg(director_schema().to_string());
-            }
             if !field(req,"model").is_empty(){
                 let model=field(req,"model");
                 if model.len()>100||model.starts_with('-')||!model.bytes().all(|b|b.is_ascii_alphanumeric()||b"/._:-[]".contains(&b)){return Err("Tên mô hình không hợp lệ.".into())}
@@ -84,39 +116,36 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
             if matches!(effort,"low"|"medium"|"high"|"xhigh"|"max"){cmd.args(["--effort",effort]);}
             if req["speed"]=="fast"{cmd.args(["--settings",r#"{"fastMode":true}"#]);}
             if req["speed"]=="default"{cmd.args(["--settings",r#"{"fastMode":false}"#]);}
-            cmd.arg("--permission-mode");
-            if write&&req["full"]==true&&req["interactive"]==true{
-                cmd.arg("bypassPermissions");
-            }else if write&&req["auto"]==true{
-                cmd.arg("auto");
-            }else if write {
-                cmd.arg("acceptEdits");
-            } else if coordinating {
-                cmd.arg("dontAsk");
-            } else {
-                cmd.args([
-                    "dontAsk",
-                    "--tools",
-                    "Read,Grep,Glob",
-                    "--allowedTools",
-                    "Read,Grep,Glob",
-                ]);
+            // Read keeps the CLI's default mode: it asks before a change or a command.
+            match level {
+                Access::Full => { cmd.args(["--permission-mode", "bypassPermissions"]); }
+                _ if req["auto"] == true => { cmd.args(["--permission-mode", "auto"]); }
+                Access::Agent => { cmd.args(["--permission-mode", "acceptEdits"]); }
+                Access::Read => {}
             }
-            if !thread.is_empty() {
+            if !allowed.is_empty() && level != Access::Full {
+                let mut names = allowed.iter().cloned().collect::<Vec<_>>();
+                names.sort();
+                cmd.args(["--allowedTools", &names.join(",")]);
+            }
+            if ephemeral {
+                cmd.arg("--no-session-persistence");
+            } else if !thread.is_empty() {
                 cmd.args(["--resume", &thread]);
             }
-            if tools&&req["full"]!=true{
-                let server=field(req,"server");
-                if !connections::valid_name(server){return Err("Chọn đúng một kết nối MCP đã tin cậy.".into())}
-                cmd.args(["--allowedTools",&format!("mcp__{server}__*")]);
+            // A very long block would not fit on a Windows command line.
+            let inline = context.len() > 20_000;
+            if !context.is_empty() && !inline {
+                cmd.args(["--append-system-prompt", context]);
             }
+            let text = if inline { json!(format!("{context}\n\n{}", field(req, "text"))) } else { req["text"].clone() };
             // An explicit frame avoids the CLI's 3-second piped-text detection window.
             let mut images = attachments::pasted(req, true)?;
-            let content = if images.is_empty() { req["text"].clone() } else {
-                images.push(json!({"type":"text","text":req["text"]}));
+            let content = if images.is_empty() { text } else {
+                images.push(json!({"type":"text","text":text}));
                 Value::Array(images)
             };
-            format!("{}\n",json!({"type":"user","message":{"role":"user","content":content}}))
+            json!({"type":"user","message":{"role":"user","content":content}})
         }
         "agy" => {
             cmd.args([
@@ -126,19 +155,16 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
                 "stream-json",
                 "--disable-slash-commands",
                 "--mode",
-                if write { "accept-edits" } else { "plan" },
+                if level == Access::Read { "plan" } else { "accept-edits" },
             ]);
             if !thread.is_empty() {
                 cmd.args(["--conversation", &thread]);
             }
-            format!(
-                "{}\n",
-                json!({"event":"user","message":{"content":req["text"]}})
-            )
+            json!({"event":"user","message":{"content":req["text"]}})
         }
         _ => return Err("Nền tảng không hợp lệ.".into()),
     };
-    cmd.current_dir(isolated.as_ref().map(|d|d.path()).unwrap_or_else(||Path::new(field(req,"folder"))))
+    cmd.current_dir(Path::new(field(req,"folder")))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -146,14 +172,21 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
     let (mut child, _job) = hosted::spawn(&mut cmd).map_err(err)?;
     let mut out = BufReader::new(child.stdout.take().ok_or("Thiếu stdout")?).lines();
     let mut errors = BufReader::new(child.stderr.take().ok_or("Thiếu stderr")?).lines();
-    let mut input = child.stdin.take().ok_or("Thiếu stdin")?;
-    input.write_all(body.as_bytes()).await.map_err(err)?;
-    input.flush().await.map_err(err)?;
-    input.shutdown().await.map_err(err)?;
-    drop(input);
+    let mut input = Some(child.stdin.take().ok_or("Thiếu stdin")?);
+    write(&mut input, &body).await?;
+    // Claude Code asks for permission on this pipe, so it stays open until
+    // the turn ends. Antigravity reads one message and needs the end of input.
+    if kind != "claude" {
+        if let Some(mut pipe) = input.take() { pipe.shutdown().await.map_err(err)?; }
+    }
     let mut error = String::new();
     let mut stderr_open = true;
     let mut answer = None;
+    // Text of the current assistant message. It is a progress note when a
+    // tool call follows and the answer when the turn ends.
+    let mut spoken = String::new();
+    let mut last_note = String::new();
+    let mut streamed = false;
     loop {
         tokio::select! {
         l=errors.next_line(),if stderr_open=>match l{
@@ -164,31 +197,88 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
         let Some(line)=l.map_err(err)? else{break};
         let Ok(v)=serde_json::from_str::<Value>(&line)else{continue};
         let id=if kind=="claude"{field(&v,"session_id")}else{field(&v,"conversation_id")};
-        if kind=="claude"&&!id.is_empty()&&(uuid::Uuid::parse_str(id).is_err()||(!thread.is_empty()&&id!=thread)){
-            return Err("Mã phiên Claude thay đổi. Đã dừng trước khi chuyển kết quả.".into());
+        if !ephemeral&&!id.is_empty()&&id!=thread&&uuid::Uuid::parse_str(id).is_ok(){
+            thread=id.to_string();emit(json!({"type":"thread","text":thread}))?;
         }
-        if !id.is_empty()&&id!=thread {thread=id.to_string();emit(json!({"type":"thread","text":thread}))?;}
-        if v["type"]=="assistant"{
-        if kind=="claude" {
-            if let Some(usage)=claude_usage(&v["message"]["usage"]){emit(usage)?}
+        let main=v["parent_tool_use_id"].is_null();
+        match field(&v,"type"){
+        "stream_event" if main=>{
+            let event=&v["event"];
+            match field(event,"type"){
+            "message_start"=>streamed=false,
+            "content_block_start" if event["content_block"]["type"]=="thinking"=>emit(json!({"type":"step","text":"Đang suy nghĩ"}))?,
+            "content_block_delta" if event["delta"]["type"]=="text_delta"=>{
+                let text=field(&event["delta"],"text");
+                streamed=true;spoken.push_str(text);
+                emit(json!({"type":"delta","text":text}))?;
+            }
+            _=>{}
+            }
         }
-        if let Some(content)=v["message"]["content"].as_array(){
-        for item in content{
-        if !planning&&item["type"]=="text"{emit(json!({"type":"delta","text":item["text"]}))?;}
-        if item["type"]=="tool_use"{
-            let name = field(item, "name");
-            let label = if connections::valid_name(name) { name } else { "Dùng công cụ" };
-            emit(json!({"type":"step","text":label}))?;
+        "assistant"=>{
+            if main { if let Some(usage)=claude_usage(&v["message"]["usage"]){emit(usage)?} }
+            for item in v["message"]["content"].as_array().into_iter().flatten(){
+                if main&&item["type"]=="text"&&!streamed{
+                    spoken.push_str(field(item,"text"));
+                    emit(json!({"type":"delta","text":item["text"]}))?;
+                }
+                if item["type"]=="tool_use"{
+                    if main&&!spoken.trim().is_empty(){
+                        emit(json!({"type":"clear","text":""}))?;
+                        emit(json!({"type":"commentary","text":spoken.trim()}))?;
+                        last_note=std::mem::take(&mut spoken);
+                    }
+                    emit(activity::tool_started(field(item,"id"),field(item,"name"),&item["input"],!main))?;
+                }
+            }
         }
+        "user"=>for item in v["message"]["content"].as_array().into_iter().flatten(){
+            if item["type"]=="tool_result"{emit(activity::tool_ended(item))?}
+        },
+        "control_request"=>{
+            let request=&v["request"];
+            if request["subtype"]!="can_use_tool"{
+                write(&mut input,&json!({"type":"control_response","response":{"subtype":"error","request_id":v["request_id"],"error":"Unsupported request"}})).await?;
+                continue;
+            }
+            let name=field(request,"tool_name");
+            if name=="AskUserQuestion"{
+                // Claude asks the user to choose. The answers go back inside the tool's input.
+                let reply=match questions(emit,&mut decisions,&request["input"]).await?{
+                    Some(input)=>json!({"behavior":"allow","updatedInput":input}),
+                    None=>json!({"behavior":"deny","message":"Người dùng chưa trả lời câu hỏi này. Hãy tiếp tục theo phán đoán tốt nhất và nêu rõ giả định."}),
+                };
+                write(&mut input,&json!({"type":"control_response","response":{"subtype":"success","request_id":v["request_id"],"response":reply}})).await?;
+                continue;
+            }
+            let allow=allowed.contains(name)||{
+                let ticket=uuid::Uuid::new_v4().to_string();
+                emit(json!({"type":"approval","ticket":ticket,"text":permission_text(request),"tool":name}))?;
+                let choice=verdict(&mut decisions,&ticket).await;
+                if choice==Choice::Always&&tool_name(name){allowed.insert(name.to_owned());}
+                emit(json!({"type":"decision","text":match choice{
+                    Choice::Once=>"Đã cho phép một lần".to_owned(),
+                    Choice::Always=>format!("Luôn cho phép {name} trong phiên này"),
+                    _=>"Đã từ chối".to_owned(),
+                }}))?;
+                matches!(choice,Choice::Once|Choice::Always)
+            };
+            write(&mut input,&permission_reply(&v["request_id"],request,allow)).await?;
         }
+        "rate_limit_event"=>if let Some(quota)=claude_quota(&v["rate_limit_info"]){emit(quota)?},
+        "result"=>{
+            // The turn is over. Closing the pipe lets the CLI exit.
+            if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}
+            if v["is_error"]==true{
+                let reason=[field(&v,"result"),field(&v,"subtype")].into_iter().find(|t|!t.is_empty()).unwrap_or("Claude Code báo lỗi.");
+                return Err(reason.into())
+            }
+            answer=Some(field(&v,"result").to_string());
         }
+        _=>{}
         }
         if v["event"]=="step_update" && v["step_update"]["step_type"]=="agent_response"{
         emit(json!({"type":"delta","text":v["step_update"]["text_delta"]}))?;
-        }
-        if v["type"]=="result"{
-        if v["is_error"]==true{return Err(field(&v,"result").into())}
-        answer=Some(if planning {plan_payload(&v)?}else{field(&v,"result").to_string()});
         }
         if v["event"]=="result"{
         let r=&v["result"];
@@ -199,19 +289,21 @@ pub(super) async fn run(req: &Value, emit: &Stream) -> Answer {
         }
         }
     }
+    drop(input);
     let status = timeout(Duration::from_secs(10), child.wait())
         .await
         .map_err(|_| "CLI chưa kết thúc.")?
         .map_err(err)?;
-    if !status.success() || answer.as_deref().unwrap_or_default().trim().is_empty() {
+    let Some(mut text) = answer.filter(|_| status.success()) else {
         return Err(format!(
-            "{kind} chưa trả về kết quả. Kiểm tra quyền và đăng nhập. {}",
+            "{kind} chưa trả về kết quả. Kiểm tra đăng nhập CLI. {}",
             error.chars().take(380).collect::<String>()
         ));
-    }
-    if coordinating&&thread.is_empty(){return Err("Chưa nhận được mã phiên điều phối Claude.".into())}
-    if isolated.is_some(){thread.clear();}
-    Ok(json!({"thread":thread,"text":answer}))
+    };
+    // A turn can end on a tool call. The last thing the AI said is then the answer.
+    if text.trim().is_empty() { text = if spoken.trim().is_empty() { last_note } else { spoken }; }
+    if text.trim().is_empty() { text = "(AI kết thúc lượt mà không viết câu trả lời.)".into(); }
+    Ok(json!({"thread":thread,"text":text}))
 }
 
 fn claude_usage(usage:&Value)->Option<Value>{
@@ -232,12 +324,46 @@ mod usage_tests{
         assert_eq!(x["input"],122);assert_eq!(x["cached"],90);assert_eq!(x["used"],125);
         assert!(claude_usage(&json!({})).is_none());
     }
+    #[tokio::test]
+    async fn a_question_from_claude_returns_inside_the_tool_input(){
+        let input=json!({"questions":[{"question":"Which fruit do you prefer?","header":"Fruit","multiSelect":false,
+            "options":[{"label":"Apple","description":"Choose Apple"},{"label":"Banana","description":"Choose Banana"}]}]});
+        for (reply,expected) in [(Choice::Answer("Banana".into()),Some(json!({"Which fruit do you prefer?":"Banana"}))),(Choice::Deny,None)]{
+            let (tx,mut rx)=mpsc::unbounded_channel();
+            let seen=std::sync::Arc::new(Mutex::new(Vec::new()));
+            let log=seen.clone();
+            let emit=move|v:Value|->Result<(),String>{
+                if v["type"]=="approval"{tx.send((field(&v,"ticket").to_owned(),reply.clone())).unwrap();}
+                log.lock().unwrap().push(v);Ok(())
+            };
+            let filled=questions(&emit,&mut rx,&input).await.unwrap();
+            assert_eq!(filled.as_ref().map(|v|v["answers"].clone()),expected);
+            if let Some(filled)=filled{assert_eq!(filled["questions"],input["questions"]);}
+            let seen=seen.lock().unwrap();
+            assert_eq!(field(&seen[0],"text"),"Fruit\nWhich fruit do you prefer?");
+            assert_eq!((seen[0]["options"][1]["label"].clone(),seen[0]["input"].clone()),(json!("Banana"),json!(true)));
+        }
+    }
     #[test]
-    fn only_a_final_plan_can_dispatch(){
-        let p=json!({"title":"Rà soát","action":"research","tasks":[],"renames":[],"answer":""});
-        assert_eq!(plan_payload(&json!({"structured_output":p,"result":"ignored"})).unwrap(),p.to_string());
-        assert!(plan_payload(&json!({"result":p.to_string()})).is_ok());
-        assert!(plan_payload(&json!({"result":"Mở một phiên nhé"})).is_err());
-        assert!(plan_payload(&json!({"structured_output":{"action":"run"}})).is_err());
+    fn usage_windows_become_the_account_quota(){
+        let info=json!({"unifiedWindows":{"five_hour":{"utilization":0.63,"resetsAt":1798055400},"seven_day":{"utilization":0.525,"resetsAt":1798261200}}});
+        let x=claude_quota(&info).unwrap();
+        assert_eq!(x["quota"][0],json!({"used":63.0,"minutes":300,"reset":1798055400}));
+        assert_eq!(x["quota"][1]["used"],52.5);
+        assert!(claude_quota(&json!({"status":"allowed"})).is_none());
+    }
+    #[test]
+    fn a_permission_question_shows_the_real_action_and_answers_in_protocol_terms(){
+        let request=json!({"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"npm install","description":"Cài thư viện"}});
+        assert_eq!(permission_text(&request),"$ npm install\nCài thư viện");
+        let yes=permission_reply(&json!("r1"),&request,true);
+        assert_eq!(yes["response"]["request_id"],"r1");
+        assert_eq!(yes["response"]["response"],json!({"behavior":"allow","updatedInput":{"command":"npm install","description":"Cài thư viện"}}));
+        assert_eq!(permission_reply(&json!("r1"),&request,false)["response"]["response"]["behavior"],"deny");
+    }
+    #[test]
+    fn only_plain_tool_names_reach_the_command_line(){
+        assert!(tool_name("Bash")&&tool_name("mcp__github__search_code")&&tool_name("Web.Fetch-2"));
+        assert!(!tool_name("")&&!tool_name("--dangerously-skip-permissions")&&!tool_name("Bash(rm:*)")&&!tool_name("a b"));
     }
 }

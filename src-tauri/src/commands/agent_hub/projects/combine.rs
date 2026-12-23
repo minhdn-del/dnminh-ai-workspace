@@ -158,12 +158,7 @@ pub(crate) async fn integrate(req: &Value) -> Answer {
         if !registered(root, &registry, head, branch)? {
             return Err("Thư mục, nhánh hoặc phiên bản không khớp danh sách Git.".into());
         }
-        leases.push(claim(
-            &uuid::Uuid::new_v4().to_string(),
-            root,
-            true,
-            "git".into(),
-        )?);
+        leases.push(claim(&uuid::Uuid::new_v4().to_string(), "git".into())?);
         let expected = field(lane, "stamp");
         if expected.len() != 64 {
             return Err(INVALID.into());
@@ -202,7 +197,7 @@ pub(crate) async fn integrate(req: &Value) -> Answer {
     let created=inspect(&json!({"action":"worktree","group":req["group"],"head":head,"folder":origin,"confirm":true})).await?;
     let dest = Path::new(field(&created, "folder"));
     let result: Answer = async {
-        let _guard = claim(&uuid::Uuid::new_v4().to_string(), dest, true, "git".into())?;
+        let _guard = claim(&uuid::Uuid::new_v4().to_string(), "git".into())?;
         verify_stamp(origin, stamp).await?;
         if !changes(dest).await?.is_empty() {
             return Err(INVALID.into());

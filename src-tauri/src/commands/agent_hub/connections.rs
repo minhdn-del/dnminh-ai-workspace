@@ -33,42 +33,6 @@ fn inspect(root:&Path,relative:&str,include_disabled:bool)->Result<Vec<String>,(
     names.sort();Ok(names)
 }
 
-// A profile probe cannot vouch for an identically named project server.
-fn project_conflict(folder: &Path, root: &Path, key: &str) -> Result<bool, String> {
-    let invalid = "Chưa xác minh được cấu hình MCP của dự án.";
-    let folder = folder.canonicalize().map_err(|_| invalid)?;
-    let root = root.canonicalize().map_err(|_| invalid)?;
-    if !folder.is_dir() || !folder.starts_with(&root) {
-        return Err(invalid.into());
-    }
-    for dir in folder.ancestors() {
-        let names = inspect(dir, ".codex/config.toml", true).map_err(|_| invalid)?;
-        if names.iter().any(|name| name.eq_ignore_ascii_case(key)) {
-            return Ok(true);
-        }
-        if dir == root.as_path() { break; }
-    }
-    Ok(false)
-}
-
-pub(super) fn check_route(req: &Value, key: &str) -> Result<(), String> {
-    let slot = field(req, "slot");
-    if !valid_name(key) || slot == "desktop" || field(req, "email").is_empty() {
-        return Err("Chưa xác minh được hồ sơ Codex CLI.".into());
-    }
-    let config = inventory("codex", &base("codex", slot)?)?;
-    if config["servers"][key] != true ||
-        config["missing"].as_array().is_some_and(|list| list.iter().any(|k| k == key)) {
-        return Err("Hồ sơ MCP đã thay đổi. Hãy kiểm tra lại kết nối.".into());
-    }
-    let folder = Path::new(field(req, "folder"));
-    let root = Path::new(field(req, "projectRoot"));
-    if !folder.is_absolute() || !root.is_absolute() || project_conflict(folder, root, key)? {
-        return Err("Tên MCP trùng hoặc chưa xác minh được cấu hình dự án.".into());
-    }
-    Ok(())
-}
-
 pub(super) fn valid_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 100
@@ -138,18 +102,6 @@ fn shadowed(config:&Value,path:&Path,key:&str)->bool{
         let f=normalize(folder);
         (expected==f||expected.starts_with(&(f+"/"))) && !scope["mcpServers"][key].is_null()
     }))
-}
-pub(super) fn isolate(cmd:&mut Command, slot:&str)->Result<(),String>{
-    let config=inventory("codex",&base("codex",slot)?)?;
-    cmd.args(["-c","features.apps=false","-c","web_search=\"disabled\""]);
-    for section in ["mcp_servers","plugins"] {
-        let entries=&config[if section=="plugins"{"plugins"}else{"servers"}];
-        for name in entries.as_object().ok_or("Không đọc được cấu hình lịch.")?.keys() {
-            if !valid_name(name) && !plugin(name) {return Err("Không tách được kết nối cho lịch.".into())}
-            cmd.arg("-c").arg(format!("{section}.\"{name}\".enabled=false"));
-        }
-    }
-    Ok(())
 }
 fn inventory(kind: &str, dir: &Path) -> Answer {
     let mut plugins = BTreeMap::new();
@@ -403,21 +355,6 @@ mod tests {
         assert_eq!(project_names(root),json!({"codex":["inside"],"claude":["reader"]}));
         std::fs::write(root.join(".mcp.json"),"{broken").unwrap();
         assert!(project_names(root)["claude"].is_null());
-    }
-    #[test]
-    fn project_route_checks_parent_overrides_and_invalid_files() {
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        let child = root.join("work");
-        std::fs::create_dir(&child).unwrap();
-        std::fs::create_dir(root.join(".codex")).unwrap();
-        let config = root.join(".codex/config.toml");
-        std::fs::write(&config, "[mcp_servers.Reports]\nenabled=false").unwrap();
-        assert!(project_conflict(&child, root, "reports").unwrap());
-        assert!(!project_conflict(&child, root, "other").unwrap());
-        assert!(project_conflict(root, &child, "other").is_err());
-        std::fs::write(config, "[").unwrap();
-        assert!(project_conflict(&child, root, "reports").is_err());
     }
     #[test]
     fn shares_no_local_override(){

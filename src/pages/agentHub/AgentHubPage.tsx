@@ -24,27 +24,26 @@ import {
   ArrowRightLeft,
   PencilLine,
   Pin,
-  GitBranch, History, Workflow, Star, CircleCheck, Inbox, Monitor, Globe2, Terminal, Crown, BookmarkCheck,
+  GitBranch, History, Workflow, Star, CircleCheck, Inbox, Monitor, Globe2, Terminal,
 } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { ops, clean, persist, flushed } from './operations';
+import { ops, clean, persist, flushed, activeControls } from './operations';
 import { renderPlatformIcon } from '../../utils/platformMeta';
 import {
   checkUsage, removeAccount, reconnect,
   available,
-  canSend,canCompose,pickFound,newIdentityChat,
+  canSend,canCompose,setAccess,maxSessions,kindOfKey,
   changeView,
   create,
   hasWork, selectTree, type Repo,
   drop,
   folder,
-  identityChanged,
   keyOf,
   login,
   nameOf,
   patch,
   refresh,
-  run,sendChat,chooseCEO,autoCEO,bootAgentHub,setDirector,restoreCEO,
+  run,sendChat,bootAgentHub,
   same,
   short,
   stop,
@@ -58,13 +57,12 @@ import {
   type Session,
 } from './hub';
 import './hub.css';
-import { command, budget, labelFor } from './autopilot';
+import {accessDetail,accessLabel,accessLevels,type Access} from './workspace';
+import {effectiveAccess} from './control';
 import {Worktrees} from './Worktrees';
 import { candidates, focusTarget, leadFor, railOrder, remaining } from './coordination';
 import { TeamForm, TeamStatus, Overview } from './Teams';
-import { liveOverview } from './continuity';
 import { Message } from './Message';
-import {DirectorPanel, RecoveryPanel} from './DirectorPanel';
 import {Operations,BoardBadge} from './OperationsBoard';
 import {ChatBar} from './ChatBar';
 import {AttachmentTray,ComposerFrame} from './AttachmentTray';
@@ -278,7 +276,7 @@ function Accounts({ close }: { close: () => void }) {
 }
 function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
   const { accounts,control,sessions } = useBoard();
-  const locked = !!(s.running || s.job || s.loading || s.paused);
+  const locked = !!(s.running || s.job || s.loading);
   const model = a.models?.find((m) => m.id === s.model);
   const alternatives = accounts.filter((b) => available(b) || keyOf(b) === s.key);
   return (
@@ -297,21 +295,8 @@ function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void
           Tài khoản
           <select
             value={s.key}
-            disabled={!!s.thread || locked}
-            onChange={(e) =>
-              patch(
-                s.id,
-                {
-                  key: e.target.value,
-                  model: '',
-                  effort: '',
-                  mode: 'read',
-                  auto: false,
-                  network: false,
-                },
-                true,
-              )
-            }
+            disabled={locked}
+            onChange={(e) => patch(s.id, { key: e.target.value }, true)}
           >
             {alternatives.map((b) => (
               <option key={keyOf(b)} value={keyOf(b)}>
@@ -324,22 +309,22 @@ function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void
           Thư mục
           <button
             className="outlined dh-path"
-            disabled={hasWork(s)}
+            disabled={locked}
             onClick={() => folder(s.id)}
           >
             <FolderOpen />
             {s.folder || 'Chọn thư mục dự án'}
           </button>
         </label>
-        {!hasWork(s)&&<Worktrees path={s.folder} apply={repo=>selectTree(repo,s.id)} purpose="Dùng cho phiên này"/>}
+        {!locked&&<Worktrees path={s.folder} apply={repo=>selectTree(repo,s.id)} purpose="Dùng cho phiên này"/>}
         {hasWork(s) && (
-          <small>Mở phiên mới để đổi tài khoản hoặc thư mục.</small>
+          <small>Có thể đổi tài khoản hoặc thư mục giữa chừng. Workspace chuyển tiếp nội dung đang làm cho AI ở lượt kế tiếp.</small>
         )}
         {s.folder && <div className="tm-config">
           <button className="outlined" aria-pressed={control===s.id} onClick={()=>setControl(control===s.id?'':s.id)}>
             <Star/>{control===s.id?'Bỏ vai trò tổng hợp':'Tổng hợp nhiều dự án'}
           </button>
-          {s.repo && <button disabled={locked||sessions.length>=12||s.repo.dirty||!s.repo.head} className="outlined" onClick={()=>{void separate(s.id);close()}}>
+          {s.repo && <button disabled={locked||sessions.length>=maxSessions||s.repo.dirty||!s.repo.head} className="outlined" onClick={()=>{void separate(s.id);close()}}>
             <GitBranch/>Tạo thư mục riêng
           </button>}
           {s.repo && <button title="Kiểm tra trạng thái Git" disabled={locked} onClick={()=>inspect(s.folder)}><RefreshCw/></button>}
@@ -378,52 +363,22 @@ function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void
             </label>
           </div>
         )}
-        {s.director?.automatic?<small>CEO tự chọn cách làm theo yêu cầu của bạn. Bạn có thể nhắn “chỉ xem” để giới hạn lần này.</small>:<>
         <label>
           Quyền làm việc
-          <select
-            value={s.mode}
-            disabled={locked||!!s.director}
-            onChange={(e) =>
-              patch(s.id, { mode: e.target.value as Session['mode'], auto: false, network: false,full:false,server:'' })
-            }
-          >
-            <option value="read">{a.kind === 'agy' ? 'Lập kế hoạch' : 'Chỉ đọc'}</option>
-            <option value="write">
-              {a.kind === 'codex' ? 'Sửa trong dự án' : 'Cho phép chỉnh tệp'}
-            </option>
+          <select value={s.access} disabled={!!s.loading} onChange={(e) => setAccess(s.id, e.target.value as Access)}>
+            {accessLevels.filter(level => a.kind !== 'agy' || level !== 'full').map(level =>
+              <option key={level} value={level}>{accessLabel(level, a.kind)}</option>)}
           </select>
         </label>
-        {s.mode === 'write' && a.kind === 'codex' && (
-          <>
-            <label className="dh-check">
-              <input
-                type="checkbox"
-                disabled={locked}
-                checked={s.network}
-                onChange={(e) => patch(s.id, { network: e.target.checked })}
-              />
-              Cho phép lệnh truy cập mạng
-            </label>
-            <label className="dh-check">
-              <input
-                type="checkbox"
-                disabled={locked}
-                checked={s.auto}
-                onChange={(e) => patch(s.id, { auto: e.target.checked })}
-              />
-              Codex tự xét các yêu cầu đủ điều kiện
-            </label>
-          </>
-        )}
-        <small>
-          {a.kind === 'agy'
-            ? 'Chế độ lập kế hoạch của Antigravity không bảo đảm chỉ đọc. Hub dành riêng quyền ghi cho phiên này.'
-            : a.kind === 'claude'
-              ? 'Claude dùng quyền công cụ của Claude Code. Ở chế độ chỉ đọc, chỉ bật Read, Grep và Glob.'
-              : 'Quyền ghi tự tắt khi mở lại ứng dụng. Hub chỉ kiểm soát các phiên do Hub khởi chạy.'}
-        </small>
-        </>}
+        {a.kind === 'codex' && <label className="dh-check">
+          <input type="checkbox" checked={s.network} onChange={(e) => patch(s.id, { network: e.target.checked }, true)}/>
+          Cho dùng mạng ở mức Agent
+        </label>}
+        {a.kind !== 'agy' && <label className="dh-check">
+          <input type="checkbox" checked={s.auto} onChange={(e) => patch(s.id, { auto: e.target.checked }, true)}/>
+          Để công cụ tự xét quyền thay vì hỏi từng lần
+        </label>}
+        <small>{accessDetail(s.access, a.kind)} Quyền được giữ cho đến khi bạn đổi.</small>
         <button className="primary" onClick={close}>
           <Check />
           Xong
@@ -514,7 +469,7 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
     {!rows.length && <div className="ws-blank"><Face mood="idle"/>{review?'Chưa có kết quả':'Chưa có phiên'}</div>}
     {rows.map(s=>{
       const result=[...s.log].reverse().find(line=>line.type==='reply');
-      const final=!!result && result===s.log[s.log.length-1] && !s.running && !s.job && !s.paused;
+      const final=!!result && result===s.log[s.log.length-1] && !s.running && !s.job;
       const a=accounts.find(x=>keyOf(x)===s.key);
       return <article className="ws-result" key={s.id}>
         <div className="ws-row">
@@ -530,7 +485,7 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
         </> : <>
           {s.goal&&<div className="tm-goal">{s.goal}</div>}
           <div className="ws-stage"><Face mood={mood(s)}/>{s.step||(s.draft?'Đang soạn':s.thread?'Đã lưu phiên':'Sẵn sàng')}</div>
-          {s.log.slice(-4).map((line,index)=><details key={index}><summary>{line.type==='you'?'Yêu cầu':line.type==='reply'?'Phản hồi':'Lỗi'} · {line.text.slice(0,90)}</summary><pre>{line.text}</pre></details>)}
+          {s.log.slice(-4).map((line,index)=><details key={index}><summary>{line.type==='you'?'Yêu cầu':line.type==='reply'?'Phản hồi':line.type==='note'?'Workspace':'Lỗi'} · {line.text.slice(0,90)}</summary><pre>{line.text}</pre></details>)}
         </>}
       </article>
     })}
@@ -539,23 +494,11 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
 }
 
 const foldVietnamese=(value:string)=>value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
-function LiveNotice({s}:{s:Session}){
-  const rows=useBoard().sessions.filter(r=>r.job?.id===s.job?.id&&r.job?.owner===s.id&&r.id!==s.id&&r.folder===s.folder);
-  return <div className="dh-msg reply" role="status" style={{whiteSpace:'pre-line'}}>
-    {s.localNotice==='status'?liveOverview(rows):s.localNotice}
-  </div>;
-}
 const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion, control }: {
   s: Session; a: Identity; onAccounts: () => void; multiple: boolean; focus: boolean;
   suggestion?:Identity;control:boolean;
 }) {
   const [overview,setOverview] = useState(false);
-  const [director,manage]=useState(false);
-  const request=command(s.draft);
-  const hint=a.kind!=='agy'&&!!s.folder&&!s.paused&&!s.job&&!s.running&&
-    (request.start||s.director&&s.draft.trim())?
-    request.issue||labelFor(budget(request,s.director?.budget))+(request.read?' · Chỉ đọc':''):undefined;
-  const [resume,recover]=useState(false);
   const [search,find]=useState<string|null>(null);
   const [position,move]=useState(0);
   const query=foldVietnamese(search?.trim()||'');
@@ -575,7 +518,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     const old=ops().notes[s.folder]||'';
     const next=[old,text].filter(Boolean).join('\n');
     if(next.length>3000)return tell('Ghi nhớ tối đa 3.000 ký tự. Bôi đen đoạn ngắn hơn rồi thử lại.');
-    if(!window.confirm('Thêm vào ghi nhớ của '+short(s.folder)+'? CEO có thể dùng khi bạn bật ghi nhớ.\n\n'+text))return;
+    if(!window.confirm('Thêm vào ghi nhớ của '+short(s.folder)+'? AI sẽ thấy ghi nhớ này ở các lượt sau trong dự án.\n\n'+text))return;
     if(!persist({notes:{...ops().notes,[s.folder]:next}})||!await flushed())return tell('Chưa lưu được ghi nhớ.');
     tell('Đã thêm vào ghi nhớ của '+short(s.folder)+'.');
   };
@@ -588,12 +531,12 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     const el=bottom.current;
     if(stick.current&&el&&search===null)el.scrollTop=el.scrollHeight;
   },[search]);
-  useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,s.localNotice,focus]);
+  useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,focus]);
   const title = s.title || nameOf(a.kind);
-  const changed = identityChanged(s, a);
+  const real = effectiveAccess(s.access, activeControls());
   const empty = !s.log.length;
   const can = canCompose(s,a);
-  const waiting=!!(s.running||s.job)&&a.kind!=='agy'&&(!s.job||s.job.role==='lead')&&!s.full&&!s.server&&!s.ticket&&!s.paused&&!!s.draft.trim();
+  const waiting=!!(s.running||s.job)&&!!s.draft.trim()&&!s.files?.length;
   const choose = () => set(true);
   return (
     <article className={'dh-pane ' + (s.ticket ? 'ask' : s.running ? 'busy' : '')} data-lead={!!s.lead}
@@ -609,7 +552,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
             <b>
               {title} {a.slot && <em>{a.slot.toUpperCase()}</em>}
             </b>
-            <small>{changed ? 'Tài khoản đã thay đổi' : [nameOf(a.kind)+' CLI',state(a),a.plan?.toUpperCase(),a.space].filter(Boolean).join(' · ')}</small>
+            <small>{[nameOf(a.kind)+' CLI',state(a),a.plan?.toUpperCase(),a.space].filter(Boolean).join(' · ')}</small>
           </span>
         </button>
         {s.log.length>0 && <span className="ws-mood" title={s.step}><Face mood={mood(s)}/></span>}
@@ -627,8 +570,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           title="Đóng phiên"
           onClick={() => {
             if (
-              (!s.paused && !s.log.length && !s.draft && !s.thread&&!s.files?.length&&!s.queuedMessages?.length) ||
-              window.confirm(s.paused?'Đóng phiên và xóa điểm lưu trên máy?':'Đóng phiên và bỏ bản nháp?')
+              (!s.log.length && !s.draft && !s.thread&&!s.files?.length&&!s.queuedMessages?.length) ||
+              window.confirm('Đóng phiên và bỏ bản nháp?')
             )
               drop(s.id);
           }}
@@ -637,20 +580,20 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         </button>
       </div>
       <div className="dh-strip">
-        {s.folder?<button disabled={hasWork(s)} title={s.folder} onClick={() => folder(s.id)}>
-          {s.repo?<GitBranch/>:<FolderOpen />}<span>{s.repo?.branch||short(s.folder)}{s.repo?.dirty?' •':''}</span>
-        </button>:<span/>}
-        {s.folder && <button className="dh-pin" disabled={!!s.job||!!s.director} aria-pressed={!!s.lead}
+        <button disabled={s.running||!!s.job||!!s.loading} title={s.folder||'Chọn thư mục dự án. Cũng có thể nhờ AI tìm và mở dự án.'} onClick={() => folder(s.id)}>
+          {s.repo?<GitBranch/>:<FolderOpen />}<span>{s.folder?(s.repo?.branch||short(s.folder))+(s.repo?.dirty?' •':''):'Chưa chọn dự án'}</span>
+        </button>
+        {s.folder && <button className="dh-pin" disabled={!!s.job} aria-pressed={!!s.lead}
           title={s.lead ? 'Bỏ ghim phiên chính' : 'Ghim làm phiên chính của dự án'}
           onClick={() => pinLead(s.id, !s.lead)}>
           <Pin/>{s.lead ? 'Phiên chính' : 'Ghim'}
         </button>}
         {control&&<button title="Tổng hợp nhiều dự án" aria-label="Tổng hợp nhiều dự án" className="tm-overview" onClick={()=>setOverview(true)}><Inbox/></button>}
-        {s.director?.automatic||s.pausedCEO||s.lead&&s.ceoHome?<span className="ceo-auto" title="CEO có thể giao sửa tệp theo yêu cầu. Bạn có thể chặn lượt sửa trong Điều hành."><ShieldCheck/>{s.pausedCEO?'CEO tạm dừng':'CEO tự điều phối'}</span>:<button className={s.mode==='write'||a.kind==='agy'?'write-access':''} onClick={choose}>
-          {s.mode === 'read' ? <ShieldCheck /> : <PencilLine />}
-          {s.director?.write?'Một phiên sửa':s.full?'Toàn quyền':s.mode === 'write' ? 'Được sửa' : a.kind === 'agy' ? 'Lập kế hoạch' : 'Chỉ đọc'}
+        <button className={real!=='read'?'write-access':''} title={accessDetail(real,a.kind)} onClick={choose}>
+          {real === 'read' ? <ShieldCheck /> : <PencilLine />}
+          {accessLabel(real,a.kind)}{real!==s.access?' · Đang khóa':''}
           <ChevronDown />
-        </button>}
+        </button>
       </div>
       {search!==null&&<div className="dh-find">
         <input autoFocus value={search} aria-label="Tìm trong tin đã tải" placeholder="Gõ có dấu hoặc không dấu…" onChange={e=>{find(e.target.value);move(0)}}
@@ -672,36 +615,35 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         {empty && !s.job && (
           <div className="dh-empty">
             <Face mood={mood(s)}/>
-            {s.folder && <strong>{s.director||s.ceoHome&&s.lead?'Giao mục tiêu cho CEO':s.thread?'Tiếp tục hội thoại':'Bạn muốn làm gì?'}</strong>}
+            {s.folder && <strong>{s.thread?'Tiếp tục hội thoại':'Bạn muốn làm gì?'}</strong>}
             {s.thread ? (
-              a.kind==='codex'&&!changed ? <button className="outlined" disabled={s.loading||!available(a)} onClick={()=>loadHistory(s.id)}><History/>{s.loading?'Đang tải…':'Xem 8 lượt gần đây'}</button> : <small>Gửi yêu cầu để tiếp tục.</small>
+              a.kind==='codex' ? <button className="outlined" disabled={s.loading||!available(a)} onClick={()=>loadHistory(s.id)}><History/>{s.loading?'Đang tải…':'Xem 8 lượt gần đây'}</button> : <small>Gửi yêu cầu để tiếp tục.</small>
             ) : !s.folder ? (
-              <>{a.kind!=='agy'&&<><strong>Hỏi {a.kind==='claude'?'Claude':'Codex'} hoặc tìm lại công việc</strong><small>Nhắn “Tiếp tục” để tìm điểm lưu gần nhất.</small></>}
+              <>{a.kind!=='agy'&&<><strong>Hỏi {a.kind==='claude'?'Claude':'Codex'} bất kỳ điều gì</strong>
+                <small>Chưa cần chọn thư mục. Có thể nhờ AI tìm và mở dự án, ví dụ “mở repo dnminh-ai-workspace”.</small></>}
               <button className="outlined" onClick={() => folder(s.id)}>
                 <FolderOpen /> Chọn thư mục
               </button></>
             ) : (
-              s.mode === 'read' && (
-                <div className="dh-ideas">
-                  {['Tóm tắt dự án', 'Rà soát thay đổi', 'Lập kế hoạch'].map((t, i) => (
-                    <button
-                      key={t}
-                      disabled={!!s.draft}
-                      onClick={() =>
-                        patch(s.id, {
-                          draft: [
-                            'Đọc cấu trúc dự án và tóm tắt các phần chính bằng tiếng Việt.',
-                            'Rà soát thay đổi hiện tại, nêu rủi ro và dẫn chứng tệp, dòng. Chỉ đọc, không sửa.',
-                            'Đề xuất kế hoạch kiểm thử các thay đổi hiện tại. Chỉ lập kế hoạch.',
-                          ][i],
-                        })
-                      }
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              )
+              <div className="dh-ideas">
+                {['Tóm tắt dự án', 'Rà soát thay đổi', 'Chia việc song song'].map((t, i) => (
+                  <button
+                    key={t}
+                    disabled={!!s.draft}
+                    onClick={() =>
+                      patch(s.id, {
+                        draft: [
+                          'Đọc cấu trúc dự án và tóm tắt các phần chính.',
+                          'Rà soát thay đổi hiện tại, nêu rủi ro kèm tệp và dòng.',
+                          'Chia việc cho các tài khoản khác để kiểm tra song song các thay đổi hiện tại, rồi tổng hợp kết quả cho tôi.',
+                        ][i],
+                      })
+                    }
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}
@@ -710,7 +652,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           <div data-match={i===hit} className={'dh-msg ' + row.type}>
             {s.lastFiles?.prompt===row&&<AttachmentTray media={s.lastFiles.media} read={previewImage}/>}
             {row.type === 'reply' ? <Message text={row.text}/> : <div>{row.text}</div>}
-            {row.detail && <details className="tm-prompt"><summary>Xem nội dung đã gửi</summary>{row.detail}</details>}
+            {row.detail && <details className="tm-prompt"><summary>{row.type==='you'?'Xem nội dung đã gửi':row.type==='note'?'Xem nội dung Workspace gửi cho AI':'Xem lệnh AI gửi Workspace'}</summary>{row.detail}</details>}
             {row.type === 'reply' && (
               <div className="dh-buttons">
                 <button
@@ -723,9 +665,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
                 >
                   <Copy />
                 </button>
-                {!s.paused&&!s.job&&<button title="Bôi đen đoạn cần trích hoặc dùng cả câu trả lời" onMouseDown={e=>e.preventDefault()} onClick={e=>{
+                {<button title="Bôi đen đoạn cần trích hoặc dùng cả câu trả lời" onMouseDown={e=>e.preventDefault()} onClick={e=>{
                   const text=excerpt(e.currentTarget.closest('.dh-msg')!,row.text);
-                  if(text.length+s.draft.length>7500)return tell('Hãy bôi đen đoạn ngắn hơn rồi bấm Trích dẫn.');
                   patch(s.id,{draft:(s.draft?s.draft+'\n\n':'')+'Trích dẫn để tham khảo\n> '+text.replace(/\n/g,'\n> ')+'\n\n'});
                   bottom.current?.closest('article')?.querySelector('textarea')?.focus();
                 }}><Quote/>Trích dẫn</button>}
@@ -738,76 +679,49 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
               </div>
             )}
           </div>
-          {row.type==='you'&&<TurnProgress prompt={row} follow={follow}/>}
+          {(row.type==='you'||row.type==='note')&&<TurnProgress prompt={row} follow={follow}/>}
           </Fragment>
         ))}
-        {!s.job&&!s.running&&s.step.startsWith('Kiểm tra MCP ')&&<div className="dh-step" role="status"><RefreshCw className="dh-spin"/>{s.step}</div>}
-        {s.loading&&s.step==='Đang tìm dự án và điểm lưu'&&<div className="dh-step" role="status"><RefreshCw className="dh-spin"/>{s.step}</div>}
-        {!!s.found?.rows.length&&!s.job&&!s.running&&<div className="dn-found" aria-label="Công việc tìm được">
-          {s.found.rows.map((item,i)=><div className="dn-result" key={item.folder}>
-            <div className="dn-caption"><FolderOpen/><strong>{s.found!.rows.length>1?(i+1)+'. ':''}{item.name}</strong>
-              <span>{item.busy?'Đang làm':item.linked?'Đúng phiên':item.checkpoint?'Có điểm lưu':'Lịch sử'}</span></div>
-            {s.found!.rows.length>1&&<small>{item.folder.split(/[\\/]/).slice(-2).join(' › ')} · {new Date(item.at).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'})}</small>}
-            <details><summary>Vị trí và nguồn</summary>
-              <code>{item.folder}</code>{item.checkpoint&&<code>{item.checkpoint}</code>}
-              {item.provider&&<small>{item.provider}{item.ref?' · '+item.ref:''}{item.session?' · '+item.session:''}{!item.linked&&!item.row?' · Phiên gần nhất cùng thư mục':''}</small>}
-            </details>
-            {item.busy&&item.row?<button onClick={()=>zoom(item.row!)}>Xem phiên đang chạy</button>:
-            !item.invalid&&!s.found!.partial&&<button disabled={s.loading} onClick={()=>void pickFound(s.id,i)}>
-              {s.found!.rows.length===1?<><Crown/>Tiếp tục trong dự án</>:'Chọn dự án '+(i+1)}<ChevronRight/></button>}
-          </div>)}
-        </div>}
         {s.job && <TeamStatus s={s}/>}
-        {s.job && s.localNotice && <LiveNotice s={s}/>}
         {s.output && <div className="dh-msg reply"><Message text={s.output} follow={follow}/></div>}
       </div>
       {away&&search===null&&<button type="button" className="dn-jump" onClick={()=>{
         stick.current=true;setAway(false);follow();
       }}><ChevronDown/>Về mới nhất</button>}
-      {s.paused&&s.pausedCEO?<div className="ceo-resume">
-        <button disabled={s.running||!!s.job||s.loading} onClick={()=>changed||!available(a)||a.kind==='codex'&&(remaining(a)??0)<=5?recover(true):void restoreCEO(s)}>
-          <Crown/>{s.loading?'Đang lưu…':'Tiếp tục với CEO'}
-        </button>
-        <button className="ceo-saved" disabled={s.running||!!s.job||s.loading} onClick={()=>recover(true)}>
-          <BookmarkCheck/>{s.temporary?'Xem bản tạm':'Xem điểm lưu'}<ChevronRight/>
-        </button>
-      </div>:s.paused?<button className="tm-low ceo-saved" disabled={s.running||!!s.job||s.loading} onClick={()=>recover(true)}>
-        <BookmarkCheck/>{s.loading?'Đang lưu…':s.temporary?'Tạm dừng · Xem bản tạm':'Đã tạm dừng · Tiếp tục từ điểm lưu'}<ChevronRight/>
-      </button>:suggestion&&<button className="tm-low" onClick={()=>alternative(s,suggestion)} title={'Mở phiên riêng · '+suggestion.email}>
-        Sắp hết hạn mức · Mở {suggestion.slot.toUpperCase()} còn {remaining(suggestion)}% <ChevronRight/>
+      {suggestion&&<button className="tm-low" onClick={()=>alternative(s,suggestion)} title="Mở ngay một phiên riêng trên tài khoản này">
+        Sắp hết hạn mức · Sẽ tự chuyển sang {keyOf(suggestion).toUpperCase()} còn {remaining(suggestion)}% khi cần <ChevronRight/>
       </button>}
-      {!suggestion&&!s.paused&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
+      {!suggestion&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
         Còn {remaining(a)}% · Xem tài khoản <ChevronRight/>
       </button>}
-      {available(a)&&!changed&&<Usage a={a} context={s.context}/>}
-      {(hint||s.dispatchError||s.distribution||s.director)&&<div className="ceo-route" role="status">
-        <Crown/><span>{s.dispatchError||hint||s.distribution||'Giao mục tiêu ở đây. CEO tự chia việc trong dự án này.'}</span>
+      {available(a)&&<Usage a={a} context={s.context}/>}
+      {(s.dispatchError||s.distribution)&&<div className="ceo-route" role="status">
+        <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
       {s.ticket && (
         <div className="dh-approval">
-          <b>Yêu cầu thêm quyền</b>
-          <pre>{s.request || 'Kiểm tra quyền trước khi cho phép.'}</pre>
-          <button onClick={() => stop(s, false)}>Từ chối</button>
-          {!!s.request?.trim() && <button onClick={() => stop(s, true)}>Cho phép một lần</button>}
+          <b>{s.tool?'AI xin dùng '+s.tool:'AI xin phép thực hiện'}</b>
+          <pre>{s.request || 'Công cụ không gửi kèm mô tả.'}</pre>
+          <button onClick={() => stop(s, 'deny')}>Từ chối</button>
+          <button onClick={() => stop(s, 'once')}>Cho phép một lần</button>
+          <button onClick={() => stop(s, 'always')}>{a.kind==='claude'&&s.tool?'Luôn cho phép '+s.tool:'Không hỏi lại trong lượt này'}</button>
         </div>
       )}
-      {changed || (!a.pending && !available(a)) ? (
-        <button className="outlined dh-sign" onClick={changed&&a.kind!=='agy'&&available(a)?()=>newIdentityChat(s,a):onAccounts}>
-          {changed ? 'Mở phiên mới với tài khoản hiện tại' : 'Kiểm tra tài khoản'}
+      {!a.pending && !available(a) ? (
+        <button className="outlined dh-sign" onClick={onAccounts}>
+          Kiểm tra tài khoản
         </button>
       ) : (
         <ComposerFrame key={s.id} enabled={canAttach(s)} busy={s.addingImages} notice={tell}
           onBusy={addingImages=>patch(s.id,{addingImages})}
           onPaths={paths=>addToDraft(s,paths)} onClips={clips=>addToDraft(s,[],clips)}>
           <AttachmentTray media={s} read={previewImage} remove={path=>patch(s.id,withoutFile(s,path))}/>
-          {!!s.files?.length&&s.director&&<small>Chỉ gửi tệp cho phiên này, không chuyển cho phiên con.</small>}
-          {!s.folder&&a.kind!=='agy'&&!!s.draft.trim()&&!s.running&&!s.loading&&!can&&<small>Nhắn “Tiếp tục” để tìm đúng dự án trước khi giao việc.</small>}
           <textarea
             value={s.draft}
             aria-label={'Yêu cầu cho ' + title}
             rows={2}
-            placeholder={s.paused?'Mở điểm lưu ở trên để tiếp tục…':s.running || s.job ? 'Soạn tiếp trong lúc chờ…' : a.kind!=='agy'?'Hỏi bất kỳ điều gì hoặc nhắn “Tiếp tục việc trước”…':'Nhập yêu cầu…'}
-            readOnly={!!s.paused||s.loading}
+            placeholder={s.running || s.job ? 'Soạn tiếp trong lúc chờ…' : a.kind!=='agy'?'Nhắn như trong CLI. Có thể nhờ AI chia việc cho tài khoản khác hoặc tìm repo…':'Nhập yêu cầu…'}
+            readOnly={!!s.loading}
             onChange={(e) => patch(s.id, { draft: e.target.value, dispatchError:undefined })}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -822,20 +736,13 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           <div className="dh-line cb-line">
            <ChatBar s={s} a={a}>
             {a.kind==='agy'&&<button className="dh-model" onClick={choose}><Terminal/>Antigravity<ChevronDown/></button>}
-            {a.kind!=='agy'&&!!s.folder&&!s.paused&&<div className="ceo-controls">
-              <button className="ceo-switch" aria-label={s.director?'Tắt điều phối tự động':'CEO tự điều phối'}
-                aria-pressed={!!s.director} disabled={!available(a)||changed||!!s.job||s.running||s.loading}
-                title={s.director?'Tắt CEO':'Tự chia việc trong dự án này'} onClick={()=>s.director?setDirector(s.id):autoCEO(s,a,true)}><Crown/>CEO</button>
-              {a.kind==='codex'&&<button className="ceo-more" aria-label="Chế độ CEO" title="Thiết lập CEO nâng cao" aria-pressed={!!s.director&&!s.director.automatic}
-                disabled={!available(a)||changed||!!s.job||s.running||s.loading} onClick={()=>manage(true)}><SlidersHorizontal/></button>}
-            </div>}
            </ChatBar>
-            {s.running && s.job?.role!=='lead' && (
+            {(s.running || !!s.job) && (
               <button className="dh-stop" onClick={() => stop(s)}>
                 <Square /> Dừng
               </button>
             )}
-            {(!s.running||waiting||s.job?.role==='lead')&&(
+            {(!s.running&&!s.job||waiting)&&(
               <button
                 className="primary dh-send"
                 title={waiting?(s.sendMode==='interrupt'?'Ngắt và gửi':'Xếp hàng'):'Gửi · Enter'}
@@ -852,8 +759,6 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         </ComposerFrame>
       )}
       {options && <Configure s={s} a={a} close={() => set(false)} />}
-      {director&&<Pop title="CEO · Nâng cao" close={()=>manage(false)}><DirectorPanel s={s} a={a} close={()=>manage(false)}/></Pop>}
-      {resume&&s.paused&&<Pop title="Tiếp tục từ điểm lưu" close={()=>recover(false)}><RecoveryPanel s={s} close={()=>recover(false)}/></Pop>}
       {overview && <Pop title="Tổng hợp nhiều dự án" close={()=>setOverview(false)}><Overview current={s} close={()=>setOverview(false)}/></Pop>}
       {relay && <Relay text={relay} s={s} close={() => pass('')} />}
     </article>
@@ -878,7 +783,7 @@ function Jump({close}:{close:()=>void}){
     <div role="listbox" id="jump-list" aria-label="Phiên đang mở">
       {rows.map(s=><button className="cr-jump" role="option" aria-selected={s===selected} id={'jump-'+s.id} key={s.id} onClick={()=>openRow(s.id)}>
         <span><b>{s.title||s.key.toUpperCase()}</b><small>{[s.key.toUpperCase(),s.folder,s.repo?.branch].filter(Boolean).join(' · ')}</small></span>
-        {s.ticket?'Chờ duyệt':s.running?'Đang làm':s.paused?'Đã lưu':''}<ChevronRight/>
+        {s.ticket?'Chờ duyệt':s.running||s.job?'Đang làm':''}<ChevronRight/>
       </button>)}
     </div>
     {!rows.length&&<p>Không tìm thấy phiên đang mở.</p>}
@@ -898,7 +803,6 @@ export default function AgentHubPage() {
     window.addEventListener('keydown',handle);
     return ()=>window.removeEventListener('keydown',handle);
   },[]);
-  const [leadPicker,chooseLead]=useState(false);
   const [picker,showPicker]=useState(false);
   const [pickedRepo,chooseRepo]=useState<Repo>();
   const [team,showTeam]=useState(false);
@@ -908,7 +812,7 @@ export default function AgentHubPage() {
     bootAgentHub();
   }, []);
   const running = b.sessions.filter((s) => s.running && !s.ticket).length;
-  const ready = b.sessions.filter((s) => !s.director&&!s.full&&!s.server && canSend(s, b.accounts));
+  const ready = b.sessions.filter((s) => !s.running && !s.job && canSend(s, b.accounts));
   const visible = b.focus ? b.sessions.filter((s) => s.id === b.focus) : b.sessions;
   const distinct = b.accounts.filter(
     (a, i, all) =>
@@ -937,12 +841,6 @@ export default function AgentHubPage() {
               {b.focus ? 'Lưới' : 'Tập trung'}
             </button>
           )}
-          {b.view==='agents'&&<button className="dh-ceo-pick" onClick={async()=>{
-            if(!destination&&!await folder())return;
-            chooseLead(true)
-          }} title="Chọn Codex hoặc Claude điều phối dự án">
-            <Crown/>Chọn CEO
-          </button>}
           <button className="outlined" onClick={openAccounts}>
             <UsersRound />
             Tài khoản <span title="Email Codex đã kết nối">{distinct || ''}</span>
@@ -1022,7 +920,7 @@ export default function AgentHubPage() {
               pending: b.refreshing,
               error: 'Không tìm thấy hồ sơ',
             };
-            const suggested=(remaining(a)??100)<=10 && !s.job && !s.running && !identityChanged(s,a)
+            const suggested=(remaining(a)??100)<=10 && !s.job && !s.running
               ? matches.find(x=>!same(x,a)&&(remaining(x)??0)>10):undefined;
             return <Pane key={s.id} s={s} a={a} onAccounts={openAccounts} control={s.id===b.control} suggestion={suggested}
               multiple={b.sessions.length > 1} focus={!!b.focus} />;
@@ -1045,24 +943,6 @@ export default function AgentHubPage() {
       )}
       {team && <Pop title="Giao việc cho nhóm" close={()=>showTeam(false)}>
         <TeamForm initial={destination} close={()=>showTeam(false)} onAccounts={()=>{showTeam(false);openAccounts()}}/>
-      </Pop>}
-      {leadPicker&&<Pop title="Chọn CEO" close={()=>chooseLead(false)}>
-        <div className="dh-form dh-lead-list">
-          <small title={destination}><FolderOpen/>{short(destination)}</small>
-          {(['codex','claude'] as const).map(kind=><section key={kind}>
-            <h3 className="cb-kind">{kind==='codex'?'Codex':'Claude'}</h3>
-            {b.accounts.filter(a=>a.kind===kind&&available(a)).map(a=>{
-              const active=b.sessions.some(s=>s.folder===destination&&s.key===keyOf(a)&&(s.director||s.ceoHome)&&!identityChanged(s,a));
-              return <button key={keyOf(a)} className="outlined tm-pick" disabled={!a.email||!active&&kind==='codex'&&(remaining(a)??100)<=5}
-                onClick={()=>{chooseLead(false);chooseCEO(a,destination,b.sessions.find(x=>x.folder===destination&&x.repo)?.repo)}}>
-                {logo(a)}<span>{a.slot&&<b>{a.slot.toUpperCase()} · </b>}{a.email||'Cần xác minh tài khoản'}</span>
-                {active?<em>Đang là CEO</em>:remaining(a)!==null&&<small>Còn {remaining(a)}%</small>}
-              </button>
-            })}
-            {!b.accounts.some(a=>a.kind===kind&&available(a))&&<button onClick={()=>{chooseLead(false);show(true)}}>Kết nối {nameOf(kind)}</button>}
-          </section>)}
-          <small>Mỗi dự án có một CEO. Nhắn trực tiếp để giao việc và giới hạn số tài khoản.</small>
-        </div>
       </Pop>}
       {picker && <Pop title="Mở phiên" close={()=>showPicker(false)}>
         <div className="dh-form">
@@ -1088,7 +968,7 @@ export default function AgentHubPage() {
                 <div key={s.id}>
                   <b>
                     {s.key.toUpperCase()} · {short(s.folder)} ·{' '}
-                    {s.mode === 'write' ? 'Được sửa' : s.key === 'agy' ? 'Lập kế hoạch' : 'Chỉ đọc'}
+                    {accessLabel(s.access, kindOfKey(s.key))}
                   </b>
                   <pre>{s.draft}</pre>
                 </div>

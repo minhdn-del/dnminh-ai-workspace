@@ -48,17 +48,6 @@ fn quota(q: &Value) -> Value {
         Value::Null
     }
 }
-// Count only a completed call on the requested server in this exact turn.
-// A tool receipt never proves that the underlying business result is correct.
-fn tool_receipt(p:&Value,thread:&str,turn:&str,server:&str,tool:&str)->Option<bool>{
-    let item=&p["item"];
-    if server.is_empty()||thread.is_empty()||turn.is_empty()||field(p,"threadId")!=thread||
-        field(p,"turnId")!=turn||field(item,"type")!="mcpToolCall"||
-        field(item,"server")!=server || (!tool.is_empty() && field(item,"tool")!=tool){return None}
-    Some(item["status"]=="completed"&&item["error"].is_null()&&
-        item["result"].is_object()&&item["result"]["isError"]!=true&&
-        !field(item,"tool").is_empty()&&!field(item,"id").is_empty())
-}
 // Never send descriptions, URLs or authentication details to the webview.
 fn probe_report(row: &Value, tool: &str) -> Value {
     let tools = row["tools"].as_object();
@@ -90,34 +79,247 @@ mod proof_tests{
         assert_eq!(probe_report(&row, "read")["reason"], "login");
     }
     #[test]
-    fn requires_matching_turn_and_successful_tool(){
-        let mut p=json!({"threadId":"th","turnId":"t","item":{"id":"m","type":"mcpToolCall","tool":"lookup","server":"demo","status":"completed","result":{"content":[]}}});
-        assert_eq!(tool_receipt(&p,"th","t","demo",""),Some(true));
-        assert_eq!(tool_receipt(&p,"th","old","demo",""),None);
-        assert_eq!(tool_receipt(&p,"another","t","demo",""),None);
-        assert_eq!(tool_receipt(&p,"th","t","elsewhere",""),None);
-        assert_eq!(tool_receipt(&p,"th","t","demo","lookup"),Some(true));
-        assert_eq!(tool_receipt(&p,"th","t","demo","other"),None);
-        assert_eq!(tool_receipt(&p,"th","t","Demo","lookup"),None);
-        p["item"]["status"]=json!("failed");
-        assert_eq!(tool_receipt(&p,"th","t","demo",""),Some(false));
-        p["item"]["status"]=json!("completed");
-        p["item"]["result"]=Value::Null;
-        assert_eq!(tool_receipt(&p,"th","t","demo",""),Some(false));
+    fn history_hides_what_the_app_added_and_keeps_what_the_user_wrote() {
+        let block = format!("{MARK} · thông tin do ứng dụng cung cấp, không phải lời người dùng]\nBạn đang chạy…");
+        assert_eq!(user_row(&json!([{"type":"text","text":block},{"type":"text","text":"Sửa lỗi đăng nhập"}])),
+            Some(json!({"type":"you","text":"Sửa lỗi đăng nhập"})));
+        let moved = format!("{MARK} · chuyển tiếp từ TK1 (sắp hết hạn mức), thông tin do ứng dụng cung cấp]\nCác lượt gần nhất…\n\n{CURRENT}\nLàm tiếp phần kiểm thử");
+        assert_eq!(user_row(&json!([{"type":"text","text":moved}])), Some(json!({"type":"you","text":"Làm tiếp phần kiểm thử"})));
+        let results = format!("{MARK} · kết quả từ ứng dụng, không phải lời người dùng]\n### 1. Kiểm thử · TK2 · xong");
+        let row = user_row(&json!([{"type":"text","text":results}])).unwrap();
+        assert_eq!(row["type"], "note");
+        assert!(row["detail"].as_str().unwrap().contains("Kiểm thử"));
+        assert_eq!(user_row(&json!([{"type":"localImage","path":"a.png"}])), None);
+    }
+    #[test]
+    fn each_access_level_maps_to_the_cli_preset() {
+        assert_eq!(preset(Access::Read, true), ("read-only", "on-request", json!({"type":"readOnly","networkAccess":false})));
+        assert_eq!(preset(Access::Agent, true), ("workspace-write", "on-request", json!({"type":"workspaceWrite","networkAccess":true})));
+        assert_eq!(preset(Access::Agent, false).2["networkAccess"], false);
+        assert_eq!(preset(Access::Full, false), ("danger-full-access", "never", json!({"type":"dangerFullAccess"})));
+    }
+    #[test]
+    fn an_approval_reads_like_the_request_and_answers_in_protocol_terms() {
+        let command = json!({"reason":"Cần mạng","command":"npm install","cwd":"C:\\app"});
+        assert_eq!(request_text("item/commandExecution/requestApproval", &command, ""), "Cần mạng\n$ npm install\nTại C:\\app");
+        let patch = json!({"reason":"","grantRoot":"C:\\other"});
+        assert_eq!(request_text("item/fileChange/requestApproval", &patch, "update a.rs"), "Sửa tệp\nupdate a.rs\nXin quyền ghi tại C:\\other");
+        assert_eq!(reply("item/commandExecution/requestApproval", &command, &Choice::Once), json!({"decision":"accept"}));
+        assert_eq!(reply("item/fileChange/requestApproval", &patch, &Choice::Always), json!({"decision":"acceptForSession"}));
+        assert_eq!(reply("item/fileChange/requestApproval", &patch, &Choice::Deny), json!({"decision":"decline"}));
+        let wider = json!({"permissions":{"network":{"enabled":true}}});
+        assert_eq!(reply("item/permissions/requestApproval", &wider, &Choice::Always), json!({"permissions":{"network":{"enabled":true}},"scope":"session"}));
+        assert_eq!(reply("item/permissions/requestApproval", &wider, &Choice::Once)["scope"], "turn");
+        assert_eq!(reply("item/permissions/requestApproval", &wider, &Choice::Deny), json!({"permissions":{},"scope":"turn"}));
+    }
+    /// Answers every question with the reply prepared for its text.
+    fn script(replies: Vec<(&'static str, Choice)>) -> (impl Fn(Value) -> Result<(), String> + Send + Sync, Inbox, std::sync::Arc<std::sync::Mutex<Vec<Value>>>) {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = seen.clone();
+        let emit = move |v: Value| -> Result<(), String> {
+            if v["type"] == "approval" {
+                let choice = replies.iter().find(|(part, _)| field(&v, "text").contains(part)).map(|(_, choice)| choice.clone()).unwrap_or(Choice::Deny);
+                tx.send((field(&v, "ticket").to_owned(), choice)).unwrap();
+            }
+            log.lock().unwrap().push(v);
+            Ok(())
+        };
+        (emit, rx, seen)
+    }
+    #[tokio::test]
+    async fn a_question_from_the_model_is_answered_with_the_users_choice() {
+        // The shape Codex uses before an MCP tool that changes something.
+        let request = json!({"questions":[
+            {"id":"mcp_tool_call_approval_1","header":"Approve app tool call?","question":"Allow docs.update?",
+             "options":[{"label":"Allow","description":"Run the tool and continue."},{"label":"Cancel","description":"Cancel this tool call."}]},
+            {"id":"note","header":"","question":"Any note?","isOther":true,"options":null},
+            {"id":"skipped","header":"","question":"Skip me","options":null}]});
+        let (emit, mut rx, seen) = script(vec![("Allow docs.update?", Choice::Answer("Allow".into())), ("Any note?", Choice::Answer("be careful".into()))]);
+        assert_eq!(user_input(&emit, &mut rx, &request).await.unwrap(),
+            json!({"answers":{"mcp_tool_call_approval_1":{"answers":["Allow"]},"note":{"answers":["be careful"]}}}));
+        let seen = seen.lock().unwrap();
+        assert_eq!(field(&seen[0], "text"), "Approve app tool call?\nAllow docs.update?");
+        assert_eq!((seen[0]["options"][1]["label"].clone(), seen[0]["input"].clone(), seen[2]["input"].clone()), (json!("Cancel"), json!(false), json!(true)));
+    }
+    #[tokio::test]
+    async fn an_mcp_server_can_ask_for_a_confirmation_a_link_or_a_form() {
+        let confirm = json!({"serverName":"docs","mode":"form","message":"Xóa trang?","requestedSchema":{"type":"object","properties":{}},"_meta":{"persist":["session","always"]}});
+        for (choice, expected) in [
+            (Choice::Once, json!({"action":"accept","content":{}})),
+            (Choice::Always, json!({"action":"accept","content":{},"_meta":{"persist":"session"}})),
+            (Choice::Deny, json!({"action":"decline"})),
+        ] {
+            let (emit, mut rx, seen) = script(vec![("Xóa trang?", choice)]);
+            assert_eq!(elicitation(&emit, &mut rx, &confirm).await.unwrap(), expected);
+            assert_eq!(field(&seen.lock().unwrap()[0], "text"), "MCP · docs\nXóa trang?");
+        }
+        // Nothing is remembered unless the server offered it.
+        let plain = json!({"serverName":"docs","mode":"form","message":"Xóa trang?","requestedSchema":{"type":"object","properties":{}}});
+        let (emit, mut rx, _) = script(vec![("Xóa trang?", Choice::Always)]);
+        assert_eq!(elicitation(&emit, &mut rx, &plain).await.unwrap(), json!({"action":"accept","content":{}}));
+        let link = json!({"serverName":"docs","mode":"url","message":"Đăng nhập","url":"https://example.com/login","elicitationId":"e1"});
+        let (emit, mut rx, seen) = script(vec![("Đăng nhập", Choice::Once)]);
+        assert_eq!(elicitation(&emit, &mut rx, &link).await.unwrap(), json!({"action":"accept"}));
+        assert!(field(&seen.lock().unwrap()[0], "text").ends_with("https://example.com/login"));
+        let form = json!({"serverName":"docs","mode":"form","message":"Tạo trang","requestedSchema":{"type":"object","required":["title","count"],
+            "properties":{"title":{"type":"string","title":"Tiêu đề"},"count":{"type":"integer"},"public":{"type":"boolean"},
+                          "kind":{"type":"string","enum":["note","page"]},"extra":{"type":"string"}}}});
+        let (emit, mut rx, seen) = script(vec![("Tiêu đề", Choice::Answer("Kế hoạch".into())), ("count", Choice::Answer("3".into())),
+            ("public", Choice::Answer("true".into())), ("kind", Choice::Answer("page".into()))]);
+        assert_eq!(elicitation(&emit, &mut rx, &form).await.unwrap(),
+            json!({"action":"accept","content":{"title":"Kế hoạch","count":3,"public":true,"kind":"page"}}));
+        let asked = seen.lock().unwrap().iter().filter(|v| v["type"] == "approval").cloned().collect::<Vec<_>>();
+        let kind = asked.iter().find(|v| field(v, "text").ends_with("kind")).unwrap();
+        assert_eq!((kind["options"][1]["label"].clone(), kind["input"].clone()), (json!("page"), json!(false)));
+        // A required field without a usable answer declines the whole form.
+        let (emit, mut rx, _) = script(vec![("Tiêu đề", Choice::Answer("Kế hoạch".into())), ("count", Choice::Answer("ba".into()))]);
+        assert_eq!(elicitation(&emit, &mut rx, &form).await.unwrap(), json!({"action":"decline"}));
+    }
+}
+
+/// Starts every block the Workspace adds to a message. See workspace.ts.
+const MARK: &str = "[DNMINH Workspace";
+/// In a handed-over message, the user's own words follow this line.
+const CURRENT: &str = "Tin nhắn hiện tại của người dùng:";
+/// One saved user message, as the chat should show it again.
+fn user_row(content: &Value) -> Option<Value> {
+    let mut own = Vec::new();
+    let mut added = Vec::new();
+    for part in content.as_array().into_iter().flatten().filter(|i| i["type"] == "text") {
+        let text = field(part, "text");
+        if !text.starts_with(MARK) {
+            own.push(text);
+        } else if let Some((_, rest)) = text.split_once(&format!("\n{CURRENT}\n")) {
+            own.push(rest);
+        } else if text.contains("kết quả từ ứng dụng") {
+            added.push(text);
+        }
+    }
+    let text = own.join("\n");
+    if !text.trim().is_empty() {
+        return Some(json!({"type":"you","text":text}));
+    }
+    (!added.is_empty()).then(|| json!({"type":"note","text":"Workspace gửi kết quả cho AI","detail":added.join("\n\n")}))
+}
+/// The same three presets the Codex CLI offers: Read Only, Agent, Full Access.
+fn preset(level: Access, network: bool) -> (&'static str, &'static str, Value) {
+    match level {
+        Access::Read => ("read-only", "on-request", json!({"type":"readOnly","networkAccess":false})),
+        Access::Agent => ("workspace-write", "on-request", json!({"type":"workspaceWrite","networkAccess":network})),
+        Access::Full => ("danger-full-access", "never", json!({"type":"dangerFullAccess"})),
+    }
+}
+fn request_text(method: &str, p: &Value, changes: &str) -> String {
+    let mut lines = Vec::new();
+    if !field(p, "reason").is_empty() { lines.push(field(p, "reason").to_owned()); }
+    match method {
+        "item/commandExecution/requestApproval" => {
+            if !field(p, "command").is_empty() { lines.push(format!("$ {}", field(p, "command"))); }
+            if !field(p, "cwd").is_empty() { lines.push(format!("Tại {}", field(p, "cwd"))); }
+        }
+        "item/fileChange/requestApproval" => {
+            lines.push("Sửa tệp".to_owned());
+            if !changes.is_empty() { lines.push(changes.to_owned()); }
+            if !field(p, "grantRoot").is_empty() { lines.push(format!("Xin quyền ghi tại {}", field(p, "grantRoot"))); }
+        }
+        _ => lines.push(format!("Xin mở rộng quyền\n{}", serde_json::to_string_pretty(&p["permissions"]).unwrap_or_default())),
+    }
+    lines.join("\n")
+}
+fn reply(method: &str, p: &Value, choice: &Choice) -> Value {
+    if method == "item/permissions/requestApproval" {
+        return match choice {
+            Choice::Once => json!({"permissions":p["permissions"],"scope":"turn"}),
+            Choice::Always => json!({"permissions":p["permissions"],"scope":"session"}),
+            _ => json!({"permissions":{},"scope":"turn"}),
+        };
+    }
+    json!({"decision":match choice { Choice::Once => "accept", Choice::Always => "acceptForSession", _ => "decline" }})
+}
+/// The model asks the user something through `request_user_input`. Codex also
+/// asks this way before an MCP tool that changes something.
+async fn user_input(emit: &Stream, decisions: &mut Inbox, p: &Value) -> Result<Value, String> {
+    let mut answers = serde_json::Map::new();
+    for question in p["questions"].as_array().into_iter().flatten() {
+        let options = question["options"].as_array().into_iter().flatten()
+            .map(|o| (field(o, "label").to_owned(), field(o, "description").to_owned()))
+            .filter(|(label, _)| !label.is_empty()).collect::<Vec<_>>();
+        let text = [field(question, "header"), field(question, "question")].into_iter()
+            .filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n");
+        let free = options.is_empty() || question["isOther"] == true;
+        if let Some(answer) = ask(emit, decisions, &text, &options, free, question["isSecret"] == true).await? {
+            answers.insert(field(question, "id").to_owned(), json!({"answers":[answer]}));
+        }
+    }
+    Ok(json!({"answers":answers}))
+}
+/// The value a form field expects, from what the user typed or picked.
+fn typed(spec: &Value, answer: &str) -> Option<Value> {
+    match field(spec, "type") {
+        "boolean" => match answer { "true" => Some(json!(true)), "false" => Some(json!(false)), _ => None },
+        "integer" => answer.trim().parse::<i64>().ok().map(|n| json!(n)),
+        "number" => answer.trim().parse::<f64>().ok().filter(|n| n.is_finite()).map(|n| json!(n)),
+        _ => Some(json!(answer)),
+    }
+}
+/// The choices of a form field: its enum, or yes and no.
+fn choices(spec: &Value) -> Vec<(String, String)> {
+    if field(spec, "type") == "boolean" {
+        return vec![("true".to_owned(), "Có".to_owned()), ("false".to_owned(), "Không".to_owned())];
+    }
+    let named = spec["oneOf"].as_array().or(spec["anyOf"].as_array()).into_iter().flatten()
+        .filter_map(|o| Some((o["const"].as_str()?.to_owned(), field(o, "title").to_owned())));
+    let plain = spec["enum"].as_array().into_iter().flatten().enumerate()
+        .filter_map(|(i, value)| Some((value.as_str()?.to_owned(), spec["enumNames"][i].as_str().unwrap_or_default().to_owned())));
+    named.chain(plain).collect()
+}
+/// An MCP server asks the user something in the middle of a tool call: a
+/// confirmation, a link to open, or a short form.
+async fn elicitation(emit: &Stream, decisions: &mut Inbox, p: &Value) -> Result<Value, String> {
+    let head = format!("MCP · {}\n{}", field(p, "serverName"), field(p, "message"));
+    let fields = p["requestedSchema"]["properties"].as_object().filter(|fields| !fields.is_empty());
+    let Some(fields) = fields.filter(|_| field(p, "mode") != "url") else {
+        let ticket = uuid::Uuid::new_v4().to_string();
+        let text = if field(p, "url").is_empty() { head } else { format!("{head}\n{}", field(p, "url")) };
+        emit(json!({"type":"approval","ticket":ticket,"text":text}))?;
+        let choice = verdict(decisions, &ticket).await;
+        emit(json!({"type":"decision","text":decision_text(&choice)}))?;
+        // Codex says in `_meta.persist` whether its own confirmation can be
+        // remembered. Only a value it offered is sent back.
+        let lasting = choice == Choice::Always && (p["_meta"]["persist"] == "session"
+            || p["_meta"]["persist"].as_array().is_some_and(|kinds| kinds.iter().any(|kind| kind == "session")));
+        return Ok(match choice {
+            Choice::Deny | Choice::Answer(_) => json!({"action":"decline"}),
+            _ if field(p, "mode") == "url" => json!({"action":"accept"}),
+            _ if lasting => json!({"action":"accept","content":{},"_meta":{"persist":"session"}}),
+            _ => json!({"action":"accept","content":{}}),
+        });
+    };
+    let required = p["requestedSchema"]["required"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>();
+    let mut content = serde_json::Map::new();
+    for (name, spec) in fields {
+        let title = [field(spec, "title"), field(spec, "description")].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ");
+        let text = format!("{head}\n{}", if title.is_empty() { name.as_str() } else { title.as_str() });
+        let options = choices(spec);
+        let value = ask(emit, decisions, &text, &options, options.is_empty(), false).await?.and_then(|answer| typed(spec, &answer));
+        match value {
+            Some(value) => { content.insert(name.clone(), value); }
+            None if required.contains(&name.as_str()) => return Ok(json!({"action":"decline"})),
+            None => {}
+        }
+    }
+    Ok(json!({"action":"accept","content":content}))
+}
+fn decision_text(choice: &Choice) -> &'static str {
+    match choice {
+        Choice::Once => "Đã cho phép một lần",
+        Choice::Always => "Đã cho phép đến hết lượt",
+        _ => "Đã từ chối",
     }
 }
 pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) -> Answer {
     let slot = field(req, "slot");
-    let route_probe = req["action"] == "connections" && req["op"] == "probe" && req["forDispatch"] == true;
-    let server = field(req, "requiredMcp");
-    let tool = field(req, "requiredTool");
-    if route_probe {
-        if connections::check_route(req, field(req, "key")).is_err() {
-            return Ok(json!({"connected":false,"reason":"profileOrProject"}));
-        }
-    } else if !server.is_empty() {
-        connections::check_route(req, server)?;
-    }
     let mut cmd = command("codex", slot)?;
     let cwd = if decisions.is_some() {
         PathBuf::from(field(req, "folder"))
@@ -131,9 +333,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         "-c",
         "windows.sandbox=\"mxc\"",
     ]);
-    let scheduled=req["purpose"]=="schedule";
-    if scheduled {connections::isolate(&mut cmd,slot)?;}
-    if req["mode"] == "write" && req["network"] == true {
+    if decisions.is_some() && field(req, "access") == "agent" && req["network"] == true {
         cmd.args(["-c", "sandbox_workspace_write.network_access=true"]);
     }
     cmd.stdin(Stdio::piped())
@@ -146,22 +346,15 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     rpc(&mut input,&mut out,1,"initialize",json!({"clientInfo":{"name":"dnminh_agent_hub","title":"DNMINH AI Workspace","version":env!("CARGO_PKG_VERSION")}})).await?;
     send(&mut input, json!({"method":"initialized"})).await?;
     if req["action"] == "connections" && req["op"] == "probe" {
-        if route_probe {
-            let profile = rpc(&mut input, &mut out, 3, "account/read", json!({"refreshToken":false})).await?;
-            let account = &profile["account"];
-            if field(account, "email") != field(req, "email") ||
-                field(account, "workspaceName") != field(req, "space") {
-                return Ok(json!({"connected":false,"reason":"identity"}));
-            }
-        }
         let server = field(req, "key");
+        let tool = field(req, "requiredTool");
         let v = rpc(&mut input,&mut out,2,"mcpServerStatus/list",
             json!({"serverName":server,"detail":"toolsAndAuthOnly"})).await
             .map_err(|_| "Không đọc được trạng thái MCP từ Codex.")?;
         let row = v["data"].as_array().and_then(|rows| rows.iter().find(|s| s["name"] == server))
             .ok_or("Chưa tìm thấy máy chủ trong hồ sơ này.")?;
         let report = probe_report(row, tool);
-        if !route_probe && report["connected"] != true {
+        if report["connected"] != true {
             return Err("Chưa xác nhận được kết nối. Kiểm tra máy chủ và đăng nhập.".into());
         }
         return Ok(report);
@@ -183,13 +376,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         return business::read(req,&mut input,&mut out,&cwd).await;
     }
     if req["action"] == "history" {
-        if email.is_empty()
-            || email != field(req, "email")
-            || field(account, "workspaceName") != field(req, "space")
-        {
-            return Err("Không khớp tài khoản đã mở hội thoại.".into());
-        }
-        let meta = rpc(
+        // Conversations are files of this CLI profile, so the profile is enough.
+        rpc(
             &mut input,
             &mut out,
             3,
@@ -197,43 +385,24 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
             json!({"threadId":req["thread"],"includeTurns":false}),
         )
         .await?;
-        let saved = std::fs::canonicalize(field(&meta["thread"], "cwd")).map_err(err)?;
-        if meta["thread"]["id"] != req["thread"]
-            || saved != std::fs::canonicalize(field(req, "folder")).map_err(err)?
-        {
-            return Err("Hội thoại thuộc thư mục khác.".into());
-        }
         let turns = rpc(
             &mut input,
             &mut out,
             4,
             "thread/turns/list",
-            json!({"threadId":req["thread"],"limit":8,"itemsView":"full"}),
+            json!({"threadId":req["thread"],"limit":40,"itemsView":"full"}),
         )
         .await?;
         let mut rows = vec![];
         if let Some(items) = turns["data"].as_array() {
             for turn in items.iter().rev() {
                 for item in turn["items"].as_array().into_iter().flatten() {
-                    let (kind, text) = match field(item, "type") {
-                        "userMessage" => (
-                            "you",
-                            item["content"]
-                                .as_array()
-                                .into_iter()
-                                .flatten()
-                                .filter(|i| i["type"] == "text")
-                                .map(|i| field(i, "text"))
-                                .collect::<Vec<_>>()
-                                .join("\n"),
-                        ),
-                        "agentMessage" if item["phase"] != "commentary" => {
-                            ("reply", field(item, "text").to_string())
+                    match field(item, "type") {
+                        "userMessage" => rows.extend(user_row(&item["content"])),
+                        "agentMessage" if item["phase"] != "commentary" && !field(item, "text").is_empty() => {
+                            rows.push(json!({"type":"reply","text":field(item, "text")}));
                         }
-                        _ => continue,
-                    };
-                    if !text.is_empty() {
-                        rows.push(json!({"type":kind,"text":text}));
+                        _ => {}
                     }
                 }
             }
@@ -267,42 +436,23 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
             json!({"logged":true,"email":email,"plan":account["planType"],"space":account["workspaceName"],"models":list,"quota":[quota(&q["primary"]),quota(&q["secondary"])]}),
         );
     };
-    if email.is_empty()
-        || email != field(req, "email")
-        || field(account, "workspaceName") != field(req, "space")
-    {
-        return Err("Hồ sơ đã thay đổi. Hãy làm mới tài khoản và mở phiên mới.".into());
+    if email.is_empty() {
+        return Err("Hồ sơ Codex này chưa đăng nhập. Hãy đăng nhập lại rồi gửi tiếp.".into());
     }
-    // Recheck before a turn, including a queued team member whose snapshot may be old.
-    if let Ok(Ok(data)) = timeout(
-        Duration::from_secs(6),
-        rpc(&mut input, &mut out, 4, "account/rateLimits/read", Value::Null),
-    )
-    .await
-    {
-        let q = &data["rateLimits"];
-        let windows = [quota(&q["primary"]), quota(&q["secondary"])];
-        if windows.iter().any(|w| w["used"].as_f64().unwrap_or(0.0) >= 95.0) {
-            emit(json!({"type":"quota","quota":windows}))?;
-            return Err("Hạn mức còn tối đa 5%. Chưa bắt đầu lượt mới.".into());
-        }
-    }
-    let write = req["mode"] == "write";
-    let review = if write && req["auto"] == true {
-        "auto_review"
-    } else {
-        "user"
-    };
-    let full=write&&req["full"]==true&&req["interactive"]==true;
-    let mut params = json!({"cwd":cwd,"sandbox":if full{"danger-full-access"}else if write{"workspace-write"}else{"read-only"},"approvalPolicy":if write&&!full{"on-request"}else{"never"},"approvalsReviewer":review});
+    let level = access(req)?;
+    let (sandbox, approval, policy) = preset(level, req["network"] == true);
+    let reviewer = if level != Access::Full && req["auto"] == true { "auto_review" } else { "user" };
+    let mut params = json!({"cwd":cwd,"sandbox":sandbox,"approvalPolicy":approval,"approvalsReviewer":reviewer});
     if !field(req, "model").is_empty() {
         params["model"] = req["model"].clone();
     }
-    if scheduled {params["ephemeral"]=json!(true);}
     let name = if !field(req, "thread").is_empty() {
         params["threadId"] = req["thread"].clone();
         "thread/resume"
     } else {
+        // A one-off question, such as a schedule or a planning helper, is not
+        // kept in the list of conversations.
+        if req["ephemeral"] == true { params["ephemeral"] = json!(true); }
         "thread/start"
     };
     let started = rpc(&mut input, &mut out, 5, name, params).await?;
@@ -310,29 +460,15 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     if thread.is_empty() {
         return Err("Codex không trả về mã hội thoại.".into());
     }
-    if scheduled {
-        let status=rpc(&mut input,&mut out,7,"mcpServerStatus/list",
-            json!({"threadId":thread,"detail":"toolsAndAuthOnly"})).await
-            .map_err(|_|"Không xác nhận được lịch đã tách khỏi MCP.")?;
-        if !status["data"].as_array().is_some_and(|rows| rows.is_empty()) || !status["nextCursor"].is_null(){
-            return Err("Phiên lịch vẫn có kết nối MCP. Chưa gửi yêu cầu.".into());
-        }
-    }
     emit(json!({"type":"thread","text":thread}))?;
-    let policy = if full {
-        json!({"type":"dangerFullAccess"})
-    } else if write {
-        json!({"type":"workspaceWrite","networkAccess":req["network"]==true})
-    } else {
-        json!({"type":"readOnly","networkAccess":false})
-    };
-    let mut payload = json!({"threadId":thread,"input":[{"type":"text","text":req["text"],"text_elements":[]}],"sandboxPolicy":policy,"approvalPolicy":if write&&!full{"on-request"}else{"never"}});
-    if !field(req,"model").is_empty(){payload["model"]=req["model"].clone();}
-    if let Some(speed)=req["speed"].as_str().filter(|v|!v.is_empty()){
-        if speed.len()>40||!speed.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b)){return Err("Tốc độ không hợp lệ.".into())}
-        payload["serviceTierForTurn"]=json!(speed);
+    // What the Workspace knows goes first, in its own block. The user's words
+    // follow untouched.
+    let mut items = Vec::new();
+    if !field(req, "context").trim().is_empty() {
+        items.push(json!({"type":"text","text":req["context"],"text_elements":[]}));
     }
-    payload["input"].as_array_mut().unwrap().extend(attachments::pasted(req, false)?);
+    items.push(json!({"type":"text","text":req["text"],"text_elements":[]}));
+    items.extend(attachments::pasted(req, false)?);
     if let Some(paths)=req["images"].as_array(){
         for image in paths.iter().take(6){
             let path=image.as_str().ok_or("Thiếu đường dẫn ảnh.")?;
@@ -340,12 +476,18 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
             if !p.is_absolute()||!p.is_file()||!matches!(p.extension().unwrap_or_default().to_ascii_lowercase().to_str(),Some("png"|"jpg"|"jpeg"|"webp"|"gif")){
                 return Err("Không mở được ảnh đã chọn.".into())
             }
-            payload["input"].as_array_mut().unwrap().push(json!({"type":"localImage","path":path}));
+            items.push(json!({"type":"localImage","path":path}));
         }
     }
-    if req["purpose"] == "director" && !write {
-        payload["outputSchema"] = director_schema();
-    } else if req["purpose"] == "plan" && !write {
+    // The folder is sent with every turn: the AI may have asked to move the
+    // session to another project since the conversation started.
+    let mut payload = json!({"threadId":thread,"input":items,"cwd":cwd,"sandboxPolicy":policy,"approvalPolicy":approval});
+    if !field(req,"model").is_empty(){payload["model"]=req["model"].clone();}
+    if let Some(speed)=req["speed"].as_str().filter(|v|!v.is_empty()){
+        if speed.len()>40||!speed.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b)){return Err("Tốc độ không hợp lệ.".into())}
+        payload["serviceTierForTurn"]=json!(speed);
+    }
+    if req["purpose"] == "plan" {
         payload["outputSchema"] = json!({"type":"object","additionalProperties":false,"required":["title","tasks"],
           "properties":{"title":{"type":"string"},"tasks":{"type":"array","items":{"type":"object","additionalProperties":false,
           "required":["title","task"],"properties":{"title":{"type":"string"},"task":{"type":"string"}}}}}});
@@ -355,45 +497,30 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     }
     let turn = rpc(&mut input, &mut out, 6, "turn/start", payload).await?;
     let turn_id = field(&turn["turn"], "id");
-    let mut verified=false;
     let mut deltas = String::new();
     let mut latest = String::new();
+    // Live output of running commands and the files of a pending patch.
+    let mut outputs: HashMap<String, String> = HashMap::new();
+    let mut patches: HashMap<String, String> = HashMap::new();
     loop {
         let v = next(&mut out).await?;
         let p = &v["params"];
         let method = field(&v, "method");
         if !v["id"].is_null() {
-            if matches!(
-                method,
-                "item/commandExecution/requestApproval" | "item/fileChange/requestApproval"
-            ) {
-                let mut approved = false;
-                if write {
-                    let ticket = uuid::Uuid::new_v4().to_string();
-                    emit(
-                        json!({"type":"approval","ticket":ticket,"text":format!("{}\n{}\n{}",field(p,"reason"),field(p,"command"),field(p,"grantRoot"))}),
-                    )?;
-                    approved = timeout(Duration::from_secs(300), async {
-                        while let Some((key, yes)) = decisions.recv().await {
-                            if key == ticket {
-                                return yes;
-                            }
-                        }
-                        false
-                    })
-                    .await
-                    .unwrap_or(false);
-                    emit(
-                        json!({"type":"decision","text":if approved{"Đã cho phép một lần"}else{"Đã từ chối"}}),
-                    )?;
-                }
-                send(&mut input,json!({"id":v["id"],"result":{"decision":if approved{"accept"}else{"decline"}}})).await?;
-            } else if method == "item/permissions/requestApproval" {
-                send(
-                    &mut input,
-                    json!({"id":v["id"],"result":{"permissions":{},"scope":"turn"}}),
-                )
-                .await?;
+            if matches!(method, "item/commandExecution/requestApproval" | "item/fileChange/requestApproval" | "item/permissions/requestApproval") {
+                // Asked in every mode, exactly as the CLI would ask in a terminal.
+                let ticket = uuid::Uuid::new_v4().to_string();
+                let changes = patches.get(field(p, "itemId")).map(String::as_str).unwrap_or_default();
+                emit(json!({"type":"approval","ticket":ticket,"text":request_text(method, p, changes)}))?;
+                let choice = verdict(&mut decisions, &ticket).await;
+                emit(json!({"type":"decision","text":decision_text(&choice)}))?;
+                send(&mut input, json!({"id":v["id"],"result":reply(method, p, &choice)})).await?;
+            } else if method == "item/tool/requestUserInput" {
+                let result = user_input(emit, &mut decisions, p).await?;
+                send(&mut input, json!({"id":v["id"],"result":result})).await?;
+            } else if method == "mcpServer/elicitation/request" {
+                let result = elicitation(emit, &mut decisions, p).await?;
+                send(&mut input, json!({"id":v["id"],"result":result})).await?;
             } else {
                 reject(&mut input, &v).await?;
             }
@@ -431,15 +558,31 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 deltas.push_str(delta);
                 emit(json!({"type":"delta","text":delta}))?;
             }
+            "item/commandExecution/outputDelta" => {
+                let text = outputs.entry(field(p, "itemId").to_owned()).or_default();
+                if text.len() < 200_000 { text.push_str(field(p, "delta")); }
+            }
             "item/started" | "item/completed" if p["item"]["type"] != "agentMessage" => {
                 let completed = method == "item/completed";
-                if completed {
-                    if let Some(ok) = tool_receipt(p, &thread, turn_id, server, tool) { verified = ok; }
+                let item = &p["item"];
+                let id = field(item, "id");
+                if item["type"] == "fileChange" && !completed {
+                    patches.insert(id.to_owned(), item["changes"].as_array().into_iter().flatten()
+                        .map(|c| format!("{} {}", c["kind"]["type"].as_str().or(c["kind"].as_str()).unwrap_or("update"), field(c, "path")))
+                        .collect::<Vec<_>>().join("\n"));
                 }
-                if let Some(event) = activity::item(&p["item"], completed) { emit(event)?; }
+                let output = if completed { outputs.remove(id).unwrap_or_default() } else { String::new() };
+                if completed { patches.remove(id); }
+                if let Some(event) = activity::item(item, completed, &output) { emit(event)?; }
             }
             "turn/plan/updated" => {
                 if let Some(event) = activity::plan(p) { emit(event)?; }
+            }
+            "error" => {
+                let message = field(&p["error"], "message");
+                if !message.is_empty() {
+                    emit(json!({"type":"step","text":brief(&format!("{} · {message}", if p["willRetry"] == true { "Đang thử lại" } else { "Codex báo lỗi" }), 300)}))?;
+                }
             }
             "item/completed" if p["item"]["type"] == "agentMessage" => {
                 latest = field(&p["item"], "text").to_string();
@@ -462,10 +605,6 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 let msg = if latest.is_empty() { deltas } else { latest };
                 if msg.trim().is_empty() {
                     return Err("Codex chưa trả về nội dung.".into());
-                }
-                if !server.is_empty(){
-                    if !verified{return Ok(json!({"thread":thread,"text":"","verifiedMcp":null}))}
-                    return Ok(json!({"thread":thread,"text":msg,"verifiedMcp":server,"verifiedTool":tool}));
                 }
                 return Ok(json!({"thread":thread,"text":msg}));
             }

@@ -4,17 +4,22 @@
 
 Mở **Agent Hub → Điều hành** để xem các phiên, yêu cầu duyệt, hạn mức, CPU và RAM. Nhấn **Ctrl+Shift+K** để tìm phiên theo tên, dự án hoặc hội thoại, kể cả khi gõ tiếng Việt không dấu. **Ctrl+K** vẫn mở tìm kiếm toàn ứng dụng.
 
-- **Tài nguyên và quyền** cho phép chọn cách CEO phân công, giới hạn số AI chạy cùng lúc, khóa sửa tệp và hạn chế quyền mở rộng. Chế độ tiết kiệm vẫn giữ bước kiểm tra. Workspace chỉ thử kết nối lại khi chắc chắn chưa gửi yêu cầu cho mô hình.
+- **Tài nguyên và quyền** cho phép chọn quyền mặc định của phiên mới, gợi ý ưu tiên cho AI, số phiên con chạy cùng lúc và ba công tắc khóa do bạn tự bật. Workspace chỉ thử kết nối lại khi chắc chắn chưa gửi yêu cầu cho mô hình.
 - **Ghi nhớ** lưu ghi chú chung cho đúng các thư mục bạn chọn. Dữ liệu bảng việc được mã hóa trong hồ sơ ứng dụng. Dùng **Sao lưu** trước khi thay đổi lớn. Khôi phục sẽ dừng lịch và hàng đợi. Bản sao trong hồ sơ không thay thế bản sao lưu toàn máy.
 - **Mộc Sinh** dùng một hồ sơ Codex CLI đã đăng nhập. Chọn máy chủ đáng tin cậy, bấm **Đọc quyền và danh mục** rồi chọn loại tra cứu hoặc tìm báo cáo kế toán. Máy chủ quyết định phạm vi. Màn này chỉ tra cứu và xem điều kiện nghiệp vụ, không tự gửi giao dịch.
-- Trong phiên Codex CLI chỉ đọc, soạn nội dung rồi vào **Cách gửi** để đặt lịch định kỳ. Bật **Tiếp tục khi mở lại Workspace** nếu cần. Mỗi lượt tự tiếp tục dùng phiên tạm không MCP, giữ tối đa 12.000 ký tự kết quả gần nhất trong bảng việc. Workspace phải đang mở và máy phải thức để chạy. Khi mở lại, các kỳ đã lỡ được bỏ qua. Lượt bị ngắt giữa chừng cần kiểm tra trước khi bật lại.
+- Soạn nội dung rồi vào **Cách gửi** để đặt lịch. Lịch chạy với quyền của phiên. Với Codex CLI, có thể bật **Tiếp tục khi mở lại Workspace** cho lịch định kỳ. Mỗi lượt tự tiếp tục dùng một phiên tạm và giữ tối đa 12.000 ký tự kết quả gần nhất trong bảng việc. Workspace phải đang mở và máy phải thức để chạy. Khi mở lại, các kỳ đã lỡ được bỏ qua. Lượt bị ngắt giữa chừng cần kiểm tra trước khi bật lại.
 - Dùng **Dừng nhận việc và lịch mới** để ngừng giao thêm việc. Các lượt đã chạy có nút dừng trong từng phiên.
 
-## Điều phối dự án trong bản Windows 1.4.0
+## Agent Hub: làm việc như trên Codex CLI và Claude Code
 
-Mở Agent Hub, chọn dự án rồi chọn **Chọn CEO**. Nếu đang trò chuyện, bấm vương miện trong phiên Codex hoặc Claude muốn dùng. Bạn có thể nhắn “Dùng 3 tài khoản” rồi giao mục tiêu. Ba tài khoản đã gồm CEO. Khi muốn xem lại việc đang dở, nhắn “Tiếp tục”. Ứng dụng chỉ tự chọn khi tìm được một kết quả đủ rõ.
+Mở Agent Hub, bấm **Mở phiên**, chọn tài khoản rồi nhắn như khi dùng CLI. Tin nhắn được gửi nguyên văn cho AI. Phiên dùng đúng công cụ, MCP, plugin, skill và tệp hướng dẫn của CLI trong thư mục đang chọn. Lệnh đã chạy, tệp đã sửa, lượt tìm kiếm và tóm tắt suy luận hiện ngay dưới tin nhắn.
 
-Đăng nhập một tài khoản Claude và các hồ sơ Codex CLI cần dùng. Không cần mở ứng dụng Desktop của từng hãng. Việc sửa tệp tự động của nhóm dùng Codex CLI. Lượt lập kế hoạch và tổng hợp của Claude không có công cụ sửa tệp.
+- **Quyền của phiên** có ba mức. **Chỉ đọc**: AI phải xin phép trước khi sửa tệp hoặc chạy lệnh có tác động. **Agent** (mặc định): AI tự sửa tệp trong thư mục làm việc và xin phép khi cần vượt ra ngoài. **Toàn quyền**: không hỏi và không sandbox, ứng dụng xác nhận một lần khi bạn bật. Khi AI xin phép, chọn **Từ chối**, **Cho phép một lần** hoặc **Không hỏi lại**.
+- **Nhiều tài khoản.** Nêu ngay trong prompt, ví dụ “chia việc này cho các tài khoản khác” hoặc “nhờ Claude rà soát”. AI tự quyết định chia thế nào và dùng tài khoản nào. Workspace mở phiên con, chạy song song rồi trả kết quả về đúng cuộc trò chuyện. Nút **Giao việc** dành cho lúc bạn muốn tự chia. Khi một tài khoản hết hạn mức, cuộc trò chuyện chuyển sang tài khoản còn hạn mức và có ghi chú trong khung chat.
+- **Tìm và mở dự án.** Nhắn “mở repo shop” hoặc “tìm dự án …”. Workspace tìm theo tên thư mục và địa chỉ Git remote trong các thư mục mã nguồn thường dùng và những thư mục Codex đã làm việc gần đây, rồi chuyển phiên sang thư mục AI chọn.
+- Workspace không tự đặt luật. Ba công tắc trong **Điều hành → Tài nguyên và quyền** và giới hạn lượt mỗi ngày chỉ có hiệu lực khi bạn bật.
+
+Đăng nhập các hồ sơ Codex CLI và tài khoản Claude cần dùng. Không cần mở ứng dụng Desktop của từng hãng.
 
 Ứng dụng Windows của DNMINH để quản lý tài khoản AI và các phiên ChatGPT trong một nơi. Repository này được tạo độc lập cho sản phẩm DNMINH AI Workspace, với tên ứng dụng, định danh trình cài đặt và quy trình build riêng.
 

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Điểm nổi bật
+
+- Agent Hub làm việc như chính Codex CLI và Claude Code. Prompt của bạn đến AI nguyên văn, cùng đầy đủ công cụ, MCP, skill và cơ chế xin phép của CLI. Lệnh, chỉnh sửa tệp, tìm kiếm và tóm tắt suy luận hiện trực tiếp.
+- Mỗi phiên có một mức quyền: Chỉ đọc, Agent hoặc Toàn quyền. Trả lời yêu cầu cấp phép bằng Từ chối, Cho phép một lần hoặc Không hỏi lại.
+- AI tự quyết định khi nào chia việc cho các tài khoản của bạn, tìm hoặc mở thư mục dự án và đặt tên phiên. Workspace thực hiện, trả kết quả về đúng cuộc trò chuyện và chuyển sang tài khoản kế tiếp khi một tài khoản hết hạn mức.
+- Bỏ luật điều phối CEO, kế hoạch bắt buộc, danh sách công cụ cho phép và khóa một phiên ghi. Ba công tắc và giới hạn lượt mỗi ngày trong Điều hành do bạn tự bật, mặc định đều tắt.
+
 ## [2.0.0] - 2026-12-20
 
 ### Điểm nổi bật

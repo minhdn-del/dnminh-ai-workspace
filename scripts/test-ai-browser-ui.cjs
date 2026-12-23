@@ -710,6 +710,12 @@ async function run() {
   assert.equal(await ev('window.verifyRuntime()'),true,'scheduler and connection recovery');
   assert.equal(await ev('window.verifyPause()'),true,'a global pause preserves the receipt and skips the completed occurrence');
   result.schedulePause=true;
+  // The AI answers through a scripted provider: delegation to another account,
+  // approvals, finding and opening a project, and hand-over on quota.
+  assert.equal(await ev('window.verifyAutonomy()'),true,'the AI directs the Workspace and work continues across accounts');
+  await until("document.querySelectorAll('.dh-msg.note').length>=1 && !document.querySelector('.dh-approval')", 'conversation shows what the Workspace did');
+  await capturePanel('autonomy-2.0.png');
+  result.autonomousWorkspace=true;
   assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');
   result.agentHubV2=true;
 

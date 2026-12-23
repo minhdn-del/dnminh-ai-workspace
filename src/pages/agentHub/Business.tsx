@@ -3,7 +3,7 @@ import { CircleCheck, Plug, Search, Store } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { tableText } from './chatMarkdown';
 import { available, connections, hub, useBoard, type Identity } from './hub';
-import { signature } from './director';
+import { signature } from './workspace';
 import { formsFor, initialFields, object, overview, reports, values, type Form, type Overview, type Query, type Receipt } from './businessData';
 import { searchKey } from './control';
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, BookOpen, CalendarClock, ChevronRight, Cpu, DatabaseBackup, Folder, Gauge, LockKeyhole, Pause, Plug, Store, Trash2 } from 'lucide-react';
-import { available, changeReminder, changeView, connections, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
+import { available, changeReminder, changeView, connections, kindOfKey, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
+import { accessLabel, accessLevels, type Access } from './workspace';
 import { allowance, backupOps, clean, persist, recoverOps, useOps } from './operations';
 import { approvalTarget, controls, workerLimit, type Controls, type SharedNote } from './control';
 import { Business } from './Business';
@@ -54,11 +55,11 @@ function Live(){
       <section className="cr-panel"><h3><Activity/> Phiên làm việc</h3>
         {!rows.length&&<p>Chọn Mở phiên để bắt đầu.</p>}
         {rows.map(s=><button key={s.id} className="cr-row" onClick={()=>zoom(approvalTarget(b.sessions,s))}>
-          <i className={s.ticket||s.paused?'wait':s.running?'on':''}/>
+          <i className={s.ticket?'wait':s.running?'on':''}/>
           <span><b>{s.title||s.key.toUpperCase()}</b>
             <small>{[s.key.toUpperCase(),short(s.folder),s.routedModel||s.model,
-              s.director?.automatic?'CEO tự phân công':s.full?'Toàn quyền':s.mode==='write'?'Sửa tệp':s.key==='agy'?'Lập kế hoạch':'Đọc'].filter(Boolean).join(' · ')}</small></span>
-          <em>{s.ticket?'Chờ duyệt':s.paused?'Đã lưu':s.step||'Sẵn sàng'}</em><ChevronRight/>
+              accessLabel(s.access,kindOfKey(s.key))].filter(Boolean).join(' · ')}</small></span>
+          <em>{s.ticket?'Chờ duyệt':s.step||'Sẵn sàng'}</em><ChevronRight/>
         </button>)}
       </section>
       <div className="cr-stack">
@@ -73,10 +74,10 @@ function Live(){
             <button aria-label="Xóa lịch" onClick={()=>{if(window.confirm('Xóa lịch gửi này?'))changeReminder(x.id)}}><Trash2/></button></div>
           </div>)}
           <div className="cr-actions"><button className="outlined" disabled={!op.armed&&!active&&!alarms.some(x=>x.claimed&&!stoppingReminder(x))} onClick={pauseAutomation}><Pause/> Dừng nhận việc và lịch mới</button></div>
-          <small>Giữ nguyên lượt đang chạy. Đặt lịch trong menu Cách gửi của phiên chỉ đọc.</small>
+          <small>Giữ nguyên lượt đang chạy. Đặt lịch trong menu Cách gửi của phiên.</small>
         </section>
         <section className="cr-panel"><h3><Plug/> Kết nối</h3>
-          <p>Kiểm tra công cụ theo từng hồ sơ trước khi giao việc.</p><button className="outlined" onClick={()=>connections()}>Mở tiện ích và MCP <ChevronRight/></button>
+          <p>Mỗi phiên dùng đúng MCP, plugin và skill của CLI như khi chạy trực tiếp.</p><button className="outlined" onClick={()=>connections()}>Mở tiện ích và MCP <ChevronRight/></button>
         </section>
       </div>
     </div>
@@ -88,7 +89,7 @@ function Policy(){
   const [message,say]=useState(''),[busy,lock]=useState(false);
   const change=(x:Partial<Controls>)=>persist({controls:{...p,...x}});
   const running=b.sessions.some(s=>s.job||s.running||s.loading||s.queuedMessages?.length);
-  const unsaved=b.sessions.some(s=>s.draft||s.files?.length||s.temporary||s.addingImages);
+  const unsaved=b.sessions.some(s=>s.draft||s.files?.length||s.addingImages);
   async function snapshot(restore:boolean){
     if(restore&&!window.confirm('Thay bảng việc và ghi nhớ hiện tại bằng bản sao đã chọn? Lịch và hàng đợi sẽ dừng. Workspace sẽ tải lại.'))return;
     if(!restore&&op.snapshotAt&&!window.confirm('Thay bản sao cũ bằng dữ liệu bảng việc hiện tại?'))return;
@@ -100,19 +101,29 @@ function Policy(){
   }
   return <div className="cr-split">
     <div className="cr-stack">
-      <section className="cr-panel"><h3><Gauge/> Phân bổ công việc</h3>
-        <label>Chọn mô hình cho phiên con
+      <section className="cr-panel"><h3><Gauge/> Cách AI làm việc</h3>
+        <label>Quyền mặc định cho phiên mới
+          <select value={p.defaultAccess} onChange={e=>{
+            const level=e.target.value as Access;
+            if(level==='full'&&!window.confirm('Đặt toàn quyền làm mặc định?\n\nMọi phiên mới sẽ chạy lệnh, sửa tệp ở mọi nơi và dùng mạng mà không hỏi lại.'))return;
+            change({defaultAccess:level});
+          }}>
+            {accessLevels.map(level=><option key={level} value={level}>{accessLabel(level)}</option>)}
+          </select>
+        </label>
+        <small>Phiên đang mở giữ quyền của nó qua các lần khởi động lại. Đổi quyền từng phiên bằng nút quyền trong khung chat.</small>
+        <label>Ưu tiên gợi ý cho AI
           <select value={p.strategy} onChange={e=>change({strategy:e.target.value as Controls['strategy']})}>
-            <option value="balanced">Cân bằng</option><option value="economy">Tiết kiệm</option><option value="thorough">Ưu tiên chất lượng</option>
+            <option value="balanced">Để AI tự quyết</option><option value="economy">Tiết kiệm hạn mức</option><option value="thorough">Ưu tiên chất lượng</option>
           </select>
         </label>
-        <small>Tiết kiệm ưu tiên mô hình nhỏ cho lượt đọc thông thường và tối đa hai phiên song song. Lượt sửa và soát vẫn dùng mô hình chính của tài khoản.</small>
-        <label>Giới hạn phiên con chạy song song
+        <small>Đây là một câu gợi ý gửi kèm bối cảnh, AI vẫn tự chọn cách làm. Riêng Tiết kiệm còn giữ tối đa hai phiên con chạy cùng lúc.</small>
+        <label>Số phiên con chạy song song
           <select value={p.workers} onChange={e=>change({workers:+e.target.value})}>
-            <option value={0}>Tự chọn theo CPU và RAM</option>{[1,2,3,4].map(n=><option key={n} value={n}>Tối đa {n}</option>)}
+            <option value={0}>Tự chọn theo CPU và RAM</option>{[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>Tối đa {n}</option>)}
           </select>
         </label>
-        <label>Thử lại khi chưa mở được phiên đọc Codex
+        <label>Thử lại khi CLI chưa kịp mở phiên
           <select value={p.retries} onChange={e=>change({retries:+e.target.value})}>
             <option value={0}>Tắt</option><option value={1}>Một lần</option><option value={2}>Hai lần</option>
           </select>
@@ -121,10 +132,10 @@ function Policy(){
       </section>
     </div>
     <div className="cr-stack">
-      <section className="cr-panel"><h3><LockKeyhole/> Giới hạn cho lượt mới</h3>
-        {([['freezeEdits','Chặn lượt sửa tệp và tạo nhánh'],['blockFull','Chặn chế độ toàn quyền'],['blockConnections','Chặn thay đổi cấu hình MCP và tiện ích']] as const).map(([key,label])=>
+      <section className="cr-panel"><h3><LockKeyhole/> Khóa do bạn bật</h3>
+        {([['freezeEdits','Chỉ cho đọc ở mọi phiên'],['blockFull','Không cho dùng toàn quyền'],['blockConnections','Không cho đổi cấu hình MCP và tiện ích']] as const).map(([key,label])=>
           <label className="cr-check" key={key}><input type="checkbox" checked={p[key]} onChange={e=>change({[key]:e.target.checked})}/>{label}</label>)}
-        <small>Áp dụng cho yêu cầu mới từ Agent Hub. Quyền công cụ của tài khoản và hệ thống bên ngoài được quản lý riêng.</small>
+        <small>Mặc định đều tắt. Workspace không tự bật khóa nào. Khi bạn bật, mọi phiên hạ về mức tương ứng cho đến khi bạn tắt.</small>
       </section>
       <section className="cr-panel"><h3><DatabaseBackup/> Bản sao bảng việc</h3>
         <p>{op.snapshotAt?'Đã sao lưu '+when(op.snapshotAt):'Chưa tạo bản sao'}</p>
@@ -153,7 +164,7 @@ function Notes(){
   };
   return <div className="cr-split">
     <section className="cr-panel"><h3><BookOpen/> Ghi nhớ dùng chung</h3>
-      <p>CEO có thể gửi tối đa 5 ghi chú mới nhất cho tài khoản AI của dự án được chọn khi lập kế hoạch. Không đưa mật khẩu hoặc dữ liệu khách hàng vào đây.</p>
+      <p>AI nhận tối đa 5 ghi chú mới nhất của dự án làm bối cảnh khi làm việc ở đó. Không đưa mật khẩu hoặc dữ liệu khách hàng vào đây.</p>
       {!notes.length&&<small>Chưa có ghi chú. Ghi nhớ riêng vẫn nằm trong Bảng việc.</small>}
       {notes.map(n=><article className="cr-note" key={n.id}><b>{n.title}</b><p>{n.text}</p>
         <small>{n.folders.map(short).join(' · ')} · {when(n.updated)}</small>
@@ -185,7 +196,6 @@ export function ControlRoom(){
     <nav aria-label="Điều hành">{tabs.map(([value,title,Icon])=>
       <button key={value} aria-pressed={tab===value} onClick={()=>select(value)}><Icon/>{title}</button>)}</nav>
     {op.error&&<p role="alert">{op.error}</p>}
-    {op.reviewBudget&&<p role="alert">Chưa khôi phục được số lượt đã dùng. Kiểm tra quyền và lưu lại giới hạn trên Bảng việc trước khi gửi yêu cầu.</p>}
     {tab==='live'?<Live/>:tab==='policy'?<Policy/>:tab==='notes'?<Notes/>:<Business/>}
   </div>;
 }

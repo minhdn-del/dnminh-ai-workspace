@@ -1,5 +1,9 @@
-//! Agent Hub: the main local webview can start a bounded provider operation.
-//! Never accept a shell command, executable, arbitrary environment or RPC from JS.
+//! Agent Hub: the local webview starts the provider's own CLI for the user.
+//! The CLI decides what the AI can do (its sandbox, approvals, MCP servers,
+//! plugins and skills), exactly as when the user runs it in a terminal.
+//! The webview still never passes a shell command, an executable, an
+//! environment variable or a raw RPC: it only sends the prompt and the choices
+//! the user made in the interface.
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -15,20 +19,6 @@ use tokio::{
     time::timeout,
 };
 
-fn director_schema()->Value{
-    json!({
-            "type":"object","additionalProperties":false,
-            "required":["action","title","answer","tasks","renames"],
-            "properties":{
-                "action":{"type":"string","enum":["reply","rename","research","implement"]},
-                "title":{"type":"string"},"answer":{"type":"string"},
-                "tasks":{"type":"array","items":{"type":"object","additionalProperties":false,
-                    "required":["title","task"],"properties":{"title":{"type":"string"},"task":{"type":"string"}}}},
-                "renames":{"type":"array","items":{"type":"object","additionalProperties":false,
-                    "required":["index","title"],"properties":{"index":{"type":"integer"},"title":{"type":"string"}}}}
-            }
-        })
-}
 mod activity;
 mod business;
 pub(super) mod attachments;
@@ -41,8 +31,17 @@ mod discovery;
 mod connections;
 
 type Answer = Result<Value, String>;
-type Signal = mpsc::UnboundedSender<(String, bool)>;
-type Inbox = mpsc::UnboundedReceiver<(String, bool)>;
+/// The user's answer to one request from the AI.
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum Choice {
+    Deny,
+    Once,
+    Always,
+    /// What the user picked or typed when the AI asked a question.
+    Answer(String),
+}
+type Signal = mpsc::UnboundedSender<(String, Choice)>;
+type Inbox = mpsc::UnboundedReceiver<(String, Choice)>;
 type Pipe = Lines<BufReader<ChildStdout>>;
 type Stream = dyn Fn(Value) -> Result<(), String> + Send + Sync;
 fn field<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -50,6 +49,68 @@ fn field<'a>(v: &'a Value, k: &str) -> &'a str {
 }
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+/// How far the AI may go without asking. The provider's own sandbox and
+/// approval flow enforce it, so it behaves the same as in the CLI.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Access {
+    /// Read and analyse. A change or a command is asked first.
+    Read,
+    /// Work inside the project. Anything beyond it is asked first.
+    Agent,
+    /// No sandbox and no questions.
+    Full,
+}
+fn access(req: &Value) -> Result<Access, String> {
+    match field(req, "access") {
+        "read" => Ok(Access::Read),
+        "agent" => Ok(Access::Agent),
+        "full" => Ok(Access::Full),
+        _ => Err("Hãy chọn quyền cho phiên.".into()),
+    }
+}
+/// Waits for the user's answer to one request. There is no time limit: the
+/// request stays open until the user answers or stops the run.
+async fn verdict(decisions: &mut Inbox, ticket: &str) -> Choice {
+    while let Some((key, choice)) = decisions.recv().await {
+        if key == ticket {
+            return choice;
+        }
+    }
+    Choice::Deny
+}
+/// Shows a question the AI asks, with the choices it offers, and waits for the
+/// user's words. `None` when they skip it.
+async fn ask(emit: &Stream, decisions: &mut Inbox, text: &str, options: &[(String, String)], free: bool, secret: bool) -> Result<Option<String>, String> {
+    let ticket = uuid::Uuid::new_v4().to_string();
+    let offered = options.iter().map(|(label, detail)| json!({"label":label,"detail":detail})).collect::<Vec<_>>();
+    emit(json!({"type":"approval","ticket":ticket,"text":text,"options":offered,"input":free || options.is_empty(),"secret":secret}))?;
+    let answer = match verdict(decisions, &ticket).await {
+        Choice::Answer(text) if !text.trim().is_empty() => Some(text.trim().to_owned()),
+        _ => None,
+    };
+    emit(json!({"type":"decision","text":match &answer {
+        Some(_) if secret => "Đã trả lời".to_owned(),
+        Some(text) => format!("Đã trả lời: {}", brief(text, 200)),
+        None => "Đã bỏ qua câu hỏi".to_owned(),
+    }}))?;
+    Ok(answer)
+}
+/// One line for the progress list. Keeps the real command, path or query.
+fn brief(text: &str, max: usize) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() <= max {
+        return line;
+    }
+    line.chars().take(max).collect::<String>() + "…"
+}
+/// The end of a long output, where the result usually is.
+fn tail(text: &str, max: usize) -> String {
+    let count = text.chars().count();
+    if count <= max {
+        return text.to_owned();
+    }
+    "…".to_owned() + &text.chars().skip(count - max).collect::<String>()
 }
 fn homes() -> Result<PathBuf, String> {
     dirs::home_dir()
@@ -190,10 +251,13 @@ fn login(kind: &str, slot: &str) -> Answer {
 }
 
 struct Running {
-    root: Option<PathBuf>,
     identity: String,
     tx: Signal,
 }
+/// A ceiling for runaway loops only. The interface opens far fewer sessions.
+const MAX_RUNNING: usize = 32;
+/// A sanity bound for one message, not a prompt rule.
+const MAX_TEXT: usize = 1_000_000;
 static LIVE: LazyLock<Mutex<HashMap<String, Running>>> = LazyLock::new(Default::default);
 fn live() -> std::sync::MutexGuard<'static, HashMap<String, Running>> {
     LIVE.lock().unwrap_or_else(|e| e.into_inner())
@@ -204,55 +268,19 @@ impl Drop for Lease {
         live().remove(&self.0);
     }
 }
-fn claim(id: &str, dir: &Path, writer: bool, identity: String) -> Result<(Lease, Inbox), String> {
+fn claim(id: &str, identity: String) -> Result<(Lease, Inbox), String> {
     if uuid::Uuid::parse_str(id).is_err() {
         return Err("Mã phiên không hợp lệ.".into());
-    }
-    let mut root = None;
-    if writer {
-        let abs = dir.canonicalize().map_err(err)?;
-        let tree = abs
-            .ancestors()
-            .find(|p| p.join(".git").exists())
-            .unwrap_or(&abs);
-        if tree.parent().is_none() {
-            return Err("Hãy chọn thư mục dự án cụ thể.".into());
-        }
-        let home = dirs::home_dir().ok_or("Không xác định được thư mục người dùng.")?;
-        for path in [
-            homes()?,
-            home.join(".codex"),
-            home.join(".cockpit_tools"),
-            local()?.join("com.dnminh.ai-workspace"),
-        ] {
-            if let Ok(p) = path.canonicalize() {
-                if tree.starts_with(&p) || p.starts_with(tree) {
-                    return Err("Không mở quyền ghi trên thư mục chứa hồ sơ tài khoản.".into());
-                }
-            }
-        }
-        root = Some(PathBuf::from(tree.to_string_lossy().to_lowercase()));
     }
     let mut jobs = live();
     if jobs.contains_key(id) {
         return Err("Phiên này đang chạy.".into());
     }
-    if jobs.len() >= 12 {
-        return Err("Đã có 12 phiên đang chạy.".into());
-    }
-    if let Some(ref a) = root {
-        if jobs
-            .values()
-            .filter_map(|x| x.root.as_ref())
-            .any(|b| a.starts_with(b) || b.starts_with(a))
-        {
-            return Err(
-                "Một phiên khác đang sửa cùng dự án. Chọn Chỉ đọc hoặc một worktree riêng.".into(),
-            );
-        }
+    if jobs.len() >= MAX_RUNNING {
+        return Err(format!("Đã có {MAX_RUNNING} phiên đang chạy. Hãy chờ bớt phiên hoàn tất."));
     }
     let (tx, rx) = mpsc::unbounded_channel();
-    jobs.insert(id.into(), Running { root, tx, identity });
+    jobs.insert(id.into(), Running { tx, identity });
     Ok((Lease(id.into()), rx))
 }
 pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
@@ -263,8 +291,9 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
     match action {
         "connections" => return connections::handle(&req).await,
         "list" => return inventory(),
-        "discover" => return discovery::find(&req).await,
         "chatFolder" => return discovery::chat_folder(),
+        "checkFolder" => return Ok(discovery::check_folder(field(&req, "folder"))),
+        "findRepos" => return discovery::find_repos(field(&req, "query")).await,
         "resources" => return Ok(projects::resources().1),
         "capacity" => return Ok(json!(projects::capacity())),
         "integrateWork" => return projects::combine::integrate(&req).await,
@@ -276,11 +305,18 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
             } else {
                 field(&req, "ticket")
             };
+            let choice = if action == "stop" || req["approve"] != true {
+                Choice::Deny
+            } else if let Some(answer) = req["answer"].as_str() {
+                Choice::Answer(answer.chars().take(8000).collect())
+            } else if req["always"] == true {
+                Choice::Always
+            } else {
+                Choice::Once
+            };
             let jobs = live();
             let job = jobs.get(id).ok_or("Phiên đã kết thúc.")?;
-            job.tx
-                .send((key.to_owned(), req["approve"] == true))
-                .map_err(err)?;
+            job.tx.send((key.to_owned(), choice)).map_err(err)?;
             return Ok(Value::Null);
         }
         "profile" if kind == "codex" => {
@@ -295,9 +331,8 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
     }
     let dir = Path::new(field(&req, "folder"));
     if !dir.is_absolute() || !dir.is_dir() {
-        return Err("Chọn thư mục dự án còn tồn tại.".into());
+        return Err("Thư mục làm việc không còn tồn tại. Hãy chọn lại thư mục.".into());
     }
-    let text = field(&req, "text");
     if action == "history" {
         if uuid::Uuid::parse_str(field(&req, "thread")).is_err() {
             return Err("Không tìm thấy hội thoại đã lưu.".into());
@@ -306,50 +341,26 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
             .await
             .map_err(|_| "Chưa tải được lịch sử. Hãy thử lại.")?;
     }
-    if text.trim().is_empty() || text.len() > 160000 {
-        return Err("Nhập yêu cầu từ 1 đến 160.000 byte.".into());
+    let text = field(&req, "text");
+    if text.trim().is_empty() {
+        return Err("Hãy nhập yêu cầu.".into());
     }
+    if text.len() + field(&req, "context").len() > MAX_TEXT {
+        return Err("Tin nhắn dài hơn 1 MB. Hãy gửi tệp thay vì dán toàn bộ nội dung.".into());
+    }
+    // The value becomes a CLI argument, so it must be a plain identifier.
     let thread = field(&req, "thread");
     if !thread.is_empty() && uuid::Uuid::parse_str(thread).is_err() {
         return Err("Mã hội thoại không hợp lệ.".into());
     }
-    if matches!(field(&req,"purpose"),"director"|"summary") &&
-        (!matches!(kind,"codex"|"claude") || req["mode"]!="read" ||
-         ["full","network","auto","connectors","interactive"].iter().any(|flag|req[*flag]==true) ||
-         !field(&req,"server").is_empty()){
-        return Err("Lượt phân công và tổng hợp chỉ được đọc, không được thay đổi quyền.".into());
-    }
-    if req["purpose"] == "schedule" &&
-        (kind != "codex" || !valid_slot(slot) || !thread.is_empty() || req["mode"] != "read"
-        || field(&req,"email").is_empty() || !field(&req,"requiredMcp").is_empty()
-        || !field(&req,"server").is_empty()
-        || ["full","auto","network","interactive","connectors"].iter().any(|k|req[*k]==true)) {
-        return Err("Lịch tự tiếp tục cần một phiên Codex chỉ đọc, không dùng kết nối.".into());
-    }
-    let writer = match field(&req, "mode") {
-        "read" => kind == "agy",
-        "write" => true,
-        _ => return Err("Hãy chọn quyền.".into()),
-    };
-    if req["full"]==true && (req["interactive"]!=true || !writer || !field(&req,"purpose").is_empty() || req["mode"]!="write" || kind=="agy"){
-        return Err("Toàn quyền chỉ dùng khi bạn gửi trực tiếp ở phiên riêng.".into())
-    }
-    let (_lease, mut rx) = claim(id, dir, writer, format!("{kind}/{slot}"))?;
-    if kind == "claude" {
-        let now = other::status(kind).await?;
-        if now["logged"] != true || field(&now, "email") != field(&req, "email") {
-            return Err("Tài khoản Claude đã đổi. Hãy làm mới danh sách.".into());
-        }
-    }
+    access(&req)?;
+    let (_lease, mut rx) = claim(id, format!("{kind}/{slot}"))?;
     let (approval, decisions) = mpsc::unbounded_channel();
     let execute = async {
-        if writer && req.get("expectedStamp").is_some(){
-            projects::verify_stamp(dir,field(&req,"expectedStamp")).await?;
-        }
         if kind == "codex" {
             codex::run(&req, emit, Some(decisions)).await
         } else {
-            other::run(&req, emit).await
+            other::run(&req, emit, decisions).await
         }
     };
     tokio::pin!(execute);
@@ -357,9 +368,57 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         tokio::select! {
         result=&mut execute=>return result,
         message=rx.recv()=>match message{
-        Some((key,yes)) if key!="stop"=>{let _=approval.send((key,yes));},
+        Some((key,choice)) if key!="stop"=>{let _=approval.send((key,choice));},
         _=>return Err("Đã dừng. Những thay đổi trước đó vẫn được giữ.".into())
         }
         }
+    }
+}
+
+#[cfg(test)]
+mod hub_tests {
+    use super::*;
+    #[test]
+    fn access_is_the_users_explicit_choice() {
+        assert_eq!(access(&json!({"access":"read"})), Ok(Access::Read));
+        assert_eq!(access(&json!({"access":"agent"})), Ok(Access::Agent));
+        assert_eq!(access(&json!({"access":"full"})), Ok(Access::Full));
+        assert!(access(&json!({})).is_err());
+        assert!(access(&json!({"access":"root"})).is_err());
+    }
+    #[test]
+    fn progress_text_keeps_the_real_content_within_a_size() {
+        assert_eq!(brief("git  status\n --short", 40), "git status --short");
+        assert_eq!(brief("abcdef", 3), "abc…");
+        assert_eq!(tail("abcdef", 3), "…def");
+        assert_eq!(tail("abc", 3), "abc");
+    }
+    #[tokio::test]
+    async fn an_approval_waits_for_its_own_ticket() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        tx.send(("other".to_owned(), Choice::Always)).unwrap();
+        tx.send(("mine".to_owned(), Choice::Once)).unwrap();
+        assert_eq!(verdict(&mut rx, "mine").await, Choice::Once);
+        // A question is answered with the user's own words, or skipped.
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = seen.clone();
+        let answers = tx.clone();
+        let emit = move |v: Value| -> Result<(), String> {
+            if v["type"] == "approval" {
+                let reply = if field(&v, "text") == "Màu nào?" { Choice::Answer("  Xanh ".into()) } else { Choice::Deny };
+                answers.send((field(&v, "ticket").to_owned(), reply)).unwrap();
+            }
+            log.lock().unwrap().push(v);
+            Ok(())
+        };
+        let options = [("Xanh".to_owned(), "Mát".to_owned())];
+        assert_eq!(ask(&emit, &mut rx, "Màu nào?", &options, false, false).await.unwrap().as_deref(), Some("Xanh"));
+        assert_eq!(ask(&emit, &mut rx, "Mật khẩu?", &[], false, true).await.unwrap(), None);
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen[0]["options"], json!([{"label":"Xanh","detail":"Mát"}]));
+        assert_eq!((seen[0]["input"].clone(), seen[2]["input"].clone(), seen[2]["secret"].clone()), (json!(false), json!(true), json!(true)));
+        assert_eq!((field(&seen[1], "text"), field(&seen[3], "text")), ("Đã trả lời: Xanh", "Đã bỏ qua câu hỏi"));
+        drop(tx);
+        assert_eq!(verdict(&mut rx, "mine").await, Choice::Deny);
     }
 }

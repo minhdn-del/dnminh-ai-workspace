@@ -1,6 +1,6 @@
 import {memo,useEffect,useLayoutEffect,useState,useSyncExternalStore} from 'react';
 import {ChevronDown,ChevronRight,CircleCheck,CirclePause,LoaderCircle,OctagonAlert} from 'lucide-react';
-import {elapsed,progressOf,type Timeline} from './activity';
+import {elapsed,limit,progressOf,type Timeline} from './activity';
 import './activity.css';
 
 function Duration({start,end}:{start:number;end?:number}){
@@ -37,11 +37,12 @@ function ActivityList({feed,follow}:{feed:Timeline;follow:()=>void}){
     </button>
     {live&&<span className="dn-sr" role="status">{last?.source} {last?.text}</span>}
     {visible.length>0&&<ol>
-      {expanded&&trimmed&&<li>Chỉ hiển thị 80 cập nhật gần nhất</li>}
+      {expanded&&trimmed&&<li>Chỉ hiển thị {limit} cập nhật gần nhất</li>}
       {visible.map((row,i)=><li key={rows.length-visible.length+i} data-kind={row.kind}>
         <time>{new Date(row.at).toLocaleTimeString('vi-VN',{hour12:false})}</time>
         <div>{row.source&&<b>{row.source}</b>}
-          {row.kind==='error'&&<em>Cần xem · </em>}{row.text}
+          {row.kind==='error'&&<em>Lỗi · </em>}{row.text}
+          {row.detail&&(expanded?<details><summary>Chi tiết</summary><pre>{row.detail}</pre></details>:null)}
         </div>
       </li>)}
     </ol>}

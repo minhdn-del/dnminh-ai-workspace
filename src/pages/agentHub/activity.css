@@ -43,3 +43,10 @@
 @media (prefers-reduced-motion:reduce) {
   .dh .dn-progress .dh-spin {animation:none}
 }
+.dn-progress li[data-kind=think] {color:#aab1c9;font-style:italic}
+.dn-progress li[data-kind=think]::before {background:#8f7cc4}
+.dn-progress li[data-kind=step] div {font-family:Consolas,'Cascadia Mono',monospace;font-size:12px}
+.dn-progress li[data-kind=step] div b {font-family:inherit}
+.dn-progress li details {margin-top:3px}
+.dn-progress li summary {cursor:pointer;font-size:11px;color:#a9b0c8;font-family:inherit}
+.dn-progress li pre {margin:4px 0 0;padding:7px 9px;max-height:220px;overflow:auto;border-radius:7px;background:#1c1d2b;color:#cfd5e8;font:11.5px/1.5 Consolas,'Cascadia Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}

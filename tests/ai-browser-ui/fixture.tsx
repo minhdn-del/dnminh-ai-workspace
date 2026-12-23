@@ -3,8 +3,8 @@ import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
-import {addReminder,changeReminder,pauseAutomation,patch,run,session,stop} from '../../src/pages/agentHub/hub';
-import {ops,flushed,backupOps,recoverOps,persist,allowance} from '../../src/pages/agentHub/operations';
+import {addReminder,changeReminder,changeView,pauseAutomation,patch,run,session,stop,zoom} from '../../src/pages/agentHub/hub';
+import {ops,flushed,backupOps,recoverOps,persist,activeControls} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -27,9 +27,17 @@ Object.defineProperty(navigator, 'platform', { value: 'Win32', configurable: tru
 const i18n = createInstance();
 const profiles: AiBrowserProfile[] = [];
 const calls: Array<{ command: string; args: Record<string, unknown> }> = [];
-const requests:Array<Record<string,unknown>>=[];
-let completeHub:((v:unknown)=>void)|undefined;
+// The provider CLI is replaced by a script: every run waits here until the
+// test answers it, so the real conversation engine and the real UI are used.
+type HubRun={request:Record<string,any>;resolve:(v:unknown)=>void;reject:(e:unknown)=>void;channel:{id:number};sent:number};
+const requests:Array<Record<string,any>>=[];
+const openRuns:HubRun[]=[];
+const decisions:Array<Record<string,any>>=[];
 let failConnect=false,stopCount=0;
+const closeRun=(entry:HubRun)=>{const at=openRuns.indexOf(entry);if(at>=0)openRuns.splice(at,1)};
+const answer=(entry:HubRun,text:string,thread='11111111-1111-4111-8111-111111111111')=>{closeRun(entry);entry.resolve({thread,text})};
+const refuse=(entry:HubRun,error:string)=>{closeRun(entry);entry.reject(error)};
+const hubEvent=(entry:HubRun,message:Record<string,unknown>)=>callbacks.get(entry.channel.id)?.({index:entry.sent++,message});
 const failures = new Map<string, string>();
 const opened = new Set<string>();
 let holdOpen = false;
@@ -105,11 +113,23 @@ Object.assign(window, {
           case 'run':
             requests.push(request);
             if(failConnect){failConnect=false;throw 'Chưa gửi tin · Codex chưa trả lời thread/start.'}
-            return new Promise(resolve=>{completeHub=resolve});
-          case 'stop':
+            return new Promise((resolve,reject)=>{openRuns.push({request,resolve,reject,channel:args.events as {id:number},sent:0})});
+          case 'stop':{
             stopCount++;
-            completeHub?.({thread:'old',text:''});completeHub=undefined;
+            const entry=openRuns.find(run=>run.request.id===(request as {id?:string}).id);
+            if(entry)refuse(entry,'Đã dừng. Những thay đổi trước đó vẫn được giữ.');
             return;
+          }
+          case 'decision':decisions.push(request);return;
+          case 'chatFolder':return 'C:/example/chat';
+          case 'capacity':return 3;
+          case 'project':case 'worktrees':return null;
+          case 'history':return [];
+          case 'checkFolder':{
+            const folder=(request as {folder?:string}).folder||'';
+            return {exists:folder.startsWith('C:/code/'),root:folder};
+          }
+          case 'findRepos':return (request.query||'').includes('shop')?[{name:'shop',root:'C:/code/shop'}]:[];
           case 'list':return {parallel:3,slots:['tk1','tk2'],codex:true,claude:false,agy:false};
           case 'profile':return {logged:true,email:request.slot+'@example.test',space:'Example',quota:[{used:20,minutes:300,reset:0}]};
           case 'resources':return {parallel:3,cpu:23,available:8589934592,total:17179869184};
@@ -290,8 +310,8 @@ Object.assign(window, {showTurnProgress(){
   document.body.appendChild(container);
   const prompt={text:'Kiểm tra kết nối và rà soát thay đổi'};
   const feed=startProgress(prompt);
-  feed.add('CEO','Đã giao 2 phần việc');
-  feed.event('TK2',{type:'activity',state:'started',text:'Đọc tệp · main.rs',item:'item-1'});
+  feed.add('Workspace','Đã giao 2 phần việc');
+  feed.event('TK2',{type:'activity',state:'started',text:'Đọc src/main.rs',item:'item-1',detail:'$ cat src/main.rs'});
   Object.assign(window,{turnFeed:feed});
   const root=createRoot(container);
   Object.assign(window,{showChat:()=>root.render(<ChatExample/>),
@@ -301,38 +321,39 @@ Object.assign(window, {showTurnProgress(){
       const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
       const waitUntil=async (condition:()=>boolean)=>{
         for(let n=0;n<120&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
-        if(!condition())throw Error('Hub runtime fixture timed out. Requests '+requests.length);
+        if(!condition())throw Error('Hub runtime fixture timed out. Requests '+requests.length+' · '+session(id)?.step);
       };
       const a={slot:'tk1',kind:'codex' as const,logged:true,installed:true,email:'tk1@example.test',space:'Example'};
-      patch(id,{folder:'C:/example',draft:'Write test',mode:'write'});
-      const before=allowance();
-      await run(id);
-      if(requests.length||allowance()!==before)throw Error('Blocked turn must not spend a slot');
-      patch(id,{mode:'read',draft:'First read'});
+      // The test turned on "Chỉ cho đọc ở mọi phiên". It caps a turn, it does not refuse it.
+      if(!activeControls().freezeEdits)throw Error('The policy switch was not saved');
+      patch(id,{folder:'C:/example',draft:'First read',access:'full'});
       failConnect=true;
       const first=run(id);
       await waitUntil(()=>!!session(id)?.step.startsWith('Kết nối lại'));
       await stop(session(id)!);
       await first;
-      if(requests.length!==1||stopCount)throw Error('Stop did not cancel backoff');
+      if(requests.length!==1)throw Error('Stop did not cancel backoff');
+      if(requests[0].access!=='read'||requests[0].text!=='First read')throw Error('The switch must cap access and leave the prompt untouched');
+      if(session(id)?.draft!=='First read')throw Error('An unsent message must return to the composer');
       patch(id,{draft:'Try again'});
       failConnect=true;
+      const stops=stopCount;
       const second=run(id);
-      await waitUntil(()=>!!completeHub);
+      await waitUntil(()=>openRuns.length===1);
       await stop(session(id)!);
       await second;
-      if(Number(requests.length)!==3||Number(stopCount)!==1)throw Error('Live request missed stop');
-      patch(id,{draft:'Read once',thread:'original',email:a.email,space:a.space});
+      if(Number(requests.length)!==3||stopCount!==stops+1||openRuns.length)throw Error('Live request missed stop');
+      patch(id,{draft:'Read once',thread:'22222222-2222-4222-8222-222222222222',email:a.email,space:a.space});
       if(!addReminder(session(id)!,a,Date.now()+150,3600000,false,true))throw Error('Could not schedule');
-      await waitUntil(()=>!!completeHub);
+      await waitUntil(()=>openRuns.length===1);
       const claimed=ops().alarms![0];
       changeReminder(claimed.id,true);
       if(!claimed.claimed||ops().alarms![0].active)throw Error('Claim replay');
       const sent=requests[3];
-      if(sent.interactive||sent.thread||sent.purpose!=='schedule'||sent.mode!=='read')throw Error('Schedule scope');
-      completeHub!({thread:'temporary',text:'ok password=example'});completeHub=undefined;
+      if(sent.thread||sent.ephemeral!==true||sent.access!=='read'||sent.text!=='Read once')throw Error('Schedule scope');
+      answer(openRuns[0],'ok password=example','33333333-3333-4333-8333-333333333333');
       await waitUntil(()=>!!ops().alarms?.[0].last);
-      if(Number(requests.length)!==4||session(id)?.thread!=='original'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
+      if(Number(requests.length)!==4||session(id)?.thread!=='22222222-2222-4222-8222-222222222222'||!ops().alarms![0].active)throw Error('Unexpected replay or thread replacement');
       if(ops().alarms?.[0].lastReport!=='ok [đã ẩn]')throw Error('Last encrypted report missing or not redacted');
       changeReminder(claimed.id);
       return flushed();
@@ -348,11 +369,11 @@ Object.assign(window, {showTurnProgress(){
         const start=requests.length;
         patch(id,{draft:'Check paused occurrence'});
         if(!addReminder(session(id)!,a,Date.now()+150,interval,false,!!interval))throw Error('Missing reminder');
-        await waitUntil(()=>!!completeHub);
+        await waitUntil(()=>openRuns.length===1);
         const claim=ops().alarms![0];
         pauseAutomation();pauseAutomation();changeReminder(claim.id,true);
         if(ops().alarms![0].active||!ops().alarms![0].claimed)throw Error('Premature reactivation');
-        completeHub!({thread:'temporary',text:'completed during pause'});completeHub=undefined;
+        answer(openRuns[0],'completed during pause','33333333-3333-4333-8333-333333333333');
         await waitUntil(()=>!ops().alarms?.[0]?.claimed);
         const receipt=ops().alarms?.[0];
         if(interval){
@@ -363,7 +384,93 @@ Object.assign(window, {showTurnProgress(){
           changeReminder(claim.id);
         }else if(receipt)throw Error('Completed one-shot was not removed');
         if(requests.length!==start+1)throw Error('More than one dispatch for the occurrence');
+        await waitUntil(()=>!session(id)?.running);
       }
+      return flushed();
+    },
+    // The AI decides. The Workspace only carries out what it asks for.
+    async verifyAutonomy(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const waitUntil=async (condition:()=>boolean,what:string)=>{
+        for(let n=0;n<200&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Timed out: '+what+' · open '+openRuns.map(r=>r.request.slot).join(',')+' · '+session(id)?.step);
+      };
+      const block=(value:unknown)=>'```dnminh\n'+JSON.stringify(value)+'\n```';
+      const stored=()=>JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions as Array<Record<string,any>>;
+      const mine=()=>openRuns.find(r=>r.request.id===id);
+      if(!persist({controls:{...activeControls(),freezeEdits:false}}))throw Error('Could not release the switch');
+      patch(id,{folder:'C:/example',thread:undefined,log:[],access:'agent',draft:'Chia việc kiểm thử và rà soát cho các tài khoản'});
+      changeView('agents');zoom(id);
+      const start=requests.length,rows=stored().length;
+      const job=run(id);
+      await waitUntil(()=>!!mine(),'lead request');
+      const lead=mine()!;
+      if(lead.request.text!=='Chia việc kiểm thử và rà soát cho các tài khoản')throw Error('The prompt must reach the AI word for word');
+      if(lead.request.access!=='agent'||lead.request.slot!=='tk1')throw Error('Lead scope');
+      const context=String(lead.request.context||'');
+      if(!context.startsWith('[DNMINH Workspace')||!context.includes('tk2')||!context.includes('"delegate"')||context.includes('@example.test'))
+        throw Error('The AI must be told what it can use, without personal data');
+      hubEvent(lead,{type:'activity',state:'started',text:'$ git status --short',item:'c1',detail:'Tại C:/example'});
+      hubEvent(lead,{type:'activity',state:'ended',text:'',item:'c1',detail:' M src/app.ts'});
+      hubEvent(lead,{type:'approval',ticket:'ticket-1',text:'$ npm install\nTại C:/example'});
+      await waitUntil(()=>document.querySelectorAll('.dh-approval button').length===3,'three answers to an approval');
+      (document.querySelectorAll('.dh-approval button')[2] as HTMLButtonElement).click();
+      await waitUntil(()=>decisions.length===1,'decision sent');
+      if(decisions[0].ticket!=='ticket-1'||decisions[0].approve!==true||decisions[0].always!==true)throw Error('Decision');
+      hubEvent(lead,{type:'decision',text:'Đã cho phép đến hết lượt'});
+      await waitUntil(()=>!document.querySelector('.dh-approval'),'approval closed');
+      answer(lead,'Tôi chia làm hai phần.\n\n'+block({delegate:[
+        {title:'Kiểm thử',task:'Chạy npm test và báo lỗi',account:'tk2',access:'full'},{title:'Rà soát',task:'Xem diff và nêu rủi ro'}]}));
+      await waitUntil(()=>openRuns.filter(r=>r.request.id!==id).length===2,'two delegated sessions');
+      const workers=openRuns.filter(r=>r.request.id!==id);
+      const tester=workers.find(r=>r.request.text.includes('Chạy npm test'))!;
+      const reviewer=workers.find(r=>r.request.text.includes('Xem diff'))!;
+      if(!tester||!reviewer||tester.request.slot!=='tk2')throw Error('The account the AI named must be used');
+      if(tester.request.access!=='agent')throw Error('A delegated session cannot exceed the access of the one that asked');
+      const brief=String(tester.request.context);
+      if(!brief.startsWith('[DNMINH Workspace')||!brief.includes('Phiên chính')||!brief.includes('Chia việc kiểm thử và rà soát')||brief.includes('"delegate"'))
+        throw Error('A delegated session knows who asked and why, and does not delegate further: '+brief.slice(0,300));
+      if(stored().length!==rows+2||!document.querySelector('.dh-msg.note'))throw Error('Delegated sessions and the Workspace note must be visible');
+      answer(tester,'Đạt 12/12 kiểm thử.');
+      answer(reviewer,'Không thấy rủi ro.');
+      await waitUntil(()=>!!mine(),'results returned to the lead');
+      const back=mine()!;
+      for(const part of ['[DNMINH Workspace · kết quả','Đạt 12/12 kiểm thử.','Không thấy rủi ro.','Kiểm thử','Rà soát'])
+        if(!back.request.text.includes(part))throw Error('Missing in results: '+part);
+      if(back.request.thread!=='11111111-1111-4111-8111-111111111111')throw Error('The lead must continue its own conversation');
+      answer(back,'Tổng kết: kiểm thử đạt, không có rủi ro.\n\n'+block({title:'Kiểm thử và rà soát'}));
+      if(await job!=='Tổng kết: kiểm thử đạt, không có rủi ro.')throw Error('Final answer');
+      const log=session(id)!.log.map(l=>l.type);
+      if(log.join()!=='you,reply,note,reply'||session(id)!.title!=='Kiểm thử và rà soát')throw Error('Conversation '+log.join());
+      if(requests.length!==start+4)throw Error('Exactly four provider calls were expected');
+
+      // Finding and opening a project when the prompt asks for it.
+      patch(id,{draft:'Mở repo shop rồi xem README'});
+      const moving=run(id);
+      await waitUntil(()=>!!mine(),'find request');
+      answer(mine()!,block({find:'shop'}));
+      await waitUntil(()=>!!mine(),'find result');
+      if(!mine()!.request.text.includes('C:/code/shop'))throw Error('Search results must return to the AI');
+      answer(mine()!,block({open:'C:/code/shop'}));
+      await waitUntil(()=>!!mine(),'open result');
+      if(mine()!.request.folder!=='C:/code/shop'||session(id)!.folder!=='C:/code/shop')throw Error('The session must move to the folder the AI opened');
+      answer(mine()!,'Đã mở shop.');
+      if(await moving!=='Đã mở shop.')throw Error('Open answer');
+
+      // An account that runs out hands the conversation to the next one.
+      patch(id,{draft:'Làm tiếp phần còn lại'});
+      const before=requests.length;
+      const handed=run(id);
+      await waitUntil(()=>!!mine(),'request before hand-over');
+      refuse(mine()!,"Codex · failed You've hit your usage limit. Try again later.");
+      await waitUntil(()=>!!mine(),'request after hand-over');
+      const next=mine()!;
+      if(next.request.slot!=='tk2'||session(id)!.key!=='tk2'||next.request.thread)throw Error('The next account must take over with a new conversation');
+      if(!next.request.text.includes('Tin nhắn hiện tại của người dùng:\nLàm tiếp phần còn lại')||!next.request.text.includes('Đã mở shop.'))
+        throw Error('The hand-over must carry the conversation');
+      answer(next,'Đã làm tiếp.','44444444-4444-4444-8444-444444444444');
+      if(await handed!=='Đã làm tiếp.'||requests.length!==before+2)throw Error('Hand-over answer');
+      if(!session(id)!.log.some(l=>l.type==='note'&&l.text.includes('Chuyển từ TK1 sang TK2')))throw Error('The hand-over must be shown');
       return flushed();
     },
     async verifySnapshot(){
