@@ -3,7 +3,7 @@ import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
-import {addReminder,changeReminder,changeView,pauseAutomation,patch,run,session,stop,zoom} from '../../src/pages/agentHub/hub';
+import {addReminder,changeReminder,changeView,pauseAutomation,patch,run,sendChat,session,stop,zoom} from '../../src/pages/agentHub/hub';
 import {ops,flushed,backupOps,recoverOps,persist,activeControls} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
@@ -33,6 +33,8 @@ type HubRun={request:Record<string,any>;resolve:(v:unknown)=>void;reject:(e:unkn
 const requests:Array<Record<string,any>>=[];
 const openRuns:HubRun[]=[];
 const decisions:Array<Record<string,any>>=[];
+/** Messages the user added while a turn was running. */
+const steers:Array<Record<string,any>>=[];
 let failConnect=false,stopCount=0;
 const closeRun=(entry:HubRun)=>{const at=openRuns.indexOf(entry);if(at>=0)openRuns.splice(at,1)};
 const answer=(entry:HubRun,text:string,thread='11111111-1111-4111-8111-111111111111')=>{closeRun(entry);entry.resolve({thread,text})};
@@ -123,6 +125,9 @@ Object.assign(window, {
             return;
           }
           case 'decision':decisions.push(request);return;
+          case 'steer':
+            if(!openRuns.some(run=>run.request.id===(request as {id?:string}).id))throw 'Phiên đã kết thúc.';
+            steers.push(request);return null;
           case 'chatFolder':return 'C:/example/chat';
           case 'capacity':return 3;
           case 'project':case 'worktrees':return null;
@@ -533,6 +538,134 @@ Object.assign(window, {showTurnProgress(){
         throw Error('The continuation must carry the message and wait for the quota: '+JSON.stringify(later));
       changeReminder(later.id);
       for(const slot of Object.keys(spent))delete spent[slot];
+      return flushed();
+    },
+    // What a terminal session does without asking the AI: a message added
+    // mid-turn, /compact and /new.
+    async verifyCommands(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const waitUntil=async (condition:()=>boolean,what:string)=>{
+        for(let n=0;n<200&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Timed out: '+what+' · '+session(id)?.step);
+      };
+      const stored=()=>JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions.find((r:{id:string})=>r.id===id) as Record<string,any>;
+      const mine=()=>openRuns.find(r=>r.request.id===id);
+      const type=(text:string)=>{patch(id,{draft:text});sendChat(session(id)!)};
+      changeView('agents');zoom(id);
+      patch(id,{draft:'Xin chào'});
+      const hello=run(id);
+      await waitUntil(()=>!!mine(),'first request');
+      answer(mine()!,'Chào bạn.','66666666-6666-4666-8666-666666666666');
+      await hello;
+      const thread=session(id)!.thread,account=session(id)!.key;
+      if(thread!=='66666666-6666-4666-8666-666666666666'||session(id)!.sendMode)throw Error('The scenario needs a conversation, and joining the running turn is the default');
+
+      // Typed while the AI works: the running turn takes it in, and no second call is made.
+      let start=requests.length;
+      patch(id,{draft:'Liệt kê các tệp đã đổi'});
+      const working=run(id);
+      await waitUntil(()=>!!mine(),'request to add to');
+      const turn=mine()!;
+      hubEvent(turn,{type:'delta',text:'Đang xem'});
+      type('Chỉ xem thư mục src');
+      await waitUntil(()=>steers.length===1,'message sent to the running turn');
+      if(steers[0].id!==id||steers[0].text!=='Chỉ xem thư mục src'||session(id)!.draft||session(id)!.queuedMessages?.length)throw Error('Steer request');
+      await waitUntil(()=>!!document.querySelector('.tm-steering'),'the added message waits in view');
+      await (window as any).fixturePause?.('steer');
+      hubEvent(turn,{type:'steered',text:'Chỉ xem thư mục src'});
+      hubEvent(turn,{type:'clear',text:''});
+      await waitUntil(()=>!document.querySelector('.tm-steering'),'the added message joined the conversation');
+      answer(turn,'Trong src có 2 tệp đã đổi.',thread);
+      if(await working!=='Trong src có 2 tệp đã đổi.'||requests.length!==start+1)throw Error('One call must answer both messages');
+      if(session(id)!.log.slice(-3).map(l=>l.type+':'+l.text).join('|')!=='you:Liệt kê các tệp đã đổi|you:Chỉ xem thư mục src|reply:Trong src có 2 tệp đã đổi.')
+        throw Error('Conversation after a message added mid-turn: '+JSON.stringify(session(id)!.log.slice(-3)));
+
+      // Added too late for the turn to take in: it goes out as the next message by itself.
+      start=requests.length;
+      patch(id,{draft:'Chạy kiểm thử'});
+      const first=run(id);
+      await waitUntil(()=>!!mine(),'request that ends early');
+      type('Rồi tóm tắt kết quả');
+      await waitUntil(()=>steers.length===2,'late message sent');
+      answer(mine()!,'Kiểm thử đạt.',thread);
+      await first;
+      await waitUntil(()=>!!mine(),'the late message becomes the next turn');
+      if(mine()!.request.text!=='Rồi tóm tắt kết quả'||mine()!.request.thread!==thread||session(id)!.steering?.length)throw Error('Late message');
+      answer(mine()!,'Tất cả đều đạt.',thread);
+      await waitUntil(()=>!session(id)!.running&&requests.length===start+2,'late message answered');
+
+      // /compact is the CLI's own command, not a message for the AI.
+      start=requests.length;
+      if(!stored().briefed)throw Error('The conversation already holds what the Workspace told the AI');
+      type('/compact');
+      await waitUntil(()=>!!mine(),'compact request');
+      const packing=mine()!;
+      if(packing.request.compact!==true||packing.request.text!=='/compact'||packing.request.thread!==thread)throw Error('Compact request');
+      hubEvent(packing,{type:'step',text:'Đang nén hội thoại'});
+      hubEvent(packing,{type:'compacted',text:''});
+      answer(packing,'Đã nén hội thoại. Các lượt sau dùng bản tóm tắt thay cho toàn bộ nội dung cũ.',thread);
+      await waitUntil(()=>!session(id)!.running,'compact finished');
+      const last=session(id)!.log.slice(-2);
+      if(last[0].text!=='/compact'||last[1].type!=='note'||!last[1].text.startsWith('Đã nén hội thoại')||requests.length!==start+1)throw Error('Compact result');
+      if(stored().briefed||stored().thread!==thread)throw Error('After compacting the conversation stays and the context is sent again');
+      patch(id,{draft:'Tiếp tục'});
+      const after=run(id);
+      await waitUntil(()=>!!mine(),'turn after compact');
+      if(!String(mine()!.request.context||'').startsWith('[DNMINH Workspace')||mine()!.request.compact)throw Error('The first turn after compacting carries the context again');
+      answer(mine()!,'Tiếp tục đây.',thread);
+      await after;
+
+      // Commands wait for the running turn instead of being sent to the AI as text.
+      patch(id,{draft:'Việc dài'});
+      const long=run(id);
+      await waitUntil(()=>!!mine(),'long turn');
+      start=requests.length;
+      type('/new');
+      if(steers.length!==2||session(id)!.draft!=='/new'||!session(id)!.thread)throw Error('A command typed mid-turn must wait');
+      answer(mine()!,'Xong việc dài.',thread);
+      await long;
+
+      // /new keeps the session and its settings and starts an empty conversation.
+      patch(id,{draft:''});
+      type('/new');
+      const empty=session(id)!;
+      if(empty.thread||empty.log.length||empty.draft||empty.context||empty.running||requests.length!==start)throw Error('New conversation: '+JSON.stringify([empty.thread,empty.log.length,empty.draft]));
+      if(stored().thread||stored().briefed||stored().folder!=='C:/code/shop'||stored().key!==account)throw Error('A new conversation keeps the account and the folder');
+      await waitUntil(()=>!document.querySelector('.dh-msg'),'empty conversation in view');
+      patch(id,{draft:'Bắt đầu lại'});
+      const again=run(id);
+      await waitUntil(()=>!!mine(),'first turn of the new conversation');
+      if(mine()!.request.thread||!String(mine()!.request.context||'').startsWith('[DNMINH Workspace')||mine()!.request.text!=='Bắt đầu lại')throw Error('First turn of a new conversation');
+      answer(mine()!,'Chào lại.','55555555-5555-4555-8555-555555555555');
+      if(await again!=='Chào lại.'||session(id)!.thread!=='55555555-5555-4555-8555-555555555555'||session(id)!.title!=='Bắt đầu lại')throw Error('New conversation answer');
+
+      // Typed while sub-sessions work: the lead reads it together with their results.
+      const block=(value:unknown)=>'```dnminh\n'+JSON.stringify(value)+'\n```';
+      patch(id,{draft:'Nhờ tài khoản khác đếm số tệp'});
+      const shared=run(id);
+      await waitUntil(()=>!!mine(),'lead request for a delegation');
+      start=requests.length;
+      answer(mine()!,block({delegate:[{title:'Đếm tệp',task:'Đếm số tệp trong src'}]}),'55555555-5555-4555-8555-555555555555');
+      await waitUntil(()=>openRuns.some(r=>r.request.id!==id),'sub-session at work');
+      const worker=openRuns.find(r=>r.request.id!==id)!;
+      type('Chỉ đếm tệp .ts');
+      if(steers.length!==2||session(id)!.queuedMessages?.length!==1||session(id)!.draft)throw Error('Between two calls a message waits for the next one');
+      answer(worker,'Có 14 tệp.');
+      await waitUntil(()=>!!mine(),'results back at the lead');
+      const report=String(mine()!.request.text);
+      if(!report.includes('Có 14 tệp.')||!report.endsWith('Đây là lời người dùng:\nChỉ đếm tệp .ts'))throw Error('The added message must travel with the results: '+report.slice(-200));
+      if(session(id)!.queuedMessages?.length||session(id)!.log.slice(-1)[0].text!=='Chỉ đếm tệp .ts')throw Error('The added message joins the conversation');
+      answer(mine()!,'Có 9 tệp .ts.','55555555-5555-4555-8555-555555555555');
+      if(await shared!=='Có 9 tệp .ts.'||requests.length!==start+2)throw Error('The added message must not cost a call of its own');
+
+      // The send menu offers the three ways a message typed mid-turn can go.
+      (document.querySelector('.cb-send') as HTMLButtonElement).click();
+      await waitUntil(()=>!!document.querySelector('.cb-popup'),'send menu');
+      const ways=Array.from(document.querySelectorAll('.cb-popup button[aria-pressed]')).map(b=>[b.textContent!.split('Như')[0].split('Đợi')[0].split('Dừng')[0],b.getAttribute('aria-pressed')]);
+      if(JSON.stringify(ways.slice(0,3))!==JSON.stringify([['Đưa vào lượt đang chạy','true'],['Xếp hàng','false'],['Ngắt và gửi','false']]))throw Error('Send menu: '+JSON.stringify(ways));
+      await (window as any).fixturePause?.('send');
+      (document.querySelector('.cb-popup header button') as HTMLButtonElement).click();
+      await waitUntil(()=>!document.querySelector('.cb-popup'),'send menu closed');
       return flushed();
     },
     async verifySnapshot(){

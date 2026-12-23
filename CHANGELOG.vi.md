@@ -8,6 +8,9 @@
 - Phiên bạn làm việc không còn mức chỉ đọc. AI tự làm trong thư mục dự án và hỏi trước khi vượt ra ngoài, hoặc bạn bật Toàn quyền. Trả lời yêu cầu cấp phép bằng Từ chối, Cho phép một lần hoặc Không hỏi lại. Khi AI hỏi lại, chọn một phương án hoặc gõ câu trả lời.
 - AI tự quyết định khi nào chia việc cho các tài khoản của bạn, mỗi phần việc dùng quyền và mô hình nào, khi nào tìm hoặc mở thư mục dự án và đặt tên phiên. Workspace thực hiện, trả kết quả kèm hạn mức mới nhất của từng tài khoản và chuyển sang tài khoản kế tiếp khi một tài khoản hết hạn mức.
 - Khi mọi tài khoản đều hết hạn mức, Workspace báo tài khoản nào hồi lại sớm nhất. Bấm một lần để hẹn làm tiếp vào lúc đó.
+- Tin nhắn gửi khi AI đang làm được đưa vào lượt đang chạy, như trong CLI. Nếu AI chính đang chờ các phiên con, tin của bạn đến AI cùng với kết quả của chúng. Xếp hàng và Ngắt và gửi vẫn có trong nút cách gửi.
+- Gõ `/compact` để tóm tắt hội thoại và giải phóng ngữ cảnh, `/new` hoặc `/clear` để bắt đầu hội thoại trống trong cùng phiên. Hai lệnh này cũng có ở nút Ngữ cảnh.
+- Hồ sơ Codex dùng API key hoặc nhà cung cấp mô hình riêng dùng được mà không cần đăng nhập ChatGPT.
 - Bỏ luật điều phối CEO, kế hoạch bắt buộc, biểu mẫu tự chia việc cho nhóm, danh sách công cụ cho phép, khóa chỉ đọc và khóa một phiên ghi. Hai công tắc và giới hạn lượt mỗi ngày trong Điều hành do bạn tự bật, mặc định đều tắt.
 
 ## [2.0.0] - 2026-12-20

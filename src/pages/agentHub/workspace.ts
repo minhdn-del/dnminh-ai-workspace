@@ -260,7 +260,7 @@ export function workerBrief(c: {account: Identity; folder: string; repo?: Repo; 
 }
 
 export type Report = {title: string; who: string; text: string; ok: boolean; note?: string};
-export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; errors?: string[]; status?: string}, budget = 96_000) {
+export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; errors?: string[]; status?: string; added?: string[]}, budget = 96_000) {
   const reports = parts.reports || [];
   const each = Math.max(2_000, Math.floor(budget / Math.max(1, reports.length)));
   const clip = (text: string) => text.length <= each ? text
@@ -273,6 +273,8 @@ export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; err
       (r.note ? ' · ' + r.note : '') + '\n' + (clip(r.text.trim()) || '(không có nội dung)')),
     reports.length ? parts.status || '' : '',
     reports.length ? 'Hãy tự đánh giá các kết quả trên và tiếp tục hoàn thành yêu cầu của người dùng. Có thể giao tiếp nếu cần.' : '',
+    // Typed while the work was out. These are the user's own words, so they come last and unchanged.
+    ...(parts.added?.length ? ['Trong lúc chờ, người dùng đã nhắn thêm. Đây là lời người dùng:\n' + parts.added.join('\n\n')] : []),
   ].filter(Boolean).join('\n\n');
 }
 /** Shown to the user in place of a Workspace message. */

@@ -81,7 +81,7 @@ async fn write(input: &mut Option<ChildStdin>, value: &Value) -> Result<(), Stri
     pipe.write_all(format!("{value}\n").as_bytes()).await.map_err(err)?;
     pipe.flush().await.map_err(err)
 }
-pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox) -> Answer {
+pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers: &mut Steers) -> Answer {
     let kind = field(req, "kind");
     let level = access(req)?;
     let ephemeral = req["ephemeral"] == true;
@@ -181,14 +181,21 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox) -> Ans
     }
     let mut error = String::new();
     let mut stderr_open = true;
-    let mut answer = None;
+    let mut answer: Option<String> = None;
     // Text of the current assistant message. It is a progress note when a
     // tool call follows and the answer when the turn ends.
     let mut spoken = String::new();
     let mut last_note = String::new();
     let mut streamed = false;
+    // Token counts before and after Claude Code compacted the conversation.
+    let mut compacted: Option<(u64, u64)> = None;
     loop {
         tokio::select! {
+        // Typed while Claude works. The CLI takes the message in at its next step, as in a terminal.
+        Some(text)=steers.recv(),if kind=="claude"&&input.is_some()=>{
+            write(&mut input,&json!({"type":"user","message":{"role":"user","content":text}})).await?;
+            emit(json!({"type":"steered","text":text}))?;
+        }
         l=errors.next_line(),if stderr_open=>match l{
         Ok(Some(s))=>{if error.len()<800{error.push_str(&s);error.push('\n')}},
         _=>stderr_open=false
@@ -205,7 +212,19 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox) -> Ans
         "stream_event" if main=>{
             let event=&v["event"];
             match field(event,"type"){
-            "message_start"=>streamed=false,
+            "message_start"=>{
+                streamed=false;
+                // A message added at the last moment runs as a turn of its own:
+                // what looked like the answer was a step on the way.
+                if let Some(earlier)=answer.take(){
+                    if !earlier.trim().is_empty(){
+                        emit(json!({"type":"clear","text":""}))?;
+                        emit(json!({"type":"commentary","text":earlier.trim()}))?;
+                        last_note=earlier;
+                    }
+                    spoken.clear();
+                }
+            }
             "content_block_start" if event["content_block"]["type"]=="thinking"=>emit(json!({"type":"step","text":"Đang suy nghĩ"}))?,
             "content_block_delta" if event["delta"]["type"]=="text_delta"=>{
                 let text=field(&event["delta"],"text");
@@ -266,6 +285,17 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox) -> Ans
             write(&mut input,&permission_reply(&v["request_id"],request,allow)).await?;
         }
         "rate_limit_event"=>if let Some(quota)=claude_quota(&v["rate_limit_info"]){emit(quota)?},
+        "system"=>match field(&v,"subtype"){
+            "status" if v["status"]=="compacting"=>emit(json!({"type":"step","text":"Đang nén hội thoại"}))?,
+            "compact_boundary"=>{
+                let meta=&v["compact_metadata"];
+                if let (Some(before),Some(after))=(meta["pre_tokens"].as_u64(),meta["post_tokens"].as_u64()){
+                    compacted=Some((before,after));
+                    emit(json!({"type":"context","used":after}))?;
+                }
+            }
+            _=>{}
+        },
         "result"=>{
             // The turn is over. Closing the pipe lets the CLI exit.
             if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}
@@ -302,7 +332,12 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox) -> Ans
     };
     // A turn can end on a tool call. The last thing the AI said is then the answer.
     if text.trim().is_empty() { text = if spoken.trim().is_empty() { last_note } else { spoken }; }
-    if text.trim().is_empty() { text = "(AI kết thúc lượt mà không viết câu trả lời.)".into(); }
+    if text.trim().is_empty() {
+        text = match compacted {
+            Some((before, after)) => format!("Đã nén hội thoại: {before} → {after} token. Các lượt sau dùng bản tóm tắt thay cho toàn bộ nội dung cũ."),
+            None => "(AI kết thúc lượt mà không viết câu trả lời.)".into(),
+        };
+    }
     Ok(json!({"thread":thread,"text":text}))
 }
 

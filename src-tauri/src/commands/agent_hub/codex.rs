@@ -318,7 +318,14 @@ fn decision_text(choice: &Choice) -> &'static str {
         _ => "Đã từ chối",
     }
 }
-pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) -> Answer {
+/// A message the user adds while the turn is running, when there is one.
+async fn added(steers: &mut Option<&mut Steers>) -> Option<String> {
+    match steers {
+        Some(queue) => queue.recv().await,
+        None => std::future::pending().await,
+    }
+}
+pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mut steers: Option<&mut Steers>) -> Answer {
     let slot = field(req, "slot");
     let mut cmd = command("codex", slot)?;
     let cwd = if decisions.is_some() {
@@ -369,6 +376,9 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     .await?;
     let account = &profile["account"];
     let email = field(account, "email");
+    // The CLI also works without a ChatGPT sign-in: with an API key, or with a
+    // model provider of its own. Such a profile has no email and no quota.
+    let keyed = email.is_empty() && (account["type"] == "apiKey" || account.is_null() && profile["requiresOpenaiAuth"] == false);
     if req["action"]=="connections" && req["op"]=="business" {
         if email.is_empty() || email!=field(req,"email") || field(account,"workspaceName")!=field(req,"space") {
             return Err("Hồ sơ đã thay đổi. Hãy làm mới tài khoản.".into());
@@ -410,7 +420,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         return Ok(json!(rows));
     }
     let Some(mut decisions) = decisions else {
-        if email.is_empty() {
+        if email.is_empty() && !keyed {
             return Ok(json!({"logged":false}));
         }
         let models = rpc(&mut input, &mut out, 3, "model/list", json!({"limit":100}))
@@ -422,6 +432,10 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
      ts.iter().filter_map(|v|v["id"].as_str()).collect::<Vec<_>>()
  }else{m["additionalSpeedTiers"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>()},
  "efforts":m["supportedReasoningEfforts"].as_array().into_iter().flatten().map(|e|e["reasoningEffort"].clone()).collect::<Vec<_>>()})).collect();
+        if keyed {
+            let plan = if account.is_null() { "nhà cung cấp riêng" } else { "API key" };
+            return Ok(json!({"logged":true,"email":"","plan":plan,"models":list,"quota":[Value::Null,Value::Null]}));
+        }
         let limits = rpc(
             &mut input,
             &mut out,
@@ -436,10 +450,14 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
             json!({"logged":true,"email":email,"plan":account["planType"],"space":account["workspaceName"],"models":list,"quota":[quota(&q["primary"]),quota(&q["secondary"])]}),
         );
     };
-    if email.is_empty() {
+    if email.is_empty() && !keyed {
         return Err("Hồ sơ Codex này chưa đăng nhập. Hãy đăng nhập lại rồi gửi tiếp.".into());
     }
     let level = access(req)?;
+    let compact = req["compact"] == true;
+    if compact && field(req, "thread").is_empty() {
+        return Err("Chưa có hội thoại để nén.".into());
+    }
     let (sandbox, approval, policy) = preset(level, req["network"] == true);
     let reviewer = if level != Access::Full && req["auto"] == true { "auto_review" } else { "user" };
     let mut params = json!({"cwd":cwd,"sandbox":sandbox,"approvalPolicy":approval,"approvalsReviewer":reviewer});
@@ -461,6 +479,39 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
         return Err("Codex không trả về mã hội thoại.".into());
     }
     emit(json!({"type":"thread","text":thread}))?;
+    if compact {
+        // The CLI's own /compact: a turn of its own that only rewrites the context.
+        rpc(&mut input, &mut out, 6, "thread/compact/start", json!({"threadId":thread})).await?;
+        emit(json!({"type":"step","text":"Đang nén hội thoại"}))?;
+        loop {
+            let v = next(&mut out).await?;
+            let p = &v["params"];
+            if !v["id"].is_null() {
+                if !v["method"].is_null() { reject(&mut input, &v).await?; }
+                continue;
+            }
+            if p["threadId"].is_string() && p["threadId"] != thread { continue; }
+            match field(&v, "method") {
+                "thread/tokenUsage/updated" => {
+                    if let Some(used) = p["tokenUsage"]["last"]["totalTokens"].as_u64() {
+                        emit(json!({"type":"context","used":used,"limit":p["tokenUsage"]["modelContextWindow"],"total":p["tokenUsage"]["total"]["totalTokens"]}))?;
+                    }
+                }
+                "error" if p["willRetry"] != true => {
+                    return Err(format!("Codex · {}", field(&p["error"], "message")));
+                }
+                "turn/completed" => {
+                    let t = &p["turn"];
+                    if t["status"] != "completed" {
+                        return Err(format!("Codex · {} {}", field(t, "status"), field(&t["error"], "message")));
+                    }
+                    emit(json!({"type":"compacted","text":""}))?;
+                    return Ok(json!({"thread":thread,"text":"Đã nén hội thoại. Các lượt sau dùng bản tóm tắt thay cho toàn bộ nội dung cũ."}));
+                }
+                _ => {}
+            }
+        }
+    }
     // What the Workspace knows goes first, in its own block. The user's words
     // follow untouched.
     let mut items = Vec::new();
@@ -497,11 +548,31 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
     // Live output of running commands and the files of a pending patch.
     let mut outputs: HashMap<String, String> = HashMap::new();
     let mut patches: HashMap<String, String> = HashMap::new();
+    // Messages added mid-turn that Codex has not confirmed yet.
+    let mut steering: HashMap<u64, String> = HashMap::new();
+    let mut request = 100u64;
     loop {
-        let v = next(&mut out).await?;
+        let v = tokio::select! {
+            line = next(&mut out) => line?,
+            Some(text) = added(&mut steers) => {
+                // Like typing while the CLI works: the turn takes the message in at its next step.
+                request += 1;
+                send(&mut input, json!({"id":request,"method":"turn/steer","params":{"threadId":thread,"expectedTurnId":turn_id,
+                    "input":[{"type":"text","text":text,"text_elements":[]}]}})).await?;
+                steering.insert(request, text);
+                continue;
+            }
+        };
         let p = &v["params"];
         let method = field(&v, "method");
         if !v["id"].is_null() {
+            if method.is_empty() {
+                // The answer to a message added mid-turn. Only a confirmed one is shown as sent.
+                if let Some(text) = v["id"].as_u64().and_then(|id| steering.remove(&id)) {
+                    if v["error"].is_null() { emit(json!({"type":"steered","text":text}))?; }
+                }
+                continue;
+            }
             if matches!(method, "item/commandExecution/requestApproval" | "item/fileChange/requestApproval" | "item/permissions/requestApproval") {
                 // Asked in every mode, exactly as the CLI would ask in a terminal.
                 let ticket = uuid::Uuid::new_v4().to_string();
@@ -561,6 +632,13 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 let completed = method == "item/completed";
                 let item = &p["item"];
                 let id = field(item, "id");
+                if !completed && item["type"] != "userMessage" && !latest.is_empty() {
+                    // The AI said something and then kept working: that was a note, not the answer.
+                    emit(json!({"type":"clear","text":""}))?;
+                    emit(json!({"type":"commentary","text":latest}))?;
+                    deltas.clear();
+                    latest.clear();
+                }
                 if item["type"] == "fileChange" && !completed {
                     patches.insert(id.to_owned(), item["changes"].as_array().into_iter().flatten()
                         .map(|c| format!("{} {}", c["kind"]["type"].as_str().or(c["kind"].as_str()).unwrap_or("update"), field(c, "path")))
@@ -568,6 +646,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 }
                 let output = if completed { outputs.remove(id).unwrap_or_default() } else { String::new() };
                 if completed { patches.remove(id); }
+                // Codex compacted by itself: what the Workspace told the AI may be gone from the context.
+                if completed && item["type"] == "contextCompaction" { emit(json!({"type":"compacted","text":""}))?; }
                 if let Some(event) = activity::item(item, completed, &output) { emit(event)?; }
             }
             "turn/plan/updated" => {
@@ -578,6 +658,27 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>) ->
                 if !message.is_empty() {
                     emit(json!({"type":"step","text":brief(&format!("{} · {message}", if p["willRetry"] == true { "Đang thử lại" } else { "Codex báo lỗi" }), 300)}))?;
                 }
+            }
+            "item/started" if p["item"]["type"] == "agentMessage" => {
+                if !latest.is_empty() {
+                    emit(json!({"type":"clear","text":""}))?;
+                    emit(json!({"type":"commentary","text":latest}))?;
+                    latest.clear();
+                    deltas.clear();
+                } else if !deltas.is_empty() {
+                    // A message cut short, for example by one the user added mid-turn.
+                    emit(json!({"type":"clear","text":""}))?;
+                    deltas.clear();
+                }
+            }
+            "warning" | "guardianWarning" if !field(p, "message").is_empty() => {
+                emit(json!({"type":"step","text":brief(&format!("Codex cảnh báo · {}", field(p, "message")), 300)}))?;
+            }
+            "configWarning" if !field(p, "summary").is_empty() => {
+                emit(json!({"type":"step","text":brief(&format!("Cấu hình Codex · {}", field(p, "summary")), 300)}))?;
+            }
+            "model/rerouted" => {
+                emit(json!({"type":"step","text":brief(&format!("Codex đổi mô hình · {} → {}", field(p, "fromModel"), field(p, "toModel")), 300)}))?;
             }
             "item/completed" if p["item"]["type"] == "agentMessage" => {
                 latest = field(&p["item"], "text").to_string();

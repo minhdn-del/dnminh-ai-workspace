@@ -34,7 +34,7 @@ export type Identity = {
   quota?: ({ used: number; minutes: number; reset: number } | null)[];
 };
 type HubMessage = ActivityEvent & {
-  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'approval' | 'decision' | 'thread' | 'context' | 'quota' | 'clear';
+  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'approval' | 'decision' | 'thread' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
   used?: number;
   limit?: number;
   total?: number;
@@ -89,7 +89,10 @@ export type Session = {
   addingImages?: boolean;
   lastFiles?: {prompt:object; media:DraftFiles};
   queuedMessages?: {text:string}[];
-  sendMode?: 'queue' | 'interrupt';
+  /** Sent to the running turn, waiting for the CLI to confirm it took them in. */
+  steering?: string[];
+  /** What a message typed during a run does. Unset: it joins the running turn, as in the CLI. */
+  sendMode?: 'wait' | 'interrupt';
   hideSend?: boolean;
   context?: {used:number;limit?:number;total?:number;input?:number;cached?:number;output?:number};
   repo?: Repo;
@@ -222,7 +225,7 @@ function restore(): Board {
             model: text(x.model),
             effort: text(x.effort),
             hideSend:!!x.hideSend,
-            sendMode:x.sendMode==='interrupt'?'interrupt':'queue',
+            sendMode:x.sendMode==='interrupt'?'interrupt':x.sendMode==='wait'?'wait':undefined,
             email: text(x.email) || undefined,
             space: text(x.space) || undefined,
           };
@@ -467,7 +470,7 @@ export async function connectDefault(){
   if(available(current)){create(['desktop']);return true}
   try{
     const data=await hub<Identity>({action:'profile',slot:'desktop',kind:'codex'});
-    if(!data.logged||!data.email){tell('Chưa có đăng nhập ở hồ sơ Codex mặc định.');return false}
+    if(!data.logged){tell('Chưa có đăng nhập ở hồ sơ Codex mặc định.');return false}
     if(!board.accounts.some(a=>a.slot==='desktop')){
       update({accounts:[...board.accounts,{...data,kind:'codex',slot:'desktop',installed:true}],removed:board.removed.filter(x=>x!=='desktop')},true);
     }
@@ -519,6 +522,8 @@ type Live = {stopped: boolean; interrupt: boolean; feed: Timeline; group?: strin
 const live = new Map<string, Live>();
 const groups = new Map<string, string>();
 const briefs = new Map<string, {key: string; text: string}>();
+/** Sessions with a turn open in their CLI right now. */
+const calling = new Set<string>();
 const halted = (id: string) => !!live.get(id)?.stopped;
 /** Nothing is waiting on the user any more. */
 const settled = {ticket: undefined, request: undefined, tool: undefined, question: undefined};
@@ -572,16 +577,60 @@ export async function attach(id:string){
 export function sendChat(s:Session,_a?:Identity){
   const now=session(s.id);
   if(!now||now.addingImages||now.loading||(!now.draft.trim()&&!now.files?.length))return;
-  if(!now.running&&!now.job){void run(now.id);return}
+  if(!now.running&&!now.job){if(!command(now,true))void run(now.id);return}
   if(now.files?.length)return tell('Đợi lượt này xong rồi gửi tệp đính kèm.');
+  if(command(now,false))return;
+  const text=now.draft.trim();
+  if(!now.sendMode&&calling.has(now.id)&&!now.ticket&&kindOfKey(now.key)!=='agy'){
+    // Like typing while the CLI works: the running turn takes the message in at its next step.
+    patch(now.id,{draft:'',steering:[...(now.steering||[]),text]});
+    hub({action:'steer',id:now.id,text}).catch(()=>requeue(now.id,text));
+    return;
+  }
   const pending=now.queuedMessages||[];
   if(pending.length>=20)return tell('Đã có 20 tin chờ gửi.');
-  patch(now.id,{queuedMessages:[...pending,{text:now.draft.trim()}],draft:''});
+  patch(now.id,{queuedMessages:[...pending,{text}],draft:''});
   if(now.sendMode==='interrupt'){
     const state=live.get(now.id);
     if(state)state.interrupt=true;
     void stop(now);
   }
+}
+/** The running turn could not take the message: it waits and goes out as the next one. */
+function requeue(id:string,text:string){
+  const row=session(id),waiting=row?.steering||[],at=waiting.indexOf(text);
+  if(!row||at<0)return;
+  patch(id,{steering:waiting.filter((_,i)=>i!==at),queuedMessages:[...(row.queuedMessages||[]),{text}]});
+  if(!busy(session(id)))window.setTimeout(()=>void drainMessages(id),0);
+}
+/**
+ * Commands a terminal session handles itself rather than sending to the AI.
+ * Only a message that is exactly the command counts, so no prompt is ever read for intent.
+ */
+function command(s:Session,idle:boolean){
+  const word=s.draft.trim().toLowerCase();
+  if(s.files?.length||(word!=='/new'&&word!=='/clear'&&word!=='/compact'))return false;
+  if(!idle){tell('Đợi lượt này xong rồi dùng '+word+'.');return true}
+  patch(s.id,{draft:''});
+  if(word==='/compact')void compact(s.id);else newConversation(s.id);
+  return true;
+}
+/** The CLI's /new: the same session, account, folder and settings with an empty conversation. */
+export function newConversation(id:string){
+  const s=session(id);
+  if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi mở hội thoại mới.');
+  briefs.delete(id);
+  patch(id,{thread:undefined,briefed:undefined,log:[],context:undefined,goal:undefined,title:'',restored:undefined,step:'',accepted:false,
+    quotaBack:undefined,assigned:undefined,lastFiles:undefined,dispatchError:undefined,distribution:undefined},true);
+  tell('Đã mở hội thoại mới trong phiên này. Hội thoại cũ vẫn nằm trong lịch sử của CLI.');
+}
+/** The CLI's /compact: the conversation is summarised so the context has room again. */
+export async function compact(id:string){
+  const s=session(id),a=accountOf(s);
+  if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi nén hội thoại.');
+  if(!a||!available(a)||a.kind==='agy')return tell('Phiên này chưa nén được hội thoại.');
+  if(!s.thread)return tell('Chưa có hội thoại để nén.');
+  await run(id,{text:'/compact',compact:true});
 }
 async function drainMessages(id:string){
   const s=session(id);
@@ -625,6 +674,8 @@ type Options = {
   anchor?: RecordLine;
   /** First message of a new session: there is nothing to hand over. */
   fresh?: boolean;
+  /** The CLI's own /compact instead of a message. */
+  compact?: boolean;
 };
 type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean; quotaBack?: {at: number; key: string}};
 
@@ -654,7 +705,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     }
   }
   const briefing = a.kind === 'claude' || a.kind === 'codex' && (!s.thread || s.briefed !== key || !!o.ephemeral);
-  let receivedQuota = false, buf = '', frame = 0, done = false, opened = false;
+  let receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false;
   const onEvent = (msg: HubMessage) => {
     if (done) return;
     if (msg.type !== 'quota') opened = true;
@@ -665,6 +716,16 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       if (msg.type === 'activity' && msg.state === 'started') patch(id, {step: event.text.split('\n')[0].slice(0, 160)});
     }
     if (msg.type === 'thread' && !o.ephemeral) patch(id, {thread: msg.text}, true);
+    // A summary may have replaced the block the Workspace sent, so the next turn sends it again.
+    if (msg.type === 'compacted') compacted = true;
+    if (msg.type === 'steered') {
+      const row = session(id), waiting = row?.steering || [], at = waiting.indexOf(msg.text);
+      if (row && at >= 0) {
+        // The CLI confirmed it: from here on the message is part of the conversation.
+        patch(id, {steering: waiting.filter((_, i) => i !== at), log: [...row.log, {type: 'you' as const, text: msg.text}].slice(-logLimit)});
+        o.feed.add(source, 'Đã đưa tin mới của bạn vào lượt đang chạy', 'note');
+      }
+    }
     if (msg.type === 'clear') { buf = ''; patch(id, {output: ''}); }
     if (msg.type === 'context' && typeof msg.used === 'number')
       patch(id, {context: {used: msg.used, limit: msg.limit, total: msg.total, input: msg.input, cached: msg.cached, output: msg.output}});
@@ -703,6 +764,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       effort: s.effort,
       speed: o.speed ?? s.speed,
       context: briefing ? context : undefined,
+      compact: !!o.compact,
       allowed: s.allowed,
       images: o.media?.images || [],
       pasted: o.media?.pasted || [],
@@ -712,6 +774,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     // never submitted twice.
     const attempts = !s.thread && !o.media?.images.length && !o.media?.pasted.length ? policy.retries : 0;
     let result: {thread: string; text: string};
+    calling.add(id);
     for (let n = 0; ; n++) {
       try { result = await request(); break; }
       catch (e) {
@@ -726,13 +789,17 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       }
     }
     patch(id, o.ephemeral ? {updated: Date.now()} :
-      {thread: result.thread || session(id)?.thread, briefed: a.kind === 'codex' ? key : undefined, updated: Date.now(), email: a.email, space: a.space}, true);
+      {thread: result.thread || session(id)?.thread, briefed: a.kind === 'codex' && !compacted ? key : undefined, updated: Date.now(), email: a.email, space: a.space}, true);
     return {ok: true, text: result.text};
   } catch (e) {
     return {ok: false, error: reason(e), partial: buf, stopped: halted(id)};
   } finally {
     done = true;
+    calling.delete(id);
     cancelAnimationFrame(frame);
+    // Added too late for the CLI to take in: these go out as the next message instead.
+    const late = session(id)?.steering;
+    if (late?.length) patch(id, {steering: undefined, queuedMessages: [...late.map(text => ({text})), ...(session(id)?.queuedMessages || [])]});
     const current = board.accounts.find(x => signature(x) === signature(a));
     if (!receivedQuota && current && current.kind !== 'claude') void checkUsage(current);
     patch(id, {output: '', ...settled});
@@ -797,6 +864,8 @@ export type RunOptions = {
   text?: string;
   card?: Card;
   alarm?: Reminder;
+  /** Run the CLI's /compact on this session's conversation. */
+  compact?: boolean;
 };
 /**
  * A user message and everything that follows from it: the AI's answer, any
@@ -838,7 +907,9 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   let anchor = prompt, message = text;
   try {
     for (let round = 0; !state.stopped; round++) {
-      const out = await turn(id, message, {
+      // Compacting belongs to this conversation, so it never moves to another account.
+      const owner = opts.compact ? accountOf(session(id)) : undefined;
+      const out = owner ? await call(id, owner, message, {feed: state.feed, anchor, compact: true}) : await turn(id, message, {
         feed: state.feed, anchor, media: round === 0 ? media : undefined,
         ephemeral: !!opts.alarm?.resume, directives: directs(), speed: opts.alarm ? 'default' : undefined,
       });
@@ -851,6 +922,10 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
           ...(typed && round === 0 && !shown && !now?.draft ? {draft: s.draft, files, pasted: s.pasted} : {}),
         }, true);
         break;
+      }
+      if (opts.compact) {
+        say(id, [{type: 'note', text: out.text.trim()}], {step: 'Đã nén hội thoại', updated: Date.now()}, true);
+        replied = true; break;
       }
       const parsed: Parsed = directs() ? parseDirectives(out.text) : {text: out.text, directives: [], errors: []};
       for (const d of parsed.directives) if (d.kind === 'title') patch(id, {title: d.title}, true);
@@ -914,11 +989,15 @@ async function execute(id: string, parsed: Parsed, state: Live, card?: Card) {
     const done = await delegate(id, plan, state, card);
     reports = done.reports; notes.push(...done.notes);
   }
-  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(board.accounts, busyKeys(id))});
+  // What the user typed while the work was out reaches the AI together with the
+  // results, as a message typed in a terminal would.
+  const typed = session(id);
+  const added = !state.stopped && typed && !typed.sendMode ? (typed.queuedMessages || []).map(m => m.text) : [];
+  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(board.accounts, busyKeys(id)), added});
   // Changed in place so the progress feed stays attached to this row.
   row.detail = message;
   const now = session(id);
-  if (now) patch(id, {log: [...now.log]});
+  if (now) patch(id, {log: [...now.log, ...added.map(text => ({type: 'you' as const, text}))].slice(-logLimit), ...(added.length ? {queuedMessages: []} : {})});
   return {row, message};
 }
 async function openFolder(id: string, path: string, state: Live) {

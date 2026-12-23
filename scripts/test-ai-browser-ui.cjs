@@ -728,6 +728,16 @@ async function run() {
   await until("document.querySelectorAll('.dh-msg.note').length>=1 && !document.querySelector('.dh-approval')", 'conversation shows what the Workspace did');
   await capturePanel('autonomy-2.0.png');
   result.autonomousWorkspace=true;
+  // What a terminal session does itself: a message added mid-turn, /compact and /new.
+  const commands = ev('window.verifyCommands()');
+  commands.catch(() => {});
+  for (const name of ['steer', 'send']) {
+    await Promise.race([until('window.fixturePaused?.name === ' + JSON.stringify(name), 'pause at ' + name), commands.then(() => { throw new Error('The ' + name + ' step was skipped'); })]);
+    await capturePanel(name + '-2.0.png');
+    await ev('void window.fixturePaused.resume()');
+  }
+  assert.equal(await commands,true,'messages join the running turn, and /compact and /new work as in the CLI');
+  result.terminalCommands=true;
   assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');
   result.agentHubV2=true;
 

@@ -29,6 +29,8 @@ mod other;
 mod projects;
 mod discovery;
 mod connections;
+#[cfg(test)]
+mod live_tests;
 
 type Answer = Result<Value, String>;
 /// The user's answer to one request from the AI.
@@ -42,6 +44,8 @@ enum Choice {
 }
 type Signal = mpsc::UnboundedSender<(String, Choice)>;
 type Inbox = mpsc::UnboundedReceiver<(String, Choice)>;
+/// Messages the user adds while a turn is running.
+type Steers = mpsc::UnboundedReceiver<String>;
 type Pipe = Lines<BufReader<ChildStdout>>;
 type Stream = dyn Fn(Value) -> Result<(), String> + Send + Sync;
 fn field<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -254,6 +258,7 @@ fn login(kind: &str, slot: &str) -> Answer {
 struct Running {
     identity: String,
     tx: Signal,
+    steer: mpsc::UnboundedSender<String>,
 }
 /// A ceiling for runaway loops only. The interface opens far fewer sessions.
 const MAX_RUNNING: usize = 32;
@@ -269,7 +274,7 @@ impl Drop for Lease {
         live().remove(&self.0);
     }
 }
-fn claim(id: &str, identity: String) -> Result<(Lease, Inbox), String> {
+fn claim(id: &str, identity: String) -> Result<(Lease, Inbox, Steers), String> {
     if uuid::Uuid::parse_str(id).is_err() {
         return Err("Mã phiên không hợp lệ.".into());
     }
@@ -281,8 +286,9 @@ fn claim(id: &str, identity: String) -> Result<(Lease, Inbox), String> {
         return Err(format!("Đã có {MAX_RUNNING} phiên đang chạy. Hãy chờ bớt phiên hoàn tất."));
     }
     let (tx, rx) = mpsc::unbounded_channel();
-    jobs.insert(id.into(), Running { tx, identity });
-    Ok((Lease(id.into()), rx))
+    let (steer, steers) = mpsc::unbounded_channel();
+    jobs.insert(id.into(), Running { tx, identity, steer });
+    Ok((Lease(id.into()), rx, steers))
 }
 pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
     let kind = field(&req, "kind");
@@ -319,8 +325,19 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
             job.tx.send((key.to_owned(), choice)).map_err(err)?;
             return Ok(Value::Null);
         }
+        "steer" => {
+            // Typed while the AI is working. The running turn takes it in, as in the CLI.
+            let text = field(&req, "text");
+            if text.trim().is_empty() || text.len() > MAX_TEXT {
+                return Err("Tin nhắn không hợp lệ.".into());
+            }
+            let jobs = live();
+            let job = jobs.get(id).ok_or("Phiên đã kết thúc.")?;
+            job.steer.send(text.to_owned()).map_err(err)?;
+            return Ok(Value::Null);
+        }
         "profile" if kind == "codex" => {
-            return timeout(Duration::from_secs(35), codex::run(&req, emit, None))
+            return timeout(Duration::from_secs(35), codex::run(&req, emit, None, None))
                 .await
                 .map_err(|_| "Quá thời gian đọc hồ sơ. Hãy thử lại.")?
         }
@@ -337,7 +354,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         if uuid::Uuid::parse_str(field(&req, "thread")).is_err() {
             return Err("Không tìm thấy hội thoại đã lưu.".into());
         }
-        return timeout(Duration::from_secs(35), codex::run(&req, emit, None))
+        return timeout(Duration::from_secs(35), codex::run(&req, emit, None, None))
             .await
             .map_err(|_| "Chưa tải được lịch sử. Hãy thử lại.")?;
     }
@@ -354,13 +371,13 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         return Err("Mã hội thoại không hợp lệ.".into());
     }
     access(&req)?;
-    let (_lease, mut rx) = claim(id, format!("{kind}/{slot}"))?;
+    let (_lease, mut rx, mut steers) = claim(id, format!("{kind}/{slot}"))?;
     let (approval, decisions) = mpsc::unbounded_channel();
     let execute = async {
         if kind == "codex" {
-            codex::run(&req, emit, Some(decisions)).await
+            codex::run(&req, emit, Some(decisions), Some(&mut steers)).await
         } else {
-            other::run(&req, emit, decisions).await
+            other::run(&req, emit, decisions, &mut steers).await
         }
     };
     tokio::pin!(execute);

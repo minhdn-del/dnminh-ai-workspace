@@ -225,7 +225,7 @@ pub(super) async fn handle(req: &Value) -> Answer {
                 "business" if is_codex && slot!="desktop" && !field(req,"email").is_empty()
                     && (is_server && config["servers"][key]==true || key=="codex_apps" && !is_server) => {
                     let _keep = guard;
-                    return timeout(Duration::from_secs(70),codex::run(req,&|_|Ok(()),None))
+                    return timeout(Duration::from_secs(70),codex::run(req,&|_|Ok(()),None,None))
                         .await.map_err(|_|"Hết thời gian chờ kết nối Mộc Sinh.")?;
                 }
                 "probe" if is_server && config["servers"][key] == true => {
@@ -234,7 +234,7 @@ pub(super) async fn handle(req: &Value) -> Answer {
                             return Err("Thiếu tệp khởi động MCP. Khôi phục tệp rồi bấm Làm mới.".into())
                         }
                         let _keep = guard;
-                        return timeout(Duration::from_secs(30),codex::run(req,&|_|Ok(()),None))
+                        return timeout(Duration::from_secs(30),codex::run(req,&|_|Ok(()),None,None))
                             .await.map_err(|_| "Máy chủ chưa trả lời trong 30 giây.")?
                             .map_err(|_|"Không xác nhận được kết nối. Kiểm tra máy chủ hoặc đăng nhập lại.".into());
                     }

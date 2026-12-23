@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Brain,CalendarClock,Check,ChevronDown,Clock3,Layers,Paperclip,Plug,Search,ShieldCheck,Square,Trash2,X,Zap} from 'lucide-react';
+import {Brain,CalendarClock,Check,ChevronDown,Clock3,CornerDownRight,Layers,Paperclip,Plug,Search,ShieldCheck,Square,Trash2,X,Zap} from 'lucide-react';
 import {attach,canAttach,connections,patch,addReminder,changeReminder,keyOf,setAccess,type Session,type Identity} from './hub';
 import {activeControls,useOps} from './operations';
 import {effectiveAccess} from './control';
@@ -58,7 +58,7 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
    </div>
    {children}
    {pending.length>0&&button('queue',<Layers/>,String(pending.length))}
-   {!agy&&(!s.hideSend||alarms.length>0)&&button('send',alarms.length?<CalendarClock/>:s.sendMode==='interrupt'?<Square/>:<Clock3/>,alarms.length?String(alarms.length):'')}
+   {!agy&&(!s.hideSend||alarms.length>0)&&button('send',alarms.length?<CalendarClock/>:s.sendMode==='interrupt'?<Square/>:s.sendMode==='wait'?<Clock3/>:<CornerDownRight/>,alarms.length?String(alarms.length):'')}
  </div>
  {menu&&<dialog className="cb-popup" aria-label={titles[menu]} ref={dialog} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
   <div><header><b>{titles[menu]}</b><button aria-label="Đóng" onClick={close}><X/></button></header>
@@ -90,8 +90,9 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
      {item('Quản lý tiện ích và MCP',false,()=>{close();connections(keyOf(a),s.folder)})}
    </>}
    {menu==='send'&&<>
+     {item('Đưa vào lượt đang chạy',!s.sendMode,()=>update({sendMode:undefined}),'Như khi gõ trong CLI: AI nhận tin ở bước kế tiếp, không phải dừng lại.')}
+     {item('Xếp hàng',s.sendMode==='wait',()=>update({sendMode:'wait'}),'Đợi lượt đang chạy kết thúc rồi gửi.')}
      {item('Ngắt và gửi',s.sendMode==='interrupt',()=>update({sendMode:'interrupt'}),'Dừng câu trả lời hiện tại, gửi chung các tin đang chờ.')}
-     {item('Xếp hàng',s.sendMode!=='interrupt',()=>update({sendMode:'queue'}),'Đợi lượt đang chạy kết thúc rồi gửi.')}
      {item('Hẹn giờ gửi',false,()=>open('schedule'),'Một lần hoặc lặp lại, hiện phiên hoặc chạy nền.')}
      {item('Ẩn nút cách gửi',false,()=>update({hideSend:true}),'Bật lại trong Thiết lập phiên.')}
      {!!alarms.length&&<p>Đã hẹn {alarms.length} tin. Mở Hẹn giờ gửi để quản lý.</p>}

@@ -10,6 +10,9 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - Sessions you work in are no longer read-only. The AI works inside the project and asks before going further, or you turn on Full access. Answer an approval with Deny, Allow once or Don't ask again, and answer the AI's own questions by picking an option or typing.
 - The AI decides when to split work across your accounts, which access and model each part gets, when to find or open a project folder and how to name the session. Workspace carries it out, returns the results with each account's current quota and continues on the next account when one runs out.
 - When every account is out of quota, Workspace shows which one is back first. One click schedules the rest of the work for that time.
+- A message sent while the AI is working joins the running turn, as in the CLI. If the lead AI is waiting for other sessions, it reads your message together with their results. Queue and Interrupt remain in the send menu.
+- Type `/compact` to summarise the conversation and free context, and `/new` or `/clear` to start an empty conversation in the same session. Both are also under the Context button.
+- Codex profiles that use an API key or their own model provider work without a ChatGPT sign-in.
 - Removed the CEO routing rules, forced plans, the manual team form, tool allowlists, the read-only lock and the single-writer lock. The two switches and daily turn limits in Điều hành are yours to turn on and are off by default.
 
 ## [2.0.0] - 2026-12-20

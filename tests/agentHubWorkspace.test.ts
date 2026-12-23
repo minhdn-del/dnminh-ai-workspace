@@ -177,6 +177,10 @@ test('results go back to the AI whole, long reports keep their start and their e
   assert.doesNotMatch(status, /@example\.test/);
   assert.ok(resultsMessage({reports: [{title: 'A', who: 'TK2', text: 'ok', ok: true}], status}).includes(status));
   assert.ok(!resultsMessage({notes: ['Đã chuyển thư mục.'], status}).includes(status), 'no delegation, no status line');
+  // What the user typed while the work was out comes last, in their own words.
+  const withWords = resultsMessage({reports: [{title: 'A', who: 'TK2', text: 'ok', ok: true}], status, added: ['Bỏ phần giao diện.', 'Thêm kiểm thử.']});
+  assert.ok(withWords.endsWith('Đây là lời người dùng:\nBỏ phần giao diện.\n\nThêm kiểm thử.'), withWords.slice(-200));
+  assert.ok(!resultsMessage({reports: [{title: 'A', who: 'TK2', text: 'ok', ok: true}], added: []}).includes('nhắn thêm'));
 });
 
 test('a hand-over carries the goal, the recent turns and the unfinished answer, with secrets masked', () => {

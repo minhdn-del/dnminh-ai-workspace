@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Maximize2,
   Minimize2,
+  MessageSquarePlus,
   PanelsTopLeft,
   Plus,
   RefreshCw,
@@ -51,7 +52,7 @@ import {
   useBoard,
   useChecking,
   pinLead,
-  alternative, loadHistory, setControl, separate, inspect, resumeWhenBack,
+  alternative, loadHistory, setControl, separate, inspect, resumeWhenBack, compact, newConversation,
   zoom,
   type Identity,
   type Session,
@@ -85,7 +86,7 @@ const state = (a: Identity) =>
       : a.error || (!a.logged ? 'Cần đăng nhập' : a.email || 'Đã kết nối');
 const effortLabel=(v:string)=>({minimal:'Tối thiểu',low:'Thấp',medium:'Vừa',high:'Cao',xhigh:'Rất cao',none:'Tắt'} as Record<string,string>)[v]||v;
 const duration=(minutes:number)=>minutes===10080?'7 ngày':minutes===300?'5 giờ':minutes?minutes+' phút':'Kỳ này';
-const Usage = memo(function Usage({a,context}:{a:Identity;context:Session['context']}) {
+const Usage = memo(function Usage({a,context,id,idle,thread}:{a:Identity;context:Session['context'];id:string;idle:boolean;thread:boolean}) {
   const [detail,set]=useState(false);
   const loading=useChecking(keyOf(a));
   const limits=a.quota?.filter(q=>q!==null && Number.isFinite(q.used)) || [];
@@ -109,6 +110,11 @@ const Usage = memo(function Usage({a,context}:{a:Identity;context:Session['conte
         <small>{context ? 'Lần đo gần nhất dùng '+context.used.toLocaleString('vi-VN')+(context.limit?' / '+context.limit.toLocaleString('vi-VN'):'')+' token. Đây là ước tính riêng cho cuộc trò chuyện.' : 'Số liệu sẽ hiện khi công cụ cung cấp.'}</small>
         {context&&typeof context.input==='number'&&typeof context.output==='number'&&<small>Đầu vào {context.input.toLocaleString('vi-VN')} · Đầu ra {context.output.toLocaleString('vi-VN')}</small>}
         {context&&typeof context.cached==='number'&&<small>Trong đầu vào có {context.cached.toLocaleString('vi-VN')} token được dùng lại từ bộ nhớ đệm.</small>}
+        <div className="tm-talk">
+          <button className="outlined" disabled={!idle||!thread} title="Tóm tắt hội thoại để giải phóng ngữ cảnh, như lệnh /compact của CLI" onClick={()=>{set(false);void compact(id)}}><Minimize2/> Nén hội thoại</button>
+          <button className="outlined" disabled={!idle} title="Giữ phiên, tài khoản và thư mục; bắt đầu hội thoại trống, như lệnh /new của CLI" onClick={()=>{set(false);newConversation(id)}}><MessageSquarePlus/> Hội thoại mới</button>
+        </div>
+        <small>Cũng có thể gõ /compact hoặc /new vào ô chat.</small>
       </div>}
       {limits.map((q,i)=>q&&<p key={i}>{duration(q.minutes)} · Đã dùng {q.used}% · Còn {Math.max(0,100-q.used)}%<br/>
       {q.reset?<small>Đặt lại lúc {new Date(q.reset*1000).toLocaleString('vi-VN')}</small>:null}</p>)}
@@ -530,7 +536,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     const el=bottom.current;
     if(stick.current&&el&&search===null)el.scrollTop=el.scrollHeight;
   },[search]);
-  useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,focus]);
+  useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,s.steering,focus]);
   const title = s.title || nameOf(a.kind);
   const real = effectiveAccess(s.access, activeControls());
   const empty = !s.log.length;
@@ -683,6 +689,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         ))}
         {s.job && <TeamStatus s={s}/>}
         {s.output && <div className="dh-msg reply"><Message text={s.output} follow={follow}/></div>}
+        {s.steering?.map((text,i)=><div key={'steer'+i} className="dh-msg you tm-steering" title="AI nhận tin này ở bước kế tiếp của lượt đang chạy">
+          <div>{text}</div><small>Đang đưa vào lượt đang chạy…</small></div>)}
       </div>
       {away&&search===null&&<button type="button" className="dn-jump" onClick={()=>{
         stick.current=true;setAway(false);follow();
@@ -697,7 +705,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {!suggestion&&!s.quotaBack&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
         Còn {remaining(a)}% · Xem tài khoản <ChevronRight/>
       </button>}
-      {available(a)&&<Usage a={a} context={s.context}/>}
+      {available(a)&&<Usage a={a} context={s.context} id={s.id} idle={!s.running&&!s.job&&!s.loading} thread={!!s.thread}/>}
       {(s.dispatchError||s.distribution)&&<div className="dh-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
@@ -715,7 +723,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
             value={s.draft}
             aria-label={'Yêu cầu cho ' + title}
             rows={2}
-            placeholder={s.running || s.job ? 'Soạn tiếp trong lúc chờ…' : a.kind!=='agy'?'Nhắn như trong CLI. Có thể nhờ AI chia việc cho tài khoản khác hoặc tìm repo…':'Nhập yêu cầu…'}
+            placeholder={s.running || s.job ? (a.kind!=='agy'&&!s.sendMode?'Nhắn thêm, AI nhận ngay trong lượt đang chạy…':'Soạn tiếp trong lúc chờ…') : a.kind!=='agy'?'Nhắn như trong CLI. Có thể nhờ AI chia việc cho tài khoản khác hoặc tìm repo…':'Nhập yêu cầu…'}
             readOnly={!!s.loading}
             onChange={(e) => patch(s.id, { draft: e.target.value, dispatchError:undefined })}
             onKeyDown={(e) => {
@@ -740,7 +748,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
             {(!s.running&&!s.job||waiting)&&(
               <button
                 className="primary dh-send"
-                title={waiting?(s.sendMode==='interrupt'?'Ngắt và gửi':'Xếp hàng'):'Gửi · Enter'}
+                title={waiting?(s.sendMode==='interrupt'?'Ngắt và gửi':s.sendMode==='wait'?'Xếp hàng':'Gửi vào lượt đang chạy'):'Gửi · Enter'}
                 disabled={!can&&!waiting}
                 onClick={() => {
                   stick.current = true;
