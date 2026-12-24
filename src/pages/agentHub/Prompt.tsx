@@ -46,8 +46,8 @@ export function Prompt({s,a,label,placeholder,submit,own}:Props){
   },[word,s.folder]);
   const rows=useMemo<Row[]>(()=>slash!==null
     ?matchCommands(slash,own).map(c=>({key:c.name,name:c.name,hint:c.hint}))
-    :mention&&found?found.items.map(path=>({key:path,name:path,file:true})):[],[slash,own,mention,found]);
-  const note=slash===null&&mention?(!s.folder?'Chọn thư mục dự án để nhắc tệp bằng @':found&&!found.items.length?'Không thấy tệp khớp “'+found.query+'”':''):'';
+    :mention&&found&&found.query===word?found.items.map(path=>({key:path,name:path,file:true})):[],[slash,own,mention,found,word]);
+  const note=slash===null&&mention?(!s.folder?'Chọn thư mục dự án để nhắc tệp bằng @':found&&found.query===word&&!found.items.length?'Không thấy tệp khớp “'+found.query+'”':''):'';
   const open=closed!==s.draft&&(rows.length>0||!!note);
   const at=Math.min(index,Math.max(0,rows.length-1));
   useEffect(()=>setIndex(0),[slash,word]);

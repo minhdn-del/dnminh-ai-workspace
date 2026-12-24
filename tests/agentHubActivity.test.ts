@@ -110,6 +110,8 @@ test('a saved turn comes back as it ended, and the view choice is one for every 
   const back=startProgress(prompt,saved);
   // It was cut off while running, so it is shown as stopped and takes no more events.
   assert.equal(back.snapshot().phase,'stopped');
+  // It ended when its last step did: its duration does not go on counting after a restart.
+  assert.equal(back.snapshot().ended,saved.rows[1].at);
   back.add('','late');
   assert.equal(back.snapshot().rows.length,2);
   assert.equal(progressOf(prompt),back);

@@ -51,7 +51,9 @@ export class Timeline {
   private listeners=new Set<()=>void>();
   private serial=0;
   constructor(saved?:Snapshot){
-    this.state=saved?{...saved,status:'',phase:saved.phase==='active'?'stopped':saved.phase}
+    this.state=saved?{...saved,status:'',phase:saved.phase==='active'?'stopped':saved.phase,
+        // A turn the app closed on ended when its last step did; without this its duration would grow for ever.
+        ended:saved.ended??Math.max(saved.started,...saved.rows.map(row=>row.end??row.at))}
       :{started:Date.now(),phase:'active',rows:[],trimmed:false,status:''};
     for(const row of this.state.rows)this.serial=Math.max(this.serial,row.n+1);
   }

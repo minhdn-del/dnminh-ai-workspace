@@ -432,7 +432,13 @@ export function bootAgentHub(){
 // Conversations are kept on this computer. A session is written again when its rows change
 // and when a turn ends; while a turn runs it is written now and then, so a crash loses little.
 function keepSoon(wait=1200){
-  if(keeping||!booted)return;
+  if(!booted)return;
+  if(keeping){
+    // The periodic write of a running turn must not hold back a turn that has just ended.
+    const ended=board.sessions.some(s=>kept.get(s.id)?.active&&!(s.running||s.job));
+    if(!ended)return;
+    window.clearTimeout(keeping);keeping=0;wait=300;
+  }
   keeping=window.setTimeout(()=>{
     keeping=0;
     let running=false;
