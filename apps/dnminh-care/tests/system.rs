@@ -633,7 +633,8 @@ impl Guest {
         use windows::Win32::Security::{LogonUserW, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT};
         let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().subsec_nanos();
         let name = format!("care{}", std::process::id() % 100_000);
-        let word = format!("Kx9!{stamp}-aQ{}", std::process::id());
+        // Beyond fourteen characters the tool stops to ask a question.
+        let word = format!("Kx9!{:08}aQ", stamp % 100_000_000);
         let made = Command::new("net").args(["user", &name, &word, "/add"]).output().ok()?;
         if !made.status.success() {
             println!("no second account: {}", String::from_utf8_lossy(&made.stderr).trim());
