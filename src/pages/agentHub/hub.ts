@@ -300,6 +300,8 @@ export function setControl(id: string) {
   update({control: id || undefined},true);
 }
 export const tell = (notice: string) => update({ notice });
+/** Takes a notice back once it no longer holds, unless something else has been said since. */
+export const untell = (notice: string) => { if (board.notice === notice) update({ notice: '' }); };
 export const changeView = (view: View) => update({ view });
 export function zoom(focus: string) {
   const target = session(focus);
@@ -662,11 +664,11 @@ function notify(title:string,body:string){
 /** Saves the conversation, with what the AI did in each turn, as a Markdown file the person chooses. */
 export async function exportChat(id:string){
   const s=session(id),a=accountOf(s);
-  if(!s?.log.length)return tell('Chưa có hội thoại để lưu.');
+  if(!s?.log.length)return tell('Chưa có hội thoại để xuất.');
   try{
     const path=await invoke<string>('agent_hub',{req:{action:'export',name:s.title||short(s.folder)||'hoi-thoai',
       text:transcript({title:s.title,cli:a?nameOf(a.kind):'AI',folder:s.folder,model:s.model,log:s.log})},events:new Channel()});
-    if(path)tell('Đã lưu hội thoại: '+path);
+    if(path)tell('Đã xuất hội thoại ra tệp .md: '+path);
   }catch(e){tell(reason(e))}
 }
 export type Saved={id:string;text:string;at:number;model?:string};

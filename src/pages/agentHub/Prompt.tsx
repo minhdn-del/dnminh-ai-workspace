@@ -1,7 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {File as FileIcon,Folder,SquareSlash} from 'lucide-react';
-import {hub,patch,stop,tell,type Identity,type Session} from './hub';
+import {hub,patch,stop,tell,untell,type Identity,type Session} from './hub';
 import {insertMention,matchCommands,mentionAt,recall,slashQuery} from './compose';
+
+const again='Nhấn Esc lần nữa để dừng lượt này.';
 
 type Row={key:string;name:string;hint?:string;file?:boolean};
 type Props={s:Session;a:Identity;label:string;placeholder:string;
@@ -105,8 +107,12 @@ export function Prompt({s,a,label,placeholder,submit,own}:Props){
         if(e.key==='Escape'&&running&&!s.draft){
           // As in the CLIs, Esc stops the turn. A second press confirms it, so a stray key cannot.
           e.preventDefault();
-          if(Date.now()-armed.current<2500){armed.current=0;void stop(s)}
-          else{armed.current=Date.now();tell('Nhấn Esc lần nữa để dừng lượt này.')}
+          if(Date.now()-armed.current<2500){armed.current=0;untell(again);void stop(s)}
+          else{
+            // The offer lasts as long as the second press counts, then the notice goes with it.
+            armed.current=Date.now();tell(again);
+            window.setTimeout(()=>untell(again),2500);
+          }
           return;
         }
         if(plain&&(e.key==='ArrowUp'||e.key==='ArrowDown')){

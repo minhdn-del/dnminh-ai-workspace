@@ -603,6 +603,9 @@
 .dh .dh-strip button.write-access {color:var(--ws-warn)}
 .dh .dh-actions {display:flex;align-items:center;flex:none;margin-left:auto}
 .dh .dh-actions .ws-mood {display:grid;place-items:center;width:34px}
+/* Says what the file will be: the conversation as Markdown. */
+.dh .dh-actions .dh-export {gap:3px;padding-inline:7px;font:600 11px/1 var(--ws-mono);letter-spacing:.02em}
+.dh .dh-grid.many .dh-actions .dh-export span {display:none}
 .dh .dh-grid.one .dh-pane[data-lead=true] .dh-head {background:linear-gradient(96deg,#b99dff12,transparent 55%)}
 
 /* ── The conversation ── */
@@ -818,20 +821,25 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
   .dh .ws-tabs button span {display:none}
   .dh .ws-tabs button[aria-pressed=true] span {display:inline}
 }
+@container (max-width:920px) {
+  /* The account line and the labels step aside before the name of the session or its folder is cut. */
+  .dh .dh-title small, .dh .dh-actions .dh-export span {display:none}
+}
+@container (max-width:760px) {
+  .dh .dh-strip button.dh-pin span {display:none}
+}
 @container (max-width:720px) {
-  .dh .dh-title small {display:none}
   .dh .dh-bar .dh-buttons>button:not(.primary,.ws-alert) {font-size:0;gap:0;width:32px;padding:0}
   .dh .dh-bar .outlined span {display:none}
 }
 @container (max-width:640px) {
-  .dh .dh-strip button.dh-pin span {display:none}
   .dh .dh-strip {flex:0 0 auto;overflow:visible}
   .dh .dh-strip>button:first-child span {display:none}
   .dh .dh-strip :is(.dh-assigned,.write-access) {font-size:0;gap:0}
 }
 @container (max-width:470px) {
   /* The name of the session comes first; what the rail already shows steps aside. */
-  .dh .dh-pane .dh-strip button.dh-pin, .dh .dh-pane .ws-mood {display:none}
+  .dh .dh-pane .dh-strip button.dh-pin, .dh .dh-pane .ws-mood, .dh .dh-pane .dh-export {display:none}
 }
 @container (max-width:560px) {
   .dh .dh-strip {border-left:0;margin-left:0;padding-left:0}

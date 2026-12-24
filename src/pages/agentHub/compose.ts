@@ -17,7 +17,7 @@ export const commands: Command[] = [
   {name: '/compact', hint: 'Nén hội thoại để ngữ cảnh có chỗ trống', where: 'session', thread: true},
   {name: '/resume', hint: 'Tiếp tục một hội thoại cũ của CLI trong thư mục này', where: 'window'},
   {name: '/rewind', hint: 'Bỏ lượt cuối khỏi hội thoại và sửa lại tin nhắn', where: 'session', thread: true},
-  {name: '/export', hint: 'Lưu hội thoại và các bước thành tệp Markdown', where: 'session'},
+  {name: '/export', hint: 'Xuất hội thoại và các bước ra tệp .md (Markdown)', where: 'session'},
   {name: '/model', hint: 'Chọn mô hình, mức suy luận và quyền của phiên', where: 'window'},
   {name: '/help', hint: 'Lệnh và phím tắt', where: 'window'},
 ];

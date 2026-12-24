@@ -400,7 +400,7 @@ function Configure({ s, a, close, older }: { s: Session; a: Identity; close: () 
         </label>
         {a.kind!=='agy'&&<div className="tm-config">
           <button className="outlined" disabled={locked||!available(a)} onClick={older}><History/>Hội thoại cũ</button>
-          <button className="outlined" disabled={!s.log.length} onClick={()=>void exportChat(s.id)}><Download/>Lưu thành Markdown</button>
+          <button className="outlined" disabled={!s.log.length} onClick={()=>void exportChat(s.id)}><Download/>Xuất hội thoại (.md)</button>
         </div>}
         <button className="primary" onClick={close}>
           <Check />
@@ -662,6 +662,14 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     if(stick.current&&el&&search===null)el.scrollTop=el.scrollHeight;
   },[search]);
   useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,s.steering,focus]);
+  // A window or pane that changes size keeps the end of the conversation in view, as a terminal does.
+  useEffect(()=>{
+    const el=bottom.current;
+    if(!el||typeof ResizeObserver==='undefined')return;
+    const watch=new ResizeObserver(follow);
+    watch.observe(el);
+    return()=>watch.disconnect();
+  },[follow]);
   const title = s.title || nameOf(a.kind);
   const real = effectiveAccess(s.access, activeControls());
   const empty = !s.log.length;
@@ -721,6 +729,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         <div className="dh-actions">
           {s.log.length>0 && <span className="ws-mood" title={s.step}><Face mood={mood(s)}/></span>}
           {!empty&&<button title="Tìm trong phiên · Ctrl F" aria-label="Tìm trong phiên" onClick={()=>{find(search===null?'':null);move(0)}}><Search/></button>}
+          {!empty&&<button className="dh-export" title="Xuất hội thoại ra tệp .md · /export" aria-label="Xuất hội thoại ra tệp .md" onClick={()=>void exportChat(s.id)}><Download/><span>.md</span></button>}
           <button title="Thiết lập phiên" aria-label="Thiết lập" onClick={choose}>
             <SlidersHorizontal />
           </button>

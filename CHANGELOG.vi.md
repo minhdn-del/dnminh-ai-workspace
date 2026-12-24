@@ -12,6 +12,12 @@
 - Gõ `/compact` để tóm tắt hội thoại và giải phóng ngữ cảnh, `/new` hoặc `/clear` để bắt đầu hội thoại trống trong cùng phiên. Hai lệnh này cũng có ở nút Ngữ cảnh.
 - Hồ sơ Codex dùng API key hoặc nhà cung cấp mô hình riêng dùng được mà không cần đăng nhập ChatGPT.
 - Bỏ luật điều phối CEO, kế hoạch bắt buộc, biểu mẫu tự chia việc cho nhóm, danh sách công cụ cho phép, khóa chỉ đọc và khóa một phiên ghi. Hai công tắc và giới hạn lượt mỗi ngày trong Điều hành do bạn tự bật, mặc định đều tắt.
+- Mọi việc AI làm trong một lượt hiện đầy đủ ngay trong khung chat, đúng thứ tự và ngay khi diễn ra: lời AI nói giữa chừng, phần suy nghĩ, kế hoạch dạng danh sách đánh dấu, từng lệnh cùng kết quả đang in ra, từng lần sửa tệp dạng diff kèm số dòng thêm bớt, yêu cầu xin phép và câu trả lời của bạn. Các bước ở lại sau khi AI trả lời. Nhấn Ctrl+O để đổi giữa bản đầy đủ và bản gọn.
+- Ô soạn tin làm việc như trong CLI: gõ `/` để xem các lệnh (gồm cả lệnh riêng của CLI), gõ `@` để tìm tệp trong dự án, ↑ và ↓ lấy lại tin đã gửi, nhấn Esc hai lần để dừng lượt đang chạy.
+- `/resume` tiếp tục một hội thoại mà Codex hoặc Claude Code đã lưu cho thư mục đang chọn. `/rewind` (Codex) đưa hội thoại về trước một tin nhắn để sửa và gửi lại. `/export`, hoặc nút **.md** trên đầu phiên, xuất hội thoại cùng các bước ra tệp Markdown (.md).
+- Hội thoại và các bước được giữ lại khi mở lại ứng dụng. Khi cửa sổ không ở phía trước, Workspace báo bằng thông báo hệ thống lúc một lượt xong hoặc AI cần bạn duyệt.
+- Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 275 px), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
+- Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo. Bạn chọn việc chuyển sang tài khoản khác trước khi hết hạn mức, khi đã hết, hoặc không bao giờ.
 
 ## [2.0.0] - 2026-12-20
 

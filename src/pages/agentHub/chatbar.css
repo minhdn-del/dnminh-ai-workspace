@@ -24,7 +24,7 @@
 .dh dialog.cb-popup::backdrop{background:#0806164f}
 .cb-popup>div{padding:10px;display:grid;gap:5px}
 .cb-popup header,.cx-page header{justify-content:space-between;gap:10px}
-.cb-popup header{padding:0 6px 5px;font:15px var(--editor)}
+.cb-popup header{padding:0 6px 5px;font-size:14.5px;font-weight:600;color:var(--ws-text)}
 .dh dialog.cb-popup button[aria-pressed]{min-height:38px;white-space:normal;text-align:left;display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:1.45;padding:10px 12px;border-radius:10px;color:var(--ws-text);border:1px solid transparent}
 .cb-popup button span,.cb-popup section span{overflow-wrap:anywhere;flex:1}
 .cb-popup p,.cb-choice,.cb-popup section{padding:9px 10px;line-height:1.5;margin:0;color:var(--ws-text-2);font-size:13px}

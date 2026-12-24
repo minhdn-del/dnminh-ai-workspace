@@ -676,7 +676,12 @@ Object.assign(window, {showTurnProgress(){
       const file=did('export')[0];
       if(!String(file.text).startsWith('# ')||!file.text.includes('## Bạn')||!file.text.includes('$ npm test')||!file.text.includes('2 passed')||!file.text.includes('Đã sửa và kiểm thử'))
         throw Error('Exported file: '+file.text);
-      await waitUntil(()=>!!document.querySelector('.dh-toast')?.textContent?.includes('Đã lưu hội thoại'),'where the file went');
+      await waitUntil(()=>!!document.querySelector('.dh-toast')?.textContent?.includes('Đã xuất hội thoại ra tệp .md'),'where the file went');
+      // The same export is one click away in the head of the session.
+      const exportButton=document.querySelector<HTMLButtonElement>('.dh-head .dh-export');
+      if(!exportButton?.title.includes('.md'))throw Error('Export button: '+exportButton?.title);
+      exportButton.click();
+      await waitUntil(()=>did('export').length===2&&did('export')[1].text===file.text,'export from the button');
 
       // /rewind takes the last turn out of the AI's memory and gives the message back to be changed.
       write('/rewind');key('Enter');

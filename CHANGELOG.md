@@ -14,6 +14,12 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - Type `/compact` to summarise the conversation and free context, and `/new` or `/clear` to start an empty conversation in the same session. Both are also under the Context button.
 - Codex profiles that use an API key or their own model provider work without a ChatGPT sign-in.
 - Removed the CEO routing rules, forced plans, the manual team form, tool allowlists, the read-only lock and the single-writer lock. The two switches and daily turn limits in Điều hành are yours to turn on and are off by default.
+- Everything the AI does in a turn is written out in the conversation, in order and as it happens: what it says along the way, its reasoning, the plan as a checklist, each command with its live output, each edit as a diff with line counts, approvals and your answers. The steps stay after the reply. Ctrl+O switches between the full and the short view.
+- The message box works like the CLI's: `/` lists the commands (including the CLI's own), `@` finds files in the project, Up and Down bring back earlier messages, and Esc pressed twice stops the running turn.
+- `/resume` continues a conversation that Codex or Claude Code saved for the selected folder. `/rewind` (Codex) takes the conversation back to before a message so you can change it and send it again. `/export`, or the **.md** button at the top of the session, saves the conversation and its steps as a Markdown (.md) file.
+- Conversations and their steps are kept when the app restarts. When the window is in the background, a system notification tells you that a turn has finished or that the AI needs your approval.
+- Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 275 px), a floating message box, and an Activity page that shows what each session is doing.
+- Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report. You choose whether work moves to another account before the quota runs out, once it has, or never.
 
 ## [2.0.0] - 2026-12-20
 

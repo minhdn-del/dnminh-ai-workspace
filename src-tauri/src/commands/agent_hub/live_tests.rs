@@ -273,6 +273,21 @@ async fn claude_takes_a_message_added_while_it_works_and_compacts() {
     let answer = answer.unwrap();
     assert_eq!(texts(&events, "steered").len(), 1, "{events:?}");
     assert!(field(&answer, "text").contains("EXTRA"), "{answer}");
+    // The CLI says which commands it has, so the message box can offer them after "/".
+    let offered = events.iter().find(|v| v["type"] == "commands").expect("the commands of the CLI");
+    assert!(offered["items"].as_array().unwrap().iter().any(|v| v == "/compact"), "{offered}");
+
+    // What Claude Code saved for this folder is listed, and the conversation reads back with both sides.
+    let silent = |_: Value| -> Result<(), String> { Ok(()) };
+    let saved = dispatch(json!({"action":"threads","kind":"claude","slot":"","folder":project()}), &silent).await.unwrap();
+    let row = saved.as_array().unwrap().iter().find(|r| r["id"] == answer["thread"]).unwrap_or_else(|| panic!("the conversation is listed: {saved}"));
+    assert!(field(row, "text").contains("sleep 6"), "{row}");
+    let past = dispatch(json!({"action":"history","kind":"claude","slot":"","folder":project(),"thread":answer["thread"]}), &silent).await.unwrap();
+    let past = past.to_string();
+    assert!(past.contains("sleep 6") && past.contains("EXTRA"), "{past}");
+    assert!(!past.contains("[DNMINH Workspace"), "what the Workspace added is not shown as the user's words: {past}");
+    let elsewhere = dispatch(json!({"action":"threads","kind":"claude","slot":"","folder":outside("no-such-project")}), &silent).await.unwrap();
+    assert_eq!(elsewhere, json!([]));
 
     let mut compact = request("claude", "/compact", "agent");
     compact["model"] = json!("haiku");
