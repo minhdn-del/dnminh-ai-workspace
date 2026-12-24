@@ -13,9 +13,10 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | Mục | Việc |
 | --- | --- |
 | **Tổng quan** | RAM, ổ đĩa, pin, CPU và vài việc nên làm ngay |
+| **Hiệu năng** | Số đo từng giây: tải và xung nhịp CPU, tải, bộ nhớ và nhiệt độ từng card đồ họa, RAM, tốc độ đọc ghi ổ đĩa, tốc độ mạng, nhiệt độ CPU và SSD |
 | **Bộ nhớ** | Trả lại RAM từ app đang nghỉ, tự làm khi vượt ngưỡng, chỉ ra app ngốn RAM tăng dần; nói thẳng khi máy thường xuyên thiếu RAM |
 | **Chạy ngầm** | App nền không cần thiết và app nền ngốn CPU kéo dài; mỗi app tốn bao nhiêu giây CPU lúc mở máy, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
-| **Dung lượng** | File và thư mục đang phình dần, bản đồ ổ đĩa, file lớn và bản trùng của chúng, file rác, ngày ổ đĩa sẽ đầy |
+| **Dung lượng** | File và thư mục đang phình dần, bản đồ ổ đĩa, file lớn và bản trùng của chúng, file rác, ngày ổ đĩa sẽ đầy; đo nhanh cả ổ trong vài giây bằng cách đọc thẳng bảng file của ổ |
 | **Sắp xếp** | Phân loại Downloads, Desktop và thư mục Zalo, Telegram khi chúng bừa; gom bản trùng và file không còn cần; hoàn tác được |
 | **Ứng dụng** | App lâu không dùng và dung lượng từng app |
 | **Pin** | Sức khỏe pin và ổ SSD, app tốn điện, chế độ nguồn |
@@ -30,6 +31,8 @@ Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ 
 - Chỉ thu gọn RAM của app đang nghỉ. Windows nén phần đó trong khoảng hai giây; app đợi xong rồi mới báo số đo được. Không xóa bộ nhớ đệm của Windows, vì làm vậy máy chậm hơn.
 - App nền đang nghỉ chạy ở chế độ tiết kiệm điện của Windows và trở lại bình thường ngay khi được mở.
 - Chạy với quyền thường. Chỉ hỏi quyền quản trị cho đúng một thao tác khi cần.
+- Nhiệt độ và các số đo được đọc theo cách Task Manager đọc, không cài driver. Máy không công bố số nào thì app không hiện số đó, không đoán.
+- Đo nhanh đọc bảng file (MFT) của ổ NTFS, việc Windows chỉ cho phép khi có quyền quản trị. Phần chạy với quyền đó chỉ mở ổ để đọc, và chỉ trả về những gì chính người dùng xem được khi tự mở từng thư mục.
 
 Dữ liệu của app nằm trong `%LOCALAPPDATA%\DNMINH Care`.
 

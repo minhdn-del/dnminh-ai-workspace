@@ -8,6 +8,7 @@ pub mod fmt;
 pub mod growth;
 pub mod journal;
 pub mod knowledge;
+pub mod mft;
 pub mod organize;
 pub mod personal;
 pub mod places;

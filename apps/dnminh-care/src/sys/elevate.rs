@@ -1,7 +1,8 @@
 //! Runs single, fixed tasks with administrator rights after Windows asks the user.
 //!
 //! The app itself never runs elevated. It starts a short-lived copy with one of the task names
-//! below; the copy answers through its exit code, so no file or pipe can be tampered with.
+//! below. The copy answers through its exit code, so nothing can be tampered with; only the
+//! reading of the file tables answers through a pipe, and tells nothing the asker could not see.
 
 use super::reg::HKLM;
 use super::{junk, startup, Com, Handle, W};
@@ -40,7 +41,8 @@ pub fn quote(s: &str) -> String {
     out
 }
 
-fn launch(exe: &str, args: &str, admin: bool, wait: bool) -> Option<u32> {
+/// Starts a program. None when that failed or the user declined; the handle can be missing.
+fn begin(exe: &str, args: &str, admin: bool, hide: bool) -> Option<Option<Handle>> {
     let (f, a) = (W::new(exe), W::new(args));
     let mut i = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
@@ -49,19 +51,20 @@ fn launch(exe: &str, args: &str, admin: bool, wait: bool) -> Option<u32> {
         lpVerb: if admin { w!("runas") } else { w!("open") },
         lpFile: f.p(),
         lpParameters: a.p(),
-        nShow: if wait { SW_HIDE.0 } else { SW_SHOWNORMAL.0 },
+        nShow: if hide { SW_HIDE.0 } else { SW_SHOWNORMAL.0 },
         ..Default::default()
     };
-    // SAFETY: strings outlive the call; the process handle is owned below.
+    // SAFETY: strings outlive the call; the process handle is owned by the guard.
     unsafe {
         ShellExecuteExW(&mut i).ok()?;
-        if i.hProcess.is_invalid() {
-            return Some(0);
-        }
-        let h = Handle(i.hProcess);
-        if !wait {
-            return Some(0);
-        }
+        Some((!i.hProcess.is_invalid()).then_some(Handle(i.hProcess)))
+    }
+}
+
+fn launch(exe: &str, args: &str, admin: bool, wait: bool) -> Option<u32> {
+    let Some(h) = begin(exe, args, admin, wait)?.filter(|_| wait) else { return Some(0) };
+    // SAFETY: the handle is alive.
+    unsafe {
         WaitForSingleObject(h.0, INFINITE);
         let mut code = FAILED;
         GetExitCodeProcess(h.0, &mut code).ok()?;
@@ -97,6 +100,13 @@ fn run(args: &[&str]) -> Option<u32> {
     let exe = std::env::current_exe().ok()?;
     let line: Vec<String> = args.iter().map(|a| quote(a)).collect();
     launch(exe.to_str()?, &line.join(" "), true, true).filter(|c| *c < 0xC000_0000)
+}
+
+/// Starts a task as administrator without waiting for it. None when the user declined.
+pub fn spawn(args: &[&str]) -> Option<Handle> {
+    let exe = std::env::current_exe().ok()?;
+    let line: Vec<String> = args.iter().map(|a| quote(a)).collect();
+    begin(exe.to_str()?, &line.join(" "), true, true)?
 }
 
 /// Cleans the system folders and returns the bytes freed.
@@ -136,6 +146,7 @@ pub fn main(args: &[String]) -> u32 {
             startup::approve(HKLM, part, id, *sw == "on").map_or(FAILED, |_| 0)
         }
         ["startup", "Task", sw @ ("on" | "off"), path] => startup::set_task(path, *sw == "on").map_or(FAILED, |_| 0),
+        ["mft", pipe] => if super::mft::serve(pipe) { 0 } else { FAILED },
         _ => FAILED,
     }
 }

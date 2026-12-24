@@ -231,6 +231,15 @@ pub fn watch_scan(quiet: bool) -> Option<Arc<disk::Progress>> {
 
 /// Measures the disks, or joins the scan that is already doing so.
 pub fn scan(mail: &Mail, quiet: bool) -> Option<Arc<disk::Progress>> {
+    scan_how(mail, quiet, false)
+}
+
+/// The same from the file tables of the drives, after Windows asked for administrator rights.
+pub fn scan_fast(mail: &Mail) -> Option<Arc<disk::Progress>> {
+    scan_how(mail, false, true)
+}
+
+fn scan_how(mail: &Mail, quiet: bool, fast: bool) -> Option<Arc<disk::Progress>> {
     if let Some(p) = watch_scan(quiet) {
         return Some(p);
     }
@@ -240,7 +249,9 @@ pub fn scan(mail: &Mail, quiet: bool) -> Option<Arc<disk::Progress>> {
     let (watch, mail) = (p.clone(), mail.clone());
     let _ = std::thread::Builder::new().name("scan".into()).spawn(move || {
         let mut list = vec![];
-        if let Some(s) = disk::scan(&watch) {
+        // Asking Windows for administrator rights goes through the shell.
+        let _com = fast.then(Com::new);
+        if let Some(s) = if fast { disk::scan_fast(&watch) } else { disk::scan(&watch) } {
             let mut g: Growth = store::load_json(&growth_path());
             g.ingest(s);
             save_growth(&g);

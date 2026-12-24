@@ -117,8 +117,7 @@ struct Walk<'a> {
     open: AtomicUsize,
 }
 
-/// Parts of the Windows folder that grow; the rest is hard-linked and misleading.
-const WINDOWS_PARTS: &[&str] = &["softwaredistribution", "temp", "logs", "installer", "livekernelreports", "minidump"];
+use crate::core::mft::WINDOWS_PARTS;
 
 impl Walk<'_> {
     fn add(total: &mut Size, s: &Size) {
@@ -290,10 +289,9 @@ fn hands(solid: bool) -> usize {
     if solid { cores.clamp(4, 8) } else { 2 }
 }
 
-/// Measures all built-in drives.
-pub fn scan(progress: &Progress) -> Option<Snapshot> {
-    let list = drives();
-    let (solid, slow): (Vec<char>, Vec<char>) = list.iter().map(|d| d.letter).partition(|l| is_solid(*l));
+/// Walks the folders of these drives. None when cancelled.
+fn walk(letters: &[char], progress: &Progress) -> Option<HashMap<String, Size>> {
+    let (solid, slow): (Vec<char>, Vec<char>) = letters.iter().partition(|l| is_solid(**l));
     let read = |letters: &[char], solid| {
         let roots = letters.iter().map(|l| format!(r"{l}:\")).collect();
         measure(roots, progress, hands(solid)).map(|m| m.0)
@@ -304,11 +302,73 @@ pub fn scan(progress: &Progress) -> Option<Snapshot> {
     });
     let mut items = a?;
     items.extend(b?);
-    Some(Snapshot {
+    Some(items)
+}
+
+fn snapshot(list: &[Drive], items: HashMap<String, Size>) -> Snapshot {
+    Snapshot {
         hour: (now() / 3600) as u32,
         items,
         drives: list.iter().map(|d| (d.letter, (d.free, d.total))).collect::<BTreeMap<_, _>>(),
-    })
+    }
+}
+
+/// Measures all built-in drives.
+pub fn scan(progress: &Progress) -> Option<Snapshot> {
+    let list = drives();
+    let letters: Vec<char> = list.iter().map(|d| d.letter).collect();
+    Some(snapshot(&list, walk(&letters, progress)?))
+}
+
+/// Measures all built-in drives, and reads those with NTFS from their file tables instead of
+/// walking their folders. That takes administrator rights, so Windows asks the user unless the
+/// app has them. None when the user said no, or cancelled.
+pub fn scan_fast(progress: &Progress) -> Option<Snapshot> {
+    use super::{elevate, mft};
+    let list = drives();
+    let (tables, mut rest): (Vec<char>, Vec<char>) = list.iter().map(|d| d.letter).partition(|l| mft::is_ntfs(*l));
+    let mut items = HashMap::new();
+    let cancelled = || progress.cancel.load(Ordering::Relaxed);
+    if tables.is_empty() {
+    } else if elevate::is_admin() {
+        let (mut files, mut bytes) = (0, 0);
+        for l in tables {
+            let mut seen = (0, 0);
+            let found = mft::read(l, &mut |f, b| {
+                seen = (f, b);
+                progress.files.store(files + f, Ordering::Relaxed);
+                progress.bytes.store(bytes + b, Ordering::Relaxed);
+                !cancelled()
+            });
+            match found {
+                Some(found) => {
+                    items.extend(found);
+                    files += seen.0;
+                    bytes += seen.1;
+                }
+                None if cancelled() => return None,
+                None => rest.push(l),
+            }
+            progress.files.store(files, Ordering::Relaxed);
+            progress.bytes.store(bytes, Ordering::Relaxed);
+        }
+    } else {
+        match mft::ask(&tables, progress) {
+            Ok(a) => {
+                items = a.items;
+                rest.extend(a.walk);
+            }
+            Err(mft::Failure::Broken) => {
+                // Whatever went wrong there, walking the folders still works.
+                progress.files.store(0, Ordering::Relaxed);
+                progress.bytes.store(0, Ordering::Relaxed);
+                rest.extend(tables);
+            }
+            Err(_) => return None,
+        }
+    }
+    items.extend(walk(&rest, progress)?);
+    Some(snapshot(&list, items))
 }
 
 /// Sizes of everything large under the given folders, and the total of each of them.

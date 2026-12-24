@@ -82,8 +82,15 @@ pub fn scan_state(a: &mut App, ui: &mut Ui, h: &mut Rect) {
         busy(ui, b.x + 17.0, b.y + 17.0, 8.0, scan_share(a));
         let over = ui.over(b);
         ui.hint(key("scan now"), b, over, "Đang đo ổ đĩa");
-    } else if ui.icon_button(key("scan"), b, Icon::Refresh, "Đo lại", Tone::Plain) {
-        a.scan = jobs::scan(&a.mail, false);
+    } else {
+        if ui.icon_button(key("scan"), b, Icon::Refresh, "Đo lại", Tone::Plain) {
+            a.scan = jobs::scan(&a.mail, false);
+        }
+        // Reads the drives' own tables instead of every folder; Windows asks before it starts.
+        let f = h.tail(34.0).band(34.0);
+        if ui.icon_button(key("fast scan"), f, Icon::Bolt, "Đo nhanh · cần quyền quản trị", Tone::Plain) && !a.demo {
+            a.scan = jobs::scan_fast(&a.mail);
+        }
     }
     h.tail(8.0);
 }

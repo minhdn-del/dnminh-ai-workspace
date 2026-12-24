@@ -6,8 +6,10 @@ use care::core::journal::Step;
 use care::core::organize::{Action, Rules, Why};
 use care::core::settings::Settings;
 use care::sys::*;
+use std::collections::BTreeMap;
 use std::fs::{self, File, FileTimes};
 use std::os::windows::fs::FileTimesExt;
+use std::os::windows::io::IntoRawHandle;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime};
@@ -467,6 +469,197 @@ fn sensors_answer_with_sane_figures() {
     let again = s.read();
     assert_eq!(again.gpus.len(), r.gpus.len());
     assert_eq!(again.disk.is_some(), r.disk.is_some());
+}
+
+// ---- the file table of a drive ----------------------------------------------------------------
+
+/// Has Windows write down what it still holds in memory about a drive, so that the table on the
+/// disk knows as much as the folders do.
+fn settle(letter: char) {
+    use windows::Win32::Storage::FileSystem::*;
+    let name: Vec<u16> = format!(r"\\.\{letter}:").encode_utf16().chain([0]).collect();
+    // SAFETY: the handle is closed below.
+    unsafe {
+        let h = CreateFileW(
+            windows::core::PCWSTR(name.as_ptr()),
+            FILE_GENERIC_READ.0 | FILE_GENERIC_WRITE.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            None,
+        )
+        .expect("the volume opens");
+        FlushFileBuffers(h).expect("flush");
+        let _ = windows::Win32::Foundation::CloseHandle(h);
+    }
+}
+
+/// Starts the copy that reads the tables; here it needs no question because the tests run as
+/// administrator already.
+fn table_helper() -> (Handle, String) {
+    let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos() as u64;
+    let name = format!("dnminh-care-mft-{:016x}{stamp:016x}", std::process::id() as u64);
+    let child = Command::new(env!("CARGO_BIN_EXE_dnminh-care")).args(["--admin", "mft", &name]).spawn().unwrap();
+    (Handle(windows::Win32::Foundation::HANDLE(child.into_raw_handle())), name)
+}
+
+/// While this lives, the thread acts as the same user without administrator rights.
+struct Plain;
+impl Plain {
+    fn new() -> Plain {
+        use windows::Win32::Foundation::{CloseHandle, HANDLE};
+        use windows::Win32::Security::*;
+        use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+        // SAFETY: the handles are closed below; the thread keeps the token it was given.
+        unsafe {
+            let (mut own, mut less, mut act) = (HANDLE::default(), HANDLE::default(), HANDLE::default());
+            OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut own).unwrap();
+            let (mut sid, mut n) = ([0u8; 68], 68u32);
+            let admins = PSID(sid.as_mut_ptr() as *mut _);
+            CreateWellKnownSid(WinBuiltinAdministratorsSid, None, Some(admins), &mut n).unwrap();
+            let off = [SID_AND_ATTRIBUTES { Sid: admins, Attributes: 0 }];
+            CreateRestrictedToken(own, DISABLE_MAX_PRIVILEGE, Some(&off), None, None, &mut less).unwrap();
+            DuplicateTokenEx(less, TOKEN_ALL_ACCESS, None, SecurityImpersonation, TokenImpersonation, &mut act).unwrap();
+            ImpersonateLoggedOnUser(act).unwrap();
+            for h in [own, less, act] {
+                let _ = CloseHandle(h);
+            }
+        }
+        Plain
+    }
+}
+impl Drop for Plain {
+    fn drop(&mut self) {
+        // SAFETY: undoes what `new` did to this thread.
+        unsafe { windows::Win32::Security::RevertToSelf().unwrap() }
+    }
+}
+
+#[test]
+fn the_file_table_gives_what_walking_gives() {
+    if !elevate::is_admin() {
+        println!("needs administrator rights: skipped");
+        return;
+    }
+    let place = Place::new("table");
+    place.put(r"Phim\phim dài.mkv", &vec![1u8; 40 << 20], 0);
+    place.put(r"Phim\phụ đề.srt", b"1", 0);
+    let a = place.put(r"Tài liệu\a.bin", &vec![2u8; 17 << 20], 40);
+    place.put(r"Tài liệu\Sâu\b.bin", &vec![3u8; 33 << 20], 3);
+    // A second name for a file, a way into a folder from elsewhere, and a file with holes.
+    fs::hard_link(&a, place.0.join(r"Phim\a lần nữa.bin")).unwrap();
+    let link = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(place.0.join("Lối tắt")).arg(place.0.join("Phim")).stdout(Stdio::null()).status().unwrap();
+    assert!(link.success());
+    let holes = place.put("thưa.vhdx", b"", 0);
+    assert!(Command::new("fsutil").args(["sparse", "setflag"]).arg(&holes).stdout(Stdio::null()).status().unwrap().success());
+    {
+        use std::io::{Seek, SeekFrom, Write};
+        let mut f = File::options().write(true).open(&holes).unwrap();
+        f.set_len(200 << 20).unwrap();
+        f.seek(SeekFrom::Start(100 << 20)).unwrap();
+        f.write_all(&vec![5u8; 20 << 20]).unwrap();
+    }
+    let letter = place.s().chars().next().unwrap();
+    settle(letter);
+
+    let (walked, _) = disk::measure(vec![place.s()], &disk::Progress::default(), 4).unwrap();
+    let (t, mut seen) = (std::time::Instant::now(), (0, 0));
+    let table = mft::read(letter, &mut |f, b| {
+        seen = (f, b);
+        true
+    })
+    .expect("the table can be read");
+    println!("table of {letter}: {} files, {} GB, {} large items, {:.1} s", seen.0, seen.1 >> 30, table.len(), t.elapsed().as_secs_f32());
+    let ours: BTreeMap<_, _> = table.iter().filter(|(p, _)| p.starts_with(&place.s())).collect();
+    let theirs: BTreeMap<_, _> = walked.iter().collect();
+    println!("table {ours:#?}\nwalk {theirs:#?}");
+    assert_eq!(ours, theirs);
+    assert_eq!(theirs.len(), 8, "the folder, two folders in it and five files");
+}
+
+#[test]
+fn a_whole_drive_reads_the_same_both_ways() {
+    if !elevate::is_admin() {
+        println!("needs administrator rights: skipped");
+        return;
+    }
+    let letter = env("SystemDrive").chars().next().unwrap();
+    settle(letter);
+    let t = std::time::Instant::now();
+    let table = mft::read(letter, &mut |_, _| true).expect("the table can be read");
+    let fast = t.elapsed().as_secs_f32();
+    let t = std::time::Instant::now();
+    let (walked, _) = disk::measure(vec![format!(r"{letter}:\")], &disk::Progress::default(), 8).unwrap();
+    let slow = t.elapsed().as_secs_f32();
+    // Other tests make and remove large files meanwhile.
+    let steady = |p: &&String| !p.contains("care-test-");
+    let mb = |b: u64| b >> 20;
+    let mut odd = Vec::new();
+    for p in walked.keys().filter(steady) {
+        match table.get(p) {
+            None => odd.push(format!("only walked  {:>7} MB  {p}", mb(walked[p].bytes))),
+            Some(s) if s.bytes.abs_diff(walked[p].bytes) > (walked[p].bytes / 50).max(1 << 20) => {
+                odd.push(format!("differs  {:>7} MB walked, {:>7} MB table  {p}", mb(walked[p].bytes), mb(s.bytes)))
+            }
+            _ => {}
+        }
+    }
+    for p in table.keys().filter(steady).filter(|p| !walked.contains_key(*p)) {
+        odd.push(format!("only table  {:>7} MB  {p}", mb(table[p].bytes)));
+    }
+    odd.sort();
+    println!("drive {letter}: table {} items in {fast:.1} s, walk {} items in {slow:.1} s, {} differ", table.len(), walked.len(), odd.len());
+    for o in odd.iter().take(120) {
+        println!("  {o}");
+    }
+    assert!(walked.len() > 20, "{}", walked.len());
+    assert!(odd.len() <= walked.len() / 30 + 10, "{} of {} differ", odd.len(), walked.len());
+}
+
+#[test]
+fn the_helper_tells_no_more_than_the_asker_may_see() {
+    if !elevate::is_admin() {
+        println!("needs administrator rights: skipped");
+        return;
+    }
+    let place = Place::new("asker");
+    place.put(r"Mở\thấy.bin", &vec![1u8; 20 << 20], 1);
+    place.put(r"Kín\không thấy.bin", &vec![2u8; 31 << 20], 1);
+    place.put(r"Kín\Trong\sâu.bin", &vec![3u8; 18 << 20], 1);
+    // Only administrators may enter one of the folders.
+    let shut = place.0.join("Kín");
+    let acl = Command::new("icacls").arg(&shut).args(["/inheritance:r", "/grant", "*S-1-5-32-544:(OI)(CI)F"]).stdout(Stdio::null()).status().unwrap();
+    assert!(acl.success());
+    let letter = place.s().chars().next().unwrap();
+    settle(letter);
+    {
+        let _plain = Plain::new();
+        assert_eq!(files::listable(shut.to_str().unwrap()), Some(false));
+        assert_eq!(files::listable(&place.s()), Some(true));
+    }
+    assert_eq!(files::listable(shut.to_str().unwrap()), Some(true));
+
+    let ask = |plain: bool| {
+        let (child, name) = table_helper();
+        let _plain = plain.then(Plain::new);
+        let a = mft::talk(&child, &name, &[letter], &disk::Progress::default()).expect("an answer");
+        let under: BTreeMap<String, u64> =
+            a.items.iter().filter(|(p, _)| p.starts_with(&place.s())).map(|(p, s)| (p[place.s().len()..].to_owned(), s.bytes >> 20)).collect();
+        (under, a.items.len(), a.walk)
+    };
+    let (all, all_count, walk) = ask(false);
+    let (part, part_count, _) = ask(true);
+    println!("as administrator {all_count} items, here {all:?}\nwithout {part_count} items, here {part:?}");
+    assert!(walk.is_empty(), "{walk:?}");
+    let expect = |list: &[(&str, u64)]| list.iter().map(|(p, mb)| (p.to_string(), *mb)).collect::<BTreeMap<_, _>>();
+    assert_eq!(all, expect(&[("", 69), (r"\Kín", 49), (r"\Kín\không thấy.bin", 31), (r"\Kín\Trong\sâu.bin", 18), (r"\Mở\thấy.bin", 20)]));
+    assert_eq!(part, expect(&[(r"\Mở\thấy.bin", 20)]));
+    assert!(part_count <= all_count);
+
+    // A name that is not ours is refused before anything is opened.
+    let refused = Command::new(env!("CARGO_BIN_EXE_dnminh-care")).args(["--admin", "mft", r"..\pipe\x"]).status().unwrap();
+    assert!(!refused.success());
 }
 
 #[test]

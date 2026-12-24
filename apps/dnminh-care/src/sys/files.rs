@@ -3,7 +3,7 @@
 use super::{ft_to_unix, from_wide, long, take_pwstr, Handle, W};
 use std::path::Path;
 use windows::core::{GUID, PCWSTR};
-use windows::Win32::Foundation::{ERROR_SHARING_VIOLATION, HWND};
+use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SHARING_VIOLATION, HWND};
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -149,6 +149,24 @@ pub fn each(dir: &str, mut f: impl FnMut(Item)) -> bool {
         let _ = FindClose(h);
     }
     true
+}
+
+/// May this folder be listed? None when it is not there any more.
+pub fn listable(dir: &str) -> Option<bool> {
+    let mut d = WIN32_FIND_DATAW::default();
+    let pattern = W::new(&format!(r"{}\*", long(dir).trim_end_matches('\\')));
+    // SAFETY: the find handle is closed at once.
+    match unsafe { FindFirstFileExW(pattern.p(), FindExInfoBasic, &mut d as *mut _ as *mut _, FindExSearchNameMatch, None, FIND_FIRST_EX_FLAGS(0)) } {
+        Ok(h) => {
+            // SAFETY: the handle came from the call above.
+            let _ = unsafe { FindClose(h) };
+            Some(true)
+        }
+        // An empty drive has nothing to find; a folder that is gone has no answer.
+        Err(e) if e.code() == ERROR_FILE_NOT_FOUND.to_hresult() => Some(true),
+        Err(e) if e.code() == ERROR_PATH_NOT_FOUND.to_hresult() => None,
+        Err(_) => Some(false),
+    }
 }
 
 pub fn list(dir: &str) -> Vec<Item> {

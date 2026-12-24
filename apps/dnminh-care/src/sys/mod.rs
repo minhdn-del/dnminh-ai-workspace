@@ -10,6 +10,7 @@ pub mod icons;
 pub mod installed;
 pub mod junk;
 pub mod memory;
+pub mod mft;
 pub mod organizer;
 pub mod process;
 pub mod recycle;
