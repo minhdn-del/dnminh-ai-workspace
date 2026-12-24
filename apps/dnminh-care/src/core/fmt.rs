@@ -43,6 +43,22 @@ pub fn split_bytes(n: u64) -> (String, &'static str) {
     (if per >= GB { decimal(v) } else { format!("{:.0}", v.max((n > 0) as u8 as f64)) }, name)
 }
 
+/// ("2,3", "MB") for what passes in a second: megabytes keep a decimal, since that is where speeds live.
+pub fn split_speed(n: u64) -> (String, &'static str) {
+    if n < 1000 {
+        return ("0".into(), "KB");
+    }
+    let (per, name) = unit(n);
+    let v = n as f64 / per as f64;
+    (if per >= MB && v < 100.0 { decimal(v) } else { format!("{:.0}", v.max(1.0)) }, name)
+}
+
+/// "2,3 MB/s".
+pub fn speed(n: u64) -> String {
+    let (v, unit) = split_speed(n);
+    format!("{v} {unit}/s")
+}
+
 /// "9,7 / 15,7 GB": both in the unit of the second.
 pub fn part_of(part: u64, whole: u64) -> String {
     let (per, name) = unit(whole);
@@ -127,6 +143,16 @@ pub fn crumbs(path: &str, home: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn formats_speeds() {
+        assert_eq!(speed(0), "0 KB/s");
+        assert_eq!(speed(180 * KB), "180 KB/s");
+        assert_eq!(speed(2400 * KB), "2,3 MB/s");
+        assert_eq!(speed(18 * MB), "18 MB/s");
+        assert_eq!(speed(350 * MB), "350 MB/s");
+        assert_eq!(split_speed(1500 * MB), ("1,5".to_owned(), "GB"));
+    }
 
     #[test]
     fn formats_sizes() {

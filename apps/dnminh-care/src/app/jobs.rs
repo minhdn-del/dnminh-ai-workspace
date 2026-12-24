@@ -9,10 +9,12 @@ use crate::core::growth::Period;
 use crate::core::settings::Settings;
 use crate::core::watch::{self, Met};
 use crate::core::{personal, places, store};
+use crate::sys::sensors::Sensors;
 use crate::sys::twins::{self, Spare};
 use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, now, organizer, recycle, startup, usage, Com};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 use windows::Win32::System::Threading::{
@@ -99,6 +101,35 @@ pub fn clean_junk(mail: &Mail, ids: Vec<&'static str>) {
 
 fn growth_path() -> PathBuf {
     data_dir().join("growth.json")
+}
+
+/// Tells the thread that reads the sensors to stop, by being dropped.
+static SENSE: Mutex<Option<Sender<()>>> = Mutex::new(None);
+
+/// Starts or stops reading the sensors once a second. Only their page asks for them.
+pub fn sense(mail: &Mail, on: bool) {
+    let mut s = SENSE.lock().unwrap_or_else(|e| e.into_inner());
+    if on == s.is_some() {
+        return;
+    }
+    if s.take().is_some() {
+        return;
+    }
+    let (tx, rx) = channel();
+    *s = Some(tx);
+    let mail = mail.clone();
+    let _ = std::thread::Builder::new().name("sensors".into()).spawn(move || {
+        let mut sensors = Sensors::new();
+        // Names and temperatures are there at once; speeds follow with the second reading.
+        let mut wait = Duration::from_millis(500);
+        loop {
+            mail.send(Msg::Vitals(Box::new(sensors.read())));
+            if !matches!(rx.recv_timeout(wait), Err(RecvTimeoutError::Timeout)) {
+                break;
+            }
+            wait = Duration::from_millis(1000);
+        }
+    });
 }
 
 /// The scan that is running now.

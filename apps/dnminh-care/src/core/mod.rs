@@ -16,5 +16,6 @@ pub mod settle;
 pub mod store;
 pub mod text;
 pub mod treemap;
+pub mod vitals;
 pub mod watch;
 pub mod zip;

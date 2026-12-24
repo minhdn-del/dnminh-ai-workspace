@@ -26,6 +26,7 @@ use crate::core::settings::{Look, Settings};
 use crate::sys::installed::App as Program;
 use crate::sys::junk::{self, Tally};
 use crate::sys::organizer::{self, Job};
+use crate::sys::sensors::{self, Reading};
 use crate::sys::twins::Spare;
 use crate::sys::{battery, disk, files, startup};
 use crate::ui::{id, Align, Color, Font, Icon, Kind, Rect, Tone, Ui};
@@ -52,6 +53,7 @@ impl Disk {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Home,
+    Perf,
     Memory,
     Background,
     Space,
@@ -62,20 +64,20 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 8] =
-        [Page::Home, Page::Memory, Page::Background, Page::Space, Page::Sort, Page::Apps, Page::Power, Page::Settings];
+    pub const ALL: [Page; 9] =
+        [Page::Home, Page::Perf, Page::Memory, Page::Background, Page::Space, Page::Sort, Page::Apps, Page::Power, Page::Settings];
 
     /// "space" or, with a tab, "space:2".
     pub fn from_name(n: &str) -> Option<(Page, Option<usize>)> {
-        let names = ["home", "memory", "background", "space", "sort", "apps", "power", "settings"];
+        let names = ["home", "perf", "memory", "background", "space", "sort", "apps", "power", "settings"];
         let (page, tab) = n.split_once(':').unwrap_or((n, ""));
         names.iter().position(|x| *x == page).map(|i| (Page::ALL[i], tab.parse().ok()))
     }
     fn icon(self) -> Icon {
-        [Icon::Home, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings][self as usize]
+        [Icon::Home, Icon::Cpu, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings][self as usize]
     }
     fn label(self) -> &'static str {
-        ["Tổng quan", "Bộ nhớ", "Chạy ngầm", "Dung lượng", "Sắp xếp", "Ứng dụng", "Pin", "Cài đặt"][self as usize]
+        ["Tổng quan", "Hiệu năng", "Bộ nhớ", "Chạy ngầm", "Dung lượng", "Sắp xếp", "Ứng dụng", "Pin", "Cài đặt"][self as usize]
     }
 }
 
@@ -129,6 +131,13 @@ pub struct App {
     pub groups: Arc<Vec<Group>>,
     pub ram: VecDeque<f32>,
     pub cpu: VecDeque<f32>,
+    /// What the sensors said last, and the processor they belong to.
+    pub vitals: Option<Reading>,
+    pub chip: (String, u32),
+    /// Load of each graphics chip, share of time the disk worked, bytes received per second.
+    pub gpu: Vec<VecDeque<f32>>,
+    pub disk: VecDeque<f32>,
+    pub net: VecDeque<f32>,
     pub optimizing: bool,
 
     pub bg_tab: usize,
@@ -201,6 +210,11 @@ impl App {
             groups: Arc::default(),
             ram: VecDeque::new(),
             cpu: VecDeque::new(),
+            vitals: None,
+            chip: Default::default(),
+            gpu: vec![],
+            disk: VecDeque::new(),
+            net: VecDeque::new(),
             optimizing: false,
             bg_tab: 0,
             spared: HashSet::new(),
@@ -290,6 +304,11 @@ impl App {
             }
             self.ram.clear();
             self.cpu.clear();
+            jobs::sense(&self.mail, false);
+            self.vitals = None;
+            self.gpu.clear();
+            self.disk.clear();
+            self.net.clear();
         }
     }
 
@@ -297,6 +316,9 @@ impl App {
     pub fn rest(&self, on: bool) {
         if self.shown {
             self.tell(Cmd::Visible(!on));
+            if !self.demo {
+                jobs::sense(&self.mail, !on && self.page == Page::Perf);
+            }
         }
     }
 
@@ -351,6 +373,7 @@ impl App {
             return;
         }
         self.tell(Cmd::Detail(matches!(self.page, Page::Memory | Page::Background | Page::Power)));
+        jobs::sense(&self.mail, self.shown && self.page == Page::Perf);
         // Hurry only while someone watches.
         self.scan = jobs::watch_scan(self.page != Page::Space);
         let m = &self.mail.clone();
@@ -374,6 +397,12 @@ impl App {
                     jobs::power(m);
                 }
                 self.boot = state::load().boot;
+            }
+            Page::Perf => {
+                if self.chip.0.is_empty() {
+                    self.chip = sensors::chip();
+                }
+                jobs::power(m);
             }
             Page::Memory => {}
             Page::Background => {
@@ -614,10 +643,30 @@ impl App {
                     }
                 }
                 self.live = *l;
-                if self.page == Page::Power && self.power_at.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
+                if matches!(self.page, Page::Power | Page::Perf) && self.power_at.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
                     self.power_at = Some(Instant::now());
                     jobs::power(&self.mail);
                 }
+            }
+            Msg::Vitals(v) => {
+                let keep = |q: &mut VecDeque<f32>, x: f32| {
+                    q.push_back(x);
+                    while q.len() > 121 {
+                        q.pop_front();
+                    }
+                };
+                self.gpu.resize(v.gpus.len(), VecDeque::new());
+                for (q, g) in self.gpu.iter_mut().zip(&v.gpus) {
+                    keep(q, g.load);
+                }
+                if let Some(d) = v.disk {
+                    keep(&mut self.disk, d.2);
+                }
+                if let Some(n) = v.net {
+                    keep(&mut self.net, n.0 as f32);
+                }
+                // A page left meanwhile no longer wants them.
+                self.vitals = (self.page == Page::Perf).then_some(*v);
             }
             Msg::Optimized { freed, .. } if !self.shown => {
                 self.optimizing = false;
@@ -854,7 +903,7 @@ impl App {
         c.skip(18.0);
         logo(ui, c.top(30.0).middle(30.0, 30.0));
         c.skip(18.0);
-        let step = ((r.h - 66.0 - 70.0) / 7.0).clamp(54.0, 64.0);
+        let step = ((r.h - 66.0 - 70.0) / 8.0).clamp(50.0, 64.0);
         let slot = |p: Page| -> Rect {
             if p == Page::Settings {
                 Rect::new(c.x, r.bottom() - 66.0, c.w, 58.0)

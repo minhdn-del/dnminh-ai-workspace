@@ -1,10 +1,11 @@
-//! The eight pages. Each one draws what `App` knows and turns clicks into jobs.
+//! The nine pages. Each one draws what `App` knows and turns clicks into jobs.
 
 mod apps;
 mod background;
 mod home;
 mod map;
 mod memory;
+mod perf;
 mod power;
 mod settings;
 mod sort;
@@ -26,6 +27,7 @@ use std::hash::Hash;
 pub fn draw(a: &mut App, ui: &mut Ui, r: Rect) {
     match a.page {
         Page::Home => home::draw(a, ui, r),
+        Page::Perf => perf::draw(a, ui, r),
         Page::Memory => memory::draw(a, ui, r),
         Page::Background => background::draw(a, ui, r),
         Page::Space => space::draw(a, ui, r),

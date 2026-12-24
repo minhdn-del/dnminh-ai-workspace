@@ -283,18 +283,32 @@ pub fn open(target: &str) -> bool {
 
 /// Shows a file selected in its folder.
 pub fn reveal(path: &str) {
-    if Path::new(path).is_dir() {
+    let p = Path::new(path);
+    if p.is_dir() {
         open(path);
         return;
     }
-    // SAFETY: the item list is freed after use.
+    let near = |from: &Path| from.ancestors().skip(1).find(|d| d.is_dir()).and_then(Path::to_str).is_some_and(open);
+    if !p.exists() {
+        // Gone since it was listed: the nearest folder that is still there.
+        near(p);
+        return;
+    }
+    // SAFETY: the item list is freed after use; the strings outlive the calls.
     unsafe {
         let mut id = std::ptr::null_mut();
         if SHParseDisplayName(W::new(path).p(), None, &mut id, 0, None).is_ok() {
-            let _ = SHOpenFolderAndSelectItems(id, None, 0);
+            let shown = SHOpenFolderAndSelectItems(id, None, 0).is_ok();
             windows::Win32::System::Com::CoTaskMemFree(Some(id as *const _));
-        } else if let Some(dir) = Path::new(path).parent().and_then(Path::to_str) {
-            open(dir);
+            if shown {
+                return;
+            }
+        }
+        // Explorer can do the same when asked by name; failing that, the folder alone.
+        let ask = W::new(&format!("/select,\"{path}\""));
+        let r = ShellExecuteW(None, windows::core::w!("open"), windows::core::w!("explorer.exe"), ask.p(), PCWSTR::null(), SW_SHOWNORMAL);
+        if r.0 as isize <= 32 {
+            near(p);
         }
     }
 }

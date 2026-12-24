@@ -284,14 +284,14 @@ Note 'Comparing large files (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 
 
 # ---- Look at every page. ----
 [void][Win]::SetCursorPos(10, 10)
-$pages = 'home', 'memory', 'background:0', 'background:1', 'space:0', 'space:1', 'space:2', 'space:3', 'sort', 'apps:0', 'apps:1', 'power', 'settings'
+$pages = 'home', 'perf', 'memory', 'background:0', 'background:1', 'space:0', 'space:1', 'space:2', 'space:3', 'sort', 'apps:0', 'apps:1', 'power', 'settings'
 foreach ($p in $pages) {
     Go $p
     Start-Sleep -Milliseconds 1100
     Shot "light-$($p -replace ':', '-')" $h
 }
 Theme 0
-foreach ($p in 'home', 'memory', 'background:0', 'space:0', 'space:1', 'space:2', 'sort', 'apps:0', 'power', 'settings') {
+foreach ($p in 'home', 'perf', 'memory', 'background:0', 'space:0', 'space:1', 'space:2', 'sort', 'apps:0', 'power', 'settings') {
     Go $p
     Start-Sleep -Milliseconds 900
     Shot "dark-$($p -replace ':', '-')" $h
@@ -302,6 +302,17 @@ Shot 'dark-tray'
 [void][Win]::PostMessageW($h, 0x1F, [IntPtr]::Zero, [IntPtr]::Zero)
 Theme 1
 Check 'still running after all pages' (Shown)
+
+# ---- A button inside a row of a list: it gets the click, and the folder opens. ----
+function Folders { @((New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.LocationURL -like 'file:*' }) }
+Go 'space:2'
+Start-Sleep -Milliseconds 1200
+$open = @(Folders).Count
+Write-Host "        click: $(Tap 1082 262)"
+Check 'the folder button in a list opens the folder' (Wait-For { @(Folders).Count -gt $open } 20)
+Folders | ForEach-Object { Write-Host "        opened: $($_.LocationURL)"; $_.Quit() }
+[void](Wait-For { @(Folders).Count -eq 0 } 5)
+Raise $h
 Go 'home'
 Start-Sleep -Seconds 4
 Measure-App 'Open' 10

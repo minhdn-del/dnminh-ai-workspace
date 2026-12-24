@@ -236,6 +236,30 @@ pub fn group(procs: &[Proc], cx: &Context) -> Vec<Group> {
         *slot = at;
     }
 
+    // Parts of one known product that no process ties together belong together too: a service and
+    // the helpers Windows starts for it, as with Lenovo Vantage. The oldest speaks for all.
+    let mut named: HashMap<usize, Option<&'static str>> = HashMap::new();
+    let mut name_of = |l: usize| *named.entry(l).or_insert_with(|| knowledge::lookup(&stems[l], &paths[l]).and_then(|k| k.name));
+    let mut eldest: HashMap<&'static str, usize> = HashMap::new();
+    for (i, &l) in leader.iter().enumerate() {
+        if procs[i].pid == 0 || is_windows(l) {
+            continue;
+        }
+        if let Some(n) = name_of(l) {
+            let e = eldest.entry(n).or_insert(l);
+            if (procs[l].created, procs[l].pid) < (procs[*e].created, procs[*e].pid) {
+                *e = l;
+            }
+        }
+    }
+    for l in leader.iter_mut() {
+        if !is_windows(*l) {
+            if let Some(e) = name_of(*l).and_then(|n| eldest.get(n)) {
+                *l = *e;
+            }
+        }
+    }
+
     // Started from a terminal or an editor that is still open: the user knows what it is doing.
     let watched: Vec<bool> = (0..procs.len())
         .map(|i| {
@@ -529,6 +553,24 @@ mod tests {
         let g = run(&[p(10, 1, CHROME, 200), p(11, 10, CHROME, 300), p(12, 10, CHROME, 100)]);
         assert_eq!(g.len(), 1);
         assert_eq!((g[0].name.as_str(), g[0].memory, g[0].pids.len()), ("Google Chrome", 600 * MB, 3));
+    }
+
+    #[test]
+    fn parts_of_a_known_product_are_one_app() {
+        // A service starts its helpers through Windows, each from a folder of its own.
+        let mut service = p(40, 4, r"C:\Program Files (x86)\Lenovo\VantageService\4.2\LenovoVantageService.exe", 60);
+        service.session = 0;
+        let addin = |pid: u32, name: &str| p(pid, 900, &format!(r"C:\ProgramData\Lenovo\Vantage\Addins\{name}\1.0\LenovoVantage-({name}).exe"), 12);
+        let mut all = vec![service.clone(), addin(50, "BoostAddin"), addin(51, "BatteryAddin"), addin(52, "MessagingAddin")];
+        all.push(p(60, 1, r"C:\Program Files\Zalo\Zalo.exe", 300));
+        let g = run(&all);
+        let vantage: Vec<&Group> = g.iter().filter(|g| g.name == "Lenovo Vantage").collect();
+        assert_eq!(vantage.len(), 1, "{:?}", g.iter().map(|g| &g.name).collect::<Vec<_>>());
+        assert_eq!((vantage[0].pids.len(), vantage[0].memory, vantage[0].key.as_str()), (4, 96 * MB, service.path.to_lowercase().as_str()));
+        // What the user may close is offered; the service alone is not theirs to stop.
+        assert_eq!(vantage[0].verdict, Verdict::Unneeded);
+        let g = run(&[service]);
+        assert_eq!(g[0].verdict, Verdict::Protected);
     }
 
     #[test]

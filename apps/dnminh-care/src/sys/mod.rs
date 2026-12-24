@@ -14,6 +14,7 @@ pub mod organizer;
 pub mod process;
 pub mod recycle;
 pub mod reg;
+pub mod sensors;
 pub mod startup;
 pub mod twins;
 pub mod usage;

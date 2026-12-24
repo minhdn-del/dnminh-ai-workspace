@@ -328,7 +328,10 @@ impl<'a> Ui<'a> {
             return Touch::default();
         }
         self.m.order.push(id);
-        let hover = self.mouse_in(r) && self.m.active.is_none_or(|a| a == id);
+        // A control inside another one is made after it, so at the moment of the press the later
+        // one takes over: a button in a row gets the click, not the row around it.
+        let free = self.m.active.is_none_or(|a| a == id) || self.i.pressed;
+        let hover = self.mouse_in(r) && free;
         if hover && self.i.pressed {
             self.m.active = Some(id);
             self.m.focus = Some(id);

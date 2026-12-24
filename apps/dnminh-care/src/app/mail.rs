@@ -11,6 +11,7 @@ use crate::sys::installed::App as Program;
 use crate::sys::junk::Tally;
 use crate::sys::memory::Memory;
 use crate::sys::organizer::{Job, Outcome};
+use crate::sys::sensors::Reading;
 use crate::sys::startup;
 use crate::sys::twins::Spare;
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -61,6 +62,8 @@ pub struct Power {
 
 pub enum Msg {
     Live(Box<Live>),
+    /// What the sensors say, once a second while their page is open.
+    Vitals(Box<Reading>),
     Optimized { freed: u64, trimmed: usize, closed: Vec<Closed> },
     Closed { done: Vec<Closed>, failed: usize, freed: u64 },
     Junk(&'static str, Tally),

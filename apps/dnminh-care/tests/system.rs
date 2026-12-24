@@ -435,6 +435,41 @@ fn read_only_queries_do_not_fail() {
 }
 
 #[test]
+fn sensors_answer_with_sane_figures() {
+    let (name, mhz) = sensors::chip();
+    println!("chip {name:?}, {mhz} MHz");
+    assert!(!name.is_empty());
+    let mut s = sensors::Sensors::new();
+    let first = s.read();
+    assert!(first.disk.is_none() && first.net.is_none(), "speeds need two readings");
+    // Something for the disk to carry meanwhile.
+    let place = Place::new("sensors");
+    place.put("load.bin", &vec![7u8; 16 << 20], 0);
+    std::thread::sleep(Duration::from_millis(1100));
+    let r = s.read();
+    println!("first {first:?}\nthen {r:?}");
+    if let Some(c) = r.cpu_celsius {
+        assert!((5.0..125.0).contains(&c), "{c}");
+    }
+    if let Some(m) = r.cpu_mhz {
+        assert!((100..10_000).contains(&m), "{m}");
+    }
+    for g in &r.gpus {
+        assert!(!g.name.is_empty());
+        assert!((0.0..=100.0).contains(&g.load), "{}", g.load);
+        assert!(g.celsius.is_none_or(|c| (0.0..150.0).contains(&c)));
+    }
+    if let Some((_, _, busy)) = r.disk {
+        assert!((0.0..=100.0).contains(&busy), "{busy}");
+    }
+    // A third reading goes as well as the second: nothing is used up by asking.
+    std::thread::sleep(Duration::from_millis(300));
+    let again = s.read();
+    assert_eq!(again.gpus.len(), r.gpus.len());
+    assert_eq!(again.disk.is_some(), r.disk.is_some());
+}
+
+#[test]
 fn loads_icons() {
     let _c = Com::new();
     let exe = format!(r"{}\explorer.exe", env("SystemRoot"));

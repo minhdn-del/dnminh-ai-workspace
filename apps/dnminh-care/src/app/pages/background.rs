@@ -190,7 +190,9 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         if was != Some(part) {
             was = Some(part);
             let same: Vec<_> = list.iter().filter(|x| (a.is_startup_waste(x), x.on) == (a.is_startup_waste(e), e.on)).collect();
-            let spent: u32 = same.iter().map(|x| cpu(x)).sum();
+            // Two entries that start the same program are one cost.
+            let mut once = std::collections::HashSet::new();
+            let spent: u32 = same.iter().filter(|x| once.insert(x.path.to_lowercase())).map(|x| cpu(x)).sum();
             let mut value = same.len().to_string();
             if spent >= 100 {
                 // Said in full once; further down the figure speaks for itself.

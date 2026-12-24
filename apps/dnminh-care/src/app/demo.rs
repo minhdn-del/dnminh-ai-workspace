@@ -16,9 +16,10 @@ use crate::sys::installed::App as Program;
 use crate::sys::junk::Tally;
 use crate::sys::memory::Memory;
 use crate::sys::organizer::Job;
+use crate::sys::sensors::{Gpu, Reading};
 use crate::sys::startup::{self, Source};
 use crate::sys::twins::Spare;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Arc;
 
 fn group(name: &str, mb: u64, cpu: f32, state: State, role: Option<Role>, verdict: Verdict, unused: Option<i64>) -> Group {
@@ -156,6 +157,21 @@ pub fn fill(a: &mut App) {
     a.set.keep = vec![r"c:\program files\onedrive\onedrive.exe".into()];
     a.ram = (0..121).map(|i| 58.0 + 9.0 * ((i as f32) / 17.0).sin() + if i > 90 { -6.0 } else { 3.0 } + (i % 7) as f32 * 0.4).collect();
     a.cpu = (0..121).map(|i| (12.0 + 14.0 * ((i as f32) / 6.0).sin().abs() + (i * 7 % 11) as f32).min(100.0)).collect();
+    a.chip = ("Intel Core i7-12700H".into(), 2300);
+    a.vitals = Some(Reading {
+        cpu_celsius: Some(61.0),
+        cpu_mhz: Some(3420),
+        gpus: vec![
+            Gpu { name: "GeForce RTX 3060".into(), load: 24.0, celsius: Some(54.0), used: 1400 * MB, total: 6 * GB, shared: 0, fan: 0 },
+            Gpu { name: "Intel Iris Xe Graphics".into(), load: 7.0, celsius: None, used: 0, total: 0, shared: 900 * MB, fan: 0 },
+        ],
+        disk: Some((18 * MB, 4 * MB, 6.0)),
+        net: Some((2400 * 1024, 180 * 1024)),
+    });
+    let wave = |base: f32, swing: f32, pace: f32| (0..61).map(|i| (base + swing * (i as f32 / pace).sin().abs() + (i * 5 % 7) as f32).clamp(0.0, 100.0)).collect::<VecDeque<f32>>();
+    a.gpu = vec![wave(14.0, 22.0, 5.0), wave(3.0, 6.0, 9.0)];
+    a.disk = wave(1.0, 9.0, 4.0);
+    a.net = wave(20.0, 60.0, 7.0).into_iter().map(|v| v * 30_000.0).collect();
     a.power = Some(Power {
         battery: Some(battery),
         mode: Some(Mode::Balanced),
