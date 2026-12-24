@@ -48,6 +48,13 @@ pub struct Input {
     pub text: String,
 }
 
+impl Input {
+    /// More than the pointer passing by.
+    fn acts(&self) -> bool {
+        self.pressed || self.released || self.right || self.wheel != 0.0 || !self.keys.is_empty() || !self.text.is_empty()
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 struct Anim {
     now: f32,
@@ -202,7 +209,9 @@ impl<'a> Ui<'a> {
         m.order.clear();
         m.top = m.next_top;
         m.next_top = 0;
-        Ui { g, m, t, i, area, layer: 0, enabled: true, dt, clips: vec![], moving: false, tip: None, note: None, wake: None }
+        // What a click or key changes may already be drawn the old way in this frame: show it in the next.
+        let moving = i.acts();
+        Ui { g, m, t, i, area, layer: 0, enabled: true, dt, clips: vec![], moving, tip: None, note: None, wake: None }
     }
 
     /// Finishes the frame. Returns whether to draw again: at once, or after some milliseconds.

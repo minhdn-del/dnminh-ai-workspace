@@ -130,6 +130,20 @@ function Theme([int] $light) {
     [void][Win]::SendMessageTimeoutW([IntPtr]0xffff, 0x1A, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref] $r)
 }
 
+# Above whatever else this machine has open, so clicks land where they should.
+function Raise([IntPtr] $h) { [void][Win]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x13); Start-Sleep -Milliseconds 200 }
+# A part of the window as a short text: the same text means the same picture.
+function Look([IntPtr] $h, [int] $x, [int] $y, [int] $w, [int] $t) {
+    $r = Rect $h
+    $b = New-Object System.Drawing.Bitmap $w, $t
+    $g = [System.Drawing.Graphics]::FromImage($b)
+    $g.CopyFromScreen($r.L + $x, $r.T + $y, 0, 0, $b.Size)
+    $s = New-Object IO.MemoryStream
+    $b.Save($s, [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $g.Dispose(); $b.Dispose()
+    [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($s.ToArray()), 0, 6)
+}
+
 # ---- A Downloads folder nobody has looked after for a while. ----
 $down = Join-Path $env:USERPROFILE 'Downloads'
 $text = 'Nội dung của một file tải về. ' * 400
@@ -166,16 +180,21 @@ $code = @'
 using System; using System.Threading;
 [assembly: System.Reflection.AssemblyTitle("PhotoSync")]
 [assembly: System.Reflection.AssemblyProduct("PhotoSync")]
-static class P { static byte[][] a; static void Main() {
-    a = new byte[900][]; var r = new Random(1);
+static class P { static byte[][] a; static void Main(string[] args) {
+    a = new byte[args.Length > 0 ? 300 : 900][]; var r = new Random(1);
     // Half noise, half zeros: about what the memory of real programs compresses to.
     for (int i = 0; i < a.Length; i++) { a[i] = new byte[1 << 20]; var b = new byte[2048]; for (int k = 0; k < 1 << 20; k += 4096) { r.NextBytes(b); Buffer.BlockCopy(b, 0, a[i], k, 2048); } }
+    // At work without looking at its memory again: only the CPU tells that it is busy.
+    for (long n = 0; args.Length > 0; n++) if (n < 0) break;
     Thread.Sleep(Timeout.Infinite); GC.KeepAlive(a);
 } }
 '@
 $env:CODE = $code; $env:TARGET = $idle
 powershell -NoProfile -Command 'Add-Type -TypeDefinition $env:CODE -OutputAssembly $env:TARGET -OutputType WindowsApplication'
 Start-Process $idle
+$busy = Join-Path $env:LOCALAPPDATA 'Programs\ClipRender\ClipRender.exe'
+New-Item -ItemType Directory -Force (Split-Path $busy) | Out-Null
+Copy-Item $idle $busy
 
 Write-Host "        modes: $([Win]::Resolution(1920, 1200))"
 Start-Sleep -Milliseconds 800
@@ -191,6 +210,8 @@ foreach ($i in 1..8) {
     Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 1500
 }
+(New-Object -ComObject Shell.Application).MinimizeAll()
+Start-Sleep -Milliseconds 1000
 Shot 'desktop'
 Note 'Windows' ((Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version)
 Note 'Screen' "$width x $height"
@@ -218,6 +239,7 @@ Start-Process $Setup
 Check 'the installer opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 10)
 Start-Sleep -Milliseconds 700
 $h = Window 'DNMINH.Care.Setup'
+Raise $h
 Shot 'setup' $h
 $r = Rect $h
 $t = Get-Date
@@ -244,7 +266,7 @@ function Tap([int] $x, [int] $y) { $r = Rect $h; $s = [Win]::Click($r.L + $x, $r
 $growth = Join-Path $env:LOCALAPPDATA 'DNMINH Care\growth.json'
 $t = Get-Date
 Go 'space'
-while (-not (Test-Path $growth) -and ((Get-Date) - $t).TotalSeconds -lt 180) { Start-Sleep -Milliseconds 500; Shot 'measuring' $h }
+while (-not (Test-Path $growth) -and ((Get-Date) - $t).TotalSeconds -lt 420) { Start-Sleep -Milliseconds 500; Shot 'measuring' $h }
 Note 'Measuring the disks (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
 Check 'the disks get measured' (Test-Path $growth)
 Start-Sleep -Milliseconds 500
@@ -278,9 +300,13 @@ Start-Sleep -Seconds 4
 Measure-App 'Open' 10
 
 # ---- Hand back idle memory. ----
-function Held { $p = Get-Process PhotoSync -ErrorAction SilentlyContinue; if ($p) { [int]($p.WorkingSet64 / 1MB) } else { 0 } }
+function Held([string] $name = 'PhotoSync') { $p = Get-Process $name -ErrorAction SilentlyContinue; if ($p) { [int]($p.WorkingSet64 / 1MB) } else { 0 } }
 function Free { [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1KB) }
+$render = Start-Process $busy 'busy' -PassThru
+[void](Wait-For { (Held 'ClipRender') -gt 300 } 20)
+Start-Sleep -Seconds 5
 Note 'An idle program holds (MB)' (Held)
+Note 'A busy one holds (MB)' (Held 'ClipRender')
 $had = Free
 Shot 'optimize-before' $h
 Write-Host "        click: $(Tap 319 372)"
@@ -290,12 +316,17 @@ Note 'After "Tối ưu" it holds (MB)' (Held)
 Note 'More memory available (MB)' ((Free) - $had)
 Check 'the button takes memory from an idle program' ((Held) -lt 200)
 Check 'and leaves it running' (@(Get-Process PhotoSync -ErrorAction SilentlyContinue).Count -eq 1)
+Note 'The busy one still holds (MB)' (Held 'ClipRender')
+Check 'a program at work keeps its memory' ((Held 'ClipRender') -gt 290)
+Stop-Process -Id $render.Id
 
 # ---- Walk into a folder on the map and back. ----
 Go 'space:1'
 Start-Sleep -Milliseconds 900
+$was = Look $h 100 170 260 32
 [void](Tap 200 400)
 Shot 'map-inside' $h
+Check 'a tile of the map opens at once' ((Look $h 100 170 260 32) -ne $was)
 
 # ---- Remove the second copy of the film. ----
 Go 'space:2'
@@ -345,6 +376,7 @@ Start-Process $Setup
 Check 'the installer opens beside the app' (Wait-For { Shown 'DNMINH.Care.Setup' } 10)
 Start-Sleep -Milliseconds 700
 $s = Window 'DNMINH.Care.Setup'
+Raise $s
 Shot 'update' $s
 $r = Rect $s
 [void][Win]::Click(($r.L + $r.R) / 2, $r.B - 58)
