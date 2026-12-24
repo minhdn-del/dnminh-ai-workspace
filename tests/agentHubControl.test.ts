@@ -64,10 +64,11 @@ test('parallel work follows the machine unless the user sets a number',()=>{
 test('nothing is restricted until the user turns a switch on',()=>{
   const open=controls();
   assert.deepEqual([open.blockFull,open.blockConnections,open.defaultAccess],[false,false,'agent']);
-  // No count of rounds unless the user sets one; work moves between accounts and the user is told when it ends, until they say otherwise.
-  assert.deepEqual([open.rounds,open.rotate,open.notify],[0,'early',true]);
+  // No count of rounds unless the user sets one, and the user is told when work ends, until they say otherwise.
+  assert.deepEqual([open.rounds,open.notify],[0,true]);
   assert.deepEqual([controls({rounds:40}).rounds,controls({rounds:7}).rounds,controls({rounds:-1}).rounds],[40,0,0]);
-  assert.deepEqual([controls({rotate:'spent'}).rotate,controls({rotate:'never'}).rotate,controls({rotate:'x' as never}).rotate],['spent','never','early']);
+  // Moving to another account is a switch on each session, off until the user turns it on. A saved global setting is dropped.
+  assert.ok(!('rotate' in controls({rotate:'early'} as never)));
   assert.equal(controls({notify:false}).notify,false);
   assert.equal(controls({defaultAccess:'full'}).defaultAccess,'full');
   // A saved default of "read" or anything unknown is an old setting. New sessions are never read-only.

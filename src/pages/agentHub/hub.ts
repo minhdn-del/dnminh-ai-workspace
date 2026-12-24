@@ -3,8 +3,9 @@
 // The engine has one job: pass the user's words to the AI unchanged, show what
 // the AI does, and carry out what the AI asks the Workspace for (sessions on
 // other accounts, another folder, a repo lookup). It never reads the prompt to
-// decide on the AI's behalf. The only limits left are switches and numbers the
-// user set in Điều hành and on the board.
+// decide on the AI's behalf; the one thing it looks for is the user asking, in
+// so many words, for work to move between accounts. The only limits left are
+// switches and numbers the user set.
 import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,transientRead,workerLimit} from './control';
 import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
 import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
@@ -15,8 +16,8 @@ import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
 import {groupOf,projectKey,setProjectLead,titleFrom} from './coordination';
-import {accountStatus,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,grantOf,handoffText,low,nextReset,normalizeAccess,parseDirectives,
-  pickAccounts,pool,quotaError,resultsMessage,signature,successor,visibleText,workerBrief,
+import {accountStatus,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
+  pickAccounts,pool,quotaError,resultsMessage,signature,successor,switchRequest,visibleText,workerBrief,
   type Access,type Assignment,type Grant,type Line,type Parsed,type Report} from './workspace';
 import {activeControls,approve,approvedInputs,clean,editCard,flushed,initOps,ops,persist,projectNotes,ready,reserveTurn,signal,
   type Card,type Reminder} from './operations';
@@ -69,6 +70,8 @@ export type Session = {
   assigned?: Access;
   network: boolean;
   auto: boolean;
+  /** Whether work may move to another account by itself. Off unless the user turns it on for this session. */
+  autoSwitch?: boolean;
   /** Claude tools the user allowed for the rest of this session. */
   allowed?: string[];
   /** Fingerprint of the Workspace context the current thread already has. */
@@ -221,6 +224,7 @@ function restore(): Board {
             title: text(x.title),
             network: x.network !== false,
             auto: x.auto === true,
+            autoSwitch: x.autoSwitch === true || undefined,
             allowed: Array.isArray(x.allowed) ? x.allowed.filter(t => typeof t === 'string').slice(-40) : undefined,
             briefed: text(x.briefed) || undefined,
             updated:typeof x.updated==='number'?x.updated:undefined,
@@ -254,7 +258,7 @@ function update(change: Partial<Board>, save = false) {
   if (save)
     try {
       const sessions = board.sessions.map(
-        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, updated, access, assigned, network, auto, allowed, briefed }) => ({
+        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, updated, access, assigned, network, auto, autoSwitch, allowed, briefed }) => ({
           id,
           updated,
           hideSend,sendMode,
@@ -269,7 +273,7 @@ function update(change: Partial<Board>, save = false) {
           space,
           model,
           effort,
-          access, assigned, network, auto, allowed, briefed,
+          access, assigned, network, auto, autoSwitch, allowed, briefed,
         }),
       );
       localStorage.setItem(storageKey, JSON.stringify({ sessions, folder: board.folder, removed: board.removed, control: board.control }));
@@ -335,6 +339,31 @@ export function patch(id: string, change: Partial<Session>, save = false) {
     if(s.model!==next.model)next.speed=undefined;
     return next;
   }) }, save);
+}
+/** The session whose switch counts: the one this is a sub-session of, while it is open, otherwise itself. */
+function switchHolder(s?: Session) {
+  return (s?.branch && session(s.branch.owner)) || s;
+}
+/** Whether work may move to another account. */
+export function allowsSwitch(s?: Session) {
+  return !!switchHolder(s)?.autoSwitch;
+}
+export function setAutoSwitch(id: string, on: boolean) {
+  const holder = switchHolder(session(id));
+  if (!holder) return;
+  // The whole team changes together, so each keeps the choice if the main session is closed.
+  // A wait for "the first account back" was worked out for the old choice.
+  for (const row of board.sessions.filter(x => x.id === holder.id || x.branch?.owner === holder.id))
+    patch(row.id, {autoSwitch: on || undefined, quotaBack: undefined}, true);
+}
+/** The user may also turn the switch on or off in words. Only their own words are passed in here. */
+function heed(id: string, words: string) {
+  const wanted = switchRequest(words), s = session(id);
+  if (wanted === undefined || !s || wanted === allowsSwitch(s)) return;
+  setAutoSwitch(id, wanted);
+  say(id, [{type: 'note', text: wanted
+    ? 'Đã bật tự đổi tài khoản theo tin nhắn của bạn. Nếu không muốn, bỏ tích “Tự đổi tk” dưới ô soạn tin.'
+    : 'Đã tắt tự đổi tài khoản theo tin nhắn của bạn.'}], {}, true);
 }
 /** One confirmation when a session is given full access, not one per message. */
 export function setAccess(id: string, access: Grant) {
@@ -624,6 +653,7 @@ export function sendChat(s:Session,_a?:Identity){
   if(now.files?.length)return tell('Đợi lượt này xong rồi gửi tệp đính kèm.');
   if(command(now,false))return;
   const text=now.draft.trim();
+  heed(now.id,text);
   if(!now.sendMode&&calling.has(now.id)&&!now.ticket&&kindOfKey(now.key)!=='agy'){
     // Like typing while the CLI works: the running turn takes the message in at its next step.
     patch(now.id,{draft:'',steering:[...(now.steering||[]),text]});
@@ -794,14 +824,15 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   const refused = reserveTurn(a);
   if (refused) return {ok: false, error: refused, partial: '', stopped: false};
   const source = o.label ? s.key.toUpperCase() + ' · ' + o.label : '';
+  const moving = allowsSwitch(s);
   let context = '', key = '';
   if (a.kind !== 'agy') {
     if (o.brief) { context = o.brief(a, s, access); key = fingerprint(context); }
     else {
       const around = {
-        account: a, folder: s.folder, repo: s.repo, access, title: s.title, accounts: board.accounts, busy: busyKeys(id),
+        account: a, folder: s.folder, repo: s.repo, access, title: s.title, accounts: moving ? board.accounts : [a], busy: busyKeys(id),
         projects: knownProjects(), notes: projectNotes(s.folder), preference: preferences[policy.strategy],
-        free: Math.max(0, maxSessions - board.sessions.length + archiveRows().length), moves: policy.rotate !== 'never',
+        free: Math.max(0, maxSessions - board.sessions.length + archiveRows().length), moves: moving,
       };
       key = fingerprint(contextKey(around));
       // The same text is reused while nothing material changed, so the
@@ -939,9 +970,9 @@ function transfer(id: string, next: Identity, why: string, o: Options) {
   return {from, reason: why};
 }
 /**
- * One message to the AI, on whichever account can take it. When the session's
- * account is out of quota the conversation moves to the next account and
- * carries on, so the user never has to stop and restart by hand.
+ * One message to the AI, on the session's account. When the user has let work
+ * move, an account that is running out hands the conversation to the next one
+ * and it carries on, so a long run does not stop while nobody is watching.
  */
 async function turn(id: string, text: string, o: Options): Promise<Outcome> {
   const tried = new Set<string>();
@@ -953,11 +984,11 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     const a = accountOf(s);
     const others = () => a ? successor(a, board.accounts, tried, busyKeys(id))
       : pool(board.accounts).find(x => x.kind !== 'agy' && !tried.has(signature(x)));
-    // When work moves to another account is the user's choice in Điều hành.
-    const moving = activeControls().rotate;
-    const trouble = !a || !available(a) ? 'tài khoản chưa sẵn sàng' : moving === 'early' && low(a) ? 'sắp hết hạn mức' : '';
+    // Work only moves when the user let it: a tick on the session, or asking for it in words.
+    const moving = allowsSwitch(s);
+    const trouble = !a || !available(a) ? 'tài khoản chưa sẵn sàng' : moving ? leaving(a) : '';
     if (trouble) {
-      const next = moving === 'never' ? undefined : others();
+      const next = moving ? others() : undefined;
       if (next) { moved = transfer(id, next, trouble, o); continue; }
       if (!a || !available(a))
         return {ok: false, error: 'Tài khoản ' + s.key.toUpperCase() + ' chưa sẵn sàng. Hãy đăng nhập lại hoặc chọn tài khoản khác.', partial, stopped: false};
@@ -974,10 +1005,12 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     if (quotaError(out.error)) {
       const now = board.accounts.find(x => signature(x) === signature(a!));
       if (now?.kind === 'codex') await checkUsage(now);
-      const next = moving === 'never' ? undefined : others();
+      // Asked again: the user may have turned the switch on while the turn was running.
+      const may = allowsSwitch(session(id));
+      const next = may ? others() : undefined;
       if (next && !halted(id) && session(id)) { moved = transfer(id, next, 'hết hạn mức', o); continue; }
-      // Nobody is left. Say when the first account is back so the user can pick the work up then.
-      return {...out, partial, quotaBack: nextReset(board.accounts)};
+      // Nobody is left, or the work may not move. Say when it can be picked up again.
+      return {...out, partial, quotaBack: nextReset(may ? board.accounts : board.accounts.filter(x => keyOf(x) === keyOf(a!)))};
     }
     return {...out, partial};
   }
@@ -1025,6 +1058,8 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     // The user's own message runs with the session's access, not with what an earlier task was given.
     assigned: undefined,
   });
+  // A card carries earlier AI results along with the goal, so only the person's own parts are read.
+  heed(id, opts.card ? [opts.card.goal, opts.card.feedback].filter(Boolean).join('\n') : opts.alarm ? opts.alarm.text : typed ? body : '');
   state.feed.status('Đang kết nối');
   const directs = () => kindOfKey(session(id)?.key || '') !== 'agy';
   let final: string | undefined, replied = false;
@@ -1102,7 +1137,8 @@ function handOut(id: string, state: Live, parts: string[]) {
 type FolderInfo = {exists: boolean; root: string};
 async function execute(id: string, parsed: Parsed, state: Live, card?: Card) {
   const tasks = parsed.directives.flatMap(d => d.kind === 'delegate' ? d.tasks : []);
-  const plan = tasks.length ? pickAccounts(tasks, board.accounts, accountOf(session(id)), busyKeys(id)) : [];
+  const own = accountOf(session(id)), moving = allowsSwitch(session(id));
+  const plan = tasks.length ? pickAccounts(tasks, moving || own ? board.accounts : [], own, busyKeys(id), moving ? undefined : own) : [];
   const parts = parsed.directives.flatMap(d => d.kind === 'open' ? ['Mở ' + short(d.folder)] : d.kind === 'find' ? ['Tìm “' + d.query + '”'] : []);
   if (plan.length) parts.push('Giao ' + plan.length + ' phần việc: ' + describeTasks(plan));
   const row = handOut(id, state, parts.length ? parts : ['Báo lại cho AI lệnh chưa đọc được']);
@@ -1121,7 +1157,8 @@ async function execute(id: string, parsed: Parsed, state: Live, card?: Card) {
   // results, as a message typed in a terminal would.
   const typed = session(id);
   const added = !state.stopped && typed && !typed.sendMode ? (typed.queuedMessages || []).map(m => m.text) : [];
-  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(board.accounts, busyKeys(id)), added});
+  const shown = allowsSwitch(session(id)) ? board.accounts : board.accounts.filter(a => keyOf(a) === session(id)?.key);
+  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(shown, busyKeys(id)), added});
   // Changed in place so the progress feed stays attached to this row.
   row.detail = message;
   const now = session(id);
@@ -1215,7 +1252,7 @@ async function delegate(id: string, plan: Assignment[], state: Live, card?: Card
     const access = capAccess(p.task.access, ceiling);
     const choice = usable(p.account, p.task.model, p.task.effort);
     const job: TeamJob = {id: group, owner: id, role: 'worker'};
-    const shared = {job, branch, access: lead.access, assigned: access, goal: p.task.task.slice(0, 300), step: 'Đang xếp hàng', accepted: false,
+    const shared = {job, branch, access: lead.access, autoSwitch: lead.autoSwitch, assigned: access, goal: p.task.task.slice(0, 300), step: 'Đang xếp hàng', accepted: false,
       ...(choice.model ? {model: choice.model, effort: choice.effort, routedModel: choice.model, routedEffort: choice.effort || undefined} : {})};
     const old = again[i];
     if (old) { patch(old.id, shared); rows[i] = old.id; continue; }
@@ -1419,7 +1456,7 @@ export async function separate(id:string) {
   try {
     const created=await hub<{folder:string}>({action:'worktree',folder:s.folder,head:s.repo.head,group:s.repo.group,confirm:true});
     if(board.sessions.length>=maxSessions) return tell('Đã tạo thư mục ' + created.folder + '. Đóng bớt phiên để sử dụng.');
-    const row={...fresh(s.key,created.folder,s.access),network:s.network,auto:s.auto};
+    const row={...fresh(s.key,created.folder,s.access),network:s.network,auto:s.auto,autoSwitch:s.autoSwitch};
     update({sessions:[...board.sessions,row],focus:row.id,focusProject:row.folder,view:'agents',notice:'Đã tạo ' + created.folder},true);
     void inspect(row.folder);
   } catch(e) {tell(String(e));} finally {patch(id,{loading:false});}
@@ -1439,7 +1476,7 @@ export async function loadHistory(id:string){
 }
 export function alternative(s:Session,a:Identity){
   if (board.sessions.length>=maxSessions || !available(a) || !board.accounts.includes(a)) return tell('Hãy kiểm tra tài khoản hoặc đóng bớt phiên.');
-  const row={...fresh(keyOf(a),s.folder,s.access),repo:s.repo,network:s.network,auto:s.auto};
+  const row={...fresh(keyOf(a),s.folder,s.access),repo:s.repo,network:s.network,auto:s.auto,autoSwitch:s.autoSwitch};
   update({sessions:[...board.sessions,row],focus:row.id,focusProject:row.folder,view:'agents',notice:'Đã mở phiên riêng. Nội dung cũ vẫn ở phiên trước.'},true);
 }
 

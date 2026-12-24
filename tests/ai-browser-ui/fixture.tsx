@@ -453,6 +453,12 @@ Object.assign(window, {showTurnProgress(){
          (menu.querySelector('input[type=checkbox]') as HTMLInputElement).checked)throw Error('The session offers full access as a switch, and nothing read-only');
       (menu.querySelector('header button') as HTMLButtonElement).click();
       await waitUntil(()=>!document.querySelector('.cb-popup'),'access menu closed');
+      // Moving between accounts is off until the user ticks it. Everything below that uses tk2 needs the tick.
+      const switching=()=>document.querySelector<HTMLInputElement>('.cb-switch input');
+      await waitUntil(()=>!!switching(),'the switch under the message box');
+      if(switching()!.checked||session(id)!.autoSwitch)throw Error('Switching accounts must start off');
+      switching()!.click();
+      await waitUntil(()=>!!switching()!.checked&&session(id)?.autoSwitch===true,'the tick turns switching on');
       const start=requests.length,rows=stored().length;
       const job=run(id);
       await waitUntil(()=>!!mine(),'lead request');

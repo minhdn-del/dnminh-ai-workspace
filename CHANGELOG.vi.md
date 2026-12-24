@@ -6,8 +6,9 @@
 
 - Agent Hub làm việc như chính Codex CLI và Claude Code. Prompt của bạn đến AI nguyên văn, cùng đầy đủ công cụ, MCP, skill và cơ chế xin phép của CLI. Lệnh, chỉnh sửa tệp, tìm kiếm và tóm tắt suy luận hiện trực tiếp.
 - Phiên bạn làm việc không còn mức chỉ đọc. AI tự làm trong thư mục dự án và hỏi trước khi vượt ra ngoài, hoặc bạn bật Toàn quyền. Trả lời yêu cầu cấp phép bằng Từ chối, Cho phép một lần hoặc Không hỏi lại. Khi AI hỏi lại, chọn một phương án hoặc gõ câu trả lời.
-- AI tự quyết định khi nào chia việc cho các tài khoản của bạn, mỗi phần việc dùng quyền và mô hình nào, khi nào tìm hoặc mở thư mục dự án và đặt tên phiên. Workspace thực hiện, trả kết quả kèm hạn mức mới nhất của từng tài khoản và chuyển sang tài khoản kế tiếp khi một tài khoản hết hạn mức.
-- Khi mọi tài khoản đều hết hạn mức, Workspace báo tài khoản nào hồi lại sớm nhất. Bấm một lần để hẹn làm tiếp vào lúc đó.
+- AI tự quyết định khi nào chia việc cho các tài khoản của bạn, mỗi phần việc dùng quyền và mô hình nào, khi nào tìm hoặc mở thư mục dự án và đặt tên phiên. Workspace thực hiện, và trả kết quả kèm hạn mức mới nhất của từng tài khoản.
+- Tự đổi tài khoản mặc định tắt, bật riêng cho từng phiên: tích ô "Tự đổi tk" dưới ô soạn tin, hoặc nói trong tin nhắn (ví dụ "tự động đổi tk"). Dùng cho việc chạy lâu hay qua đêm: hội thoại chuyển sang tài khoản kế tiếp khi hạn mức 5 giờ còn 5% hoặc khi đã hết một hạn mức; riêng hạn mức tuần gần cạn thì chưa chuyển. Khi tắt, phiên và mọi phiên con ở nguyên tài khoản bạn chọn.
+- Khi các tài khoản mà phiên được dùng đã hết hạn mức, Workspace báo lúc nào làm tiếp được. Bấm một lần để hẹn làm tiếp vào lúc đó.
 - Tin nhắn gửi khi AI đang làm được đưa vào lượt đang chạy, như trong CLI. Nếu AI chính đang chờ các phiên con, tin của bạn đến AI cùng với kết quả của chúng. Xếp hàng và Ngắt và gửi vẫn có trong nút cách gửi.
 - Gõ `/compact` để tóm tắt hội thoại và giải phóng ngữ cảnh, `/new` hoặc `/clear` để bắt đầu hội thoại trống trong cùng phiên. Hai lệnh này cũng có ở nút Ngữ cảnh.
 - Hồ sơ Codex dùng API key hoặc nhà cung cấp mô hình riêng dùng được mà không cần đăng nhập ChatGPT.
@@ -17,7 +18,7 @@
 - `/resume` tiếp tục một hội thoại mà Codex hoặc Claude Code đã lưu cho thư mục đang chọn. `/rewind` (Codex) đưa hội thoại về trước một tin nhắn để sửa và gửi lại. `/export`, hoặc nút **.md** trên đầu phiên, xuất hội thoại cùng các bước ra tệp Markdown (.md).
 - Hội thoại và các bước được giữ lại khi mở lại ứng dụng. Khi cửa sổ không ở phía trước, Workspace báo bằng thông báo hệ thống lúc một lượt xong hoặc AI cần bạn duyệt.
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
-- Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo. Bạn chọn việc chuyển sang tài khoản khác trước khi hết hạn mức, khi đã hết, hoặc không bao giờ.
+- Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
 ## [2.0.0] - 2026-12-20
 

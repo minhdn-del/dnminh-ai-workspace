@@ -64,7 +64,7 @@ import {
   type Session,
 } from './hub';
 import './hub.css';
-import {accessDetail,accessLabel} from './workspace';
+import {accessDetail,accessLabel,shortLeft,spent} from './workspace';
 import {effectiveAccess} from './control';
 import {Worktrees} from './Worktrees';
 import { candidates, focusTarget, leadFor, railOrder, remaining } from './coordination';
@@ -557,7 +557,7 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
   const [only,filter]=useState<typeof filters[number][0]>('all');
   const review=view==='review';
   if(view==='usage')return <div className="ws-page">
-    <div className="ws-heading"><div><h2>Hạn mức</h2><p>Phần còn lại do từng CLI báo về. Cách chuyển việc khi một tài khoản hết hạn mức nằm trong Điều hành.</p></div>
+    <div className="ws-heading"><div><h2>Hạn mức</h2><p>Phần còn lại do từng CLI báo về. Muốn app tự đổi tài khoản thì tích “Tự đổi tk” dưới ô soạn tin của phiên.</p></div>
       <button className="outlined" onClick={refresh} disabled={refreshing||!!checking.length}><RefreshCw className={refreshing?'dh-spin':''}/> Làm mới</button></div>
     <div className="ws-list">{accounts.map(a=><div className="ws-row" key={keyOf(a)}>
       {logo(a,22)}<div><b>{nameOf(a.kind)} {a.slot.toUpperCase()}</b><small>{state(a)}</small></div>
@@ -858,14 +858,14 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         stick.current=true;setAway(false);follow();
       }}><ChevronDown/>Về mới nhất</button>}
       {suggestion&&<button className="tm-low" onClick={()=>alternative(s,suggestion)} title="Mở ngay một phiên riêng trên tài khoản này">
-        Sắp hết hạn mức · Sẽ tự chuyển sang {keyOf(suggestion).toUpperCase()} còn {remaining(suggestion)}% khi cần <ChevronRight/>
+        {spent(a)?'Đã hết hạn mức':'Sắp hết hạn mức 5 giờ'} · {s.autoSwitch?'Sẽ tự chuyển sang':'Mở phiên riêng trên'} {keyOf(suggestion).toUpperCase()} còn {shortLeft(suggestion)??remaining(suggestion)}%{s.autoSwitch?' khi cần':''} <ChevronRight/>
       </button>}
-      {!suggestion&&s.quotaBack&&s.quotaBack.at>Date.now()&&!s.running&&!s.job&&<button className="tm-low" onClick={()=>resumeWhenBack(s.id)}
-        title="Workspace gửi tin đang soạn, hoặc lời nhắn làm tiếp, khi tài khoản đầu tiên có lại hạn mức">
-        Mọi tài khoản đã hết hạn mức · Hẹn làm tiếp lúc {new Date(s.quotaBack.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} khi {s.quotaBack.key.toUpperCase()} hồi lại <ChevronRight/>
+      {(!suggestion||!s.autoSwitch)&&s.quotaBack&&s.quotaBack.at>Date.now()&&!s.running&&!s.job&&<button className="tm-low" onClick={()=>resumeWhenBack(s.id)}
+        title="Workspace gửi tin đang soạn, hoặc lời nhắn làm tiếp, khi có lại hạn mức">
+        {s.autoSwitch?'Mọi tài khoản':s.quotaBack.key.toUpperCase()} đã hết hạn mức · Hẹn làm tiếp lúc {new Date(s.quotaBack.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}{s.autoSwitch?' khi '+s.quotaBack.key.toUpperCase()+' hồi lại':''} <ChevronRight/>
       </button>}
       {!suggestion&&!s.quotaBack&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
-        Còn {remaining(a)}% · Xem tài khoản <ChevronRight/>
+        Còn {remaining(a)}% hạn mức {(shortLeft(a)??100)<=10?'5 giờ':'tuần'} · Xem tài khoản <ChevronRight/>
       </button>}
       {(s.dispatchError||s.distribution)&&<div className="dh-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
@@ -1040,8 +1040,8 @@ export default function AgentHubPage() {
               pending: b.refreshing,
               error: 'Không tìm thấy hồ sơ',
             };
-            const suggested=(remaining(a)??100)<=10 && !s.job && !s.running
-              ? matches.find(x=>!same(x,a)&&(remaining(x)??0)>10):undefined;
+            const suggested=((shortLeft(a)??100)<=10||spent(a)) && !s.job && !s.running
+              ? matches.find(x=>!same(x,a)&&(remaining(x)??0)>0&&(shortLeft(x)??100)>10):undefined;
             return <Pane key={s.id} s={s} a={a} onAccounts={openAccounts} control={s.id===b.control} suggestion={suggested}
               multiple={b.sessions.length > 1} focus={!!b.focus} own={b.commands?.[a.kind]} />;
           })}

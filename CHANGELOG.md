@@ -8,8 +8,9 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 
 - Agent Hub now works like the Codex and Claude Code CLIs. Your prompt reaches the AI word for word, with the CLI's own tools, MCP servers, skills and approvals. Commands, file edits, searches and reasoning summaries appear live.
 - Sessions you work in are no longer read-only. The AI works inside the project and asks before going further, or you turn on Full access. Answer an approval with Deny, Allow once or Don't ask again, and answer the AI's own questions by picking an option or typing.
-- The AI decides when to split work across your accounts, which access and model each part gets, when to find or open a project folder and how to name the session. Workspace carries it out, returns the results with each account's current quota and continues on the next account when one runs out.
-- When every account is out of quota, Workspace shows which one is back first. One click schedules the rest of the work for that time.
+- The AI decides when to split work across your accounts, which access and model each part gets, when to find or open a project folder and how to name the session. Workspace carries it out, and returns the results with each account's current quota.
+- Switching accounts by itself is off unless you turn it on for a session: tick "Tự đổi tk" under the message box, or say so in your message (for example "tự động đổi tk"). Meant for long or overnight runs, it moves the conversation to the next account when the 5-hour limit has 5% left or a limit is used up; a nearly used weekly limit alone does not move it. While off, the session and everything it delegates stay on the account you chose.
+- When the accounts a session may use are out of quota, Workspace shows when work can go on. One click schedules the rest of the work for that time.
 - A message sent while the AI is working joins the running turn, as in the CLI. If the lead AI is waiting for other sessions, it reads your message together with their results. Queue and Interrupt remain in the send menu.
 - Type `/compact` to summarise the conversation and free context, and `/new` or `/clear` to start an empty conversation in the same session. Both are also under the Context button.
 - Codex profiles that use an API key or their own model provider work without a ChatGPT sign-in.
@@ -19,7 +20,7 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - `/resume` continues a conversation that Codex or Claude Code saved for the selected folder. `/rewind` (Codex) takes the conversation back to before a message so you can change it and send it again. `/export`, or the **.md** button at the top of the session, saves the conversation and its steps as a Markdown (.md) file.
 - Conversations and their steps are kept when the app restarts. When the window is in the background, a system notification tells you that a turn has finished or that the AI needs your approval.
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
-- Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report. You choose whether work moves to another account before the quota runs out, once it has, or never.
+- Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
 ## [2.0.0] - 2026-12-20
 

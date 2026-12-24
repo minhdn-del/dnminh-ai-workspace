@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Brain,CalendarClock,Check,ChevronDown,Clock3,CornerDownRight,Layers,Paperclip,Plug,Search,ShieldCheck,Square,Trash2,X,Zap} from 'lucide-react';
-import {attach,canAttach,connections,patch,addReminder,changeReminder,keyOf,setAccess,type Session,type Identity} from './hub';
+import {attach,canAttach,connections,patch,addReminder,changeReminder,keyOf,setAccess,setAutoSwitch,allowsSwitch,type Session,type Identity} from './hub';
 import {activeControls,useOps} from './operations';
 import {effectiveAccess} from './control';
 import {accessDetail} from './workspace';
@@ -55,6 +55,8 @@ export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}
     {!agy&&button('speed',<Zap/>,speedName(s.speed),locked)}
     {!agy&&button('access',<ShieldCheck/>,access,!!s.loading)}
     {!agy&&button('server',<Plug/>,'')}
+    {!agy&&<label className="cb-switch" title="Cho phiên này tự chuyển sang tài khoản khác khi hạn mức 5 giờ còn 5%, hoặc khi đã hết hạn mức. Dùng cho việc chạy lâu hay qua đêm. Phiên con làm theo.">
+      <input type="checkbox" checked={allowsSwitch(s)} onChange={e=>setAutoSwitch(s.id,e.target.checked)}/>Tự đổi tk</label>}
    </div>
    {children}
    {pending.length>0&&button('queue',<Layers/>,String(pending.length))}

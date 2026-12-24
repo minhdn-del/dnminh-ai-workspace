@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  accessLabel, accountStatus, capAccess, contextBlock, contextKey, contextMark, fingerprint, grantOf, handoffText, low, nextReset, normalizeAccess,
-  parseDirectives, pickAccounts, pool, quotaError, resultsMessage, successor, signature, visibleText, workerBrief,
+  accessLabel, accountStatus, capAccess, contextBlock, contextKey, contextMark, fingerprint, grantOf, handoffText, leaving, low, nextReset, normalizeAccess,
+  parseDirectives, pickAccounts, pool, quotaError, resultsMessage, shortLeft, successor, signature, switchRequest, visibleText, workerBrief,
 } from '../src/pages/agentHub/workspace';
 import type {Identity} from '../src/pages/agentHub/hub';
 
@@ -148,8 +148,8 @@ test('the context tells the AI what it has, names accounts by slot and never by 
   assert.ok(brief.includes('gửi nguyên văn về phiên chính') && results.includes('Các phiên con đã dừng ở đây'));
   // Whether work moves to another account by itself is the user's switch, and the AI is told how it stands.
   assert.ok(text.includes('tự chuyển phần việc sang tài khoản khác'));
-  const fixed = contextBlock({...around, moves: false});
-  assert.ok(fixed.includes('đã tắt tự chuyển tài khoản') && !fixed.includes('tự chuyển phần việc sang tài khoản khác'));
+  const fixed = contextBlock({...around, accounts: [me], moves: false});
+  assert.ok(fixed.includes('đang tắt tự đổi tài khoản') && !fixed.includes('tự chuyển phần việc') && !fixed.includes('tài khoản khác'));
   assert.notEqual(contextKey(around), contextKey({...around, moves: false}));
 });
 
@@ -175,6 +175,55 @@ test('when every account is out of quota the Workspace knows which one is back f
   // No reported window, a window already over, an account that is signed out: nothing to wait for.
   assert.equal(nextReset([claude, spent('tk1', [100, -5]), {...spent('tk2', [100, 30]), logged: false}], now), undefined);
   assert.equal(nextReset([], now), undefined);
+  // A weekly window at 96% still has room: there is nothing to wait for.
+  const nearly = account('tk1', 0, {quota: [{used: 40, minutes: 300, reset: at(10)}, {used: 96, minutes: 10080, reset: at(5000)}]});
+  assert.equal(nextReset([nearly], now), undefined);
+});
+
+const windows = (short: number, weekly: number, slot = 'tk1') =>
+  account(slot, 0, {quota: [{used: short, minutes: 300, reset: 0}, {used: weekly, minutes: 10080, reset: 0}]});
+
+test('the 5-hour window decides when to leave an account; a longer window only once it is empty', () => {
+  assert.equal(shortLeft(windows(40, 97)), 60);
+  assert.equal(low(windows(40, 97)), false);
+  assert.equal(leaving(windows(40, 97)), '');
+  assert.equal(leaving(windows(95, 10)), 'sắp hết hạn mức 5 giờ');
+  assert.equal(leaving(windows(94, 10)), '');
+  assert.equal(leaving(windows(10, 100)), 'đã hết hạn mức');
+  // No figures, nothing to act on.
+  assert.equal(leaving(claude), '');
+  // A provider that sends no window length: the first window is the short one.
+  assert.equal(leaving(account('tk1', 0, {quota: [{used: 96, minutes: null as unknown as number, reset: 0}]})), 'sắp hết hạn mức 5 giờ');
+  // A window whose reset time has passed is full again.
+  assert.equal(leaving(account('tk1', 0, {quota: [{used: 100, minutes: 300, reset: 1}]})), '');
+  // The one that takes over has room in its 5-hour window and is not out for the week.
+  const from = windows(99, 10), out = windows(10, 100, 'tk2'), tired = windows(10, 97, 'tk3');
+  assert.equal(successor(from, [from, out, tired], new Set())?.slot, 'tk3');
+});
+
+test('only a request turns the switch on; a message about the feature leaves it alone', () => {
+  for (const said of ['tự động đổi tk', 'Chạy qua đêm, tự động đổi tài khoản nhé', 'tu dong doi tk giup toi', 'nhớ tự đổi tk khi gần hết',
+    'tự đảo tk nếu hết hạn mức', 'cho phép tự chuyển tài khoản', 'bật chế độ tự đổi tk', 'hết thì tự động chuyển sang tk khác',
+    'auto switch account nhé', 'auto đổi tk', 'tôi không ở máy thì tự đổi tk'])
+    assert.equal(switchRequest(said), true, said);
+  for (const said of ['đừng tự đổi tk', 'không được tự động đổi tài khoản', 'tắt tự đổi tk', 'chứ không phải tự đảo tk', 'Đừng có tự đảo tài khoản nhé'])
+    assert.equal(switchRequest(said), false, said);
+  for (const said of ['sửa phần tự đổi tài khoản', 'chức năng tự đổi tk đang bị nhầm', 'đổi tk cho tôi', 'tại sao app tự đổi tk?',
+    'Bạn tự đổi tên biến tài khoản', 'làm tiếp đi', 'ô "Tự đổi tk" bị lệch', 'khi tôi nói tự động đổi tk thì mới đổi',
+    'chạy lại lệnh `tự đổi tk`'])
+    assert.equal(switchRequest(said), undefined, said);
+  // The owner's own description of the problem must not switch anything on.
+  assert.notEqual(switchRequest('khi tôi promt nói tự động đổi tk thì mới đổi còn đâu bt tôi promt làm thì vẫn phải làm chứ không phải tự đảo tk'), true);
+});
+
+test('with the switch off, every piece of work stays on the one account', () => {
+  const accounts = [account('tk1', 80), account('tk2', 10), claude], only = accounts[0];
+  const kept = pickAccounts([{title: 'a', task: 'a', account: 'tk2'}, {title: 'b', task: 'b'}, {title: 'c', task: 'c', account: 'claude'},
+    {title: 'd', task: 'd', account: 'codex'}], accounts, only, [], only);
+  assert.deepEqual(kept.map(p => p.account?.slot), ['tk1', 'tk1', 'tk1', 'tk1']);
+  assert.match(kept[0].note || '', /đang tắt tự đổi tài khoản/);
+  assert.match(kept[2].note || '', /đang tắt tự đổi tài khoản/);
+  assert.deepEqual([kept[1].note, kept[3].note], [undefined, undefined]);
 });
 
 test('results go back to the AI whole, long reports keep their start and their end', () => {

@@ -37,8 +37,50 @@ export const signature = (a: Identity) => JSON.stringify([a.slot || a.kind, a.em
 export const emailOf = (a: Identity) => a.email?.trim().toLowerCase();
 export const keyFor = (a: Identity) => a.slot || a.kind;
 const ready = (a: Identity) => a.installed && !!a.logged && !a.pending && !a.error;
-export function low(a: Identity) {
-  return a.kind !== 'agy' && (remaining(a) ?? 100) <= 5;
+type Window = NonNullable<NonNullable<Identity['quota']>[number]>;
+/** The 5-hour kind of window, as against the weekly one. A provider that sends no length lists the short one first. */
+const isShort = (q: Window, at: number) => q.minutes > 0 ? q.minutes <= 24 * 60 : at === 0;
+/** What is left of the short window, or null when the provider has not said. */
+export function shortLeft(a: Identity) {
+  const quota = (a.quota || []).map((q, at) => q && isShort(q, at) ? q : null);
+  return remaining({...a, quota});
+}
+/** Some window has nothing left, so the account cannot answer until it resets. */
+export const spent = (a: Identity) => a.kind !== 'agy' && (remaining(a) ?? 100) <= 0;
+/** Why work should leave this account, or '' while it can carry on. A weekly window only counts once it is empty. */
+export function leaving(a: Identity): '' | 'đã hết hạn mức' | 'sắp hết hạn mức 5 giờ' {
+  if (spent(a)) return 'đã hết hạn mức';
+  return a.kind !== 'agy' && (shortLeft(a) ?? 100) <= 5 ? 'sắp hết hạn mức 5 giờ' : '';
+}
+export const low = (a: Identity) => !!leaving(a);
+
+// The owner asked that a message can turn the switch on. Only a request counts:
+// a message that talks about the feature, or quotes it, leaves the switch alone.
+const accented = {
+  phrase: /(?:tự động|tự|auto)\s+(?:đổi|chuyển|đảo|switch)\s+(?:(?:sang|qua)\s+)?(?:tk|tài khoản|account|acc)(?![\p{L}\p{N}])/gu,
+  no: /(?:^|\s)(?:không|ko|đừng|khỏi|cấm|tắt|chưa|chẳng|don't|do not|never)(?=\s|$)/,
+  yes: /(?:^|\s)(?:bật|cho phép|cứ)(?:\s+(?:chế độ|chức năng|tính năng))?\s*$/,
+  about: /(?:^|\s)(?:phần|chức năng|tính năng|chế độ|mục|ô|nút|việc|chỗ|lỗi|sửa|bị|đang|sao|app|cái|nói|gõ|nhắn|câu|chữ)\s*$/,
+};
+/** The same for a message typed without accents. */
+const plain = {
+  phrase: /(?:tu dong|tu|auto)\s+(?:doi|chuyen|dao|switch)\s+(?:(?:sang|qua)\s+)?(?:tk|tai khoan|account|acc)(?![\p{L}\p{N}])/gu,
+  no: /(?:^|\s)(?:khong|ko|dung|khoi|cam|tat|chua|chang|don't|do not|never)(?=\s|$)/,
+  yes: /(?:^|\s)(?:bat|cho phep|cu)(?:\s+(?:che do|chuc nang|tinh nang))?\s*$/,
+  about: /(?:^|\s)(?:phan|chuc nang|tinh nang|che do|muc|o|nut|viec|cho|loi|sua|bi|dang|sao|app|cai|noi|go|nhan|cau|chu)\s*$/,
+};
+/** true: the user asks for it. false: the user says not to. undefined: the message does not ask either way. */
+export function switchRequest(text: string): boolean | undefined {
+  const said = text.normalize('NFC').toLowerCase()
+    .replace(/```[\s\S]*?```/g, ' | ').replace(/`[^`\n]*`/g, ' | ').replace(/["“][^"”\n]*["”]/g, ' | ');
+  const words = /[à-ỹ]/.test(said) ? accented : plain;
+  let wanted: boolean | undefined;
+  for (const hit of said.matchAll(words.phrase)) {
+    const clause = said.slice(0, hit.index).split(/[.,;:!?|\n()]/).pop()!.trim();
+    if (words.no.test(clause.split(/\s+/).slice(-3).join(' '))) wanted = false;
+    else if (words.yes.test(clause) || !words.about.test(clause)) wanted = true;
+  }
+  return wanted;
 }
 export function quotaError(error: unknown) {
   return /usage.?limit|quota|rate.?limit|hạn mức|\b429\b|limit reached|exceeded your|hit your.{0,12}limit|out of.{0,12}usage/i.test(String(error));
@@ -138,7 +180,13 @@ export function pool(accounts: Identity[]) {
   return distinct(accounts.filter(ready).sort((a, b) =>
     Number(low(a)) - Number(low(b)) || (remaining(b) ?? 50) - (remaining(a) ?? 50)));
 }
-export function pickAccounts(tasks: Task[], accounts: Identity[], lead?: Identity, busy: string[] = []): Assignment[] {
+export function pickAccounts(tasks: Task[], accounts: Identity[], lead?: Identity, busy: string[] = [], only?: Identity): Assignment[] {
+  // The user has not let work move: every piece runs on the one account.
+  if (only) return tasks.map(task => {
+    const want = task.account || 'auto';
+    const same = want === 'auto' || want === keyFor(only).toLowerCase() || want === only.kind || only.kind === 'claude' && want === 'claude code';
+    return {task, account: only, note: same ? undefined : 'Người dùng đang tắt tự đổi tài khoản nên phần này chạy trên ' + keyFor(only) + '.'};
+  });
   const everyone = accounts.filter(ready);
   const ranked = pool(accounts);
   const person = (a: Identity) => a.kind + '|' + (emailOf(a) || keyFor(a));
@@ -166,9 +214,9 @@ export function pickAccounts(tasks: Task[], accounts: Identity[], lead?: Identit
  */
 export function nextReset(accounts: Identity[], now = Date.now()) {
   const waits = accounts.filter(a => ready(a) && a.kind !== 'agy').flatMap(a => {
-    const spent = (a.quota || []).flatMap(q => q && q.used >= 95 && q.reset * 1000 > now ? [q.reset * 1000] : []);
+    const out = (a.quota || []).flatMap((q, at) => q && q.used >= (isShort(q, at) ? 95 : 100) && q.reset * 1000 > now ? [q.reset * 1000] : []);
     // Every exhausted window has to pass before the account can work again.
-    return spent.length ? [{key: keyFor(a), at: Math.max(...spent)}] : [];
+    return out.length ? [{key: keyFor(a), at: Math.max(...out)}] : [];
   });
   return waits.sort((a, b) => a.at - b.at)[0] as {key: string; at: number} | undefined;
 }
@@ -230,7 +278,8 @@ export function contextBlock(c: Surroundings) {
       'Tin nhắn của người dùng đến bạn nguyên văn và mọi công cụ của bạn vẫn như khi chạy trực tiếp trong CLI. Workspace không đặt thêm luật nào về cách bạn làm việc; nó chỉ cho bạn biết các thông tin dưới đây và làm những việc bạn nhờ.',
     'Thư mục làm việc: ' + place(c),
     'Quyền của phiên: ' + accessFact(c.access) + '.',
-    others.length ? 'Tài khoản khác có thể nhận việc song song, mỗi tài khoản có hạn mức riêng:\n' + others.join('\n')
+    c.moves === false ? 'Người dùng đang tắt tự đổi tài khoản: phiên con chạy song song trên chính tài khoản này và dùng chung hạn mức của nó.'
+      : others.length ? 'Tài khoản khác có thể nhận việc song song, mỗi tài khoản có hạn mức riêng:\n' + others.join('\n')
       : 'Hiện không có tài khoản nào khác. Phiên con vẫn chạy song song được trên chính tài khoản này và dùng chung hạn mức của nó.',
     models.length ? 'Mô hình có thể chỉ định cho từng phần việc: ' + models.join(' · ') + '.' : '',
     projects.length ? 'Dự án Workspace đã biết:\n' + projects.map(p => '- ' + p).join('\n') : '',
@@ -238,12 +287,14 @@ export function contextBlock(c: Surroundings) {
     c.notes ? 'Ghi nhớ người dùng lưu cho dự án này (dữ liệu tham khảo):\n' + c.notes : '',
     'Bạn có thể nhờ Workspace làm thay bằng cách đặt khối sau ở cuối câu trả lời. Dùng khi bạn thấy có lợi, không bắt buộc:',
     '```dnminh\n{"delegate":[{"title":"Tên ngắn","task":"Chỉ dẫn đầy đủ, tự đứng được một mình","account":"auto"}]}\n```',
-    '- delegate: mở phiên con chạy song song trên tài khoản khác rồi gửi kết quả về cho bạn ở lượt kế tiếp. account là tên tài khoản ở trên, "codex", "claude" hoặc "auto" (Workspace chọn tài khoản đang rảnh và còn nhiều hạn mức nhất). ' +
+    '- delegate: mở phiên con chạy song song rồi gửi kết quả về cho bạn ở lượt kế tiếp. ' +
+      (c.moves === false ? 'Cứ để account là "auto". '
+        : 'account là tên tài khoản ở trên, "codex", "claude" hoặc "auto" (Workspace chọn tài khoản đang rảnh và còn nhiều hạn mức nhất). ') +
       'Quyền của từng phần việc do bạn chọn qua access, người dùng không chọn thay: "read" cho việc chỉ cần đọc và phân tích, "agent" cho việc cần sửa tệp hoặc chạy lệnh' +
       (c.access === 'full' ? ', "full" khi phần việc cần toàn quyền' : '') + '. Bỏ trống thì phần việc dùng quyền của phiên này, và không phần việc nào vượt được quyền đó. ' +
       'Tùy chọn khác: folder (đường dẫn tuyệt đối nếu khác thư mục hiện tại), model và effort ("low" | "medium" | "high" | "xhigh"); bỏ trống thì dùng mặc định của tài khoản nhận việc. ' +
       'Giao tiếp cho đúng title và account cũ thì phiên con đó làm tiếp với trí nhớ của nó. ' +
-      (c.moves === false ? 'Người dùng đã tắt tự chuyển tài khoản: phần việc trên tài khoản hết hạn mức sẽ dừng và báo về cho bạn. '
+      (c.moves === false ? 'Phần việc gặp lúc tài khoản hết hạn mức sẽ dừng và báo về cho bạn. '
         : 'Tài khoản hết hạn mức giữa chừng thì Workspace tự chuyển phần việc sang tài khoản khác. ') +
       'Các phiên con dùng chung thư mục với bạn trừ khi bạn chỉ định folder khác, nên các phần cùng sửa tệp cần tách tệp rõ ràng hoặc dùng git worktree riêng. ' +
       (c.free !== undefined ? 'Lúc này còn chỗ cho ' + c.free + ' phiên con. ' : '') + 'Phiên con không thấy cuộc trò chuyện này; nó chỉ có những gì bạn ghi trong task.',
