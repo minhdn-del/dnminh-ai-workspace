@@ -18,7 +18,7 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - The message box works like the CLI's: `/` lists the commands (including the CLI's own), `@` finds files in the project, Up and Down bring back earlier messages, and Esc pressed twice stops the running turn.
 - `/resume` continues a conversation that Codex or Claude Code saved for the selected folder. `/rewind` (Codex) takes the conversation back to before a message so you can change it and send it again. `/export`, or the **.md** button at the top of the session, saves the conversation and its steps as a Markdown (.md) file.
 - Conversations and their steps are kept when the app restarts. When the window is in the background, a system notification tells you that a turn has finished or that the AI needs your approval.
-- Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 275 px), a floating message box, and an Activity page that shows what each session is doing.
+- Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report. You choose whether work moves to another account before the quota runs out, once it has, or never.
 
 ## [2.0.0] - 2026-12-20

@@ -16,7 +16,7 @@
 - Ô soạn tin làm việc như trong CLI: gõ `/` để xem các lệnh (gồm cả lệnh riêng của CLI), gõ `@` để tìm tệp trong dự án, ↑ và ↓ lấy lại tin đã gửi, nhấn Esc hai lần để dừng lượt đang chạy.
 - `/resume` tiếp tục một hội thoại mà Codex hoặc Claude Code đã lưu cho thư mục đang chọn. `/rewind` (Codex) đưa hội thoại về trước một tin nhắn để sửa và gửi lại. `/export`, hoặc nút **.md** trên đầu phiên, xuất hội thoại cùng các bước ra tệp Markdown (.md).
 - Hội thoại và các bước được giữ lại khi mở lại ứng dụng. Khi cửa sổ không ở phía trước, Workspace báo bằng thông báo hệ thống lúc một lượt xong hoặc AI cần bạn duyệt.
-- Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 275 px), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
+- Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo. Bạn chọn việc chuyển sang tài khoản khác trước khi hết hạn mức, khi đã hết, hoặc không bao giờ.
 
 ## [2.0.0] - 2026-12-20
