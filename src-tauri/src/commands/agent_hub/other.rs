@@ -291,6 +291,12 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         }
         "rate_limit_event"=>if let Some(quota)=claude_quota(&v["rate_limit_info"]){emit(quota)?},
         "system"=>match field(&v,"subtype"){
+            // What "/" offers in this CLI right now: its own commands, the project's and the installed skills.
+            "init" if main=>{
+                let names=v["slash_commands"].as_array().into_iter().flatten().filter_map(Value::as_str)
+                    .filter(|name|!name.is_empty()&&name.len()<=60).take(200).map(|name|format!("/{}",name.trim_start_matches('/'))).collect::<Vec<_>>();
+                if !names.is_empty(){emit(json!({"type":"commands","items":names}))?}
+            }
             "status" if v["status"]=="compacting"=>emit(json!({"type":"status","text":"Đang nén hội thoại"}))?,
             "compact_boundary"=>{
                 let meta=&v["compact_metadata"];

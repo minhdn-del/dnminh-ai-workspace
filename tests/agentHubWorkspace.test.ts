@@ -69,9 +69,13 @@ test('a malformed request is reported back to the AI instead of being guessed', 
   const unknown = parseDirectives(block('{"shell":"rm -rf /"}'));
   assert.equal(unknown.directives.length, 0);
   assert.match(unknown.errors[0], /chưa được hỗ trợ: shell/);
-  const many = parseDirectives(block(JSON.stringify({delegate: Array.from({length: 11}, (_, i) => ({task: 'việc ' + i}))})));
-  assert.ok(many.directives[0].kind === 'delegate' && many.directives[0].tasks.length === 8);
-  assert.match(many.errors[0], /tối đa 8/);
+  // A request for eleven pieces of work is taken whole: there is no ceiling apart from the sessions that fit.
+  const eleven = parseDirectives(block(JSON.stringify({delegate: Array.from({length: 11}, (_, i) => ({task: 'việc ' + i}))})));
+  assert.ok(eleven.directives[0].kind === 'delegate' && eleven.directives[0].tasks.length === 11);
+  assert.deepEqual(eleven.errors, []);
+  const many = parseDirectives(block(JSON.stringify({delegate: Array.from({length: 30}, (_, i) => ({task: 'việc ' + i}))})));
+  assert.ok(many.directives[0].kind === 'delegate' && many.directives[0].tasks.length === 24);
+  assert.match(many.errors[0], /mở được 24 phiên/);
   assert.match(parseDirectives(block('{"delegate":[{"title":"thiếu"}]}')).errors[0], /thiếu trường task/);
 });
 
@@ -136,6 +140,17 @@ test('the context tells the AI what it has, names accounts by slot and never by 
   const brief = workerBrief({account: claude, folder: 'D:/code/app', access: 'read', lead: 'TK1', goal: 'Sửa lỗi đăng nhập'});
   assert.ok(brief.startsWith(contextMark) && brief.includes('TK1') && brief.includes('Sửa lỗi đăng nhập'));
   assert.doesNotMatch(brief, /@example\.test|```dnminh/);
+  // What the Workspace sends is facts. It tells no AI how to think, what language to answer in or how to report.
+  const told = /Trả lời bằng|Hãy tự suy nghĩ|báo cáo cụ thể|Hãy tự đánh giá|Tối đa \d+ phần việc/;
+  const results = resultsMessage({reports: [{title: 'A', who: 'TK2', text: 'ok', ok: true}]});
+  for (const sent of [text, brief, results]) assert.doesNotMatch(sent, told);
+  assert.ok(text.includes('không đặt thêm luật nào') && text.includes('còn chỗ cho 5 phiên con'));
+  assert.ok(brief.includes('gửi nguyên văn về phiên chính') && results.includes('Các phiên con đã dừng ở đây'));
+  // Whether work moves to another account by itself is the user's switch, and the AI is told how it stands.
+  assert.ok(text.includes('tự chuyển phần việc sang tài khoản khác'));
+  const fixed = contextBlock({...around, moves: false});
+  assert.ok(fixed.includes('đã tắt tự chuyển tài khoản') && !fixed.includes('tự chuyển phần việc sang tài khoản khác'));
+  assert.notEqual(contextKey(around), contextKey({...around, moves: false}));
 });
 
 test('the AI learns which models each provider offers, and that one account can still run work side by side', () => {
@@ -170,7 +185,7 @@ test('results go back to the AI whole, long reports keep their start and their e
   for (const part of ['Đã mở 2 phiên.', 'sai JSON', 'Kiểm thử · TK2 · xong', 'Đạt 12/12', 'Rà soát · CLAUDE · chưa xong · hết hạn mức', 'ĐẦU', 'CUỐI', 'đã lược'])
     assert.ok(text.includes(part), part);
   assert.ok(text.length < 110000);
-  assert.ok(!resultsMessage({notes: ['Đã chuyển thư mục.']}).includes('tự đánh giá'));
+  assert.ok(!resultsMessage({notes: ['Đã chuyển thư mục.']}).includes('Các phiên con đã dừng'));
   // Quota has moved since the session was briefed, so the current figures travel with the results.
   const status = accountStatus([account('tk1', 38), account('tk2', 92), claude], ['tk2']);
   assert.equal(status, 'Tài khoản lúc này: tk1 · còn 62% hạn mức | claude | tk2 · còn 8% hạn mức · đang bận');

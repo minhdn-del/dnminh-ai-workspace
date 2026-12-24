@@ -1,8 +1,12 @@
 import {ControlRoom} from './ControlRoom';
 import {approvalTarget,matchingSessions} from './control';
 import {TurnProgress} from './TurnProgress';
-import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {Prompt} from './Prompt';
+import {commandOf,commands} from './compose';
+import {setStepsView,stepsView,watchStepsView} from './activity';
+import { Fragment, memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
+  Download, CornerUpLeft, Undo2,
   Trash2, Activity, ChartNoAxesCombined, ChevronRight, ListChecks, Search, Quote, BookOpen, ChevronUp,
   ArrowUp,
   Check,
@@ -53,6 +57,7 @@ import {
   useChecking,
   pinLead,
   alternative, loadHistory, setControl, separate, inspect, resumeWhenBack, compact, newConversation,
+  rewind, exportChat, savedThreads, resumeThread, type Saved,
   zoom,
   type Identity,
   type Session,
@@ -281,8 +286,9 @@ function Accounts({ close }: { close: () => void }) {
     </Pop>
   );
 }
-function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
+function Configure({ s, a, close, older }: { s: Session; a: Identity; close: () => void; older: () => void }) {
   const { accounts,control,sessions } = useBoard();
+  const view = useSyncExternalStore(watchStepsView, stepsView);
   const locked = !!(s.running || s.job || s.loading);
   const model = a.models?.find((m) => m.id === s.model);
   const alternatives = accounts.filter((b) => available(b) || keyOf(b) === s.key);
@@ -384,6 +390,17 @@ function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void
           Để công cụ tự xét các yêu cầu thay vì hỏi từng lần
         </label>}
         <small>{accessDetail(effectiveAccess(s.access, activeControls()))} Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.</small>
+        <label>
+          Các bước AI làm trong khung chat
+          <select value={view} onChange={e=>setStepsView(e.target.value==='brief'?'brief':'full')}>
+            <option value="full">Đầy đủ: lệnh, kết quả, thay đổi tệp, suy luận</option>
+            <option value="brief">Gọn: chỉ dòng tóm tắt, bấm để mở</option>
+          </select>
+        </label>
+        {a.kind!=='agy'&&<div className="tm-config">
+          <button className="outlined" disabled={locked||!available(a)} onClick={older}><History/>Hội thoại cũ</button>
+          <button className="outlined" disabled={!s.log.length} onClick={()=>void exportChat(s.id)}><Download/>Lưu thành Markdown</button>
+        </div>}
         <button className="primary" onClick={close}>
           <Check />
           Xong
@@ -391,6 +408,73 @@ function Configure({ s, a, close }: { s: Session; a: Identity; close: () => void
       </div>
     </Pop>
   );
+}
+/** A notice that floats over the page and leaves on its own, so it never pushes the conversation down. */
+function Toast({text}:{text:string}){
+  const [held,hold]=useState(false);
+  useEffect(()=>{
+    if(held)return;
+    // A path or an error is read, not glanced at: longer text stays longer.
+    const timer=window.setTimeout(()=>tell(''),Math.min(15000,4500+text.length*50));
+    return ()=>window.clearTimeout(timer);
+  },[text,held]);
+  return <div className="dh-note dh-toast" role="status" onMouseEnter={()=>hold(true)} onMouseLeave={()=>hold(false)}>
+    <span>{text}</span>
+    <button aria-label="Đóng thông báo" onClick={()=>tell('')}><X/></button>
+  </div>;
+}
+const ago=(at:number)=>{
+  const minutes=Math.max(0,Math.round((Date.now()-at)/60000));
+  return minutes<1?'vừa xong':minutes<60?minutes+' phút trước':minutes<1440?Math.round(minutes/60)+' giờ trước'
+    :minutes<43200?Math.round(minutes/1440)+' ngày trước':new Date(at).toLocaleDateString('vi-VN');
+};
+/** What `codex resume` and `claude --resume` list: the conversations this CLI saved for the folder. */
+function Resume({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
+  const [rows,setRows]=useState<Saved[]|null>(null);
+  const [error,setError]=useState('');
+  const [term,search]=useState('');
+  useEffect(()=>{
+    let open=true;
+    savedThreads(s.id).then(found=>{if(open)setRows(found)}).catch(e=>{if(open){setRows([]);setError(e instanceof Error?e.message:String(e))}});
+    return ()=>{open=false};
+  },[s.id]);
+  const box=useRef<HTMLInputElement>(null);
+  // The dialog takes the focus when it opens, so the box asks for it afterwards.
+  useEffect(()=>{const timer=window.setTimeout(()=>box.current?.focus(),30);return ()=>window.clearTimeout(timer)},[]);
+  const query=foldVietnamese(term.trim());
+  const shown=(rows||[]).filter(r=>!query||foldVietnamese(r.text).includes(query));
+  const locked=!!(s.running||s.job||s.loading);
+  return (
+    <Pop title="Tiếp tục hội thoại cũ" close={close}>
+      <p>{nameOf(a.kind)}{a.slot?' '+a.slot.toUpperCase():''} đã lưu các hội thoại này cho {s.folder?short(s.folder):'thư mục trò chuyện'}, kể cả hội thoại bạn mở trong terminal.
+        {s.log.length>0&&' Hội thoại đang mở vẫn được CLI giữ và có thể mở lại ở đây.'}</p>
+      <div className="dh-form dn-saved">
+        <input ref={box} value={term} aria-label="Tìm hội thoại" placeholder="Tìm theo nội dung, có dấu hoặc không dấu…" onChange={e=>search(e.target.value)}/>
+        <div role="list">
+          {rows===null?<small>Đang đọc danh sách…</small>:!shown.length?<small>{error||(query?'Không có hội thoại khớp.':'Chưa có hội thoại nào được lưu cho thư mục này.')}</small>:
+            shown.map(r=><button key={r.id} role="listitem" disabled={locked} aria-current={r.id===s.thread||undefined} onClick={()=>{void resumeThread(s.id,r);close()}}>
+              <b>{r.text}</b><small>{ago(r.at)}{r.model?' · '+r.model:''}{r.id===s.thread?' · đang mở':''}</small>
+            </button>)}
+        </div>
+      </div>
+    </Pop>
+  );
+}
+function Shortcuts({kind}:{kind:string}){
+  const keys:[string,string][]=[
+    ['Enter','Gửi. Khi AI đang làm, tin được đưa vào lượt đang chạy'],['Shift Enter','Xuống dòng'],
+    ['/','Danh sách lệnh'],['@','Tìm và chèn tệp, thư mục của dự án'],
+    ['↑ ↓','Lấy lại tin đã gửi khi ô soạn đang trống'],['Esc Esc','Dừng lượt đang chạy'],
+    ['Ctrl O','Hiện đầy đủ hoặc thu gọn các bước AI làm'],['Ctrl F','Tìm trong phiên'],
+    ['Ctrl K','Tìm khắp Workspace'],['Ctrl Shift K','Chuyển nhanh giữa các phiên'],['Ctrl V','Dán ảnh vào tin nhắn'],
+  ];
+  return <div className="dn-keys">
+    <h3>Lệnh</h3>
+    <dl>{commands.map(c=><div key={c.name}><dt><code>{c.name}</code></dt><dd>{c.hint}{c.name==='/rewind'&&kind!=='codex'?' (hiện chỉ có với Codex)':''}</dd></div>)}</dl>
+    <small>Một tin chỉ là lệnh khi cả tin đúng bằng tên lệnh. Lệnh khác bắt đầu bằng / được gửi nguyên cho CLI.</small>
+    <h3>Phím tắt</h3>
+    <dl>{keys.map(([key,what])=><div key={key}><dt>{key.split(' ').map(k=><kbd key={k}>{k}</kbd>)}</dt><dd>{what}</dd></div>)}</dl>
+  </div>;
 }
 function Relay({ s, text, close }: { s: Session; text: string; close: () => void }) {
   const { sessions } = useBoard();
@@ -499,11 +583,14 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
 }
 
 const foldVietnamese=(value:string)=>value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
-const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion, control }: {
+const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion, control, own }: {
   s: Session; a: Identity; onAccounts: () => void; multiple: boolean; focus: boolean;
   suggestion?:Identity;control:boolean;
+  /** Commands this account's CLI offers on its own. */
+  own?:string[];
 }) {
   const [overview,setOverview] = useState(false);
+  const [help,setHelp]=useState(false),[resuming,setResuming]=useState(false);
   const [search,find]=useState<string|null>(null);
   const [position,move]=useState(0);
   const query=foldVietnamese(search?.trim()||'');
@@ -543,11 +630,31 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   const can = canCompose(s,a);
   const waiting=!!(s.running||s.job)&&!!s.draft.trim()&&!s.files?.length;
   const choose = () => set(true);
+  const idle=!s.running&&!s.job&&!s.loading;
+  /** Sends what is in the box, or `text` in its place. Commands that open something are handled here. */
+  const submit=(text?:string)=>{
+    const word=commandOf(text??s.draft);
+    if(word?.where==='window'&&!s.files?.length){
+      patch(s.id,{draft:''});
+      if(word.name==='/model')set(true);else if(word.name==='/help')setHelp(true);else setResuming(true);
+      return;
+    }
+    if(text!==undefined)patch(s.id,{draft:text});
+    else if(!word&&!can&&!waiting)return;
+    stick.current=true;
+    sendChat(s,a);
+  };
   return (
     <article className={'dh-pane ' + (s.ticket ? 'ask' : s.running ? 'busy' : '')} data-lead={!!s.lead}
       onKeyDown={e=>{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!empty){
           e.preventDefault();find('');move(0);e.currentTarget.querySelector<HTMLInputElement>('.dh-find input')?.focus();
+        }
+        if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='o'){
+          // As in Claude Code: one key between the full transcript and the short one.
+          e.preventDefault();
+          const next=stepsView()==='full'?'brief':'full';
+          setStepsView(next);tell(next==='full'?'Hiện đầy đủ các bước AI làm.':'Chỉ hiện tóm tắt các bước. Ctrl O để hiện lại.');
         }
       }}>
       <header className="dh-head">
@@ -621,7 +728,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
             <Face mood={mood(s)}/>
             {s.folder && <strong>{s.thread?'Tiếp tục hội thoại':'Bạn muốn làm gì?'}</strong>}
             {s.thread ? (
-              a.kind==='codex' ? <button className="outlined" disabled={s.loading||!available(a)} onClick={()=>loadHistory(s.id)}><History/>{s.loading?'Đang tải…':'Xem 8 lượt gần đây'}</button> : <small>Gửi yêu cầu để tiếp tục.</small>
+              a.kind!=='agy' ? <button className="outlined" disabled={s.loading||!available(a)} onClick={()=>loadHistory(s.id)}><History/>{s.loading?'Đang tải…':'Xem lại hội thoại'}</button> : <small>Gửi yêu cầu để tiếp tục.</small>
             ) : !s.folder ? (
               <>{a.kind!=='agy'&&<><strong>Hỏi {a.kind==='claude'?'Claude':'Codex'} bất kỳ điều gì</strong>
                 <small>Chưa cần chọn thư mục. Có thể nhờ AI tìm và mở dự án, ví dụ “mở repo dnminh-ai-workspace”.</small></>}
@@ -649,6 +756,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
                 ))}
               </div>
             )}
+            {!s.thread&&a.kind!=='agy'&&available(a)&&<button className="dh-older" onClick={()=>setResuming(true)}><History/>Tiếp tục hội thoại cũ của {nameOf(a.kind)}</button>}
           </div>
         )}
         {s.log.map((row, i) => (
@@ -657,6 +765,14 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
             {s.lastFiles?.prompt===row&&<AttachmentTray media={s.lastFiles.media} read={previewImage}/>}
             {row.type === 'reply' ? <Message text={row.text}/> : <div>{row.text}</div>}
             {row.detail && <details className="tm-prompt"><summary>{row.type==='you'?'Xem nội dung đã gửi':row.type==='note'?'Xem nội dung Workspace gửi cho AI':'Xem lệnh AI gửi Workspace'}</summary>{row.detail}</details>}
+            {row.type==='you'&&<div className="dh-buttons dh-mine">
+              <button title="Sao chép tin nhắn" aria-label="Sao chép tin nhắn" onClick={()=>void writeText(row.text).then(()=>tell('Đã sao chép.')).catch(e=>tell(String(e)))}><Copy/></button>
+              <button title="Soạn lại tin này" aria-label="Soạn lại tin này" onClick={()=>{
+                patch(s.id,{draft:row.text});bottom.current?.closest('article')?.querySelector('textarea')?.focus();
+              }}><CornerUpLeft/></button>
+              {row.turn&&a.kind==='codex'&&idle&&<button title="Đưa hội thoại về trước tin này để sửa và gửi lại. Tệp đã sửa vẫn giữ nguyên." aria-label="Sửa từ đây"
+                onClick={()=>{if(window.confirm('Bỏ tin này và mọi lượt sau nó khỏi hội thoại?\nAI sẽ không còn nhớ các lượt đó. Tệp đã sửa vẫn giữ nguyên.'))void rewind(s.id,row)}}><Undo2/></button>}
+            </div>}
             {row.type === 'reply' && (
               <div className="dh-buttons">
                 <button
@@ -717,23 +833,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           onBusy={addingImages=>patch(s.id,{addingImages})}
           onPaths={paths=>addToDraft(s,paths)} onClips={clips=>addToDraft(s,[],clips)}>
           <AttachmentTray media={s} read={previewImage} remove={path=>patch(s.id,withoutFile(s,path))}/>
-          <textarea
-            value={s.draft}
-            aria-label={'Yêu cầu cho ' + title}
-            rows={2}
-            placeholder={s.running || s.job ? (a.kind!=='agy'&&!s.sendMode?'Nhắn thêm, AI nhận ngay trong lượt đang chạy…':'Soạn tiếp trong lúc chờ…') : a.kind!=='agy'?'Nhắn như trong CLI. Có thể nhờ AI chia việc cho tài khoản khác hoặc tìm repo…':'Nhập yêu cầu…'}
-            readOnly={!!s.loading}
-            onChange={(e) => patch(s.id, { draft: e.target.value, dispatchError:undefined })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                if (can||waiting) {
-                  stick.current = true;
-                  sendChat(s,a);
-                }
-              }
-            }}
-          />
+          <Prompt s={s} a={a} label={'Yêu cầu cho ' + title} own={own} submit={submit}
+            placeholder={s.running || s.job ? (a.kind!=='agy'&&!s.sendMode?'Nhắn thêm, AI nhận ngay trong lượt đang chạy…':'Soạn tiếp trong lúc chờ…') : a.kind!=='agy'?'Nhắn như trong CLI · / lệnh · @ tệp · ↑ tin trước':'Nhập yêu cầu…'}/>
           <div className="dh-line cb-line">
            <ChatBar s={s} a={a}>
             {a.kind==='agy'&&<button className="dh-model" onClick={choose}><Terminal/>Antigravity<ChevronDown/></button>}
@@ -748,10 +849,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
                 className="primary dh-send"
                 title={waiting?(s.sendMode==='interrupt'?'Ngắt và gửi':s.sendMode==='wait'?'Xếp hàng':'Gửi vào lượt đang chạy'):'Gửi · Enter'}
                 disabled={!can&&!waiting}
-                onClick={() => {
-                  stick.current = true;
-                  sendChat(s,a);
-                }}
+                onClick={() => submit()}
               >
                 <ArrowUp />
               </button>
@@ -760,7 +858,9 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         </ComposerFrame>
       )}
       {available(a)&&<Usage a={a} context={s.context} id={s.id} idle={!s.running&&!s.job&&!s.loading} thread={!!s.thread}/>}
-      {options && <Configure s={s} a={a} close={() => set(false)} />}
+      {options && <Configure s={s} a={a} close={() => set(false)} older={()=>{set(false);setResuming(true)}} />}
+      {help && <Pop title="Lệnh và phím tắt" close={()=>setHelp(false)}><Shortcuts kind={a.kind}/></Pop>}
+      {resuming && <Resume s={s} a={a} close={()=>setResuming(false)}/>}
       {overview && <Pop title="Tổng hợp nhiều dự án" close={()=>setOverview(false)}><Overview current={s} close={()=>setOverview(false)}/></Pop>}
       {relay && <Relay text={relay} s={s} close={() => pass('')} />}
     </article>
@@ -859,14 +959,7 @@ export default function AgentHubPage() {
           </button>
         </div>
       </div>
-      {b.notice && (
-        <div className="dh-note dh-line" role="status">
-          {b.notice}
-          <button onClick={() => tell('')}>
-            <X />
-          </button>
-        </div>
-      )}
+      {b.notice && <Toast text={b.notice}/>}
       {start && <div className="tm-welcome">
         <div className="tm-orbit"><svg className="tm-map" viewBox="0 0 260 108" fill="none" aria-hidden="true">
           <g stroke="currentColor" strokeWidth="1.5">
@@ -903,7 +996,7 @@ export default function AgentHubPage() {
             const suggested=(remaining(a)??100)<=10 && !s.job && !s.running
               ? matches.find(x=>!same(x,a)&&(remaining(x)??0)>10):undefined;
             return <Pane key={s.id} s={s} a={a} onAccounts={openAccounts} control={s.id===b.control} suggestion={suggested}
-              multiple={b.sessions.length > 1} focus={!!b.focus} />;
+              multiple={b.sessions.length > 1} focus={!!b.focus} own={b.commands?.[a.kind]} />;
           })}
         </div>
       ) : (

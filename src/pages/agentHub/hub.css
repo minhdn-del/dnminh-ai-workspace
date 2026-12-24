@@ -551,6 +551,12 @@
 .dh .dh-bar button.ws-alert {height:26px;padding:0 10px;border-radius:13px;color:#2b1c05;background:var(--ws-warn);font-weight:650}
 .dh .dh-bar button.ws-alert:hover:not(:disabled) {background:#ffd08a;color:#2b1c05}
 .dh .dh-note {margin:10px 14px 0;border-radius:10px;padding:9px 12px;background:var(--ws-raised);border:1px solid var(--ws-line-strong);overflow-wrap:anywhere;flex-shrink:0}
+.dh {position:relative}
+.dh .dh-toast {position:absolute;top:62px;left:50%;z-index:30;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(680px,calc(100% - 28px));margin:0;padding:10px 10px 10px 14px;border-color:#b99dff59;background:#1c1f2ef2;box-shadow:0 16px 44px #0000008c;color:var(--ws-text);font-size:13px;line-height:1.5;transform:translateX(-50%);animation:ws-toast .2s ease-out;backdrop-filter:blur(8px)}
+.dh .dh-toast>span {min-width:0;overflow-wrap:anywhere}
+.dh .dh-toast>button {flex:none;width:24px;height:24px;padding:0;justify-content:center;border-radius:6px;color:var(--ws-text-3)}
+.dh .dh-toast>button:hover {background:#ffffff14;color:var(--ws-text)}
+@keyframes ws-toast {from{opacity:0;transform:translate(-50%,-8px)}}
 
 /* ── One tab per open session. The rail lists them too, so they go when it is open. ── */
 .dh .dh-tabs {display:flex;align-items:flex-end;gap:2px;flex:none;margin:0;padding:8px 14px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ws-line)}
@@ -609,7 +615,17 @@
 .dh .dh-chat .dh-msg.reply>.dh-buttons {opacity:0;margin-top:8px;gap:2px;transition:opacity .15s}
 .dh .dh-chat .dh-msg.reply:is(:hover,:focus-within,:last-of-type)>.dh-buttons {opacity:1}
 .dh .dh-chat .dh-msg.reply>.dh-buttons button {padding:5px 8px;font-weight:500}
+/* What can be done with a message the person sent: copy it, write it again, or take the conversation back to it. */
+.dh .dh-msg.you {position:relative}
+.dh .dh-chat .dh-msg.you>.dh-mine {position:absolute;right:6px;bottom:-15px;gap:1px;padding:2px;border:1px solid var(--ws-line-strong);border-radius:9px;background:var(--ws-sunken);box-shadow:0 6px 16px #0000004d;opacity:0;pointer-events:none;transition:opacity .12s}
+.dh .dh-chat .dh-msg.you:is(:hover,:focus-within)>.dh-mine {opacity:1;pointer-events:auto}
+.dh .dh-chat .dh-msg.you>.dh-mine button {width:26px;height:24px;padding:0;border-radius:6px;justify-content:center}
+.dh .dh-chat .dh-msg.you>.dh-mine button:hover {background:var(--ws-accent-soft);color:var(--ws-accent-strong)}
+.dh .dh-chat .dh-msg.you>.dh-mine svg {width:14px;height:14px}
 .dh .dh-empty {gap:14px}
+.dh .dh-empty .dh-older {gap:7px;padding:5px 10px;border-radius:8px;color:var(--ws-text-3);font-size:12.5px;font-weight:500}
+.dh .dh-empty .dh-older:hover {background:var(--ws-accent-soft);color:var(--ws-accent-strong)}
+.dh .dh-empty .dh-older svg {width:14px;height:14px}
 .dh .dh-empty strong {font-size:18px;font-weight:600;letter-spacing:-.3px}
 .dh .dh-empty .outlined {background:var(--ws-accent-soft);border-color:#b99dff4d;color:var(--ws-accent-strong)}
 .dh .dh-ideas {gap:8px}
@@ -622,6 +638,34 @@
 .dh .dh-grid.one .dh-composer {margin-inline:max(12px,calc((100% - 850px) / 2))}
 .dh .dh-composer textarea {min-height:46px;max-height:min(40vh,300px);padding:3px 5px 8px;resize:none;field-sizing:content;font-size:15px;line-height:1.6;color:var(--ws-text);caret-color:var(--ws-accent)}
 .dh .dh-composer textarea::placeholder {color:var(--ws-text-3)}
+/* What the box offers while typing: commands after "/", files after "@". */
+.dh .dh-composer {position:relative}
+.dh .dn-suggest {position:absolute;left:-1px;right:-1px;bottom:calc(100% + 8px);z-index:6;display:flex;flex-direction:column;max-height:min(46vh,330px);overflow-y:auto;padding:5px;border:1px solid var(--ws-line-strong);border-radius:12px;background:var(--ws-sunken);box-shadow:0 18px 44px #0000008c;scrollbar-width:thin}
+.dh .dn-suggest>button {display:grid;grid-template-columns:16px auto minmax(0,1fr);align-items:center;gap:9px;flex:none;width:100%;min-height:32px;padding:5px 9px;border-radius:8px;text-align:left;color:var(--ws-text-2);font-size:13px;font-weight:400}
+.dh .dn-suggest>button svg {width:14px;height:14px;color:var(--ws-text-3)}
+.dh .dn-suggest>button b {font:600 12.5px var(--ws-mono);color:var(--ws-text);white-space:nowrap;max-width:46cqw;overflow:hidden;text-overflow:ellipsis}
+.dh .dn-suggest>button span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-text-3);font-size:12.5px}
+.dh .dn-suggest>button[aria-selected=true] {background:var(--ws-accent-soft);color:var(--ws-text)}
+.dh .dn-suggest>button[aria-selected=true] :is(b,svg) {color:var(--ws-accent-strong)}
+.dh .dn-suggest>p {margin:0;padding:8px 10px;color:var(--ws-text-3);font-size:12.5px}
+.dh .dn-suggest>footer {position:sticky;bottom:-5px;flex:none;margin:4px -5px -5px;padding:6px 12px;border-top:1px solid var(--ws-line);background:var(--ws-sunken);color:var(--ws-text-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh :is(.dn-suggest,.dn-keys) kbd {display:inline-block;min-width:18px;margin:0 2px;padding:0 5px;border:1px solid var(--ws-line-strong);border-bottom-width:2px;border-radius:5px;background:var(--ws-raised);color:var(--ws-text-2);font:600 11px/17px var(--ws-mono);text-align:center}
+.dh .dh-grid.many .dn-suggest {max-height:200px}
+/* Saved conversations and the sheet of commands and keys. */
+.dh .dn-saved>div {display:flex;flex-direction:column;gap:4px;max-height:min(52vh,440px);overflow-y:auto;scrollbar-width:thin}
+.dh .dn-saved>div>button {display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:none;width:100%;padding:9px 11px;border:1px solid transparent;border-radius:10px;text-align:left}
+.dh .dn-saved>div>button:hover:not(:disabled) {background:var(--ws-accent-soft);border-color:#b99dff40}
+.dh .dn-saved>div>button[aria-current] {border-color:var(--ws-line-strong);background:var(--ws-raised)}
+.dh .dn-saved>div>button b {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-text);font-size:13.5px;font-weight:500}
+.dh .dn-saved>div>button small {color:var(--ws-text-3);font-size:11.5px}
+.dh .dn-keys {display:flex;flex-direction:column;gap:8px;min-width:min(520px,80vw)}
+.dh .dn-keys h3 {margin:8px 0 0;color:var(--ws-text-3);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.dh .dn-keys dl {display:grid;gap:2px;margin:0}
+.dh .dn-keys dl>div {display:grid;grid-template-columns:132px minmax(0,1fr);align-items:baseline;gap:12px;padding:5px 2px;border-bottom:1px solid var(--ws-line)}
+.dh .dn-keys dt {white-space:nowrap}
+.dh .dn-keys dt code {color:var(--ws-accent-strong);font:600 12.5px var(--ws-mono)}
+.dh .dn-keys dd {margin:0;color:var(--ws-text-2);font-size:13px}
+.dh .dn-keys small {color:var(--ws-text-3);font-size:12px}
 .dh button.dh-send {width:32px;height:32px;padding:0;border-radius:50%}
 .dh button.dh-send:disabled {background:#ffffff1a;color:var(--ws-text-3);opacity:1}
 .dh button.dh-stop {height:32px;padding:0 11px;border-radius:16px;color:var(--ws-bad);border-color:#ff95a380;font-weight:600}

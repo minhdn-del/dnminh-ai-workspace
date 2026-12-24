@@ -7,6 +7,7 @@
 //   ESCALATE: <cmd>  ask to run it outside the sandbox (needs approval)
 //   TALKRUN: <cmd>   say something, then run the command in the same step
 //   SLOW ...         answer slowly, to leave time for a message added mid-turn
+//   RECALL           list the user messages the model was given, to show what the conversation still holds
 //   anything else    echo the message back
 const http = require('http');
 const fs = require('fs');
@@ -36,6 +37,10 @@ function script(body) {
     if (tools.includes('shell_command')) return {say, call: {name: 'shell_command', args: {command: cmd, ...more}}};
     if (tools.includes('shell')) return {say, call: {name: 'shell', args: {command: ['bash', '-lc', cmd], ...more}}};
     return {message: 'Không có công cụ chạy lệnh trong: ' + tools.join(', ')};
+  }
+  if (/RECALL/.test(user)) {
+    const seen = input.filter((item) => item.type === 'message' && item.role === 'user').map((item) => textOf(item).trim().split('\n').pop().slice(0, 80));
+    return {message: 'Các tin tôi thấy: ' + seen.join(' | ')};
   }
   if (/SLOW/.test(user)) return {message: 'Đây là câu trả lời chậm để thử chèn tin giữa lượt.', pause: 2500};
   return {message: 'Mô hình giả đã nhận: ' + user.split('\n').pop().slice(0, 200)};

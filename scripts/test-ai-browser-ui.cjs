@@ -761,6 +761,22 @@ async function run() {
   }
   assert.equal(await commands,true,'messages join the running turn, and /compact and /new work as in the CLI');
   result.terminalCommands=true;
+  // The message box as the CLIs have it: "/" commands, "@" files, earlier messages, saved conversations.
+  const composer = ev('window.verifyComposer()');
+  composer.catch(() => {});
+  for (const name of ['slash', 'files', 'resume']) {
+    try {
+      await Promise.race([until('window.fixturePaused?.name === ' + JSON.stringify(name), 'pause at ' + name), composer.then(() => { throw new Error('The ' + name + ' step was skipped'); })]);
+    } catch (error) {
+      // The check in the page knows which step it stopped at: report that rather than the missed pause.
+      await Promise.race([composer, wait(8000)]);
+      throw error;
+    }
+    await capturePanel('composer-' + name + '-2.0.png');
+    await ev('void window.fixturePaused.resume()');
+  }
+  assert.equal(await composer,true,'commands, file mentions, recall, export, rewind and resume work from the message box');
+  result.composer=true;
   assert.equal(await ev('window.verifySnapshot()'),true,'board backup round trip');
   result.agentHubV2=true;
 

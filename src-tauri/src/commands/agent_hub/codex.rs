@@ -202,6 +202,30 @@ fn user_row(content: &Value) -> Option<Value> {
     }
     (!added.is_empty()).then(|| json!({"type":"note","text":"Workspace gửi kết quả cho AI","detail":added.join("\n\n")}))
 }
+/// A short name for a new conversation: the session's title, or the first line of what was asked.
+fn named(req: &Value) -> String {
+    let title = field(req, "title").trim();
+    let line = if title.is_empty() { field(req, "text").lines().find(|l| !l.trim().is_empty()).unwrap_or_default() } else { title };
+    line.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(80).collect()
+}
+/// The ways one folder may have been written when a conversation was saved.
+fn spellings(folder: &str) -> Vec<String> {
+    let bare = folder.trim_end_matches(['/', '\\']);
+    let mut all = vec![folder.to_owned(), bare.to_owned()];
+    if cfg!(windows) {
+        all.extend([bare.replace('/', "\\"), bare.replace('\\', "/")]);
+        if let Ok(real) = Path::new(folder).canonicalize() {
+            let real = real.to_string_lossy().into_owned();
+            all.push(real.strip_prefix(r"\\?\").unwrap_or(&real).to_owned());
+        }
+    } else if let Ok(real) = Path::new(folder).canonicalize() {
+        all.push(real.to_string_lossy().into_owned());
+    }
+    all.sort();
+    all.dedup();
+    all.retain(|p| !p.is_empty());
+    all
+}
 /// The same three presets the Codex CLI offers: Read Only, Agent, Full Access.
 fn preset(level: Access, network: bool) -> (&'static str, &'static str, Value) {
     match level {
@@ -385,6 +409,54 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mu
         }
         return business::read(req,&mut input,&mut out,&cwd).await;
     }
+    if req["action"] == "threads" {
+        // What `codex resume` lists: the conversations this profile has had in this folder.
+        let mut ask = json!({"limit":40,"sortKey":"updated_at"});
+        let folder = field(req, "folder");
+        if req["everywhere"] != true && !folder.is_empty() {
+            ask["cwd"] = json!(spellings(folder));
+        }
+        let found = rpc(&mut input, &mut out, 3, "thread/list", ask).await?;
+        let mut rows = vec![];
+        let mut looked = 0;
+        for thread in found["data"].as_array().into_iter().flatten().filter(|t| t["ephemeral"] != true && t["parentThreadId"].is_null()) {
+            let mut text = field(thread, "name").to_owned();
+            if text.trim().is_empty() {
+                text = field(thread, "preview").to_owned();
+                if text.starts_with(MARK) {
+                    // It began in this app: the preview is the context block, so its first message is read.
+                    text.clear();
+                    if looked < 12 {
+                        looked += 1;
+                        let first = rpc(&mut input, &mut out, 4, "thread/turns/list",
+                            json!({"threadId":thread["id"],"limit":1,"sortDirection":"asc","itemsView":"full"})).await.unwrap_or_default();
+                        text = first["data"][0]["items"].as_array().into_iter().flatten().filter(|i| i["type"] == "userMessage")
+                            .find_map(|i| user_row(&i["content"])).map(|row| field(&row, "text").to_owned()).unwrap_or_default();
+                    }
+                }
+            }
+            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            if text.is_empty() { continue; }
+            rows.push(json!({"id":thread["id"],"text":text.chars().take(160).collect::<String>(),
+                "at":thread["updatedAt"].as_i64().unwrap_or(0).saturating_mul(1000),"model":thread["model"],"folder":thread["cwd"]}));
+        }
+        return Ok(json!(rows));
+    }
+    if req["action"] == "rewind" {
+        // The CLI changes the history of a conversation it has open. Files the turns changed stay as they are.
+        rpc(&mut input, &mut out, 3, "thread/resume", json!({"threadId":req["thread"]})).await?;
+        let mut turn = field(req, "turn").to_owned();
+        if turn.is_empty() {
+            let last = rpc(&mut input, &mut out, 4, "thread/turns/list", json!({"threadId":req["thread"],"limit":1})).await?;
+            turn = field(&last["data"][0], "id").to_owned();
+        }
+        if turn.is_empty() {
+            return Err("Hội thoại chưa có lượt nào để bỏ.".into());
+        }
+        rpc(&mut input, &mut out, 5, "thread/revert", json!({"threadId":req["thread"],"beforeTurnId":turn})).await
+            .map_err(|_| "Codex không bỏ được lượt này. Hội thoại vẫn như cũ.")?;
+        return Ok(json!(true));
+    }
     if req["action"] == "history" {
         // Conversations are files of this CLI profile, so the profile is enough.
         rpc(
@@ -408,7 +480,10 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mu
             for turn in items.iter().rev() {
                 for item in turn["items"].as_array().into_iter().flatten() {
                     match field(item, "type") {
-                        "userMessage" => rows.extend(user_row(&item["content"])),
+                        "userMessage" => rows.extend(user_row(&item["content"]).map(|mut row| {
+                            row["turn"] = turn["id"].clone();
+                            row
+                        })),
                         "agentMessage" if item["phase"] != "commentary" && !field(item, "text").is_empty() => {
                             rows.push(json!({"type":"reply","text":field(item, "text")}));
                         }
@@ -543,6 +618,15 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mu
     }
     let turn = rpc(&mut input, &mut out, 6, "turn/start", payload).await?;
     let turn_id = field(&turn["turn"], "id");
+    // The interface keeps it with the message, so the conversation can later be taken back to here.
+    emit(json!({"type":"turn","text":turn_id}))?;
+    if name == "thread/start" && req["ephemeral"] != true {
+        // The CLI's own list of conversations then shows what this one is about, not the context it began with.
+        let title = named(req);
+        if !title.is_empty() {
+            send(&mut input, json!({"id":9,"method":"thread/name/set","params":{"threadId":thread,"name":title}})).await?;
+        }
+    }
     let mut deltas = String::new();
     let mut latest = String::new();
     // Live output of running commands and the files of a pending patch.

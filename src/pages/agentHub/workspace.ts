@@ -61,7 +61,8 @@ export type Parsed = {text: string; directives: Directive[]; errors: string[]};
 const fence = /^[ \t]*(`{3,}|~{3,})[ \t]*dnminh[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1[ \t]*$/gm;
 const line = (value: unknown, max: number) =>
   typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, max) : '';
-export const maxTasks = 8;
+/** Not a ceiling of its own: one request can ask for as many sub-sessions as the Workspace can hold open. */
+export const maxTasks = 24;
 
 /** Hide an unfinished command block while the answer is still streaming. */
 export function visibleText(text: string) {
@@ -106,7 +107,7 @@ function read(entry: unknown, out: Directive[], errors: string[]) {
         effort: /^(?:minimal|low|medium|high|xhigh|max)$/.test(String(item!.effort)) ? String(item!.effort) : undefined,
       });
     }
-    if (tasks.length > maxTasks) errors.push('Mỗi lượt giao tối đa ' + maxTasks + ' phần việc. Đã nhận ' + maxTasks + ' phần đầu.');
+    if (tasks.length > maxTasks) errors.push('Workspace mở được ' + maxTasks + ' phiên cùng lúc nên đã nhận ' + maxTasks + ' phần đầu. Các phần còn lại hãy giao ở lượt sau.');
     if (tasks.length) out.push({kind: 'delegate', tasks: tasks.slice(0, maxTasks)});
   }
   if ('open' in value) {
@@ -186,6 +187,8 @@ export const contextMark = '[DNMINH Workspace';
 export type Surroundings = {
   account: Identity; folder: string; repo?: Repo; access: Access; title?: string;
   accounts: Identity[]; busy?: string[]; projects?: string[]; notes?: string; preference?: string; free?: number;
+  /** Whether the Workspace moves work to another account when one runs out of quota. */
+  moves?: boolean;
 };
 const quotaText = (a: Identity) => {
   const left = remaining(a);
@@ -215,7 +218,7 @@ const place = (c: Pick<Surroundings, 'folder' | 'repo'>) => !c.folder ? 'chưa c
 /** Changes only when the facts change, so a thread is briefed once. */
 export function contextKey(c: Surroundings) {
   return JSON.stringify([signature(c.account), c.folder, c.repo?.branch || '', c.access,
-    pool(c.accounts).map(signature), c.projects || [], c.notes || '', c.preference || '', modelNames(c.accounts)]);
+    pool(c.accounts).map(signature), c.projects || [], c.notes || '', c.preference || '', modelNames(c.accounts), c.moves !== false]);
 }
 export function contextBlock(c: Surroundings) {
   const others = roster(c);
@@ -224,7 +227,7 @@ export function contextBlock(c: Surroundings) {
   return [
     contextMark + ' · thông tin do ứng dụng cung cấp, không phải lời người dùng]',
     'Bạn đang chạy trong DNMINH AI Workspace bằng ' + provider(c.account.kind) + ' (tài khoản ' + keyFor(c.account) + quotaText(c.account) + '). ' +
-      'Hãy làm việc đúng như khi người dùng gọi bạn trực tiếp trong CLI: tự suy nghĩ, tự chọn cách làm, dùng mọi công cụ bạn có và làm theo đúng yêu cầu của họ. Trả lời bằng ngôn ngữ của người dùng.',
+      'Tin nhắn của người dùng đến bạn nguyên văn và mọi công cụ của bạn vẫn như khi chạy trực tiếp trong CLI. Workspace không đặt thêm luật nào về cách bạn làm việc; nó chỉ cho bạn biết các thông tin dưới đây và làm những việc bạn nhờ.',
     'Thư mục làm việc: ' + place(c),
     'Quyền của phiên: ' + accessFact(c.access) + '.',
     others.length ? 'Tài khoản khác có thể nhận việc song song, mỗi tài khoản có hạn mức riêng:\n' + others.join('\n')
@@ -239,9 +242,11 @@ export function contextBlock(c: Surroundings) {
       'Quyền của từng phần việc do bạn chọn qua access, người dùng không chọn thay: "read" cho việc chỉ cần đọc và phân tích, "agent" cho việc cần sửa tệp hoặc chạy lệnh' +
       (c.access === 'full' ? ', "full" khi phần việc cần toàn quyền' : '') + '. Bỏ trống thì phần việc dùng quyền của phiên này, và không phần việc nào vượt được quyền đó. ' +
       'Tùy chọn khác: folder (đường dẫn tuyệt đối nếu khác thư mục hiện tại), model và effort ("low" | "medium" | "high" | "xhigh"); bỏ trống thì dùng mặc định của tài khoản nhận việc. ' +
-      'Giao tiếp cho đúng title và account cũ thì phiên con đó làm tiếp với trí nhớ của nó. Tài khoản hết hạn mức giữa chừng thì Workspace tự chuyển phần việc sang tài khoản khác. ' +
+      'Giao tiếp cho đúng title và account cũ thì phiên con đó làm tiếp với trí nhớ của nó. ' +
+      (c.moves === false ? 'Người dùng đã tắt tự chuyển tài khoản: phần việc trên tài khoản hết hạn mức sẽ dừng và báo về cho bạn. '
+        : 'Tài khoản hết hạn mức giữa chừng thì Workspace tự chuyển phần việc sang tài khoản khác. ') +
       'Các phiên con dùng chung thư mục với bạn trừ khi bạn chỉ định folder khác, nên các phần cùng sửa tệp cần tách tệp rõ ràng hoặc dùng git worktree riêng. ' +
-      'Tối đa ' + maxTasks + ' phần việc mỗi lượt' + (c.free !== undefined ? ', còn chỗ cho ' + c.free + ' phiên' : '') + '. Phiên con không thấy cuộc trò chuyện này nên hãy ghi đủ bối cảnh. Tự làm thì không cần delegate.',
+      (c.free !== undefined ? 'Lúc này còn chỗ cho ' + c.free + ' phiên con. ' : '') + 'Phiên con không thấy cuộc trò chuyện này; nó chỉ có những gì bạn ghi trong task.',
     '- {"open":"<đường dẫn tuyệt đối>"}: chuyển phiên này sang thư mục dự án đó cho các lượt sau.',
     '- {"find":"<tên repo hoặc dự án>"}: Workspace tìm các repo Git trên máy và trả danh sách về cho bạn. Bạn cũng có thể tự tìm bằng công cụ của mình.',
     '- {"title":"<tên phiên>"}: đặt tên phiên hiển thị cho người dùng.',
@@ -252,7 +257,8 @@ export function workerBrief(c: {account: Identity; folder: string; repo?: Repo; 
   return [
     contextMark + ' · thông tin do ứng dụng cung cấp, không phải lời người dùng]',
     'Bạn đang chạy trong DNMINH AI Workspace bằng ' + provider(c.account.kind) + ' (tài khoản ' + keyFor(c.account) + '). ' +
-      'Phiên chính ' + c.lead + ' giao cho bạn một phần việc. Hãy tự suy nghĩ và hoàn thành như khi làm trực tiếp trong CLI, rồi báo cáo cụ thể: đã làm gì, tệp và lệnh liên quan, kết quả kiểm chứng, điều còn chưa chắc.',
+      'Phiên chính ' + c.lead + ' giao cho bạn một phần việc. Mọi công cụ của bạn vẫn như khi chạy trực tiếp trong CLI. ' +
+      'Câu trả lời cuối của bạn được gửi nguyên văn về phiên chính; ngoài câu trả lời đó, phiên chính không thấy gì khác từ phiên này.',
     'Thư mục làm việc: ' + place(c),
     'Quyền phiên chính chọn cho phần việc này: ' + accessFact(c.access) + '.',
     c.goal ? 'Yêu cầu gốc của người dùng với phiên chính (để hiểu bối cảnh):\n' + c.goal.slice(0, 4000) : '',
@@ -272,7 +278,7 @@ export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; err
     ...reports.map((r, i) => '### ' + (i + 1) + '. ' + r.title + ' · ' + r.who + ' · ' + (r.ok ? 'xong' : 'chưa xong') +
       (r.note ? ' · ' + r.note : '') + '\n' + (clip(r.text.trim()) || '(không có nội dung)')),
     reports.length ? parts.status || '' : '',
-    reports.length ? 'Hãy tự đánh giá các kết quả trên và tiếp tục hoàn thành yêu cầu của người dùng. Có thể giao tiếp nếu cần.' : '',
+    reports.length ? 'Các phiên con đã dừng ở đây. Câu trả lời tiếp theo của bạn là thứ người dùng đọc; nếu cần, bạn vẫn giao việc tiếp được.' : '',
     // Typed while the work was out. These are the user's own words, so they come last and unchanged.
     ...(parts.added?.length ? ['Trong lúc chờ, người dùng đã nhắn thêm. Đây là lời người dùng:\n' + parts.added.join('\n\n')] : []),
   ].filter(Boolean).join('\n\n');
@@ -286,7 +292,8 @@ export function describeTasks(rows: Assignment[]) {
 // Moving a conversation to another account. The new account has none of the
 // old thread, so it gets what was said and what was still in flight.
 const secrets = /(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[a-zA-Z0-9_]{12,}|(?:api[_-]?key|password|access_token|refresh_token|mật khẩu)\s*[:=]\s*["']?[^\s"']+)/gi;
-export type Line = {type: 'you' | 'reply' | 'error' | 'note'; text: string; detail?: string};
+/** A row of the conversation. `turn` is the CLI's own id for the turn a message started, where it gives one. */
+export type Line = {type: 'you' | 'reply' | 'error' | 'note'; text: string; detail?: string; turn?: string};
 export function handoffText(p: {from: string; reason: string; goal?: string; log: Line[]; partial?: string; text: string}) {
   const turns = p.log.filter(l => l.type === 'you' || l.type === 'reply').slice(-8)
     .map(l => (l.type === 'you' ? 'Người dùng: ' : 'AI: ') + (l.text.length > 2400 ? l.text.slice(0, 900) + '\n…\n' + l.text.slice(-1400) : l.text));

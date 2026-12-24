@@ -67,6 +67,73 @@ async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     }
     Ok(String::from_utf8_lossy(&data.stdout).trim().to_string())
 }
+/// Files and folders of the project that match what was typed after "@", best first.
+/// Git lists them where there is a repository, so ignored files stay out; elsewhere a bounded walk does.
+pub(super) async fn files(req: &Value) -> Answer {
+    let dir = PathBuf::from(field(req, "folder"));
+    if !dir.is_absolute() || !dir.is_dir() {
+        return Ok(json!([]));
+    }
+    let query = field(req, "query").trim().replace('\\', "/").to_lowercase();
+    if query.len() > 200 {
+        return Ok(json!([]));
+    }
+    let listed = match git(&dir, &["ls-files", "--cached", "--others", "--exclude-standard", "-z"]).await {
+        Ok(raw) => raw.split('\0').filter(|p| !p.is_empty() && !p.contains('\u{fffd}')).take(200_000).map(str::to_owned).collect(),
+        Err(_) => tokio::task::spawn_blocking(move || walk(&dir)).await.unwrap_or_default(),
+    };
+    Ok(json!(ranked(&listed, &query, 40)))
+}
+/// Every file under `root`, without what is never the user's own work. Bounded in depth and number.
+fn walk(root: &Path) -> Vec<String> {
+    const SKIP: [&str; 9] = ["node_modules", "target", "dist", "build", "out", "vendor", "__pycache__", "venv", "bin"];
+    let (mut found, mut queue) = (Vec::new(), std::collections::VecDeque::from([(root.to_path_buf(), 0usize)]));
+    while let Some((dir, depth)) = queue.pop_front() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let Ok(kind) = entry.file_type() else { continue };
+            if name.starts_with('.') || kind.is_symlink() { continue }
+            if kind.is_dir() {
+                if depth < 7 && !SKIP.contains(&name.as_str()) { queue.push_back((entry.path(), depth + 1)); }
+            } else if let Ok(rest) = entry.path().strip_prefix(root) {
+                found.push(rest.to_string_lossy().replace('\\', "/"));
+                if found.len() >= 20_000 { return found; }
+            }
+        }
+    }
+    found
+}
+/// The best matches for `query` among the files and the folders that hold them.
+/// A name that is the query comes first, then one that starts with it, then one that contains it,
+/// then a path that contains it, then one that has its letters in order. Shorter paths win a tie.
+fn ranked(files: &[String], query: &str, limit: usize) -> Vec<String> {
+    let mut folders = std::collections::BTreeSet::new();
+    for file in files {
+        let mut path = file.as_str();
+        while let Some((parent, _)) = path.rsplit_once('/') {
+            if !folders.insert(format!("{parent}/")) { break; }
+            path = parent;
+        }
+    }
+    let ordered = |text: &str| { let mut letters = query.chars(); let mut want = letters.next();
+        for c in text.chars() { if Some(c) == want { want = letters.next(); } } want.is_none() };
+    let mut hits = files.iter().map(String::as_str).chain(folders.iter().map(String::as_str)).filter_map(|path| {
+        let lower = path.to_lowercase();
+        let bare = lower.trim_end_matches('/');
+        let name = bare.rsplit('/').next().unwrap_or_default();
+        let score = if query.is_empty() { (bare.matches('/').count() * 2 + usize::from(!path.ends_with('/'))).min(250) }
+            else if name == query || bare == query { 0 }
+            else if name.starts_with(query) { 1 }
+            else if name.contains(query) { 2 }
+            else if lower.contains(query) { 3 }
+            else if ordered(&lower) { 4 }
+            else { return None };
+        Some((score, path.len(), path))
+    }).collect::<Vec<_>>();
+    hits.sort_unstable();
+    hits.into_iter().take(limit).map(|(_, _, path)| path.to_owned()).collect()
+}
 // Use NUL delimiters: paths may contain spaces, Unicode or literal newlines.
 // Do not run status in every checkout. Inspect just the selected folder.
 fn worktree_rows(raw:&str)->Vec<Value>{
@@ -199,6 +266,32 @@ pub(super) async fn inspect(req: &Value) -> Answer {
 #[cfg(test)]
 mod worktree_tests {
     use super::*;
+
+    #[test]
+    fn a_file_mention_finds_the_closest_names_first() {
+        let files = ["src/pages/Orders.tsx", "src/pages/OrdersTable.tsx", "src/utils/reorder.ts", "docs/orders/README.md", "src/main.rs", "Cargo.toml"]
+            .map(str::to_owned);
+        assert_eq!(ranked(&files, "orders", 4), ["docs/orders/", "src/pages/Orders.tsx", "src/pages/OrdersTable.tsx", "docs/orders/README.md"]);
+        assert_eq!(ranked(&files, "pages/ord", 5), ["src/pages/Orders.tsx", "src/pages/OrdersTable.tsx"]);
+        // Letters in order still find it: "smr" is src/main.rs.
+        assert_eq!(ranked(&files, "smr", 5), ["src/main.rs"]);
+        assert!(ranked(&files, "zzz", 5).is_empty());
+        // Nothing typed yet: the top of the project first.
+        assert_eq!(ranked(&files, "", 3), ["src/", "docs/", "Cargo.toml"]);
+    }
+
+    #[test]
+    fn a_folder_without_git_is_walked_without_hidden_or_generated_files() {
+        let root = std::env::temp_dir().join(format!("dnminh-files-{}", uuid::Uuid::new_v4()));
+        for dir in ["src/deep", ".git", "node_modules/x", "target"] { std::fs::create_dir_all(root.join(dir)).unwrap(); }
+        for file in ["src/a.ts", "src/deep/b.ts", ".git/config", "node_modules/x/index.js", "target/out.bin", ".env", "README.md"] {
+            std::fs::write(root.join(file), "x").unwrap();
+        }
+        let mut found = walk(&root);
+        found.sort();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(found, ["README.md", "src/a.ts", "src/deep/b.ts"]);
+    }
     #[test]
     fn porcelain_keeps_unicode_and_excludes_lock_reason(){
         let rows=worktree_rows("worktree C:/Trúc Xanh/nhánh 2\0HEAD 1337\0branch refs/heads/v2/kế-toán\0locked private\0\0worktree X:/test\0HEAD f00\0detached\0prunable old\0\0worktree /test\0bare\0\0");

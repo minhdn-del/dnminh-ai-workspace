@@ -27,6 +27,7 @@ mod codex;
 mod hosted;
 mod other;
 mod projects;
+mod saved;
 mod discovery;
 mod connections;
 #[cfg(test)]
@@ -302,6 +303,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "checkFolder" => return Ok(discovery::check_folder(field(&req, "folder"))),
         "findRepos" => return discovery::find_repos(field(&req, "query")).await,
         "resources" => return Ok(projects::resources().1),
+        "files" => return projects::files(&req).await,
         "capacity" => return Ok(json!(projects::capacity())),
         "project" | "worktree" | "worktrees" | "selectWorktree" => return projects::inspect(&req).await,
         "login" if slot!="desktop" => return login(kind, slot),
@@ -342,7 +344,9 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
                 .map_err(|_| "Quá thời gian đọc hồ sơ. Hãy thử lại.")?
         }
         "profile" if kind == "claude" || kind == "agy" => return other::status(kind).await,
-        "run" | "history" if kind == "codex" => {}
+        "run" | "history" | "threads" | "rewind" if kind == "codex" => {}
+        // Claude Code keeps its conversations as files; they are read without starting it.
+        "history" | "threads" if kind == "claude" => return saved::claude(&req).await,
         "run" if matches!(kind, "claude" | "agy") => {}
         _ => return Err("Thao tác không hợp lệ.".into()),
     }
@@ -350,13 +354,16 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
     if !dir.is_absolute() || !dir.is_dir() {
         return Err("Thư mục làm việc không còn tồn tại. Hãy chọn lại thư mục.".into());
     }
-    if action == "history" {
-        if uuid::Uuid::parse_str(field(&req, "thread")).is_err() {
+    if matches!(action, "history" | "threads" | "rewind") {
+        if action != "threads" && uuid::Uuid::parse_str(field(&req, "thread")).is_err() {
             return Err("Không tìm thấy hội thoại đã lưu.".into());
+        }
+        if action == "rewind" && !field(&req, "turn").is_empty() && uuid::Uuid::parse_str(field(&req, "turn")).is_err() {
+            return Err("Không tìm thấy lượt cần bỏ.".into());
         }
         return timeout(Duration::from_secs(35), codex::run(&req, emit, None, None))
             .await
-            .map_err(|_| "Chưa tải được lịch sử. Hãy thử lại.")?;
+            .map_err(|_| "Codex chưa trả lời. Hãy thử lại.")?;
     }
     let text = field(&req, "text");
     if text.trim().is_empty() {

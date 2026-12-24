@@ -35,6 +35,8 @@ type HubRun={request:Record<string,any>;resolve:(v:unknown)=>void;reject:(e:unkn
 const requests:Array<Record<string,any>>=[];
 const openRuns:HubRun[]=[];
 const decisions:Array<Record<string,any>>=[];
+/** Requests for the actions added with the composer: files, threads, rewind, export, notify. */
+const hubCalls:Array<Record<string,any>>=[];
 /** Messages the user added while a turn was running. */
 const steers:Array<Record<string,any>>=[];
 let failConnect=false,stopCount=0;
@@ -43,7 +45,7 @@ const answer=(entry:HubRun,text:string,thread='11111111-1111-4111-8111-111111111
 const refuse=(entry:HubRun,error:string)=>{closeRun(entry);entry.reject(error)};
 const hubEvent=(entry:HubRun,message:Record<string,unknown>)=>callbacks.get(entry.channel.id)?.({index:entry.sent++,message});
 // For scripts that drive a conversation by hand, such as the screenshots of the interface.
-Object.assign(window,{fixtureHub:{openRuns,requests,steers,decisions,hubEvent,answer,refuse,patch,run,session,sendChat,stop,zoom,changeView}});
+Object.assign(window,{fixtureHub:{openRuns,requests,steers,decisions,calls:hubCalls,hubEvent,answer,refuse,patch,run,session,sendChat,stop,zoom,changeView}});
 const failures = new Map<string, string>();
 const opened = new Set<string>();
 let holdOpen = false;
@@ -135,7 +137,20 @@ Object.assign(window, {
           case 'chatFolder':return 'C:/example/chat';
           case 'capacity':return 3;
           case 'project':case 'worktrees':return null;
-          case 'history':return [];
+          case 'history':return request.thread==='0193aaaa-0000-7000-8000-000000000001'
+            ?[{type:'you',text:'Thêm trang đơn hàng',turn:'0193bbbb-0000-7000-8000-000000000001'},{type:'reply',text:'Đã thêm trang đơn hàng và kiểm thử.'}]:[];
+          case 'files':{
+            const all=['src/','src/pages/','src/pages/Orders.tsx','src/pages/OrdersTable.tsx','src/api/orders.ts','src/main.tsx','docs/orders/','docs/orders/README.md','package.json','README.md'];
+            const query=String(request.query||'').toLowerCase();
+            hubCalls.push(request);
+            return all.filter(path=>path.toLowerCase().includes(query));
+          }
+          case 'threads':hubCalls.push(request);return [
+            {id:'0193aaaa-0000-7000-8000-000000000001',text:'Thêm trang đơn hàng',at:Date.now()-45*60000,model:'gpt-5.5'},
+            {id:'0193aaaa-0000-7000-8000-000000000002',text:'Sửa lỗi đăng nhập khi phiên hết hạn',at:Date.now()-26*3600000,model:'gpt-5.5'},
+            {id:'0193aaaa-0000-7000-8000-000000000003',text:'Rà soát bảo mật API thanh toán',at:Date.now()-9*86400000}];
+          case 'rewind':case 'notify':hubCalls.push(request);return true;
+          case 'export':hubCalls.push(request);return 'C:/Users/example/Documents/'+String(request.name)+'.md';
           case 'checkFolder':{
             const folder=(request as {folder?:string}).folder||'';
             return {exists:folder.startsWith('C:/code/'),root:folder};
@@ -558,6 +573,145 @@ Object.assign(window, {showTurnProgress(){
       changeReminder(later.id);
       for(const slot of Object.keys(spent))delete spent[slot];
       return flushed();
+    },
+    // The message box as the CLIs have it: "/" for commands, "@" for files, ↑ for earlier
+    // messages, Esc Esc to stop, and the commands that reach saved conversations.
+    async verifyComposer(){
+      const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
+      const waitUntil=async (condition:()=>boolean,what:string)=>{
+        for(let n=0;n<200&&!condition();n++)await new Promise(resolve=>setTimeout(resolve,30));
+        if(!condition())throw Error('Timed out: '+what+' · '+session(id)?.step+' · '+JSON.stringify({draft:session(id)?.draft,
+          list:Array.from(document.querySelectorAll('.dn-suggest button'),b=>(b.getAttribute('aria-selected')==='true'?'>':'')+b.querySelector('b')?.textContent),
+          focused:document.activeElement===document.querySelector('.dh-pane textarea'),boxes:document.querySelectorAll('.dh-pane textarea').length}));
+      };
+      const mine=()=>openRuns.find(r=>r.request.id===id);
+      const box=()=>document.querySelector<HTMLTextAreaElement>('.dh-pane textarea')!;
+      const write=(text:string)=>{
+        const el=box();el.focus();
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(el,text);
+        el.setSelectionRange(text.length,text.length);
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      const key=(name:string,more:KeyboardEventInit={})=>box().dispatchEvent(new KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true,...more}));
+      const offered=()=>Array.from(document.querySelectorAll('.dn-suggest button b'),b=>b.textContent);
+      const did=(action:string)=>hubCalls.filter(c=>c.action===action);
+      // A picture taken from outside takes the focus away, which closes the list as it should. Coming back opens it again.
+      const pause=async (name:string)=>{await (window as any).fixturePause?.(name);box()?.dispatchEvent(new FocusEvent('focusin',{bubbles:true}))};
+      patch(id,{folder:'C:/code/shop',thread:undefined,log:[],draft:'',sendMode:undefined});
+      changeView('agents');zoom(id);
+      await waitUntil(()=>!!box(),'the message box');
+
+      // "/" lists the commands, typing narrows the list and Enter runs the chosen one.
+      write('/');
+      await waitUntil(()=>offered().length===8,'commands after "/"');
+      if(offered().join(' ')!=='/new /clear /compact /resume /rewind /export /model /help')throw Error('Commands: '+offered());
+      await pause('slash');
+      await waitUntil(()=>offered().length===8,'the commands are back when the window is');
+      // A pointer resting where the list opens does not choose a row; one that really moves does.
+      const row=(n:number)=>document.querySelectorAll<HTMLButtonElement>('.dn-suggest button')[n];
+      const chosen=()=>document.querySelector('.dn-suggest button[aria-selected=true] b')?.textContent;
+      for(let n=0;n<2;n++)row(3).dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:300,clientY:300}));
+      key('ArrowDown');
+      await waitUntil(()=>chosen()==='/clear','the keyboard chooses under a resting pointer: '+chosen());
+      row(3).dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:301,clientY:300}));
+      await waitUntil(()=>chosen()==='/resume','a moving pointer chooses: '+chosen());
+      write('/he');
+      await waitUntil(()=>offered().join()==='/help','commands narrowed');
+      key('Enter');
+      await waitUntil(()=>document.querySelectorAll('.dn-keys dt code').length===8&&session(id)!.draft==='','the sheet of commands and keys');
+      document.querySelector<HTMLButtonElement>('dialog[open] button[aria-label="Đóng"]')!.click();
+      await waitUntil(()=>!document.querySelector('.dn-keys'),'the sheet closes');
+      // A message that only starts like a command is not one.
+      write('/new rồi làm lại');
+      await new Promise(resolve=>setTimeout(resolve,60));
+      if(document.querySelector('.dn-suggest'))throw Error('A sentence is not a command');
+
+      // "@" finds files of the project; Enter puts the path where the word was.
+      write('Sửa lỗi trong @ord');
+      await waitUntil(()=>offered().includes('OrdersTable.tsx'),'files after "@"');
+      if(did('files').at(-1)!.query!=='ord'||did('files').at(-1)!.folder!=='C:/code/shop')throw Error('File search request');
+      await pause('files');
+      await waitUntil(()=>offered().includes('OrdersTable.tsx'),'the list is back when the window is');
+      key('ArrowDown');
+      await waitUntil(()=>document.querySelector('.dn-suggest button[aria-selected=true] b')?.textContent==='OrdersTable.tsx','the second file is chosen');
+      key('Enter');
+      await waitUntil(()=>session(id)!.draft==='Sửa lỗi trong src/pages/OrdersTable.tsx ','the path in the message: '+session(id)!.draft);
+      if(document.querySelector('.dn-suggest'))throw Error('The list closes after a choice');
+
+      // Sent as typed. The turn's id is kept with the message, and the conversation gets the session's name.
+      write('Sửa lỗi trong src/pages/OrdersTable.tsx rồi chạy kiểm thử');
+      key('Enter');
+      await waitUntil(()=>!!mine(),'the message is sent');
+      if(mine()!.request.text!=='Sửa lỗi trong src/pages/OrdersTable.tsx rồi chạy kiểm thử'||!mine()!.request.title)throw Error('Request: '+JSON.stringify(mine()!.request));
+      hubEvent(mine()!,{type:'turn',text:'0193bbbb-0000-7000-8000-0000000000bb'});
+      // Esc once only warns; the second press stops the turn.
+      const stopsBefore=stopCount;
+      key('Escape');
+      await new Promise(resolve=>setTimeout(resolve,60));
+      if(!session(id)!.running||!document.querySelector('.dh-toast')?.textContent?.includes('Esc lần nữa'))throw Error('One Esc must not stop the turn');
+      hubEvent(mine()!,{type:'activity',state:'started',item:'c1',kind:'command',text:'$ npm test'});
+      hubEvent(mine()!,{type:'activity',state:'ended',item:'c1',kind:'command',text:'',detail:'2 passed'});
+      answer(mine()!,'Đã sửa và kiểm thử **đạt**.','77777777-7777-4777-8777-777777777777');
+      await waitUntil(()=>!session(id)!.running&&session(id)!.log.length===2,'the answer');
+      if(session(id)!.log[0].turn!=='0193bbbb-0000-7000-8000-0000000000bb'||stopCount!==stopsBefore)throw Error('Turn id on the message');
+      if(!did('notify').some(c=>String(c.title).startsWith('Đã xong · ')))throw Error('A finished turn is announced outside the window');
+
+      // ↑ brings back what was sent, ↓ returns to the empty box, and typed text is never replaced.
+      key('ArrowUp');
+      await waitUntil(()=>session(id)!.draft==='Sửa lỗi trong src/pages/OrdersTable.tsx rồi chạy kiểm thử','recall with ↑');
+      key('ArrowDown');
+      await waitUntil(()=>session(id)!.draft==='','back to the empty box with ↓');
+      write('đang gõ');key('ArrowUp');
+      await new Promise(resolve=>setTimeout(resolve,60));
+      if(session(id)!.draft!=='đang gõ')throw Error('↑ replaced typed text');
+      write('');
+
+      // A sent message can be copied, written again, or the conversation taken back to it.
+      const actions=Array.from(document.querySelectorAll('.dh-msg.you .dh-mine button'),b=>b.getAttribute('aria-label'));
+      if(actions.join('|')!=='Sao chép tin nhắn|Soạn lại tin này|Sửa từ đây')throw Error('Message actions: '+actions);
+
+      // /export writes the conversation with its steps to a file the person picks.
+      write('/export');key('Enter');
+      await waitUntil(()=>did('export').length===1,'export');
+      const file=did('export')[0];
+      if(!String(file.text).startsWith('# ')||!file.text.includes('## Bạn')||!file.text.includes('$ npm test')||!file.text.includes('2 passed')||!file.text.includes('Đã sửa và kiểm thử'))
+        throw Error('Exported file: '+file.text);
+      await waitUntil(()=>!!document.querySelector('.dh-toast')?.textContent?.includes('Đã lưu hội thoại'),'where the file went');
+
+      // /rewind takes the last turn out of the AI's memory and gives the message back to be changed.
+      write('/rewind');key('Enter');
+      await waitUntil(()=>did('rewind').length===1&&session(id)!.log.length===0,'rewind');
+      const undone=did('rewind')[0];
+      if(undone.turn!=='0193bbbb-0000-7000-8000-0000000000bb'||undone.thread!=='77777777-7777-4777-8777-777777777777'||session(id)!.draft!=='Sửa lỗi trong src/pages/OrdersTable.tsx rồi chạy kiểm thử'||!session(id)!.thread)
+        throw Error('Rewind: '+JSON.stringify([undone,session(id)!.draft]));
+      write('');
+
+      // /resume lists what the CLI saved for this folder and opens the chosen conversation with its history.
+      write('/res');
+      await waitUntil(()=>offered().join()==='/resume','resume offered');
+      key('Enter');
+      await waitUntil(()=>document.querySelectorAll('.dn-saved button').length===3,'saved conversations');
+      if(did('threads').at(-1)!.folder!=='C:/code/shop')throw Error('Saved conversations are asked for this folder');
+      await pause('resume');
+      document.querySelector<HTMLButtonElement>('.dn-saved button')!.click();
+      await waitUntil(()=>session(id)!.log.length===2,'the saved conversation opens');
+      const opened=session(id)!;
+      if(opened.thread!=='0193aaaa-0000-7000-8000-000000000001'||opened.title!=='Thêm trang đơn hàng'||opened.log[0].turn!=='0193bbbb-0000-7000-8000-000000000001'||opened.log[1].type!=='reply')
+        throw Error('Resumed conversation: '+JSON.stringify(opened.log));
+      patch(id,{draft:'Làm tiếp'});
+      const next=run(id);
+      await waitUntil(()=>!!mine(),'the next turn of the resumed conversation');
+      // It continues that conversation, and the AI is told its surroundings again because this app never briefed it.
+      if(mine()!.request.thread!=='0193aaaa-0000-7000-8000-000000000001'||!String(mine()!.request.context||'').startsWith('[DNMINH Workspace'))throw Error('Resumed turn: '+JSON.stringify(mine()!.request));
+      answer(mine()!,'Tiếp tục đây.','0193aaaa-0000-7000-8000-000000000001');
+      await next;
+
+      // Ctrl O switches between the full and the short transcript, for every session.
+      key('o',{ctrlKey:true});
+      await waitUntil(()=>localStorage.getItem('dnminh.agentHub.steps.v1')==='brief'&&!document.querySelector('.dn-progress ol'),'the short transcript');
+      key('o',{ctrlKey:true});
+      await waitUntil(()=>localStorage.getItem('dnminh.agentHub.steps.v1')==='full','the full transcript again');
+      return true;
     },
     // What a terminal session does without asking the AI: a message added
     // mid-turn, /compact and /new.

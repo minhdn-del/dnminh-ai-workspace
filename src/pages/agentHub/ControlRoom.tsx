@@ -118,6 +118,19 @@ function Policy(){
             <option value={0}>Tự chọn theo CPU và RAM</option>{[1,2,3,4,5,6,7,8].map(n=><option key={n} value={n}>Tối đa {n}</option>)}
           </select>
         </label>
+        <label>Khi tài khoản hết hạn mức
+          <select value={p.rotate} onChange={e=>change({rotate:e.target.value as Controls['rotate']})}>
+            <option value="early">Tự chuyển sang tài khoản khác, kể cả khi sắp hết (còn 5%)</option>
+            <option value="spent">Chỉ tự chuyển khi đã hết hẳn</option>
+            <option value="never">Không tự chuyển, tôi tự chọn tài khoản</option>
+          </select>
+        </label>
+        <label>Số vòng AI được giao việc cho một tin nhắn
+          <select value={p.rounds} onChange={e=>change({rounds:+e.target.value})}>
+            <option value={0}>Không giới hạn, AI tự quyết</option>{[16,40,100].map(n=><option key={n} value={n}>Hỏi lại tôi sau {n} vòng</option>)}
+          </select>
+        </label>
+        <label className="cr-check"><input type="checkbox" checked={p.notify} onChange={e=>change({notify:e.target.checked})}/>Báo ra ngoài cửa sổ khi AI xong việc hoặc cần tôi duyệt</label>
         <label>Thử lại khi CLI chưa kịp mở phiên
           <select value={p.retries} onChange={e=>change({retries:+e.target.value})}>
             <option value={0}>Tắt</option><option value={1}>Một lần</option><option value={2}>Hai lần</option>

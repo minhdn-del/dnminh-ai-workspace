@@ -91,6 +91,63 @@ async fn codex_answers_resumes_and_shows_its_history() {
 
 #[tokio::test]
 #[ignore = "needs the real Codex CLI: node scripts/agent-hub-e2e/run.cjs"]
+async fn codex_lists_saved_conversations_and_takes_one_back_to_an_earlier_message() {
+    let mine = |text: &str, thread: &str| {
+        let mut req = request("codex", text, "agent");
+        if !thread.is_empty() { req["thread"] = json!(thread); }
+        req
+    };
+    let mut first = mine("Việc thứ nhất cần giữ lại", "");
+    first["context"] = json!("[DNMINH Workspace · thông tin do ứng dụng cung cấp, không phải lời người dùng]\nThư mục làm việc: thử nghiệm");
+    first["title"] = json!("Hội thoại để bỏ lượt");
+    let (answer, events) = drive(first, quiet).await;
+    let thread = field(&answer.unwrap(), "thread").to_owned();
+    let first_turn = texts(&events, "turn");
+    assert_eq!(first_turn.len(), 1, "every turn tells its id once: {events:?}");
+    let (answer, events) = drive(mine("Việc thứ hai sẽ bị bỏ", &thread), quiet).await;
+    answer.unwrap();
+    let second_turn = texts(&events, "turn").remove(0);
+    assert_ne!(first_turn[0], second_turn);
+
+    // What `codex resume` lists for this folder, under the session's name and not the context it began with.
+    let (list, _) = drive(json!({"action":"threads","kind":"codex","slot":"tk1","folder":project()}), quiet).await;
+    let list = list.unwrap();
+    let row = list.as_array().unwrap().iter().find(|r| r["id"] == thread.as_str()).unwrap_or_else(|| panic!("the conversation is listed: {list}"));
+    assert_eq!(field(row, "text"), "Hội thoại để bỏ lượt");
+    assert!(row["at"].as_i64().unwrap() > 1_600_000_000_000, "{row}");
+    let elsewhere = Path::new(&project()).parent().unwrap().to_string_lossy().into_owned();
+    let (none, _) = drive(json!({"action":"threads","kind":"codex","slot":"tk1","folder":elsewhere}), quiet).await;
+    assert!(none.unwrap().as_array().unwrap().iter().all(|r| r["id"] != thread.as_str()), "another folder has its own list");
+
+    // The saved history says which turn each message started.
+    let asked = |rows: &Value, key: &str| rows.as_array().unwrap().iter().filter(|r| r["type"] == "you").map(|r| field(r, key).to_owned()).collect::<Vec<_>>();
+    let read = json!({"action":"history","kind":"codex","slot":"tk1","folder":project(),"thread":thread});
+    let (rows, _) = drive(read.clone(), quiet).await;
+    assert_eq!(asked(&rows.unwrap(), "turn"), vec![first_turn[0].clone(), second_turn.clone()]);
+
+    // A turn that is not in this conversation is refused and nothing changes.
+    let rewind = |turn: &str| json!({"action":"rewind","kind":"codex","slot":"tk1","folder":project(),"thread":thread,"turn":turn});
+    let (refused, _) = drive(rewind(&uuid::Uuid::new_v4().to_string()), quiet).await;
+    assert!(refused.is_err(), "{refused:?}");
+    let (rows, _) = drive(read.clone(), quiet).await;
+    assert_eq!(asked(&rows.unwrap(), "text").len(), 2);
+
+    // Taking the conversation back to the second message leaves only the first.
+    let (done, _) = drive(rewind(&second_turn), quiet).await;
+    assert_eq!(done.unwrap(), json!(true));
+    let (rows, _) = drive(read.clone(), quiet).await;
+    assert_eq!(asked(&rows.unwrap(), "text"), vec!["Việc thứ nhất cần giữ lại"]);
+
+    // It goes on from there, and the model is no longer given the turn that was taken out.
+    let (answer, _) = drive(mine("RECALL", &thread), quiet).await;
+    let seen = field(&answer.unwrap(), "text").to_owned();
+    assert!(seen.contains("Việc thứ nhất cần giữ lại") && !seen.contains("Việc thứ hai sẽ bị bỏ"), "{seen}");
+    let (rows, _) = drive(read, quiet).await;
+    assert_eq!(asked(&rows.unwrap(), "text"), vec!["Việc thứ nhất cần giữ lại", "RECALL"]);
+}
+
+#[tokio::test]
+#[ignore = "needs the real Codex CLI: node scripts/agent-hub-e2e/run.cjs"]
 async fn codex_works_in_the_project_and_asks_before_leaving_it() {
     // Inside the project nothing is asked.
     let inside = Path::new(&project()).join(format!("made-{}.txt", uuid::Uuid::new_v4()));

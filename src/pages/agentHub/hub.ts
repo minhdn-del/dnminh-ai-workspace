@@ -9,6 +9,8 @@ import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,trans
 import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
 import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
 import {forget,keep,recall} from './memory';
+import {commandOf} from './compose';
+import {transcript} from './transcript';
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
@@ -35,7 +37,9 @@ export type Identity = {
   quota?: ({ used: number; minutes: number; reset: number } | null)[];
 };
 type HubMessage = ActivityEvent & {
-  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'status' | 'plan' | 'approval' | 'decision' | 'thread' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
+  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'status' | 'plan' | 'approval' | 'decision' | 'thread' | 'turn' | 'commands' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
+  /** With `commands`: what "/" offers in the CLI itself. */
+  items?: string[];
   used?: number;
   limit?: number;
   total?: number;
@@ -135,11 +139,11 @@ type Board = {
   focusProject?: string;
   parallel: number;
   control?: string;
+  /** Commands each CLI offers on its own, as it last reported them. Not saved. */
+  commands?: Record<string, string[]>;
 };
 /** Open sessions. Finished sessions the AI opened are put away first when this fills up. */
 export const maxSessions = 24;
-/** Rounds of "AI asks, Workspace answers" for one user message. */
-export const maxRounds = 16;
 const logLimit = 200;
 export const nameOf = (k: Kind) =>
   k === 'codex' ? 'Codex' : k === 'claude' ? 'Claude Code' : 'Antigravity';
@@ -639,12 +643,76 @@ function requeue(id:string,text:string){
  * Only a message that is exactly the command counts, so no prompt is ever read for intent.
  */
 function command(s:Session,idle:boolean){
-  const word=s.draft.trim().toLowerCase();
-  if(s.files?.length||(word!=='/new'&&word!=='/clear'&&word!=='/compact'))return false;
-  if(!idle){tell('Đợi lượt này xong rồi dùng '+word+'.');return true}
+  const word=commandOf(s.draft);
+  if(s.files?.length||word?.where!=='session')return false;
+  if(word.name==='/export'){patch(s.id,{draft:''});void exportChat(s.id);return true}
+  if(!idle){tell('Đợi lượt này xong rồi dùng '+word.name+'.');return true}
   patch(s.id,{draft:''});
-  if(word==='/compact')void compact(s.id);else newConversation(s.id);
+  if(word.name==='/compact')void compact(s.id);
+  else if(word.name==='/rewind')void rewind(s.id);
+  else newConversation(s.id);
   return true;
+}
+/** Tells the person outside the window. The backend stays silent while the window is in front. */
+function notify(title:string,body:string){
+  if(!activeControls().notify)return;
+  const line=body.replace(/```[\s\S]*?```/g,' ').replace(/[*_`#>|]/g,'').replace(/\s+/g,' ').trim();
+  invoke('agent_hub',{req:{action:'notify',title:title.slice(0,80),body:line.slice(0,200)},events:new Channel()}).catch(()=>{ /* a notification is never worth an error */ });
+}
+/** Saves the conversation, with what the AI did in each turn, as a Markdown file the person chooses. */
+export async function exportChat(id:string){
+  const s=session(id),a=accountOf(s);
+  if(!s?.log.length)return tell('Chưa có hội thoại để lưu.');
+  try{
+    const path=await invoke<string>('agent_hub',{req:{action:'export',name:s.title||short(s.folder)||'hoi-thoai',
+      text:transcript({title:s.title,cli:a?nameOf(a.kind):'AI',folder:s.folder,model:s.model,log:s.log})},events:new Channel()});
+    if(path)tell('Đã lưu hội thoại: '+path);
+  }catch(e){tell(reason(e))}
+}
+export type Saved={id:string;text:string;at:number;model?:string};
+const place=async(s:Session)=>s.folder||await hub<string>({action:'chatFolder'});
+/** Conversations this CLI has saved for the session's folder, newest first: what `codex resume` and `claude --resume` list. */
+export async function savedThreads(id:string){
+  const s=session(id),a=accountOf(s);
+  if(!s||!a||!available(a)||a.kind==='agy')return [];
+  const rows=await hub<Saved[]>({action:'threads',kind:a.kind,slot:a.slot,email:a.email,space:a.space,folder:await place(s)});
+  return Array.isArray(rows)?rows.filter(r=>r&&typeof r.id==='string'&&typeof r.text==='string'):[];
+}
+/** Continues a saved conversation in this session. */
+export async function resumeThread(id:string,saved:Saved){
+  const s=session(id);
+  if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi mở hội thoại cũ.');
+  if(s.thread===saved.id&&s.log.length)return;
+  briefs.delete(id);
+  patch(id,{thread:saved.id,briefed:undefined,log:[],context:undefined,goal:undefined,title:saved.text.slice(0,60),restored:undefined,step:'',accepted:false,
+    quotaBack:undefined,assigned:undefined,lastFiles:undefined,dispatchError:undefined,distribution:undefined},true);
+  await loadHistory(id);
+}
+/**
+ * Takes the conversation back to before a message, as Esc Esc does in the CLIs: that turn and
+ * every later one leave the AI's memory, and the message returns to the box to be changed.
+ * Files the turns changed stay as they are.
+ */
+export async function rewind(id:string,row?:RecordLine){
+  const s=session(id),a=accountOf(s);
+  if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi bỏ lượt.');
+  if(!a||!available(a)||!s.thread)return tell('Chưa có lượt nào để bỏ.');
+  if(a.kind!=='codex')return tell(nameOf(a.kind)+' chưa cho bỏ lượt từ Workspace. Dùng /new để bắt đầu lại, hoặc nhắn AI sửa tiếp.');
+  const target=row??[...s.log].reverse().find(r=>r.type==='you'&&r.turn);
+  if(!target?.turn||!s.log.includes(target))return tell('Không xác định được lượt cần bỏ. Chỉ bỏ được các lượt chạy trong hội thoại hiện tại.');
+  patch(id,{loading:true});
+  try{
+    await hub({action:'rewind',kind:a.kind,slot:a.slot,email:a.email,space:a.space,folder:await place(s),thread:s.thread,turn:target.turn});
+    const now=session(id),at=now?.log.indexOf(target)??-1;
+    if(!now||at<0)return;
+    const rest=now.log.slice(0,at);
+    patch(id,{log:rest,output:'',step:'',context:undefined,lastFiles:undefined,
+      // With nothing left, the next message opens the conversation and carries the context again.
+      ...(rest.some(r=>r.type==='you')?{}:{briefed:undefined}),
+      ...(target.type==='you'&&!now.draft?{draft:target.text}:{})},true);
+    tell('Đã đưa hội thoại về trước tin đó. Tệp đã sửa trong các lượt bị bỏ vẫn giữ nguyên.');
+  }catch(e){tell(reason(e))}
+  finally{patch(id,{loading:false})}
 }
 /** The CLI's /new: the same session, account, folder and settings with an empty conversation. */
 export function newConversation(id:string){
@@ -725,7 +793,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       const around = {
         account: a, folder: s.folder, repo: s.repo, access, title: s.title, accounts: board.accounts, busy: busyKeys(id),
         projects: knownProjects(), notes: projectNotes(s.folder), preference: preferences[policy.strategy],
-        free: Math.max(0, maxSessions - board.sessions.length + archiveRows().length),
+        free: Math.max(0, maxSessions - board.sessions.length + archiveRows().length), moves: policy.rotate !== 'never',
       };
       key = fingerprint(contextKey(around));
       // The same text is reused while nothing material changed, so the
@@ -748,7 +816,17 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       if (msg.type !== 'status') o.parent?.event(source, event);
       if (msg.type === 'activity' && msg.state === 'started') patch(id, {step: event.text.split('\n')[0].slice(0, 160)});
     }
-    if (msg.type === 'thread' && !o.ephemeral) patch(id, {thread: msg.text}, true);
+    if (msg.type === 'thread' && !o.ephemeral) {
+      // Turn ids belong to one conversation: marks from an earlier one would point nowhere.
+      const before = session(id);
+      if (before?.thread && before.thread !== msg.text) for (const row of before.log) delete row.turn;
+      patch(id, {thread: msg.text}, true);
+    }
+    if (msg.type === 'turn' && o.anchor && !o.ephemeral && msg.text) o.anchor.turn = msg.text;
+    if (msg.type === 'commands' && Array.isArray(msg.items)) {
+      const names = msg.items.filter(name => typeof name === 'string').slice(0, 200);
+      if (names.join() !== board.commands?.[a.kind]?.join()) update({commands: {...board.commands, [a.kind]: names}});
+    }
     // A summary may have replaced the block the Workspace sent, so the next turn sends it again.
     if (msg.type === 'compacted') compacted = true;
     if (msg.type === 'steered') {
@@ -775,9 +853,11 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
         });
     }
     if (msg.type === 'step' || msg.type === 'status' || msg.type === 'plan' || msg.type === 'decision') patch(id, {step: msg.text, ...settled});
-    if (msg.type === 'approval')
+    if (msg.type === 'approval') {
       patch(id, {step: msg.options ? 'Chờ bạn trả lời' : 'Chờ bạn duyệt', ticket: msg.ticket, request: msg.text, tool: msg.tool,
         question: msg.options ? {options: msg.options, free: !!msg.free || !msg.options.length, secret: !!msg.secret} : undefined});
+      notify((msg.options ? 'AI đang hỏi bạn' : 'Cần bạn duyệt') + ' · ' + (session(id)?.title || nameOf(a.kind)), msg.secret ? '' : clean(msg.text || ''));
+    }
   };
   try {
     const request = async () => hub<{thread: string; text: string}>({
@@ -793,6 +873,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       ephemeral: !!o.ephemeral,
       email: a.email,
       space: a.space,
+      title: s.title,
       model: s.model,
       effort: s.effort,
       speed: o.speed ?? s.speed,
@@ -864,9 +945,11 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     const a = accountOf(s);
     const others = () => a ? successor(a, board.accounts, tried, busyKeys(id))
       : pool(board.accounts).find(x => x.kind !== 'agy' && !tried.has(signature(x)));
-    const trouble = !a || !available(a) ? 'tài khoản chưa sẵn sàng' : low(a) ? 'sắp hết hạn mức' : '';
+    // When work moves to another account is the user's choice in Điều hành.
+    const moving = activeControls().rotate;
+    const trouble = !a || !available(a) ? 'tài khoản chưa sẵn sàng' : moving === 'early' && low(a) ? 'sắp hết hạn mức' : '';
     if (trouble) {
-      const next = others();
+      const next = moving === 'never' ? undefined : others();
       if (next) { moved = transfer(id, next, trouble, o); continue; }
       if (!a || !available(a))
         return {ok: false, error: 'Tài khoản ' + s.key.toUpperCase() + ' chưa sẵn sàng. Hãy đăng nhập lại hoặc chọn tài khoản khác.', partial, stopped: false};
@@ -883,7 +966,7 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     if (quotaError(out.error)) {
       const now = board.accounts.find(x => signature(x) === signature(a!));
       if (now?.kind === 'codex') await checkUsage(now);
-      const next = others();
+      const next = moving === 'never' ? undefined : others();
       if (next && !halted(id) && session(id)) { moved = transfer(id, next, 'hết hạn mức', o); continue; }
       // Nobody is left. Say when the first account is back so the user can pick the work up then.
       return {...out, partial, quotaBack: nextReset(board.accounts)};
@@ -969,8 +1052,10 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
         final = shown;
       }
       if (!pending) { replied = true; break; }
-      if (round + 1 >= maxRounds) {
-        say(id, [{type: 'note', text: 'Đã qua ' + maxRounds + ' vòng điều phối cho một tin nhắn. Nhắn “tiếp tục” nếu muốn AI làm tiếp.'}]);
+      // Only when the user set a number in Điều hành. By default the AI hands out work as often as it sees fit.
+      const limit = activeControls().rounds;
+      if (limit && round + 1 >= limit) {
+        say(id, [{type: 'note', text: 'Đã qua ' + limit + ' vòng giao việc cho một tin nhắn, đúng mức bạn đặt trong Điều hành. Nhắn “tiếp tục” nếu muốn AI làm tiếp.'}]);
         replied = true; break;
       }
       if (state.stopped) break;
@@ -992,6 +1077,8 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       ...(giveBack ? {draft: [now!.draft, ...waiting.map(m => m.text)].filter(Boolean).join('\n\n'), queuedMessages: []} : {}),
     }, true);
     if (!giveBack && waiting.length) window.setTimeout(() => void drainMessages(id), 0);
+    // Work handed out by another session reports to that session, not to the person.
+    else if (!now?.branch && !state.stopped) notify((replied ? 'Đã xong · ' : 'Đã dừng · ') + (now?.title || 'Agent Hub'), final || now?.log[now.log.length - 1]?.text || '');
   }
   return replied ? final : undefined;
 }
@@ -1332,10 +1419,10 @@ export async function separate(id:string) {
 export async function loadHistory(id:string){
   const s=session(id);
   const a=accountOf(s);
-  if (!s?.thread || a?.kind!=='codex' || !available(a) || busy(s) || s.log.length) return;
+  if (!s?.thread || !a || a.kind==='agy' || !available(a) || busy(s) || s.log.length) return;
   patch(id,{loading:true});
   try{
-    const log=await hub<RecordLine[]>({action:'history',folder:s.folder,thread:s.thread,slot:a.slot,kind:a.kind,email:a.email,space:a.space});
+    const log=await hub<RecordLine[]>({action:'history',folder:await place(s),thread:s.thread,slot:a.slot,kind:a.kind,email:a.email,space:a.space});
     if(session(id)?.thread!==s.thread)return;
     // Saved replies still carry the requests the AI made to the Workspace.
     if(log?.length)patch(id,{log:log.map(l=>l.type==='reply'?{...l,text:visibleText(l.text)||l.text}:l)});else tell('Không có tin nhắn cũ để hiển thị.');
