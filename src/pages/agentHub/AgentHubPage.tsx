@@ -1,6 +1,7 @@
 import {ControlRoom} from './ControlRoom';
 import {approvalTarget,matchingSessions} from './control';
-import {TurnProgress} from './TurnProgress';
+import {TurnDigest,TurnProgress} from './TurnProgress';
+import {plain} from './chatMarkdown';
 import {Prompt} from './Prompt';
 import {commandOf,commands} from './compose';
 import {setStepsView,stepsView,watchStepsView} from './activity';
@@ -539,43 +540,80 @@ function mood(s: Session) {
   return s.ticket?'ask':s.running?'busy':s.log[s.log.length-1]?.type==='error'?'error':s.log.length?'done':'idle';
 }
 
+const filters=[['all','Tất cả'],['busy','Đang làm'],['ask','Cần bạn'],['done','Đã xong']] as const;
+/** Where a session stands, for the pages that list sessions. */
+function standing(s: Session) {
+  if(s.ticket)return {mood:'ask',label:s.question?'Chờ trả lời':'Chờ duyệt'} as const;
+  if(s.running||s.job||s.loading)return {mood:'busy',label:'Đang làm'} as const;
+  const last=s.log[s.log.length-1];
+  if(last?.type==='error')return {mood:'error',label:'Lỗi'} as const;
+  if(last?.type==='reply')return {mood:'done',label:'Đã trả lời'} as const;
+  return {mood:'idle',label:s.draft?'Đang soạn':'Sẵn sàng'} as const;
+}
+
 function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
   const {sessions,view,accounts,refreshing,checking}=useBoard();
   const [relay,pass]=useState<{session:Session,text:string}>();
+  const [only,filter]=useState<typeof filters[number][0]>('all');
   const review=view==='review';
-  const rows=railOrder(sessions.filter(s=>!review||s.log.some(item=>item.type==='reply')));
   if(view==='usage')return <div className="ws-page">
-    <div className="ws-heading"><h2>Hạn mức còn lại</h2><button className="outlined" onClick={refresh} disabled={refreshing||!!checking.length}><RefreshCw className={refreshing?'dh-spin':''}/> Làm mới</button></div>
-    {accounts.map(a=><div className="ws-row" key={keyOf(a)}>
+    <div className="ws-heading"><div><h2>Hạn mức</h2><p>Phần còn lại do từng CLI báo về. Cách chuyển việc khi một tài khoản hết hạn mức nằm trong Điều hành.</p></div>
+      <button className="outlined" onClick={refresh} disabled={refreshing||!!checking.length}><RefreshCw className={refreshing?'dh-spin':''}/> Làm mới</button></div>
+    <div className="ws-list">{accounts.map(a=><div className="ws-row" key={keyOf(a)}>
       {logo(a,22)}<div><b>{nameOf(a.kind)} {a.slot.toUpperCase()}</b><small>{state(a)}</small></div>
       {available(a) && a.quota?.some(Boolean) ? <Meter a={a}/> : a.usage ? <pre>{a.usage}</pre> : <button className="outlined" onClick={openAccounts}>{a.logged?'Chi tiết':'Tài khoản'}</button>}
-    </div>)}
+    </div>)}</div>
   </div>;
+  const all=railOrder(sessions.filter(s=>!review||s.log.some(item=>item.type==='reply')));
+  const stands=new Map(all.map(s=>[s.id,standing(s)]));
+  const matches=(s:Session,id:typeof only)=>id==='all'||(id==='done'?stands.get(s.id)!.mood==='done'||stands.get(s.id)!.mood==='error':stands.get(s.id)!.mood===id);
+  const rows=review?all:all.filter(s=>matches(s,only));
   return <div className="ws-page">
-    <div className="ws-heading"><h2>{review?'Kết quả gần nhất':'Hoạt động theo phiên'}</h2>
-      <button className="outlined" onClick={()=>zoom('')}><LayoutGrid/>Về lưới</button>
+    <div className="ws-heading">
+      <div><h2>{review?'Kết quả':'Hoạt động'}</h2>
+        <p>{review?'Câu trả lời cuối của từng phiên, để bạn kiểm tra hoặc chuyển cho phiên khác.':'Mỗi phiên đang làm gì: yêu cầu gần nhất, các bước AI vừa làm và câu trả lời.'}</p></div>
+      {!review&&all.length>0&&<div className="ws-filter" role="group" aria-label="Lọc phiên">
+        {filters.map(([id,label])=>{
+          const n=all.filter(s=>matches(s,id)).length;
+          return <button key={id} aria-pressed={only===id} disabled={!n&&only!==id} onClick={()=>filter(id)}>{label}<small>{n}</small></button>;
+        })}
+      </div>}
     </div>
-    {!rows.length && <div className="ws-blank"><Face mood="idle"/>{review?'Chưa có kết quả':'Chưa có phiên'}</div>}
+    {!rows.length && <div className="ws-blank"><Face mood="idle"/>{review?'Chưa có kết quả':all.length?'Không có phiên nào ở mục này':'Chưa có phiên'}</div>}
     {rows.map(s=>{
       const result=[...s.log].reverse().find(line=>line.type==='reply');
       const final=!!result && result===s.log[s.log.length-1] && !s.running && !s.job;
       const a=accounts.find(x=>keyOf(x)===s.key);
-      return <article className="ws-result" key={s.id}>
+      const stand=stands.get(s.id)!;
+      const open=<button className={s.ticket?'primary':'outlined'} onClick={()=>zoom(s.id)}>{s.question?'Trả lời câu hỏi':s.ticket?'Duyệt yêu cầu':'Xem phiên'}<ChevronRight/></button>;
+      if(review&&result)return <article className="ws-result" key={s.id}>
         <div className="ws-row">
           {a&&logo(a,21)}
           <div><b>{s.title||s.key.toUpperCase()}</b><small>{short(s.folder)||'Chưa chọn dự án'}</small></div>
-          <button className={s.ticket?'primary':'outlined'} onClick={()=>zoom(s.id)}>{s.question?'Trả lời câu hỏi':s.ticket?'Duyệt yêu cầu':'Xem phiên'}<ChevronRight/></button>
+          {open}
         </div>
-        {review && result ? <>
-          {!final && <small>Phản hồi trước hoặc chưa hoàn chỉnh</small>}
-          <Message text={result.text}/>
-          {final && <button className="outlined" aria-pressed={!!s.accepted} onClick={()=>patch(s.id,{accepted:!s.accepted})}><CircleCheck/>{s.accepted?'Đã nghiệm thu':'Xác nhận đã kiểm tra'}</button>}
-          {sessions.length>1 && <button className="outlined" onClick={()=>pass({session:s,text:result.text})}><ArrowRightLeft/>Chuyển kết quả</button>}
-        </> : <>
-          {s.goal&&<div className="tm-goal">{s.goal}</div>}
-          <div className="ws-stage"><Face mood={mood(s)}/>{s.step||(s.draft?'Đang soạn':s.thread?'Đã lưu phiên':'Sẵn sàng')}</div>
-          {s.log.slice(-4).map((line,index)=><details key={index}><summary>{line.type==='you'?'Yêu cầu':line.type==='reply'?'Phản hồi':line.type==='note'?'Workspace':'Lỗi'} · {line.text.slice(0,90)}</summary><pre>{line.text}</pre></details>)}
-        </>}
+        {!final && <small>Phản hồi trước hoặc chưa hoàn chỉnh</small>}
+        <Message text={result.text}/>
+        {final && <button className="outlined" aria-pressed={!!s.accepted} onClick={()=>patch(s.id,{accepted:!s.accepted})}><CircleCheck/>{s.accepted?'Đã nghiệm thu':'Xác nhận đã kiểm tra'}</button>}
+        {sessions.length>1 && <button className="outlined" onClick={()=>pass({session:s,text:result.text})}><ArrowRightLeft/>Chuyển kết quả</button>}
+      </article>;
+      // The last thing asked, what the AI did about it, and how it ended.
+      let at=-1;
+      for(let n=s.log.length-1;n>=0;n--)if(s.log[n].type==='you'){at=n;break}
+      const asked=s.log[at];
+      const ended=stand.mood==='busy'||stand.mood==='ask'?undefined:s.log.slice(at+1).reverse().find(line=>line.type==='reply'||line.type==='error');
+      return <article className="ws-result ws-feed" data-mood={stand.mood} key={s.id}>
+        <div className="ws-row">
+          {a&&logo(a,21)}
+          <div><b>{s.title||s.key.toUpperCase()}</b><small>{s.key.toUpperCase()} · {short(s.folder)||'Chưa chọn dự án'}{s.lead?' · phiên chính':''}</small></div>
+          <span className="ws-chip" data-mood={stand.mood}><i/>{stand.label}</span>
+          {open}
+        </div>
+        {s.goal&&s.goal!==asked?.text&&<p className="ws-said"><b>Mục tiêu</b><span>{plain(s.goal,260)}</span></p>}
+        {asked&&<p className="ws-said"><b>Bạn</b><span>{plain(asked.text,260)}</span></p>}
+        {asked&&<TurnDigest prompt={asked}/>}
+        {ended&&<p className={'ws-said'+(ended.type==='error'?' bad':'')}><b>{ended.type==='error'?'Lỗi':a?nameOf(a.kind):'AI'}</b><span>{plain(ended.text,320)}</span></p>}
+        {!asked&&<p className="ws-quiet">{s.draft?'Đang soạn: '+plain(s.draft,160):s.thread?'Hội thoại đã lưu, chưa mở lại nội dung.':'Chưa có tin nhắn nào.'}</p>}
       </article>
     })}
     {relay&&<Relay s={relay.session} text={relay.text} close={()=>pass(undefined)}/>}
@@ -834,7 +872,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           onPaths={paths=>addToDraft(s,paths)} onClips={clips=>addToDraft(s,[],clips)}>
           <AttachmentTray media={s} read={previewImage} remove={path=>patch(s.id,withoutFile(s,path))}/>
           <Prompt s={s} a={a} label={'Yêu cầu cho ' + title} own={own} submit={submit}
-            placeholder={s.running || s.job ? (a.kind!=='agy'&&!s.sendMode?'Nhắn thêm, AI nhận ngay trong lượt đang chạy…':'Soạn tiếp trong lúc chờ…') : a.kind!=='agy'?'Nhắn như trong CLI · / lệnh · @ tệp · ↑ tin trước':'Nhập yêu cầu…'}/>
+            placeholder={s.running || s.job ? (a.kind!=='agy'&&!s.sendMode?'Nhắn thêm, AI nhận ngay trong lượt đang chạy…':'Soạn tiếp trong lúc chờ…') : a.kind!=='agy'?'Nhắn như trong CLI · / lệnh · @ tệp':'Nhập yêu cầu…'}/>
           <div className="dh-line cb-line">
            <ChatBar s={s} a={a}>
             {a.kind==='agy'&&<button className="dh-model" onClick={choose}><Terminal/>Antigravity<ChevronDown/></button>}
@@ -937,9 +975,9 @@ export default function AgentHubPage() {
           </button>)}
         </div>
         <div className="dh-buttons">
-          {running>0 && <span className="ws-live"><i/>{running} đang chạy</span>}
+          {running>0 && <span className="ws-live" title={running+' phiên đang chạy'}><i/><b>{running}</b><span> đang chạy</span></span>}
           {asking && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,asking))}>{asking.question?'Chờ trả lời':'Chờ duyệt'}</button>}
-          {b.view==='agents' && ready.length>1 && <button title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
+          {b.view==='agents' && ready.length>1 && <button className="ws-batch" title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
             <Send /> Gửi song song ({ready.length})
           </button>}
           <button className="dh-icon" title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>

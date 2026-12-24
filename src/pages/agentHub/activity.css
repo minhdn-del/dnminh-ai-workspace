@@ -104,3 +104,19 @@
 .dn-progress[data-view=brief] .dn-head {flex-wrap:nowrap}
 .dn-progress[data-view=brief] .dn-plan {padding:0;border:0;background:none}
 .dn-progress[data-view=brief] li[data-kind=plan] .dn-mark {margin-top:0}
+
+/* ── A turn in a few lines, on the activity page ── */
+.dn-digest {margin:0;padding:10px 12px;border:1px solid var(--ws-line,#272b3b);border-radius:10px;background:var(--ws-sunken,#0b0d14)}
+.dn-digest-head {display:flex;align-items:center;gap:7px;margin:0;color:var(--ws-text-3,#8f8aa4);font-size:12px}
+.dn-digest-head svg {width:14px;height:14px;flex:none}
+.dn-digest-head strong {font-weight:600;color:var(--ws-text-2,#bab5cc)}
+.dn-digest[data-state=active] .dn-digest-head :is(strong,svg) {color:var(--ws-accent,#b99dff)}
+.dn-digest[data-state=finished] .dn-digest-head svg {color:var(--ws-ok,#7fe0bd)}
+.dn-digest[data-state=stopped] .dn-digest-head svg {color:var(--ws-bad,#ff95a3)}
+.dn-digest[data-state=paused] .dn-digest-head svg {color:var(--ws-warn,#f3bd6b)}
+.dn-digest-head :is(.dn-duration,.dn-count)::before {content:'·';margin-right:7px;opacity:.6}
+.dn-digest-head :is(.dn-duration,.dn-count) {font-variant-numeric:tabular-nums}
+.dn-digest-head time {margin-left:auto;font:11.5px var(--ws-mono,monospace)}
+.dn-digest .dn-earlier {margin:7px 0 0 30px;color:var(--ws-text-3,#8f8aa4);font-size:12px}
+.dn-digest ol {margin-top:5px}
+.dn-digest .dn-now {margin-top:6px}

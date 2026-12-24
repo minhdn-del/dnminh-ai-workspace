@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {appendFiles,withoutFile,splitFiles,readPastedImages} from '../src/pages/agentHub/attachments';
-import {tableText,tokenize,webLink} from '../src/pages/agentHub/chatMarkdown';
+import {plain,tableText,tokenize,webLink} from '../src/pages/agentHub/chatMarkdown';
 
 test('a table can stream in after a header, with escaped separators and inline markdown',()=>{
   const h='| Cột 1 | Cột 2 |\n';
@@ -31,4 +31,22 @@ test('pasted data never enters the path list, deleted images are released, file 
 test('reject unsupported or oversized clipboard files before decoding',async()=>{
   await assert.rejects(readPastedImages([{type:'image/svg+xml',size:10} as File]),/PNG/);
   await assert.rejects(readPastedImages([{type:'image/png',size:9*1024*1024} as File]),/8 MB/);
+});
+
+test('a preview line has the words of an answer without its Markdown marks', () => {
+  const answer = 'Đã thêm nút **Xuất CSV** vào `Orders.tsx` và [kiểm thử](https://example.test/run) đều đạt.\n\n'
+    + '| Việc | Kết quả |\n|---|---|\n| Nút | Xong |\n| Kiểm thử | 10/10 |\n\n'
+    + '## Thay đổi\n\n```tsx\n<Toolbar>\n  <button/>\n</Toolbar>\n```\n\n- Một\n- Hai *nghiêng*\n\n> Lưu ý: chưa đẩy lên máy chủ.';
+  assert.equal(plain(answer, 400),
+    'Đã thêm nút Xuất CSV vào Orders.tsx và kiểm thử đều đạt. [bảng 2 dòng] Thay đổi [tsx · 3 dòng mã] Một · Hai nghiêng Lưu ý: chưa đẩy lên máy chủ.');
+  // Cut to the length asked for, on one line, and never longer.
+  const short = plain(answer, 30);
+  assert.equal(short, 'Đã thêm nút Xuất CSV vào Orde…');
+  assert.ok(short.length <= 30 && !short.includes('\n'));
+  assert.equal(plain('  nhiều\n\n dòng   trắng  '), 'nhiều dòng trắng');
+  assert.equal(plain(''), '');
+  // What looks like HTML stays text and is never dropped into the page as markup.
+  assert.equal(plain('So sánh a < b && c > d'), 'So sánh a < b && c > d');
+  // A text too long to parse is still shortened.
+  assert.equal(plain('x'.repeat(200_000), 12).length, 12);
 });

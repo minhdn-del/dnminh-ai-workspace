@@ -512,6 +512,8 @@
   --ws-text:#f2f0fa; --ws-text-2:#bab5cc; --ws-text-3:#8f8aa4;
   --ws-accent:#b99dff; --ws-accent-strong:#cfbcff; --ws-accent-ink:#1a102e; --ws-accent-soft:#b99dff22;
   --ws-ok:#7fe0bd; --ws-warn:#f3bd6b; --ws-bad:#ff95a3; --ws-info:#8fb8ff;
+  /* A colour laid thinly over the surface, for a state that fills a box, and the edge that goes with it. */
+  --ws-accent-deep:#34324d; --ws-accent-edge:#5e5686; --ws-ok-deep:#26363b; --ws-warn-deep:#363130; --ws-bad-deep:#372b37;
   --ws-mono:'Cascadia Code','Cascadia Mono',Consolas,'JetBrains Mono','DejaVu Sans Mono',monospace;
   --editor:var(--ws-mono);
 }
@@ -547,6 +549,7 @@
 .dh button.dh-icon {width:32px;padding:0}
 .dh .ws-live {display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:13px;color:var(--ws-ok);background:#7fe0bd17;font:500 12px/1 var(--font-sans);white-space:nowrap}
 .dh .ws-live i {width:6px;height:6px;border-radius:50%;background:currentColor;animation:ws-beat 1.6s ease-in-out infinite}
+.dh .ws-live b {font:600 12px/1 var(--ws-mono)}
 @keyframes ws-beat {50%{opacity:.35;transform:scale(.8)}}
 .dh .dh-bar button.ws-alert {height:26px;padding:0 10px;border-radius:13px;color:#2b1c05;background:var(--ws-warn);font-weight:650}
 .dh .dh-bar button.ws-alert:hover:not(:disabled) {background:#ffd08a;color:#2b1c05}
@@ -587,7 +590,8 @@
 .dh .dh-title small {flex:0 20 auto;font-size:12px;font-weight:400;color:var(--ws-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dh .dh-strip {flex:1 1 0;justify-content:flex-start;gap:2px;padding:0 0 0 6px;border:0;border-left:1px solid var(--ws-line);margin-left:4px;overflow:hidden}
 .dh .dh-strip button {gap:6px;font-size:12px;max-width:100%}
-.dh .dh-strip button:first-child {flex-shrink:1}
+.dh .dh-strip button:first-child {flex-shrink:1;min-width:30px}
+.dh .dh-strip button:first-child span {min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dh .dh-strip button svg {width:14px;height:14px}
 .dh .dh-strip button:disabled {opacity:.85}
 .dh .dh-strip :is(.dh-assigned,.write-access) {margin-left:auto;flex-shrink:0}
@@ -734,11 +738,44 @@
 .dh .dh-form select, .dh .dh-form input {color:var(--ws-text)}
 
 /* ── The other pages: activity, results, quota ── */
-.ws-page {flex:1;overflow:auto;scrollbar-width:thin;padding:22px 24px}
+.ws-page {flex:1;overflow:auto;scrollbar-width:thin;padding:22px 26px 32px}
 .ws-heading, .ws-row, .ws-stage {display:flex;align-items:center;gap:12px}
-.ws-heading {margin-bottom:16px;justify-content:space-between}
-.dh .ws-heading h2 {font-size:18px;font-weight:600;letter-spacing:-.3px}
+/* Every page starts the same way: its name, one line on what it is for, and what you can do on the right. */
+.ws-heading {margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
+.dh :is(.ws-heading,.cr header,.ops header) h2 {font-size:20px;font-weight:650;letter-spacing:-.4px;line-height:1.3;margin:0}
+.dh .ws-heading p {margin-top:3px;color:var(--ws-text-2);font-size:12.5px;line-height:1.5;max-width:110ch}
+.ws-list {border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-surface);overflow:hidden}
+.ws-list>.ws-row {padding:15px 18px}
+.ws-list>.ws-row+.ws-row {border-top:1px solid var(--ws-line)}
 .ws-page>.ws-row {border-bottom:1px solid var(--ws-line);padding:16px 4px}
+.dh .ws-filter {display:flex;gap:2px;padding:3px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface)}
+.dh .ws-filter button {height:28px;padding:0 10px;gap:7px;border:0;border-radius:7px;color:var(--ws-text-2);font-size:12.5px;font-weight:500}
+.dh .ws-filter button[aria-pressed=true] {background:var(--ws-accent-soft);color:var(--ws-text);font-weight:600}
+.dh .ws-filter small {min-width:16px;color:var(--ws-text-3);font:600 11px/1 var(--ws-mono);text-align:center}
+.dh .ws-filter button[aria-pressed=true] small {color:var(--ws-accent)}
+/* A session on the activity page: where it stands, what was asked, what was done, how it ended. */
+.ws-feed {display:grid;gap:10px;padding:14px 18px 16px;border-left:2px solid var(--ws-line-strong)}
+.ws-feed[data-mood=busy] {border-left-color:var(--ws-accent)}
+.ws-feed[data-mood=ask] {border-left-color:var(--ws-warn)}
+.ws-feed[data-mood=done] {border-left-color:var(--ws-ok)}
+.ws-feed[data-mood=error] {border-left-color:var(--ws-bad)}
+.ws-chip {display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:12px;flex:none;color:var(--ws-text-2);background:#ffffff0d;font-size:12px;font-weight:500;white-space:nowrap}
+.ws-chip i {width:6px;height:6px;border-radius:50%;background:currentColor}
+.ws-chip[data-mood=busy] {color:var(--ws-accent-strong);background:var(--ws-accent-soft)}
+.ws-chip[data-mood=busy] i {animation:ws-beat 1.6s ease-in-out infinite}
+.ws-chip[data-mood=ask] {color:var(--ws-warn);background:#f3bd6b1f}
+.ws-chip[data-mood=done] {color:var(--ws-ok);background:#7fe0bd17}
+.ws-chip[data-mood=error] {color:var(--ws-bad);background:#ff95a31a}
+.dh .ws-said {display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:baseline;font-size:13.5px;line-height:1.6;color:var(--ws-text)}
+.ws-said b {color:var(--ws-text-3);font-size:11.5px;font-weight:600;letter-spacing:.2px;text-transform:uppercase}
+.ws-said span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.ws-said.bad span {color:var(--ws-bad)}
+.dh .ws-quiet {color:var(--ws-text-3);font-size:13px}
+.ws-feed .dn-digest {margin-left:88px;max-width:none}
+@container (max-width:700px) {
+  .dh .ws-said {grid-template-columns:1fr;gap:2px}
+  .ws-feed .dn-digest {margin-left:0}
+}
 .ws-row>div:first-of-type {display:grid;gap:3px;flex:1;overflow-wrap:anywhere}
 .ws-row .dh-meter {width:clamp(180px,32%,320px)}
 .ws-row>pre {max-width:56%;font-size:12px}
@@ -770,6 +807,13 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 @container (max-width:1240px) {
   .dh .dh-bar .dh-buttons>button[aria-label="Chế độ xem"] {font-size:0;gap:0;width:32px;padding:0}
 }
+@container (max-width:1320px) {
+  .dh .ws-live {padding:0 9px;gap:6px}
+  .dh .ws-live span {display:none}
+  /* With more on the right than the usual buttons, the tabs give way before anything overlaps. */
+  .dh .dh-bar:has(.ws-live):has(.ws-alert) .ws-tabs button:not([aria-pressed=true]) span,
+  .dh .dh-bar:has(.ws-batch) .ws-tabs button:not([aria-pressed=true]) span {display:none}
+}
 @container (max-width:1120px) {
   .dh .ws-tabs button span {display:none}
   .dh .ws-tabs button[aria-pressed=true] span {display:inline}
@@ -781,6 +825,13 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 }
 @container (max-width:640px) {
   .dh .dh-strip button.dh-pin span {display:none}
+  .dh .dh-strip {flex:0 0 auto;overflow:visible}
+  .dh .dh-strip>button:first-child span {display:none}
+  .dh .dh-strip :is(.dh-assigned,.write-access) {font-size:0;gap:0}
+}
+@container (max-width:470px) {
+  /* The name of the session comes first; what the rail already shows steps aside. */
+  .dh .dh-pane .dh-strip button.dh-pin, .dh .dh-pane .ws-mood {display:none}
 }
 @container (max-width:560px) {
   .dh .dh-strip {border-left:0;margin-left:0;padding-left:0}
@@ -795,5 +846,5 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
   .dh .dh-grid.one .dh-msg {font-size:14px}
   .dh .dh-tabs button {font-size:11px;padding:0 8px}
   .dh-pane .ws-usage>button {gap:6px;padding:4px}
-  .dh-pane .dh-limit {gap:1px}
+  .dh-pane .dh-limit {gap:5px}
 }

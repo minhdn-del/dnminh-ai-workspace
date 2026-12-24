@@ -49,7 +49,7 @@ export function Operations(){
    armQueue(all?'*':path);
  };
  return <section className="ws-page ops">
-   <header><div className="op-head"><span className="op-glyph"><Layers3/></span><div><h2>Điều phối</h2>
+   <header><div className="op-head"><span className="op-glyph"><Layers3/></span><div><h2>Bảng việc</h2>
       <small>{workers} tài khoản sẵn sàng · {b.parallel} phiên song song theo tải máy</small></div></div>
       <div className="op-actions">
         <button onClick={()=>{setCap(String(op.limit||''));setCaps({...op.caps});show('budget')}}><Gauge/>{used}{op.limit?' / '+op.limit:''} lượt hôm nay</button>

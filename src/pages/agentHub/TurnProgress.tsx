@@ -2,6 +2,7 @@ import {memo,useEffect,useLayoutEffect,useMemo,useState,useSyncExternalStore} fr
 import {Bot,Brain,ChevronDown,ChevronRight,CircleCheck,CircleDashed,CircleDot,CirclePause,FilePenLine,FileSearch,FileText,Globe,
   Image as Picture,Info,ListChecks,LoaderCircle,MessageCircleQuestion,OctagonAlert,Plug,SquareTerminal,Wrench} from 'lucide-react';
 import {changed,elapsed,limit,progressOf,stepsView,watchStepsView,type ActivityRow,type Timeline} from './activity';
+import {plain} from './chatMarkdown';
 import {Message} from './Message';
 import {diffType} from './messageParts';
 import './activity.css';
@@ -42,7 +43,7 @@ const Entry=memo(function Entry({row,live,brief}:{row:ActivityRow;live:boolean;b
   const [open,setOpen]=useState(false);
   const who=row.source&&<b className="dn-who">{row.source}</b>;
   if(row.kind==='note')return <li data-kind="note" title={clock(row.at)}><i className="dn-mark"><CircleDot/></i>
-    <div className="dn-say">{who}{brief?<p>{row.text}</p>:<Message text={row.text}/>}</div></li>;
+    <div className="dn-say">{who}{brief?<p>{plain(row.text,260)}</p>:<Message text={row.text}/>}</div></li>;
   if(row.kind==='think')return <li data-kind="think" title={clock(row.at)}><i className="dn-mark"><Brain/></i>
     <div className="dn-thought" data-open={open}>{who}
       <button type="button" aria-expanded={open} onClick={()=>setOpen(value=>!value)}>Suy nghĩ{open?<ChevronDown/>:<ChevronRight/>}</button>
@@ -88,6 +89,10 @@ const Entry=memo(function Entry({row,live,brief}:{row:ActivityRow;live:boolean;b
   </li>;
 });
 
+/** What to say is going on when no entry says it. */
+const nowText=(live:boolean,status:string,last:ActivityRow|undefined)=>
+  live?status||(last?.kind==='step'&&last.tool?'':last?.kind==='waiting'?'':'Đang làm'):'';
+
 function ActivityList({feed,follow}:{feed:Timeline;follow:()=>void}){
   const {phase,started,ended,rows,trimmed,status}=useSyncExternalStore(feed.subscribe,feed.snapshot);
   const preferred=useSyncExternalStore(watchStepsView,stepsView);
@@ -98,7 +103,7 @@ function ActivityList({feed,follow}:{feed:Timeline;follow:()=>void}){
   const [title,Icon]=states[phase];
   const visible=full?rows:live?rows.slice(-3):[];
   const last=rows[rows.length-1];
-  const busy=live?status||(last?.kind==='step'&&last.tool?'':last?.kind==='waiting'?'':'Đang làm'):'';
+  const busy=nowText(live,status,last);
   const work=rows.filter(row=>row.tool).length;
   useLayoutEffect(()=>{if(live)follow()},[rows,status,live,full,follow]);
   return <section className="dn-progress" data-state={phase} data-view={full?'full':'brief'} aria-label="Việc AI đã làm trong lượt này">
@@ -118,6 +123,31 @@ function ActivityList({feed,follow}:{feed:Timeline;follow:()=>void}){
     {busy&&<p className="dn-now"><LoaderCircle className="dh-spin"/>{busy}…</p>}
   </section>;
 }
+
+function Digest({feed,max}:{feed:Timeline;max:number}){
+  const {phase,started,ended,rows,status}=useSyncExternalStore(feed.subscribe,feed.snapshot);
+  const live=phase==='active';
+  const [title,Icon]=states[phase];
+  // The reasoning is for whoever opens the session; here it is what was done.
+  const steps=rows.filter(row=>row.kind!=='think');
+  const shown=steps.slice(-max);
+  const busy=nowText(live,status,rows[rows.length-1]);
+  const work=rows.filter(row=>row.tool).length;
+  return <section className="dn-progress dn-digest" data-state={phase} data-view="brief" aria-label="Các bước gần nhất của lượt này">
+    <p className="dn-digest-head"><Icon className={live?'dh-spin':''}/><strong>{title}</strong><Duration start={started} end={ended}/>
+      {work>0&&<span className="dn-count">{work} việc</span>}
+      <time dateTime={new Date(ended??started).toISOString()}>{clock(ended??started).slice(0,5)}</time></p>
+    {steps.length>shown.length&&<p className="dn-earlier">{steps.length-shown.length} bước trước đó</p>}
+    {shown.length>0&&<ol>{shown.map(row=><Entry key={row.n} row={row} live={live} brief/>)}</ol>}
+    {busy&&<p className="dn-now"><LoaderCircle className="dh-spin"/>{busy}…</p>}
+  </section>;
+}
+
+/** The last steps of a turn, one line each: what a session is doing, without opening it. */
+export const TurnDigest=memo(function TurnDigest({prompt,max=5}:{prompt:object;max?:number}){
+  const feed=progressOf(prompt);
+  return feed?<Digest key={feed.snapshot().started} feed={feed} max={max}/>:null;
+});
 
 export const TurnProgress=memo(function TurnProgress({prompt,follow}:{prompt:object;follow:()=>void}){
   const feed=progressOf(prompt);
