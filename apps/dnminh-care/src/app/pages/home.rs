@@ -145,6 +145,8 @@ fn topic_look(t: Topic, urgent: bool) -> (Icon, Tone) {
     let icon = match t {
         Topic::Background => Icon::Layers,
         Topic::Leak => Icon::Trend,
+        Topic::Hog => Icon::Cpu,
+        Topic::Short => Icon::Memory,
         Topic::Junk => Icon::Broom,
         Topic::Spares => Icon::Copy,
         Topic::Sort => Icon::Sort,
@@ -153,6 +155,7 @@ fn topic_look(t: Topic, urgent: bool) -> (Icon, Tone) {
         Topic::Forgotten => Icon::Apps,
         Topic::Restart => Icon::Power,
         Topic::Startup => Icon::Rocket,
+        Topic::Backup => Icon::Disk,
     };
     (icon, if urgent { Tone::Warn } else { Tone::Accent })
 }
@@ -225,7 +228,11 @@ fn follow(a: &mut App, t: &Tip) {
             a.bg_tab = 1;
             Page::Background
         }
-        Topic::Leak => Page::Memory,
+        Topic::Leak | Topic::Short => Page::Memory,
+        Topic::Hog => {
+            a.bg_tab = 0;
+            Page::Background
+        }
         Topic::Junk => {
             a.space_tab = Disk::Junk;
             Page::Space
@@ -257,6 +264,7 @@ fn follow(a: &mut App, t: &Tip) {
             a.sheet = Some(Sheet::Restart);
             return;
         }
+        Topic::Backup => Page::Power,
     };
     a.go(page);
 }

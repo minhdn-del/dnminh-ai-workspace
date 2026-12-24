@@ -245,6 +245,18 @@ impl Sampler {
         out
     }
 
+    /// When the desktop of this session came up, in 100 ns ticks since 1601. Other people's
+    /// desktops cannot be read without rights, so they do not count.
+    pub fn shell_born(&self) -> Option<u64> {
+        let shell = |l: &Last| l.detail.path.to_lowercase().ends_with("\\explorer.exe");
+        self.last.iter().filter(|(_, l)| shell(l)).map(|(id, _)| id.1).min()
+    }
+
+    /// Processor milliseconds used and bytes moved so far by a process seen in the last reading.
+    pub fn spent(&self, pid: u32, created: u64) -> Option<(u64, u64)> {
+        self.last.get(&(pid, created)).map(|l| (l.time / 10_000, l.io))
+    }
+
     /// None when the process has ended in the meantime.
     fn detail(&mut self, pid: u32) -> Option<Detail> {
         let (path, package, aumid) = identity(pid)?;

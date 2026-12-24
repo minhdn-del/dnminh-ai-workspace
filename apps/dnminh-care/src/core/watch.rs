@@ -25,6 +25,34 @@ impl Said {
     }
 }
 
+/// How often memory ran short while someone used the machine: day number, minutes in use and
+/// minutes short, for the last two weeks.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Pressure(Vec<(i64, u32, u32)>);
+
+impl Pressure {
+    /// Percent in use from where Windows has to squeeze apps to carry on.
+    pub const SHORT: u8 = 90;
+
+    /// One minute with someone at the machine.
+    pub fn note(&mut self, day: i64, load: u8) {
+        let short = (load >= Self::SHORT) as u32;
+        match self.0.last_mut() {
+            Some(d) if d.0 == day => (d.1, d.2) = (d.1 + 1, d.2 + short),
+            _ => self.0.push((day, 1, short)),
+        }
+        self.0.retain(|d| (0..14).contains(&(day - d.0)));
+    }
+
+    /// Percent of the last week's use spent short of memory, once ten hours give something to go by.
+    pub fn share(&self, today: i64) -> Option<u8> {
+        let week = self.0.iter().filter(|d| (0..7).contains(&(today - d.0)));
+        let (used, short) = week.fold((0u32, 0u32), |a, d| (a.0 + d.1, a.1 + d.2));
+        (used >= 600).then(|| (short as f32 * 100.0 / used as f32).round() as u8)
+    }
+}
+
 /// Is so little room left that Windows and programs start to suffer?
 pub fn is_nearly_full(free: u64, total: u64) -> bool {
     total >= 20 * GB && (free < 5 * GB || free * 20 < total && free < 25 * GB)
@@ -71,6 +99,29 @@ pub fn is_newcomer(met: &Met, id: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn memory_running_short_is_counted_over_a_week_of_use() {
+        let mut p = Pressure::default();
+        // Three hours on each of two days: too little to say anything.
+        for day in [100, 101] {
+            for m in 0..180 {
+                p.note(day, if m < 60 { 93 } else { 70 });
+            }
+        }
+        assert_eq!(p.share(101), None);
+        for day in [102, 103] {
+            for _ in 0..180 {
+                p.note(day, 95);
+            }
+        }
+        // 120 of the first 360 minutes and all of the next 360.
+        assert_eq!(p.share(103), Some(67));
+        // A week later the old days no longer count, and after two they are forgotten.
+        assert_eq!(p.share(109), None);
+        p.note(120, 50);
+        assert_eq!(p, Pressure(vec![(120, 1, 0)]));
+    }
     use crate::core::growth::{Size, Snapshot};
 
     const NOW: i64 = 1_800_000_000;

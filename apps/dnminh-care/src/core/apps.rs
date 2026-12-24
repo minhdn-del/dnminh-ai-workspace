@@ -95,6 +95,8 @@ pub struct Group {
     pub pids: Vec<(u32, u64)>,
     pub memory: u64,
     pub cpu: f32,
+    /// The part of `cpu` that nobody started from a window they still have open.
+    pub stray_cpu: f32,
     pub io: u64,
     pub state: State,
     pub role: Option<Role>,
@@ -139,6 +141,11 @@ impl Group {
 
     pub fn can_close(&self) -> bool {
         self.verdict != Verdict::Protected
+    }
+
+    /// Without a window, and nobody said to leave it alone: its work goes unseen.
+    pub fn is_unseen(&self) -> bool {
+        matches!(self.state, State::Working | State::Idle) && !self.kept && self.verdict != Verdict::Protected
     }
 }
 
@@ -229,6 +236,22 @@ pub fn group(procs: &[Proc], cx: &Context) -> Vec<Group> {
         *slot = at;
     }
 
+    // Started from a terminal or an editor that is still open: the user knows what it is doing.
+    let watched: Vec<bool> = (0..procs.len())
+        .map(|i| {
+            let mut at = i;
+            for _ in 0..12 {
+                let Some(up) = parent(at) else { break };
+                // Everything on the desktop descends from the shell.
+                if procs[up].window && stems[up] != "explorer" {
+                    return true;
+                }
+                at = up;
+            }
+            false
+        })
+        .collect();
+
     let mut map: HashMap<String, Vec<usize>> = HashMap::new();
     let mut lead_of: HashMap<String, usize> = HashMap::new();
     for i in 0..procs.len() {
@@ -256,14 +279,15 @@ pub fn group(procs: &[Proc], cx: &Context) -> Vec<Group> {
         .into_iter()
         .map(|(key, members)| {
             let l = lead_of[&key];
-            build(key, l, &members, procs, &stems, &paths, cx)
+            build(key, l, &members, procs, &stems, &paths, &watched, cx)
         })
         .collect();
     out.sort_by(|a, b| b.memory.cmp(&a.memory).then_with(|| a.name.cmp(&b.name)));
     out
 }
 
-fn build(key: String, l: usize, members: &[usize], procs: &[Proc], stems: &[String], paths: &[String], cx: &Context) -> Group {
+#[allow(clippy::too_many_arguments)]
+fn build(key: String, l: usize, members: &[usize], procs: &[Proc], stems: &[String], paths: &[String], watched: &[bool], cx: &Context) -> Group {
     let m = || members.iter().map(|&i| &procs[i]);
     let lead = &procs[l];
     let known = knowledge::lookup(&stems[l], &paths[l]);
@@ -325,6 +349,7 @@ fn build(key: String, l: usize, members: &[usize], procs: &[Proc], stems: &[Stri
         pids: members.iter().map(|&i| (procs[i].pid, procs[i].created)).collect(),
         memory: m().map(|p| p.memory).sum(),
         cpu,
+        stray_cpu: members.iter().filter(|&&i| !watched[i]).map(|&i| procs[i].cpu).sum(),
         io,
         state,
         role,
@@ -409,6 +434,66 @@ impl LeakWatch {
         let rising = m.windows(2).filter(|w| w[1] > w[0] * 1.01).count();
         let gain = m[n - 1] - m[0];
         (rising >= n - 2 && gain > 400.0 * MB as f64 && m[n - 1] > m[0] * 1.5).then_some(gain as u64)
+    }
+}
+
+/// A background app that keeps the processor busy: what to call it and how bad it is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hog {
+    pub name: String,
+    pub key: String,
+    /// Percent of the whole machine, on average.
+    pub cpu: f32,
+    pub minutes: u32,
+}
+
+/// Watches the processor use of an app without a window and spots one that will not calm down.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HogWatch {
+    /// The minute it was last seen at work, how many in a row, and the sum of their readings.
+    last: u32,
+    run: u32,
+    sum: f32,
+    /// Readings of the minute that is still going on.
+    now: (f32, u32),
+}
+
+impl HogWatch {
+    /// Long enough to rule out an update or a scan that finishes by itself.
+    pub const MINUTES: u32 = 15;
+
+    /// One reading, in percent of the whole machine. A minute may have one or many.
+    pub fn add(&mut self, cpu: f32) {
+        self.now = (self.now.0 + cpu, self.now.1 + 1);
+    }
+
+    /// Ends a minute on a machine with `cores` processors.
+    pub fn close(&mut self, minute: u32, cores: u32) {
+        let (sum, n) = std::mem::take(&mut self.now);
+        if n > 0 {
+            self.push(minute, sum / n as f32, cores);
+        }
+    }
+
+    /// `cpu` in percent of the whole machine, which has `cores` processors.
+    pub fn push(&mut self, minute: u32, cpu: f32, cores: u32) {
+        // Half a processor flat out is what warms a laptop up and shortens its battery.
+        let busy = cpu * cores.max(1) as f32 >= 50.0;
+        if !busy {
+            (self.run, self.sum) = (0, 0.0);
+        } else if self.run > 0 && minute == self.last + 1 {
+            self.run += 1;
+            self.sum += cpu;
+        } else if self.run == 0 || minute != self.last {
+            // The first minute, or the first after the machine slept.
+            (self.run, self.sum) = (1, cpu);
+        }
+        self.last = minute;
+    }
+
+    /// Minutes and average percent of the whole machine, once it has gone on long enough.
+    pub fn burning(&self) -> Option<(u32, f32)> {
+        (self.run >= Self::MINUTES).then(|| (self.run, self.sum / self.run as f32))
     }
 }
 
@@ -561,6 +646,69 @@ mod tests {
         assert!(!can(&export, 4000, true));
         open.foreground = true;
         assert!(!can(&open, 4000, true));
+    }
+
+    #[test]
+    fn a_background_app_that_will_not_calm_down_is_noticed() {
+        let mut w = HogWatch::default();
+        // One of eight processors flat out is 12.5 percent of the machine.
+        for m in 0..14 {
+            w.push(m, 12.5, 8);
+        }
+        assert_eq!(w.burning(), None, "an update may take this long");
+        w.push(14, 12.5, 8);
+        assert_eq!(w.burning(), Some((15, 12.5)));
+        // A pause, and the count starts again.
+        w.push(15, 1.0, 8);
+        assert_eq!(w.burning(), None);
+        // What is little on a large machine is still half a processor on a small one.
+        let (mut small, mut large) = (HogWatch::default(), HogWatch::default());
+        for m in 0..20 {
+            small.push(m, 13.0, 4);
+            large.push(m, 1.0, 16);
+        }
+        assert!(small.burning().is_some() && large.burning().is_none());
+        // A burst in a calm minute is not a busy minute.
+        let mut bursts = HogWatch::default();
+        for m in 0..20 {
+            for cpu in [40.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] {
+                bursts.add(cpu);
+            }
+            bursts.close(m, 8);
+        }
+        assert_eq!(bursts.burning(), None);
+        let mut steady = HogWatch::default();
+        for m in 0..20 {
+            for cpu in [9.0, 5.0, 8.0] {
+                steady.add(cpu);
+            }
+            steady.close(m, 8);
+        }
+        assert_eq!(steady.burning().map(|b| b.0), Some(20));
+        // Minutes missing because the laptop slept do not count as work.
+        let mut slept = HogWatch::default();
+        for m in (0..10).chain(400..410) {
+            slept.push(m, 30.0, 8);
+        }
+        assert_eq!(slept.burning(), None);
+    }
+
+    #[test]
+    fn work_started_from_an_open_window_is_the_users_own() {
+        let mut term = p(10, 1, r"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.0\WindowsTerminal.exe", 60);
+        term.window = true;
+        let shell = p(11, 10, r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", 40);
+        let mut build = p(12, 11, r"C:\Program Files\nodejs\node.exe", 300);
+        build.cpu = 20.0;
+        let mut explorer = p(5, 1, r"C:\Windows\explorer.exe", 80);
+        explorer.window = true;
+        let mut alone = p(20, 5, r"C:\Program Files\Foo\foo.exe", 300);
+        alone.cpu = 20.0;
+        let g = run(&[term, shell, build, explorer, alone]);
+        let of = |name: &str| g.iter().find(|g| g.name == name).unwrap_or_else(|| panic!("{name} in {:?}", g.iter().map(|g| &g.name).collect::<Vec<_>>()));
+        assert_eq!((of("Node").cpu, of("Node").stray_cpu), (20.0, 0.0));
+        assert_eq!(of("Foo").stray_cpu, 20.0);
+        assert!(of("Foo").is_unseen() && !of("Windows").is_unseen());
     }
 
     #[test]

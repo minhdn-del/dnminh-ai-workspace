@@ -13,14 +13,14 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | Mục | Việc |
 | --- | --- |
 | **Tổng quan** | RAM, ổ đĩa, pin, CPU và vài việc nên làm ngay |
-| **Bộ nhớ** | Trả lại RAM từ app đang nghỉ, tự làm khi vượt ngưỡng, chỉ ra app ngốn RAM tăng dần |
-| **Chạy ngầm** | App nền không cần thiết, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
+| **Bộ nhớ** | Trả lại RAM từ app đang nghỉ, tự làm khi vượt ngưỡng, chỉ ra app ngốn RAM tăng dần; nói thẳng khi máy thường xuyên thiếu RAM |
+| **Chạy ngầm** | App nền không cần thiết và app nền ngốn CPU kéo dài; mỗi app tốn bao nhiêu giây CPU lúc mở máy, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
 | **Dung lượng** | File và thư mục đang phình dần, bản đồ ổ đĩa, file lớn và bản trùng của chúng, file rác, ngày ổ đĩa sẽ đầy |
 | **Sắp xếp** | Phân loại Downloads, Desktop và thư mục Zalo, Telegram khi chúng bừa; gom bản trùng và file không còn cần; hoàn tác được |
 | **Ứng dụng** | App lâu không dùng và dung lượng từng app |
-| **Pin** | Sức khỏe pin, app tốn điện, chế độ nguồn |
+| **Pin** | Sức khỏe pin và ổ SSD, app tốn điện, chế độ nguồn |
 
-Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy, một app phình nhanh bất thường, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
+Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
 
 ## Nguyên tắc
 

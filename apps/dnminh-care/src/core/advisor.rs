@@ -10,6 +10,10 @@ pub struct Facts {
     pub unneeded: (usize, u64),
     /// App whose memory keeps climbing: name, key, bytes gained.
     pub leak: Option<(String, String, u64)>,
+    /// Background app that keeps the processor busy: name and for how many minutes.
+    pub hog: Option<(String, u32)>,
+    /// Percent of the last week's use spent short of memory.
+    pub short: Option<u8>,
     pub junk: u64,
     /// Files waiting in Downloads and the bytes that can go.
     pub messy: usize,
@@ -22,15 +26,22 @@ pub struct Facts {
     pub tight: Option<(char, u64, u64, Option<u32>)>,
     /// Installed programs not opened for months: count and bytes.
     pub forgotten: (usize, u64),
+    /// The drive Windows runs from is wearing out: percent of life left.
+    pub worn: Option<u8>,
     /// Seconds since Windows really restarted.
     pub uptime: i64,
     pub startup: usize,
+    /// Startup entries that took much the last time Windows started, and their processor milliseconds.
+    pub slow_start: (usize, u32),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Topic {
     Background,
     Leak,
+    Hog,
+    /// More memory is needed than the machine has.
+    Short,
     Junk,
     Spares,
     Sort,
@@ -39,6 +50,8 @@ pub enum Topic {
     Forgotten,
     Restart,
     Startup,
+    /// The drive may fail.
+    Backup,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -64,8 +77,18 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
             add(Topic::Drive, format!("Ổ {d} đầy sau khoảng {n} ngày"), format!("còn {}", fmt::bytes(free)), n <= 14, 60.0 - n as f32 / 2.0);
         }
     }
+    if let Some(life) = f.worn {
+        add(Topic::Backup, "Ổ SSD yếu, nên sao lưu ngay".into(), format!("còn {life}%"), true, 200.0);
+    }
     if let Some((name, _, gain)) = &f.leak {
         add(Topic::Leak, format!("{name} ngốn RAM tăng dần"), format!("+{}", fmt::bytes(*gain)), true, 70.0 + gb(*gain) * 5.0);
+    }
+    // Trimming cannot make up for memory that is not there.
+    if let Some(p) = f.short.filter(|p| *p >= 25) {
+        add(Topic::Short, "RAM hay đầy: đóng bớt app hoặc nâng RAM".into(), format!("{p}% thời gian"), false, 44.0 + p as f32 / 4.0);
+    }
+    if let Some((name, minutes)) = &f.hog {
+        add(Topic::Hog, format!("{name} chạy nền ngốn CPU"), fmt::span(*minutes as i64 * 60), true, 72.0 + (*minutes).min(120) as f32 / 12.0);
     }
     if f.unneeded.0 > 0 && f.unneeded.1 >= 80 * MB {
         let busy = f.memory_load >= 75;
@@ -98,7 +121,10 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
     if f.uptime > 10 * fmt::DAY {
         add(Topic::Restart, "Lâu chưa khởi động lại".into(), fmt::span(f.uptime), false, 20.0 + (f.uptime / fmt::DAY).min(40) as f32 / 2.0);
     }
-    if f.startup >= 4 {
+    if f.slow_start.0 > 0 && f.slow_start.1 >= 8_000 {
+        let secs = (f.slow_start.1 as f32 / 1000.0).round();
+        add(Topic::Startup, format!("{} app làm chậm khởi động", f.slow_start.0), format!("{secs:.0} giây CPU"), false, 27.0 + secs.min(60.0) / 4.0);
+    } else if f.startup >= 4 {
         add(Topic::Startup, format!("{} app khởi động thừa", f.startup), String::new(), false, 26.0 + f.startup as f32);
     }
 
@@ -133,6 +159,34 @@ mod tests {
         assert_eq!(t.len(), 3);
         assert_eq!(t[0].topic, Topic::Drive);
         assert!(t[0].urgent);
+    }
+
+    #[test]
+    fn a_busy_background_app_is_urgent_but_a_full_drive_more_so() {
+        let mut f = Facts { hog: Some(("Foo".into(), 23)), junk: 9 * GB, messy: 300, ..Default::default() };
+        let t = tips(&f, 4);
+        assert_eq!((t[0].topic, t[0].urgent, t[0].value.as_str()), (Topic::Hog, true, "23 phút"));
+        f.tight = Some(('C', 3 * GB, 240 * GB, None));
+        assert_eq!(tips(&f, 4)[0].topic, Topic::Drive);
+        // Nothing matters more than files about to be lost.
+        f.worn = Some(2);
+        assert_eq!(tips(&f, 4)[0].topic, Topic::Backup);
+    }
+
+    #[test]
+    fn a_machine_often_short_of_memory_is_told_so() {
+        let of = |short| tips(&Facts { short, ..Default::default() }, 4);
+        assert!(of(Some(12)).is_empty() && of(None).is_empty());
+        let t = of(Some(41));
+        assert_eq!((t[0].topic, t[0].value.as_str()), (Topic::Short, "41% thời gian"));
+    }
+
+    #[test]
+    fn measured_startup_cost_speaks_only_when_it_is_felt() {
+        let of = |slow_start| tips(&Facts { slow_start, ..Default::default() }, 4);
+        assert!(of((1, 3_500)).is_empty());
+        let t = of((2, 12_400));
+        assert_eq!((t[0].topic, t[0].title.as_str(), t[0].value.as_str()), (Topic::Startup, "2 app làm chậm khởi động", "12 giây CPU"));
     }
 
     #[test]

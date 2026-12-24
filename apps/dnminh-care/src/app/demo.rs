@@ -3,7 +3,8 @@
 use super::mail::{Live, Power};
 use super::App;
 use crate::core::advisor::{tips, Facts};
-use crate::core::apps::{Group, State, Verdict};
+use crate::core::apps::{Group, Hog, State, Verdict};
+use crate::core::boot::{Boot, Cost};
 use crate::core::fmt::{DAY, GB, HOUR, MB};
 use crate::core::growth::{Growth, Size, Snapshot};
 use crate::core::journal::{Record, Step};
@@ -31,6 +32,7 @@ fn group(name: &str, mb: u64, cpu: f32, state: State, role: Option<Role>, verdic
         pids: vec![],
         memory: mb * MB,
         cpu,
+        stray_cpu: cpu,
         io: 0,
         state,
         role,
@@ -51,7 +53,7 @@ fn groups() -> Vec<Group> {
         group("Microsoft Edge", 418, 0.1, Idle, Some(Role::Browser), Unneeded, Some(6 * DAY)),
         group("Steam", 336, 0.2, Idle, Some(Role::Launcher), Unneeded, Some(21 * DAY)),
         group("Spotify", 288, 1.1, Playing, Some(Role::Media), Keep, Some(1200)),
-        group("Adobe Creative Cloud", 242, 0.3, Idle, Some(Role::Helper), Unneeded, Some(33 * DAY)),
+        group("Adobe Creative Cloud", 242, 9.0, Working, Some(Role::Helper), Optional, Some(33 * DAY)),
         group("Microsoft Teams", 397, 0.2, Idle, Some(Role::Chat), Optional, Some(2 * DAY)),
         group("OneDrive", 164, 0.0, Idle, Some(Role::Cloud), Optional, None),
         group("Windows Security", 211, 0.5, Working, Some(Role::Security), Protected, None),
@@ -145,6 +147,8 @@ pub fn fill(a: &mut App) {
         ],
         groups: None,
         leak: Some(("Google Chrome".into(), r"c:\program files\google chrome\google chrome.exe".into(), 900 * MB)),
+        short: None,
+        hog: g.iter().find(|x| x.name == "Adobe Creative Cloud").map(|x| Hog { name: x.name.clone(), key: x.key.clone(), cpu: 9.0, minutes: 23 }),
         freed_today: 2300 * MB,
         eco: Arc::new(vec![g.iter().find(|x| x.name == "Zalo").unwrap().key.clone(), g.iter().find(|x| x.name == "OneDrive").unwrap().key.clone()]),
     };
@@ -155,7 +159,7 @@ pub fn fill(a: &mut App) {
     a.power = Some(Power {
         battery: Some(battery),
         mode: Some(Mode::Balanced),
-        ssd: Some(Ssd { life: 96, celsius: 38, written: 11 * 1024 * GB, hours: 4100 }),
+        ssd: Some(Ssd { life: 96, celsius: 38, written: 11 * 1024 * GB, hours: 4100, failing: false }),
         uptime: 12 * DAY,
     });
 
@@ -288,6 +292,11 @@ pub fn fill(a: &mut App) {
         e("Microsoft Teams", false, Some(Role::Chat), Source::Store(String::new())),
     ]);
 
+    let spent = [("Steam", 4_100, 380), ("Microsoft Edge", 1_200, 60), ("Adobe Creative Cloud", 7_900, 210), ("Zalo", 6_400, 300)];
+    let more = [("UniKey", 100, 1), ("OneDrive", 2_200, 90), ("Realtek Audio", 300, 4)];
+    let cost = |x: &(&str, u32, u64)| Cost { path: format!(r"c:\program files\{0}\{0}.exe", x.0.to_lowercase()), cpu: x.1, io: x.2 * MB };
+    a.boot = Boot::new(1, spent.iter().chain(&more).map(cost).collect());
+
     a.tips = tips(
         &Facts {
             memory_load: 62,
@@ -302,6 +311,10 @@ pub fn fill(a: &mut App) {
             uptime: 12 * DAY,
             startup: 3,
             leak: None,
+            hog: Some(("Adobe Creative Cloud".into(), 23)),
+            slow_start: (2, 12_000),
+            worn: None,
+            short: None,
         },
         4,
     );

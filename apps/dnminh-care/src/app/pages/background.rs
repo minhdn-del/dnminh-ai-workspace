@@ -4,6 +4,7 @@ use super::{app_menu, app_picture, at_mouse, busy, empty, head, key, label, memo
 use crate::app::monitor::Cmd;
 use crate::app::App;
 use crate::core::apps::{Group, Verdict};
+use crate::core::boot;
 use crate::core::fmt;
 use crate::core::knowledge::Role;
 use crate::ui::{Flow, Font, Icon, Kind, Rect, Tick, Tone, Ui};
@@ -32,7 +33,10 @@ fn running(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     let of = |v: Verdict| groups.iter().filter(move |g| g.verdict == v);
     let extra: Vec<&Group> = of(Verdict::Unneeded).collect();
     let kept: Vec<&Group> = groups.iter().filter(|g| g.kept && g.state.is_background() && g.verdict != Verdict::Protected).collect();
-    let maybe: Vec<&Group> = of(Verdict::Optional).filter(|g| g.state.is_background() && !g.kept).collect();
+    let mut maybe: Vec<&Group> = of(Verdict::Optional).filter(|g| g.state.is_background() && !g.kept).collect();
+    // The one that keeps the machine warm comes first, however little memory it takes.
+    let hog = a.live.hog.as_ref().map(|h| h.key.clone());
+    maybe.sort_by_key(|g| Some(&g.key) != hog.as_ref());
     let needed: Vec<&Group> = of(Verdict::Protected).collect();
     let sum = |v: &[&Group]| v.iter().map(|g| g.memory).sum::<u64>();
 
@@ -140,7 +144,11 @@ fn row(a: &mut App, ui: &mut Ui, f: &mut Flow, g: &Group, ticks: bool) {
     ui.text(&note, Font::Small, side, muted);
     let w = ui.text(&g.name, Font::Body, Rect { w: c.w - 50.0, ..c }, text).min(c.w - 50.0);
     let mid = b.y + b.h / 2.0;
-    memory::marks(a, ui, g, c.x + w + 10.0, mid);
+    let mut x = c.x + w + 10.0;
+    if a.live.hog.as_ref().is_some_and(|h| h.key == g.key) {
+        x += ui.chip(x, mid, "Ngốn CPU", Tone::Warn) + 8.0;
+    }
+    memory::marks(a, ui, g, x, mid);
     let open = (hover && ui.i.right).then(|| at_mouse(ui, b));
     app_menu(a, ui, me, g, open);
 }
@@ -156,7 +164,11 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         empty(ui, r, Icon::Rocket, "Không có app nào khởi động cùng máy");
         return;
     }
-    let rank = |e: &crate::sys::startup::Entry| (!a.is_startup_waste(e), !e.on, e.name.to_lowercase());
+    // The dearest first, by what was measured the last time Windows started.
+    let boot = a.boot.clone();
+    let cost = |e: &crate::sys::startup::Entry| boot.cost(&e.path).filter(|_| e.on);
+    let cpu = |e: &crate::sys::startup::Entry| cost(e).map_or(0, |c| c.0);
+    let rank = |e: &crate::sys::startup::Entry| (!a.is_startup_waste(e), !e.on, std::cmp::Reverse(cpu(e)), e.name.to_lowercase());
     list.sort_by_key(rank);
     let waste: Vec<_> = list.iter().filter(|e| a.is_startup_waste(e)).cloned().collect();
     if waste.len() > 1 {
@@ -172,12 +184,20 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     let view = sheet(ui, r);
     let mut f = ui.scroll(key("startup list"), view);
     let mut was = None;
+    let mut explained = false;
     for e in &list {
         let part = if a.is_startup_waste(e) { "Nên tắt" } else if e.on { "Đang bật" } else { "Đã tắt" };
         if was != Some(part) {
             was = Some(part);
-            let n = list.iter().filter(|x| (a.is_startup_waste(x), x.on) == (a.is_startup_waste(e), e.on)).count();
-            label(ui, &mut f, part, &n.to_string());
+            let same: Vec<_> = list.iter().filter(|x| (a.is_startup_waste(x), x.on) == (a.is_startup_waste(e), e.on)).collect();
+            let spent: u32 = same.iter().map(|x| cpu(x)).sum();
+            let mut value = same.len().to_string();
+            if spent >= 100 {
+                // Said in full once; further down the figure speaks for itself.
+                value += &format!(" · {}{}", seconds(spent), if explained { "" } else { " CPU lúc mở máy" });
+                explained = true;
+            }
+            label(ui, &mut f, part, &value);
         }
         let Some(b) = f.take(ROW) else { continue };
         let me = key(("start", &e.id, &e.path));
@@ -205,9 +225,28 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
             ui.hint(me ^ 42, sh.band(20.0), over, "Cần quyền quản trị");
         }
         c.tail(10.0);
+        let at = c.tail(64.0);
+        if let Some((ms, io)) = cost(e).filter(|c| c.0 >= 100) {
+            let s = seconds(ms);
+            if boot::is_heavy(ms, io) {
+                let w = ui.g.width(&s, Font::Tiny) + 16.0;
+                ui.chip(at.right() - w, at.y + at.h / 2.0, &s, Tone::Warn);
+            } else {
+                ui.text_right(&s, Font::Small, at, muted);
+            }
+            let over = ui.over(at);
+            ui.hint(me ^ 43, at, over, "CPU dùng trong 3 phút đầu lúc mở máy");
+        }
+        c.tail(14.0);
         let side = c.tail(150.0);
         ui.text(e.role.map_or("", Role::label), Font::Small, side, muted);
         ui.text(&e.name, Font::Body, c, if e.on { text } else { muted });
     }
     ui.scroll_end(f);
+}
+
+/// "6,4 s"
+fn seconds(ms: u32) -> String {
+    let s = ms as f64 / 1000.0;
+    format!("{} s", fmt::one(if s >= 10.0 { s.round() } else { s }))
 }

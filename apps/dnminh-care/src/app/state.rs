@@ -1,8 +1,9 @@
 //! Small facts the app remembers between runs.
 
+use crate::core::boot::Boot;
 use crate::core::settings::Settings;
 use crate::core::store;
-use crate::core::watch::{Met, Said};
+use crate::core::watch::{Met, Pressure, Said};
 use crate::sys::data_dir;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -24,6 +25,10 @@ pub struct State {
     pub said: Said,
     /// Startup entries met so far; None before the first look.
     pub met: Option<Met>,
+    /// What apps cost the last time Windows started.
+    pub boot: Boot,
+    /// How often memory ran short.
+    pub pressure: Pressure,
 }
 
 fn settings_path() -> PathBuf {

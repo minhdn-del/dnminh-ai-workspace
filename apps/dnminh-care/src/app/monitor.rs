@@ -3,16 +3,19 @@
 //! Hidden, it wakes once a minute and when another app comes to the front.
 
 use super::jobs;
-use super::mail::{Closed, Live, Mail, Msg};
+use super::mail::{Closed, Live, Mail, Msg, Notice};
+use super::Page;
 use super::state;
-use crate::core::apps::{Group, LeakWatch, Verdict};
+use crate::core::apps::{Group, Hog, HogWatch, LeakWatch, Verdict};
+use crate::core::boot::{self, Boot, Cost};
 use crate::core::knowledge::Role;
 use crate::core::settings::Settings;
 use crate::core::settle::Settle;
+use crate::core::watch::Pressure;
 use crate::sys::memory::{self, Memory};
 use crate::sys::process::{self, Sampler};
 use crate::sys::usage::Usage;
-use crate::sys::{battery, desktop, disk, now, Com};
+use crate::sys::{battery, desktop, disk, now, ticks_to_unix, Com};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -134,6 +137,12 @@ struct Monitor {
     owner: HashMap<u32, String>,
     eco: HashMap<String, HashSet<(u32, u64)>>,
     leaks: HashMap<String, LeakWatch>,
+    hogs: HashMap<String, HogWatch>,
+    cores: u32,
+    pressure: Pressure,
+    /// The desktop came up moments ago: when, and until when to watch what starts with it.
+    boot: Option<(u64, Instant)>,
+    boot_checked: bool,
     front: Option<(String, Instant)>,
     drives: Vec<disk::Drive>,
     started: Instant,
@@ -183,6 +192,11 @@ impl Monitor {
             owner: HashMap::new(),
             eco: HashMap::new(),
             leaks: HashMap::new(),
+            hogs: HashMap::new(),
+            cores: std::thread::available_parallelism().map_or(4, |n| n.get() as u32),
+            pressure: Pressure::default(),
+            boot: None,
+            boot_checked: false,
             front: None,
             drives: Vec::new(),
             started: t,
@@ -204,6 +218,7 @@ impl Monitor {
         self.usage = Usage::load();
         let st = state::load();
         self.freed = (st.freed_day, st.freed);
+        self.pressure = st.pressure;
         self.cpu.read();
         // SAFETY: the callback only touches this thread's own queue; unhooked below.
         let hook = unsafe {
@@ -246,7 +261,7 @@ impl Monitor {
             }
             if t >= self.next_save {
                 self.next_save = t + Duration::from_secs(600);
-                self.usage.save();
+                self.save();
             }
         }
         if !hook.is_invalid() {
@@ -257,7 +272,7 @@ impl Monitor {
         }
         self.eco_off();
         self.leave_front();
-        self.usage.save();
+        self.save();
     }
 
     fn command(&mut self, c: Cmd) {
@@ -302,6 +317,13 @@ impl Monitor {
         }
     }
 
+    /// Writes down what was learned since the last time.
+    fn save(&mut self) {
+        self.usage.save();
+        let p = self.pressure.clone();
+        state::update(|s| s.pressure = p);
+    }
+
     fn sample(&mut self) {
         let (set, usage, t) = (&self.set, &self.usage, now());
         let g = self.sampler.groups(&|k| set.is_kept(k), &|k| usage.unused(k, t));
@@ -327,6 +349,8 @@ impl Monitor {
             drives: self.drives.clone(),
             groups,
             leak,
+            hog: self.hog(),
+            short: self.pressure.share(now() / 86_400),
             freed_today: if self.freed.0 == now() / 86_400 { self.freed.1 } else { 0 },
             eco: Arc::new(self.eco.keys().cloned().collect()),
         })));
@@ -340,6 +364,12 @@ impl Monitor {
         };
         self.next_full = Instant::now() + Duration::from_secs(every);
         self.sample();
+        // With a window, or kept on purpose, it is no longer anyone's surprise.
+        self.hogs.retain(|k, _| self.groups.iter().any(|g| g.key == *k && g.is_unseen()));
+        for g in self.groups.iter().filter(|g| g.is_unseen()) {
+            self.hogs.entry(g.key.clone()).or_default().add(g.stray_cpu);
+        }
+        self.watch_startup();
         let mem = memory::read();
         let minute = (self.started.elapsed().as_secs() / 60) as u32;
         if self.last_minute != Some(minute) {
@@ -349,6 +379,14 @@ impl Monitor {
             for g in self.groups.iter().filter(|g| g.memory > 100 << 20) {
                 self.leaks.entry(g.key.clone()).or_default().push(minute, g.memory);
             }
+            for w in self.hogs.values_mut() {
+                w.close(minute, self.cores);
+            }
+            // Only time with someone at the machine says how it feels to use.
+            if desktop::idle_seconds() < 300 {
+                self.pressure.note(now() / 86_400, mem.load);
+            }
+            self.warn_of_hog();
             self.auto_ram(&mem);
             self.chores();
         }
@@ -361,6 +399,66 @@ impl Monitor {
             self.last_trim = Some(Instant::now());
             memory::trim_self();
         }
+    }
+
+    // ---- startup ---------------------------------------------------------------------
+
+    /// Adds up what each app cost in the first minutes after the desktop came up.
+    fn watch_startup(&mut self) {
+        if !self.boot_checked {
+            self.boot_checked = true;
+            // Opened long after signing in, there is nothing left to tell apart.
+            let fresh = std::env::var("DNMINH_CARE_SIGNED_IN").ok().and_then(|v| v.parse().ok()).unwrap_or(300);
+            self.boot = self.sampler.shell_born().and_then(|born| {
+                let age = now() - ticks_to_unix(born);
+                (0..=fresh).contains(&age).then(|| (born, Instant::now() + Duration::from_secs((boot::WATCH - age).max(0) as u64)))
+            });
+        }
+        let Some((born, due)) = self.boot else { return };
+        if Instant::now() < due {
+            self.next_full = self.next_full.min(due);
+            return;
+        }
+        self.boot = None;
+        let mut costs = Vec::new();
+        for g in self.groups.iter().filter(|g| !g.is_windows() && !g.path.is_empty()) {
+            // What ran before the desktop was not started by a startup entry.
+            let spent = g.pids.iter().filter(|p| p.1 >= born).filter_map(|p| self.sampler.spent(p.0, p.1));
+            let (cpu, io) = spent.fold((0u64, 0u64), |a, s| (a.0 + s.0, a.1 + s.1));
+            if cpu > 0 || io > 0 {
+                costs.push(Cost { path: g.path.to_lowercase(), cpu: cpu.min(u32::MAX as u64) as u32, io });
+            }
+        }
+        // Nothing new since the desktop came up: it was only restarted.
+        let seen = Boot::new(now(), costs);
+        if !seen.costs.is_empty() {
+            state::update(|s| s.boot = seen);
+        }
+    }
+
+    // ---- processor -------------------------------------------------------------------
+
+    /// The background app that has kept the processor busiest for a quarter of an hour or more.
+    fn hog(&self) -> Option<Hog> {
+        let worst = self.hogs.iter().filter_map(|(k, w)| Some((k, w.burning()?))).max_by(|a, b| a.1 .1.total_cmp(&b.1 .1))?;
+        let g = self.groups.iter().find(|g| g.key == *worst.0)?;
+        Some(Hog { name: g.name.clone(), key: g.key.clone(), cpu: worst.1 .1, minutes: worst.1 .0 })
+    }
+
+    /// Says so once, to someone who is there and not looking at the list already.
+    fn warn_of_hog(&mut self) {
+        if !self.set.notify || self.visible || is_full_screen() || desktop::idle_seconds() >= 60 {
+            return;
+        }
+        let Some(h) = self.hog() else { return };
+        let (what, t) = (format!("cpu {}", h.key), now());
+        if !state::load().said.rested(&what, t, 7) {
+            return;
+        }
+        state::update(|s| s.said.note(&what, t));
+        let title = format!("{} đang ngốn CPU", h.name);
+        let text = format!("Chạy nền mà bận suốt {} phút, làm máy nóng và hao pin.", h.minutes);
+        self.mail.send(Msg::Notice(Notice { tab: Some(0), ..Notice::new(title, text, Page::Background) }));
     }
 
     // ---- memory ----------------------------------------------------------------------

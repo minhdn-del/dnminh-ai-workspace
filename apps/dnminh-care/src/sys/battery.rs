@@ -208,6 +208,15 @@ pub struct Ssd {
     /// Bytes written since new.
     pub written: u64,
     pub hours: u64,
+    /// The drive itself says it is running out of spare cells, unreliable or read-only.
+    pub failing: bool,
+}
+
+impl Ssd {
+    /// Time to copy what matters somewhere else.
+    pub fn is_worrying(&self) -> bool {
+        self.failing || self.life <= 5
+    }
 }
 
 /// Wear of the drive Windows runs from. None when the drive or its driver does not tell.
@@ -268,6 +277,8 @@ pub fn parse_health(l: &[u8; 512]) -> Option<Ssd> {
         celsius: kelvin as i16 - 273,
         written,
         hours: u64::try_from(wide(128)).ok()?,
+        // Critical warning: bit 0 spare space low, bit 2 reliability degraded, bit 3 read-only.
+        failing: l[0] & 0b1101 != 0,
     })
 }
 
@@ -299,7 +310,13 @@ mod tests {
         l[5] = 7;
         l[48..56].copy_from_slice(&20_000_000u64.to_le_bytes());
         l[128..136].copy_from_slice(&1234u64.to_le_bytes());
-        assert_eq!(parse_health(&l), Some(Ssd { life: 93, celsius: 38, written: 10_240_000_000_000, hours: 1234 }));
+        assert_eq!(parse_health(&l), Some(Ssd { life: 93, celsius: 38, written: 10_240_000_000_000, hours: 1234, failing: false }));
+        // Too warm is a passing state; spare cells running out is not.
+        l[0] = 0b10;
+        assert!(!parse_health(&l).unwrap().is_worrying());
+        l[0] = 0b1;
+        assert!(parse_health(&l).unwrap().is_worrying());
+        l[0] = 0;
         l[5] = 140; // past its rated life
         assert_eq!(parse_health(&l).unwrap().life, 0);
     }

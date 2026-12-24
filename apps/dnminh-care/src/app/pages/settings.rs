@@ -96,7 +96,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, r: Rect) {
             a.change(|s| s.auto_sort = !s.auto_sort);
         }
     }
-    if let Some(c) = line(ui, &mut f, Icon::Bell, "Nhắc khi cần", "Ổ sắp đầy, app phình nhanh, app tự thêm vào khởi động") {
+    if let Some(c) = line(ui, &mut f, Icon::Bell, "Nhắc khi cần", "Ổ sắp đầy, app nền ngốn CPU, app tự thêm vào khởi động") {
         if switch(ui, "notify", c, s.notify) {
             a.change(|s| s.notify = !s.notify);
         }

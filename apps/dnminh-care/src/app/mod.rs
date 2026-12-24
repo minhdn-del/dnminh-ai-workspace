@@ -14,9 +14,11 @@ pub mod window;
 
 use crate::core::advisor::{self, Tip};
 use crate::core::apps::{Group, Verdict};
+use crate::core::boot::{self, Boot};
 use crate::core::fmt::{self, DAY, GB, MB};
 use crate::core::growth::{Grower, Growth, Period};
 use crate::core::journal::Record;
+use crate::core::knowledge::Role;
 use crate::core::organize::Action;
 use crate::core::personal::{self, Owner};
 use crate::core::places;
@@ -134,6 +136,8 @@ pub struct App {
     pub spared: HashSet<String>,
     pub show_rest: bool,
     pub startup: Option<Vec<startup::Entry>>,
+    /// What apps cost the last time Windows started.
+    pub boot: Boot,
     pub closing: bool,
 
     pub space_tab: Disk,
@@ -202,6 +206,7 @@ impl App {
             spared: HashSet::new(),
             show_rest: false,
             startup: None,
+            boot: Boot::default(),
             closing: false,
             space_tab: Disk::Growing,
             map: Default::default(),
@@ -365,9 +370,16 @@ impl App {
                 if self.programs.is_none() {
                     jobs::programs(m);
                 }
+                if self.power.is_none() {
+                    jobs::power(m);
+                }
+                self.boot = state::load().boot;
             }
             Page::Memory => {}
-            Page::Background => jobs::startup(m),
+            Page::Background => {
+                jobs::startup(m);
+                self.boot = state::load().boot;
+            }
             Page::Space => {
                 if self.growth.is_none() {
                     jobs::load_growth(m);
@@ -519,6 +531,11 @@ impl App {
         !a.component && a.last_used.is_some_and(|t| now - t > LONG)
     }
 
+    /// What an entry's app cost the last time Windows started: processor milliseconds and bytes.
+    pub fn startup_cost(&self, e: &startup::Entry) -> Option<(u32, u64)> {
+        self.boot.cost(&e.path).filter(|_| e.on)
+    }
+
     /// Turned-on startup entries that rarely earn their place.
     pub fn is_startup_waste(&self, e: &startup::Entry) -> bool {
         e.on && !e.is_protected() && e.role.is_some_and(|r| r.is_dead_weight())
@@ -526,7 +543,8 @@ impl App {
 
     fn advise(&mut self) {
         let now = crate::sys::now();
-        let mut f = advisor::Facts { memory_load: self.live.memory.load, leak: self.live.leak.clone(), ..Default::default() };
+        let hog = self.live.hog.as_ref().map(|h| (h.name.clone(), h.minutes));
+        let mut f = advisor::Facts { memory_load: self.live.memory.load, leak: self.live.leak.clone(), hog, short: self.live.short, ..Default::default() };
         for g in self.groups.iter().filter(|g| g.verdict == Verdict::Unneeded) {
             f.unneeded.0 += 1;
             f.unneeded.1 += g.memory;
@@ -553,7 +571,19 @@ impl App {
             f.forgotten.1 += a.bytes;
         }
         f.uptime = battery::uptime();
+        f.worn = self.power.as_ref().and_then(|p| p.ssd).filter(|s| s.is_worrying()).map(|s| s.life);
         f.startup = self.startup.iter().flatten().filter(|e| self.is_startup_waste(e)).count();
+        // Chat, sync and the tools that work unseen are there for a reason, however much they take.
+        let wanted = |r: Role| matches!(r, Role::Chat | Role::Cloud | Role::Signer) || r.is_quiet_worker();
+        let mut counted = HashSet::new();
+        for e in self.startup.iter().flatten().filter(|e| !e.is_protected() && !e.role.is_some_and(wanted)) {
+            match self.startup_cost(e) {
+                Some((cpu, io)) if boot::is_heavy(cpu, io) && counted.insert(e.path.to_lowercase()) => {
+                    f.slow_start = (f.slow_start.0 + 1, f.slow_start.1.saturating_add(cpu));
+                }
+                _ => {}
+            }
+        }
         self.tips = advisor::tips(&f, 4);
     }
 

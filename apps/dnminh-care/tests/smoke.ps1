@@ -240,6 +240,8 @@ $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'DNMINH Care.lnk'
 $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'DNMINH Care.lnk'
 function Autostart { (Get-ItemProperty $run -ErrorAction SilentlyContinue).'DNMINH Care' }
 
+# The test signed in long ago; let the app take it for a moment ago, so that it measures what started since.
+$env:DNMINH_CARE_SIGNED_IN = '1000000'
 Start-Process $Setup
 Check 'the installer opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 10)
 Start-Sleep -Milliseconds 700
@@ -374,11 +376,22 @@ Start-Sleep -Milliseconds 600
 Shot 'again' $h
 
 # ---- Closed for good and wanted again at once. ----
+# A program that starts with Windows and works hard from its first second.
+Set-ItemProperty $run 'ClipRender' "`"$busy`" busy"
+$render = Start-Process $busy 'busy' -PassThru
+Start-Sleep -Seconds 4
 $old = (Mine | Select-Object -First 1).Id
 Start-Process $exe '--quit' -Wait
 Start-Process $exe
 Check 'it opens again right after closing' (Wait-For { (Shown) -and -not (Get-Process -Id $old -ErrorAction SilentlyContinue) } 25)
 $h = Window
+$state = Join-Path $env:LOCALAPPDATA 'DNMINH Care\state.json'
+Check 'what starts with Windows gets measured' (Wait-For { (Test-Path $state) -and ((Get-Content $state -Raw) -like '*cliprender*') } 20)
+Go 'background:1'
+Start-Sleep -Milliseconds 1500
+Shot 'startup-cost' $h
+Stop-Process -Id $render.Id
+Remove-ItemProperty $run 'ClipRender'
 
 # ---- Install over a running copy, as an update does. ----
 [void][Win]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 3)

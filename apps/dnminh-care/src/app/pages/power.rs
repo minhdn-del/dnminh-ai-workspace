@@ -81,7 +81,8 @@ fn facts(a: &mut App, ui: &mut Ui, r: Rect) {
     if let Some(s) = p.ssd {
         let hot = s.celsius >= 70;
         let note = if s.celsius > 0 { format!(" · {}°C", s.celsius) } else { String::new() };
-        v.push((Icon::Disk, "Tuổi thọ SSD", s.life.to_string(), format!("%{note}"), hot || s.life < 15));
+        let name = if s.is_worrying() { "SSD yếu, nên sao lưu" } else { "Tuổi thọ SSD" };
+        v.push((Icon::Disk, name, s.life.to_string(), format!("%{note}"), hot || s.life < 15 || s.failing));
     }
     let days = p.uptime / fmt::DAY;
     let (n, u) = if days > 0 { (days.to_string(), "ngày") } else { ((p.uptime / fmt::HOUR).max(1).to_string(), "giờ") };
@@ -135,7 +136,11 @@ fn drains(a: &mut App, ui: &mut Ui, mut r: Rect) {
         c.tail(20.0);
         ui.text(if g.is_windows() { "Hệ thống" } else { g.state.label() }, Font::Small, c.tail(120.0), muted);
         let w = ui.text(&g.name, Font::Body, Rect { w: c.w - 50.0, ..c }, text).min(c.w - 50.0);
-        memory::marks(a, ui, g, c.x + w + 10.0, b.y + b.h / 2.0);
+        let mut x = c.x + w + 10.0;
+        if a.live.hog.as_ref().is_some_and(|h| h.key == g.key) {
+            x += ui.chip(x, b.y + b.h / 2.0, "Chạy nền lâu", Tone::Warn) + 8.0;
+        }
+        memory::marks(a, ui, g, x, b.y + b.h / 2.0);
         let mut open = (hover && ui.i.right).then(|| at_mouse(ui, b));
         if hover && g.can_close() && ui.icon_button(me ^ 31, more, Icon::More, "", Tone::Plain) {
             open = Some(more);

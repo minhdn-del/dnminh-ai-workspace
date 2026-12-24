@@ -2,6 +2,7 @@
 
 pub mod advisor;
 pub mod apps;
+pub mod boot;
 pub mod category;
 pub mod fmt;
 pub mod growth;

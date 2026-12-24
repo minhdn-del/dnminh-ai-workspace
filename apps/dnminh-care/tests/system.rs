@@ -86,6 +86,13 @@ fn lists_processes_and_groups_them() {
     assert_eq!(own.verdict, Verdict::Protected);
     let total: u64 = g.iter().map(|g| g.memory).sum();
     assert!(total < memory::read().total * 2);
+    // What a process has used so far is known from its first reading on.
+    let (cpu, _) = s.spent(me.pid, me.created).expect("own counters");
+    assert!(cpu < 3_600_000, "{cpu}");
+    // The desktop of whoever runs the tests, where there is one, was there first.
+    if let Some(born) = s.shell_born() {
+        assert!(born <= me.created, "{born} {}", me.created);
+    }
 }
 
 #[test]

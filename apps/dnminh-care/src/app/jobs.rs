@@ -127,6 +127,12 @@ pub fn look_around(mail: &Mail, hidden: Vec<String>) {
         if s.met.is_none() {
             state::update(|s| s.met = Some(met.clone()));
         }
+        // Files about to be lost come before everything else.
+        if battery::ssd().is_some_and(|d| d.is_worrying()) && s.said.rested("ssd", now, 7) {
+            state::update(|s| s.said.note("ssd", now));
+            let text = "Ổ đĩa báo đã mòn hoặc có lỗi. Hãy sao lưu những gì quan trọng.".to_owned();
+            return m.send(Msg::Notice(Notice::new("Ổ SSD yếu, nên sao lưu ngay".into(), text, Page::Power)));
+        }
         let full = |d: &&disk::Drive| watch::is_nearly_full(d.free, d.total) && s.said.rested(&format!("full {}", d.letter), now, 7);
         if let Some(d) = drives.iter().find(full) {
             state::update(|s| s.said.note(&format!("full {}", d.letter), now));

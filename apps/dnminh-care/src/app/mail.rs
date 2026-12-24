@@ -1,7 +1,7 @@
 //! Messages from background work to the window.
 
 use super::Page;
-use crate::core::apps::Group;
+use crate::core::apps::{Group, Hog};
 use crate::core::growth::Growth;
 use crate::core::journal::Record;
 use crate::sys::battery::{Battery, Mode, Ssd};
@@ -41,6 +41,10 @@ pub struct Live {
     pub groups: Option<Arc<Vec<Group>>>,
     /// Name, key and bytes gained.
     pub leak: Option<(String, String, u64)>,
+    /// A background app that has kept the processor busy for a long time.
+    pub hog: Option<Hog>,
+    /// Percent of the last week's use spent short of memory.
+    pub short: Option<u8>,
     /// Handed back automatically today.
     pub freed_today: u64,
     /// Keys of apps currently on low power.
