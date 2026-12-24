@@ -313,16 +313,6 @@ Check 'the folder button in a list opens the folder' (Wait-For { @(Folders).Coun
 Folders | ForEach-Object { Write-Host "        opened: $($_.LocationURL)"; $_.Quit() }
 [void](Wait-For { @(Folders).Count -eq 0 } 5)
 Raise $h
-# The quick way reads the drives' own tables. Here the app has administrator rights already,
-# so Windows has nothing to ask.
-Start-Sleep -Milliseconds 800
-$before = (Get-Item $growth).LastWriteTimeUtc
-$t = Get-Date
-Write-Host "        click: $(Tap 1073 62)"
-Shot 'quick' $h
-$quick = Wait-For { (Get-Item $growth).LastWriteTimeUtc -gt $before } 300
-Note 'Measuring the quick way (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
-Check 'the quick way measures the disks too' $quick
 Go 'home'
 Start-Sleep -Seconds 4
 Measure-App 'Open' 10
@@ -383,7 +373,24 @@ Write-Host "        click: $(Tap ([int]($w / 2) + 153) 749)"
 Start-Sleep -Milliseconds 2000
 Shot 'sort-undone' $h
 $again = Get-ChildItem $down -Recurse -File | ForEach-Object { $_.FullName } | Sort-Object
-Check 'undo puts every file back, the recycled ones too' (@(Compare-Object $before $again).Count -eq 0)
+$lost = @(Compare-Object $before $again)
+$lost | ForEach-Object { Write-Host "        $($_.SideIndicator) $($_.InputObject)" }
+Check 'undo puts every file back, the recycled ones too' ($lost.Count -eq 0)
+
+# ---- The quick way reads the drives' own tables. ----
+# Here the app has administrator rights already, so Windows has nothing to ask.
+Go 'space:2'
+Start-Sleep -Milliseconds 1200
+$stamp = (Get-Item $growth).LastWriteTimeUtc
+$t = Get-Date
+Write-Host "        click: $(Tap 1073 62)"
+Shot 'quick' $h
+$quick = Wait-For { (Get-Item $growth).LastWriteTimeUtc -gt $stamp } 300
+Note 'Measuring the quick way (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
+Check 'the quick way measures the disks too' $quick
+Go 'space:1'
+Start-Sleep -Milliseconds 1500
+Shot 'quick-map' $h
 
 # ---- In the notification area. ----
 [void][Win]::PostMessageW($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)

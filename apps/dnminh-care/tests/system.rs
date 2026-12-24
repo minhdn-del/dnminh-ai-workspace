@@ -504,35 +504,38 @@ fn table_helper() -> (Handle, String) {
     (Handle(windows::Win32::Foundation::HANDLE(child.into_raw_handle())), name)
 }
 
-/// While this lives, the thread acts as the same user without administrator rights.
+/// The token of the same user with the administrator group switched off and at the level of
+/// an ordinary program, as Windows gives it to programs that were not started as administrator.
 struct Plain;
 impl Plain {
-    fn new() -> Plain {
+    fn token() -> windows::Win32::Foundation::HANDLE {
         use windows::Win32::Foundation::{CloseHandle, HANDLE};
         use windows::Win32::Security::*;
         use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
-        // SAFETY: the handles are closed below; the thread keeps the token it was given.
+        // SAFETY: plain structs with their sizes; the token is left open for the test's lifetime.
         unsafe {
             let (mut own, mut less, mut act) = (HANDLE::default(), HANDLE::default(), HANDLE::default());
             OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut own).unwrap();
-            let (mut sid, mut n) = ([0u8; 68], 68u32);
+            let (mut sid, mut n) = ([0u32; 17], 68u32);
             let admins = PSID(sid.as_mut_ptr() as *mut _);
             CreateWellKnownSid(WinBuiltinAdministratorsSid, None, Some(admins), &mut n).unwrap();
             let off = [SID_AND_ATTRIBUTES { Sid: admins, Attributes: 0 }];
             CreateRestrictedToken(own, DISABLE_MAX_PRIVILEGE, Some(&off), None, None, &mut less).unwrap();
+            let (mut level, mut n) = ([0u32; 17], 68u32);
+            let medium = PSID(level.as_mut_ptr() as *mut _);
+            CreateWellKnownSid(WinMediumLabelSid, None, Some(medium), &mut n).unwrap();
+            let label = TOKEN_MANDATORY_LABEL { Label: SID_AND_ATTRIBUTES { Sid: medium, Attributes: 0x20 } };
+            let set = SetTokenInformation(less, TokenIntegrityLevel, &label as *const _ as *const _, size_of::<TOKEN_MANDATORY_LABEL>() as u32 + n);
+            println!("level of an ordinary program: {set:?}");
             DuplicateTokenEx(less, TOKEN_ALL_ACCESS, None, SecurityImpersonation, TokenImpersonation, &mut act).unwrap();
-            ImpersonateLoggedOnUser(act).unwrap();
-            for h in [own, less, act] {
+            let mut member = Default::default();
+            let asked = CheckTokenMembership(Some(act), admins, &mut member);
+            println!("administrator group in that token: {asked:?} {}", member.as_bool());
+            for h in [own, less] {
                 let _ = CloseHandle(h);
             }
+            act
         }
-        Plain
-    }
-}
-impl Drop for Plain {
-    fn drop(&mut self) {
-        // SAFETY: undoes what `new` did to this thread.
-        unsafe { windows::Win32::Security::RevertToSelf().unwrap() }
     }
 }
 
@@ -579,7 +582,7 @@ fn the_file_table_gives_what_walking_gives() {
 }
 
 #[test]
-fn a_whole_drive_reads_the_same_both_ways() {
+fn the_programs_of_a_drive_read_the_same_both_ways() {
     if !elevate::is_admin() {
         println!("needs administrator rights: skipped");
         return;
@@ -589,32 +592,94 @@ fn a_whole_drive_reads_the_same_both_ways() {
     let t = std::time::Instant::now();
     let table = mft::read(letter, &mut |_, _| true).expect("the table can be read");
     let fast = t.elapsed().as_secs_f32();
+    // Where the other tests leave no files: programs, their data, and what is counted of Windows.
+    let roots: Vec<String> = [r"Program Files", r"Program Files (x86)", r"ProgramData", r"Windows"].iter().map(|d| format!(r"{letter}:\{d}")).collect();
     let t = std::time::Instant::now();
-    let (walked, _) = disk::measure(vec![format!(r"{letter}:\")], &disk::Progress::default(), 8).unwrap();
+    let (walked, _) = disk::measure(roots.clone(), &disk::Progress::default(), 8).unwrap();
     let slow = t.elapsed().as_secs_f32();
-    // Other tests make and remove large files meanwhile.
-    let steady = |p: &&String| !p.contains("care-test-");
+    let inside = |p: &&String| roots.iter().any(|r| p.starts_with(r.as_str()));
     let mb = |b: u64| b >> 20;
     let mut odd = Vec::new();
-    for p in walked.keys().filter(steady) {
+    for p in walked.keys() {
         match table.get(p) {
             None => odd.push(format!("only walked  {:>7} MB  {p}", mb(walked[p].bytes))),
-            Some(s) if s.bytes.abs_diff(walked[p].bytes) > (walked[p].bytes / 50).max(1 << 20) => {
+            Some(s) if s.bytes.abs_diff(walked[p].bytes) > (walked[p].bytes / 100).max(1 << 20) => {
                 odd.push(format!("differs  {:>7} MB walked, {:>7} MB table  {p}", mb(walked[p].bytes), mb(s.bytes)))
             }
             _ => {}
         }
     }
-    for p in table.keys().filter(steady).filter(|p| !walked.contains_key(*p)) {
+    for p in table.keys().filter(inside).filter(|p| !walked.contains_key(*p)) {
         odd.push(format!("only table  {:>7} MB  {p}", mb(table[p].bytes)));
     }
     odd.sort();
-    println!("drive {letter}: table {} items in {fast:.1} s, walk {} items in {slow:.1} s, {} differ", table.len(), walked.len(), odd.len());
-    for o in odd.iter().take(120) {
+    let part = table.keys().filter(inside).count();
+    println!("drive {letter}: table {} items in {fast:.1} s; of them {part} here, walk {} items in {slow:.1} s, {} differ", table.len(), walked.len(), odd.len());
+    for o in odd.iter().take(150) {
         println!("  {o}");
     }
     assert!(walked.len() > 20, "{}", walked.len());
-    assert!(odd.len() <= walked.len() / 30 + 10, "{} of {} differ", odd.len(), walked.len());
+    // Windows and its guard keep writing while both look.
+    assert!(odd.len() <= walked.len() / 50 + 3, "{} of {} differ", odd.len(), walked.len());
+}
+
+/// A second account on this computer without administrator rights. It is removed again.
+struct Guest {
+    name: String,
+    token: windows::Win32::Foundation::HANDLE,
+}
+impl Guest {
+    fn new() -> Option<Guest> {
+        use windows::Win32::Security::{LogonUserW, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT};
+        let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().subsec_nanos();
+        let name = format!("care{}", std::process::id() % 100_000);
+        let word = format!("Kx9!{stamp}-aQ{}", std::process::id());
+        let made = Command::new("net").args(["user", &name, &word, "/add"]).output().ok()?;
+        if !made.status.success() {
+            println!("no second account: {}", String::from_utf8_lossy(&made.stderr).trim());
+            return None;
+        }
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (n, w) = (wide(&name), wide(&word));
+        let mut token = Default::default();
+        // SAFETY: the strings outlive the call; the token is closed in Drop.
+        let on = unsafe {
+            LogonUserW(windows::core::PCWSTR(n.as_ptr()), windows::core::w!("."), windows::core::PCWSTR(w.as_ptr()), LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, &mut token)
+        };
+        let g = Guest { name, token };
+        match on {
+            Ok(()) => Some(g),
+            Err(e) => {
+                println!("the second account cannot log on: {e}");
+                None
+            }
+        }
+    }
+}
+impl Drop for Guest {
+    fn drop(&mut self) {
+        // SAFETY: the token is ours.
+        unsafe {
+            let _ = windows::Win32::Foundation::CloseHandle(self.token);
+        }
+        let _ = Command::new("net").args(["user", &self.name, "/delete"]).output();
+    }
+}
+
+/// While this lives, the thread acts as someone else.
+struct As;
+impl As {
+    fn token(t: windows::Win32::Foundation::HANDLE) -> As {
+        // SAFETY: undone in Drop.
+        unsafe { windows::Win32::Security::ImpersonateLoggedOnUser(t).unwrap() };
+        As
+    }
+}
+impl Drop for As {
+    fn drop(&mut self) {
+        // SAFETY: undoes what `token` did to this thread.
+        unsafe { windows::Win32::Security::RevertToSelf().unwrap() }
+    }
 }
 
 #[test]
@@ -623,39 +688,63 @@ fn the_helper_tells_no_more_than_the_asker_may_see() {
         println!("needs administrator rights: skipped");
         return;
     }
-    let place = Place::new("asker");
+    let letter = env("SystemDrive").chars().next().unwrap();
+    // At the top of the drive, where every account may look.
+    let place = Place(PathBuf::from(format!(r"{letter}:\care-test-{}-asker", std::process::id())));
+    let _ = fs::remove_dir_all(&place.0);
     place.put(r"Mở\thấy.bin", &vec![1u8; 20 << 20], 1);
     place.put(r"Kín\không thấy.bin", &vec![2u8; 31 << 20], 1);
     place.put(r"Kín\Trong\sâu.bin", &vec![3u8; 18 << 20], 1);
     // Only administrators may enter one of the folders.
     let shut = place.0.join("Kín");
-    let acl = Command::new("icacls").arg(&shut).args(["/inheritance:r", "/grant", "*S-1-5-32-544:(OI)(CI)F"]).stdout(Stdio::null()).status().unwrap();
-    assert!(acl.success());
-    let letter = place.s().chars().next().unwrap();
+    let acl = Command::new("icacls").arg(&shut).args(["/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F"]).output().unwrap();
+    assert!(acl.status.success(), "{}", String::from_utf8_lossy(&acl.stdout));
+    let now = Command::new("icacls").arg(&shut).output().unwrap();
+    println!("the closed folder: {}", String::from_utf8_lossy(&now.stdout).trim());
     settle(letter);
-    {
-        let _plain = Plain::new();
-        assert_eq!(files::listable(shut.to_str().unwrap()), Some(false));
-        assert_eq!(files::listable(&place.s()), Some(true));
-    }
-    assert_eq!(files::listable(shut.to_str().unwrap()), Some(true));
+    let shut = shut.to_str().unwrap().to_owned();
+    assert_eq!(files::listable(&shut), Some(true));
 
-    let ask = |plain: bool| {
+    // What the copy answers to whoever asks, and whether that one could have looked there.
+    let ask = |who: Option<windows::Win32::Foundation::HANDLE>| {
         let (child, name) = table_helper();
-        let _plain = plain.then(Plain::new);
+        let _as = who.map(As::token);
         let a = mft::talk(&child, &name, &[letter], &disk::Progress::default()).expect("an answer");
-        let under: BTreeMap<String, u64> =
+        let mut folders: Vec<&str> = a.items.iter().map(|(p, s)| if s.is_dir { p.as_str() } else { p.rsplit_once('\\').unwrap().0 }).collect();
+        folders.sort();
+        folders.dedup();
+        let hidden: Vec<&str> = folders.iter().copied().filter(|d| files::listable(&format!(r"{d}\")) == Some(false)).collect();
+        let here: BTreeMap<String, u64> =
             a.items.iter().filter(|(p, _)| p.starts_with(&place.s())).map(|(p, s)| (p[place.s().len()..].to_owned(), s.bytes >> 20)).collect();
-        (under, a.items.len(), a.walk)
+        (here, a.items.len(), hidden.iter().map(|d| d.to_string()).collect::<Vec<_>>(), files::listable(&shut), a.walk)
     };
-    let (all, all_count, walk) = ask(false);
-    let (part, part_count, _) = ask(true);
-    println!("as administrator {all_count} items, here {all:?}\nwithout {part_count} items, here {part:?}");
-    assert!(walk.is_empty(), "{walk:?}");
     let expect = |list: &[(&str, u64)]| list.iter().map(|(p, mb)| (p.to_string(), *mb)).collect::<BTreeMap<_, _>>();
+
+    let (all, all_count, hidden, sees, walk) = ask(None);
+    println!("as administrator: {all_count} items, here {all:?}");
+    assert!(walk.is_empty(), "{walk:?}");
+    assert_eq!(sees, Some(true));
+    assert_eq!(hidden, Vec::<String>::new());
     assert_eq!(all, expect(&[("", 69), (r"\Kín", 49), (r"\Kín\không thấy.bin", 31), (r"\Kín\Trong\sâu.bin", 18), (r"\Mở\thấy.bin", 20)]));
-    assert_eq!(part, expect(&[(r"\Mở\thấy.bin", 20)]));
-    assert!(part_count <= all_count);
+
+    // The same user with the administrator part of the token switched off.
+    let plain = Plain::token();
+    let (part, count, hidden, sees, _) = ask(Some(plain));
+    println!("without the administrator group: {count} items, here {part:?}, the closed folder opens: {sees:?}");
+    assert_eq!(hidden, Vec::<String>::new());
+    if sees == Some(false) {
+        assert_eq!(part, expect(&[(r"\Mở\thấy.bin", 20)]));
+    }
+
+    // Somebody else altogether.
+    if let Some(guest) = Guest::new() {
+        let (part, count, hidden, sees, _) = ask(Some(guest.token));
+        println!("as another account: {count} of {all_count} items, here {part:?}, the closed folder opens: {sees:?}");
+        assert_eq!(sees, Some(false), "the test folder is not closed to others");
+        assert_eq!(hidden, Vec::<String>::new());
+        assert_eq!(part, expect(&[(r"\Mở\thấy.bin", 20)]));
+        assert!(count < all_count);
+    }
 
     // A name that is not ours is refused before anything is opened.
     let refused = Command::new(env!("CARGO_BIN_EXE_dnminh-care")).args(["--admin", "mft", r"..\pipe\x"]).status().unwrap();

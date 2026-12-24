@@ -230,9 +230,11 @@ pub fn serve(name: &str) -> bool {
     let pipe = unsafe {
         // The system and administrators own it. Anyone logged on to this computer may read and
         // write, because each is only told what they may see themselves; nobody may open a
-        // second end under the same name.
+        // second end under the same name. The label says in so many words that a program
+        // without administrator rights may write to it, which is how the app asks.
         let mut sd = PSECURITY_DESCRIPTOR::default();
-        if ConvertStringSecurityDescriptorToSecurityDescriptorW(w!("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x12019b;;;AU)"), SDDL_REVISION_1, &mut sd, None).is_err() {
+        let rules = w!("D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x12019b;;;AU)S:(ML;;NW;;;ME)");
+        if ConvertStringSecurityDescriptorToSecurityDescriptorW(rules, SDDL_REVISION_1, &mut sd, None).is_err() {
             return false;
         }
         let sa = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: sd.0, bInheritHandle: false.into() };

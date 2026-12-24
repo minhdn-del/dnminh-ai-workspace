@@ -21,7 +21,10 @@ const SPARSE: u32 = 0x200;
 const REPARSE: u32 = 0x400;
 const COMPRESSED: u32 = 0x800;
 const OFFLINE: u32 = 0x1000;
-const RECALL_ON_OPEN: u32 = 0x0004_0000;
+/// In a folder listing this bit says "only online"; on disk it says "has extended attributes",
+/// which every signed program file has. It must not be read here.
+#[cfg(test)]
+const HAS_EXTENDED: u32 = 0x0004_0000;
 const RECALL_ON_DATA: u32 = 0x0040_0000;
 /// Reparse tags with this bit stand for another place: junctions, symlinks, mount points.
 const SURROGATE: u32 = 0x2000_0000;
@@ -183,7 +186,7 @@ struct Dir {
     security: u32,
     /// Its own record was seen.
     known: bool,
-    /// A link, or content that is only online: nothing below it counts.
+    /// A link to another place: nothing below it counts.
     closed: bool,
     /// Files directly inside.
     own: Size,
@@ -321,15 +324,18 @@ impl Tally {
             let i = self.slot(number);
             let d = &mut self.dirs[i];
             (d.parent, d.name, d.security, d.known) = (*parent, text(name), f.security, true);
-            d.closed = link || f.attrs & RECALL_ON_OPEN != 0;
+            // A folder that is only online has nothing below it in the table anyway.
+            d.closed = link;
             return;
         }
         if link {
             return;
         }
         let (length, on_disk) = f.data.unwrap_or_default();
+        // Content that is not on this disk: marked so, or a cloud file with less on disk than
+        // it is long. Windows adds its marks for that only when a folder is listed.
         let cloud = f.tag.is_some_and(|t| t & 0xFFFF_0FFF == 0x9000_001A);
-        if f.attrs & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA) != 0 || cloud && on_disk.is_some_and(|d| d < length) {
+        if f.attrs & (OFFLINE | RECALL_ON_DATA) != 0 || cloud && on_disk.is_some_and(|d| d < length) {
             return;
         }
         let mut bytes = length;
@@ -701,6 +707,9 @@ mod tests {
             (51, online),
             (52, sparse),
             (0, record(FILE, 0, &[std(100, 6, 1), name(5, "$MFT", 3), data(1000 * MB, None)])),
+            // A program file with a signature kept beside it, in a folder marked the same way.
+            (53, record(FILE, 0, &[std(100, 0x20 | HAS_EXTENDED, 1), name(37, "msedge.dll", 1), data(300 * MB, None)])),
+            (37, record(DIR, 0, &[std(400, HAS_EXTENDED, 1), name(5, "Edge", 1)])),
             (36, dir(30, "Kín", 9)),
             (35, link),
             (34, dir(32, "Temp", 1)),
@@ -715,7 +724,9 @@ mod tests {
         assert_eq!(mb(r"C:\Users"), Some((371, true)));
         assert_eq!(mb(r"C:\Windows\Temp"), Some((50, true)));
         assert_eq!(mb(r"C:\Windows"), Some((50, true)));
-        assert_eq!(mb(r"C:\"), Some((491, true)));
+        assert_eq!(mb(r"C:\"), Some((791, true)));
+        assert_eq!(mb(r"C:\Edge"), Some((300, true)));
+        assert_eq!(mb(r"C:\Edge\msedge.dll"), Some((300, false)));
         assert_eq!(mb(r"C:\Users\Minh\phim.mkv"), Some((100, false)));
         assert_eq!(mb(r"C:\Users\Minh\hai.bin"), Some((20, false)));
         assert_eq!(mb(r"C:\Users\hai-nua.bin"), Some((20, false)));
@@ -723,7 +734,7 @@ mod tests {
         assert_eq!(mb(r"C:\Users\Minh\thưa.vhdx"), Some((30, false)));
         assert_eq!(mb(r"C:\Windows\Temp\t.tmp"), Some((50, false)));
         assert_eq!(mb(r"C:\pagefile.sys"), Some((70, false)));
-        assert_eq!(out.len(), 12, "{:?}", out.keys().collect::<Vec<_>>());
+        assert_eq!(out.len(), 14, "{:?}", out.keys().collect::<Vec<_>>());
         // New files are told from old ones, and the last change is kept.
         let minh = out[r"C:\Users\Minh"];
         assert_eq!(minh.fresh, [0, 100 * MB, 100 * MB]);
