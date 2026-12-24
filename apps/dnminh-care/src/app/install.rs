@@ -110,6 +110,23 @@ fn place(bytes: &[u8], to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Clears away the copy an update could not delete, because Windows or a virus scanner
+/// still held it for a moment after it had stopped.
+pub fn tidy() {
+    let old = exe().with_extension("old");
+    if !old.exists() {
+        return;
+    }
+    std::thread::spawn(move || {
+        for wait in [0, 2, 5, 15, 60] {
+            std::thread::sleep(Duration::from_secs(wait));
+            if !old.exists() || std::fs::remove_file(&old).is_ok() {
+                break;
+            }
+        }
+    });
+}
+
 fn link(at: &Path, target: &Path) -> windows::core::Result<()> {
     let text = |p: &Path| W::new(&p.to_string_lossy());
     // SAFETY: COM is ready on this thread; the strings outlive the calls.

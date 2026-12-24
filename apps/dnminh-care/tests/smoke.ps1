@@ -395,7 +395,9 @@ $r = Rect $s
 Check 'the update replaces the running copy' (Wait-For { (Shown) -and (@(Mine | Where-Object Id -eq $old).Count -eq 0) } 30)
 Check 'the new version is registered' ((Get-ItemProperty $entry).DisplayVersion -eq (Get-Item $exe).VersionInfo.ProductVersion)
 Check 'what it learned stays' (Test-Path $growth)
-Check 'nothing is left beside it' (@(Get-ChildItem $home_dir).Count -eq 1)
+$alone = Wait-For { @(Get-ChildItem $home_dir).Count -eq 1 } 30
+if (-not $alone) { Write-Host "        beside it: $((Get-ChildItem $home_dir).Name -join ', ')" }
+Check 'nothing is left beside it' $alone
 
 # ---- Remove. ----
 Stop-Process -Name PhotoSync -ErrorAction SilentlyContinue

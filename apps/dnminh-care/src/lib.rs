@@ -75,6 +75,9 @@ pub fn start() {
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
         };
+        if setup.is_none() {
+            install::tidy();
+        }
         let start = Start { page: page.unwrap_or((Page::Home, None)), hidden: has("--hidden") && setup.is_none(), setup };
         if let Err(e) = app::window::run(start) {
             use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR};
