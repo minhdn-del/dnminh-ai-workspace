@@ -25,23 +25,13 @@
 .dh .dh-composer .dh-model{min-width:0;max-width:52%}
 .ws-project i.accepted {background:var(--mint)}
 .ws-project i.queued {background:#ffcf82}
-.dh .dh-brand .ws-live {font:500 11px var(--editor);color:var(--mint)}
 .dh .dh-pane {isolation:isolate}
 .dh .dh-title em,.dh .dh-model span,.dh .ws-usage>button b,.dh .tm-context,.dh .ws-tabs small,.ws-project-name small,
 .dh .dh-snippet,.dh .dh-response>code,.dh .dh-form pre {font-family:var(--editor);font-variant-numeric:tabular-nums}
-.dh .dh-strip button {font-size:12px!important}
 .dh .dh-strip button.tm-overview {color:#82eaca!important}
 .dh .dh-msg .dh-buttons {gap:10px}
 .dh .dh-model span{font-size:12px;color:#c6c9e3}
 .dh .dh-pane .dh-model svg:first-child{color:var(--iris)}
-.dh .dh-msg.you {background:#2c2843;border:1px solid #393452}
-.dh .dh-chat {background:#131621}
-.dh .dh-grid.one .dh-msg {line-height:1.7}
-.dh .dh-pane .ws-usage {padding-block:4px;flex-wrap:wrap}
-.dh .ws-usage>button:first-child {margin-right:auto;gap:10px}
-.dh .ws-usage>button b {margin:0}
-.dh .ws-usage>button.tm-context {font-size:11px;color:var(--iris);white-space:nowrap}
-.dh .ws-usage>button.high {color:#ffbf78}
 .dh .dh-pane .tm-low {color:#ffcb86;background:#322820;margin:2px 10px 0;flex:none;font-weight:500;padding:5px 6px;white-space:normal}
 .dh .tm-info {margin:15px 0;padding:12px 15px;border-radius:9px;background:#222639}
 .dh .tm-info small {display:block;margin-top:6px}
@@ -86,7 +76,6 @@
 .dh .dh-grid.many .dh-pane>.dh-chat {min-height:68px}
 .dh .dh-grid.many .dh-pane>:not(.dh-chat) {flex-shrink:0}
 .dh .dh-chat:has(.tm-status:only-child) {justify-content:safe center}
-.dh .dh-grid.one .dh-pane[data-lead=true] .dh-top {background:linear-gradient(96deg,#211f33,#181b28 62%)}
 .dn-workspace .ws-scroll {scrollbar-color:#373c51 transparent}
 .dh .dh-note {overflow-wrap:anywhere;flex-shrink:0}
 @container (max-width:460px) {
@@ -114,14 +103,6 @@
 .dh .tm-welcome button {padding:10px 19px;font-size:13px}
 .dh.tm-start .dh-grid {flex:none;max-height:48%;padding-bottom:19px;grid-auto-rows:auto}
 .dh.tm-start .dh-pane {min-height:212px}
-.dh.tm-start .dh-pane :is(.dh-chat,.dh-strip){display:none}
-.dh.tm-start .dh-pane .dh-top {border-bottom:1px solid var(--border);padding-block:8px}
-.dh.tm-start .dh-pane .ws-usage {padding-block:5px}
-.dh.tm-start .dh-navigation{flex-wrap:nowrap}
-.dh.tm-start .dh-tools{max-width:34%;justify-content:flex-end}
-.dh.tm-start .dh-tools button:first-child{max-width:100%}
-.dh.tm-start .dh-tools button:last-child{display:none}
-.dh.tm-start .dh-navigation {margin-bottom:0}
 @media(max-height:700px){
   .tm-welcome .tm-map {width:175px;height:74px}
   .tm-welcome {padding:9px;gap:9px}
@@ -136,12 +117,6 @@
 .tm-orbit{display:grid;grid-template-columns:1fr;place-items:center}
 .tm-orbit>* {grid-area:1/1}
 .tm-orbit .ws-face {position:relative;width:48px;height:40px;top:-1px}
-.dh .ws-usage .dh-limit {gap:4px}
-.dh .dh-grid .ws-usage>button.tm-context {font-family:var(--font-sans)}
-.dh .dh-grid.one .dh-pane .ws-usage {padding-block:7px}
-.dh .dh-strip button:first-child span {overflow:hidden;text-overflow:ellipsis}
-.dh .ws-usage>button:first-child {flex-shrink:0}
-.dh .ws-usage>button.tm-context {margin-left:auto}
 @media(max-height:700px) { .tm-orbit .ws-face {width:36px;height:30px} }
 @media(max-height:562px){.tm-orbit{display:none}}
 
@@ -151,3 +126,7 @@
 .dh .tm-track .waiting{background:#f7b065}
 .dh .tm-track .working{background:var(--iris)}
 .dh .tm-track .finished{background:#64d4b6}
+
+/* Before the first prompt: the welcome above, the sessions below as compact cards. */
+.dh.tm-start .dh-pane :is(.dh-chat,.dh-strip,.dh-title small){display:none}
+.dh.tm-start .dh-pane .ws-usage{margin-bottom:8px}

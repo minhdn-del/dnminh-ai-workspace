@@ -550,56 +550,55 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           e.preventDefault();find('');move(0);e.currentTarget.querySelector<HTMLInputElement>('.dh-find input')?.focus();
         }
       }}>
-      <div className="dh-top">
+      <header className="dh-head">
         <button className="dh-title" title="Thiết lập phiên" onClick={choose}>
-          {logo(a, 23)}
-          <span>
-            <b>
-              {title} {a.slot && <em>{a.slot.toUpperCase()}</em>}
-            </b>
-            <small>{[nameOf(a.kind)+' CLI',state(a),a.plan?.toUpperCase(),a.space].filter(Boolean).join(' · ')}</small>
-          </span>
+          {logo(a, 20)}
+          <b>{title}</b>
+          {a.slot && <em>{a.slot.toUpperCase()}</em>}
+          <small>{[nameOf(a.kind)+' CLI',state(a),a.plan?.toUpperCase(),a.space].filter(Boolean).join(' · ')}</small>
         </button>
-        {s.log.length>0 && <span className="ws-mood" title={s.step}><Face mood={mood(s)}/></span>}
-        {!empty&&<button title="Tìm trong phiên · Ctrl F" aria-label="Tìm trong phiên" onClick={()=>{find(search===null?'':null);move(0)}}><Search/></button>}
-        <button title="Thiết lập phiên" aria-label="Thiết lập" onClick={choose}>
-          <SlidersHorizontal />
-        </button>
-        {multiple && (
-          <button title={focus ? 'Về lưới' : 'Phóng to'} onClick={() => zoom(focus ? '' : s.id)}>
-            {focus ? <Minimize2 /> : <Maximize2 />}
+        <div className="dh-strip">
+          <button disabled={s.running||!!s.job||!!s.loading} title={s.folder||'Chọn thư mục dự án. Cũng có thể nhờ AI tìm và mở dự án.'} onClick={() => folder(s.id)}>
+            {s.repo?<GitBranch/>:<FolderOpen />}<span>{s.folder?(s.repo?.branch||short(s.folder))+(s.repo?.dirty?' •':''):'Chưa chọn dự án'}</span>
           </button>
-        )}
-        <button
-          disabled={s.running||!!s.job||s.loading}
-          title="Đóng phiên"
-          onClick={() => {
-            if (
-              (!s.log.length && !s.draft && !s.thread&&!s.files?.length&&!s.queuedMessages?.length) ||
-              window.confirm('Đóng phiên và bỏ bản nháp?')
-            )
-              drop(s.id);
-          }}
-        >
-          <X />
-        </button>
-      </div>
-      <div className="dh-strip">
-        <button disabled={s.running||!!s.job||!!s.loading} title={s.folder||'Chọn thư mục dự án. Cũng có thể nhờ AI tìm và mở dự án.'} onClick={() => folder(s.id)}>
-          {s.repo?<GitBranch/>:<FolderOpen />}<span>{s.folder?(s.repo?.branch||short(s.folder))+(s.repo?.dirty?' •':''):'Chưa chọn dự án'}</span>
-        </button>
-        {s.folder && <button className="dh-pin" disabled={!!s.job} aria-pressed={!!s.lead}
-          title={s.lead ? 'Bỏ ghim phiên chính' : 'Ghim làm phiên chính của dự án'}
-          onClick={() => pinLead(s.id, !s.lead)}>
-          <Pin/>{s.lead ? 'Phiên chính' : 'Ghim'}
-        </button>}
-        {control&&<button title="Tổng hợp nhiều dự án" aria-label="Tổng hợp nhiều dự án" className="tm-overview" onClick={()=>setOverview(true)}><Inbox/></button>}
-        {s.assigned ? <span className="dh-assigned" title={'AI ở phiên chính chọn quyền này cho phần việc. ' + accessDetail(s.assigned)}>
-          {s.assigned === 'read' ? <ShieldCheck /> : <PencilLine />}AI giao · {accessLabel(s.assigned)}
-        </span> : real === 'full' && <button className="write-access" title={accessDetail(real)} onClick={choose}>
-          <PencilLine />{accessLabel(real)}<ChevronDown />
-        </button>}
-      </div>
+          {s.folder && <button className="dh-pin" disabled={!!s.job} aria-pressed={!!s.lead}
+            title={s.lead ? 'Bỏ ghim phiên chính' : 'Ghim làm phiên chính của dự án'}
+            onClick={() => pinLead(s.id, !s.lead)}>
+            <Pin/><span>{s.lead ? 'Phiên chính' : 'Ghim'}</span>
+          </button>}
+          {control&&<button title="Tổng hợp nhiều dự án" aria-label="Tổng hợp nhiều dự án" className="tm-overview" onClick={()=>setOverview(true)}><Inbox/></button>}
+          {s.assigned ? <span className="dh-assigned" title={'AI ở phiên chính chọn quyền này cho phần việc. ' + accessDetail(s.assigned)}>
+            {s.assigned === 'read' ? <ShieldCheck /> : <PencilLine />}AI giao · {accessLabel(s.assigned)}
+          </span> : real === 'full' && <button className="write-access" title={accessDetail(real)} onClick={choose}>
+            <PencilLine />{accessLabel(real)}<ChevronDown />
+          </button>}
+        </div>
+        <div className="dh-actions">
+          {s.log.length>0 && <span className="ws-mood" title={s.step}><Face mood={mood(s)}/></span>}
+          {!empty&&<button title="Tìm trong phiên · Ctrl F" aria-label="Tìm trong phiên" onClick={()=>{find(search===null?'':null);move(0)}}><Search/></button>}
+          <button title="Thiết lập phiên" aria-label="Thiết lập" onClick={choose}>
+            <SlidersHorizontal />
+          </button>
+          {multiple && (
+            <button title={focus ? 'Về lưới' : 'Phóng to'} aria-label={focus ? 'Về lưới' : 'Phóng to'} onClick={() => zoom(focus ? '' : s.id)}>
+              {focus ? <Minimize2 /> : <Maximize2 />}
+            </button>
+          )}
+          <button
+            disabled={s.running||!!s.job||s.loading}
+            title="Đóng phiên" aria-label="Đóng phiên"
+            onClick={() => {
+              if (
+                (!s.log.length && !s.draft && !s.thread&&!s.files?.length&&!s.queuedMessages?.length) ||
+                window.confirm('Đóng phiên và bỏ bản nháp?')
+              )
+                drop(s.id);
+            }}
+          >
+            <X />
+          </button>
+        </div>
+      </header>
       {search!==null&&<div className="dh-find">
         <input autoFocus value={search} aria-label="Tìm trong tin đã tải" placeholder="Gõ có dấu hoặc không dấu…" onChange={e=>{find(e.target.value);move(0)}}
           onKeyDown={e=>{if(e.key==='Escape')find(null);if(e.key==='Enter')jump(e.shiftKey?-1:1)}}/>
@@ -705,7 +704,6 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {!suggestion&&!s.quotaBack&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
         Còn {remaining(a)}% · Xem tài khoản <ChevronRight/>
       </button>}
-      {available(a)&&<Usage a={a} context={s.context} id={s.id} idle={!s.running&&!s.job&&!s.loading} thread={!!s.thread}/>}
       {(s.dispatchError||s.distribution)&&<div className="dh-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
@@ -761,6 +759,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           </div>
         </ComposerFrame>
       )}
+      {available(a)&&<Usage a={a} context={s.context} id={s.id} idle={!s.running&&!s.job&&!s.loading} thread={!!s.thread}/>}
       {options && <Configure s={s} a={a} close={() => set(false)} />}
       {overview && <Pop title="Tổng hợp nhiều dự án" close={()=>setOverview(false)}><Overview current={s} close={()=>setOverview(false)}/></Pop>}
       {relay && <Relay text={relay} s={s} close={() => pass('')} />}
@@ -830,14 +829,22 @@ export default function AgentHubPage() {
     <section ref={root} className={'dh'+(start?' tm-start':'')}>
       {jump&&<Jump close={()=>setJump(false)}/>}
       <div className="dh-bar">
-        <div className="dh-brand">
-          <button title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>
-          <h1 title={currentFolder}>{short(currentFolder || '') || 'Không gian làm việc'}</h1>
-          {running>0 && <span className="ws-live">{running} đang chạy</span>}
+        <div className="ws-tabs" role="group" aria-label="Góc nhìn">
+          {views.map(([id,label,Icon])=><button key={id} aria-pressed={b.view===id} onClick={()=>changeView(id)}>
+            <Icon/><span>{label}</span>
+            {id==='agents' && b.sessions.length>0 && <small>{b.sessions.length}</small>}
+            {id==='board'&&<BoardBadge/>}
+          </button>)}
         </div>
         <div className="dh-buttons">
+          {running>0 && <span className="ws-live"><i/>{running} đang chạy</span>}
+          {asking && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,asking))}>{asking.question?'Chờ trả lời':'Chờ duyệt'}</button>}
+          {b.view==='agents' && ready.length>1 && <button title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
+            <Send /> Gửi song song ({ready.length})
+          </button>}
+          <button className="dh-icon" title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>
           {b.view==='agents' && b.sessions.length > 1 && (
-            <button aria-label="Chế độ xem" title={b.focus ? 'Về lưới' : 'Mở ' + (target.title || target.key.toUpperCase())}
+            <button aria-label="Chế độ xem" title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Mở ' + (target.title || target.key.toUpperCase())}
               onClick={() => zoom(b.focus ? '' : target.id)}>
               {b.focus ? <LayoutGrid /> : <Maximize2 />}
               {b.focus ? 'Lưới' : 'Tập trung'}
@@ -851,31 +858,6 @@ export default function AgentHubPage() {
             <Plus /> Mở phiên
           </button>
         </div>
-      </div>
-      <div className="dh-navigation">
-      <div className="ws-tabs" role="group" aria-label="Góc nhìn">
-        {views.map(([id,label,Icon])=><button key={id} aria-pressed={b.view===id} onClick={()=>changeView(id)}>
-          <Icon/>{label}
-          {id==='agents' && b.sessions.length>0 && <small>{b.sessions.length}</small>}
-          {id==='board'&&<BoardBadge/>}
-        </button>)}
-      </div>
-      {b.view==='agents' && <div className="dh-tools">
-        <button title={'Thư mục cho phiên mới' + (b.folder ? ' · ' + b.folder : '')} onClick={() => folder()}>
-          <FolderOpen />
-          <span>{b.folder && b.folder !== currentFolder ? 'Phiên mới · ' + short(b.folder) : b.folder || 'Chọn dự án'}</span>
-          <ChevronDown />
-        </button>
-        <Worktrees path={b.folder||currentFolder||''} apply={repo=>selectTree(repo)}/>
-        {asking && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,asking))}>{asking.question?'Chờ trả lời':'Chờ duyệt'}</button>}
-        <button
-          title="Gửi các bản nháp cùng lúc"
-          disabled={ready.length < 2}
-          onClick={() => setBatch(ready.map((s) => s.id))}
-        >
-          <Send /> Gửi song song {ready.length > 1 ? '(' + ready.length + ')' : ''}
-        </button>
-      </div>}
       </div>
       {b.notice && (
         <div className="dh-note dh-line" role="status">
@@ -897,16 +879,13 @@ export default function AgentHubPage() {
         <div><h2>Hôm nay bạn muốn làm gì?</h2><p>Hỏi Codex ngay hoặc nhắn “Tiếp tục” để tìm lại dự án.</p></div>
         <button className="primary" onClick={()=>folder()}><FolderOpen/>Chọn thư mục</button>
       </div>}
-      {b.view==='agents' && b.focus && (
-        <div className="dh-tabs">
+      {b.view==='agents' && b.sessions.length>1 && (
+        <div className="dh-tabs" role="tablist" aria-label="Phiên đang mở">
           {b.sessions.map((s) => (
-            <button
-              key={s.id}
-              className={b.focus === s.id ? 'outlined' : ''}
-              onClick={() => zoom(s.id)}
-            >
-              {s.question ? 'Cần trả lời · ' : s.ticket ? 'Cần duyệt · ' : s.running ? '● ' : ''}
-              {s.title || s.key.toUpperCase()}
+            <button key={s.id} role="tab" aria-selected={b.focus === s.id} title={s.folder||undefined}
+              className={(b.focus === s.id ? 'current ' : '')+(s.ticket ? 'ask' : s.running||s.job ? 'busy' : '')} onClick={() => zoom(s.id)}>
+              <i/>{s.question ? 'Cần trả lời · ' : s.ticket ? 'Cần duyệt · ' : ''}
+              <span>{s.title || s.key.toUpperCase()}</span>
             </button>
           ))}
         </div>
@@ -945,6 +924,7 @@ export default function AgentHubPage() {
       {picker && <Pop title="Mở phiên" close={()=>showPicker(false)}>
         <div className="dh-form">
         <div className="wt-destination"><small>{pickedRepo?.branch&&<b>{pickedRepo.branch} · </b>}{pickedRepo?.root||b.folder||'Chưa chọn thư mục'}</small>
+          <button title={'Thư mục cho phiên mới' + (b.folder ? ' · ' + b.folder : '')} onClick={() => {chooseRepo(undefined);folder()}}><FolderOpen/>Chọn thư mục</button>
           <Worktrees path={pickedRepo?.root||b.folder||currentFolder||''} apply={repo=>chooseRepo(repo)} purpose="Chọn cho phiên mới"/>
         </div>
         {b.accounts.filter(available).map(a=><button key={keyOf(a)} className="outlined tm-pick" onClick={()=>{create([keyOf(a)],pickedRepo?.root||b.folder,pickedRepo);showPicker(false)}}>

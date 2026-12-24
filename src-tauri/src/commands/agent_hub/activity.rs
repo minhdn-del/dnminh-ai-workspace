@@ -4,10 +4,12 @@ use super::*;
 // file, the query, the tool. It goes to the progress list of the user's own
 // window and nowhere else.
 const LINE: usize = 400;
-const DETAIL: usize = 8000;
+const DETAIL: usize = 20_000;
 
-fn event(text: String, state: &str, id: &str, detail: String) -> Value {
-    let mut v = json!({"type":"activity","text":text,"state":state,"item":id});
+/// `kind` says what sort of work it is, so the window can show a command as a
+/// command and an edit as a diff.
+fn event(text: String, state: &str, id: &str, detail: String, kind: &str) -> Value {
+    let mut v = json!({"type":"activity","text":text,"state":state,"item":id,"kind":kind});
     if !detail.trim().is_empty() {
         v["detail"] = json!(detail);
     }
@@ -37,6 +39,19 @@ fn content(v: &Value) -> String {
 /// One Codex thread item, at its start and at its end.
 pub(super) fn item(v: &Value, done: bool, output: &str) -> Option<Value> {
     let id = field(v, "id");
+    let kind = match field(v, "type") {
+        "commandExecution" => match field(&v["commandActions"][0], "type") {
+            "read" if v["commandActions"].as_array().is_some_and(|a| a.len() == 1) => "read",
+            "listFiles" | "search" if v["commandActions"].as_array().is_some_and(|a| a.len() == 1) => "search",
+            _ => "command",
+        },
+        "fileChange" => "edit",
+        "mcpToolCall" => "mcp",
+        "webSearch" => "web",
+        "collabAgentToolCall" => "agent",
+        "imageView" | "imageGeneration" => "image",
+        _ => "tool",
+    };
     let (text, detail) = match field(v, "type") {
         "commandExecution" => {
             let command = field(v, "command");
@@ -95,7 +110,7 @@ pub(super) fn item(v: &Value, done: bool, output: &str) -> Option<Value> {
         "imageGeneration" => ("Tạo ảnh".to_owned(), field(v, "revisedPrompt").to_owned()),
         "collabAgentToolCall" => (format!("Agent phụ · {}", field(v, "tool")), tail(field(v, "prompt"), 2000)),
         "dynamicToolCall" => (format!("Công cụ · {}", field(v, "tool")), compact(&v["arguments"], 2000)),
-        "reasoning" if !done => return Some(json!({"type":"step","text":"Đang suy nghĩ"})),
+        "reasoning" if !done => return Some(json!({"type":"status","text":"Đang suy nghĩ"})),
         "reasoning" => {
             let text = v["summary"].as_array().into_iter().flatten()
                 .filter_map(|part| part.as_str().or(part["text"].as_str()))
@@ -108,7 +123,7 @@ pub(super) fn item(v: &Value, done: bool, output: &str) -> Option<Value> {
         || v["exitCode"].as_i64().is_some_and(|code| code != 0)
         || !v["error"].is_null() || v["result"]["isError"] == true;
     let state = if !done { "started" } else if failed { "failed" } else { "ended" };
-    Some(event(brief(&text, LINE), state, id, detail))
+    Some(event(brief(&text, LINE), state, id, detail, kind))
 }
 
 pub(super) fn plan(params: &Value) -> Option<Value> {
@@ -119,7 +134,37 @@ pub(super) fn plan(params: &Value) -> Option<Value> {
         .map(|step| brief(field(step, "step"), 220)).unwrap_or_default();
     let mut text = format!("Kế hoạch · {count}/{} bước", rows.len());
     if !current.is_empty() { text.push_str(" · "); text.push_str(&current); }
-    Some(json!({"type":"step","text":text}))
+    let steps = rows.iter().map(|step| json!({"text":brief(field(step, "step"), 400),
+        "status":match field(step, "status") { "completed" => "done", "inProgress" => "doing", _ => "todo" }})).collect::<Vec<_>>();
+    Some(json!({"type":"plan","text":text,"steps":steps}))
+}
+/// Claude Code keeps its plan with the TodoWrite tool. It is shown as the same checklist.
+fn todos(input: &Value) -> Option<Value> {
+    let rows = input["todos"].as_array().filter(|rows| !rows.is_empty())?;
+    let count = rows.iter().filter(|t| t["status"] == "completed").count();
+    let current = rows.iter().find(|t| t["status"] == "in_progress")
+        .map(|t| brief([field(t, "activeForm"), field(t, "content")].into_iter().find(|v| !v.is_empty()).unwrap_or_default(), 220)).unwrap_or_default();
+    let mut text = format!("Kế hoạch · {count}/{} bước", rows.len());
+    if !current.is_empty() { text.push_str(" · "); text.push_str(&current); }
+    let steps = rows.iter().map(|t| json!({"text":brief(field(t, "content"), 400),
+        "status":match field(t, "status") { "completed" => "done", "in_progress" => "doing", _ => "todo" }})).collect::<Vec<_>>();
+    Some(json!({"type":"plan","text":text,"steps":steps}))
+}
+/// Every line of a block marked as removed or added, so an edit reads as a diff.
+fn marked(sign: char, text: &str, max: usize) -> String {
+    tail(text, max).lines().map(|line| format!("{sign} {line}")).collect::<Vec<_>>().join("\n")
+}
+fn tool_kind(name: &str) -> &'static str {
+    match name {
+        "Bash" | "BashOutput" | "KillShell" => "command",
+        "Read" => "read",
+        "Write" | "Edit" | "MultiEdit" | "NotebookEdit" => "edit",
+        "Glob" | "Grep" => "search",
+        "WebFetch" | "WebSearch" => "web",
+        "Task" | "Agent" => "agent",
+        _ if name.starts_with("mcp__") => "mcp",
+        _ => "tool",
+    }
 }
 
 /// A readable line for a Claude Code tool call.
@@ -128,10 +173,10 @@ pub(super) fn tool_label(name: &str, input: &Value) -> (String, String) {
     let (text, detail) = match name {
         "Bash" => (format!("$ {}", field(input, "command")), field(input, "description").to_owned()),
         "Read" => (format!("Đọc {path}"), String::new()),
-        "Write" => (format!("Ghi {path}"), tail(field(input, "content"), 2000)),
+        "Write" => (format!("Ghi {path}"), marked('+', field(input, "content"), 6000)),
         "Edit" | "MultiEdit" | "NotebookEdit" => (format!("Sửa {path}"), {
             let (old, new) = (field(input, "old_string"), field(input, "new_string"));
-            if old.is_empty() && new.is_empty() { String::new() } else { format!("- {}\n+ {}", tail(old, 1500), tail(new, 1500)) }
+            if old.is_empty() && new.is_empty() { String::new() } else { format!("{}\n{}", marked('-', old, 4000), marked('+', new, 4000)) }
         }),
         "Glob" => (format!("Tìm tệp {}", field(input, "pattern")), path.to_owned()),
         "Grep" => (if path.is_empty() { format!("Tìm “{}”", field(input, "pattern")) }
@@ -153,14 +198,17 @@ pub(super) fn tool_label(name: &str, input: &Value) -> (String, String) {
     (brief(&text, LINE), detail)
 }
 pub(super) fn tool_started(id: &str, name: &str, input: &Value, nested: bool) -> Value {
+    if name == "TodoWrite" && !nested {
+        if let Some(plan) = todos(input) { return plan; }
+    }
     let (text, detail) = tool_label(name, input);
-    event(if nested { format!("↳ {text}") } else { text }, "started", id, detail)
+    event(if nested { format!("↳ {text}") } else { text }, "started", id, detail, tool_kind(name))
 }
 /// A Claude Code tool result. The row was opened by `tool_started`.
 pub(super) fn tool_ended(result: &Value) -> Value {
     let failed = result["is_error"] == true;
     event(String::new(), if failed { "failed" } else { "ended" }, field(result, "tool_use_id"),
-        tail(content(&result["content"]).trim_end(), DETAIL))
+        tail(content(&result["content"]).trim_end(), DETAIL), "")
 }
 
 #[cfg(test)]
@@ -196,7 +244,8 @@ mod tests {
         let edit = json!({"id":"f","type":"fileChange","status":"completed","changes":[
             {"path":"a.rs","kind":{"type":"update"},"diff":"-x\n+y"},{"path":"b.rs","kind":"add","diff":"+z"}]});
         let shown = item(&edit, true, "").unwrap();
-        assert_eq!(shown["text"], "Sửa a.rs, b.rs");
+        assert_eq!((shown["text"].as_str(), shown["kind"].as_str()), (Some("Sửa a.rs, b.rs"), Some("edit")));
+        assert_eq!((item(&read, false, "").unwrap()["kind"].as_str(), item(&search, false, "").unwrap()["kind"].as_str()), (Some("read"), Some("search")));
         assert!(shown["detail"].as_str().unwrap().contains("update a.rs\n-x\n+y"));
         let tool = json!({"id":"m","type":"mcpToolCall","server":"github","tool":"search","status":"completed",
             "arguments":{"q":"repo"},"result":{"content":[{"type":"text","text":"3 kết quả"}]}});
@@ -209,7 +258,7 @@ mod tests {
 
     #[test]
     fn reasoning_summaries_become_thinking_rows() {
-        assert_eq!(item(&json!({"type":"reasoning"}), false, "").unwrap()["type"], "step");
+        assert_eq!(item(&json!({"type":"reasoning"}), false, "").unwrap()["type"], "status");
         let done = json!({"type":"reasoning","summary":["**Xem cấu trúc**","Đọc hub.ts"],"content":[]});
         let shown = item(&done, true, "").unwrap();
         assert_eq!(shown["type"], "thinking");
@@ -220,7 +269,14 @@ mod tests {
     #[test]
     fn the_plan_update_names_the_current_step() {
         let v = json!({"plan":[{"status":"completed","step":"a"},{"status":"inProgress","step":"Sửa giao diện"}]});
-        assert_eq!(plan(&v).unwrap()["text"], "Kế hoạch · 1/2 bước · Sửa giao diện");
+        let shown = plan(&v).unwrap();
+        assert_eq!(shown["text"], "Kế hoạch · 1/2 bước · Sửa giao diện");
+        // The whole checklist travels with it, as the CLI shows it.
+        assert_eq!((shown["type"].as_str(), &shown["steps"]), (Some("plan"), &json!([{"text":"a","status":"done"},{"text":"Sửa giao diện","status":"doing"}])));
+        let todo = tool_started("t", "TodoWrite", &json!({"todos":[{"content":"Viết test","status":"in_progress","activeForm":"Đang viết test"},
+            {"content":"Chạy test","status":"pending"}]}), false);
+        assert_eq!((todo["type"].as_str(), todo["text"].as_str()), (Some("plan"), Some("Kế hoạch · 0/2 bước · Đang viết test")));
+        assert_eq!(todo["steps"][1], json!({"text":"Chạy test","status":"todo"}));
     }
 
     #[test]
@@ -229,6 +285,11 @@ mod tests {
             ("$ git status".to_owned(), "Xem trạng thái".to_owned()));
         assert_eq!(tool_label("Edit", &json!({"file_path":"a.ts","old_string":"x","new_string":"y"})),
             ("Sửa a.ts".to_owned(), "- x\n+ y".to_owned()));
+        // An edit reads as a diff, line by line.
+        assert_eq!(tool_label("Edit", &json!({"file_path":"a.ts","old_string":"a\nb","new_string":"c"})).1, "- a\n- b\n+ c");
+        assert_eq!(tool_label("Write", &json!({"file_path":"n.ts","content":"x\ny"})), ("Ghi n.ts".to_owned(), "+ x\n+ y".to_owned()));
+        assert_eq!((tool_started("b", "Bash", &json!({"command":"ls"}), false)["kind"].as_str(), tool_started("e", "Edit", &json!({"file_path":"a"}), false)["kind"].as_str(),
+            tool_started("m", "mcp__x__y", &json!({}), false)["kind"].as_str()), (Some("command"), Some("edit"), Some("mcp")));
         assert_eq!(tool_label("Grep", &json!({"pattern":"TODO","path":"src"})).0, "Tìm “TODO” trong src");
         assert_eq!(tool_label("mcp__github__search_code", &json!({"q":"x"})).0, "MCP · github.search_code");
         let started = tool_started("t1", "Read", &json!({"file_path":"a.ts"}), true);

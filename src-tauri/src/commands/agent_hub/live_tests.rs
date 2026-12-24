@@ -177,7 +177,7 @@ async fn codex_compacts_a_conversation_like_the_cli_command() {
     compact["compact"] = json!(true);
     let (answer, events) = drive(compact, quiet).await;
     assert!(field(&answer.unwrap(), "text").starts_with("Đã nén hội thoại"), "{events:?}");
-    assert!(texts(&events, "step").contains(&"Đang nén hội thoại".to_owned()));
+    assert!(texts(&events, "status").contains(&"Đang nén hội thoại".to_owned()));
     // The conversation goes on afterwards.
     let mut after = request("codex", "Còn nhớ không", "agent");
     after["thread"] = json!(thread);
@@ -222,5 +222,5 @@ async fn claude_takes_a_message_added_while_it_works_and_compacts() {
     compact["thread"] = answer["thread"].clone();
     let (answer, events) = drive(compact, quiet).await;
     assert!(field(&answer.unwrap(), "text").starts_with("Đã nén hội thoại:"), "{events:?}");
-    assert!(texts(&events, "step").contains(&"Đang nén hội thoại".to_owned()));
+    assert!(texts(&events, "status").contains(&"Đang nén hội thoại".to_owned()));
 }

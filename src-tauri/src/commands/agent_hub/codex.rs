@@ -482,7 +482,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mu
     if compact {
         // The CLI's own /compact: a turn of its own that only rewrites the context.
         rpc(&mut input, &mut out, 6, "thread/compact/start", json!({"threadId":thread})).await?;
-        emit(json!({"type":"step","text":"Đang nén hội thoại"}))?;
+        emit(json!({"type":"status","text":"Đang nén hội thoại"}))?;
         loop {
             let v = next(&mut out).await?;
             let p = &v["params"];
@@ -550,6 +550,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mu
     let mut patches: HashMap<String, String> = HashMap::new();
     // Messages added mid-turn that Codex has not confirmed yet.
     let mut steering: HashMap<u64, String> = HashMap::new();
+    let mut shown = std::time::Instant::now();
     let mut request = 100u64;
     loop {
         let v = tokio::select! {
@@ -625,8 +626,14 @@ pub(super) async fn run(req: &Value, emit: &Stream, decisions: Option<Inbox>, mu
                 emit(json!({"type":"delta","text":delta}))?;
             }
             "item/commandExecution/outputDelta" => {
-                let text = outputs.entry(field(p, "itemId").to_owned()).or_default();
+                let id = field(p, "itemId");
+                let text = outputs.entry(id.to_owned()).or_default();
                 if text.len() < 200_000 { text.push_str(field(p, "delta")); }
+                // The output is shown while the command runs, a few times a second at most.
+                if shown.elapsed() >= Duration::from_millis(350) {
+                    shown = std::time::Instant::now();
+                    emit(json!({"type":"activity","state":"output","item":id,"text":"","detail":tail(text.trim_end(), 4000)}))?;
+                }
             }
             "item/started" | "item/completed" if p["item"]["type"] != "agentMessage" => {
                 let completed = method == "item/completed";

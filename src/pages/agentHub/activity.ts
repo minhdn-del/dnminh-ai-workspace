@@ -1,31 +1,60 @@
 export type Phase = 'active'|'finished'|'stopped'|'paused';
 /** One answer the AI offers when it asks the user a question. */
 export type Option = {label:string; detail?:string};
+/** One line of the AI's plan and how far it is. */
+export type Step = {text:string; status:'done'|'doing'|'todo'};
 export type ActivityEvent = {
-  type:string; text:string; state?:'started'|'ended'|'failed'; item?:string; detail?:string;
+  /** `output` carries what a running command has printed so far. */
+  type:string; text:string; state?:'started'|'output'|'ended'|'failed'; item?:string; detail?:string;
+  /** What sort of work an activity is: command, edit, read, search, web, mcp, agent, image or tool. */
+  kind?:string;
+  /** With a plan: every step. */
+  steps?:Step[];
   /** Present when the AI is asking a question rather than asking for a permission. */
   options?:Option[];
 };
+/**
+ * One entry of what the AI did in a turn, in the order it happened.
+ * `step` with a `tool` is work still running, `done` and `error` are how it ended.
+ * `note` is what the AI said along the way, `think` its reasoning, `plan` its checklist,
+ * `info` a remark of the Workspace itself, `waiting` a question to the user.
+ */
 export type ActivityRow = {
-  at:number; source:string; text:string; kind:'step'|'note'|'think'|'waiting'|'error'|'done';
-  item?:string; detail?:string;
+  /** Its number in the turn. It stays the same while the entry is updated or moved. */
+  n:number;
+  at:number; end?:number; source:string; text:string;
+  kind:'step'|'note'|'info'|'think'|'waiting'|'error'|'done'|'plan';
+  tool?:string; item?:string; detail?:string; steps?:Step[];
 };
-type Snapshot = {started:number; ended?:number; phase:Phase; rows:ActivityRow[]; trimmed:boolean};
+export type Snapshot = {started:number; ended?:number; phase:Phase; rows:ActivityRow[]; trimmed:boolean;
+  /** What is going on right now, when no row says it: connecting, thinking. */
+  status:string};
 
-// Ephemeral, scoped to the user message. It shows what the tool really did:
+// Scoped to the user message. It shows what the tool really did:
 // the command, the file, the query. It is never written into a prompt.
 const history = new WeakMap<object, Timeline>();
 export function progressOf(prompt:object){return history.get(prompt)}
-export function startProgress(prompt:object){
-  const feed=new Timeline();
+export function startProgress(prompt:object,saved?:Snapshot){
+  const feed=new Timeline(saved);
   history.set(prompt,feed);
   return feed;
 }
 
-export const limit=200;
+export const limit=500;
+const TITLE=1200,TEXT=20_000,DETAIL=20_000;
+const tidy=(value:string)=>value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/g,' ');
+/** The end of a long output, where the result usually is. */
+const tail=(value:string|undefined)=>value?.trim()?tidy(value.trim().slice(-DETAIL)):undefined;
+
 export class Timeline {
-  private state:Snapshot={started:Date.now(),phase:'active',rows:[],trimmed:false};
+  private state:Snapshot;
   private listeners=new Set<()=>void>();
+  private serial=0;
+  constructor(saved?:Snapshot){
+    this.state=saved?{...saved,status:'',phase:saved.phase==='active'?'stopped':saved.phase}
+      :{started:Date.now(),phase:'active',rows:[],trimmed:false,status:''};
+    for(const row of this.state.rows)this.serial=Math.max(this.serial,row.n+1);
+  }
   snapshot=()=>this.state;
   subscribe=(notify:()=>void)=>{
     this.listeners.add(notify);
@@ -35,36 +64,65 @@ export class Timeline {
     this.state=next;
     this.listeners.forEach(fn=>fn());
   }
-  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string){
-    const {phase,rows,trimmed}=this.state;
+  private push(row:Omit<ActivityRow,'n'>,rows=this.state.rows){
+    this.publish({...this.state,status:'',trimmed:this.state.trimmed||rows.length>=limit,rows:[...rows.slice(1-limit),{...row,n:this.serial++}]});
+  }
+  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string,tool?:string){
+    const {phase,rows}=this.state;
     if(phase!=='active')return;
-    const tidy=(value:string,max:number)=>value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,max);
-    const label=tidy(text.trim(),1200);
+    const label=tidy(text.trim()).slice(0,kind==='note'||kind==='think'?TEXT:TITLE);
     if(!label)return;
-    const extra=detail?.trim()?tidy(detail.trim().slice(-8000),8000):undefined;
     const prev=rows[rows.length-1];
     if(prev&&prev.text===label&&prev.source===source&&prev.kind===kind&&prev.item===item)return;
-    this.publish({...this.state,trimmed:trimmed||rows.length>=limit,
-      rows:[...rows.slice(1-limit),{at:Date.now(),text:label,source,kind,item,detail:extra}]});
+    this.push({at:Date.now(),text:label,source,kind,item,detail:tail(detail),tool:tool||undefined});
+  }
+  /** What is happening this moment. It is replaced by the next thing that happens. */
+  status(text:string){
+    if(this.state.phase==='active'&&text.trim()!==this.state.status)this.publish({...this.state,status:tidy(text.trim()).slice(0,200)});
   }
   event(source:string,event:ActivityEvent){
     if(this.state.phase!=='active')return;
     const {type,text,item,state,detail}=event;
     if(type==='activity'){
-      if(state==='started')return this.add(source,text,'step',item,detail);
+      if(state==='started')return this.add(source,text,'step',item,detail,event.kind||'tool');
       const rows=this.state.rows.slice();
       const index=item?rows.findIndex(r=>r.item===item&&r.source===source):-1;
+      if(state==='output'){
+        // The command is still running: only what it printed changes.
+        const shown=tail(detail);
+        if(index<0||!shown||shown===rows[index].detail)return;
+        rows[index]={...rows[index],detail:shown};
+        return this.publish({...this.state,rows});
+      }
       const kind=state==='failed'?'error':'done';
-      if(index<0)return this.add(source,text,kind,undefined,detail);
-      rows[index]={...rows[index],kind,item:undefined,detail:detail?.trim()?detail.trim().slice(-8000):rows[index].detail};
+      if(index<0)return this.add(source,text,kind,undefined,detail,event.kind||'tool');
+      rows[index]={...rows[index],kind,item:undefined,end:Date.now(),detail:tail(detail)??rows[index].detail};
       this.publish({...this.state,rows});
-    }else if(type==='commentary')this.add(source,text,'note',undefined,text.trim().length>1200?text:undefined);
+    }else if(type==='plan'){
+      const steps=(event.steps||[]).slice(0,60).map(step=>({text:tidy(String(step.text||'')).slice(0,400),status:step.status}));
+      if(!steps.length)return this.add(source,text);
+      // One checklist per AI. An update replaces it and brings it down to where the work is.
+      const old=this.state.rows.findIndex(r=>r.kind==='plan'&&r.source===source);
+      if(old>=0&&JSON.stringify(this.state.rows[old].steps)===JSON.stringify(steps))return;
+      const rows=old<0?this.state.rows:this.state.rows.filter((_,i)=>i!==old);
+      this.push({at:Date.now(),source,kind:'plan',text:tidy(text.trim()).slice(0,TITLE)||'Kế hoạch',steps},rows);
+    }else if(type==='commentary')this.add(source,text,'note');
     else if(type==='thinking')this.add(source,text,'think');
-    else if(type==='step'||type==='decision')this.add(source,text);
+    else if(type==='status')this.status(text);
+    else if(type==='step')this.add(source,text);
+    else if(type==='decision'){
+      // The answer is written on the question it belongs to.
+      const rows=this.state.rows.slice();
+      let index=-1;
+      for(let i=rows.length-1;i>=0;i--)if(rows[i].kind==='waiting'&&rows[i].source===source){index=i;break}
+      if(index<0||!text.trim())return this.add(source,text);
+      rows[index]={...rows[index],kind:'info',text:tidy(text.trim()).slice(0,TITLE),end:Date.now()};
+      this.publish({...this.state,rows});
+    }
     else if(type==='approval')this.add(source,event.options?'Chờ bạn trả lời':'Chờ bạn duyệt','waiting',undefined,text);
   }
   finish(phase:Exclude<Phase,'active'>){
-    if(this.state.phase==='active')this.publish({...this.state,phase,ended:Date.now()});
+    if(this.state.phase==='active')this.publish({...this.state,status:'',phase,ended:Date.now()});
   }
 }
 
@@ -72,4 +130,31 @@ export function elapsed(ms:number){
   const seconds=Math.max(0,Math.floor(ms/1000));
   const min=Math.floor(seconds/60);
   return min ? min+' phút '+seconds%60+' giây' : seconds+' giây';
+}
+
+/** Lines added and removed by an edit, counted from its diff. */
+export function changed(detail:string|undefined){
+  let added=0,removed=0;
+  for(const line of (detail||'').split('\n')){
+    if(line.startsWith('+')&&!line.startsWith('+++'))added++;
+    else if(line.startsWith('-')&&!line.startsWith('---'))removed++;
+  }
+  return {added,removed};
+}
+
+// Whether a turn shows everything the AI did or only a summary line. One choice for every session.
+const VIEW='dnminh.agentHub.steps.v1';
+type StepsView='full'|'brief';
+let view:StepsView=(()=>{try{return localStorage.getItem(VIEW)==='brief'?'brief':'full'}catch{return 'full'}})();
+const watchers=new Set<()=>void>();
+export const stepsView=()=>view;
+export function watchStepsView(notify:()=>void){
+  watchers.add(notify);
+  return ()=>{watchers.delete(notify)};
+}
+export function setStepsView(next:StepsView){
+  if(next===view)return;
+  view=next;
+  try{localStorage.setItem(VIEW,next)}catch{/* The choice still holds until the app closes. */}
+  watchers.forEach(fn=>fn());
 }

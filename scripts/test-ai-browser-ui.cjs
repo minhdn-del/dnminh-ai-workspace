@@ -610,10 +610,33 @@ async function run() {
     const shot = await send('Page.captureScreenshot', {format:'png'});
     fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'turn-progress.png'),Buffer.from(shot.data,'base64'));
   }
+  // A turn of real work is written out in full: the plan as a checklist, the edit as a diff, the command with what it prints.
+  await ev('window.fillTurn()');
+  await until("document.querySelector('.dn-progress .dn-plan li[data-status=doing]')?.textContent==='Chạy kiểm thử'", 'the plan as a checklist');
+  await until("document.querySelectorAll('.dn-progress .dn-line.add').length===2 && document.querySelectorAll('.dn-progress .dn-line.remove').length===1", 'the edit as a coloured diff');
+  assert.equal(await ev("document.querySelector('.dn-progress li[data-tool=edit] .dn-stat')?.textContent"), '+2−1');
+  await until("document.querySelector('.dn-progress li[data-running] .dn-out pre')?.textContent.includes('chao.test.ts (2 tests)')", 'output of a command that is still running');
+  assert.equal(await ev("document.querySelector('.dn-progress li[data-kind=think]')?.textContent.includes('Cần sửa hàm')"), true, 'the reasoning is there to read');
+  // Passing states are shown as what is going on now and leave no entry behind.
+  assert.equal(await ev("Array.from(document.querySelectorAll('.dn-progress ol>li')).some(li=>li.textContent.includes('Đang suy nghĩ'))"), false);
+  // What was read is listed; its contents open on request.
+  assert.equal(await ev("!!document.querySelector('.dn-progress li[data-tool=read] .dn-out')"), false);
+  await ev("document.querySelector('.dn-progress li[data-tool=read] .dn-peek').click()");
+  await until("document.querySelector('.dn-progress li[data-tool=read] .dn-out pre')?.textContent==='$ cat src/main.rs'", 'open what was read');
+  if (process.env.AI_BROWSER_TEST_REPORT) {
+    const shot = await send('Page.captureScreenshot', {format:'png'});
+    fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'turn-transcript.png'),Buffer.from(shot.data,'base64'));
+  }
+  const steps = await ev("document.querySelectorAll('.dn-progress ol>li').length");
+  assert.equal(steps, 7);
   await ev("window.turnFeed.finish('finished')");
-  await until("!!document.querySelector('.dn-progress[data-state=finished]') && !document.querySelector('.dn-progress ol')", 'activity collapses on reply');
-  await ev("document.querySelector('.dn-progress button').click()");
-  await until("document.querySelectorAll('.dn-progress li').length === 3", 'reopen turn activity');
+  // The reply does not fold the work away: it stays readable, as in the CLI.
+  await until("!!document.querySelector('.dn-progress[data-state=finished][data-view=full]') && !document.querySelector('.dn-progress li[data-running]')", 'the turn ends');
+  assert.equal(await ev("document.querySelectorAll('.dn-progress ol>li').length"), steps);
+  await ev("document.querySelector('.dn-progress .dn-turn').click()");
+  await until("!!document.querySelector('.dn-progress[data-view=brief]') && !document.querySelector('.dn-progress ol')", 'fold the steps of a turn');
+  await ev("document.querySelector('.dn-progress .dn-turn').click()");
+  await until("document.querySelectorAll('.dn-progress ol>li').length === "+steps, 'bring the steps back');
   result.turnProgress = true;
   await ev("window.showChat()");
   await until("document.querySelectorAll('.dn-table tbody tr').length===1", 'partial table');

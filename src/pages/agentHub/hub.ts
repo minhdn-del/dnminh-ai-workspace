@@ -8,6 +8,7 @@
 import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,transientRead,workerLimit} from './control';
 import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
 import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
+import {forget,keep,recall} from './memory';
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
@@ -34,7 +35,7 @@ export type Identity = {
   quota?: ({ used: number; minutes: number; reset: number } | null)[];
 };
 type HubMessage = ActivityEvent & {
-  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'approval' | 'decision' | 'thread' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
+  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'status' | 'plan' | 'approval' | 'decision' | 'thread' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
   used?: number;
   limit?: number;
   total?: number;
@@ -238,9 +239,14 @@ function restore(): Board {
 }
 let board = restore();
 const listeners = new Set<() => void>();
+let booted=false;
+/** What was last written for each session, and the timer of the next write. */
+const kept=new Map<string,{log:RecordLine[];active:boolean}>();
+let keeping=0;
 function update(change: Partial<Board>, save = false) {
   const previous=board;
   board = { ...board, ...change };
+  if(change.sessions)keepSoon();
   if (save)
     try {
       const sessions = board.sessions.map(
@@ -362,6 +368,7 @@ export function drop(id: string) {
   if (!s || busy(s)) return;
   if(ops().alarms?.some(x=>x.session===id))return tell('Hãy xóa lịch của phiên trước khi đóng.');
   briefs.delete(id);
+  kept.delete(id);void forget(id);
   update(
     {
       sessions: board.sessions.filter((s) => s.id !== id).map(s=>s.branch?.owner===id?{...s,branch:undefined}:s),
@@ -404,11 +411,35 @@ export async function checkUsage(a:Identity) {
     update({checking:board.checking.filter(x=>x!==k)});
   }
 }
-let booted=false;
 export function bootAgentHub(){
   if(booted)return;
   booted=true;
+  // What was said and done before the app closed comes back as it was shown.
+  for(const s of board.sessions)if(!s.log.length)void recall(s.id).then(log=>{
+    const now=session(s.id);
+    if(!log.length||!now||now.log.length||busy(now))return;
+    kept.set(s.id,{log,active:false});
+    patch(s.id,{log});
+  });
   void refresh();
+}
+// Conversations are kept on this computer. A session is written again when its rows change
+// and when a turn ends; while a turn runs it is written now and then, so a crash loses little.
+function keepSoon(wait=1200){
+  if(keeping||!booted)return;
+  keeping=window.setTimeout(()=>{
+    keeping=0;
+    let running=false;
+    for(const s of board.sessions){
+      const last=kept.get(s.id),active=!!(s.running||s.job);
+      running||=active;
+      if(!active&&last?.log===s.log&&!last.active)continue;
+      if(!s.log.length&&!last)continue;
+      kept.set(s.id,{log:s.log,active});
+      void keep(s.id,s.log);
+    }
+    if(running)keepSoon(12000);
+  },wait);
 }
 export async function refresh() {
   const storage = initOps().catch(() => { /* The board reports its own storage error. */ });
@@ -709,10 +740,12 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   const onEvent = (msg: HubMessage) => {
     if (done) return;
     if (msg.type !== 'quota') opened = true;
-    if (['step','activity','commentary','thinking','approval','decision'].includes(msg.type)) {
-      const event = {...msg, text: clean(msg.text || ''), detail: msg.detail ? clean(msg.detail) : undefined};
+    if (['step','status','plan','activity','commentary','thinking','approval','decision'].includes(msg.type)) {
+      const event = {...msg, text: clean(msg.text || ''), detail: msg.detail ? clean(msg.detail) : undefined,
+        steps: msg.steps?.map(step => ({...step, text: clean(step.text || '')}))};
       o.feed.event(source, event);
-      o.parent?.event(source, event);
+      // The session that handed out the work sees what its sub-session does, not each thing it is about to do.
+      if (msg.type !== 'status') o.parent?.event(source, event);
       if (msg.type === 'activity' && msg.state === 'started') patch(id, {step: event.text.split('\n')[0].slice(0, 160)});
     }
     if (msg.type === 'thread' && !o.ephemeral) patch(id, {thread: msg.text}, true);
@@ -723,7 +756,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       if (row && at >= 0) {
         // The CLI confirmed it: from here on the message is part of the conversation.
         patch(id, {steering: waiting.filter((_, i) => i !== at), log: [...row.log, {type: 'you' as const, text: msg.text}].slice(-logLimit)});
-        o.feed.add(source, 'Đã đưa tin mới của bạn vào lượt đang chạy', 'note');
+        o.feed.add(source, 'Đã đưa tin mới của bạn vào lượt đang chạy', 'info');
       }
     }
     if (msg.type === 'clear') { buf = ''; patch(id, {output: ''}); }
@@ -741,7 +774,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
           if (!done) patch(id, {output: o.directives ? visibleText(buf) : buf});
         });
     }
-    if (msg.type === 'step' || msg.type === 'decision') patch(id, {step: msg.text, ...settled});
+    if (msg.type === 'step' || msg.type === 'status' || msg.type === 'plan' || msg.type === 'decision') patch(id, {step: msg.text, ...settled});
     if (msg.type === 'approval')
       patch(id, {step: msg.options ? 'Chờ bạn trả lời' : 'Chờ bạn duyệt', ticket: msg.ticket, request: msg.text, tool: msg.tool,
         question: msg.options ? {options: msg.options, free: !!msg.free || !msg.options.length, secret: !!msg.secret} : undefined});
@@ -812,8 +845,8 @@ function transfer(id: string, next: Identity, why: string, o: Options) {
   const note = 'Chuyển từ ' + from + ' sang ' + to + ' · ' + why;
   patch(id, {key: keyOf(next), email: next.email, space: next.space}, true);
   say(id, [{type: 'note', text: note}]);
-  o.feed.add(o.label ? to + ' · ' + o.label : '', note, 'note');
-  o.parent?.add(o.label ? to + ' · ' + o.label : '', note, 'note');
+  o.feed.add(o.label ? to + ' · ' + o.label : '', note, 'info');
+  o.parent?.add(o.label ? to + ' · ' + o.label : '', note, 'info');
   return {from, reason: why};
 }
 /**
@@ -901,7 +934,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     // The user's own message runs with the session's access, not with what an earlier task was given.
     assigned: undefined,
   });
-  state.feed.add('', 'Đang kết nối');
+  state.feed.status('Đang kết nối');
   const directs = () => kindOfKey(session(id)?.key || '') !== 'agy';
   let final: string | undefined, replied = false;
   let anchor = prompt, message = text;
@@ -1019,7 +1052,7 @@ async function findRepos(query: string, state: Live) {
     const known = knownProjects().filter(p => short(p).toLowerCase().includes(word) && !found.some(f => projectKey(f.root) === projectKey(p)))
       .map(p => ({name: short(p), root: p}));
     const rows = [...known, ...found].slice(0, 20);
-    state.feed.add('Workspace', rows.length ? 'Tìm thấy ' + rows.length + ' thư mục cho “' + query + '”' : 'Không thấy “' + query + '”', rows.length ? 'done' : 'note');
+    state.feed.add('Workspace', rows.length ? 'Tìm thấy ' + rows.length + ' thư mục cho “' + query + '”' : 'Không thấy “' + query + '”', rows.length ? 'done' : 'info');
     return rows.length
       ? 'Kết quả tìm “' + query + '” trên máy:\n' + rows.map(r => '- ' + r.name + ' · ' + r.root).join('\n') +
         '\nDùng {"open":"<đường dẫn>"} để chuyển sang thư mục phù hợp. Nếu chưa rõ là thư mục nào, hãy hỏi lại người dùng.'

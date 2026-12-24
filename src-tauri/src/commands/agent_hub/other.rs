@@ -225,7 +225,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                     spoken.clear();
                 }
             }
-            "content_block_start" if event["content_block"]["type"]=="thinking"=>emit(json!({"type":"step","text":"Đang suy nghĩ"}))?,
+            "content_block_start" if event["content_block"]["type"]=="thinking"=>emit(json!({"type":"status","text":"Đang suy nghĩ"}))?,
             "content_block_delta" if event["delta"]["type"]=="text_delta"=>{
                 let text=field(&event["delta"],"text");
                 streamed=true;spoken.push_str(text);
@@ -240,6 +240,11 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                 if main&&item["type"]=="text"&&!streamed{
                     spoken.push_str(field(item,"text"));
                     emit(json!({"type":"delta","text":item["text"]}))?;
+                }
+                // Claude's reasoning, when the model shares it. It is shown as it is in the CLI.
+                if main&&item["type"]=="thinking"{
+                    let thought=field(item,"thinking").trim();
+                    if !thought.is_empty(){emit(json!({"type":"thinking","text":tail(thought,20_000)}))?}
                 }
                 if item["type"]=="tool_use"{
                     if main&&!spoken.trim().is_empty(){
@@ -286,7 +291,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         }
         "rate_limit_event"=>if let Some(quota)=claude_quota(&v["rate_limit_info"]){emit(quota)?},
         "system"=>match field(&v,"subtype"){
-            "status" if v["status"]=="compacting"=>emit(json!({"type":"step","text":"Đang nén hội thoại"}))?,
+            "status" if v["status"]=="compacting"=>emit(json!({"type":"status","text":"Đang nén hội thoại"}))?,
             "compact_boundary"=>{
                 let meta=&v["compact_metadata"];
                 if let (Some(before),Some(after))=(meta["pre_tokens"].as_u64(),meta["post_tokens"].as_u64()){

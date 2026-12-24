@@ -3,6 +3,8 @@ import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
+import { SideNav } from '../../src/components/layout/SideNav';
+import '../../src/styles/layout.css';
 import {addReminder,changeReminder,changeView,pauseAutomation,patch,run,sendChat,session,stop,zoom} from '../../src/pages/agentHub/hub';
 import {ops,flushed,backupOps,recoverOps,persist,activeControls} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
@@ -40,6 +42,8 @@ const closeRun=(entry:HubRun)=>{const at=openRuns.indexOf(entry);if(at>=0)openRu
 const answer=(entry:HubRun,text:string,thread='11111111-1111-4111-8111-111111111111')=>{closeRun(entry);entry.resolve({thread,text})};
 const refuse=(entry:HubRun,error:string)=>{closeRun(entry);entry.reject(error)};
 const hubEvent=(entry:HubRun,message:Record<string,unknown>)=>callbacks.get(entry.channel.id)?.({index:entry.sent++,message});
+// For scripts that drive a conversation by hand, such as the screenshots of the interface.
+Object.assign(window,{fixtureHub:{openRuns,requests,steers,decisions,hubEvent,answer,refuse,patch,run,session,sendChat,stop,zoom,changeView}});
 const failures = new Map<string, string>();
 const opened = new Set<string>();
 let holdOpen = false;
@@ -319,11 +323,26 @@ Object.assign(window, {showTurnProgress(){
   const prompt={text:'Kiểm tra kết nối và rà soát thay đổi'};
   const feed=startProgress(prompt);
   feed.add('Workspace','Đã giao 2 phần việc');
-  feed.event('TK2',{type:'activity',state:'started',text:'Đọc src/main.rs',item:'item-1',detail:'$ cat src/main.rs'});
+  feed.event('TK2',{type:'activity',state:'started',kind:'read',text:'Đọc src/main.rs',item:'item-1',detail:'$ cat src/main.rs'});
+  // What a turn of real work looks like: a plan, an edit as a diff, a command still printing.
+  Object.assign(window,{fillTurn(){
+    feed.event('',{type:'status',text:'Đang suy nghĩ'});
+    feed.event('',{type:'thinking',text:'Cần sửa hàm **chào** rồi chạy lại kiểm thử.'});
+    feed.event('',{type:'plan',text:'Kế hoạch · 1/2 bước · Chạy kiểm thử',steps:[{text:'Sửa hàm chào',status:'done'},{text:'Chạy kiểm thử',status:'doing'}]});
+    feed.event('',{type:'activity',state:'started',kind:'edit',text:'Sửa src/chao.ts',item:'e1'});
+    feed.event('',{type:'activity',state:'ended',kind:'edit',text:'',item:'e1',detail:'update src/chao.ts\n@@ -1 +1,2 @@\n-export const chao = "hi";\n+export const chao = "xin chào";\n+export const tam_biet = "tạm biệt";'});
+    feed.event('',{type:'activity',state:'started',kind:'command',text:'$ npm test',item:'c9',detail:'Tại C:/example'});
+    feed.event('',{type:'activity',state:'output',text:'',item:'c9',detail:'RUN v3\n ✓ chao.test.ts (2 tests)'});
+  }});
   Object.assign(window,{turnFeed:feed});
   const root=createRoot(container);
   Object.assign(window,{showChat:()=>root.render(<ChatExample/>),
     showControl:()=>{container.className='';container.style.padding='0';root.render(<AgentHubPage/>)},
+    // The whole window as the app shows it: the side rail next to Agent Hub.
+    showWorkspace:()=>{container.className='';container.style.padding='0';root.render(<div className="app-container dn-workspace app-container-windows">
+      <SideNav page="agent-hub" setPage={()=>{}} onOpenPlatformLayout={()=>{}} easterEggClickCount={0} onEasterEggTriggerClick={()=>{}} hasBreakoutSession={false}
+        updateActionState="hidden" updateProgress={0} onUpdateActionClick={()=>{}} updateRemindersEnabled={false} onOpenLogViewer={()=>{}}/>
+      <div className="main-wrapper"><AgentHubPage/></div></div>)},
     boardReady:()=>ops().ready&&!ops().saving&&!ops().error,
     async verifyRuntime(){
       const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
@@ -601,7 +620,7 @@ Object.assign(window, {showTurnProgress(){
       await waitUntil(()=>!!mine(),'compact request');
       const packing=mine()!;
       if(packing.request.compact!==true||packing.request.text!=='/compact'||packing.request.thread!==thread)throw Error('Compact request');
-      hubEvent(packing,{type:'step',text:'Đang nén hội thoại'});
+      hubEvent(packing,{type:'status',text:'Đang nén hội thoại'});
       hubEvent(packing,{type:'compacted',text:''});
       answer(packing,'Đã nén hội thoại. Các lượt sau dùng bản tóm tắt thay cho toàn bộ nội dung cũ.',thread);
       await waitUntil(()=>!session(id)!.running,'compact finished');
