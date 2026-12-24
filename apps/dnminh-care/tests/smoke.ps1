@@ -63,6 +63,8 @@ public static class Win {
         var s = new System.Text.StringBuilder(64); GetClassNameW(h, s, 64);
         return new object[] { s.ToString(), (int)id };
     }
+    [DllImport("user32.dll")] static extern void keybd_event(byte k, byte scan, uint flags, UIntPtr extra);
+    public static void Escape() { keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); }
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int n);
     /// Moves there like a hand would, presses and lets go. Returns what was under the pointer.
     public static string Click(int x, int y) {
@@ -201,14 +203,17 @@ Start-Sleep -Milliseconds 800
 Add-Type -AssemblyName System.Windows.Forms
 $screen = [System.Windows.Forms.SystemInformation]::PrimaryMonitorSize
 $width, $height = $screen.Width, $screen.Height
-# A fresh Windows 11 greets with questions about privacy, above everything else.
-foreach ($i in 1..8) {
+# A fresh Windows 11 greets with questions about privacy, then opens its Start menu.
+$calm = 0
+foreach ($i in 1..40) {
     $class, $id = [Win]::Under($width / 2, $height / 2)
-    if ($class -ne 'Windows.UI.Core.CoreWindow') { break }
-    Write-Host "        closing $((Get-Process -Id $id).Name)"
-    Stop-Process -Name UserOOBEBroker -Force -ErrorAction SilentlyContinue
-    Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 1500
+    if ($class -eq 'Windows.UI.Core.CoreWindow') {
+        $calm = 0
+        $name = (Get-Process -Id $id).Name
+        Write-Host "        closing $name"
+        if ($name -eq 'WWAHost') { Stop-Process -Name WWAHost, UserOOBEBroker -Force -ErrorAction SilentlyContinue } else { [Win]::Escape() }
+    } elseif (++$calm -ge 7) { break }
+    Start-Sleep -Milliseconds 700
 }
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep -Milliseconds 1000
@@ -323,10 +328,10 @@ Stop-Process -Id $render.Id
 # ---- Walk into a folder on the map and back. ----
 Go 'space:1'
 Start-Sleep -Milliseconds 900
-$was = Look $h 100 170 260 32
+$was = Look $h 100 196 260 36
 [void](Tap 200 400)
 Shot 'map-inside' $h
-Check 'a tile of the map opens at once' ((Look $h 100 170 260 32) -ne $was)
+Check 'a tile of the map opens at once' ((Look $h 100 196 260 36) -ne $was)
 
 # ---- Remove the second copy of the film. ----
 Go 'space:2'
@@ -368,6 +373,13 @@ Check 'opening it again brings the window back' (Wait-For { Shown } 4)
 Start-Sleep -Milliseconds 600
 Shot 'again' $h
 
+# ---- Closed for good and wanted again at once. ----
+$old = (Mine | Select-Object -First 1).Id
+Start-Process $exe '--quit' -Wait
+Start-Process $exe
+Check 'it opens again right after closing' (Wait-For { (Shown) -and -not (Get-Process -Id $old -ErrorAction SilentlyContinue) } 25)
+$h = Window
+
 # ---- Install over a running copy, as an update does. ----
 [void][Win]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 3)
 $old = (Mine | Select-Object -First 1).Id
@@ -388,7 +400,7 @@ Check 'nothing is left beside it' (@(Get-ChildItem $home_dir).Count -eq 1)
 # ---- Remove. ----
 Stop-Process -Name PhotoSync -ErrorAction SilentlyContinue
 Start-Process $exe '--uninstall'
-Check 'the removal window opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 6)
+Check 'the removal window opens' (Wait-For { Shown 'DNMINH.Care.Setup' } 25)
 Start-Sleep -Milliseconds 700
 Shot 'remove' (Window 'DNMINH.Care.Setup')
 [void][Win]::PostMessageW((Window 'DNMINH.Care.Setup'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)

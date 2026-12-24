@@ -12,12 +12,12 @@ pub mod ui;
 #[cfg(windows)]
 pub fn start() {
     use app::setup::Setup;
-    use app::window::{Start, CLASS, SETUP_CLASS, WM_LEAVE};
+    use app::window::{Start, CLASS, LEAVING, SETUP_CLASS, WM_LEAVE};
     use app::{install, Page};
     use windows::core::w;
-    use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, LPARAM, WPARAM};
+    use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, LPARAM, WPARAM};
     use windows::Win32::System::Threading::CreateMutexW;
-    use windows::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, FindWindowW, GetWindowThreadProcessId, PostMessageW};
+    use windows::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, FindWindowW, GetPropW, GetWindowThreadProcessId, PostMessageW};
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "--admin") {
@@ -47,9 +47,14 @@ pub fn start() {
     unsafe {
         let leave = has("--quit");
         let (class, name) = if setup.is_some() { (SETUP_CLASS, w!(r"Local\DNMINH.Care.Setup")) } else { (CLASS, w!(r"Local\DNMINH.Care")) };
-        let _one = CreateMutexW(None, false, name);
-        if GetLastError() == ERROR_ALREADY_EXISTS || leave {
-            if let Ok(h) = FindWindowW(class, None) {
+        let mut tries = 0;
+        let _one = loop {
+            let one = CreateMutexW(None, false, name);
+            if GetLastError() != ERROR_ALREADY_EXISTS && !leave {
+                break one;
+            }
+            // Whoever is closing cannot be called back, and whoever is starting has no window yet.
+            if let Some(h) = FindWindowW(class, None).ok().filter(|h| leave || GetPropW(*h, LEAVING).is_invalid()) {
                 let mut pid = 0;
                 GetWindowThreadProcessId(h, Some(&mut pid));
                 let _ = AllowSetForegroundWindow(pid);
@@ -58,9 +63,18 @@ pub fn start() {
                     let page = WPARAM(page.map_or(0, |(p, tab)| p as usize + 1 + (tab.map_or(0, |t| t.min(9) + 1) << 8)));
                     let _ = PostMessageW(Some(h), if leave { WM_LEAVE } else { app::mail::WM_SHOW }, page, LPARAM(0));
                 }
+                return;
             }
-            return;
-        }
+            // Closing takes at most twenty seconds.
+            tries += 1;
+            if leave || tries > 250 {
+                return;
+            }
+            if let Ok(m) = one {
+                let _ = CloseHandle(m);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        };
         let start = Start { page: page.unwrap_or((Page::Home, None)), hidden: has("--hidden") && setup.is_none(), setup };
         if let Err(e) = app::window::run(start) {
             use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR};

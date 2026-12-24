@@ -25,6 +25,8 @@ pub const CLASS: PCWSTR = w!("DNMINH.Care");
 pub const SETUP_CLASS: PCWSTR = w!("DNMINH.Care.Setup");
 /// Asks a running copy to end; used by the installer.
 pub const WM_LEAVE: u32 = WM_APP + 4;
+/// Marks a window that is on its way out, so a new copy does not try to wake it.
+pub const LEAVING: PCWSTR = w!("DNMINH.Care.Leaving");
 
 const CAPTION: f32 = 40.0;
 const BUTTON: (f32, f32) = (46.0, 32.0);
@@ -619,6 +621,7 @@ fn menu(hwnd: HWND, x: i32, y: i32) {
 fn quit(hwnd: HWND) {
     // SAFETY: own window.
     unsafe {
+        let _ = SetPropW(hwnd, LEAVING, Some(HANDLE(std::ptr::without_provenance_mut(1))));
         if IsWindowVisible(hwnd).as_bool() {
             remember(hwnd);
             let _ = ShowWindow(hwnd, SW_HIDE);
