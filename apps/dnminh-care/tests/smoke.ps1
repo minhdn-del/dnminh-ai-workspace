@@ -417,7 +417,17 @@ Start-Process $exe
 Check 'it opens again right after closing' (Wait-For { (Shown) -and -not (Get-Process -Id $old -ErrorAction SilentlyContinue) } 25)
 $h = Window
 $state = Join-Path $env:LOCALAPPDATA 'DNMINH Care\state.json'
-Check 'what starts with Windows gets measured' (Wait-For { (Test-Path $state) -and ((Get-Content $state -Raw) -like '*cliprender*') } 20)
+# The app watches the first three minutes of a desktop. One that crashed and came back a moment ago keeps it waiting.
+$shell = Get-Process explorer -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1
+$age = if ($shell) { ((Get-Date) - $shell.StartTime).TotalSeconds } else { 0 }
+Note 'Desktop up for (s)' ([math]::Round($age))
+$measured = Wait-For { (Test-Path $state) -and ((Get-Content $state -Raw) -like '*cliprender*') } (20 + [math]::Max(0, 180 - $age))
+if (-not $measured) {
+    $boot = if (Test-Path $state) { (Get-Content $state -Raw | ConvertFrom-Json).boot }
+    Write-Host "        remembered at $($boot.at): $(($boot.costs | ForEach-Object { "$(Split-Path $_.path -Leaf) $($_.cpu)" }) -join ', ')"
+    Get-Process ClipRender, explorer -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "        $($_.Name) $($_.Id) since $($_.StartTime)" }
+}
+Check 'what starts with Windows gets measured' $measured
 Go 'background:1'
 Start-Sleep -Milliseconds 1500
 Shot 'startup-cost' $h
