@@ -15,10 +15,12 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime};
 
 /// A folder directly under the user profile; the app refuses to tidy AppData.
+/// `DNMINH_CARE_TEST_ROOT` names another parent, for computers that keep work on another drive.
 struct Place(PathBuf);
 impl Place {
     fn new(name: &str) -> Place {
-        let p = PathBuf::from(files::home()).join(format!("care-test-{}-{name}", std::process::id()));
+        let base = std::env::var_os("DNMINH_CARE_TEST_ROOT").filter(|v| !v.is_empty()).map_or_else(|| PathBuf::from(files::home()), PathBuf::from);
+        let p = base.join(format!("care-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&p);
         fs::create_dir_all(&p).unwrap();
         Place(p)
@@ -442,12 +444,25 @@ fn refuses_dangerous_folders() {
 
 #[test]
 fn own_startup_entry_switches() {
-    let was = startup::own_on();
+    // On a computer where the app is installed this is its real entry: remember it word for word.
+    const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    const OWN: &str = "DNMINH Care";
+    let command = reg::Key::read(reg::HKCU, RUN).and_then(|k| k.string(OWN));
+    let choice = reg::Key::read(reg::HKCU, APPROVED).and_then(|k| k.binary(OWN));
+
     assert!(startup::set_own(true) && startup::own_on());
     assert!(startup::set_own(false) && !startup::own_on());
-    if was {
-        startup::set_own(true);
+
+    // Turning it on again from here would start this test program at sign-in instead of the app.
+    if let Some(c) = &command {
+        reg::Key::write(reg::HKCU, RUN).unwrap().set_string(OWN, c).unwrap();
     }
+    if let Some(b) = &choice {
+        reg::Key::write(reg::HKCU, APPROVED).unwrap().set_binary(OWN, b).unwrap();
+    }
+    assert_eq!(reg::Key::read(reg::HKCU, RUN).and_then(|k| k.string(OWN)), command);
+    assert_eq!(reg::Key::read(reg::HKCU, APPROVED).and_then(|k| k.binary(OWN)), choice);
 }
 
 #[test]

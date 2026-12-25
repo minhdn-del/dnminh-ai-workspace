@@ -132,9 +132,14 @@ pub fn windir() -> String {
     if w.is_empty() { r"c:\windows".into() } else { w.to_lowercase() }
 }
 
-/// Where the app keeps its own files.
+/// Where the app keeps its own files. `DNMINH_CARE_DATA` names another parent folder, so that
+/// tests on a computer where the app is installed leave its real settings and history alone.
 pub fn data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base = std::env::var_os("DNMINH_CARE_DATA")
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var_os("LOCALAPPDATA"))
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
     base.join("DNMINH Care")
 }
 
