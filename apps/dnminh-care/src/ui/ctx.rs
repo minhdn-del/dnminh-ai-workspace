@@ -24,6 +24,8 @@ pub enum Key {
     Escape,
     Up,
     Down,
+    Left,
+    Right,
     PageUp,
     PageDown,
     Home,
@@ -499,6 +501,44 @@ impl<'a> Ui<'a> {
         let k = r.h - 6.0;
         let x = r.x + 3.0 + (r.w - 6.0 - k) * v;
         self.g.fill(Rect::new(x, r.y + 3.0, k, k), k / 2.0, Color::WHITE);
+    }
+
+    /// Track with a knob; `share` is 0 to 1. Returns the new place while it moves. `tint`
+    /// colours the part that is passed.
+    pub fn slider(&mut self, id: Id, r: Rect, share: f32, tint: Color) -> Option<f32> {
+        const KNOB: f32 = 8.0;
+        let q = self.touch(id, r);
+        let line = r.pad(KNOB, 0.0).band(6.0);
+        let held = self.is_live() && self.m.active == Some(id);
+        let mut to = None;
+        if let (true, Some((x, _))) = (held, self.i.mouse) {
+            to = Some(((x - line.x) / line.w.max(1.0)).clamp(0.0, 1.0));
+        } else if q.focus {
+            let step = self.take_key(Key::Right) as i32 - self.take_key(Key::Left) as i32;
+            to = (step != 0).then(|| (share + step as f32 * 0.05).clamp(0.0, 1.0));
+        }
+        let to = to.filter(|t| (t - share).abs() > 1e-4);
+        let at = to.unwrap_or(share);
+        let grown = self.anim(
+            id ^ 1,
+            if held {
+                1.5
+            } else if q.hover {
+                1.0
+            } else {
+                0.0
+            },
+            22.0,
+        );
+        let (track, edge) = (self.t.track, self.t.line);
+        self.g.fill(line, 3.0, track);
+        self.g.fill(Rect { w: (line.w * at).max(6.0), ..line }, 3.0, tint);
+        let (x, y) = (line.x + line.w * at, line.y + 3.0);
+        self.g.dot(x, y, KNOB + grown + 0.8, edge);
+        self.g.dot(x, y, KNOB + grown, Color::WHITE);
+        self.g.dot(x, y, 3.0, tint);
+        self.focus_ring(r.band(22.0), 11.0, q.focus);
+        to
     }
 
     pub fn tick(&mut self, id: Id, r: Rect, state: Tick) -> bool {

@@ -15,6 +15,7 @@ pub mod window;
 use crate::core::advisor::{self, Tip};
 use crate::core::apps::{Group, Verdict};
 use crate::core::boot::{self, Boot};
+use crate::core::dock;
 use crate::core::fmt::{self, DAY, GB, MB};
 use crate::core::growth::{Grower, Growth, Period};
 use crate::core::journal::Record;
@@ -60,26 +61,26 @@ pub enum Page {
     Space,
     Sort,
     Apps,
-    Power,
+    Dock,
     Settings,
 }
 
 impl Page {
     pub const ALL: [Page; 9] =
-        [Page::Home, Page::Perf, Page::Memory, Page::Background, Page::Space, Page::Sort, Page::Apps, Page::Power, Page::Settings];
+        [Page::Home, Page::Perf, Page::Memory, Page::Background, Page::Space, Page::Sort, Page::Apps, Page::Dock, Page::Settings];
 
     /// "space" or, with a tab, "space:2".
     pub fn from_name(n: &str) -> Option<(Page, Option<usize>)> {
-        let names = ["home", "perf", "memory", "background", "space", "sort", "apps", "power", "settings"];
-        let (page, tab) = n.split_once(':').unwrap_or((n, ""));
+        let names = ["home", "perf", "memory", "background", "space", "sort", "apps", "dock", "settings"];
+        // Battery and power used to be a page of their own; shortcuts to it keep working.
+        let (page, tab) = if n == "power" { ("perf", "1") } else { n.split_once(':').unwrap_or((n, "")) };
         names.iter().position(|x| *x == page).map(|i| (Page::ALL[i], tab.parse().ok()))
     }
     fn icon(self) -> Icon {
-        [Icon::Home, Icon::Cpu, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings]
-            [self as usize]
+        [Icon::Home, Icon::Cpu, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Dock, Icon::Settings][self as usize]
     }
     fn label(self) -> &'static str {
-        ["Tổng quan", "Hiệu năng", "Bộ nhớ", "Chạy ngầm", "Dung lượng", "Sắp xếp", "Ứng dụng", "Pin", "Cài đặt"][self as usize]
+        ["Tổng quan", "Hiệu năng", "Bộ nhớ", "Chạy ngầm", "Dung lượng", "Sắp xếp", "Ứng dụng", "Dock", "Cài đặt"][self as usize]
     }
 }
 
@@ -142,6 +143,8 @@ pub struct App {
     pub net: VecDeque<f32>,
     pub optimizing: bool,
 
+    /// Live figures, or battery and power.
+    pub perf_tab: usize,
     pub bg_tab: usize,
     /// Suggested apps the user wants to spare this time.
     pub spared: HashSet<String>,
@@ -179,6 +182,7 @@ pub struct App {
 
     pub power: Option<Power>,
     power_at: Option<Instant>,
+    pub dock: pages::Dock,
 
     pub tips: Vec<Tip>,
     pub sheet: Option<Sheet>,
@@ -220,6 +224,7 @@ impl App {
             disk: VecDeque::new(),
             net: VecDeque::new(),
             optimizing: false,
+            perf_tab: 0,
             bg_tab: 0,
             spared: HashSet::new(),
             show_rest: false,
@@ -249,6 +254,7 @@ impl App {
             query: String::new(),
             power: None,
             power_at: None,
+            dock: Default::default(),
             tips: vec![],
             sheet: None,
             toast: None,
@@ -326,9 +332,14 @@ impl App {
         if self.shown {
             self.tell(Cmd::Visible(!on));
             if !self.demo {
-                jobs::sense(&self.mail, !on && self.page == Page::Perf);
+                jobs::sense(&self.mail, !on && self.is_live());
             }
         }
+    }
+
+    /// Are the live figures being looked at?
+    fn is_live(&self) -> bool {
+        self.page == Page::Perf && self.perf_tab == 0
     }
 
     pub fn go(&mut self, p: Page) {
@@ -343,6 +354,8 @@ impl App {
     pub fn open(&mut self, p: Page, tab: Option<usize>) {
         if let Some(n) = tab {
             match p {
+                Page::Perf if self.page == p => self.show_perf(n),
+                Page::Perf => self.perf_tab = n.min(1),
                 Page::Background => self.bg_tab = n.min(1),
                 Page::Space => self.space_tab = Disk::ALL[n.min(Disk::ALL.len() - 1)],
                 Page::Apps => self.apps_tab = n.min(1),
@@ -350,6 +363,12 @@ impl App {
             }
         }
         self.go(p);
+    }
+
+    /// Live figures (0), or battery and power (1).
+    pub fn show_perf(&mut self, tab: usize) {
+        self.perf_tab = tab.min(1);
+        self.enter();
     }
 
     /// Goes where a notification points.
@@ -381,8 +400,10 @@ impl App {
         if self.demo || self.setup.is_some() {
             return;
         }
-        self.tell(Cmd::Detail(matches!(self.page, Page::Memory | Page::Background | Page::Power)));
-        jobs::sense(&self.mail, self.shown && self.page == Page::Perf);
+        let lists = matches!(self.page, Page::Memory | Page::Background) || self.page == Page::Perf && self.perf_tab == 1;
+        self.tell(Cmd::Detail(lists));
+        jobs::sense(&self.mail, self.shown && self.is_live());
+        self.watch_dock();
         // Hurry only while someone watches.
         self.scan = jobs::watch_scan(self.page != Page::Space);
         let m = &self.mail.clone();
@@ -439,8 +460,33 @@ impl App {
                 jobs::history(m);
             }
             Page::Apps => jobs::programs(m),
-            Page::Power => jobs::power(m),
+            Page::Dock => {}
             Page::Settings => self.own_startup = startup::own_on(),
+        }
+    }
+
+    /// Asks the Dock how it is while someone can see the answer and the last one is old.
+    fn watch_dock(&mut self) {
+        let watch = match self.page {
+            Page::Dock => dock::Watch::Page,
+            Page::Home => dock::Watch::Overview,
+            _ => dock::Watch::Elsewhere,
+        };
+        if !self.demo && dock::is_due(watch, self.shown, self.dock.asked.map(|t| t.elapsed().as_secs())) {
+            self.dock.asked = Some(Instant::now());
+            jobs::dock(&self.mail, self.dock.made);
+        }
+    }
+
+    /// Changes a setting of the Dock: shown at once, carried out beside the window.
+    pub fn set_dock(&mut self, s: dock::Setting) {
+        let d = &mut self.dock;
+        let (Some(state), Some(exe)) = (&mut d.state, &d.exe) else { return };
+        state.apply(s);
+        d.made += 1;
+        d.asked = Some(Instant::now());
+        if !self.demo {
+            jobs::set_dock(&self.mail, exe.clone(), s);
         }
     }
 
@@ -692,7 +738,8 @@ impl App {
                     }
                 }
                 self.live = *l;
-                if matches!(self.page, Page::Power | Page::Perf) && self.power_at.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
+                self.watch_dock();
+                if self.page == Page::Perf && self.power_at.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
                     self.power_at = Some(Instant::now());
                     jobs::power(&self.mail);
                 }
@@ -715,7 +762,7 @@ impl App {
                     keep(&mut self.net, n.0 as f32);
                 }
                 // A page left meanwhile no longer wants them.
-                self.vitals = (self.page == Page::Perf).then_some(*v);
+                self.vitals = self.is_live().then_some(*v);
             }
             Msg::Optimized { freed, .. } if !self.shown => {
                 self.optimizing = false;
@@ -851,6 +898,20 @@ impl App {
             Msg::Startup(v) => self.startup = Some(v),
             Msg::StartupFailed(n) => self.say(format!("Chưa đổi được {n}"), false, None),
             Msg::Power(p) => self.power = Some(p),
+            Msg::Dock(exe, state, made) => {
+                let d = &mut self.dock;
+                (d.known, d.starting, d.exe) = (true, false, exe);
+                // Asked before the last change was made: its switches would jump back.
+                if made == d.made {
+                    d.state = state;
+                }
+            }
+            Msg::DockRefused(end) => {
+                self.dock.asked = None;
+                if let Some(why) = end.complaint() {
+                    self.say(why, false, None);
+                }
+            }
             Msg::Icon(k, Some(p)) => self.pictures.push((k, p)),
             Msg::Icon(..) => {}
             Msg::Folder(p) => {
@@ -1161,4 +1222,17 @@ fn ask(ui: &mut Ui, r: Rect, icon: Icon, title: &str, detail: &str, yes: &str, n
 /// Is a drive nearly full?
 pub fn is_tight(free: u64, total: u64) -> bool {
     free < 8 * GB || free * 10 < total
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Page;
+
+    #[test]
+    fn pages_are_found_by_name_and_old_names_still_lead_somewhere() {
+        assert_eq!(Page::from_name("dock"), Some((Page::Dock, None)));
+        assert_eq!(Page::from_name("space:2"), Some((Page::Space, Some(2))));
+        assert_eq!(Page::from_name("power"), Some((Page::Perf, Some(1))), "battery and power moved in with the live figures");
+        assert_eq!(Page::from_name("nowhere"), None);
+    }
 }

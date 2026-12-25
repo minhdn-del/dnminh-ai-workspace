@@ -2,6 +2,7 @@
 
 use super::Page;
 use crate::core::apps::{Group, Hog};
+use crate::core::dock;
 use crate::core::growth::Growth;
 use crate::core::journal::Record;
 use crate::sys::battery::{Battery, Mode, Ssd};
@@ -97,6 +98,10 @@ pub enum Msg {
     Icon(String, Option<Pixels>),
     Folder(String),
     Trashed(Vec<(String, u64, bool)>),
+    /// Where the Dock's program is, what it is doing, and how many changes had been made when
+    /// it was asked.
+    Dock(Option<String>, Option<dock::State>, u64),
+    DockRefused(dock::Outcome),
     /// Something happened while nobody was looking.
     Notice(Notice),
 }
@@ -115,6 +120,9 @@ pub struct Notice {
 impl Notice {
     pub fn new(title: String, text: String, page: Page) -> Notice {
         Notice { title, text, page, tab: None, drive: None }
+    }
+    pub fn at(self, tab: usize) -> Notice {
+        Notice { tab: Some(tab), ..self }
     }
 }
 

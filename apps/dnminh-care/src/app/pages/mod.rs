@@ -2,6 +2,7 @@
 
 mod apps;
 mod background;
+mod dock;
 mod home;
 mod map;
 mod memory;
@@ -11,6 +12,7 @@ mod settings;
 mod sort;
 mod space;
 
+pub use dock::Dock;
 pub use map::Map;
 pub use sort::history;
 pub use space::trash_sheet;
@@ -33,7 +35,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, r: Rect) {
         Page::Space => space::draw(a, ui, r),
         Page::Sort => sort::draw(a, ui, r),
         Page::Apps => apps::draw(a, ui, r),
-        Page::Power => power::draw(a, ui, r),
+        Page::Dock => dock::draw(a, ui, r),
         Page::Settings => settings::draw(a, ui, r),
     }
 }
@@ -53,6 +55,27 @@ fn sheet(ui: &mut Ui, r: Rect) -> Rect {
     ui.card(r);
     // Rows keep the same distance to both edges; the bar uses the space on the right.
     Rect { x: r.x + 8.0, y: r.y + 8.0, w: r.w - 16.0 + (GUTTER - 4.0), h: r.h - 16.0 }
+}
+
+/// One setting: sign, words, and the room for a control on the right.
+fn line(ui: &mut Ui, b: Rect, icon: Icon, name: &str, note: &str) -> Rect {
+    let (text, faint) = (ui.t.text, ui.t.faint);
+    let mut c = b.pad(12.0, 0.0);
+    let at = c.left(32.0).band(32.0);
+    ui.badge(icon, at, Tone::Accent);
+    c.left(14.0);
+    if note.is_empty() {
+        ui.text(name, Font::Body, c, text);
+    } else {
+        ui.text(name, Font::Body, Rect { y: b.y + 8.0, h: 20.0, ..c }, text);
+        ui.text(note, Font::Small, Rect { y: b.y + 28.0, h: 18.0, ..c }, faint);
+    }
+    c
+}
+
+/// Switch at the right end of such a line.
+fn switch(ui: &mut Ui, name: &str, c: Rect, on: bool) -> bool {
+    ui.toggle(key(("set", name)), Rect { x: c.right() - 40.0, w: 40.0, ..c }.band(22.0), on)
 }
 
 /// Quiet heading between groups of rows. Returns the space left on the right.

@@ -194,6 +194,37 @@ impl Setting {
     }
 }
 
+/// Changes on their way to the Dock. Every change is a short run of its program, so while a
+/// slider moves only the latest place is worth sending.
+#[derive(Default)]
+pub struct Queue {
+    todo: Vec<Setting>,
+    busy: bool,
+}
+
+impl Queue {
+    pub const fn new() -> Queue {
+        Queue { todo: Vec::new(), busy: false }
+    }
+
+    /// Adds a change in place of an older one of the same kind. True when nobody is carrying
+    /// changes yet, so the caller has to start.
+    pub fn push(&mut self, s: Setting) -> bool {
+        self.todo.retain(|x| x.words().0 != s.words().0);
+        self.todo.push(s);
+        !std::mem::replace(&mut self.busy, true)
+    }
+
+    /// The next change to carry. None ends the work, and the next `push` starts it anew.
+    pub fn take(&mut self) -> Option<Setting> {
+        if self.todo.is_empty() {
+            self.busy = false;
+            return None;
+        }
+        Some(self.todo.remove(0))
+    }
+}
+
 /// How a command to the Dock ended, by its exit code.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Outcome {

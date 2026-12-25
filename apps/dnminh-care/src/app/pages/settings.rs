@@ -1,6 +1,6 @@
 //! A single short list of switches.
 
-use super::{key, label, memory, sheet};
+use super::{key, label, memory, sheet, switch};
 use crate::app::App;
 use crate::core::fmt;
 use crate::core::settings::Look;
@@ -8,25 +8,8 @@ use crate::ui::{Flow, Font, Icon, Rect, Tone, Ui};
 
 const FRESH: [(u32, &str); 4] = [(0, "Không"), (24, "1 ngày"), (72, "3 ngày"), (168, "1 tuần")];
 
-/// One line: sign, words, and the room for a control on the right.
 fn line(ui: &mut Ui, f: &mut Flow, icon: Icon, name: &str, note: &str) -> Option<Rect> {
-    let b = f.take(56.0)?;
-    let (text, faint) = (ui.t.text, ui.t.faint);
-    let mut c = b.pad(12.0, 0.0);
-    let at = c.left(32.0).band(32.0);
-    ui.badge(icon, at, Tone::Accent);
-    c.left(14.0);
-    if note.is_empty() {
-        ui.text(name, Font::Body, c, text);
-    } else {
-        ui.text(name, Font::Body, Rect { y: b.y + 8.0, h: 20.0, ..c }, text);
-        ui.text(note, Font::Small, Rect { y: b.y + 28.0, h: 18.0, ..c }, faint);
-    }
-    Some(c)
-}
-
-fn switch(ui: &mut Ui, name: &str, c: Rect, on: bool) -> bool {
-    ui.toggle(key(("set", name)), Rect { x: c.right() - 40.0, w: 40.0, ..c }.band(22.0), on)
+    f.take(56.0).map(|b| super::line(ui, b, icon, name, note))
 }
 
 /// Removable entry, such as an app that is always kept.

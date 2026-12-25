@@ -1,7 +1,7 @@
 //! Live figures of the machine: processor, graphics, memory, disk and network, with the
 //! temperatures it reports.
 
-use super::{figure, spark};
+use super::{figure, head, key, power, spark};
 use crate::app::App;
 use crate::core::fmt;
 use crate::core::vitals::{self, Part};
@@ -29,6 +29,16 @@ fn last(q: &VecDeque<f32>, scale: f32) -> Vec<f32> {
 }
 
 pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
+    let h = head(&mut r);
+    let second = if a.live.battery.is_some() { "Pin và nguồn điện" } else { "Nguồn điện" };
+    let names = ["Tức thời".to_owned(), second.to_owned()];
+    let w = ui.segments_width(&names);
+    if let Some(i) = ui.segments(key("perf tabs"), Rect { w, ..h }, &names, a.perf_tab) {
+        a.show_perf(i);
+    }
+    if a.perf_tab == 1 {
+        return power::draw(a, ui, r);
+    }
     let known = a.vitals.is_some();
     let v = a.vitals.clone().unwrap_or_default();
     let whole = |x: f32| format!("{x:.0}");

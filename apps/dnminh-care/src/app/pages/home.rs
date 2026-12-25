@@ -122,7 +122,7 @@ fn tiles(a: &mut App, ui: &mut Ui, r: Rect) {
         ui.g.fill(bar, 4.0, track);
         ui.g.fill(Rect { w: (bar.w * v).max(8.0), ..bar }, 4.0, fill);
         if hit {
-            a.go(Page::Power);
+            a.open(Page::Perf, Some(1));
         }
     }
     // The processor takes whatever is left of the grid.
@@ -137,7 +137,7 @@ fn tiles(a: &mut App, ui: &mut Ui, r: Rect) {
     c.skip(6.0);
     spark(ui, c, &v, accent, 0.1);
     if hit {
-        a.go(Page::Power);
+        a.open(Page::Perf, Some(1));
     }
 }
 
@@ -264,7 +264,10 @@ fn follow(a: &mut App, t: &Tip) {
             a.sheet = Some(Sheet::Restart);
             return;
         }
-        Topic::Backup => Page::Power,
+        Topic::Backup => {
+            a.perf_tab = 1;
+            Page::Perf
+        }
     };
     a.go(page);
 }

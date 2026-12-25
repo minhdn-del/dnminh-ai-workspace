@@ -3,6 +3,7 @@
 use super::mail::{Mail, Msg, Notice, Power};
 use super::{state, Disk, Page};
 use crate::core::areas::Book;
+use crate::core::dock::{Outcome, Queue, Setting};
 use crate::core::fmt;
 use crate::core::growth::Growth;
 use crate::core::growth::Period;
@@ -12,7 +13,7 @@ use crate::core::watch::{self, Met};
 use crate::core::{personal, places, store};
 use crate::sys::sensors::Sensors;
 use crate::sys::twins::{self, Spare};
-use crate::sys::{battery, data_dir, disk, elevate, files, icons, installed, junk, now, organizer, recycle, startup, usage, Com};
+use crate::sys::{battery, data_dir, disk, dock, elevate, files, icons, installed, junk, now, organizer, recycle, startup, usage, Com};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
@@ -163,7 +164,7 @@ pub fn look_around(mail: &Mail, hidden: Vec<String>) {
         if battery::ssd().is_some_and(|d| d.is_worrying()) && s.said.rested("ssd", now, 7) {
             state::update(|s| s.said.note("ssd", now));
             let text = "Ổ đĩa báo đã mòn hoặc có lỗi. Hãy sao lưu những gì quan trọng.".to_owned();
-            return m.send(Msg::Notice(Notice::new("Ổ SSD yếu, nên sao lưu ngay".into(), text, Page::Power)));
+            return m.send(Msg::Notice(Notice::new("Ổ SSD yếu, nên sao lưu ngay".into(), text, Page::Perf).at(1)));
         }
         let full = |d: &&disk::Drive| watch::is_nearly_full(d.free, d.total) && s.said.rested(&format!("full {}", d.letter), now, 7);
         if let Some(d) = drives.iter().find(full) {
@@ -445,6 +446,65 @@ pub fn set_mode(mail: &Mail, mode: battery::Mode) {
     job("mode", mail, move |m| {
         battery::set_mode(mode);
         m.send(Msg::Power(Power { battery: battery::read(), mode: battery::mode(), ssd: battery::ssd(), uptime: battery::uptime() }));
+    });
+}
+
+// ---- Lụa Dock ------------------------------------------------------------------------
+
+static CHANGES: Mutex<Queue> = Mutex::new(Queue::new());
+
+fn changes() -> std::sync::MutexGuard<'static, Queue> {
+    CHANGES.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Looks for the Dock and asks what it is doing; `made` counts the changes made so far.
+pub fn dock(mail: &Mail, made: u64) {
+    job("dock", mail, move |m| ask_dock(m, made));
+}
+
+fn ask_dock(m: &Mail, made: u64) {
+    let exe = dock::find();
+    let state = exe.as_deref().and_then(dock::state);
+    m.send(Msg::Dock(exe, state, made));
+}
+
+/// Passes a change on. One thread at a time carries them, in order.
+pub fn set_dock(mail: &Mail, exe: String, s: Setting) {
+    if !changes().push(s) {
+        return;
+    }
+    job("dock set", mail, move |m| loop {
+        let Some(s) = changes().take() else { break };
+        let end = dock::set(&exe, s);
+        if end != Outcome::Done {
+            m.send(Msg::DockRefused(end));
+        }
+        // Lets the places of a moving slider gather, instead of one run for each.
+        std::thread::sleep(Duration::from_millis(60));
+    });
+}
+
+/// Opens the Dock's own settings.
+pub fn dock_panel(mail: &Mail, exe: String) {
+    job("dock panel", mail, move |m| {
+        let end = dock::panel(&exe);
+        if end != Outcome::Done {
+            m.send(Msg::DockRefused(end));
+        }
+    });
+}
+
+/// Starts the Dock and tells how it is once it answers.
+pub fn start_dock(mail: &Mail, exe: String, made: u64) {
+    job("dock start", mail, move |m| {
+        let began = Instant::now();
+        let up = dock::start(&exe);
+        while up && dock::running().is_none() && began.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        // Running is not yet ready: the bar is still being put in place.
+        std::thread::sleep(Duration::from_millis(700));
+        ask_dock(m, made);
     });
 }
 

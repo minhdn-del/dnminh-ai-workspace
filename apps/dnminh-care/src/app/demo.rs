@@ -352,6 +352,13 @@ pub fn fill(a: &mut App) {
     let cost = |x: &(&str, u32, u64)| Cost { path: format!(r"c:\program files\{0}\{0}.exe", x.0.to_lowercase()), cpu: x.1, io: x.2 * MB };
     a.boot = Boot::new(1, spent.iter().chain(&more).map(cost).collect());
 
+    let answer = r#"{"phien_ban":"1.6.0","dang_chay":1,"kinh_start":1,"kinh_tinh_trang":"dang-bat","o_cpu_ram":1,"tong_kinh":0,"do_dam_kinh":62,"tu_lan":0,"ram_mb":36.4}"#;
+    a.dock = super::pages::Dock {
+        exe: Some(r"D:\LuaDock\App\LuaDock.exe".into()),
+        state: crate::core::dock::State::parse(answer),
+        known: true,
+        ..Default::default()
+    };
     a.tips = tips(
         &Facts {
             memory_load: 62,

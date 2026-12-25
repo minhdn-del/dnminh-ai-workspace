@@ -327,6 +327,8 @@ impl Shell {
             VK_ESCAPE => Key::Escape,
             VK_UP => Key::Up,
             VK_DOWN => Key::Down,
+            VK_LEFT => Key::Left,
+            VK_RIGHT => Key::Right,
             VK_PRIOR => Key::PageUp,
             VK_NEXT => Key::PageDown,
             VK_HOME => Key::Home,
