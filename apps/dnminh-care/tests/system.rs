@@ -1369,16 +1369,27 @@ fn how_fast_is_a_scan() {
 // ---- Lụa Dock ------------------------------------------------------------------------------
 
 /// The stand-in for the Dock (`examples/luadock-gia.rs`), copied to a folder of the test's own.
+///
+/// Cargo itself says where the program is: its folders are laid out differently from one version
+/// to the next, so a path worked out from this test's own place is right on one machine only.
 fn fake_dock(dir: &Path) -> String {
-    let built = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("examples").join("luadock-gia.exe");
-    if !built.exists() {
-        // Only this test file was asked for, so cargo left the examples out.
-        let ok = Command::new(env!("CARGO")).args(["build", "--example", "luadock-gia"]).current_dir(env!("CARGO_MANIFEST_DIR")).status();
-        assert!(ok.is_ok_and(|s| s.success()) && built.exists(), "the stand-in for the Dock could not be built");
-    }
+    static BUILT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    let built = BUILT.get_or_init(|| {
+        let out = Command::new(env!("CARGO"))
+            .args(["build", "--locked", "--example", "luadock-gia", "--message-format=json-render-diagnostics"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .stderr(std::process::Stdio::inherit())
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "the stand-in for the Dock could not be built");
+        let said = String::from_utf8_lossy(&out.stdout);
+        // `"executable":"D:\\...\\luadock-gia.exe"`, or null for what is not a program.
+        let path = said.lines().filter_map(|l| l.split_once(r#""executable":""#)?.1.split('"').next()).next_back();
+        PathBuf::from(path.expect("cargo did not say where the stand-in is").replace(r"\\", r"\"))
+    });
     fs::create_dir_all(dir).unwrap();
     let exe = dir.join("LuaDock.exe");
-    fs::copy(&built, &exe).unwrap();
+    fs::copy(built, &exe).unwrap();
     exe.to_str().unwrap().to_owned()
 }
 
