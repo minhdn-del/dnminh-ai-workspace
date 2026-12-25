@@ -270,7 +270,8 @@ $w, $tall = [math]::Min(1160, $width), [math]::Min(800, $height - 48)
 function Go([string] $page) { Start-Process $exe "--page $page" }
 # In the window's own coordinates, as seen on the screenshots.
 function Tap([int] $x, [int] $y) { $r = Rect $h; $s = [Win]::Click($r.L + $x, $r.T + $y); Start-Sleep -Milliseconds 700; $s }
-$growth = Join-Path $env:LOCALAPPDATA 'DNMINH Care\growth.json'
+# Since 1.4.0 the measurements of the local drives have a file of their own.
+$growth = Join-Path $env:LOCALAPPDATA 'DNMINH Care\growth-local.json'
 $t = Get-Date
 Go 'space'
 while (-not (Test-Path $growth) -and ((Get-Date) - $t).TotalSeconds -lt 420) { Start-Sleep -Milliseconds 500; Shot 'measuring' $h }
@@ -308,7 +309,9 @@ function Folders { @((New-Object -ComObject Shell.Application).Windows() | Where
 Go 'space:2'
 Start-Sleep -Milliseconds 1200
 $open = @(Folders).Count
-Write-Host "        click: $(Tap 1082 262)"
+# Below the tabs and the drives come the line that picks the drives to compare, the heading
+# "Trùng nhau", and then the first row.
+Write-Host "        click: $(Tap 1082 312)"
 Check 'the folder button in a list opens the folder' (Wait-For { @(Folders).Count -gt $open } 20)
 Folders | ForEach-Object { Write-Host "        opened: $($_.LocationURL)"; $_.Quit() }
 [void](Wait-For { @(Folders).Count -eq 0 } 5)
@@ -349,9 +352,9 @@ Check 'a tile of the map opens at once' ((Look $h 100 196 260 36) -ne $was)
 # ---- Remove the second copy of the film. ----
 Go 'space:2'
 Start-Sleep -Milliseconds 1200
-[void](Tap 137 212)
+[void](Tap 137 262)
 Shot 'twins-ticked' $h
-[void](Tap ($w - 118) 64)
+[void](Tap ($w - 118) 205)
 Shot 'twins-ask' $h
 [void](Tap ([int]($w / 2) + 118) ([int]($tall / 2) + 58))
 Check 'the second copy goes' (Wait-For { -not (Test-Path -LiteralPath $spare) } 5)
@@ -381,11 +384,11 @@ Check 'undo puts every file back, the recycled ones too' ($lost.Count -eq 0)
 # Here the app has administrator rights already, so Windows has nothing to ask.
 Go 'space:2'
 Start-Sleep -Milliseconds 1200
-$stamp = (Get-Item $growth).LastWriteTimeUtc
+$stamp = if (Test-Path $growth) { (Get-Item $growth).LastWriteTimeUtc } else { [datetime]::MinValue }
 $t = Get-Date
 Write-Host "        click: $(Tap 1073 62)"
 Shot 'quick' $h
-$quick = Wait-For { (Get-Item $growth).LastWriteTimeUtc -gt $stamp } 300
+$quick = Wait-For { (Test-Path $growth) -and (Get-Item $growth).LastWriteTimeUtc -gt $stamp } 300
 Note 'Measuring the quick way (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 1))
 Check 'the quick way measures the disks too' $quick
 Go 'space:1'
