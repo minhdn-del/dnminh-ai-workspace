@@ -3,8 +3,8 @@
 use super::{busy, figure, key, size, spark};
 use crate::app::{is_tight, App, Disk, Page, Sheet};
 use crate::core::advisor::{Tip, Topic};
-use crate::core::fmt;
-use crate::ui::{Font, Icon, Kind, Rect, Tone, Ui};
+use crate::core::{dock, fmt};
+use crate::ui::{Color, Font, Icon, Kind, Rect, Tone, Ui};
 
 pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let tip_rows = a.tips.len().max(1) as f32;
@@ -160,20 +160,48 @@ fn topic_look(t: Topic, urgent: bool) -> (Icon, Tone) {
     (icon, if urgent { Tone::Warn } else { Tone::Accent })
 }
 
+/// What a tip can do on the spot, in the word its button says. The others lead to a page.
+fn deed(t: Topic) -> Option<&'static str> {
+    match t {
+        Topic::Junk => Some("Dọn"),
+        Topic::Background => Some("Đóng"),
+        Topic::Restart => Some("Khởi động lại"),
+        _ => None,
+    }
+}
+
+/// One quiet line about the Dock, with a dot that turns warm when something wants a look.
+fn dock_line(a: &mut App, ui: &mut Ui, r: Rect) {
+    let Some((words, look)) = a.dock.state.as_ref().map(|s| s.headline()) else { return };
+    let w = ui.g.width(&words, Font::Small) + 24.0;
+    let b = Rect { x: r.right() - w, w, ..r };
+    let me = key("dock line");
+    let q = ui.touch(me, b);
+    let h = ui.anim(me ^ 1, if q.hover || q.focus { 1.0 } else { 0.0 }, 20.0);
+    let ink = ui.t.muted.mix(ui.t.text, h);
+    let dot = if look { ui.t.warn } else { Color::hex(dock::SILK) };
+    super::label_dot(ui, b.pad(4.0, 0.0), &words, dot, ink);
+    if q.click {
+        a.go(Page::Dock);
+    }
+}
+
 fn tips(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let tips = a.tips.clone();
     let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
     let head = r.top(26.0);
-    ui.text(if tips.is_empty() { "" } else { "Nên làm" }, Font::SmallStrong, head.pad(4.0, 0.0), muted);
+    dock_line(a, ui, head);
+    ui.text("Nên làm", Font::SmallStrong, head.pad(4.0, 0.0), muted);
     if tips.is_empty() {
-        let b = Rect { y: r.y - 20.0, h: 76.0f32.min(r.h + 20.0), ..r };
+        r.skip(6.0);
+        let b = Rect { h: 76.0f32.min(r.h), ..r };
         ui.card(b);
         let mut c = b.pad(20.0, 0.0);
         let at = c.left(36.0).band(36.0);
         c.left(14.0);
         if a.is_checked() {
             ui.badge(Icon::Check, at, Tone::Accent);
-            ui.text("Máy đang ổn", Font::Head, c, text);
+            ui.text("Máy đang ổn, chưa có gì cần làm", Font::Head, c, text);
         } else {
             // Good news has to wait until everything has been looked at.
             busy(ui, at.x + 18.0, at.y + 18.0, 11.0, None);
@@ -187,7 +215,7 @@ fn tips(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let card = Rect { h: shown as f32 * 52.0 + 12.0, ..r };
     ui.card(card);
     let mut c = card.pad(6.0, 6.0);
-    let mut chosen = None;
+    let (mut chosen, mut done) = (None, None);
     for (i, t) in tips.iter().take(shown).enumerate() {
         let b = c.top(52.0);
         let q = ui.row(key(("tip", t.topic as usize)), b);
@@ -196,9 +224,20 @@ fn tips(a: &mut App, ui: &mut Ui, mut r: Rect) {
         let at = c.left(32.0).band(32.0);
         ui.badge(icon, at, tone);
         c.left(14.0);
-        let go = c.tail(18.0);
-        ui.icon(Icon::Right, go, 16.0, faint);
-        c.tail(10.0);
+        if let Some(word) = deed(t.topic) {
+            let w = ui.button_width(word, None).max(72.0);
+            let at = c.tail(w).band(34.0);
+            if t.topic == Topic::Junk && a.cleaning || t.topic == Topic::Background && a.closing {
+                busy(ui, at.x + at.w / 2.0, at.y + at.h / 2.0, 8.0, None);
+            } else if ui.button(key(("do", t.topic as usize)), at, word, None, Kind::Soft) {
+                done = Some(t.topic);
+            }
+            c.tail(14.0);
+        } else {
+            let go = c.tail(18.0);
+            ui.icon(Icon::Right, go, 16.0, faint);
+            c.tail(10.0);
+        }
         let w = ui.g.width(&t.value, Font::Strong) + 2.0;
         let v = c.tail(w);
         ui.text_right(&t.value, Font::Strong, v, if t.urgent { ui.t.warn } else { text });
@@ -212,8 +251,12 @@ fn tips(a: &mut App, ui: &mut Ui, mut r: Rect) {
             chosen = Some(t.clone());
         }
     }
-    if let Some(t) = chosen {
-        follow(a, &t);
+    match (done, chosen) {
+        (Some(Topic::Junk), _) => a.clean(),
+        (Some(Topic::Background), _) => a.close_unneeded(),
+        (Some(_), _) => a.sheet = Some(Sheet::Restart),
+        (None, Some(t)) => follow(a, &t),
+        _ => {}
     }
 }
 

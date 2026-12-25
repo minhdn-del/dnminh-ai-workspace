@@ -125,6 +125,8 @@ fn entries(now: i64) -> Vec<Entry> {
     for n in ["Dự án web", "Ảnh cưới"] {
         v.push(Entry { is_dir: true, ..f(n, 0.0, 90, "") });
     }
+    v.push(Entry { is_dir: true, app: true, ..f("Cong cu tai video", 86.0, 60, "") });
+    v.push(Entry { app: true, ..f("ghi-chu-nhanh.exe", 4.2, 90, "github.com") });
     v.push(Entry { product: "Zalo".into(), installer: true, ..f("ZaloSetup-24.8.2.exe", 114.0, 200, "zalo.me") });
     v
 }

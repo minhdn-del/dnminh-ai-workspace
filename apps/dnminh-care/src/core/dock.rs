@@ -150,7 +150,7 @@ impl State {
     /// The Dock in a few words, for the overview: text, and whether something wants a look.
     pub fn headline(&self) -> (String, bool) {
         if !self.running {
-            return ("Chưa chạy".to_owned(), true);
+            return ("Lụa Dock chưa chạy".to_owned(), true);
         }
         let glass = match self.glass {
             Glass::On => "kính Start bật",
@@ -160,7 +160,7 @@ impl State {
             Glass::Unknown if self.start_glass => "kính Start bật",
             Glass::Unknown => "kính Start tắt",
         };
-        (format!("Đang chạy · {glass}"), self.glass.is_paused())
+        (format!("Lụa Dock đang chạy · {glass}"), self.glass.is_paused())
     }
 }
 
@@ -473,7 +473,21 @@ mod tests {
                 ram_mb: 38.4
             }
         );
-        assert_eq!(s.headline(), ("Đang chạy · kính Start bật".to_owned(), false));
+        assert_eq!(s.headline(), ("Lụa Dock đang chạy · kính Start bật".to_owned(), false));
+    }
+
+    #[test]
+    fn a_moving_slider_sends_only_its_latest_place() {
+        let mut q = Queue::new();
+        assert!(q.push(Setting::Depth(40)), "the first change starts the work");
+        assert_eq!(q.take(), Some(Setting::Depth(40)));
+        for d in 41..=70 {
+            assert!(!q.push(Setting::Depth(d)), "one worker is enough");
+        }
+        assert!(!q.push(Setting::Tone(3)));
+        assert!(!q.push(Setting::Depth(71)));
+        assert_eq!((q.take(), q.take(), q.take()), (Some(Setting::Tone(3)), Some(Setting::Depth(71)), None));
+        assert!(q.push(Setting::Gauge(true)), "work that ended is started again");
     }
 
     #[test]
@@ -481,7 +495,7 @@ mod tests {
         let s = State::parse(r#"{"phien_ban":"1.5.0","dang_chay":false,"kinh_start":0,"kinh_tinh_trang":"da-tat","o_cpu_ram":0,"tong_kinh":6,"do_dam_kinh":40,"tu_lan":1,"ram_mb":0.0}"#).unwrap();
         assert!(!s.running && !s.start_glass && !s.gauge && s.auto_hide);
         assert_eq!((s.tone, s.depth, s.glass), (6, 40, Glass::Off));
-        assert_eq!(s.headline(), ("Chưa chạy".to_owned(), true));
+        assert_eq!(s.headline(), ("Lụa Dock chưa chạy".to_owned(), true));
     }
 
     #[test]
@@ -496,9 +510,9 @@ mod tests {
         assert!(Glass::Fault.reason().unwrap().contains("Start gặp lỗi"));
         assert!(Glass::Windows.reason().unwrap().contains("Windows"));
         assert!(Glass::On.reason().is_none() && Glass::Off.reason().is_none());
-        assert_eq!(with("tam-tat-vi-loi", 0).headline(), ("Đang chạy · kính Start tạm tắt".to_owned(), true));
-        assert_eq!(with("da-tat", 0).headline().0, "Đang chạy · kính Start tắt");
-        assert_eq!(with("mot-chu-moi", 1).headline().0, "Đang chạy · kính Start bật");
+        assert_eq!(with("tam-tat-vi-loi", 0).headline(), ("Lụa Dock đang chạy · kính Start tạm tắt".to_owned(), true));
+        assert_eq!(with("da-tat", 0).headline().0, "Lụa Dock đang chạy · kính Start tắt");
+        assert_eq!(with("mot-chu-moi", 1).headline().0, "Lụa Dock đang chạy · kính Start bật");
         for g in [Glass::On, Glass::Off, Glass::Fault, Glass::Windows, Glass::Waiting] {
             assert!(!g.label().is_empty());
         }

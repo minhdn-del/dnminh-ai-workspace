@@ -1,7 +1,6 @@
 //! Apps running without a window, and what starts together with Windows.
 
 use super::{app_menu, app_picture, at_mouse, busy, empty, head, key, label, memory, sheet, waiting, ROW};
-use crate::app::monitor::Cmd;
 use crate::app::App;
 use crate::core::apps::{Group, Verdict};
 use crate::core::boot;
@@ -48,8 +47,21 @@ fn running(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         let text = format!("Đóng {} app · {}", on.len(), fmt::bytes(sum(&on)));
         let w = ui.button_width(&text, None);
         if ui.button(key("close all"), h.tail(w), &text, None, Kind::Primary) {
-            a.closing = true;
-            a.tell(Cmd::Close(on.iter().map(|g| g.key.clone()).collect()));
+            a.close_unneeded();
+        }
+    }
+    // Says what the leaf beside a name means.
+    let thrifty = groups.iter().filter(|g| a.live.eco.contains(&g.key)).count();
+    if thrifty > 0 {
+        let (accent, muted) = (ui.t.accent, ui.t.muted);
+        let words = format!("{thrifty} app đang chạy tiết kiệm điện");
+        h.left(18.0);
+        h.tail(14.0);
+        if ui.g.width(&words, Font::Small) + 22.0 <= h.w {
+            let at = h.left(15.0);
+            ui.icon(Icon::Leaf, at, 15.0, accent);
+            h.left(7.0);
+            ui.text(&words, Font::Small, h, muted);
         }
     }
 

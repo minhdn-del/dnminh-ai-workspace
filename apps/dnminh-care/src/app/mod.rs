@@ -535,6 +535,16 @@ impl App {
         }
     }
 
+    /// Closes the background apps nobody needs, except those spared this time.
+    pub fn close_unneeded(&mut self) {
+        let extra = |g: &&Group| g.verdict == Verdict::Unneeded && !self.spared.contains(&g.key);
+        let keys: Vec<String> = self.groups.iter().filter(extra).map(|g| g.key.clone()).collect();
+        if !keys.is_empty() && !self.demo {
+            self.closing = true;
+            self.tell(Cmd::Close(keys));
+        }
+    }
+
     pub fn close_app(&mut self, g: &Group) {
         self.closing = true;
         self.tell(Cmd::Close(vec![g.key.clone()]));
