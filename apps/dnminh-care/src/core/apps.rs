@@ -667,6 +667,37 @@ mod tests {
     }
 
     #[test]
+    fn lua_dock_is_spared_all_three_ways() {
+        use crate::core::relief::candidates;
+        // A dock has no taskbar window and is never "in front": to the rules it looks like an app
+        // nobody has opened for a year.
+        let year = |_: &str| Some(365 * DAY);
+        let of = |proc: Proc| run_with(&[proc], &year, &|_| false).remove(0);
+        for path in [r"D:\LuaDock\App\LuaDock.exe", r"C:\Users\a\AppData\Local\Programs\DNMINH Care\LuaDock.exe"] {
+            let g = of(p(10, 1, path, 90));
+            assert_eq!((g.name.as_str(), g.role, g.state), ("Lụa Dock", Some(Role::Resident), State::Idle), "{path}");
+            // 1. Never slowed down to save power.
+            assert!(!g.can_eco(), "{path}");
+            // 2. Its memory is never taken back, neither unasked nor by the button.
+            assert!(!g.can_trim(false), "{path}");
+            assert!(candidates(std::slice::from_ref(&g), false).is_empty() && candidates(std::slice::from_ref(&g), true).is_empty(), "{path}");
+            // 3. Never offered for closing.
+            assert_eq!(g.verdict, Verdict::Optional, "{path}");
+            // Closing by hand stays possible, and a dock gone wild is still noticed.
+            assert!(g.can_close() && g.is_unseen(), "{path}");
+        }
+        let mut wild = p(10, 1, r"D:\LuaDock\App\LuaDock.exe", 90);
+        wild.cpu = 20.0;
+        let g = of(wild);
+        assert_eq!((g.state, g.verdict, g.stray_cpu), (State::Working, Verdict::Optional, 20.0));
+        assert!(g.is_unseen() && !g.can_eco() && candidates(std::slice::from_ref(&g), true).is_empty());
+        // An unknown app in the very same position gets all three.
+        let g = of(p(10, 1, r"D:\Foo\foo.exe", 90));
+        assert!(g.can_eco() && g.verdict == Verdict::Unneeded);
+        assert!(!candidates(std::slice::from_ref(&g), false).is_empty() && !candidates(std::slice::from_ref(&g), true).is_empty());
+    }
+
+    #[test]
     fn busy_background_work_is_left_alone() {
         let mut g = p(10, 1, r"C:\Program Files (x86)\Google\Update\GoogleUpdate.exe", 60);
         assert_eq!(run(std::slice::from_ref(&g))[0].verdict, Verdict::Unneeded);

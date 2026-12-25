@@ -23,6 +23,10 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 
 Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
 
+## Thay đổi trong 1.4.1
+
+- Lụa Dock (`LuaDock.exe`) được coi là công cụ thường trú: Care không ghìm nó ở chế độ tiết kiệm điện, không thu gọn RAM của nó và không gợi ý đóng. Vẫn đóng tay được, và vẫn báo nếu nó chạy nền ngốn CPU kéo dài.
+
 ## Thay đổi trong 1.4.0
 
 - Sắp xếp thủ công trong Downloads còn xem một cấp thư mục nén và thư mục tải về như File nén, Compressed, Chrome Download. Các đề xuất từ đây chỉ di chuyển file. Duyệt lại trước khi áp dụng. Mặc định file mới có một ngày chờ.

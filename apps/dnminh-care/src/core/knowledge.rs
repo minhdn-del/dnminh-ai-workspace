@@ -192,6 +192,8 @@ const PROGRAMS: &[Row] = &[
     ("csc_ui", Role::Vpn, "Cisco VPN"),
     ("pangpa", Role::Vpn, "GlobalProtect"),
     // Working without a window
+    // The dock of this family replaces the taskbar: slowing it or paging it out shows at once.
+    ("luadock*", Role::Resident, "Lụa Dock"),
     ("powertoys*", Role::Resident, "PowerToys"),
     ("autohotkey*", Role::Resident, "AutoHotkey"),
     ("flux", Role::Resident, "f.lux"),
@@ -500,6 +502,10 @@ mod tests {
     fn silent_workers_are_known() {
         for s in ["powertoys.fancyzones", "autohotkeyu64", "flux", "wallpaper64", "openvpn-gui", "lghub_agent"] {
             assert!(lookup(s, "").unwrap().role.is_quiet_worker(), "{s}");
+        }
+        // The dock of the same family: resident, by any of its file names.
+        for s in ["luadock", "luadock-single"] {
+            assert_eq!(lookup(s, ""), Some(Known { role: Role::Resident, name: Some("Lụa Dock") }), "{s}");
         }
         assert_eq!(lookup("epass2003 token manager", "").unwrap().role, Role::Signer);
         // The updater inside such a package is still only an updater.
