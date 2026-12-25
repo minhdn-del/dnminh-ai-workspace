@@ -89,11 +89,8 @@ fn read(path: &Path) -> Option<Record> {
 /// Newest first; empty records and old ones are cleaned up along the way.
 pub fn list(dir: &Path) -> Vec<Record> {
     let Ok(rd) = fs::read_dir(dir) else { return vec![] };
-    let mut v: Vec<Record> = rd
-        .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "log"))
-        .filter_map(|e| read(&e.path()))
-        .collect();
+    let mut v: Vec<Record> =
+        rd.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "log")).filter_map(|e| read(&e.path())).collect();
     v.sort_by_key(|r| std::cmp::Reverse(r.id));
     for r in v.iter().skip(KEEP) {
         let _ = fs::remove_file(path_of(dir, r.id));

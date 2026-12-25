@@ -304,7 +304,8 @@ fn disks() -> Vec<Disk> {
         .filter_map(|i| {
             let name = W::new(&format!(r"\\.\PhysicalDrive{i}"));
             // SAFETY: asking for no access at all is enough to read the counters.
-            let h = unsafe { CreateFileW(name.p(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None) };
+            let h =
+                unsafe { CreateFileW(name.p(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None) };
             Some(Disk { handle: Handle::ok(h)?, last: None })
         })
         .collect()
@@ -317,7 +318,17 @@ impl Disk {
         let mut n = 0;
         // SAFETY: the buffer is the structure this request fills, with its size.
         unsafe {
-            DeviceIoControl(self.handle.0, IOCTL_DISK_PERFORMANCE, None, 0, Some(&mut p as *mut _ as *mut _), size_of::<DISK_PERFORMANCE>() as u32, Some(&mut n), None).ok()?;
+            DeviceIoControl(
+                self.handle.0,
+                IOCTL_DISK_PERFORMANCE,
+                None,
+                0,
+                Some(&mut p as *mut _ as *mut _),
+                size_of::<DISK_PERFORMANCE>() as u32,
+                Some(&mut n),
+                None,
+            )
+            .ok()?;
         }
         let b = self.last.replace(p)?;
         let span = (p.QueryTime - b.QueryTime) as f32;
@@ -367,7 +378,15 @@ pub struct Sensors {
 
 impl Sensors {
     pub fn new() -> Sensors {
-        Sensors { counters: Counters::open(), mhz: chip().1, cards: cards(&mut []), listed: Instant::now(), disks: disks(), net: None, at: None }
+        Sensors {
+            counters: Counters::open(),
+            mhz: chip().1,
+            cards: cards(&mut []),
+            listed: Instant::now(),
+            disks: disks(),
+            net: None,
+            at: None,
+        }
     }
 
     /// Speeds are differences, so the first reading has none; names and temperatures it has.

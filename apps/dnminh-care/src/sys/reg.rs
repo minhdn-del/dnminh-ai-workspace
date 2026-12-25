@@ -21,7 +21,11 @@ impl Drop for Key {
 }
 
 fn check(e: windows::Win32::Foundation::WIN32_ERROR) -> windows::core::Result<()> {
-    if e == ERROR_SUCCESS { Ok(()) } else { Err(e.into()) }
+    if e == ERROR_SUCCESS {
+        Ok(())
+    } else {
+        Err(e.into())
+    }
 }
 
 impl Key {

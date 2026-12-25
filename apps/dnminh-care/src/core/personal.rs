@@ -26,29 +26,108 @@ pub fn in_scope(path: &str, drives: &[char], selected: Option<char>) -> bool {
     let Some(letter) = root.chars().next().filter(|_| root.len() == 1) else {
         return false;
     };
-    drives.contains(&letter)
-        && selected.is_none_or(|d| d == letter)
-        && !rel.split('\\').any(|s| sync_folder(s) || matches!(s, "." | ".."))
+    drives.contains(&letter) && selected.is_none_or(|d| d == letter) && !rel.split('\\').any(|s| sync_folder(s) || matches!(s, "." | ".."))
 }
 
 /// Folders whose files belong to programs, however large and familiar they look.
 const PROGRAMS: &[&str] = &[
-    "appdata", "program files", "program files (x86)", "programdata", "windows", "windows.old", "windowsapps", "recovery",
-    "system volume information", "msocache", "perflogs", "steamapps", "steamlibrary", "epic games", "riot games", "xboxgames",
-    "garena", "games", "game", "node_modules", "docker", "wsl", "onedrivetemp",
+    "appdata",
+    "program files",
+    "program files (x86)",
+    "programdata",
+    "windows",
+    "windows.old",
+    "windowsapps",
+    "recovery",
+    "system volume information",
+    "msocache",
+    "perflogs",
+    "steamapps",
+    "steamlibrary",
+    "epic games",
+    "riot games",
+    "xboxgames",
+    "garena",
+    "games",
+    "game",
+    "node_modules",
+    "docker",
+    "wsl",
+    "onedrivetemp",
 ];
 
 /// Large things people make or download that have no category of their own.
 const LOOSE: &[&str] = &[
-    "vmdk", "vhd", "vhdx", "vdi", "ova", "ovf", "qcow2", "bak", "tib", "tibx", "gho", "wim", "esd", "dmp", "sql", "csv", "log",
-    "json", "xml", "parquet", "pst", "nbk", "ipsw", "gguf", "safetensors", "ckpt", "pt", "onnx", "h5", "pcap", "etl", "whl",
+    "vmdk",
+    "vhd",
+    "vhdx",
+    "vdi",
+    "ova",
+    "ovf",
+    "qcow2",
+    "bak",
+    "tib",
+    "tibx",
+    "gho",
+    "wim",
+    "esd",
+    "dmp",
+    "sql",
+    "csv",
+    "log",
+    "json",
+    "xml",
+    "parquet",
+    "pst",
+    "nbk",
+    "ipsw",
+    "gguf",
+    "safetensors",
+    "ckpt",
+    "pt",
+    "onnx",
+    "h5",
+    "pcap",
+    "etl",
+    "whl",
 ];
 
 /// Folders that programs and drivers put right at the top of a drive.
 const TOP: &[&str] = &[
-    "acer", "adobetemp", "amd", "anaconda3", "android", "asus", "autodesk", "cygwin64", "dell", "drivers", "esupport", "ghcup",
-    "hostedtoolcache", "hp", "inetpub", "intel", "julia", "laragon", "lenovo", "mingw32", "mingw64", "miniconda", "miniconda3",
-    "msi", "msys64", "nvidia", "oem", "onedrivetemp", "rtools45", "strawberry", "swsetup", "vcpkg", "wamp64", "xampp",
+    "acer",
+    "adobetemp",
+    "amd",
+    "anaconda3",
+    "android",
+    "asus",
+    "autodesk",
+    "cygwin64",
+    "dell",
+    "drivers",
+    "esupport",
+    "ghcup",
+    "hostedtoolcache",
+    "hp",
+    "inetpub",
+    "intel",
+    "julia",
+    "laragon",
+    "lenovo",
+    "mingw32",
+    "mingw64",
+    "miniconda",
+    "miniconda3",
+    "msi",
+    "msys64",
+    "nvidia",
+    "oem",
+    "onedrivetemp",
+    "rtools45",
+    "strawberry",
+    "swsetup",
+    "vcpkg",
+    "wamp64",
+    "xampp",
 ];
 
 fn is_top_program(path: &str) -> bool {
@@ -77,10 +156,16 @@ pub fn owner(path: &str) -> Owner {
     }
     let low = path.to_lowercase();
     let mut parts = low.split('\\').skip(1).filter(|p| !p.is_empty()).peekable();
-    if parts.peek().is_some_and(|p| matches!(*p, "windows" | "windows.old" | "recovery" | "perflogs" | "system volume information") || p.starts_with('$')) {
+    if parts.peek().is_some_and(|p| {
+        matches!(*p, "windows" | "windows.old" | "recovery" | "perflogs" | "system volume information") || p.starts_with('$')
+    }) {
         return Owner::Windows;
     }
-    if parts.any(is_program_folder) || is_top_program(&low) { Owner::App } else { Owner::User }
+    if parts.any(is_program_folder) || is_top_program(&low) {
+        Owner::App
+    } else {
+        Owner::User
+    }
 }
 
 /// May this file be offered for removal at all? Parts of programs never are.
@@ -121,7 +206,8 @@ pub fn is_copy_waste(path: &str, home: &str) -> bool {
 fn passing(path: &str) -> (u32, bool, usize, usize) {
     let low = path.to_lowercase();
     let mut n = 0;
-    for (word, cost) in [(r"\temp\", 6), (r"\downloads\", 4), (r"\telegram desktop\", 2), (r"\zalo received files\", 2), (r"\desktop\", 1)] {
+    for (word, cost) in [(r"\temp\", 6), (r"\downloads\", 4), (r"\telegram desktop\", 2), (r"\zalo received files\", 2), (r"\desktop\", 1)]
+    {
         if low.contains(word) {
             n += cost;
         }

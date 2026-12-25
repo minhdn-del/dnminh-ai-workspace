@@ -57,7 +57,10 @@ impl Known {
 /// Size and time of the last change; None for folders, links and files that live in the cloud.
 fn look(path: &str) -> Option<(u64, u64)> {
     let m = std::fs::symlink_metadata(long(path)).ok()?;
-    let away = windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT.0 | files::RECALL_ON_OPEN | files::RECALL_ON_DATA | FILE_ATTRIBUTE_OFFLINE.0;
+    let away = windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT.0
+        | files::RECALL_ON_OPEN
+        | files::RECALL_ON_DATA
+        | FILE_ATTRIBUTE_OFFLINE.0;
     (m.is_file() && m.file_attributes() & away == 0).then(|| (m.file_size(), m.last_write_time()))
 }
 
@@ -96,11 +99,8 @@ pub fn identical(a: &str, b: &str, size: u64) -> bool {
 /// Checksum of a file, or of three samples from it. None when it changed or could not be read.
 pub fn hash(path: &str, size: u64, whole: bool, cancel: &AtomicBool) -> Option<u64> {
     const PART: u64 = 64 * 1024;
-    let mut f: File = std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(if whole { FILE_FLAG_SEQUENTIAL_SCAN.0 } else { 0 })
-        .open(long(path))
-        .ok()?;
+    let mut f: File =
+        std::fs::OpenOptions::new().read(true).custom_flags(if whole { FILE_FLAG_SEQUENTIAL_SCAN.0 } else { 0 }).open(long(path)).ok()?;
     let mut h = Xxh3::new();
     let mut b = vec![0u8; if whole { 1 << 20 } else { PART as usize }];
     if whole {
@@ -136,7 +136,7 @@ pub fn hash(path: &str, size: u64, whole: bool, cancel: &AtomicBool) -> Option<u
 /// Spare copies among these files, largest first. Only files of exactly the same size are read;
 /// with `read` off, only what is already known counts.
 pub fn find(paths: &[String], known: &mut Known, read: bool, cancel: &AtomicBool) -> Vec<Spare> {
-    find_in(paths,known,read,cancel,None)
+    find_in(paths, known, read, cancel, None)
 }
 
 pub fn find_in(paths: &[String], known: &mut Known, read: bool, cancel: &AtomicBool, selected: Option<char>) -> Vec<Spare> {

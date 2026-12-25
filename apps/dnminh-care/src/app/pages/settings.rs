@@ -86,7 +86,8 @@ pub fn draw(a: &mut App, ui: &mut Ui, r: Rect) {
         memory::auto_limit(a, ui, x, mid);
         ui.text_right("khi vượt", Font::Small, Rect { w: (x - 10.0 - c.x).max(0.0), ..c }, muted);
     }
-    if let Some(c) = line(ui, &mut f, Icon::Leaf, "App nền chạy tiết kiệm điện", "Trở lại bình thường ngay khi bạn mở app") {
+    if let Some(c) = line(ui, &mut f, Icon::Leaf, "App nền chạy tiết kiệm điện", "Trở lại bình thường ngay khi bạn mở app")
+    {
         if switch(ui, "eco", c, s.eco) {
             a.change(|s| s.eco = !s.eco);
         }
@@ -96,7 +97,8 @@ pub fn draw(a: &mut App, ui: &mut Ui, r: Rect) {
             a.change(|s| s.auto_sort = !s.auto_sort);
         }
     }
-    if let Some(c) = line(ui, &mut f, Icon::Bell, "Nhắc khi cần", "Ổ sắp đầy, app nền ngốn CPU, app tự thêm vào khởi động") {
+    if let Some(c) = line(ui, &mut f, Icon::Bell, "Nhắc khi cần", "Ổ sắp đầy, app nền ngốn CPU, app tự thêm vào khởi động")
+    {
         if switch(ui, "notify", c, s.notify) {
             a.change(|s| s.notify = !s.notify);
         }

@@ -98,7 +98,8 @@ fn dark_menus(dark: bool) {
     // SAFETY: both functions take at most one number and are present from that build on.
     unsafe {
         let Ok(lib) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) else { return };
-        let (set, flush) = (GetProcAddress(lib, PCSTR(std::ptr::without_provenance(135))), GetProcAddress(lib, PCSTR(std::ptr::without_provenance(136))));
+        let (set, flush) =
+            (GetProcAddress(lib, PCSTR(std::ptr::without_provenance(135))), GetProcAddress(lib, PCSTR(std::ptr::without_provenance(136))));
         if let (Some(set), Some(flush)) = (set, flush) {
             let set: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(set);
             set(if dark { 2 } else { 3 });
@@ -111,7 +112,8 @@ fn animations_off() -> bool {
     let mut on = BOOL(1);
     // SAFETY: the parameter is a BOOL as documented.
     unsafe {
-        let _ = SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(&mut on as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
+        let _ =
+            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(&mut on as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
     }
     !on.as_bool()
 }
@@ -238,10 +240,22 @@ impl Shell {
         let zoomed = unsafe { IsZoomed(self.hwnd) }.as_bool();
         if self.fixed {
             let free = !self.mem.controls.iter().any(|r| r.contains((px, py)));
-            return if py < BUTTON.1 && px >= w - BUTTON.0 { HTCLOSE } else if free { HTCAPTION } else { HTCLIENT };
+            return if py < BUTTON.1 && px >= w - BUTTON.0 {
+                HTCLOSE
+            } else if free {
+                HTCAPTION
+            } else {
+                HTCLIENT
+            };
         }
         if !zoomed && py < 5.0 {
-            return if px < 10.0 { HTTOPLEFT } else if px > w - 10.0 { HTTOPRIGHT } else { HTTOP };
+            return if px < 10.0 {
+                HTTOPLEFT
+            } else if px > w - 10.0 {
+                HTTOPRIGHT
+            } else {
+                HTTOP
+            };
         }
         if py < BUTTON.1 && px >= w - 3.0 * BUTTON.0 {
             return match ((w - px) / BUTTON.0) as u32 {
@@ -251,7 +265,11 @@ impl Shell {
             };
         }
         let free = !self.mem.controls.iter().any(|r| r.contains((px, py)));
-        if free && py < CAPTION { HTCAPTION } else { HTCLIENT }
+        if free && py < CAPTION {
+            HTCAPTION
+        } else {
+            HTCLIENT
+        }
     }
 
     fn point(&self, l: LPARAM) -> (f32, f32) {
@@ -456,7 +474,11 @@ impl Shell {
                     }
                 }
                 self.invalidate();
-                if asleep { Act::None } else { Act::Paint }
+                if asleep {
+                    Act::None
+                } else {
+                    Act::Paint
+                }
             }
             // Behind the lock screen nobody is looking.
             WM_WTSSESSION_CHANGE => {
@@ -476,7 +498,11 @@ impl Shell {
             }
             WM_CLOSE if self.app.setup.as_ref().is_some_and(Setup::is_busy) => Act::None,
             WM_CLOSE => {
-                if self.app.set.stay && self.tray.is_there() { Act::Hide } else { Act::Quit }
+                if self.app.set.stay && self.tray.is_there() {
+                    Act::Hide
+                } else {
+                    Act::Quit
+                }
             }
             WM_SHOW => {
                 if let Some(p) = (wp.0 & 0xFF).checked_sub(1).and_then(|n| Page::ALL.get(n)) {
@@ -515,11 +541,7 @@ impl Shell {
 fn caption(ui: &mut Ui, hot: u32, down: u32, zoomed: bool, fixed: bool) {
     let (text, muted, line) = (ui.t.text, ui.t.muted, ui.t.line);
     let red = Color::hex(0xD13438);
-    let list = [
-        (HTCLOSE, Icon::Close),
-        (HTMAXBUTTON, if zoomed { Icon::Restore } else { Icon::Maximize }),
-        (HTMINBUTTON, Icon::Minimize),
-    ];
+    let list = [(HTCLOSE, Icon::Close), (HTMAXBUTTON, if zoomed { Icon::Restore } else { Icon::Maximize }), (HTMINBUTTON, Icon::Minimize)];
     for (i, (code, icon)) in list.into_iter().enumerate().take(if fixed { 1 } else { 3 }) {
         let r = Rect::new(ui.area.w - (i + 1) as f32 * BUTTON.0, 0.0, BUTTON.0, BUTTON.1);
         let h = ui.anim(crate::ui::id(("caption", i)), if hot == code { 1.0 } else { 0.0 }, 24.0);
@@ -676,10 +698,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     (m.ptMinTrackSize, m.ptMaxTrackSize) = (POINT { x, y }, POINT { x, y });
                     return LRESULT(0);
                 }
-                m.ptMinTrackSize = POINT {
-                    x: ((880.0 * s) as i32).min(w.right - w.left),
-                    y: ((600.0 * s) as i32).min(w.bottom - w.top),
-                };
+                m.ptMinTrackSize = POINT { x: ((880.0 * s) as i32).min(w.right - w.left), y: ((600.0 * s) as i32).min(w.bottom - w.top) };
                 return LRESULT(0);
             }
             WM_DPICHANGED => {
@@ -753,7 +772,11 @@ pub fn run(start: Start) -> Result<()> {
     // SAFETY: creates one window on this thread and pumps its messages until it is destroyed.
     unsafe {
         let me: HINSTANCE = GetModuleHandleW(None)?.into();
-        let icon = |size: i32| LoadImageW(Some(me), PCWSTR(std::ptr::without_provenance(1)), IMAGE_ICON, size, size, LR_SHARED).map(|h| HICON(h.0)).unwrap_or_default();
+        let icon = |size: i32| {
+            LoadImageW(Some(me), PCWSTR(std::ptr::without_provenance(1)), IMAGE_ICON, size, size, LR_SHARED)
+                .map(|h| HICON(h.0))
+                .unwrap_or_default()
+        };
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_DBLCLKS,

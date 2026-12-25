@@ -27,8 +27,25 @@ pub struct Boot {
 
 /// Folders that hold many unrelated programs: sharing one says nothing.
 const SHARED: &[&str] = &[
-    "windows", "system32", "syswow64", "program files", "program files (x86)", "common files", "programdata", "appdata", "local",
-    "locallow", "roaming", "programs", "microsoft", "windowsapps", "bin", "users", "desktop", "downloads", "temp",
+    "windows",
+    "system32",
+    "syswow64",
+    "program files",
+    "program files (x86)",
+    "common files",
+    "programdata",
+    "appdata",
+    "local",
+    "locallow",
+    "roaming",
+    "programs",
+    "microsoft",
+    "windowsapps",
+    "bin",
+    "users",
+    "desktop",
+    "downloads",
+    "temp",
 ];
 
 impl Boot {

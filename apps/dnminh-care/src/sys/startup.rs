@@ -76,7 +76,8 @@ fn describe(id: &str, path: &str) -> (String, Option<Role>) {
         return (n.to_owned(), role);
     }
     let v = files::version(path);
-    let name = if v.description.is_empty() || matches!(stem.as_str(), "update" | "launcher" | "rundll32" | "cmd" | "powershell" | "wscript") {
+    let name = if v.description.is_empty() || matches!(stem.as_str(), "update" | "launcher" | "rundll32" | "cmd" | "powershell" | "wscript")
+    {
         id.to_owned()
     } else {
         display_name(&v.description, file)
@@ -86,18 +87,14 @@ fn describe(id: &str, path: &str) -> (String, Option<Role>) {
 
 fn approved(root: HKEY, part: &str, id: &str) -> bool {
     // The lowest bit of the first byte means "off"; no record means "on".
-    Key::read(root, &format!(r"{APPROVED}\{part}"))
-        .and_then(|k| k.binary(id))
-        .is_none_or(|b| b.first().is_none_or(|x| x & 1 == 0))
+    Key::read(root, &format!(r"{APPROVED}\{part}")).and_then(|k| k.binary(id)).is_none_or(|b| b.first().is_none_or(|x| x & 1 == 0))
 }
 
 pub fn list() -> Vec<Entry> {
     let mut v = Vec::new();
-    for (root, key, part, source) in [
-        (HKCU, RUN, "Run", Source::User),
-        (HKLM, RUN, "Run", Source::Machine(false)),
-        (HKLM, RUN32, "Run32", Source::Machine(true)),
-    ] {
+    for (root, key, part, source) in
+        [(HKCU, RUN, "Run", Source::User), (HKLM, RUN, "Run", Source::Machine(false)), (HKLM, RUN32, "Run32", Source::Machine(true))]
+    {
         let Some(k) = Key::read(root, key) else { continue };
         for id in k.names() {
             let Some(cmd) = k.string(&id).filter(|c| !c.trim().is_empty() && !id.is_empty()) else { continue };
@@ -116,7 +113,14 @@ pub fn list() -> Vec<Entry> {
             let path = shortcut_target(&full).unwrap_or_else(|| full.clone());
             let (stem, _) = crate::core::text::split_ext(&f.name);
             let (name, role) = describe(stem, &path);
-            v.push(Entry { on: approved(root, "StartupFolder", &f.name), id: f.name.clone(), name, path, source: Source::Folder(common), role });
+            v.push(Entry {
+                on: approved(root, "StartupFolder", &f.name),
+                id: f.name.clone(),
+                name,
+                path,
+                source: Source::Folder(common),
+                role,
+            });
         }
     }
     store_apps(&mut v);
@@ -301,7 +305,11 @@ pub fn set(e: &Entry, on: bool) -> Outcome {
         Source::Folder(true) => approve(HKLM, "StartupFolder", &e.id, on),
         Source::Store(family) => Key::write(HKCU, &format!(r"{PACKAGED}\{family}\{}", e.id)).and_then(|k| {
             k.set_dword("State", if on { 2 } else { 1 })?;
-            if on { k.set_dword("UserEnabledStartupOnce", 1) } else { Ok(()) }
+            if on {
+                k.set_dword("UserEnabledStartupOnce", 1)
+            } else {
+                Ok(())
+            }
         }),
         Source::Task(path) => set_task(path, on),
     };

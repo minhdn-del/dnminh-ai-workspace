@@ -19,7 +19,8 @@ use std::time::{Duration, SystemTime};
 struct Place(PathBuf);
 impl Place {
     fn new(name: &str) -> Place {
-        let base = std::env::var_os("DNMINH_CARE_TEST_ROOT").filter(|v| !v.is_empty()).map_or_else(|| PathBuf::from(files::home()), PathBuf::from);
+        let base =
+            std::env::var_os("DNMINH_CARE_TEST_ROOT").filter(|v| !v.is_empty()).map_or_else(|| PathBuf::from(files::home()), PathBuf::from);
         let p = base.join(format!("care-test-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&p);
         fs::create_dir_all(&p).unwrap();
@@ -132,9 +133,9 @@ fn trimming_gives_memory_back() {
     let mut look = || s.processes().into_iter().find(|p| p.pid == child.id()).expect("child in list");
     let (full, before) = (look(), memory::read());
     assert!(full.memory > 600 << 20, "{full:?}");
-    let reduced=memory::trim_measured(full.pid,full.created).unwrap();
-    println!("Working set reduction {} MB",reduced>>20);
-    assert!(reduced>500<<20);
+    let reduced = memory::trim_measured(full.pid, full.created).unwrap();
+    println!("Working set reduction {} MB", reduced >> 20);
+    assert!(reduced > 500 << 20);
     let t = std::time::Instant::now();
     for _ in 0..8 {
         std::thread::sleep(Duration::from_millis(300));
@@ -485,7 +486,8 @@ fn startup_entries_can_be_switched_off_and_on() {
     assert_eq!(startup::set(&e, true), startup::Outcome::Done);
     assert!(find().on);
     run.delete("care-test-entry").unwrap();
-    let _ = reg::Key::write(reg::HKCU, r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").map(|k| k.delete("care-test-entry"));
+    let _ = reg::Key::write(reg::HKCU, r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run")
+        .map(|k| k.delete("care-test-entry"));
 }
 
 #[test]
@@ -597,7 +599,12 @@ impl Plain {
             let medium = PSID(level.as_mut_ptr() as *mut _);
             CreateWellKnownSid(WinMediumLabelSid, None, Some(medium), &mut n).unwrap();
             let label = TOKEN_MANDATORY_LABEL { Label: SID_AND_ATTRIBUTES { Sid: medium, Attributes: 0x20 } };
-            let set = SetTokenInformation(less, TokenIntegrityLevel, &label as *const _ as *const _, size_of::<TOKEN_MANDATORY_LABEL>() as u32 + n);
+            let set = SetTokenInformation(
+                less,
+                TokenIntegrityLevel,
+                &label as *const _ as *const _,
+                size_of::<TOKEN_MANDATORY_LABEL>() as u32 + n,
+            );
             println!("level of an ordinary program: {set:?}");
             DuplicateTokenEx(less, TOKEN_ALL_ACCESS, None, SecurityImpersonation, TokenImpersonation, &mut act).unwrap();
             let mut member = Default::default();
@@ -624,7 +631,13 @@ fn the_file_table_gives_what_walking_gives() {
     place.put(r"Tài liệu\Sâu\b.bin", &vec![3u8; 33 << 20], 3);
     // A second name for a file, a way into a folder from elsewhere, and a file with holes.
     fs::hard_link(&a, place.0.join(r"Phim\a lần nữa.bin")).unwrap();
-    let link = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(place.0.join("Lối tắt")).arg(place.0.join("Phim")).stdout(Stdio::null()).status().unwrap();
+    let link = Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(place.0.join("Lối tắt"))
+        .arg(place.0.join("Phim"))
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
     assert!(link.success());
     let holes = place.put("thưa.vhdx", b"", 0);
     assert!(Command::new("fsutil").args(["sparse", "setflag"]).arg(&holes).stdout(Stdio::null()).status().unwrap().success());
@@ -665,7 +678,8 @@ fn the_programs_of_a_drive_read_the_same_both_ways() {
     let table = mft::read(letter, &mut |_, _| true).expect("the table can be read");
     let fast = t.elapsed().as_secs_f32();
     // Where the other tests leave no files: programs, their data, and what is counted of Windows.
-    let roots: Vec<String> = [r"Program Files", r"Program Files (x86)", r"ProgramData", r"Windows"].iter().map(|d| format!(r"{letter}:\{d}")).collect();
+    let roots: Vec<String> =
+        [r"Program Files", r"Program Files (x86)", r"ProgramData", r"Windows"].iter().map(|d| format!(r"{letter}:\{d}")).collect();
     let t = std::time::Instant::now();
     let (walked, _) = disk::measure(roots.clone(), &disk::Progress::default(), 8).unwrap();
     let slow = t.elapsed().as_secs_f32();
@@ -686,7 +700,12 @@ fn the_programs_of_a_drive_read_the_same_both_ways() {
     }
     odd.sort();
     let part = table.keys().filter(inside).count();
-    println!("drive {letter}: table {} items in {fast:.1} s; of them {part} here, walk {} items in {slow:.1} s, {} differ", table.len(), walked.len(), odd.len());
+    println!(
+        "drive {letter}: table {} items in {fast:.1} s; of them {part} here, walk {} items in {slow:.1} s, {} differ",
+        table.len(),
+        walked.len(),
+        odd.len()
+    );
     for o in odd.iter().take(150) {
         println!("  {o}");
     }
@@ -717,7 +736,14 @@ impl Guest {
         let mut token = Default::default();
         // SAFETY: the strings outlive the call; the token is closed in Drop.
         let on = unsafe {
-            LogonUserW(windows::core::PCWSTR(n.as_ptr()), windows::core::w!("."), windows::core::PCWSTR(w.as_ptr()), LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, &mut token)
+            LogonUserW(
+                windows::core::PCWSTR(n.as_ptr()),
+                windows::core::w!("."),
+                windows::core::PCWSTR(w.as_ptr()),
+                LOGON32_LOGON_INTERACTIVE,
+                LOGON32_PROVIDER_DEFAULT,
+                &mut token,
+            )
         };
         let g = Guest { name, token };
         match on {
@@ -783,12 +809,17 @@ fn the_helper_tells_no_more_than_the_asker_may_see() {
         let (child, name) = table_helper();
         let _as = who.map(As::token);
         let a = mft::talk(&child, &name, &[letter], &disk::Progress::default()).expect("an answer");
-        let mut folders: Vec<&str> = a.items.iter().map(|(p, s)| if s.is_dir { p.as_str() } else { p.rsplit_once('\\').unwrap().0 }).collect();
+        let mut folders: Vec<&str> =
+            a.items.iter().map(|(p, s)| if s.is_dir { p.as_str() } else { p.rsplit_once('\\').unwrap().0 }).collect();
         folders.sort();
         folders.dedup();
         let hidden: Vec<&str> = folders.iter().copied().filter(|d| files::listable(&format!(r"{d}\")) == Some(false)).collect();
-        let here: BTreeMap<String, u64> =
-            a.items.iter().filter(|(p, _)| p.starts_with(&place.s())).map(|(p, s)| (p[place.s().len()..].to_owned(), s.bytes >> 20)).collect();
+        let here: BTreeMap<String, u64> = a
+            .items
+            .iter()
+            .filter(|(p, _)| p.starts_with(&place.s()))
+            .map(|(p, s)| (p[place.s().len()..].to_owned(), s.bytes >> 20))
+            .collect();
         (here, a.items.len(), hidden.iter().map(|d| d.to_string()).collect::<Vec<_>>(), files::listable(&shut), a.walk)
     };
     let expect = |list: &[(&str, u64)]| list.iter().map(|(p, mb)| (p.to_string(), *mb)).collect::<BTreeMap<_, _>>();

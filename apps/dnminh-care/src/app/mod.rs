@@ -75,7 +75,8 @@ impl Page {
         names.iter().position(|x| *x == page).map(|i| (Page::ALL[i], tab.parse().ok()))
     }
     fn icon(self) -> Icon {
-        [Icon::Home, Icon::Cpu, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings][self as usize]
+        [Icon::Home, Icon::Cpu, Icon::Memory, Icon::Layers, Icon::Disk, Icon::Sort, Icon::Apps, Icon::Battery, Icon::Settings]
+            [self as usize]
     }
     fn label(self) -> &'static str {
         ["Tổng quan", "Hiệu năng", "Bộ nhớ", "Chạy ngầm", "Dung lượng", "Sắp xếp", "Ứng dụng", "Pin", "Cài đặt"][self as usize]
@@ -304,7 +305,7 @@ impl App {
             self.big_on.clear();
             self.stop_compare();
             self.map.view = None;
-        self.map.listing = None;
+            self.map.listing = None;
             self.sheet = None;
             self.query.clear();
             if !self.sort.running {
@@ -343,7 +344,7 @@ impl App {
         if let Some(n) = tab {
             match p {
                 Page::Background => self.bg_tab = n.min(1),
-                Page::Space => self.space_tab = Disk::ALL[n.min(Disk::ALL.len()-1)],
+                Page::Space => self.space_tab = Disk::ALL[n.min(Disk::ALL.len() - 1)],
                 Page::Apps => self.apps_tab = n.min(1),
                 _ => {}
             }
@@ -615,7 +616,13 @@ impl App {
     fn advise(&mut self) {
         let now = crate::sys::now();
         let hog = self.live.hog.as_ref().map(|h| (h.name.clone(), h.minutes));
-        let mut f = advisor::Facts { memory_load: self.live.memory.load, leak: self.live.leak.clone(), hog, short: self.live.short, ..Default::default() };
+        let mut f = advisor::Facts {
+            memory_load: self.live.memory.load,
+            leak: self.live.leak.clone(),
+            hog,
+            short: self.live.short,
+            ..Default::default()
+        };
         for g in self.groups.iter().filter(|g| g.verdict == Verdict::Unneeded) {
             f.unneeded.0 += 1;
             f.unneeded.1 += g.memory;
@@ -712,7 +719,11 @@ impl App {
             }
             Msg::Optimized { freed, .. } if !self.shown => {
                 self.optimizing = false;
-                let text = if freed >= 30 * MB { format!("Trả lại {} RAM", fmt::bytes(freed)) } else { "Không có ứng dụng nền phù hợp để thu gọn".to_owned() };
+                let text = if freed >= 30 * MB {
+                    format!("Trả lại {} RAM", fmt::bytes(freed))
+                } else {
+                    "Không có ứng dụng nền phù hợp để thu gọn".to_owned()
+                };
                 self.notice = Some(Notice::new(text, String::new(), Page::Memory));
             }
             Msg::Optimized { freed, trimmed, closed } => {
@@ -761,8 +772,10 @@ impl App {
                 self.growth = Some(g);
                 self.compare_drive();
             }
-            Msg::Spares(token,v) => {
-                if !self.comparing.as_ref().is_some_and(|t| Arc::ptr_eq(t,&token)) {return;}
+            Msg::Spares(token, v) => {
+                if !self.comparing.as_ref().is_some_and(|t| Arc::ptr_eq(t, &token)) {
+                    return;
+                }
                 self.comparing = None;
                 self.big_on.clear();
                 self.spares = v;
@@ -856,7 +869,7 @@ impl App {
                 }
             }
             Msg::Trashed(v) => {
-                self.trashing=false;
+                self.trashing = false;
                 let (mut n, mut bytes) = (0, 0);
                 let total = v.len();
                 for (p, size, ok) in v {
@@ -873,7 +886,11 @@ impl App {
                 if let Some(g) = self.growth.as_ref().filter(|_| n > 0) {
                     jobs::save_growth(g);
                 }
-                if n > 0 && self.comparing.is_some() {self.compare_drive();} else {self.refresh_growth();}
+                if n > 0 && self.comparing.is_some() {
+                    self.compare_drive();
+                } else {
+                    self.refresh_growth();
+                }
                 let text = if n == 0 {
                     "Đã giữ lại vì file thay đổi, đang mở hoặc không thể vào Thùng rác".to_owned()
                 } else if n < total {
@@ -965,7 +982,17 @@ impl App {
             let me = id(("rail", p as usize));
             let q = ui.touch(me, b);
             let on = p == self.page;
-            let h = ui.anim(me ^ 1, if on { 1.0 } else if q.hover { 0.7 } else { 0.0 }, 20.0);
+            let h = ui.anim(
+                me ^ 1,
+                if on {
+                    1.0
+                } else if q.hover {
+                    0.7
+                } else {
+                    0.0
+                },
+                20.0,
+            );
             let base = if on { ui.t.accent } else { ui.t.text };
             let color = ui.t.muted.mix(base, h);
             ui.icon(p.icon(), Rect::new(b.x, b.y + 3.0, b.w, 31.0), 22.0, color);
@@ -1064,9 +1091,10 @@ impl App {
         let mut open = !(outside || ui.take_key(crate::ui::Key::Escape));
         match &sheet {
             Sheet::History => open &= pages::history(self, ui, r.inset(22.0)),
-            Sheet::Trash { title, detail, items, spares } => match ask(ui, r, Icon::Trash, title, detail, "Vào Thùng rác", "Để lại") {
+            Sheet::Trash { title, detail, items, spares } => match ask(ui, r, Icon::Trash, title, detail, "Vào Thùng rác", "Để lại")
+            {
                 Some(true) => {
-                    self.trashing=true;
+                    self.trashing = true;
                     jobs::trash(&self.mail, items.clone(), spares.clone());
                     open = false;
                 }
@@ -1074,7 +1102,8 @@ impl App {
                 None => {}
             },
             Sheet::Restart => {
-                match ask(ui, r, Icon::Power, "Khởi động lại máy?", "Nhớ lưu việc đang làm trước", "Khởi động lại", "Để sau") {
+                match ask(ui, r, Icon::Power, "Khởi động lại máy?", "Nhớ lưu việc đang làm trước", "Khởi động lại", "Để sau")
+                {
                     Some(true) => {
                         jobs::restart(&self.mail);
                         open = false;
@@ -1122,7 +1151,13 @@ fn ask(ui: &mut Ui, r: Rect, icon: Icon, title: &str, detail: &str, yes: &str, n
     b.tail(10.0);
     let w = ui.button_width(no, None);
     let back = ui.button(id("sheet no"), b.tail(w), no, None, Kind::Quiet);
-    if go { Some(true) } else if back { Some(false) } else { None }
+    if go {
+        Some(true)
+    } else if back {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 /// Is a drive nearly full?

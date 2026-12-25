@@ -65,7 +65,7 @@ fn groups() -> Vec<Group> {
         group("UltraViewer", 46, 0.0, Idle, Some(Role::Remote), Unneeded, Some(12 * DAY)),
         group("Notion", 305, 0.1, Minimized, Some(Role::Tool), Keep, Some(2 * HOUR)),
     ];
-    v.sort_by_key(|a|std::cmp::Reverse(a.memory));
+    v.sort_by_key(|a| std::cmp::Reverse(a.memory));
     v
 }
 
@@ -111,7 +111,12 @@ fn entries(now: i64) -> Vec<Entry> {
         f("bai tap.docx", 0.5, 28, ""),
     ];
     for i in 0..46 {
-        v.push(f(&format!("IMG_20260{}{:02}_{:06}.jpg", 1 + i % 9, 1 + i % 28, 90000 + i * 713), 3.4 + (i % 5) as f64, 20 + i as i64 * 3, "photos.google.com"));
+        v.push(f(
+            &format!("IMG_20260{}{:02}_{:06}.jpg", 1 + i % 9, 1 + i % 28, 90000 + i * 713),
+            3.4 + (i % 5) as f64,
+            20 + i as i64 * 3,
+            "photos.google.com",
+        ));
     }
     for i in 0..23 {
         v.push(f(&format!("Screenshot 2026-0{}-{:02} 1{}0312.png", 1 + i % 9, 1 + i, i % 10), 0.8, 14 + i as i64 * 4, ""));
@@ -142,16 +147,21 @@ pub fn fill(a: &mut App) {
         memory: Memory { total, available: total * 38 / 100, cached: total * 24 / 100, load: 62 },
         cpu: 13.0,
         battery: Some(battery),
-        drives: vec![
-            Drive { letter: 'C', total: 237 * GB, free: 41 * GB },
-            Drive { letter: 'D', total: 466 * GB, free: 288 * GB },
-        ],
+        drives: vec![Drive { letter: 'C', total: 237 * GB, free: 41 * GB }, Drive { letter: 'D', total: 466 * GB, free: 288 * GB }],
         groups: None,
         leak: Some(("Google Chrome".into(), r"c:\program files\google chrome\google chrome.exe".into(), 900 * MB)),
         short: None,
-        hog: g.iter().find(|x| x.name == "Adobe Creative Cloud").map(|x| Hog { name: x.name.clone(), key: x.key.clone(), cpu: 9.0, minutes: 23 }),
+        hog: g.iter().find(|x| x.name == "Adobe Creative Cloud").map(|x| Hog {
+            name: x.name.clone(),
+            key: x.key.clone(),
+            cpu: 9.0,
+            minutes: 23,
+        }),
         freed_today: 2300 * MB,
-        eco: Arc::new(vec![g.iter().find(|x| x.name == "Zalo").unwrap().key.clone(), g.iter().find(|x| x.name == "OneDrive").unwrap().key.clone()]),
+        eco: Arc::new(vec![
+            g.iter().find(|x| x.name == "Zalo").unwrap().key.clone(),
+            g.iter().find(|x| x.name == "OneDrive").unwrap().key.clone(),
+        ]),
     };
     a.groups = Arc::new(g);
     a.set.keep = vec![r"c:\program files\onedrive\onedrive.exe".into()];
@@ -168,7 +178,9 @@ pub fn fill(a: &mut App) {
         disk: Some((18 * MB, 4 * MB, 6.0)),
         net: Some((2400 * 1024, 180 * 1024)),
     });
-    let wave = |base: f32, swing: f32, pace: f32| (0..61).map(|i| (base + swing * (i as f32 / pace).sin().abs() + (i * 5 % 7) as f32).clamp(0.0, 100.0)).collect::<VecDeque<f32>>();
+    let wave = |base: f32, swing: f32, pace: f32| {
+        (0..61).map(|i| (base + swing * (i as f32 / pace).sin().abs() + (i * 5 % 7) as f32).clamp(0.0, 100.0)).collect::<VecDeque<f32>>()
+    };
     a.gpu = vec![wave(14.0, 22.0, 5.0), wave(3.0, 6.0, 9.0)];
     a.disk = wave(1.0, 9.0, 4.0);
     a.net = wave(20.0, 60.0, 7.0).into_iter().map(|v| v * 30_000.0).collect();
@@ -179,7 +191,17 @@ pub fn fill(a: &mut App) {
         uptime: 12 * DAY,
     });
 
-    for (id, mb) in [("temp", 1240), ("browser", 1870), ("apps", 640), ("shader", 210), ("reports", 38), ("dev", 3400), ("recycle", 820), ("windows", 460), ("update", 2100)] {
+    for (id, mb) in [
+        ("temp", 1240),
+        ("browser", 1870),
+        ("apps", 640),
+        ("shader", 210),
+        ("reports", 38),
+        ("dev", 3400),
+        ("recycle", 820),
+        ("windows", 460),
+        ("update", 2100),
+    ] {
         a.junk.insert(id, Tally { bytes: mb * MB, files: 400 });
     }
 
@@ -213,7 +235,9 @@ pub fn fill(a: &mut App) {
         ] {
             add(&format!(r"{me}\{p}"), dir, gb);
         }
-        for (p, gb) in [("Riot Games", 16.0), ("Adobe", 14.8), ("Autodesk", 7.0), ("Microsoft Office", 5.0), ("BlueStacks_nxt", 4.2), ("Google", 0.7)] {
+        for (p, gb) in
+            [("Riot Games", 16.0), ("Adobe", 14.8), ("Autodesk", 7.0), ("Microsoft Office", 5.0), ("BlueStacks_nxt", 4.2), ("Google", 0.7)]
+        {
             add(&format!(r"C:\Program Files\{p}"), true, gb);
         }
         add(me, true, 90.0);
@@ -237,7 +261,11 @@ pub fn fill(a: &mut App) {
     }
     a.growth = Some(Box::new(growth));
     a.spares = [("Office 2021.img", 1.9, r"D:\Bo cai"), ("Khoa hoc Excel.zip", 2.3, r"C:\Users\Minh\Documents\Hoc tap")]
-        .map(|(n, gb, kept)| Spare { path: format!(r"C:\Users\Minh\Downloads\{n}"), bytes: (gb * GB as f64) as u64, kept: format!(r"{kept}\{n}") })
+        .map(|(n, gb, kept)| Spare {
+            path: format!(r"C:\Users\Minh\Downloads\{n}"),
+            bytes: (gb * GB as f64) as u64,
+            kept: format!(r"{kept}\{n}"),
+        })
         .to_vec();
     a.refresh_growth();
 
@@ -247,7 +275,10 @@ pub fn fill(a: &mut App) {
     let facts = organize::Facts {
         packages: Default::default(),
         twins: vec![Twins { members: vec![at("bai tap.docx"), at("bai tap (1).docx")], outside: None }],
-        extracted: HashMap::from([(at("template-landing.zip"), ("template-landing".to_owned(), true)), (at("wedding-raw.zip"), ("Ảnh cưới".to_owned(), false))]),
+        extracted: HashMap::from([
+            (at("template-landing.zip"), ("template-landing".to_owned(), true)),
+            (at("wedding-raw.zip"), ("Ảnh cưới".to_owned(), false)),
+        ]),
         recent: Default::default(),
         installed: vec!["Zalo".into(), "Google Chrome".into(), "Python 3.13".into(), "CapCut".into()],
     };

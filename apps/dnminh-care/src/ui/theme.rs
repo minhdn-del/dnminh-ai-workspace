@@ -13,12 +13,7 @@ impl Color {
     pub const WHITE: Color = Color::hex(0xFFFFFF);
 
     pub const fn hex(v: u32) -> Color {
-        Color {
-            r: ((v >> 16) & 0xFF) as f32 / 255.0,
-            g: ((v >> 8) & 0xFF) as f32 / 255.0,
-            b: (v & 0xFF) as f32 / 255.0,
-            a: 1.0,
-        }
+        Color { r: ((v >> 16) & 0xFF) as f32 / 255.0, g: ((v >> 8) & 0xFF) as f32 / 255.0, b: (v & 0xFF) as f32 / 255.0, a: 1.0 }
     }
     pub const fn alpha(self, a: f32) -> Color {
         Color { a: self.a * a, ..self }

@@ -20,15 +20,15 @@ const STEP: u64 = 8 << 20;
 impl Settle {
     /// Memory of closed apps is free right away.
     pub fn after_closing(available: u64) -> Settle {
-        Settle { before: available, cap:u64::MAX, best: 0, mark: 0, rose: 0.0, least: 0.5 }
+        Settle { before: available, cap: u64::MAX, best: 0, mark: 0, rose: 0.0, least: 0.5 }
     }
 
     pub fn after_trimming(available: u64) -> Settle {
         Settle { least: 2.2, ..Settle::after_closing(available) }
     }
 
-    pub fn capped(mut self, bytes:u64) -> Self {
-        self.cap=bytes;
+    pub fn capped(mut self, bytes: u64) -> Self {
+        self.cap = bytes;
         self
     }
 
@@ -68,9 +68,9 @@ mod tests {
 
     #[test]
     fn ignores_unrelated_memory_gains() {
-        let mut s=Settle::after_trimming(1000).capped(100);
-        assert_eq!(s.look(3.0,3000),Some(100));
-        assert_eq!(s.best(),100);
+        let mut s = Settle::after_trimming(1000).capped(100);
+        assert_eq!(s.look(3.0, 3000), Some(100));
+        assert_eq!(s.best(), 100);
     }
 
     #[test]

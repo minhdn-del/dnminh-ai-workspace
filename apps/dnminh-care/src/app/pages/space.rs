@@ -46,16 +46,26 @@ fn drives(a: &mut App, ui: &mut Ui, r: Rect) {
         ui.card(b);
         if matches!(a.space_tab, Disk::Map | Disk::List | Disk::Large) && n > 1 {
             let me = key(("map of", d.letter));
-            let on = if a.space_tab == Disk::Large {a.set.duplicate_drive == Some(d.letter)} else {a.map.shows(d.letter)};
+            let on = if a.space_tab == Disk::Large { a.set.duplicate_drive == Some(d.letter) } else { a.map.shows(d.letter) };
             let q = ui.touch(me, b);
-            let v = ui.anim(me, if on { 1.0 } else if q.hover || q.focus { 0.45 } else { 0.0 }, 20.0);
+            let v = ui.anim(
+                me,
+                if on {
+                    1.0
+                } else if q.hover || q.focus {
+                    0.45
+                } else {
+                    0.0
+                },
+                20.0,
+            );
             let accent = ui.t.accent;
             if v > 0.0 {
                 ui.g.stroke(b, 16.0, accent.alpha(v), 1.6);
             }
             if q.click {
                 if a.space_tab == Disk::Large {
-                    set_drive(a,ui, (!on).then_some(d.letter));
+                    set_drive(a, ui, (!on).then_some(d.letter));
                 } else {
                     a.map = map::Map::of(d.letter);
                 }

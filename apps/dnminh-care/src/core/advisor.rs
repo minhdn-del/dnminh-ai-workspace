@@ -74,7 +74,13 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
         if share < 0.1 || free < 8 * GB {
             add(Topic::Drive, format!("Ổ {d} sắp đầy"), format!("còn {}", fmt::bytes(free)), true, 90.0 + (0.1 - share) * 100.0);
         } else if let Some(n) = days.filter(|n| *n <= 60) {
-            add(Topic::Drive, format!("Ổ {d} đầy sau khoảng {n} ngày"), format!("còn {}", fmt::bytes(free)), n <= 14, 60.0 - n as f32 / 2.0);
+            add(
+                Topic::Drive,
+                format!("Ổ {d} đầy sau khoảng {n} ngày"),
+                format!("còn {}", fmt::bytes(free)),
+                n <= 14,
+                60.0 - n as f32 / 2.0,
+            );
         }
     }
     if let Some(life) = f.worn {
@@ -88,7 +94,13 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
         add(Topic::Short, "RAM hay đầy: đóng bớt app hoặc nâng RAM".into(), format!("{p}% thời gian"), false, 44.0 + p as f32 / 4.0);
     }
     if let Some((name, minutes)) = &f.hog {
-        add(Topic::Hog, format!("{name} chạy nền ngốn CPU"), fmt::span(*minutes as i64 * 60), true, 72.0 + (*minutes).min(120) as f32 / 12.0);
+        add(
+            Topic::Hog,
+            format!("{name} chạy nền ngốn CPU"),
+            fmt::span(*minutes as i64 * 60),
+            true,
+            72.0 + (*minutes).min(120) as f32 / 12.0,
+        );
     }
     if f.unneeded.0 > 0 && f.unneeded.1 >= 80 * MB {
         let busy = f.memory_load >= 75;
@@ -104,7 +116,13 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
         add(Topic::Junk, "Rác an toàn để dọn".into(), fmt::bytes(f.junk), false, 25.0 + gb(f.junk).min(20.0) * 2.0);
     }
     if f.spares.1 >= 200 * MB {
-        add(Topic::Spares, format!("{} file lớn bị trùng", f.spares.0), fmt::bytes(f.spares.1), false, 26.0 + gb(f.spares.1).min(20.0) * 2.0);
+        add(
+            Topic::Spares,
+            format!("{} file lớn bị trùng", f.spares.0),
+            fmt::bytes(f.spares.1),
+            false,
+            26.0 + gb(f.spares.1).min(20.0) * 2.0,
+        );
     }
     if f.messy >= 15 {
         let value = if f.removable >= 50 * MB { format!("bỏ được {}", fmt::bytes(f.removable)) } else { String::new() };
@@ -115,7 +133,13 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
         add(Topic::Growth, format!("{name} đang phình"), format!("+{} tuần này", fmt::bytes(*gain)), false, 22.0 + gb(*gain).min(30.0));
     }
     if f.forgotten.0 >= 2 && f.forgotten.1 >= GB {
-        add(Topic::Forgotten, format!("{} app lâu không dùng", f.forgotten.0), fmt::bytes(f.forgotten.1), false, 18.0 + gb(f.forgotten.1).min(20.0));
+        add(
+            Topic::Forgotten,
+            format!("{} app lâu không dùng", f.forgotten.0),
+            fmt::bytes(f.forgotten.1),
+            false,
+            18.0 + gb(f.forgotten.1).min(20.0),
+        );
     }
     // Shutting down with Fast Startup does not reset Windows; only a restart does.
     if f.uptime > 10 * fmt::DAY {
@@ -123,7 +147,13 @@ pub fn tips(f: &Facts, limit: usize) -> Vec<Tip> {
     }
     if f.slow_start.0 > 0 && f.slow_start.1 >= 8_000 {
         let secs = (f.slow_start.1 as f32 / 1000.0).round();
-        add(Topic::Startup, format!("{} app làm chậm khởi động", f.slow_start.0), format!("{secs:.0} giây CPU"), false, 27.0 + secs.min(60.0) / 4.0);
+        add(
+            Topic::Startup,
+            format!("{} app làm chậm khởi động", f.slow_start.0),
+            format!("{secs:.0} giây CPU"),
+            false,
+            27.0 + secs.min(60.0) / 4.0,
+        );
     } else if f.startup >= 4 {
         add(Topic::Startup, format!("{} app khởi động thừa", f.startup), String::new(), false, 26.0 + f.startup as f32);
     }
@@ -139,7 +169,8 @@ mod tests {
 
     #[test]
     fn a_healthy_machine_gets_no_advice() {
-        let f = Facts { memory_load: 45, tight: Some(('C', 120 * GB, 240 * GB, None)), uptime: fmt::DAY, junk: 40 * MB, ..Default::default() };
+        let f =
+            Facts { memory_load: 45, tight: Some(('C', 120 * GB, 240 * GB, None)), uptime: fmt::DAY, junk: 40 * MB, ..Default::default() };
         assert!(tips(&f, 5).is_empty());
     }
 

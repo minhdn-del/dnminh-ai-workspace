@@ -118,7 +118,13 @@ fn from_type(ext: &str, size: u32) -> Option<Pixels> {
     use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
     use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
     let mut s = SHFILEINFOW::default();
-    let list = if size > 32 { SHIL_EXTRALARGE } else if size > 16 { SHIL_LARGE } else { SHIL_SMALL };
+    let list = if size > 32 {
+        SHIL_EXTRALARGE
+    } else if size > 16 {
+        SHIL_LARGE
+    } else {
+        SHIL_SMALL
+    };
     // SAFETY: struct carries its size; the icon is destroyed below.
     unsafe {
         let ok = SHGetFileInfoW(

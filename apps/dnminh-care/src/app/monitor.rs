@@ -4,8 +4,8 @@
 
 use super::jobs;
 use super::mail::{Closed, Live, Mail, Msg, Notice};
-use super::Page;
 use super::state;
+use super::Page;
 use crate::core::apps::{Group, Hog, HogWatch, LeakWatch};
 use crate::core::boot::{self, Boot, Cost};
 use crate::core::relief::{self, PressureGate};
@@ -118,10 +118,7 @@ impl Cpu {
 /// Is a game or presentation filling the screen?
 fn is_full_screen() -> bool {
     // SAFETY: no arguments.
-    matches!(
-        unsafe { SHQueryUserNotificationState() },
-        Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE | QUNS_BUSY)
-    )
+    matches!(unsafe { SHQueryUserNotificationState() }, Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE | QUNS_BUSY))
 }
 
 struct Monitor {
@@ -166,8 +163,14 @@ struct Monitor {
 
 /// What to do once it is known how much came back.
 enum Then {
-    Optimized { trimmed: usize, closed: Vec<Closed> },
-    Closed { done: Vec<Closed>, failed: usize },
+    Optimized {
+        trimmed: usize,
+        closed: Vec<Closed>,
+    },
+    Closed {
+        done: Vec<Closed>,
+        failed: usize,
+    },
     /// Nobody asked; just count it.
     Auto,
 }
@@ -225,9 +228,8 @@ impl Monitor {
         self.pressure = st.pressure;
         self.cpu.read();
         // SAFETY: the callback only touches this thread's own queue; unhooked below.
-        let hook = unsafe {
-            SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(on_front), 0, 0, WINEVENT_OUTOFCONTEXT)
-        };
+        let hook =
+            unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(on_front), 0, 0, WINEVENT_OUTOFCONTEXT) };
         if let Some(p) = desktop::foreground_pid() {
             FRONT.with(|f| f.borrow_mut().push(p));
         }
@@ -240,8 +242,10 @@ impl Monitor {
             }
             let ms = until.saturating_duration_since(Instant::now()).as_millis().min(60_000) as u32;
             // A low-memory signal stays set until recovery. Never spin on a signalled handle.
-            let watches = low.as_ref().filter(|_| self.set.auto_ram && self.gain.is_none()
-                && Instant::now() >= self.next_auto.max(rearm)).map(|h| std::slice::from_ref(&h.0));
+            let watches = low
+                .as_ref()
+                .filter(|_| self.set.auto_ram && self.gain.is_none() && Instant::now() >= self.next_auto.max(rearm))
+                .map(|h| std::slice::from_ref(&h.0));
             // SAFETY: the handle lives across the wait; pumping keeps COM and the hook alive.
             let urgent;
             unsafe {
@@ -308,7 +312,9 @@ impl Monitor {
                 }
             }
             Cmd::Settings(s) => {
-                if s.ram_limit != self.set.ram_limit || s.auto_ram != self.set.auto_ram {self.gate=PressureGate::default();}
+                if s.ram_limit != self.set.ram_limit || s.auto_ram != self.set.auto_ram {
+                    self.gate = PressureGate::default();
+                }
                 self.set = *s;
                 if !self.set.eco {
                     self.eco_off();

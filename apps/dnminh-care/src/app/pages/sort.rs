@@ -44,7 +44,8 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
         busy(ui, b.x + b.w / 2.0, b.y + b.h / 2.0, 9.0, None);
         h.tail(8.0);
     } else if let Some(j) = &job {
-        let on = |t: bool| j.plan.decisions.iter().filter(|d| d.on && matches!(d.action, Action::Trash(_)) == t && d.action.is_doing()).count();
+        let on =
+            |t: bool| j.plan.decisions.iter().filter(|d| d.on && matches!(d.action, Action::Trash(_)) == t && d.action.is_doing()).count();
         let (moves, trash) = (on(false), on(true));
         let text = match (moves, trash) {
             (0, 0) => String::new(),
@@ -97,7 +98,17 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
 /// One of the three piles, doubling as a tab: its name, how many files and a remark.
 fn pile(ui: &mut Ui, me: u64, r: Rect, (icon, tone): (Icon, Tone), [name, value, note]: [&str; 3], on: bool) -> bool {
     let q = ui.touch(me, r);
-    let v = ui.anim(me ^ 1, if on { 1.0 } else if q.hover { 0.45 } else { 0.0 }, 20.0);
+    let v = ui.anim(
+        me ^ 1,
+        if on {
+            1.0
+        } else if q.hover {
+            0.45
+        } else {
+            0.0
+        },
+        20.0,
+    );
     ui.card(r);
     let accent = ui.t.accent;
     if v > 0.0 {
@@ -180,7 +191,13 @@ fn homes(a: &mut App, ui: &mut Ui, view: Rect, j: &mut Job, stay: usize) {
             let q = ui.row(me, r);
             let mut c = r.pad(14.0, 0.0);
             let t = c.left(18.0).band(18.0);
-            let state = if on == 0 { Tick::Off } else if on == b.items.len() { Tick::On } else { Tick::Some };
+            let state = if on == 0 {
+                Tick::Off
+            } else if on == b.items.len() {
+                Tick::On
+            } else {
+                Tick::Some
+            };
             let ticked = ui.tick(me ^ 33, t, state);
             if ticked {
                 for &i in &b.items {

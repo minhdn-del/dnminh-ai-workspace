@@ -84,7 +84,11 @@ pub fn send(items: &[(String, u64)]) -> Vec<bool> {
                     any |= op.DeleteItem(&i, None).is_ok();
                 }
             }
-            if any { op.PerformOperations() } else { Ok(()) }
+            if any {
+                op.PerformOperations()
+            } else {
+                Ok(())
+            }
         }
     };
     let _ = run();
@@ -106,7 +110,7 @@ pub fn info() -> (u64, u64) {
 
 pub fn empty() -> bool {
     const QUIET: u32 = 1 | 2 | 4; // no confirmation, progress or sound
-    // SAFETY: null path means all drives.
+                                  // SAFETY: null path means all drives.
     unsafe { SHEmptyRecycleBinW(None, None, QUIET) }.is_ok()
 }
 

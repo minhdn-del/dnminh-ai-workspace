@@ -84,7 +84,9 @@ pub fn trim_measured(pid: u32, created: u64) -> Option<u64> {
         Some(info.WorkingSetSize as u64)
     };
     let before = resident()?;
-    if before < 4 << 20 { return None; }
+    if before < 4 << 20 {
+        return None;
+    }
     // SAFETY: the handle has quota and query rights and the PID was checked above.
     unsafe { EmptyWorkingSet(h.0) }.ok()?;
     Some(before.saturating_sub(resident().unwrap_or(before)))

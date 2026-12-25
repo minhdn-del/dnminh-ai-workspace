@@ -9,7 +9,7 @@ use super::{junk, startup, Com, Handle, W};
 use windows::core::w;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
-use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_FLAG_NO_UI, SHELLEXECUTEINFOW};
+use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
 
 const FAILED: u32 = 0xE000_0001;
@@ -146,7 +146,13 @@ pub fn main(args: &[String]) -> u32 {
             startup::approve(HKLM, part, id, *sw == "on").map_or(FAILED, |_| 0)
         }
         ["startup", "Task", sw @ ("on" | "off"), path] => startup::set_task(path, *sw == "on").map_or(FAILED, |_| 0),
-        ["mft", pipe] => if super::mft::serve(pipe) { 0 } else { FAILED },
+        ["mft", pipe] => {
+            if super::mft::serve(pipe) {
+                0
+            } else {
+                FAILED
+            }
+        }
         _ => FAILED,
     }
 }

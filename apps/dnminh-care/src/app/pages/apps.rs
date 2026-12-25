@@ -12,10 +12,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let all = a.programs.clone();
     let lost = all.iter().flatten().filter(|p| App::is_forgotten(p, now)).count();
     let mut h = head(&mut r);
-    let tabs = [
-        if lost > 0 { format!("Lâu không dùng {lost}") } else { "Lâu không dùng".to_owned() },
-        "Tất cả".to_owned(),
-    ];
+    let tabs = [if lost > 0 { format!("Lâu không dùng {lost}") } else { "Lâu không dùng".to_owned() }, "Tất cả".to_owned()];
     let w = ui.segments_width(&tabs);
     if let Some(i) = ui.segments(key("apps tabs"), h.left(w), &tabs, a.apps_tab) {
         a.apps_tab = i;
@@ -45,10 +42,13 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
         })
         .collect();
     if list.is_empty() {
-        let (icon, text) = if q.is_empty() { (Icon::Check, "Chưa thấy app nào bị bỏ quên") } else { (Icon::Search, "Không tìm thấy") };
+        let (icon, text) =
+            if q.is_empty() { (Icon::Check, "Chưa thấy app nào bị bỏ quên") } else { (Icon::Search, "Không tìm thấy") };
         return empty(ui, r, icon, text);
     }
-    list.sort_by(|x, y| (x.component, y.bytes).cmp(&(y.component, x.bytes)).then_with(|| x.name.to_lowercase().cmp(&y.name.to_lowercase())));
+    list.sort_by(|x, y| {
+        (x.component, y.bytes).cmp(&(y.component, x.bytes)).then_with(|| x.name.to_lowercase().cmp(&y.name.to_lowercase()))
+    });
 
     let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
     let mut f = ui.scroll(key("apps list"), view);

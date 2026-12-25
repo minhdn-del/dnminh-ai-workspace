@@ -5,7 +5,7 @@ use super::path::{self, Seg};
 use super::theme::{Color, Rect};
 use crate::sys::{icons::Pixels, wide, W};
 use std::collections::HashMap;
-use windows::core::{w, BOOL, Result};
+use windows::core::{w, Result, BOOL};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
@@ -270,7 +270,9 @@ impl Gfx {
                         open = true;
                     }
                     Seg::Line(x, y) => s.AddLine(v(x, y)),
-                    Seg::Curve(k) => s.AddBezier(&D2D1_BEZIER_SEGMENT { point1: v(k[0], k[1]), point2: v(k[2], k[3]), point3: v(k[4], k[5]) }),
+                    Seg::Curve(k) => {
+                        s.AddBezier(&D2D1_BEZIER_SEGMENT { point1: v(k[0], k[1]), point2: v(k[2], k[3]), point3: v(k[4], k[5]) })
+                    }
                     Seg::Close => {
                         s.EndFigure(D2D1_FIGURE_END_CLOSED);
                         open = false;
@@ -337,7 +339,11 @@ impl Gfx {
                 slope(n - 2)
             } else {
                 let (a, b) = (slope(i - 1), slope(i));
-                if a * b <= 0.0 { 0.0 } else { 2.0 * a * b / (a + b) }
+                if a * b <= 0.0 {
+                    0.0
+                } else {
+                    2.0 * a * b / (a + b)
+                }
             }
         };
         let mut segs = vec![Seg::Move(pts[0].0, pts[0].1)];

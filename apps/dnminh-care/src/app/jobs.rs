@@ -2,10 +2,10 @@
 
 use super::mail::{Mail, Msg, Notice, Power};
 use super::{state, Disk, Page};
-use crate::core::growth::Growth;
-use crate::core::organize::{Action, Decision, Entry};
 use crate::core::fmt;
+use crate::core::growth::Growth;
 use crate::core::growth::Period;
+use crate::core::organize::{Action, Decision, Entry};
 use crate::core::settings::Settings;
 use crate::core::watch::{self, Met};
 use crate::core::{personal, places, store};
@@ -264,7 +264,6 @@ fn scan_how(mail: &Mail, quiet: bool, fast: bool) -> Option<Arc<disk::Progress>>
         }
         *current() = None;
         mail.send(Msg::ScanEnded);
-
     });
     Some(p)
 }
@@ -281,9 +280,9 @@ pub fn trash(mail: &Mail, items: Vec<(String, u64)>, spares: Vec<Spare>) {
         let (go, stay): (Vec<_>, Vec<_>) = items.into_iter().partition(|(path, bytes)| {
             !kept.contains(path.as_str())
                 && personal::in_scope(path, &drives, None)
-                && pairs.get(path.as_str()).is_none_or(|s| {
-                    personal::in_scope(&s.kept, &drives, None) && known.holds(s) && twins::identical(path, &s.kept, *bytes)
-                })
+                && pairs
+                    .get(path.as_str())
+                    .is_none_or(|s| personal::in_scope(&s.kept, &drives, None) && known.holds(s) && twins::identical(path, &s.kept, *bytes))
         });
         // Recheck the keeper after the whole batch, immediately before invoking the Shell.
         let (go, changed): (Vec<_>, Vec<_>) = go.into_iter().partition(|(p, _)| pairs.get(p.as_str()).is_none_or(|s| known.holds(s)));

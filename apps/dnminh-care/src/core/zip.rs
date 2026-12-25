@@ -90,7 +90,9 @@ pub fn list<R: Read + Seek>(r: &mut R) -> io::Result<Vec<ZipEntry>> {
             Err(_) if flags & 0x800 == 0 => raw.iter().map(|&b| if b < 128 { b as char } else { '?' }).collect(),
             Err(_) => String::from_utf8_lossy(raw).into_owned(),
         };
-        if out.len() >= 50_000 {return Err(bad("too many entries"));}
+        if out.len() >= 50_000 {
+            return Err(bad("too many entries"));
+        }
         if !path.ends_with('/') && !path.ends_with('\\') {
             out.push(ZipEntry { path: path.replace('\\', "/"), size: usize_ });
         }
@@ -190,10 +192,7 @@ mod tests {
 
     #[test]
     fn coverage_handles_both_extraction_layouts() {
-        let e = vec![
-            ZipEntry { path: "site/index.html".into(), size: 10 },
-            ZipEntry { path: "site/app.js".into(), size: 20 },
-        ];
+        let e = vec![ZipEntry { path: "site/index.html".into(), size: 10 }, ZipEntry { path: "site/app.js".into(), size: 20 }];
         // Extracted as site\index.html (root folder merged).
         let flat = |p: &str| match p {
             "index.html" => Some(10),

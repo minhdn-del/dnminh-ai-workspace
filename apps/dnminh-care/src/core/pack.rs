@@ -24,8 +24,8 @@ pub fn contents<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'static str
         match leaf.as_str() {
             "skill.md" => return Some(SKILLS),
             "mcp.json" | ".mcp.json" | "mcp_config.json" | "mcp-server.json" => mcp = true,
-            "package.json" | "cargo.toml" | "go.mod" | "pyproject.toml" | "pom.xml" | "composer.json" | "pubspec.yaml"
-            | "build.gradle" | "cmakelists.txt" | "requirements.txt" => code = true,
+            "package.json" | "cargo.toml" | "go.mod" | "pyproject.toml" | "pom.xml" | "composer.json" | "pubspec.yaml" | "build.gradle"
+            | "cmakelists.txt" | "requirements.txt" => code = true,
             "readme.md" | "readme.txt" | "license" | ".ds_store" | "thumbs.db" => continue,
             _ => {}
         }

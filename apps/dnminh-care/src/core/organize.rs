@@ -205,7 +205,9 @@ impl Rules {
             .collect();
         // A correction for one repository must not redirect every other GitHub archive.
         if Category::of(&ext, e.size) == Category::Archive {
-            v.retain(|(k,_)| !matches!(k.as_str(), "w:main" | "w:master" | "w:release" | "w:github" | "w:server" | "w:skill" | "w:skills" | "w:setup"));
+            v.retain(|(k, _)| {
+                !matches!(k.as_str(), "w:main" | "w:master" | "w:release" | "w:github" | "w:server" | "w:skill" | "w:skills" | "w:setup")
+            });
             v.insert(0, (format!("archive:{}", fold(strip_copy_mark(stem).0)), 2));
             return v;
         }
@@ -278,8 +280,13 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             })
         } else if matches!(ext, "lnk" | "url") {
             Some(Action::Stay(Stay::Shortcut))
-        } else if ext == "rar" && split[i].0.to_ascii_lowercase().rsplit_once(".part")
-            .is_some_and(|(_,n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
+        } else if ext == "rar"
+            && split[i]
+                .0
+                .to_ascii_lowercase()
+                .rsplit_once(".part")
+                .is_some_and(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        {
             // A split archive has to travel as a set. Never strand a later volume.
             Some(Action::Stay(Stay::InUse))
         } else if e.locked {
@@ -347,8 +354,7 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
     }
 
     // 3. A home for everything else. Items under review get one too, for "keep".
-    let sortable: Vec<usize> =
-        (0..n).filter(|&i| !matches!(act[i], Some(Action::Stay(_)) | Some(Action::Trash(_)))).collect();
+    let sortable: Vec<usize> = (0..n).filter(|&i| !matches!(act[i], Some(Action::Stay(_)) | Some(Action::Trash(_)))).collect();
     let mut dest: Vec<Option<(String, Reason)>> = vec![None; n];
     let homes = user_folders(entries);
     for &i in &sortable {
@@ -368,11 +374,8 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             }
         }
     }
-    let loose: Vec<usize> = sortable
-        .iter()
-        .copied()
-        .filter(|&i| dest[i].is_none() && cats[i] != Category::Software && act[i].is_none())
-        .collect();
+    let loose: Vec<usize> =
+        sortable.iter().copied().filter(|&i| dest[i].is_none() && cats[i] != Category::Software && act[i].is_none()).collect();
     for (name, members) in projects(&loose, &split, &cats) {
         // Reuse a folder that already has this name, whatever its accents.
         let key = fold(&name);
@@ -543,10 +546,49 @@ fn product_words(s: &str) -> Vec<String> {
 }
 
 const GENERIC_PRODUCT: &[&str] = &[
-    "driver", "player", "manager", "tool", "tools", "viewer", "reader", "desktop", "app", "apps", "launcher",
-    "service", "assistant", "studio", "browser", "microsoft", "google", "adobe", "intel", "nvidia", "amd", "helper",
-    "software", "runtime", "plugin", "support", "suite", "game", "games", "editor", "converter", "downloader",
-    "home", "start", "hp", "dell", "asus", "lenovo", "acer", "canon", "epson", "driverpack", "redistributable",
+    "driver",
+    "player",
+    "manager",
+    "tool",
+    "tools",
+    "viewer",
+    "reader",
+    "desktop",
+    "app",
+    "apps",
+    "launcher",
+    "service",
+    "assistant",
+    "studio",
+    "browser",
+    "microsoft",
+    "google",
+    "adobe",
+    "intel",
+    "nvidia",
+    "amd",
+    "helper",
+    "software",
+    "runtime",
+    "plugin",
+    "support",
+    "suite",
+    "game",
+    "games",
+    "editor",
+    "converter",
+    "downloader",
+    "home",
+    "start",
+    "hp",
+    "dell",
+    "asus",
+    "lenovo",
+    "acer",
+    "canon",
+    "epson",
+    "driverpack",
+    "redistributable",
 ];
 
 /// Name of the installed program an installer belongs to.
@@ -563,11 +605,7 @@ fn installed_match(e: &Entry, stem: &str, installed: &[String]) -> Option<String
         let whole = w.concat();
         for name in installed {
             // Installed names are split on separators only, so "GitHub" stays one word.
-            let b: Vec<String> = fold(name)
-                .split(|c: char| !c.is_alphanumeric())
-                .filter(|x| !x.is_empty())
-                .map(str::to_owned)
-                .collect();
+            let b: Vec<String> = fold(name).split(|c: char| !c.is_alphanumeric()).filter(|x| !x.is_empty()).map(str::to_owned).collect();
             for i in 0..b.len() {
                 let mut run = String::new();
                 for x in &b[i..] {
@@ -592,8 +630,7 @@ fn user_folders(entries: &[Entry]) -> Vec<(Vec<String>, String)> {
         .filter(|e| e.is_dir && !e.hidden && !e.empty_dir && !category::is_own_folder(&e.name))
         .filter_map(|e| {
             let w: Vec<Token> = tokens(&e.name);
-            let useful: usize =
-                w.iter().zip(meaningful(&w)).filter(|x| x.1).map(|(t, _)| t.key.chars().count()).sum();
+            let useful: usize = w.iter().zip(meaningful(&w)).filter(|x| x.1).map(|(t, _)| t.key.chars().count()).sum();
             // "luan van" or "marketing", but not "abc" or "New folder (2)".
             (w.len() <= 5 && useful >= 5 && w.iter().all(|t| !looks_random(&t.key)))
                 .then(|| (w.into_iter().map(|t| t.key).collect(), e.name.clone()))
@@ -612,16 +649,47 @@ fn matching_folder(stem: &str, homes: &[(Vec<String>, String)]) -> Option<String
 
 /// Phrases too common to name a project on their own.
 const GENERIC_PHRASES: &[&str] = &[
-    "cong ty", "ke hoach", "danh sach", "thong bao", "quy trinh", "huong dan", "bieu mau", "tong hop", "chi tiet",
-    "noi dung", "thong tin", "so lieu", "tai khoan", "khach hang", "san pham", "du an", "du lieu", "gioi thieu",
-    "viet nam", "ha noi", "sai gon", "ho chi minh", "nhan vien", "phong ban", "cong viec", "hinh nen", "bai viet",
-    "mau don", "quyet dinh", "cong van", "to trinh", "user manual", "user guide", "wallpaper", "manual",
+    "cong ty",
+    "ke hoach",
+    "danh sach",
+    "thong bao",
+    "quy trinh",
+    "huong dan",
+    "bieu mau",
+    "tong hop",
+    "chi tiet",
+    "noi dung",
+    "thong tin",
+    "so lieu",
+    "tai khoan",
+    "khach hang",
+    "san pham",
+    "du an",
+    "du lieu",
+    "gioi thieu",
+    "viet nam",
+    "ha noi",
+    "sai gon",
+    "ho chi minh",
+    "nhan vien",
+    "phong ban",
+    "cong viec",
+    "hinh nen",
+    "bai viet",
+    "mau don",
+    "quyet dinh",
+    "cong van",
+    "to trinh",
+    "user manual",
+    "user guide",
+    "wallpaper",
+    "manual",
 ];
 
 /// Single Vietnamese syllables carry little meaning alone.
 const SYLLABLES: &[&str] = &[
-    "truong", "nghien", "khuyen", "chuong", "thuong", "phuong", "nguyen", "quyen", "tuyen", "chuyen", "nghiem",
-    "khoang", "nghiep", "huynh", "thuyet", "nhanh", "khach", "thanh", "nguoi", "nghia", "trinh", "duong", "tieng",
+    "truong", "nghien", "khuyen", "chuong", "thuong", "phuong", "nguyen", "quyen", "tuyen", "chuyen", "nghiem", "khoang", "nghiep",
+    "huynh", "thuyet", "nhanh", "khach", "thanh", "nguoi", "nghia", "trinh", "duong", "tieng",
 ];
 
 /// Finds words shared by several files that together look like one project.
@@ -631,11 +699,8 @@ fn projects(files: &[usize], split: &[(&str, String)], cats: &[Category]) -> Vec
         raw: HashMap<String, usize>,
         words: usize,
     }
-    let mut left: Vec<usize> = files
-        .iter()
-        .copied()
-        .filter(|&i| !category::theme(split[i].0, &split[i].1, cats[i]).is_some_and(|t| t.always))
-        .collect();
+    let mut left: Vec<usize> =
+        files.iter().copied().filter(|&i| !category::theme(split[i].0, &split[i].1, cats[i]).is_some_and(|t| t.always)).collect();
     let total = left.len();
     let mut out: Vec<(String, Vec<usize>)> = Vec::new();
 
@@ -674,9 +739,7 @@ fn projects(files: &[usize], split: &[(&str, String)], cats: &[Category]) -> Vec
                 let vague = category::is_theme_phrase(key)
                     || GENERIC_PHRASES.contains(&key.as_str())
                     || p.words == 1
-                        && (key.chars().count() < 6
-                            || SYLLABLES.contains(&key.as_str())
-                            || p.raw.keys().any(|r| !r.is_ascii()));
+                        && (key.chars().count() < 6 || SYLLABLES.contains(&key.as_str()) || p.raw.keys().any(|r| !r.is_ascii()));
                 enough && !whole_folder && !vague
             })
             .max_by(|(ka, a), (kb, b)| {
@@ -777,7 +840,11 @@ fn companions(files: &[usize], split: &[(&str, String)], cats: &[Category], dest
         }
         let home = dest[lead].clone();
         for i in v {
-            if i != lead && rank(i) == 9 && !matches!(dest[i], Some((_, Reason::Learned | Reason::Topic))) && !matches!(cats[i], Category::Software | Category::Archive) {
+            if i != lead
+                && rank(i) == 9
+                && !matches!(dest[i], Some((_, Reason::Learned | Reason::Topic)))
+                && !matches!(cats[i], Category::Software | Category::Archive)
+            {
                 if let Some((d, _)) = &home {
                     dest[i] = Some((d.clone(), Reason::Companion));
                 }
@@ -788,8 +855,7 @@ fn companions(files: &[usize], split: &[(&str, String)], cats: &[Category], dest
 
 /// Makes a string usable as a Windows folder name.
 pub fn safe_folder_name(s: &str) -> String {
-    let cleaned: String =
-        s.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c }).collect();
+    let cleaned: String = s.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c }).collect();
     let joined = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     let short: String = joined.chars().take(60).collect();
     let t = short.trim_end_matches(['.', ' ']).to_owned();
@@ -899,18 +965,23 @@ mod tests {
         let p = go(&e, &facts);
         assert_eq!(p.decisions.iter().filter(|d| matches!(d.action, Action::Trash(_))).count(), 1);
         // With a sorted copy elsewhere, both may go.
-        let facts = Facts {
-            twins: vec![Twins { members: vec![0, 1], outside: Some(r"File nén\a.zip".into()) }],
-            ..Default::default()
-        };
+        let facts = Facts { twins: vec![Twins { members: vec![0, 1], outside: Some(r"File nén\a.zip".into()) }], ..Default::default() };
         assert_eq!(go(&e, &facts).decisions.iter().filter(|d| d.on && d.action != Action::Move).count(), 2);
     }
 
     #[test]
     fn spots_installers_of_installed_programs() {
-        let installed: Vec<String> = ["Google Chrome", "GitHub Desktop", "Zalo 24.9.1", "VLC media player", "Node.js", "Python 3.12.1 (64-bit)", "Microsoft Visual Studio Code (User)"]
-            .map(String::from)
-            .to_vec();
+        let installed: Vec<String> = [
+            "Google Chrome",
+            "GitHub Desktop",
+            "Zalo 24.9.1",
+            "VLC media player",
+            "Node.js",
+            "Python 3.12.1 (64-bit)",
+            "Microsoft Visual Studio Code (User)",
+        ]
+        .map(String::from)
+        .to_vec();
         let mut vs = f("VSCodeUserSetup-x64-1.90.0.exe");
         vs.product = "Visual Studio Code".into();
         let e = [
@@ -927,7 +998,15 @@ mod tests {
             f("Photoshop_Set-Up.exe"),
         ];
         let p = go(&e, &Facts { installed, ..Default::default() });
-        for n in ["ChromeSetup.exe", "ZaloSetup-24.7.1.exe", "vlc-3.0.20-win64.exe", "node-v20.11.0-x64.msi", "python-3.12.1-amd64.exe", "GitHubDesktopSetup-x64.exe", "VSCodeUserSetup-x64-1.90.0.exe"] {
+        for n in [
+            "ChromeSetup.exe",
+            "ZaloSetup-24.7.1.exe",
+            "vlc-3.0.20-win64.exe",
+            "node-v20.11.0-x64.msi",
+            "python-3.12.1-amd64.exe",
+            "GitHubDesktopSetup-x64.exe",
+            "VSCodeUserSetup-x64-1.90.0.exe",
+        ] {
             assert!(matches!(of(&p, &e, n).action, Action::Trash(Why::Installed(_))), "{n}: {:?}", of(&p, &e, n).action);
         }
         // Git is not GitHub Desktop; nameless installers match nothing.
@@ -959,10 +1038,8 @@ mod tests {
     #[test]
     fn extracted_archives() {
         let e = [f("web.zip"), f("tài liệu.rar"), dir("web"), dir("tài liệu")];
-        let facts = Facts {
-            extracted: HashMap::from([(0, ("web".into(), true)), (1, ("tài liệu".into(), false))]),
-            ..Default::default()
-        };
+        let facts =
+            Facts { extracted: HashMap::from([(0, ("web".into(), true)), (1, ("tài liệu".into(), false))]), ..Default::default() };
         let p = go(&e, &facts);
         assert_eq!(of(&p, &e, "web.zip").action, Action::Trash(Why::Extracted("web".into())));
         let r = of(&p, &e, "tài liệu.rar");
@@ -1005,9 +1082,10 @@ mod tests {
 
     #[test]
     fn finds_projects_across_file_types() {
-        let mut e: Vec<Entry> = ["Sao Mai Spa logo.png", "sao mai spa menu.pdf", "SaoMaiSpa_banner.psd", "Bảng giá Sao Mai Spa.xlsx", "video sao mai spa.mp4"]
-            .map(f)
-            .to_vec();
+        let mut e: Vec<Entry> =
+            ["Sao Mai Spa logo.png", "sao mai spa menu.pdf", "SaoMaiSpa_banner.psd", "Bảng giá Sao Mai Spa.xlsx", "video sao mai spa.mp4"]
+                .map(f)
+                .to_vec();
         e.extend(["a1.pdf", "chuyến đi.jpg", "ghi âm.mp3", "xyz.docx"].map(f));
         let p = go(&e, &Facts::default());
         for d in &p.decisions[..5] {
@@ -1060,7 +1138,10 @@ mod tests {
         r.learn(&a, "Marketing");
         let e = [f("video tiktok thang 5.mp4"), f("ảnh.png")];
         let p = plan(&e, &Facts::default(), &r, &Options { now: NOW, fresh_hours: 24 });
-        assert_eq!((of(&p, &e, "video tiktok thang 5.mp4").dest.as_str(), of(&p, &e, "video tiktok thang 5.mp4").reason), ("Marketing", Reason::Learned));
+        assert_eq!(
+            (of(&p, &e, "video tiktok thang 5.mp4").dest.as_str(), of(&p, &e, "video tiktok thang 5.mp4").reason),
+            ("Marketing", Reason::Learned)
+        );
         assert_eq!(of(&p, &e, "ảnh.png").dest, "Hình ảnh");
         // Changing one's mind wins.
         r.learn(&f("tiktok.docx"), "Việc cũ");
@@ -1070,7 +1151,8 @@ mod tests {
 
     #[test]
     fn stale_needs_size_age_and_no_recent_use() {
-        let old = |n: &str| Entry { size: 900 * MB, created: NOW - 300 * DAY, modified: NOW - 300 * DAY, accessed: NOW - 300 * DAY, ..f(n) };
+        let old =
+            |n: &str| Entry { size: 900 * MB, created: NOW - 300 * DAY, modified: NOW - 300 * DAY, accessed: NOW - 300 * DAY, ..f(n) };
         let mut touched = old("mở gần đây.mp4");
         touched.accessed = NOW - 5 * DAY;
         let e = [old("bỏ quên.mp4"), touched, old("trong recent.mp4")];

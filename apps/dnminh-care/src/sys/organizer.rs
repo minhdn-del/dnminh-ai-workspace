@@ -308,8 +308,10 @@ pub fn analyse(root: &str, rules: &Rules, fresh_hours: u32, p: &Progress) -> Opt
         return None;
     }
     for i in 0..entries.len() {
-        p.part.store((900+95*i/total) as u32,Ordering::Relaxed);
-        if p.cancel.load(Ordering::Relaxed) { return None; }
+        p.part.store((900 + 95 * i / total) as u32, Ordering::Relaxed);
+        if p.cancel.load(Ordering::Relaxed) {
+            return None;
+        }
         if !entries[i].is_dir && !entries[i].hidden && !entries[i].cloud && !entries[i].locked {
             if let Some(x) = extracted(root, &entries, i, &mut facts.packages) {
                 facts.extracted.insert(i, x);
@@ -383,8 +385,7 @@ pub fn include_inboxes(job: &mut Job, rules: &Rules, fresh_hours: u32, p: &Progr
     let plan = organize::plan(&incoming, &facts, rules, &Options { now: now(), fresh_hours });
     let mut add = Vec::new();
     for mut d in plan.decisions {
-        if d.action != Action::Move
-            || !matches!(d.reason, organize::Reason::Contents | organize::Reason::Topic | organize::Reason::Learned)
+        if d.action != Action::Move || !matches!(d.reason, organize::Reason::Contents | organize::Reason::Topic | organize::Reason::Learned)
         {
             continue;
         }
@@ -427,12 +428,13 @@ fn unchanged(root: &str, e: &Entry) -> bool {
 /// Is what makes this file unnecessary still true at the last moment?
 fn still_needless(root: &str, e: &Entry, w: &Why) -> bool {
     // Someone may have worked on it while the plan was on screen.
-    let edited = !e.is_dir && std::fs::metadata(long(&at(root, &e.name))).is_ok_and(|m| (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() > 2);
+    let edited = !e.is_dir
+        && std::fs::metadata(long(&at(root, &e.name))).is_ok_and(|m| (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() > 2);
     if edited {
         return false;
     }
     match w {
-        Why::Duplicate(other) => super::twins::identical(&at(root,&e.name), &at(root,other),e.size),
+        Why::Duplicate(other) => super::twins::identical(&at(root, &e.name), &at(root, other), e.size),
         Why::Extracted(to) => files::exists(&at(root, to)),
         Why::Empty if e.is_dir => {
             let mut any = false;
@@ -491,7 +493,8 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool) -> Outc
             continue;
         }
         let dir = at(root, &d.dest);
-        let used = taken.entry(d.dest.to_lowercase()).or_insert_with(|| files::list(&dir).into_iter().map(|i| i.name.to_lowercase()).collect());
+        let used =
+            taken.entry(d.dest.to_lowercase()).or_insert_with(|| files::list(&dir).into_iter().map(|i| i.name.to_lowercase()).collect());
         let leaf = e.name.rsplit('\\').next().unwrap_or(&e.name);
         let name = organize::free_name(leaf, |n| used.contains(&n.to_lowercase()));
         let (from, to) = (at(root, &e.name), at(&dir, &name));

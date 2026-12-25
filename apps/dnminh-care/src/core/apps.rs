@@ -175,8 +175,25 @@ fn stem_of(name: &str) -> String {
 pub fn install_root(path: &str) -> Option<String> {
     /// Folders that hold several unrelated products.
     const SHARED: &[&str] = &[
-        "google", "microsoft", "adobe", "common files", "nvidia corporation", "amd", "intel", "apple", "coccoc",
-        "microsoft office", "jetbrains", "packages", "programs", "temp", "hp", "dell", "lenovo", "asus", "acer",
+        "google",
+        "microsoft",
+        "adobe",
+        "common files",
+        "nvidia corporation",
+        "amd",
+        "intel",
+        "apple",
+        "coccoc",
+        "microsoft office",
+        "jetbrains",
+        "packages",
+        "programs",
+        "temp",
+        "hp",
+        "dell",
+        "lenovo",
+        "asus",
+        "acer",
     ];
     let p = path.to_lowercase();
     let parts: Vec<&str> = p.split('\\').collect();
@@ -210,7 +227,8 @@ pub fn group(procs: &[Proc], cx: &Context) -> Vec<Group> {
             return matches!(knowledge::lookup(&stems[i], &paths[i]), Some(k) if k.role == Role::System);
         }
         paths[i].starts_with(&windir)
-            || paths[i].is_empty() && (procs[i].session != cx.session || knowledge::lookup(&stems[i], "").is_some_and(|k| k.role == Role::System))
+            || paths[i].is_empty()
+                && (procs[i].session != cx.session || knowledge::lookup(&stems[i], "").is_some_and(|k| k.role == Role::System))
     };
     // A recycled PID can make a child look older than its "parent".
     let parent = |i: usize| -> Option<usize> {
@@ -311,16 +329,21 @@ pub fn group(procs: &[Proc], cx: &Context) -> Vec<Group> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn build(key: String, l: usize, members: &[usize], procs: &[Proc], stems: &[String], paths: &[String], watched: &[bool], cx: &Context) -> Group {
+fn build(
+    key: String,
+    l: usize,
+    members: &[usize],
+    procs: &[Proc],
+    stems: &[String],
+    paths: &[String],
+    watched: &[bool],
+    cx: &Context,
+) -> Group {
     let m = || members.iter().map(|&i| &procs[i]);
     let lead = &procs[l];
     let known = knowledge::lookup(&stems[l], &paths[l]);
     let is_win = key == WINDOWS_KEY;
-    let role = if is_win {
-        Some(Role::System)
-    } else {
-        known.map(|k| k.role).or_else(|| knowledge::guess(&stems[l], &lead.description))
-    };
+    let role = if is_win { Some(Role::System) } else { known.map(|k| k.role).or_else(|| knowledge::guess(&stems[l], &lead.description)) };
     let name = if is_win {
         "Windows".to_owned()
     } else if let Some(n) = known.and_then(|k| k.name) {
@@ -560,7 +583,8 @@ mod tests {
         // A service starts its helpers through Windows, each from a folder of its own.
         let mut service = p(40, 4, r"C:\Program Files (x86)\Lenovo\VantageService\4.2\LenovoVantageService.exe", 60);
         service.session = 0;
-        let addin = |pid: u32, name: &str| p(pid, 900, &format!(r"C:\ProgramData\Lenovo\Vantage\Addins\{name}\1.0\LenovoVantage-({name}).exe"), 12);
+        let addin =
+            |pid: u32, name: &str| p(pid, 900, &format!(r"C:\ProgramData\Lenovo\Vantage\Addins\{name}\1.0\LenovoVantage-({name}).exe"), 12);
         let mut all = vec![service.clone(), addin(50, "BoostAddin"), addin(51, "BatteryAddin"), addin(52, "MessagingAddin")];
         all.push(p(60, 1, r"C:\Program Files\Zalo\Zalo.exe", 300));
         let g = run(&all);
@@ -616,10 +640,7 @@ mod tests {
 
     #[test]
     fn windows_and_typing_tools_are_protected() {
-        let g = run(&[
-            p(4, 0, r"C:\Windows\System32\svchost.exe", 30),
-            p(8, 1, r"D:\Tools\UniKey\UniKeyNT.exe", 5),
-        ]);
+        let g = run(&[p(4, 0, r"C:\Windows\System32\svchost.exe", 30), p(8, 1, r"D:\Tools\UniKey\UniKeyNT.exe", 5)]);
         assert!(g.iter().all(|g| g.verdict == Verdict::Protected && !g.can_trim(true) && !g.can_close()));
     }
 
@@ -680,7 +701,10 @@ mod tests {
             assert!(!g.can_eco(), "{path}");
             // 2. Its memory is never taken back, neither unasked nor by the button.
             assert!(!g.can_trim(false), "{path}");
-            assert!(candidates(std::slice::from_ref(&g), false).is_empty() && candidates(std::slice::from_ref(&g), true).is_empty(), "{path}");
+            assert!(
+                candidates(std::slice::from_ref(&g), false).is_empty() && candidates(std::slice::from_ref(&g), true).is_empty(),
+                "{path}"
+            );
             // 3. Never offered for closing.
             assert_eq!(g.verdict, Verdict::Optional, "{path}");
             // Closing by hand stays possible, and a dock gone wild is still noticed.
@@ -810,7 +834,9 @@ mod tests {
         let mut alone = p(20, 5, r"C:\Program Files\Foo\foo.exe", 300);
         alone.cpu = 20.0;
         let g = run(&[term, shell, build, explorer, alone]);
-        let of = |name: &str| g.iter().find(|g| g.name == name).unwrap_or_else(|| panic!("{name} in {:?}", g.iter().map(|g| &g.name).collect::<Vec<_>>()));
+        let of = |name: &str| {
+            g.iter().find(|g| g.name == name).unwrap_or_else(|| panic!("{name} in {:?}", g.iter().map(|g| &g.name).collect::<Vec<_>>()))
+        };
         assert_eq!((of("Node").cpu, of("Node").stray_cpu), (20.0, 0.0));
         assert_eq!(of("Foo").stray_cpu, 20.0);
         assert!(of("Foo").is_unseen() && !of("Windows").is_unseen());
@@ -819,10 +845,7 @@ mod tests {
     #[test]
     fn install_roots() {
         assert_eq!(install_root(CHROME).unwrap(), r"c:\program files\google\chrome");
-        assert_eq!(
-            install_root(r"C:\Users\a\AppData\Local\Programs\Zalo\Zalo.exe").unwrap(),
-            r"c:\users\a\appdata\local\programs\zalo"
-        );
+        assert_eq!(install_root(r"C:\Users\a\AppData\Local\Programs\Zalo\Zalo.exe").unwrap(), r"c:\users\a\appdata\local\programs\zalo");
         assert_eq!(install_root(r"C:\Users\a\AppData\Local\Discord\app-1.0\Discord.exe").unwrap(), r"c:\users\a\appdata\local\discord");
         assert_eq!(install_root(r"D:\Games\Foo\foo.exe").unwrap(), r"d:\games\foo");
     }

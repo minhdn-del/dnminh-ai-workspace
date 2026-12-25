@@ -19,8 +19,8 @@ use super::jobs;
 use super::monitor::Cmd;
 use super::{App, Page};
 use crate::core::apps::Group;
-use crate::core::fmt;
 use crate::core::category::Category;
+use crate::core::fmt;
 use crate::ui::{id, Color, Flow, Font, Icon, Id, MenuItem, Rect, Tone, Ui, GUTTER};
 use std::hash::Hash;
 
@@ -173,7 +173,7 @@ fn app_actions(a: &App, g: &Group) -> Vec<(Do, MenuItem)> {
     let item = |icon, label: &str, danger| MenuItem { icon: Some(icon), label: label.to_owned(), danger };
     let mut v = Vec::new();
     if g.can_close() {
-        if !crate::core::relief::candidates(std::slice::from_ref(g),true).is_empty() {
+        if !crate::core::relief::candidates(std::slice::from_ref(g), true).is_empty() {
             v.push((Do::Trim, item(Icon::Memory, "Thu gọn RAM", false)));
         }
         let kept = a.set.is_kept(&g.key);

@@ -136,4 +136,3 @@ fn line(ui: &mut Ui, c: &mut Rect, name: &str, on: &mut bool) {
         *on = !*on;
     }
 }
-

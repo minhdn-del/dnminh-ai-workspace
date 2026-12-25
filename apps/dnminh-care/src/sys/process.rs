@@ -203,10 +203,9 @@ impl Sampler {
             let id = (r.pid, r.created);
             let before = self.last.remove(&id);
             let (cpu, io) = match &before {
-                Some(b) if secs > 0.05 => (
-                    r.time.saturating_sub(b.time) as f64 / 1e7 / secs / self.cpus * 100.0,
-                    r.io.saturating_sub(b.io) as f64 / secs,
-                ),
+                Some(b) if secs > 0.05 => {
+                    (r.time.saturating_sub(b.time) as f64 / 1e7 / secs / self.cpus * 100.0, r.io.saturating_sub(b.io) as f64 / secs)
+                }
                 _ => (0.0, 0.0),
             };
             let detail = match before {
@@ -351,7 +350,10 @@ pub fn close(pids: &[(u32, u64)], force: bool) -> bool {
     let left = |wait: u32| -> Vec<Handle> {
         let open: Vec<Handle> = pids
             .iter()
-            .filter_map(|&(p, c)| super::memory::open_same(p, c, PROCESS_SYNCHRONIZE | PROCESS_TERMINATE).or_else(|| super::memory::open_same(p, c, PROCESS_SYNCHRONIZE)))
+            .filter_map(|&(p, c)| {
+                super::memory::open_same(p, c, PROCESS_SYNCHRONIZE | PROCESS_TERMINATE)
+                    .or_else(|| super::memory::open_same(p, c, PROCESS_SYNCHRONIZE))
+            })
             .collect();
         let start = Instant::now();
         open.into_iter()

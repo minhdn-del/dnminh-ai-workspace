@@ -1,6 +1,6 @@
 //! Known folders, file facts, and opening things in Explorer.
 
-use super::{ft_to_unix, from_wide, long, take_pwstr, Handle, W};
+use super::{from_wide, ft_to_unix, long, take_pwstr, Handle, W};
 use std::path::Path;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SHARING_VIOLATION, HWND};
@@ -32,10 +32,9 @@ pub fn documents() -> Option<String> {
 /// Folders where chat apps put received files.
 pub fn chat_folders() -> Vec<String> {
     let mut v = Vec::new();
-    for (base, names) in [
-        (documents(), &["Zalo Received Files", "ViberDownloads"][..]),
-        (downloads(), &["Zalo Received Files", "Telegram Desktop"][..]),
-    ] {
+    for (base, names) in
+        [(documents(), &["Zalo Received Files", "ViberDownloads"][..]), (downloads(), &["Zalo Received Files", "Telegram Desktop"][..])]
+    {
         let Some(base) = base else { continue };
         v.extend(names.iter().map(|n| format!(r"{base}\{n}")).filter(|p| exists(p)));
     }
@@ -156,7 +155,9 @@ pub fn listable(dir: &str) -> Option<bool> {
     let mut d = WIN32_FIND_DATAW::default();
     let pattern = W::new(&format!(r"{}\*", long(dir).trim_end_matches('\\')));
     // SAFETY: the find handle is closed at once.
-    match unsafe { FindFirstFileExW(pattern.p(), FindExInfoBasic, &mut d as *mut _ as *mut _, FindExSearchNameMatch, None, FIND_FIRST_EX_FLAGS(0)) } {
+    match unsafe {
+        FindFirstFileExW(pattern.p(), FindExInfoBasic, &mut d as *mut _ as *mut _, FindExSearchNameMatch, None, FIND_FIRST_EX_FLAGS(0))
+    } {
         Ok(h) => {
             // SAFETY: the handle came from the call above.
             let _ = unsafe { FindClose(h) };

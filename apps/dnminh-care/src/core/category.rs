@@ -51,31 +51,28 @@ impl Category {
     pub fn of(ext: &str, size: u64) -> Category {
         use Category::*;
         match ext {
-            "pdf" | "doc" | "docx" | "docm" | "dot" | "dotx" | "rtf" | "odt" | "txt" | "md" | "tex" | "pages"
-            | "wps" | "xls" | "xlsx" | "xlsm" | "xlsb" | "xltx" | "csv" | "ods" | "numbers" | "et" | "ppt"
-            | "pptx" | "pptm" | "pps" | "ppsx" | "potx" | "odp" | "key" | "dps" | "epub" | "mobi" | "azw3"
-            | "djvu" | "xps" | "oxps" | "chm" | "prc" | "msg" | "eml" | "one" | "ics" | "vcf" | "xmind"
-            | "mmap" | "hwp" | "gdoc" | "gsheet" | "gslides" => Document,
-            "jpg" | "jpeg" | "jfif" | "png" | "gif" | "bmp" | "webp" | "heic" | "heif" | "avif" | "tif"
-            | "tiff" | "ico" | "raw" | "cr2" | "cr3" | "nef" | "arw" | "dng" | "orf" | "rw2" | "raf" => Image,
-            "mp4" | "mkv" | "avi" | "mov" | "wmv" | "flv" | "webm" | "m4v" | "mpg" | "mpeg" | "mts" | "m2ts"
-            | "3gp" | "vob" | "ogv" | "rmvb" | "srt" | "ass" | "vtt" => Video,
+            "pdf" | "doc" | "docx" | "docm" | "dot" | "dotx" | "rtf" | "odt" | "txt" | "md" | "tex" | "pages" | "wps" | "xls" | "xlsx"
+            | "xlsm" | "xlsb" | "xltx" | "csv" | "ods" | "numbers" | "et" | "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "potx" | "odp"
+            | "key" | "dps" | "epub" | "mobi" | "azw3" | "djvu" | "xps" | "oxps" | "chm" | "prc" | "msg" | "eml" | "one" | "ics"
+            | "vcf" | "xmind" | "mmap" | "hwp" | "gdoc" | "gsheet" | "gslides" => Document,
+            "jpg" | "jpeg" | "jfif" | "png" | "gif" | "bmp" | "webp" | "heic" | "heif" | "avif" | "tif" | "tiff" | "ico" | "raw"
+            | "cr2" | "cr3" | "nef" | "arw" | "dng" | "orf" | "rw2" | "raf" => Image,
+            "mp4" | "mkv" | "avi" | "mov" | "wmv" | "flv" | "webm" | "m4v" | "mpg" | "mpeg" | "mts" | "m2ts" | "3gp" | "vob" | "ogv"
+            | "rmvb" | "srt" | "ass" | "vtt" => Video,
             "ts" if size > 5 * 1024 * 1024 => Video,
-            "mp3" | "wav" | "flac" | "m4a" | "aac" | "ogg" | "opus" | "wma" | "aiff" | "mid" | "midi" | "amr"
-            | "ape" | "alac" | "m4b" => Audio,
-            "exe" | "msi" | "msix" | "msixbundle" | "appx" | "appxbundle" | "appinstaller" | "apk" | "xapk"
-            | "dmg" | "pkg" | "deb" | "rpm" | "iso" | "img" | "jar" | "msu" | "msp" | "appimage" => Software,
-            "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "zst" | "cab" | "lzh" | "001" | "z01"
-            | "r00" => Archive,
-            "psd" | "psb" | "ai" | "eps" | "svg" | "fig" | "sketch" | "xd" | "indd" | "idml" | "cdr" | "dwg"
-            | "dxf" | "skp" | "3ds" | "max" | "blend" | "obj" | "fbx" | "stl" | "step" | "stp" | "c4d" | "aep"
-            | "prproj" | "drp" | "afdesign" | "afphoto" | "rvt" | "glb" | "gltf" | "ttf" | "otf" | "woff"
-            | "woff2" | "ttc" | "cube" | "lut" | "atn" | "abr" => Design,
-            "json" | "xml" | "yaml" | "yml" | "html" | "htm" | "mhtml" | "css" | "js" | "ts" | "jsx" | "tsx"
-            | "vue" | "py" | "ipynb" | "java" | "kt" | "c" | "cpp" | "h" | "hpp" | "cs" | "go" | "rs" | "rb"
-            | "php" | "sql" | "db" | "sqlite" | "sqlite3" | "sh" | "ps1" | "bat" | "cmd" | "vbs" | "log"
-            | "ini" | "cfg" | "conf" | "toml" | "env" | "bak" | "dat" | "bin" | "crx" | "vsix" | "whl"
-            | "parquet" | "xsd" | "lua" | "dart" | "swift" | "reg" | "pem" | "crt" | "cer" | "p12" | "pfx" => Data,
+            "mp3" | "wav" | "flac" | "m4a" | "aac" | "ogg" | "opus" | "wma" | "aiff" | "mid" | "midi" | "amr" | "ape" | "alac" | "m4b" => {
+                Audio
+            }
+            "exe" | "msi" | "msix" | "msixbundle" | "appx" | "appxbundle" | "appinstaller" | "apk" | "xapk" | "dmg" | "pkg" | "deb"
+            | "rpm" | "iso" | "img" | "jar" | "msu" | "msp" | "appimage" => Software,
+            "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "zst" | "cab" | "lzh" | "001" | "z01" | "r00" => Archive,
+            "psd" | "psb" | "ai" | "eps" | "svg" | "fig" | "sketch" | "xd" | "indd" | "idml" | "cdr" | "dwg" | "dxf" | "skp" | "3ds"
+            | "max" | "blend" | "obj" | "fbx" | "stl" | "step" | "stp" | "c4d" | "aep" | "prproj" | "drp" | "afdesign" | "afphoto"
+            | "rvt" | "glb" | "gltf" | "ttf" | "otf" | "woff" | "woff2" | "ttc" | "cube" | "lut" | "atn" | "abr" => Design,
+            "json" | "xml" | "yaml" | "yml" | "html" | "htm" | "mhtml" | "css" | "js" | "ts" | "jsx" | "tsx" | "vue" | "py" | "ipynb"
+            | "java" | "kt" | "c" | "cpp" | "h" | "hpp" | "cs" | "go" | "rs" | "rb" | "php" | "sql" | "db" | "sqlite" | "sqlite3"
+            | "sh" | "ps1" | "bat" | "cmd" | "vbs" | "log" | "ini" | "cfg" | "conf" | "toml" | "env" | "bak" | "dat" | "bin" | "crx"
+            | "vsix" | "whl" | "parquet" | "xsd" | "lua" | "dart" | "swift" | "reg" | "pem" | "crt" | "cer" | "p12" | "pfx" => Data,
             _ => Other,
         }
     }
@@ -83,10 +80,7 @@ impl Category {
 
 /// Interrupted browser or downloader leftovers.
 pub fn is_partial(ext: &str) -> bool {
-    matches!(
-        ext,
-        "crdownload" | "part" | "partial" | "download" | "opdownload" | "aria2" | "!ut" | "bc!" | "tdownload" | "xltd"
-    )
+    matches!(ext, "crdownload" | "part" | "partial" | "download" | "opdownload" | "aria2" | "!ut" | "bc!" | "tdownload" | "xltd")
 }
 
 pub fn is_installer_ext(ext: &str) -> bool {
@@ -106,8 +100,22 @@ const THEMES: &[Theme] = &[
         folder: "Hóa đơn",
         category: Category::Document,
         phrases: &[
-            "hoa don", "hoadon", "invoice", "invoices", "receipt", "bien lai", "phieu thu", "phieu chi", "sao ke",
-            "saoke", "einvoice", "e invoice", "bank statement", "payslip", "bang luong", "uy nhiem chi",
+            "hoa don",
+            "hoadon",
+            "invoice",
+            "invoices",
+            "receipt",
+            "bien lai",
+            "phieu thu",
+            "phieu chi",
+            "sao ke",
+            "saoke",
+            "einvoice",
+            "e invoice",
+            "bank statement",
+            "payslip",
+            "bang luong",
+            "uy nhiem chi",
         ],
     },
     Theme {
@@ -118,32 +126,56 @@ const THEMES: &[Theme] = &[
     Theme {
         folder: "Hợp đồng",
         category: Category::Document,
-        phrases: &[
-            "hop dong", "hopdong", "contract", "agreement", "phu luc", "thoa thuan", "bien ban", "hdld", "hdkt", "nda",
-        ],
+        phrases: &["hop dong", "hopdong", "contract", "agreement", "phu luc", "thoa thuan", "bien ban", "hdld", "hdkt", "nda"],
     },
     Theme {
         folder: "Hồ sơ cá nhân",
         category: Category::Document,
         phrases: &[
-            "cv", "resume", "ho so", "hoso", "cccd", "cmnd", "passport", "ho chieu", "khai sinh", "so yeu ly lich",
-            "curriculum vitae", "bang tot nghiep", "giay kham", "don xin", "bang diem",
+            "cv",
+            "resume",
+            "ho so",
+            "hoso",
+            "cccd",
+            "cmnd",
+            "passport",
+            "ho chieu",
+            "khai sinh",
+            "so yeu ly lich",
+            "curriculum vitae",
+            "bang tot nghiep",
+            "giay kham",
+            "don xin",
+            "bang diem",
         ],
     },
     Theme {
         folder: "Học tập",
         category: Category::Document,
         phrases: &[
-            "bai tap", "baitap", "giao trinh", "giaotrinh", "de thi", "dethi", "luan van", "luanvan", "do an",
-            "bai giang", "tieu luan", "de cuong", "on tap", "lecture", "homework", "assignment", "thesis", "syllabus",
-            "khoa luan", "chuong",
+            "bai tap",
+            "baitap",
+            "giao trinh",
+            "giaotrinh",
+            "de thi",
+            "dethi",
+            "luan van",
+            "luanvan",
+            "do an",
+            "bai giang",
+            "tieu luan",
+            "de cuong",
+            "on tap",
+            "lecture",
+            "homework",
+            "assignment",
+            "thesis",
+            "syllabus",
+            "khoa luan",
+            "chuong",
         ],
     },
-    Theme {
-        folder: "Báo cáo",
-        category: Category::Document,
-        phrases: &["bao cao", "baocao", "report", "reports"],
-    },
+    Theme { folder: "Báo cáo", category: Category::Document, phrases: &["bao cao", "baocao", "report", "reports"] },
     Theme {
         folder: "Ảnh chụp màn hình",
         category: Category::Image,

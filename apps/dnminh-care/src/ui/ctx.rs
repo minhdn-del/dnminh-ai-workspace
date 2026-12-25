@@ -230,15 +230,24 @@ impl<'a> Ui<'a> {
         if self.m.next_top != self.m.top {
             self.moving = true;
         }
-        if self.moving { Some(0) } else { self.wake }
+        if self.moving {
+            Some(0)
+        } else {
+            self.wake
+        }
     }
 
     fn walk_focus(&mut self) {
-        let step: i32 = self.i.keys.iter().map(|k| match k {
-            Key::Tab => 1,
-            Key::BackTab => -1,
-            _ => 0,
-        }).sum();
+        let step: i32 = self
+            .i
+            .keys
+            .iter()
+            .map(|k| match k {
+                Key::Tab => 1,
+                Key::BackTab => -1,
+                _ => 0,
+            })
+            .sum();
         if step == 0 || self.m.order.is_empty() {
             return;
         }
@@ -534,7 +543,17 @@ impl<'a> Ui<'a> {
             let b = Rect::new(x, r.y + 3.0, widths[k], r.h - 6.0);
             x += widths[k];
             let q = self.touch(id ^ (100 + k as u64), b);
-            let on = self.anim(id ^ (200 + k as u64), if k == at { 1.0 } else if q.hover { 0.6 } else { 0.0 }, 22.0);
+            let on = self.anim(
+                id ^ (200 + k as u64),
+                if k == at {
+                    1.0
+                } else if q.hover {
+                    0.6
+                } else {
+                    0.0
+                },
+                22.0,
+            );
             let c = self.t.muted.mix(self.t.text, on);
             self.text_mid(l, Font::Strong, b, c);
             self.focus_ring(b, 8.5, q.focus);
@@ -723,7 +742,19 @@ impl<'a> Ui<'a> {
                 s.grab = None;
             }
         }
-        let shown = self.anim(id ^ 7, if held { 1.0 } else if over { 0.8 } else if near { 0.5 } else { 0.25 }, 12.0);
+        let shown = self.anim(
+            id ^ 7,
+            if held {
+                1.0
+            } else if over {
+                0.8
+            } else if near {
+                0.5
+            } else {
+                0.25
+            },
+            12.0,
+        );
         let wide = self.anim(id ^ 8, if held || over { 6.0 } else { 3.0 }, 20.0);
         let c = self.t.faint.alpha(shown * 0.8);
         self.g.fill(Rect::new(track.right() - wide - 2.0, top, wide, len), wide / 2.0, c);

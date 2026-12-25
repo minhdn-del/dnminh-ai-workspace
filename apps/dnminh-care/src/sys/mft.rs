@@ -22,7 +22,9 @@ use windows::Win32::Foundation::{LocalFree, ERROR_MORE_DATA, ERROR_PIPE_CONNECTE
 use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows::Win32::Security::{RevertToSelf, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::Storage::FileSystem::*;
-use windows::Win32::System::Ioctl::{FSCTL_GET_NTFS_VOLUME_DATA, FSCTL_GET_RETRIEVAL_POINTERS, NTFS_VOLUME_DATA_BUFFER, STARTING_VCN_INPUT_BUFFER};
+use windows::Win32::System::Ioctl::{
+    FSCTL_GET_NTFS_VOLUME_DATA, FSCTL_GET_RETRIEVAL_POINTERS, NTFS_VOLUME_DATA_BUFFER, STARTING_VCN_INPUT_BUFFER,
+};
 use windows::Win32::System::Pipes::*;
 use windows::Win32::System::Threading::{GetProcessId, WaitForSingleObject};
 use windows::Win32::System::IO::DeviceIoControl;
@@ -34,7 +36,11 @@ pub fn is_ntfs(letter: char) -> bool {
     let mut name = [0u16; 32];
     let root = W::new(&format!(r"{letter}:\"));
     // SAFETY: the buffer carries its length.
-    unsafe { GetDriveTypeW(root.p()) == 3 && GetVolumeInformationW(root.p(), None, None, None, None, Some(&mut name)).is_ok() && super::from_wide(&name) == "NTFS" }
+    unsafe {
+        GetDriveTypeW(root.p()) == 3
+            && GetVolumeInformationW(root.p(), None, None, None, None, Some(&mut name)).is_ok()
+            && super::from_wide(&name) == "NTFS"
+    }
 }
 
 /// A volume opened for reading, and where its table lies.
@@ -67,7 +73,11 @@ impl Block {
 fn read_at(h: &Handle, at: u64, buf: &mut [u8]) -> bool {
     let mut n = 0;
     // SAFETY: the buffer carries its length.
-    unsafe { SetFilePointerEx(h.0, at as i64, None, FILE_BEGIN).is_ok() && ReadFile(h.0, Some(buf), Some(&mut n), None).is_ok() && n as usize == buf.len() }
+    unsafe {
+        SetFilePointerEx(h.0, at as i64, None, FILE_BEGIN).is_ok()
+            && ReadFile(h.0, Some(buf), Some(&mut n), None).is_ok()
+            && n as usize == buf.len()
+    }
 }
 
 /// Where the table lies, as the file system tells it.
@@ -129,11 +139,22 @@ fn open(letter: char) -> Option<Volume> {
     let h = unsafe {
         let name = W::new(&format!(r"\\.\{letter}:"));
         let h = Handle::ok(CreateFileW(name.p(), FILE_GENERIC_READ.0, SHARE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None))?;
-        DeviceIoControl(h.0, FSCTL_GET_NTFS_VOLUME_DATA, None, 0, Some(&mut d as *mut _ as *mut _), size_of_val(&d) as u32, Some(&mut n), None).ok()?;
+        DeviceIoControl(
+            h.0,
+            FSCTL_GET_NTFS_VOLUME_DATA,
+            None,
+            0,
+            Some(&mut d as *mut _ as *mut _),
+            size_of_val(&d) as u32,
+            Some(&mut n),
+            None,
+        )
+        .ok()?;
         h
     };
     let (cluster, record) = (d.BytesPerCluster as u64, d.BytesPerFileRecordSegment as usize);
-    let sane = cluster.is_power_of_two() && (512..=4 << 20).contains(&cluster) && record.is_power_of_two() && (512..=65_536).contains(&record);
+    let sane =
+        cluster.is_power_of_two() && (512..=4 << 20).contains(&cluster) && record.is_power_of_two() && (512..=65_536).contains(&record);
     if !sane || d.MftValidDataLength <= 0 || d.MftStartLcn <= 0 {
         return None;
     }
@@ -237,7 +258,11 @@ pub fn serve(name: &str) -> bool {
         if ConvertStringSecurityDescriptorToSecurityDescriptorW(rules, SDDL_REVISION_1, &mut sd, None).is_err() {
             return false;
         }
-        let sa = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: sd.0, bInheritHandle: false.into() };
+        let sa = SECURITY_ATTRIBUTES {
+            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: sd.0,
+            bInheritHandle: false.into(),
+        };
         let h = CreateNamedPipeW(
             W::new(&format!(r"\\.\pipe\{name}")).p(),
             PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,

@@ -35,9 +35,7 @@ fn arc(from: (f32, f32), rx: f32, ry: f32, large: bool, sweep: bool, to: (f32, f
     let h = 4.0 / 3.0 * (step / 4.0).tan();
     for i in 0..n as usize {
         let (a, b) = (a0 + step * i as f32, a0 + step * (i + 1) as f32);
-        let p = |t: f32, along: f32| {
-            ((cx + (t.cos() - along * t.sin()) * grow) * rx, (cy + (t.sin() + along * t.cos()) * grow) * ry)
-        };
+        let p = |t: f32, along: f32| ((cx + (t.cos() - along * t.sin()) * grow) * rx, (cy + (t.sin() + along * t.cos()) * grow) * ry);
         let (c1, c2, e) = (p(a, h), p(b, -h), p(b, 0.0));
         out.push(Seg::Curve([c1.0, c1.1, c2.0, c2.1, e.0, e.1]));
     }

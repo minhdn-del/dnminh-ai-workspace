@@ -142,13 +142,7 @@ impl Growth {
         self.scans.retain(|x| *x >= floor);
 
         for (path, size) in s.items {
-            let t = self.tracks.entry(path).or_insert_with(|| Track {
-                dir: size.is_dir,
-                since: h,
-                pts: vec![],
-                fresh: [0; 3],
-                written: 0,
-            });
+            let t = self.tracks.entry(path).or_insert_with(|| Track { dir: size.is_dir, since: h, pts: vec![], fresh: [0; 3], written: 0 });
             t.dir = size.is_dir;
             t.fresh = size.fresh;
             t.written = size.written;
@@ -225,11 +219,11 @@ impl Growth {
     }
 
     /// All tracked children, including those too small to have a readable tile.
-    pub fn listing(&self, root:&str) -> Makeup {
-        self.children(root,None)
+    pub fn listing(&self, root: &str) -> Makeup {
+        self.children(root, None)
     }
 
-    fn children(&self,root:&str,limit:Option<usize>) -> Makeup {
+    fn children(&self, root: &str, limit: Option<usize>) -> Makeup {
         let Some(top) = self.tracks.get(root) else { return Makeup::default() };
         let mut kids: HashMap<&str, Vec<&str>> = HashMap::new();
         for path in self.tracks.keys().filter(|p| p.starts_with(root) && *p != root) {
@@ -255,7 +249,10 @@ impl Growth {
         }
         let sum: u64 = parts.iter().map(|p| p.1.now()).sum();
         Makeup {
-            parts: parts.into_iter().map(|(p, t)| Part { path: p.to_owned(), is_dir: t.dir, bytes: t.now(), open: kids.contains_key(p) }).collect(),
+            parts: parts
+                .into_iter()
+                .map(|(p, t)| Part { path: p.to_owned(), is_dir: t.dir, bytes: t.now(), open: kids.contains_key(p) })
+                .collect(),
             rest: top.now().saturating_sub(sum),
         }
     }
@@ -431,13 +428,7 @@ fn thin(pts: &mut Vec<(u32, u64)>, floor: u32) {
 }
 
 /// Walks down while one child accounts for most of the growth.
-fn explain<'a>(
-    path: &'a str,
-    delta: u64,
-    kids: &HashMap<&'a str, Vec<(&'a str, u64)>>,
-    out: &mut Vec<(&'a str, u64)>,
-    depth: usize,
-) {
+fn explain<'a>(path: &'a str, delta: u64, kids: &HashMap<&'a str, Vec<(&'a str, u64)>>, out: &mut Vec<(&'a str, u64)>, depth: usize) {
     // What lies inside a cache or a part of Windows means nothing to anyone.
     let Some(children) = kids.get(path).filter(|_| !places::is_whole(path)) else {
         if !places::is_container(path) {
@@ -474,20 +465,23 @@ mod tests {
     #[test]
     fn a_drive_is_made_of_things_people_know() {
         let mut g = Growth::default();
-        g.ingest(snap(0, &[
-            (r"C:\", true, 100_000),
-            (r"C:\Users", true, 70_000),
-            (r"C:\Users\an", true, 70_000),
-            (r"C:\Users\an\Downloads", true, 30_000),
-            (r"C:\Users\an\Downloads\phim.mkv", false, 9_000),
-            (r"C:\Users\an\AppData", true, 38_000),
-            (r"C:\Users\an\AppData\Local", true, 37_000),
-            (r"C:\Users\an\AppData\Local\CapCut", true, 20_000),
-            (r"C:\Users\an\AppData\Local\Tiny", true, 60),
-            (r"C:\Program Files", true, 25_000),
-            (r"C:\Program Files\Adobe", true, 24_000),
-            (r"C:\pagefile.sys", false, 4_000),
-        ]));
+        g.ingest(snap(
+            0,
+            &[
+                (r"C:\", true, 100_000),
+                (r"C:\Users", true, 70_000),
+                (r"C:\Users\an", true, 70_000),
+                (r"C:\Users\an\Downloads", true, 30_000),
+                (r"C:\Users\an\Downloads\phim.mkv", false, 9_000),
+                (r"C:\Users\an\AppData", true, 38_000),
+                (r"C:\Users\an\AppData\Local", true, 37_000),
+                (r"C:\Users\an\AppData\Local\CapCut", true, 20_000),
+                (r"C:\Users\an\AppData\Local\Tiny", true, 60),
+                (r"C:\Program Files", true, 25_000),
+                (r"C:\Program Files\Adobe", true, 24_000),
+                (r"C:\pagefile.sys", false, 4_000),
+            ],
+        ));
         let m = g.makeup(r"C:\", 40);
         let names: Vec<&str> = m.parts.iter().map(|p| p.path.as_str()).collect();
         assert_eq!(names, [r"C:\Users\an\Downloads", r"C:\Program Files\Adobe", r"C:\Users\an\AppData\Local\CapCut", r"C:\pagefile.sys"]);
@@ -496,9 +490,9 @@ mod tests {
         let inner = g.makeup(r"C:\Users\an\Downloads", 40);
         assert_eq!((inner.parts.len(), inner.rest), (1, 21_000 * MB));
         assert_eq!(g.makeup(r"C:\", 2).parts.len(), 2);
-        let list=g.listing(r"C:\");
-        assert_eq!(list.parts.len(),5);
-        assert_eq!(list.parts.last().unwrap().bytes,60*MB);
+        let list = g.listing(r"C:\");
+        assert_eq!(list.parts.len(), 5);
+        assert_eq!(list.parts.last().unwrap().bytes, 60 * MB);
         assert_eq!(g.enter(r"C:\Users\an\Downloads"), r"C:\Users\an\Downloads");
         assert_eq!(g.makeup(r"E:\", 9), Makeup::default());
         assert_eq!(g.files().count(), 2);
@@ -507,13 +501,16 @@ mod tests {
     #[test]
     fn folders_with_a_single_thing_inside_are_passed() {
         let mut g = Growth::default();
-        g.ingest(snap(0, &[
-            (r"C:\VS", true, 31_000),
-            (r"C:\VS\18", true, 30_990),
-            (r"C:\VS\18\Enterprise", true, 30_980),
-            (r"C:\VS\18\Enterprise\VC", true, 9_000),
-            (r"C:\VS\18\Enterprise\Common7", true, 20_000),
-        ]));
+        g.ingest(snap(
+            0,
+            &[
+                (r"C:\VS", true, 31_000),
+                (r"C:\VS\18", true, 30_990),
+                (r"C:\VS\18\Enterprise", true, 30_980),
+                (r"C:\VS\18\Enterprise\VC", true, 9_000),
+                (r"C:\VS\18\Enterprise\Common7", true, 20_000),
+            ],
+        ));
         assert_eq!(g.enter(r"C:\VS"), r"C:\VS\18\Enterprise");
         assert_eq!(g.enter(r"C:\VS\18\Enterprise\VC"), r"C:\VS\18\Enterprise\VC");
     }
@@ -549,14 +546,17 @@ mod tests {
         let (a, b) = (format!(r"{base}\Scans"), format!(r"{base}\Definition Updates"));
         for d in 0..8u32 {
             let mb = d as u64 * 40;
-            g.ingest(snap(d, &[
-                (r"C:\", true, 50_000 + 2 * mb),
-                (r"C:\ProgramData", true, 900 + 2 * mb),
-                (r"C:\ProgramData\Microsoft", true, 800 + 2 * mb),
-                (base, true, 500 + 2 * mb),
-                (&a, true, 200 + mb),
-                (&b, true, 200 + mb),
-            ]));
+            g.ingest(snap(
+                d,
+                &[
+                    (r"C:\", true, 50_000 + 2 * mb),
+                    (r"C:\ProgramData", true, 900 + 2 * mb),
+                    (r"C:\ProgramData\Microsoft", true, 800 + 2 * mb),
+                    (base, true, 500 + 2 * mb),
+                    (&a, true, 200 + mb),
+                    (&b, true, 200 + mb),
+                ],
+            ));
         }
         let r = g.report(Period::Week, 9);
         assert_eq!(r.iter().map(|x| x.path.as_str()).collect::<Vec<_>>(), [base]);
@@ -567,10 +567,7 @@ mod tests {
     fn snap(day: u32, items: &[(&str, bool, u64)]) -> Snapshot {
         Snapshot {
             hour: H0 + day * 24,
-            items: items
-                .iter()
-                .map(|(p, d, mb)| ((*p).to_owned(), Size { bytes: mb * MB, is_dir: *d, ..Default::default() }))
-                .collect(),
+            items: items.iter().map(|(p, d, mb)| ((*p).to_owned(), Size { bytes: mb * MB, is_dir: *d, ..Default::default() })).collect(),
             drives: BTreeMap::from([('C', ((100 * GB).saturating_sub(day as u64 * GB), 200 * GB))]),
         }
     }
@@ -627,10 +624,7 @@ mod tests {
         let mut g = Growth::default();
         let mut s = snap(0, &[]);
         let dl = format!(r"{U}\Downloads");
-        s.items.insert(
-            dl.clone(),
-            Size { bytes: 9 * GB, fresh: [100 * MB, 3 * GB, 5 * GB], is_dir: true, written: 0 },
-        );
+        s.items.insert(dl.clone(), Size { bytes: 9 * GB, fresh: [100 * MB, 3 * GB, 5 * GB], is_dir: true, written: 0 });
         g.ingest(s);
         let r = g.report(Period::Week, 5);
         assert_eq!((r[0].path.as_str(), r[0].delta, r[0].estimated), (dl.as_str(), 3 * GB, true));

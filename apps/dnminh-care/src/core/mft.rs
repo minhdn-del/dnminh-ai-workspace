@@ -89,7 +89,11 @@ impl<'a> Attr<'a> {
     }
     fn value(&self) -> Option<&'a [u8]> {
         let (len, at) = (u32_at(self.raw, 16)? as usize, u16_at(self.raw, 20)? as usize);
-        if self.is_resident() { self.raw.get(at..at.checked_add(len)?) } else { None }
+        if self.is_resident() {
+            self.raw.get(at..at.checked_add(len)?)
+        } else {
+            None
+        }
     }
 }
 
@@ -231,7 +235,17 @@ fn text(utf16: &[u8]) -> String {
 
 impl Tally {
     pub fn new(now: i64, root: &str, records: u64) -> Tally {
-        Tally { now, root: root.to_owned(), limit: records, index: Vec::new(), dirs: Vec::new(), big: Vec::new(), loose: HashMap::new(), files: 0, bytes: 0 }
+        Tally {
+            now,
+            root: root.to_owned(),
+            limit: records,
+            index: Vec::new(),
+            dirs: Vec::new(),
+            big: Vec::new(),
+            loose: HashMap::new(),
+            files: 0,
+            bytes: 0,
+        }
     }
 
     fn slot(&mut self, record: u64) -> usize {
@@ -325,8 +339,7 @@ impl Tally {
             let d = &mut self.dirs[i];
             (d.parent, d.name, d.security, d.known) = (*parent, text(name), f.security, true);
             // Exclude synced trees even when their contents have been pinned locally.
-            d.closed = link || super::personal::sync_folder(&d.name)
-                || f.tag.is_some_and(|t| t & 0xffff_0fff == 0x9000_001a);
+            d.closed = link || super::personal::sync_folder(&d.name) || f.tag.is_some_and(|t| t & 0xffff_0fff == 0x9000_001a);
             return;
         }
         if link {
@@ -463,7 +476,10 @@ pub struct Garbled;
 #[derive(Debug, PartialEq)]
 pub enum Line {
     Item(String, Size),
-    Progress { files: u64, bytes: u64 },
+    Progress {
+        files: u64,
+        bytes: u64,
+    },
     /// This volume could not be read from its table; its folders have to be walked.
     Skipped(char),
     /// All volumes were read.
@@ -518,7 +534,8 @@ impl Line {
                 let path = String::from_utf8(b[5..5 + n].to_vec()).map_err(|_| Garbled)?;
                 let at = 5 + n;
                 let q = |i: usize| u64_at(b, at + i * 8).unwrap_or(0);
-                let size = Size { bytes: q(0), fresh: [q(1), q(2), q(3)], written: u32_at(b, at + 32).unwrap_or(0), is_dir: b[at + 36] != 0 };
+                let size =
+                    Size { bytes: q(0), fresh: [q(1), q(2), q(3)], written: u32_at(b, at + 32).unwrap_or(0), is_dir: b[at + 36] != 0 };
                 Ok(Some((Line::Item(path, size), end)))
             }
             2 if b.len() >= 17 => Ok(Some((Line::Progress { files: u64_at(b, 1).unwrap_or(0), bytes: u64_at(b, 9).unwrap_or(0) }, 17))),
@@ -688,7 +705,16 @@ mod tests {
         let link = record(DIR, 0, &[std(9, REPARSE, 1), name(31, "Lối tắt", 1), attr(0xC0, &0xA000_0003u32.to_le_bytes())]);
         let two_names = record(FILE, 0, &[std(100, 0x20, 1), name(31, "hai.bin", 1), name(30, "hai-nua.bin", 1), data(20 * MB, None)]);
         let short_too = record(FILE, 0, &[std(3, 0x20, 1), name(31, "PHIM~1.MKV", 2), name(31, "phim.mkv", 1), data(100 * MB, None)]);
-        let online = record(FILE, 0, &[std(100, SPARSE | REPARSE, 1), name(31, "trên mây.mp4", 1), data(300 * MB, Some(0)), attr(0xC0, &0x9000_301Au32.to_le_bytes())]);
+        let online = record(
+            FILE,
+            0,
+            &[
+                std(100, SPARSE | REPARSE, 1),
+                name(31, "trên mây.mp4", 1),
+                data(300 * MB, Some(0)),
+                attr(0xC0, &0x9000_301Au32.to_le_bytes()),
+            ],
+        );
         let sparse = record(FILE, 0, &[std(100, SPARSE, 1), name(31, "thưa.vhdx", 1), data(400 * MB, Some(30 * MB))]);
         let (out, asked) = tally(vec![
             // Files first: the table knows no order.
@@ -752,7 +778,14 @@ mod tests {
         }
         assert!(t.finish(&mut |_| Some(false)).is_empty());
         // Folders that name each other as parent, and one whose parent is gone.
-        let (out, _) = tally(vec![(5, dir(5, ".", 1)), (30, dir(31, "A", 1)), (31, dir(30, "B", 1)), (32, dir(99, "C", 1)), (40, file(30, "x.bin", 100, 1)), (41, file(32, "y.bin", 100, 1))]);
+        let (out, _) = tally(vec![
+            (5, dir(5, ".", 1)),
+            (30, dir(31, "A", 1)),
+            (31, dir(30, "B", 1)),
+            (32, dir(99, "C", 1)),
+            (40, file(30, "x.bin", 100, 1)),
+            (41, file(32, "y.bin", 100, 1)),
+        ]);
         assert!(out.is_empty(), "{out:?}");
     }
 
@@ -803,7 +836,13 @@ mod tests {
     #[test]
     fn only_our_own_pipe_names_pass() {
         assert!(is_pipe_name("dnminh-care-mft-0123456789abcdef0123456789abcdef"));
-        for bad in ["", "dnminh-care-mft-", "dnminh-care-mft-0123456789ABCDEF0123456789abcdef", r"dnminh-care-mft-0123456789abcdef0123456789abcde\x", r"..\dnminh-care-mft-0123456789abcdef0123456789abcdef"] {
+        for bad in [
+            "",
+            "dnminh-care-mft-",
+            "dnminh-care-mft-0123456789ABCDEF0123456789abcdef",
+            r"dnminh-care-mft-0123456789abcdef0123456789abcde\x",
+            r"..\dnminh-care-mft-0123456789abcdef0123456789abcdef",
+        ] {
             assert!(!is_pipe_name(bad), "{bad}");
         }
     }

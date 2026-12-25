@@ -50,7 +50,11 @@ fn owner_pid(h: HWND) -> u32 {
     unsafe {
         let _ = EnumChildWindows(Some(h), Some(child), LPARAM(&mut s as *mut _ as isize));
     }
-    if s[1] != 0 { s[1] } else { frame }
+    if s[1] != 0 {
+        s[1]
+    } else {
+        frame
+    }
 }
 
 /// Would this window show up on the taskbar?
@@ -138,7 +142,7 @@ pub fn ask_to_close(pids: &[(u32, u64)], background: bool) {
     }
     let mut j = Job { pids: pids.iter().map(|p| p.0).collect(), windows: vec![] };
     const CLOSE_APP: LPARAM = LPARAM(1); // ENDSESSION_CLOSEAPP
-    // SAFETY: messages carry no pointers; the callback only runs during EnumWindows.
+                                         // SAFETY: messages carry no pointers; the callback only runs during EnumWindows.
     unsafe {
         let _ = EnumWindows(Some(each), LPARAM(&mut j as *mut _ as isize));
         for &h in &j.windows {

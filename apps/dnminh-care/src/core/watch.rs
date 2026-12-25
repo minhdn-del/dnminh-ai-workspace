@@ -172,7 +172,11 @@ mod tests {
         let mut young = Growth::default();
         young.ingest(Snapshot {
             hour: 480_000,
-            items: [(r"C:\Users\An\AppData\Local\CapCut".to_owned(), Size { bytes: 50 * GB, fresh: [40 * GB; 3], is_dir: true, written: 0 })].into(),
+            items: [(
+                r"C:\Users\An\AppData\Local\CapCut".to_owned(),
+                Size { bytes: 50 * GB, fresh: [40 * GB; 3], is_dir: true, written: 0 },
+            )]
+            .into(),
             drives: BTreeMap::new(),
         });
         assert!(swelling(&young, |_| 9 * GB, &Said::default(), &[], NOW).is_none(), "a guess");

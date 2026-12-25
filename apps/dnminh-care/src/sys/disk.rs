@@ -48,15 +48,17 @@ fn is_local_volume(letter: char) -> bool {
     let mut b = [0u16; 512];
     // SAFETY: the buffer carries its length.
     let n = unsafe { QueryDosDeviceW(W::new(&format!("{letter}:")).p(), Some(&mut b)) } as usize;
-    if n == 0 { return false; }
+    if n == 0 {
+        return false;
+    }
     let target = super::from_wide(&b).to_ascii_lowercase();
-    target.strip_prefix(r"\device\harddiskvolume")
-        .is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
+    target.strip_prefix(r"\device\harddiskvolume").is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Without a moving head, many small reads at once cost no more than one.
 fn is_solid(letter: char) -> bool {
-    let ask = STORAGE_PROPERTY_QUERY { PropertyId: StorageDeviceSeekPenaltyProperty, QueryType: PropertyStandardQuery, ..Default::default() };
+    let ask =
+        STORAGE_PROPERTY_QUERY { PropertyId: StorageDeviceSeekPenaltyProperty, QueryType: PropertyStandardQuery, ..Default::default() };
     let mut a = DEVICE_SEEK_PENALTY_DESCRIPTOR::default();
     let mut n = 0;
     // SAFETY: plain structs with their sizes; asking needs no rights on the drive.
@@ -143,7 +145,8 @@ impl Walk<'_> {
                 return;
             }
             if i.is_dir() {
-                let skip = crate::core::personal::sync_folder(&i.name) || i.attrs & super::files::RECALL_ON_OPEN != 0
+                let skip = crate::core::personal::sync_folder(&i.name)
+                    || i.attrs & super::files::RECALL_ON_OPEN != 0
                     || windows_root && !WINDOWS_PARTS.contains(&i.name.to_lowercase().as_str());
                 if !skip {
                     subs.push(format!(r"{base}\{}", i.name));
@@ -247,7 +250,8 @@ impl Walk<'_> {
             *calm = quiet;
             // SAFETY: pseudo handle to this thread.
             unsafe {
-                let _ = SetThreadPriority(GetCurrentThread(), if quiet { THREAD_MODE_BACKGROUND_BEGIN } else { THREAD_MODE_BACKGROUND_END });
+                let _ =
+                    SetThreadPriority(GetCurrentThread(), if quiet { THREAD_MODE_BACKGROUND_BEGIN } else { THREAD_MODE_BACKGROUND_END });
             }
         }
     }
@@ -290,7 +294,11 @@ fn keep(dir: &str, s: Size, out: &mut HashMap<String, Size>) {
 /// How many threads read a drive at once.
 fn hands(solid: bool) -> usize {
     let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
-    if solid { cores.clamp(4, 8) } else { 2 }
+    if solid {
+        cores.clamp(4, 8)
+    } else {
+        2
+    }
 }
 
 /// Walks the folders of these drives. None when cancelled.
@@ -310,11 +318,7 @@ fn walk(letters: &[char], progress: &Progress) -> Option<HashMap<String, Size>> 
 }
 
 fn snapshot(list: &[Drive], items: HashMap<String, Size>) -> Snapshot {
-    Snapshot {
-        hour: (now() / 3600) as u32,
-        items,
-        drives: list.iter().map(|d| (d.letter, (d.free, d.total))).collect::<BTreeMap<_, _>>(),
-    }
+    Snapshot { hour: (now() / 3600) as u32, items, drives: list.iter().map(|d| (d.letter, (d.free, d.total))).collect::<BTreeMap<_, _>>() }
 }
 
 /// Measures all built-in drives.

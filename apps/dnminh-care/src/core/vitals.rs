@@ -49,7 +49,8 @@ pub fn chip_name(raw: &str) -> String {
     let words: Vec<&str> = s.split(' ').collect();
     // "12th Gen" says nothing the model number does not.
     let from = if words.len() > 2 && words[1] == "Gen" && words[0].ends_with("th") { 2 } else { 0 };
-    let kept: Vec<&str> = words[from..].iter().copied().filter(|w| !matches!(w.to_lowercase().as_str(), "cpu" | "processor" | "apu")).collect();
+    let kept: Vec<&str> =
+        words[from..].iter().copied().filter(|w| !matches!(w.to_lowercase().as_str(), "cpu" | "processor" | "apu")).collect();
     kept.join(" ")
 }
 

@@ -73,11 +73,7 @@ fn summary(a: &App, ui: &mut Ui, mut r: Rect) {
     let accent = ui.t.accent;
     let second = accent.mix(ui.t.surface, 0.55);
     let track = ui.t.track;
-    let parts = [
-        ("Đang dùng", m.used(), accent),
-        ("Đệm", m.cached, second),
-        ("Trống", m.available - m.cached, track),
-    ];
+    let parts = [("Đang dùng", m.used(), accent), ("Đệm", m.cached, second), ("Trống", m.available - m.cached, track)];
     let bar = low.top(8.0);
     let mut x = bar.x;
     let room = bar.w - 4.0;

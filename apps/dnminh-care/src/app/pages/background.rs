@@ -138,7 +138,9 @@ fn row(a: &mut App, ui: &mut Ui, f: &mut Flow, g: &Group, ticks: bool) {
     }
     let kind = g.role.map_or(g.state.label(), Role::label);
     let note = match g.unused {
-        Some(s) if s > 2 * fmt::HOUR && !g.is_windows() && g.verdict != Verdict::Protected => format!("{kind} · {} không dùng", fmt::span(s)),
+        Some(s) if s > 2 * fmt::HOUR && !g.is_windows() && g.verdict != Verdict::Protected => {
+            format!("{kind} · {} không dùng", fmt::span(s))
+        }
         _ => kind.to_owned(),
     };
     ui.text(&note, Font::Small, side, muted);
@@ -186,7 +188,13 @@ fn startup(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     let mut was = None;
     let mut explained = false;
     for e in &list {
-        let part = if a.is_startup_waste(e) { "Nên tắt" } else if e.on { "Đang bật" } else { "Đã tắt" };
+        let part = if a.is_startup_waste(e) {
+            "Nên tắt"
+        } else if e.on {
+            "Đang bật"
+        } else {
+            "Đã tắt"
+        };
         if was != Some(part) {
             was = Some(part);
             let same: Vec<_> = list.iter().filter(|x| (a.is_startup_waste(x), x.on) == (a.is_startup_waste(e), e.on)).collect();

@@ -32,9 +32,29 @@ const UNINSTALL32: &str = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersio
 fn is_component(name: &str) -> bool {
     let n = name.to_lowercase();
     [
-        "redistributable", "runtime", "webview2", "driver", "sdk", ".net", "directx", "vulkan", "framework", "bonjour",
-        "language pack", "update helper", "health tool", "physx", "chipset", "codec", "openal", "certificate",
-        "maintenance service", "host for windows", "wsl", "windows subsystem", "extension",
+        "redistributable",
+        "runtime",
+        "webview2",
+        "driver",
+        "sdk",
+        ".net",
+        "directx",
+        "vulkan",
+        "framework",
+        "bonjour",
+        "language pack",
+        "update helper",
+        "health tool",
+        "physx",
+        "chipset",
+        "codec",
+        "openal",
+        "certificate",
+        "maintenance service",
+        "host for windows",
+        "wsl",
+        "windows subsystem",
+        "extension",
     ]
     .iter()
     .any(|w| n.contains(w))
@@ -76,7 +96,9 @@ fn from_key(root: HKEY, base: &str, out: &mut Vec<App>) {
             let i = i.trim_matches('"');
             // "C:\x\app.exe,0"
             match i.rfind(',') {
-                Some(c) if i[c + 1..].trim().trim_start_matches('-').bytes().all(|b| b.is_ascii_digit()) => i[..c].trim_matches('"').to_owned(),
+                Some(c) if i[c + 1..].trim().trim_start_matches('-').bytes().all(|b| b.is_ascii_digit()) => {
+                    i[..c].trim_matches('"').to_owned()
+                }
                 _ => i.to_owned(),
             }
         };
@@ -112,9 +134,29 @@ fn from_store(out: &mut Vec<App>) {
         // Frameworks, language packs and parts of Windows are not apps to remove.
         let system = dir.to_lowercase().starts_with(&super::windir())
             || low.contains("_neutral_~_")
-            || ["microsoft.net.", "vclibs", "ui.xaml", "windowsappruntime", "microsoft.windowsstore", "desktopappinstaller", "sechealthui", "webexperience", "languageexperiencepack", "storepurchaseapp", "winget", "microsoft.services.store", "microsoftwindows.", "microsoft.windows.", "videoextension", "imageextension", "mediaextension", "startexperiences", "applicationcompatibility"]
-                .iter()
-                .any(|w| low.contains(w));
+            || [
+                "microsoft.net.",
+                "vclibs",
+                "ui.xaml",
+                "windowsappruntime",
+                "microsoft.windowsstore",
+                "desktopappinstaller",
+                "sechealthui",
+                "webexperience",
+                "languageexperiencepack",
+                "storepurchaseapp",
+                "winget",
+                "microsoft.services.store",
+                "microsoftwindows.",
+                "microsoft.windows.",
+                "videoextension",
+                "imageextension",
+                "mediaextension",
+                "startexperiences",
+                "applicationcompatibility",
+            ]
+            .iter()
+            .any(|w| low.contains(w));
         if system || dir.is_empty() {
             continue;
         }

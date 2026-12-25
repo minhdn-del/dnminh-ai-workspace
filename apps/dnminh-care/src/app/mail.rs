@@ -64,10 +64,21 @@ pub enum Msg {
     Live(Box<Live>),
     /// What the sensors say, once a second while their page is open.
     Vitals(Box<Reading>),
-    Optimized { freed: u64, trimmed: usize, closed: Vec<Closed> },
-    Closed { done: Vec<Closed>, failed: usize, freed: u64 },
+    Optimized {
+        freed: u64,
+        trimmed: usize,
+        closed: Vec<Closed>,
+    },
+    Closed {
+        done: Vec<Closed>,
+        failed: usize,
+        freed: u64,
+    },
     Junk(&'static str, Tally),
-    Cleaned { bytes: u64, declined: bool },
+    Cleaned {
+        bytes: u64,
+        declined: bool,
+    },
     Growth(Box<Growth>),
     /// Second copies of large files.
     Spares(Arc<std::sync::atomic::AtomicBool>, Vec<Spare>),

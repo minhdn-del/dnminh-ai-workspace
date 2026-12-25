@@ -129,7 +129,11 @@ pub fn env(name: &str) -> String {
 /// Lowercase Windows folder, e.g. `c:\windows`.
 pub fn windir() -> String {
     let w = env("SystemRoot");
-    if w.is_empty() { r"c:\windows".into() } else { w.to_lowercase() }
+    if w.is_empty() {
+        r"c:\windows".into()
+    } else {
+        w.to_lowercase()
+    }
 }
 
 /// Where the app keeps its own files. `DNMINH_CARE_DATA` names another parent folder, so that
