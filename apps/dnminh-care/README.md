@@ -23,6 +23,10 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 
 Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
 
+## Thay đổi trong 1.6.1
+
+- **Không còn nhiệt độ CPU sai.** Có máy báo cho Windows mãi một số cố định (10°C), nghỉ hay chạy nặng đều vậy. App nay bỏ số đó và trang Hiệu năng ghi rõ máy không báo nhiệt độ CPU.
+
 ## Thay đổi trong 1.6.0
 
 - **Trang Dock.** Xem Lụa Dock đang chạy bản nào, tốn bao nhiêu RAM, kính menu Start bật hay đang tạm tắt vì sao, và đổi ngay các cài đặt hay dùng. Care hỏi Dock qua lệnh của chính nó, chỉ khi trang đang mở; máy không có Lụa Dock thì trang nói rõ như vậy.

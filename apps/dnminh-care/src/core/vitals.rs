@@ -9,9 +9,10 @@ pub fn celsius(tenths_of_kelvin: f64) -> f32 {
 ///
 /// Laptops name their zones freely, so the processor's is the one that says so, or else the
 /// hottest. Boards without sensors often publish two dummies that stand at 27.8 and 29.8
-/// degrees for ever; those say nothing.
+/// degrees for ever, and some laptops one at 10; those say nothing. A processor at work is
+/// warmer than the room it stands in, so nothing under 15 degrees counts.
 pub fn processor_zone(zones: &[(String, f32)]) -> Option<f32> {
-    let real = |c: f32| (5.0..125.0).contains(&c) && (c - 27.85).abs() > 0.06 && (c - 29.85).abs() > 0.06;
+    let real = |c: f32| (15.0..125.0).contains(&c) && (c - 27.85).abs() > 0.06 && (c - 29.85).abs() > 0.06;
     let named = |n: &str| {
         let n = n.to_uppercase();
         n.contains("CPU") || n.contains("PROC")
@@ -136,6 +137,10 @@ mod tests {
     fn dummies_and_nonsense_are_not_temperatures() {
         assert_eq!(processor_zone(&z(&[(r"\_TZ.TZ00", 27.85), (r"\_TZ.TZ01", 29.85)])), None);
         assert_eq!(processor_zone(&z(&[(r"\_TZ.TZ00", -273.15), (r"\_TZ.TZ01", 300.0)])), None);
+        // A laptop whose only zone says 10 degrees, idle or at full load.
+        assert_eq!(processor_zone(&z(&[(r"\_TZ.TZ00", celsius(2832.0))])), None);
+        // A real sensor in a cold room still counts.
+        assert_eq!(processor_zone(&z(&[(r"\_TZ.TZ00", 18.0)])), Some(18.0));
         assert_eq!(processor_zone(&[]), None);
     }
 

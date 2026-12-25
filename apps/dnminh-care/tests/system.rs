@@ -1009,7 +1009,7 @@ fn sensors_answer_with_sane_figures() {
     let r = s.read();
     println!("first {first:?}\nthen {r:?}");
     if let Some(c) = r.cpu_celsius {
-        assert!((5.0..125.0).contains(&c), "{c}");
+        assert!((15.0..125.0).contains(&c), "{c}");
     }
     if let Some(m) = r.cpu_mhz {
         assert!((100..10_000).contains(&m), "{m}");
