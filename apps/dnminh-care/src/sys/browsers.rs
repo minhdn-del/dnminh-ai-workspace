@@ -56,8 +56,8 @@ mod tests {
 
     #[test]
     fn reads_only_the_download_folder() {
-        let prefs = br#"{"browser":{"window_placement":{"left":10}},"download":{"default_directory":"D:\\Download\\Chrome Download\\","directory_upgrade":true},"profile":{"name":"Minh","password":"x"}}"#;
-        assert_eq!(download_dir(prefs).as_deref(), Some(r"D:\Download\Chrome Download"));
+        let prefs = br#"{"browser":{"window_placement":{"left":10}},"download":{"default_directory":"E:\\Tai ve\\Trinh duyet\\","directory_upgrade":true},"profile":{"name":"Test","password":"x"}}"#;
+        assert_eq!(download_dir(prefs).as_deref(), Some(r"E:\Tai ve\Trinh duyet"));
         assert_eq!(download_dir(br#"{"download":{"prompt_for_download":true}}"#), None);
         assert_eq!(download_dir(br#"{"profile":{"name":"x"}}"#), None);
         assert_eq!(download_dir(br#"{"download":{"default_directory":"relative\\path"}}"#), None);
