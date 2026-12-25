@@ -14,21 +14,28 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | --- | --- |
 | **Tổng quan** | RAM, ổ đĩa, pin, CPU và vài việc nên làm ngay |
 | **Hiệu năng** | Số đo từng giây: tải và xung nhịp CPU, tải, bộ nhớ và nhiệt độ từng card đồ họa, RAM, tốc độ đọc ghi ổ đĩa, tốc độ mạng, nhiệt độ CPU và SSD |
-| **Bộ nhớ** | Trả lại RAM từ app đang nghỉ, tự làm khi vượt ngưỡng, chỉ ra app ngốn RAM tăng dần; nói thẳng khi máy thường xuyên thiếu RAM |
+| **Bộ nhớ** | Theo dõi mức dùng RAM và tín hiệu thiếu bộ nhớ từ Windows. Ưu tiên app nền đang nghỉ và đo lại RAM sau khi thu gọn. |
 | **Chạy ngầm** | App nền không cần thiết và app nền ngốn CPU kéo dài; mỗi app tốn bao nhiêu giây CPU lúc mở máy, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
-| **Dung lượng** | File và thư mục đang phình dần, bản đồ ổ đĩa, file lớn và bản trùng của chúng, file rác, ngày ổ đĩa sẽ đầy; đo nhanh cả ổ trong vài giây bằng cách đọc thẳng bảng file của ổ |
-| **Sắp xếp** | Phân loại Downloads, Desktop và thư mục Zalo, Telegram khi chúng bừa; gom bản trùng và file không còn cần; hoàn tác được |
+| **Dung lượng** | Bản đồ và danh sách theo ổ, tăng trưởng, file lớn và file trùng, dọn rác. Có thể so trong một ổ hoặc giữa các ổ cục bộ. |
+| **Sắp xếp** | Xem trước vị trí của file tải về. Nhận diện Skills, MCP, prompt, mô hình, mã nguồn và các loại tài liệu qua tên file và danh sách bên trong ZIP, RAR. Có lịch sử hoàn tác. |
 | **Ứng dụng** | App lâu không dùng và dung lượng từng app |
 | **Pin** | Sức khỏe pin và ổ SSD, app tốn điện, chế độ nguồn |
 
 Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
+
+## Thay đổi trong 1.4.0
+
+- Sắp xếp thủ công trong Downloads còn xem một cấp thư mục nén và thư mục tải về như File nén, Compressed, Chrome Download. Các đề xuất từ đây chỉ di chuyển file. Duyệt lại trước khi áp dụng. Mặc định file mới có một ngày chờ.
+- Care đọc tên thành viên ZIP và RAR 4/5 tại máy, không giải nén. Nếu thiếu dấu hiệu rõ, Care dựa vào tên ngoài và quy tắc sẵn có. Khoá tên thành viên bằng mật khẩu hoặc gói vượt giới hạn đọc có thể làm giảm độ chính xác.
+- Dung lượng tạo lịch sử mới cho ổ cục bộ trong growth-local.json. Bản đồ và Danh sách dùng cùng kết quả. Danh sách hiện file từ 16 MB và thư mục từ 48 MB theo dung lượng đo được.
+- File lớn & trùng lưu lựa chọn ổ. Bộ so sánh lọc phạm vi trước khi đọc nội dung. Các bản trùng được so lại từng byte trước khi chuyển bản thừa vào Thùng rác.
 
 ## Nguyên tắc
 
 - Hai file chỉ bị coi là trùng khi toàn bộ nội dung khớp nhau, không chỉ tên và kích thước; bản thừa chỉ được bỏ khi bản kia vẫn còn nguyên.
 - File cá nhân chỉ vào Thùng rác, không bao giờ bị xóa hẳn. Mỗi lần sắp xếp đều được ghi lại từng bước để hoàn tác.
 - Không đụng vào Windows, driver, bảo mật và bộ gõ.
-- Chỉ thu gọn RAM của app đang nghỉ. Windows nén phần đó trong khoảng hai giây; app đợi xong rồi mới báo số đo được. Không xóa bộ nhớ đệm của Windows, vì làm vậy máy chậm hơn.
+- Nút Tối ưu chỉ thu gọn ứng dụng đang nghỉ. Mức RAM ước tính được giới hạn bởi cả độ tăng bộ nhớ khả dụng toàn máy và mức giảm ở các tiến trình đã xử lý.
 - App nền đang nghỉ chạy ở chế độ tiết kiệm điện của Windows và trở lại bình thường ngay khi được mở.
 - Chạy với quyền thường. Chỉ hỏi quyền quản trị cho đúng một thao tác khi cần.
 - Nhiệt độ và các số đo được đọc theo cách Task Manager đọc, không cài driver. Máy không công bố số nào thì app không hiện số đó, không đoán.

@@ -49,6 +49,7 @@ pub struct Twins {
 #[derive(Clone, Debug, Default)]
 pub struct Facts {
     pub twins: Vec<Twins>,
+    pub packages: HashMap<usize, &'static str>,
     /// Archive index -> (where it was extracted to, contents verified).
     pub extracted: HashMap<usize, (String, bool)>,
     /// Folded names opened recently from Explorer.
@@ -127,6 +128,8 @@ impl Action {
 /// Why a destination was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {
+    Contents,
+    Topic,
     Kind,
     Theme,
     Project,
@@ -192,7 +195,7 @@ pub struct Rules {
 
 impl Rules {
     fn features(e: &Entry) -> Vec<(String, u32)> {
-        let (stem, ext) = split_ext(&e.name);
+        let (stem, ext) = split_ext(e.name.rsplit('\\').next().unwrap_or(&e.name));
         let t = tokens(stem);
         let mut v: Vec<(String, u32)> = t
             .iter()
@@ -200,6 +203,12 @@ impl Rules {
             .filter(|(t, keep)| *keep && t.key.chars().count() >= 4)
             .map(|(t, _)| (format!("w:{}", t.key), 2))
             .collect();
+        // A correction for one repository must not redirect every other GitHub archive.
+        if Category::of(&ext, e.size) == Category::Archive {
+            v.retain(|(k,_)| !matches!(k.as_str(), "w:main" | "w:master" | "w:release" | "w:github" | "w:server" | "w:skill" | "w:skills" | "w:setup"));
+            v.insert(0, (format!("archive:{}", fold(strip_copy_mark(stem).0)), 2));
+            return v;
+        }
         if !e.host.is_empty() {
             v.push((format!("h:{}:{ext}", e.host), 2));
         }
@@ -269,6 +278,10 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             })
         } else if matches!(ext, "lnk" | "url") {
             Some(Action::Stay(Stay::Shortcut))
+        } else if ext == "rar" && split[i].0.to_ascii_lowercase().rsplit_once(".part")
+            .is_some_and(|(_,n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
+            // A split archive has to travel as a set. Never strand a later volume.
+            Some(Action::Stay(Stay::InUse))
         } else if e.locked {
             Some(Action::Stay(if category::is_partial(ext) { Stay::Downloading } else { Stay::InUse }))
         } else if e.cloud {
@@ -306,6 +319,9 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             act[i] = Some(Action::Trash(Why::Empty));
         } else if matches!(ext, "torrent" | "metalink" | "nzb") && age > 7 * DAY {
             act[i] = Some(Action::Trash(Why::Leftover));
+        } else if facts.packages.get(&i) == Some(&super::pack::SKILLS) {
+            // Keep portable skill bundles even if they have been unpacked.
+            continue;
         } else if let Some((folder, sure)) = facts.extracted.get(&i) {
             let w = Why::Extracted(folder.clone());
             act[i] = Some(if *sure { Action::Trash(w) } else { Action::Review(w) });
@@ -336,8 +352,16 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
     let mut dest: Vec<Option<(String, Reason)>> = vec![None; n];
     let homes = user_folders(entries);
     for &i in &sortable {
+        let topic = super::pack::by_name(split[i].0, &split[i].1, cats[i]);
+        let pack = facts.packages.get(&i).copied();
         if let Some(d) = rules.predict(&entries[i]) {
             dest[i] = Some((d, Reason::Learned));
+        } else if pack == Some(super::pack::SKILLS) && topic != Some(super::pack::MCP) {
+            dest[i] = Some((super::pack::SKILLS.into(), Reason::Contents));
+        } else if let Some(d) = topic {
+            dest[i] = Some((d.into(), Reason::Topic));
+        } else if let Some(d) = pack {
+            dest[i] = Some((d.into(), Reason::Contents));
         } else if !matches!(cats[i], Category::Software | Category::Archive) {
             if let Some(f) = matching_folder(split[i].0, &homes) {
                 dest[i] = Some((f, Reason::Folder));
@@ -753,7 +777,7 @@ fn companions(files: &[usize], split: &[(&str, String)], cats: &[Category], dest
         }
         let home = dest[lead].clone();
         for i in v {
-            if i != lead && rank(i) == 9 && !matches!(cats[i], Category::Software | Category::Archive) {
+            if i != lead && rank(i) == 9 && !matches!(dest[i], Some((_, Reason::Learned | Reason::Topic))) && !matches!(cats[i], Category::Software | Category::Archive) {
                 if let Some((d, _)) = &home {
                     dest[i] = Some((d.clone(), Reason::Companion));
                 }
@@ -1075,6 +1099,40 @@ mod tests {
         let taken = ["a.pdf", "a (2).pdf"];
         assert_eq!(free_name("a.pdf", |n| taken.contains(&n)), "a (3).pdf");
         assert_eq!(free_name("b", |_| false), "b");
+    }
+
+    #[test]
+    fn split_rar_volumes_stay_together() {
+        let e = [f("agent.part01.rar"), f("agent.part02.rar")];
+        assert!(go(&e, &Facts::default()).decisions.iter().all(|d| !d.on));
+    }
+
+    #[test]
+    fn explicit_server_name_outranks_bundled_examples() {
+        let e = [f("github-mcp-server-main.zip"), f("unknown.zip")];
+        let facts =
+            Facts { packages: HashMap::from([(0, super::super::pack::SKILLS), (1, super::super::pack::SKILLS)]), ..Default::default() };
+        let p = go(&e, &facts);
+        assert_eq!(p.decisions[0].dest, r"AI\MCP");
+        assert_eq!(p.decisions[1].dest, r"AI\Skills");
+    }
+
+    #[test]
+    fn separate_downloads_from_one_site() {
+        let mut e = [f("playwright-cli-main.zip"), f("xyz-main.zip"), f("abc-main.rar"), f("foo-main.zip")];
+        for file in &mut e {
+            file.host = "github.com".into();
+        }
+        let mut rules = Rules::default();
+        rules.learn(&e[3], "Test");
+        let facts = Facts {
+            packages: HashMap::from([(0, super::super::pack::SKILLS), (1, "Mã nguồn"), (2, "Hình ảnh")]),
+            ..Default::default()
+        };
+        let p = plan(&e, &facts, &rules, &Options { now: NOW, fresh_hours: 24 });
+        for (file, dir) in e.iter().zip([r"AI\Skills", "Mã nguồn", "Hình ảnh", "Test"]) {
+            assert_eq!(of(&p, &e, &file.name).dest, dir);
+        }
     }
 
     #[test]

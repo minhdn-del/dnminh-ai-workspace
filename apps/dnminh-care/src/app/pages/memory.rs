@@ -39,7 +39,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
         a.change(|s| s.auto_ram = !s.auto_ram);
     }
     h.left(12.0);
-    let w = ui.text("Tự tối ưu khi RAM vượt", Font::Body, h, if a.set.auto_ram { text } else { muted });
+    let w = ui.text("Tự tối ưu khi RAM duy trì từ", Font::Body, h, if a.set.auto_ram { text } else { muted });
     h.left(w + 10.0);
     let w = auto_limit(a, ui, h.x, h.y + h.h / 2.0);
     h.left(w + 14.0);
@@ -67,7 +67,7 @@ fn summary(a: &App, ui: &mut Ui, mut r: Rect) {
     let (n, u) = size(m.used());
     let fig = r.top(66.0);
     figure(ui, fig, &n, u, Font::Hero);
-    ui.text(&format!("trên {}", fmt::bytes(m.total)), Font::Small, r.top(20.0), muted);
+    ui.text(&format!("trên {}  ·  còn {} khả dụng", fmt::bytes(m.total), fmt::bytes(m.available)), Font::Small, r.top(20.0), muted);
     let mut low = r.end(38.0);
     // Used, cache Windows hands back on demand, and truly empty.
     let accent = ui.t.accent;

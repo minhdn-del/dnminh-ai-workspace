@@ -22,6 +22,8 @@ pub struct Map {
     /// Starts with the drive.
     path: Vec<Stop>,
     pub view: Option<Makeup>,
+    pub listing: Option<Makeup>,
+    alphabetical: bool,
     /// The tile that was opened, as shares of the map; the next view grows out of it.
     from: Option<Rect>,
 }
@@ -39,6 +41,7 @@ impl Map {
     fn up(&mut self, len: usize) {
         self.path.truncate(len);
         self.view = None;
+        self.listing = None;
         self.from = None;
     }
 }
@@ -177,7 +180,127 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     }
     if let Some(s) = go {
         a.map.path.push(s);
+        a.map.listing = None;
         a.map.view = None;
+    }
+}
+
+/// A drill-down list shares its current drive and breadcrumbs with the map.
+/// The map's tile limit and minimum share do not apply here.
+pub fn list(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
+    use crate::ui::Tone;
+    scan_state(a, ui, &mut h);
+    let mut view = super::sheet(ui, r);
+    if a.growth.as_ref().is_none_or(|g| g.is_empty()) {
+        return first_scan(a, ui, r);
+    }
+    let (text, muted, faint, track) = (ui.t.text, ui.t.muted, ui.t.faint, ui.t.track);
+    let mut top = view.top(40.0).pad(12.0, 0.0);
+    let order = ["Lớn nhất", "Tên A–Z"].map(str::to_owned);
+    let w = ui.segments_width(&order);
+    if let Some(i) = ui.segments(key("disk order"), top.tail(w).band(34.0), &order, a.map.alphabetical as usize) {
+        a.map.alphabetical = i == 1;
+        a.map.listing = None;
+        ui.scroll_to_top(key("disk rows"));
+    }
+    top.tail(14.0);
+    if a.map.path.len() > 1 {
+        if ui.icon_button(key("up folder"), top.left(32.0).band(32.0), Icon::Undo, "Lên một cấp", Tone::Plain)
+            || (!ui.has_menu() && a.sheet.is_none() && ui.take_key(Key::Escape))
+        {
+            a.map.up(a.map.path.len() - 1);
+        }
+        top.left(8.0);
+    }
+    crumbs(a, ui, top);
+    let Some(here) = a.map.path.last() else { return };
+    let Some(g) = a.growth.as_ref() else { return };
+    let data = a.map.listing.take().unwrap_or_else(|| {
+        ui.scroll_to_top(key("disk rows"));
+        let mut data = g.listing(&here.path);
+        if a.map.alphabetical {
+            data.parts.sort_by_cached_key(|p| crate::core::text::fold(&places::describe(&p.path).name));
+        }
+        data
+    });
+    let total = (data.rest + data.parts.iter().map(|p| p.bytes).sum::<u64>()).max(1);
+    let summary = format!("{} mục  ·  {} đã đo  ·  File từ 16 MB, thư mục từ 48 MB", fmt::count(data.parts.len()), fmt::bytes(total));
+    ui.text(&summary, Font::Small, view.top(28.0).pad(12.0, 0.0), muted);
+    view.skip(4.0);
+    let mut rows = ui.scroll(key("disk rows"), view);
+    let mut enter = None;
+    for p in &data.parts {
+        let Some(b) = rows.take(58.0) else {
+            continue;
+        };
+        let id = key(("disk entry", &p.path));
+        ui.row_hover(id, b);
+        let mut c = b.pad(12.0, 0.0);
+        let trash = c.tail(34.0).band(32.0);
+        let open = c.tail(34.0).band(32.0);
+        c.tail(12.0);
+        let place = places::describe(&p.path);
+        let owner = personal::owner(&p.path);
+        let kept = a.spares.iter().any(|s| s.kept == p.path);
+        if !p.is_dir && owner == Owner::User && personal::is_users(&p.path) && !kept && !a.trashing {
+            if ui.icon_button(id ^ 43, trash, Icon::Trash, "Bỏ vào Thùng rác", Tone::Danger) {
+                a.ask_trash(vec![(p.path.clone(), p.bytes)]);
+            }
+        } else if owner == Owner::Cache {
+            if ui.icon_button(id ^ 43, trash, Icon::Broom, "Sang Dọn rác", Tone::Plain) {
+                a.space_tab = Disk::Junk;
+            }
+        } else if p.open {
+            if ui.icon_button(id ^ 43, trash, Icon::Right, "Xem bên trong", Tone::Plain) {
+                enter = Some(Stop { name: place.name.clone(), path: p.path.clone() });
+            }
+        } else {
+            ui.icon(Icon::Shield, trash, 15.0, faint);
+            let over = ui.over(trash);
+            ui.hint(id ^ 43, trash, over, if kept { "Bản được giữ lại" } else { "Xem trong File Explorer" });
+        }
+        if ui.icon_button(id ^ 23, open, Icon::Folder, "Mở vị trí", Tone::Plain) {
+            jobs::reveal(&a.mail, p.path.clone());
+        }
+        let q = ui.touch(id ^ 17, c);
+        if q.click {
+            if p.open {
+                enter = Some(Stop { name: place.name.clone(), path: p.path.clone() });
+            } else {
+                jobs::reveal(&a.mail, p.path.clone());
+            }
+        }
+        ui.hint(id ^ 19, c, q.hover, &p.path);
+        ui.text_right(&fmt::bytes(p.bytes), Font::Strong, c.tail(88.0), text);
+        c.tail(10.0);
+        let share = p.bytes as f32 / total as f32;
+        if c.w > 380.0 {
+            ui.text_right(&fmt::percent(share * 100.0), Font::Small, c.tail(58.0), muted);
+            c.tail(12.0);
+            let bar = c.tail(92.0).band(5.0);
+            ui.g.fill(bar, 2.5, track);
+            ui.g.fill(Rect { w: (bar.w * share).clamp(3.0, bar.w), ..bar }, 2.5, color(ui, Some(owner)));
+            c.tail(20.0);
+        }
+        let kind = if p.is_dir {
+            Icon::Folder
+        } else {
+            super::category_icon(crate::core::category::Category::of(&crate::core::text::split_ext(&p.path).1, p.bytes))
+        };
+        ui.badge(kind, c.left(32.0).band(32.0), if owner == Owner::User { Tone::Accent } else { Tone::Plain });
+        c.left(12.0);
+        ui.text(&place.name, Font::Body, Rect { y: b.y + 8.0, h: 20.0, ..c }, text);
+        ui.text(&p.path, Font::Small, Rect { y: b.y + 29.0, h: 18.0, ..c }, muted);
+    }
+    if data.rest > 0 {
+        super::label(ui, &mut rows, "Các mục nhỏ hơn", &fmt::bytes(data.rest));
+    }
+    ui.scroll_end(rows);
+    if let Some(s) = enter {
+        a.map.path.push(s);
+        a.map.view = None;
+    } else {
+        a.map.listing = Some(data);
     }
 }
 

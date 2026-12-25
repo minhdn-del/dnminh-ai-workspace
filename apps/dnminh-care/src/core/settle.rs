@@ -7,6 +7,7 @@
 pub struct Settle {
     before: u64,
     best: u64,
+    cap: u64,
     /// How far it had come when it last rose noticeably, and when that was, in seconds since the start.
     mark: u64,
     rose: f32,
@@ -19,11 +20,16 @@ const STEP: u64 = 8 << 20;
 impl Settle {
     /// Memory of closed apps is free right away.
     pub fn after_closing(available: u64) -> Settle {
-        Settle { before: available, best: 0, mark: 0, rose: 0.0, least: 0.5 }
+        Settle { before: available, cap:u64::MAX, best: 0, mark: 0, rose: 0.0, least: 0.5 }
     }
 
     pub fn after_trimming(available: u64) -> Settle {
         Settle { least: 2.2, ..Settle::after_closing(available) }
+    }
+
+    pub fn capped(mut self, bytes:u64) -> Self {
+        self.cap=bytes;
+        self
     }
 
     /// The most seen so far.
@@ -33,7 +39,7 @@ impl Settle {
 
     /// How much more there is than before, once that has settled.
     pub fn look(&mut self, seconds: f32, available: u64) -> Option<u64> {
-        let now = available.saturating_sub(self.before);
+        let now = available.saturating_sub(self.before).min(self.cap);
         if now > self.mark + STEP {
             (self.mark, self.rose) = (now, seconds);
         }
@@ -58,6 +64,13 @@ mod tests {
             }
         }
         None
+    }
+
+    #[test]
+    fn ignores_unrelated_memory_gains() {
+        let mut s=Settle::after_trimming(1000).capped(100);
+        assert_eq!(s.look(3.0,3000),Some(100));
+        assert_eq!(s.best(),100);
     }
 
     #[test]

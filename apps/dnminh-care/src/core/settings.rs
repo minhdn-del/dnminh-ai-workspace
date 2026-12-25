@@ -18,6 +18,8 @@ pub struct Settings {
     /// Trim idle apps when memory use passes `ram_limit` percent.
     pub auto_ram: bool,
     pub ram_limit: u8,
+    /// None compares all local drives. Both copies must belong to the selected scope.
+    pub duplicate_drive: Option<char>,
     /// Run idle background apps on low power.
     pub eco: bool,
     /// Tidy the watched folders once a week. Only moves, never removes.
@@ -45,6 +47,7 @@ impl Default for Settings {
             stay: true,
             auto_ram: true,
             ram_limit: 80,
+            duplicate_drive: None,
             eco: true,
             auto_sort: false,
             notify: true,

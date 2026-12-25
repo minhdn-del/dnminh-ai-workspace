@@ -53,7 +53,7 @@ pub fn list<R: Read + Seek>(r: &mut R) -> io::Result<Vec<ZipEntry>> {
         size = u64le(&b, 40);
         off = u64le(&b, 48);
     }
-    if size > MAX_DIR || off.checked_add(size).is_none_or(|e| e > len) {
+    if count > 50_000 || size > MAX_DIR || off.checked_add(size).is_none_or(|e| e > len) {
         return Err(bad("directory out of range"));
     }
     r.seek(SeekFrom::Start(off))?;
@@ -90,6 +90,7 @@ pub fn list<R: Read + Seek>(r: &mut R) -> io::Result<Vec<ZipEntry>> {
             Err(_) if flags & 0x800 == 0 => raw.iter().map(|&b| if b < 128 { b as char } else { '?' }).collect(),
             Err(_) => String::from_utf8_lossy(raw).into_owned(),
         };
+        if out.len() >= 50_000 {return Err(bad("too many entries"));}
         if !path.ends_with('/') && !path.ends_with('\\') {
             out.push(ZipEntry { path: path.replace('\\', "/"), size: usize_ });
         }

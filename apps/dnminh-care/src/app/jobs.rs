@@ -100,7 +100,7 @@ pub fn clean_junk(mail: &Mail, ids: Vec<&'static str>) {
 // ---- growth --------------------------------------------------------------------------
 
 fn growth_path() -> PathBuf {
-    data_dir().join("growth.json")
+    data_dir().join("growth-local.json")
 }
 
 /// Tells the thread that reads the sensors to stop, by being dropped.
@@ -192,28 +192,34 @@ pub fn look_around(mail: &Mail, hidden: Vec<String>) {
 pub fn load_growth(mail: &Mail) {
     job("growth", mail, |m| {
         let g: Growth = store::load_json(&growth_path());
-        let list = copies(&g);
         m.send(Msg::Growth(Box::new(g)));
-        compare(m, &list, false, &AtomicBool::new(false));
     });
 }
 
-/// Large files of the user that are worth comparing with each other.
-fn copies(g: &Growth) -> Vec<String> {
-    let home = files::home();
-    g.files().filter(|p| personal::is_copy_waste(p, &home)).map(str::to_owned).collect()
-}
-
-/// Looks for second copies. Without `read` it relies on what was compared before.
-fn compare(mail: &Mail, list: &[String], read: bool, cancel: &AtomicBool) {
-    static ONE: Mutex<()> = Mutex::new(());
-    let _held = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let mut known = twins::Known::load();
-    let found = twins::find(list, &mut known, read, cancel);
-    if read {
-        known.save();
-    }
-    mail.send(Msg::Spares(found));
+/// Scope is applied before metadata access, sampling and full comparison.
+pub fn compare(mail: &Mail, g: &Growth, selected: Option<char>) -> Arc<AtomicBool> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let watch = cancel.clone();
+    let paths: Vec<String> = g.files().filter(|p| selected.is_none_or(|d| p.starts_with(d))).map(str::to_owned).collect();
+    job("duplicates", mail, move |m| {
+        pace(THREAD_MODE_BACKGROUND_BEGIN);
+        static ONE: Mutex<()> = Mutex::new(());
+        let _held = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        if watch.load(Ordering::Relaxed) {
+            return;
+        }
+        let drives: Vec<char> = disk::drives().iter().map(|d| d.letter).collect();
+        let home = files::home();
+        let list: Vec<_> =
+            paths.into_iter().filter(|p| personal::in_scope(p, &drives, selected) && personal::is_copy_waste(p, &home)).collect();
+        let mut known = twins::Known::load();
+        let found = twins::find_in(&list, &mut known, true, &watch, selected);
+        if !watch.load(Ordering::Relaxed) {
+            known.save();
+            m.send(Msg::Spares(watch, found));
+        }
+    });
+    cancel
 }
 
 pub fn save_growth(g: &Growth) {
@@ -248,21 +254,17 @@ fn scan_how(mail: &Mail, quiet: bool, fast: bool) -> Option<Arc<disk::Progress>>
     *current() = Some(p.clone());
     let (watch, mail) = (p.clone(), mail.clone());
     let _ = std::thread::Builder::new().name("scan".into()).spawn(move || {
-        let mut list = vec![];
         // Asking Windows for administrator rights goes through the shell.
         let _com = fast.then(Com::new);
         if let Some(s) = if fast { disk::scan_fast(&watch) } else { disk::scan(&watch) } {
             let mut g: Growth = store::load_json(&growth_path());
             g.ingest(s);
             save_growth(&g);
-            list = copies(&g);
             mail.send(Msg::Growth(Box::new(g)));
         }
         *current() = None;
         mail.send(Msg::ScanEnded);
-        // Reading whole files is slow and never urgent.
-        pace(THREAD_MODE_BACKGROUND_BEGIN);
-        compare(&mail, &list, true, &watch.cancel);
+
     });
     Some(p)
 }
@@ -273,11 +275,21 @@ pub fn trash(mail: &Mail, items: Vec<(String, u64)>, spares: Vec<Spare>) {
     job("trash", mail, move |m| {
         let _busy = busy;
         let known = if spares.is_empty() { Default::default() } else { twins::Known::load() };
-        let (go, stay): (Vec<_>, Vec<_>) =
-            items.into_iter().partition(|i| spares.iter().find(|s| s.path == i.0).is_none_or(|s| known.holds(s)));
+        let drives: Vec<char> = disk::drives().iter().map(|d| d.letter).collect();
+        let pairs: std::collections::HashMap<_, _> = spares.iter().map(|s| (s.path.as_str(), s)).collect();
+        let kept: std::collections::HashSet<_> = spares.iter().map(|s| s.kept.as_str()).collect();
+        let (go, stay): (Vec<_>, Vec<_>) = items.into_iter().partition(|(path, bytes)| {
+            !kept.contains(path.as_str())
+                && personal::in_scope(path, &drives, None)
+                && pairs.get(path.as_str()).is_none_or(|s| {
+                    personal::in_scope(&s.kept, &drives, None) && known.holds(s) && twins::identical(path, &s.kept, *bytes)
+                })
+        });
+        // Recheck the keeper after the whole batch, immediately before invoking the Shell.
+        let (go, changed): (Vec<_>, Vec<_>) = go.into_iter().partition(|(p, _)| pairs.get(p.as_str()).is_none_or(|s| known.holds(s)));
         let ok = recycle::send(&go);
         let sent = go.into_iter().zip(ok).map(|((p, n), k)| (p, n, k));
-        m.send(Msg::Trashed(sent.chain(stay.into_iter().map(|(p, n)| (p, n, false))).collect()));
+        m.send(Msg::Trashed(sent.chain(stay.into_iter().chain(changed).map(|(p, n)| (p, n, false))).collect()));
     });
 }
 
@@ -303,7 +315,11 @@ pub fn analyse(mail: &Mail, root: String, fresh_hours: u32) -> Arc<organizer::Pr
     let p = Arc::new(organizer::Progress::default());
     let watch = p.clone();
     job("analyse", mail, move |m| {
-        let r = organizer::analyse(&root, &organizer::load_rules(), fresh_hours, &watch);
+        let rules = organizer::load_rules();
+        let mut r = organizer::analyse(&root, &rules, fresh_hours, &watch);
+        if let Some(j) = r.as_mut().filter(|_| files::downloads().is_some_and(|d| d.eq_ignore_ascii_case(&root))) {
+            organizer::include_inboxes(j, &rules, fresh_hours, &watch);
+        }
         if !watch.cancel.load(Ordering::Relaxed) {
             m.send(Msg::Analysed(root, r.map(Box::new)));
         }

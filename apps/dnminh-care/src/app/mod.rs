@@ -45,9 +45,10 @@ pub enum Disk {
     Map,
     Large,
     Junk,
+    List,
 }
 impl Disk {
-    pub const ALL: [Disk; 4] = [Disk::Growing, Disk::Map, Disk::Large, Disk::Junk];
+    pub const ALL: [Disk; 5] = [Disk::Growing, Disk::Map, Disk::Large, Disk::Junk, Disk::List];
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -97,7 +98,7 @@ struct Toast {
 pub enum Sheet {
     History,
     Restart,
-    Trash { title: String, detail: String, items: Vec<(String, u64)> },
+    Trash { title: String, detail: String, items: Vec<(String, u64)>, spares: Vec<Spare> },
 }
 
 /// Destination picked by hand for one file of the plan.
@@ -159,11 +160,13 @@ pub struct App {
     pub big_on: HashSet<String>,
     /// Second copies of large files.
     pub spares: Vec<Spare>,
+    pub comparing: Option<Arc<std::sync::atomic::AtomicBool>>,
     pub junk: HashMap<&'static str, Tally>,
     junk_at: Option<Instant>,
     /// Does this app start with Windows? Read when settings open.
     own_startup: bool,
     pub cleaning: bool,
+    pub trashing: bool,
 
     pub sort: SortState,
     pub mess: HashMap<String, usize>,
@@ -231,10 +234,12 @@ impl App {
             big: vec![],
             big_on: HashSet::new(),
             spares: vec![],
+            comparing: None,
             junk: HashMap::new(),
             junk_at: None,
             own_startup: false,
             cleaning: false,
+            trashing: false,
             sort: SortState { roots, ..Default::default() },
             mess: HashMap::new(),
             history: vec![],
@@ -296,7 +301,10 @@ impl App {
             self.growers = vec![];
             self.big = vec![];
             self.spares = vec![];
+            self.big_on.clear();
+            self.stop_compare();
             self.map.view = None;
+        self.map.listing = None;
             self.sheet = None;
             self.query.clear();
             if !self.sort.running {
@@ -335,7 +343,7 @@ impl App {
         if let Some(n) = tab {
             match p {
                 Page::Background => self.bg_tab = n.min(1),
-                Page::Space => self.space_tab = Disk::ALL[n.min(3)],
+                Page::Space => self.space_tab = Disk::ALL[n.min(Disk::ALL.len()-1)],
                 Page::Apps => self.apps_tab = n.min(1),
                 _ => {}
             }
@@ -476,8 +484,7 @@ impl App {
     pub fn optimize(&mut self) {
         if !self.optimizing {
             self.optimizing = true;
-            // Closing apps needs the "open again" button at hand, so not from the tray.
-            self.tell(Cmd::Optimize { close: self.shown });
+            self.tell(Cmd::Optimize);
         }
     }
 
@@ -497,7 +504,20 @@ impl App {
     }
 
     pub fn ask_trash(&mut self, items: Vec<(String, u64)>) {
-        self.sheet = Some(pages::trash_sheet(items));
+        if self.demo || self.trashing {
+            return;
+        }
+        if self.comparing.is_some() && self.page == Page::Space {
+            self.say("Chờ so xong để bảo vệ bản cần giữ", false, None);
+            return;
+        }
+        let picked: HashSet<_> = items.iter().map(|i| i.0.as_str()).collect();
+        if self.spares.iter().any(|s| picked.contains(s.kept.as_str())) {
+            self.say("Đang giữ bản này cho nhóm file trùng", false, None);
+            return;
+        }
+        let spares = self.spares.iter().filter(|s| picked.contains(s.path.as_str())).cloned().collect();
+        self.sheet = Some(pages::trash_sheet(items, spares));
     }
 
     pub fn clean(&mut self) {
@@ -542,6 +562,24 @@ impl App {
         junk::KINDS.iter().filter(|k| self.junk_is_on(k)).filter_map(|k| self.junk.get(k.id)).map(|t| t.bytes).sum()
     }
 
+    fn stop_compare(&mut self) {
+        if let Some(c) = self.comparing.take() {
+            c.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    pub fn compare_drive(&mut self) {
+        self.stop_compare();
+        self.big_on.clear();
+        self.spares.clear();
+        self.refresh_growth();
+        if !self.demo {
+            if let Some(g) = self.growth.as_ref().filter(|g| !g.is_empty()) {
+                self.comparing = Some(jobs::compare(&self.mail, g, self.set.duplicate_drive));
+            }
+        }
+    }
+
     pub fn refresh_growth(&mut self) {
         let Some(g) = &self.growth else { return };
         self.growers = g.report(self.period, 60);
@@ -549,9 +587,13 @@ impl App {
         self.growers.retain(|x| !hidden.iter().any(|h| h.eq_ignore_ascii_case(&x.path)));
         self.growers.sort_by_key(|x| personal::owner(&x.path) == Owner::Windows);
         // Windows and programs own many large files; removing those by hand only breaks things.
-        self.big = g.big_files(200 * MB, 200, |p| personal::is_users(p) && !self.spares.iter().any(|s| s.path == p));
+        let paired: HashSet<&str> = self.spares.iter().flat_map(|s| [s.path.as_str(), s.kept.as_str()]).collect();
+        self.big = g.big_files(200 * MB, 200, |p| {
+            self.set.duplicate_drive.is_none_or(|d| p.starts_with(d)) && !paired.contains(p) && personal::is_users(p)
+        });
         self.big_on.retain(|p| self.big.iter().any(|b| b.0 == *p) || self.spares.iter().any(|s| s.path == *p));
         self.map.view = None;
+        self.map.listing = None;
     }
 
     /// Programs that have not been opened for three months.
@@ -628,7 +670,7 @@ impl App {
 
     fn receive(&mut self, m: Msg) {
         // Nobody is looking; lists are read again when the window returns.
-        if !self.shown && matches!(m, Msg::Growth(_) | Msg::Spares(_) | Msg::Installed(_) | Msg::Startup(_)) {
+        if !self.shown && matches!(m, Msg::Growth(_) | Msg::Spares(..) | Msg::Installed(_) | Msg::Startup(_)) {
             return;
         }
         match m {
@@ -670,7 +712,7 @@ impl App {
             }
             Msg::Optimized { freed, .. } if !self.shown => {
                 self.optimizing = false;
-                let text = if freed >= 30 * MB { format!("Trả lại {} RAM", fmt::bytes(freed)) } else { "RAM đã gọn sẵn".to_owned() };
+                let text = if freed >= 30 * MB { format!("Trả lại {} RAM", fmt::bytes(freed)) } else { "Không có ứng dụng nền phù hợp để thu gọn".to_owned() };
                 self.notice = Some(Notice::new(text, String::new(), Page::Memory));
             }
             Msg::Optimized { freed, trimmed, closed } => {
@@ -680,10 +722,10 @@ impl App {
                 // Below this it is measuring noise, so do not claim a gain.
                 let back = freed >= 30 * MB;
                 let text = match (back, closed.len()) {
-                    (true, 0) => format!("Trả lại {} RAM", fmt::bytes(freed)),
+                    (true, 0) => format!("RAM khả dụng tăng {} · thu gọn {trimmed} ứng dụng", fmt::bytes(freed)),
                     (true, 1) => format!("Trả lại {} RAM · đã đóng {}", fmt::bytes(freed), names[0]),
                     (true, n) => format!("Trả lại {} RAM · đã đóng {n} app", fmt::bytes(freed)),
-                    (false, 0) if trimmed == 0 => "RAM đã gọn sẵn".to_owned(),
+                    (false, 0) if trimmed == 0 => "Không có ứng dụng nền phù hợp để thu gọn".to_owned(),
                     (false, 0) => "Đã thu gọn, RAM gần như không đổi".to_owned(),
                     (false, n) => format!("Đã đóng {n} app"),
                 };
@@ -717,9 +759,12 @@ impl App {
             }
             Msg::Growth(g) => {
                 self.growth = Some(g);
-                self.refresh_growth();
+                self.compare_drive();
             }
-            Msg::Spares(v) => {
+            Msg::Spares(token,v) => {
+                if !self.comparing.as_ref().is_some_and(|t| Arc::ptr_eq(t,&token)) {return;}
+                self.comparing = None;
+                self.big_on.clear();
                 self.spares = v;
                 self.refresh_growth();
             }
@@ -811,6 +856,7 @@ impl App {
                 }
             }
             Msg::Trashed(v) => {
+                self.trashing=false;
                 let (mut n, mut bytes) = (0, 0);
                 let total = v.len();
                 for (p, size, ok) in v {
@@ -827,9 +873,9 @@ impl App {
                 if let Some(g) = self.growth.as_ref().filter(|_| n > 0) {
                     jobs::save_growth(g);
                 }
-                self.refresh_growth();
+                if n > 0 && self.comparing.is_some() {self.compare_drive();} else {self.refresh_growth();}
                 let text = if n == 0 {
-                    "Chưa bỏ được: file đang mở hoặc quá lớn cho Thùng rác".to_owned()
+                    "Đã giữ lại vì file thay đổi, đang mở hoặc không thể vào Thùng rác".to_owned()
                 } else if n < total {
                     format!("Đã bỏ {n}/{total} mục vào Thùng rác")
                 } else {
@@ -1018,10 +1064,10 @@ impl App {
         let mut open = !(outside || ui.take_key(crate::ui::Key::Escape));
         match &sheet {
             Sheet::History => open &= pages::history(self, ui, r.inset(22.0)),
-            Sheet::Trash { title, detail, items } => match ask(ui, r, Icon::Trash, title, detail, "Vào Thùng rác", "Để lại") {
+            Sheet::Trash { title, detail, items, spares } => match ask(ui, r, Icon::Trash, title, detail, "Vào Thùng rác", "Để lại") {
                 Some(true) => {
-                    let mine = |s: &&Spare| items.iter().any(|i| i.0 == s.path);
-                    jobs::trash(&self.mail, items.clone(), self.spares.iter().filter(mine).cloned().collect());
+                    self.trashing=true;
+                    jobs::trash(&self.mail, items.clone(), spares.clone());
                     open = false;
                 }
                 Some(false) => open = false,

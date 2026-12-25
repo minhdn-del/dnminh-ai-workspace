@@ -49,14 +49,15 @@ impl Known {
     /// Is the copy that stays still there, and neither of the two touched since they were compared?
     pub fn holds(&self, s: &Spare) -> bool {
         let same = |p: &str| matches!((self.0.get(p), look(p)), (Some(k), Some(now)) if (k.size, k.written) == now);
-        s.path != s.kept && same(&s.path) && same(&s.kept)
+        let digest = |p: &str| self.0.get(p).and_then(|k| k.whole);
+        s.path != s.kept && same(&s.path) && same(&s.kept) && digest(&s.path).is_some() && digest(&s.path) == digest(&s.kept)
     }
 }
 
 /// Size and time of the last change; None for folders, links and files that live in the cloud.
 fn look(path: &str) -> Option<(u64, u64)> {
     let m = std::fs::symlink_metadata(long(path)).ok()?;
-    let away = files::RECALL_ON_OPEN | files::RECALL_ON_DATA | FILE_ATTRIBUTE_OFFLINE.0;
+    let away = windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT.0 | files::RECALL_ON_OPEN | files::RECALL_ON_DATA | FILE_ATTRIBUTE_OFFLINE.0;
     (m.is_file() && m.file_attributes() & away == 0).then(|| (m.file_size(), m.last_write_time()))
 }
 
@@ -67,6 +68,29 @@ fn identity(path: &str) -> Option<(u32, u32, u32)> {
     // SAFETY: the file is open; the struct matches the call.
     unsafe { GetFileInformationByHandle(HANDLE(f.as_raw_handle()), &mut i) }.ok()?;
     Some((i.dwVolumeSerialNumber, i.nFileIndexHigh, i.nFileIndexLow))
+}
+
+/// Recheck bytes before recycling. This also catches replaced files with copied timestamps.
+pub fn identical(a: &str, b: &str, size: u64) -> bool {
+    use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
+    let open = |p: &str| {
+        std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0).custom_flags(FILE_FLAG_SEQUENTIAL_SCAN.0).open(long(p))
+    };
+    if a.eq_ignore_ascii_case(b) || size == 0 || [a, b].iter().any(|p| look(p).is_none_or(|x| x.0 != size)) {
+        return false;
+    }
+    let (Ok(mut left), Ok(mut right)) = (open(a), open(b)) else { return false };
+    let mut x = vec![0; size.min(1 << 20) as usize];
+    let mut y = vec![0; x.len()];
+    let mut remaining = size;
+    while remaining > 0 {
+        let n = remaining.min(x.len() as u64) as usize;
+        if left.read_exact(&mut x[..n]).is_err() || right.read_exact(&mut y[..n]).is_err() || x[..n] != y[..n] {
+            return false;
+        }
+        remaining -= n as u64;
+    }
+    left.metadata().is_ok_and(|m| m.len() == size) && right.metadata().is_ok_and(|m| m.len() == size)
 }
 
 /// Checksum of a file, or of three samples from it. None when it changed or could not be read.
@@ -112,8 +136,18 @@ pub fn hash(path: &str, size: u64, whole: bool, cancel: &AtomicBool) -> Option<u
 /// Spare copies among these files, largest first. Only files of exactly the same size are read;
 /// with `read` off, only what is already known counts.
 pub fn find(paths: &[String], known: &mut Known, read: bool, cancel: &AtomicBool) -> Vec<Spare> {
+    find_in(paths,known,read,cancel,None)
+}
+
+pub fn find_in(paths: &[String], known: &mut Known, read: bool, cancel: &AtomicBool, selected: Option<char>) -> Vec<Spare> {
     let mut by_size: HashMap<u64, Vec<(&str, u64)>> = HashMap::new();
     for p in paths {
+        if cancel.load(Ordering::Relaxed) {
+            return vec![];
+        }
+        if selected.is_some_and(|d| !p.starts_with(d)) {
+            continue;
+        }
         if let Some((size, written)) = look(p).filter(|x| x.0 > 0) {
             by_size.entry(size).or_default().push((p, written));
         }
@@ -121,6 +155,9 @@ pub fn find(paths: &[String], known: &mut Known, read: bool, cancel: &AtomicBool
     let mut out = Vec::new();
     let mut met = HashSet::new();
     for (size, list) in by_size.into_iter().filter(|x| x.1.len() > 1) {
+        if cancel.load(Ordering::Relaxed) {
+            return vec![];
+        }
         let mut alike: HashMap<u64, Vec<&str>> = HashMap::new();
         for (p, written) in list {
             let old = known.0.get(p).filter(|k| (k.size, k.written) == (size, written)).copied();
@@ -155,7 +192,7 @@ pub fn find(paths: &[String], known: &mut Known, read: bool, cancel: &AtomicBool
         }
     }
     if read && !cancel.load(Ordering::Relaxed) {
-        known.0.retain(|p, _| met.contains(p.as_str()));
+        known.0.retain(|p, _| selected.is_some_and(|d| !p.starts_with(d)) || met.contains(p.as_str()));
     }
     out.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     out

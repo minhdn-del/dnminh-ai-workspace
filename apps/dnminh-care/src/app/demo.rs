@@ -65,7 +65,7 @@ fn groups() -> Vec<Group> {
         group("UltraViewer", 46, 0.0, Idle, Some(Role::Remote), Unneeded, Some(12 * DAY)),
         group("Notion", 305, 0.1, Minimized, Some(Role::Tool), Keep, Some(2 * HOUR)),
     ];
-    v.sort_by(|a, b| b.memory.cmp(&a.memory));
+    v.sort_by_key(|a|std::cmp::Reverse(a.memory));
     v
 }
 
@@ -245,6 +245,7 @@ pub fn fill(a: &mut App) {
     let list = entries(now);
     let at = |n: &str| list.iter().position(|e| e.name == n).unwrap();
     let facts = organize::Facts {
+        packages: Default::default(),
         twins: vec![Twins { members: vec![at("bai tap.docx"), at("bai tap (1).docx")], outside: None }],
         extracted: HashMap::from([(at("template-landing.zip"), ("template-landing".to_owned(), true)), (at("wedding-raw.zip"), ("Ảnh cưới".to_owned(), false))]),
         recent: Default::default(),

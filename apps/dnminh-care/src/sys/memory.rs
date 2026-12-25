@@ -42,6 +42,13 @@ pub fn read() -> Memory {
     }
 }
 
+/// A waitable Windows low-memory signal. The threshold sampler also works without it.
+pub fn low_signal() -> Option<Handle> {
+    use windows::Win32::System::Memory::{CreateMemoryResourceNotification, LowMemoryResourceNotification};
+    // SAFETY: returns an owned kernel handle or a failed result.
+    Handle::ok(unsafe { CreateMemoryResourceNotification(LowMemoryResourceNotification) })
+}
+
 /// Opens a process and makes sure the PID was not recycled since we last looked.
 pub fn open_same(pid: u32, created: u64, access: PROCESS_ACCESS_RIGHTS) -> Option<Handle> {
     // SAFETY: plain call; the handle is owned below.
@@ -63,6 +70,24 @@ pub fn trim(pid: u32, created: u64) -> bool {
         Some(h) => unsafe { EmptyWorkingSet(h.0) }.is_ok(),
         None => false,
     }
+}
+
+/// Measure on the same process handle before and after. Exclude unrelated changes
+/// elsewhere in the system from the amount attributed to this operation.
+pub fn trim_measured(pid: u32, created: u64) -> Option<u64> {
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    let h = open_same(pid, created, PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION | PROCESS_VM_READ)?;
+    let resident = || -> Option<u64> {
+        let mut info = PROCESS_MEMORY_COUNTERS { cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32, ..Default::default() };
+        // SAFETY: the handle and output buffer live for each call.
+        unsafe { GetProcessMemoryInfo(h.0, &mut info, info.cb) }.ok()?;
+        Some(info.WorkingSetSize as u64)
+    };
+    let before = resident()?;
+    if before < 4 << 20 { return None; }
+    // SAFETY: the handle has quota and query rights and the PID was checked above.
+    unsafe { EmptyWorkingSet(h.0) }.ok()?;
+    Some(before.saturating_sub(resident().unwrap_or(before)))
 }
 
 /// Low power (EcoQoS) and low memory priority for background work, or back to normal.

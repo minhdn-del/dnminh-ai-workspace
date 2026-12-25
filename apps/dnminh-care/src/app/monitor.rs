@@ -6,9 +6,9 @@ use super::jobs;
 use super::mail::{Closed, Live, Mail, Msg, Notice};
 use super::Page;
 use super::state;
-use crate::core::apps::{Group, Hog, HogWatch, LeakWatch, Verdict};
+use crate::core::apps::{Group, Hog, HogWatch, LeakWatch};
 use crate::core::boot::{self, Boot, Cost};
-use crate::core::knowledge::Role;
+use crate::core::relief::{self, PressureGate};
 use crate::core::settings::Settings;
 use crate::core::settle::Settle;
 use crate::core::watch::Pressure;
@@ -34,8 +34,8 @@ pub enum Cmd {
     /// The open page lists processes.
     Detail(bool),
     Settings(Box<Settings>),
-    /// Hand back idle memory; also close background apps that only take up space.
-    Optimize { close: bool },
+    /// Hand back idle memory without terminating applications.
+    Optimize,
     /// Close these apps by key.
     Close(Vec<String>),
     /// Hand back the memory of one app.
@@ -156,6 +156,8 @@ struct Monitor {
     gain: Option<Gain>,
     /// When idle memory may be handed back without being asked again.
     next_auto: Instant,
+    gate: PressureGate,
+    last_relief: HashMap<String, Instant>,
     last_minute: Option<u32>,
     last_trim: Option<Instant>,
     /// Day number and bytes handed back automatically on it.
@@ -207,6 +209,8 @@ impl Monitor {
             next_look: t + Duration::from_secs(180),
             gain: None,
             next_auto: t,
+            gate: PressureGate::default(),
+            last_relief: HashMap::new(),
             last_minute: None,
             last_trim: None,
             freed: (0, 0),
@@ -227,15 +231,26 @@ impl Monitor {
         if let Some(p) = desktop::foreground_pid() {
             FRONT.with(|f| f.borrow_mut().push(p));
         }
+        let low = memory::low_signal();
+        let mut rearm = Instant::now();
         'main: loop {
             let mut until = if self.visible { self.next_quick.min(self.next_full) } else { self.next_full };
             if let Some(g) = &self.gain {
                 until = until.min(g.next);
             }
             let ms = until.saturating_duration_since(Instant::now()).as_millis().min(60_000) as u32;
-            // SAFETY: pumping keeps COM and the hook alive on this thread.
+            // A low-memory signal stays set until recovery. Never spin on a signalled handle.
+            let watches = low.as_ref().filter(|_| self.set.auto_ram && self.gain.is_none()
+                && Instant::now() >= self.next_auto.max(rearm)).map(|h| std::slice::from_ref(&h.0));
+            // SAFETY: the handle lives across the wait; pumping keeps COM and the hook alive.
+            let urgent;
             unsafe {
-                MsgWaitForMultipleObjectsEx(None, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                let result = MsgWaitForMultipleObjectsEx(watches, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                urgent = watches.is_some() && result == windows::Win32::Foundation::WAIT_OBJECT_0;
+                if urgent {
+                    rearm = Instant::now() + Duration::from_secs(60);
+                    self.next_full = Instant::now();
+                }
                 let mut m = MSG::default();
                 while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
                     DispatchMessageW(&m);
@@ -255,7 +270,7 @@ impl Monitor {
                 self.measure();
             }
             if t >= self.next_full {
-                self.full();
+                self.full(urgent);
             } else if self.visible && t >= self.next_quick {
                 self.quick(None);
             }
@@ -293,13 +308,14 @@ impl Monitor {
                 }
             }
             Cmd::Settings(s) => {
+                if s.ram_limit != self.set.ram_limit || s.auto_ram != self.set.auto_ram {self.gate=PressureGate::default();}
                 self.set = *s;
                 if !self.set.eco {
                     self.eco_off();
                 }
                 self.next_full = Instant::now();
             }
-            Cmd::Optimize { close } => self.optimize(close),
+            Cmd::Optimize => self.optimize(),
             Cmd::Close(keys) => {
                 // The list on screen may be seconds old; an app opened since then is only asked.
                 self.sample();
@@ -308,10 +324,8 @@ impl Monitor {
                 self.follow(Settle::after_closing(before.available), Then::Closed { done, failed });
             }
             Cmd::Trim(key) => {
-                let before = memory::read();
-                let list = self.groups.clone();
-                let n = list.iter().filter(|g| g.key == key).flat_map(|g| &g.pids).filter(|p| memory::trim(p.0, p.1)).count();
-                self.follow(Settle::after_trimming(before.available), Then::Optimized { trimmed: n.min(1), closed: vec![] });
+                self.sample();
+                self.optimize_idle(Some(&key));
             }
             Cmd::Quit => {}
         }
@@ -356,7 +370,7 @@ impl Monitor {
         })));
     }
 
-    fn full(&mut self) {
+    fn full(&mut self, urgent: bool) {
         let every = match (self.visible, self.detail) {
             (true, true) => 2,
             (true, false) => 6,
@@ -387,9 +401,9 @@ impl Monitor {
                 self.pressure.note(now() / 86_400, mem.load);
             }
             self.warn_of_hog();
-            self.auto_ram(&mem);
             self.chores();
         }
+        self.auto_ram(&mem, urgent);
         self.eco();
         if self.visible {
             let g = self.groups.clone();
@@ -463,8 +477,37 @@ impl Monitor {
 
     // ---- memory ----------------------------------------------------------------------
 
-    fn trim_idle(&self, asked: bool) -> usize {
-        self.groups.iter().filter(|g| g.can_trim(asked)).filter(|g| g.pids.iter().filter(|p| memory::trim(p.0, p.1)).count() > 0).count()
+    fn trim_idle(&mut self, m: &Memory, asked: bool, only: Option<&str>) -> (usize, u64) {
+        let budget = relief::budget(m.total, m.available, self.set.ram_limit, asked);
+        let max_apps = if asked { 8 } else { 4 };
+        let mut count = 0;
+        let mut touched = 0u64;
+        self.last_relief.retain(|_, t| t.elapsed().as_secs() < 1800);
+        for g in relief::candidates(&self.groups, asked) {
+            if only.is_some_and(|key| key != g.key) || self.last_relief.get(&g.key).is_some_and(|t| !asked || t.elapsed().as_secs() < 60) {
+                continue;
+            }
+            if count >= max_apps || touched >= budget || count > 0 && memory::read().available >= m.available.saturating_add(budget) {
+                break;
+            }
+            let mut recovered = 0u64;
+            for &(pid, created) in &g.pids {
+                if touched + recovered >= budget {
+                    break;
+                }
+                // The foreground can change between sampling and the request.
+                if desktop::foreground_pid().is_some_and(|fg| self.owner.get(&fg) == Some(&g.key)) {
+                    break;
+                }
+                recovered += memory::trim_measured(pid, created).unwrap_or(0);
+            }
+            if recovered > 0 {
+                self.last_relief.insert(g.key.clone(), Instant::now());
+                count += 1;
+                touched += recovered.min(g.memory);
+            }
+        }
+        (count, touched)
     }
 
     fn follow(&mut self, settle: Settle, then: Then) {
@@ -504,34 +547,40 @@ impl Monitor {
         self.next_full = Instant::now();
     }
 
-    fn auto_ram(&mut self, m: &Memory) {
-        if !self.set.auto_ram || m.load < self.set.ram_limit || Instant::now() < self.next_auto || is_full_screen() {
+    fn auto_ram(&mut self, m: &Memory, urgent: bool) {
+        if !self.set.auto_ram || m.total == 0 || self.gain.is_some() || Instant::now() < self.next_auto || is_full_screen() {
+            self.gate = PressureGate::default();
             return;
         }
-        self.next_auto = Instant::now() + Duration::from_secs(600);
-        if self.trim_idle(false) > 0 {
-            self.follow(Settle::after_trimming(m.available), Then::Auto);
+        if !self.gate.ready(self.started.elapsed().as_secs(), m.load, self.set.ram_limit, urgent) {
+            if m.load >= self.set.ram_limit {
+                self.next_full = self.next_full.min(Instant::now() + Duration::from_secs(15));
+            }
+            return;
+        }
+        self.gate = PressureGate::default();
+        self.next_auto = Instant::now() + Duration::from_secs(60);
+        let (count, cap) = self.trim_idle(m, false, None);
+        if count > 0 {
+            self.follow(Settle::after_trimming(m.available).capped(cap), Then::Auto);
         }
     }
 
-    fn optimize(&mut self, close: bool) {
+    fn optimize(&mut self) {
         self.sample();
+        self.optimize_idle(None);
+    }
+
+    fn optimize_idle(&mut self, only: Option<&str>) {
         let before = memory::read();
-        let mut closed = Vec::new();
-        if close {
-            // Only programs known to do nothing useful without a window; the rest is up to the user.
-            let keys: Vec<String> = self
-                .groups
-                .iter()
-                .filter(|g| g.verdict == Verdict::Unneeded && g.role.is_some_and(Role::is_dead_weight))
-                .map(|g| g.key.clone())
-                .collect();
-            closed = self.close(&keys).0;
+        let (trimmed, cap) = self.trim_idle(&before, true, only);
+        let then = Then::Optimized { trimmed, closed: vec![] };
+        if trimmed == 0 {
+            self.report(then, 0);
+        } else {
+            self.next_auto = Instant::now() + Duration::from_secs(600);
+            self.follow(Settle::after_trimming(before.available).capped(cap), then);
         }
-        let trimmed = self.trim_idle(true);
-        self.next_auto = Instant::now() + Duration::from_secs(600);
-        let settle = if trimmed > 0 { Settle::after_trimming } else { Settle::after_closing };
-        self.follow(settle(before.available), Then::Optimized { trimmed, closed });
     }
 
     fn close(&mut self, keys: &[String]) -> (Vec<Closed>, usize) {

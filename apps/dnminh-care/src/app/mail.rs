@@ -70,7 +70,7 @@ pub enum Msg {
     Cleaned { bytes: u64, declined: bool },
     Growth(Box<Growth>),
     /// Second copies of large files.
-    Spares(Vec<Spare>),
+    Spares(Arc<std::sync::atomic::AtomicBool>, Vec<Spare>),
     ScanEnded,
     Mess(String, usize),
     Analysed(String, Option<Box<Job>>),

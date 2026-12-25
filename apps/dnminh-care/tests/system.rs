@@ -130,7 +130,9 @@ fn trimming_gives_memory_back() {
     let mut look = || s.processes().into_iter().find(|p| p.pid == child.id()).expect("child in list");
     let (full, before) = (look(), memory::read());
     assert!(full.memory > 600 << 20, "{full:?}");
-    assert!(memory::trim(full.pid, full.created));
+    let reduced=memory::trim_measured(full.pid,full.created).unwrap();
+    println!("Working set reduction {} MB",reduced>>20);
+    assert!(reduced>500<<20);
     let t = std::time::Instant::now();
     for _ in 0..8 {
         std::thread::sleep(Duration::from_millis(300));
@@ -167,6 +169,12 @@ fn finds_second_copies_of_large_files() {
     assert!(found[0].kept.contains(r"\Phim\"), "{found:?}");
     assert_eq!(twins::find(&all, &mut known, false, &never), found, "remembered");
     assert!(known.holds(&found[0]));
+    assert!(twins::identical(&found[0].path, &found[0].kept, 700_000));
+    assert!(!twins::identical(&found[0].path, p.0.join(r"Phim\bản dựng.mp4").to_str().unwrap(), 700_000));
+    let letter = p.s().chars().next().unwrap();
+    let other = if letter == 'D' { 'C' } else { 'D' };
+    assert!(twins::find_in(&all, &mut known, true, &never, Some(other)).is_empty());
+    assert_eq!(twins::find_in(&all, &mut known, false, &never, Some(letter)), found);
 
     // As soon as the copy that stays is touched or gone, nothing may be removed on its account.
     let kept = PathBuf::from(&found[0].kept);
@@ -174,6 +182,21 @@ fn finds_second_copies_of_large_files() {
     assert!(!known.holds(&found[0]));
     fs::remove_file(&kept).unwrap();
     assert!(!known.holds(&found[0]));
+}
+
+#[test]
+fn local_drives_and_cached_cloud_exclusion() {
+    let drives = disk::drives();
+    println!("local: {:?}", drives.iter().map(|d| d.letter).collect::<Vec<_>>());
+    let system = std::env::var("SystemDrive").unwrap().chars().next().unwrap();
+    assert!(drives.iter().any(|d| d.letter == system));
+    let p = Place::new("cloud-scope");
+    p.put(r"OneDrive - Org\ignored.bin", b"synced", 4);
+    p.put(r"iCloudDrive\ignored.bin", b"synced", 4);
+    p.put(r"Google Drive\ignored.bin", b"synced", 4);
+    p.put(r"Downloads\kept.bin", b"ok", 4);
+    let (_, totals) = disk::measure(vec![p.s()], &Default::default(), 2).unwrap();
+    assert_eq!(totals, vec![2]);
 }
 
 #[test]
@@ -311,6 +334,40 @@ fn stored_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     out.extend(off.to_le_bytes());
     out.extend([0, 0]);
     out
+}
+
+#[test]
+fn smart_downloads_round_trip() {
+    let _com = Com::new();
+    let p = Place::new("pack");
+    let contents = stored_zip(&[("repo/skills/alpha/SKILL.md", b"hello"), ("repo/package.json", b"{}")]);
+    p.put(r"Chomre Download\caveman-main.zip", &contents, 9);
+    p.put(r"File nén\caveman-main.zip", &contents, 8);
+    p.put(r"Chomre Download\unfinished.zip.crdownload", b"part", 8);
+    p.put(r"AI\Skills\caveman-main.zip", b"existing", 15);
+    p.put(r"unrelated\ignore.zip", &contents, 12);
+    p.put("agent-swarm.zip", &stored_zip(&[("bundle/SKILL.md", b"example")]), 8);
+    p.put("PROMPT_CAI_DAT_CLAUDE.txt", b"prompt", 3);
+    p.put("repo-main.zip", &stored_zip(&[("repo/Cargo.toml", b"cargo")]), 8);
+    p.put("photo.zip", &stored_zip(&[("holiday/x.jpg", b"pic")]), 8);
+    let before = p.tree();
+    let rules = Rules::default();
+    let watch = organizer::Progress::default();
+    let mut j = organizer::analyse(&p.s(), &rules, 24, &watch).unwrap();
+    organizer::include_inboxes(&mut j, &rules, 24, &watch);
+    let todo = j.plan.decisions.into_iter().filter(|d| d.on).collect::<Vec<_>>();
+    assert_eq!(todo.len(), 6, "{todo:?}");
+    assert!(todo.iter().all(|d| d.action == Action::Move));
+    assert_eq!(todo.iter().filter(|d| d.dest == r"AI\Skills").count(), 3);
+    let result = organizer::run(&p.s(), &j.entries, &todo, false);
+    assert_eq!(result.moved, 6, "{result:?}");
+    assert_eq!(fs::read(p.0.join(r"AI\Skills\caveman-main.zip")).unwrap(), b"existing");
+    for d in [r"AI\Skills\agent-swarm.zip", r"AI\Prompts\PROMPT_CAI_DAT_CLAUDE.txt", r"Mã nguồn\repo-main.zip", r"Hình ảnh\photo.zip"]
+    {
+        assert!(p.0.join(d).is_file(), "{d}");
+    }
+    assert_eq!(organizer::undo(result.id).1, 0);
+    assert_eq!(p.tree(), before);
 }
 
 #[test]

@@ -31,7 +31,7 @@ pub fn drives() -> Vec<Drive> {
             .filter_map(|i| {
                 let letter = (b'A' + i) as char;
                 let root = super::W::new(&format!(r"{letter}:\"));
-                if GetDriveTypeW(root.p()) != 3 || is_alias(letter) {
+                if GetDriveTypeW(root.p()) != 3 || !is_local_volume(letter) {
                     return None;
                 }
                 let (mut free, mut total) = (0, 0);
@@ -42,12 +42,16 @@ pub fn drives() -> Vec<Drive> {
     }
 }
 
-/// A letter given to a folder with "subst" shows a drive that is already in the list.
-fn is_alias(letter: char) -> bool {
+/// DriveFS and other projected drives also report DRIVE_FIXED. Accept only Windows
+/// disk volume devices, excluding redirects, SUBST aliases and user-mode filesystems.
+fn is_local_volume(letter: char) -> bool {
     let mut b = [0u16; 512];
     // SAFETY: the buffer carries its length.
     let n = unsafe { QueryDosDeviceW(W::new(&format!("{letter}:")).p(), Some(&mut b)) } as usize;
-    n > 0 && super::from_wide(&b).starts_with(r"\??\")
+    if n == 0 { return false; }
+    let target = super::from_wide(&b).to_ascii_lowercase();
+    target.strip_prefix(r"\device\harddiskvolume")
+        .is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Without a moving head, many small reads at once cost no more than one.
@@ -135,11 +139,11 @@ impl Walk<'_> {
         let (mut n, mut b) = (0u64, 0u64);
         let base = dir.trim_end_matches('\\');
         each(dir, |i| {
-            if i.is_link() {
+            if i.is_link() || i.tag & 0xffff_0fff == 0x9000_001a {
                 return;
             }
             if i.is_dir() {
-                let skip = i.attrs & super::files::RECALL_ON_OPEN != 0
+                let skip = crate::core::personal::sync_folder(&i.name) || i.attrs & super::files::RECALL_ON_OPEN != 0
                     || windows_root && !WINDOWS_PARTS.contains(&i.name.to_lowercase().as_str());
                 if !skip {
                     subs.push(format!(r"{base}\{}", i.name));

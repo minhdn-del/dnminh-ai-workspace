@@ -198,7 +198,7 @@ pub fn is_theme_phrase(phrase: &str) -> bool {
 
 /// Every folder name the organiser may create on its own.
 pub fn is_own_folder(name: &str) -> bool {
-    Category::from_folder(name).is_some()
+    Category::from_folder(name).is_some() || matches!(name, "AI" | "Mã nguồn" | "Sao lưu")
 }
 
 #[cfg(test)]

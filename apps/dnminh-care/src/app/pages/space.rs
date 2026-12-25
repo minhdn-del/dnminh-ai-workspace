@@ -14,12 +14,13 @@ use std::sync::atomic::Ordering;
 
 pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     let mut h = head(&mut r);
-    let tabs = ["Đang phình", "Bản đồ", "File lớn", "Dọn rác"].map(str::to_owned);
+    let tabs = ["Đang phình", "Bản đồ", "Danh sách", "File lớn & trùng", "Dọn rác"].map(str::to_owned);
+    let order = [Disk::Growing, Disk::Map, Disk::List, Disk::Large, Disk::Junk];
     let w = ui.segments_width(&tabs);
-    if let Some(i) = ui.segments(key("space tabs"), h.left(w), &tabs, a.space_tab as usize) {
-        a.space_tab = Disk::ALL[i];
+    if let Some(i) = ui.segments(key("space tabs"), h.left(w), &tabs, order.iter().position(|t| *t == a.space_tab).unwrap_or(0)) {
+        a.space_tab = order[i];
     }
-    if a.space_tab == Disk::Map {
+    if matches!(a.space_tab, Disk::Map | Disk::List) {
         map::settle(a);
     }
     drives(a, ui, r.top(74.0));
@@ -27,6 +28,7 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     match a.space_tab {
         Disk::Growing => growing(a, ui, h, r),
         Disk::Map => map::draw(a, ui, h, r),
+        Disk::List => map::list(a, ui, h, r),
         Disk::Large => large(a, ui, h, r),
         Disk::Junk => rubbish(a, ui, h, r),
     }
@@ -42,9 +44,9 @@ fn drives(a: &mut App, ui: &mut Ui, r: Rect) {
     for (i, d) in d.iter().take(4).enumerate() {
         let b = Rect { x: r.x + i as f32 * (w + gap), w, ..r };
         ui.card(b);
-        if a.space_tab == Disk::Map && n > 1 {
+        if matches!(a.space_tab, Disk::Map | Disk::List | Disk::Large) && n > 1 {
             let me = key(("map of", d.letter));
-            let on = a.map.shows(d.letter);
+            let on = if a.space_tab == Disk::Large {a.set.duplicate_drive == Some(d.letter)} else {a.map.shows(d.letter)};
             let q = ui.touch(me, b);
             let v = ui.anim(me, if on { 1.0 } else if q.hover || q.focus { 0.45 } else { 0.0 }, 20.0);
             let accent = ui.t.accent;
@@ -52,7 +54,11 @@ fn drives(a: &mut App, ui: &mut Ui, r: Rect) {
                 ui.g.stroke(b, 16.0, accent.alpha(v), 1.6);
             }
             if q.click {
-                a.map = map::Map::of(d.letter);
+                if a.space_tab == Disk::Large {
+                    set_drive(a,ui, (!on).then_some(d.letter));
+                } else {
+                    a.map = map::Map::of(d.letter);
+                }
             }
         }
         let mut c = b.pad(18.0, 13.0);
@@ -110,10 +116,14 @@ pub fn first_scan(a: &App, ui: &mut Ui, r: Rect) {
     waiting(ui, r, "Đang đo ổ đĩa", &detail, scan_share(a));
 }
 
-fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
+fn growing(a: &mut App, ui: &mut Ui, mut h: Rect, mut r: Rect) {
     let periods = ["24 giờ".to_owned(), "7 ngày".to_owned(), "30 ngày".to_owned()];
     let at = a.period as usize;
     let w = ui.segments_width(&periods);
+    if h.w < w + 84.0 {
+        h = r.top(38.0);
+        r.skip(10.0);
+    }
     if let Some(i) = ui.segments(key("period"), h.tail(w), &periods, at) {
         a.period = [Period::Day, Period::Week, Period::Month][i];
         a.refresh_growth();
@@ -271,11 +281,17 @@ fn rubbish(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     ui.scroll_end(f);
 }
 
+enum FileInfo<'a> {
+    Age(&'a str),
+    Kept(&'a str),
+}
+
 /// Tick, picture, name, a line below, age and size of one large file.
-fn file_row(a: &mut App, ui: &mut Ui, b: Rect, path: &str, bytes: u64, note: &str, age: &str) {
+fn file_row(a: &mut App, ui: &mut Ui, b: Rect, path: &str, bytes: u64, note: &str, info: FileInfo<'_>) {
     let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
     let me = key(("big", path));
     let q = ui.row(me, b);
+    ui.hint(me ^ 78, b, q.hover, path);
     let on = a.big_on.contains(path);
     let mut c = b.pad(14.0, 0.0);
     let t = c.left(18.0).band(18.0);
@@ -289,10 +305,16 @@ fn file_row(a: &mut App, ui: &mut Ui, b: Rect, path: &str, bytes: u64, note: &st
     if ui.icon_button(me ^ 31, go, Icon::Folder, "Mở vị trí", Tone::Plain) {
         jobs::reveal(&a.mail, path.to_owned());
     }
+    if let FileInfo::Kept(other) = info {
+        let show = c.tail(32.0).band(32.0);
+        if ui.icon_button(me ^ 32, show, Icon::Copy, &format!("Mở bản giữ lại · {other}"), Tone::Plain) {
+            jobs::reveal(&a.mail, other.to_owned());
+        }
+    }
     c.tail(10.0);
     ui.text_right(&fmt::bytes(bytes), Font::Strong, c.tail(74.0), text);
     c.tail(16.0);
-    if !age.is_empty() {
+    if let FileInfo::Age(age) = info {
         ui.text_right(age, Font::Small, c.tail(104.0), muted);
         c.tail(20.0);
     }
@@ -303,10 +325,33 @@ fn file_row(a: &mut App, ui: &mut Ui, b: Rect, path: &str, bytes: u64, note: &st
     }
 }
 
-fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
+fn set_drive(a: &mut App, ui: &mut Ui, choice: Option<char>) {
+    if a.set.duplicate_drive != choice {
+        a.change(|s| s.duplicate_drive = choice);
+        a.compare_drive();
+        ui.scroll_to_top(key("big list"));
+    }
+}
+
+fn large(a: &mut App, ui: &mut Ui, mut h: Rect, mut r: Rect) {
+    scan_state(a, ui, &mut h);
+    let mut h = r.top(42.0);
+    r.skip(8.0);
+    let mut names = vec!["Tất cả ổ cục bộ".to_owned()];
+    names.extend(a.live.drives.iter().map(|d| format!("Chỉ ổ {}", d.letter)));
+    let value = a.set.duplicate_drive.map_or_else(|| names[0].clone(), |d| format!("Chỉ ổ {d}"));
+    let at = names.iter().position(|s| s == &value);
+    let (w, choice) = ui.select(key("scope"), h.x, h.y + h.h / 2.0, &value, &names, at);
+    if let Some(i) = choice {
+        set_drive(a, ui, i.checked_sub(1).and_then(|k| a.live.drives.get(k)).map(|d| d.letter));
+    }
+    h.left(w + 14.0);
     let all = a.big.iter().map(|b| (&b.0, b.1)).chain(a.spares.iter().map(|s| (&s.path, s.bytes)));
     let picked: Vec<(String, u64)> = all.filter(|b| a.big_on.contains(b.0)).map(|b| (b.0.clone(), b.1)).collect();
-    if !picked.is_empty() {
+    if a.trashing {
+        let b = h.tail(34.0);
+        busy(ui, b.x + 16.0, b.y + b.h / 2.0, 8.0, None);
+    } else if !picked.is_empty() {
         let (n, u) = size(picked.iter().map(|p| p.1).sum());
         let text = format!("Bỏ {} file · {n} {u}", picked.len());
         let w = ui.button_width(&text, Some(Icon::Trash));
@@ -315,23 +360,48 @@ fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
         }
         h.tail(8.0);
     }
-    scan_state(a, ui, &mut h);
+    let muted = ui.t.muted;
+    let note = if a.trashing {
+        "Đang kiểm tra lại trước khi đưa vào Thùng rác…"
+    } else if a.comparing.is_some() {
+        busy(ui, h.x + 10.0, h.y + h.h / 2.0, 7.0, None);
+        h.left(26.0);
+        "Đang so nội dung file…"
+    } else {
+        "So file từ 16 MB · Bỏ qua ổ đám mây"
+    };
+    ui.text(note, Font::Small, h, muted);
     let view = sheet(ui, r);
     let ready = a.growth.as_ref().is_some_and(|g| !g.is_empty());
     if !ready {
         return first_scan(a, ui, r);
     }
     if a.big.is_empty() && a.spares.is_empty() {
-        return empty(ui, r, Icon::Check, "Không có file lớn nào cần xem");
+        return empty(
+            ui,
+            r,
+            Icon::Check,
+            if a.comparing.is_some() {
+                "Đang kiểm tra file trùng…"
+            } else {
+                "Không thấy file lớn hoặc trùng trong phạm vi này"
+            },
+        );
     }
     let hour = (crate::sys::now() / 3600) as u32;
-    let (list, spares) = (a.big.clone(), a.spares.clone());
+    let (list, spares) = (std::mem::take(&mut a.big), std::mem::take(&mut a.spares));
     let mut f = ui.scroll(key("big list"), view);
     let dir = |p: &str, home: &str| fmt::crumbs(p.rsplit_once('\\').map_or("", |x| x.0), home);
     if !spares.is_empty() {
         if let Some(b) = f.take(42.0) {
             let n = spares.iter().filter(|s| a.big_on.contains(&s.path)).count();
-            let state = if n == 0 { Tick::Off } else if n < spares.len() { Tick::Some } else { Tick::On };
+            let state = if n == 0 {
+                Tick::Off
+            } else if n < spares.len() {
+                Tick::Some
+            } else {
+                Tick::On
+            };
             let mut c = b.pad(14.0, 0.0);
             if ui.tick(key("all spares"), c.left(18.0).band(18.0), state) {
                 for s in &spares {
@@ -358,7 +428,7 @@ fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
                 format!("còn bản ở {there}")
             };
             let note = format!("{here}  ·  {other}");
-            file_row(a, ui, b, &s.path, s.bytes, &note, "");
+            file_row(a, ui, b, &s.path, s.bytes, &note, FileInfo::Kept(&s.kept));
         }
     }
     if !list.is_empty() && list.len() + spares.len() > 1 {
@@ -368,18 +438,25 @@ fn large(a: &mut App, ui: &mut Ui, mut h: Rect, r: Rect) {
     for (path, bytes, written) in &list {
         let Some(b) = f.take(56.0) else { continue };
         let age = fmt::ago(hour.saturating_sub(*written) as i64 * 3600);
-        file_row(a, ui, b, path, *bytes, &dir(path, &a.home), &age);
+        file_row(a, ui, b, path, *bytes, &dir(path, &a.home), FileInfo::Age(&age));
     }
     ui.scroll_end(f);
+    a.big = list;
+    a.spares = spares;
 }
 
 /// Title and detail for the question before files go to the Recycle Bin.
-pub fn trash_sheet(items: Vec<(String, u64)>) -> Sheet {
+pub fn trash_sheet(items: Vec<(String, u64)>, spares: Vec<crate::sys::twins::Spare>) -> Sheet {
     let sum: u64 = items.iter().map(|i| i.1).sum();
     let title = if items.len() == 1 {
         format!("Bỏ {}?", items[0].0.rsplit('\\').next().unwrap_or(&items[0].0))
     } else {
         format!("Bỏ {} file?", items.len())
     };
-    Sheet::Trash { title, detail: format!("{} · vẫn lấy lại được từ Thùng rác", fmt::bytes(sum)), items }
+    let detail = if !spares.is_empty() {
+        format!("{} · Kiểm tra lại nội dung và giữ bản gốc", fmt::bytes(sum))
+    } else {
+        format!("{} · đưa vào Thùng rác", fmt::bytes(sum))
+    };
+    Sheet::Trash { title, detail, items, spares }
 }

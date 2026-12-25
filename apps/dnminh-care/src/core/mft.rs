@@ -324,18 +324,18 @@ impl Tally {
             let i = self.slot(number);
             let d = &mut self.dirs[i];
             (d.parent, d.name, d.security, d.known) = (*parent, text(name), f.security, true);
-            // A folder that is only online has nothing below it in the table anyway.
-            d.closed = link;
+            // Exclude synced trees even when their contents have been pinned locally.
+            d.closed = link || super::personal::sync_folder(&d.name)
+                || f.tag.is_some_and(|t| t & 0xffff_0fff == 0x9000_001a);
             return;
         }
         if link {
             return;
         }
         let (length, on_disk) = f.data.unwrap_or_default();
-        // Content that is not on this disk: marked so, or a cloud file with less on disk than
-        // it is long. Windows adds its marks for that only when a folder is listed.
+        // Exclude cloud provider tags even for cached files.
         let cloud = f.tag.is_some_and(|t| t & 0xFFFF_0FFF == 0x9000_001A);
-        if f.attrs & (OFFLINE | RECALL_ON_DATA) != 0 || cloud && on_disk.is_some_and(|d| d < length) {
+        if f.attrs & (OFFLINE | RECALL_ON_DATA) != 0 || cloud {
             return;
         }
         let mut bytes = length;

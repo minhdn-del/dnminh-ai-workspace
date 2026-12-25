@@ -230,6 +230,10 @@ fn why_here(b: &Bucket, all: &[Decision]) -> &'static str {
     let count = |r: Reason| b.items.iter().filter(|&&i| all[i].reason == r).count() * 2 > b.items.len();
     if count(Reason::Learned) {
         "theo lựa chọn trước của bạn"
+    } else if count(Reason::Contents) {
+        "theo nội dung file nén"
+    } else if count(Reason::Topic) {
+        "theo chủ đề"
     } else if count(Reason::Folder) {
         "thư mục bạn đã có"
     } else if count(Reason::Project) {
@@ -293,6 +297,12 @@ fn file_action(a: &mut App, ui: &mut Ui, j: &mut Job, i: usize, k: usize, bucket
             // Folders in use first, then the standard ones.
             let now = j.plan.decisions[i].dest.clone();
             let mut v: Vec<String> = buckets.iter().map(|b| b.dest.clone()).filter(|d| *d != now).take(9).collect();
+            use crate::core::pack;
+            for folder in [pack::SKILLS, pack::MCP, pack::PROMPTS, pack::CODE] {
+                if folder != now && !v.iter().any(|d| d == folder) {
+                    v.push(folder.to_owned());
+                }
+            }
             for c in category::ALL {
                 if v.len() < 13 && c.folder() != now && !v.iter().any(|d| d == c.folder()) {
                     v.push(c.folder().to_owned());

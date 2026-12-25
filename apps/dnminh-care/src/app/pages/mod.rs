@@ -173,7 +173,9 @@ fn app_actions(a: &App, g: &Group) -> Vec<(Do, MenuItem)> {
     let item = |icon, label: &str, danger| MenuItem { icon: Some(icon), label: label.to_owned(), danger };
     let mut v = Vec::new();
     if g.can_close() {
-        v.push((Do::Trim, item(Icon::Memory, "Thu gọn RAM", false)));
+        if !crate::core::relief::candidates(std::slice::from_ref(g),true).is_empty() {
+            v.push((Do::Trim, item(Icon::Memory, "Thu gọn RAM", false)));
+        }
         let kept = a.set.is_kept(&g.key);
         v.push((Do::Keep, item(Icon::Pin, if kept { "Bỏ giữ lại" } else { "Luôn giữ lại" }, false)));
     }

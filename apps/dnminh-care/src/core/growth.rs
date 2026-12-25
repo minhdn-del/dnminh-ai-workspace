@@ -221,6 +221,15 @@ impl Growth {
 
     /// What a drive or folder is made of. Broad folders such as AppData are looked through.
     pub fn makeup(&self, root: &str, limit: usize) -> Makeup {
+        self.children(root, Some(limit))
+    }
+
+    /// All tracked children, including those too small to have a readable tile.
+    pub fn listing(&self, root:&str) -> Makeup {
+        self.children(root,None)
+    }
+
+    fn children(&self,root:&str,limit:Option<usize>) -> Makeup {
         let Some(top) = self.tracks.get(root) else { return Makeup::default() };
         let mut kids: HashMap<&str, Vec<&str>> = HashMap::new();
         for path in self.tracks.keys().filter(|p| p.starts_with(root) && *p != root) {
@@ -241,7 +250,9 @@ impl Growth {
         }
         parts.sort_by(|a, b| b.1.now().cmp(&a.1.now()).then(a.0.cmp(b.0)));
         let floor = top.now() / 250;
-        parts.truncate(limit.min(parts.iter().take_while(|p| p.1.now() > floor).count()));
+        if let Some(n) = limit {
+            parts.truncate(n.min(parts.iter().take_while(|p| p.1.now() > floor).count()));
+        }
         let sum: u64 = parts.iter().map(|p| p.1.now()).sum();
         Makeup {
             parts: parts.into_iter().map(|(p, t)| Part { path: p.to_owned(), is_dir: t.dir, bytes: t.now(), open: kids.contains_key(p) }).collect(),
@@ -485,6 +496,9 @@ mod tests {
         let inner = g.makeup(r"C:\Users\an\Downloads", 40);
         assert_eq!((inner.parts.len(), inner.rest), (1, 21_000 * MB));
         assert_eq!(g.makeup(r"C:\", 2).parts.len(), 2);
+        let list=g.listing(r"C:\");
+        assert_eq!(list.parts.len(),5);
+        assert_eq!(list.parts.last().unwrap().bytes,60*MB);
         assert_eq!(g.enter(r"C:\Users\an\Downloads"), r"C:\Users\an\Downloads");
         assert_eq!(g.makeup(r"E:\", 9), Makeup::default());
         assert_eq!(g.files().count(), 2);

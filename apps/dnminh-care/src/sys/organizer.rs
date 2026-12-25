@@ -4,11 +4,11 @@ use super::files::{self, Item};
 use super::reg::{Key, HKCU, HKLM};
 use super::twins::hash;
 use super::{data_dir, long, now, now_ms, recycle};
-use crate::core::category::{self, Category};
+use crate::core::category;
 use crate::core::journal::{self, Record, Step, Writer};
 use crate::core::organize::{self, Action, Decision, Entry, Facts, Options, Plan, Rules, Twins, Why};
 use crate::core::text::{fold, split_ext};
-use crate::core::{store, zip};
+use crate::core::{pack, rar, store, zip};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::os::windows::fs::MetadataExt;
@@ -104,7 +104,7 @@ fn sorted_files(root: &str, dirs: &[&str], out: &mut Vec<(String, u64)>) {
 /// Groups byte-identical files. Only files that share a size are ever read.
 fn twins(root: &str, entries: &[Entry], p: &Progress) -> Vec<Twins> {
     let own: Vec<&str> =
-        entries.iter().filter(|e| e.is_dir && Category::from_folder(&e.name).is_some()).map(|e| e.name.as_str()).collect();
+        entries.iter().filter(|e| e.is_dir && !e.hidden && !e.cloud && category::is_own_folder(&e.name)).map(|e| e.name.as_str()).collect();
     let mut sorted = Vec::new();
     sorted_files(root, &own, &mut sorted);
 
@@ -174,7 +174,7 @@ fn size_of(path: &str) -> Option<u64> {
 }
 
 /// Has this archive already been unpacked next to itself?
-fn extracted(root: &str, entries: &[Entry], i: usize) -> Option<(String, bool)> {
+fn extracted(root: &str, entries: &[Entry], i: usize, packages: &mut HashMap<usize, &'static str>) -> Option<(String, bool)> {
     let e = &entries[i];
     let (stem, ext) = split_ext(&e.name);
     let folder = |name: &str| {
@@ -185,6 +185,13 @@ fn extracted(root: &str, entries: &[Entry], i: usize) -> Option<(String, bool)> 
         "zip" => {
             let mut f = File::open(long(&at(root, &e.name))).ok()?;
             let list = zip::list(&mut f).ok().filter(|l| !l.is_empty() && l.len() <= 50_000)?;
+            if let Some(folder) = pack::contents(list.iter().map(|x| x.path.as_str())) {
+                packages.insert(i, folder);
+            }
+            // Untrusted member names must never become absolute or parent paths.
+            if list.iter().any(|x| x.path.contains(':') || x.path.split('/').any(|p| p.is_empty() || matches!(p, "." | ".."))) {
+                return None;
+            }
             let mut tries: Vec<String> = folder(stem).into_iter().collect();
             let (clean, _) = organize::strip_copy_mark(stem);
             tries.extend(folder(clean));
@@ -205,6 +212,14 @@ fn extracted(root: &str, entries: &[Entry], i: usize) -> Option<(String, bool)> 
             loose.then(|| (list[0].path.clone(), true))
         }
         "rar" | "7z" | "tar" | "tgz" | "gz" | "bz2" | "xz" => {
+            if ext == "rar" {
+                let f = File::open(long(&at(root, &e.name))).ok()?;
+                if let Some(names) = rar::names(std::io::BufReader::new(f)) {
+                    if let Some(folder) = pack::contents(names.iter().map(String::as_str)) {
+                        packages.insert(i, folder);
+                    }
+                }
+            }
             // Contents cannot be compared cheaply, so this is only ever a suggestion.
             let name = stem.strip_suffix(".tar").unwrap_or(stem);
             let name = name.strip_suffix(".part1").or_else(|| name.strip_suffix(".part01")).unwrap_or(name);
@@ -293,8 +308,10 @@ pub fn analyse(root: &str, rules: &Rules, fresh_hours: u32, p: &Progress) -> Opt
         return None;
     }
     for i in 0..entries.len() {
-        if !entries[i].is_dir && !entries[i].hidden && !entries[i].cloud {
-            if let Some(x) = extracted(root, &entries, i) {
+        p.part.store((900+95*i/total) as u32,Ordering::Relaxed);
+        if p.cancel.load(Ordering::Relaxed) { return None; }
+        if !entries[i].is_dir && !entries[i].hidden && !entries[i].cloud && !entries[i].locked {
+            if let Some(x) = extracted(root, &entries, i, &mut facts.packages) {
                 facts.extracted.insert(i, x);
             }
         }
@@ -302,6 +319,85 @@ pub fn analyse(root: &str, rules: &Rules, fresh_hours: u32, p: &Progress) -> Opt
     p.part.store(1000, Ordering::Relaxed);
     let plan = organize::plan(&entries, &facts, rules, &Options { now: now(), fresh_hours });
     Some(Job { root: root.to_owned(), entries, plan })
+}
+
+/// Manual preview can reclaim bundles already sorted by extension in Downloads.
+/// Only one level of download inboxes is inspected. Never add a deletion here.
+pub fn include_inboxes(job: &mut Job, rules: &Rules, fresh_hours: u32, p: &Progress) {
+    let mut incoming = vec![];
+    let mut facts = Facts::default();
+    let mut sources = vec![];
+    for dir in job.entries.iter().filter(|d| d.is_dir && !d.hidden && !d.cloud) {
+        let key = fold(&dir.name);
+        if !matches!(key.as_str(), "file nen" | "compressed" | "downloads" | "download" | "archives")
+            && !key.ends_with(" download")
+            && !key.ends_with(" downloads")
+        {
+            continue;
+        }
+        let base = at(&job.root, &dir.name);
+        if !is_allowed(&base) {
+            continue;
+        }
+        for i in files::list(&base) {
+            if p.cancel.load(Ordering::Relaxed) {
+                return;
+            }
+            if i.is_dir() || i.is_link() || i.is_hidden() || i.is_online() || i.size == 0 {
+                continue;
+            }
+            let (_, ext) = split_ext(&i.name);
+            if !matches!(ext.as_str(), "zip" | "rar" | "7z" | "md" | "txt" | "json") {
+                continue;
+            }
+            let path = at(&base, &i.name);
+            if files::is_locked(&path) {
+                continue;
+            }
+            let k = incoming.len();
+            incoming.push(Entry {
+                name: i.name,
+                size: i.size,
+                created: i.created,
+                modified: i.modified,
+                accessed: i.accessed,
+                ..Default::default()
+            });
+            sources.push(&dir.name);
+            if matches!(ext.as_str(), "zip" | "rar") {
+                // These already-filed archives are only candidates for moving.
+                let Ok(file) = File::open(long(&path)) else { continue };
+                let topic = if ext == "zip" {
+                    zip::list(&mut std::io::BufReader::new(file))
+                        .ok()
+                        .and_then(|names| pack::contents(names.iter().map(|x| x.path.as_str())))
+                } else {
+                    rar::names(std::io::BufReader::new(file)).and_then(|names| pack::contents(names.iter().map(String::as_str)))
+                };
+                if let Some(topic) = topic {
+                    facts.packages.insert(k, topic);
+                }
+            }
+        }
+    }
+    let plan = organize::plan(&incoming, &facts, rules, &Options { now: now(), fresh_hours });
+    let mut add = Vec::new();
+    for mut d in plan.decisions {
+        if d.action != Action::Move
+            || !matches!(d.reason, organize::Reason::Contents | organize::Reason::Topic | organize::Reason::Learned)
+        {
+            continue;
+        }
+        let mut e = incoming[d.entry].clone();
+        if d.dest.eq_ignore_ascii_case(sources[d.entry]) {
+            continue;
+        }
+        e.name = at(sources[d.entry], &e.name);
+        d.entry = job.entries.len() + add.len();
+        add.push(e);
+        job.plan.decisions.push(d);
+    }
+    job.entries.extend(add);
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -316,9 +412,14 @@ pub struct Outcome {
 }
 
 fn unchanged(root: &str, e: &Entry) -> bool {
+    if let Some((sub, _)) = e.name.split_once('\\') {
+        if !std::fs::symlink_metadata(long(&at(root, sub))).is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0) {
+            return false;
+        }
+    }
     match std::fs::symlink_metadata(long(&at(root, &e.name))) {
         Ok(m) if e.is_dir => m.is_dir(),
-        Ok(m) => m.is_file() && m.len() == e.size,
+        Ok(m) => m.is_file() && m.len() == e.size && (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() <= 2,
         Err(_) => false,
     }
 }
@@ -331,7 +432,7 @@ fn still_needless(root: &str, e: &Entry, w: &Why) -> bool {
         return false;
     }
     match w {
-        Why::Duplicate(other) => size_of(&at(root, other)) == Some(e.size) && !other.eq_ignore_ascii_case(&e.name),
+        Why::Duplicate(other) => super::twins::identical(&at(root,&e.name), &at(root,other),e.size),
         Why::Extracted(to) => files::exists(&at(root, to)),
         Why::Empty if e.is_dir => {
             let mut any = false;
@@ -391,7 +492,8 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool) -> Outc
         }
         let dir = at(root, &d.dest);
         let used = taken.entry(d.dest.to_lowercase()).or_insert_with(|| files::list(&dir).into_iter().map(|i| i.name.to_lowercase()).collect());
-        let name = organize::free_name(&e.name, |n| used.contains(&n.to_lowercase()));
+        let leaf = e.name.rsplit('\\').next().unwrap_or(&e.name);
+        let name = organize::free_name(leaf, |n| used.contains(&n.to_lowercase()));
         let (from, to) = (at(root, &e.name), at(&dir, &name));
         match files::rename(&from, &to) {
             Ok(()) => {

@@ -675,6 +675,38 @@ mod tests {
     }
 
     #[test]
+    fn relief_ranks_idle_apps_and_spares_recent_or_busy_work() {
+        use crate::core::relief::candidates;
+        let mut idle = run(&[p(99, 1, r"C:\Apps\idle.exe", 160)]).remove(0);
+        idle.state = State::Idle;
+        idle.verdict = Verdict::Optional;
+        idle.role = None;
+        idle.unused = Some(1200);
+        let mut large = idle.clone();
+        large.memory = 900 * MB;
+        let mut playing = large.clone();
+        playing.state = State::Playing;
+        let mut syncing = large.clone();
+        syncing.role = Some(Role::Cloud);
+        let mut pinned = large.clone();
+        pinned.kept = true;
+        let mut active = large.clone();
+        active.state = State::Active;
+        let mut recent = large.clone();
+        recent.unused = Some(2);
+        let mut busy = large.clone();
+        busy.io = 1024 * 1024;
+        let mut worker = large.clone();
+        worker.role = Some(Role::Remote);
+        let groups = [idle, playing, syncing, pinned, active, recent, busy, worker, large];
+        for asked in [false, true] {
+            let chosen = candidates(&groups, asked);
+            assert_eq!(chosen.len(), 2);
+            assert_eq!(chosen[0].memory, 900 * MB);
+        }
+    }
+
+    #[test]
     fn trims_only_what_is_not_being_used() {
         let mut open = p(10, 1, CHROME, 900);
         open.window = true;

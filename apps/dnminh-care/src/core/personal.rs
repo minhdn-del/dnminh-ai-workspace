@@ -5,6 +5,32 @@ use super::organize::strip_copy_mark;
 use super::places::{self, Advice};
 use super::text::split_ext;
 
+/// Even pinned local copies in a sync folder can propagate a deletion to other devices.
+pub fn sync_folder(name: &str) -> bool {
+    if name.len() < 7 {
+        return false;
+    }
+    let n = name.to_ascii_lowercase();
+    matches!(
+        n.as_str(),
+        "onedrive" | "google drive" | "googledrive" | "my drive" | "icloud drive" | "iclouddrive" | "icloud photos" | "dropbox"
+    ) || n.starts_with("onedrive - ")
+        || n.starts_with("google drive (")
+        || n.ends_with(" - google drive")
+}
+
+pub fn in_scope(path: &str, drives: &[char], selected: Option<char>) -> bool {
+    let Some((root, rel)) = path.split_once(r":\") else {
+        return false;
+    };
+    let Some(letter) = root.chars().next().filter(|_| root.len() == 1) else {
+        return false;
+    };
+    drives.contains(&letter)
+        && selected.is_none_or(|d| d == letter)
+        && !rel.split('\\').any(|s| sync_folder(s) || matches!(s, "." | ".."))
+}
+
 /// Folders whose files belong to programs, however large and familiar they look.
 const PROGRAMS: &[&str] = &[
     "appdata", "program files", "program files (x86)", "programdata", "windows", "windows.old", "windowsapps", "recovery",
@@ -113,6 +139,23 @@ pub fn keeper(paths: &[&str]) -> usize {
 mod tests {
     use super::*;
     const HOME: &str = r"C:\Users\Minh";
+
+    #[test]
+    fn scope_excludes_virtual_and_synced_files() {
+        let drives = ['C', 'D'];
+        for path in [
+            r"G:\My Drive\clip.mp4",
+            r"H:\file.zip",
+            r"D:\iCloudDrive\a.mp4",
+            r"C:\Users\An\OneDrive - Org\b.zip",
+            r"D:\Google Drive\a.mp4",
+        ] {
+            assert!(!in_scope(path, &drives, None), "{path}");
+        }
+        assert!(in_scope(r"D:\Video\clip.mp4", &drives, None));
+        assert!(!in_scope(r"D:\Video\clip.mp4", &drives, Some('C')));
+        assert!(in_scope(r"D:\Video\clip.mp4", &drives, Some('D')));
+    }
 
     #[test]
     fn parts_of_programs_are_never_offered() {
