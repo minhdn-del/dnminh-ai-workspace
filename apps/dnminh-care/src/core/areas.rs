@@ -1287,7 +1287,6 @@ mod tests {
             ("Receipt-1111-2222-3333.pdf", "Hoá đơn, thuế"),
             ("BC Chi Tiết Công Nợ Q1.pdf", "Công nợ, báo cáo"),
             ("Báo Cáo Thu Chi.xlsx", "Công nợ, báo cáo"),
-            ("du-lieu-tho.xlsx", "Công nợ, báo cáo"),
             ("HO SO NANG LUC - ABC - 2022.pdf", "Hồ sơ thầu, năng lực"),
             ("Đơn dự thầu.pdf", "Hồ sơ thầu, năng lực"),
             ("DKKD Cty ABC.pdf", "Đăng ký kinh doanh, uỷ quyền"),
@@ -1394,6 +1393,47 @@ mod tests {
         let v = b.classify_dir(&dir("abc"), &inner(&["1.jpg", "hop dong.pdf", "x.qqq", "y.qqq"]));
         assert!(b.is_waiting(&v));
         assert!(b.is_waiting(&b.classify_dir(&dir("abc"), &[])));
+    }
+
+    #[test]
+    fn a_name_that_says_little_is_not_stretched_into_a_guess() {
+        let b = book();
+        let go = |name: &str, host: &str| home(&b, &from(name, host));
+        // A spreadsheet is a file type, not a kind of work: without a telling word it waits,
+        // and the weak rule is offered as a hint.
+        for n in ["du-lieu-tho.xlsx", "Bang vao du lieu.xlsx", "usage_2026-08-10.csv", "Ke hoach thang 3.docx", "Danh sach nhan vien.xlsx"]
+        {
+            assert_eq!(at(n), "Chờ xếp", "{n}");
+        }
+        assert_eq!(b.classify(&file("du-lieu-tho.xlsx")).why, "chưa đủ chắc: có thể thuộc Công ty & giấy tờ (là tệp .xlsx)");
+        assert_eq!(go("Bang theo doi.xlsx", "doc-0a-1b-sheets.googleusercontent.com"), "Chờ xếp");
+        assert_eq!(at("Bao cao cong no quy 1.xlsx"), r"Công ty & giấy tờ\Công nợ, báo cáo");
+        // "Manifest" on a picture is a screenshot of something, and "container" in the name of
+        // a package is a word of software as often as of shipping.
+        assert_eq!(at("app-manifest.png"), r"Ảnh, Video\Ảnh khác");
+        assert_eq!(at("cargo manifest 12.pdf"), r"Hồ sơ nhập khẩu\Chứng từ chưa rõ cont");
+        assert_eq!(at("CargoContainer_UI_PRO_PACKAGE.zip"), "Chờ xếp");
+        assert_eq!(at("cont 2.pdf"), r"Hồ sơ nhập khẩu\Chứng từ chưa rõ cont");
+        // An office's site says "paperwork" only for papers; a signing tool from the customs site is software.
+        assert_eq!(go("123456789012.svg", "motcua.example.gov.vn"), r"Ảnh, Video\Ảnh khác");
+        assert_eq!(go("ket-qua.pdf", "motcua.example.gov.vn"), r"Công ty & giấy tờ\Đăng ký kinh doanh, uỷ quyền");
+        assert_eq!(go("eSign_v20260101.zip", "dksd.customs.gov.vn"), r"Phần mềm cài máy\Thuế, hải quan, chữ ký số");
+        assert_eq!(go("Bieu thue 2026.xlsx", "www.customs.gov.vn"), r"Hồ sơ nhập khẩu\Hãng tàu, biểu mẫu");
+        // Icons made for an app are part of that work, not a photo album.
+        let pack = Item { name: "APP_ICON_SET_MAU_V2.zip", host: "chatgpt.com", pack: Some("image"), ..Default::default() };
+        assert_eq!(home(&b, &pack), r"Hệ thống & App\Chưa rõ sản phẩm");
+        assert_eq!(home(&b, &Item { name: "anh-di-choi.zip", pack: Some("image"), ..Default::default() }), r"Ảnh, Video\Ảnh khác");
+        // A folder named after a screenshot tool holds screenshots, whatever they show.
+        let shots: Vec<Inner> =
+            ["screencapture-nwd-1.pdf", "screencapture-nwd-2.pdf"].iter().map(|n| Inner { name: (*n).to_owned(), is_dir: false }).collect();
+        assert_eq!(
+            b.dest(&b.classify_dir(&Item { name: "FireShot", is_dir: true, ..Default::default() }, &shots), ""),
+            r"Ảnh, Video\Ảnh chụp màn hình"
+        );
+        assert_eq!(at("Adobe.Acrobat.XI.Pro.11.zip"), r"Phần mềm cài máy\Văn phòng, PDF");
+        assert_eq!(at("Adobe Photoshop 2026.zip"), r"Phần mềm cài máy\Đồ hoạ, video");
+        // The checksum of a release whose archive is gone is still part of that release.
+        assert_eq!(at("NWD_RELEASE_20260102030405_abc1234.zip.sha256"), r"Hệ thống & App\Northwind Docs\Bản cài");
     }
 
     #[test]

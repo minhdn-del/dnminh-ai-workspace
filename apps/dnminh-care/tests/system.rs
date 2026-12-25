@@ -357,7 +357,7 @@ fn sample_book() -> Book {
 }
 
 fn sort_job(p: &Place, rules: &Rules, fresh_hours: u32, browser: &[String]) -> organizer::Job {
-    organizer::analyse_with(&p.s(), rules, Arc::new(sample_book()), fresh_hours, browser, &organizer::Progress::default()).unwrap()
+    organizer::analyse_with(&p.s(), rules, Arc::new(sample_book()), fresh_hours, browser, true, &organizer::Progress::default()).unwrap()
 }
 
 /// Where the plan sends an item, by its name.
@@ -755,6 +755,165 @@ fn the_plan_can_be_written_out_without_doing_anything() {
         (all["tong"]["xep"].as_u64(), all["tong"]["de_yen"].as_u64(), all["tinh_ca_tep_moi"].as_bool()),
         (Some(4), Some(0), Some(true))
     );
+    assert_eq!(p.tree(), before);
+}
+
+/// Runs the app itself with these arguments, its data kept in `data`. Returns the exit code and what it printed.
+fn care(data: &Place, args: &[&str]) -> (i32, serde_json::Value) {
+    let out = Command::new(env!("CARGO_BIN_EXE_dnminh-care")).args(args).env("DNMINH_CARE_DATA", data.s()).output().unwrap();
+    (out.status.code().unwrap_or(-1), serde_json::from_slice(&out.stdout).unwrap_or(serde_json::Value::Null))
+}
+
+/// Files below a folder that are somebody's, not the look this app gives a folder.
+fn count_files(dir: &Path) -> usize {
+    fs::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .map(|e| if e.path().is_dir() { count_files(&e.path()) } else { !folder_icon::is_mark(e.file_name().to_str().unwrap()) as usize })
+        .sum()
+}
+
+#[test]
+fn a_whole_folder_is_tidied_without_a_window_and_comes_back_exactly() {
+    let p = Place::new("apply");
+    let data = Place::new("apply-data");
+    let outside = Place::new("apply-src");
+    for i in 0..40 {
+        p.put(&format!("Hợp đồng số {i} giai đoạn 2.pdf"), format!("contract {i}").as_bytes(), 30);
+        p.put(&format!(r"Chomre Download\BL_TESU1002005_bản_{i}.pdf"), format!("bill {i}").as_bytes(), 30);
+        p.put(&format!("Ảnh chụp đám cưới {i}.jpg"), format!("jpeg {i}").as_bytes(), 30);
+    }
+    for i in 0..20 {
+        // Folders with folders in them, and names nobody can place.
+        p.put(&format!(r"Thư mục dự án {i}\con\cháu\tệp {i}.txt"), b"deep", 30);
+        p.put(&format!(r"Thư mục dự án {i}\ghi chú.txt"), b"note", 30);
+        age_dir(&p.0.join(format!("Thư mục dự án {i}")), 30);
+        p.put(&format!("không rõ {i}.bin"), format!("? {i}").as_bytes(), 30);
+    }
+    for i in 0..15 {
+        // The same bytes twice, under the name a browser gives a second download.
+        p.put(&format!("Bảng kê {i}.xlsx"), format!("same sheet {i:04}").as_bytes(), 40);
+        p.put(&format!(r"Chomre Download\Bảng kê {i} (1).xlsx"), format!("same sheet {i:04}").as_bytes(), 30);
+    }
+    for v in 10..18 {
+        p.put(&format!("dnminh-care-1.{v}.0-win-x64.zip"), format!("build {v}").as_bytes(), 60 - v);
+    }
+    for i in 0..10 {
+        p.put(&format!(r"Tài liệu\Hóa đơn\Hóa đơn điện tháng {i}.pdf"), format!("invoice {i}").as_bytes(), 50);
+        p.put(&format!(r"File nén\gói lưu {i}.zip"), format!("zip {i}").as_bytes(), 50);
+    }
+    for i in 0..5 {
+        p.put(&format!("{} {i}.pdf", "tên rất dài ".repeat(16)), format!("long {i}").as_bytes(), 30);
+    }
+    p.put("invoice (1).pdf", b"one", 30);
+    p.put("invoice (2).pdf", b"two!", 30);
+    // Things that must stay exactly where they are.
+    p.put("~$Hợp đồng.docx", b"lock", 30);
+    p.put("đang ghi.tmp", b"temp", 30);
+    p.put("phim.mkv.crdownload", b"half", 30);
+    p.put("rỗng.txt", b"", 30);
+    p.put("vừa tải.pdf", b"new", 0);
+    p.put(r"Telegram Desktop\riêng tư.pdf", b"private", 30);
+    fs::create_dir(p.0.join("New folder")).unwrap();
+    for d in ["Telegram Desktop", "New folder"] {
+        age_dir(&p.0.join(d), 30);
+    }
+    // A second name for a file that also lives elsewhere, as in a rehearsal copy made of hard links.
+    let original = outside.put("bản gốc.pdf", b"shared bytes of a contract", 30);
+    fs::hard_link(&original, p.0.join("Hợp đồng liên kết cứng.pdf")).unwrap();
+
+    let before = p.tree();
+    let files = count_files(&p.0);
+    assert!(before.len() > 300, "{}", before.len());
+    let report = data.0.join("báo cáo.json");
+    let root = p.s();
+    let inbox = format!(r"{root}\Chomre Download");
+
+    // Writing the plan out changes nothing.
+    let plan = data.0.join("kế hoạch.json");
+    assert_eq!(care(&data, &["--sort-plan", plan.to_str().unwrap(), "--sort-root", &root, "--inbox", &inbox]).0, 0);
+    let planned: serde_json::Value = serde_json::from_slice(&fs::read(&plan).unwrap()).unwrap();
+    assert_eq!(
+        (planned["goc"].as_str(), planned["hop_den"][0].as_str(), planned["tong"]["ban_trung"].as_u64()),
+        (Some(root.as_str()), Some(inbox.as_str()), Some(15))
+    );
+    assert_eq!(p.tree(), before);
+
+    let (code, said) =
+        care(&data, &["--sort-apply", "--all", "--sort-root", &root, "--inbox", &inbox, "--report", report.to_str().unwrap()]);
+    assert_eq!(code, 0, "{said}");
+    assert_eq!(said, serde_json::from_slice::<serde_json::Value>(&fs::read(&report).unwrap()).unwrap(), "the file holds what was printed");
+    let id = said["ma_nhat_ki"].as_i64().unwrap();
+    let moved = said["da_chuyen"]["tong"].as_u64().unwrap();
+    assert!(id > 0 && said["loi"].is_null());
+    assert_eq!(
+        (said["vao_thung_rac"].as_u64(), said["da_chuyen"]["thu_muc"].as_u64(), said["ke_hoach"]["ban_trung_de_rieng"].as_u64()),
+        (Some(0), Some(20), Some(15))
+    );
+    assert_eq!((moved, said["bo_qua"].as_u64(), said["thu_muc_cu_rong_da_go"].as_u64()), (227, Some(0), Some(3)), "{said}");
+    // Not one file fewer, not one more.
+    assert_eq!(count_files(&p.0), files);
+    // Copies wait for the owner under their own names; the newest builds are at hand, the rest set apart.
+    let in_dir = |rel: &str| {
+        fs::read_dir(p.0.join(rel)).unwrap().flatten().filter(|e| !folder_icon::is_mark(e.file_name().to_str().unwrap())).count()
+    };
+    assert_eq!(
+        (in_dir(r"Chờ xếp\Bản trùng"), in_dir(r"Hệ thống & App\DNMINH Care\Bản cài"), in_dir(r"Hệ thống & App\DNMINH Care\Bản cũ")),
+        (15, 3, 5)
+    );
+    assert!(
+        p.0.join(r"Chờ xếp\Bản trùng\Bảng kê 3 (1).xlsx").is_file()
+            && p.0.join(r"Hệ thống & App\DNMINH Care\Bản cài\dnminh-care-1.17.0-win-x64.zip").is_file()
+    );
+    assert!(p.0.join(r"Chờ xếp\Thư mục dự án 7\con\cháu\tệp 7.txt").is_file());
+    assert!(
+        p.0.join(r"Công ty & giấy tờ\Hợp đồng").join(format!("{} 4.pdf", "tên rất dài ".repeat(16))).is_file()
+            || p.0.join("Chờ xếp").join(format!("{} 4.pdf", "tên rất dài ".repeat(16))).is_file()
+    );
+    // The other name of a hard-linked file is untouched, and both still are one file.
+    assert_eq!(fs::read(&original).unwrap(), b"shared bytes of a contract");
+    let linked = p.0.join(r"Công ty & giấy tờ\Hợp đồng\Hợp đồng liên kết cứng.pdf");
+    assert_eq!(fs::read(&linked).unwrap(), b"shared bytes of a contract");
+    fs::write(&linked, b"SHARED BYTES OF A CONTRACT").unwrap();
+    assert_eq!(fs::read(&original).unwrap(), b"SHARED BYTES OF A CONTRACT", "written through one name, read through the other");
+    age(&linked, 30);
+    // What a program is using, what was half downloaded, what is new and what a chat app keeps: all in place.
+    for stay in [
+        "~$Hợp đồng.docx",
+        "đang ghi.tmp",
+        "phim.mkv.crdownload",
+        "rỗng.txt",
+        r"Telegram Desktop\riêng tư.pdf",
+        "New folder",
+        "Chomre Download",
+    ] {
+        assert!(p.0.join(stay).exists(), "{stay}");
+    }
+    assert!(!p.0.join("Tài liệu").exists() && !p.0.join("File nén").exists());
+
+    // Asked again, it finds nothing to do.
+    let (code, again) = care(&data, &["--sort-apply", "--all", "--keep-dupes", "--sort-root", &root, "--inbox", &inbox]);
+    assert_eq!((code, again["da_chuyen"]["tong"].as_u64(), again["ma_nhat_ki"].as_i64()), (0, Some(0), Some(0)), "{again}");
+
+    // Taken back, the folder is what it was: every path, every size, no folder or icon left behind.
+    let (code, undone) = care(&data, &["--sort-undo", "last"]);
+    assert_eq!(
+        (code, undone["ma_nhat_ki"].as_i64(), undone["da_tra_ve_cho_cu"].as_u64(), undone["khong_tra_duoc"].as_u64()),
+        (0, Some(id), Some(moved), Some(0)),
+        "{undone}"
+    );
+    assert_eq!(p.tree(), before);
+    assert_eq!(fs::read(&original).unwrap(), b"SHARED BYTES OF A CONTRACT");
+
+    // Nothing left to take back; a number that is no record; an argument that is missing.
+    assert_eq!(care(&data, &["--sort-undo", "last"]).0, 1);
+    assert_eq!(care(&data, &["--sort-undo", "12345"]).0, 1);
+    assert_eq!((care(&data, &["--sort-undo"]).0, care(&data, &["--sort-plan", "--all"]).0), (2, 2));
+    // Without --all the new file waits its time; by record number works as well as "last".
+    let (code, later) = care(&data, &["--sort-apply", "--sort-root", &root, "--inbox", &inbox]);
+    assert_eq!((code, later["da_chuyen"]["tong"].as_u64()), (0, Some(moved - 1)), "{later}");
+    assert!(p.0.join("vừa tải.pdf").is_file());
+    assert_eq!(care(&data, &["--sort-undo", &later["ma_nhat_ki"].to_string()]).0, 0);
     assert_eq!(p.tree(), before);
 }
 

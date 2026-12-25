@@ -322,6 +322,8 @@ struct Scan<'a> {
     fresh: i64,
     /// Download folders named by browsers, lowercase.
     browser: Vec<String>,
+    /// Whether a folder called "Downloads" or the like is opened without being named.
+    by_name: bool,
     entries: Vec<Entry>,
     inside: HashMap<usize, Vec<Inner>>,
     inboxes: Vec<String>,
@@ -340,7 +342,7 @@ impl Scan<'_> {
                 // waits. A folder of an earlier version that has an area's name is opened too.
                 return if area == b.waiting() || b.is_legacy(rel) { Role::Open } else { Role::Own };
             }
-            if b.is_inbox_name(name) {
+            if self.by_name && b.is_inbox_name(name) {
                 return Role::Open;
             }
         }
@@ -364,9 +366,14 @@ impl Scan<'_> {
             let rel = if dir.is_empty() { i.name.clone() } else { format!(r"{dir}\{}", i.name) };
             let hidden = i.is_hidden() || i.is_link();
             if i.is_dir() && !hidden && !i.is_online() && !self.book.is_chat(&i.name) && !is_full(dir) {
-                if area.is_some_and(|a| {
-                    self.book.product_area() == Some(a) || self.book.areas[a].subs.iter().any(|s| fold(s) == fold(&i.name))
-                }) {
+                // So are the two folders of the waiting area where copies and installers are set aside.
+                let aside = area == Some(self.book.waiting())
+                    && [organize::DUPLICATES, organize::INSTALLED].iter().any(|n| fold(n) == fold(&i.name));
+                if aside
+                    || area.is_some_and(|a| {
+                        self.book.product_area() == Some(a) || self.book.areas[a].subs.iter().any(|s| fold(s) == fold(&i.name))
+                    })
+                {
                     continue;
                 }
                 match self.role(&rel, &i.name, dir.is_empty()) {
@@ -490,11 +497,20 @@ pub fn analyse(root: &str, rules: &Rules, book: Arc<Book>, fresh_hours: u32, p: 
     let downloads = files::downloads().is_some_and(|d| d.trim_end_matches('\\').eq_ignore_ascii_case(root.trim_end_matches('\\')));
     // Browsers only matter for the folder downloads land in.
     let browser: Vec<String> = if downloads { super::browsers::download_dirs() } else { Vec::new() };
-    analyse_with(root, rules, book, fresh_hours, &browser, p)
+    analyse_with(root, rules, book, fresh_hours, &browser, true, p)
 }
 
 /// The same, with the download folders of browsers given rather than looked up.
-pub fn analyse_with(root: &str, rules: &Rules, book: Arc<Book>, fresh_hours: u32, browser: &[String], p: &Progress) -> Option<Job> {
+/// `by_name` also opens folders that are only called "Downloads" or the like.
+pub fn analyse_with(
+    root: &str,
+    rules: &Rules,
+    book: Arc<Book>,
+    fresh_hours: u32,
+    browser: &[String],
+    by_name: bool,
+    p: &Progress,
+) -> Option<Job> {
     if !is_allowed(root) {
         return None;
     }
@@ -510,6 +526,7 @@ pub fn analyse_with(root: &str, rules: &Rules, book: Arc<Book>, fresh_hours: u32
         entries: Vec::new(),
         inside: HashMap::new(),
         inboxes: Vec::new(),
+        by_name,
     };
     scan.read("", 0, p);
     p.part.store(120, Ordering::Relaxed);
@@ -571,16 +588,40 @@ pub fn analyse_with(root: &str, rules: &Rules, book: Arc<Book>, fresh_hours: u32
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outcome {
     pub moved: usize,
+    /// How many of those were folders, each moved as one block.
+    pub folders: usize,
     pub trashed: usize,
     pub freed: u64,
     /// Items that were in use, changed meanwhile, or did not fit the Recycle Bin.
     pub skipped: usize,
+    /// Why they were skipped, in the user's words, with how many each.
+    pub reasons: BTreeMap<&'static str, usize>,
     /// Record to undo, 0 when nothing happened.
     pub id: i64,
     /// Folders that were given their coloured icon.
     pub icons: usize,
-    /// Folders of an earlier layout that were left empty and put in the Recycle Bin.
+    /// Folders of an earlier layout that were left empty and removed.
     pub cleared: usize,
+    /// What stopped a strict run before its end.
+    pub failed: Option<String>,
+}
+
+impl Outcome {
+    fn skip(&mut self, why: &'static str) {
+        self.skipped += 1;
+        *self.reasons.entry(why).or_insert(0) += 1;
+    }
+}
+
+/// How a plan is carried out.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Mode {
+    /// Done by the weekly schedule rather than by hand.
+    pub auto: bool,
+    /// Nothing goes to the Recycle Bin, not even a folder this run emptied.
+    pub keep: bool,
+    /// Stop at the first step Windows refuses for a reason other than "in use".
+    pub strict: bool,
 }
 
 /// Is every folder between the root and this one still a real folder, not a link put in its place?
@@ -630,20 +671,27 @@ fn still_needless(root: &str, e: &Entry, w: &Why) -> bool {
 /// Carries out the decisions given. Items to throw away go to the Recycle Bin first,
 /// while the copies that make them unnecessary are still where the plan saw them.
 pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &Book) -> Outcome {
+    run_with(root, entries, todo, Mode { auto, ..Default::default() }, book)
+}
+
+pub fn run_with(root: &str, entries: &[Entry], todo: &[Decision], mode: Mode, book: &Book) -> Outcome {
+    const CHANGED: &str = "đã đổi hoặc biến mất sau khi lập kế hoạch";
     let mut o = Outcome::default();
     if !is_allowed(root) {
         o.skipped = todo.len();
+        o.failed = Some("thư mục này không nên sắp xếp".to_owned());
         return o;
     }
     let mut id = now_ms();
     let mut log = loop {
-        match Writer::create(&history_dir(), id, root, auto) {
+        match Writer::create(&history_dir(), id, root, mode.auto) {
             Ok(w) => break w,
             // Taken by a run that began in the same instant.
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => id += 1,
-            Err(_) => {
+            Err(e) => {
                 // Without a record there is no way back, so do nothing.
                 o.skipped = todo.len();
+                o.failed = Some(format!("không ghi được nhật ký: {e}"));
                 return o;
             }
         }
@@ -655,11 +703,13 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &
     for d in todo {
         if let Action::Trash(w) | Action::Review(w) = &d.action {
             let e = &entries[d.entry];
-            if d.on && unchanged(root, e) && still_needless(root, e, w) {
+            if mode.keep {
+                o.skip("không xoá gì trong lượt này");
+            } else if d.on && unchanged(root, e) && still_needless(root, e, w) {
                 bin.push((source(root, e), e.size));
                 left.push(&e.dir);
             } else {
-                o.skipped += 1;
+                o.skip(CHANGED);
             }
         }
     }
@@ -670,7 +720,7 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &
             o.freed += size;
             let _ = log.push(Step::Trash(path, size));
         } else {
-            o.skipped += 1;
+            o.skip("Thùng rác không nhận");
         }
     }
 
@@ -681,8 +731,24 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &
         let e = &entries[d.entry];
         // A folder is never moved into itself, and nothing crosses to another drive.
         let into_itself = e.is_dir && fold(&format!(r"{}\", d.dest)).starts_with(&fold(&format!(r"{}\", e.path())));
-        if d.dest.is_empty() || e.far || into_itself || !unchanged(root, e) || !make_dirs(root, &d.dest, &mut ready, &mut log) {
-            o.skipped += 1;
+        if d.dest.is_empty() || into_itself {
+            o.skip("không có đích hợp lệ");
+            continue;
+        }
+        if e.far {
+            o.skip("nằm ở ổ đĩa khác");
+            continue;
+        }
+        if !unchanged(root, e) {
+            o.skip(CHANGED);
+            continue;
+        }
+        if !make_dirs(root, &d.dest, &mut ready, &mut log) {
+            o.skip("không tạo được thư mục đích");
+            if mode.strict {
+                o.failed = Some(format!("không tạo được thư mục {}", at(root, &d.dest)));
+                break;
+            }
             continue;
         }
         let dir = at(root, &d.dest);
@@ -690,26 +756,43 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &
             taken.entry(d.dest.to_lowercase()).or_insert_with(|| files::list(&dir).into_iter().map(|i| i.name.to_lowercase()).collect());
         let name = organize::free_name(&e.name, |n| used.contains(&n.to_lowercase()));
         let (from, to) = (source(root, e), at(&dir, &name));
-        // Renaming never overwrites and never merges: a name that is taken makes it fail.
+        // Renaming never overwrites and never merges: a name that is taken makes it fail. It
+        // only rewrites the folder's own entry, so other hard links to the file are untouched.
         match files::rename(&from, &to) {
             Ok(()) => {
                 used.insert(name.to_lowercase());
-                o.moved += 1;
                 if log.push(Step::Move(from.clone(), to.clone())).is_err() {
                     // Never leave a move that cannot be undone.
                     let _ = files::rename(&to, &from);
-                    o.moved -= 1;
-                    o.skipped += 1;
+                    o.skip("không ghi được nhật ký");
+                    if mode.strict {
+                        o.failed = Some("không ghi tiếp được nhật ký".to_owned());
+                        break;
+                    }
                 } else {
+                    o.moved += 1;
+                    o.folders += e.is_dir as usize;
                     filled.push(&d.dest);
                     left.push(&e.dir);
                 }
             }
-            Err(_) => o.skipped += 1,
+            Err(err) => {
+                use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION};
+                // Open in another program: expected now and then, and no reason to stop.
+                if err.code() == ERROR_SHARING_VIOLATION.to_hresult() || err.code() == ERROR_ACCESS_DENIED.to_hresult() {
+                    o.skip("đang được app khác dùng");
+                } else {
+                    o.skip("Windows từ chối chuyển");
+                    if mode.strict {
+                        o.failed = Some(format!("không chuyển được {from}: {}", err.message()));
+                        break;
+                    }
+                }
+            }
         }
     }
     o.icons = colour(root, &filled, book, &mut log);
-    o.cleared = clear_old(root, &left, book, &mut log);
+    o.cleared = clear_old(root, &left, book, mode.keep, &mut log);
     o.id = id;
     if o.moved + o.trashed == 0 {
         for s in log.record.steps.iter().rev() {
@@ -764,8 +847,9 @@ fn colour(root: &str, filled: &[&str], book: &Book, log: &mut Writer) -> usize {
     n
 }
 
-/// Folders of an earlier layout that this run emptied go to the Recycle Bin, deepest first.
-fn clear_old(root: &str, left: &[&str], book: &Book, log: &mut Writer) -> usize {
+/// Folders of an earlier layout that this run emptied are removed, deepest first: to the
+/// Recycle Bin, or, when nothing may go there, only if they hold nothing at all.
+fn clear_old(root: &str, left: &[&str], book: &Book, keep: bool, log: &mut Writer) -> usize {
     let mut old: Vec<String> = Vec::new();
     for dir in left.iter().filter(|d| !is_full(d)) {
         let mut rel = String::new();
@@ -782,7 +866,18 @@ fn clear_old(root: &str, left: &[&str], book: &Book, log: &mut Writer) -> usize 
     let mut n = 0;
     for rel in old {
         let dir = at(root, &rel);
-        if folder_icon::is_bare(&dir) && recycle::send(&[(dir.clone(), 0)]) == [true] {
+        if keep {
+            // The step is written first, so the folder can be made again; a folder that still
+            // holds anything, even a desktop.ini, is not removed.
+            let mut none = true;
+            if files::each(&dir, |_| none = false)
+                && none
+                && log.push(Step::Gone(dir.clone())).is_ok()
+                && std::fs::remove_dir(long(&dir)).is_ok()
+            {
+                n += 1;
+            }
+        } else if folder_icon::is_bare(&dir) && recycle::send(&[(dir.clone(), 0)]) == [true] {
             let _ = log.push(Step::Trash(dir, 0));
             n += 1;
         }
@@ -850,6 +945,10 @@ pub fn undo(id: i64) -> (usize, usize) {
                 }
             }
             Step::Trash(..) => bin.push(s),
+            // An emptied folder that was removed is there again before anything returns to it.
+            Step::Gone(d) => {
+                let _ = std::fs::create_dir_all(long(d));
+            }
             Step::Dir(_) | Step::Icon(_) => folders.push(s),
         }
     }
@@ -983,13 +1082,167 @@ pub fn report(job: &Job, all: bool) -> serde_json::Value {
     })
 }
 
-/// Analyses the Downloads folder as the app would and writes the plan to a file. Nothing on
-/// disk changes besides that file.
-pub fn dry_run(out: &str, all: bool, fresh_hours: u32) -> Result<(), String> {
-    let root = files::downloads().ok_or("Không tìm thấy thư mục Downloads")?;
-    let book = Arc::new(load_book());
-    let job = analyse(&root, &peek_rules(), book, if all { 0 } else { fresh_hours }, &Progress::default())
-        .ok_or("Thư mục Downloads này không nên sắp xếp")?;
-    let text = serde_json::to_vec_pretty(&report(&job, all)).map_err(|e| e.to_string())?;
-    std::fs::write(long(out), text).map_err(|e| format!("Không ghi được {out}: {e}"))
+/// What the commands without a window were asked for.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Ask {
+    /// Folder to work on instead of Downloads. With it, browsers are not asked where they save,
+    /// and only the folders named in `inboxes` are opened as download folders.
+    pub root: Option<String>,
+    pub inboxes: Vec<String>,
+    /// Take files too new for the usual waiting time as well.
+    pub all: bool,
+    pub report: Option<String>,
+}
+
+impl Ask {
+    /// Reads `--sort-root <dir>`, `--inbox <dir>` (any number), `--all` and `--report <file>`.
+    pub fn parse(args: &[String]) -> Ask {
+        let after = |flag: &str| -> Vec<String> {
+            args.iter()
+                .enumerate()
+                .filter(|(_, a)| *a == flag)
+                .filter_map(|(i, _)| args.get(i + 1))
+                .filter(|v| !v.starts_with("--"))
+                .cloned()
+                .collect()
+        };
+        Ask {
+            root: after("--sort-root").pop(),
+            inboxes: after("--inbox"),
+            all: args.iter().any(|a| a == "--all"),
+            report: after("--report").pop(),
+        }
+    }
+
+    fn job(&self, fresh_hours: u32) -> Result<Job, String> {
+        let book = Arc::new(load_book());
+        let hours = if self.all { 0 } else { fresh_hours };
+        let p = Progress::default();
+        let job = match &self.root {
+            Some(root) => analyse_with(root, &peek_rules(), book, hours, &self.inboxes, false, &p),
+            None => analyse(&files::downloads().ok_or("Không tìm thấy thư mục Downloads")?, &peek_rules(), book, hours, &p),
+        };
+        job.ok_or_else(|| "Thư mục này không nên sắp xếp".to_owned())
+    }
+}
+
+fn write_out(path: &str, v: &serde_json::Value) -> Result<(), String> {
+    let text = serde_json::to_vec_pretty(v).map_err(|e| e.to_string())?;
+    std::fs::write(long(path), text).map_err(|e| format!("Không ghi được {path}: {e}"))
+}
+
+/// Analyses a folder as the app would and writes the plan to a file. Nothing on disk changes
+/// besides that file.
+pub fn dry_run(out: &str, ask: &Ask, fresh_hours: u32) -> Result<(), String> {
+    write_out(out, &report(&ask.job(fresh_hours)?, ask.all))
+}
+
+/// Does what the "Xếp" button does, without a window and without throwing anything away: what
+/// the plan would drop is set aside or left alone. Stops at the first real failure; what was
+/// done until then is in the record and can be undone. Returns the summary and whether all went well.
+pub fn apply(ask: &Ask, fresh_hours: u32) -> (serde_json::Value, bool) {
+    use serde_json::json;
+    let started = Instant::now();
+    let mut job = match ask.job(fresh_hours) {
+        Ok(j) => j,
+        Err(e) => return (json!({ "lenh": "sort-apply", "loi": e }), false),
+    };
+    organize::keep_everything(&mut job.plan, &job.book);
+    let waiting = &job.book.areas[job.book.waiting()].name;
+    let into =
+        |folder: &str| job.plan.decisions.iter().filter(|d| d.action == Action::Move && d.dest == format!(r"{waiting}\{folder}")).count();
+    let (dupes, installers) = (into(organize::DUPLICATES), into(organize::INSTALLED));
+    let mut stays: BTreeMap<&'static str, usize> = BTreeMap::new();
+    for d in &job.plan.decisions {
+        if let Action::Stay(s) = d.action {
+            *stays.entry(s.label()).or_insert(0) += 1;
+        }
+    }
+    let todo: Vec<Decision> = job.plan.decisions.iter().filter(|d| d.on && d.action == Action::Move).cloned().collect();
+    let moving = Instant::now();
+    let o = run_with(&job.root, &job.entries, &todo, Mode { auto: false, keep: true, strict: true }, &job.book);
+    let ok = o.failed.is_none();
+    let v = json!({
+        "lenh": "sort-apply",
+        "phien_ban": env!("CARGO_PKG_VERSION"),
+        "goc": job.root,
+        "hop_den": job.inboxes.iter().map(|d| place(&job.root, d)).collect::<Vec<_>>(),
+        "tinh_ca_tep_moi": ask.all,
+        "ma_nhat_ki": o.id,
+        "ke_hoach": { "so_muc": job.plan.decisions.len(), "se_chuyen": todo.len(), "ban_trung_de_rieng": dupes, "bo_cai_da_cai_de_rieng": installers },
+        "da_chuyen": { "tong": o.moved, "tep": o.moved - o.folders, "thu_muc": o.folders },
+        "vao_thung_rac": o.trashed,
+        "bo_qua": o.skipped,
+        "bo_qua_vi": o.reasons,
+        "de_yen_vi": stays,
+        "thu_muc_duoc_dat_icon": o.icons,
+        "thu_muc_cu_rong_da_go": o.cleared,
+        "loi": o.failed,
+        "thoi_gian_ms": { "doc_dia": job.took.0, "lap_ke_hoach": job.took.1, "chuyen": moving.elapsed().as_millis() as u64, "tong": started.elapsed().as_millis() as u64 },
+    });
+    (v, ok)
+}
+
+/// Takes a whole run back, by its record number or the newest one for "last". Returns the
+/// summary and whether everything returned.
+pub fn undo_run(which: &str) -> (serde_json::Value, bool) {
+    use serde_json::json;
+    let started = Instant::now();
+    let records = history();
+    let id = if which.eq_ignore_ascii_case("last") {
+        records.first().map(|r| r.id)
+    } else {
+        which.parse().ok().filter(|id| records.iter().any(|r| r.id == *id))
+    };
+    let Some(id) = id else {
+        return (json!({ "lenh": "sort-undo", "loi": format!("không có lượt xếp nào mang mã {which}") }), false);
+    };
+    let root = records.iter().find(|r| r.id == id).map(|r| r.root.clone()).unwrap_or_default();
+    let (back, stuck) = undo(id);
+    // What could not return is still in the record, each with where it is now.
+    let left: Vec<serde_json::Value> = history()
+        .into_iter()
+        .find(|r| r.id == id)
+        .map(|r| r.steps)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|s| match s {
+            Step::Move(from, to) => Some(json!({ "dang_o": to, "cho_cu": from, "vi": if files::exists(&from) { "chỗ cũ đã có mục khác trùng tên và không đổi tên được" } else { "Windows từ chối chuyển về (đang dùng?)" } })),
+            Step::Trash(path, _) => Some(json!({ "cho_cu": path, "vi": "không còn trong Thùng rác" })),
+            _ => None,
+        })
+        .collect();
+    let v = json!({
+        "lenh": "sort-undo",
+        "ma_nhat_ki": id,
+        "goc": root,
+        "da_tra_ve_cho_cu": back,
+        "khong_tra_duoc": stuck,
+        "con_lai": left,
+        "thoi_gian_ms": started.elapsed().as_millis() as u64,
+    });
+    (v, stuck == 0)
+}
+
+/// Runs one of the commands that need no window. None when the arguments ask for none of them;
+/// else the exit code: 0 when all went well, 1 when a step failed, 2 for a missing argument.
+pub fn command(args: &[String], fresh_hours: u32) -> Option<i32> {
+    use std::io::Write;
+    let at = |flag: &str| args.iter().position(|a| a == flag);
+    let value = |i: usize| args.get(i + 1).filter(|v| !v.starts_with("--"));
+    let ask = Ask::parse(args);
+    if let Some(i) = at("--sort-plan") {
+        let Some(out) = value(i) else { return Some(2) };
+        return Some(dry_run(out, &ask, fresh_hours).is_err() as i32);
+    }
+    let (summary, ok) = if at("--sort-apply").is_some() {
+        apply(&ask, fresh_hours)
+    } else {
+        let Some(which) = value(at("--sort-undo")?) else { return Some(2) };
+        undo_run(which)
+    };
+    let written = ask.report.as_deref().is_none_or(|path| write_out(path, &summary).is_ok());
+    // There may be nobody listening: a program without a console has nowhere to print.
+    let _ = writeln!(std::io::stdout(), "{}", serde_json::to_string_pretty(&summary).unwrap_or_default());
+    Some(!(ok && written) as i32)
 }

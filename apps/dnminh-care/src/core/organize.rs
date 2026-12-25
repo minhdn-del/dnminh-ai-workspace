@@ -141,6 +141,8 @@ pub enum Stay {
     Far,
     /// Already waiting in the folder for what no rule is sure about.
     Waiting,
+    /// Could go, but the run was told to throw nothing away.
+    Spared,
 }
 
 impl Stay {
@@ -157,6 +159,7 @@ impl Stay {
             Stay::Repo => "thư mục có kho mã git",
             Stay::Far => "nằm ở ổ đĩa khác",
             Stay::Waiting => "đang ở Chờ xếp",
+            Stay::Spared => "đáng bỏ (tải dở, rỗng) nhưng để nguyên vì không xoá gì",
         }
     }
 }
@@ -560,6 +563,38 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, book: &Book, opt: &
         })
         .collect();
     Plan { decisions }
+}
+
+/// Folder in the waiting area for copies of files that exist elsewhere, byte for byte.
+pub const DUPLICATES: &str = "Bản trùng";
+/// Folder in the waiting area for installers of programs that are installed.
+pub const INSTALLED: &str = "Bộ cài đã cài";
+
+/// Rewrites a plan so that nothing at all goes to the Recycle Bin: identical copies and
+/// installers of installed programs are set aside in two folders of the waiting area under
+/// their own names, what was only "worth a look" goes where it belongs, and the rest of what
+/// could be dropped stays where it is. The user clears the two folders when they see fit.
+pub fn keep_everything(plan: &mut Plan, book: &Book) {
+    let waiting = book.waiting();
+    let home = &book.areas[waiting].name;
+    for d in &mut plan.decisions {
+        let aside = match &d.action {
+            Action::Trash(Why::Duplicate(of)) => Some((DUPLICATES, format!("giống hệt {of}, để riêng cho bạn tự xoá"))),
+            Action::Trash(Why::Installed(app)) => Some((INSTALLED, format!("{app} đã có trên máy, để riêng cho bạn tự xoá"))),
+            _ => None,
+        };
+        match (&d.action, aside) {
+            (_, Some((folder, why))) => {
+                (d.action, d.on, d.area, d.sure, d.reason) = (Action::Move, true, Some(waiting), 100, Reason::Rule);
+                d.dest = format!(r"{home}\{folder}");
+                d.why = why;
+            }
+            (Action::Trash(_), None) => (d.action, d.on) = (Action::Stay(Stay::Spared), false),
+            (Action::Review(_), None) if !d.dest.is_empty() => (d.action, d.on) = (Action::Move, true),
+            (Action::Review(_), None) => (d.action, d.on) = (Action::Stay(Stay::Spared), false),
+            _ => {}
+        }
+    }
 }
 
 /// May this still be given a place? Not what stays, and not what is thrown away.
@@ -1290,7 +1325,7 @@ mod tests {
         e.extend((1..=6).map(|i| f(&format!("The.Office.S01E0{i}.mkv"))));
         let p = go(&e, &Facts::default());
         let made: HashSet<&str> = p.decisions.iter().map(|d| d.dest.split('\\').next().unwrap()).collect();
-        assert_eq!(made, HashSet::from(["Ảnh, Video", "Chờ xếp", "Công ty & giấy tờ"]), "{:?}", p.buckets(&e));
+        assert_eq!(made, HashSet::from(["Ảnh, Video", "Chờ xếp"]), "{:?}", p.buckets(&e));
         assert_eq!(dest(&p, &e, "The.Office.S01E03.mkv"), r"Ảnh, Video\Video");
         assert_eq!(dest(&p, &e, "sao mai spa menu.pdf"), "Chờ xếp");
     }
@@ -1726,6 +1761,41 @@ mod tests {
         assert_eq!(dest(&p, &e, "BL_TESU1002005.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2027-01\TESU1002005");
         // What is open in another program stays, new or not.
         assert_eq!(of(&p, &e, "đang mở.xlsx").action, Action::Stay(Stay::InUse));
+    }
+
+    #[test]
+    fn a_run_can_be_told_to_throw_nothing_away() {
+        let mut part = f("film.mkv.crdownload");
+        part.modified = NOW - 3 * DAY;
+        let mut empty = dir("New folder");
+        empty.empty_dir = true;
+        let old =
+            |n: &str| Entry { size: 900 * MB, created: NOW - 300 * DAY, modified: NOW - 300 * DAY, accessed: NOW - 300 * DAY, ..f(n) };
+        let e = [f("Bao cao (1).pdf"), f("Bao cao.pdf"), f("ChromeSetup.exe"), part, empty, old("phim cu.mp4"), f("BL_TESU1002005.pdf")];
+        let facts = Facts {
+            twins: vec![Twins { members: vec![0, 1], outside: None }],
+            installed: vec!["Google Chrome".into()],
+            ..Default::default()
+        };
+        let mut p = go(&e, &facts);
+        assert_eq!(p.decisions.iter().filter(|d| matches!(d.action, Action::Trash(_))).count(), 4);
+        keep_everything(&mut p, &areas::sample());
+        assert!(!p.decisions.iter().any(|d| matches!(d.action, Action::Trash(_) | Action::Review(_))), "{:?}", p.decisions);
+        // A copy and an installer are set aside under their own names, each with the reason.
+        let d = of(&p, &e, "Bao cao (1).pdf");
+        assert_eq!(
+            (d.dest.as_str(), d.on, d.why.as_str(), d.area),
+            (r"Chờ xếp\Bản trùng", true, "giống hệt Bao cao.pdf, để riêng cho bạn tự xoá", Some(areas::sample().waiting()))
+        );
+        assert_eq!(dest(&p, &e, "ChromeSetup.exe"), r"Chờ xếp\Bộ cài đã cài");
+        // What was only worth a look goes where it belongs; a half download and an empty folder stay put.
+        assert_eq!(dest(&p, &e, "phim cu.mp4"), r"Ảnh, Video\Video");
+        for n in ["film.mkv.crdownload", "New folder"] {
+            assert_eq!((of(&p, &e, n).action.clone(), of(&p, &e, n).on), (Action::Stay(Stay::Spared), false), "{n}");
+        }
+        // The rest is as it was.
+        assert_eq!(dest(&p, &e, "Bao cao.pdf"), r"Công ty & giấy tờ\Công nợ, báo cáo");
+        assert_eq!(dest(&p, &e, "BL_TESU1002005.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005");
     }
 
     #[test]

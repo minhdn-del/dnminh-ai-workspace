@@ -86,15 +86,15 @@
           }
         },
         {
-          "ve": "Đồ hoạ, video",
+          "ve": "Văn phòng, PDF",
           "khi": {
-            "nhan": ["photoshop", "adobe", "illustrator", "premiere", "lightroom", "capcut", "~potplayer", "vlc", "obs", "~photocraft", "corel", "autocad", "sketchup", "davinci", "blender", "figma", "canva", "player", "ddj", "~kmplayer", "video", "audio"]
+            "nhan": ["office", "pdf", "~pdfxchange", "foxit", "acrobat", "wps", "~vietnote", "notepad", "onenote", "~datanumen", "unikey", "evkey", "~openkey", "bo go", "acrobat", "~msoffice"]
           }
         },
         {
-          "ve": "Văn phòng, PDF",
+          "ve": "Đồ hoạ, video",
           "khi": {
-            "nhan": ["office", "word", "excel", "pdf", "~pdfxchange", "foxit", "acrobat", "wps", "~vietnote", "notepad", "onenote", "~datanumen", "unikey", "evkey", "~openkey", "bo go"]
+            "nhan": ["photoshop", "adobe", "illustrator", "premiere", "lightroom", "capcut", "~potplayer", "vlc", "obs", "~photocraft", "corel", "autocad", "sketchup", "davinci", "blender", "figma", "canva", "player", "ddj", "~kmplayer", "video", "audio"]
           }
         }
       ]
@@ -203,7 +203,7 @@
     {
       "ve": "Bản cài",
       "khi": {
-        "duoi": ["@nen", "@thu-muc"],
+        "duoi": ["@nen", "@thu-muc", "sha256", "sha256sum", "sig"],
         "nhan": ["release", "setup", "installer", "portable", "win", "windows", "x64", "x86", "arm64", "android", "ios", "ipa", "apk", "build"],
         "khong": [
           {
@@ -254,7 +254,12 @@
       "ten": "trang hãng tàu, hải quan",
       "khi": {
         "trang": ["cma-cgm.com", "maersk.com", "msc.com", "one-line.com", "hapag-lloyd.com", "coscoshipping.com", "evergreen-line.com", "oocl.com", "yangming.com", "hmm21.com", "zim.com", "wanhai.com", "pilship.com", "sitcline.com", "customs.gov.vn", "vnsw.gov.vn", "ecus.net.vn"],
-        "duoi": ["@van-ban", "@bang", "@nen"]
+        "duoi": ["@van-ban", "@bang", "@nen"],
+        "khong": [
+          {
+            "nhan": ["esign", "esigner", "setup", "install", "installer", "driver", "plugin", "~ecus", "portable"]
+          }
+        ]
       },
       "ve": "nhap-khau/Hãng tàu, biểu mẫu",
       "chac": 90
@@ -275,7 +280,17 @@
       "khi": {
         "ma": false,
         "duoi": ["@van-ban", "@bang", "@nen", "@anh", "@thu-muc", ""],
-        "nhan": ["invoice", "commercial invoice", "proforma", "packing list", "~packinglist", "bill of lading", "health certificate", "veterinary", "phyto", "phytosanitary", "certificate of origin", "manifest", "arrival notice", "debit note", "credit note", "tkhq", "to khai hai quan", "hai quan", "thong quan", "kiem dich", "surrender", "telex", "ho so nhap khau", "~提单", "~发票", "~箱单", "~卫生证", "~产地证"]
+        "nhan": ["invoice", "commercial invoice", "proforma", "packing list", "~packinglist", "bill of lading", "health certificate", "veterinary", "phyto", "phytosanitary", "certificate of origin", "arrival notice", "debit note", "credit note", "tkhq", "to khai hai quan", "hai quan", "thong quan", "kiem dich", "surrender", "telex", "ho so nhap khau", "~提单", "~发票", "~箱单", "~卫生证", "~产地证"]
+      },
+      "ve": "nhap-khau",
+      "chac": 78
+    },
+    {
+      "ten": "bản lược khai",
+      "khi": {
+        "ma": false,
+        "duoi": ["@van-ban", "@bang"],
+        "nhan": ["manifest"]
       },
       "ve": "nhap-khau",
       "chac": 78
@@ -297,7 +312,7 @@
         "ma": false,
         "hoa_gach": false,
         "duoi": ["@van-ban", "@bang", "@nen", "@thu-muc"],
-        "nhan": ["packing", "draft", "arrival", "booking", "debit", "credit", "to khai", "container", "cont", "certificate", "registration form"]
+        "nhan": ["packing", "draft", "arrival", "booking", "debit", "credit", "to khai", "cont", "certificate", "registration form"]
       },
       "ve": "nhap-khau",
       "chac": 64
@@ -387,6 +402,16 @@
       },
       "ve": "he-thong/Chưa rõ sản phẩm",
       "chac": 62
+    },
+    {
+      "ten": "gói tên kiểu làm app từ AI",
+      "khi": {
+        "trang": ["chatgpt.com", "claude.ai", "~claudeusercontent"],
+        "duoi": ["@nen"],
+        "hoa_gach": true
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 68
     },
     {
       "ten": "gói làm app không rõ nguồn",
@@ -652,11 +677,21 @@
       "ten": "công nợ, báo cáo",
       "khi": {
         "ma": false,
-        "nhan": ["cong no", "bao cao", "bc", "bctc", "bc tc", "thu chi", "xnt", "bang ke", "danh sach", "danh muc", "quan ly tai chinh", "dong tien", "tong hop", "bang luong", "ton kho", "doanh thu", "chi phi", "ke hoach"],
+        "nhan": ["cong no", "bao cao", "bc", "bctc", "bc tc", "thu chi", "xnt", "bang ke", "quan ly tai chinh", "dong tien", "bang luong", "ton kho", "doanh thu", "chi phi"],
         "duoi": ["@van-ban", "@bang"]
       },
       "ve": "cong-ty/Công nợ, báo cáo",
       "chac": 72
+    },
+    {
+      "ten": "giấy tờ tên quá chung",
+      "khi": {
+        "ma": false,
+        "nhan": ["ke hoach", "danh sach", "danh muc", "tong hop"],
+        "duoi": ["@van-ban", "@bang"]
+      },
+      "ve": "cong-ty/Công nợ, báo cáo",
+      "chac": 58
     },
     {
       "ten": "bảng tính Google",
@@ -665,7 +700,7 @@
         "duoi": ["@bang"]
       },
       "ve": "cong-ty/Công nợ, báo cáo",
-      "chac": 62
+      "chac": 58
     },
     {
       "ten": "bảng tính chưa rõ việc",
@@ -673,12 +708,18 @@
         "duoi": ["@bang"]
       },
       "ve": "cong-ty/Công nợ, báo cáo",
-      "chac": 60
+      "chac": 55
     },
     {
       "ten": "trang đăng ký kinh doanh",
       "khi": {
-        "trang": ["dangkykinhdoanh.gov.vn", "dkkd.gov.vn", "dichvucong.gov.vn"]
+        "trang": ["dangkykinhdoanh.gov.vn", "dkkd.gov.vn", "dichvucong.gov.vn"],
+        "duoi": ["@van-ban", "@bang", "@nen", "htm", "html", "xml"],
+        "khong": [
+          {
+            "nhan": ["esign", "esigner", "setup", "install", "installer", "driver", "plugin", "~ecus", "portable"]
+          }
+        ]
       },
       "ve": "cong-ty/Đăng ký kinh doanh, uỷ quyền",
       "chac": 88
@@ -686,7 +727,13 @@
     {
       "ten": "trang cơ quan nhà nước",
       "khi": {
-        "trang": ["gov.vn"]
+        "trang": ["gov.vn"],
+        "duoi": ["@van-ban", "@bang", "@nen", "htm", "html", "xml"],
+        "khong": [
+          {
+            "nhan": ["esign", "esigner", "setup", "install", "installer", "driver", "plugin", "~ecus", "portable"]
+          }
+        ]
       },
       "ve": "cong-ty/Đăng ký kinh doanh, uỷ quyền",
       "chac": 75
@@ -802,7 +849,7 @@
       "ten": "thư mục ảnh theo tên",
       "khi": {
         "duoi": ["@thu-muc", "@nen"],
-        "nhan": ["^anh", "^hinh", "hinh anh", "^icon", "^icons", "^photo", "^photos", "^image", "^images", "^video", "^videos", "anh chup man hinh"]
+        "nhan": ["^anh", "^hinh", "hinh anh", "^icon", "^icons", "^photo", "^photos", "^image", "^images", "^video", "^videos", "anh chup man hinh", "~fireshot", "screenshot", "screenshots", "~screencapture"]
       },
       "ve": "anh-video",
       "chac": 66

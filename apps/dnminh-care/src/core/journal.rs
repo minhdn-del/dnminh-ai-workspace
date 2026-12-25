@@ -16,6 +16,8 @@ pub enum Step {
     Trash(String, u64),
     /// A folder that was given its coloured icon.
     Icon(String),
+    /// A folder of an earlier layout that was removed once it was empty.
+    Gone(String),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

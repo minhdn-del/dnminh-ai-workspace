@@ -23,6 +23,12 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 
 Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
 
+## Thay đổi trong 1.5.1
+
+- **Xếp không cần mở cửa sổ.** `--sort-apply [--all] [--keep-dupes] [--report <tệp.json>]` làm đúng việc của nút Xếp và in ra bản tóm tắt JSON; `--sort-undo <mã nhật ký | last>` trả trọn một lượt về chỗ cũ. Cả hai và `--sort-plan` nhận `--sort-root <thư mục>` để làm trên một thư mục khác thay cho Downloads (khi đó không hỏi trình duyệt, chỉ mở các hộp đến nêu bằng `--inbox <thư mục>`, lặp được). Mã thoát 0 là xong, 1 là có bước lỗi, 2 là thiếu tham số.
+- **Lượt xếp không cửa sổ không xoá gì.** Bản trùng hẳn nội dung vào `Chờ xếp\Bản trùng`, bộ cài của app đã cài vào `Chờ xếp\Bộ cài đã cài`, giữ nguyên tên; tệp tải dở, tệp rỗng để nguyên chỗ. Gặp bước Windows từ chối (không phải vì tệp đang mở) thì dừng, phần đã làm hoàn tác được.
+- **Luật chặt hơn.** Bảng tính không có chữ nào nói về việc thì vào Chờ xếp kèm gợi ý, không còn bị đoán là báo cáo; chữ quá chung như "kế hoạch", "danh sách" cũng vậy. Ảnh có chữ manifest không còn là chứng từ; phần mềm tải từ trang hải quan về đúng Phần mềm cài máy; trang cơ quan nhà nước chỉ tính cho giấy tờ.
+
 ## Thay đổi trong 1.5.0
 
 - **Xếp theo mảng việc.** Thay cho các thư mục theo loại tệp là một cây cố định: Hồ sơ nhập khẩu, Hệ thống & App, AI, Công ty & giấy tờ, Phần mềm cài máy, Ảnh, Video, Cá nhân và Chờ xếp. Mỗi quyết định có một dòng "vì sao"; luật nào không đủ chắc thì mục đó vào Chờ xếp chứ không đoán.
