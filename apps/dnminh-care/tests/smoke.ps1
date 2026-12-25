@@ -285,14 +285,14 @@ Note 'Comparing large files (s)' ([math]::Round(((Get-Date) - $t).TotalSeconds, 
 
 # ---- Look at every page. ----
 [void][Win]::SetCursorPos(10, 10)
-$pages = 'home', 'perf', 'memory', 'background:0', 'background:1', 'space:0', 'space:1', 'space:2', 'space:3', 'sort', 'apps:0', 'apps:1', 'power', 'settings'
+$pages = 'home', 'perf', 'memory', 'background:0', 'background:1', 'space:0', 'space:1', 'space:2', 'space:3', 'sort', 'apps:0', 'apps:1', 'power', 'dock', 'settings'
 foreach ($p in $pages) {
     Go $p
     Start-Sleep -Milliseconds 1100
     Shot "light-$($p -replace ':', '-')" $h
 }
 Theme 0
-foreach ($p in 'home', 'perf', 'memory', 'background:0', 'space:0', 'space:1', 'space:2', 'sort', 'apps:0', 'power', 'settings') {
+foreach ($p in 'home', 'perf', 'memory', 'background:0', 'space:0', 'space:1', 'space:2', 'sort', 'apps:0', 'power', 'dock', 'settings') {
     Go $p
     Start-Sleep -Milliseconds 900
     Shot "dark-$($p -replace ':', '-')" $h

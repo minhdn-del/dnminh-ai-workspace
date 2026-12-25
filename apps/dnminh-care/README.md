@@ -13,15 +13,22 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | Mục | Việc |
 | --- | --- |
 | **Tổng quan** | RAM, ổ đĩa, pin, CPU và vài việc nên làm ngay |
-| **Hiệu năng** | Số đo từng giây: tải và xung nhịp CPU, tải, bộ nhớ và nhiệt độ từng card đồ họa, RAM, tốc độ đọc ghi ổ đĩa, tốc độ mạng, nhiệt độ CPU và SSD |
+| **Hiệu năng** | Số đo từng giây: tải và xung nhịp CPU, tải, bộ nhớ và nhiệt độ từng card đồ họa, RAM, tốc độ đọc ghi ổ đĩa, tốc độ mạng, nhiệt độ CPU và SSD. Thẻ Pin và nguồn điện: sức khỏe pin và ổ SSD, chế độ nguồn, app dùng CPU nhiều nhất |
 | **Bộ nhớ** | Theo dõi mức dùng RAM và tín hiệu thiếu bộ nhớ từ Windows. Ưu tiên app nền đang nghỉ và đo lại RAM sau khi thu gọn. |
 | **Chạy ngầm** | App nền không cần thiết và app nền ngốn CPU kéo dài; mỗi app tốn bao nhiêu giây CPU lúc mở máy, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
 | **Dung lượng** | Bản đồ và danh sách theo ổ, tăng trưởng, file lớn và file trùng, dọn rác. Có thể so trong một ổ hoặc giữa các ổ cục bộ. |
 | **Sắp xếp** | Xếp thư mục tải về theo việc, không theo loại tệp: tám thư mục lớn có màu riêng, bên trong chia theo cont, theo sản phẩm, theo hạng mục. Xem trước từng mục kèm lí do, không chắc thì để ở Chờ xếp. Có lịch sử hoàn tác. |
-| **Ứng dụng** | App lâu không dùng và dung lượng từng app |
-| **Pin** | Sức khỏe pin và ổ SSD, app tốn điện, chế độ nguồn |
+| **Ứng dụng** | App lâu không dùng, app chiếm nhiều chỗ nhất và dung lượng từng app |
+| **Dock** | Lụa Dock đang chạy thế nào và các cài đặt hay dùng của nó: kính cho menu Start, tông và độ đậm của kính, ô CPU và RAM, tự lặn |
 
 Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
+
+## Thay đổi trong 1.6.0
+
+- **Trang Dock.** Xem Lụa Dock đang chạy bản nào, tốn bao nhiêu RAM, kính menu Start bật hay đang tạm tắt vì sao, và đổi ngay các cài đặt hay dùng. Care hỏi Dock qua lệnh của chính nó, chỉ khi trang đang mở; máy không có Lụa Dock thì trang nói rõ như vậy.
+- **Làm ngay ở Tổng quan.** Dọn rác, đóng app nền không cần và khởi động lại làm được ngay trên dòng gợi ý. Việc cần xem trước vẫn dẫn tới đúng trang.
+- **Pin nằm trong Hiệu năng**, thành thẻ Pin và nguồn điện. `--page power` vẫn mở đúng chỗ.
+- **Sắp xếp chừa đúng thứ đang dùng.** App hỏi lại "đang được dùng làm app" ngay trước khi dời từng mục, không chỉ lúc lập kế hoạch. Nhóm Để yên cho xem từng mục được chừa lại và lí do.
 
 ## Thay đổi trong 1.5.1
 
