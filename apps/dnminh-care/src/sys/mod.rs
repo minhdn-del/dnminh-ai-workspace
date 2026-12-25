@@ -5,6 +5,7 @@ pub mod battery;
 pub mod browsers;
 pub mod desktop;
 pub mod disk;
+pub mod dock;
 pub mod elevate;
 pub mod files;
 pub mod folder_icon;

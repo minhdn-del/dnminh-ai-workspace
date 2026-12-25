@@ -5,6 +5,7 @@ pub mod apps;
 pub mod areas;
 pub mod boot;
 pub mod category;
+pub mod dock;
 pub mod fmt;
 pub mod folder_icon;
 pub mod growth;

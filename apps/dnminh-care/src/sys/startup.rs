@@ -216,7 +216,7 @@ fn guess_store_role(family: &str) -> Option<Role> {
     })
 }
 
-fn service() -> windows::core::Result<ITaskService> {
+pub(crate) fn service() -> windows::core::Result<ITaskService> {
     // SAFETY: COM is initialised by the calling thread.
     unsafe {
         let s: ITaskService = CoCreateInstance(&TaskScheduler, None, CLSCTX_INPROC_SERVER)?;

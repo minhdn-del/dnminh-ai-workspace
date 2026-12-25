@@ -1365,3 +1365,220 @@ fn how_fast_is_a_scan() {
         println!("{what} {threads} threads: {files} files, {} GB, {} kept, {:.1} s", sum[0] >> 30, found.len(), t.elapsed().as_secs_f32());
     }
 }
+
+// ---- Lụa Dock ------------------------------------------------------------------------------
+
+/// The stand-in for the Dock (`examples/luadock-gia.rs`), copied to a folder of the test's own.
+fn fake_dock(dir: &Path) -> String {
+    let built = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().join("examples").join("luadock-gia.exe");
+    if !built.exists() {
+        // Only this test file was asked for, so cargo left the examples out.
+        let ok = Command::new(env!("CARGO")).args(["build", "--example", "luadock-gia"]).current_dir(env!("CARGO_MANIFEST_DIR")).status();
+        assert!(ok.is_ok_and(|s| s.success()) && built.exists(), "the stand-in for the Dock could not be built");
+    }
+    fs::create_dir_all(dir).unwrap();
+    let exe = dir.join("LuaDock.exe");
+    fs::copy(&built, &exe).unwrap();
+    exe.to_str().unwrap().to_owned()
+}
+
+/// A program that was started needs a moment before its traces show.
+fn soon(mut f: impl FnMut() -> bool) -> bool {
+    for _ in 0..60 {
+        if f() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    f()
+}
+
+fn asked(dir: &Path) -> Vec<String> {
+    fs::read_to_string(dir.join("lenh.txt")).unwrap_or_default().lines().map(str::to_owned).collect()
+}
+
+#[test]
+fn the_dock_is_asked_and_changed_through_its_own_program() {
+    use care::core::dock::{Glass, Outcome, Setting};
+    let p = Place::new("dock");
+    let dir = p.0.join("dock");
+    let exe = fake_dock(&dir);
+
+    let s = dock::state(&exe).unwrap();
+    assert!(s.running && s.start_glass && s.gauge && !s.auto_hide);
+    assert_eq!((s.version.as_str(), s.glass, s.tone, s.depth, s.ram_mb), ("1.5.0", Glass::On, 0, 62, 38.4));
+
+    // Every switch of the page reaches the Dock, and the next look shows it.
+    for (change, line) in [
+        (Setting::StartGlass(false), "kinh-start 0"),
+        (Setting::Gauge(false), "o-cpu-ram 0"),
+        (Setting::Tone(6), "tong-kinh 6"),
+        (Setting::Depth(40), "do-dam-kinh 40"),
+        (Setting::AutoHide(true), "tu-lan 1"),
+    ] {
+        assert_eq!(dock::set(&exe, change), Outcome::Done, "{line}");
+        assert_eq!(asked(&dir).last().map(String::as_str), Some(line));
+    }
+    let s = dock::state(&exe).unwrap();
+    assert!(!s.start_glass && !s.gauge && s.auto_hide);
+    assert_eq!((s.glass, s.tone, s.depth), (Glass::Off, 6, 40));
+    assert_eq!(dock::panel(&exe), Outcome::Done);
+    assert_eq!(asked(&dir).last().map(String::as_str), Some("panel"));
+
+    // A glass the Dock paused by itself is told apart from one that was switched off.
+    fs::write(dir.join("gia.txt"), "chay=1\nkinh-start=0\ntinh-trang=tam-tat-vi-loi\n").unwrap();
+    let s = dock::state(&exe).unwrap();
+    assert_eq!(s.glass, Glass::Fault);
+    assert!(s.glass.reason().is_some() && s.headline().1);
+
+    // No Dock running: its settings can still be read, changes are turned down.
+    fs::write(dir.join("gia.txt"), "chay=0\ntong-kinh=3\n").unwrap();
+    let s = dock::state(&exe).unwrap();
+    assert!(!s.running);
+    assert_eq!(s.tone, 3);
+    assert_eq!(dock::set(&exe, Setting::Tone(1)), Outcome::NotRunning);
+    assert_eq!(dock::panel(&exe), Outcome::NotRunning);
+    assert_eq!(dock::state(&exe).unwrap().tone, 3);
+
+    // A program that is not there is no error, only no answer.
+    let missing = p.0.join("khong-co").join("LuaDock.exe");
+    assert_eq!(dock::state(missing.to_str().unwrap()), None);
+    assert_eq!(dock::set(missing.to_str().unwrap(), Setting::Gauge(true)), Outcome::Failed);
+    // The file the answer came in is not left lying around.
+    let left: Vec<_> = fs::read_dir(data_dir())
+        .map(|d| {
+            d.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(&format!("dock-state-{}", std::process::id()))).collect()
+        })
+        .unwrap_or_default();
+    assert!(left.is_empty());
+}
+
+#[test]
+fn a_dock_that_hangs_does_not_hold_the_app_up() {
+    let p = Place::new("dock-slow");
+    let exe = fake_dock(&p.0.join("dock"));
+    fs::write(p.0.join("dock").join("cham.txt"), "20000").unwrap();
+    let began = std::time::Instant::now();
+    assert_eq!(
+        dock::run(&exe, &["--state".to_owned(), p.0.join("out.json").to_str().unwrap().to_owned()], Duration::from_millis(400)),
+        None
+    );
+    assert!(began.elapsed() < Duration::from_secs(5));
+    // The helper this call started was ended; nothing keeps running from that file.
+    assert!(!dock::runs_from(&exe));
+}
+
+#[test]
+fn a_running_dock_is_replaced_only_after_it_has_left() {
+    use care::core::dock::{self as plan, Machine, Step};
+    let p = Place::new("dock-move");
+    let care_dir = p.0.join("Care");
+    let old_dir = p.0.join("Cu").join("App");
+    let old = fake_dock(&old_dir);
+    for name in plan::CONFIG {
+        fs::write(old_dir.join(name), format!("cu {name}")).unwrap();
+    }
+    // A Dock that takes a moment to leave, like the real one with its guard.
+    fs::write(old_dir.join("song.txt"), "1500").unwrap();
+    let mut lingering = Command::new(&old).spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(dock::runs_from(&old));
+
+    let m = Machine { running: Some(old.clone()), ..Default::default() };
+    let mut steps = plan::install_plan(&m, care_dir.to_str().unwrap(), true);
+    // What starts with Windows on the computer running this test is nobody's to change.
+    steps.steps.retain(|s| !matches!(s, Step::PointStartup(_)));
+    let target = plan::target(care_dir.to_str().unwrap());
+    let carried = fs::read(&old).unwrap();
+    let placed_while_running = std::cell::Cell::new(false);
+    let place = |bytes: &[u8], to: &Path| {
+        placed_while_running.set(dock::runs_from(&old));
+        fs::write(to, bytes)
+    };
+    assert_eq!(dock::carry_out(&steps, Some(&carried), place), Ok(()));
+    assert!(!placed_while_running.get());
+    assert!(asked(&old_dir).contains(&"exit".to_owned()));
+    assert_eq!(fs::read(&target).unwrap(), carried);
+    // Its settings came along, and the new one was started.
+    let new_dir = Path::new(&target).parent().unwrap();
+    for name in plan::CONFIG {
+        assert_eq!(fs::read_to_string(new_dir.join(name)).unwrap(), format!("cu {name}"));
+    }
+    assert!(soon(|| asked(new_dir).contains(&"start".to_owned())));
+    let _ = lingering.wait();
+
+    // Settings that are already there are kept on the next update.
+    fs::write(new_dir.join("Lua.ini"), "moi").unwrap();
+    let m = Machine { found: Some(old.clone()), ..Default::default() };
+    let mut again = plan::install_plan(&m, care_dir.to_str().unwrap(), true);
+    again.steps.retain(|s| !matches!(s, Step::PointStartup(_)));
+    assert!(soon(|| !dock::runs_from(&target)));
+    assert_eq!(dock::carry_out(&again, Some(&carried), |b, to| fs::write(to, b)), Ok(()));
+    assert_eq!(fs::read_to_string(new_dir.join("Lua.ini")).unwrap(), "moi");
+
+    // Taking it out again: the files go, the folder goes.
+    let m = Machine { startup: None, ..Default::default() };
+    let out = plan::remove_plan(&m, care_dir.to_str().unwrap(), true, true);
+    assert_eq!(dock::carry_out(&out, None, |_, _| Ok(())), Ok(()));
+    assert!(!Path::new(&target).exists());
+    let rest: Vec<_> = fs::read_dir(new_dir).map(|d| d.flatten().map(|e| e.file_name()).collect()).unwrap_or_default();
+    // Only the stand-in's own notes may be left; the real Dock's files are all named in the plan.
+    assert!(rest.iter().all(|n| matches!(n.to_str(), Some("gia.txt" | "lenh.txt"))), "{rest:?}");
+}
+
+#[test]
+fn a_dock_that_will_not_leave_keeps_its_file() {
+    use care::core::dock::{Plan, Step};
+    let p = Place::new("dock-stay");
+    let dir = p.0.join("dock");
+    let exe = fake_dock(&dir);
+    fs::write(dir.join("song.txt"), "60000").unwrap();
+    let mut stubborn = Command::new(&exe).spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    let before = fs::read(&exe).unwrap();
+    let plan =
+        Plan { steps: vec![Step::Exit(exe.clone()), Step::WaitGone(2), Step::Place(exe.clone()), Step::Start(exe.clone())], note: None };
+    let placed = std::cell::Cell::new(false);
+    let r = dock::carry_out(&plan, Some(b"moi"), |_, _| {
+        placed.set(true);
+        Ok(())
+    });
+    assert!(r.is_err());
+    assert!(!placed.get());
+    assert_eq!(fs::read(&exe).unwrap(), before);
+    // Nothing was started a second time either.
+    assert_eq!(asked(&dir).iter().filter(|l| *l == "start").count(), 1);
+    stubborn.kill().unwrap();
+    let _ = stubborn.wait();
+}
+
+#[test]
+fn looking_for_the_dock_changes_nothing() {
+    // Whatever this computer has: these only read.
+    let m = dock::machine();
+    if let Some(r) = &m.running {
+        assert!(r.to_lowercase().ends_with("luadock.exe"));
+        assert_eq!(dock::find().as_deref(), Some(r.as_str()));
+    }
+    assert!(dock::images().iter().any(|p| p.to_lowercase().ends_with(".exe")));
+    assert_eq!(dock::task_target("DNMINH Care khong co tac vu nay"), None);
+}
+
+/// Changes what starts at sign-in, so it runs only where the computer is thrown away afterwards.
+#[test]
+fn the_sign_in_task_follows_the_dock() {
+    if std::env::var_os("CI").is_none() {
+        eprintln!("bỏ qua: chỉ chạy trên máy CI");
+        return;
+    }
+    let _com = Com::new();
+    let p = Place::new("dock-task");
+    let (a, b) = (fake_dock(&p.0.join("a")), fake_dock(&p.0.join("b")));
+    let name = format!("DNMINH Care thu {}", std::process::id());
+    dock::point_task(&name, &a).unwrap();
+    assert_eq!(dock::task_target(&name).as_deref(), Some(a.as_str()));
+    dock::point_task(&name, &b).unwrap();
+    assert_eq!(dock::task_target(&name).as_deref(), Some(b.as_str()));
+    dock::remove_task(&name).unwrap();
+    assert_eq!(dock::task_target(&name), None);
+}
