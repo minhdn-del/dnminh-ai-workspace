@@ -21,7 +21,17 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABS_AUTOHIDE, APPBARDATA};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
+#[cfg(not(feature = "demo"))]
 pub const CLASS: PCWSTR = w!("DNMINH.Care");
+/// The copy with made-up data is a program of its own: it never finds, wakes or closes the
+/// installed one.
+#[cfg(feature = "demo")]
+pub const CLASS: PCWSTR = w!("DNMINH.Care.Demo");
+/// Name that lets only one copy run.
+#[cfg(not(feature = "demo"))]
+pub const ONE: PCWSTR = w!(r"Local\DNMINH.Care");
+#[cfg(feature = "demo")]
+pub const ONE: PCWSTR = w!(r"Local\DNMINH.Care.Demo");
 pub const SETUP_CLASS: PCWSTR = w!("DNMINH.Care.Setup");
 /// Asks a running copy to end; used by the installer.
 pub const WM_LEAVE: u32 = WM_APP + 4;
@@ -118,6 +128,18 @@ fn animations_off() -> bool {
     !on.as_bool()
 }
 
+/// Screen pixels per unit of layout. The copy with made-up data can be told a scale, so that
+/// pictures of it come out the same on any screen.
+fn scale_of(hwnd: HWND) -> f32 {
+    if cfg!(feature = "demo") {
+        if let Some(s) = std::env::var("DNMINH_CARE_SCALE").ok().and_then(|v| v.parse::<f32>().ok()).filter(|s| (0.5..=4.0).contains(s)) {
+            return s;
+        }
+    }
+    // SAFETY: plain query.
+    unsafe { GetDpiForWindow(hwnd) as f32 / 96.0 }
+}
+
 /// Thickness of the invisible sizing border.
 fn frame(hwnd: HWND) -> i32 {
     // SAFETY: plain queries.
@@ -138,8 +160,7 @@ fn work_area(hwnd: HWND) -> RECT {
 
 impl Shell {
     fn scale(&self) -> f32 {
-        // SAFETY: plain query.
-        unsafe { GetDpiForWindow(self.hwnd) as f32 / 96.0 }
+        scale_of(self.hwnd)
     }
 
     fn size(&self) -> (u32, u32) {
@@ -578,6 +599,8 @@ fn show(hwnd: HWND) {
             let _ = DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &hide as *const _ as *const _, 4);
             let how = if small {
                 SW_RESTORE
+            } else if quiet() {
+                SW_SHOWNOACTIVATE
             } else if first && !is_fixed() && state::load().maximized {
                 SW_SHOWMAXIMIZED
             } else {
@@ -588,8 +611,16 @@ fn show(hwnd: HWND) {
             let hide = BOOL(0);
             let _ = DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &hide as *const _ as *const _, 4);
         }
-        let _ = SetForegroundWindow(hwnd);
+        if !quiet() {
+            let _ = SetForegroundWindow(hwnd);
+        }
     }
+}
+
+/// Taking pictures of the copy with made-up data must not pull the keyboard away from whoever
+/// is working on this computer.
+fn quiet() -> bool {
+    cfg!(feature = "demo") && std::env::var_os("DNMINH_CARE_QUIET").is_some()
 }
 
 fn is_fixed() -> bool {
@@ -691,7 +722,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             }
             WM_GETMINMAXINFO => {
                 let m = &mut *(lp.0 as *mut MINMAXINFO);
-                let s = GetDpiForWindow(hwnd) as f32 / 96.0;
+                let s = scale_of(hwnd);
                 let w = work_area(hwnd);
                 if is_fixed() {
                     let (x, y) = setup_size(hwnd);
@@ -733,8 +764,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
 
 /// Outer size of the installer window, with the invisible borders around it.
 fn setup_size(hwnd: HWND) -> (i32, i32) {
-    // SAFETY: plain query.
-    let s = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
+    let s = scale_of(hwnd);
     let f = frame(hwnd);
     ((setup::SIZE.0 * s) as i32 + 2 * f, (setup::SIZE.1 * s) as i32 + f)
 }
@@ -744,7 +774,7 @@ fn place(hwnd: HWND, saved: Option<[i32; 4]>, fixed: bool) {
     let area = work_area(hwnd);
     // SAFETY: own window.
     unsafe {
-        let s = GetDpiForWindow(hwnd) as f32 / 96.0;
+        let s = scale_of(hwnd);
         let (aw, ah) = (area.right - area.left, area.bottom - area.top);
         let on_screen = saved.filter(|r| {
             let p = RECT { left: r[0], top: r[1], right: r[2], bottom: r[3] };
@@ -833,7 +863,10 @@ pub fn run(start: Start) -> Result<()> {
         SHELL.with(|s| *s.borrow_mut() = Some(shell));
         place(hwnd, saved.window, fixed);
         if !fixed {
-            with(|s| s.tray.add());
+            // Made-up figures have no place next to the clock.
+            if !cfg!(feature = "demo") {
+                with(|s| s.tray.add());
+            }
             let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
         }
         if start.hidden {

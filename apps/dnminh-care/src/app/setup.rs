@@ -43,6 +43,10 @@ impl Setup {
     }
 
     fn begin(&mut self) {
+        // The copy with made-up data shows this window, it never installs or removes.
+        if cfg!(feature = "demo") {
+            return;
+        }
         let (tx, rx) = channel();
         let (removing, wipe) = (self.removing, self.wipe);
         let c = Choice { autostart: self.autostart, desktop: self.desktop };

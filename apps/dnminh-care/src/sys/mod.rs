@@ -159,7 +159,8 @@ pub fn data_dir() -> PathBuf {
         .or_else(|| std::env::var_os("LOCALAPPDATA"))
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("DNMINH Care")
+    // Made-up data never mixes with what the installed app remembers.
+    base.join(if cfg!(feature = "demo") { "DNMINH Care Demo" } else { "DNMINH Care" })
 }
 
 /// Adds the prefix that lifts the 260 character limit.

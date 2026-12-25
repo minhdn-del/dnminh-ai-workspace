@@ -12,7 +12,7 @@ pub mod ui;
 #[cfg(windows)]
 pub fn start() {
     use app::setup::Setup;
-    use app::window::{Start, CLASS, LEAVING, SETUP_CLASS, WM_LEAVE};
+    use app::window::{Start, CLASS, LEAVING, ONE, SETUP_CLASS, WM_LEAVE};
     use app::{install, Page};
     use windows::core::w;
     use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, LPARAM, WPARAM};
@@ -55,7 +55,7 @@ pub fn start() {
     // SAFETY: plain calls; the mutex lives until the process ends.
     unsafe {
         let leave = has("--quit");
-        let (class, name) = if setup.is_some() { (SETUP_CLASS, w!(r"Local\DNMINH.Care.Setup")) } else { (CLASS, w!(r"Local\DNMINH.Care")) };
+        let (class, name) = if setup.is_some() { (SETUP_CLASS, w!(r"Local\DNMINH.Care.Setup")) } else { (CLASS, ONE) };
         let mut tries = 0;
         let _one = loop {
             let one = CreateMutexW(None, false, name);
@@ -84,7 +84,7 @@ pub fn start() {
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
         };
-        if setup.is_none() {
+        if setup.is_none() && !cfg!(feature = "demo") {
             install::tidy();
         }
         let start = Start { page: page.unwrap_or((Page::Home, None)), hidden: has("--hidden") && setup.is_none(), setup };
