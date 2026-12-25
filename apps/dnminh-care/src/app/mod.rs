@@ -820,9 +820,7 @@ impl App {
                     parts.push(format!("bỏ {} ({})", fmt::count(o.trashed), fmt::bytes(o.freed)));
                 }
                 let mut text = if parts.is_empty() { "Chưa có gì thay đổi".to_owned() } else { format!("Đã {}", parts.join(", ")) };
-                if o.skipped > 0 {
-                    text.push_str(&format!(" · {} mục đang bận", o.skipped));
-                }
+                text.push_str(&o.aside());
                 let act = (o.id != 0).then_some(("Hoàn tác", ToastAct::Undo(o.id)));
                 self.say(text, o.moved + o.trashed > 0, act);
                 if self.shown {

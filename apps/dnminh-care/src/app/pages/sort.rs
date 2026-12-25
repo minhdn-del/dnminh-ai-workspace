@@ -135,7 +135,13 @@ fn plan(a: &mut App, ui: &mut Ui, mut r: Rect, j: &mut Job) {
     let stay = j.plan.decisions.len() - moves.len() - trash.len() - review.len();
     if moves.is_empty() && trash.is_empty() && review.is_empty() {
         sheet(ui, r);
-        return empty(ui, r, Icon::Check, &format!("{} đã gọn", name_of(&j.root)));
+        empty(ui, r, Icon::Check, &format!("{} đã gọn", name_of(&j.root)));
+        let rest = resting(j);
+        if !rest.is_empty() {
+            let faint = ui.t.faint;
+            ui.text_mid(&reasons(&rest, 4), Font::Small, Rect { y: r.y + r.h / 2.0 + 58.0, h: 20.0, ..r }.pad(20.0, 0.0), faint);
+        }
+        return;
     }
     let bytes = |v: &[usize]| v.iter().map(|&i| j.entries[j.plan.decisions[i].entry].size).sum::<u64>();
     let (trash_bytes, review_bytes) = (bytes(&trash), bytes(&review));
@@ -144,7 +150,6 @@ fn plan(a: &mut App, ui: &mut Ui, mut r: Rect, j: &mut Job) {
     let gap = 14.0;
     let w = (top.w - 2.0 * gap) / 3.0;
     let at = |i: usize| Rect { x: top.x + i as f32 * (w + gap), w, ..top };
-    let waits = j.plan.pick(|x| *x == Action::Stay(Stay::Waiting)).len();
     let areas = by_area(j).len();
     let small = |n: u64| if n > 0 { fmt::bytes(n) } else { String::new() };
     let piles = [
@@ -165,10 +170,10 @@ fn plan(a: &mut App, ui: &mut Ui, mut r: Rect, j: &mut Job) {
     }
     let view = sheet(ui, r);
     match a.sort.tab {
-        0 if moves.is_empty() && waits == 0 => empty(ui, r, Icon::Check, "Không có gì cần xếp"),
+        0 if moves.is_empty() && stay == 0 => empty(ui, r, Icon::Check, "Không có gì cần xếp"),
         1 if trash.is_empty() => empty(ui, r, Icon::Check, "Không có gì cần bỏ"),
         2 if review.is_empty() => empty(ui, r, Icon::Check, "Không có gì phải xem lại"),
-        0 => homes(a, ui, view, j, stay - waits),
+        0 => homes(a, ui, view, j),
         1 => bin(a, ui, view, j, trash),
         _ => doubts(a, ui, view, j, review),
     }
@@ -206,6 +211,31 @@ fn by_area(j: &Job) -> Vec<(usize, Vec<Home>)> {
         .collect()
 }
 
+/// Items that are left where they are, by reason: what is used as an app first, then the most.
+fn resting(j: &Job) -> Vec<(Stay, Vec<usize>)> {
+    let mut m: BTreeMap<Stay, Vec<usize>> = BTreeMap::new();
+    for (i, d) in j.plan.decisions.iter().enumerate() {
+        if let Action::Stay(s) = d.action {
+            if s != Stay::Waiting {
+                m.entry(s).or_default().push(i);
+            }
+        }
+    }
+    let mut v: Vec<_> = m.into_iter().collect();
+    v.sort_by_key(|(s, items)| (*s != Stay::App, std::cmp::Reverse(items.len())));
+    v
+}
+
+/// "3 đang được dùng làm app · 12 mới tải, chưa đến hạn xếp", at most `n` reasons.
+fn reasons(rest: &[(Stay, Vec<usize>)], n: usize) -> String {
+    let mut v: Vec<String> = rest.iter().take(n).map(|(s, items)| format!("{} {}", fmt::count(items.len()), s.label())).collect();
+    let more: usize = rest.iter().skip(n).map(|(_, items)| items.len()).sum();
+    if more > 0 {
+        v.push(format!("{} vì lí do khác", fmt::count(more)));
+    }
+    v.join(" · ")
+}
+
 /// Ticks a whole group on or off. Returns whether it was clicked.
 fn group_tick(ui: &mut Ui, me: u64, t: Rect, j: &mut Job, items: &[usize]) -> bool {
     let movable: Vec<usize> = items.iter().copied().filter(|&i| j.plan.decisions[i].action == Action::Move).collect();
@@ -227,7 +257,7 @@ fn group_tick(ui: &mut Ui, me: u64, t: Rect, j: &mut Job, items: &[usize]) -> bo
 }
 
 /// Where items go: one line per area in its colour, opening to its folders and then to single items.
-fn homes(a: &mut App, ui: &mut Ui, view: Rect, j: &mut Job, stay: usize) {
+fn homes(a: &mut App, ui: &mut Ui, view: Rect, j: &mut Job) {
     let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
     let book = j.book.clone();
     let groups = by_area(j);
@@ -310,21 +340,70 @@ fn homes(a: &mut App, ui: &mut Ui, view: Rect, j: &mut Job, stay: usize) {
         }
         f.skip(6.0);
     }
-    if stay > 0 {
-        if let Some(b) = f.take(40.0) {
-            ui.text_mid(
-                &format!("{} mục để yên: mới tải, đang mở, lối tắt, thư mục của app chat hoặc kho mã", fmt::count(stay)),
-                Font::Small,
-                b,
-                faint,
-            );
-        }
-    }
+    left_alone(a, ui, &mut f, j);
     ui.scroll_end(f);
     if let Some((i, k)) = act {
         file_action(a, ui, j, i, k);
     }
     pick_home(a, ui, j);
+}
+
+/// The last group: what Care does not touch, opening to every item with its reason.
+fn left_alone(a: &mut App, ui: &mut Ui, f: &mut Flow, j: &Job) {
+    const OPEN: &str = "#de-yen";
+    let (text, muted, faint) = (ui.t.text, ui.t.muted, ui.t.faint);
+    let rest = resting(j);
+    let count: usize = rest.iter().map(|(_, v)| v.len()).sum();
+    if count == 0 {
+        return;
+    }
+    let open = a.sort.open.contains(OPEN);
+    if let Some(r) = f.take(ROW) {
+        let q = ui.row(key("left alone"), r);
+        let mut c = r.pad(14.0, 0.0);
+        // In line with the areas above, which begin with a tick.
+        c.left(34.0);
+        ui.icon(Icon::Pin, c.left(30.0), 16.0, faint);
+        c.left(14.0);
+        let turn = c.tail(24.0);
+        ui.icon(if open { Icon::Down } else { Icon::Right }, turn, 16.0, faint);
+        c.tail(10.0);
+        c.tail(78.0);
+        ui.text_right(&fmt::count(count), Font::Strong, c.tail(60.0), text);
+        c.tail(16.0);
+        let w = ui.text("Để yên", Font::Strong, c, text);
+        ui.text(&reasons(&rest, 2), Font::Small, Rect { x: c.x + w + 12.0, w: (c.w - w - 12.0).max(0.0), ..c }, faint);
+        if q.click && !a.sort.open.remove(OPEN) {
+            a.sort.open.insert(OPEN.to_owned());
+        }
+    }
+    if !open {
+        return;
+    }
+    for (stay, items) in &rest {
+        for &i in items {
+            let Some(r) = f.take(46.0) else { continue };
+            let e = &j.entries[j.plan.decisions[i].entry];
+            let path = j.path(e);
+            let me = key(("left alone", i));
+            let hover = ui.row_hover(me, r);
+            let mut c = r.pad(14.0, 0.0);
+            c.left(62.0);
+            let pic = c.left(20.0).band(20.0);
+            let picture = if e.is_dir { "ext:folder".to_owned() } else { file_picture(&path, &e.name) };
+            ui.picture(&picture, &e.name, pic);
+            c.left(12.0);
+            let go = c.tail(32.0).band(30.0);
+            c.tail(2.0);
+            ui.text_right(&fmt::bytes(e.size), Font::Small, c.tail(78.0), muted);
+            c.tail(16.0);
+            ui.text(&e.name, Font::Body, Rect { y: r.y + 4.0, h: 20.0, ..c }, text);
+            ui.text(stay.label(), Font::Small, Rect { y: r.y + 23.0, h: 18.0, ..c }, faint);
+            if hover && ui.icon_button(me ^ 31, go, Icon::Folder, "Mở vị trí", Tone::Plain) {
+                jobs::reveal(&a.mail, path);
+            }
+        }
+    }
 }
 
 const MOVE: usize = 0;

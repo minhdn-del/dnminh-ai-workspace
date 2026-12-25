@@ -1,11 +1,13 @@
 //! Looks through a messy folder, carries out the approved plan, and can take it back.
 
 use super::files::{self, Item};
+use super::in_use::Watch;
 use super::reg::{Key, HKCU, HKLM};
 use super::twins::hash;
 use super::{data_dir, folder_icon, long, now, now_ms, recycle};
 use crate::core::areas::{containers, Book, Inner};
 use crate::core::category;
+use crate::core::in_use::InUse;
 use crate::core::journal::{self, Record, Step, Writer};
 use crate::core::organize::{self, Action, Decision, Entry, Facts, Options, Plan, Rules, Stay, Twins, Why};
 use crate::core::text::{fold, split_ext};
@@ -641,6 +643,13 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// What was left where it is and why, to add to the message for the user. Empty when nothing was.
+    pub fn aside(&self) -> String {
+        let Some((why, n)) = self.reasons.iter().max_by_key(|(_, n)| **n) else { return String::new() };
+        let most = if *n == self.skipped { " vì" } else { ", phần lớn vì" };
+        format!(" · {} mục để yên{most} {why}", self.skipped)
+    }
+
     fn skip(&mut self, why: &'static str) {
         self.skipped += 1;
         *self.reasons.entry(why).or_insert(0) += 1;
@@ -709,6 +718,15 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &
 }
 
 pub fn run_with(root: &str, entries: &[Entry], todo: &[Decision], mode: Mode, book: &Book) -> Outcome {
+    let gather = || super::in_use::gather().set;
+    // Nothing to do needs no reading.
+    let gather: &dyn Fn() -> InUse = if todo.iter().any(|d| d.on) { &gather } else { &InUse::new };
+    run_watching(root, entries, todo, mode, book, &mut Watch::new(gather, Watch::AGE))
+}
+
+/// The same, asking `watch` about every item right before it is touched.
+pub fn run_watching(root: &str, entries: &[Entry], todo: &[Decision], mode: Mode, book: &Book, watch: &mut Watch) -> Outcome {
+    const USED: &str = Stay::App.label();
     const CHANGED: &str = "đã đổi hoặc biến mất sau khi lập kế hoạch";
     let mut o = Outcome::default();
     if !is_allowed(root) {
@@ -739,6 +757,8 @@ pub fn run_with(root: &str, entries: &[Entry], todo: &[Decision], mode: Mode, bo
             let e = &entries[d.entry];
             if mode.keep {
                 o.skip("không xoá gì trong lượt này");
+            } else if d.on && watch.holds(&source(root, e)) {
+                o.skip(USED);
             } else if d.on && unchanged(root, e) && still_needless(root, e, w) {
                 bin.push((source(root, e), e.size));
                 left.push(&e.dir);
@@ -775,6 +795,11 @@ pub fn run_with(root: &str, entries: &[Entry], todo: &[Decision], mode: Mode, bo
         }
         if !unchanged(root, e) {
             o.skip(CHANGED);
+            continue;
+        }
+        // The last question before anything is made or moved for this item.
+        if watch.holds(&source(root, e)) {
+            o.skip(USED);
             continue;
         }
         if !make_dirs(root, &d.dest, &mut ready, &mut log) {

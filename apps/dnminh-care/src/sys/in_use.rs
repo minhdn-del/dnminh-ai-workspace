@@ -5,7 +5,7 @@
 use super::reg::{expand, Key, HKCU, HKLM};
 use super::{dock, files, from_wide, startup, Com, W};
 use crate::core::in_use::{self, InUse};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use windows::core::{Interface, BSTR};
 use windows::Win32::System::Com::{CoCreateInstance, IPersistFile, CLSCTX_INPROC_SERVER, STGM_READ};
 use windows::Win32::System::TaskScheduler::*;
@@ -226,4 +226,44 @@ pub fn gather_from(link_folders: &[String]) -> Gathered {
 /// Everything in use on this computer right now.
 pub fn gather() -> Gathered {
     gather_from(&link_folders())
+}
+
+/// Asked right before each item is moved. A plan may have been on screen for hours, and a run
+/// over a large folder takes a while: what was free when the plan was made may be in use by now.
+pub struct Watch<'a> {
+    gather: &'a dyn Fn() -> InUse,
+    all: InUse,
+    running: InUse,
+    /// When everything, and when only the running programs, were read last.
+    read: (Instant, Instant),
+    /// How old each of the two may get.
+    age: (Duration, Duration),
+}
+
+impl<'a> Watch<'a> {
+    /// Reading everything takes a good part of a second, the running programs a few milliseconds.
+    pub const AGE: (Duration, Duration) = (Duration::from_secs(5), Duration::from_millis(200));
+
+    pub fn new(gather: &'a dyn Fn() -> InUse, age: (Duration, Duration)) -> Self {
+        let all = gather();
+        let now = Instant::now();
+        Watch { gather, all, running: InUse::new(), read: (now, now), age }
+    }
+
+    /// Does something on this computer run from this file or folder, or point at it?
+    pub fn holds(&mut self, path: &str) -> bool {
+        if self.read.0.elapsed() >= self.age.0 {
+            self.all = (self.gather)();
+            self.running = InUse::new();
+            let now = Instant::now();
+            self.read = (now, now);
+        } else if self.read.1.elapsed() >= self.age.1 {
+            let mut now = InUse::new();
+            dock::images().iter().for_each(|p| now.add_path(p));
+            now.seal();
+            self.running = now;
+            self.read.1 = Instant::now();
+        }
+        self.all.holds(path) || self.running.holds(path)
+    }
 }

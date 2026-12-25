@@ -1393,6 +1393,75 @@ fn fake_dock(dir: &Path) -> String {
     exe.to_str().unwrap().to_owned()
 }
 
+/// The plan was made while nothing used these things. By the time it is carried out one is
+/// running, a shortcut opens another, and a third is taken into use halfway through the run.
+#[test]
+fn what_came_into_use_after_the_plan_is_left_alone_too() {
+    use care::core::in_use::InUse;
+    let _c = Com::new();
+    let p = Place::new("app-in-use-late");
+    let dir = p.0.join("Cong cu");
+    let tool = fake_dock(&dir);
+    fs::write(dir.join("song.txt"), "120000").unwrap();
+    let pinned = p.put("ban-ve.pdf", b"drawing", 30);
+    let late = p.put("den-sau.pdf", b"comes into use halfway", 30);
+    p.put("IMG_2031.jpg", b"picture", 30);
+    p.put("IMG_2032.jpg", b"another picture", 30);
+    for f in ["LuaDock.exe", "song.txt"] {
+        let old = SystemTime::now() - Duration::from_secs(30 * 86400);
+        let at = File::options().write(true).open(dir.join(f)).unwrap();
+        at.set_times(FileTimes::new().set_modified(old).set_accessed(old).set_created(old)).unwrap();
+    }
+    age_dir(&dir, 30);
+    let nothing = in_use::Gathered::default();
+    let j = organizer::analyse_using(
+        &p.s(),
+        &Rules::default(),
+        Arc::new(sample_book()),
+        24,
+        &[],
+        true,
+        &organizer::Progress::default(),
+        nothing,
+    )
+    .unwrap();
+    for name in ["Cong cu", "ban-ve.pdf", "den-sau.pdf", "IMG_2031.jpg"] {
+        assert_eq!(goes(&j, name).action, Action::Move, "{name}");
+    }
+
+    let mut running = Command::new(&tool).spawn().unwrap();
+    assert!(soon(|| dock::runs_from(&tool)));
+    let links = Place::new("app-in-use-late-links");
+    shortcut(&links.0.join("Ban ve.lnk"), &pinned, None, "");
+    // From the second reading on, something points at the third file as well.
+    let readings = std::cell::Cell::new(0);
+    let gather = || {
+        readings.set(readings.get() + 1);
+        let mut set = in_use::gather_from(&[links.s()]).set;
+        if readings.get() > 1 {
+            set.add_path(late.to_str().unwrap());
+            set.seal();
+        }
+        set
+    };
+    let gather: &dyn Fn() -> InUse = &gather;
+    let mut watch = in_use::Watch::new(gather, (Duration::ZERO, Duration::ZERO));
+    let mut todo: Vec<Decision> = j.plan.decisions.iter().filter(|d| d.on).cloned().collect();
+    todo.sort_by_key(|d| j.entries[d.entry].name == "den-sau.pdf");
+    let o = organizer::run_watching(&p.s(), &j.entries, &todo, organizer::Mode::default(), &j.book, &mut watch);
+    running.kill().unwrap();
+    let _ = running.wait();
+    assert_eq!(o.reasons.get("đang được dùng làm app"), Some(&3), "{o:?}");
+    assert_eq!((o.moved, o.skipped), (2, 3), "{o:?}");
+    assert!(Path::new(&tool).exists() && pinned.exists() && late.exists());
+    assert!(!p.0.join("IMG_2031.jpg").exists());
+
+    // Between two full readings the running programs alone are read again.
+    let mut watch = in_use::Watch::new(&InUse::new, (Duration::from_secs(3600), Duration::ZERO));
+    let me = std::env::current_exe().unwrap();
+    assert!(watch.holds(me.to_str().unwrap()) && !watch.holds(&p.0.join("x.pdf").to_string_lossy()));
+}
+
 /// A program that was started needs a moment before its traces show.
 fn soon(mut f: impl FnMut() -> bool) -> bool {
     for _ in 0..60 {

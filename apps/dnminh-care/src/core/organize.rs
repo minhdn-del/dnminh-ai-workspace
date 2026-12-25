@@ -152,7 +152,7 @@ pub enum Stay {
 
 impl Stay {
     /// Why it was left alone, for the user.
-    pub fn label(self) -> &'static str {
+    pub const fn label(self) -> &'static str {
         match self {
             Stay::Fresh => "mới tải, chưa đến hạn xếp",
             Stay::InUse => "đang mở trong app khác",
