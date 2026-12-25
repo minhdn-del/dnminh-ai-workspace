@@ -9,6 +9,7 @@ pub mod dock;
 pub mod fmt;
 pub mod folder_icon;
 pub mod growth;
+pub mod in_use;
 pub mod journal;
 pub mod knowledge;
 pub mod mft;

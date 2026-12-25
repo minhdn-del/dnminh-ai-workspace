@@ -38,6 +38,9 @@ pub struct Job {
     pub inboxes: Vec<String>,
     /// Milliseconds spent reading the disk, and working out the plan.
     pub took: (u64, u64),
+    /// How the paths in use were gathered: milliseconds for all of it, how many paths, and
+    /// what each source gave.
+    pub in_use: (u64, usize, Vec<super::in_use::Source>),
 }
 
 impl Job {
@@ -514,6 +517,25 @@ pub fn analyse_with(
     if !is_allowed(root) {
         return None;
     }
+    // Once per plan, before anything is decided: what programs, shortcuts, tasks and pins lead to.
+    analyse_using(root, rules, book, fresh_hours, browser, by_name, p, super::in_use::gather())
+}
+
+/// The same, with the paths in use given rather than gathered.
+#[allow(clippy::too_many_arguments)]
+pub fn analyse_using(
+    root: &str,
+    rules: &Rules,
+    book: Arc<Book>,
+    fresh_hours: u32,
+    browser: &[String],
+    by_name: bool,
+    p: &Progress,
+    used: super::in_use::Gathered,
+) -> Option<Job> {
+    if !is_allowed(root) {
+        return None;
+    }
     let started = Instant::now();
     let root = root.trim_end_matches('\\');
     let low = root.to_lowercase();
@@ -548,7 +570,11 @@ pub fn analyse_with(
     }
     p.part.store(200, Ordering::Relaxed);
     let homes = scan.homes();
-    let Scan { entries, inside, inboxes, .. } = scan;
+    let Scan { mut entries, inside, inboxes, .. } = scan;
+    // An item that is such a path, or holds one, stays: moving it would break what leads there.
+    for e in entries.iter_mut() {
+        e.app = used.set.holds(&source(root, e));
+    }
     let own: Vec<String> = files::list(root)
         .into_iter()
         .filter(|i| i.is_dir() && !i.is_hidden() && !i.is_link() && book.area_of_folder(&i.name).is_some())
@@ -572,7 +598,7 @@ pub fn analyse_with(
             return None;
         }
         let e = &entries[i];
-        if !e.is_dir && !e.hidden && !e.cloud && !e.locked && !e.placed && !e.far && e.created.max(e.modified) < fresh {
+        if !e.is_dir && !e.hidden && !e.cloud && !e.locked && !e.placed && !e.far && !e.app && e.created.max(e.modified) < fresh {
             if let Some(folder) = unpacked(root, &entries, i, &mut facts.packages) {
                 facts.extracted.insert(i, folder);
             }
@@ -582,7 +608,15 @@ pub fn analyse_with(
     let read = started.elapsed().as_millis() as u64;
     let thinking = Instant::now();
     let plan = organize::plan(&entries, &facts, rules, &book, &Options { now: now(), fresh_hours, tz: super::tz_seconds() });
-    Some(Job { root: root.to_owned(), entries, plan, book, inboxes, took: (read, thinking.elapsed().as_millis() as u64) })
+    Some(Job {
+        root: root.to_owned(),
+        entries,
+        plan,
+        book,
+        inboxes,
+        took: (read, thinking.elapsed().as_millis() as u64),
+        in_use: (used.ms, used.set.len(), used.sources),
+    })
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -990,6 +1024,17 @@ pub fn mess(root: &str) -> usize {
     n
 }
 
+/// How the paths in use were gathered, for the reports: the count, each source with its time and
+/// its number of entries, and the sources that could not be read.
+fn in_use_note(job: &Job) -> serde_json::Value {
+    use serde_json::json;
+    let sources: serde_json::Map<String, serde_json::Value> =
+        job.in_use.2.iter().map(|(name, ms, n)| ((*name).to_owned(), json!({ "ms": ms, "so": n }))).collect();
+    let skipped: Vec<&str> = job.in_use.2.iter().filter(|s| s.2.is_none()).map(|s| s.0).collect();
+    let kept = job.plan.decisions.iter().filter(|d| d.action == Action::Stay(Stay::App)).count();
+    json!({ "so_duong_dan": job.in_use.1, "so_muc_de_yen": kept, "nguon": sources, "nguon_bo_qua": skipped })
+}
+
 /// What a plan would do, as a table that can be read without the app: every item with where it
 /// lies, where it would go and why, and the totals by area. Nothing is moved to make it.
 pub fn report(job: &Job, all: bool) -> serde_json::Value {
@@ -1061,7 +1106,8 @@ pub fn report(job: &Job, all: bool) -> serde_json::Value {
         "hop_den": job.inboxes.iter().map(|d| place(root, d)).collect::<Vec<_>>(),
         "tinh_ca_tep_moi": all,
         "ghi_chu_bo_luat": book.note,
-        "thoi_gian_ms": { "doc_dia": job.took.0, "lap_ke_hoach": job.took.1 },
+        "thoi_gian_ms": { "doc_dia": job.took.0, "lap_ke_hoach": job.took.1, "gom_dang_dung": job.in_use.0 },
+        "dang_dung": in_use_note(job),
         "tong": {
             "so_muc": total,
             "xep": moves,
@@ -1178,7 +1224,8 @@ pub fn apply(ask: &Ask, fresh_hours: u32) -> (serde_json::Value, bool) {
         "thu_muc_duoc_dat_icon": o.icons,
         "thu_muc_cu_rong_da_go": o.cleared,
         "loi": o.failed,
-        "thoi_gian_ms": { "doc_dia": job.took.0, "lap_ke_hoach": job.took.1, "chuyen": moving.elapsed().as_millis() as u64, "tong": started.elapsed().as_millis() as u64 },
+        "thoi_gian_ms": { "doc_dia": job.took.0, "lap_ke_hoach": job.took.1, "gom_dang_dung": job.in_use.0, "chuyen": moving.elapsed().as_millis() as u64, "tong": started.elapsed().as_millis() as u64 },
+        "dang_dung": in_use_note(&job),
     });
     (v, ok)
 }

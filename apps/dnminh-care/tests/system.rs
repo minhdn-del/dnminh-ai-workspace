@@ -1582,3 +1582,162 @@ fn the_sign_in_task_follows_the_dock() {
     dock::remove_task(&name).unwrap();
     assert_eq!(dock::task_target(&name), None);
 }
+
+// ---- what is used as an app stays where it is -----------------------------------------------
+
+/// Writes a shortcut the way Windows itself does, so reading it is checked against another hand.
+fn shortcut(at: &Path, target: &Path, dir: Option<&Path>, args: &str) {
+    fs::create_dir_all(at.parent().unwrap()).unwrap();
+    let script = "$l = (New-Object -ComObject WScript.Shell).CreateShortcut($env:CARE_AT); $l.TargetPath = $env:CARE_TARGET; \
+                  if ($env:CARE_DIR) { $l.WorkingDirectory = $env:CARE_DIR }; $l.Arguments = $env:CARE_ARGS; $l.Save()";
+    let ok = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env("CARE_AT", at)
+        .env("CARE_TARGET", target)
+        .env("CARE_DIR", dir.map(|d| d.as_os_str().to_owned()).unwrap_or_default())
+        .env("CARE_ARGS", args)
+        .status()
+        .unwrap();
+    assert!(ok.success() && at.exists(), "the shortcut could not be written");
+}
+
+#[test]
+fn gathering_what_is_in_use_only_reads_and_is_quick() {
+    let g = in_use::gather();
+    eprintln!("gom đường dẫn đang dùng: {} ms, {} đường dẫn", g.ms, g.set.len());
+    for (name, ms, n) in &g.sources {
+        eprintln!("  {name}: {ms} ms, {n:?}");
+    }
+    // This very program is running, so it is in the set, and so are the folders above it.
+    let me = std::env::current_exe().unwrap();
+    assert!(g.set.holds(me.to_str().unwrap()));
+    assert!(g.set.holds(me.parent().unwrap().to_str().unwrap()));
+    assert!(!g.set.holds(me.with_extension("khong-co").to_str().unwrap()));
+    assert_eq!(g.sources.len(), 6);
+    // Processes and the registry can always be read; the others may be closed to a plain user.
+    for must in ["tien_trinh", "khoa_run"] {
+        assert!(g.sources.iter().any(|s| s.0 == must && s.2.is_some()), "{must}");
+    }
+    assert!(g.ms < 20_000, "{} ms", g.ms);
+}
+
+#[test]
+fn a_shortcut_s_target_folder_and_arguments_are_read() {
+    let _c = Com::new();
+    let p = Place::new("lnk");
+    let tool = p.put(r"Tai ve\Cong cu A\tool.exe", b"MZ", 30);
+    let data = p.put(r"Tai ve\Kho B\du lieu.db", b"db", 30);
+    let work = p.0.join(r"Tai ve\Thu muc lam viec");
+    fs::create_dir_all(&work).unwrap();
+    let links = p.0.join("Loi tat");
+    shortcut(&links.join(r"Nhom\Cong cu A.lnk"), &tool, Some(&work), &format!("--mo \"{}\" /nhanh", data.display()));
+    let (target, dir, args) = in_use::link(links.join(r"Nhom\Cong cu A.lnk").to_str().unwrap()).unwrap();
+    assert!(target.eq_ignore_ascii_case(tool.to_str().unwrap()), "{target}");
+    assert!(dir.eq_ignore_ascii_case(work.to_str().unwrap()), "{dir}");
+    assert!(args.contains("du lieu.db"), "{args}");
+    assert_eq!(in_use::link(p.0.join("khong-co.lnk").to_str().unwrap()), None);
+
+    // Shortcuts are found below the folder too, and each part of them counts.
+    let g = in_use::gather_from(&[links.to_str().unwrap().to_owned()]);
+    let at = |rel: &str| p.0.join(rel).to_str().unwrap().to_owned();
+    for rel in [
+        r"Tai ve\Cong cu A\tool.exe",
+        r"Tai ve\Cong cu A",
+        r"Tai ve\Thu muc lam viec",
+        r"Tai ve\Kho B",
+        r"Tai ve\Kho B\du lieu.db",
+        "Tai ve",
+    ] {
+        assert!(g.set.holds(&at(rel)), "{rel}");
+    }
+    for rel in [r"Tai ve\Cong cu", r"Tai ve\Cong cu A\khac.txt", r"Tai ve\Kho", r"Tai ve\Kho BB"] {
+        assert!(!g.set.holds(&at(rel)), "{rel}");
+    }
+    // A folder of shortcuts that is not there leaves that one source out and nothing else.
+    let g = in_use::gather_from(&[at("khong co thu muc nay")]);
+    assert_eq!(g.skipped(), ["loi_tat"]);
+    assert!(g.set.holds(std::env::current_exe().unwrap().to_str().unwrap()));
+}
+
+#[test]
+fn what_is_used_as_an_app_is_left_where_it_is() {
+    let _c = Com::new();
+    let p = Place::new("app-in-use");
+    // A portable app that is running right now, from a folder that has lain there for weeks.
+    let running_dir = p.0.join("Cong cu dang chay");
+    let running = fake_dock(&running_dir);
+    fs::write(running_dir.join("song.txt"), "120000").unwrap();
+    let mut tool = Command::new(&running).spawn().unwrap();
+    // One that only a shortcut leads to, beside a neighbour with nearly the same name.
+    let pinned = p.put(r"App10\chay.exe", b"MZ pinned", 30);
+    p.put(r"App1\chay.exe", b"MZ other", 30);
+    p.put(r"App1\ghi chu.txt", b"note", 30);
+    // A copy that a shortcut opens, and the same file under its plain name.
+    p.put("bang-ve.pdf", b"same drawing", 30);
+    let copy = p.put("bang-ve (1).pdf", b"same drawing", 30);
+    p.put("IMG_2031.jpg", b"picture", 30);
+    // The folder of the running program is aged as a whole; its program file is held by Windows.
+    for d in ["Cong cu dang chay", "App10", "App1"] {
+        age_dir(&p.0.join(d), 30);
+    }
+    let links = Place::new("app-in-use-links");
+    shortcut(&links.0.join("App muoi.lnk"), &pinned, None, "");
+    shortcut(&links.0.join("Ban ve.lnk"), &copy, None, "");
+    assert!(soon(|| dock::runs_from(&running)));
+
+    let used = in_use::gather_from(&[links.s()]);
+    let before = p.tree();
+    let j =
+        organizer::analyse_using(&p.s(), &Rules::default(), Arc::new(sample_book()), 24, &[], true, &organizer::Progress::default(), used)
+            .unwrap();
+    for name in ["Cong cu dang chay", "App10", "bang-ve (1).pdf"] {
+        let d = goes(&j, name);
+        assert_eq!(d.action, Action::Stay(care::core::organize::Stay::App), "{name}");
+        assert!(!d.on, "{name}");
+    }
+    assert_eq!(goes(&j, "App1").action, Action::Move);
+    assert_eq!(goes(&j, "bang-ve.pdf").action, Action::Move);
+    assert_eq!(goes(&j, "IMG_2031.jpg").action, Action::Move);
+
+    // The table for the user names the reason, and how long the gathering took.
+    let r = organizer::report(&j, false);
+    assert_eq!(r["de_yen_vi"]["đang được dùng làm app"], 3);
+    assert_eq!(r["dang_dung"]["so_muc_de_yen"], 3);
+    assert!(r["dang_dung"]["so_duong_dan"].as_u64().unwrap() >= 3);
+    assert!(r["thoi_gian_ms"]["gom_dang_dung"].is_u64());
+    assert!(r["dang_dung"]["nguon"]["loi_tat"]["so"].as_u64().unwrap() >= 2);
+    let row = r["muc"].as_array().unwrap().iter().find(|m| m["nguon"].as_str().unwrap().ends_with("App10")).unwrap();
+    assert_eq!((row["viec"].as_str(), row["vi_sao"].as_str()), (Some("để yên"), Some("đang được dùng làm app")));
+    assert_eq!(p.tree(), before, "making the plan moved nothing");
+
+    // Carrying the plan out: the three stay exactly where they were, the rest is tidied.
+    let o = run_all(&p, &j);
+    assert!(o.moved >= 3, "{o:?}");
+    assert!(dock::runs_from(&running));
+    assert!(Path::new(&running).exists() && pinned.exists() && copy.exists());
+    assert!(!p.0.join("App1").exists() && !p.0.join("IMG_2031.jpg").exists() && !p.0.join("bang-ve.pdf").exists());
+    // The shortcuts still lead somewhere.
+    for l in ["App muoi.lnk", "Ban ve.lnk"] {
+        let (target, _, _) = in_use::link(links.0.join(l).to_str().unwrap()).unwrap();
+        assert!(Path::new(&target).exists(), "{target}");
+    }
+    tool.kill().unwrap();
+    let _ = tool.wait();
+
+    // Once nothing leads there any more, the same items are tidied like any other.
+    let j = organizer::analyse_using(
+        &p.s(),
+        &Rules::default(),
+        Arc::new(sample_book()),
+        24,
+        &[],
+        true,
+        &organizer::Progress::default(),
+        in_use::Gathered::default(),
+    )
+    .unwrap();
+    assert_eq!(goes(&j, "App10").action, Action::Move);
+    // The folder the program ran from holds files written a moment ago, so it may still rest as
+    // "new"; what matters is that it is no longer held back as an app.
+    assert_ne!(goes(&j, "Cong cu dang chay").action, Action::Stay(care::core::organize::Stay::App));
+}

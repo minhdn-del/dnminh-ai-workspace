@@ -45,6 +45,9 @@ pub struct Entry {
     pub far: bool,
     /// Already in its place. Only looked at to keep the newest builds of a product at hand.
     pub placed: bool,
+    /// Something starts it or points at it or into it: a running program, a shortcut, what
+    /// starts with Windows, a task, a service, a pin on the Dock. See `in_use`.
+    pub app: bool,
 }
 
 impl Entry {
@@ -128,6 +131,8 @@ impl Why {
 pub enum Stay {
     Fresh,
     InUse,
+    /// A program, a shortcut or a pin leads to it or into it; moving it would break that.
+    App,
     Downloading,
     Online,
     Shortcut,
@@ -151,6 +156,7 @@ impl Stay {
         match self {
             Stay::Fresh => "mới tải, chưa đến hạn xếp",
             Stay::InUse => "đang mở trong app khác",
+            Stay::App => "đang được dùng làm app",
             Stay::Downloading => "đang tải dở",
             Stay::Online => "chỉ có trên mạng (đám mây)",
             Stay::Shortcut => "lối tắt",
@@ -350,6 +356,9 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, book: &Book, opt: &
         let ext = split[i].1.as_str();
         act[i] = if e.placed {
             None
+        } else if e.app {
+            // Before anything else: neither a duplicate nor an old build of it may go.
+            Some(Action::Stay(Stay::App))
         } else if e.hidden || is_temp(&e.name, ext) {
             Some(Action::Stay(Stay::Temp))
         } else if e.is_dir {
@@ -546,7 +555,13 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, book: &Book, opt: &
             let e = &entries[i];
             let h = home[i].clone().filter(|_| sortable(&act[i]));
             let here = h.as_ref().is_some_and(|h| fold(&h.dest) == fold(&e.dir));
+            // What is filed and in use is never pushed out by newer builds either.
+            if e.app && e.placed {
+                return None;
+            }
             let action = match act[i].clone() {
+                // Whatever the steps above made of it, what is in use stays.
+                _ if e.app => Action::Stay(Stay::App),
                 Some(a) => a,
                 // Nothing to do for what is in its place already. What waits stays listed, so
                 // the user can still say where it belongs.
@@ -1083,6 +1098,67 @@ mod tests {
         let d = of(p, e, name);
         assert_eq!(d.action, Action::Move, "{name}");
         d.dest.clone()
+    }
+
+    #[test]
+    fn what_is_used_as_an_app_is_never_moved() {
+        let app = |e: Entry| Entry { app: true, ..e };
+        let e = [
+            app(dir("Cong cu chay tai cho")),
+            app(f("tien-ich.exe")),
+            f("IMG_2031.jpg"),
+            dir("Thu muc thuong"),
+            // A copy and an older draft that are in use stay as well.
+            f("Bang gia.pdf"),
+            app(f("Bang gia (1).pdf")),
+            app(Entry { modified: NOW - 40 * DAY, ..f("Báo cáo thực tập.docx") }),
+            Entry { modified: NOW - 30 * DAY, ..f("Báo cáo thực tập final.docx") },
+            // Too new to be tidied, and in use: the reason shown is the one that lasts.
+            app(Entry { created: NOW - HOUR, modified: NOW - HOUR, ..dir("App moi chep") }),
+            app(Entry { empty_dir: true, ..dir("Thu muc lam viec rong") }),
+        ];
+        let facts = Facts {
+            twins: vec![Twins { members: vec![4, 5], outside: None }],
+            inside: HashMap::from([(0, inner(&["chay.exe", "du-lieu.db"])), (3, inner(&["IMG_1.jpg", "IMG_2.jpg"]))]),
+            ..Default::default()
+        };
+        let p = go(&e, &facts);
+        for name in
+            ["Cong cu chay tai cho", "tien-ich.exe", "Bang gia (1).pdf", "Báo cáo thực tập.docx", "App moi chep", "Thu muc lam viec rong"]
+        {
+            let d = of(&p, &e, name);
+            assert_eq!(d.action, Action::Stay(Stay::App), "{name}");
+            assert!(!d.on, "{name}");
+        }
+        assert_eq!(Stay::App.label(), "đang được dùng làm app");
+        // Everything else goes on as usual.
+        assert_eq!(dest(&p, &e, "IMG_2031.jpg"), r"Ảnh, Video\Ảnh khác");
+        assert_eq!(of(&p, &e, "Thu muc thuong").action, Action::Move);
+        assert_eq!(of(&p, &e, "Bang gia.pdf").action, Action::Move);
+        assert_eq!(of(&p, &e, "Báo cáo thực tập final.docx").action, Action::Move);
+
+        // The same items without the mark: the copy would go, the draft would be up for review.
+        let plain: Vec<Entry> = e.iter().cloned().map(|x| Entry { app: false, ..x }).collect();
+        let p = go(&plain, &facts);
+        assert!(matches!(of(&p, &plain, "Bang gia (1).pdf").action, Action::Trash(Why::Duplicate(_))));
+        assert!(matches!(of(&p, &plain, "Báo cáo thực tập.docx").action, Action::Review(Why::Older(_))));
+        assert_eq!(of(&p, &plain, "Cong cu chay tai cho").action, Action::Move);
+        assert_eq!(of(&p, &plain, "Thu muc lam viec rong").action, Action::Trash(Why::Empty));
+
+        // A run that throws nothing away leaves them alone too.
+        let mut p = go(&e, &facts);
+        keep_everything(&mut p, &areas::sample());
+        assert!(p.decisions.iter().filter(|d| e[d.entry].app).all(|d| d.action == Action::Stay(Stay::App)));
+    }
+
+    #[test]
+    fn an_archive_stays_beside_its_folder_that_is_in_use() {
+        let e = [f("goi-cong-cu.zip"), Entry { app: true, ..dir("goi-cong-cu") }, f("IMG_2031.jpg")];
+        let facts = Facts { extracted: HashMap::from([(0, 1)]), inside: HashMap::from([(1, inner(&["chay.exe"]))]), ..Default::default() };
+        let p = go(&e, &facts);
+        assert_eq!(of(&p, &e, "goi-cong-cu").action, Action::Stay(Stay::App));
+        assert_eq!(of(&p, &e, "goi-cong-cu.zip").action, Action::Stay(Stay::App));
+        assert_eq!(of(&p, &e, "IMG_2031.jpg").action, Action::Move);
     }
 
     #[test]
@@ -1672,6 +1748,13 @@ mod tests {
         assert_eq!(dest(&p, &e, "AcmeTrans-1.17.0-win-x64.zip"), old);
         // With nothing new, what is filed stays as it is.
         assert!(go(&e[..3], &Facts::default()).decisions.is_empty());
+
+        // A filed build that is in use (pinned, running) is not pushed out, however old it is.
+        let mut used = e.clone();
+        used[0].app = true;
+        let p = go(&used, &Facts::default());
+        assert_eq!(p.decisions.len(), 1, "{:?}", p.decisions);
+        assert_eq!(dest(&p, &used, "AcmeTrans-1.20.0-win-x64.zip"), release);
 
         assert_eq!(version_of("AcmeTrans-1.19.0-win-x64-ban2"), Some(vec![1, 19, 0]));
         assert_eq!(version_of("NWD_RELEASE_20260102030405_abc1234"), Some(vec![20260102030405]));

@@ -10,6 +10,7 @@ pub mod elevate;
 pub mod files;
 pub mod folder_icon;
 pub mod icons;
+pub mod in_use;
 pub mod installed;
 pub mod junk;
 pub mod memory;

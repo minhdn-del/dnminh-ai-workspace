@@ -285,7 +285,15 @@ pub fn fill(a: &mut App) {
     let root = r"C:\Users\Minh\Downloads".to_owned();
     a.sort.roots = vec![root.clone(), r"C:\Users\Minh\Desktop".into()];
     a.mess = HashMap::from([(root.clone(), list.len()), (a.sort.roots[1].clone(), 14)]);
-    a.sort.job = Some(Box::new(Job { root: root.clone(), entries: list, plan, book, inboxes: Vec::new(), took: (0, 0) }));
+    a.sort.job = Some(Box::new(Job {
+        root: root.clone(),
+        entries: list,
+        plan,
+        book,
+        inboxes: Vec::new(),
+        took: (0, 0),
+        in_use: Default::default(),
+    }));
     let steps = |m: usize, t: usize| -> Vec<Step> {
         (0..m).map(|i| Step::Move(format!("a{i}"), "b".into())).chain((0..t).map(|i| Step::Trash(format!("c{i}"), 21 * MB))).collect()
     };
