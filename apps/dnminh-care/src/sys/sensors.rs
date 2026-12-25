@@ -8,13 +8,16 @@ use super::reg::{Key, HKLM};
 use super::{from_wide, Handle, W};
 use crate::core::vitals;
 use std::time::Instant;
-use windows::core::{w, PCWSTR};
+use windows::core::{w, GUID, PCWSTR};
 use windows::Wdk::Graphics::Direct3D::*;
-use windows::Win32::Foundation::LUID;
+use windows::Win32::Devices::DeviceAndDriverInstallation::*;
+use windows::Win32::Devices::Properties::{DEVPKEY_Device_PowerData, DEVPROPTYPE};
+use windows::Win32::Foundation::{DEVPROPKEY, LUID};
 use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
 use windows::Win32::Storage::FileSystem::{CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
 use windows::Win32::System::Ioctl::{DISK_PERFORMANCE, IOCTL_DISK_PERFORMANCE};
 use windows::Win32::System::Performance::*;
+use windows::Win32::System::Power::{PowerDeviceD3, CM_POWER_DATA};
 use windows::Win32::System::IO::DeviceIoControl;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -30,6 +33,8 @@ pub struct Gpu {
     pub shared: u64,
     /// Turns per minute, where the driver says.
     pub fan: u32,
+    /// Switched off by Windows because nobody needs it.
+    pub asleep: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -171,6 +176,39 @@ fn info<T>(adapter: u32, kind: KMTQUERYADAPTERINFOTYPE, out: &mut T) -> bool {
     unsafe { D3DKMTQueryAdapterInfo(&mut q) }.is_ok()
 }
 
+/// One property of a device, as plain bytes. Asking does not wake the device.
+fn property<T: Default>(node: u32, key: &DEVPROPKEY) -> Option<T> {
+    let (mut kind, mut n, mut out) = (DEVPROPTYPE::default(), size_of::<T>() as u32, T::default());
+    // SAFETY: the buffer is as large as announced; both uses hold plain numbers only.
+    let r = unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, Some(&mut out as *mut T as *mut u8), &mut n, 0) };
+    (r == CR_SUCCESS && n as usize == size_of::<T>()).then_some(out)
+}
+
+/// Where a graphics chip sits in the device tree.
+fn node_of(luid: LUID) -> Option<u32> {
+    const CLASS: PCWSTR = w!("{4d36e968-e325-11ce-bfc1-08002be10318}");
+    const GPU_LUID: DEVPROPKEY = DEVPROPKEY { fmtid: GUID::from_u128(0x60b193cb_5276_4d0f_96fc_f173abad3ec6), pid: 2 };
+    let flags = CM_GETIDLIST_FILTER_CLASS | CM_GETIDLIST_FILTER_PRESENT;
+    let mut n = 0;
+    let mut ids = Vec::new();
+    // SAFETY: the list is as long as Windows said it has to be.
+    unsafe {
+        if CM_Get_Device_ID_List_SizeW(&mut n, CLASS, flags) == CR_SUCCESS {
+            ids = vec![0u16; n as usize];
+            if CM_Get_Device_ID_ListW(CLASS, &mut ids, flags) != CR_SUCCESS {
+                ids.clear();
+            }
+        }
+    }
+    let wanted = (luid.HighPart as u32 as u64) << 32 | luid.LowPart as u64;
+    ids.split_inclusive(|c| *c == 0).filter(|id| id.len() > 1).find_map(|id| {
+        let mut node = 0;
+        // SAFETY: every name in the list ends with a zero.
+        let found = unsafe { CM_Locate_DevNodeW(&mut node, PCWSTR(id.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) } == CR_SUCCESS;
+        (found && property::<u64>(node, &GPU_LUID) == Some(wanted)).then_some(node)
+    })
+}
+
 struct Card {
     handle: u32,
     luid: LUID,
@@ -181,6 +219,9 @@ struct Card {
     own: u64,
     /// How long each engine had run at the last reading, in 100 ns.
     ran: Vec<Option<i64>>,
+    /// Its device, for the second chip of a laptop: the only kind that is switched off when idle.
+    node: Option<u32>,
+    awake: vitals::Awake,
 }
 
 impl Drop for Card {
@@ -195,14 +236,24 @@ impl Drop for Card {
 impl Card {
     /// Only real chips that draw: no software renderer, no virtual screen.
     fn open(a: &D3DKMT_ADAPTERINFO) -> Option<Card> {
-        let mut card = Card { handle: a.hAdapter, luid: a.AdapterLuid, name: String::new(), engines: 0, segments: 0, own: 0, ran: vec![] };
+        let mut card = Card {
+            handle: a.hAdapter,
+            luid: a.AdapterLuid,
+            name: String::new(),
+            engines: 0,
+            segments: 0,
+            own: 0,
+            ran: vec![],
+            node: None,
+            awake: Default::default(),
+        };
         let mut kind = D3DKMT_ADAPTERTYPE::default();
         if !info(card.handle, KMTQAITYPE_ADAPTERTYPE, &mut kind) {
             return None;
         }
         // SAFETY: both members of the union are the same 32 bits.
         let bits = unsafe { kind.Anonymous.Value };
-        let (renders, software, indirect) = (bits & 1 != 0, bits & 1 << 2 != 0, bits & 1 << 6 != 0);
+        let (renders, software, second, indirect) = (bits & 1 != 0, bits & 1 << 2 != 0, bits & 1 << 4 != 0, bits & 1 << 6 != 0);
         if !renders || software || indirect {
             return None;
         }
@@ -217,6 +268,7 @@ impl Card {
         (card.engines, card.segments) = (i.NodeCount.min(64), i.NbSegments.min(32));
         card.ran = vec![None; card.engines as usize];
         card.own = card.memory().1;
+        card.node = second.then(|| node_of(card.luid)).flatten();
         Some(card)
     }
 
@@ -239,7 +291,16 @@ impl Card {
 
     fn read(&mut self, secs: f32) -> Gpu {
         let (used, total, shared) = self.memory();
-        let mut g = Gpu { name: self.name.clone(), used, total, shared, ..Default::default() };
+        let asleep = self
+            .node
+            .and_then(|n| property::<CM_POWER_DATA>(n, &DEVPKEY_Device_PowerData))
+            .is_some_and(|p| p.PD_MostRecentPowerState == PowerDeviceD3);
+        let mut g = Gpu { name: self.name.clone(), used, total, shared, asleep, ..Default::default() };
+        if self.node.is_some() && !self.awake.look(!asleep) {
+            // The next difference has to start from a fresh reading.
+            self.ran.fill(None);
+            return g;
+        }
         let mut perf = D3DKMT_ADAPTER_PERFDATA::default();
         if info(self.handle, KMTQAITYPE_ADAPTERPERFDATA, &mut perf) {
             // Tenths of a degree; a driver that does not measure leaves zero.
@@ -286,6 +347,7 @@ fn cards(old: &mut [Card]) -> Vec<Card> {
         let same = |o: &&mut Card| (o.luid.LowPart, o.luid.HighPart) == (c.luid.LowPart, c.luid.HighPart);
         if let Some(o) = old.iter_mut().find(same).filter(|o| o.ran.len() == c.ran.len()) {
             c.ran = std::mem::take(&mut o.ran);
+            c.awake = o.awake;
         }
     }
     v.sort_by_key(|c| std::cmp::Reverse(c.own));

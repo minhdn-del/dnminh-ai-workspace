@@ -91,6 +91,25 @@ pub enum Part {
     Disk,
 }
 
+/// Looks in a row a graphics chip has to be up for before its engines are asked.
+const STEADY: u8 = 3;
+
+/// Tells a chip at work from one that was only woken for a moment.
+///
+/// The second chip of a laptop is switched off when nobody needs it, and woken for a second now and
+/// then. Asked about its engines just then, Windows answers once the chip is up, which takes up to a
+/// second, and until that moment no window in the system can draw.
+#[derive(Clone, Copy, Default)]
+pub struct Awake(u8);
+
+impl Awake {
+    /// Takes in what the chip looks like now; says whether its engines may be asked.
+    pub fn look(&mut self, up: bool) -> bool {
+        self.0 = if up { (self.0 + 1).min(STEADY) } else { 0 };
+        self.0 == STEADY
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +137,15 @@ mod tests {
         assert_eq!(processor_zone(&z(&[(r"\_TZ.TZ00", 27.85), (r"\_TZ.TZ01", 29.85)])), None);
         assert_eq!(processor_zone(&z(&[(r"\_TZ.TZ00", -273.15), (r"\_TZ.TZ01", 300.0)])), None);
         assert_eq!(processor_zone(&[]), None);
+    }
+
+    #[test]
+    fn a_chip_woken_for_a_moment_is_left_alone() {
+        let mut a = Awake::default();
+        assert!([false, true, false, true, true, false].iter().all(|up| !a.look(*up)));
+        // At work it stays up; from the third look on it answers at once.
+        assert_eq!([true, true, true, true].map(|up| a.look(up)), [false, false, true, true]);
+        assert!(!a.look(false) && !a.look(true));
     }
 
     #[test]

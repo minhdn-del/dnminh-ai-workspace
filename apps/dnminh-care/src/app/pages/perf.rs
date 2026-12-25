@@ -62,6 +62,9 @@ pub fn draw(a: &mut App, ui: &mut Ui, mut r: Rect) {
     }];
     for (i, g) in v.gpus.iter().take(2).enumerate() {
         let mut facts = Vec::new();
+        if g.asleep {
+            facts.push("đang ngủ".to_string());
+        }
         if g.total >= 256 * fmt::MB {
             facts.push(fmt::part_of(g.used, g.total));
         } else if g.shared > 0 {
