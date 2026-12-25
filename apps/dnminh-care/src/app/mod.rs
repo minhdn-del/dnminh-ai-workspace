@@ -535,10 +535,13 @@ impl App {
         }
     }
 
-    /// Closes the background apps nobody needs, except those spared this time.
+    /// The background apps nobody needs, except those spared this time.
+    fn unneeded(&self) -> impl Iterator<Item = &Group> {
+        self.groups.iter().filter(|g| g.verdict == Verdict::Unneeded && !self.spared.contains(&g.key))
+    }
+
     pub fn close_unneeded(&mut self) {
-        let extra = |g: &&Group| g.verdict == Verdict::Unneeded && !self.spared.contains(&g.key);
-        let keys: Vec<String> = self.groups.iter().filter(extra).map(|g| g.key.clone()).collect();
+        let keys: Vec<String> = self.unneeded().map(|g| g.key.clone()).collect();
         if !keys.is_empty() && !self.demo {
             self.closing = true;
             self.tell(Cmd::Close(keys));
@@ -679,7 +682,7 @@ impl App {
             short: self.live.short,
             ..Default::default()
         };
-        for g in self.groups.iter().filter(|g| g.verdict == Verdict::Unneeded) {
+        for g in self.unneeded() {
             f.unneeded.0 += 1;
             f.unneeded.1 += g.memory;
         }

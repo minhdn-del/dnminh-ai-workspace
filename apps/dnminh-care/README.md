@@ -28,6 +28,7 @@ Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ 
 - **Trang Dock.** Xem Lụa Dock đang chạy bản nào, tốn bao nhiêu RAM, kính menu Start bật hay đang tạm tắt vì sao, và đổi ngay các cài đặt hay dùng. Care hỏi Dock qua lệnh của chính nó, chỉ khi trang đang mở; máy không có Lụa Dock thì trang nói rõ như vậy.
 - **Làm ngay ở Tổng quan.** Dọn rác, đóng app nền không cần và khởi động lại làm được ngay trên dòng gợi ý. Việc cần xem trước vẫn dẫn tới đúng trang.
 - **Pin nằm trong Hiệu năng**, thành thẻ Pin và nguồn điện. `--page power` vẫn mở đúng chỗ.
+- **Trang Hiệu năng không còn khựng trên máy hai card.** Hỏi số của card rời đúng lúc nó vừa bật dậy từng làm cửa sổ đứng tới gần một giây. App nay chỉ hỏi khi card đã thức hẳn, không tự đánh thức nó, và ghi "đang ngủ" khi card tắt.
 - **Sắp xếp chừa đúng thứ đang dùng.** App hỏi lại "đang được dùng làm app" ngay trước khi dời từng mục, không chỉ lúc lập kế hoạch. Nhóm Để yên cho xem từng mục được chừa lại và lí do.
 
 ## Thay đổi trong 1.5.1

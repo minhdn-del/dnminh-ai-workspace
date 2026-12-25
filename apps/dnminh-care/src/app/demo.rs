@@ -382,7 +382,7 @@ pub fn fill(a: &mut App) {
     a.tips = tips(
         &Facts {
             memory_load: 62,
-            unneeded: (5, 1073 * MB),
+            unneeded: (4, 831 * MB),
             junk: a.junk_total(),
             messy: 101,
             removable: 800 * MB,
