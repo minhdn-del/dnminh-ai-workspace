@@ -1,14 +1,32 @@
-//! Infer a destination locally. Only fixed folder names can come out of this module.
+//! What an archive holds, told from the names of its members alone. Nothing is unpacked.
+//! The answer is a label the sorting rules know (`ruot` in the book of areas).
 use super::category::{self, Category};
 use super::text::{split_ext, tokens};
 use std::collections::HashMap;
 
-pub const SKILLS: &str = r"AI\Skills";
-pub const MCP: &str = r"AI\MCP";
-pub const PROMPTS: &str = r"AI\Prompts";
-pub const CODE: &str = "Mã nguồn";
-pub const MODELS: &str = r"AI\Mô hình";
-pub const WORKFLOWS: &str = r"AI\Quy trình";
+pub const SKILLS: &str = "skills";
+pub const MCP: &str = "mcp";
+pub const PROMPTS: &str = "prompts";
+pub const CODE: &str = "code";
+pub const MODELS: &str = "models";
+pub const WORKFLOWS: &str = "workflows";
+pub const INSTALLER: &str = "installer";
+pub const FONTS: &str = "fonts";
+pub const INVOICE: &str = "invoice";
+pub const CONTRACT: &str = "contract";
+pub const QUOTE: &str = "quote";
+pub const REPORT: &str = "report";
+
+fn kind(cat: Category) -> Option<&'static str> {
+    Some(match cat {
+        Category::Image => "image",
+        Category::Design => "design",
+        Category::Video => "video",
+        Category::Audio => "audio",
+        Category::Document => "document",
+        _ => return None,
+    })
+}
 
 /// Specific markers outrank a project's many source files, icons and README.
 pub fn contents<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'static str> {
@@ -31,10 +49,8 @@ pub fn contents<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'static str
         }
         let (stem, ext) = split_ext(&leaf);
         if stem.len() <= 180 && matches!(ext.as_str(), "pdf" | "docx" | "xlsx" | "xml" | "md" | "json" | "txt" | "csv") {
-            if let Some(topic) = by_name(stem, &ext, Category::Archive) {
-                if matches!(topic, PROMPTS | MCP | WORKFLOWS) || topic.starts_with("Tài liệu") {
-                    *topics.entry(topic).or_insert(0usize) += 1;
-                }
+            if let Some(topic) = member_topic(stem) {
+                *topics.entry(topic).or_insert(0usize) += 1;
             }
         }
         match ext.as_str() {
@@ -57,7 +73,7 @@ pub fn contents<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'static str
         return Some(CODE);
     }
     if installers > 0 {
-        return Some("Phần mềm");
+        return Some(INSTALLER);
     }
     if total == 0 {
         return None;
@@ -66,25 +82,17 @@ pub fn contents<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'static str
         return Some(topic);
     }
     if fonts * 2 >= total {
-        return Some(r"Thiết kế\Font");
+        return Some(FONTS);
     }
     let (cat, n) = counts.into_iter().max_by_key(|x| x.1)?;
     if n * 3 < total * 2 {
         return None;
     }
-    match cat {
-        Category::Image | Category::Design | Category::Video | Category::Audio | Category::Document => Some(cat.folder()),
-        _ => None,
-    }
+    kind(cat)
 }
 
-pub fn by_name(stem: &str, ext: &str, cat: Category) -> Option<&'static str> {
-    if matches!(ext, "gguf" | "safetensors" | "ckpt" | "onnx") {
-        return Some(MODELS);
-    }
-    if !matches!(cat, Category::Archive) && !matches!(ext, "txt" | "md" | "json" | "yaml" | "yml") {
-        return None;
-    }
+/// What one document inside an archive is about, by its name.
+fn member_topic(stem: &str) -> Option<&'static str> {
     let words = tokens(stem);
     let has = |s: &str| words.iter().any(|t| t.key == s);
     if has("prompt") || has("prompts") {
@@ -96,31 +104,13 @@ pub fn by_name(stem: &str, ext: &str, cat: Category) -> Option<&'static str> {
     if has("comfyui") || has("n8n") || has("workflow") || has("workflows") {
         return Some(WORKFLOWS);
     }
-    if cat != Category::Archive {
-        return None;
+    match category::theme(stem, "pdf", Category::Document)?.folder {
+        "Hóa đơn" => Some(INVOICE),
+        "Hợp đồng" => Some(CONTRACT),
+        "Báo giá" => Some(QUOTE),
+        "Báo cáo" => Some(REPORT),
+        _ => None,
     }
-    if has("skill") || has("skills") || words.iter().any(|t| t.key.ends_with("skills")) {
-        return Some(SKILLS);
-    }
-    if has("source") || has("sourcecode") || has("github") {
-        return Some(CODE);
-    }
-    if has("installer") || has("setup") {
-        return Some("Phần mềm");
-    }
-    if has("backup") || has("backups") {
-        return Some("Sao lưu");
-    }
-    if let Some(t) = category::theme(stem, "pdf", Category::Document) {
-        return match t.folder {
-            "Hóa đơn" => Some(r"Tài liệu\Hóa đơn"),
-            "Hợp đồng" => Some(r"Tài liệu\Hợp đồng"),
-            "Báo giá" => Some(r"Tài liệu\Báo giá"),
-            "Báo cáo" => Some(r"Tài liệu\Báo cáo"),
-            _ => None,
-        };
-    }
-    None
 }
 
 #[cfg(test)]
@@ -131,20 +121,12 @@ mod tests {
         let check = |names: &[&str]| contents(names.iter().copied());
         assert_eq!(check(&["repo/package.json", "repo/.claude/skills/photo/SKILL.MD"]), Some(SKILLS));
         assert_eq!(check(&["repo/package.json", "node_modules/foo/SKILL.md"]), Some(CODE));
-        assert_eq!(check(&["../skill.md", "post.jpg", "b.png", "README.md"]), Some("Hình ảnh"));
+        assert_eq!(check(&["../skill.md", "post.jpg", "b.png", "README.md"]), Some("image"));
         assert_eq!(check(&["a.pdf", "b.png"]), None);
-        assert_eq!(check(&["Invoice 12.pdf", "Hóa đơn 2.xml"]), Some(r"Tài liệu\Hóa đơn"));
+        assert_eq!(check(&["Invoice 12.pdf", "Hóa đơn 2.xml"]), Some(INVOICE));
         assert_eq!(check(&["Prompt_Tao_anh.txt", "useful-prompts.md"]), Some(PROMPTS));
-        assert_eq!(check(&["a.otf", "preview.jpg"]), Some(r"Thiết kế\Font"));
+        assert_eq!(check(&["a.otf", "preview.jpg"]), Some(FONTS));
         assert_eq!(check(&["model.safetensors", "config.json"]), Some(MODELS));
-    }
-    #[test]
-    fn download_names() {
-        for name in ["REA_Skill-main", "marketingskills-main", "android-reverse-engineering-skill-master"] {
-            assert_eq!(by_name(name, "zip", Category::Archive), Some(SKILLS));
-        }
-        assert_eq!(by_name("PROMPT_CAI_DAT_CLAUDE", "txt", Category::Document), Some(PROMPTS));
-        assert_eq!(by_name("github-mcp-server-2.3.0", "rar", Category::Archive), Some(MCP));
-        assert_eq!(by_name("skillful", "zip", Category::Archive), None);
+        assert_eq!(check(&["setup.exe", "readme.txt"]), Some(INSTALLER));
     }
 }

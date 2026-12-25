@@ -14,6 +14,8 @@ pub enum Step {
     Move(String, String),
     /// Original path and size of something sent to the Recycle Bin.
     Trash(String, u64),
+    /// A folder that was given its coloured icon.
+    Icon(String),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -59,7 +61,8 @@ fn line<T: Serialize>(f: &mut fs::File, v: &T) -> io::Result<()> {
 impl Writer {
     pub fn create(dir: &Path, id: i64, root: &str, auto: bool) -> io::Result<Writer> {
         fs::create_dir_all(dir)?;
-        let mut file = fs::File::create(path_of(dir, id))?;
+        // Never over a record that is there: two runs started in the same instant get two records.
+        let mut file = fs::File::options().write(true).create_new(true).open(path_of(dir, id))?;
         line(&mut file, &Head { root: root.to_owned(), auto })?;
         Ok(Writer { file, record: Record { id, root: root.to_owned(), auto, ..Default::default() } })
     }
@@ -140,6 +143,30 @@ mod tests {
         drop(w);
         let l = list(&d);
         assert_eq!((l.len(), l[0].moved(), l[0].trashed()), (1, 1, (1, 9)));
+    }
+
+    #[test]
+    fn folders_and_their_icons_are_steps_too() {
+        let d = dir("icons");
+        let mut w = Writer::create(&d, 3, r"D:\Download", false).unwrap();
+        let steps = [
+            Step::Dir(r"D:\Download\AI".into()),
+            Step::Icon(r"D:\Download\AI".into()),
+            Step::Move(r"D:\Download\goi".into(), r"D:\Download\AI\goi".into()),
+        ];
+        for s in &steps {
+            w.push(s.clone()).unwrap();
+        }
+        drop(w);
+        assert_eq!(list(&d)[0].steps, steps);
+        // A record written before icons existed reads as before.
+        fs::write(
+            path_of(&d, 4),
+            "{\"root\":\"r\",\"auto\":true}\n{\"Dir\":\"a\"}\n{\"Move\":[\"x\",\"a\\\\x\"]}\n{\"Trash\":[\"y\",7]}\n",
+        )
+        .unwrap();
+        let old = &list(&d)[0];
+        assert_eq!((old.id, old.auto, old.steps.len(), old.moved(), old.trashed()), (4, true, 3, 1, (1, 7)));
     }
 
     #[test]

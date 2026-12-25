@@ -1,0 +1,204 @@
+{
+  "mang": [
+    {
+      "id": "hoa-sen",
+      "ten": "Hoa Sen",
+      "mau": "#2e9e5b",
+      "toi": "#1f7742",
+      "hinh": "leaf",
+      "con": ["Hợp đồng, giấy tờ", "Sổ sách, hoá đơn", "Ảnh sản phẩm", "Thiết kế, in ấn", "Kế hoạch, hướng dẫn"],
+      "mac_dinh": "Hợp đồng, giấy tờ",
+      "chia": [
+        {
+          "ve": "Ảnh sản phẩm",
+          "khi": {
+            "nhan": ["anh san pham", "~anhsanpham", "anh mat hang", "san pham + @anh", "hoa qua + @anh", "trai cay + @anh"]
+          }
+        },
+        {
+          "ve": "Thiết kế, in ấn",
+          "khi": {
+            "nhan": ["logo", "thiet ke", "~thietke", "ban in", "~banin", "in an", "a5", "vector", "~300dpi", "mat tien", "storefront", "noi that", "bien hieu", "phoi canh", "mockup", "tag", "bao bi", "name card", "tem nhan", "font"]
+          }
+        },
+        {
+          "ve": "Sổ sách, hoá đơn",
+          "khi": {
+            "nhan": ["so thu mua", "thu mua", "hoa don", "bang gia", "~banggia", "bao gia", "cost", "so sach", "thu chi", "cong no", "tndn", "thue", "ke toan", "ton kho", "doanh thu", "bang ke"]
+          }
+        },
+        {
+          "ve": "Kế hoạch, hướng dẫn",
+          "khi": {
+            "nhan": ["ke hoach", "huong dan", "phuong an", "khao sat", "quy trinh", "checklist", "lich", "bao cao", "tom tat", "chon ngay", "ngay dep"]
+          }
+        },
+        {
+          "ve": "Sổ sách, hoá đơn",
+          "khi": {
+            "duoi": ["@bang"]
+          }
+        },
+        {
+          "ve": "Thiết kế, in ấn",
+          "khi": {
+            "duoi": ["@anh", "@thiet-ke"]
+          }
+        }
+      ],
+      "sau": "nhap-khau"
+    }
+  ],
+  "san_pham": [
+    {
+      "ten": "AcmeTrans",
+      "nhan": ["~acmetrans", "~acmetrns", "acme translator", "~acmetranslator", "acme interpreter", "~acmescreen", "~acmeview"]
+    },
+    {
+      "ten": "AcmeMeasure",
+      "nhan": ["~acmemeasure", "acme measure", "acmenail"]
+    },
+    {
+      "ten": "AcmeBox",
+      "nhan": ["~acmebox"]
+    },
+    {
+      "ten": "Acme-Remote",
+      "nhan": ["~acmeremote", "acme remote"]
+    },
+    {
+      "ten": "AcmeSound",
+      "nhan": ["^acme sound", "^acmesound"]
+    },
+    {
+      "ten": "Northwind Docs",
+      "nhan": ["document center", "~documentcenter", "nwd document", "app document"]
+    },
+    {
+      "ten": "Northwind Sổ quỹ",
+      "nhan": ["soquy", "so quy", "kq #", "settlement", "stock runtime", "system runtime", "format rules", "duong mau", "hsmau", "schema migration", "transfer engine", "action json", "action first", "fast targeted", "~dulieumau", "kien truc tai chinh", "san pham cong no", "^# + .gs", "^v # + .gs", "cong no + .gs", "gs$ + cong no"]
+    },
+    {
+      "ten": "Northwind Docs",
+      "nhan": ["nwd", "~nwd2", "~nwdv2", "hai mau + @ma", "^hf #", "~p12toolkit", "deploy toolkit", "import tracker", "ho so preview", "ai compare", "ai check + .gs", "^hso", "chung tu + .gs"]
+    },
+    {
+      "ten": "Fabrikam website",
+      "nhan": ["fabrikam site", "~fabrikamsite", "wordpress", "flatsome"]
+    },
+    {
+      "ten": "Hoa Sen POS",
+      "nhan": ["hoasenpos", "~hoasenshop", "hoa sen cloud", "ui gate", "mau danh muc", "^tc #", "~hoasen + website", "~hoasen + ke toan + @nen", "~hoasen + ke toan + @thu-muc", "~hoasen + 6 pro", "~hoasen + checkpoint", "~hoasen + handoff", "~hoasen + ban giao", "~hoasen + design lab", "~hoasen + ui", "~hoasen + v # + @nen", "~hoasen + v # + @thu-muc", "~hoasen + r # + @nen", "~hoasen + r # + @thu-muc", "~hoasen + tx #", "~hoasen + tc #", "~hoasen + pc #", "~hoasen + lien thong", "~hoasen + pro 2", "~hoasen + chi dao", "~hoasen + trien khai", "~hoasen + retail", "~hoasen + demo", "~hoasen + preview", "~hoasen + trai nghiem", "~hoasen + phoi", "~hoasen + giao phien", "~hoasen + kien truc", "~hoasen + toi uu", "~hoasen + warehouse", "~hoasen + arch", "~hoasen + 98 live", "~hoasen + @ma"]
+    },
+    {
+      "ten": "AI Workspace",
+      "nhan": ["~capnhatworkspace", "workspace"]
+    }
+  ],
+  "nha_cung_cap": [
+    {
+      "ten": "Contoso",
+      "nhan": ["contoso"]
+    },
+    {
+      "ten": "Adatum",
+      "nhan": ["adatum", "^ada #"]
+    },
+    {
+      "ten": "Litware",
+      "nhan": ["litware"]
+    },
+    {
+      "ten": "Tailspin",
+      "nhan": ["tailspin"]
+    },
+    {
+      "ten": "Wingtip",
+      "nhan": ["wingtip"]
+    },
+    {
+      "ten": "Proseware",
+      "nhan": ["proseware", "prose ware"]
+    }
+  ],
+  "ma": {
+    "nhan": ["nwd", "~nwd2", "~nwdv2", "soquy"]
+  },
+  "luat": [
+    {
+      "ten": "kết quả kiểm AI",
+      "khi": {
+        "nhan": ["^ai check", "^nwd check"],
+        "duoi": ["pdf"]
+      },
+      "ve": "nhap-khau/Kết quả kiểm AI",
+      "chac": 94
+    },
+    {
+      "ten": "trang hồ sơ nhập khẩu",
+      "khi": {
+        "trang": ["hoso.northwind.example", "docs.northwind.example", "docs-thu.northwind.example"],
+        "duoi": ["@van-ban", "@bang", "@nen"]
+      },
+      "ve": "nhap-khau",
+      "chac": 94
+    },
+    {
+      "ten": "số tham chiếu nhà cung cấp",
+      "khi": {
+        "ma": false,
+        "duoi": ["@van-ban", "@bang", "@nen", "@thu-muc"],
+        "nhan": ["# ex #", "# ex", "# # # # vn$"]
+      },
+      "ve": "nhap-khau",
+      "chac": 75
+    },
+    {
+      "ten": "chứng từ chữ riêng của nhà cung cấp",
+      "khi": {
+        "ma": false,
+        "duoi": ["@van-ban", "@bang", "@nen", "@thu-muc"],
+        "nhan": ["doki", "dokumenty", "komplet"]
+      },
+      "ve": "nhap-khau",
+      "chac": 64
+    },
+    {
+      "ten": "Hoa Sen",
+      "khi": {
+        "nhan": ["~hoasen", "hoa qua", "giaohangmau", "ben do", "thu mua", "gio qua"],
+        "ma": false
+      },
+      "ve": "hoa-sen",
+      "chac": 82
+    },
+    {
+      "ten": "xuất từ app Hoa Sen",
+      "khi": {
+        "trang": ["~hoasen"],
+        "duoi": ["@bang", "@van-ban"]
+      },
+      "ve": "hoa-sen",
+      "chac": 88
+    },
+    {
+      "ten": "trang kí số",
+      "khi": {
+        "trang": ["kyso.lucerne.example", "kyso.alpine.example"]
+      },
+      "ve": "cong-ty/Hợp đồng",
+      "chac": 90
+    },
+    {
+      "ten": "tên công ty quen",
+      "khi": {
+        "ma": false,
+        "nhan": ["woodgrove", "~woodgrovebank", "lucerne", "alpine", "trey"],
+        "duoi": ["@van-ban", "@bang"]
+      },
+      "ve": "cong-ty/Hồ sơ thầu, năng lực",
+      "chac": 66
+    }
+  ],
+  "thu_muc_cu": ["SOURCE", "NWD RELEASE", "ChatGPT", "AI CHECK", "DNMINH", "Hoa Sen", "Hoa Sen Shop"]
+}

@@ -26,6 +26,14 @@ pub fn start() {
         std::process::exit(sys::elevate::main(&args[1..]) as i32);
     }
     let has = |n: &str| args.iter().any(|a| a == n);
+    // Works out what tidying Downloads would do and writes it to a file. No window, nothing moved,
+    // and no word to a copy of the app that is already running.
+    if let Some(i) = args.iter().position(|a| a == "--sort-plan") {
+        let Some(out) = args.get(i + 1).filter(|p| !p.starts_with("--")) else { std::process::exit(2) };
+        let _com = sys::Com::new();
+        let hours = app::state::peek_settings().fresh_hours;
+        std::process::exit(sys::organizer::dry_run(out, has("--all"), hours).is_err() as i32);
+    }
     let silent = has("--silent") || has("/S");
     if let Some(i) = args.iter().position(|a| a == "--remove") {
         std::process::exit(!install::remove(args.get(i + 1).is_some_and(|a| a == "all")) as i32);

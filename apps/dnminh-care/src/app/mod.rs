@@ -115,8 +115,8 @@ pub struct SortState {
     pub open: HashSet<String>,
     pub learned: Vec<(usize, String)>,
     pub made: Option<Instant>,
-    /// Decision whose menu is open and the folders offered in it.
-    pub menu: Option<(usize, Vec<String>)>,
+    /// Decision whose "move to" menu is open, and the area picked in it so far.
+    pub menu: Option<(usize, Option<usize>)>,
 }
 
 pub struct App {

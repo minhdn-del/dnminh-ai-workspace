@@ -124,6 +124,127 @@ pub fn tokens(stem: &str) -> Vec<Token> {
     out
 }
 
+/// Breaks a name into the words the sorting rules look at. Unlike `tokens`, letters and digits
+/// always part ("PI10001" is "pi" and "10001"), so a short keyword is found wherever it stands alone.
+pub fn words(stem: &str) -> Vec<Token> {
+    words_with(stem, true)
+}
+
+/// The same, but a capital inside a word does not start a new one: "ChatGPT" and "CapCut" are
+/// names, not two words each.
+pub fn whole_words(stem: &str) -> Vec<Token> {
+    words_with(stem, false)
+}
+
+fn words_with(stem: &str, camel: bool) -> Vec<Token> {
+    #[derive(PartialEq, Clone, Copy)]
+    enum K {
+        Lower,
+        Upper,
+        Digit,
+        /// Letters without case, such as Chinese.
+        Other,
+    }
+    let mut out: Vec<Token> = Vec::new();
+    let mut cur = String::new();
+    let mut last: Option<K> = None;
+    let mut uppers = 0usize;
+    let mut glued = false;
+    let chars: Vec<char> = stem.chars().collect();
+    for (i, &c) in chars.iter().enumerate() {
+        if ('\u{0300}'..='\u{036F}').contains(&c) {
+            cur.push(c);
+            continue;
+        }
+        if !c.is_alphanumeric() {
+            if !cur.is_empty() {
+                let raw = std::mem::take(&mut cur);
+                out.push(Token { key: fold(&raw), raw, glued });
+            }
+            (last, uppers, glued) = (None, 0, false);
+            continue;
+        }
+        let k = if c.is_numeric() {
+            K::Digit
+        } else if c.is_uppercase() {
+            K::Upper
+        } else if c.is_lowercase() {
+            K::Lower
+        } else {
+            K::Other
+        };
+        let split = match (last, k) {
+            (None, _) => false,
+            // HTTPServer -> HTTP + Server
+            (Some(K::Upper), K::Upper) => camel && uppers >= 2 && chars.get(i + 1).is_some_and(|n| n.is_lowercase()),
+            (Some(K::Upper), K::Lower) => false,
+            (Some(K::Lower), K::Upper) => camel,
+            (Some(a), b) => a != b,
+        };
+        if split && !cur.is_empty() {
+            let raw = std::mem::take(&mut cur);
+            out.push(Token { key: fold(&raw), raw, glued });
+            glued = true;
+            uppers = 0;
+        }
+        uppers = if k == K::Upper { uppers + 1 } else { 0 };
+        cur.push(c);
+        last = Some(k);
+    }
+    if !cur.is_empty() {
+        let raw = cur;
+        out.push(Token { key: fold(&raw), raw, glued });
+    }
+    out
+}
+
+/// Copy marks that browsers and Explorer add: "a (1)", "a - Copy", "a - Bản sao (2)".
+pub fn strip_copy_mark(stem: &str) -> (&str, bool) {
+    let mut s = stem.trim_end();
+    let mut hit = false;
+    loop {
+        let before = s;
+        if let Some(open) = s.rfind('(') {
+            if s.ends_with(')') && open > 0 {
+                let inner = &s[open + 1..s.len() - 1];
+                if !inner.is_empty() && inner.len() <= 3 && inner.bytes().all(|b| b.is_ascii_digit()) {
+                    s = s[..open].trim_end();
+                }
+            }
+        }
+        for mark in [" - copy", " - bản sao", " copy", "_copy", " - sao chép"] {
+            // Compare on characters: lowercase Vietnamese may differ in byte length.
+            let tail: String = s.chars().rev().take(mark.chars().count()).collect::<Vec<_>>().into_iter().rev().collect();
+            if tail.to_lowercase() == mark {
+                let cut = s.len() - tail.len();
+                if cut > 0 {
+                    s = s[..cut].trim_end();
+                }
+            }
+        }
+        if s == before {
+            return (s, hit);
+        }
+        hit = true;
+    }
+}
+
+/// Makes a string usable as a Windows folder name.
+pub fn safe_folder_name(s: &str) -> String {
+    let cleaned: String = s.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c }).collect();
+    let joined = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let short: String = joined.chars().take(60).collect();
+    let t = short.trim_end_matches(['.', ' ']).to_owned();
+    const RESERVED: &[&str] = &["con", "prn", "aux", "nul"];
+    let low = t.to_lowercase();
+    let device = low.len() == 4 && (low.starts_with("com") || low.starts_with("lpt")) && low.as_bytes()[3].is_ascii_digit();
+    if RESERVED.contains(&low.as_str()) || device {
+        format!("{t}_")
+    } else {
+        t
+    }
+}
+
 /// Words that name neither a subject nor a product.
 const FILLER: &[&str] = &["the", "and", "for", "from", "with", "of", "to", "in", "on", "by", "a", "an", "my", "your"];
 
@@ -407,6 +528,23 @@ mod tests {
     }
 
     #[test]
+    fn rule_words_always_part_letters_from_digits() {
+        let w = |s: &str| words(s).into_iter().map(|t| t.key).collect::<Vec<_>>();
+        assert_eq!(w("PI_10001-10002 MAU B_1"), ["pi", "10001", "10002", "mau", "b", "1"]);
+        assert_eq!(w("PI10001"), ["pi", "10001"]);
+        assert_eq!(w("capital"), ["capital"]);
+        assert_eq!(w("PackingList HealthCertificate"), ["packing", "list", "health", "certificate"]);
+        assert_eq!(w("NWDDocument_V3"), ["nwd", "document", "v", "3"]);
+        assert_eq!(w("Hóa đơn Kỳ20"), ["hoa", "don", "ky", "20"]);
+        assert_eq!(w("ho\u{0301}a đơn"), ["hoa", "don"]);
+        assert_eq!(w("abc0021提单(AL)"), ["abc", "0021", "提单", "al"]);
+        let whole = |s: &str| whole_words(s).into_iter().map(|t| t.key).collect::<Vec<_>>();
+        assert_eq!(whole("ChatGPT Image CapCut_12 WinRAR"), ["chatgpt", "image", "capcut", "12", "winrar"]);
+        // The spelling as written stays available: some keywords only count in capitals.
+        assert_eq!(words("Draft CO")[1].raw, "CO");
+    }
+
+    #[test]
     fn keeps_combining_marks_with_their_letter() {
         assert_eq!(keys("ba\u{0301}o ca\u{0301}o"), ["bao", "cao"]);
     }
@@ -425,7 +563,7 @@ mod tests {
         for k in ["1", "2024", "setup", "x64", "final", "v2", "a3f8c91b22de", "9f8e7d6c5b"] {
             assert!(is_noise(k), "{k}");
         }
-        for k in ["chrome", "dnminh", "luan", "marketing", "python", "mp3"] {
+        for k in ["chrome", "hoasenpos", "luan", "marketing", "python", "mp3"] {
             assert!(!is_noise(k), "{k}");
         }
         // The same word can be a source in one place and a product in another.

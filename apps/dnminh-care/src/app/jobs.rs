@@ -2,6 +2,7 @@
 
 use super::mail::{Mail, Msg, Notice, Power};
 use super::{state, Disk, Page};
+use crate::core::areas::Book;
 use crate::core::fmt;
 use crate::core::growth::Growth;
 use crate::core::growth::Period;
@@ -296,16 +297,9 @@ pub fn trash(mail: &Mail, items: Vec<(String, u64)>, spares: Vec<Spare>) {
 
 pub fn count_mess(mail: &Mail, roots: Vec<String>) {
     job("mess", mail, move |m| {
-        // Where chat apps drop received files, once enough has piled up there.
-        let chats: Vec<String> = files::chat_folders().into_iter().filter(|c| !roots.iter().any(|r| r.eq_ignore_ascii_case(c))).collect();
+        // Only folders the user chose. What a chat app keeps for itself is never opened unasked.
         for r in &roots {
             m.send(Msg::Mess(r.clone(), organizer::mess(r)));
-        }
-        for r in chats {
-            let n = organizer::mess(&r);
-            if n >= 10 {
-                m.send(Msg::Mess(r, n));
-            }
         }
     });
 }
@@ -315,10 +309,7 @@ pub fn analyse(mail: &Mail, root: String, fresh_hours: u32) -> Arc<organizer::Pr
     let watch = p.clone();
     job("analyse", mail, move |m| {
         let rules = organizer::load_rules();
-        let mut r = organizer::analyse(&root, &rules, fresh_hours, &watch);
-        if let Some(j) = r.as_mut().filter(|_| files::downloads().is_some_and(|d| d.eq_ignore_ascii_case(&root))) {
-            organizer::include_inboxes(j, &rules, fresh_hours, &watch);
-        }
+        let r = organizer::analyse(&root, &rules, Arc::new(organizer::load_book()), fresh_hours, &watch);
         if !watch.cancel.load(Ordering::Relaxed) {
             m.send(Msg::Analysed(root, r.map(Box::new)));
         }
@@ -326,7 +317,7 @@ pub fn analyse(mail: &Mail, root: String, fresh_hours: u32) -> Arc<organizer::Pr
     p
 }
 
-pub fn sort(mail: &Mail, root: String, entries: Vec<Entry>, todo: Vec<Decision>, learned: Vec<(usize, String)>) {
+pub fn sort(mail: &Mail, root: String, entries: Vec<Entry>, todo: Vec<Decision>, learned: Vec<(usize, String)>, book: Arc<Book>) {
     let busy = Writing::new();
     job("sort", mail, move |m| {
         let _busy = busy;
@@ -337,7 +328,7 @@ pub fn sort(mail: &Mail, root: String, entries: Vec<Entry>, todo: Vec<Decision>,
             }
             organizer::save_rules(&rules);
         }
-        m.send(Msg::Sorted(organizer::run(&root, &entries, &todo, false)));
+        m.send(Msg::Sorted(organizer::run(&root, &entries, &todo, false, &book)));
         m.send(Msg::History(organizer::history()));
         m.send(Msg::Mess(root.clone(), organizer::mess(&root)));
     });
@@ -352,10 +343,11 @@ pub fn auto_sort(mail: &Mail, set: &Settings) {
     job("auto sort", mail, move |m| {
         let _busy = busy;
         let rules = organizer::load_rules();
+        let book = Arc::new(organizer::load_book());
         for r in roots {
-            let Some(j) = organizer::analyse(&r, &rules, hours, &organizer::Progress::default()) else { continue };
+            let Some(j) = organizer::analyse(&r, &rules, book.clone(), hours, &organizer::Progress::default()) else { continue };
             let todo: Vec<Decision> = j.plan.decisions.iter().filter(|d| d.action == Action::Move).cloned().collect();
-            let o = organizer::run(&r, &j.entries, &todo, true);
+            let o = organizer::run(&r, &j.entries, &todo, true, &book);
             if o.moved > 0 {
                 m.send(Msg::AutoSorted(r, o.moved));
             }

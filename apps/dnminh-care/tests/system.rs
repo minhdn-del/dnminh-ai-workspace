@@ -2,16 +2,19 @@
 #![cfg(windows)]
 
 use care::core::apps::Verdict;
+use care::core::areas::Book;
 use care::core::journal::Step;
-use care::core::organize::{Action, Rules, Why};
+use care::core::organize::{Action, Decision, Rules, Why};
 use care::core::settings::Settings;
 use care::sys::*;
 use std::collections::BTreeMap;
 use std::fs::{self, File, FileTimes};
 use std::os::windows::fs::FileTimesExt;
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::io::IntoRawHandle;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 /// A folder directly under the user profile; the app refuses to tidy AppData.
@@ -339,37 +342,90 @@ fn stored_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     out
 }
 
+/// Gives a folder the dates of a time long past, as `age` does for a file.
+fn age_dir(p: &Path, days: u64) {
+    use std::os::windows::fs::OpenOptionsExt;
+    let t = SystemTime::now() - Duration::from_secs(days * 86_400);
+    // Windows only hands out a folder to those who ask for it by this flag.
+    let f = File::options().write(true).custom_flags(0x0200_0000).open(p).unwrap();
+    f.set_times(FileTimes::new().set_accessed(t).set_modified(t).set_created(t)).unwrap();
+}
+
+/// The built-in rules with made-up products, suppliers and sites laid over them.
+fn sample_book() -> Book {
+    Book::with(Some(include_str!("areas-mau.json")))
+}
+
+fn sort_job(p: &Place, rules: &Rules, fresh_hours: u32, browser: &[String]) -> organizer::Job {
+    organizer::analyse_with(&p.s(), rules, Arc::new(sample_book()), fresh_hours, browser, &organizer::Progress::default()).unwrap()
+}
+
+/// Where the plan sends an item, by its name.
+fn goes<'a>(j: &'a organizer::Job, name: &str) -> &'a Decision {
+    j.plan.decisions.iter().find(|d| j.entries[d.entry].name == name).unwrap_or_else(|| panic!("{name} is not in the plan"))
+}
+
+fn run_all(p: &Place, j: &organizer::Job) -> organizer::Outcome {
+    let todo: Vec<Decision> = j.plan.decisions.iter().filter(|d| d.on).cloned().collect();
+    organizer::run(&p.s(), &j.entries, &todo, false, &j.book)
+}
+
 #[test]
-fn smart_downloads_round_trip() {
+fn downloads_from_every_place_end_up_in_one_tree_and_come_back() {
     let _com = Com::new();
     let p = Place::new("pack");
     let contents = stored_zip(&[("repo/skills/alpha/SKILL.md", b"hello"), ("repo/package.json", b"{}")]);
+    // The same package in the browser's folder and in a folder an earlier version made.
     p.put(r"Chomre Download\caveman-main.zip", &contents, 9);
     p.put(r"File nén\caveman-main.zip", &contents, 8);
     p.put(r"Chomre Download\unfinished.zip.crdownload", b"part", 8);
+    p.put(r"Chomre Download\BL_TESU1002005_Draft.pdf", b"bill", 12);
+    p.put(r"Tài liệu\Hóa đơn\1C26TAB_00001234.pdf", b"invoice", 30);
+    p.put(r"Tài liệu\Hóa đơn\1C26TAB_00001234.xml", b"<xml/>", 30);
     p.put(r"AI\Skills\caveman-main.zip", b"existing", 15);
-    p.put(r"unrelated\ignore.zip", &contents, 12);
     p.put("agent-swarm.zip", &stored_zip(&[("bundle/SKILL.md", b"example")]), 8);
     p.put("PROMPT_CAI_DAT_CLAUDE.txt", b"prompt", 3);
     p.put("repo-main.zip", &stored_zip(&[("repo/Cargo.toml", b"cargo")]), 8);
     p.put("photo.zip", &stored_zip(&[("holiday/x.jpg", b"pic")]), 8);
     let before = p.tree();
-    let rules = Rules::default();
-    let watch = organizer::Progress::default();
-    let mut j = organizer::analyse(&p.s(), &rules, 24, &watch).unwrap();
-    organizer::include_inboxes(&mut j, &rules, 24, &watch);
-    let todo = j.plan.decisions.into_iter().filter(|d| d.on).collect::<Vec<_>>();
-    assert_eq!(todo.len(), 6, "{todo:?}");
-    assert!(todo.iter().all(|d| d.action == Action::Move));
-    assert_eq!(todo.iter().filter(|d| d.dest == r"AI\Skills").count(), 3);
-    let result = organizer::run(&p.s(), &j.entries, &todo, false);
-    assert_eq!(result.moved, 6, "{result:?}");
+    let j = sort_job(&p, &Rules::default(), 24, &[]);
+    assert_eq!(j.inboxes, ["AI", "Chomre Download", "File nén", "Tài liệu", r"Tài liệu\Hóa đơn"], "what was opened");
+    // What already lies in a section of the tree is not looked at.
+    assert!(!j.entries.iter().any(|e| e.dir == r"AI\Skills"));
+    assert_eq!(goes(&j, "agent-swarm.zip").dest, r"AI\Skills");
+    assert_eq!(goes(&j, "agent-swarm.zip").why, "trong gói có SKILL.md");
+    assert_eq!(goes(&j, "PROMPT_CAI_DAT_CLAUDE.txt").dest, r"AI\Prompts");
+    assert_eq!(goes(&j, "repo-main.zip").dest, r"Hệ thống & App\Mã tham khảo");
+    assert_eq!(goes(&j, "photo.zip").dest, r"Ảnh, Video\Ảnh khác");
+    assert_eq!(goes(&j, "1C26TAB_00001234.xml").dest, r"Công ty & giấy tờ\Hoá đơn, thuế");
+    assert!(goes(&j, "BL_TESU1002005_Draft.pdf").dest.starts_with(r"Hồ sơ nhập khẩu\Theo cont\20"));
+    assert_eq!(goes(&j, "unfinished.zip.crdownload").action, Action::Trash(Why::Partial));
+    // One of the two identical packages goes; the other joins the skills.
+    let twins: Vec<&Decision> = j.plan.decisions.iter().filter(|d| j.entries[d.entry].name == "caveman-main.zip").collect();
+    assert_eq!(twins.iter().filter(|d| matches!(d.action, Action::Trash(Why::Duplicate(_)))).count(), 1, "{twins:?}");
+    assert_eq!(twins.iter().filter(|d| d.action == Action::Move && d.dest == r"AI\Skills").count(), 1, "{twins:?}");
+
+    let o = run_all(&p, &j);
+    assert_eq!((o.moved, o.trashed, o.skipped), (8, 2, 0), "{o:?}");
+    // Nothing is overwritten: the package that was there keeps its name and its contents.
     assert_eq!(fs::read(p.0.join(r"AI\Skills\caveman-main.zip")).unwrap(), b"existing");
-    for d in [r"AI\Skills\agent-swarm.zip", r"AI\Prompts\PROMPT_CAI_DAT_CLAUDE.txt", r"Mã nguồn\repo-main.zip", r"Hình ảnh\photo.zip"]
-    {
+    assert_eq!(fs::read(p.0.join(r"AI\Skills\caveman-main (2).zip")).unwrap(), contents);
+    for d in [
+        r"AI\Skills\agent-swarm.zip",
+        r"AI\Prompts\PROMPT_CAI_DAT_CLAUDE.txt",
+        r"Hệ thống & App\Mã tham khảo\repo-main.zip",
+        r"Công ty & giấy tờ\Hoá đơn, thuế\1C26TAB_00001234.pdf",
+    ] {
         assert!(p.0.join(d).is_file(), "{d}");
     }
-    assert_eq!(organizer::undo(result.id).1, 0);
+    // Old folders that are empty now are gone; the browser's own folder stays for its next download.
+    assert_eq!(o.cleared, 3, "File nén, Tài liệu\\Hóa đơn, Tài liệu");
+    assert!(!p.0.join("File nén").exists() && !p.0.join("Tài liệu").exists() && p.0.join("Chomre Download").is_dir());
+    // A second look finds nothing left to do.
+    let again = sort_job(&p, &Rules::default(), 24, &[]);
+    assert!(again.plan.decisions.iter().all(|d| !d.action.is_doing()), "{:?}", again.plan.decisions);
+
+    assert_eq!(organizer::undo(o.id), (13, 0));
     assert_eq!(p.tree(), before);
 }
 
@@ -386,51 +442,320 @@ fn tidies_a_messy_folder_and_takes_it_back() {
     p.put("báo cáo quý (1).docx", b"same bytes", 20);
     p.put("phim.mkv.crdownload", b"half", 9);
     p.put("vừa tải.pdf", b"new", 0);
+    p.put("~$báo cáo quý.docx", b"lock", 20);
+    p.put("dang-ghi.tmp", b"temp", 20);
     p.put("web.zip", &stored_zip(&[("web/index.html", b"<html>"), ("web/a.js", b"let a")]), 20);
     p.put(r"web\index.html", b"<html>", 20);
     p.put(r"web\a.js", b"let a", 20);
-    fs::write(format!(r"{}\IMG_2041.jpg:Zone.Identifier", p.s()), "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://zalo.me/x\r\n").unwrap();
+    age_dir(&p.0.join("web"), 20);
+    fs::write(
+        format!(r"{}\IMG_2041.jpg:Zone.Identifier", p.s()),
+        "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://chat.zalo.me/\r\nHostUrl=https://zalo.me/x\r\n",
+    )
+    .unwrap();
     age(&photo, 20); // writing the mark counts as a change
     fs::create_dir(p.0.join("New folder")).unwrap();
+    age_dir(&p.0.join("New folder"), 20);
     // Held open by us, so it must be left alone.
     let busy = p.put("đang mở.xlsx", b"busy", 20);
     use std::os::windows::fs::OpenOptionsExt;
     let hold = File::options().read(true).share_mode(1).open(&busy).unwrap();
 
     let before = p.tree();
-    let g = organizer::Progress::default();
-    let job = organizer::analyse(&p.s(), &Rules::default(), 24, &g).unwrap();
-    let get = |n: &str| job.plan.decisions.iter().find(|d| job.entries[d.entry].name == n).unwrap_or_else(|| panic!("{n}"));
-    assert_eq!(get("Hóa đơn tháng 1.pdf").dest, r"Tài liệu\Hóa đơn");
-    assert_eq!(get("IMG_2041.jpg").dest, "Hình ảnh");
-    assert_eq!(job.entries[get("IMG_2041.jpg").entry].host, "zalo.me");
+    let job = sort_job(&p, &Rules::default(), 24, &[]);
+    let get = |n: &str| goes(&job, n);
+    assert_eq!(get("Hóa đơn tháng 1.pdf").dest, r"Công ty & giấy tờ\Hoá đơn, thuế");
+    assert_eq!(get("invoice-0231.pdf").dest, r"Hồ sơ nhập khẩu\Chứng từ chưa rõ cont");
+    assert_eq!(get("IMG_2041.jpg").dest, r"Ảnh, Video\Ảnh từ Zalo, Telegram");
+    let e = &job.entries[get("IMG_2041.jpg").entry];
+    assert_eq!((e.host.as_str(), e.server.as_str(), get("IMG_2041.jpg").why.as_str()), ("chat.zalo.me", "zalo.me", "là tệp .jpg"));
     assert_eq!(get("báo cáo quý (1).docx").action, Action::Trash(Why::Duplicate("báo cáo quý.docx".into())));
-    assert_eq!(get("web.zip").action, Action::Trash(Why::Extracted("web".into())));
     assert_eq!(get("phim.mkv.crdownload").action, Action::Trash(Why::Partial));
+    assert_eq!(get("New folder").action, Action::Trash(Why::Empty));
     assert!(matches!(get("vừa tải.pdf").action, Action::Stay(_)));
     assert!(matches!(get("đang mở.xlsx").action, Action::Stay(_)));
+    for n in ["~$báo cáo quý.docx", "dang-ghi.tmp"] {
+        assert_eq!(get(n).action, Action::Stay(care::core::organize::Stay::Temp), "{n}");
+    }
+    // The archive and the folder it was unpacked into go together, and nothing is dropped for it.
+    assert_eq!(
+        (get("web.zip").action.clone(), get("web.zip").dest.as_str(), get("web").dest.as_str()),
+        (Action::Move, "Chờ xếp", "Chờ xếp")
+    );
 
-    let o = organizer::run(&p.s(), &job.entries, &job.plan.decisions, false);
-    assert_eq!((o.trashed, o.skipped), (3, 0), "{o:?}");
-    assert_eq!(o.moved, 6, "{o:?}");
-    assert!(p.0.join(r"Tài liệu\Hóa đơn\invoice-0231.pdf").exists());
-    assert!(!p.0.join("web.zip").exists() && p.0.join(r"web\a.js").exists());
-    assert!(p.0.join("vừa tải.pdf").exists() && busy.exists());
+    let o = organizer::run(&p.s(), &job.entries, &job.plan.decisions, false, &job.book);
+    assert_eq!((o.moved, o.trashed, o.skipped), (8, 3, 0), "{o:?}");
+    assert!(p.0.join(r"Hồ sơ nhập khẩu\Chứng từ chưa rõ cont\invoice-0231.pdf").exists());
+    assert!(p.0.join(r"Chờ xếp\web.zip").exists() && p.0.join(r"Chờ xếp\web\a.js").exists() && !p.0.join("web").exists());
+    assert!(
+        p.0.join("vừa tải.pdf").exists() && busy.exists() && p.0.join("dang-ghi.tmp").exists() && p.0.join("~$báo cáo quý.docx").exists()
+    );
+
+    // Each folder of the tree that received something has its colour now, inside itself.
+    assert_eq!(o.icons, 9, "{o:?}");
+    for (dir, has_picture) in
+        [("Công ty & giấy tờ", true), (r"Công ty & giấy tờ\Hoá đơn, thuế", false), ("Chờ xếp", true), (r"Ảnh, Video\Âm thanh", false)]
+    {
+        let d = p.0.join(dir);
+        let ini = fs::read_to_string(d.join("desktop.ini")).unwrap();
+        assert!(ini.contains("IconResource=.care-folder.ico,0") && folder_icon::is_ours(d.to_str().unwrap()), "{dir}: {ini}");
+        let attr = |x: &Path| fs::metadata(x).unwrap().file_attributes();
+        assert_eq!(
+            (attr(&d.join("desktop.ini")) & 6, attr(&d.join(".care-folder.ico")) & 6, attr(&d) & 1),
+            (6, 6, 1),
+            "{dir}: hidden, system, and the folder marked"
+        );
+        let ico = fs::read(d.join(".care-folder.ico")).unwrap();
+        let book = sample_book();
+        let area = &book.areas[book.area_of_folder(dir.split('\\').next().unwrap()).unwrap()];
+        assert_eq!(ico, care::core::folder_icon::ico(area.color, area.dark, if has_picture { &area.glyph } else { "" }), "{dir}");
+        // Windows itself reads every size out of the file, and Explorer's own lookup finds it.
+        for size in care::core::folder_icon::SIZES {
+            use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, LoadImageW, HICON, IMAGE_ICON, LR_LOADFROMFILE};
+            let w = W::new(d.join(".care-folder.ico").to_str().unwrap());
+            // SAFETY: the string outlives the call; the icon is destroyed right after.
+            unsafe {
+                let h = LoadImageW(None, w.p(), IMAGE_ICON, size as i32, size as i32, LR_LOADFROMFILE)
+                    .unwrap_or_else(|e| panic!("{dir} {size}: {e}"));
+                DestroyIcon(HICON(h.0)).unwrap();
+            }
+        }
+        use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+        use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICONLOCATION};
+        let mut info = SHFILEINFOW::default();
+        // SAFETY: the buffer has the size given.
+        unsafe {
+            SHGetFileInfoW(
+                W::new(d.to_str().unwrap()).p(),
+                FILE_FLAGS_AND_ATTRIBUTES(0),
+                Some(&mut info),
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICONLOCATION,
+            )
+        };
+        let location = from_wide(&info.szDisplayName);
+        assert!(location.to_lowercase().ends_with(r"\.care-folder.ico"), "{dir}: Explorer would show {location:?}");
+    }
+    // A folder with only its colour in it counts as empty.
+    assert!(!folder_icon::is_bare(p.0.join(r"Chờ xếp").to_str().unwrap()));
+    let lone = p.0.join(r"Ảnh, Video\Thử rỗng");
+    fs::create_dir(&lone).unwrap();
+    assert!(folder_icon::set(lone.to_str().unwrap(), b"icon") && folder_icon::is_bare(lone.to_str().unwrap()));
+    assert!(folder_icon::clear(lone.to_str().unwrap()) && fs::remove_dir(&lone).is_ok());
     let r = organizer::history().into_iter().find(|r| r.id == o.id).expect("record");
-    assert_eq!((r.moved(), r.trashed().0), (6, 3));
+    assert_eq!((r.moved(), r.trashed().0), (8, 3));
+    assert_eq!(r.steps.iter().filter(|s| matches!(s, Step::Icon(_))).count(), 9);
     assert!(r.steps.iter().any(|s| matches!(s, Step::Dir(_))));
 
-    assert_eq!(organizer::undo(o.id), (9, 0));
-    assert_eq!(p.tree(), before);
+    assert_eq!(organizer::undo(o.id), (11, 0));
+    assert_eq!(p.tree(), before, "folders, icons and all");
     assert!(!organizer::history().iter().any(|r| r.id == o.id));
 
     // Worked on while the plan was on screen: a copy no longer, whatever its size.
     let copy = p.put("báo cáo quý (1).docx", b"other text", 0);
-    let o = organizer::run(&p.s(), &job.entries, &job.plan.decisions, false);
+    let o = organizer::run(&p.s(), &job.entries, &job.plan.decisions, false, &job.book);
     assert_eq!((o.trashed, o.skipped), (2, 1), "{o:?}");
     assert_eq!(fs::read(&copy).unwrap(), b"other text");
     organizer::undo(o.id);
     drop(hold);
+}
+
+#[test]
+fn a_folder_moves_whole_and_comes_back_whole() {
+    let _c = Com::new();
+    let p = Place::new("blocks");
+    // A build with its archive and checksum, a folder of one container's papers, and a folder nobody can name.
+    for f in [
+        r"AcmeTrans-1.19.0-win-x64\AcmeTrans.exe",
+        r"AcmeTrans-1.19.0-win-x64\resources\app\index.js",
+        r"AcmeTrans-1.19.0-win-x64\locales\vi.pak",
+    ] {
+        p.put(f, f.as_bytes(), 20);
+    }
+    p.put("AcmeTrans-1.19.0-win-x64.zip", b"zip bytes", 20);
+    p.put("AcmeTrans-1.19.0-win-x64.zip.sha256", b"abc", 20);
+    for f in ["BL_TESU1002005.pdf", "PL TESU1002005.pdf", "INV TESU1002005.pdf", r"anh\cont 1.jpg"] {
+        p.put(&format!(r"New folder (2)\{f}"), f.as_bytes(), 40);
+    }
+    p.put(r"linh tinh\a.qqq", b"a", 20);
+    p.put(r"linh tinh\sau\b.qqq", b"b", 20);
+    p.put(r"du-an\.git\HEAD", b"ref", 20);
+    p.put(r"du-an\src\main.rs", b"fn main() {}", 20);
+    // A folder of the same name is already where one of them is headed.
+    p.put(r"Chờ xếp\linh tinh\cu.txt", b"old", 60);
+    for d in ["AcmeTrans-1.19.0-win-x64", "New folder (2)", "linh tinh", "du-an"] {
+        age_dir(&p.0.join(d), 20);
+    }
+    let before = p.tree();
+    let j = sort_job(&p, &Rules::default(), 24, &[]);
+    // One decision for each folder at the top, none for anything inside.
+    assert_eq!(j.entries.iter().filter(|e| e.dir.is_empty()).count(), 6);
+    assert!(!j.entries.iter().any(|e| ["AcmeTrans.exe", "index.js", "a.qqq", "HEAD", "cont 1.jpg"].contains(&e.name.as_str())));
+    let build = r"Hệ thống & App\AcmeTrans\Bản cài";
+    for n in ["AcmeTrans-1.19.0-win-x64", "AcmeTrans-1.19.0-win-x64.zip", "AcmeTrans-1.19.0-win-x64.zip.sha256"] {
+        assert_eq!(goes(&j, n).dest, build, "{n}");
+    }
+    let papers = goes(&j, "New folder (2)");
+    assert!(papers.dest.starts_with(r"Hồ sơ nhập khẩu\Theo cont\20") && papers.dest.ends_with(r"\TESU1002005"), "{}", papers.dest);
+    assert_eq!(papers.why, "3/4 mục bên trong thuộc Hồ sơ nhập khẩu");
+    assert_eq!(goes(&j, "du-an").action, Action::Stay(care::core::organize::Stay::Repo));
+
+    let o = run_all(&p, &j);
+    assert_eq!((o.moved, o.trashed, o.skipped), (5, 0, 0), "{o:?}");
+    // Everything inside came along, in place.
+    assert_eq!(
+        fs::read(p.0.join(build).join(r"AcmeTrans-1.19.0-win-x64\resources\app\index.js")).unwrap(),
+        br"AcmeTrans-1.19.0-win-x64\resources\app\index.js"
+    );
+    assert!(p.0.join(&papers.dest).join(r"New folder (2)\anh\cont 1.jpg").is_file());
+    assert!(!p.0.join("AcmeTrans-1.19.0-win-x64").exists() && !p.0.join("New folder (2)").exists());
+    // Two folders of one name are never merged: the newcomer gets a name of its own.
+    assert_eq!(fs::read(p.0.join(r"Chờ xếp\linh tinh\cu.txt")).unwrap(), b"old");
+    assert!(p.0.join(r"Chờ xếp\linh tinh (2)\sau\b.qqq").is_file() && !p.0.join(r"Chờ xếp\linh tinh\a.qqq").exists());
+    assert!(p.0.join(r"du-an\.git\HEAD").is_file());
+
+    assert_eq!(organizer::undo(o.id), (5, 0));
+    assert_eq!(p.tree(), before);
+
+    // Removed and made anew while the plan was on screen: it is another folder, and is left alone.
+    fs::remove_dir_all(p.0.join("linh tinh")).unwrap();
+    p.put(r"linh tinh\khac.txt", b"other", 0);
+    let o = run_all(&p, &j);
+    assert_eq!((o.moved, o.skipped), (4, 1), "{o:?}");
+    assert!(p.0.join(r"linh tinh\khac.txt").is_file());
+    organizer::undo(o.id);
+}
+
+#[test]
+fn the_newest_builds_stay_at_hand_on_disk() {
+    let _c = Com::new();
+    let p = Place::new("builds");
+    for (v, days) in [("1.16.0", 50), ("1.17.0", 40), ("1.18.0", 30), ("1.19.0", 20)] {
+        p.put(&format!("AcmeTrans-{v}-win-x64.zip"), v.as_bytes(), days);
+    }
+    p.put("AcmeTrans-1.16.0-win-x64.zip.sha256", b"sum", 50);
+    let before = p.tree();
+    let j = sort_job(&p, &Rules::default(), 24, &[]);
+    let first = run_all(&p, &j);
+    assert_eq!(first.moved, 5);
+    let list = |section: &str| {
+        let mut v: Vec<String> = fs::read_dir(p.0.join(r"Hệ thống & App\AcmeTrans").join(section))
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().into_string().unwrap())
+            .filter(|n| !folder_icon::is_mark(n))
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(list("Bản cài"), ["AcmeTrans-1.17.0-win-x64.zip", "AcmeTrans-1.18.0-win-x64.zip", "AcmeTrans-1.19.0-win-x64.zip"]);
+    assert_eq!(list("Bản cũ"), ["AcmeTrans-1.16.0-win-x64.zip", "AcmeTrans-1.16.0-win-x64.zip.sha256"]);
+
+    // A newer build arrives: the oldest of the three makes room.
+    p.put("AcmeTrans-1.20.0-win-x64.zip", b"1.20.0", 5);
+    let j = sort_job(&p, &Rules::default(), 24, &[]);
+    assert_eq!(j.plan.decisions.len(), 2, "{:?}", j.plan.decisions);
+    let second = run_all(&p, &j);
+    assert_eq!(second.moved, 2);
+    assert_eq!(list("Bản cài"), ["AcmeTrans-1.18.0-win-x64.zip", "AcmeTrans-1.19.0-win-x64.zip", "AcmeTrans-1.20.0-win-x64.zip"]);
+    assert_eq!(list("Bản cũ"), ["AcmeTrans-1.16.0-win-x64.zip", "AcmeTrans-1.16.0-win-x64.zip.sha256", "AcmeTrans-1.17.0-win-x64.zip"]);
+    // Nothing was thrown away at any point.
+    assert_eq!((first.trashed, second.trashed), (0, 0));
+
+    assert_eq!(organizer::undo(second.id), (2, 0));
+    fs::remove_file(p.0.join("AcmeTrans-1.20.0-win-x64.zip")).unwrap();
+    assert_eq!(organizer::undo(first.id), (5, 0));
+    assert_eq!(p.tree(), before);
+}
+
+#[test]
+fn a_chat_apps_folder_is_never_opened_and_a_second_inbox_is() {
+    let _c = Com::new();
+    let p = Place::new("chat");
+    let other = Place::new("inbox2");
+    p.put(r"Telegram Desktop\rieng tu.pdf", b"private", 30);
+    p.put(r"Telegram Desktop\BL_TESU1002005.pdf", b"private too", 30);
+    p.put(r"Chomre Download\Telegram Desktop\khac.jpg", b"x", 30);
+    age_dir(&p.0.join("Telegram Desktop"), 30);
+    p.put("Hop dong thue kho.pdf", b"contract", 30);
+    // A browser that saves somewhere else altogether.
+    other.put("PL TESU1002005.pdf", b"list", 30);
+    other.put(r"goi\BL_TESU1002005.pdf", b"bill", 30);
+    age_dir(&other.0.join("goi"), 30);
+    let before = (p.tree(), other.tree());
+
+    let j = sort_job(&p, &Rules::default(), 24, &[other.s()]);
+    assert!(j.inboxes.contains(&other.s()), "{:?}", j.inboxes);
+    // The chat folder is one line that says why it stays. Nothing in it is known, at any depth.
+    let chat: Vec<&Decision> = j.plan.decisions.iter().filter(|d| j.entries[d.entry].name == "Telegram Desktop").collect();
+    assert_eq!(chat.len(), 2);
+    assert!(chat.iter().all(|d| d.action == Action::Stay(care::core::organize::Stay::Chat) && d.dest.is_empty()));
+    let names: Vec<&str> = j.entries.iter().map(|e| e.name.as_str()).collect();
+    assert!(!names.iter().any(|n| n.contains("rieng tu") || *n == "BL_TESU1002005.pdf" || *n == "khac.jpg"), "{names:?}");
+    let report = organizer::report(&j, false).to_string();
+    assert!(!report.contains("rieng tu") && !report.contains("khac.jpg") && report.contains("thư mục riêng của app chat"), "{report}");
+    assert_eq!(p.tree(), before.0, "making the report changed nothing");
+
+    // What lies in the other inbox goes into the same tree, a folder there as one block.
+    let cont = goes(&j, "PL TESU1002005.pdf").dest.clone();
+    assert!(cont.starts_with(r"Hồ sơ nhập khẩu\Theo cont\"), "{cont}");
+    assert_eq!(goes(&j, "goi").dest, cont);
+    let o = run_all(&p, &j);
+    assert_eq!((o.moved, o.skipped), (3, 0), "{o:?}");
+    assert!(p.0.join(&cont).join("PL TESU1002005.pdf").is_file() && p.0.join(&cont).join(r"goi\BL_TESU1002005.pdf").is_file());
+    assert_eq!(other.tree(), [], "the inbox is empty, and still there");
+    assert_eq!(fs::read(p.0.join(r"Telegram Desktop\rieng tu.pdf")).unwrap(), b"private");
+
+    // Later papers of the same container find its folder, whatever month it is by then.
+    p.put("HC TESU1002005.pdf", b"health", 2);
+    let later = sort_job(&p, &Rules::default(), 24, &[]);
+    assert_eq!(goes(&later, "HC TESU1002005.pdf").dest, cont);
+
+    assert_eq!(organizer::undo(o.id), (3, 0));
+    fs::remove_file(p.0.join("HC TESU1002005.pdf")).unwrap();
+    assert_eq!((p.tree(), other.tree()), before);
+}
+
+#[test]
+fn the_plan_can_be_written_out_without_doing_anything() {
+    let _c = Com::new();
+    let p = Place::new("dry");
+    p.put("BL_TESU1002005.pdf", b"bill", 30);
+    p.put("khong ro.bin", b"?", 30);
+    p.put("vừa tải.pdf", b"new", 0);
+    p.put(r"AcmeTrans-ipa (3)\AcmeTrans.ipa", b"ipa", 30);
+    age_dir(&p.0.join("AcmeTrans-ipa (3)"), 30);
+    let before = p.tree();
+    let r = organizer::report(&sort_job(&p, &Rules::default(), 24, &[]), false);
+    let total = &r["tong"];
+    assert_eq!(
+        (
+            total["so_muc"].as_u64(),
+            total["xep"].as_u64(),
+            total["cho_xep"].as_u64(),
+            total["thu_muc_chuyen_ca_khoi"].as_u64(),
+            total["de_yen"].as_u64()
+        ),
+        (Some(4), Some(3), Some(1), Some(1), Some(1))
+    );
+    assert_eq!(r["de_yen_vi"]["mới tải, chưa đến hạn xếp"], 1);
+    let bill = r["muc"].as_array().unwrap().iter().find(|m| m["nguon"].as_str().unwrap().ends_with("BL_TESU1002005.pdf")).unwrap();
+    assert_eq!(
+        (bill["viec"].as_str(), bill["mang"].as_str(), bill["do_chac"].as_u64(), bill["vi_sao"].as_str()),
+        (Some("xếp"), Some("Hồ sơ nhập khẩu"), Some(95), Some("tên có số cont TESU1002005"))
+    );
+    assert!(
+        bill["dich"].as_str().unwrap().starts_with(&format!(r"{}\Hồ sơ nhập khẩu\Theo cont\", p.s()))
+            && bill["hang_muc"].as_str().unwrap().starts_with("Theo cont")
+    );
+    assert_eq!(r["theo_mang"].as_array().unwrap().len(), 3);
+    // Taking new files too, as for the first big tidy-up.
+    let all = organizer::report(&sort_job(&p, &Rules::default(), 0, &[]), true);
+    assert_eq!(
+        (all["tong"]["xep"].as_u64(), all["tong"]["de_yen"].as_u64(), all["tinh_ca_tep_moi"].as_bool()),
+        (Some(4), Some(0), Some(true))
+    );
+    assert_eq!(p.tree(), before);
 }
 
 #[test]

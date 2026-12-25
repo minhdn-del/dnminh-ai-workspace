@@ -41,6 +41,10 @@ fn state_path() -> PathBuf {
 pub fn load_settings() -> Settings {
     store::load_json::<Settings>(&settings_path()).sane()
 }
+/// The settings as they are on disk, read without ever touching the file.
+pub fn peek_settings() -> Settings {
+    std::fs::read(settings_path()).ok().and_then(|d| serde_json::from_slice::<Settings>(&d).ok()).unwrap_or_default().sane()
+}
 pub fn save_settings(s: &Settings) {
     let _ = store::save_json(&settings_path(), s);
 }

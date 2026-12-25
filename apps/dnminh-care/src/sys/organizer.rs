@@ -3,17 +3,20 @@
 use super::files::{self, Item};
 use super::reg::{Key, HKCU, HKLM};
 use super::twins::hash;
-use super::{data_dir, long, now, now_ms, recycle};
+use super::{data_dir, folder_icon, long, now, now_ms, recycle};
+use crate::core::areas::{containers, Book, Inner};
 use crate::core::category;
 use crate::core::journal::{self, Record, Step, Writer};
-use crate::core::organize::{self, Action, Decision, Entry, Facts, Options, Plan, Rules, Twins, Why};
+use crate::core::organize::{self, Action, Decision, Entry, Facts, Options, Plan, Rules, Stay, Twins, Why};
 use crate::core::text::{fold, split_ext};
-use crate::core::{pack, rar, store, zip};
-use std::collections::{HashMap, HashSet};
+use crate::core::{folder_icon as picture, pack, rar, store, zip};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::os::windows::fs::MetadataExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::Arc;
+use std::time::Instant;
 
 /// Shared with the interface while a folder is being read.
 #[derive(Default)]
@@ -28,10 +31,42 @@ pub struct Job {
     pub root: String,
     pub entries: Vec<Entry>,
     pub plan: Plan,
+    /// The rules the plan was made with.
+    pub book: Arc<Book>,
+    /// Folders besides the root whose contents were read: download folders, and folders an
+    /// earlier version made that are being opened up.
+    pub inboxes: Vec<String>,
+    /// Milliseconds spent reading the disk, and working out the plan.
+    pub took: (u64, u64),
+}
+
+impl Job {
+    /// Where an entry lies on disk.
+    pub fn path(&self, e: &Entry) -> String {
+        source(&self.root, e)
+    }
 }
 
 fn at(root: &str, name: &str) -> String {
     format!(r"{}\{name}", root.trim_end_matches('\\'))
+}
+
+fn is_full(path: &str) -> bool {
+    path.starts_with(r"\\") || path.as_bytes().get(1) == Some(&b':')
+}
+
+/// A path below the root, or a full path left as it is.
+fn place(root: &str, rel: &str) -> String {
+    if is_full(rel) {
+        rel.to_owned()
+    } else {
+        at(root, rel)
+    }
+}
+
+/// Where an entry lies on disk.
+pub fn source(root: &str, e: &Entry) -> String {
+    place(root, &e.path())
 }
 
 fn rules_path() -> PathBuf {
@@ -40,8 +75,16 @@ fn rules_path() -> PathBuf {
 pub fn load_rules() -> Rules {
     store::load_json(&rules_path())
 }
+/// Reads what was learned without touching the file, even a broken one.
+pub fn peek_rules() -> Rules {
+    std::fs::read(rules_path()).ok().and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_default()
+}
 pub fn save_rules(r: &Rules) {
     let _ = store::save_json(&rules_path(), r);
+}
+/// The book of areas: the built-in one, with `areas.json` from the data folder laid over it.
+pub fn load_book() -> Book {
+    Book::with(std::fs::read_to_string(data_dir().join("areas.json")).ok().as_deref())
 }
 fn history_dir() -> PathBuf {
     data_dir().join("history")
@@ -75,8 +118,8 @@ fn is_setup(v: &files::Version) -> bool {
     ["setup", "installer", "install", "bootstrapper"].iter().any(|w| d.contains(w))
 }
 
-/// Files inside folders this app has sorted before, as paths relative to the root.
-fn sorted_files(root: &str, dirs: &[&str], out: &mut Vec<(String, u64)>) {
+/// Files inside the folders of the tree, as paths relative to the root.
+fn sorted_files(root: &str, dirs: &[String], out: &mut Vec<(String, u64)>) {
     fn go(root: &str, rel: &str, out: &mut Vec<(String, u64)>, depth: u32) {
         let mut subs = Vec::new();
         files::each(&at(root, rel), |i: Item| {
@@ -90,7 +133,8 @@ fn sorted_files(root: &str, dirs: &[&str], out: &mut Vec<(String, u64)>) {
                 out.push((r, i.size));
             }
         });
-        if depth < 3 {
+        // Area, section, month, container: four folders deep at most.
+        if depth < 4 {
             for s in subs {
                 go(root, &s, out, depth + 1);
             }
@@ -102,11 +146,16 @@ fn sorted_files(root: &str, dirs: &[&str], out: &mut Vec<(String, u64)>) {
 }
 
 /// Groups byte-identical files. Only files that share a size are ever read.
-fn twins(root: &str, entries: &[Entry], p: &Progress) -> Vec<Twins> {
-    let own: Vec<&str> =
-        entries.iter().filter(|e| e.is_dir && !e.hidden && !e.cloud && category::is_own_folder(&e.name)).map(|e| e.name.as_str()).collect();
+fn twins(root: &str, entries: &[Entry], own: &[String], p: &Progress) -> Vec<Twins> {
     let mut sorted = Vec::new();
-    sorted_files(root, &own, &mut sorted);
+    sorted_files(root, own, &mut sorted);
+    // What was listed as an entry (the waiting area, builds already filed) is not "elsewhere".
+    let listed: HashSet<String> = entries.iter().map(|e| fold(&e.path())).collect();
+    let within: Vec<String> = entries.iter().filter(|e| e.is_dir && !e.dir.is_empty()).map(|e| format!(r"{}\", fold(&e.path()))).collect();
+    sorted.retain(|(rel, _)| {
+        let key = fold(rel);
+        !listed.contains(&key) && !within.iter().any(|d| key.starts_with(d.as_str()))
+    });
 
     enum Who {
         Here(usize),
@@ -115,7 +164,7 @@ fn twins(root: &str, entries: &[Entry], p: &Progress) -> Vec<Twins> {
     let mut by_size: HashMap<u64, Vec<Who>> = HashMap::new();
     for (i, e) in entries.iter().enumerate() {
         let (_, ext) = split_ext(&e.name);
-        if !e.is_dir && !e.hidden && !e.cloud && !e.locked && e.size > 0 && !category::is_partial(&ext) {
+        if !e.is_dir && !e.hidden && !e.cloud && !e.locked && !e.far && !e.placed && e.size > 0 && !category::is_partial(&ext) {
             by_size.entry(e.size).or_default().push(Who::Here(i));
         }
     }
@@ -125,7 +174,7 @@ fn twins(root: &str, entries: &[Entry], p: &Progress) -> Vec<Twins> {
         }
     }
     let path = |w: &Who| match w {
-        Who::Here(i) => at(root, &entries[*i].name),
+        Who::Here(i) => source(root, &entries[*i]),
         Who::There(r) => at(root, r),
     };
     let groups: Vec<(u64, Vec<Who>)> = by_size.into_iter().filter(|g| g.1.len() > 1).collect();
@@ -173,57 +222,53 @@ fn size_of(path: &str) -> Option<u64> {
     std::fs::metadata(long(path)).ok().filter(|m| m.is_file()).map(|m| m.len())
 }
 
-/// Has this archive already been unpacked next to itself?
-fn extracted(root: &str, entries: &[Entry], i: usize, packages: &mut HashMap<usize, &'static str>) -> Option<(String, bool)> {
+/// What an archive holds, and the folder beside it that it was unpacked into, if any.
+fn unpacked(root: &str, entries: &[Entry], i: usize, packages: &mut HashMap<usize, &'static str>) -> Option<usize> {
     let e = &entries[i];
     let (stem, ext) = split_ext(&e.name);
+    let path = source(root, e);
+    // Only a folder that lies next to the archive counts.
     let folder = |name: &str| {
         let key = fold(name);
-        entries.iter().find(|x| x.is_dir && !x.empty_dir && fold(&x.name) == key).map(|x| x.name.clone())
+        entries.iter().position(|x| x.is_dir && !x.empty_dir && !x.chat && x.dir == e.dir && fold(&x.name) == key)
     };
     match ext.as_str() {
         "zip" => {
-            let mut f = File::open(long(&at(root, &e.name))).ok()?;
+            let mut f = File::open(long(&path)).ok()?;
             let list = zip::list(&mut f).ok().filter(|l| !l.is_empty() && l.len() <= 50_000)?;
-            if let Some(folder) = pack::contents(list.iter().map(|x| x.path.as_str())) {
-                packages.insert(i, folder);
+            if let Some(label) = pack::contents(list.iter().map(|x| x.path.as_str())) {
+                packages.insert(i, label);
             }
             // Untrusted member names must never become absolute or parent paths.
             if list.iter().any(|x| x.path.contains(':') || x.path.split('/').any(|p| p.is_empty() || matches!(p, "." | ".."))) {
                 return None;
             }
-            let mut tries: Vec<String> = folder(stem).into_iter().collect();
-            let (clean, _) = organize::strip_copy_mark(stem);
-            tries.extend(folder(clean));
+            let mut tries: Vec<usize> = folder(stem).into_iter().collect();
+            tries.extend(folder(organize::strip_copy_mark(stem).0));
             if let Some(top) = list[0].path.split_once('/').map(|x| x.0) {
                 if list.iter().all(|x| x.path.starts_with(&format!("{top}/"))) {
                     tries.extend(folder(top));
                 }
             }
             tries.dedup();
-            for t in tries {
-                let base = at(root, &t);
-                if zip::coverage(&list, &t, |rel| size_of(&at(&base, &rel.replace('/', r"\")))) >= 0.95 {
-                    return Some((t, true));
-                }
-            }
-            // A handful of loose files unpacked right here.
-            let loose = list.len() <= 5 && list.iter().all(|x| !x.path.contains('/') && size_of(&at(root, &x.path)) == Some(x.size));
-            loose.then(|| (list[0].path.clone(), true))
+            tries.into_iter().find(|&t| {
+                let base = source(root, &entries[t]);
+                zip::coverage(&list, &entries[t].name, |rel| size_of(&at(&base, &rel.replace('/', r"\")))) >= 0.95
+            })
         }
         "rar" | "7z" | "tar" | "tgz" | "gz" | "bz2" | "xz" => {
             if ext == "rar" {
-                let f = File::open(long(&at(root, &e.name))).ok()?;
+                let f = File::open(long(&path)).ok()?;
                 if let Some(names) = rar::names(std::io::BufReader::new(f)) {
-                    if let Some(folder) = pack::contents(names.iter().map(String::as_str)) {
-                        packages.insert(i, folder);
+                    if let Some(label) = pack::contents(names.iter().map(String::as_str)) {
+                        packages.insert(i, label);
                     }
                 }
             }
-            // Contents cannot be compared cheaply, so this is only ever a suggestion.
+            // Contents cannot be compared cheaply; the shared name has to do.
             let name = stem.strip_suffix(".tar").unwrap_or(stem);
             let name = name.strip_suffix(".part1").or_else(|| name.strip_suffix(".part01")).unwrap_or(name);
-            folder(name).map(|f| (f, false))
+            folder(name)
         }
         _ => None,
     }
@@ -259,146 +304,268 @@ fn installed_names() -> Vec<String> {
     v
 }
 
-/// Reads one folder and works out what to do with everything lying loose in it.
-pub fn analyse(root: &str, rules: &Rules, fresh_hours: u32, p: &Progress) -> Option<Job> {
-    if !is_allowed(root) {
-        return None;
-    }
-    let items = files::list(root);
-    let total = items.len().max(1);
-    let mut entries = Vec::with_capacity(items.len());
-    for (k, i) in items.into_iter().enumerate() {
-        if p.cancel.load(Ordering::Relaxed) {
-            return None;
+/// What a folder is to the sorting, by where it lies and what it is called.
+enum Role {
+    /// One item that moves as a block.
+    Item,
+    /// Part of the tree: nothing in it is looked at.
+    Own,
+    /// Read one level deep; each thing in it is an item.
+    Open,
+}
+
+/// Everything read from disk for one plan.
+struct Scan<'a> {
+    root: &'a str,
+    book: &'a Book,
+    /// Files made or changed after this moment are too new to be opened.
+    fresh: i64,
+    /// Download folders named by browsers, lowercase.
+    browser: Vec<String>,
+    entries: Vec<Entry>,
+    inside: HashMap<usize, Vec<Inner>>,
+    inboxes: Vec<String>,
+}
+
+impl Scan<'_> {
+    /// What to make of a folder found at `rel` below the root; `top` when it lies right in the root.
+    fn role(&self, rel: &str, name: &str, top: bool) -> Role {
+        let b = self.book;
+        if self.browser.contains(&at(self.root, rel).to_lowercase()) {
+            return Role::Open;
         }
-        p.part.store((k * 200 / total) as u32, Ordering::Relaxed);
-        let path = at(root, &i.name);
-        let (_, ext) = split_ext(&i.name);
-        let (dir, cloud) = (i.is_dir(), i.is_online());
+        if top {
+            if let Some(area) = b.area_of_folder(name) {
+                // The waiting area is read again every time, so a new rule can still place what
+                // waits. A folder of an earlier version that has an area's name is opened too.
+                return if area == b.waiting() || b.is_legacy(rel) { Role::Open } else { Role::Own };
+            }
+            if b.is_inbox_name(name) {
+                return Role::Open;
+            }
+        }
+        if b.is_legacy(rel) {
+            Role::Open
+        } else {
+            Role::Item
+        }
+    }
+
+    /// Reads one folder. `dir` is its path below the root, or a full path for one elsewhere.
+    fn read(&mut self, dir: &str, depth: u32, p: &Progress) {
+        let here = place(self.root, dir);
+        let far = is_full(dir) && !dir.get(..2).is_some_and(|d| self.root.get(..2).is_some_and(|r| r.eq_ignore_ascii_case(d)));
+        // Sections of the tree found inside an opened folder are not items: they are the tree.
+        let area = (depth == 1).then(|| self.book.area_of_folder(dir)).flatten();
+        for i in files::list(&here) {
+            if p.cancel.load(Ordering::Relaxed) {
+                return;
+            }
+            let rel = if dir.is_empty() { i.name.clone() } else { format!(r"{dir}\{}", i.name) };
+            let hidden = i.is_hidden() || i.is_link();
+            if i.is_dir() && !hidden && !i.is_online() && !self.book.is_chat(&i.name) && !is_full(dir) {
+                if area.is_some_and(|a| {
+                    self.book.product_area() == Some(a) || self.book.areas[a].subs.iter().any(|s| fold(s) == fold(&i.name))
+                }) {
+                    continue;
+                }
+                match self.role(&rel, &i.name, dir.is_empty()) {
+                    Role::Own => continue,
+                    Role::Open if depth < 3 => {
+                        self.inboxes.push(rel.clone());
+                        self.read(&rel, depth + 1, p);
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
+            self.add(dir, i, far, false);
+        }
+    }
+
+    fn add(&mut self, dir: &str, i: Item, far: bool, placed: bool) {
         let mut e = Entry {
-            is_dir: dir,
+            dir: dir.to_owned(),
+            is_dir: i.is_dir(),
             size: i.size,
             created: i.created,
             modified: i.modified,
             accessed: i.accessed,
             // Links are left alone just like hidden items.
             hidden: i.is_hidden() || i.is_link(),
-            cloud,
+            cloud: i.is_online(),
+            far,
+            placed,
             ..Default::default()
         };
-        if !e.hidden && !cloud {
-            if dir {
-                let mut any = false;
-                e.empty_dir = files::each(&path, |_| any = true) && !any;
-            } else {
-                e.locked = files::is_locked(&path);
-                e.host = files::origin(&path);
-                if ext == "exe" && !e.locked {
-                    let v = files::version(&path);
-                    e.installer = is_setup(&v);
-                    e.product = if v.product.is_empty() { v.description } else { v.product };
+        let path = at(&place(self.root, dir), &i.name);
+        let (_, ext) = split_ext(&i.name);
+        let at_rest = i.created.max(i.modified) < self.fresh;
+        let open = !e.hidden && !e.cloud;
+        // A chat app's folder is its own business: it is not opened, not even to count.
+        e.chat = open && e.is_dir && self.book.is_chat(&i.name);
+        if open && e.is_dir && !e.chat {
+            e.repo = files::exists(&at(&path, ".git"));
+            let mut inner = Vec::new();
+            let mut bytes = 0u64;
+            let mut any = false;
+            let read = files::each(&path, |c| {
+                any |= !(c.is_hidden() && folder_icon::is_mark(&c.name));
+                if !c.is_hidden() && inner.len() < 400 {
+                    bytes += if c.is_dir() { 0 } else { c.size };
+                    inner.push(Inner { is_dir: c.is_dir(), name: c.name });
                 }
+            });
+            e.empty_dir = read && !any;
+            e.size = bytes;
+            if !e.repo && !placed {
+                self.inside.insert(self.entries.len(), inner);
+            }
+        } else if open
+            && !e.is_dir
+            && !placed
+            && !far
+            && (at_rest || category::is_partial(&ext))
+            && !matches!(ext.as_str(), "lnk" | "url" | "tmp")
+        {
+            // Only what may move is worth opening: its lock, the site it came from, its product name.
+            e.locked = files::is_locked(&path);
+            (e.host, e.server) = files::origins(&path);
+            if ext == "exe" && !e.locked {
+                let v = files::version(&path);
+                e.installer = is_setup(&v);
+                e.product = if v.product.is_empty() { v.description } else { v.product };
             }
         }
         e.name = i.name;
-        entries.push(e);
+        self.entries.push(e);
     }
-    let mut facts = Facts { twins: twins(root, &entries, p), recent: recent(), installed: installed_names(), ..Default::default() };
+
+    /// Builds already filed, so that a newer one can push the oldest out of the release section.
+    fn releases(&mut self) {
+        let Some(area) = self.book.product_area() else { return };
+        let home = self.book.areas[area].name.clone();
+        for product in files::list(&at(self.root, &home)) {
+            if !product.is_dir() || product.is_hidden() || product.is_link() {
+                continue;
+            }
+            let rel = format!(r"{home}\{}\{}", product.name, self.book.release);
+            for i in files::list(&at(self.root, &rel)) {
+                if !i.is_hidden() && !i.is_link() && !i.is_online() {
+                    self.add(&rel, i, false, true);
+                }
+            }
+        }
+    }
+
+    /// Containers that already have a folder of their own.
+    fn homes(&self) -> HashMap<String, String> {
+        let mut out = HashMap::new();
+        let Some((home, by_month)) = self.book.cont_home() else { return out };
+        let mut places = vec![home.clone()];
+        if by_month {
+            places = files::list(&at(self.root, &home))
+                .into_iter()
+                .filter(|i| i.is_dir() && !i.is_link())
+                .map(|i| format!(r"{home}\{}", i.name))
+                .collect();
+            places.sort();
+        }
+        for rel in places {
+            for i in files::list(&at(self.root, &rel)) {
+                if i.is_dir() && !i.is_link() {
+                    if let Some(c) = containers(&i.name).into_iter().next() {
+                        out.entry(c).or_insert_with(|| format!(r"{rel}\{}", i.name));
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Reads one folder and works out what to do with everything lying loose in it, in the download
+/// folders it holds and in those browsers save to. `fresh_hours` of 0 takes new files too.
+pub fn analyse(root: &str, rules: &Rules, book: Arc<Book>, fresh_hours: u32, p: &Progress) -> Option<Job> {
+    let downloads = files::downloads().is_some_and(|d| d.trim_end_matches('\\').eq_ignore_ascii_case(root.trim_end_matches('\\')));
+    // Browsers only matter for the folder downloads land in.
+    let browser: Vec<String> = if downloads { super::browsers::download_dirs() } else { Vec::new() };
+    analyse_with(root, rules, book, fresh_hours, &browser, p)
+}
+
+/// The same, with the download folders of browsers given rather than looked up.
+pub fn analyse_with(root: &str, rules: &Rules, book: Arc<Book>, fresh_hours: u32, browser: &[String], p: &Progress) -> Option<Job> {
+    if !is_allowed(root) {
+        return None;
+    }
+    let started = Instant::now();
+    let root = root.trim_end_matches('\\');
+    let low = root.to_lowercase();
+    let fresh = now() - fresh_hours as i64 * 3600;
+    let mut scan = Scan {
+        root,
+        book: &book,
+        fresh,
+        browser: browser.iter().map(|d| d.to_lowercase()).collect(),
+        entries: Vec::new(),
+        inside: HashMap::new(),
+        inboxes: Vec::new(),
+    };
+    scan.read("", 0, p);
+    p.part.store(120, Ordering::Relaxed);
+    // A download folder that lies elsewhere, or deeper than one level, is read on its own.
+    for d in browser {
+        let l = d.to_lowercase();
+        let below = l.strip_prefix(&format!(r"{low}\"));
+        let seen = scan.inboxes.iter().any(|i| below.is_some_and(|b| b == i.to_lowercase()));
+        if l == low || seen || low.starts_with(&format!(r"{l}\")) || !is_allowed(d) || !files::exists(d) {
+            continue;
+        }
+        let dir = below.map_or_else(|| d.clone(), |_| d[root.len() + 1..].to_owned());
+        scan.inboxes.push(dir.clone());
+        scan.read(&dir, 1, p);
+    }
+    scan.releases();
     if p.cancel.load(Ordering::Relaxed) {
         return None;
     }
+    p.part.store(200, Ordering::Relaxed);
+    let homes = scan.homes();
+    let Scan { entries, inside, inboxes, .. } = scan;
+    let own: Vec<String> = files::list(root)
+        .into_iter()
+        .filter(|i| i.is_dir() && !i.is_hidden() && !i.is_link() && book.area_of_folder(&i.name).is_some())
+        .map(|i| i.name)
+        .collect();
+    let mut facts = Facts {
+        twins: twins(root, &entries, &own, p),
+        recent: recent(),
+        installed: installed_names(),
+        inside,
+        homes,
+        ..Default::default()
+    };
+    if p.cancel.load(Ordering::Relaxed) {
+        return None;
+    }
+    let total = entries.len().max(1);
     for i in 0..entries.len() {
         p.part.store((900 + 95 * i / total) as u32, Ordering::Relaxed);
         if p.cancel.load(Ordering::Relaxed) {
             return None;
         }
-        if !entries[i].is_dir && !entries[i].hidden && !entries[i].cloud && !entries[i].locked {
-            if let Some(x) = extracted(root, &entries, i, &mut facts.packages) {
-                facts.extracted.insert(i, x);
+        let e = &entries[i];
+        if !e.is_dir && !e.hidden && !e.cloud && !e.locked && !e.placed && !e.far && e.created.max(e.modified) < fresh {
+            if let Some(folder) = unpacked(root, &entries, i, &mut facts.packages) {
+                facts.extracted.insert(i, folder);
             }
         }
     }
     p.part.store(1000, Ordering::Relaxed);
-    let plan = organize::plan(&entries, &facts, rules, &Options { now: now(), fresh_hours });
-    Some(Job { root: root.to_owned(), entries, plan })
-}
-
-/// Manual preview can reclaim bundles already sorted by extension in Downloads.
-/// Only one level of download inboxes is inspected. Never add a deletion here.
-pub fn include_inboxes(job: &mut Job, rules: &Rules, fresh_hours: u32, p: &Progress) {
-    let mut incoming = vec![];
-    let mut facts = Facts::default();
-    let mut sources = vec![];
-    for dir in job.entries.iter().filter(|d| d.is_dir && !d.hidden && !d.cloud) {
-        let key = fold(&dir.name);
-        if !matches!(key.as_str(), "file nen" | "compressed" | "downloads" | "download" | "archives")
-            && !key.ends_with(" download")
-            && !key.ends_with(" downloads")
-        {
-            continue;
-        }
-        let base = at(&job.root, &dir.name);
-        if !is_allowed(&base) {
-            continue;
-        }
-        for i in files::list(&base) {
-            if p.cancel.load(Ordering::Relaxed) {
-                return;
-            }
-            if i.is_dir() || i.is_link() || i.is_hidden() || i.is_online() || i.size == 0 {
-                continue;
-            }
-            let (_, ext) = split_ext(&i.name);
-            if !matches!(ext.as_str(), "zip" | "rar" | "7z" | "md" | "txt" | "json") {
-                continue;
-            }
-            let path = at(&base, &i.name);
-            if files::is_locked(&path) {
-                continue;
-            }
-            let k = incoming.len();
-            incoming.push(Entry {
-                name: i.name,
-                size: i.size,
-                created: i.created,
-                modified: i.modified,
-                accessed: i.accessed,
-                ..Default::default()
-            });
-            sources.push(&dir.name);
-            if matches!(ext.as_str(), "zip" | "rar") {
-                // These already-filed archives are only candidates for moving.
-                let Ok(file) = File::open(long(&path)) else { continue };
-                let topic = if ext == "zip" {
-                    zip::list(&mut std::io::BufReader::new(file))
-                        .ok()
-                        .and_then(|names| pack::contents(names.iter().map(|x| x.path.as_str())))
-                } else {
-                    rar::names(std::io::BufReader::new(file)).and_then(|names| pack::contents(names.iter().map(String::as_str)))
-                };
-                if let Some(topic) = topic {
-                    facts.packages.insert(k, topic);
-                }
-            }
-        }
-    }
-    let plan = organize::plan(&incoming, &facts, rules, &Options { now: now(), fresh_hours });
-    let mut add = Vec::new();
-    for mut d in plan.decisions {
-        if d.action != Action::Move || !matches!(d.reason, organize::Reason::Contents | organize::Reason::Topic | organize::Reason::Learned)
-        {
-            continue;
-        }
-        let mut e = incoming[d.entry].clone();
-        if d.dest.eq_ignore_ascii_case(sources[d.entry]) {
-            continue;
-        }
-        e.name = at(sources[d.entry], &e.name);
-        d.entry = job.entries.len() + add.len();
-        add.push(e);
-        job.plan.decisions.push(d);
-    }
-    job.entries.extend(add);
+    let read = started.elapsed().as_millis() as u64;
+    let thinking = Instant::now();
+    let plan = organize::plan(&entries, &facts, rules, &book, &Options { now: now(), fresh_hours, tz: super::tz_seconds() });
+    Some(Job { root: root.to_owned(), entries, plan, book, inboxes, took: (read, thinking.elapsed().as_millis() as u64) })
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -410,16 +577,35 @@ pub struct Outcome {
     pub skipped: usize,
     /// Record to undo, 0 when nothing happened.
     pub id: i64,
+    /// Folders that were given their coloured icon.
+    pub icons: usize,
+    /// Folders of an earlier layout that were left empty and put in the Recycle Bin.
+    pub cleared: usize,
 }
 
-fn unchanged(root: &str, e: &Entry) -> bool {
-    if let Some((sub, _)) = e.name.split_once('\\') {
-        if !std::fs::symlink_metadata(long(&at(root, sub))).is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0) {
+/// Is every folder between the root and this one still a real folder, not a link put in its place?
+fn real_folders(root: &str, dir: &str) -> bool {
+    let mut path = if is_full(dir) { String::new() } else { root.trim_end_matches('\\').to_owned() };
+    for part in dir.split('\\').filter(|s| !s.is_empty()) {
+        path = if path.is_empty() { part.to_owned() } else { at(&path, part) };
+        // "D:" itself has no entry to ask about.
+        if path.len() > 2 && !std::fs::symlink_metadata(long(&path)).is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0) {
             return false;
         }
     }
-    match std::fs::symlink_metadata(long(&at(root, &e.name))) {
-        Ok(m) if e.is_dir => m.is_dir(),
+    true
+}
+
+/// Is the item still the one the plan was made for?
+fn unchanged(root: &str, e: &Entry) -> bool {
+    if !real_folders(root, &e.dir) {
+        return false;
+    }
+    match std::fs::symlink_metadata(long(&source(root, e))) {
+        // A folder is known by when it was made: another one of the same name is not it.
+        Ok(m) if e.is_dir => {
+            m.is_dir() && m.file_attributes() & 0x400 == 0 && (super::ticks_to_unix(m.creation_time()) - e.created).abs() <= 2
+        }
         Ok(m) => m.is_file() && m.len() == e.size && (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() <= 2,
         Err(_) => false,
     }
@@ -427,47 +613,51 @@ fn unchanged(root: &str, e: &Entry) -> bool {
 
 /// Is what makes this file unnecessary still true at the last moment?
 fn still_needless(root: &str, e: &Entry, w: &Why) -> bool {
+    let path = source(root, e);
     // Someone may have worked on it while the plan was on screen.
-    let edited = !e.is_dir
-        && std::fs::metadata(long(&at(root, &e.name))).is_ok_and(|m| (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() > 2);
+    let edited =
+        !e.is_dir && std::fs::metadata(long(&path)).is_ok_and(|m| (super::ticks_to_unix(m.last_write_time()) - e.modified).abs() > 2);
     if edited {
         return false;
     }
     match w {
-        Why::Duplicate(other) => super::twins::identical(&at(root, &e.name), &at(root, other), e.size),
-        Why::Extracted(to) => files::exists(&at(root, to)),
-        Why::Empty if e.is_dir => {
-            let mut any = false;
-            files::each(&at(root, &e.name), |_| any = true) && !any
-        }
+        Why::Duplicate(other) => super::twins::identical(&path, &place(root, other), e.size),
+        Why::Empty if e.is_dir => folder_icon::is_bare(&path),
         _ => true,
     }
 }
 
 /// Carries out the decisions given. Items to throw away go to the Recycle Bin first,
 /// while the copies that make them unnecessary are still where the plan saw them.
-pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool) -> Outcome {
+pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool, book: &Book) -> Outcome {
     let mut o = Outcome::default();
     if !is_allowed(root) {
         o.skipped = todo.len();
         return o;
     }
     let mut id = now_ms();
-    while history_dir().join(format!("{id}.log")).exists() {
-        id += 1;
-    }
-    let Ok(mut log) = Writer::create(&history_dir(), id, root, auto) else {
-        // Without a record there is no way back, so do nothing.
-        o.skipped = todo.len();
-        return o;
+    let mut log = loop {
+        match Writer::create(&history_dir(), id, root, auto) {
+            Ok(w) => break w,
+            // Taken by a run that began in the same instant.
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => id += 1,
+            Err(_) => {
+                // Without a record there is no way back, so do nothing.
+                o.skipped = todo.len();
+                return o;
+            }
+        }
     };
 
     let mut bin: Vec<(String, u64)> = Vec::new();
+    // Folders something left, by move or to the Recycle Bin: old ones among them may be empty now.
+    let mut left: Vec<&str> = Vec::new();
     for d in todo {
         if let Action::Trash(w) | Action::Review(w) = &d.action {
             let e = &entries[d.entry];
             if d.on && unchanged(root, e) && still_needless(root, e, w) {
-                bin.push((at(root, &e.name), e.size));
+                bin.push((source(root, e), e.size));
+                left.push(&e.dir);
             } else {
                 o.skipped += 1;
             }
@@ -486,18 +676,21 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool) -> Outc
 
     let mut ready: HashSet<String> = HashSet::new();
     let mut taken: HashMap<String, HashSet<String>> = HashMap::new();
+    let mut filled: Vec<&str> = Vec::new();
     for d in todo.iter().filter(|d| d.on && d.action == Action::Move) {
         let e = &entries[d.entry];
-        if d.dest.is_empty() || !unchanged(root, e) || !make_dirs(root, &d.dest, &mut ready, &mut log) {
+        // A folder is never moved into itself, and nothing crosses to another drive.
+        let into_itself = e.is_dir && fold(&format!(r"{}\", d.dest)).starts_with(&fold(&format!(r"{}\", e.path())));
+        if d.dest.is_empty() || e.far || into_itself || !unchanged(root, e) || !make_dirs(root, &d.dest, &mut ready, &mut log) {
             o.skipped += 1;
             continue;
         }
         let dir = at(root, &d.dest);
         let used =
             taken.entry(d.dest.to_lowercase()).or_insert_with(|| files::list(&dir).into_iter().map(|i| i.name.to_lowercase()).collect());
-        let leaf = e.name.rsplit('\\').next().unwrap_or(&e.name);
-        let name = organize::free_name(leaf, |n| used.contains(&n.to_lowercase()));
-        let (from, to) = (at(root, &e.name), at(&dir, &name));
+        let name = organize::free_name(&e.name, |n| used.contains(&n.to_lowercase()));
+        let (from, to) = (source(root, e), at(&dir, &name));
+        // Renaming never overwrites and never merges: a name that is taken makes it fail.
         match files::rename(&from, &to) {
             Ok(()) => {
                 used.insert(name.to_lowercase());
@@ -507,29 +700,100 @@ pub fn run(root: &str, entries: &[Entry], todo: &[Decision], auto: bool) -> Outc
                     let _ = files::rename(&to, &from);
                     o.moved -= 1;
                     o.skipped += 1;
+                } else {
+                    filled.push(&d.dest);
+                    left.push(&e.dir);
                 }
             }
             Err(_) => o.skipped += 1,
         }
     }
+    o.icons = colour(root, &filled, book, &mut log);
+    o.cleared = clear_old(root, &left, book, &mut log);
     o.id = id;
     if o.moved + o.trashed == 0 {
         for s in log.record.steps.iter().rev() {
-            if let Step::Dir(d) = s {
-                let _ = std::fs::remove_dir(long(d));
+            match s {
+                Step::Icon(d) => {
+                    folder_icon::clear(d);
+                }
+                Step::Dir(d) => {
+                    let _ = std::fs::remove_dir(long(d));
+                }
+                _ => {}
             }
         }
         drop(log);
         journal::forget(&history_dir(), id);
-        o.id = 0;
+        (o.id, o.icons) = (0, 0);
     }
     o
+}
+
+/// Gives every folder of the tree that just received something its area's colour: the area's
+/// own folder with its picture, the folders below it plain.
+fn colour(root: &str, filled: &[&str], book: &Book, log: &mut Writer) -> usize {
+    let mut dirs: BTreeMap<String, (usize, bool)> = BTreeMap::new();
+    for dest in filled {
+        let mut rel = String::new();
+        let mut area = None;
+        for (depth, part) in dest.split('\\').filter(|s| !s.is_empty()).enumerate() {
+            rel = if depth == 0 { part.to_owned() } else { format!(r"{rel}\{part}") };
+            if depth == 0 {
+                area = book.area_of_folder(part);
+            }
+            let Some(a) = area else { break };
+            dirs.entry(rel.clone()).or_insert((a, depth == 0));
+        }
+    }
+    let mut made: HashMap<(usize, bool), Vec<u8>> = HashMap::new();
+    let mut n = 0;
+    for (rel, (area, top)) in dirs {
+        let dir = at(root, &rel);
+        // A folder that has a look already, ours or the user's own, keeps it.
+        if files::exists(&at(&dir, "desktop.ini")) {
+            continue;
+        }
+        let a = &book.areas[area];
+        let ico = made.entry((area, top)).or_insert_with(|| picture::ico(a.color, a.dark, if top { &a.glyph } else { "" }));
+        // The step is written down first: an icon without a record could not be taken back.
+        if log.push(Step::Icon(dir.clone())).is_ok() && folder_icon::set(&dir, ico) {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Folders of an earlier layout that this run emptied go to the Recycle Bin, deepest first.
+fn clear_old(root: &str, left: &[&str], book: &Book, log: &mut Writer) -> usize {
+    let mut old: Vec<String> = Vec::new();
+    for dir in left.iter().filter(|d| !is_full(d)) {
+        let mut rel = String::new();
+        for part in dir.split('\\').filter(|s| !s.is_empty()) {
+            rel = if rel.is_empty() { part.to_owned() } else { format!(r"{rel}\{part}") };
+            // A folder that carries an area's name is part of the tree now.
+            let in_tree = !rel.contains('\\') && book.area_of_folder(part).is_some();
+            if book.is_legacy(&rel) && !in_tree && !old.contains(&rel) {
+                old.push(rel.clone());
+            }
+        }
+    }
+    old.sort_by_key(|r| std::cmp::Reverse(r.matches('\\').count()));
+    let mut n = 0;
+    for rel in old {
+        let dir = at(root, &rel);
+        if folder_icon::is_bare(&dir) && recycle::send(&[(dir.clone(), 0)]) == [true] {
+            let _ = log.push(Step::Trash(dir, 0));
+            n += 1;
+        }
+    }
+    n
 }
 
 fn make_dirs(root: &str, dest: &str, ready: &mut HashSet<String>, log: &mut Writer) -> bool {
     let mut path = root.trim_end_matches('\\').to_owned();
     for part in dest.split('\\').filter(|s| !s.is_empty()) {
-        if part == ".." || part == "." {
+        if part == ".." || part == "." || part.contains([':', '/']) {
             return false;
         }
         path = at(&path, part);
@@ -537,7 +801,7 @@ fn make_dirs(root: &str, dest: &str, ready: &mut HashSet<String>, log: &mut Writ
             continue;
         }
         match std::fs::symlink_metadata(long(&path)) {
-            Ok(m) if m.is_dir() => {}
+            Ok(m) if m.is_dir() && m.file_attributes() & 0x400 == 0 => {}
             Ok(_) => return false, // a file or a link is in the way
             Err(_) => {
                 if std::fs::create_dir(long(&path)).is_err() {
@@ -555,11 +819,24 @@ fn make_dirs(root: &str, dest: &str, ready: &mut HashSet<String>, log: &mut Writ
 pub fn undo(id: i64) -> (usize, usize) {
     let Some(mut r) = history().into_iter().find(|r| r.id == id) else { return (0, 0) };
     let (mut good, mut left) = (0, Vec::new());
-    let mut bin = Vec::new();
-    let mut dirs = Vec::new();
+    let mut bin: Vec<Step> = Vec::new();
+    let mut folders: Vec<Step> = Vec::new();
+    // What went to the Recycle Bin after a move comes back before that move is taken back, so
+    // an emptied folder is itself again when its files return.
+    let restore = |bin: &mut Vec<Step>, good: &mut usize, left: &mut Vec<Step>| {
+        let paths: Vec<String> = bin.iter().filter_map(|s| if let Step::Trash(p, _) = s { Some(p.clone()) } else { None }).collect();
+        for (ok, s) in recycle::restore(&paths).into_iter().zip(bin.drain(..)) {
+            if ok {
+                *good += 1;
+            } else {
+                left.push(s);
+            }
+        }
+    };
     for s in r.steps.drain(..).rev() {
         match &s {
             Step::Move(from, to) => {
+                restore(&mut bin, &mut good, &mut left);
                 // Something new may sit at the old place: come back beside it.
                 let (dir, name) = from.rsplit_once('\\').unwrap_or(("", from));
                 let free = organize::free_name(name, |n| files::exists(&at(dir, n)));
@@ -573,20 +850,26 @@ pub fn undo(id: i64) -> (usize, usize) {
                 }
             }
             Step::Trash(..) => bin.push(s),
-            Step::Dir(d) => dirs.push(d.clone()),
+            Step::Dir(_) | Step::Icon(_) => folders.push(s),
         }
     }
-    let paths: Vec<String> = bin.iter().filter_map(|s| if let Step::Trash(p, _) = s { Some(p.clone()) } else { None }).collect();
-    for (ok, s) in recycle::restore(&paths).into_iter().zip(bin) {
-        if ok {
-            good += 1;
-        } else {
-            left.push(s);
+    restore(&mut bin, &mut good, &mut left);
+    // In the order they are met here, an icon goes before the folder it was put on.
+    for s in folders {
+        match s {
+            Step::Icon(d) => {
+                folder_icon::clear(&d);
+            }
+            Step::Dir(d) => {
+                // Only empty folders go; anything the user added stays. An icon a later run put
+                // on the folder is not something in it.
+                if folder_icon::is_bare(&d) {
+                    folder_icon::clear(&d);
+                }
+                let _ = std::fs::remove_dir(long(&d));
+            }
+            _ => {}
         }
-    }
-    for d in dirs {
-        // Only empty folders go; anything the user added stays.
-        let _ = std::fs::remove_dir(long(&d));
     }
     let failed = left.len();
     left.reverse();
@@ -606,4 +889,107 @@ pub fn mess(root: &str) -> usize {
         }
     });
     n
+}
+
+/// What a plan would do, as a table that can be read without the app: every item with where it
+/// lies, where it would go and why, and the totals by area. Nothing is moved to make it.
+pub fn report(job: &Job, all: bool) -> serde_json::Value {
+    use serde_json::json;
+    let book = &job.book;
+    let root = job.root.trim_end_matches('\\');
+    let mut items = Vec::new();
+    let mut areas: BTreeMap<usize, (usize, u64, BTreeMap<String, usize>)> = BTreeMap::new();
+    let mut stays: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut drops: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let (mut moves, mut blocks, mut waiting, mut older, mut review, mut twins) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    let mut products: HashSet<&str> = HashSet::new();
+    for d in &job.plan.decisions {
+        let e = &job.entries[d.entry];
+        let area = d.area.map(|a| book.areas[a].name.as_str()).unwrap_or("");
+        let section = d.dest.split_once('\\').map_or("", |x| x.1);
+        let (kind, note) = match &d.action {
+            Action::Move => {
+                moves += 1;
+                blocks += e.is_dir as usize;
+                waiting += (d.area == Some(book.waiting())) as usize;
+                if d.reason == organize::Reason::Version {
+                    older += 1;
+                    products.insert(d.dest.as_str());
+                }
+                if let Some(a) = d.area {
+                    let t = areas.entry(a).or_default();
+                    t.0 += 1;
+                    t.1 += e.size;
+                    *t.2.entry(section.split('\\').next().unwrap_or("").to_owned()).or_insert(0) += 1;
+                }
+                ("xếp", d.why.clone())
+            }
+            Action::Trash(w) => {
+                *drops.entry(w.label()).or_insert(0) += 1;
+                twins += matches!(w, Why::Duplicate(_)) as usize;
+                ("nên bỏ", format!("{}: {}", w.label(), w.detail()))
+            }
+            Action::Review(w) => {
+                review += 1;
+                ("xem lại", format!("{}: {}", w.label(), w.detail()))
+            }
+            Action::Stay(s) => {
+                *stays.entry(s.label()).or_insert(0) += 1;
+                waiting += (*s == Stay::Waiting) as usize;
+                ("để yên", s.label().to_owned())
+            }
+        };
+        items.push(json!({
+            "nguon": job.path(e),
+            "dich": if d.dest.is_empty() { String::new() } else { at(root, &d.dest) },
+            "viec": kind,
+            "mang": area,
+            "hang_muc": section,
+            "do_chac": d.sure,
+            "vi_sao": note.trim_end_matches(": "),
+            "la_thu_muc": e.is_dir,
+            "co": e.size,
+        }));
+    }
+    let total = job.plan.decisions.len();
+    let by_area: Vec<_> = areas
+        .iter()
+        .map(|(a, (n, bytes, sections))| json!({ "mang": book.areas[*a].name, "so_muc": n, "co": bytes, "hang_muc": sections }))
+        .collect();
+    json!({
+        "phien_ban": env!("CARGO_PKG_VERSION"),
+        "goc": root,
+        "hop_den": job.inboxes.iter().map(|d| place(root, d)).collect::<Vec<_>>(),
+        "tinh_ca_tep_moi": all,
+        "ghi_chu_bo_luat": book.note,
+        "thoi_gian_ms": { "doc_dia": job.took.0, "lap_ke_hoach": job.took.1 },
+        "tong": {
+            "so_muc": total,
+            "xep": moves,
+            "thu_muc_chuyen_ca_khoi": blocks,
+            "cho_xep": waiting,
+            "phan_tram_cho_xep": (waiting * 1000).checked_div(total).unwrap_or(0) as f64 / 10.0,
+            "ban_cu_gom_rieng": older,
+            "nhom_phien_ban": products.len(),
+            "nen_bo": drops.values().sum::<usize>(),
+            "ban_trung": twins,
+            "xem_lai": review,
+            "de_yen": stays.values().sum::<usize>(),
+        },
+        "theo_mang": by_area,
+        "nen_bo_vi": drops,
+        "de_yen_vi": stays,
+        "muc": items,
+    })
+}
+
+/// Analyses the Downloads folder as the app would and writes the plan to a file. Nothing on
+/// disk changes besides that file.
+pub fn dry_run(out: &str, all: bool, fresh_hours: u32) -> Result<(), String> {
+    let root = files::downloads().ok_or("Không tìm thấy thư mục Downloads")?;
+    let book = Arc::new(load_book());
+    let job = analyse(&root, &peek_rules(), book, if all { 0 } else { fresh_hours }, &Progress::default())
+        .ok_or("Thư mục Downloads này không nên sắp xếp")?;
+    let text = serde_json::to_vec_pretty(&report(&job, all)).map_err(|e| e.to_string())?;
+    std::fs::write(long(out), text).map_err(|e| format!("Không ghi được {out}: {e}"))
 }

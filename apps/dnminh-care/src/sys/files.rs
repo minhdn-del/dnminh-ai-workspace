@@ -222,23 +222,33 @@ pub fn rename(from: &str, to: &str) -> windows::core::Result<()> {
     unsafe { MoveFileExW(W::new(&long(from)).p(), W::new(&long(to)).p(), MOVE_FILE_FLAGS(0)) }
 }
 
-/// Site a download came from, read from the mark browsers leave on files.
-pub fn origin(path: &str) -> String {
-    let Ok(b) = std::fs::read(format!("{}:Zone.Identifier", long(path))) else { return String::new() };
-    parse_origin(&String::from_utf8_lossy(&b[..b.len().min(8192)]))
+/// The page a download was started from and the server that sent it, read from the mark
+/// browsers leave on files. The second is empty when it is the same site or unknown.
+pub fn origins(path: &str) -> (String, String) {
+    let Ok(b) = std::fs::read(format!("{}:Zone.Identifier", long(path))) else { return Default::default() };
+    parse_origins(&String::from_utf8_lossy(&b[..b.len().min(8192)]))
 }
 
-pub fn parse_origin(text: &str) -> String {
+pub fn parse_origins(text: &str) -> (String, String) {
     let host = |key: &str| {
         text.lines().find_map(|l| l.trim().strip_prefix(key)).and_then(|u| {
             let rest = u.split_once("://")?.1;
             let h = rest.split(['/', '?', '#']).next()?.rsplit('@').next()?.split(':').next()?;
-            let h = h.trim().trim_start_matches("www.").to_lowercase();
+            let h = h.trim().trim_matches('\0').trim_start_matches("www.").to_lowercase();
             (h.contains('.') && h.len() <= 80).then_some(h)
         })
     };
-    // The page is more telling than the server that hosts the bytes.
-    host("ReferrerUrl=").or_else(|| host("HostUrl=")).unwrap_or_default()
+    // The page is more telling than the server that hosts the bytes; both may name the work.
+    match (host("ReferrerUrl="), host("HostUrl=")) {
+        (Some(page), Some(server)) if page != server => (page, server),
+        (Some(page), _) => (page, String::new()),
+        (None, server) => (server.unwrap_or_default(), String::new()),
+    }
+}
+
+/// Site a download came from.
+pub fn parse_origin(text: &str) -> String {
+    parse_origins(text).0
 }
 
 #[derive(Default, Clone, Debug)]
@@ -356,5 +366,14 @@ mod tests {
         assert_eq!(parse_origin("[ZoneTransfer]\nZoneId=3\nHostUrl=https://user:pw@Drive.Google.com:443/a"), "drive.google.com");
         assert_eq!(parse_origin("[ZoneTransfer]\nZoneId=3\nHostUrl=about:internet"), "");
         assert_eq!(parse_origin(""), "");
+        // Both are kept when they differ: one may be a site the rules know.
+        assert_eq!(parse_origins(t), ("figma.com".to_owned(), "s3.amazonaws.com".to_owned()));
+        let github =
+            "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://github.com/a/b\r\nHostUrl=https://codeload.github.com/a/b/zip/main\r\n";
+        assert_eq!(parse_origins(github), ("github.com".to_owned(), "codeload.github.com".to_owned()));
+        assert_eq!(
+            parse_origins("HostUrl=https://chatgpt.com/x\nReferrerUrl=https://chatgpt.com/"),
+            ("chatgpt.com".to_owned(), String::new())
+        );
     }
 }

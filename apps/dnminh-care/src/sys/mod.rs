@@ -2,10 +2,12 @@
 
 pub mod audio;
 pub mod battery;
+pub mod browsers;
 pub mod desktop;
 pub mod disk;
 pub mod elevate;
 pub mod files;
+pub mod folder_icon;
 pub mod icons;
 pub mod installed;
 pub mod junk;
@@ -120,6 +122,19 @@ pub fn ticks_to_unix(t: u64) -> i64 {
 
 pub fn ft_to_unix(f: FILETIME) -> i64 {
     ticks_to_unix(((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64)
+}
+
+/// Seconds the local clock is ahead of UTC right now.
+pub fn tz_seconds() -> i32 {
+    use windows::Win32::Storage::FileSystem::FileTimeToLocalFileTime;
+    let t = (now() as u64 + 11_644_473_600) * 10_000_000;
+    let utc = FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 };
+    let mut local = FILETIME::default();
+    // SAFETY: both pointers are valid for the call.
+    if unsafe { FileTimeToLocalFileTime(&utc, &mut local) }.is_err() {
+        return 0;
+    }
+    (ft_to_unix(local) - ft_to_unix(utc)) as i32
 }
 
 pub fn env(name: &str) -> String {

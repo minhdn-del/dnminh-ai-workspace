@@ -4,6 +4,7 @@ use super::mail::{Live, Power};
 use super::App;
 use crate::core::advisor::{tips, Facts};
 use crate::core::apps::{Group, Hog, State, Verdict};
+use crate::core::areas::{Book, Inner};
 use crate::core::boot::{Boot, Cost};
 use crate::core::fmt::{DAY, GB, HOUR, MB};
 use crate::core::growth::{Growth, Size, Snapshot};
@@ -273,20 +274,18 @@ pub fn fill(a: &mut App) {
     let list = entries(now);
     let at = |n: &str| list.iter().position(|e| e.name == n).unwrap();
     let facts = organize::Facts {
-        packages: Default::default(),
         twins: vec![Twins { members: vec![at("bai tap.docx"), at("bai tap (1).docx")], outside: None }],
-        extracted: HashMap::from([
-            (at("template-landing.zip"), ("template-landing".to_owned(), true)),
-            (at("wedding-raw.zip"), ("Ảnh cưới".to_owned(), false)),
-        ]),
-        recent: Default::default(),
+        extracted: HashMap::from([(at("wedding-raw.zip"), at("Ảnh cưới"))]),
         installed: vec!["Zalo".into(), "Google Chrome".into(), "Python 3.13".into(), "CapCut".into()],
+        inside: HashMap::from([(at("Ảnh cưới"), (1..=6).map(|i| Inner { name: format!("DSC_{i:04}.jpg"), is_dir: false }).collect())]),
+        ..Default::default()
     };
-    let plan = organize::plan(&list, &facts, &Rules::default(), &Options { now, fresh_hours: 24 });
+    let book = Arc::new(Book::builtin());
+    let plan = organize::plan(&list, &facts, &Rules::default(), &book, &Options { now, fresh_hours: 24, tz: 7 * 3600 });
     let root = r"C:\Users\Minh\Downloads".to_owned();
     a.sort.roots = vec![root.clone(), r"C:\Users\Minh\Desktop".into()];
     a.mess = HashMap::from([(root.clone(), list.len()), (a.sort.roots[1].clone(), 14)]);
-    a.sort.job = Some(Box::new(Job { root: root.clone(), entries: list, plan }));
+    a.sort.job = Some(Box::new(Job { root: root.clone(), entries: list, plan, book, inboxes: Vec::new(), took: (0, 0) }));
     let steps = |m: usize, t: usize| -> Vec<Step> {
         (0..m).map(|i| Step::Move(format!("a{i}"), "b".into())).chain((0..t).map(|i| Step::Trash(format!("c{i}"), 21 * MB))).collect()
     };

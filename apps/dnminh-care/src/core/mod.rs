@@ -2,9 +2,11 @@
 
 pub mod advisor;
 pub mod apps;
+pub mod areas;
 pub mod boot;
 pub mod category;
 pub mod fmt;
+pub mod folder_icon;
 pub mod growth;
 pub mod journal;
 pub mod knowledge;

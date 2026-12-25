@@ -17,11 +17,22 @@ Gỡ trong **Settings › Apps** của Windows. File đã sắp xếp vẫn ở 
 | **Bộ nhớ** | Theo dõi mức dùng RAM và tín hiệu thiếu bộ nhớ từ Windows. Ưu tiên app nền đang nghỉ và đo lại RAM sau khi thu gọn. |
 | **Chạy ngầm** | App nền không cần thiết và app nền ngốn CPU kéo dài; mỗi app tốn bao nhiêu giây CPU lúc mở máy, tắt một lần hoặc bỏ khỏi khởi động cùng Windows |
 | **Dung lượng** | Bản đồ và danh sách theo ổ, tăng trưởng, file lớn và file trùng, dọn rác. Có thể so trong một ổ hoặc giữa các ổ cục bộ. |
-| **Sắp xếp** | Xem trước vị trí của file tải về. Nhận diện Skills, MCP, prompt, mô hình, mã nguồn và các loại tài liệu qua tên file và danh sách bên trong ZIP, RAR. Có lịch sử hoàn tác. |
+| **Sắp xếp** | Xếp thư mục tải về theo việc, không theo loại tệp: tám thư mục lớn có màu riêng, bên trong chia theo cont, theo sản phẩm, theo hạng mục. Xem trước từng mục kèm lí do, không chắc thì để ở Chờ xếp. Có lịch sử hoàn tác. |
 | **Ứng dụng** | App lâu không dùng và dung lượng từng app |
 | **Pin** | Sức khỏe pin và ổ SSD, app tốn điện, chế độ nguồn |
 
 Khi đã thu xuống khay, app chỉ nhắc khi có chuyện đáng biết: ổ sắp đầy hoặc báo sắp hỏng, một app phình nhanh bất thường, một app nền ngốn CPU suốt mười lăm phút, hoặc có app vừa tự thêm mình vào khởi động cùng Windows. Tắt được trong Cài đặt.
+
+## Thay đổi trong 1.5.0
+
+- **Xếp theo mảng việc.** Thay cho các thư mục theo loại tệp là một cây cố định: Hồ sơ nhập khẩu, Hệ thống & App, AI, Công ty & giấy tờ, Phần mềm cài máy, Ảnh, Video, Cá nhân và Chờ xếp. Mỗi quyết định có một dòng "vì sao"; luật nào không đủ chắc thì mục đó vào Chờ xếp chứ không đoán.
+- **Bộ luật là dữ liệu.** Luật chung nằm sẵn trong app (số cont đúng số kiểm tra ISO 6346, từ khoá chứng từ, ký hiệu hoá đơn điện tử, trang đã tải, đuôi tệp, ruột gói nén). Tên riêng của bạn (cửa hàng, sản phẩm tự làm, nhà cung cấp, trang nội bộ) đặt trong `areas.json` ở thư mục dữ liệu; mẫu có ở `tests/areas-mau.json`.
+- **Thư mục đi cả khối.** Thư mục được xếp theo tên, tên không đủ thì theo đa số mục bên trong, và không bao giờ bị xé lẻ. Gói nén đi cùng thư mục đã giải nén và tệp mã kiểm của nó; hoá đơn PDF đi cùng tệp XML.
+- **Gom phiên bản.** Mỗi sản phẩm giữ ba bản cài mới nhất ở "Bản cài", bản cũ hơn sang "Bản cũ". Không xoá gì.
+- **Nhiều nơi tải về, một cây.** Thư mục tải về của Chrome, Edge, Cốc Cốc, Brave (đọc từ cài đặt của từng profile) và các thư mục do bản trước tạo được mở ra xếp vào cùng một cây; thư mục cũ rỗng thì vào Thùng rác.
+- **Icon màu.** Mỗi thư mục lớn một màu và một hình, thư mục con cùng màu; icon nằm ngay trong thư mục nên vẫn còn khi gỡ app. Đặt icon là một bước có ghi nhật ký và hoàn tác được.
+- **Thư mục của app chat** (Telegram Desktop, Zalo Received Files...) không bao giờ được mở, kể cả để đếm.
+- **Chạy khô.** `dnminh-care.exe --sort-plan <tệp.json> [--all]` ghi bảng "từ đâu, về đâu, vì sao" của thư mục Downloads ra tệp, không mở cửa sổ và không chuyển gì. `--all` tính cả tệp mới tải.
 
 ## Thay đổi trong 1.4.1
 

@@ -1,18 +1,24 @@
-//! Decides where every file in a messy folder should go, and which ones are no longer needed.
+//! Decides where every item in a messy folder should go, and which ones are no longer needed.
 //!
 //! Nothing here touches the disk. The result is a plan the user can look over first.
 
+use super::areas::{Book, Inner, Item, Seg, Verdict};
 use super::category::{self, Category};
 use super::fmt::{DAY, HOUR, MB};
-use super::text::{fold, is_installer_noise, looks_random, meaningful, split_ext, tokens, Token};
+use super::text::{fold, is_installer_noise, meaningful, split_ext, tokens};
+pub use super::text::{safe_folder_name, strip_copy_mark};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// One item sitting directly in the folder being organised.
+/// One item to find a place for: a file, or a folder that moves as one block.
 #[derive(Clone, Debug, Default)]
 pub struct Entry {
     pub name: String,
+    /// Folder it lies in: empty for the folder being organised, a path below it for a download
+    /// folder or an old folder that is being opened up, a full path for one somewhere else.
+    pub dir: String,
     pub is_dir: bool,
+    /// For a folder, what the files right inside it add up to.
     pub size: u64,
     pub created: i64,
     pub modified: i64,
@@ -23,17 +29,36 @@ pub struct Entry {
     /// Open in another program.
     pub locked: bool,
     pub empty_dir: bool,
-    /// Site it was downloaded from, e.g. "drive.google.com".
+    /// Page the download was started from, e.g. "drive.google.com".
     pub host: String,
+    /// Server that sent the bytes, when it is another one.
+    pub server: String,
     /// Product name stored inside an installer.
     pub product: String,
     /// The program identifies itself as a setup.
     pub installer: bool,
+    /// A folder a chat app keeps for itself. It is never opened.
+    pub chat: bool,
+    /// A folder that holds a git repository.
+    pub repo: bool,
+    /// On another drive than the folder being organised: moving it would mean copying it.
+    pub far: bool,
+    /// Already in its place. Only looked at to keep the newest builds of a product at hand.
+    pub placed: bool,
 }
 
 impl Entry {
     fn born(&self) -> i64 {
         self.created.max(self.modified)
+    }
+
+    /// Path below the folder being organised, or the full path of an item elsewhere.
+    pub fn path(&self) -> String {
+        if self.dir.is_empty() {
+            self.name.clone()
+        } else {
+            format!(r"{}\{}", self.dir, self.name)
+        }
     }
 }
 
@@ -49,20 +74,24 @@ pub struct Twins {
 #[derive(Clone, Debug, Default)]
 pub struct Facts {
     pub twins: Vec<Twins>,
+    /// What an archive holds, as `pack::contents` names it.
     pub packages: HashMap<usize, &'static str>,
-    /// Archive index -> (where it was extracted to, contents verified).
-    pub extracted: HashMap<usize, (String, bool)>,
+    /// Archive -> the folder beside it that holds what was unpacked from it.
+    pub extracted: HashMap<usize, usize>,
     /// Folded names opened recently from Explorer.
     pub recent: HashSet<String>,
     /// Names of installed programs.
     pub installed: Vec<String>,
+    /// What lies right inside each folder that may move.
+    pub inside: HashMap<usize, Vec<Inner>>,
+    /// Containers that already have a folder: number -> path below the root.
+    pub homes: HashMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Why {
     Duplicate(String),
     Installed(String),
-    Extracted(String),
     Partial,
     Empty,
     Leftover,
@@ -76,7 +105,6 @@ impl Why {
         match self {
             Why::Duplicate(_) => "Trùng",
             Why::Installed(_) => "Đã cài",
-            Why::Extracted(_) => "Đã giải nén",
             Why::Partial => "Tải dở",
             Why::Empty => "Rỗng",
             Why::Leftover => "Đã xong",
@@ -90,21 +118,47 @@ impl Why {
         match self {
             Why::Duplicate(s) => format!("Giống hệt {s}"),
             Why::Installed(s) => format!("{s} đã có trên máy"),
-            Why::Extracted(s) => format!("Đã giải nén ra {s}"),
             Why::Older(s) => format!("Mới hơn: {s}"),
             _ => String::new(),
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Stay {
     Fresh,
     InUse,
     Downloading,
-    Folder,
     Online,
     Shortcut,
+    /// Leftovers of a program at work: `~$report.docx`, `x.tmp`, `desktop.ini`.
+    Temp,
+    /// A chat app's own folder.
+    Chat,
+    /// A folder with a git repository in it.
+    Repo,
+    /// On another drive.
+    Far,
+    /// Already waiting in the folder for what no rule is sure about.
+    Waiting,
+}
+
+impl Stay {
+    /// Why it was left alone, for the user.
+    pub fn label(self) -> &'static str {
+        match self {
+            Stay::Fresh => "mới tải, chưa đến hạn xếp",
+            Stay::InUse => "đang mở trong app khác",
+            Stay::Downloading => "đang tải dở",
+            Stay::Online => "chỉ có trên mạng (đám mây)",
+            Stay::Shortcut => "lối tắt",
+            Stay::Temp => "tệp tạm của app đang chạy",
+            Stay::Chat => "thư mục riêng của app chat",
+            Stay::Repo => "thư mục có kho mã git",
+            Stay::Far => "nằm ở ổ đĩa khác",
+            Stay::Waiting => "đang ở Chờ xếp",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -128,28 +182,34 @@ impl Action {
 /// Why a destination was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {
-    Contents,
-    Topic,
-    Kind,
-    Theme,
-    Project,
-    /// Matches a folder the user already made.
-    Folder,
+    /// A rule of the book of areas.
+    Rule,
     /// Follows earlier corrections.
     Learned,
-    /// Travels with a file of the same name.
+    /// Travels with an item of the same name: an archive and what was unpacked from it.
     Companion,
+    /// An older build, set apart from the newest ones.
+    Version,
+    /// No rule was sure enough.
+    Waiting,
 }
 
 #[derive(Clone, Debug)]
 pub struct Decision {
     pub entry: usize,
     pub action: Action,
-    /// Folder relative to the root, e.g. `Tài liệu\Hóa đơn`. Empty for items that stay.
+    /// Folder relative to the root, e.g. `Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005`.
+    /// Empty for items that stay.
     pub dest: String,
     pub reason: Reason,
     /// Ticked in the interface.
     pub on: bool,
+    /// Index of the area in the book, when the destination lies in one.
+    pub area: Option<usize>,
+    /// How sure the choice is, 0 to 100.
+    pub sure: u8,
+    /// One line for the user about how the choice was made.
+    pub why: String,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -194,33 +254,35 @@ pub struct Rules {
 }
 
 impl Rules {
-    fn features(e: &Entry) -> Vec<(String, u32)> {
-        let (stem, ext) = split_ext(e.name.rsplit('\\').next().unwrap_or(&e.name));
+    /// Features of an item, each with the votes it needs and whether it says something about
+    /// this very item (a word of its name) or only about its kind (extension, site).
+    fn features(e: &Entry) -> Vec<(String, u32, bool)> {
+        let (stem, ext) = if e.is_dir { (e.name.as_str(), String::new()) } else { split_ext(&e.name) };
         let t = tokens(stem);
-        let mut v: Vec<(String, u32)> = t
+        let mut v: Vec<(String, u32, bool)> = t
             .iter()
             .zip(meaningful(&t))
             .filter(|(t, keep)| *keep && t.key.chars().count() >= 4)
-            .map(|(t, _)| (format!("w:{}", t.key), 2))
+            .map(|(t, _)| (format!("w:{}", t.key), 2, true))
             .collect();
         // A correction for one repository must not redirect every other GitHub archive.
-        if Category::of(&ext, e.size) == Category::Archive {
-            v.retain(|(k, _)| {
+        if e.is_dir || Category::of(&ext, e.size) == Category::Archive {
+            v.retain(|(k, ..)| {
                 !matches!(k.as_str(), "w:main" | "w:master" | "w:release" | "w:github" | "w:server" | "w:skill" | "w:skills" | "w:setup")
             });
-            v.insert(0, (format!("archive:{}", fold(strip_copy_mark(stem).0)), 2));
+            v.insert(0, (format!("archive:{}", fold(strip_copy_mark(stem).0)), 2, true));
             return v;
         }
         if !e.host.is_empty() {
-            v.push((format!("h:{}:{ext}", e.host), 2));
+            v.push((format!("h:{}:{ext}", e.host), 2, false));
         }
-        v.push((format!("x:{ext}"), 4));
+        v.push((format!("x:{ext}"), 4, false));
         v
     }
 
-    /// Remembers that the user put this file into `dest`.
+    /// Remembers that the user put this item into `dest`.
     pub fn learn(&mut self, e: &Entry, dest: &str) {
-        for (f, _) in Self::features(e) {
+        for (f, ..) in Self::features(e) {
             let per = self.votes.entry(f).or_default();
             // A correction outweighs older habits.
             for n in per.values_mut() {
@@ -234,13 +296,14 @@ impl Rules {
         }
     }
 
-    pub fn predict(&self, e: &Entry) -> Option<String> {
-        for (f, need) in Self::features(e) {
+    /// Where the user would put this, and whether that follows from the item's own name.
+    pub fn predict(&self, e: &Entry) -> Option<(String, bool)> {
+        for (f, need, own) in Self::features(e) {
             if let Some(per) = self.votes.get(&f) {
                 let total: u32 = per.values().sum();
                 if let Some((dest, n)) = per.iter().max_by_key(|(d, n)| (**n, std::cmp::Reverse(d.as_str()))) {
                     if *n >= need && *n * 4 >= total * 3 {
-                        return Some(dest.clone());
+                        return Some((dest.clone(), own));
                     }
                 }
             }
@@ -255,29 +318,53 @@ impl Rules {
 
 pub struct Options {
     pub now: i64,
+    /// Items younger than this stay where they are. 0 sorts everything.
     pub fresh_hours: u32,
+    /// Seconds the local clock is ahead of UTC, for the month a container is filed under.
+    pub tz: i32,
 }
 
-const THEME_MIN: usize = 3;
+/// Where one item is headed while the plan is worked out.
+#[derive(Clone, Debug)]
+struct Home {
+    dest: String,
+    reason: Reason,
+    area: Option<usize>,
+    sure: u8,
+    why: String,
+}
 
-pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> Plan {
+pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, book: &Book, opt: &Options) -> Plan {
     let n = entries.len();
-    let split: Vec<(&str, String)> = entries.iter().map(|e| split_ext(&e.name)).collect();
+    let split: Vec<(&str, String)> =
+        entries.iter().map(|e| if e.is_dir { (e.name.as_str(), String::new()) } else { split_ext(&e.name) }).collect();
     let cats: Vec<Category> = (0..n).map(|i| Category::of(&split[i].1, entries[i].size)).collect();
     let mut act: Vec<Option<Action>> = vec![None; n];
+    let fresh = |e: &Entry| opt.now - e.born() < opt.fresh_hours as i64 * HOUR;
 
     // 1. Things that must not be touched.
     for (i, e) in entries.iter().enumerate() {
         let ext = split[i].1.as_str();
-        act[i] = if e.hidden || e.name.starts_with("~$") || e.name.eq_ignore_ascii_case("desktop.ini") {
-            Some(Action::Stay(Stay::InUse))
+        act[i] = if e.placed {
+            None
+        } else if e.hidden || is_temp(&e.name, ext) {
+            Some(Action::Stay(Stay::Temp))
         } else if e.is_dir {
-            let fresh = opt.now - e.born() < opt.fresh_hours as i64 * HOUR;
-            Some(if e.empty_dir && !fresh && !category::is_own_folder(&e.name) {
-                Action::Trash(Why::Empty)
+            if e.chat {
+                Some(Action::Stay(Stay::Chat))
+            } else if e.cloud {
+                Some(Action::Stay(Stay::Online))
+            } else if e.repo {
+                Some(Action::Stay(Stay::Repo))
+            } else if e.far {
+                Some(Action::Stay(Stay::Far))
+            } else if fresh(e) {
+                Some(Action::Stay(Stay::Fresh))
+            } else if e.empty_dir {
+                Some(Action::Trash(Why::Empty))
             } else {
-                Action::Stay(Stay::Folder)
-            })
+                None
+            }
         } else if matches!(ext, "lnk" | "url") {
             Some(Action::Stay(Stay::Shortcut))
         } else if ext == "rar"
@@ -295,29 +382,45 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             Some(Action::Stay(Stay::Online))
         } else if category::is_partial(ext) {
             Some(if opt.now - e.modified > DAY { Action::Trash(Why::Partial) } else { Action::Stay(Stay::Downloading) })
-        } else if opt.now - e.born() < opt.fresh_hours as i64 * HOUR {
+        } else if e.far {
+            Some(Action::Stay(Stay::Far))
+        } else if fresh(e) {
             Some(Action::Stay(Stay::Fresh))
         } else {
             None
         };
     }
 
-    // 2. Things that are clearly no longer needed.
+    // 2. What the rules make of everything that may move.
+    let verdicts: Vec<Option<Verdict>> = (0..n)
+        .map(|i| {
+            let e = &entries[i];
+            if act[i].is_some() && !e.placed {
+                return None;
+            }
+            let it = Item { name: &e.name, is_dir: e.is_dir, host: &e.host, server: &e.server, pack: facts.packages.get(&i).copied() };
+            Some(if e.is_dir { book.classify_dir(&it, facts.inside.get(&i).map_or(&[], Vec::as_slice)) } else { book.classify(&it) })
+        })
+        .collect();
+    // The owner's own products are kept release by release; they are never "an installer to drop".
+    let own_work: Vec<bool> = verdicts.iter().map(|v| v.as_ref().is_some_and(|v| v.product.is_some())).collect();
+
+    // 3. Things that are clearly no longer needed.
     for t in &facts.twins {
         let keep = if t.outside.is_some() { None } else { best_copy(entries, &t.members) };
         let of = match (&t.outside, keep) {
             (Some(p), _) => p.clone(),
-            (None, Some(k)) => entries[k].name.clone(),
+            (None, Some(k)) => entries[k].path(),
             _ => continue,
         };
         for &i in &t.members {
-            if Some(i) != keep && act[i].is_none() && entries[i].size > 0 {
+            if Some(i) != keep && act[i].is_none() && entries[i].size > 0 && !entries[i].placed {
                 act[i] = Some(Action::Trash(Why::Duplicate(of.clone())));
             }
         }
     }
     for i in 0..n {
-        if act[i].is_some() {
+        if act[i].is_some() || entries[i].is_dir || entries[i].placed {
             continue;
         }
         let (e, ext) = (&entries[i], split[i].1.as_str());
@@ -326,13 +429,7 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             act[i] = Some(Action::Trash(Why::Empty));
         } else if matches!(ext, "torrent" | "metalink" | "nzb") && age > 7 * DAY {
             act[i] = Some(Action::Trash(Why::Leftover));
-        } else if facts.packages.get(&i) == Some(&super::pack::SKILLS) {
-            // Keep portable skill bundles even if they have been unpacked.
-            continue;
-        } else if let Some((folder, sure)) = facts.extracted.get(&i) {
-            let w = Why::Extracted(folder.clone());
-            act[i] = Some(if *sure { Action::Trash(w) } else { Action::Review(w) });
-        } else if category::is_installer_ext(ext) {
+        } else if category::is_installer_ext(ext) && !own_work[i] {
             if let Some(app) = installed_match(e, split[i].0, &facts.installed) {
                 act[i] = Some(Action::Trash(Why::Installed(app)));
             } else if age > 90 * DAY {
@@ -340,12 +437,13 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
             }
         }
     }
-    for (old, newer) in superseded(entries, &split, &cats, &act) {
+    let skip: Vec<bool> = (0..n).map(|i| own_work[i] || entries[i].placed).collect();
+    for (old, newer) in superseded(entries, &split, &cats, &act, &skip) {
         act[old] = Some(Action::Review(Why::Older(entries[newer].name.clone())));
     }
     for i in 0..n {
         let e = &entries[i];
-        if act[i].is_none() && e.size >= 200 * MB && !facts.recent.contains(&fold(&e.name)) {
+        if act[i].is_none() && !e.is_dir && !e.placed && e.size >= 200 * MB && !facts.recent.contains(&fold(&e.name)) {
             let touched = e.born().max(e.accessed);
             if opt.now - touched > 180 * DAY {
                 act[i] = Some(Action::Review(Why::Stale));
@@ -353,100 +451,368 @@ pub fn plan(entries: &[Entry], facts: &Facts, rules: &Rules, opt: &Options) -> P
         }
     }
 
-    // 3. A home for everything else. Items under review get one too, for "keep".
-    let sortable: Vec<usize> = (0..n).filter(|&i| !matches!(act[i], Some(Action::Stay(_)) | Some(Action::Trash(_)))).collect();
-    let mut dest: Vec<Option<(String, Reason)>> = vec![None; n];
-    let homes = user_folders(entries);
-    for &i in &sortable {
-        let topic = super::pack::by_name(split[i].0, &split[i].1, cats[i]);
-        let pack = facts.packages.get(&i).copied();
-        if let Some(d) = rules.predict(&entries[i]) {
-            dest[i] = Some((d, Reason::Learned));
-        } else if pack == Some(super::pack::SKILLS) && topic != Some(super::pack::MCP) {
-            dest[i] = Some((super::pack::SKILLS.into(), Reason::Contents));
-        } else if let Some(d) = topic {
-            dest[i] = Some((d.into(), Reason::Topic));
-        } else if let Some(d) = pack {
-            dest[i] = Some((d.into(), Reason::Contents));
-        } else if !matches!(cats[i], Category::Software | Category::Archive) {
-            if let Some(f) = matching_folder(split[i].0, &homes) {
-                dest[i] = Some((f, Reason::Folder));
-            }
-        }
-    }
-    let loose: Vec<usize> =
-        sortable.iter().copied().filter(|&i| dest[i].is_none() && cats[i] != Category::Software && act[i].is_none()).collect();
-    for (name, members) in projects(&loose, &split, &cats) {
-        // Reuse a folder that already has this name, whatever its accents.
-        let key = fold(&name);
-        let folder = entries.iter().find(|e| e.is_dir && fold(&e.name) == key).map(|e| e.name.clone()).unwrap_or(name);
-        for i in members {
-            dest[i] = Some((folder.clone(), Reason::Project));
-        }
-    }
-
-    let mut tally: HashMap<(Category, &str), usize> = HashMap::new();
-    for &i in &sortable {
-        if dest[i].is_none() {
-            if let Some(t) = category::theme(split[i].0, &split[i].1, cats[i]) {
-                *tally.entry((t.category, t.folder)).or_insert(0) += 1;
-            }
-        }
-    }
-    for &i in &sortable {
-        if dest[i].is_some() {
+    // 4. A home for everything else. Items under review get one too, for "keep".
+    let waiting = book.waiting();
+    let mut home: Vec<Option<Home>> = vec![None; n];
+    let mut by_cont: HashMap<&str, Vec<usize>> = HashMap::new();
+    for i in (0..n).filter(|&i| sortable(&act[i])) {
+        let e = &entries[i];
+        let Some(v) = &verdicts[i] else { continue };
+        if e.placed {
+            // Stays where it is unless newer builds push it out.
+            home[i] = Some(Home { dest: e.dir.clone(), reason: Reason::Rule, area: Some(v.area), sure: v.sure, why: String::new() });
             continue;
         }
-        dest[i] = Some(match category::theme(split[i].0, &split[i].1, cats[i]) {
-            Some(t) if t.always || tally[&(t.category, t.folder)] >= THEME_MIN => {
-                (format!("{}\\{}", t.category.folder(), t.folder), Reason::Theme)
+        // Only places inside today's tree count: what was learned for an older layout is void.
+        let learned = rules.predict(e).filter(|(d, _)| book.area_of_folder(d.split('\\').next().unwrap_or("")).is_some());
+        let unsure = v.area == waiting;
+        home[i] = Some(match learned {
+            // A habit by file type or site only fills in where the rules have nothing to say.
+            Some((dest, own)) if own || unsure => {
+                let area = book.area_of_folder(dest.split('\\').next().unwrap_or(""));
+                Home { dest, reason: Reason::Learned, area, sure: 100, why: "theo lần bạn tự xếp trước đây".to_owned() }
             }
-            Some(t) => (t.category.folder().to_owned(), Reason::Kind),
-            None => (cats[i].folder().to_owned(), Reason::Kind),
+            _ => {
+                if let Some(c) = v.cont.as_deref() {
+                    by_cont.entry(c).or_default().push(i);
+                }
+                let reason = if unsure { Reason::Waiting } else { Reason::Rule };
+                Home { dest: book.dest(v, &month(e.born(), opt.tz)), reason, area: Some(v.area), sure: v.sure, why: v.why.clone() }
+            }
         });
     }
-    companions(&sortable, &split, &cats, &mut dest);
+    // The papers of one container share one folder: the one it already has, or a new one
+    // under the month its first paper arrived, named after the supplier when one is known.
+    for (cont, members) in by_cont {
+        let dest = facts.homes.get(cont).cloned().unwrap_or_else(|| {
+            let first = members.iter().map(|&i| entries[i].born()).min().unwrap_or(opt.now);
+            let supplier = members.iter().find_map(|&i| verdicts[i].as_ref().and_then(|v| v.supplier.clone()));
+            let v = verdicts[members[0]].as_ref().expect("classified above");
+            let folder = supplier.map_or_else(|| cont.to_owned(), |s| format!("{cont} · {s}"));
+            let path = v.path.iter().map(|s| if matches!(s, Seg::Cont(_)) { Seg::Name(folder.clone()) } else { s.clone() }).collect();
+            book.dest(&Verdict { path, ..v.clone() }, &month(first, opt.tz))
+        });
+        for i in members {
+            if let Some(h) = &mut home[i] {
+                h.dest = dest.clone();
+            }
+        }
+    }
+
+    // 5. What belongs together travels together, or stays together.
+    for unit in units(entries, &split, &facts.extracted) {
+        let live: Vec<usize> = unit.members.iter().copied().filter(|&i| !matches!(act[i], Some(Action::Trash(_)))).collect();
+        let held = live.iter().find_map(|&i| match act[i] {
+            Some(Action::Stay(s)) if s != Stay::Temp => Some(s),
+            _ => None,
+        });
+        if let Some(s) = held {
+            for &i in &live {
+                if sortable(&act[i]) && !entries[i].placed {
+                    act[i] = Some(Action::Stay(s));
+                }
+            }
+            continue;
+        }
+        // The archive or its folder decides, whichever the rules are surer about.
+        let decider = unit
+            .leads
+            .iter()
+            .copied()
+            .filter(|&i| home[i].as_ref().is_some_and(|h| h.reason != Reason::Waiting))
+            .max_by_key(|&i| (home[i].as_ref().map_or(0, |h| h.sure), std::cmp::Reverse(i)));
+        let Some(lead) = decider.or_else(|| unit.leads.first().copied().filter(|&i| home[i].is_some())) else { continue };
+        let from = home[lead].clone().expect("checked above");
+        for &i in &live {
+            if i != lead && home[i].is_some() && !entries[i].placed {
+                home[i] = Some(Home {
+                    reason: if from.reason == Reason::Waiting { Reason::Waiting } else { Reason::Companion },
+                    why: format!("đi cùng {}", entries[lead].name),
+                    ..from.clone()
+                });
+            }
+        }
+    }
+
+    // 6. Of a product's builds the newest few stay at hand; the older ones are set apart.
+    releases(entries, &split, facts, book, &verdicts, &act, &mut home);
 
     let decisions = (0..n)
-        .filter(|&i| !(entries[i].hidden || entries[i].is_dir && category::is_own_folder(&entries[i].name)))
-        .map(|i| {
-            let action = act[i].clone().unwrap_or(Action::Move);
+        .filter(|&i| !entries[i].hidden)
+        .filter_map(|i| {
+            let e = &entries[i];
+            let h = home[i].clone().filter(|_| sortable(&act[i]));
+            let here = h.as_ref().is_some_and(|h| fold(&h.dest) == fold(&e.dir));
+            let action = match act[i].clone() {
+                Some(a) => a,
+                // Nothing to do for what is in its place already. What waits stays listed, so
+                // the user can still say where it belongs.
+                None if here && h.as_ref().is_some_and(|h| h.area == Some(waiting)) => Action::Stay(Stay::Waiting),
+                None if here || h.is_none() => return None,
+                None => Action::Move,
+            };
+            if e.placed && action != Action::Move {
+                return None;
+            }
             let on = matches!(action, Action::Move | Action::Trash(_));
-            let (dest, reason) = dest[i].clone().unwrap_or((String::new(), Reason::Kind));
-            Decision { entry: i, action, dest, reason, on }
+            let h = h.unwrap_or(Home { dest: String::new(), reason: Reason::Rule, area: None, sure: 0, why: String::new() });
+            Some(Decision { entry: i, action, dest: h.dest, reason: h.reason, on, area: h.area, sure: h.sure, why: h.why })
         })
         .collect();
     Plan { decisions }
 }
 
-/// Copy marks that browsers and Explorer add: "a (1)", "a - Copy", "a - Bản sao (2)".
-pub fn strip_copy_mark(stem: &str) -> (&str, bool) {
-    let mut s = stem.trim_end();
-    let mut hit = false;
-    loop {
-        let before = s;
-        if let Some(open) = s.rfind('(') {
-            if s.ends_with(')') && open > 0 {
-                let inner = &s[open + 1..s.len() - 1];
-                if !inner.is_empty() && inner.len() <= 3 && inner.bytes().all(|b| b.is_ascii_digit()) {
-                    s = s[..open].trim_end();
+/// May this still be given a place? Not what stays, and not what is thrown away.
+fn sortable(a: &Option<Action>) -> bool {
+    !matches!(a, Some(Action::Stay(_)) | Some(Action::Trash(_)))
+}
+
+/// What a running program left lying around, to be left alone.
+fn is_temp(name: &str, ext: &str) -> bool {
+    name.starts_with("~$")
+        || name.starts_with("~WRL")
+        || ext == "tmp"
+        || name.eq_ignore_ascii_case("desktop.ini")
+        || name.eq_ignore_ascii_case("thumbs.db")
+}
+
+/// "2026-12" for a moment in local time.
+pub fn month(unix: i64, tz: i32) -> String {
+    // Days since 1970 to a calendar date, after Howard Hinnant's civil_from_days.
+    let z = (unix + tz as i64).div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}")
+}
+
+/// Items that belong together by name.
+struct Unit {
+    members: Vec<usize>,
+    /// Those whose own name may decide where all of them go: the archive and its folder.
+    leads: Vec<usize>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Part {
+    Archive,
+    Folder,
+    /// A checksum, a signature or a verification report of a package.
+    Sidecar,
+    Pdf,
+    Xml,
+    Video,
+    Subtitle,
+    Other,
+}
+
+/// The name an item shares with its companions, and what it is among them.
+fn part(e: &Entry, stem: &str, ext: &str) -> (String, Part) {
+    const PACKED: &[&str] = &["zip", "rar", "7z", "tgz", "gz", "bz2", "xz", "zst", "tar"];
+    let unpacked = |s: &str| -> String {
+        let (inner, e) = split_ext(s);
+        fold(if PACKED.contains(&e.as_str()) { inner.strip_suffix(".tar").unwrap_or(inner) } else { s })
+    };
+    if e.is_dir {
+        return (fold(&e.name), Part::Folder);
+    }
+    match ext {
+        _ if PACKED.contains(&ext) => (fold(stem.strip_suffix(".tar").unwrap_or(stem)), Part::Archive),
+        "sha256" | "sha256sum" | "sha1" | "sha512" | "md5" | "sig" | "asc" => (unpacked(stem), Part::Sidecar),
+        "json" | "txt" if stem.to_ascii_lowercase().ends_with("_verification") => {
+            let cut = stem.len() - "_verification".len();
+            (unpacked(&stem[..cut]), Part::Sidecar)
+        }
+        "pdf" => (fold(stem), Part::Pdf),
+        "xml" => (fold(stem), Part::Xml),
+        "srt" | "ass" | "vtt" | "sub" | "idx" => (fold(stem), Part::Subtitle),
+        "mp4" | "mkv" | "avi" | "mov" | "wmv" | "webm" | "m4v" => (fold(stem), Part::Video),
+        _ => (fold(stem), Part::Other),
+    }
+}
+
+/// An archive with the folder unpacked from it and its checksum; an invoice with its XML;
+/// a film with its subtitles.
+fn units(entries: &[Entry], split: &[(&str, String)], extracted: &HashMap<usize, usize>) -> Vec<Unit> {
+    let parts: Vec<(String, Part)> = entries.iter().enumerate().map(|(i, e)| part(e, split[i].0, &split[i].1)).collect();
+    let mut groups: HashMap<(String, &str), Vec<usize>> = HashMap::new();
+    for (i, e) in entries.iter().enumerate() {
+        if !e.hidden && parts[i].1 != Part::Other {
+            groups.entry((fold(&e.dir), parts[i].0.as_str())).or_default().push(i);
+        }
+    }
+    let mut out: Vec<Unit> = Vec::new();
+    let mut taken: HashSet<usize> = HashSet::new();
+    let mut keys: Vec<_> = groups.keys().cloned().collect();
+    keys.sort();
+    for key in keys {
+        let g = &groups[&key];
+        let of = |p: Part| g.iter().copied().filter(|&i| parts[i].1 == p).collect::<Vec<_>>();
+        let (archives, folders, sidecars) = (of(Part::Archive), of(Part::Folder), of(Part::Sidecar));
+        let unit = if !archives.is_empty() || (!folders.is_empty() && !sidecars.is_empty()) {
+            let leads: Vec<usize> = archives.iter().chain(&folders).copied().collect();
+            Unit { members: leads.iter().chain(&sidecars).copied().collect(), leads }
+        } else if !of(Part::Pdf).is_empty() && !of(Part::Xml).is_empty() {
+            Unit { members: of(Part::Pdf).into_iter().chain(of(Part::Xml)).collect(), leads: of(Part::Pdf) }
+        } else if !of(Part::Video).is_empty() && !of(Part::Subtitle).is_empty() {
+            Unit { members: of(Part::Video).into_iter().chain(of(Part::Subtitle)).collect(), leads: of(Part::Video) }
+        } else {
+            continue;
+        };
+        if unit.members.len() > 1 {
+            taken.extend(&unit.members);
+            out.push(unit);
+        }
+    }
+    // An archive unpacked into a folder of another name, as the scanner found by comparing contents.
+    let mut pairs: Vec<(usize, usize)> = extracted.iter().map(|(a, f)| (*a, *f)).collect();
+    pairs.sort_unstable();
+    for (archive, folder) in pairs {
+        if archive >= entries.len() || folder >= entries.len() || taken.contains(&folder) && taken.contains(&archive) {
+            continue;
+        }
+        match out.iter_mut().find(|u| u.members.contains(&archive) || u.members.contains(&folder)) {
+            Some(u) => {
+                for i in [archive, folder] {
+                    if !u.members.contains(&i) {
+                        u.members.push(i);
+                        u.leads.push(i);
+                    }
                 }
             }
+            None => out.push(Unit { members: vec![archive, folder], leads: vec![archive, folder] }),
         }
-        for mark in [" - copy", " - bản sao", " copy", "_copy", " - sao chép"] {
-            // Compare on characters: lowercase Vietnamese may differ in byte length.
-            let tail: String = s.chars().rev().take(mark.chars().count()).collect::<Vec<_>>().into_iter().rev().collect();
-            if tail.to_lowercase() == mark {
-                let cut = s.len() - tail.len();
-                if cut > 0 {
-                    s = s[..cut].trim_end();
-                }
+        taken.extend([archive, folder]);
+    }
+    out
+}
+
+/// The version a build's name carries: "1.19.0", "v0_8", or a date stamp such as 20261210155206.
+pub fn version_of(stem: &str) -> Option<Vec<u64>> {
+    let (stem, _) = strip_copy_mark(stem);
+    let b = stem.as_bytes();
+    let run = |from: usize, seps: &[u8]| -> (Vec<u64>, usize) {
+        let (mut v, mut i) = (Vec::new(), from);
+        loop {
+            let start = i;
+            while i < b.len() && b[i].is_ascii_digit() {
+                i += 1;
+            }
+            if i == start || i - start > 18 {
+                break;
+            }
+            v.push(stem[start..i].parse().unwrap_or(0));
+            if i + 1 < b.len() && seps.contains(&b[i]) && b[i + 1].is_ascii_digit() {
+                i += 1;
+            } else {
+                break;
             }
         }
-        if s == before {
-            return (s, hit);
+        (v, i)
+    };
+    let mut stamp = None;
+    let mut i = 0;
+    while i < b.len() {
+        let after_letter = i > 0 && b[i - 1].is_ascii_alphabetic();
+        if b[i].is_ascii_digit() && !(i > 0 && b[i - 1].is_ascii_digit()) {
+            // "v3_6_3": after a lone v, underscores separate too.
+            let lone_v = i > 0 && matches!(b[i - 1], b'v' | b'V') && (i < 2 || !b[i - 2].is_ascii_alphabetic());
+            let (v, end) = run(i, if lone_v { b"._" } else { b"." });
+            if v.len() >= 2 || (lone_v && !v.is_empty()) {
+                return Some(v);
+            }
+            if v.len() == 1 && end - i >= 8 && !after_letter && stamp.is_none() {
+                stamp = Some(v);
+            }
+            i = end.max(i + 1);
+        } else {
+            i += 1;
         }
-        hit = true;
+    }
+    stamp
+}
+
+/// Keeps the newest builds of each product in its release section and sends the rest to the
+/// section for old ones. Nothing is ever dropped.
+fn releases(
+    entries: &[Entry],
+    split: &[(&str, String)],
+    facts: &Facts,
+    book: &Book,
+    verdicts: &[Option<Verdict>],
+    act: &[Option<Action>],
+    home: &mut [Option<Home>],
+) {
+    let tail = format!(r"\{}", fold(&book.release));
+    // Builds by the section they are headed for or already in. An archive, its folder and its
+    // checksum are one build.
+    let all = units(entries, split, &facts.extracted);
+    let mut unit_of: HashMap<usize, usize> = HashMap::new();
+    for (k, u) in all.iter().enumerate() {
+        for &i in &u.members {
+            unit_of.insert(i, k);
+        }
+    }
+    struct Build {
+        members: Vec<usize>,
+        version: Option<Vec<u64>>,
+        date: i64,
+    }
+    let mut sections: BTreeMap<String, Vec<Build>> = BTreeMap::new();
+    let mut counted: HashSet<usize> = HashSet::new();
+    for i in 0..entries.len() {
+        let moving = act[i].is_none() || matches!(act[i], Some(Action::Review(_)));
+        let Some(h) = home[i].as_ref().filter(|_| moving) else { continue };
+        if !fold(&h.dest).ends_with(&tail) || verdicts[i].as_ref().is_none_or(|v| v.product.is_none()) && !entries[i].placed {
+            continue;
+        }
+        let members: Vec<usize> = match unit_of.get(&i) {
+            Some(&k) if !counted.insert(k) => continue,
+            Some(&k) => {
+                all[k].members.iter().copied().filter(|&m| home[m].as_ref().is_some_and(|x| fold(&x.dest) == fold(&h.dest))).collect()
+            }
+            None => vec![i],
+        };
+        let version = members.iter().find_map(|&m| version_of(split[m].0));
+        let date = members.iter().map(|&m| entries[m].born()).max().unwrap_or(0);
+        sections.entry(h.dest.clone()).or_default().push(Build { members, version, date });
+    }
+    for (dest, mut builds) in sections {
+        let old = format!(r"{}\{}", dest.rsplit_once('\\').map_or("", |x| x.0), book.old);
+        let product = dest.rsplit('\\').nth(1).unwrap_or("").to_owned();
+        // Builds with a version number are ranked by it; those without, among themselves by date.
+        builds.sort_by(|a, b| b.version.cmp(&a.version).then(b.date.cmp(&a.date)));
+        let mut kept_versions: Vec<&Vec<u64>> = Vec::new();
+        let mut undated = 0;
+        let mut out: Vec<usize> = Vec::new();
+        for b in &builds {
+            let keep = match &b.version {
+                Some(v) => {
+                    if !kept_versions.contains(&v) && kept_versions.len() < book.keep {
+                        kept_versions.push(v);
+                    }
+                    kept_versions.contains(&v)
+                }
+                None => {
+                    undated += 1;
+                    undated <= book.keep
+                }
+            };
+            if !keep {
+                out.extend(&b.members);
+            }
+        }
+        for i in out {
+            if let Some(h) = &mut home[i] {
+                h.dest = old.clone();
+                h.reason = Reason::Version;
+                h.why = format!("bản cũ hơn {} bản mới nhất của {product}", book.keep);
+            }
+        }
     }
 }
 
@@ -501,11 +867,17 @@ fn subject(stem: &str) -> (String, bool) {
 }
 
 /// Pairs (older, newest) for documents whose names differ only by a version mark.
-fn superseded(entries: &[Entry], split: &[(&str, String)], cats: &[Category], act: &[Option<Action>]) -> Vec<(usize, usize)> {
+fn superseded(
+    entries: &[Entry],
+    split: &[(&str, String)],
+    cats: &[Category],
+    act: &[Option<Action>],
+    skip: &[bool],
+) -> Vec<(usize, usize)> {
     let mut m: HashMap<(String, &str), Vec<(usize, bool)>> = HashMap::new();
     for i in 0..entries.len() {
         let free = matches!(act[i], None | Some(Action::Stay(Stay::Fresh)));
-        if !free || entries[i].is_dir || !matches!(cats[i], Category::Document | Category::Design) {
+        if !free || skip[i] || entries[i].is_dir || !matches!(cats[i], Category::Document | Category::Design) {
             continue;
         }
         let (base, marked) = subject(split[i].0);
@@ -623,252 +995,6 @@ fn installed_match(e: &Entry, stem: &str, installed: &[String]) -> Option<String
     None
 }
 
-/// Folders the user made, as (word sequence, name).
-fn user_folders(entries: &[Entry]) -> Vec<(Vec<String>, String)> {
-    entries
-        .iter()
-        .filter(|e| e.is_dir && !e.hidden && !e.empty_dir && !category::is_own_folder(&e.name))
-        .filter_map(|e| {
-            let w: Vec<Token> = tokens(&e.name);
-            let useful: usize = w.iter().zip(meaningful(&w)).filter(|x| x.1).map(|(t, _)| t.key.chars().count()).sum();
-            // "luan van" or "marketing", but not "abc" or "New folder (2)".
-            (w.len() <= 5 && useful >= 5 && w.iter().all(|t| !looks_random(&t.key)))
-                .then(|| (w.into_iter().map(|t| t.key).collect(), e.name.clone()))
-        })
-        .collect()
-}
-
-fn matching_folder(stem: &str, homes: &[(Vec<String>, String)]) -> Option<String> {
-    let w: Vec<String> = tokens(stem).into_iter().map(|t| t.key).collect();
-    homes
-        .iter()
-        .filter(|(k, _)| w.len() > k.len() && w.windows(k.len()).any(|x| x == k.as_slice()))
-        .max_by_key(|(k, _)| k.len())
-        .map(|(_, name)| name.clone())
-}
-
-/// Phrases too common to name a project on their own.
-const GENERIC_PHRASES: &[&str] = &[
-    "cong ty",
-    "ke hoach",
-    "danh sach",
-    "thong bao",
-    "quy trinh",
-    "huong dan",
-    "bieu mau",
-    "tong hop",
-    "chi tiet",
-    "noi dung",
-    "thong tin",
-    "so lieu",
-    "tai khoan",
-    "khach hang",
-    "san pham",
-    "du an",
-    "du lieu",
-    "gioi thieu",
-    "viet nam",
-    "ha noi",
-    "sai gon",
-    "ho chi minh",
-    "nhan vien",
-    "phong ban",
-    "cong viec",
-    "hinh nen",
-    "bai viet",
-    "mau don",
-    "quyet dinh",
-    "cong van",
-    "to trinh",
-    "user manual",
-    "user guide",
-    "wallpaper",
-    "manual",
-];
-
-/// Single Vietnamese syllables carry little meaning alone.
-const SYLLABLES: &[&str] = &[
-    "truong", "nghien", "khuyen", "chuong", "thuong", "phuong", "nguyen", "quyen", "tuyen", "chuyen", "nghiem", "khoang", "nghiep",
-    "huynh", "thuyet", "nhanh", "khach", "thanh", "nguoi", "nghia", "trinh", "duong", "tieng",
-];
-
-/// Finds words shared by several files that together look like one project.
-fn projects(files: &[usize], split: &[(&str, String)], cats: &[Category]) -> Vec<(String, Vec<usize>)> {
-    struct Phrase {
-        files: Vec<usize>,
-        raw: HashMap<String, usize>,
-        words: usize,
-    }
-    let mut left: Vec<usize> =
-        files.iter().copied().filter(|&i| !category::theme(split[i].0, &split[i].1, cats[i]).is_some_and(|t| t.always)).collect();
-    let total = left.len();
-    let mut out: Vec<(String, Vec<usize>)> = Vec::new();
-
-    while out.len() < 6 {
-        let mut m: HashMap<String, Phrase> = HashMap::new();
-        for &i in &left {
-            let t = tokens(split[i].0);
-            let keep = meaningful(&t);
-            let mut from = 0;
-            while from < t.len() {
-                if !keep[from] {
-                    from += 1;
-                    continue;
-                }
-                let end = (from..t.len()).find(|&k| !keep[k]).unwrap_or(t.len());
-                let run = &t[from..end];
-                for n in 1..=4usize {
-                    for g in run.windows(n) {
-                        let key = g.iter().map(|x| x.key.as_str()).collect::<Vec<_>>().join(" ");
-                        let p = m.entry(key).or_insert_with(|| Phrase { files: vec![], raw: HashMap::new(), words: n });
-                        if p.files.last() != Some(&i) {
-                            p.files.push(i);
-                            *p.raw.entry(spelled(g)).or_insert(0) += 1;
-                        }
-                    }
-                }
-                from = end;
-            }
-        }
-        let best = m
-            .into_iter()
-            .filter(|(key, p)| {
-                let support = p.files.len();
-                let enough = if p.words == 1 { support >= 5 } else { support >= 4 };
-                let whole_folder = total >= 20 && support * 2 > total;
-                let vague = category::is_theme_phrase(key)
-                    || GENERIC_PHRASES.contains(&key.as_str())
-                    || p.words == 1
-                        && (key.chars().count() < 6 || SYLLABLES.contains(&key.as_str()) || p.raw.keys().any(|r| !r.is_ascii()));
-                enough && !whole_folder && !vague
-            })
-            .max_by(|(ka, a), (kb, b)| {
-                let score = |p: &Phrase| p.files.len() as f32 * (1.0 + 0.6 * (p.words as f32 - 1.0));
-                score(a).total_cmp(&score(b)).then(a.words.cmp(&b.words)).then_with(|| kb.cmp(ka))
-            });
-        let Some((key, mut p)) = best else { break };
-        if let Some(raw) = widen(&key, &p.files, split) {
-            p.raw = raw;
-        }
-        let name = p
-            .raw
-            .into_iter()
-            // Prefer the spelling with accents, then the most common one.
-            .max_by_key(|(r, n)| (!r.is_ascii(), *n, std::cmp::Reverse(r.clone())))
-            .map(|(r, _)| title(&r))
-            .unwrap_or_default();
-        let name = safe_folder_name(&name);
-        if name.is_empty() {
-            break;
-        }
-        left.retain(|i| !p.files.contains(i));
-        out.push((name, p.files));
-    }
-    out
-}
-
-fn spelled(g: &[Token]) -> String {
-    g.iter().enumerate().fold(String::new(), |mut s, (k, x)| {
-        if k > 0 && !x.glued {
-            s.push(' ');
-        }
-        s.push_str(&x.raw);
-        s
-    })
-}
-
-/// Adds a neighbouring word every file shares, so "Office" becomes "The Office".
-fn widen(key: &str, files: &[usize], split: &[(&str, String)]) -> Option<HashMap<String, usize>> {
-    let words: Vec<&str> = key.split(' ').collect();
-    let hits: Vec<(Vec<Token>, usize)> = files
-        .iter()
-        .filter_map(|&i| {
-            let t = tokens(split[i].0);
-            let at = t.windows(words.len()).position(|w| w.iter().zip(&words).all(|(a, b)| a.key == *b))?;
-            Some((t, at))
-        })
-        .collect();
-    type Hit = (Vec<Token>, usize);
-    let shared = |pick: &dyn Fn(&Hit) -> Option<String>| {
-        let first = hits.first().and_then(pick)?;
-        let word = first.chars().count() >= 2 && first.chars().all(char::is_alphabetic);
-        (word && hits.iter().all(|h| pick(h).as_ref() == Some(&first))).then_some(())
-    };
-    let before = shared(&|h| h.1.checked_sub(1).map(|k| h.0[k].key.clone())).is_some();
-    let after = shared(&|h| h.0.get(h.1 + words.len()).map(|t| t.key.clone())).is_some();
-    if !before && !after {
-        return None;
-    }
-    let mut raw = HashMap::new();
-    for (t, at) in &hits {
-        let s = spelled(&t[at - before as usize..at + words.len() + after as usize]);
-        *raw.entry(s).or_insert(0) += 1;
-    }
-    Some(raw)
-}
-
-fn title(s: &str) -> String {
-    if s.chars().any(|c| c.is_uppercase()) {
-        return s.to_owned();
-    }
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
-}
-
-/// Files that belong together by name: invoice.pdf + invoice.xml, film.mkv + film.srt.
-fn companions(files: &[usize], split: &[(&str, String)], cats: &[Category], dest: &mut [Option<(String, Reason)>]) {
-    let mut by_stem: HashMap<String, Vec<usize>> = HashMap::new();
-    for &i in files {
-        by_stem.entry(fold(split[i].0)).or_default().push(i);
-    }
-    let is_subtitle = |i: usize| matches!(split[i].1.as_str(), "srt" | "ass" | "vtt" | "sub" | "idx");
-    let rank = |i: usize| match cats[i] {
-        _ if is_subtitle(i) => 9,
-        Category::Video => 0,
-        Category::Design => 1,
-        Category::Document => 2,
-        Category::Image => 3,
-        _ => 9,
-    };
-    for v in by_stem.into_values() {
-        if v.len() < 2 || v.len() > 6 {
-            continue;
-        }
-        let lead = v.iter().copied().min_by_key(|&i| (rank(i), i)).unwrap();
-        if rank(lead) == 9 {
-            continue;
-        }
-        let home = dest[lead].clone();
-        for i in v {
-            if i != lead
-                && rank(i) == 9
-                && !matches!(dest[i], Some((_, Reason::Learned | Reason::Topic)))
-                && !matches!(cats[i], Category::Software | Category::Archive)
-            {
-                if let Some((d, _)) = &home {
-                    dest[i] = Some((d.clone(), Reason::Companion));
-                }
-            }
-        }
-    }
-}
-
-/// Makes a string usable as a Windows folder name.
-pub fn safe_folder_name(s: &str) -> String {
-    let cleaned: String = s.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { ' ' } else { c }).collect();
-    let joined = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
-    let short: String = joined.chars().take(60).collect();
-    let t = short.trim_end_matches(['.', ' ']).to_owned();
-    const RESERVED: &[&str] = &["con", "prn", "aux", "nul"];
-    let low = t.to_lowercase();
-    let device = low.len() == 4 && (low.starts_with("com") || low.starts_with("lpt")) && low.as_bytes()[3].is_ascii_digit();
-    if RESERVED.contains(&low.as_str()) || device {
-        format!("{t}_")
-    } else {
-        t
-    }
-}
-
 /// "a.pdf" -> "a (2).pdf" when the name is taken.
 pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
     if !taken(name) {
@@ -883,9 +1009,12 @@ pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::areas;
     use super::*;
 
+    /// 2027-01-15 08:00 UTC; files made thirty days earlier fall in December 2026.
     const NOW: i64 = 1_800_000_000;
+    const TZ: i32 = 7 * 3600;
 
     fn f(name: &str) -> Entry {
         Entry {
@@ -900,28 +1029,58 @@ mod tests {
     fn dir(name: &str) -> Entry {
         Entry { is_dir: true, size: 0, ..f(name) }
     }
+    fn within(place: &str, e: Entry) -> Entry {
+        Entry { dir: place.into(), ..e }
+    }
+    fn inner(names: &[&str]) -> Vec<Inner> {
+        names.iter().map(|n| Inner { name: (*n).to_owned(), is_dir: false }).collect()
+    }
+    fn go_with(e: &[Entry], facts: &Facts, rules: &Rules, fresh_hours: u32) -> Plan {
+        plan(e, facts, rules, &areas::sample(), &Options { now: NOW, fresh_hours, tz: TZ })
+    }
     fn go(e: &[Entry], facts: &Facts) -> Plan {
-        plan(e, facts, &Rules::default(), &Options { now: NOW, fresh_hours: 24 })
+        go_with(e, facts, &Rules::default(), 24)
     }
     fn of<'a>(p: &'a Plan, e: &[Entry], name: &str) -> &'a Decision {
         p.decisions.iter().find(|d| e[d.entry].name == name).unwrap_or_else(|| panic!("{name} not in plan"))
     }
+    fn dest(p: &Plan, e: &[Entry], name: &str) -> String {
+        let d = of(p, e, name);
+        assert_eq!(d.action, Action::Move, "{name}");
+        d.dest.clone()
+    }
 
     #[test]
-    fn sorts_by_kind() {
-        let e = [f("Ghi chú.docx"), f("IMG_2031.jpg"), f("nhạc.mp3"), f("phim.mkv"), f("ảnh.psd"), f("lạ.qqq")];
+    fn sorts_by_the_work_not_by_the_file_type() {
+        let e = [
+            f("Ghi chú.docx"),
+            f("IMG_2031.jpg"),
+            f("nhạc.mp3"),
+            f("phim.mkv"),
+            f("ảnh.psd"),
+            f("lạ.qqq"),
+            f("Hợp đồng thuê nhà.docx"),
+            f("BL_TESU1002005.pdf"),
+        ];
         let p = go(&e, &Facts::default());
         for (n, d) in [
-            ("Ghi chú.docx", "Tài liệu"),
-            ("IMG_2031.jpg", "Hình ảnh"),
-            ("nhạc.mp3", "Âm thanh"),
-            ("phim.mkv", "Video"),
-            ("ảnh.psd", "Thiết kế"),
-            ("lạ.qqq", "Khác"),
+            ("Ghi chú.docx", "Chờ xếp"),
+            ("IMG_2031.jpg", r"Ảnh, Video\Ảnh khác"),
+            ("nhạc.mp3", r"Ảnh, Video\Âm thanh"),
+            ("phim.mkv", r"Ảnh, Video\Video"),
+            ("ảnh.psd", r"Ảnh, Video\Ảnh khác"),
+            ("lạ.qqq", "Chờ xếp"),
+            ("Hợp đồng thuê nhà.docx", r"Công ty & giấy tờ\Hợp đồng"),
+            ("BL_TESU1002005.pdf", r"Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005"),
         ] {
-            assert_eq!(of(&p, &e, n).dest, d);
-            assert_eq!(of(&p, &e, n).action, Action::Move);
+            assert_eq!(dest(&p, &e, n), d, "{n}");
         }
+        // Two documents of one type are worlds apart, and each decision says why.
+        let d = of(&p, &e, "BL_TESU1002005.pdf");
+        assert_eq!((d.reason, d.sure, d.why.as_str()), (Reason::Rule, 95, "tên có số cont TESU1002005"));
+        let d = of(&p, &e, "Ghi chú.docx");
+        assert_eq!((d.reason, d.area), (Reason::Waiting, Some(areas::sample().waiting())));
+        assert!(d.on, "what waits is moved into its folder too");
     }
 
     #[test]
@@ -934,15 +1093,17 @@ mod tests {
         cloud.cloud = true;
         let mut hid = f("ẩn.dat");
         hid.hidden = true;
-        let e = [new, lock, cloud, hid, f("app.lnk"), dir("Dự án")];
+        let mut new_dir = dir("Vừa giải nén");
+        new_dir.modified = NOW - HOUR;
+        let e = [new, lock, cloud, hid, f("app.lnk"), new_dir];
         let p = go(&e, &Facts::default());
         assert_eq!(of(&p, &e, "mới.pdf").action, Action::Stay(Stay::Fresh));
         assert_eq!(of(&p, &e, "đang mở.xlsx").action, Action::Stay(Stay::InUse));
         assert_eq!(of(&p, &e, "online.pdf").action, Action::Stay(Stay::Online));
         assert_eq!(of(&p, &e, "app.lnk").action, Action::Stay(Stay::Shortcut));
-        assert_eq!(of(&p, &e, "Dự án").action, Action::Stay(Stay::Folder));
+        assert_eq!(of(&p, &e, "Vừa giải nén").action, Action::Stay(Stay::Fresh));
         assert!(p.decisions.iter().all(|d| e[d.entry].name != "ẩn.dat"));
-        assert!(p.decisions.iter().all(|d| !d.on));
+        assert!(p.decisions.iter().all(|d| !d.on && d.dest.is_empty()));
     }
 
     #[test]
@@ -955,6 +1116,12 @@ mod tests {
         assert_eq!(of(&p, &e, "CV.pdf").action, Action::Move);
         assert_eq!(of(&p, &e, "CV (1).pdf").action, Action::Trash(Why::Duplicate("CV.pdf".into())));
         assert_eq!(of(&p, &e, "CV - Copy.pdf").action, Action::Trash(Why::Duplicate("CV.pdf".into())));
+        // The copy that stays is named with the folder it lies in.
+        let e = [within("Chrome Download", f("a (1).pdf")), f("a.pdf")];
+        let facts = Facts { twins: vec![Twins { members: vec![0, 1], outside: None }], ..Default::default() };
+        assert_eq!(of(&go(&e, &facts), &e, "a (1).pdf").action, Action::Trash(Why::Duplicate("a.pdf".into())));
+        let e = [f("a (1).pdf"), within("Chrome Download", f("a.pdf"))];
+        assert_eq!(of(&go(&e, &facts), &e, "a (1).pdf").action, Action::Trash(Why::Duplicate(r"Chrome Download\a.pdf".into())));
     }
 
     #[test]
@@ -965,7 +1132,7 @@ mod tests {
         let p = go(&e, &facts);
         assert_eq!(p.decisions.iter().filter(|d| matches!(d.action, Action::Trash(_))).count(), 1);
         // With a sorted copy elsewhere, both may go.
-        let facts = Facts { twins: vec![Twins { members: vec![0, 1], outside: Some(r"File nén\a.zip".into()) }], ..Default::default() };
+        let facts = Facts { twins: vec![Twins { members: vec![0, 1], outside: Some(r"Chờ xếp\a.zip".into()) }], ..Default::default() };
         assert_eq!(go(&e, &facts).decisions.iter().filter(|d| d.on && d.action != Action::Move).count(), 2);
     }
 
@@ -979,6 +1146,7 @@ mod tests {
             "Node.js",
             "Python 3.12.1 (64-bit)",
             "Microsoft Visual Studio Code (User)",
+            "AcmeTrans",
         ]
         .map(String::from)
         .to_vec();
@@ -996,6 +1164,7 @@ mod tests {
             f("driver.exe"),
             f("Setup.exe"),
             f("Photoshop_Set-Up.exe"),
+            f("AcmeTrans-1.19.0-setup.exe"),
         ];
         let p = go(&e, &Facts { installed, ..Default::default() });
         for n in [
@@ -1011,13 +1180,14 @@ mod tests {
         }
         // Git is not GitHub Desktop; nameless installers match nothing.
         for n in ["Git-2.45.1-64-bit.exe", "driver.exe", "Setup.exe", "Photoshop_Set-Up.exe"] {
-            assert_eq!(of(&p, &e, n).action, Action::Move, "{n}");
-            assert_eq!(of(&p, &e, n).dest, "Phần mềm");
+            assert!(dest(&p, &e, n).starts_with(r"Phần mềm cài máy\"), "{n}");
         }
+        // A build of the owner's own product is kept as a release, installed or not.
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.19.0-setup.exe"), r"Hệ thống & App\AcmeTrans\Bản cài");
     }
 
     #[test]
-    fn removes_leftovers() {
+    fn removes_leftovers_and_spares_what_a_program_is_using() {
         let mut part = f("film.mkv.crdownload");
         part.modified = NOW - 3 * DAY;
         let mut now = f("big.iso.crdownload");
@@ -1026,25 +1196,45 @@ mod tests {
         empty.size = 0;
         let mut d = dir("New folder");
         d.empty_dir = true;
-        let e = [part, now, empty, d, f("x.torrent")];
+        let e = [part, now, empty, d, f("x.torrent"), f("~$Hop dong.docx"), f("tai-ve-do.tmp"), f("desktop.ini"), f("~WRL0001.tmp")];
         let p = go(&e, &Facts::default());
         assert_eq!(of(&p, &e, "film.mkv.crdownload").action, Action::Trash(Why::Partial));
         assert_eq!(of(&p, &e, "big.iso.crdownload").action, Action::Stay(Stay::Downloading));
         assert_eq!(of(&p, &e, "rỗng.txt").action, Action::Trash(Why::Empty));
         assert_eq!(of(&p, &e, "New folder").action, Action::Trash(Why::Empty));
         assert_eq!(of(&p, &e, "x.torrent").action, Action::Trash(Why::Leftover));
+        for n in ["~$Hop dong.docx", "tai-ve-do.tmp", "desktop.ini", "~WRL0001.tmp"] {
+            assert_eq!(of(&p, &e, n).action, Action::Stay(Stay::Temp), "{n}");
+        }
     }
 
     #[test]
-    fn extracted_archives() {
-        let e = [f("web.zip"), f("tài liệu.rar"), dir("web"), dir("tài liệu")];
-        let facts =
-            Facts { extracted: HashMap::from([(0, ("web".into(), true)), (1, ("tài liệu".into(), false))]), ..Default::default() };
+    fn an_archive_travels_with_what_was_unpacked_from_it() {
+        // Unpacked and checked: once that made the archive something to drop. Now the two stay together.
+        let e = [
+            f("trang-web.zip"),
+            dir("trang-web"),
+            f("goi-la (1).rar"),
+            dir("Bộ ảnh cưới"),
+            f("AcmeTrans-1.19.0-win-x64.zip"),
+            dir("AcmeTrans-1.19.0-win-x64"),
+        ];
+        let facts = Facts {
+            extracted: HashMap::from([(0, 1), (2, 3)]),
+            inside: HashMap::from([(3, inner(&["1.jpg", "2.jpg", "3.jpg"]))]),
+            ..Default::default()
+        };
         let p = go(&e, &facts);
-        assert_eq!(of(&p, &e, "web.zip").action, Action::Trash(Why::Extracted("web".into())));
-        let r = of(&p, &e, "tài liệu.rar");
-        assert_eq!(r.action, Action::Review(Why::Extracted("tài liệu".into())));
-        assert!(!r.on, "unverified archives need the user's say");
+        assert!(p.decisions.iter().all(|d| d.action == Action::Move), "nothing is dropped: {:?}", p.decisions);
+        // Neither name says anything: both wait, in one place.
+        assert_eq!((dest(&p, &e, "trang-web.zip"), dest(&p, &e, "trang-web")), ("Chờ xếp".to_owned(), "Chờ xếp".to_owned()));
+        // The folder shows what the archive holds, so the archive follows the folder.
+        assert_eq!(dest(&p, &e, "Bộ ảnh cưới"), r"Ảnh, Video\Ảnh khác");
+        let d = of(&p, &e, "goi-la (1).rar");
+        assert_eq!((d.dest.as_str(), d.reason, d.why.as_str()), (r"Ảnh, Video\Ảnh khác", Reason::Companion, "đi cùng Bộ ảnh cưới"));
+        // Same name, no help from the scanner needed.
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.19.0-win-x64"), r"Hệ thống & App\AcmeTrans\Bản cài");
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.19.0-win-x64.zip"), r"Hệ thống & App\AcmeTrans\Bản cài");
     }
 
     #[test]
@@ -1059,7 +1249,12 @@ mod tests {
         assert_eq!(of(&p, &e, "Báo cáo thực tập v1.docx").action, w);
         assert_eq!(of(&p, &e, "bao cao thuc tap_v2.docx").action, w);
         assert_eq!(of(&p, &e, "Báo cáo thực tập final.docx").action, Action::Move);
-        assert!(!of(&p, &e, "Báo cáo thực tập v1.docx").dest.is_empty(), "review items know where they would go");
+        assert_eq!(
+            of(&p, &e, "Báo cáo thực tập v1.docx").dest,
+            r"Công ty & giấy tờ\Công nợ, báo cáo",
+            "review items know where they would go"
+        );
+        assert!(!of(&p, &e, "Báo cáo thực tập v1.docx").on);
     }
 
     #[test]
@@ -1073,61 +1268,167 @@ mod tests {
     }
 
     #[test]
-    fn themes_need_a_few_files() {
-        let e = [f("Hóa đơn điện 1.pdf"), f("hoa don nuoc.pdf"), f("invoice-net.pdf"), f("Hợp đồng nhà.pdf")];
+    fn one_file_is_enough_for_its_section() {
+        // A section used to need three files of a kind before it was made. A rule that is sure
+        // needs no company, and one that is not sure gains nothing from it.
+        let e = [f("Hóa đơn điện.pdf"), f("Hợp đồng nhà.pdf"), f("abc 1.pdf"), f("abc 2.pdf"), f("abc 3.pdf"), f("abc 4.pdf")];
         let p = go(&e, &Facts::default());
-        assert_eq!(of(&p, &e, "invoice-net.pdf").dest, r"Tài liệu\Hóa đơn");
-        assert_eq!(of(&p, &e, "Hợp đồng nhà.pdf").dest, "Tài liệu");
+        assert_eq!(dest(&p, &e, "Hóa đơn điện.pdf"), r"Công ty & giấy tờ\Hoá đơn, thuế");
+        assert_eq!(dest(&p, &e, "Hợp đồng nhà.pdf"), r"Công ty & giấy tờ\Hợp đồng");
+        for n in ["abc 1.pdf", "abc 2.pdf", "abc 3.pdf", "abc 4.pdf"] {
+            assert_eq!(dest(&p, &e, n), "Chờ xếp", "{n}");
+        }
     }
 
     #[test]
-    fn finds_projects_across_file_types() {
+    fn no_folder_is_guessed_from_words_that_repeat() {
+        // Five files about one spa, six episodes of one series: once each became a folder of its own.
         let mut e: Vec<Entry> =
             ["Sao Mai Spa logo.png", "sao mai spa menu.pdf", "SaoMaiSpa_banner.psd", "Bảng giá Sao Mai Spa.xlsx", "video sao mai spa.mp4"]
                 .map(f)
                 .to_vec();
-        e.extend(["a1.pdf", "chuyến đi.jpg", "ghi âm.mp3", "xyz.docx"].map(f));
+        e.extend((1..=6).map(|i| f(&format!("The.Office.S01E0{i}.mkv"))));
         let p = go(&e, &Facts::default());
-        for d in &p.decisions[..5] {
-            assert_eq!(d.reason, Reason::Project, "{}", e[d.entry].name);
-            assert_eq!(fold(&d.dest), "sao mai spa");
+        let made: HashSet<&str> = p.decisions.iter().map(|d| d.dest.split('\\').next().unwrap()).collect();
+        assert_eq!(made, HashSet::from(["Ảnh, Video", "Chờ xếp", "Công ty & giấy tờ"]), "{:?}", p.buckets(&e));
+        assert_eq!(dest(&p, &e, "The.Office.S01E03.mkv"), r"Ảnh, Video\Video");
+        assert_eq!(dest(&p, &e, "sao mai spa menu.pdf"), "Chờ xếp");
+    }
+
+    #[test]
+    fn a_product_gathers_its_files_of_every_type() {
+        let e = [
+            f("AcmeTrans-1.19.0-win-x64.zip"),
+            f("acmetrans-ui-main-screen.png"),
+            f("AcmeTrans_handoff_2026-12-01.md"),
+            f("acmetrans-1.2.0.patch"),
+            f("AcmeTrans.apk"),
+            dir("AcmeTrans-main"),
+        ];
+        let p = go(&e, &Facts::default());
+        for (n, section) in [
+            ("AcmeTrans-1.19.0-win-x64.zip", "Bản cài"),
+            ("acmetrans-ui-main-screen.png", "Giao diện"),
+            ("AcmeTrans_handoff_2026-12-01.md", "Bàn giao"),
+            ("acmetrans-1.2.0.patch", "Mã nguồn"),
+            ("AcmeTrans.apk", "Bản cài"),
+            ("AcmeTrans-main", "Mã nguồn"),
+        ] {
+            assert_eq!(dest(&p, &e, n), format!(r"Hệ thống & App\AcmeTrans\{section}"), "{n}");
         }
-        assert!(p.decisions[5..].iter().all(|d| d.reason != Reason::Project));
     }
 
     #[test]
-    fn project_names_include_shared_small_words() {
-        let mut e: Vec<Entry> = (1..=6).map(|i| f(&format!("The.Office.S01E0{i}.mkv"))).collect();
-        e.extend(["a.pdf", "b.pdf", "c.pdf", "d.jpg", "e.jpg", "g.jpg", "h.jpg"].map(f));
-        let p = go(&e, &Facts::default());
-        assert_eq!(p.decisions[0].dest, "The Office");
-        assert_eq!(p.decisions[8].dest, "Tài liệu");
-    }
-
-    #[test]
-    fn camera_photos_and_generic_words_make_no_project() {
+    fn every_destination_lies_in_the_fixed_tree() {
+        let b = areas::sample();
         let mut e: Vec<Entry> = (0..12).map(|i| f(&format!("IMG_{}.jpg", 2000 + i))).collect();
         e.extend((0..6).map(|i| f(&format!("Danh sách {}.docx", (b'a' + i) as char))));
         e.extend((0..6).map(|i| f(&format!("Kế hoạch tháng {i}.docx"))));
+        e.extend(
+            [
+                "BL_TESU1002005.pdf",
+                "NWD_RELEASE_20260102030405_abc1234.zip",
+                "ChromeSetup.exe",
+                "khong ro.bin",
+                "PROMPT_viet_bai.txt",
+                "CCCD_mat_truoc.pdf",
+            ]
+            .map(f),
+        );
+        e.extend(["New folder (2)", "HOA_SEN_WEBSITE_V16", "Hop dong 2025"].map(dir));
         let p = go(&e, &Facts::default());
-        assert!(p.decisions.iter().all(|d| d.reason != Reason::Project), "{:?}", p.buckets(&e));
+        assert_eq!(p.decisions.len(), e.len());
+        for d in &p.decisions {
+            let parts: Vec<&str> = d.dest.split('\\').collect();
+            let area = b.area_of_folder(parts[0]).unwrap_or_else(|| panic!("{} goes to {}", e[d.entry].name, d.dest));
+            assert_eq!(d.area, Some(area));
+            assert!(parts.len() <= 4, "{}", d.dest);
+            // Below the waiting area there is nothing; below any other there is always a section.
+            assert_eq!(parts.len() == 1, area == b.waiting(), "{}", d.dest);
+            assert!(!d.why.is_empty(), "{}", e[d.entry].name);
+        }
     }
 
     #[test]
-    fn uses_folders_the_user_already_made() {
-        let e = [dir("Luận văn"), f("luan van chuong 1.docx"), f("Bìa luận văn.pdf"), f("khác.pdf"), dir("New folder")];
-        let p = go(&e, &Facts::default());
-        assert_eq!(of(&p, &e, "luan van chuong 1.docx").dest, "Luận văn");
-        assert_eq!(of(&p, &e, "Bìa luận văn.pdf").dest, "Luận văn");
-        assert_eq!(of(&p, &e, "khác.pdf").dest, "Tài liệu");
+    fn a_folder_moves_as_one_block() {
+        // A folder used to be a place files were sorted into. Now it is an item like any other:
+        // judged by its name, else by what it holds, and never taken apart.
+        let e = [
+            dir("Luận văn"),
+            f("luan van chuong 1.docx"),
+            dir("HO_SO_TESU1002005_HIEN_HANH"),
+            dir("New folder (3)"),
+            dir("Ảnh đi chơi"),
+            dir("goi lon xon"),
+        ];
+        let facts = Facts {
+            inside: HashMap::from([
+                (0, inner(&["chuong 1.docx", "chuong 2.docx"])),
+                (3, inner(&["BL_DEMU7654322.pdf", "PL DEMU7654322.pdf", "INV_DEMU7654322.pdf"])),
+                (4, inner(&["1.jpg", "2.jpg", "3.heic", "ghi chu.txt"])),
+                (5, inner(&["a.jpg", "hop dong.pdf", "b.qqq", "c.qqq"])),
+            ]),
+            ..Default::default()
+        };
+        let p = go(&e, &facts);
+        // The file is no longer drawn into the folder that happens to share its words.
+        assert_eq!(dest(&p, &e, "luan van chuong 1.docx"), "Chờ xếp");
+        assert_eq!(dest(&p, &e, "Luận văn"), "Chờ xếp");
+        assert_eq!(dest(&p, &e, "HO_SO_TESU1002005_HIEN_HANH"), r"Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005");
+        let d = of(&p, &e, "New folder (3)");
+        assert_eq!(
+            (d.dest.as_str(), d.why.as_str()),
+            (r"Hồ sơ nhập khẩu\Theo cont\2026-12\DEMU7654322", "3/3 mục bên trong thuộc Hồ sơ nhập khẩu")
+        );
+        assert_eq!(dest(&p, &e, "Ảnh đi chơi"), r"Ảnh, Video\Ảnh khác");
+        assert_eq!(dest(&p, &e, "goi lon xon"), "Chờ xếp");
+        // One decision per folder, and none for anything inside.
+        assert_eq!(p.decisions.len(), e.len());
     }
 
     #[test]
     fn companions_travel_together() {
-        let e = [f("1C24TAA_00012.pdf"), f("1C24TAA_00012.xml"), f("Phim hay.mkv"), f("Phim hay.srt")];
+        let e = [
+            f("1C24TAB_00012.pdf"),
+            f("1C24TAB_00012.xml"),
+            f("Phim hay.mkv"),
+            f("Phim hay.srt"),
+            f("NWD_HF10_SOURCE_20261007.zip"),
+            dir("NWD_HF10_SOURCE_20261007"),
+            f("NWD_HF10_SOURCE_20261007.zip.sha256"),
+            f("NWD_HF10_SOURCE_20261007_VERIFICATION.json"),
+            f("goi-khong-ten.zip"),
+            f("goi-khong-ten.sha256"),
+            f("bao cao.pdf"),
+            f("bao cao.docx"),
+        ];
         let p = go(&e, &Facts::default());
-        assert_eq!(of(&p, &e, "1C24TAA_00012.xml").dest, "Tài liệu");
-        assert_eq!(of(&p, &e, "Phim hay.srt").dest, "Video");
+        assert_eq!(dest(&p, &e, "1C24TAB_00012.xml"), r"Công ty & giấy tờ\Hoá đơn, thuế");
+        assert_eq!(dest(&p, &e, "Phim hay.srt"), r"Ảnh, Video\Video");
+        for n in [
+            "NWD_HF10_SOURCE_20261007.zip",
+            "NWD_HF10_SOURCE_20261007",
+            "NWD_HF10_SOURCE_20261007.zip.sha256",
+            "NWD_HF10_SOURCE_20261007_VERIFICATION.json",
+        ] {
+            assert_eq!(dest(&p, &e, n), r"Hệ thống & App\Northwind Docs\Mã nguồn", "{n}");
+        }
+        assert_eq!(of(&p, &e, "NWD_HF10_SOURCE_20261007.zip.sha256").why, "đi cùng NWD_HF10_SOURCE_20261007.zip");
+        // A checksum follows its package even into the waiting area.
+        assert_eq!((dest(&p, &e, "goi-khong-ten.zip"), dest(&p, &e, "goi-khong-ten.sha256")), ("Chờ xếp".to_owned(), "Chờ xếp".to_owned()));
+        // Two documents of one name are not a set: each goes by itself.
+        assert_eq!(of(&p, &e, "bao cao.docx").reason, Reason::Rule);
+
+        // One of a set is still new: the whole set waits for it.
+        let mut zip = f("AcmeTrans-1.20.0-win-x64.zip");
+        zip.created = NOW - 80 * HOUR;
+        zip.modified = zip.created;
+        let mut unpacked = dir("AcmeTrans-1.20.0-win-x64");
+        unpacked.created = NOW - 2 * HOUR;
+        unpacked.modified = unpacked.created;
+        let e = [zip, unpacked];
+        let p = go(&e, &Facts::default());
+        assert!(p.decisions.iter().all(|d| d.action == Action::Stay(Stay::Fresh)), "{:?}", p.decisions);
     }
 
     #[test]
@@ -1135,18 +1436,40 @@ mod tests {
         let mut r = Rules::default();
         let mut a = f("ke hoach tiktok 1.docx");
         a.host = "docs.google.com".into();
-        r.learn(&a, "Marketing");
+        r.learn(&a, r"Công ty & giấy tờ\Hồ sơ thầu, năng lực");
         let e = [f("video tiktok thang 5.mp4"), f("ảnh.png")];
-        let p = plan(&e, &Facts::default(), &r, &Options { now: NOW, fresh_hours: 24 });
+        let p = go_with(&e, &Facts::default(), &r, 24);
+        let d = of(&p, &e, "video tiktok thang 5.mp4");
         assert_eq!(
-            (of(&p, &e, "video tiktok thang 5.mp4").dest.as_str(), of(&p, &e, "video tiktok thang 5.mp4").reason),
-            ("Marketing", Reason::Learned)
+            (d.dest.as_str(), d.reason, d.area),
+            (r"Công ty & giấy tờ\Hồ sơ thầu, năng lực", Reason::Learned, areas::sample().area("cong-ty"))
         );
-        assert_eq!(of(&p, &e, "ảnh.png").dest, "Hình ảnh");
+        assert_eq!(dest(&p, &e, "ảnh.png"), r"Ảnh, Video\Ảnh khác");
         // Changing one's mind wins.
-        r.learn(&f("tiktok.docx"), "Việc cũ");
-        r.learn(&f("tiktok.docx"), "Việc cũ");
-        assert_eq!(r.predict(&f("tiktok 9.docx")).unwrap(), "Việc cũ");
+        r.learn(&f("tiktok.docx"), r"Cá nhân\Khác");
+        r.learn(&f("tiktok.docx"), r"Cá nhân\Khác");
+        assert_eq!(r.predict(&f("tiktok 9.docx")).unwrap(), (r"Cá nhân\Khác".to_owned(), true));
+
+        // What the user said about a word of the name comes before every rule...
+        let mut r = Rules::default();
+        r.learn(&f("Bang ke xuong thang 11.pdf"), r"Hoa Sen\Sổ sách, hoá đơn");
+        let e = [f("PI_10001 XUONG B_1.pdf"), f("BL_TESU1002005.pdf"), f("khong ro.pdf")];
+        let p = go_with(&e, &Facts::default(), &r, 24);
+        assert_eq!(dest(&p, &e, "PI_10001 XUONG B_1.pdf"), r"Hoa Sen\Sổ sách, hoá đơn");
+        // ...but a habit for a whole file type only fills in where the rules say nothing.
+        for n in ["a1.pdf", "a2.pdf", "a3.pdf"] {
+            r.learn(&f(n), r"Cá nhân\Khác");
+        }
+        assert_eq!(r.predict(&f("zz.pdf")).unwrap(), (r"Cá nhân\Khác".to_owned(), false));
+        let p = go_with(&e, &Facts::default(), &r, 24);
+        assert_eq!(dest(&p, &e, "BL_TESU1002005.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005");
+        assert_eq!((dest(&p, &e, "khong ro.pdf"), of(&p, &e, "khong ro.pdf").reason), (r"Cá nhân\Khác".to_owned(), Reason::Learned));
+
+        // Places of the layout before this one are not places any more.
+        let mut old = Rules::default();
+        old.learn(&f("ke hoach tiktok 1.docx"), r"Tài liệu\Marketing");
+        let e = [f("video tiktok thang 5.mp4")];
+        assert_eq!(dest(&go_with(&e, &Facts::default(), &old, 24), &e, "video tiktok thang 5.mp4"), r"Ảnh, Video\Video");
     }
 
     #[test]
@@ -1181,6 +1504,8 @@ mod tests {
         let taken = ["a.pdf", "a (2).pdf"];
         assert_eq!(free_name("a.pdf", |n| taken.contains(&n)), "a (3).pdf");
         assert_eq!(free_name("b", |_| false), "b");
+        assert_eq!(f("a.pdf").path(), "a.pdf");
+        assert_eq!(within(r"Tài liệu\Bảng tính", f("a.xlsx")).path(), r"Tài liệu\Bảng tính\a.xlsx");
     }
 
     #[test]
@@ -1191,37 +1516,236 @@ mod tests {
 
     #[test]
     fn explicit_server_name_outranks_bundled_examples() {
+        use super::super::pack;
         let e = [f("github-mcp-server-main.zip"), f("unknown.zip")];
-        let facts =
-            Facts { packages: HashMap::from([(0, super::super::pack::SKILLS), (1, super::super::pack::SKILLS)]), ..Default::default() };
+        let facts = Facts { packages: HashMap::from([(0, pack::SKILLS), (1, pack::SKILLS)]), ..Default::default() };
         let p = go(&e, &facts);
-        assert_eq!(p.decisions[0].dest, r"AI\MCP");
+        assert_eq!(p.decisions[0].dest, r"AI\MCP, plugin");
         assert_eq!(p.decisions[1].dest, r"AI\Skills");
+        assert_eq!(p.decisions[1].why, "trong gói có SKILL.md");
     }
 
     #[test]
     fn separate_downloads_from_one_site() {
+        use super::super::pack;
         let mut e = [f("playwright-cli-main.zip"), f("xyz-main.zip"), f("abc-main.rar"), f("foo-main.zip")];
         for file in &mut e {
             file.host = "github.com".into();
         }
         let mut rules = Rules::default();
-        rules.learn(&e[3], "Test");
-        let facts = Facts {
-            packages: HashMap::from([(0, super::super::pack::SKILLS), (1, "Mã nguồn"), (2, "Hình ảnh")]),
-            ..Default::default()
-        };
-        let p = plan(&e, &facts, &rules, &Options { now: NOW, fresh_hours: 24 });
-        for (file, dir) in e.iter().zip([r"AI\Skills", "Mã nguồn", "Hình ảnh", "Test"]) {
-            assert_eq!(of(&p, &e, &file.name).dest, dir);
+        rules.learn(&e[3], r"Cá nhân\Khác");
+        let facts = Facts { packages: HashMap::from([(0, pack::SKILLS), (1, pack::CODE), (2, "image")]), ..Default::default() };
+        let p = go_with(&e, &facts, &rules, 24);
+        // What a package holds, then where it came from; one correction moves one package only.
+        for (file, dir) in e.iter().zip([r"AI\Skills", r"Hệ thống & App\Mã tham khảo", r"Hệ thống & App\Mã tham khảo", r"Cá nhân\Khác"])
+        {
+            assert_eq!(of(&p, &e, &file.name).dest, dir, "{}", file.name);
         }
     }
 
     #[test]
+    fn papers_of_one_container_share_one_folder() {
+        // The invoice came in November, the bill of lading in December.
+        let mut first = f("Contoso INV TESU1002005.pdf");
+        first.created = NOW - 70 * DAY;
+        first.modified = first.created;
+        let e = [
+            f("BL_TESU1002005_Draft.pdf"),
+            first,
+            dir("HO_SO_TESU1002005"),
+            f("PL DEMU7654322.pdf"),
+            within("Chrome Download", f("HC tesu1002005.pdf")),
+            f("CSQU3054383 arrival.pdf"),
+        ];
+        let facts = Facts {
+            homes: HashMap::from([("CSQU3054383".to_owned(), r"Hồ sơ nhập khẩu\Theo cont\2026-03\CSQU3054383 · Litware".to_owned())]),
+            ..Default::default()
+        };
+        let p = go(&e, &facts);
+        // One folder, under the month the first paper arrived, named with the supplier one of them mentions.
+        for n in ["BL_TESU1002005_Draft.pdf", "Contoso INV TESU1002005.pdf", "HO_SO_TESU1002005", "HC tesu1002005.pdf"] {
+            assert_eq!(dest(&p, &e, n), r"Hồ sơ nhập khẩu\Theo cont\2026-11\TESU1002005 · Contoso", "{n}");
+        }
+        assert_eq!(dest(&p, &e, "PL DEMU7654322.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2026-12\DEMU7654322");
+        // A container that has a folder keeps it, whatever month it is now.
+        assert_eq!(dest(&p, &e, "CSQU3054383 arrival.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2026-03\CSQU3054383 · Litware");
+        assert_eq!(month(NOW, TZ), "2027-01");
+        // Half past eleven at night in Hải Phòng on the last of the month is still that month.
+        assert_eq!(
+            (month(1_798_734_600, TZ), month(1_798_734_600, 0), month(1_798_734_600 + 1800, TZ)),
+            ("2026-12".to_owned(), "2026-12".to_owned(), "2027-01".to_owned())
+        );
+        assert_eq!((month(0, 0), month(-1, 0), month(951_782_400, 0)), ("1970-01".to_owned(), "1969-12".to_owned(), "2000-02".to_owned()));
+    }
+
+    #[test]
+    fn the_three_newest_builds_stay_at_hand() {
+        let aged = |name: &str, days: i64| Entry { created: NOW - days * DAY, modified: NOW - days * DAY, ..f(name) };
+        let release = r"Hệ thống & App\AcmeTrans\Bản cài";
+        let old = r"Hệ thống & App\AcmeTrans\Bản cũ";
+        let e = [
+            aged("AcmeTrans-1.17.0-win-x64.zip", 40),
+            aged("AcmeTrans-1.18.0-win-x64.zip", 30),
+            aged("AcmeTrans-1.19.0-win-x64.zip", 20),
+            aged("AcmeTrans-1.19.0-win-x64-ban2.zip", 10),
+            Entry { is_dir: true, ..aged("AcmeTrans-1.19.0-win-x64-ban2", 10) },
+            aged("AcmeTrans-1.16.2-win-x64.zip", 5),
+            aged("AcmeTrans-1.16.2-win-x64.zip.sha256", 5),
+            Entry { is_dir: true, ..aged("AcmeTrans-ipa (9)", 9) },
+            Entry { is_dir: true, ..aged("AcmeTrans-ipa (10)", 8) },
+            Entry { is_dir: true, ..aged("AcmeTrans-ipa (11)", 7) },
+            Entry { is_dir: true, ..aged("AcmeTrans-ipa (12)", 6) },
+            aged("acmetrans-1.2.0.patch", 3),
+        ];
+        let p = go(&e, &Facts::default());
+        // By version number, not by the day it was downloaded; both files of 1.19.0 count as one version.
+        for n in [
+            "AcmeTrans-1.17.0-win-x64.zip",
+            "AcmeTrans-1.18.0-win-x64.zip",
+            "AcmeTrans-1.19.0-win-x64.zip",
+            "AcmeTrans-1.19.0-win-x64-ban2.zip",
+            "AcmeTrans-1.19.0-win-x64-ban2",
+        ] {
+            assert_eq!(dest(&p, &e, n), release, "{n}");
+        }
+        let d = of(&p, &e, "AcmeTrans-1.16.2-win-x64.zip");
+        assert_eq!(
+            (d.dest.as_str(), d.reason, d.why.as_str(), d.action.clone()),
+            (old, Reason::Version, "bản cũ hơn 3 bản mới nhất của AcmeTrans", Action::Move)
+        );
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.16.2-win-x64.zip.sha256"), old, "the checksum follows its build");
+        // Builds without a number go by date, among themselves.
+        assert_eq!(dest(&p, &e, "AcmeTrans-ipa (9)"), old);
+        for n in ["AcmeTrans-ipa (10)", "AcmeTrans-ipa (11)", "AcmeTrans-ipa (12)"] {
+            assert_eq!(dest(&p, &e, n), release, "{n}");
+        }
+        // Only builds are counted.
+        assert_eq!(dest(&p, &e, "acmetrans-1.2.0.patch"), r"Hệ thống & App\AcmeTrans\Mã nguồn");
+        assert!(p.decisions.iter().all(|d| d.action == Action::Move), "nothing is dropped");
+
+        // Later a newer build arrives: the oldest one already filed makes room, the others are not touched.
+        let filed = |name: &str, days: i64| Entry { placed: true, ..within(release, aged(name, days)) };
+        let e = [
+            filed("AcmeTrans-1.17.0-win-x64.zip", 40),
+            filed("AcmeTrans-1.18.0-win-x64.zip", 30),
+            filed("AcmeTrans-1.19.0-win-x64.zip", 20),
+            aged("AcmeTrans-1.20.0-win-x64.zip", 4),
+        ];
+        let p = go(&e, &Facts::default());
+        assert_eq!(p.decisions.len(), 2, "{:?}", p.decisions);
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.20.0-win-x64.zip"), release);
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.17.0-win-x64.zip"), old);
+        // With nothing new, what is filed stays as it is.
+        assert!(go(&e[..3], &Facts::default()).decisions.is_empty());
+
+        assert_eq!(version_of("AcmeTrans-1.19.0-win-x64-ban2"), Some(vec![1, 19, 0]));
+        assert_eq!(version_of("NWD_RELEASE_20260102030405_abc1234"), Some(vec![20260102030405]));
+        assert_eq!(version_of("NWD_DOCUMENT_CENTER_V3_6_3_PHASE4"), Some(vec![3, 6, 3]));
+        assert_eq!(version_of("Acme-Remote-Host-v0.8-portable"), Some(vec![0, 8]));
+        assert_eq!(version_of("app-v7-win"), Some(vec![7]));
+        assert_eq!(
+            (version_of("AcmeTrans-ipa (12)"), version_of("AcmeTrans"), version_of("win-x64"), version_of("photo_2024-04-11")),
+            (None, None, None, None)
+        );
+        assert!(version_of("a-1.10.0") > version_of("a-1.9.9"));
+    }
+
+    #[test]
+    fn folders_of_chat_apps_and_repositories_are_left_alone() {
+        let chat = Entry { chat: true, ..dir("Telegram Desktop") };
+        let repo = Entry { repo: true, ..dir("du-an-dang-lam") };
+        let far = Entry { far: true, ..within(r"E:\Tai ve", f("BL_TESU1002005.pdf")) };
+        let cloud = Entry { cloud: true, ..dir("OneDrive Shared") };
+        let e = [chat, repo, far, cloud];
+        let p = go_with(&e, &Facts::default(), &Rules::default(), 0);
+        for (n, s) in [
+            ("Telegram Desktop", Stay::Chat),
+            ("du-an-dang-lam", Stay::Repo),
+            ("BL_TESU1002005.pdf", Stay::Far),
+            ("OneDrive Shared", Stay::Online),
+        ] {
+            let d = of(&p, &e, n);
+            assert_eq!((d.action.clone(), d.on, d.dest.as_str()), (Action::Stay(s), false, ""), "{n}");
+        }
+        assert_eq!(Stay::Chat.label(), "thư mục riêng của app chat");
+    }
+
+    #[test]
+    fn download_folders_and_old_folders_feed_the_same_tree() {
+        let e = [
+            f("BL_TESU1002005.pdf"),
+            within("Chomre Download", f("PL TESU1002005.pdf")),
+            within(r"Tài liệu\Hóa đơn", f("1C26TAB_00001234.pdf")),
+            within("File nén", f("AcmeTrans-1.18.0-win-x64.zip")),
+            within("Hoa Sen", f("Hop_dong_Hoa_Sen_Ben_Do.docx")),
+            within("Mã nguồn", dir("some-lib-main")),
+            within(r"C:\Users\an\Downloads\Edge", f("Hop dong thue kho.pdf")),
+        ];
+        let p = go(&e, &Facts::default());
+        let cont = r"Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005";
+        assert_eq!((dest(&p, &e, "BL_TESU1002005.pdf"), dest(&p, &e, "PL TESU1002005.pdf")), (cont.to_owned(), cont.to_owned()));
+        assert_eq!(dest(&p, &e, "1C26TAB_00001234.pdf"), r"Công ty & giấy tờ\Hoá đơn, thuế");
+        assert_eq!(dest(&p, &e, "AcmeTrans-1.18.0-win-x64.zip"), r"Hệ thống & App\AcmeTrans\Bản cài");
+        assert_eq!(dest(&p, &e, "Hop_dong_Hoa_Sen_Ben_Do.docx"), r"Hoa Sen\Hợp đồng, giấy tờ");
+        assert_eq!(dest(&p, &e, "some-lib-main"), r"Hệ thống & App\Mã tham khảo");
+        assert_eq!(dest(&p, &e, "Hop dong thue kho.pdf"), r"Công ty & giấy tờ\Hợp đồng");
+    }
+
+    #[test]
+    fn what_waits_stays_listed_until_the_user_or_a_rule_places_it() {
+        let e = [
+            within("Chờ xếp", f("result.pdf")),
+            within("Chờ xếp", f("BL_TESU1002005.pdf")),
+            within("Chờ xếp", dir("goi lon xon")),
+            within(r"Hoa Sen\Hợp đồng, giấy tờ", f("Hop_dong_Hoa_Sen.docx")),
+        ];
+        let p = go(&e, &Facts::default());
+        // Still nothing to go by: it stays, but is shown so the user can place it.
+        let d = of(&p, &e, "result.pdf");
+        assert_eq!(
+            (d.action.clone(), d.on, d.dest.as_str(), d.area),
+            (Action::Stay(Stay::Waiting), false, "Chờ xếp", Some(areas::sample().waiting()))
+        );
+        assert_eq!(of(&p, &e, "goi lon xon").action, Action::Stay(Stay::Waiting));
+        // A rule that fits now takes it out of the waiting area.
+        assert_eq!(dest(&p, &e, "BL_TESU1002005.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2026-12\TESU1002005");
+        // What already lies where it belongs is not mentioned at all.
+        assert_eq!(p.decisions.len(), 3);
+    }
+
+    #[test]
+    fn the_first_big_tidy_up_can_take_new_files_too() {
+        let mut new = f("BL_TESU1002005.pdf");
+        new.created = NOW - HOUR;
+        new.modified = NOW - HOUR;
+        let mut lock = f("đang mở.xlsx");
+        lock.locked = true;
+        let e = [new, lock];
+        assert_eq!(of(&go(&e, &Facts::default()), &e, "BL_TESU1002005.pdf").action, Action::Stay(Stay::Fresh));
+        let p = go_with(&e, &Facts::default(), &Rules::default(), 0);
+        assert_eq!(dest(&p, &e, "BL_TESU1002005.pdf"), r"Hồ sơ nhập khẩu\Theo cont\2027-01\TESU1002005");
+        // What is open in another program stays, new or not.
+        assert_eq!(of(&p, &e, "đang mở.xlsx").action, Action::Stay(Stay::InUse));
+    }
+
+    #[test]
     fn large_folder_is_quick() {
-        let e: Vec<Entry> = (0..5000).map(|i| f(&format!("tệp số {} dự án {}.pdf", i, i % 40))).collect();
+        let e: Vec<Entry> = (0..5000)
+            .map(|i| match i % 6 {
+                0 => f(&format!("tệp số {i} dự án {}.pdf", i % 40)),
+                1 => f(&format!("NWD_RELEASE_2026010203{i:04}_5e51cce.zip")),
+                2 => f(&format!("BL_TESU1002005_ban_{i}.pdf")),
+                3 => dir(&format!("AcmeTrans-ipa ({i})")),
+                4 => within("Chomre Download", f(&format!("170000000{i:04}_1111111111111111111.jpg"))),
+                _ => f(&format!("Hop dong so {i}.docx")),
+            })
+            .collect();
         let t = std::time::Instant::now();
-        assert_eq!(go(&e, &Facts::default()).decisions.len(), 5000);
-        assert!(t.elapsed().as_secs() < 20, "{:?}", t.elapsed());
+        let p = go(&e, &Facts::default());
+        let took = t.elapsed();
+        println!("lập kế hoạch cho 5.000 mục: {took:?}");
+        assert_eq!(p.decisions.len(), 5000);
+        // Debug builds run the same work many times slower.
+        assert!(took.as_millis() < if cfg!(debug_assertions) { 20_000 } else { 2_000 }, "{took:?}");
     }
 }

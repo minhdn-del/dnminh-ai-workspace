@@ -1,0 +1,814 @@
+{
+  "nguong": 60,
+  "giu_ban": 3,
+  "ban_cai": "Bản cài",
+  "ban_cu": "Bản cũ",
+  "mang": [
+    {
+      "id": "nhap-khau",
+      "ten": "Hồ sơ nhập khẩu",
+      "mau": "#2f6fed",
+      "toi": "#1f4fb8",
+      "hinh": "cont",
+      "con": ["Theo cont", "Chứng từ chưa rõ cont", "Hãng tàu, biểu mẫu", "Kết quả kiểm AI"],
+      "mac_dinh": "Chứng từ chưa rõ cont"
+    },
+    {
+      "id": "he-thong",
+      "ten": "Hệ thống & App",
+      "mau": "#7a4fe0",
+      "toi": "#5935b3",
+      "hinh": "code",
+      "con": ["Mã tham khảo", "Chưa rõ sản phẩm"],
+      "mac_dinh": "Chưa rõ sản phẩm"
+    },
+    {
+      "id": "ai",
+      "ten": "AI",
+      "mau": "#e0489b",
+      "toi": "#b62f79",
+      "hinh": "ai",
+      "con": ["Prompts", "Skills", "MCP, plugin", "Mô hình", "Hội thoại, ảnh AI tạo"],
+      "mac_dinh": "Hội thoại, ảnh AI tạo"
+    },
+    {
+      "id": "cong-ty",
+      "ten": "Công ty & giấy tờ",
+      "mau": "#c98a1b",
+      "toi": "#9c6a10",
+      "hinh": "doc",
+      "con": ["Hợp đồng", "Hoá đơn, thuế", "Công nợ, báo cáo", "Hồ sơ thầu, năng lực", "Đăng ký kinh doanh, uỷ quyền"],
+      "mac_dinh": "Hợp đồng"
+    },
+    {
+      "id": "phan-mem",
+      "ten": "Phần mềm cài máy",
+      "mau": "#5f6b7a",
+      "toi": "#444e5b",
+      "hinh": "down",
+      "con": ["Thuế, hải quan, chữ ký số", "Văn phòng, PDF", "Đồ hoạ, video", "Tiện ích Windows", "Điện thoại", "Driver, font"],
+      "mac_dinh": "Tiện ích Windows",
+      "chia": [
+        {
+          "ve": "Điện thoại",
+          "khi": {
+            "duoi": ["apk", "xapk", "ipa"]
+          }
+        },
+        {
+          "ve": "Điện thoại",
+          "khi": {
+            "nhan": ["android", "ios", "iphone", "ipad", "~altstore", "~altinstaller", "~sideloadly", "~3utools", "itunes"]
+          }
+        },
+        {
+          "ve": "Thuế, hải quan, chữ ký số",
+          "khi": {
+            "nhan": ["~ecus", "~itax", "htkk", "esign", "esigner", "~signtool", "vnpt", "ca plugin", "token", "~tokenmanager", "misa", "bhxh", "~kbhxh", "hai quan", "thue", "cshtt", "~smartca", "viettel ca", "chu ky so", "~chukyso", "~vnaccs"]
+          }
+        },
+        {
+          "ve": "Thuế, hải quan, chữ ký số",
+          "khi": {
+            "trang": ["thaison.vn", "gdt.gov.vn", "customs.gov.vn", "vnpt-ca.vn", "ecus.net.vn"]
+          }
+        },
+        {
+          "ve": "Driver, font",
+          "khi": {
+            "nhan": ["driver", "drivers", "font", "fonts", "dejavu", "epson", "canon", "brother", "printer", "firmware", "realtek", "nvidia", "chipset", "bluetooth", "wifi"]
+          }
+        },
+        {
+          "ve": "Driver, font",
+          "khi": {
+            "trang": ["epson.net", "canon.com", "support.hp.com", "lenovo.com"]
+          }
+        },
+        {
+          "ve": "Đồ hoạ, video",
+          "khi": {
+            "nhan": ["photoshop", "adobe", "illustrator", "premiere", "lightroom", "capcut", "~potplayer", "vlc", "obs", "~photocraft", "corel", "autocad", "sketchup", "davinci", "blender", "figma", "canva", "player", "ddj", "~kmplayer", "video", "audio"]
+          }
+        },
+        {
+          "ve": "Văn phòng, PDF",
+          "khi": {
+            "nhan": ["office", "word", "excel", "pdf", "~pdfxchange", "foxit", "acrobat", "wps", "~vietnote", "notepad", "onenote", "~datanumen", "unikey", "evkey", "~openkey", "bo go"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "anh-video",
+      "ten": "Ảnh, Video",
+      "mau": "#e8622c",
+      "toi": "#b9481a",
+      "hinh": "play",
+      "con": ["Ảnh chụp màn hình", "Ảnh từ Zalo, Telegram", "Video", "Âm thanh", "Ảnh khác"],
+      "mac_dinh": "Ảnh khác",
+      "chia": [
+        {
+          "ve": "Video",
+          "khi": {
+            "duoi": ["@video"]
+          }
+        },
+        {
+          "ve": "Âm thanh",
+          "khi": {
+            "duoi": ["@am-thanh"]
+          }
+        },
+        {
+          "ve": "Ảnh chụp màn hình",
+          "khi": {
+            "nhan": ["screenshot", "screenshots", "screen shot", "~screencapture", "anh chup man hinh", "chup man hinh", "anh man hinh", "snip", "~snipaste", "~fireshot"]
+          }
+        },
+        {
+          "ve": "Ảnh từ Zalo, Telegram",
+          "khi": {
+            "toan_so": true
+          }
+        },
+        {
+          "ve": "Ảnh từ Zalo, Telegram",
+          "khi": {
+            "nhan": ["^photo #", "^z #", "^att", "^received #", "^img # wa #", "# n$", "zalo", "telegram", "whatsapp", "messenger"]
+          }
+        },
+        {
+          "ve": "Ảnh từ Zalo, Telegram",
+          "khi": {
+            "trang": ["web.whatsapp.com", "facebook.com", "messenger.com", "zalo.me", "web.telegram.org", "~fbcdn"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ca-nhan",
+      "ten": "Cá nhân",
+      "mau": "#14a3a8",
+      "toi": "#0c7c80",
+      "hinh": "me",
+      "con": ["Giấy tờ cá nhân", "Gia đình", "Khác"],
+      "mac_dinh": "Khác"
+    },
+    {
+      "id": "cho-xep",
+      "ten": "Chờ xếp",
+      "mau": "#8d8799",
+      "toi": "#6d6779",
+      "hinh": "wait",
+      "con": []
+    }
+  ],
+  "nhom_duoi": {
+    "anh": ["jpg", "jpeg", "jfif", "png", "gif", "bmp", "webp", "heic", "heif", "avif", "tif", "tiff", "raw", "cr2", "cr3", "nef", "arw", "dng"],
+    "thiet-ke": ["psd", "psb", "ai", "eps", "svg", "fig", "sketch", "xd", "indd", "cdr", "dwg", "dxf", "skp", "ico"],
+    "video": ["mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg", "3gp", "srt", "ass", "vtt"],
+    "am-thanh": ["mp3", "wav", "flac", "m4a", "aac", "ogg", "opus", "wma", "amr", "mid", "midi"],
+    "cai": ["exe", "msi", "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "apk", "xapk", "ipa", "dmg", "pkg", "deb", "rpm", "iso", "img", "msu", "msp", "appimage"],
+    "nen": ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst", "cab"],
+    "van-ban": ["pdf", "doc", "docx", "docm", "rtf", "odt", "ppt", "pptx", "xps"],
+    "bang": ["xls", "xlsx", "xlsm", "xlsb", "csv", "ods"],
+    "ghi-chu": ["md", "txt", "html", "htm", "json"]
+  },
+  "ma": {
+    "duoi": ["gs", "json", "md", "js", "ts", "jsx", "tsx", "py", "html", "htm", "css", "patch", "diff", "sha256", "yaml", "yml", "ps1", "cmd", "bat", "sh", "sql", "rs", "toml", "log"],
+    "nhan": ["handoff", "toolkit", "hotfix", "skill", "skills", "~sourcecode", "source code", "src"]
+  },
+  "san_pham": [
+    {
+      "ten": "DNMINH Care",
+      "nhan": ["~dnminhcare", "dnminh care"]
+    },
+    {
+      "ten": "Lụa Dock",
+      "nhan": ["~luadock", "lua dock"]
+    },
+    {
+      "ten": "AI Workspace",
+      "nhan": ["~aiworkspace", "ai workspace", "~dnminhai"]
+    }
+  ],
+  "loai_san_pham": [
+    {
+      "ve": "Bản cài",
+      "khi": {
+        "duoi": ["@cai"]
+      }
+    },
+    {
+      "ve": "Bản cài",
+      "khi": {
+        "duoi": ["@nen", "@thu-muc"],
+        "nhan": ["release", "setup", "installer", "portable", "win", "windows", "x64", "x86", "arm64", "android", "ios", "ipa", "apk", "build"],
+        "khong": [
+          {
+            "nhan": ["source", "src", "~sourcecode", "ma nguon", "patch"]
+          }
+        ]
+      }
+    },
+    {
+      "ve": "Giao diện",
+      "khi": {
+        "duoi": ["@anh", "@thiet-ke"]
+      }
+    },
+    {
+      "ve": "Giao diện",
+      "khi": {
+        "duoi": ["html", "htm", "pdf"],
+        "nhan": ["ui", "giao dien", "mockup", "design", "demo", "preview", "trai nghiem", "phoi"]
+      }
+    },
+    {
+      "ve": "Bàn giao",
+      "khi": {
+        "nhan": ["ban giao", "handoff", "checkpoint", "huong dan", "brief", "review", "rereview", "ke hoach", "bao cao", "chi dao", "giao phien", "tien do", "readme"]
+      }
+    },
+    {
+      "ve": "Bàn giao",
+      "khi": {
+        "duoi": ["@van-ban", "@bang", "md", "txt", "html", "htm"]
+      }
+    }
+  ],
+  "loai_mac_dinh": "Mã nguồn",
+  "nha_cung_cap": [],
+  "luat": [
+    {
+      "ten": "số cont",
+      "khi": {
+        "cont": true,
+        "ma": false
+      },
+      "ve": "nhap-khau/Theo cont/{thang}/{cont}",
+      "chac": 95
+    },
+    {
+      "ten": "trang hãng tàu, hải quan",
+      "khi": {
+        "trang": ["cma-cgm.com", "maersk.com", "msc.com", "one-line.com", "hapag-lloyd.com", "coscoshipping.com", "evergreen-line.com", "oocl.com", "yangming.com", "hmm21.com", "zim.com", "wanhai.com", "pilship.com", "sitcline.com", "customs.gov.vn", "vnsw.gov.vn", "ecus.net.vn"],
+        "duoi": ["@van-ban", "@bang", "@nen"]
+      },
+      "ve": "nhap-khau/Hãng tàu, biểu mẫu",
+      "chac": 90
+    },
+    {
+      "ten": "nhà cung cấp",
+      "khi": {
+        "ncc": true,
+        "ma": false,
+        "hoa_gach": false,
+        "duoi": ["@van-ban", "@bang", "@nen", "@anh", "@thu-muc", ""]
+      },
+      "ve": "nhap-khau",
+      "chac": 85
+    },
+    {
+      "ten": "chứng từ rõ tên",
+      "khi": {
+        "ma": false,
+        "duoi": ["@van-ban", "@bang", "@nen", "@anh", "@thu-muc", ""],
+        "nhan": ["invoice", "commercial invoice", "proforma", "packing list", "~packinglist", "bill of lading", "health certificate", "veterinary", "phyto", "phytosanitary", "certificate of origin", "manifest", "arrival notice", "debit note", "credit note", "tkhq", "to khai hai quan", "hai quan", "thong quan", "kiem dich", "surrender", "telex", "ho so nhap khau", "~提单", "~发票", "~箱单", "~卫生证", "~产地证"]
+      },
+      "ve": "nhap-khau",
+      "chac": 78
+    },
+    {
+      "ten": "chứng từ viết tắt",
+      "khi": {
+        "ma": false,
+        "hoa_gach": false,
+        "duoi": ["@van-ban", "@bang", "@nen", "@anh", "@thu-muc", ""],
+        "nhan": ["bl", "b l", "pi", "pl", "hc", "inv", "edo", "=CO", "=DO", "c o"]
+      },
+      "ve": "nhap-khau",
+      "chac": 68
+    },
+    {
+      "ten": "chứng từ chữ chung",
+      "khi": {
+        "ma": false,
+        "hoa_gach": false,
+        "duoi": ["@van-ban", "@bang", "@nen", "@thu-muc"],
+        "nhan": ["packing", "draft", "arrival", "booking", "debit", "credit", "to khai", "container", "cont", "certificate", "registration form"]
+      },
+      "ve": "nhap-khau",
+      "chac": 64
+    },
+    {
+      "ten": "sản phẩm của chủ",
+      "khi": {
+        "sp": true
+      },
+      "ve": "he-thong/{sp}/{loai}",
+      "chac": 93
+    },
+    {
+      "ten": "mã nguồn GitHub",
+      "khi": {
+        "trang": ["codeload.github.com"]
+      },
+      "ve": "he-thong/Mã tham khảo",
+      "chac": 85
+    },
+    {
+      "ten": "tải từ GitHub",
+      "khi": {
+        "trang": ["release-assets.githubusercontent.com", "objects.githubusercontent.com", "raw.githubusercontent.com", "github.com"],
+        "duoi": ["@nen", "@ghi-chu", "@thu-muc", ""]
+      },
+      "ve": "he-thong/Mã tham khảo",
+      "chac": 80
+    },
+    {
+      "ten": "gói mã kiểu GitHub",
+      "khi": {
+        "nhan": ["main$", "master$"],
+        "duoi": ["@nen", "@thu-muc"]
+      },
+      "ve": "he-thong/Mã tham khảo",
+      "chac": 75
+    },
+    {
+      "ten": "trong gói là mã nguồn",
+      "khi": {
+        "ruot": ["code"]
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 66
+    },
+    {
+      "ten": "tài liệu làm app từ AI",
+      "khi": {
+        "trang": ["chatgpt.com", "claude.ai", "~claudeusercontent"],
+        "duoi": ["@van-ban", "@bang"],
+        "nhan": ["app", "production", "schema", "menu", "source", "json", "form", "forms", "view", "views", "bot", "script", "ui", "audit", "uat", "label", "runtime", "api", "patch", "hotfix", "action", "actions", "column", "columns", "icon", "deploy", "erp", "html", "v #", "p #"],
+        "va": [
+          {
+            "hoa_gach": true
+          }
+        ]
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 82
+    },
+    {
+      "ten": "hướng dẫn làm app từ AI",
+      "khi": {
+        "trang": ["chatgpt.com", "claude.ai", "~claudeusercontent"],
+        "duoi": ["@van-ban", "@bang"],
+        "nhan": ["^huong dan + app", "^huong dan + form", "^huong dan + forms", "^huong dan + view", "^huong dan + bot", "^huong dan + script", "^huong dan + actions", "^huong dan + json", "^huong dan + menu", "^huong dan + cai dat", "^huong dan + v #", "^checklist + v #"]
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 82
+    },
+    {
+      "ten": "tài liệu tên kiểu gói từ AI",
+      "khi": {
+        "trang": ["chatgpt.com", "claude.ai", "~claudeusercontent"],
+        "duoi": ["@van-ban", "@bang"],
+        "hoa_gach": true
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 64
+    },
+    {
+      "ten": "mã từ AI",
+      "khi": {
+        "trang": ["chatgpt.com", "claude.ai", "~claudeusercontent"],
+        "duoi": ["@nen", "gs", "js", "ts", "py", "json", "css", "patch", "diff", "ps1", "cmd", "bat", "sh", "sql", "yaml", "yml", "html", "htm", "md", "txt", "csv", ""]
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 62
+    },
+    {
+      "ten": "gói làm app không rõ nguồn",
+      "khi": {
+        "hoa_gach": true,
+        "duoi": ["@nen", "@thu-muc", "gs", "json"]
+      },
+      "ve": "he-thong/Chưa rõ sản phẩm",
+      "chac": 61
+    },
+    {
+      "ten": "tệp skill",
+      "khi": {
+        "duoi": ["skill"]
+      },
+      "ve": "ai/Skills",
+      "chac": 92
+    },
+    {
+      "ten": "trong gói có SKILL.md",
+      "khi": {
+        "ruot": ["skills"]
+      },
+      "ve": "ai/Skills",
+      "chac": 90
+    },
+    {
+      "ten": "gói skill",
+      "khi": {
+        "nhan": ["skill", "skills", "~skills", "superpowers", "~understandanything", "graphify"],
+        "duoi": ["@nen", "@thu-muc", "md"]
+      },
+      "ve": "ai/Skills",
+      "chac": 80
+    },
+    {
+      "ten": "tệp plugin",
+      "khi": {
+        "duoi": ["plugin", "mcpb", "dxt"]
+      },
+      "ve": "ai/MCP, plugin",
+      "chac": 92
+    },
+    {
+      "ten": "trong gói có MCP",
+      "khi": {
+        "ruot": ["mcp"]
+      },
+      "ve": "ai/MCP, plugin",
+      "chac": 90
+    },
+    {
+      "ten": "gói MCP theo tên",
+      "khi": {
+        "nhan": ["mcp"],
+        "duoi": ["@nen", "@thu-muc"]
+      },
+      "ve": "ai/MCP, plugin",
+      "chac": 91
+    },
+    {
+      "ten": "MCP",
+      "khi": {
+        "nhan": ["mcp"],
+        "duoi": ["@nen", "@thu-muc", "@ghi-chu", "yaml", "yml"]
+      },
+      "ve": "ai/MCP, plugin",
+      "chac": 82
+    },
+    {
+      "ten": "tệp mô hình",
+      "khi": {
+        "duoi": ["gguf", "safetensors", "ckpt", "onnx"]
+      },
+      "ve": "ai/Mô hình",
+      "chac": 92
+    },
+    {
+      "ten": "trong gói có mô hình",
+      "khi": {
+        "ruot": ["models"]
+      },
+      "ve": "ai/Mô hình",
+      "chac": 90
+    },
+    {
+      "ten": "prompt",
+      "khi": {
+        "nhan": ["prompt", "prompts"]
+      },
+      "ve": "ai/Prompts",
+      "chac": 82
+    },
+    {
+      "ten": "trong gói có prompt",
+      "khi": {
+        "ruot": ["prompts"]
+      },
+      "ve": "ai/Prompts",
+      "chac": 85
+    },
+    {
+      "ten": "ảnh AI tạo",
+      "khi": {
+        "nhan": ["chatgpt image", "anh chatgpt", "gemini generated image", "~dalle", "midjourney"]
+      },
+      "ve": "ai/Hội thoại, ảnh AI tạo",
+      "chac": 88
+    },
+    {
+      "ten": "hội thoại xuất ra",
+      "khi": {
+        "nhan": ["^chatgpt", "^claude", "^gemini"],
+        "duoi": ["@ghi-chu", "pdf", "docx"]
+      },
+      "ve": "ai/Hội thoại, ảnh AI tạo",
+      "chac": 85
+    },
+    {
+      "ten": "trang xuất hội thoại",
+      "khi": {
+        "trang": ["file.chatgptexporter.com", "chatgptexporter.com"]
+      },
+      "ve": "ai/Hội thoại, ảnh AI tạo",
+      "chac": 85
+    },
+    {
+      "ten": "ảnh tải từ trang AI",
+      "khi": {
+        "trang": ["chatgpt.com", "claude.ai", "gemini.google.com", "~oaiusercontent"],
+        "duoi": ["@anh"]
+      },
+      "ve": "ai/Hội thoại, ảnh AI tạo",
+      "chac": 78
+    },
+    {
+      "ten": "giao việc cho AI",
+      "khi": {
+        "nhan": ["checkpoint", "chi dao", "ban giao", "brief", "phase #", "giao phien", "dieu phoi", "codex", "claude", "chatgpt", "gemini", "superpowers", "graphify", "agent", "agents"],
+        "duoi": ["@ghi-chu", "docx", "pdf"]
+      },
+      "ve": "ai/Prompts",
+      "chac": 66
+    },
+    {
+      "ten": "bộ cài",
+      "khi": {
+        "duoi": ["@cai"]
+      },
+      "ve": "phan-mem",
+      "chac": 85
+    },
+    {
+      "ten": "trang phần mềm thuế, hải quan",
+      "khi": {
+        "trang": ["thaison.vn"],
+        "duoi": ["@cai", "@nen"]
+      },
+      "ve": "phan-mem/Thuế, hải quan, chữ ký số",
+      "chac": 87
+    },
+    {
+      "ten": "bản dựng tải từ GitHub",
+      "khi": {
+        "trang": ["release-assets.githubusercontent.com", "objects.githubusercontent.com"],
+        "duoi": ["@nen"],
+        "nhan": ["windows", "win", "win64", "win32", "x64", "x86", "x86 64", "amd64", "arm64", "portable", "setup", "installer"]
+      },
+      "ve": "phan-mem",
+      "chac": 86
+    },
+    {
+      "ten": "gói phần mềm quen tên",
+      "khi": {
+        "duoi": ["@nen", "@thu-muc"],
+        "nhan": ["winrar", "~wiztree", "idm", "rufus", "~diskgenius", "photoshop", "adobe", "~pdfxchange", "pdf xchange", "htkk", "~itaxviewer", "~ecus", "esign", "esigner", "~signtool", "vnpt ca", "misa", "jre", "jdk", "unikey", "evkey", "autocad", "capcut", "~potplayer", "font", "fonts", "dejavu", "~photocraft", "~taiwebs", "~filecr", "~xenvn", "~phanmem", "snagit", "~altinstaller", "~altstore", "multilingual"]
+      },
+      "ve": "phan-mem",
+      "chac": 74
+    },
+    {
+      "ten": "gói có chữ cài đặt",
+      "khi": {
+        "duoi": ["@nen", "@thu-muc"],
+        "nhan": ["setup", "install", "installer", "portable", "x64", "x86", "win64", "win32", "win", "windows", "driver", "drivers", "crack", "activation"],
+        "ma": false
+      },
+      "ve": "phan-mem",
+      "chac": 70
+    },
+    {
+      "ten": "trong gói có bộ cài",
+      "khi": {
+        "ruot": ["installer"]
+      },
+      "ve": "phan-mem",
+      "chac": 70
+    },
+    {
+      "ten": "ký hiệu hoá đơn điện tử",
+      "khi": {
+        "hddt": true
+      },
+      "ve": "cong-ty/Hoá đơn, thuế",
+      "chac": 90
+    },
+    {
+      "ten": "trang hoá đơn, thuế",
+      "khi": {
+        "trang": ["~stripe", "hoadondientu.gdt.gov.vn", "thuedientu.gdt.gov.vn", "gdt.gov.vn"]
+      },
+      "ve": "cong-ty/Hoá đơn, thuế",
+      "chac": 90
+    },
+    {
+      "ten": "hoá đơn, thuế",
+      "khi": {
+        "ma": false,
+        "nhan": ["hoa don", "~hoadon", "hddt", "receipt", "bien lai", "phieu thu", "phieu chi", "uy nhiem chi", "sao ke", "to khai thue", "quyet toan thue", "thue gtgt", "thue tndn", "bieu thue"]
+      },
+      "ve": "cong-ty/Hoá đơn, thuế",
+      "chac": 78
+    },
+    {
+      "ten": "hợp đồng",
+      "khi": {
+        "ma": false,
+        "nhan": ["hop dong", "~hopdong", "hdxd", "hdtc", "hdkt", "hdmb", "plhd", "pldh", "phu luc", "thoa thuan", "contract", "agreement", "3 ben", "tt 3 ben", "=LOI", "nda", "thanh ly", "pl + thanh toan", "pl + tttt", "pl + tra cham"]
+      },
+      "ve": "cong-ty/Hợp đồng",
+      "chac": 80
+    },
+    {
+      "ten": "hợp đồng viết tắt",
+      "khi": {
+        "ma": false,
+        "nhan": ["^hd", "hd #", "# hd"],
+        "duoi": ["@van-ban"]
+      },
+      "ve": "cong-ty/Hợp đồng",
+      "chac": 70
+    },
+    {
+      "ten": "hồ sơ thầu, năng lực",
+      "khi": {
+        "ma": false,
+        "nhan": ["ho so nang luc", "nang luc", "du thau", "ho so thau", "moi thau", "hsmt", "hsdt", "nghiem thu", "bbnt", "de nghi thanh toan", "thanh toan", "quyet toan", "khoi luong", "ipc"],
+        "duoi": ["@van-ban", "@bang", "@nen", "@thu-muc"]
+      },
+      "ve": "cong-ty/Hồ sơ thầu, năng lực",
+      "chac": 76
+    },
+    {
+      "ten": "trang báo cáo",
+      "khi": {
+        "trang": ["lookerstudio.google.com", "appsheet.com"],
+        "duoi": ["@van-ban", "@bang"]
+      },
+      "ve": "cong-ty/Công nợ, báo cáo",
+      "chac": 80
+    },
+    {
+      "ten": "công nợ, báo cáo",
+      "khi": {
+        "ma": false,
+        "nhan": ["cong no", "bao cao", "bc", "bctc", "bc tc", "thu chi", "xnt", "bang ke", "danh sach", "danh muc", "quan ly tai chinh", "dong tien", "tong hop", "bang luong", "ton kho", "doanh thu", "chi phi", "ke hoach"],
+        "duoi": ["@van-ban", "@bang"]
+      },
+      "ve": "cong-ty/Công nợ, báo cáo",
+      "chac": 72
+    },
+    {
+      "ten": "bảng tính Google",
+      "khi": {
+        "trang": ["~sheets.googleusercontent"],
+        "duoi": ["@bang"]
+      },
+      "ve": "cong-ty/Công nợ, báo cáo",
+      "chac": 62
+    },
+    {
+      "ten": "bảng tính chưa rõ việc",
+      "khi": {
+        "duoi": ["@bang"]
+      },
+      "ve": "cong-ty/Công nợ, báo cáo",
+      "chac": 60
+    },
+    {
+      "ten": "trang đăng ký kinh doanh",
+      "khi": {
+        "trang": ["dangkykinhdoanh.gov.vn", "dkkd.gov.vn", "dichvucong.gov.vn"]
+      },
+      "ve": "cong-ty/Đăng ký kinh doanh, uỷ quyền",
+      "chac": 88
+    },
+    {
+      "ten": "trang cơ quan nhà nước",
+      "khi": {
+        "trang": ["gov.vn"]
+      },
+      "ve": "cong-ty/Đăng ký kinh doanh, uỷ quyền",
+      "chac": 75
+    },
+    {
+      "ten": "đăng ký kinh doanh, uỷ quyền",
+      "khi": {
+        "ma": false,
+        "nhan": ["dkkd", "dkdn", "dang ky kinh doanh", "dang ky doanh nghiep", "giay phep", "uy quyen", "guq", "giay chung nhan", "dieu le", "con dau", "quyet dinh thanh lap"]
+      },
+      "ve": "cong-ty/Đăng ký kinh doanh, uỷ quyền",
+      "chac": 76
+    },
+    {
+      "ten": "giấy tờ cá nhân",
+      "khi": {
+        "ma": false,
+        "nhan": ["cccd", "cmnd", "can cuoc", "ho chieu", "passport", "khai sinh", "ket hon", "ho khau", "bang lai", "gplx", "so yeu ly lich", "ly lich", "resume", "curriculum vitae", "visa"]
+      },
+      "ve": "ca-nhan/Giấy tờ cá nhân",
+      "chac": 84
+    },
+    {
+      "ten": "gia đình",
+      "khi": {
+        "ma": false,
+        "nhan": ["gia pha", "dong ho", "gia dinh", "dam cuoi", "dam vieng", "dam gio", "dam tang", "le cuoi", "hoc ba"]
+      },
+      "ve": "ca-nhan/Gia đình",
+      "chac": 80
+    },
+    {
+      "ten": "ảnh",
+      "khi": {
+        "duoi": ["@anh", "@thiet-ke"]
+      },
+      "ve": "anh-video",
+      "chac": 70
+    },
+    {
+      "ten": "video",
+      "khi": {
+        "duoi": ["@video"]
+      },
+      "ve": "anh-video/Video",
+      "chac": 72
+    },
+    {
+      "ten": "âm thanh",
+      "khi": {
+        "duoi": ["@am-thanh"]
+      },
+      "ve": "anh-video/Âm thanh",
+      "chac": 72
+    },
+    {
+      "ten": "trong gói toàn ảnh",
+      "khi": {
+        "ruot": ["image", "design"]
+      },
+      "ve": "anh-video",
+      "chac": 66
+    },
+    {
+      "ten": "trong gói toàn video",
+      "khi": {
+        "ruot": ["video"]
+      },
+      "ve": "anh-video/Video",
+      "chac": 66
+    },
+    {
+      "ten": "trong gói toàn âm thanh",
+      "khi": {
+        "ruot": ["audio"]
+      },
+      "ve": "anh-video/Âm thanh",
+      "chac": 66
+    },
+    {
+      "ten": "trong gói toàn font",
+      "khi": {
+        "ruot": ["fonts"]
+      },
+      "ve": "phan-mem/Driver, font",
+      "chac": 70
+    },
+    {
+      "ten": "trong gói toàn hoá đơn",
+      "khi": {
+        "ruot": ["invoice"]
+      },
+      "ve": "cong-ty/Hoá đơn, thuế",
+      "chac": 70
+    },
+    {
+      "ten": "trong gói toàn hợp đồng",
+      "khi": {
+        "ruot": ["contract"]
+      },
+      "ve": "cong-ty/Hợp đồng",
+      "chac": 70
+    },
+    {
+      "ten": "trong gói toàn báo cáo",
+      "khi": {
+        "ruot": ["report", "quote"]
+      },
+      "ve": "cong-ty/Công nợ, báo cáo",
+      "chac": 66
+    },
+    {
+      "ten": "thư mục ảnh theo tên",
+      "khi": {
+        "duoi": ["@thu-muc", "@nen"],
+        "nhan": ["^anh", "^hinh", "hinh anh", "^icon", "^icons", "^photo", "^photos", "^image", "^images", "^video", "^videos", "anh chup man hinh"]
+      },
+      "ve": "anh-video",
+      "chac": 66
+    }
+  ],
+  "thu_muc_cu": ["File nén", "Hình ảnh", "Hình ảnh\\Ảnh chụp màn hình", "Tài liệu", "Tài liệu\\*", "Mã nguồn", "Phần mềm", "Thiết kế", "Thiết kế\\Font", "Dữ liệu", "Khác", "Video", "Âm thanh", "Sao lưu", "AI", "AI\\MCP", "AI\\Quy trình"],
+  "hop_den": ["download", "downloads", "compressed", "archives", "* download", "* downloads"],
+  "app_chat": ["Telegram Desktop", "Zalo Received Files", "ViberDownloads"]
+}
