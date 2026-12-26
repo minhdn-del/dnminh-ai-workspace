@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useTranslation } from 'react-i18next';
 import type { ProxyRuntimeRow } from '../../utils/codexProxyPreview';
 
@@ -17,7 +18,7 @@ export function CodexProxyRuntimeDetails({ row }: { row: ProxyRuntimeRow }) {
   return <div className="codex-proxy-runtime-details">
     {row.selection && <small>
       {row.selection.delayMs != null ? `${row.selection.delayMs} ms` : t(row.selection.checkedAt != null ? 'common.failed' : 'codex.proxy.latencyPending')}
-      {row.selection.checkedAt != null && <> · {t('codex.proxy.latencyCheckedAt')} <time dateTime={new Date(row.selection.checkedAt).toISOString()}>{new Date(row.selection.checkedAt).toLocaleTimeString()}</time></>}
+      {row.selection.checkedAt != null && <> · {t('codex.proxy.latencyCheckedAt')} <time dateTime={new Date(row.selection.checkedAt).toISOString()}>{new Date(row.selection.checkedAt).toLocaleTimeString(uiLocale())}</time></>}
     </small>}
     {entry && <>
     <small className={entry.lastRequestState === 'failed' ? 'is-failure' : undefined}>

@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { parseModelAliasText, serializeModelAliases } from "../utils/codexServiceModelAliases";
 import type { PageTab } from "../components/PageTabs";
 import { useCodexLocalAccessPortRecovery } from "../components/codex/CodexLocalAccessPortRecovery";
@@ -304,7 +305,7 @@ function modelPricingDraftFromRow(item: ModelPricingRow): ModelPricingDraft {
 
 function formatDateTime(value: number | null | undefined): string {
   if (!value || !Number.isFinite(value) || value <= 0) return "--";
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(uiLocale(), {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -1115,8 +1116,8 @@ export function useCodexApiServicePageController() {
     });
   const formatInputTextCoverage = (usage: CodexLocalAccessUsageStats) =>
     t("codex.apiService.usage.inputTextCoverage", {
-      measured: (usage.inputText?.measuredRequests ?? 0).toLocaleString(),
-      total: usage.requestCount.toLocaleString(),
+      measured: (usage.inputText?.measuredRequests ?? 0).toLocaleString(uiLocale()),
+      total: usage.requestCount.toLocaleString(uiLocale()),
     });
   const formatAccountTokenUsage = (
     usage?: CodexLocalAccessUsageStats | null,
@@ -3564,7 +3565,7 @@ export function useCodexApiServicePageController() {
     {
       key: "inputText",
       label: t("codex.apiService.logs.inputTextCharacters"),
-      value: totals?.inputText?.characters.toLocaleString() ?? "—",
+      value: totals?.inputText?.characters.toLocaleString(uiLocale()) ?? "—",
       detail: filteredStatsWindow && totals?.requestCount ? formatInputTextCoverage(totals) : "",
     },
   ];

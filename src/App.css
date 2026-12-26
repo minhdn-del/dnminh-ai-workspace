@@ -5,6 +5,7 @@
 @import './components/QuickSettingsPopover.css';
 @import './styles/settings-shared.css';
 @import './styles/pages.css';
+@import './styles/toolbar.css';
 
 .quota-alert-modal-content {
   display: flex;

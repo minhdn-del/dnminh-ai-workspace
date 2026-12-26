@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listen } from '@tauri-apps/api/event';
@@ -33,7 +34,7 @@ function RestrictionRow({ record, name }: { record: CodexDeviceRestriction; name
     <div className="codex-device-restriction-heading"><strong>{name}</strong>
       <span>{t(`common.deviceRestriction.${record.scope}`)}</span>
       <span>{t(`common.deviceRestriction.${state}`)}</span></div>
-    <small>{t('common.deviceRestriction.observed', { first: new Date(record.firstSeenAt).toLocaleString(), last: new Date(record.lastSeenAt).toLocaleString(), count: record.occurrences })}</small>
+    <small>{t('common.deviceRestriction.observed', { first: new Date(record.firstSeenAt).toLocaleString(uiLocale()), last: new Date(record.lastSeenAt).toLocaleString(uiLocale()), count: record.occurrences })}</small>
     {record.instanceId && <small>{t('codex.switchAuth.observationInstance', { instance: record.instanceId })}</small>}
     <div className="codex-device-restriction-actions">
       {record.status === 'restricted' && record.scope === 'quota' && !record.subject.startsWith('login:') &&

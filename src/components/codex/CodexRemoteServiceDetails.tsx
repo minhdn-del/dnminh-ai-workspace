@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { CodexApiKeyUsageState } from '../../services/codexApiKeyUsageRefreshService';
@@ -58,7 +59,7 @@ export function CodexRemoteServiceDetails({ state, baseUrl, apiKey, t }: {
     if (!next) { dateRef.current?.focus(); dateRef.current?.scrollIntoView({ block: 'nearest' }); return; }
     setRange(next); setCursors([null]);
   };
-  const count = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  const count = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value);
   const money = (value: number | null) => value == null ? unlimited : formatBudgetUsd(value);
   const metric = (label: string, value: string, note?: string) => <div className="codex-remote-detail-value" key={label}><span>{label}</span><strong>{value}</strong>{note && <small className="codex-remote-note">{note}</small>}</div>;
   const usage = stats.data?.summary;
@@ -74,7 +75,7 @@ export function CodexRemoteServiceDetails({ state, baseUrl, apiKey, t }: {
         {metric(t('codex.modelProviders.usage.limit'), money(budget.policy.limitMicrousd))}
         {metric(t('common.apiBudget.consumed'), money(budget.usedMicrousd))}
         {metric(t('codex.modelProviders.usage.remaining'), money(budget.remainingMicrousd))}
-        {budget.resetsAt != null && metric(t('common.apiBudget.resetsAt'), new Date(budget.resetsAt).toLocaleString())}
+        {budget.resetsAt != null && metric(t('common.apiBudget.resetsAt'), new Date(budget.resetsAt).toLocaleString(uiLocale()))}
         {budget.policy.dailyLimitMicrousd != null && metric(t('common.apiBudget.dailyLimit'), `${money(budget.dailyRemainingMicrousd)} / ${money(budget.policy.dailyLimitMicrousd)}`)}
         {metric(t('codex.apiService.keys.tokenLimitUsage'), remote.tokenLimit == null ? unlimited : `${count(Math.max(0, remote.tokenLimit - remote.tokenUsed))} / ${count(remote.tokenLimit)}`)}
         {budget.policy.maxConcurrent != null && metric(t('common.apiBudget.concurrency'), count(budget.policy.maxConcurrent))}
@@ -132,7 +133,7 @@ export function CodexRemoteServiceDetails({ state, baseUrl, apiKey, t }: {
         labels={{ estimatedCostUsd: t(costBasis === 'settled' ? 'common.apiBudget.settled' : 'common.codexUsage.estimatedValue') }} />
       {Boolean(usage && usage.unrecordedCount + usage.unmeteredCount > 0) && <p className="codex-remote-note">{t('common.apiBudget.partialCharges', { count: (usage?.unrecordedCount ?? 0) + (usage?.unmeteredCount ?? 0) })}</p>}
     </>}
-    <p className="codex-remote-note">{t('common.apiBudget.retention', { time: stats.data?.firstRetainedAt == null ? '—' : `${new Date(stats.data.firstRetainedAt).toLocaleString(undefined, { timeZone: 'UTC' })} UTC` })}</p>
+    <p className="codex-remote-note">{t('common.apiBudget.retention', { time: stats.data?.firstRetainedAt == null ? '—' : `${new Date(stats.data.firstRetainedAt).toLocaleString(uiLocale(), { timeZone: 'UTC' })} UTC` })}</p>
     <section className="cockpit-api-panel-section codex-remote-section codex-remote-logs">
       <h3>{t('codex.localAccess.requestLogTitle')}</h3>
       <div className="codex-remote-toolbar">

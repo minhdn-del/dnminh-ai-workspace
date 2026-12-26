@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { previewDurableUiSetting, readDurableUiSetting } from "../utils/durableUiSettings";
 import { isCodexPendingOAuthAccount, type CodexApiProviderMode, type CodexBatchDeleteJobStatus } from "../types/codex";
 import type { CodexAccount } from "../types/codex";
@@ -211,7 +212,7 @@ export function getCodexAccountNoteTitle(
 export function formatCodexAccountNoteMailPreviewTime(timestamp: number): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(uiLocale(), {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

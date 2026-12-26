@@ -1,3 +1,4 @@
+import { quotaWindowText } from './locale';
 import type { CodexAccount } from '../types/codex';
 import {
   getCodexPlanFilterKey,
@@ -135,5 +136,5 @@ export function formatCodexQuotaPoolWindowLabel(
   label: string,
   weeklyLabel: string,
 ): string {
-  return label === 'Weekly' ? weeklyLabel : label;
+  return label === 'Weekly' ? weeklyLabel : quotaWindowText(label);
 }

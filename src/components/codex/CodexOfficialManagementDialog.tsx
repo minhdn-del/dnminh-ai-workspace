@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, ShieldCheck } from 'lucide-react';
@@ -28,7 +29,7 @@ export function CodexOfficialManagementDialog({ row, busy, selectedMode, confirm
   useEscCloseTopmost(true, () => confirmation ? onConfirmation(null) : onClose(), dialog);
   const state = codexOfficialAuthorizationState(row.grant, row.official && !row.paused);
   const checkedAt = row.grant?.last_checked_at;
-  const checkedTime = checkedAt && Number.isFinite(checkedAt) ? new Date(checkedAt > 1e12 ? checkedAt : checkedAt * 1000).toLocaleString() : null;
+  const checkedTime = checkedAt && Number.isFinite(checkedAt) ? new Date(checkedAt > 1e12 ? checkedAt : checkedAt * 1000).toLocaleString(uiLocale()) : null;
   return createPortal(<div className="modal-overlay codex-official-management-overlay">
     <div ref={dialog} className="modal codex-official-management-dialog" role="dialog" aria-modal="true" aria-labelledby="codex-official-management-title" tabIndex={-1}>
       <div className="modal-header"><h2 id="codex-official-management-title">{t('chatgptPlan.officialFlow.manageAccount')}</h2></div>

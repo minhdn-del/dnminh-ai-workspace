@@ -1,3 +1,4 @@
+import { uiLocale } from "../../utils/locale";
 import { resolveCodexAccountReferenceDisplayName } from "../../utils/codexAccountDisplayName";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -116,7 +117,7 @@ export function CodexRequestDetailModal({ event, accountDisplayNames = new Map()
     || event.inputUsdPerMillion > 0 || event.outputUsdPerMillion > 0);
   const pricingTier = hasRecordedRates
     ? tierLabel(event.serviceTier && event.serviceTier !== 'auto' ? event.serviceTier : 'standard') : '—';
-  const priceFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 10 });
+  const priceFormat = new Intl.NumberFormat(uiLocale(), { style: 'currency', currency: 'USD', maximumFractionDigits: 10 });
   return createPortal(<div className="modal-overlay codex-request-detail-overlay">
     <div className="modal codex-request-detail-modal" ref={dialog} role="dialog" aria-modal="true" aria-labelledby="codex-request-detail-title" tabIndex={-1}>
       <div className="modal-header">
@@ -133,7 +134,7 @@ export function CodexRequestDetailModal({ event, accountDisplayNames = new Map()
           <div className="codex-request-metric"><span><Activity size={14} aria-hidden="true" />{t('codex.requestDiagnostics.firstResponse')}</span><strong>{hasRequestFirstResponse(firstResponseMs) ? `${firstResponseMs} ms` : '—'}</strong></div>
           <div className="codex-request-metric"><span><Gauge size={14} aria-hidden="true" />{t('common.outputSpeed.label')}</span><strong><CodexOutputSpeed event={event} t={t} hideLabel /></strong></div>
           {event.inputTextCharacters != null && <div className="codex-request-metric" title={t('codex.apiService.logs.inputTextCharactersHint')}>
-            <span>{t('codex.apiService.logs.inputTextCharacters')}</span><strong>{event.inputTextCharacters.toLocaleString()}</strong>
+            <span>{t('codex.apiService.logs.inputTextCharacters')}</span><strong>{event.inputTextCharacters.toLocaleString(uiLocale())}</strong>
           </div>}
         </div>
         <p className="codex-request-diagnostics-hint codex-request-detail-explanation"><Info size={14} aria-hidden="true" /><span>{t('codex.requestDiagnostics.firstResponseHint')}</span></p>
@@ -214,7 +215,7 @@ export function CodexRequestDetailModal({ event, accountDisplayNames = new Map()
                       : attempt.status != null && attempt.status >= 100 && attempt.status <= 599 && <span>HTTP {attempt.status}</span>}
                     <span className="codex-request-attempt-latency"><Clock3 size={12} aria-hidden="true" />{attempt.latencyMs} ms</span>
                   </div>
-                  {attempt.startedAtMs > 0 && <time dateTime={new Date(attempt.startedAtMs).toISOString()}>{new Date(attempt.startedAtMs).toLocaleString()}</time>}
+                  {attempt.startedAtMs > 0 && <time dateTime={new Date(attempt.startedAtMs).toISOString()}>{new Date(attempt.startedAtMs).toLocaleString(uiLocale())}</time>}
                   {attempt.failurePhase && <p className="codex-request-attempt-error">{t(requestDiagnosticPhaseKey(attempt.failurePhase))}</p>}
                   {attempt.errorMessage && <p className="codex-request-attempt-error">{attempt.errorMessage}</p>}
                   {attempt.responsesHistoryRejection && <CodexHistoryRejectionTrace

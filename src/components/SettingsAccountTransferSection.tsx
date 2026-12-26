@@ -1,3 +1,4 @@
+import { uiLocale } from '../utils/locale';
 import {
   ChangeEvent,
   Dispatch,
@@ -1285,7 +1286,7 @@ export function SettingsAccountTransferSection({
     if (!Number.isFinite(date.getTime())) {
       return t('settings.transfer.backup.lastRunNever');
     }
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(uiLocale(), {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

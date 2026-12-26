@@ -1,3 +1,4 @@
+import { uiLocale } from '../utils/locale';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
 import { useLogContentFilter } from '../hooks/useLogContentFilter';
 import type { LogLevelFilter } from '../utils/logContentFilter';
@@ -73,7 +74,7 @@ export function LogViewerModal({ open, onClose }: LogViewerModalProps) {
     if (Number.isNaN(date.getTime())) {
       return '-';
     }
-    return date.toLocaleString();
+    return date.toLocaleString(uiLocale());
   }, [snapshot?.modified_at_ms]);
 
   const filtered = useLogContentFilter(open, {

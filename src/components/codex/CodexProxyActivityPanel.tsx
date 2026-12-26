@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, Download, Pause, Play, Trash2, TriangleAlert } from 'lucide-react';
@@ -102,7 +103,7 @@ export function CodexProxyActivityPanel({ accountId, probeResult, inModal = fals
     </div>
     {view === 'logs' ? <ol className="codex-proxy-activity-list" aria-label={t('codex.proxy.activity.logs')}>
       {logs.map((entry) => <li key={entry.id} className={entry.errorCode ? 'is-error' : ''}>
-        <time dateTime={new Date(entry.timestamp).toISOString()}>{new Date(entry.timestamp).toLocaleTimeString()}</time>
+        <time dateTime={new Date(entry.timestamp).toISOString()}>{new Date(entry.timestamp).toLocaleTimeString(uiLocale())}</time>
         <span className="codex-proxy-activity-pill">{t(`codex.proxy.activity.channel_${entry.channel}`)}</span>
         {entry.network && <span className="codex-proxy-activity-pill">{entry.network}</span>}
         <strong>{entry.target || (entry.errorCode ? t(proxyErrorKey(entry.errorCode, 'probeFailed')) : '—')}</strong>
@@ -111,7 +112,7 @@ export function CodexProxyActivityPanel({ accountId, probeResult, inModal = fals
       {!logs.length && <li className="codex-proxy-activity-empty">{t(snapshot?.enabled ? 'codex.proxy.activity.empty' : 'codex.proxy.activity.off')}</li>}
     </ol> : <ol className="codex-proxy-activity-list" aria-label={t('codex.proxy.activity.connections')}>
       {connections.map((entry) => <li key={entry.id}>
-        <time>{entry.startedAt ? new Date(entry.startedAt).toLocaleTimeString() : '—'}</time>
+        <time>{entry.startedAt ? new Date(entry.startedAt).toLocaleTimeString(uiLocale()) : '—'}</time>
         <span className="codex-proxy-activity-pill">{t(`codex.proxy.activity.channel_${entry.channel}`)}</span>
         {entry.network && <span className="codex-proxy-activity-pill">{entry.network.toUpperCase()}</span>}
         <strong>{entry.target}</strong><small>{entry.rule || '—'} → {entry.chains.join(' → ') || '—'}</small>

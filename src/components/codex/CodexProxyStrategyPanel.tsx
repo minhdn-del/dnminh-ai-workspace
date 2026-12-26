@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -88,7 +89,7 @@ export function CodexProxyStrategyPanel({ sources, busy, onCatalog, onRemoved }:
           {originRemoved > 0 && <p className="codex-strategy-warning" role="status">
             <TriangleAlert size={13} aria-hidden="true" />{t('codex.proxy.catalog.strategyMemberOriginRemoved', { count: originRemoved })}</p>}
           <div className="codex-strategy-card-meta">
-            <span>{t('codex.proxy.catalog.updatedAt', { time: new Date(strategy.updatedAt).toLocaleString() })}</span>
+            <span>{t('codex.proxy.catalog.updatedAt', { time: new Date(strategy.updatedAt).toLocaleString(uiLocale()) })}</span>
             {strategy.error && <span className="codex-strategy-error" role="alert">{t(strategyErrorKey(strategy.error))}</span>}
           </div>
         </li>;

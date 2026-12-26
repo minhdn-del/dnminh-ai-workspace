@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -79,7 +80,7 @@ function draftFromForm(form: FormState): SshServerDraft {
 
 function formatSyncTime(timestamp?: number) {
   if (!timestamp) return '';
-  return new Date(timestamp * 1000).toLocaleString();
+  return new Date(timestamp * 1000).toLocaleString(uiLocale());
 }
 
 interface CodexSshServersPanelProps {

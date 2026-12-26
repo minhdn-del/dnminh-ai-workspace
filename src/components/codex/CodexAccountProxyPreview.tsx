@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Activity, ArrowRight, Clock3, RefreshCw, ShieldCheck, X } from 'lucide-react';
@@ -159,7 +160,7 @@ export function CodexAccountProxyPreview({ account, displayName, onClose, onMana
             <h3><Clock3 size={17} />{t('codex.proxy.sessionHistory')}<span>{data.history.length}</span></h3>
             <p>{t('codex.proxy.sessionHistoryHint')}</p>
             <ol className="codex-proxy-preview-timeline" tabIndex={0} aria-label={t('codex.proxy.sessionHistory')}>{data.history.map((entry, index) => <li key={`${entry.timestamp}-${index}`}>
-              <time dateTime={new Date(entry.timestamp).toISOString()}>{new Date(entry.timestamp).toLocaleTimeString()}</time>
+              <time dateTime={new Date(entry.timestamp).toISOString()}>{new Date(entry.timestamp).toLocaleTimeString(uiLocale())}</time>
               <div>{proxyRuntimeChanges(entry.status, data.history[index + 1]?.status, desktopOnly).map((row) => <div className="codex-proxy-preview-change" key={row.kind}>
                 <span>{t(proxyRuntimeLabelKey(row.kind))}<b>{row.state ? t(`codex.proxy.runtime_${row.state}`) : '—'}</b></span>
                 {row.node && <small>{row.node}</small>}{row.port && <CodexProxyRuntimePort row={row} />}
@@ -179,7 +180,7 @@ export function CodexAccountProxyPreview({ account, displayName, onClose, onMana
                 : <ol className="codex-proxy-preview-requests" tabIndex={0} aria-label={t('codex.proxy.recentTitle')}>{data.requests.map((request, index) => <li key={`${request.timestamp}-${index}`}>
                   <div><strong>{request.modelId || t('codex.proxy.recentUnknownModel')}</strong><span className={request.success ? 'is-success' : 'is-failure'}>
                     {t(request.success ? 'codex.proxy.recentSuccess' : 'codex.proxy.recentFailure')}{request.httpStatus ? ` · HTTP ${request.httpStatus}` : ''}</span></div>
-                  <small><time dateTime={new Date(request.timestamp).toISOString()}>{new Date(request.timestamp).toLocaleString()}</time><span>{Math.max(0, request.latencyMs)} ms</span></small>
+                  <small><time dateTime={new Date(request.timestamp).toISOString()}>{new Date(request.timestamp).toLocaleString(uiLocale())}</time><span>{Math.max(0, request.latencyMs)} ms</span></small>
                 </li>)}</ol>}
             </> : <CodexProxyActivityPreview accountId={account.id} onManage={onManage} />}
           </section>

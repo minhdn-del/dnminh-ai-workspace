@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useCodexProxyTargets } from './useCodexProxyTargets';
 import { ChevronRight, RefreshCw, Shield, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -48,16 +49,16 @@ function ProxyCard({ account: sourceAccount, detailed }: { account: CodexAccount
             {detailed && <small>{t('codex.proxy.currentNode')}</small>}<strong>{node.name}</strong>
           </span>
           <span className={`codex-account-proxy-card-latency${node.selection?.delayMs != null && node.selection?.checkedAt != null ? ' is-measured' : ''}`} title={node.selection?.checkedAt != null
-            ? `${t('codex.proxy.latencyCheckedAt')}: ${new Date(node.selection.checkedAt).toLocaleString()}`
+            ? `${t('codex.proxy.latencyCheckedAt')}: ${new Date(node.selection.checkedAt).toLocaleString(uiLocale())}`
             : t('codex.proxy.latencyPending')}>
             {latency(node.selection?.delayMs, node.selection?.checkedAt)}
           </span>
           {detailed && nodes.length > 1 && <small>{node.kinds.map((kind) => t(proxyRuntimeLabelKey(kind))).join(' · ')}</small>}
           {detailed && node.selection?.checkedAt != null && <small className="codex-account-proxy-card-checked"
-            title={`${t('codex.proxy.latencyCheckedAt')}: ${new Date(node.selection.checkedAt).toLocaleString()}`}>
+            title={`${t('codex.proxy.latencyCheckedAt')}: ${new Date(node.selection.checkedAt).toLocaleString(uiLocale())}`}>
             {t('codex.proxy.latencyCheckedAt')}
             <time dateTime={new Date(node.selection.checkedAt).toISOString()}>
-              {new Date(node.selection.checkedAt).toLocaleString(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+              {new Date(node.selection.checkedAt).toLocaleString(uiLocale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
             </time>
           </small>}
         </span>) : configured ? <span className="codex-account-proxy-card-node">
@@ -86,8 +87,8 @@ function ProxyCard({ account: sourceAccount, detailed }: { account: CodexAccount
           </span>
           {latest && <span className="codex-account-proxy-card-request-meta">
             <span title={latest.modelId}>{latest.modelId || t('codex.proxy.recentUnknownModel')}</span>
-            <time dateTime={new Date(latest.timestamp).toISOString()} title={new Date(latest.timestamp).toLocaleString()}>
-              {new Date(latest.timestamp).toLocaleString(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+            <time dateTime={new Date(latest.timestamp).toISOString()} title={new Date(latest.timestamp).toLocaleString(uiLocale())}>
+              {new Date(latest.timestamp).toLocaleString(uiLocale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
             </time>
           </span>}
         </span>

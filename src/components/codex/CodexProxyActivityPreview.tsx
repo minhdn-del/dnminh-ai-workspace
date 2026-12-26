@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Play, Pause } from 'lucide-react';
 import { proxyErrorKey } from '../../services/codexAccountProxyService';
@@ -23,7 +24,7 @@ export function CodexProxyActivityPreview({ accountId, onManage }: { accountId: 
         <div><strong>{entry.target || (entry.errorCode ? t(proxyErrorKey(entry.errorCode, 'probeFailed')) : '—')}</strong>
           <span>{entry.network || entry.level}</span></div>
         <small><span>{t(`codex.proxy.activity.channel_${entry.channel}`)} · {entry.rule || '—'} → {entry.outbound || '—'}</span>
-          <time dateTime={new Date(entry.timestamp).toISOString()}>{new Date(entry.timestamp).toLocaleTimeString()}</time></small>
+          <time dateTime={new Date(entry.timestamp).toISOString()}>{new Date(entry.timestamp).toLocaleTimeString(uiLocale())}</time></small>
       </li>)}
       {!snapshot?.logs.length && <li className="codex-proxy-preview-empty">{t(activity.loading && !snapshot ? 'common.loading' : !snapshot?.supported ? 'codex.proxy.activity.unsupported' : snapshot.enabled ? 'codex.proxy.activity.empty' : 'codex.proxy.activity.off')}</li>}
     </ol>

@@ -1,3 +1,4 @@
+import { uiLocale } from "../../utils/locale";
 import { useDurableUiSetting } from '../../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../../utils/durableUiSettings';
 import { resolveOpenAIUsageConfig, isOpenAIOfficialUsageUrl, resolveAccountUsageBaseUrl } from "../../utils/openaiOfficialUsage";
@@ -477,7 +478,7 @@ function resolveProviderWireApi(provider: CodexModelProvider): CodexProviderWire
 }
 
 function formatDateTime(value: number): string {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(uiLocale());
 }
 
 function formatDurationMs(value?: number | null): string {

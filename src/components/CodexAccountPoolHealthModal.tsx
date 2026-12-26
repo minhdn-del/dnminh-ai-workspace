@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleAlert, Copy, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
@@ -126,7 +127,7 @@ function formatCooldown(
       defaultValue: "Mô hình {{model}} đang chờ",
     });
   }
-  const time = new Date(cooldown.nextRetryAt).toLocaleTimeString(undefined, {
+  const time = new Date(cooldown.nextRetryAt).toLocaleTimeString(uiLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   });

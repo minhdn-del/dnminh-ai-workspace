@@ -1,3 +1,4 @@
+import { uiLocale } from './locale';
 import type { CodexApiKeyBudget, CodexApiKeyBudgetUsage, CodexBudgetPeriod } from '../types/codexRemoteService';
 
 export interface CodexKeyBudgetDraft {
@@ -43,6 +44,6 @@ export function budgetCurrentUsed(policy: CodexApiKeyBudget, usage?: CodexApiKey
   const bucket = usage?.[policy.period];
   return bucket?.start === budgetPeriodStart(policy.period, now) ? bucket.usedMicrousd : 0;
 }
-export const formatBudgetUsd = (microusd: number) => new Intl.NumberFormat(undefined, {
+export const formatBudgetUsd = (microusd: number) => new Intl.NumberFormat(uiLocale(), {
   style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: microusd > 0 && microusd < 10_000 ? 6 : 2,
 }).format(microusd / 1_000_000);

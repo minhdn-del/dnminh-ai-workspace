@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { useCodexCountryProgress } from './useCodexCountryProgress';
 import { countryProgressLines } from '../utils/codexCountryProgress';
 import { codexCountryErrorKey, codexCountryErrorValues } from '../utils/codexProxyCountry';
@@ -412,7 +413,7 @@ export function CodexInstanceLaunchProgressModal() {
         ? Math.floor(diffSeconds / divisor)
         : Math.max(1, Math.ceil(diffSeconds / divisor));
     return t("codex.switchProgress.detail.expiresAt", {
-      time: new Date(expiresAt * 1000).toLocaleString(),
+      time: new Date(expiresAt * 1000).toLocaleString(uiLocale()),
       relative: relativeTime.format(relativeValue, unit),
     });
   };
@@ -974,7 +975,7 @@ export function CodexInstanceLaunchProgressModal() {
                     {t("codex.switchAuth.accessTokenExpiry", {
                       time: new Date(
                         authFailure.accessTokenExpiresAt * 1000,
-                      ).toLocaleString(),
+                      ).toLocaleString(uiLocale()),
                     })}
                   </div>
                 )}

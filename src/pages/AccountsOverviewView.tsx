@@ -1,3 +1,4 @@
+import { quotaWindowText } from '../utils/locale';
 import { useState } from 'react';
 import { AccountRecycleBinModal } from '../components/AccountRecycleBinModal';
 import { AccountRecycleJob } from '../components/AccountRecycleJob';
@@ -20,6 +21,8 @@ import { AntigravityCommonSettings } from '../components/antigravity/Antigravity
 import { AntigravityTokenUsageSummary } from '../components/antigravity/AntigravityTokenUsageSummary';
 import { FileCorruptedModal } from '../components/FileCorruptedModal';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
+import { HeadingActions } from '../components/layout/HeadingActions';
+import { Button } from '../ui';
 import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { PlatformQuotaHistoryButton } from '../components/PlatformQuotaHistoryButton';
 import { MultiSelectFilterDropdown } from '../components/MultiSelectFilterDropdown';
@@ -377,14 +380,9 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           </div>
 
           <div className="toolbar-right">
-            <button
-              className="btn btn-primary icon-only"
-              onClick={() => openAddModal('oauth')}
-              title={t('accounts.addAccount')}
-              aria-label={t('accounts.addAccount')}
-            >
-              <Plus size={14} />
-            </button>
+            <HeadingActions>
+              <Button variant="primary" onClick={() => openAddModal('oauth')}><Plus size={17} />{t('accounts.addAccount')}</Button>
+            </HeadingActions>
             <button
               className="btn btn-secondary icon-only"
               onClick={handleRefreshAll}
@@ -1043,7 +1041,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                                   className="codex-custom-sort-quota"
                                   title={item.stale ? t('common.shared.quota.cachedRefreshFailed') : undefined}
                                 >
-                                  <span>{item.label}:</span>
+                                  <span>{quotaWindowText(item.label)}:</span>
                                   <strong className={getQuotaClass(item.percentage)}>
                                     {item.percentage}%
                                   </strong>
@@ -1458,7 +1456,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                       <div className="quota-list">
                         {quotaDisplayItems.map((item) => (
                           <div key={item.key} className="quota-card">
-                            <h4>{item.label}</h4>
+                            <h4>{quotaWindowText(item.label)}</h4>
                             <div className="quota-value-row">
                               <span
                                 className={`quota-value ${getQuotaClass(item.percentage)}`}

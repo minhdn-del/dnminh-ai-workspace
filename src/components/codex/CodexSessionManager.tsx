@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useDurableUiSetting } from '../../hooks/useDurableUiSetting';
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -134,7 +135,7 @@ function formatLargeNumber(value: number): string {
   if (value >= 1_000) {
     return `${(value / 1_000).toFixed(1)}K`;
   }
-  return value.toLocaleString();
+  return value.toLocaleString(uiLocale());
 }
 
 function formatTokenStats(stats?: CodexSessionTokenStats): string {

@@ -1,3 +1,4 @@
+import { uiLocale } from '../utils/locale';
 import type { Account } from '../types/account';
 import { previewDurableUiSetting, readDurableUiSetting } from '../utils/durableUiSettings';
 import type { AccountFilterType } from '../utils/accountFilters';
@@ -125,7 +126,7 @@ export function getAntigravityAccountNoteTitle(account: Account, fallback: strin
 export function formatAntigravityMailPreviewTime(timestamp: number): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(uiLocale(), {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
   }).format(date);
 }

@@ -1,3 +1,4 @@
+import { uiLocale } from "../../utils/locale";
 import {
   ChevronDown,
   GripVertical,
@@ -931,7 +932,7 @@ export function CodexExperimentalModelEditor({
     }
     if (value === 1_000_000) return "1M";
     if (value % 1_000 === 0) return `${value / 1_000}K`;
-    return value.toLocaleString();
+    return value.toLocaleString(uiLocale());
   };
 
   const contextLabel = (model: CodexExperimentalModelDefinition) => {

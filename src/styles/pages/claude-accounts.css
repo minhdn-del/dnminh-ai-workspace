@@ -455,28 +455,6 @@
   opacity: 1;
 }
 
-.claude-accounts-page .toolbar .btn.icon-only {
-  width: 32px;
-  min-height: 32px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 10px;
-}
-
-.claude-accounts-page .toolbar .btn.icon-only svg {
-  width: 14px;
-  height: 14px;
-}
-
-.claude-accounts-page .toolbar > .toolbar-left {
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.claude-accounts-page .toolbar > .toolbar-right {
-  max-width: 100%;
-}
-
 .claude-accounts-page .tag-filter {
   position: relative;
   flex-shrink: 0;
@@ -713,32 +691,6 @@
 .claude-accounts-page .tag-pill.more {
   background: transparent;
   border: 1px dashed var(--border);
-}
-
-.claude-accounts-page .view-switcher {
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  padding: 2px;
-  gap: 4px;
-  height: 32px;
-  border-radius: 10px;
-}
-
-.claude-accounts-page .view-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.claude-accounts-page .view-btn.active {
-  background: var(--gradient-primary);
-  color: var(--on-primary);
-  box-shadow: 0 6px 14px rgba(8, 2, 34, 0.3);
-}
-
-.claude-accounts-page .search-box {
-  width: clamp(120px, 11vw, 160px);
-  flex-shrink: 0;
 }
 
 .claude-accounts-page .account-table-container {

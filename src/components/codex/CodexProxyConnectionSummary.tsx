@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import type { Ref } from 'react';
 import { ArrowLeftRight, Gauge, RefreshCw, Server } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -49,13 +50,13 @@ export function CodexProxyConnectionSummary({ account, status, failed, onSwitch,
         {nodes.length ? nodes.map(({ name, kinds, selection }) => <div className="codex-proxy-preview-current-node" key={name}>
           <strong>{name}</strong>
           <span className="codex-proxy-preview-current-latency" title={selection?.checkedAt != null
-            ? `${t('codex.proxy.latencyCheckedAt')}: ${new Date(selection.checkedAt).toLocaleString()}` : undefined}>
+            ? `${t('codex.proxy.latencyCheckedAt')}: ${new Date(selection.checkedAt).toLocaleString(uiLocale())}` : undefined}>
             {selection?.delayMs != null && selection.checkedAt != null ? `${selection.delayMs} ms`
               : t(selection?.checkedAt != null ? 'common.failed' : 'codex.proxy.latencyPending')}
           </span>
           {nodes.length > 1 && <small>{kinds.map((kind) => t(proxyRuntimeLabelKey(kind))).join(' · ')}</small>}
           {selection?.checkedAt != null && <small className="codex-proxy-preview-current-checked">
-            {t('codex.proxy.latencyCheckedAt')}: <time dateTime={new Date(selection.checkedAt).toISOString()}>{new Date(selection.checkedAt).toLocaleString()}</time>
+            {t('codex.proxy.latencyCheckedAt')}: <time dateTime={new Date(selection.checkedAt).toISOString()}>{new Date(selection.checkedAt).toLocaleString(uiLocale())}</time>
           </small>}
         </div>) : <span className="codex-proxy-preview-current-empty">{t(failed ? 'codex.proxy.runtimeUnavailable'
           : !status ? 'codex.proxy.runtimeLoading' : 'codex.proxy.noCurrentNode')}</span>}

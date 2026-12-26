@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { Fragment, useState } from 'react';
 import type { TFunction } from 'i18next';
 import type { CodexRemoteKeyRequests as RequestPage } from '../../types/codexRemoteService';
@@ -5,7 +6,7 @@ import { formatBudgetUsd } from '../../utils/codexKeyBudget';
 
 export function CodexRemoteKeyRequests({ data, loading, t }: { data?: RequestPage; loading: boolean; t: TFunction }) {
   const [expanded, setExpanded] = useState<number | null>(null);
-  const number = (value: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  const number = (value: number) => new Intl.NumberFormat(uiLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value);
   const duration = (value: number | null) => value == null ? '—' : `${(value / 1000).toFixed(2)}s`;
   const outcomeKey = { success: 'success', failed: 'failed', canceled: 'cancelled', incomplete: 'incomplete', timeout: '' };
   return <div className="codex-remote-log-table" aria-busy={loading}>
@@ -17,7 +18,7 @@ export function CodexRemoteKeyRequests({ data, loading, t }: { data?: RequestPag
       <tbody>
         {(data?.items ?? []).map(row => <Fragment key={row.id}>
           <tr>
-            <td>{new Date(row.timestamp).toLocaleString(undefined, { timeZone: 'UTC', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
+            <td>{new Date(row.timestamp).toLocaleString(uiLocale(), { timeZone: 'UTC', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
             <td><code>{row.model || '—'}</code>{row.kind === 'image_generation' || row.kind === 'image_edit'
               ? <div>{t(`codex.localAccess.requestKind.${row.kind === 'image_generation' ? 'imageGeneration' : 'imageEdit'}`)}</div> : null}</td>
             <td>{row.outcome === 'timeout' ? t('common.apiBudget.timeout') : t(`common.codexUsage.${outcomeKey[row.outcome]}`)}</td>

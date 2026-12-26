@@ -72,9 +72,6 @@
 @container (max-width:460px) {
   .dh .dh-pane .ws-usage>button {font-size:12px;padding:3px 2px;gap:6px}
   .dh .dh-pane .dh-limit progress {display:none}
-  .dh .dh-bar .dh-buttons {flex-wrap:wrap;gap:2px}
-  .dh .dh-bar .dh-buttons button {padding-inline:6px;font-size:12px}
-  .dh .dh-bar .outlined span {display:none}
   .dh .dh-pane .tm-low {font-size:12px}
 }
 

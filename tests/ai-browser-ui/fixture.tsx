@@ -15,6 +15,7 @@ import { startProgress } from '../../src/pages/agentHub/activity';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AiBrowserPage } from '../../src/pages/AiBrowserPage';
+import { HeadingSlot } from '../../src/components/layout/HeadingActions';
 import { QuickSearch } from '../../src/components/layout/QuickSearch';
 import { CloseConfirmDialog } from '../../src/components/CloseConfirmDialog';
 import { CodexChatGptProfileAction } from '../../src/components/codex/CodexChatGptProfileAction';
@@ -868,6 +869,7 @@ function FixtureApp() {
   const [visible, setVisible] = useState(true);
   const [closeVisible, setCloseVisible] = useState(false);
   const [linkVisible, setLinkVisible] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   setPageVisible = setVisible;
   setCloseDialogVisible = setCloseVisible;
   setLinkPageVisible = setLinkVisible;
@@ -878,9 +880,9 @@ function FixtureApp() {
     window.addEventListener('app-request-navigate', navigate);
     return () => window.removeEventListener('app-request-navigate', navigate);
   }, []);
-  return <div className="fixture-shell"><div className="fixture-search"><QuickSearch onGo={(place) => {document.body.dataset.navigated = place.page;}} onOpenSession={() => {}} onOpenLogViewer={() => {}} /></div>{linkVisible
+  return <div className="fixture-shell"><div className="fixture-search"><QuickSearch onGo={(place) => {document.body.dataset.navigated = place.page;}} onOpenSession={() => {}} onOpenLogViewer={() => {}} /></div><div className="ai-browser-header" ref={setSlot} /><HeadingSlot.Provider value={slot}>{linkVisible
     ? <section className="fixture-codex-links"><h2>Tài khoản Codex minh họa</h2><CodexChatGptProfileAction accountId="fixture-codex-account" email="codex-fixture@example.invalid" className="btn btn-secondary" /></section>
-    : visible && <AiBrowserPage />}{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
+    : visible && <AiBrowserPage />}</HeadingSlot.Provider>{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
 }
 
 void i18n.use(initReactI18next).init({

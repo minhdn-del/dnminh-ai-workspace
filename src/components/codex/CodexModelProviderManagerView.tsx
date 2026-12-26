@@ -1,3 +1,4 @@
+import { uiLocale } from "../../utils/locale";
 import { canShowCodexProviderBalance } from "../../utils/codexDeepSeekAccess";
 import { ModelProviderUsagePanel } from "../model-provider/ModelProviderUsagePanel";
 import { presentNewApiQuota, resolveNewApiQuotaSnapshot } from "../../services/modelProviderUsageService";
@@ -672,7 +673,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         )}
                         <span className="quota-reset">
                           {newApiQuota.expiresAt != null && newApiQuota.expiresAt > 0
-                            ? `${t("codex.modelProviders.usage.fields.expiresAt", "Hết hạn")} ${new Date(newApiQuota.expiresAt * 1000).toLocaleDateString()}`
+                            ? `${t("codex.modelProviders.usage.fields.expiresAt", "Hết hạn")} ${new Date(newApiQuota.expiresAt * 1000).toLocaleDateString(uiLocale())}`
                             : t("dashboard.noData", "Không có dữ liệu")}
                         </span>
                       </div>
@@ -685,7 +686,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 </div>}
                 <div className="codex-card-bottom">
                   <span className="card-date">
-                    {new Date(provider.updatedAt || provider.createdAt).toLocaleString()}
+                    {new Date(provider.updatedAt || provider.createdAt).toLocaleString(uiLocale())}
                   </span>
                   <button
                     type="button"

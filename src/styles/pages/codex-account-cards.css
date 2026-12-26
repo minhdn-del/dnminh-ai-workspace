@@ -1731,12 +1731,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 /* Keep navigation scrolling within its tab rail, not the whole page. */
 
-.codex-accounts-page .toolbar-left {
-  flex: 1 1 480px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
 .codex-accounts-page .toolbar-left > .tag-filter {
   max-width: 100%;
 }
@@ -2064,19 +2058,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   opacity: 1;
 }
 
-.codex-accounts-page .toolbar .btn.icon-only {
-  width: 32px;
-  min-height: 32px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 10px;
-}
-
-.codex-accounts-page .toolbar .btn.icon-only svg {
-  width: 14px;
-  height: 14px;
-}
-
 .codex-accounts-page .tag-filter {
   position: relative;
   flex-shrink: 0;
@@ -2378,32 +2359,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 6px;
-}
-
-.codex-accounts-page .view-switcher {
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  padding: 2px;
-  gap: 4px;
-  height: 32px;
-  border-radius: 10px;
-}
-
-.codex-accounts-page .view-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-
-.codex-accounts-page .view-btn.active {
-  background: var(--gradient-primary);
-  color: var(--on-primary);
-  box-shadow: 0 6px 14px rgba(8, 2, 34, 0.3);
-}
-
-.codex-accounts-page .search-box {
-  width: clamp(160px, 16vw, 240px);
-  flex-shrink: 0;
 }
 
 .codex-accounts-page .account-table-container {

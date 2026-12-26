@@ -1,3 +1,4 @@
+import { uiLocale } from "../../utils/locale";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { CodexLocalAccessStatsWindow } from "../../types/codexLocalAccess";
@@ -26,7 +27,7 @@ const PLOT = { left: 58, right: 18, top: 28, bottom: 58 };
 function formatCost(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return "$0";
   if (value < 0.01) return `$${value.toFixed(4)}`;
-  return `$${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  return `$${value.toLocaleString(uiLocale(), { maximumFractionDigits: 2 })}`;
 }
 
 function formatMetricValue(value: number, metric: UsageTrendMetric, lang: string): string {

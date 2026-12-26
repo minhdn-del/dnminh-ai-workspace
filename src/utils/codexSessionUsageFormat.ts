@@ -1,5 +1,6 @@
+import { uiLocale } from './locale';
 export function formatSessionUsageCount(value: number): string {
-  return Math.max(0, value || 0).toLocaleString();
+  return Math.max(0, value || 0).toLocaleString(uiLocale());
 }
 
 /** Compact token count with K/M/B suffixes and the selected language's decimal mark. */

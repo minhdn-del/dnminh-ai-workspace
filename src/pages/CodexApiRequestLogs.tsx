@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { resolveCodexAccountReferenceDisplayName } from "../utils/codexAccountDisplayName";
 import { useEffect, useState } from "react";
 import { useDurableUiSetting } from "../hooks/useDurableUiSetting";
@@ -528,7 +529,7 @@ export function CodexApiRequestLogs(props: Props) {
                             {event.inputTextCharacters != null && (
                               <span title={t("codex.apiService.logs.inputTextCharactersHint")}>
                                 <span className="codex-request-log-label">{t("codex.apiService.logs.inputTextCharacters")}</span>
-                                <span className="codex-request-log-token-value">{event.inputTextCharacters.toLocaleString()}</span>
+                                <span className="codex-request-log-token-value">{event.inputTextCharacters.toLocaleString(uiLocale())}</span>
                               </span>
                             )}
                             {event.totalTokens >= requestLogTokenThreshold && (

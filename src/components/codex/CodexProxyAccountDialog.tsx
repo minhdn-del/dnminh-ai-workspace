@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -154,7 +155,7 @@ export function CodexProxyAccountDialog({ accountId, initialTab, initialMode, on
         {editor.result && <output className="codex-proxy-check-result" aria-live="polite"><ShieldCheck size={18} /><div>
           <strong>{t('codex.proxy.testPassed')}</strong><span>{editor.result.protocol} · {editor.result.ip} · {editor.result.latencyMs} ms</span>
           {editor.resultScope === 'selection' && <span>{t('codex.proxy.draftTested')}</span>}
-          <time dateTime={new Date(editor.result.checkedAt).toISOString()}>{new Date(editor.result.checkedAt).toLocaleString()}</time></div></output>}
+          <time dateTime={new Date(editor.result.checkedAt).toISOString()}>{new Date(editor.result.checkedAt).toLocaleString(uiLocale())}</time></div></output>}
         {(tab === 'details' || mode === 'independent') && <p className="codex-proxy-page-note">{t('codex.proxy.testNotice')}</p>}
         {tab === 'details' && <div className="codex-proxy-tun-notice" role="note"><TriangleAlert size={17} /><p>{t('codex.proxy.catalog.tunNotice')}</p></div>}
       </div>

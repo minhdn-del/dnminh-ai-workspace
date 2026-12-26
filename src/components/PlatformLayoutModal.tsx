@@ -1,3 +1,4 @@
+import { uiLocale } from '../utils/locale';
 import { hydrateDurableUiSettings } from '../utils/durableUiSettings';
 import {
   ChangeEvent,
@@ -93,11 +94,11 @@ function createCustomIconId() {
 
 function normalizeCustomIconName(fileName?: string) {
   if (!fileName) {
-    return `Custom ${new Date().toLocaleDateString()}`;
+    return `Custom ${new Date().toLocaleDateString(uiLocale())}`;
   }
   const trimmed = fileName.trim();
   if (!trimmed) {
-    return `Custom ${new Date().toLocaleDateString()}`;
+    return `Custom ${new Date().toLocaleDateString(uiLocale())}`;
   }
   return trimmed;
 }

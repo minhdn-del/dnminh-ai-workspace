@@ -20,6 +20,8 @@ import { CodexLocalAccessModal } from "../components/CodexLocalAccessModal";
 import { CodexInstanceGatewaysModal } from "../components/CodexInstanceGatewaysModal";
 import { CodexAccountPoolHealthModal } from "../components/CodexAccountPoolHealthModal";
 import { isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexChatCompletionsApiKeyAccount } from "../types/codex";
+import { HeadingActions } from "../components/layout/HeadingActions";
+import { Button } from "../ui";
 import { QuickSettingsPopover } from "../components/QuickSettingsPopover";
 import { MultiSelectFilterDropdown } from "../components/MultiSelectFilterDropdown";
 import { SingleSelectFilterDropdown } from "../components/SingleSelectFilterDropdown";
@@ -576,13 +578,11 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               )}
             </div>
             <div className="toolbar-right">
-              <button
-                className="btn btn-primary icon-only"
-                onClick={() => openCodexAddModal("tempLogin")}
-                title={t("common.shared.addAccount", "Thêm tài khoản")}
-              >
-                <Plus size={14} />
-              </button>
+              <HeadingActions>
+                <Button variant="primary" onClick={() => openCodexAddModal("tempLogin")}>
+                  <Plus size={17} />{t("common.shared.addAccount", "Thêm tài khoản")}
+                </Button>
+              </HeadingActions>
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => { void planOverview.reload(); handleRefreshAll(); }}

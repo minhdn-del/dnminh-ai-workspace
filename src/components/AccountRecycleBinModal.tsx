@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -151,7 +152,7 @@ export function AccountRecycleBinModal({ platform = 'codex', onClose, onRestored
                   <div className="account-recycle-bin-account">
                     <div className="account-recycle-bin-identity"><strong title={name(account)}>{name(account)}</strong>
                     {plan(account)}</div>
-                    <small>{t('common.recycleBin.deletedAt', { time: new Date(account.deleted_at * 1000).toLocaleString() })}</small>
+                    <small>{t('common.recycleBin.deletedAt', { time: new Date(account.deleted_at * 1000).toLocaleString(uiLocale()) })}</small>
                   </div>
                   <div className="account-recycle-bin-actions">
                     <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void execute(() => service.restoreRecycledAccount(platform, account.id), [account.id], true)}><RotateCcw size={14} />{t('common.recycleBin.restore')}</button>

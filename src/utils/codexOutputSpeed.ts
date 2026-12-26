@@ -1,3 +1,4 @@
+import { uiLocale } from './locale';
 import type { CodexLocalAccessUsageEvent } from '../types/codexLocalAccess';
 
 export type OutputSpeedSample = Pick<CodexLocalAccessUsageEvent,
@@ -48,7 +49,7 @@ export function aggregateOutputSpeed(events: readonly OutputSpeedSample[]): { to
 
 export function formatOutputSpeed(value: number | null): string | null {
   if (value == null || !Number.isFinite(value) || value <= 0) return null;
-  if (value >= 1) return Math.round(value).toLocaleString();
+  if (value >= 1) return Math.round(value).toLocaleString(uiLocale());
   // Preserve a positive measurement without rounding a small rate down to zero.
   return value < 0.1 ? '< 0.1' : value.toFixed(1);
 }

@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import type { TFunction } from 'i18next';
 import type { CodexAccount } from '../../types/codex';
 import { useCodexRelayBalanceDisabled } from '../../hooks/useCodexRelayBalanceDisabled';
@@ -13,7 +14,7 @@ export function CodexServiceProviderQuotaRows({ accounts, t }: { accounts: reado
       <span
         key={`provider-quota:${row.id}`}
         title={row.observedAt == null ? undefined : t('common.shared.quota.lastSuccessfulQuery', {
-          time: new Date(row.observedAt * 1000).toLocaleString(),
+          time: new Date(row.observedAt * 1000).toLocaleString(uiLocale()),
         })}
       >
         {row.name} · {formatCodexProviderQuota(row, t)}

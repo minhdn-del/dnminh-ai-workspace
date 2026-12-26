@@ -692,7 +692,7 @@ async function run() {
   assert.equal(await ev("document.querySelectorAll('.dn-rich ol li').length"),2);
   result.chatMarkdownAndImages=true;
   await ev('window.showControl()');
-  await until("window.boardReady() && !!document.querySelector('.dh .dh-bar')", 'open Agent Hub');
+  await until("window.boardReady() && !!document.querySelector('.dh .dh-grid')", 'open Agent Hub');
   await ev("window.dispatchEvent(new KeyboardEvent('keydown',{ctrlKey:true,key:'k',cancelable:true}))");
   await until("!!document.querySelector('.l-palette__input')", 'retain global search shortcut');
   await press('Escape', 27);

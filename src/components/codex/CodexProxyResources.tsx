@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { open as chooseDirectory } from '@tauri-apps/plugin-dialog';
@@ -385,7 +386,7 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
               <div className="codex-resource-bind-controls"><button type="button" className="btn btn-secondary compact" disabled={locked || !selectionReady} onClick={() => void run('probe', async (id) => { const checked = await probeProxyCatalog(id, source.id, itemId, selections ?? {}); if (mounted.current) setResult(checked); }, true)}><Activity size={15} />{t('codex.proxy.test')}</button>
                 <button type="button" className="btn btn-primary compact" disabled={locked || !selectionReady} onClick={() => assign(source)}>{t('codex.proxy.managerResources.assign')}<ArrowRight size={14} /></button></div>
             </div>
-            {result && <output className="codex-proxy-check-result" aria-live="polite"><ShieldCheck size={18} /><div><strong>{t('codex.proxy.testPassed')}</strong><span>{result.protocol} · {result.ip} · {result.latencyMs} ms</span><time dateTime={new Date(result.checkedAt).toISOString()}>{new Date(result.checkedAt).toLocaleString()}</time></div></output>}
+            {result && <output className="codex-proxy-check-result" aria-live="polite"><ShieldCheck size={18} /><div><strong>{t('codex.proxy.testPassed')}</strong><span>{result.protocol} · {result.ip} · {result.latencyMs} ms</span><time dateTime={new Date(result.checkedAt).toISOString()}>{new Date(result.checkedAt).toLocaleString(uiLocale())}</time></div></output>}
             <details className="codex-resource-advanced" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}><summary>{t('common.advancedSettings')}</summary>
               <CodexProxyResourceNetwork key={source.id} source={source} disabled={locked}
                 saving={busy === 'network'} onSave={(network) => applyNetwork(source, network)} />

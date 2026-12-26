@@ -2494,7 +2494,7 @@
       "modelIdViewOnly": "Chỉ xem",
       "quotaPool": {
         "title": "Nhóm hạn mức",
-        "hourlyShort": "5h​",
+        "hourlyShort": "5 giờ",
         "weeklyShort": "Tuần",
         "viewFull": "Xem thống kê đầy đủ",
         "modalTitle": "Nhóm hạn mức dịch vụ API",

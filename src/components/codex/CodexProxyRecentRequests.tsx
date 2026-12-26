@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -61,7 +62,7 @@ export function CodexProxyRecentRequests({ accountId, revision, inModal = false 
           {t(request.success ? 'codex.proxy.recentSuccess' : 'codex.proxy.recentFailure')}
           {request.httpStatus ? ` · HTTP ${request.httpStatus}` : ''}
         </span>
-        <small>{Math.max(0, request.latencyMs)} ms · {new Date(request.timestamp).toLocaleString()}</small>
+        <small>{Math.max(0, request.latencyMs)} ms · {new Date(request.timestamp).toLocaleString(uiLocale())}</small>
       </li>)}</ol>}
   </section>;
 }

@@ -37,12 +37,11 @@
   font-weight: 400;
   line-height: 1.5;
 }
-.dh-bar,.dh-line,.dh-buttons,.dh-strip,.dh-tabs,.dh-account,.dh-account label {
+.dh-line,.dh-buttons,.dh-strip,.dh-tabs,.dh-account,.dh-account label {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.dh-bar,
 .dh-line,
 .dh-strip,
 .dh-account {
@@ -131,9 +130,6 @@
   .dh-grid:not(.one) {
     grid-template-columns: 100%;
     grid-auto-rows: 440px;
-  }
-  .dh-bar {
-    flex-wrap: wrap;
   }
 }
 .dh-pane {
@@ -477,13 +473,6 @@
 .dh .outlined {background:var(--ws-surface);border-color:var(--ws-line-strong)}
 
 /* ── The bar: where you are on the left, what you can do on the right ── */
-.dh .dh-bar {flex:none;min-height:52px;padding:8px 14px 8px 12px;gap:12px;border-bottom:1px solid var(--ws-line)}
-.dh .dh-bar .dh-buttons {flex:none;gap:6px}
-.dh .dh-bar .dh-buttons>button {height:32px;color:var(--ws-text-2);font-weight:500}
-.dh .dh-bar .dh-buttons>button.primary {color:var(--ws-accent-ink);font-weight:600;padding-inline:13px}
-.dh .dh-bar .outlined span {font:600 12px var(--font-sans);color:var(--ws-accent);font-variant-numeric:tabular-nums}
-.dh .dh-bar .outlined span:empty {display:none}
-.dh button.dh-icon {width:32px;padding:0}
 @keyframes ws-beat {50%{opacity:.35;transform:scale(.8)}}
 .dh .dh-note {margin:10px 14px 0;border-radius:10px;padding:9px 12px;background:var(--ws-raised);border:1px solid var(--ws-line-strong);overflow-wrap:anywhere;flex-shrink:0}
 .dh {position:relative}
@@ -518,7 +507,7 @@
 .dh .dh-title>svg, .dh .dh-title>img {width:20px!important;height:20px!important;flex:none}
 .dh .dh-title b {font-size:14px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dh .dh-title em {flex:none;font:600 12px/18px var(--font-sans);font-style:normal;margin:0;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft);color:var(--ws-accent-strong);font-variant-numeric:tabular-nums}
-.dh .dh-title small {flex:0 20 auto;font-size:12px;font-weight:400;color:var(--ws-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh .dh-title small {flex:0 20 auto;font-size:12px;font-weight:400;color:var(--ws-text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dh .dh-strip {flex:1 1 0;justify-content:flex-start;gap:2px;padding:0 0 0 6px;border:0;border-left:1px solid var(--ws-line);margin-left:4px;overflow:hidden}
 .dh .dh-strip button {gap:6px;font-size:12px;max-width:100%}
 .dh .dh-strip button:first-child {flex-shrink:1;min-width:30px}
@@ -737,19 +726,12 @@
 html[data-reduced-motion="true"] .dh * {animation:none!important}
 
 /* ── Narrow panes and small windows ── */
-@container (max-width:1240px) {
-  .dh .dh-bar .dh-buttons>button[aria-label="Chế độ xem"] {font-size:0;gap:0;width:32px;padding:0}
-}
 @container (max-width:920px) {
   /* The account line and the labels step aside before the name of the session or its folder is cut. */
   .dh .dh-title small, .dh .dh-actions .dh-export span {display:none}
 }
 @container (max-width:760px) {
   .dh .dh-strip button.dh-pin span {display:none}
-}
-@container (max-width:720px) {
-  .dh .dh-bar .dh-buttons>button:not(.primary,.ws-alert) {font-size:0;gap:0;width:32px;padding:0}
-  .dh .dh-bar .outlined span {display:none}
 }
 @container (max-width:640px) {
   .dh .dh-strip {flex:0 0 auto;overflow:visible}

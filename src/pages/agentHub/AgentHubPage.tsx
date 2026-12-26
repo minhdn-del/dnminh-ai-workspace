@@ -63,6 +63,8 @@ import {
   type Session,
 } from './hub';
 import './hub.css';
+import {Button} from '../../ui';
+import {HeadingActions} from '../../components/layout/HeadingActions';
 import {accessDetail,accessLabel,shortLeft,spent} from './workspace';
 import {effectiveAccess} from './control';
 import {Worktrees} from './Worktrees';
@@ -977,28 +979,19 @@ export default function AgentHubPage() {
   return (
     <section ref={root} className={'dh'+(start?' tm-start':'')}>
       {jump&&<Jump close={()=>setJump(false)}/>}
-      {b.view==='agents' && <div className="dh-bar">
-        <div className="dh-buttons">
-          {ready.length>1 && <button className="ws-batch" title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
-            <Send /> Gửi song song ({ready.length})
-          </button>}
-          <button className="dh-icon" title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>
-          {b.sessions.length > 1 && (
-            <button aria-label="Chế độ xem" title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Mở ' + (target.title || labelOf(target.key))}
-              onClick={() => zoom(b.focus ? '' : target.id)}>
-              {b.focus ? <LayoutGrid /> : <Maximize2 />}
-              {b.focus ? 'Lưới' : 'Tập trung'}
-            </button>
-          )}
-          <button className="outlined" onClick={openAccounts}>
-            <UsersRound />
-            Tài khoản <span title="Email Codex đã kết nối">{distinct || ''}</span>
-          </button>
-          <button className="primary" onClick={()=>{chooseRepo(undefined);showPicker(true)}}>
-            <Plus /> Mở phiên
-          </button>
-        </div>
-      </div>}
+      {b.view==='agents' && <HeadingActions>
+        {ready.length>1 && <Button title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
+          <Send size={16}/>Gửi song song ({ready.length})
+        </Button>}
+        {b.sessions.length > 1 && <Button variant="quiet" iconOnly aria-label="Chế độ xem"
+          title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Chỉ xem ' + (target.title || labelOf(target.key))} onClick={() => zoom(b.focus ? '' : target.id)}>
+          {b.focus ? <LayoutGrid size={18}/> : <Maximize2 size={18}/>}
+        </Button>}
+        <Button variant="quiet" title="Tài khoản dùng cho phiên" onClick={openAccounts}>
+          <UsersRound size={18}/><span className="ws-head__label">Tài khoản{distinct ? ' ' + distinct : ''}</span>
+        </Button>
+        <Button variant="primary" onClick={()=>{chooseRepo(undefined);showPicker(true)}}><Plus size={17}/>Mở phiên</Button>
+      </HeadingActions>}
       {b.notice && <Toast text={b.notice}/>}
       {start && <div className="tm-welcome">
         <div className="tm-orbit"><svg className="tm-map" viewBox="0 0 260 108" fill="none" aria-hidden="true">

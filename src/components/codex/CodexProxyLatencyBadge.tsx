@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { catalogErrorKey } from '../../services/codexProxyCatalogService';
@@ -20,7 +21,7 @@ export function CodexProxyLatencyBadge({ result, className = '' }: { result?: La
   if (result?.status === 'success') {
     text = tone === 'error' ? t('common.failed') : `${Math.round(result.value.latencyMs)} ms`;
     title = Number.isFinite(result.value.checkedAt)
-      ? `${text} · ${t('codex.proxy.latencyCheckedAt')} ${new Date(result.value.checkedAt).toLocaleString()}` : text;
+      ? `${text} · ${t('codex.proxy.latencyCheckedAt')} ${new Date(result.value.checkedAt).toLocaleString(uiLocale())}` : text;
   } else if (result?.status === 'error') {
     text = t(String(result.error).includes('TIMEOUT') ? 'codex.proxy.latencyTimeout' : 'common.failed');
     title = t(catalogErrorKey(result.error));

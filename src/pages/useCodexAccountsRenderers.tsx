@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { CodexChatGptProfileAction } from '../components/codex/CodexChatGptProfileAction';
 import { CodexDeviceRestrictionBadge } from "../components/codex/CodexDeviceRestrictions";
 import { formatModelProviderUsageInteger, formatModelProviderUsageTokenCount, resolveNewApiQuotaSnapshot } from "../services/modelProviderUsageService";
@@ -1153,7 +1154,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
             ? t("codex.localAccess.oauthBinding.quotaStale")
             : quotaReserveStatus.blocked ? t("codex.localAccess.oauthBinding.quotaProtected") : null,
         quotaReserveStatus.snapshotUpdatedAt
-          ? t("codex.localAccess.oauthBinding.quotaUpdated", { time: new Date(quotaReserveStatus.snapshotUpdatedAt * 1000).toLocaleTimeString() }) : null,
+          ? t("codex.localAccess.oauthBinding.quotaUpdated", { time: new Date(quotaReserveStatus.snapshotUpdatedAt * 1000).toLocaleTimeString(uiLocale()) }) : null,
       ].filter(Boolean).join(" · ") : null;
       const localAccessStatusTone = resolveCodexLocalAccessRuntimeStatus(
         localAccessCollection,

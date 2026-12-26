@@ -2,6 +2,8 @@ import { Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronR
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AiBrowserKind, AiBrowserOpenMode, AiBrowserProfile } from '../types/aiBrowser';
+import { HeadingActions } from '../components/layout/HeadingActions';
+import { Button } from '../ui';
 import { useAiBrowserStore } from '../stores/useAiBrowserStore';
 import { useEmbeddedBrowser } from '../hooks/useEmbeddedBrowser';
 import { embeddedBrowserService } from '../services/embeddedBrowserService';
@@ -122,14 +124,12 @@ export function AiBrowserPage() {
   }
 
   return <main className={`ai-browser-page${collapsed ? ' is-sidebar-collapsed' : ''}`}>
-    <header className="ai-browser-header">
-      <div className="ai-browser-header-copy">
-        <h1>{t('aiBrowser.embedded.title')}</h1><p>{t('aiBrowser.embedded.subtitle')}</p></div>
-      <button type="button" className="btn btn-primary" disabled={state.loading}
+    <HeadingActions>
+      <Button variant="primary" disabled={state.loading}
         onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}>
-        <Plus size={16} />{t('aiBrowser.addProfile')}
-      </button>
-    </header>
+        <Plus size={17} />{t('aiBrowser.addProfile')}
+      </Button>
+    </HeadingActions>
 
     {state.loadError != null && <div className="ai-browser-message is-error" role="alert">
       <span>{t(aiBrowserErrorKey(state.loadError))}</span><button type="button" className="btn btn-secondary" disabled={state.loading}

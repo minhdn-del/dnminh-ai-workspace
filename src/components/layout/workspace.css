@@ -27,6 +27,8 @@
 .ws-head h1 { font: 600 20px/26px var(--l-font-display); white-space: nowrap }
 .ws-head > .l-button--icon { margin-right: -8px }
 .ws-head__gap { flex: 1 }
+.ws-head__actions { display: flex; align-items: center; gap: 6px; flex: none }
+.ws-head__actions:empty { display: none }
 .ws-running { color: var(--text-muted); font: 400 14px/20px var(--l-font); white-space: nowrap }
 .ws-head .ws-alert { background: var(--l-warn-tint); color: var(--l-warn) }
 
@@ -98,7 +100,7 @@
 .ws-branch.alert > .ws-fold small { color: var(--l-warn); font-weight: 600 }
 
 /* The tab in the heading already names the page. The name stays for a screen reader. */
-.dn-workspace .dh :is(.ws-heading, .cr > header, .ops > header) h2, .dn-workspace .cx-page > header > h2, .dn-workspace .ai-browser-header h1 {
+.dn-workspace .dh :is(.ws-heading, .cr > header, .ops > header) h2, .dn-workspace .cx-page > header > h2 {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
@@ -107,7 +109,7 @@
 
 @media (max-width: 1080px) {
   .ws-find { width: 40px; padding: 0; justify-content: center }
-  .ws-find :is(span, kbd), .ws-running { display: none }
+  .ws-find :is(span, kbd), .ws-running, .ws-head__label { display: none }
   .ws-sessions { width: 232px }
 }
 @media (max-width: 820px) {

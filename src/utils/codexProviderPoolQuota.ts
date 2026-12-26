@@ -1,3 +1,4 @@
+import { uiLocale } from './locale';
 import type { TFunction } from 'i18next';
 import { isCodexApiKeyAccount, isCodexChatgptPlanAccount, type CodexAccount } from '../types/codex';
 import { resolveCodexAccountDisplayName } from './codexAccountDisplayName';
@@ -17,7 +18,7 @@ export interface CodexProviderPoolQuota {
 
 type CodexProviderQuotaDisplay = Pick<CodexProviderPoolQuota, 'remaining' | 'total' | 'unit' | 'unlimited' | 'status'>;
 
-const quotaNumberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
+const quotaNumberFormat = { format: (value: number) => value.toLocaleString(uiLocale(), { maximumFractionDigits: 6 }) };
 
 export function formatCodexProviderQuota(row: CodexProviderQuotaDisplay, t: TFunction): string {
   if (row.status === 'failed') return t('common.shared.quota.queryFailed');

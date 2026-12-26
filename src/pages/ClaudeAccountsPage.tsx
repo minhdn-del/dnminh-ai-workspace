@@ -1,3 +1,4 @@
+import { uiLocale } from '../utils/locale';
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { useDurableUiBooleanSetting, useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
@@ -48,6 +49,8 @@ import { ModalErrorMessage, useModalErrorState } from '../components/ModalErrorM
 import { ExportJsonModal } from '../components/ExportJsonModal';
 import { UnifiedUsagePanel } from '../components/usage/UnifiedUsagePanel';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
+import { HeadingActions } from '../components/layout/HeadingActions';
+import { Button } from '../ui';
 import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { SingleSelectDropdown } from '../components/SingleSelectDropdown';
 import { TagEditModal } from '../components/TagEditModal';
@@ -278,7 +281,7 @@ function normalizePathForCompare(value?: string | null): string {
 function formatDate(timestamp: number): string {
   if (!timestamp) return '-';
   const value = timestamp > 10_000_000_000 ? timestamp : timestamp * 1000;
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(uiLocale());
 }
 
 function readClaudeApiKeyUsageCache(): Record<string, ClaudeApiKeyUsageState> {
@@ -2716,9 +2719,9 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
               </div>
             </div>
             <div className="toolbar-right">
-              <button className="btn btn-primary icon-only" onClick={openAddModal} title={t('common.shared.addAccount', 'Thêm tài khoản')}>
-                <Plus size={14} />
-              </button>
+              <HeadingActions>
+                <Button variant="primary" onClick={openAddModal}><Plus size={17} />{t('common.shared.addAccount', 'Thêm tài khoản')}</Button>
+              </HeadingActions>
               <button
                 className="btn btn-secondary icon-only"
                 onClick={() => void handleRefreshAll()}

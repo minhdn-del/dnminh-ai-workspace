@@ -20,6 +20,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen, X } from 'lucide-react';
+import { HeadingScope } from './components/layout/HeadingActions';
 import { WorkspaceShell } from './components/layout/WorkspaceShell';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
@@ -1569,7 +1570,7 @@ function MainApp() {
                 hidden={page !== 'codex'}
                 aria-hidden={page !== 'codex'}
               >
-                <CodexAccountsPage />
+                <HeadingScope active={page === 'codex'}><CodexAccountsPage /></HeadingScope>
                 {page === 'codex' ? <BootReadyMarker /> : null}
               </div>
             </Suspense>
@@ -1581,7 +1582,7 @@ function MainApp() {
                 hidden={page !== 'codex-api-service'}
                 aria-hidden={page !== 'codex-api-service'}
               >
-                <CodexApiServicePage />
+                <HeadingScope active={page === 'codex-api-service'}><CodexApiServicePage /></HeadingScope>
                 {page === 'codex-api-service' ? <BootReadyMarker /> : null}
               </div>
             </Suspense>

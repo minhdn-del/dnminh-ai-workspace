@@ -7,6 +7,7 @@ import { approvalTarget } from '../../pages/agentHub/control';
 import { BoardBadge } from '../../pages/agentHub/BoardBadge';
 import { Button, Rail, SilkStrip, type RailItem } from '../../ui';
 import { placeOf, placesIn, sectionLabels, type Place, type Section } from './places';
+import { HeadingSlot } from './HeadingActions';
 import { QuickSearch } from './QuickSearch';
 import { SessionList } from './SessionList';
 import { SilkBackdrop } from './SilkBackdrop';
@@ -33,6 +34,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
   const { section } = place;
   const tabs = placesIn(section);
   const [listOpen, setListOpen] = useState(() => window.innerWidth > 820 && localStorage.getItem(listKey) !== '1');
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   // Each section reopens on the tab it was left on.
   const lastTab = useRef<Partial<Record<Section, Place>>>({});
   lastTab.current[section] = place;
@@ -100,12 +102,13 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
           <span className="ws-head__gap" />
           {question && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, asking[0]))}>{asking[0].question ? 'Chờ trả lời' : 'Chờ duyệt'}{asking.length > 1 ? ' (' + asking.length + ')' : ''}</Button>}
           {section === 'settings' && <Button variant="quiet" onClick={onOpenLogViewer}><FileText size={17} />Nhật ký hệ thống</Button>}
+          <div className="ws-head__actions" ref={setSlot} />
           <QuickSearch onGo={go} onOpenSession={openSession} onOpenLogViewer={onOpenLogViewer} />
         </header>
         <SilkStrip active={running > 0} label={running + ' phiên đang chạy'} className="ws-silk" />
         <div className={'ws-body' + (showList ? ' ws-body--list' : '')}>
           {showList && <SessionList open={openSession} />}
-          {children}
+          <HeadingSlot.Provider value={slot}>{children}</HeadingSlot.Provider>
         </div>
       </div>
     </>

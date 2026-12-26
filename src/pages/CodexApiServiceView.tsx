@@ -1,3 +1,4 @@
+import { uiLocale } from "../utils/locale";
 import { CodexKeyMonthlyTokenAlert } from '../components/codex/CodexKeyMonthlyTokenAlert';
 import { CodexClaudeCodeSettings } from "../components/codex/CodexClaudeCodeSettings";
 import { CodexApiModelRefreshButton } from "../components/codex/CodexApiModelRefreshButton";
@@ -312,7 +313,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
   const renderInputTextUsage = (usage?: CodexLocalAccessUsageStats) => {
     if (!usage?.inputText) return null;
     return <span title={formatInputTextCoverage(usage)}>
-      {t("codex.apiService.logs.inputTextCharacters")} {usage.inputText.characters.toLocaleString()}
+      {t("codex.apiService.logs.inputTextCharacters")} {usage.inputText.characters.toLocaleString(uiLocale())}
       {" · "}{formatInputTextCoverage(usage)}
     </span>;
   };

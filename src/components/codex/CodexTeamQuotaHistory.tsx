@@ -1,3 +1,4 @@
+import { uiLocale } from '../../utils/locale';
 import { Clock3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,7 +96,7 @@ export function CodexTeamQuotaHistory({ account }: { account: CodexAccount }) {
                     className="codex-subscription-footer-date"
                     dateTime={new Date(Number(item.resetAt) * 1000).toISOString()}
                   >
-                    {new Date(Number(item.resetAt) * 1000).toLocaleString(undefined, {
+                    {new Date(Number(item.resetAt) * 1000).toLocaleString(uiLocale(), {
                       month: '2-digit',
                       day: '2-digit',
                       hour: '2-digit',
@@ -109,7 +110,7 @@ export function CodexTeamQuotaHistory({ account }: { account: CodexAccount }) {
           ))}
           <div className="codex-quota-mini-reset">
             {t('codex.teamHistory.observed', {
-              time: new Date(history.observed_at * 1000).toLocaleString(),
+              time: new Date(history.observed_at * 1000).toLocaleString(uiLocale()),
             })}
           </div>
         </>
