@@ -1545,7 +1545,7 @@ export function useCodexApiServicePageController() {
       ) {
         return false;
       }
-      setError(String(err).replace(/^Error:\s*/, ""));
+      setError(message);
       return false;
     } finally {
       setBusy(false);
