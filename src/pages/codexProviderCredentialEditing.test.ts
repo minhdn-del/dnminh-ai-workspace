@@ -48,7 +48,7 @@ function harness() {
     useRef: (value: any) => state.modelFetchState ?? { current: value },
     resolveCodexProviderCapabilityProfile, resolveCodexModelProviderAccountName, resolveOllamaLocalPlaceholderKey,
     apiBaseUrlInput: account.api_base_url, apiKeyInput: account.openai_api_key,
-    apiProviderPresetId: 'custom', selectedManagedProvider: provider, sponsorApiProviderTemplates: [],
+    apiProviderPresetId: 'custom', selectedManagedProvider: provider,
     accounts: [account], editingApiKeyCredentialsId: 'account', editingApiKeyCredentialsValue: 'sk-test',
     editingApiBaseUrlCredentialsValue: account.api_base_url, editingApiProviderPresetId: 'custom',
     editingManagedProviderId: 'provider', editingNewManagedProviderNameInput: 'Relay',
@@ -61,7 +61,7 @@ function harness() {
       apiWireApi: 'responses', apiSupportsWebsockets: true }),
     buildCodexModelProviderAccountSnapshot, findCodexAccountsReferencingModelProvider, mergeCodexModelProviderCredentialInput,
     parseContextWindowDrafts, resolveCodexModelProviderForApiKey, contextWindowDraftsFromRecord, isSameHttpBaseUrl: (a: string, b: string) => a === b,
-    isRelayApiProviderTemplateId: () => false, resolveManagedProviderIdForAccount: () => 'provider',
+    resolveManagedProviderIdForAccount: () => 'provider',
     upsertCodexModelProviderFromCredential: async (input: any) => {
       writes.push(input);
       return { ...provider, wireApi: input.wireApi, supportsWebsockets: input.supportsWebsockets };
@@ -78,7 +78,7 @@ function harness() {
     setEditingApiBaseUrlCredentialsValue() {}, setEditingApiProviderPresetId() {}, setEditingManagedProviderId() {},
     setEditingManagedProviderApiKeyId() {}, setEditingNewManagedProviderNameInput() {}, setEditingApiModelCatalogInput() {},
     setEditingApiSyncModelCatalogToCodex() {}, setEditingApiModelCatalogError() {},
-    DEFAULT_CODEX_API_BASE_URL: 'https://api.openai.com/v1', DEFAULT_CODEX_API_PROVIDER_ID: 'custom',
+    DEFAULT_CODEX_API_BASE_URL: 'https://api.openai.com/v1',
     COCKPIT_API_PROVIDER_ID: 'cockpit', t: (key: string) => key,
     modalId: 'account', error: 'old error',
   };

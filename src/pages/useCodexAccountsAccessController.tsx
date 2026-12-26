@@ -52,7 +52,7 @@ import { CODEX_API_KEY_USAGE_REFRESHED_EVENT, readCodexApiKeyUsageCache, writeCo
 import { isModelProviderUsageUnavailableError, isRelayBalanceDisabledError, listModelProviderModels } from "../services/modelProviderUsageService";
 import { prefetchCodexLaunchModels } from "../services/codexLaunchModelDiscovery";
 import md5 from "blueimp-md5";
-import { CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, DEFAULT_CODEX_API_BASE_URL, inferCodexAccountProviderMode, isRelayApiProviderTemplateId, isSameHttpBaseUrl, joinFilePath, maskCodexApiKey, normalizePathForCompare, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, parseOAuthQuotaReservePercent, persistLastCodexCliWorkingDir, readLastCodexCliWorkingDir, sanitizeCodexCliInstanceName, type CodexCliInstanceDraft, type CodexCliLaunchModalState, type OAuthBindingQuotaReserveFieldErrors } from "./codexAccountsControllerModel";
+import { CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, DEFAULT_CODEX_API_BASE_URL, inferCodexAccountProviderMode, isSameHttpBaseUrl, joinFilePath, maskCodexApiKey, normalizePathForCompare, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, parseOAuthQuotaReservePercent, persistLastCodexCliWorkingDir, readLastCodexCliWorkingDir, sanitizeCodexCliInstanceName, type CodexCliInstanceDraft, type CodexCliLaunchModalState, type OAuthBindingQuotaReserveFieldErrors } from "./codexAccountsControllerModel";
 import { useCodexApiKeyUsageFormatting } from "./codexApiKeyUsageFormatting";
 import { renderCodexApiKeyUsagePanel } from "./codexApiKeyUsagePanel";
 import type { CodexAccountsAccessControllerContext } from "./codexAccountsAccessControllerContract";
@@ -70,7 +70,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     apiKeyUsageMap,
     apiModelCatalogDraft,
     apiModelContextWindowsInput,
-    apiProviderPresetExplicitlySelectedRef,
     apiProviderPresetId,
     apiSyncModelCatalogToCodex,
     assignCodexAccountsToTargetGroup,
@@ -97,7 +96,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     codexCliInstanceDefaultsRef,
     codexInstanceStore,
     deepSeekUsageRetryIdsRef,
-    defaultApiProviderPresetId,
     editingApiKeyNameId,
     editingApiKeyNameValue,
     ensureLocalAccessEntryVisible,
@@ -196,7 +194,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     setTokenImportProgress,
     setVisibleApiKeyAccountIds,
     showAddModal,
-    sponsorApiProviderTemplates,
     store,
     switchAccount,
     syncImportedAccountsToApiService,
@@ -2082,7 +2079,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
 
     const handleSelectApiProviderPreset = useCallback(
       (providerId: string) => {
-        apiProviderPresetExplicitlySelectedRef.current = true;
         setApiProviderPresetId(providerId);
         setManagedProviderId("");
         setManagedProviderApiKeyId("");
@@ -2097,16 +2093,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           setApiModelContextWindowsInput({});
           return;
         }
-        const sponsorTemplate = sponsorApiProviderTemplates.find(
-          (template) => template.id === providerId,
-        );
-        if (sponsorTemplate) {
-          setApiBaseUrlInput(sponsorTemplate.baseUrl);
-          setNewManagedProviderNameInput(sponsorTemplate.name);
-          setApiModelCatalogInput(sponsorTemplate.modelCatalog.join("\n"));
-          setApiModelContextWindowsInput({});
-          return;
-        }
         const preset = findCodexApiProviderPresetById(providerId);
         if (!preset || preset.baseUrls.length === 0) return;
         setApiBaseUrlInput(preset.baseUrls[0]);
@@ -2117,12 +2103,11 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           setApiSyncModelCatalogToCodex(false);
         }
       },
-      [selectedManagedProviderApiKey, sponsorApiProviderTemplates],
+      [selectedManagedProviderApiKey],
     );
 
     const handleSelectManagedProvider = useCallback(
       (providerId: string) => {
-        apiProviderPresetExplicitlySelectedRef.current = true;
         setApiProviderPresetId(CODEX_API_PROVIDER_CUSTOM_ID);
         setManagedProviderId(providerId);
         const provider = managedProviders.find((item) => item.id === providerId);
@@ -2213,7 +2198,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     const apiModelFetchWireApi = resolveCodexProviderCapabilityProfile({
       presetId: apiProviderPresetId,
       baseUrl: apiBaseUrlInput,
-      wireApi: selectedManagedProvider?.wireApi ?? sponsorApiProviderTemplates.find(template => template.id === apiProviderPresetId)?.wireApi,
+      wireApi: selectedManagedProvider?.wireApi,
     }).wireApi;
     const apiModelFetchAuthScheme = selectedManagedProvider?.authScheme ?? "x-api-key";
     const apiModelFetchKey = JSON.stringify([apiBaseUrlInput.trim(), effectiveApiKeyInput, apiModelFetchWireApi, apiModelFetchAuthScheme]);
@@ -2463,11 +2448,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           try {
             const savedProvider = await upsertCodexModelProviderFromCredential(mergeCodexModelProviderCredentialInput(
               selectedManagedProvider && isSameHttpBaseUrl(selectedManagedProvider.baseUrl, validation.apiBaseUrl || DEFAULT_CODEX_API_BASE_URL) ? selectedManagedProvider : null, {
-              providerId: isRelayApiProviderTemplateId(
-                providerPayload.apiProviderId,
-              )
-                ? null
-                : (providerPayload.apiProviderId ?? null),
+              providerId: providerPayload.apiProviderId ?? null,
               previousProviderId: resolveManagedProviderIdForAccount(
                 existingApiKeyAccount,
               ),
@@ -2476,15 +2457,10 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
               apiKey: validation.apiKey,
               usageApiKey: usageApiKey?.trim() || undefined,
               apiKeyName: providerPayload.accountName,
-              sourceTag: providerPayload.sponsorTemplate?.id ?? null,
               modelCatalog: providerPayload.apiModelCatalog,
               modelContextWindows: providerPayload.apiModelContextWindows,
-              supportsVision: providerPayload.sponsorTemplate?.supportsVision,
-              website: providerPayload.sponsorTemplate?.website,
-              apiKeyUrl: providerPayload.sponsorTemplate?.apiKeyUrl,
               wireApi: providerPayload.apiWireApi,
               supportsWebsockets: providerPayload.apiSupportsWebsockets,
-              integrationType: providerPayload.sponsorTemplate?.integrationType,
             }));
             finalProviderPayload = {
               ...providerPayload,
@@ -2552,7 +2528,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
         );
         setApiKeyInput("");
         setApiBaseUrlInput("");
-        setApiProviderPresetId(defaultApiProviderPresetId);
+        setApiProviderPresetId(CODEX_API_PROVIDER_CUSTOM_ID);
         setManagedProviderId("");
         setManagedProviderApiKeyId("");
         setNewManagedProviderNameInput("");

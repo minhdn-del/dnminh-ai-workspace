@@ -19,10 +19,6 @@ import {
   resolveCodexApiProviderPresetId,
 } from '../utils/codexProviderPresets';
 import {
-  APIKEY_FUN_DEFAULT_MODEL_CATALOG,
-  isApiKeyFunProviderBaseUrl,
-} from '../utils/apikeyFunLinks';
-import {
   queryModelProviderUsage,
   type ModelProviderUsageSummary,
 } from './modelProviderUsageService';
@@ -309,9 +305,6 @@ function enforceDeepSeekProvider(provider: CodexModelProvider): boolean {
 }
 
 function presetModelCatalogForBaseUrl(baseUrl: string): string[] | undefined {
-  if (isApiKeyFunProviderBaseUrl(baseUrl)) {
-    return normalizeModelCatalog(APIKEY_FUN_DEFAULT_MODEL_CATALOG);
-  }
   return normalizeModelCatalog(
     findCodexApiProviderPresetById(isOpenAIOfficialUsageUrl(baseUrl) ? "openai_official" : resolveCodexApiProviderPresetId(baseUrl))
       ?.modelCatalog,

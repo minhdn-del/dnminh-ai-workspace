@@ -3830,50 +3830,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4190,7 +4148,6 @@
       },
       "sponsorRecommended": "Trạm chuyển đề xuất",
       "builtinProviders": "Nhà cung cấp có sẵn",
-      "sponsorHint": "URL dịch vụ trạm chuyển riêng đã được điền. Sau khi nhập API Key, thẻ sẽ tự động truy vấn số dư và mức dùng.",
       "integration": {
         "sub2api": "Tương thích Sub2API",
         "newApi": "Tương thích New API"
@@ -6615,11 +6572,6 @@
     "modelsTitle": "Mô hình hỗ trợ",
     "modelsEmpty": "Chưa có danh sách mô hình cố định từ xa. Sau khi lưu, Codex có thể dùng theo khả năng dịch vụ."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Còn lại"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "Dịch vụ thanh toán Grok không trả về dữ liệu hạn mức. Hãy thử lại sau.",
     "quotaQuery": {
@@ -6714,7 +6666,7 @@
     "apiKey": {
       "desc": "Lưu Claude CLI API Key như một thông tin xác thực riêng. Khi chuyển hoặc chạy CLI, các giá trị env của nhà cung cấp được ghi vào Claude Code settings.json, không ghi trạng thái đăng nhập Claude.",
       "nameLabel": "Tên tài khoản",
-      "namePlaceholder": "Tùy chọn, ví dụ APIKEY.FUN",
+      "namePlaceholder": "Tùy chọn, ví dụ OpenRouter",
       "keyLabel": "Khóa API",
       "placeholder": "Dán API Key của nhà cung cấp",
       "hide": "Ẩn API Key",

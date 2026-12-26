@@ -31,7 +31,6 @@ import {
   RefreshCw,
   RotateCw,
   Search,
-  Star,
   Tag,
   Terminal,
   Trash2,
@@ -108,7 +107,6 @@ import {
   resolveClaudeQuotaClassForDisplayValue,
 } from '../utils/claudeQuotaDisplayPreference';
 import {
-  CLAUDE_APIKEY_FUN_PROVIDER_ID,
   CLAUDE_API_PROVIDER_CUSTOM_ID,
   CLAUDE_API_PROVIDER_PRESETS,
   getDefaultClaudeApiProviderPresetId,
@@ -637,20 +635,6 @@ function buildClaudeDesktopGatewayDesktopModelOptions(
 
 function isClaudeProviderApiKeyAccount(account: ClaudeAccount): boolean {
   return normalizeClaudeAuthMode(account.auth_mode) === 'api_key' || isClaudeDesktopGatewayAccount(account);
-}
-
-function isClaudeApiKeyFunAccount(account: ClaudeAccount): boolean {
-  const providerId = account.api_provider_id?.trim().toLowerCase();
-  const sourceTag = account.api_provider_source_tag?.trim().toLowerCase();
-  const providerName = account.api_provider_name?.trim().toLowerCase();
-  const baseUrl = account.api_base_url?.trim().toLowerCase();
-  return (
-    providerId === CLAUDE_APIKEY_FUN_PROVIDER_ID ||
-    sourceTag === 'apikey_fun' ||
-    providerName === 'apikey.fan' ||
-    providerName === 'apikey.fun' ||
-    Boolean(baseUrl && /(^https?:\/\/)?([^/]+\.)?apikey\.(?:fan|fun)(\/|$)/i.test(baseUrl))
-  );
 }
 
 function buildClaudeQuotaSummaryItems(account: ClaudeAccount, t: TFunction): ClaudeQuotaSummaryItem[] {
@@ -1786,7 +1770,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         apiBaseUrl: normalizedBaseUrl,
         apiProviderId: providerPresetForPayload?.id ?? null,
         apiProviderName: providerPresetForPayload?.name || apiKeyNameInput || null,
-        apiProviderSourceTag: providerPresetForPayload?.sourceTag ?? null,
         apiProviderWebsite: providerPresetForPayload?.website ?? null,
         apiProviderApiKeyUrl: providerPresetForPayload?.apiKeyUrl ?? null,
         apiKeyField: addTab === 'desktopGateway'
@@ -2935,7 +2918,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                     const isApiKey = authMode === 'api_key';
                     const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
                     const isProviderAccount = isApiKey || isDesktopGateway;
-                    const isSponsorApiKeyAccount = isProviderAccount && isClaudeApiKeyFunAccount(account);
                     const isCurrent = currentAccountId === account.id;
                     const isSelected = selectedIds.has(account.id);
                     const tags = (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
@@ -2954,7 +2936,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                     return (
                       <div
                         key={account.id}
-                        className={`codex-account-card claude-account-card ${isProviderAccount ? 'claude-api-key-card' : ''} ${isSponsorApiKeyAccount ? 'sponsor-api-account' : ''} ${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}
+                        className={`codex-account-card claude-account-card ${isProviderAccount ? 'claude-api-key-card' : ''} ${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}
                       >
                         <div className="card-top">
                           <div className="card-select">
@@ -3063,7 +3045,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                         const isApiKey = authMode === 'api_key';
                         const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
                         const isProviderAccount = isApiKey || isDesktopGateway;
-                        const isSponsorApiKeyAccount = isProviderAccount && isClaudeApiKeyFunAccount(account);
                         const isCurrent = currentAccountId === account.id;
                         const isSelected = selectedIds.has(account.id);
                         const tags = (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
@@ -3073,7 +3054,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                             ? apiProviderLabel || displayEmail
                             : displayEmail;
                         return (
-                          <tr key={account.id} className={`${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''} ${isSponsorApiKeyAccount ? 'sponsor-api-account' : ''}`}>
+                          <tr key={account.id} className={`${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}>
                             <td>
                               <input
                                 type="checkbox"
@@ -3417,11 +3398,10 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                         <button
                           key={preset.id}
                           type="button"
-                          className={`claude-provider-chip ${preset.isPartner ? 'sponsor' : ''} ${apiProviderPresetId === preset.id ? 'active' : ''}`}
+                          className={`claude-provider-chip ${apiProviderPresetId === preset.id ? 'active' : ''}`}
                           onClick={() => handleSelectApiProviderPreset(preset.id)}
                         >
                           <span>{preset.name}</span>
-                          {preset.isPartner && <Star size={12} className="api-provider-chip-badge" />}
                         </button>
                       ))}
                       <button

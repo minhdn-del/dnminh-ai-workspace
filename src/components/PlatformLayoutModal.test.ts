@@ -148,10 +148,6 @@ function renderLayoutModal(sidebarEntryIds: string[]) {
       isMenuVisiblePlatform: () => true,
       MENU_VISIBLE_PLATFORM_IDS: PLATFORM_IDS,
     },
-    '../stores/useSponsorStore': {
-      useSponsorStore: (selector: (state: any) => unknown) =>
-        selector({ state: { sponsorModule: true } }),
-    },
     '../stores/usePlatformLayoutStore': {
       makePlatformEntryId: (platformId: string) => `platform:${platformId}`,
       parsePlatformEntryId,

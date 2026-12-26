@@ -8,17 +8,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import { CodexAnthropicProviderFields } from "./CodexAnthropicProviderFields";
 import { ModalErrorMessage, useModalErrorState } from "../ModalErrorMessage";
-import { Check, Copy, Eye, EyeOff, ExternalLink, HelpCircle, KeyRound, Pencil, Star, Trash2, X, Search } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, ExternalLink, HelpCircle, KeyRound, Pencil, Trash2, X, Search } from "lucide-react";
 import { CodexModelContextWindowTable } from "./CodexModelContextWindowTable";
-import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, DEEPSEEK_API_PROVIDER_ID, resolveOllamaLocalPlaceholderKey } from "../../utils/codexProviderPresets";
+import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, DEEPSEEK_API_PROVIDER_ID, isOfferedCodexApiProviderPreset, resolveOllamaLocalPlaceholderKey } from "../../utils/codexProviderPresets";
 import { canConfigureCodexProviderVision } from "../../utils/codexProviderGateway";
 import type { useCodexModelProviderManagerController } from './CodexModelProviderManager';
 
 type Props = Pick<ReturnType<typeof useCodexModelProviderManagerController>,
-  'accountEditor' | 'setAccountEditor' | 'accounts' | 'providers' | 'editorModelKeyId' | 'selectEditorModelKey' | 'selectAccountEditorProvider' | 'maskAccountText' | 'closeModal' | 'currentEditingProvider' | 'editingApiKey' | 'existingApiKeySearchQuery' | 'form' | 'formError' | 'handleDeleteApiKey' | 'handleSaveApiKeyEdit' | 'handleSaveProvider' | 'handleSelectPresetEndpoint' | 'handleSelectProviderPreset' | 'handleSelectSponsorTemplate' | 'maskApiKey' | 'mutateForm' | 'parseModelCatalogText' | 'previewPaths' | 'resolveEnableModePreferenceForWireApi' | 'saving' | 'selectedPreset' | 'selectedPresetId' | 'selectedSponsorTemplate' | 'selectedSponsorTemplateId' | 'setEditingApiKey' | 'setExistingApiKeySearchQuery' | 'showModal' | 'sponsorProviderTemplates' | 't'>;
+  'accountEditor' | 'setAccountEditor' | 'accounts' | 'providers' | 'editorModelKeyId' | 'selectEditorModelKey' | 'selectAccountEditorProvider' | 'maskAccountText' | 'closeModal' | 'currentEditingProvider' | 'editingApiKey' | 'existingApiKeySearchQuery' | 'form' | 'formError' | 'handleDeleteApiKey' | 'handleSaveApiKeyEdit' | 'handleSaveProvider' | 'handleSelectPresetEndpoint' | 'handleSelectProviderPreset' | 'maskApiKey' | 'mutateForm' | 'parseModelCatalogText' | 'previewPaths' | 'resolveEnableModePreferenceForWireApi' | 'saving' | 'selectedPreset' | 'selectedPresetId' | 'setEditingApiKey' | 'setExistingApiKeySearchQuery' | 'showModal' | 't'>;
 
 export function CodexModelProviderEditor(props: Props) {
-  const { accountEditor, setAccountEditor, accounts, providers, editorModelKeyId, selectEditorModelKey, selectAccountEditorProvider, maskAccountText, closeModal, currentEditingProvider, editingApiKey, existingApiKeySearchQuery, form, formError, handleDeleteApiKey, handleSaveApiKeyEdit, handleSaveProvider, handleSelectPresetEndpoint, handleSelectProviderPreset, handleSelectSponsorTemplate, maskApiKey, mutateForm, parseModelCatalogText, previewPaths, resolveEnableModePreferenceForWireApi, saving, selectedPreset, selectedPresetId, selectedSponsorTemplate, selectedSponsorTemplateId, setEditingApiKey, setExistingApiKeySearchQuery, showModal, sponsorProviderTemplates, t } = props;
+  const { accountEditor, setAccountEditor, accounts, providers, editorModelKeyId, selectEditorModelKey, selectAccountEditorProvider, maskAccountText, closeModal, currentEditingProvider, editingApiKey, existingApiKeySearchQuery, form, formError, handleDeleteApiKey, handleSaveApiKeyEdit, handleSaveProvider, handleSelectPresetEndpoint, handleSelectProviderPreset, maskApiKey, mutateForm, parseModelCatalogText, previewPaths, resolveEnableModePreferenceForWireApi, saving, selectedPreset, selectedPresetId, setEditingApiKey, setExistingApiKeySearchQuery, showModal, t } = props;
   useModalScrollLock(showModal);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
   const [apiKeyCopied, setApiKeyCopied] = useState(false);
@@ -96,7 +96,7 @@ export function CodexModelProviderEditor(props: Props) {
                 <label>{t("codex.api.provider.label", "供应商")}</label>
                 <div className="api-provider-chip-list">
                   <button
-                    className={`api-provider-chip ${selectedPresetId === CODEX_API_PROVIDER_CUSTOM_ID && !selectedSponsorTemplateId ? "active" : ""}`}
+                    className={`api-provider-chip ${!isOfferedCodexApiProviderPreset(selectedPresetId) ? "active" : ""}`}
                     onClick={() =>
                       handleSelectProviderPreset(CODEX_API_PROVIDER_CUSTOM_ID)
                     }
@@ -105,21 +105,7 @@ export function CodexModelProviderEditor(props: Props) {
                   >
                     <span>{t("codex.api.provider.custom", "自定义")}</span>
                   </button>
-                  {sponsorProviderTemplates.map((template) => (
-                    <button
-                      key={template.id}
-                      className={`api-provider-chip sponsor ${selectedSponsorTemplateId === template.id ? "active" : ""}`}
-                      onClick={() => handleSelectSponsorTemplate(template)}
-                      type="button"
-                      disabled={saving}
-                    >
-                      <span>{template.name}</span>
-                      <Star size={12} className="api-provider-chip-badge" />
-                    </button>
-                  ))}
-                  {CODEX_API_PROVIDER_PRESETS.filter(
-                    (preset) => !preset.isService,
-                  ).map((preset) => (
+                  {CODEX_API_PROVIDER_PRESETS.map((preset) => (
                     <button
                       key={preset.id}
                       className={`api-provider-chip ${selectedPresetId === preset.id ? "active" : ""}`}
@@ -133,9 +119,6 @@ export function CodexModelProviderEditor(props: Props) {
                           preset.name,
                         )}
                       </span>
-                      {preset.isPartner && (
-                        <Star size={12} className="api-provider-chip-badge" />
-                      )}
                     </button>
                   ))}
                 </div>
@@ -184,40 +167,6 @@ export function CodexModelProviderEditor(props: Props) {
                       <a
                         className="btn btn-secondary"
                         href={selectedPreset.apiKeyUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <KeyRound size={14} />
-                        {t("codex.api.provider.apiKeyPage", "API Key 页面")}
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-              {selectedSponsorTemplate && (
-                <div className="api-provider-hint-block sponsor">
-                  <p className="api-provider-hint">
-                    {t(
-                      "codex.modelProviders.sponsorHint",
-                      "已按专属中转站配置自动填写兼容服务地址。输入 API Key 后，卡片会自动查询余额和用量。",
-                    )}
-                  </p>
-                  <div className="api-provider-links">
-                    {selectedSponsorTemplate.website && (
-                      <a
-                        className="btn btn-secondary"
-                        href={selectedSponsorTemplate.website}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <ExternalLink size={14} />
-                        {t("codex.api.provider.website", "官网")}
-                      </a>
-                    )}
-                    {selectedSponsorTemplate.apiKeyUrl && (
-                      <a
-                        className="btn btn-secondary"
-                        href={selectedSponsorTemplate.apiKeyUrl}
                         target="_blank"
                         rel="noreferrer"
                       >

@@ -13,7 +13,6 @@ import { AccountTagFilterDropdown } from "../AccountTagFilterDropdown";
 import { PaginationControls } from "../PaginationControls";
 import { DEEPSEEK_API_PROVIDER_ID, resolveCodexApiProviderPresetId } from "../../utils/codexProviderPresets";
 import { resolveCodexModelProviderForApiKey } from "../../utils/codexModelProviderKeyConfig";
-import { normalizeApiKeyFunOfficialUrl } from "../../utils/apikeyFunLinks";
 import { getCodexSubscriptionPresentation } from "../../types/codex";
 import { CodexQuickConfigCard } from "./CodexQuickConfigCard";
 import {
@@ -84,7 +83,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     isCurrentProviderActive,
     isInstanceReady,
     isProviderCustomSortActive,
-    isSponsorProvider,
     loading,
     maskAccountText,
     maskApiKey,
@@ -169,7 +167,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     setShowQuickConfigModal,
     showProviderCustomSortModal,
     showQuickConfigModal,
-    sponsorProviderTemplates,
     stopProviderCustomSortDragging,
     t,
     toggleAllVisibleBatchTestProviders,
@@ -415,10 +412,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             const targetInstanceName = getInstanceName(targetInstance);
             const targetInstanceReady = isInstanceReady(targetInstance);
             const active = isCurrentProviderActive(provider, targetInstance);
-            const sponsorProvider = isSponsorProvider(
-              provider,
-              sponsorProviderTemplates,
-            );
             const selectedApiKeyLine = primaryApiKey
               ? resolveProviderApiKeyLabel(primaryApiKey, t("codex.addModal.token", "API Key"), "")
               : `${t("codex.addModal.token", "API Key")}：${t(
@@ -470,7 +463,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               : "-";
             return (
               <div
-                className={`codex-account-card codex-provider-card ${active ? "current" : ""} ${sponsorProvider ? "sponsor-api-account" : ""}`}
+                className={`codex-account-card codex-provider-card ${active ? "current" : ""}`}
                 key={provider.id}
               >
                 <div className="card-top">
@@ -787,11 +780,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       <button
                         className="card-action-btn"
                         onClick={() => {
-                          const targetUrl = normalizeApiKeyFunOfficialUrl(
-                            provider.website ||
-                            provider.apiKeyUrl ||
-                            provider.baseUrl,
-                          );
+                          const targetUrl = provider.website || provider.apiKeyUrl || provider.baseUrl;
                           if (!targetUrl) return;
                           window.open(targetUrl, "_blank", "noopener,noreferrer");
                         }}
@@ -2223,9 +2212,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             variant: "secondary",
             icon: <ExternalLink size={14} />,
             onClick: () => {
-              const targetUrl = normalizeApiKeyFunOfficialUrl(
-                provider.website || provider.apiKeyUrl || provider.baseUrl,
-              );
+              const targetUrl = provider.website || provider.apiKeyUrl || provider.baseUrl;
               if (!targetUrl) return;
               window.open(targetUrl, "_blank", "noopener,noreferrer");
             },

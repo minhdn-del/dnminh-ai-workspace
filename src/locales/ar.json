@@ -3652,50 +3652,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "ترشيح الترحيل",
       "builtinProviders": "المزوّدون المدمجون",
-      "sponsorHint": "تم ملء عنوان خدمة الترحيل الحصرية تلقائياً. بعد إدخال API Key ستستعلم البطاقة عن الرصيد والاستخدام تلقائياً.",
       "integration": {
         "sub2api": "متوافق مع Sub2API",
         "newApi": "متوافق مع New API"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "النماذج المدعومة",
     "modelsEmpty": "لم يتم إعداد قائمة نماذج ثابتة عن بُعد. بعد الحفظ سيستخدم Codex قدرات الخدمة."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "المتبقي"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "لم تُرجع خدمة فوترة Grok بيانات الحصة. حاول مجددًا لاحقًا.",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "احفظ API Key الخاص بـ Claude CLI كبيانات اعتماد مستقلة. عند التبديل أو تشغيل CLI تُكتب قيم env الخاصة بالمزود في Claude Code settings.json ولا تُكتب حالة تسجيل دخول Claude.",
       "nameLabel": "اسم الحساب",
-      "namePlaceholder": "اختياري، مثل APIKEY.FUN",
+      "namePlaceholder": "اختياري، مثل OpenRouter",
       "keyLabel": "مفتاح API",
       "placeholder": "الصق API Key للمزوّد",
       "hide": "إخفاء API Key",

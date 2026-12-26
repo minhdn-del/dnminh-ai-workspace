@@ -3,10 +3,7 @@ import { isCodexPendingOAuthAccount, type CodexApiProviderMode, type CodexBatchD
 import type { CodexAccount } from "../types/codex";
 import type { CodexLocalAccessAddressKind, CodexLocalAccessAccountHealth, CodexLocalAccessCollection, CodexLocalAccessOAuthQuotaReserve } from "../types/codexLocalAccess";
 import { CODEX_OVERVIEW_FILTER_FIELDS, CODEX_OVERVIEW_FILTER_SCOPE } from "../utils/codexAccountOverview";
-import { CODEX_API_PROVIDER_CUSTOM_ID, findCodexApiProviderPresetById } from "../utils/codexProviderPresets";
-import { normalizeApiKeyFunOfficialUrl, resolveApiKeyFunWireApi } from "../utils/apikeyFunLinks";
 import { type CodexModelProvider, type CodexModelProviderUsageSummary } from "../services/codexModelProviderService";
-import type { Sponsor } from "../types/sponsor";
 import { type MailVerificationCodePreview } from "../utils/mailVerificationCode";
 
 
@@ -112,7 +109,6 @@ export const CODEX_LOCAL_ACCESS_EXPANDED_KEY =
   "agtools.codex.local_access_entry_expanded.v1";
 export const CODEX_LOCAL_ACCESS_ADDRESS_KIND_KEY =
   "agtools.codex.local_access_address_kind.v1";
-export const DEFAULT_CODEX_API_PROVIDER_ID = OPENAI_OFFICIAL_PRESET_ID;
 export const DEFAULT_CODEX_API_BASE_URL = OPENAI_OFFICIAL_BASE_URL;
 export const CODEX_LOCAL_ACCESS_FALLBACK_PORT = 54140;
 export const CODEX_LOCAL_ACCESS_FALLBACK_BASE_URL = `http://127.0.0.1:${CODEX_LOCAL_ACCESS_FALLBACK_PORT}/v1`;
@@ -225,23 +221,6 @@ export function formatCodexAccountNoteMailPreviewTime(timestamp: number): string
 
 export function isPendingOAuthCodexAccount(account?: CodexAccount | null): boolean {
   return isCodexPendingOAuthAccount(account);
-}
-
-export function isSponsorModelProvider(
-  provider: CodexModelProvider | null | undefined,
-  sponsorTemplates: SponsorApiProviderTemplate[],
-): boolean {
-  if (!provider) return false;
-  if (provider.sourceTag) {
-    return sponsorTemplates.some(
-      (template) => template.id === provider.sourceTag,
-    );
-  }
-  const normalizedBaseUrl = normalizeHttpBaseUrl(provider.baseUrl);
-  if (!normalizedBaseUrl) return false;
-  return sponsorTemplates.some(
-    (template) => normalizeHttpBaseUrl(template.baseUrl) === normalizedBaseUrl,
-  );
 }
 
 export interface LocalAccessAccountPoolHealthSummary {
@@ -573,88 +552,3 @@ export function parseApiModelCatalogText(value: string): string[] {
   return models;
 }
 
-export interface SponsorApiProviderTemplate {
-  id: string;
-  sponsor: Sponsor;
-  name: string;
-  baseUrl: string;
-  modelCatalog: string[];
-  supportsVision: boolean;
-  website: string;
-  apiKeyUrl: string;
-  wireApi?: "responses" | "chat_completions" | "anthropic" | null;
-  integrationType?: "sub2api" | "new_api" | null;
-}
-
-export function normalizeSponsorApiProviderTemplates(
-  sponsors: Sponsor[] | undefined,
-): SponsorApiProviderTemplate[] {
-  const templates: SponsorApiProviderTemplate[] = [];
-  for (const sponsor of sponsors ?? []) {
-    const integration = sponsor.integration;
-    if (
-      !integration?.enabled ||
-      !integration.quickConfigure ||
-      !integration.baseUrl?.trim()
-    ) {
-      continue;
-    }
-    templates.push({
-      id: `relay:${sponsor.id}`,
-      sponsor,
-      name: sponsor.name,
-      baseUrl: integration.baseUrl.trim(),
-      modelCatalog: integration.models ?? [],
-      supportsVision: integration.supportsVision === true,
-      website: normalizeApiKeyFunOfficialUrl(
-        integration.website || sponsor.url,
-      ),
-      apiKeyUrl: normalizeApiKeyFunOfficialUrl(
-        integration.apiKeyUrl || sponsor.url,
-      ),
-      wireApi: resolveApiKeyFunWireApi(
-        integration.baseUrl,
-        integration.wireApi ?? null,
-      ),
-      integrationType: integration.type ?? null,
-    });
-  }
-  return templates.sort((a, b) => {
-    const priority = a.sponsor.priority - b.sponsor.priority;
-    if (priority !== 0) return priority;
-    return a.name.localeCompare(b.name);
-  });
-}
-
-export function isRelayApiProviderTemplateId(value?: string | null): boolean {
-  return Boolean(value?.startsWith("relay:"));
-}
-
-export function getDefaultApiProviderPresetId(
-  _sponsorTemplates: SponsorApiProviderTemplate[],
-): string {
-  return CODEX_API_PROVIDER_CUSTOM_ID;
-}
-
-export function resolveApiProviderPresetDefaults(
-  providerId: string,
-  sponsorTemplates: SponsorApiProviderTemplate[],
-): { baseUrl: string; providerName: string } {
-  if (providerId === CODEX_API_PROVIDER_CUSTOM_ID) {
-    return { baseUrl: "", providerName: "" };
-  }
-  const sponsorTemplate = sponsorTemplates.find(
-    (template) => template.id === providerId,
-  );
-  if (sponsorTemplate) {
-    return {
-      baseUrl: sponsorTemplate.baseUrl,
-      providerName: sponsorTemplate.name,
-    };
-  }
-  const preset = findCodexApiProviderPresetById(providerId);
-  return {
-    baseUrl: preset?.baseUrls[0] ?? DEFAULT_CODEX_API_BASE_URL,
-    providerName: "",
-  };
-}

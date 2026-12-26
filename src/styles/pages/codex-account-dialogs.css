@@ -1437,44 +1437,6 @@
   transform: translateY(-2px);
 }
 
-.codex-add-modal .api-provider-chip-badge,
-.codex-provider-modal .api-provider-chip-badge {
-  color: #f59e0b;
-  transition: color 0.3s;
-}
-
-.codex-add-modal .api-provider-chip.active .api-provider-chip-badge,
-.codex-provider-modal .api-provider-chip.active .api-provider-chip-badge {
-  color: #fde68a;
-  filter: drop-shadow(0 0 2px rgba(253, 230, 138, 0.4));
-}
-
-.codex-add-modal .api-provider-chip.sponsor,
-.codex-provider-modal .api-provider-chip.sponsor {
-  border-color: color-mix(in srgb, #0f766e 36%, var(--border));
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, #0f766e 8%, var(--bg-card)),
-      color-mix(in srgb, #14b8a6 10%, var(--bg-tertiary))
-    );
-  color: color-mix(in srgb, #0f766e 72%, var(--text-primary));
-}
-
-.codex-add-modal .api-provider-chip.sponsor:hover,
-.codex-provider-modal .api-provider-chip.sponsor:hover {
-  border-color: color-mix(in srgb, #0f766e 58%, var(--border));
-  color: #0f766e;
-  box-shadow: 0 8px 18px -6px rgba(15, 118, 110, 0.28);
-}
-
-.codex-add-modal .api-provider-chip.sponsor.active,
-.codex-provider-modal .api-provider-chip.sponsor.active {
-  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
-  color: #fff;
-  box-shadow: 0 8px 16px -4px rgba(15, 118, 110, 0.42);
-}
-
 .codex-oauth-binding-modal {
   display: flex;
   flex-direction: column;
@@ -3035,12 +2997,6 @@
   font-weight: 800;
 }
 
-.codex-provider-detail-title-chip.sponsor {
-  background: linear-gradient(135deg, #fff7cc 0%, #fcd34d 52%, #f59e0b 100%);
-  color: #6b3f00;
-  border-color: rgba(180, 116, 11, 0.4);
-}
-
 .codex-provider-detail-block {
   display: flex;
   flex-direction: column;
@@ -3232,18 +3188,6 @@
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 750;
-}
-
-.codex-provider-modal .api-provider-chip-list.sponsor {
-  padding: 8px;
-  border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--primary) 5%, transparent);
-}
-
-.codex-provider-modal .api-provider-hint-block.sponsor {
-  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
-  background: color-mix(in srgb, var(--primary) 5%, transparent);
 }
 
 .codex-add-modal .oauth-url-box button {
@@ -3901,43 +3845,12 @@
   box-shadow: 0 16px 36px rgba(20, 184, 166, 0.14);
 }
 
-[data-theme="dark"] .codex-account-card.sponsor-api-account {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(217, 119, 6, 0.24) 0%,
-      rgba(15, 23, 42, 0.94) 52%,
-      rgba(15, 23, 42, 0.96) 100%
-    ),
-    rgba(15, 23, 42, 0.94);
-  border-color: rgba(251, 191, 36, 0.36);
-  box-shadow: 0 16px 36px rgba(180, 116, 11, 0.18);
-}
-
-[data-theme="dark"] .codex-account-card.sponsor-api-account .codex-api-key-usage-panel {
-  background: rgba(217, 119, 6, 0.12);
-  border-color: rgba(251, 191, 36, 0.22);
-}
-
 [data-theme="dark"]
   .codex-accounts-page
   .codex-subscription-badge.new-api-exclusive {
   background: rgba(45, 212, 191, 0.16);
   color: #99f6e4;
   border-color: rgba(45, 212, 191, 0.34);
-}
-
-[data-theme="dark"] .tier-badge.sponsor-api,
-[data-theme="dark"] .codex-account-card .tier-badge.sponsor-api,
-[data-theme="dark"] .codex-accounts-page .account-table .tier-badge.sponsor-api,
-[data-theme="dark"] .codex-oauth-binding-row .tier-badge.sponsor-api,
-[data-theme="dark"] .codex-accounts-page .folder-preview-item .tier-badge.sponsor-api {
-  background: linear-gradient(135deg, rgba(120, 53, 15, 0.36) 0%, rgba(180, 116, 11, 0.46) 58%, rgba(251, 191, 36, 0.34) 100%);
-  color: #fde68a;
-  border-color: rgba(251, 191, 36, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 1px 4px rgba(180, 116, 11, 0.16);
 }
 
 [data-theme="dark"] .tier-badge.pending-auth,

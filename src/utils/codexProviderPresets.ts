@@ -16,8 +16,6 @@ export interface CodexApiProviderPreset {
   website?: string;
   apiKeyUrl?: string;
   isOfficial?: boolean;
-  isPartner?: boolean;
-  isService?: boolean;
 }
 
 export const CODEX_API_PROVIDER_CUSTOM_ID = "custom";
@@ -58,6 +56,7 @@ export const OPENCODE_GO_CODEX_MODEL_CATALOG = [...opencodeGoCatalog.legacyModel
 
 const COCKPIT_API_HIDDEN_BASE_URLS = [COCKPIT_API_BASE_URL] as const;
 
+/** Providers offered when adding or editing a connection. */
 export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
   {
     id: "openai_official",
@@ -76,126 +75,6 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     isOfficial: true,
   },
   {
-    id: OLLAMA_LOCAL_API_PROVIDER_ID,
-    name: "Ollama",
-    baseUrls: OLLAMA_LOCAL_BASE_URLS,
-    website: "https://docs.ollama.com/api/openai-compatibility",
-  },
-  {
-    id: OLLAMA_CLOUD_API_PROVIDER_ID,
-    name: "Ollama Cloud",
-    baseUrls: ["https://ollama.com/v1"],
-    website: "https://docs.ollama.com/cloud",
-    apiKeyUrl: "https://ollama.com/settings/keys",
-  },
-  {
-    id: DEEPSEEK_API_PROVIDER_ID,
-    name: "DeepSeek",
-    baseUrls: [DEEPSEEK_API_BASE_URL, `${DEEPSEEK_API_BASE_URL}/v1`],
-    modelCatalog: [...DEEPSEEK_CODEX_MODEL_CATALOG],
-    visionModelCatalog: [...DEEPSEEK_CODEX_VISION_MODEL_CATALOG],
-    website: "https://platform.deepseek.com/",
-    apiKeyUrl: "https://platform.deepseek.com/api_keys",
-  },
-  {
-    id: "packycode",
-    name: "PackyCode",
-    baseUrls: [
-      "https://www.packyapi.com/v1",
-      "https://api-slb.packyapi.com/v1",
-    ],
-    website: "https://www.packyapi.com",
-    apiKeyUrl: "https://www.packyapi.com/register",
-    isPartner: true,
-  },
-  {
-    id: "cubence",
-    name: "Cubence",
-    baseUrls: [
-      "https://api.cubence.com/v1",
-      "https://api-cf.cubence.com/v1",
-      "https://api-dmit.cubence.com/v1",
-      "https://api-bwg.cubence.com/v1",
-    ],
-    website: "https://cubence.com",
-    apiKeyUrl: "https://cubence.com/signup?code=CCSWITCH&source=ccs",
-    isPartner: true,
-  },
-  {
-    id: "aigocode",
-    name: "AIGoCode",
-    baseUrls: ["https://api.aigocode.com"],
-    website: "https://aigocode.com",
-    apiKeyUrl: "https://aigocode.com/invite/CC-SWITCH",
-    isPartner: true,
-  },
-  {
-    id: "rightcode",
-    name: "RightCode",
-    baseUrls: ["https://right.codes/codex/v1"],
-    website: "https://www.right.codes",
-    apiKeyUrl: "https://www.right.codes/register",
-    isPartner: true,
-  },
-  {
-    id: "sssaicode",
-    name: "SSSAiCode",
-    baseUrls: [
-      "https://node-hk.sssaicode.com/api/v1",
-      "https://claude2.sssaicode.com/api/v1",
-      "https://anti.sssaicode.com/api/v1",
-    ],
-    website: "https://www.sssaicode.com",
-    apiKeyUrl: "https://www.sssaicode.com/register?ref=DCP0SM",
-    isPartner: true,
-  },
-  {
-    id: "micu",
-    name: "Micu",
-    baseUrls: ["https://www.openclaudecode.cn/v1"],
-    website: "https://www.openclaudecode.cn",
-    apiKeyUrl: "https://www.openclaudecode.cn/register",
-    isPartner: true,
-  },
-  {
-    id: "x_code_api",
-    name: "X-Code API",
-    baseUrls: ["https://x-code.cc/v1"],
-    website: "https://x-code.cc",
-    apiKeyUrl: "https://x-code.cc",
-    isPartner: true,
-  },
-  {
-    id: "ctok_ai",
-    name: "CTok.ai",
-    baseUrls: ["https://api.ctok.ai/v1"],
-    website: "https://ctok.ai",
-    apiKeyUrl: "https://ctok.ai",
-    isPartner: true,
-  },
-  {
-    id: "aihubmix",
-    name: "AiHubMix",
-    baseUrls: ["https://aihubmix.com/v1", "https://api.aihubmix.com/v1"],
-    website: "https://aihubmix.com",
-  },
-  {
-    id: "dmxapi",
-    name: "DMXAPI",
-    baseUrls: ["https://www.dmxapi.cn/v1"],
-    website: "https://www.dmxapi.cn",
-    isPartner: true,
-  },
-  {
-    id: "compshare",
-    name: "优云智算",
-    baseUrls: ["https://api.modelverse.cn/v1"],
-    website: "https://www.compshare.cn",
-    apiKeyUrl:
-      "https://www.compshare.cn/coding-plan?ytag=GPU_YY_YX_git_cc-switch",
-    isPartner: true,
-  },
-  {
     id: "openrouter",
     name: "OpenRouter",
     baseUrls: ["https://openrouter.ai/api/v1"],
@@ -203,148 +82,37 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     website: "https://openrouter.ai/",
     apiKeyUrl: "https://openrouter.ai/keys",
   },
+];
+
+/**
+ * Endpoints that are no longer offered but still have to be recognised by
+ * address: saved accounts and typed-in URLs get their protocol and model list
+ * from here.
+ */
+const RECOGNISED_CODEX_API_PROVIDERS: readonly CodexApiProviderPreset[] = [
+  {
+    id: OLLAMA_LOCAL_API_PROVIDER_ID,
+    name: "Ollama",
+    baseUrls: OLLAMA_LOCAL_BASE_URLS,
+  },
+  {
+    id: OLLAMA_CLOUD_API_PROVIDER_ID,
+    name: "Ollama Cloud",
+    baseUrls: ["https://ollama.com/v1"],
+  },
+  {
+    id: DEEPSEEK_API_PROVIDER_ID,
+    name: "DeepSeek",
+    baseUrls: [DEEPSEEK_API_BASE_URL, `${DEEPSEEK_API_BASE_URL}/v1`],
+    modelCatalog: [...DEEPSEEK_CODEX_MODEL_CATALOG],
+    visionModelCatalog: [...DEEPSEEK_CODEX_VISION_MODEL_CATALOG],
+  },
   {
     id: OPENCODE_GO_API_PROVIDER_ID,
     name: "OpenCode Go",
     baseUrls: [...opencodeGoCatalog.baseUrls],
     modelCatalog: [...OPENCODE_GO_CODEX_MODEL_CATALOG],
     visionModelCatalog: [opencodeGoCatalog.imageModel],
-    website: "https://opencode.ai/",
-    apiKeyUrl: "https://opencode.ai/auth",
-  },
-  {
-    id: "requesty",
-    name: "Requesty",
-    baseUrls: ["https://router.requesty.ai/v1"],
-    modelCatalog: ["openai/gpt-6.1-terra", "openai/gpt-5.4"],
-    website: "https://www.requesty.ai/",
-    apiKeyUrl: "https://app.requesty.ai/api-keys",
-  },
-  {
-    id: "teamorouter",
-    name: "TeamoRouter",
-    baseUrls: ["https://api.teamorouter.com/v1"],
-    modelCatalog: ["gpt-6.2-astra", "gpt-6.2-sol"],
-    website: "https://teamorouter.com/",
-    apiKeyUrl: "https://teamorouter.com/dashboard?tab=api-keys",
-  },
-  {
-    id: "aicodemirror",
-    name: "AICodeMirror",
-    baseUrls: [
-      "https://api.aicodemirror.com/api/codex/backend-api/codex",
-      "https://api.claudecode.net.cn/api/codex/backend-api/codex",
-    ],
-    website: "https://www.aicodemirror.com",
-    apiKeyUrl: "https://www.aicodemirror.com/register?invitecode=9915W3",
-    isPartner: true,
-  },
-  {
-    id: "aicoding",
-    name: "AICoding",
-    baseUrls: ["https://api.aicoding.sh"],
-    website: "https://aicoding.sh",
-    apiKeyUrl: "https://aicoding.sh/i/CCSWITCH",
-    isPartner: true,
-  },
-  {
-    id: "crazyrouter",
-    name: "CrazyRouter",
-    baseUrls: ["https://crazyrouter.com/v1"],
-    website: "https://www.crazyrouter.com",
-    apiKeyUrl: "https://www.crazyrouter.com/register",
-    isPartner: true,
-  },
-  {
-    id: "moonshot",
-    name: "Moonshot",
-    baseUrls: ["https://api.moonshot.cn/v1"],
-    modelCatalog: ["kimi-k2.6"],
-    website: "https://platform.moonshot.cn/",
-  },
-  {
-    id: "siliconflow",
-    name: "SiliconFlow",
-    baseUrls: ["https://api.siliconflow.cn/v1"],
-    website: "https://cloud.siliconflow.cn/",
-  },
-  {
-    id: "siliconflow_en",
-    name: "SiliconFlow en",
-    baseUrls: ["https://api.siliconflow.com/v1"],
-    website: "https://siliconflow.com/",
-  },
-  {
-    id: "zhipu_glm",
-    name: "Zhipu GLM",
-    baseUrls: ["https://open.bigmodel.cn/api/coding/paas/v4"],
-    modelCatalog: ["glm-5.1"],
-    website: "https://open.bigmodel.cn",
-    apiKeyUrl: "https://www.bigmodel.cn/claude-code?ic=RRVJPB5SII",
-  },
-  {
-    id: "zhipu_glm_en",
-    name: "Zhipu GLM en",
-    baseUrls: ["https://api.z.ai/api/coding/paas/v4"],
-    modelCatalog: ["glm-5.1"],
-    website: "https://z.ai",
-    apiKeyUrl: "https://z.ai/subscribe?ic=8JVLJQFSKB",
-  },
-  {
-    id: "volcengine_agentplan",
-    name: "火山Agentplan",
-    baseUrls: ["https://ark.cn-beijing.volces.com/api/coding/v3"],
-    modelCatalog: defaultModels["https://ark.cn-beijing.volces.com/api/coding/v3"],
-    website: "https://www.volcengine.com/product/ark",
-  },
-  {
-    id: "byteplus",
-    name: "BytePlus",
-    baseUrls: ["https://ark.ap-southeast.bytepluses.com/api/coding/v3"],
-    website: "https://www.byteplus.com/en/product/ark",
-  },
-  {
-    id: "doubaoseed",
-    name: "DouBaoSeed",
-    baseUrls: ["https://ark.cn-beijing.volces.com/api/v3"],
-    modelCatalog: defaultModels["https://ark.cn-beijing.volces.com/api/v3"],
-    website: "https://www.volcengine.com/product/ark",
-  },
-  {
-    id: "qianfan_coding",
-    name: "Baidu Qianfan Coding Plan",
-    baseUrls: ["https://qianfan.baidubce.com/v2/coding"],
-    website: "https://qianfan.cloud.baidu.com/",
-  },
-  {
-    id: "bailian",
-    name: "Bailian",
-    baseUrls: ["https://dashscope.aliyuncs.com/compatible-mode/v1"],
-    website: "https://bailian.console.aliyun.com/",
-  },
-  {
-    id: "stepfun",
-    name: "StepFun",
-    baseUrls: ["https://api.stepfun.com/step_plan/v1"],
-    website: "https://platform.stepfun.com/",
-  },
-  {
-    id: "stepfun_en",
-    name: "StepFun en",
-    baseUrls: ["https://api.stepfun.ai/step_plan/v1"],
-    website: "https://platform.stepfun.ai/",
-  },
-  {
-    id: "modelscope",
-    name: "ModelScope",
-    baseUrls: ["https://api-inference.modelscope.cn/v1"],
-    website: "https://modelscope.cn/",
-  },
-  {
-    id: "longcat",
-    name: "Longcat",
-    baseUrls: ["https://api.longcat.chat/openai/v1"],
-    website: "https://longcat.chat/",
   },
   {
     id: MINIMAX_API_PROVIDER_ID,
@@ -352,7 +120,6 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     baseUrls: ["https://api.minimaxi.com/v1", "https://api.minimax.cn/v1"],
     modelCatalog: [...MINIMAX_CODEX_MODEL_CATALOG],
     visionModelCatalog: [...MINIMAX_CODEX_VISION_MODEL_CATALOG],
-    website: "https://platform.minimaxi.com/docs",
   },
   {
     id: MINIMAX_EN_API_PROVIDER_ID,
@@ -360,147 +127,144 @@ export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
     baseUrls: ["https://api.minimax.io/v1"],
     modelCatalog: [...MINIMAX_CODEX_MODEL_CATALOG],
     visionModelCatalog: [...MINIMAX_CODEX_VISION_MODEL_CATALOG],
-    website: "https://platform.minimax.io/docs",
+  },
+  {
+    id: "moonshot",
+    name: "Moonshot",
+    baseUrls: ["https://api.moonshot.cn/v1"],
+    modelCatalog: ["kimi-k2.6"],
+  },
+  {
+    id: "siliconflow",
+    name: "SiliconFlow",
+    baseUrls: ["https://api.siliconflow.cn/v1"],
+  },
+  {
+    id: "siliconflow_en",
+    name: "SiliconFlow en",
+    baseUrls: ["https://api.siliconflow.com/v1"],
+  },
+  {
+    id: "zhipu_glm",
+    name: "Zhipu GLM",
+    baseUrls: ["https://open.bigmodel.cn/api/coding/paas/v4"],
+    modelCatalog: ["glm-5.1"],
+  },
+  {
+    id: "zhipu_glm_en",
+    name: "Zhipu GLM en",
+    baseUrls: ["https://api.z.ai/api/coding/paas/v4"],
+    modelCatalog: ["glm-5.1"],
+  },
+  {
+    id: "volcengine_agentplan",
+    name: "Volcengine Agent Plan",
+    baseUrls: ["https://ark.cn-beijing.volces.com/api/coding/v3"],
+    modelCatalog: defaultModels["https://ark.cn-beijing.volces.com/api/coding/v3"],
+  },
+  {
+    id: "byteplus",
+    name: "BytePlus",
+    baseUrls: ["https://ark.ap-southeast.bytepluses.com/api/coding/v3"],
+  },
+  {
+    id: "doubaoseed",
+    name: "DouBaoSeed",
+    baseUrls: ["https://ark.cn-beijing.volces.com/api/v3"],
+    modelCatalog: defaultModels["https://ark.cn-beijing.volces.com/api/v3"],
+  },
+  {
+    id: "qianfan_coding",
+    name: "Baidu Qianfan Coding Plan",
+    baseUrls: ["https://qianfan.baidubce.com/v2/coding"],
+  },
+  {
+    id: "bailian",
+    name: "Bailian",
+    baseUrls: ["https://dashscope.aliyuncs.com/compatible-mode/v1"],
+  },
+  {
+    id: "stepfun",
+    name: "StepFun",
+    baseUrls: ["https://api.stepfun.com/step_plan/v1"],
+  },
+  {
+    id: "stepfun_en",
+    name: "StepFun en",
+    baseUrls: ["https://api.stepfun.ai/step_plan/v1"],
+  },
+  {
+    id: "modelscope",
+    name: "ModelScope",
+    baseUrls: ["https://api-inference.modelscope.cn/v1"],
+  },
+  {
+    id: "longcat",
+    name: "Longcat",
+    baseUrls: ["https://api.longcat.chat/openai/v1"],
   },
   {
     id: "bailing",
     name: "BaiLing",
     baseUrls: ["https://api.tbox.cn/api/llm/v1"],
-    website: "https://www.tbox.cn/",
   },
   {
     id: "xiaomi_mimo",
     name: "Xiaomi MiMo",
     baseUrls: ["https://api.xiaomimimo.com/v1"],
     modelCatalog: defaultModels["https://api.xiaomimimo.com/v1"],
-    website: "https://www.xiaomimimo.com/",
   },
   {
     id: "xiaomi_mimo_token_plan",
     name: "Xiaomi MiMo Token Plan",
     baseUrls: ["https://token-plan-cn.xiaomimimo.com/v1"],
     modelCatalog: defaultModels["https://token-plan-cn.xiaomimimo.com/v1"],
-    website: "https://www.xiaomimimo.com/",
   },
   {
     id: "novita",
     name: "Novita AI",
     baseUrls: ["https://api.novita.ai/openai/v1"],
-    website: "https://novita.ai/",
   },
   {
     id: "nvidia",
     name: "Nvidia",
     baseUrls: ["https://integrate.api.nvidia.com/v1"],
-    website: "https://build.nvidia.com/",
   },
   {
     id: "runapi",
     name: "RunAPI",
     baseUrls: ["https://runapi.co/v1"],
-    website: "https://runapi.co/",
   },
   {
     id: "relaxycode",
     name: "RelaxyCode",
     baseUrls: ["https://www.relaxycode.com/v1"],
-    website: "https://www.relaxycode.com/",
   },
   {
     id: "compshare_coding",
     name: "Compshare Coding Plan",
     baseUrls: ["https://cp.compshare.cn/v1"],
-    website: "https://www.compshare.cn",
-    apiKeyUrl:
-      "https://www.compshare.cn/coding-plan?ytag=GPU_YY_YX_git_cc-switch",
-  },
-  {
-    id: "lemondata",
-    name: "E-FlowCode",
-    baseUrls: ["https://api.lemondata.cc/v1", "https://e-flowcode.cc/v1"],
-    website: "https://e-flowcode.cc/",
   },
   {
     id: "pipellm",
     name: "PIPELLM",
     baseUrls: ["https://cc-api.pipellm.ai/v1"],
-    website: "https://code.pipellm.ai/",
   },
   {
     id: "therouter",
     name: "TheRouter",
     baseUrls: ["https://api.therouter.ai/v1"],
-    website: "https://therouter.ai/",
-  },
-  {
-    id: "atlascloud",
-    name: "Atlas Cloud",
-    baseUrls: ["https://api.atlascloud.ai/v1"],
-    modelCatalog: ["openai/gpt-6.1-terra", "deepseek-ai/deepseek-v4-flash"],
-    website: "https://www.atlascloud.ai/",
-    apiKeyUrl: "https://console.atlascloud.ai/api-keys",
-  },
-  {
-    id: "trustedrouter",
-    name: "TrustedRouter",
-    baseUrls: ["https://api.trustedrouter.com/v1"],
-    modelCatalog: ["openai/gpt-6.1-terra", "deepseek/deepseek-v4-flash"],
-    website: "https://trustedrouter.com/",
-    apiKeyUrl: "https://trustedrouter.com/console/api-keys",
-  },
-  {
-    id: "aigrow",
-    name: "AIGROW",
-    baseUrls: ["https://aigrow.gg/v1"],
-    modelCatalog: [
-      "gpt-6.2-sol",
-      "gpt-6.2-astra",
-      "gpt-6-astra",
-      "gpt-6.1-sol",
-      "gpt-6.1-terra",
-      "gpt-6-luna",
-    ],
-    website: "https://aigrow.gg/ai-api",
-    apiKeyUrl: "https://aigrow.gg/dashboard/api",
-  },
-  {
-    id: "lazu",
-    name: "Lazu",
-    baseUrls: ["https://api.lazu.ai/v1"],
-    modelCatalog: ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra"],
-    website: "https://lazu.ai/",
-    apiKeyUrl: "https://lazu.ai/console/token",
-  },
-  {
-    id: "worldrouter",
-    name: "WorldRouter",
-    baseUrls: ["https://inference-api.worldrouter.ai/v1"],
-    modelCatalog: ["gpt-5.4", "gpt-6.2-astra"],
-    website: "https://www.worldrouter.ai/",
-    apiKeyUrl: "https://www.worldrouter.ai/dashboard/api-keys",
-  },
-  {
-    id: "onomeo",
-    name: "onomeo",
-    baseUrls: ["https://onomeo.com/v1"],
-    modelCatalog: ["gpt-6.2-sol", "gpt-6.2-astra"],
-    website: "https://onomeo.com/",
-    apiKeyUrl: "https://onomeo.com/dashboard",
-  },
-  {
-    id: "llmtr",
-    name: "LLMTR",
-    baseUrls: ["https://llmtr.com/v1"],
-    modelCatalog: [
-      "openai/gpt-6.2-sol",
-      "openai/gpt-6.2-astra",
-      "openai/gpt-6.1-terra",
-      "openai/gpt-6-luna",
-    ],
-    website: "https://llmtr.com/",
-    apiKeyUrl: "https://llmtr.com/dashboard/keys",
   },
 ];
+
+const KNOWN_CODEX_API_PROVIDERS = [
+  ...CODEX_API_PROVIDER_PRESETS,
+  ...RECOGNISED_CODEX_API_PROVIDERS,
+];
+
+export function isOfferedCodexApiProviderPreset(id: string): boolean {
+  return CODEX_API_PROVIDER_PRESETS.some((preset) => preset.id === id);
+}
 
 function normalizeCodexProviderBaseUrl(value: string): string | null {
   const trimmed = value.trim();
@@ -520,7 +284,7 @@ function normalizeCodexProviderBaseUrl(value: string): string | null {
 export function findCodexApiProviderPresetById(
   id: string,
 ): CodexApiProviderPreset | null {
-  return CODEX_API_PROVIDER_PRESETS.find((preset) => preset.id === id) ?? null;
+  return KNOWN_CODEX_API_PROVIDERS.find((preset) => preset.id === id) ?? null;
 }
 
 export function findCodexApiProviderPresetByBaseUrl(
@@ -530,7 +294,7 @@ export function findCodexApiProviderPresetByBaseUrl(
   if (!normalized) return null;
 
   return (
-    CODEX_API_PROVIDER_PRESETS.find((preset) =>
+    KNOWN_CODEX_API_PROVIDERS.find((preset) =>
       preset.baseUrls.some(
         (baseUrl) => normalizeCodexProviderBaseUrl(baseUrl) === normalized,
       ),

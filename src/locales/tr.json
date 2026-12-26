@@ -3652,50 +3652,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "Aktarım önerisi",
       "builtinProviders": "Yerleşik Sağlayıcılar",
-      "sponsorHint": "Özel aktarım servisinin URL’si dolduruldu. API Key girdikten sonra kart bakiye ve kullanımı otomatik sorgular.",
       "integration": {
         "sub2api": "Sub2API uyumlu",
         "newApi": "New API uyumlu"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "Desteklenen modeller",
     "modelsEmpty": "Uzakta sabit model listesi yapılandırılmamış. Kaydettikten sonra Codex servis yeteneklerini kullanabilir."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Kalan"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "Grok faturalandırma hizmeti kota verisi döndürmedi. Daha sonra tekrar deneyin.",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "Claude CLI API Key değerini ayrı kimlik bilgisi olarak kaydeder. Geçiş veya CLI başlatma sırasında sağlayıcı env değerlerini Claude Code settings.json içine yazar, Claude oturum durumuna yazmaz.",
       "nameLabel": "Hesap adı",
-      "namePlaceholder": "İsteğe bağlı, ör. APIKEY.FUN",
+      "namePlaceholder": "İsteğe bağlı, ör. OpenRouter",
       "keyLabel": "API anahtarı",
       "placeholder": "Sağlayıcı API Key yapıştırın",
       "hide": "API Key gizle",

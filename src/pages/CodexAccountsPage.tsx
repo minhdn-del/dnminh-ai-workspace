@@ -331,7 +331,6 @@ export function useCodexAccountsPageController() {
     selectedOAuthBindingAccount,
     selectedQuickSwitchApiKey,
     selectedQuickSwitchProvider,
-    selectedSponsorApiProviderTemplate,
     setApiKeyInputVisible,
     setApiModelCatalogError,
     setApiModelCatalogInput,
@@ -347,7 +346,6 @@ export function useCodexAccountsPageController() {
     setOauthCallbackInput,
     setShowCustomSortModal,
     showCustomSortModal,
-    sponsorApiProviderTemplates,
   } = oauthController;
 
   // ─── Codex-specific: Switch / Import ─────────────────────────────────
@@ -973,7 +971,6 @@ export function useCodexAccountsPageController() {
     selectedOAuthBindingAccount,
     selectedQuickSwitchApiKey,
     selectedQuickSwitchProvider,
-    selectedSponsorApiProviderTemplate,
     selectedTerminal,
     selectReadyBatchImportAccounts,
     setAccountNotePasswordVisible,
@@ -1042,7 +1039,6 @@ export function useCodexAccountsPageController() {
     sortBy,
     sortDirection,
     sortedAccountsForInstances,
-    sponsorApiProviderTemplates,
     stopCustomSortDragging,
     store,
     syncImportedToApiService,

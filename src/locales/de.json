@@ -3652,50 +3652,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "Relay-Empfehlung",
       "builtinProviders": "Integrierte Anbieter",
-      "sponsorHint": "Die URL des exklusiven Relay-Dienstes wurde eingetragen. Nach Eingabe des API Key fragt die Karte Guthaben und Nutzung automatisch ab.",
       "integration": {
         "sub2api": "Sub2API-kompatibel",
         "newApi": "New-API-kompatibel"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "Unterstützte Modelle",
     "modelsEmpty": "Remote ist keine feste Modellliste konfiguriert. Nach dem Speichern kann Codex die Dienstfunktionen nutzen."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Rest"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "Die Grok-Abrechnung lieferte keine Kontingentdaten. Versuche es später erneut.",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "Claude CLI API Key als eigene Zugangsdaten speichern. Beim Wechseln oder Starten der CLI werden Anbieter-env-Werte in Claude Code settings.json geschrieben, nicht in den Claude-Anmeldestatus.",
       "nameLabel": "Kontoname",
-      "namePlaceholder": "Optional, z. B. APIKEY.FUN",
+      "namePlaceholder": "Optional, z. B. OpenRouter",
       "keyLabel": "API-Schlüssel",
       "placeholder": "Provider-API-Key einfügen",
       "hide": "API Key verbergen",

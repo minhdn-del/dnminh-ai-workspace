@@ -3100,50 +3100,8 @@
         "azure_openai": {
           "name": "Azure OpenAI"
         },
-        "packycode": {
-          "name": "PackyCode"
-        },
-        "cubence": {
-          "name": "Cubence"
-        },
-        "aigocode": {
-          "name": "AIGoCode"
-        },
-        "rightcode": {
-          "name": "RightCode"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode"
-        },
-        "micu": {
-          "name": "Micu"
-        },
-        "x_code_api": {
-          "name": "X-Code API"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai"
-        },
-        "aihubmix": {
-          "name": "AiHubMix"
-        },
-        "dmxapi": {
-          "name": "DMXAPI"
-        },
-        "compshare": {
-          "name": "Compshare"
-        },
         "openrouter": {
           "name": "OpenRouter"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror"
-        },
-        "aicoding": {
-          "name": "AICoding"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter"
         },
         "deepseek": {
           "name": "DeepSeek"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "中轉站推薦",
       "builtinProviders": "內建供應商",
-      "sponsorHint": "已依專屬中轉站設定自動填入相容服務位址。輸入 API Key 後，卡片會自動查詢餘額與用量。",
       "integration": {
         "sub2api": "Sub2API 相容",
         "newApi": "New API 相容"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "支援模型",
     "modelsEmpty": "遠端尚未設定固定模型清單，儲存後可由 Codex 依服務能力使用。"
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "剩餘額度"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "Grok 帳單介面未傳回額度資料，請稍後再試。",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "將 Claude CLI API Key 儲存為獨立憑證；切換或啟動 CLI 時會寫入 Claude Code settings.json 的 env，不會寫入 Claude 登入狀態。",
       "nameLabel": "帳號名稱",
-      "namePlaceholder": "選填，例如 APIKEY.FUN",
+      "namePlaceholder": "選填，例如 OpenRouter",
       "keyLabel": "API 金鑰",
       "placeholder": "貼上供應商 API Key",
       "hide": "隱藏 API Key",

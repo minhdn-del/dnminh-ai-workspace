@@ -3652,50 +3652,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "Рекомендация релея",
       "builtinProviders": "Встроенные провайдеры",
-      "sponsorHint": "URL эксклюзивного релей-сервиса заполнен автоматически. После ввода API Key карточка автоматически запросит баланс и расход.",
       "integration": {
         "sub2api": "Совместимо с Sub2API",
         "newApi": "Совместимо с New API"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "Поддерживаемые модели",
     "modelsEmpty": "Фиксированный список моделей не настроен удалённо. После сохранения Codex будет использовать возможности сервиса."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Остаток"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "Сервис выставления счетов Grok не вернул данные о квоте. Повторите попытку позже.",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "Сохраняет API Key Claude CLI как отдельные учетные данные. При переключении или запуске CLI env провайдера записывается в Claude Code settings.json, без записи состояния входа Claude.",
       "nameLabel": "Имя аккаунта",
-      "namePlaceholder": "Необязательно, напр. APIKEY.FUN",
+      "namePlaceholder": "Необязательно, напр. OpenRouter",
       "keyLabel": "Ключ API",
       "placeholder": "Вставьте API Key провайдера",
       "hide": "Скрыть API Key",

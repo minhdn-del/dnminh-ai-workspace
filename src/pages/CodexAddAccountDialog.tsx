@@ -2,7 +2,7 @@ import { OpenAIUsageKeyField } from "../components/codex/OpenAIUsageSettingsDial
 import { isOpenAIOfficialUsageUrl, OPENAI_OFFICIAL_USAGE_BASE_URL } from "../utils/openaiOfficialUsage";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw, Download, X, Globe, KeyRound, Database, Copy, Check, RotateCw, CircleAlert, Info, Star, Eye, EyeOff, FileUp, FileText, ExternalLink, FolderPlus, Monitor, Terminal, ShieldCheck, Search } from "lucide-react";
+import { RefreshCw, Download, X, Globe, KeyRound, Database, Copy, Check, RotateCw, CircleAlert, Info, Eye, EyeOff, FileUp, FileText, ExternalLink, FolderPlus, Monitor, Terminal, ShieldCheck, Search } from "lucide-react";
 import { ModalErrorMessage } from "../components/ModalErrorMessage";
 import { scrollElementIntoView } from "../utils/reducedMotion";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
@@ -10,7 +10,7 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useModalScrollLock } from "../hooks/useModalScrollLock";
 import "./CodexAccountDialogs.css";
 import { CODEX_TEMP_LOGIN_STEPS } from "../services/codexTempLoginService";
-import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, COCKPIT_API_PROVIDER_ID, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
+import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, COCKPIT_API_PROVIDER_ID, isOfferedCodexApiProviderPreset, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
 import { canUseCodexOAuthAccountProxy } from "../utils/codexAccountProxy";
 import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import { filterCodexSavedProviders } from "./codexAccountsControllerModel";
@@ -117,7 +117,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     savingPendingOAuthAccount,
     selectedApiProviderPreset,
     selectedManagedProvider,
-    selectedSponsorApiProviderTemplate,
     setApiKeyInputVisible,
     setApiModelCatalogError,
     setApiModelCatalogInput,
@@ -127,7 +126,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     setTokenInput,
     shouldShowPendingOAuthDraftForm,
     showAddModal,
-    sponsorApiProviderTemplates,
     syncImportedToApiService,
     t,
     tempLoginRecoverable,
@@ -1062,7 +1060,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                           </label>
                           <div className="api-provider-chip-list">
                             <button
-                              className={`api-provider-chip ${apiProviderPresetId === CODEX_API_PROVIDER_CUSTOM_ID ? "active" : ""}`}
+                              className={`api-provider-chip ${!isOfferedCodexApiProviderPreset(apiProviderPresetId) ? "active" : ""}`}
                               onClick={() =>
                                 handleSelectApiProviderPreset(
                                   CODEX_API_PROVIDER_CUSTOM_ID,
@@ -1074,22 +1072,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                                 {t("codex.api.provider.custom", "自定义")}
                               </span>
                             </button>
-                            {sponsorApiProviderTemplates.map((template) => (
-                              <button
-                                key={template.id}
-                                className={`api-provider-chip sponsor ${apiProviderPresetId === template.id ? "active" : ""}`}
-                                onClick={() =>
-                                  handleSelectApiProviderPreset(template.id)
-                                }
-                                type="button"
-                              >
-                                <span>{template.name}</span>
-                                <Star
-                                  size={12}
-                                  className="api-provider-chip-badge"
-                                />
-                              </button>
-                            ))}
                             {CODEX_API_PROVIDER_PRESETS.map((preset) => (
                               <button
                                 key={preset.id}
@@ -1105,57 +1087,10 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                                     preset.name,
                                   )}
                                 </span>
-                                {preset.isPartner && (
-                                  <Star
-                                    size={12}
-                                    className="api-provider-chip-badge"
-                                  />
-                                )}
                               </button>
                             ))}
                           </div>
                         </div>
-                        {selectedSponsorApiProviderTemplate && (
-                          <div className="api-provider-hint-block sponsor">
-                            <p className="api-provider-hint">
-                              {t(
-                                "codex.modelProviders.sponsorHint",
-                                "已按专属中转站配置自动填写兼容服务地址。输入 API Key 后，卡片会自动查询余额和用量。",
-                              )}
-                            </p>
-                            <div className="api-provider-links">
-                              {selectedSponsorApiProviderTemplate.website && (
-                                <button
-                                  className="btn btn-secondary"
-                                  onClick={() =>
-                                    void handleOpenProviderLink(
-                                      selectedSponsorApiProviderTemplate.website,
-                                    )
-                                  }
-                                >
-                                  <ExternalLink size={14} />
-                                  {t("codex.api.provider.website", "官网")}
-                                </button>
-                              )}
-                              {selectedSponsorApiProviderTemplate.apiKeyUrl && (
-                                <button
-                                  className="btn btn-secondary"
-                                  onClick={() =>
-                                    void handleOpenProviderLink(
-                                      selectedSponsorApiProviderTemplate.apiKeyUrl,
-                                    )
-                                  }
-                                >
-                                  <KeyRound size={14} />
-                                  {t(
-                                    "codex.api.provider.apiKeyPage",
-                                    "API Key 页面",
-                                  )}
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        )}
                         {selectedApiProviderPreset &&
                           selectedApiProviderPreset.baseUrls.length > 1 && (
                             <div className="oauth-link">

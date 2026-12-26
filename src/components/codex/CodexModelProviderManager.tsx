@@ -98,19 +98,13 @@ import { canShowCodexProviderBalance } from "../../utils/codexDeepSeekAccess";
 import { customProviderUsageBinding, parseCustomProviderUsage, type CustomProviderUsage } from "../../utils/codexCustomProviderUsage";
 import { formatModelProviderUsageMoney, isRelayBalanceDisabledError } from "../../services/modelProviderUsageService";
 import { prefetchCodexLaunchModels } from "../../services/codexLaunchModelDiscovery";
-import { useSponsorStore } from "../../stores/useSponsorStore";
 import { useCodexAccountStore } from "../../stores/useCodexAccountStore";
-import type { Sponsor } from "../../types/sponsor";
 import {
   CODEX_API_PROVIDER_CUSTOM_ID,
   findCodexApiProviderPresetById,
   resolveCodexApiProviderPresetId,
   resolveOllamaLocalPlaceholderKey,
 } from "../../utils/codexProviderPresets";
-import {
-  normalizeApiKeyFunOfficialUrl,
-  resolveApiKeyFunWireApi,
-} from "../../utils/apikeyFunLinks";
 import {
   getCodexPlanFilterKey,
   isCodexApiKeyAccount,
@@ -218,20 +212,6 @@ function visionModelTextFromCapabilities(
     .map(([model]) => model)
     .sort()
     .join("\n");
-}
-
-function isSponsorProvider(
-  provider: CodexModelProvider,
-  sponsorTemplates: SponsorProviderTemplate[],
-): boolean {
-  if (provider.sourceTag) {
-    return sponsorTemplates.some((template) => template.id === provider.sourceTag);
-  }
-  const normalizedBaseUrl = normalizeCodexModelProviderBaseUrl(provider.baseUrl);
-  return sponsorTemplates.some(
-    (template) =>
-      normalizeCodexModelProviderBaseUrl(template.baseUrl) === normalizedBaseUrl,
-  );
 }
 
 const CODEX_PROVIDER_CUSTOM_SORT_ORDER_KEY =
@@ -412,19 +392,6 @@ const EMPTY_FORM: ProviderFormState = {
   newUsageApiKey: "",
 };
 
-interface SponsorProviderTemplate {
-  id: string;
-  sponsor: Sponsor;
-  name: string;
-  baseUrl: string;
-  modelCatalog: string[];
-  supportsVision: boolean;
-  website: string;
-  apiKeyUrl: string;
-  wireApi?: CodexProviderWireApi | null;
-  integrationType?: "sub2api" | "new_api" | null;
-}
-
 interface ProviderPreviewPaths {
   providerStorePath: string;
   codexConfigPath: string;
@@ -558,7 +525,6 @@ export function useCodexModelProviderManagerController({
   const [deletingProviderIds, setDeletingProviderIds] = useState<Set<string>>(new Set());
   const deletingProviders = deletingProviderIds.size > 0;
   const providerDeletionRef = useRef(false);
-  const sponsorModule = useSponsorStore((state) => state.state.sponsorModule);
   const [providers, setProviders] = useState<CodexModelProvider[]>(initialProviders ?? []);
   const [accountEditor, setAccountEditor] = useState<{ accountId: string; apiKeyId: string; syncModels: boolean } | null>(null);
   const [editorModelKeyId, setEditorModelKeyId] = useState<string | null>(null);
@@ -602,7 +568,6 @@ export function useCodexModelProviderManagerController({
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
     CODEX_API_PROVIDER_CUSTOM_ID,
   );
-  const [selectedSponsorTemplateId, setSelectedSponsorTemplateId] = useState<string | null>(null);
   const [providerUsageMap, setProviderUsageMap] = useState<
     Record<string, ProviderUsageState>
   >(() => readProviderUsageCache());
@@ -696,41 +661,6 @@ export function useCodexModelProviderManagerController({
   );
   const cancelledBatchTestRunIdsRef = useRef<Set<string>>(new Set());
   const latestBatchTestRunIdRef = useRef<string | null>(null);
-
-  const sponsorProviderTemplates = useMemo<SponsorProviderTemplate[]>(() => {
-    const sponsors = sponsorModule?.sponsors ?? [];
-    const templates: SponsorProviderTemplate[] = [];
-    for (const sponsor of sponsors) {
-      const integration = sponsor.integration;
-      if (
-        !integration?.enabled ||
-        !integration.quickConfigure ||
-        !integration.baseUrl?.trim()
-      ) {
-        continue;
-      }
-      templates.push({
-        id: `relay:${sponsor.id}`,
-        sponsor,
-        name: sponsor.name,
-        baseUrl: integration.baseUrl.trim(),
-        modelCatalog: integration.models ?? [],
-        supportsVision: integration.supportsVision === true,
-        website: normalizeApiKeyFunOfficialUrl(integration.website || sponsor.url),
-        apiKeyUrl: normalizeApiKeyFunOfficialUrl(integration.apiKeyUrl || sponsor.url),
-        wireApi: resolveApiKeyFunWireApi(
-          integration.baseUrl,
-          integration.wireApi ?? null,
-        ),
-        integrationType: integration.type ?? null,
-      });
-    }
-    return templates.sort((a, b) => {
-      const priority = a.sponsor.priority - b.sponsor.priority;
-      if (priority !== 0) return priority;
-      return a.name.localeCompare(b.name);
-    });
-  }, [sponsorModule?.sponsors]);
 
   const providerCustomSortOrderIndex = useMemo(() => {
     const map = new Map<string, number>();
@@ -1578,12 +1508,6 @@ export function useCodexModelProviderManagerController({
     () => findCodexApiProviderPresetById(selectedPresetId),
     [selectedPresetId],
   );
-  const selectedSponsorTemplate = useMemo(
-    () =>
-      sponsorProviderTemplates.find((template) => template.id === selectedSponsorTemplateId) ??
-      null,
-    [selectedSponsorTemplateId, sponsorProviderTemplates],
-  );
   const openCreateModal = useCallback(() => {
     setAccountEditor(null);
     setEditorModelKeyId(null);
@@ -1599,7 +1523,6 @@ export function useCodexModelProviderManagerController({
       ),
     });
     setSelectedPresetId(CODEX_API_PROVIDER_CUSTOM_ID);
-    setSelectedSponsorTemplateId(null);
     setShowModal(true);
   }, []);
 
@@ -1680,7 +1603,6 @@ export function useCodexModelProviderManagerController({
       newUsageApiKey: "",
     });
     setSelectedPresetId(resolveCodexApiProviderPresetId(provider.baseUrl));
-    setSelectedSponsorTemplateId(null);
     setShowModal(true);
   }, []);
 
@@ -1755,7 +1677,6 @@ export function useCodexModelProviderManagerController({
   const handleSelectProviderPreset = useCallback(
     (presetId: string) => {
       setSelectedPresetId(presetId);
-      setSelectedSponsorTemplateId(null);
       if (presetId === CODEX_API_PROVIDER_CUSTOM_ID) {
         mutateForm({ supportsWebsockets: false });
         return;
@@ -1794,39 +1715,8 @@ export function useCodexModelProviderManagerController({
     [mutateForm],
   );
 
-  const handleSelectSponsorTemplate = useCallback(
-    (template: SponsorProviderTemplate) => {
-      setSelectedSponsorTemplateId(template.id);
-      setSelectedPresetId(CODEX_API_PROVIDER_CUSTOM_ID);
-      const wireApi = resolveDefaultProviderWireApi(
-        null,
-        template.wireApi ?? null,
-      );
-      mutateForm({
-        name: template.name,
-        baseUrl: template.baseUrl,
-        modelCatalogText: template.modelCatalog.join("\n"),
-        modelContextWindowsDraft: contextWindowDraftsFromRecord(
-          undefined,
-          template.modelCatalog,
-        ),
-        supportsVision: template.supportsVision,
-        visionModelText: "",
-        visionRoutingModel: "",
-        website: template.website,
-        apiKeyUrl: template.apiKeyUrl,
-        wireApi,
-        supportsWebsockets: false,
-        enableModePreference: resolveEnableModePreferenceForWireApi(wireApi),
-        integrationType: template.integrationType ?? "",
-      });
-    },
-    [mutateForm],
-  );
-
   const handleSelectPresetEndpoint = useCallback(
     (baseUrl: string) => {
-      setSelectedSponsorTemplateId(null);
       mutateForm({ baseUrl });
     },
     [mutateForm],
@@ -2291,7 +2181,6 @@ export function useCodexModelProviderManagerController({
         savedProvider = await createCodexModelProvider({
           name,
           baseUrl,
-          sourceTag: selectedSponsorTemplate?.id,
           modelCatalog,
           modelContextWindows: parsedWindows.windows,
           supportsVision: form.supportsVision,
@@ -2313,7 +2202,7 @@ export function useCodexModelProviderManagerController({
         savedProvider = await updateCodexModelProvider(providerToUpdate.id, {
           name,
           baseUrl,
-          sourceTag: selectedSponsorTemplate?.id ?? providerToUpdate.sourceTag ?? null,
+          sourceTag: providerToUpdate.sourceTag ?? null,
           ...(editorModelKeyId === "__new__" ? {} : editorModelKeyId ? { keyModelConfig: { apiKeyId: editorModelKeyId, config: modelConfig } } : modelConfig),
           website: form.website,
           apiKeyUrl: form.apiKeyUrl,
@@ -2421,7 +2310,6 @@ export function useCodexModelProviderManagerController({
     parseServiceError,
     reloadProviders,
     saving,
-    selectedSponsorTemplate?.id,
     t,
   ]);
 
@@ -3624,7 +3512,6 @@ export function useCodexModelProviderManagerController({
     handleSaveProvider,
     handleSelectPresetEndpoint,
     handleSelectProviderPreset,
-    handleSelectSponsorTemplate,
     handleStartBatchProviderTest,
     instancePickerProviderId,
     isAllBatchTestProvidersSelected,
@@ -3632,7 +3519,6 @@ export function useCodexModelProviderManagerController({
     isCurrentProviderActive,
     isInstanceReady,
     isProviderCustomSortActive,
-    isSponsorProvider,
     loading,
     maskAccountText,
     maskApiKey,
@@ -3697,8 +3583,6 @@ export function useCodexModelProviderManagerController({
     selectedProviderApiKeyMap,
     selectedProviderIds,
     selectedProviderOauthAccount,
-    selectedSponsorTemplate,
-    selectedSponsorTemplateId,
     selectFailedBatchTestResults,
     setApiKeyPickerProviderId,
     setBatchTestFilter,
@@ -3729,7 +3613,6 @@ export function useCodexModelProviderManagerController({
     showModal,
     showProviderCustomSortModal,
     showQuickConfigModal,
-    sponsorProviderTemplates,
     stopProviderCustomSortDragging,
     t,
     toggleAllVisibleBatchTestProviders,

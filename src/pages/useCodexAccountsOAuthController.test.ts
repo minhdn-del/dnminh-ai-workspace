@@ -14,7 +14,7 @@ import { findCodexModelProviderById } from '../services/codexModelProviderServic
 // unrelated account/provider UI is excluded; IPC completion order is explicit.
 const source = readFileSync(new URL('./useCodexAccountsOAuthController.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-test('new channels keep an entered name for sponsor and built-in templates', () => {
+test('new channels keep an entered name for recognised providers', () => {
   const start = source.indexOf('    const buildApiProviderPayload =');
   const end = source.indexOf('    const resolveManagedProviderIdForAccount =', start);
   assert.ok(start >= 0 && end > start);
@@ -28,19 +28,18 @@ test('new channels keep an entered name for sponsor and built-in templates', () 
     codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById,
     isCockpitApiProviderBaseUrl, resolveCodexProviderCapabilityProfile,
     managedProviders: [], findCodexModelProviderById,
-    sponsorApiProviderTemplates: [{ id: 'relay-template', name: 'Relay', modelCatalog: ['fixture'] }],
   });
-  const deepseek = findCodexApiProviderPresetById(DEEPSEEK_API_PROVIDER_ID)!;
-  for (const [url, id, defaultName] of [
-    ['https://relay.example.invalid/v1', 'relay-template', 'Relay'],
-    [deepseek.baseUrls[0], deepseek.id, deepseek.name],
-  ]) {
+  for (const presetId of ['openrouter', DEEPSEEK_API_PROVIDER_ID]) {
+    const { id, name, baseUrls: [url] } = findCodexApiProviderPresetById(presetId)!;
     const named = build(url, id, '', '  My channel  ');
     assert.equal(named.apiProviderId, id);
     assert.equal(named.apiProviderName, 'My channel');
     assert.equal(named.accountName, 'My channel');
-    assert.equal(build(url, id, '', ' ').accountName, defaultName);
+    assert.equal(build(url, id, '', ' ').accountName, name);
   }
+  const custom = build('https://relay.example.invalid/v1', CODEX_API_PROVIDER_CUSTOM_ID, '', ' ');
+  assert.equal(custom.apiProviderMode, 'custom');
+  assert.equal(custom.apiProviderName, undefined);
 });
 
 function harness(overrides: Record<string, unknown> = {}) {

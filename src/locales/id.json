@@ -3103,50 +3103,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "Relay pilihan",
       "builtinProviders": "Penyedia Bawaan",
-      "sponsorHint": "URL layanan relay eksklusif sudah diisi. Setelah API Key dimasukkan, kartu akan otomatis membaca saldo dan penggunaan.",
       "integration": {
         "sub2api": "Kompatibel Sub2API",
         "newApi": "Kompatibel New API"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "Model yang didukung",
     "modelsEmpty": "Daftar model tetap belum dikonfigurasi dari jarak jauh. Setelah disimpan, Codex dapat memakai kemampuan layanan."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Sisa"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "Layanan penagihan Grok tidak mengembalikan data kuota. Coba lagi nanti.",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "Simpan API Key Claude CLI sebagai kredensial terpisah. Saat beralih atau menjalankan CLI, nilai env penyedia ditulis ke Claude Code settings.json tanpa menulis status masuk Claude.",
       "nameLabel": "Nama akun",
-      "namePlaceholder": "Opsional, mis. APIKEY.FUN",
+      "namePlaceholder": "Opsional, mis. OpenRouter",
       "keyLabel": "Kunci API",
       "placeholder": "Tempel API Key provider",
       "hide": "Sembunyikan API Key",

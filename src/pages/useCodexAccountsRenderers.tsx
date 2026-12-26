@@ -29,8 +29,6 @@ import { apiServiceProxyAccount } from "../services/codexProxyTargetService";
 import { CodexSpeedControl } from "../components/codex/CodexSpeedControl";
 import { CodexAccountProxyCard } from "../components/codex/CodexAccountProxyCard";
 import { canUseCodexAccountProxy } from "../utils/codexAccountProxy";
-import { resolveCodexAccountCardSkin } from "../utils/codexAccountCardSkin";
-import "../styles/pages/codex-account-card-skins.css";
 import { CodexTeamQuotaHistory } from "../components/codex/CodexTeamQuotaHistory";
 import { isCodexAccountReauthRequired, isCodexApiUsableReauthNotice, isCodexRefreshTokenNoticeOnly, isCodexRefreshTokenReusedAccount, isCodexServerRevokedReauth } from "../utils/codexSwitchAuthFailure";
 import { CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY } from "../utils/codexLaunchPreviewInstancePreference";
@@ -40,7 +38,7 @@ import { CODEX_API_SERVICE_BIND_ID } from "../types/instance";
 import { COCKPIT_API_BASE_URL } from "../utils/codexProviderPresets";
 import { formatCodexQuotaPoolPlanLabel, formatCodexQuotaPoolPercent, formatCodexQuotaPoolWindowLabel } from "../utils/codexQuotaPool";
 import { CODEX_LOCAL_ACCESS_STATUS_KEYS, resolveCodexLocalAccessRuntimeStatus } from "../utils/codexLocalAccessStatus";
-import { formatCockpitApiInteger, formatCockpitApiTokenCount, getCockpitApiStatsRecord, getCockpitApiUsageRecord, readCockpitApiNumber, readCockpitApiString, toCockpitApiRecord, type CockpitApiJsonRecord, CODEX_LOCAL_ACCESS_FALLBACK_API_KEY_MASK, getCodexAccountNoteTitle, hasCodexAccountNoteDetails, isPendingOAuthCodexAccount, isSponsorModelProvider, resolveApiKeyUsageMode } from "./codexAccountsControllerModel";
+import { formatCockpitApiInteger, formatCockpitApiTokenCount, getCockpitApiStatsRecord, getCockpitApiUsageRecord, readCockpitApiNumber, readCockpitApiString, toCockpitApiRecord, type CockpitApiJsonRecord, CODEX_LOCAL_ACCESS_FALLBACK_API_KEY_MASK, getCodexAccountNoteTitle, hasCodexAccountNoteDetails, isPendingOAuthCodexAccount, resolveApiKeyUsageMode } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
 import type { useCodexAccountsAccessController } from "./useCodexAccountsAccessController";
@@ -191,7 +189,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
   | "setShowLocalAccessQuotaStatsModal"
   | "setSortBy"
   | "shouldOfferReauthorizeAction"
-  | "sponsorApiProviderTemplates"
   | "store"
   | "switching"
   | "t"
@@ -328,7 +325,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     setShowLocalAccessQuotaStatsModal,
     setSortBy,
     shouldOfferReauthorizeAction,
-    sponsorApiProviderTemplates,
     switching,
     t,
     toggleAccountApiKeyVisible,
@@ -603,7 +599,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
         const isCurrent = overviewCurrentAccountId === account.id;
         const isApiKeyAccount = isCodexApiKeyAccount(account);
         const isCockpitAccount = isApiKeyAccount && Boolean(apiKeyUsageMap[account.id]?.summary?.cockpit);
-        const cardSkin = isCockpitAccount ? "codex-card-skin-cockpit" : isApiKeyAccount ? resolveCodexAccountCardSkin(account.api_base_url) : "";
+        const cardSkin = isCockpitAccount ? "codex-card-skin-cockpit" : "";
         const serverRevokedReauth = isCodexServerRevokedReauth(account);
         const refreshTokenReusedState = isCodexRefreshTokenReusedAccount(account);
         const switchOrLaunchBlockedReason =
@@ -680,12 +676,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
         const apiBaseUrlText = resolveAccountUsageBaseUrl(account) || "-";
         const apiBaseUrlLine = `${t("codex.api.baseUrl", "Base URL")}：${apiBaseUrlText}`;
         const apiKeyUsageProvider = resolveUsageProviderForApiKeyAccount(account);
-        const isSponsorApiKeyAccount =
-          isApiKeyAccount &&
-          isSponsorModelProvider(
-            apiKeyUsageProvider,
-            sponsorApiProviderTemplates,
-          );
         const apiKeyUsageMode = resolveApiKeyUsageMode(
           apiKeyUsageMap[account.id]?.summary,
         );
@@ -701,7 +691,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           showApiKeyUsagePanel && apiKeyUsageMode === "token_plan";
         const isQuotaAwareApiKeyAccount =
           showApiKeyUsagePanel &&
-          !isSponsorApiKeyAccount &&
           (apiKeyUsageMode !== null ||
             isDeepSeekAccount(account) ||
             apiKeyUsageProvider?.integrationType === "new_api" ||
@@ -712,14 +701,10 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           !isApiKeyAccount ||
           (isNewApiAccount && !hideRelayQuota);
         const officialApi = isCodexOfficialApiAccount(account);
-        const displayPlanClass = isCockpitAccount ? "codex-cockpit" : officialApi ? planClass : isSponsorApiKeyAccount
-          ? "sponsor-api"
-          : isQuotaAwareApiKeyAccount
-            ? "new-api-exclusive"
-            : planClass;
-        const displayPlanLabel = isCockpitAccount ? "Cockpit" : officialApi ? presentation.planLabel : isSponsorApiKeyAccount && cardSkin !== "codex-card-skin-apikey-fun"
-          ? apiProviderName
-          : presentation.planLabel;
+        const displayPlanClass = isCockpitAccount ? "codex-cockpit" : officialApi ? planClass : isQuotaAwareApiKeyAccount
+          ? "new-api-exclusive"
+          : planClass;
+        const displayPlanLabel = isCockpitAccount ? "Cockpit" : presentation.planLabel;
         const accountTags = (account.tags || [])
           .map((tag) => tag.trim())
           .filter(Boolean);
@@ -745,7 +730,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
         return (
           <div
             key={groupKey ? `${groupKey}-${account.id}` : account.id}
-            className={`codex-account-card ${isCurrent ? "current" : ""} ${isSelected ? "selected" : ""} ${isPendingOAuthAccount ? "pending-auth" : ""} ${isNewApiAccount ? "new-api-exclusive" : ""} ${isQuotaAwareApiKeyAccount ? "api-key-usage-account" : ""} ${isSponsorApiKeyAccount ? "sponsor-api-account" : ""} ${cardSkin}`}
+            className={`codex-account-card ${isCurrent ? "current" : ""} ${isSelected ? "selected" : ""} ${isPendingOAuthAccount ? "pending-auth" : ""} ${isNewApiAccount ? "new-api-exclusive" : ""} ${isQuotaAwareApiKeyAccount ? "api-key-usage-account" : ""} ${cardSkin}`}
             {...cardProps(account.id, items.map((item) => item.id))}
           >
             <div className="card-top">
@@ -1912,12 +1897,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
         const apiBaseUrlText = resolveAccountUsageBaseUrl(account) || "-";
         const apiBaseUrlLine = `${t("codex.api.baseUrl", "Base URL")}：${apiBaseUrlText}`;
         const apiKeyUsageProvider = resolveUsageProviderForApiKeyAccount(account);
-        const isSponsorApiKeyAccount =
-          isApiKeyAccount &&
-          isSponsorModelProvider(
-            apiKeyUsageProvider,
-            sponsorApiProviderTemplates,
-          );
         const apiKeyUsageMode = resolveApiKeyUsageMode(
           apiKeyUsageMap[account.id]?.summary,
         );
@@ -1933,20 +1912,15 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           showApiKeyUsagePanel && apiKeyUsageMode === "token_plan";
         const isQuotaAwareApiKeyAccount =
           showApiKeyUsagePanel &&
-          !isSponsorApiKeyAccount &&
           (apiKeyUsageMode !== null ||
             isDeepSeekAccount(account) ||
             apiKeyUsageProvider?.integrationType === "new_api" ||
             apiKeyUsageProvider?.integrationType === "sub2api");
         const officialApi = isCodexOfficialApiAccount(account);
-        const displayPlanClass = isCockpitAccount ? "codex-cockpit" : officialApi ? planClass : isSponsorApiKeyAccount
-          ? "sponsor-api"
-          : isQuotaAwareApiKeyAccount
-            ? "new-api-exclusive"
-            : planClass;
-        const displayPlanLabel = isCockpitAccount ? "Cockpit" : officialApi ? presentation.planLabel : isSponsorApiKeyAccount
-          ? apiProviderName
-          : presentation.planLabel;
+        const displayPlanClass = isCockpitAccount ? "codex-cockpit" : officialApi ? planClass : isQuotaAwareApiKeyAccount
+          ? "new-api-exclusive"
+          : planClass;
+        const displayPlanLabel = isCockpitAccount ? "Cockpit" : presentation.planLabel;
         const isInLocalAccess = chatGptPlanSourceMemberIds(account.id, planOverview.accounts, localAccessAccountIdSet, accounts).length > 0;
         const subscriptionInfo = resolveSubscriptionPresentation(account);
         const showSubscriptionRefreshAction =
@@ -1962,7 +1936,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
         return (
           <tr
             key={groupKey ? `${groupKey}-${account.id}` : account.id}
-            className={`${isCurrent ? "current" : ""} ${isPendingOAuthAccount ? "pending-auth" : ""} ${isNewApiAccount ? "new-api-exclusive" : ""} ${isQuotaAwareApiKeyAccount ? "api-key-usage-account" : ""} ${isSponsorApiKeyAccount ? "sponsor-api-account" : ""}`}
+            className={`${isCurrent ? "current" : ""} ${isPendingOAuthAccount ? "pending-auth" : ""} ${isNewApiAccount ? "new-api-exclusive" : ""} ${isQuotaAwareApiKeyAccount ? "api-key-usage-account" : ""}`}
           >
             <td>
               <input

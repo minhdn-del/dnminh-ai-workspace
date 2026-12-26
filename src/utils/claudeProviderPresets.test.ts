@@ -1,50 +1,48 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findClaudeApiProviderPresetById, inferClaudeApiKeyField } from "./claudeProviderPresets.ts";
-import { findClaudeDesktopGatewayProviderPresetById } from "./claudeDesktopProviderPresets.ts";
+import {
+  CLAUDE_API_PROVIDER_PRESETS,
+  findClaudeApiProviderPresetById,
+  getDefaultClaudeApiProviderPresetId,
+  inferClaudeApiKeyField,
+} from "./claudeProviderPresets.ts";
+import {
+  CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS,
+  findClaudeDesktopGatewayProviderPresetById,
+  getDefaultClaudeDesktopGatewayProviderPresetId,
+  inferClaudeDesktopGatewayApiKeyField,
+} from "./claudeDesktopProviderPresets.ts";
 
-test("AIGROW Claude Code preset maps every role to an AIGROW model", () => {
-  const preset = findClaudeApiProviderPresetById("aigrow");
-  assert.ok(preset);
-  assert.deepEqual(preset.baseUrls, ["https://aigrow.gg"]);
-  assert.equal(inferClaudeApiKeyField(preset), "ANTHROPIC_AUTH_TOKEN");
-  assert.equal(preset.extraEnv?.ANTHROPIC_MODEL, "claude-haiku-5.5");
-  assert.deepEqual(preset.modelCatalog, ["claude-haiku-5.5", "claude-sonnet-5.5", "claude-opus-5.5"]);
-});
-
-test("AIGROW Claude Desktop preset maps the desktop roles locally", () => {
-  const preset = findClaudeDesktopGatewayProviderPresetById("aigrow");
-  assert.ok(preset);
-  assert.equal(preset.authScheme, "bearer");
-  assert.equal(preset.connectionMode, "local_mapping");
-  assert.deepEqual(
-    preset.modelMappings.map((mapping) => mapping.upstreamModel),
-    ["claude-sonnet-5.5", "claude-opus-5.5", "claude-haiku-5.5"],
-  );
-});
-
-test("LLMTR Claude Code preset maps every role to an LLMTR model", () => {
-  const preset = findClaudeApiProviderPresetById("llmtr");
-  assert.ok(preset);
-  assert.deepEqual(preset.baseUrls, ["https://llmtr.com"]);
-  assert.equal(inferClaudeApiKeyField(preset), "ANTHROPIC_AUTH_TOKEN");
-  assert.equal(preset.extraEnv?.ANTHROPIC_MODEL, "anthropic/claude-sonnet-5.5");
-  assert.deepEqual(preset.modelCatalog, [
-    "anthropic/claude-sonnet-5.5",
-    "anthropic/claude-haiku-5.5",
-    "anthropic/claude-opus-5.5",
+test("only Anthropic, AWS Bedrock and OpenRouter are offered, starting with Anthropic", () => {
+  assert.deepEqual(CLAUDE_API_PROVIDER_PRESETS.map((preset) => preset.id), [
+    "anthropic_official", "openrouter", "aws_bedrock_aksk", "aws_bedrock_api_key",
   ]);
+  assert.deepEqual(CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS.map((preset) => preset.id), [
+    "anthropic_official", "openrouter",
+  ]);
+  assert.equal(getDefaultClaudeApiProviderPresetId(), "anthropic_official");
+  assert.equal(getDefaultClaudeDesktopGatewayProviderPresetId(), "anthropic_official");
 });
 
-test("LLMTR Claude Desktop preset maps the desktop roles locally", () => {
-  const preset = findClaudeDesktopGatewayProviderPresetById("llmtr");
+test("OpenRouter maps every Claude role", () => {
+  const preset = findClaudeApiProviderPresetById("openrouter");
   assert.ok(preset);
-  assert.equal(preset.authScheme, "bearer");
-  assert.equal(preset.connectionMode, "local_mapping");
-  assert.deepEqual(
-    preset.modelMappings.map((mapping) => mapping.upstreamModel),
-    ["anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5"],
-  );
-  assert.ok(preset.modelMappings.every((mapping) => mapping.supports1m === true));
+  assert.equal(inferClaudeApiKeyField(preset), "ANTHROPIC_AUTH_TOKEN");
+  assert.equal(preset.extraEnv?.ANTHROPIC_MODEL, "anthropic/claude-sonnet-4.6");
+  const gateway = findClaudeDesktopGatewayProviderPresetById("openrouter");
+  assert.ok(gateway);
+  assert.equal(gateway.connectionMode, "local_mapping");
+  assert.deepEqual(gateway.modelMappings.map((mapping) => mapping.upstreamModel), [
+    "anthropic/claude-sonnet-4.6", "anthropic/claude-opus-4.8", "anthropic/claude-haiku-4.5",
+  ]);
+  assert.ok(gateway.modelMappings.every((mapping) => mapping.supports1m === true));
+});
+
+test("a saved account from a retired provider keeps the right key field", () => {
+  assert.equal(findClaudeApiProviderPresetById("aigrow"), null);
+  assert.equal(inferClaudeApiKeyField(null, "https://aigrow.gg"), "ANTHROPIC_AUTH_TOKEN");
+  assert.equal(findClaudeDesktopGatewayProviderPresetById("aihubmix"), null);
+  assert.equal(inferClaudeDesktopGatewayApiKeyField(null, "x-api-key"), "ANTHROPIC_API_KEY");
+  assert.equal(inferClaudeDesktopGatewayApiKeyField(null, "bearer"), "ANTHROPIC_AUTH_TOKEN");
 });

@@ -708,11 +708,6 @@
     "modelsTitle": "支持模型",
     "modelsEmpty": "远端暂未配置固定模型列表，保存后可由 Codex 侧按服务能力使用。"
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "剩余额度"
-    }
-  },
   "platformLayout": {
     "customIconStorageFailed": "无法保存自定义图标，本地存储空间可能已满。删除不再使用的图标后重试。",
     "title": "平台布局",
@@ -3265,50 +3260,8 @@
         "azure_openai": {
           "name": "Azure OpenAI"
         },
-        "packycode": {
-          "name": "PackyCode"
-        },
-        "cubence": {
-          "name": "Cubence"
-        },
-        "aigocode": {
-          "name": "AIGoCode"
-        },
-        "rightcode": {
-          "name": "RightCode"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode"
-        },
-        "micu": {
-          "name": "Micu"
-        },
-        "x_code_api": {
-          "name": "X-Code API"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai"
-        },
-        "aihubmix": {
-          "name": "AiHubMix"
-        },
-        "dmxapi": {
-          "name": "DMXAPI"
-        },
-        "compshare": {
-          "name": "优云智算"
-        },
         "openrouter": {
           "name": "OpenRouter"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror"
-        },
-        "aicoding": {
-          "name": "AICoding"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter"
         },
         "deepseek": {
           "name": "DeepSeek"
@@ -3642,7 +3595,6 @@
       },
       "sponsorRecommended": "中转站推荐",
       "builtinProviders": "内置供应商",
-      "sponsorHint": "已按专属中转站配置自动填写兼容服务地址。输入 API Key 后，卡片会自动查询余额和用量。",
       "integration": {
         "sub2api": "Sub2API 兼容",
         "newApi": "New API 兼容"
@@ -6530,7 +6482,7 @@
     "apiKey": {
       "desc": "保存 Claude CLI API Key 作为独立凭证；切换或启动 CLI 时会写入 Claude Code settings.json 的 env，不会写入 Claude 登录态。",
       "nameLabel": "账号名称",
-      "namePlaceholder": "可选，例如 APIKEY.FUN",
+      "namePlaceholder": "可选，例如 OpenRouter",
       "keyLabel": "API 密钥",
       "placeholder": "粘贴供应商 API Key",
       "hide": "隐藏 API Key",

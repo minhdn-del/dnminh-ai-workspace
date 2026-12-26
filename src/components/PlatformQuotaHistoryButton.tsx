@@ -144,7 +144,7 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
               <table className="account-table">
                 <thead><tr>
                   <th>{t('codex.quotaHistory.recordedAt')}</th>
-                  <th>{t('apiKeyFun.usage.remaining')}</th>
+                  <th>{t('codex.modelProviders.usage.remaining')}</th>
                   <th>{t('codex.quotaHistory.changeFromPrevious')}</th>
                   <th>{t('modals.quota.resetTime')}</th>
                 </tr></thead>

@@ -3652,50 +3652,8 @@
         "azure_openai": {
           "name": "Azure OpenAI​"
         },
-        "packycode": {
-          "name": "PackyCode​"
-        },
-        "cubence": {
-          "name": "Cubence​"
-        },
-        "aigocode": {
-          "name": "AIGoCode​"
-        },
-        "rightcode": {
-          "name": "RightCode​"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode​"
-        },
-        "micu": {
-          "name": "Micu​"
-        },
-        "x_code_api": {
-          "name": "X-Code API​"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai​"
-        },
-        "aihubmix": {
-          "name": "AiHubMix​"
-        },
-        "dmxapi": {
-          "name": "DMXAPI​"
-        },
-        "compshare": {
-          "name": "Compshare​"
-        },
         "openrouter": {
           "name": "OpenRouter​"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror​"
-        },
-        "aicoding": {
-          "name": "AICoding​"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter​"
         },
         "deepseek": {
           "name": "DeepSeek​"
@@ -4012,7 +3970,6 @@
       },
       "sponsorRecommended": "Relais conseillé",
       "builtinProviders": "Fournisseurs intégrés",
-      "sponsorHint": "L’URL du service compatible du relais exclusif a été renseignée. Après saisie de l’API Key, la carte consultera automatiquement le solde et l’usage.",
       "integration": {
         "sub2api": "Compatible Sub2API",
         "newApi": "Compatible New API"
@@ -6422,11 +6379,6 @@
     "modelsTitle": "Modèles pris en charge",
     "modelsEmpty": "Aucune liste fixe de modèles n’est configurée à distance. Après l’enregistrement, Codex utilisera les capacités du service."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Restant"
-    }
-  },
   "grok": {
     "emptyBillingQuota": "La facturation Grok n’a renvoyé aucune donnée de quota. Réessayez plus tard.",
     "quotaQuery": {
@@ -6521,7 +6473,7 @@
     "apiKey": {
       "desc": "Enregistre une API Key Claude CLI comme identifiant séparé. Le changement ou le lancement CLI écrit les valeurs env du fournisseur dans Claude Code settings.json, sans écrire l’état de connexion Claude.",
       "nameLabel": "Nom du compte",
-      "namePlaceholder": "Facultatif, ex. APIKEY.FUN",
+      "namePlaceholder": "Facultatif, ex. OpenRouter",
       "keyLabel": "Clé API",
       "placeholder": "Collez l’API Key du fournisseur",
       "hide": "Masquer l’API Key",

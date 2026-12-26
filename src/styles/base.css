@@ -309,8 +309,7 @@ html[data-theme="dark"] body {
   }
 
   html[data-reduced-motion="true"] :where(
-    .codex-accounts-page .codex-accounts-grid .codex-account-card:is(.new-api-exclusive, .api-key-usage-account, .sponsor-api-account),
-    .claude-accounts-page .codex-account-card.sponsor-api-account
+    .codex-accounts-page .codex-accounts-grid .codex-account-card:is(.new-api-exclusive, .api-key-usage-account)
   ) {
     background: var(--bg-surface) !important;
   }

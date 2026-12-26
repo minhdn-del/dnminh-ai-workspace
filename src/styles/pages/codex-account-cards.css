@@ -110,19 +110,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   box-shadow: 0 14px 34px rgba(15, 118, 110, 0.12);
 }
 
-.codex-account-card.sponsor-api-account {
-  border-color: rgba(217, 119, 6, 0.38);
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 247, 237, 0.96) 0%,
-      rgba(254, 240, 138, 0.3) 44%,
-      rgba(255, 255, 255, 0.96) 100%
-    ),
-    var(--bg-card);
-  box-shadow: 0 14px 34px rgba(180, 83, 9, 0.12);
-}
-
 [data-theme="dark"] .codex-account-card.new-api-exclusive,
 [data-theme="dark"] .codex-account-card.api-key-usage-account {
   border-color: rgba(45, 212, 191, 0.32);
@@ -134,22 +121,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
     ),
     var(--bg-card);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
-}
-
-[data-theme="dark"] .codex-account-card.sponsor-api-account {
-  border-color: rgba(245, 158, 11, 0.34);
-  background:
-    linear-gradient(
-      180deg,
-      rgba(217, 119, 6, 0.16) 0%,
-      rgba(15, 23, 42, 0.92) 100%
-    ),
-    var(--bg-card);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
-}
-
-.codex-accounts-page .account-table tr.sponsor-api-account td:first-child {
-  border-left: 3px solid rgba(217, 119, 6, 0.52);
 }
 
 .codex-accounts-page .account-table tr.new-api-exclusive td:first-child,
@@ -352,20 +323,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.66),
     0 1px 4px rgba(15, 118, 110, 0.16);
-}
-
-.tier-badge.codex-account-plan-badge.sponsor-api,
-.tier-badge.sponsor-api,
-.codex-account-card .tier-badge.sponsor-api,
-.codex-accounts-page .account-table .tier-badge.sponsor-api,
-.codex-oauth-binding-row .tier-badge.sponsor-api,
-.codex-accounts-page .folder-preview-item .tier-badge.sponsor-api {
-  background: linear-gradient(135deg, #fff7cc 0%, #fcd34d 52%, #f59e0b 100%);
-  color: #6b3f00;
-  border: 1px solid rgba(180, 116, 11, 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.68),
-    0 1px 4px rgba(180, 116, 11, 0.16);
 }
 
 .codex-accounts-page .codex-status-pill {

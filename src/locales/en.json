@@ -882,11 +882,6 @@
     "modelsTitle": "Supported models",
     "modelsEmpty": "No fixed model list is configured remotely. After saving, Codex can use the service capabilities."
   },
-  "apiKeyFun": {
-    "usage": {
-      "remaining": "Remaining"
-    }
-  },
   "platformLayout": {
     "customIconStorageFailed": "Could not save the custom icon. Local storage may be full. Remove unused custom icons and try again.",
     "title": "Platform Layout",
@@ -3443,50 +3438,8 @@
         "azure_openai": {
           "name": "Azure OpenAI"
         },
-        "packycode": {
-          "name": "PackyCode"
-        },
-        "cubence": {
-          "name": "Cubence"
-        },
-        "aigocode": {
-          "name": "AIGoCode"
-        },
-        "rightcode": {
-          "name": "RightCode"
-        },
-        "sssaicode": {
-          "name": "SSSAiCode"
-        },
-        "micu": {
-          "name": "Micu"
-        },
-        "x_code_api": {
-          "name": "X-Code API"
-        },
-        "ctok_ai": {
-          "name": "CTok.ai"
-        },
-        "aihubmix": {
-          "name": "AiHubMix"
-        },
-        "dmxapi": {
-          "name": "DMXAPI"
-        },
-        "compshare": {
-          "name": "Compshare"
-        },
         "openrouter": {
           "name": "OpenRouter"
-        },
-        "aicodemirror": {
-          "name": "AICodeMirror"
-        },
-        "aicoding": {
-          "name": "AICoding"
-        },
-        "crazyrouter": {
-          "name": "CrazyRouter"
         },
         "deepseek": {
           "name": "DeepSeek"
@@ -3820,7 +3773,6 @@
       },
       "sponsorRecommended": "Relay Pick",
       "builtinProviders": "Built-in Providers",
-      "sponsorHint": "The exclusive relay service URL has been filled in. After you enter an API Key, the card will query balance and usage automatically.",
       "integration": {
         "sub2api": "Sub2API Compatible",
         "newApi": "New API Compatible"
@@ -6722,7 +6674,7 @@
     "apiKey": {
       "desc": "Save a Claude CLI API Key as a separate credential. Switching or launching Claude CLI writes provider env values into Claude Code settings.json and does not write Claude sign-in state.",
       "nameLabel": "Account name",
-      "namePlaceholder": "Optional, for example APIKEY.FUN",
+      "namePlaceholder": "Optional, for example OpenRouter",
       "keyLabel": "API Key",
       "placeholder": "Paste provider API Key",
       "hide": "Hide API Key",
