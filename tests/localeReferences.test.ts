@@ -23,8 +23,8 @@ test('required references cover conditional labels, accessible text and i18n cal
 
 test('backend messages include digit-bearing codes and ignore dynamic prefixes', () => {
   const { backendTranslationReferences } = require('../scripts/locale_references.cjs');
-  const references = backendTranslationReferences('"codex.proxyQuality.messages.ping0Risk"; "pelican.error.invalidConcurrency"; format!("codex.proxyQuality.summary.{}", status);', 'backend.rs');
-  assert.deepEqual(references.map((item: {key: string}) => item.key), ['codex.proxyQuality.messages.ping0Risk', 'pelican.error.invalidConcurrency']);
+  const references = backendTranslationReferences('"codex.proxyQuality.messages.ping0Risk"; "codex.network.proxyConfigMissing"; format!("codex.proxyQuality.summary.{}", status);', 'backend.rs');
+  assert.deepEqual(references.map((item: {key: string}) => item.key), ['codex.proxyQuality.messages.ping0Risk', 'codex.network.proxyConfigMissing']);
   assert.equal(findMissingTranslationReferences(references, new Map([['en', {}]])).length, 2);
 });
 

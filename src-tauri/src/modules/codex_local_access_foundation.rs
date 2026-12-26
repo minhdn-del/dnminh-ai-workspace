@@ -2082,21 +2082,6 @@ fn try_get_cached_account_for_routing(account_id: &str) -> Option<CodexAccount> 
         .map(|entry| entry.account.clone())
 }
 
-/// Prepare a direct background request without consulting API Service state.
-/// A still-valid access token remains usable when only refresh authorization failed.
-async fn prepare_direct_codex_account(account_id: &str) -> Result<CodexAccount, String> {
-    if let Some(account) = codex_account::load_account(account_id).filter(|account| {
-        account.requires_reauth
-            && !account.is_api_key_auth()
-            && !account.is_agent_identity_auth()
-            && !account.is_web_session_auth()
-            && !codex_oauth::is_token_expired(&account.tokens.access_token)
-    }) {
-        return Ok(account);
-    }
-    codex_account::prepare_account_for_injection_from_store(account_id).await
-}
-
 fn sidecar_account_needs_background_refresh(account: &CodexAccount) -> bool {
     !account.is_api_key_auth()
         && !account.requires_reauth

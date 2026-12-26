@@ -72,7 +72,7 @@ function findMissingTranslationReferences(references, locales) {
 // Only complete literal keys count; format!("...summary.{}") is not a literal key.
 function backendTranslationReferences(source, filename) {
   const result = [];
-  const pattern = /"((?:codex\.(?:builtinPolicy|deviceIdentity|proxyQuality|localContentPrivacy|gatewayUsage|network|tokenMeter|modelQuarantine)|pelican\.error)\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)(?="|:\s)/g;
+  const pattern = /"((?:codex\.(?:builtinPolicy|deviceIdentity|proxyQuality|localContentPrivacy|gatewayUsage|network|tokenMeter|modelQuarantine))\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)(?="|:\s)/g;
   for (const match of source.matchAll(pattern)) {
     result.push({ key: match[1], file: filename, line: source.slice(0, match.index).split('\n').length });
   }

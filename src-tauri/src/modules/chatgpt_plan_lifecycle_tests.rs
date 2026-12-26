@@ -1022,7 +1022,5 @@ fn mock_valid_oauth_denial_is_terminal_for_manual_and_loopback_callbacks() {
     });
 }
 
-#[path = "chatgpt_plan_background_tests.rs"]
-mod background_tests;
 #[path = "chatgpt_plan_authorization_lifecycle_tests.rs"]
 mod authorization_lifecycle_tests;

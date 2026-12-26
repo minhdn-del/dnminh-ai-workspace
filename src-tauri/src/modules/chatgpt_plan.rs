@@ -22,10 +22,6 @@ pub use status::check_authorization;
 pub(crate) use status::{observe_inference_result, token_fingerprint};
 pub(crate) use status::{remember_service_mode, remember_service_mode_if_unset};
 
-pub(crate) fn inference_url(path: &str) -> String {
-    http::resource_url(path)
-}
-
 pub(crate) fn inference_error(status: u16, value: &serde_json::Value) -> String {
     http::response_error(status, value)
 }

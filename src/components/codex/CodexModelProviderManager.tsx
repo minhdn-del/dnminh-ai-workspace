@@ -2,8 +2,6 @@ import { useDurableUiSetting } from '../../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../../utils/durableUiSettings';
 import { resolveOpenAIUsageConfig, isOpenAIOfficialUsageUrl, resolveAccountUsageBaseUrl } from "../../utils/openaiOfficialUsage";
 import { useDialogSession } from "../../hooks/useDialogSession";
-import { useCodexPelicanStore } from "../../stores/useCodexPelicanStore";
-import { pelicanProviderTarget } from "./pelican/pelicanProviderModel";
 import { isValidProviderApiKeyUrl } from "../../utils/codexProviderApiKeyUrl";
 import { getCodexAccountQuotaError } from "../../utils/codexProxyRuntimeError";
 import {
@@ -1335,15 +1333,6 @@ export function useCodexModelProviderManagerController({
     const trimmed = batchTestModelId.trim();
     return trimmed || null;
   }, [batchTestModelCustom, batchTestModelId]);
-
-  const openProviderPelican = useCallback(() => {
-    const source = selectedProviderIds.size > 0
-      ? filteredProviders.filter((provider) => selectedProviderIds.has(provider.id)) : filteredProviders;
-    useCodexPelicanStore.getState().openProviders(source.flatMap((provider) => {
-      const target = pelicanProviderTarget(provider, getSelectedProviderApiKey(provider)?.id);
-      return target ? [target] : [];
-    }));
-  }, [filteredProviders, selectedProviderIds, getSelectedProviderApiKey]);
 
   const openBatchTestModal = useCallback((provider?: CodexModelProvider) => {
     if (batchTestSession?.running) {
@@ -3652,7 +3641,6 @@ export function useCodexModelProviderManagerController({
     notice,
     openingInstanceId,
     openBatchTestModal,
-    openProviderPelican,
     openCreateModal,
     openEditModal,
     parseModelCatalogText,

@@ -7,7 +7,7 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useCodexTagGroupLayout } from "../hooks/useCodexTagGroupLayout";
 import { useModalFocusTrap } from "../hooks/useModalFocusTrap";
 import "./CodexAccountDialogs.css";
-import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, Play, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
+import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { TagEditModal } from "../components/TagEditModal";
 import { ExportJsonModal } from "../components/ExportJsonModal";
@@ -28,11 +28,9 @@ import { formatCodexQuotaPoolPlanLabel, formatCodexQuotaPoolPercent, formatCodex
 import type { CodexExportFormat } from "../utils/codexExportFormats";
 import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import { CodexAddAccountDialog } from "./CodexAddAccountDialog";
-import { useCodexPelicanStore } from "../stores/useCodexPelicanStore";
 import { AccountRecycleJob } from "../components/AccountRecycleJob";
 import { AccountRecycleBinModal } from "../components/AccountRecycleBinModal";
 import { emitAccountsChanged } from "../utils/accountSyncEvents";
-import { PELICAN_GROUPS_CHANGED } from "../components/codex/pelican/PelicanResults";
 import { filterCodexSavedProviders } from "./codexAccountsControllerModel";
 
 
@@ -378,11 +376,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
       <Trash2 size={14} /><span>{t("common.recycleBin.title")}</span>
     </button>
   );
-  useEffect(() => {
-    const reload = () => { void reloadCodexGroups(); };
-    window.addEventListener(PELICAN_GROUPS_CHANGED, reload);
-    return () => window.removeEventListener(PELICAN_GROUPS_CHANGED, reload);
-  }, [reloadCodexGroups]);
   useModalScrollLock(Boolean(quickSwitchAccountId || resetCreditConfirmAccount));
   return (
         <>
@@ -720,9 +713,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               </div>
 
               <div className="codex-overview-selection-actions">
-                <button type="button" className="btn btn-secondary" onClick={() => useCodexPelicanStore.getState().open([...selected])}>
-                  <Play size={14} /><span>{t('pelican.title')}</span>
-                </button>
                 {recycleBinButton}
                 {errorAccountIds.length > 0 && (
                   <button

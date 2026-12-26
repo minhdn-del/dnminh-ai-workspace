@@ -219,7 +219,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge,
 .codex-account-card .tier-badge,
-.pelican-account-summary .tier-badge,
 .codex-accounts-page .account-table .tier-badge,
 .codex-oauth-binding-row .tier-badge {
   display: inline-flex;
@@ -238,7 +237,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge::before,
 .codex-account-card .tier-badge::before,
-.pelican-account-summary .tier-badge::before,
 .codex-accounts-page .account-table .tier-badge::before,
 .codex-oauth-binding-row .tier-badge::before {
   display: none;
@@ -246,7 +244,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge.free,
 .codex-account-card .tier-badge.free,
-.pelican-account-summary .tier-badge.free,
 .codex-accounts-page .account-table .tier-badge.free,
 .codex-oauth-binding-row .tier-badge.free {
   background: var(--plan-free-bg);
@@ -266,7 +263,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge.plus,
 .codex-account-card .tier-badge.plus,
-.pelican-account-summary .tier-badge.plus,
 .codex-accounts-page .account-table .tier-badge.plus,
 .codex-oauth-binding-row .tier-badge.plus {
   background: var(--plan-plus-bg);
@@ -277,7 +273,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .tier-badge.codex-account-plan-badge.codex-plus,
 .tier-badge.codex-plus,
 .codex-account-card .tier-badge.codex-plus,
-.pelican-account-summary .tier-badge.codex-plus,
 .codex-accounts-page .account-table .tier-badge.codex-plus,
 .codex-oauth-binding-row .tier-badge.codex-plus,
 .codex-accounts-page .folder-preview-item .tier-badge.codex-plus,
@@ -292,7 +287,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge.team,
 .codex-account-card .tier-badge.team,
-.pelican-account-summary .tier-badge.team,
 .codex-accounts-page .account-table .tier-badge.team,
 .codex-oauth-binding-row .tier-badge.team {
   background: var(--plan-team-bg);
@@ -302,7 +296,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge.enterprise,
 .codex-account-card .tier-badge.enterprise,
-.pelican-account-summary .tier-badge.enterprise,
 .codex-accounts-page .account-table .tier-badge.enterprise,
 .codex-oauth-binding-row .tier-badge.enterprise {
   background: var(--plan-enterprise-bg);
@@ -312,7 +305,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .tier-badge.codex-account-plan-badge.pro,
 .codex-account-card .tier-badge.pro,
-.pelican-account-summary .tier-badge.pro,
 .codex-accounts-page .account-table .tier-badge.pro,
 .codex-oauth-binding-row .tier-badge.pro {
   background: var(--plan-pro-bg);
@@ -323,7 +315,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .tier-badge.codex-account-plan-badge.codex-pro-lite,
 .tier-badge.codex-pro-lite,
 .codex-account-card .tier-badge.codex-pro-lite,
-.pelican-account-summary .tier-badge.codex-pro-lite,
 .codex-accounts-page .account-table .tier-badge.codex-pro-lite,
 .codex-oauth-binding-row .tier-badge.codex-pro-lite,
 .codex-accounts-page .folder-preview-item .tier-badge.codex-pro-lite {
@@ -338,7 +329,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .tier-badge.codex-account-plan-badge.codex-pro-max,
 .tier-badge.codex-pro-max,
 .codex-account-card .tier-badge.codex-pro-max,
-.pelican-account-summary .tier-badge.codex-pro-max,
 .codex-accounts-page .account-table .tier-badge.codex-pro-max,
 .codex-oauth-binding-row .tier-badge.codex-pro-max,
 .codex-accounts-page .folder-preview-item .tier-badge.codex-pro-max {
@@ -1737,8 +1727,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   min-width: 0;
 }
 
-.codex-account-card .card-action-btn,
-.pelican-account-tile .card-action-btn {
+.codex-account-card .card-action-btn {
   appearance: none;
   -webkit-appearance: none;
   font: inherit;
@@ -1756,8 +1745,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   transition: all 0.2s;
 }
 
-.codex-account-card .card-action-btn:hover:not(:disabled),
-.pelican-account-tile .card-action-btn:hover:not(:disabled) {
+.codex-account-card .card-action-btn:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
@@ -1768,8 +1756,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   background: rgba(37, 99, 235, 0.1);
 }
 
-.codex-account-card .card-action-btn:disabled,
-.pelican-account-tile .card-action-btn:disabled {
+.codex-account-card .card-action-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -2547,8 +2534,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   max-width: 100%;
 }
 
-.codex-accounts-page .tag-pill,
-.pelican-account-tile .tag-pill {
+.codex-accounts-page .tag-pill {
   padding: 2px 8px;
   background: var(--bg-tertiary);
   color: var(--text-secondary);

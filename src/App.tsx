@@ -31,7 +31,6 @@ import { WindowsOperationDialog } from './components/WindowsOperationDialog';
 import { CodexSwitchProgressModal } from './components/CodexSwitchProgressModal';
 import { CodexCliDaemonNotice } from './components/CodexCliDaemonNotice';
 import { CodexInstanceLaunchProgressModal } from './components/CodexInstanceLaunchProgressModal';
-import { CodexPelicanHost } from './components/codex/pelican/CodexPelicanHost';
 import type { QuickSettingsType } from './components/QuickSettingsPopover';
 import { useMainWindowNavigation } from './hooks/useMainWindowNavigation';
 import type { Page } from './types/navigation';
@@ -2779,7 +2778,6 @@ function MainApp() {
       <CodexSwitchProgressModal />
       <CodexCliDaemonNotice />
       <CodexInstanceLaunchProgressModal />
-      <CodexPelicanHost />
       <WindowsOperationDialog />
 
       {/* 关闭确认对话框 */}

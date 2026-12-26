@@ -44,12 +44,6 @@ pub(crate) fn read_account_file_readonly<T: DeserializeOwned>(
     serde_json::from_str(&content).map_err(|e| format!("解析账号详情失败: {}", e))
 }
 
-/// Reads a detail file whose key belongs to `root`. Shared account stores that
-/// accept their own data directory read through this entry point.
-pub(super) fn read_at<T: DeserializeOwned>(root: &Path, path: &Path) -> Result<T, String> {
-    read_account_file_readonly(path, &local_vault_key_path(root))
-}
-
 pub fn serialize_account_file<T: Serialize>(kind: &str, account: &T) -> Result<String, String> {
     let plaintext =
         serde_json::to_vec(account).map_err(|e| format!("序列化账号详情失败: {}", e))?;
