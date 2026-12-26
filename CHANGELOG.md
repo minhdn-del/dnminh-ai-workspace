@@ -45,6 +45,9 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Quota is shown as what is left everywhere. Older installations switch to this once.
 - Claude Code and Claude Desktop share one Claude tab.
 - The API service is split into Overview, Keys, Models and Log; how it runs is in its Settings drawer.
+- Codex: conversations are grouped by project, Network has four parts, and each provider card has Open Codex, Test and Edit. Reordering the Codex tabs moved to Settings.
+- The API service log shows one line per request; select a row to see its details. More columns are under the Columns button.
+- The “API service” switch in Settings now hides or shows the API service tab at the top of the Accounts screen.
 - The session list shows a summary and the time; delegated sessions sit under the one that started them.
 - The system log is a section of Settings.
 - The token summary is no longer repeated on the Codex, Claude Code and Antigravity pages.
@@ -53,6 +56,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 ### Fixed
 
 - Claude models are priced from the current list. A model without a known price is left blank instead of guessed.
+- The API service log no longer opens More filters by itself when nothing is filtered. The question shown when you close the app now appears in the middle of the window, not inside the Settings column.
 
 ## [3.0.0] - 2026-12-26
 

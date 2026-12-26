@@ -42,6 +42,10 @@ export function ModelProviderUsagePanel({
     className,
   ].filter(Boolean).join(' ');
 
+  if (!summary && idleText && !loading && !error && !unavailable) {
+    return <div className="l-acct__note"><strong>{t('common.apiKeyAccount')}</strong><span>{idleText}</span></div>;
+  }
+
   if (!summary) {
     const emptyText = loading
       ? t('codex.modelProviders.usage.loading', 'Đang truy vấn hạn mức...')
@@ -49,7 +53,7 @@ export function ModelProviderUsagePanel({
         ? error
         : unavailable
           ? t('codex.modelProviders.usage.noKey', 'Chưa có hạn mức để truy vấn')
-          : idleText ?? t('codex.modelProviders.usage.pending', 'Đang chờ truy vấn hạn mức');
+          : t('codex.modelProviders.usage.pending', 'Đang chờ truy vấn hạn mức');
     return (
       <div className={`${classNames} empty`}>
         <div className="codex-api-key-usage-empty" title={emptyText}>

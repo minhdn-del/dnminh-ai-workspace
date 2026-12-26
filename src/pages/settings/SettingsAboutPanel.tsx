@@ -40,7 +40,7 @@ export function SettingsAboutPanel({
       <SettingsGroup>
         {links.map(([title, hint, url]) => (
           <SettingsRow key={url} title={title} hint={hint}>
-            <Button aria-label={`${t('common.open')}: ${title}`} onClick={() => openLink(url)}>
+            <Button variant="quiet" aria-label={`${t('common.open')}: ${title}`} onClick={() => openLink(url)}>
               <ExternalLink size={15} aria-hidden="true" />{t('common.open')}
             </Button>
           </SettingsRow>

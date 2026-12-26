@@ -1,6 +1,7 @@
 import { uiLocale } from '../../utils/locale';
 import { useDurableUiSetting } from '../../hooks/useDurableUiSetting';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { confirm as confirmDialog, open as openFileDialog, save as saveFileDialog } from '@tauri-apps/plugin-dialog';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -126,31 +127,14 @@ function formatSessionId(sessionId: string): string {
   return `${sessionId.slice(0, 8)}...${sessionId.slice(-6)}`;
 }
 
-function formatLargeNumber(value: number): string {
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1)}M`;
-  }
-  if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(1)}K`;
-  }
-  return value.toLocaleString(uiLocale());
-}
-
-function formatTokenStats(stats?: CodexSessionTokenStats): string {
-  if (!stats) {
-    return '';
-  }
-  const input = stats.inputTokens ?? 0;
-  const output = stats.outputTokens ?? 0;
-  const total = stats.totalTokens ?? 0;
-  // #1510: when only total is available, show total-only instead of 0/0.
-  if (input === 0 && output === 0) {
-    if (total > 0) {
-      return `${formatLargeNumber(total)} tokens`;
-    }
-    return '';
-  }
-  return `${formatLargeNumber(input)} / ${formatLargeNumber(output)} tokens`;
+function formatTokenStats(stats: CodexSessionTokenStats | undefined, t: TFunction): string {
+  if (!stats) return '';
+  const total = stats.totalTokens || (stats.inputTokens ?? 0) + (stats.outputTokens ?? 0);
+  if (total <= 0) return '';
+  const short = new Intl.NumberFormat(uiLocale(), { maximumFractionDigits: 1 });
+  const amount = total >= 1e6 ? t('tokenUsage.million', { value: short.format(total / 1e6) })
+    : total >= 1e4 ? t('tokenUsage.thousand', { value: short.format(Math.round(total / 1e3)) }) : short.format(total);
+  return `${amount} token`;
 }
 
 function formatBytes(value: number): string {
@@ -1844,7 +1828,7 @@ export function CodexSessionManager() {
                 </div>
                 {isExpanded && group.sessions.map((session) => {
                   const title = session.title || t('codex.sessionManager.untitled');
-                  const tokenText = formatTokenStats(tokenStatsBySessionId[session.sessionId]);
+                  const tokenText = formatTokenStats(tokenStatsBySessionId[session.sessionId], t);
                   const places = session.locations.map((location) => location.instanceName).join(' / ');
                   const running = session.locations.some((location) => location.running) ? t('codex.sessionManager.locationRunning') : '';
                   return (

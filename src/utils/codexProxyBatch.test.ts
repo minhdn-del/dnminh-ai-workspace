@@ -87,7 +87,8 @@ test('batch dialog sizing is semantic, viewport-bounded and internally scrollabl
   assert.match(css, /\.codex-proxy-batch-bar \{[^}]*border-top: 1px solid var\(--border\)/);
   assert.match(css, /\.codex-proxy-account-check \{/);
   const section = readFileSync(new URL('../components/codex/CodexProxyAccountsSection.tsx', import.meta.url), 'utf8');
-  assert.match(section, /role="checkbox" aria-checked=\{allVisibleSelected/);
+  assert.match(section, /allVisibleSelected \? 'codex\.proxy\.batchClearAll' : 'common\.selectAll'/);
+  assert.match(section, /<input type="checkbox" checked=\{selection\.includes\(entry\.id\)\}/);
   assert.match(section, /onClick=\{toggleAll\}/);
   assert.match(section, /old\.filter\(\(id\) => !ids\.includes\(id\)\)/);
   assert.doesNotMatch(section, /codex-overview-select-all/);

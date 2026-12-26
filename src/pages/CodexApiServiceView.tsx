@@ -27,7 +27,7 @@ import { CodexSpeedControl } from "../components/codex/CodexSpeedControl";
 import { Activity, ChevronLeft, Check, CircleAlert, Copy, Eye, EyeOff, FolderPlus, Gauge, Pin, PinOff, Plus, RefreshCw, Route, Trash2, Undo2, Wrench, X } from "lucide-react";
 import { PageTabs } from "../components/PageTabs";
 import { Button, Card, Drawer, Row, Switch } from "../ui";
-import { CreateKeyBar, ServiceModels, ServiceOverview, ServiceStatusCard, useServiceSettings } from "./CodexApiServiceParts";
+import { CreateKeyBar, money, ServiceModels, ServiceOverview, ServiceStatusCard, useServiceSettings } from "./CodexApiServiceParts";
 import { isCodexApiKeyScopeAccountActive, selectCodexApiKeyScopeAccounts } from "../utils/codexApiKeyAccountScope";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
@@ -449,7 +449,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                       subtitle={[
                         apiKey.lastUsedAt ? t("codex.apiService.keys.rowLastUsed", { time: formatDateTime(apiKey.lastUsedAt) }) : t("codex.apiService.keys.rowNeverUsed"),
                         t("codex.apiService.keys.rowRequests", { count: keyUsage?.requestCount ?? 0 }),
-                        formatUsdCost(keyUsage?.estimatedCostUsd ?? 0),
+                        money(keyUsage?.estimatedCostUsd ?? 0),
                         tokenLimit > 0 && t("codex.apiService.keys.rowLimit", { used: formatCompactNumber(tokenUsed), limit: formatCompactNumber(tokenLimit) }),
                       ].filter(Boolean).join(", ")}
                       tone={tokenLimitReached || (!persistedInheritAccountPool && persistedAccountIds.length === 0) ? "attention" : "muted"}

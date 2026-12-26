@@ -310,7 +310,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <strong title={provider.name}>{provider.name}</strong>
                     <small title={provider.baseUrl}>{provider.baseUrl}</small>
                   </span>
-                    {active && <span className="account-card-current">{t("codex.modelProviders.inUse")}</span>}
+                    {active && <span className="l-acct__using">{t("codex.modelProviders.inUse")}</span>}
                     <ActionMenu
                       label={t("codex.modelProviders.moreFor", { name: provider.name })}
                       busy={deletingProviderIds.has(provider.id) || usageState?.loading}

@@ -530,7 +530,6 @@ export function useCodexAccountsPageController() {
     handleCopyExternalImportErrors,
     handleViewExternalImportAccounts,
     renderApiKeyUsageDetailModal,
-    localAccessCard,
     renderAccount,
   } = renderController;
 
@@ -910,7 +909,6 @@ export function useCodexAccountsPageController() {
     renderAccountNoteButton,
     renderApiKeyUsageDetailModal,
     renderQuotaErrorDetailModal,
-    localAccessCard,
     renderAccount,
     reportExportModalError,
     requestDeleteTag,

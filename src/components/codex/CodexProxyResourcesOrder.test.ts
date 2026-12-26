@@ -121,7 +121,7 @@ test('assignment opens immediately for subscriptions, strategies and single node
     assign.props.onClick();
   }
   assert.deepEqual(h.assignments.map((args) => [args[0], args[1], args[3]]), [
-    ['subscription', '', ''], ['strategy', 'auto', 'auto'], ['manual', 'one', ''], ['saved', 'two', ''],
+    ['subscription', '', ''], ['manual', 'one', ''], ['saved', 'two', ''], ['strategy', 'auto', 'auto'],
   ]);
   assert.equal(h.preflights(), 0);
   assert.equal(nodes(h.h.flush()).some((node) => node.props.className === 'codex-resource-expanded'), false);

@@ -237,7 +237,7 @@ export function CodexUnifiedProxyPanel({ totalAccounts, catalog, view, onViewCha
   const following = Math.max(0, eligible - independent - (view.disabledAccountIds?.length ?? 0));
   const unsupported = Math.max(0, totalAccounts - eligible);
   const currentLabel = view.binding
-    ? [view.binding.sourceName, view.binding.name, view.binding.selectedName ?? ''].filter(Boolean).join(' · ')
+    ? [view.binding.sourceName, view.binding.name, view.binding.selectedName ?? ''].filter((part, index, all) => part && all.indexOf(part) === index).join(', ')
     : '';
   const draftLabel = selected ? [source?.name ?? '', selected.name].filter(Boolean).join(' · ') : '';
   const dialogExit = dialog === 'disable' ? currentLabel : draftLabel || currentLabel;

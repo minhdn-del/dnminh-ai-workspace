@@ -124,19 +124,12 @@ test('direct index repair and visibility entries route to one dialog with the se
   } finally { app.h.unmount(); }
 });
 
-test('selection toolbar overrides inherited fading transitions and reserves numeric width', () => {
+test('the selection bar keeps its buttons still while the count changes', () => {
   const css = postcss.parse(readFileSync(new URL('../../styles/pages/codex-session-manager.css', import.meta.url), 'utf8'));
-  const values = (selector: string) => {
-    const found: Record<string, string> = {};
-    css.walkRules(selector, (rule) => { rule.walkDecls((decl) => { found[decl.prop] = decl.value; }); });
-    return found;
-  };
-  const scope = '.codex-session-manager.codex-session-manager .is-selection .codex-session-manager__action-button';
-  assert.equal(values(scope).transition, 'none');
-  assert.equal(values(`${scope}:disabled`).opacity, '1');
-  assert.equal(values(`${scope}:disabled`).color, 'var(--text-muted)');
-  assert.equal(values('.codex-session-manager__action-count')['font-variant-numeric'], 'tabular-nums');
-  assert.equal(values('.codex-session-manager__action-count')['flex-shrink'], '0');
+  const found: Record<string, string> = {};
+  css.walkRules('.codex-session-manager__picked > strong', (rule) => { rule.walkDecls((decl) => { found[decl.prop] = decl.value; }); });
+  assert.equal(found.flex, '1');
+  assert.equal(found['font-variant-numeric'], 'tabular-nums');
 });
 
 test('a session-list deadline releases the loading controls instead of trapping the page', async () => {

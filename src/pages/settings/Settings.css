@@ -170,6 +170,9 @@
   font-size: 13.5px;
 }
 
+.settings-row > .row-control > .btn-secondary { border: 0; background: none; color: var(--l-muted); font-weight: 600; }
+.settings-row > .row-control > .btn-secondary:hover:not(:disabled) { background: var(--l-tint); color: var(--l-text); }
+
 /* The path and host fields of shared parts, drawn like the other rows. */
 .settings-row .platform-launch-path {
   gap: 8px;
@@ -308,7 +311,6 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 14px;
 }
 

@@ -43,6 +43,9 @@
 - Hạn mức ở mọi nơi ghi phần còn lại. Bản cài cũ được đổi sang cách ghi này một lần.
 - Claude Code và Claude Desktop nằm chung một thẻ Claude.
 - Dịch vụ API chia thành Tổng quan, Khóa, Mô hình và Nhật ký; cách chạy nằm trong ngăn Cài đặt.
+- Codex: hội thoại xếp theo dự án, Đường mạng còn bốn phần, mỗi nhà cung cấp có nút Mở Codex, Thử và Sửa ngay trên thẻ. Việc xếp thứ tự mục của Codex chuyển vào Cài đặt.
+- Nhật ký Dịch vụ API mỗi yêu cầu một dòng, bấm vào dòng là xem chi tiết. Muốn xem thêm thì bật cột trong nút Cột.
+- Công tắc “Mục Dịch vụ API” trong Cài đặt giờ ẩn hoặc hiện thẻ Dịch vụ API trên đầu màn Tài khoản.
 - Danh sách phiên có dòng tóm tắt và giờ; phiên con nằm dưới phiên giao việc.
 - Nhật ký hệ thống là một mục trong Cài đặt.
 - Bảng tổng hợp token không còn lặp lại ở trang Codex, Claude Code và Antigravity.
@@ -51,6 +54,7 @@
 ### Sửa lỗi
 
 - Giá mô hình Claude tính theo bảng giá hiện hành. Mô hình chưa biết giá thì để trống, không đoán.
+- Nhật ký Dịch vụ API không còn tự mở phần Lọc thêm khi bạn chưa lọc gì. Hộp hỏi khi đóng app hiện giữa cửa sổ, không còn bị nhốt trong cột Cài đặt.
 
 ## [3.0.0] - 2026-12-26
 

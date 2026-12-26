@@ -2,7 +2,6 @@ import { Check, Link2, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CodexProxyEnginePanel } from './CodexProxyEngineCard';
 import { useCodexProxyEngine } from './useCodexProxyEngine';
-import { proxySetupStage } from '../../utils/codexProxySetup';
 import '../../styles/pages/codex-proxy-setup.css';
 
 /** Existing lists stay usable while the shared engine installer reads or downloads. */
@@ -14,9 +13,8 @@ export function CodexProxySetupGuide({ empty, hasUsableProxies, onAdd, addDisabl
 }) {
   const { t } = useTranslation();
   const engine = useCodexProxyEngine();
-  const stage = proxySetupStage(engine.readiness, hasUsableProxies);
   const missing = !empty && hasUsableProxies !== null && ['missing', 'failed'].includes(engine.readiness);
-  if (!empty && engine.readiness === 'ready' && stage !== 'assign') return null;
+  if (!empty && engine.readiness === 'ready') return null;
   return <div className={`codex-proxy-setup${empty ? ' is-first-use' : ''}`}>
     {empty && <header className="codex-proxy-setup-heading"><h2>{t('codex.proxy.setup.title')}</h2><p>{t('codex.proxy.setup.intro')}</p></header>}
     {missing && <p className="codex-proxy-setup-notice" role="status">{t('codex.proxy.setup.missing')}</p>}
@@ -31,6 +29,5 @@ export function CodexProxySetupGuide({ empty, hasUsableProxies, onAdd, addDisabl
         <button type="button" className="btn btn-primary" disabled={addDisabled} onClick={onAdd}><Plus size={15} />{t('codex.proxy.managerResources.add')}</button>
       </div>
     </div>}
-    {stage === 'assign' && <p className="codex-proxy-setup-next" role="status">{t('codex.proxy.setup.assignHint')}</p>}
   </div>;
 }

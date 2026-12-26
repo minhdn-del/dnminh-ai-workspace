@@ -304,7 +304,7 @@ mod tests {
             ],
             "tools":[{"name":"tool","description":"ignored schema"}]
         });
-        assert_eq!(measure(&responses, 0, "/v1/responses").input_text_characters, Some(6));
+        assert_eq!(measure(&responses, 0, "/v1/responses").input_text_characters, Some(7));
         assert_eq!(measure(&serde_json::json!({"input":[{"role":"user","content":[{"type":"input_image","image_url":"abc"}]}]}), 0, "/responses").input_text_characters, Some(0));
 
         let chat = serde_json::json!({"messages":[

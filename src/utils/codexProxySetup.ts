@@ -11,9 +11,3 @@ export function proxyEngineReadiness(status: EngineInstallStatus | null, readFai
   if (status.phase === 'failed') return 'failed';
   return status.installedVersion === status.version ? 'ready' : 'missing';
 }
-
-export function proxySetupStage(readiness: ProxyEngineReadiness, hasUsableProxies: boolean | null): 'prepare' | 'pending' | 'add' | 'assign' {
-  if (readiness !== 'ready') return 'prepare';
-  if (hasUsableProxies === null) return 'pending';
-  return hasUsableProxies ? 'assign' : 'add';
-}

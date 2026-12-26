@@ -21,6 +21,7 @@ test("history cleanup requires a fresh preview and uses its exact range after co
   const h = loadHookModule(new URL("./CodexQuotaHistorySettings.tsx", import.meta.url), {
     "react-i18next": { useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) },
     "react-dom": { createPortal: (content: unknown) => content },
+    "../../ui": { Button: "button" },
     "../../hooks/useEscClose": { useEscCloseTopmost() {} },
     "../../hooks/useModalFocusTrap": { useModalFocusTrap() {} },
     "../../hooks/useModalScrollLock": { useModalScrollLock() {} },

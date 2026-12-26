@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { createPortal } from "react-dom";
-import { Database, HardDrive, List, RefreshCw, Trash2, X } from "lucide-react";
+import { Database, HardDrive, List, RefreshCw, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useEscCloseTopmost } from "../../hooks/useEscClose";
 import { useModalFocusTrap } from "../../hooks/useModalFocusTrap";
 import { useModalScrollLock } from "../../hooks/useModalScrollLock";
 import { CodexAccountPlanBadge } from "./CodexAccountPlanBadge";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../ui";
 import { useCodexAccountStore } from "../../stores/useCodexAccountStore";
 import { isCodexApiKeyAccount } from "../../types/codex";
 import { resolveCodexAccountDisplayName } from "../../utils/codexAccountDisplayName";
@@ -104,13 +105,13 @@ export function CodexQuotaHistorySettings({
     </>;
   }
 
-  return <section className="quota-history-storage">
-    <button type="button" className="btn btn-secondary quota-history-storage__entry"
+  return <>
+    <Button variant="quiet" iconOnly aria-label={t(key("title"))} title={t(key("title"))}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-      <Database size={15} aria-hidden="true" />{t(key("title"))}
-    </button>
+      <SlidersHorizontal size={16} aria-hidden="true" />
+    </Button>
     {dialog}
-  </section>;
+  </>;
 }
 
 function QuotaHistoryStorageControls({ onClose }: { onClose: () => void }) {

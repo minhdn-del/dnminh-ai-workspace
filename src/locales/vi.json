@@ -529,18 +529,18 @@
       },
       "oauth": {
         "failed": "Ủy quyền thất bại",
-        "deviceAuth": "Xác thực thiết bị",
+        "deviceAuth": "Mã thiết bị",
         "deviceCode": "Mã thiết bị",
-        "browserAuth": "Xác thực trên trình duyệt",
+        "browserAuth": "Đăng nhập trên trình duyệt",
         "deviceAuthWaiting": "Hoàn tất các bước bên dưới, ứng dụng sẽ tự động tiếp tục",
         "deviceAuthPrerequisite": "Nếu xác thực bằng mã thiết bị chưa được bật, hãy bật tính năng này cho Codex trong cài đặt Bảo mật ChatGPT trước.",
         "openSecuritySettings": "Mở cài đặt",
         "deviceAuthFootnote": "Xác thực thiết bị không dùng cổng callback cục bộ 1455.",
-        "hint": "Sau khi ủy quyền, cửa sổ này sẽ tự cập nhật",
-        "openBrowser": "Mở trong trình duyệt",
+        "hint": "Đăng nhập xong, cửa sổ này tự cập nhật",
+        "openBrowser": "Mở trang đăng nhập",
         "success": "Ủy quyền thành công",
-        "waiting": "Đang chờ ủy quyền...",
-        "manualCallbackLabel": "Nhập URL callback thủ công",
+        "waiting": "Đang chờ bạn đăng nhập…",
+        "manualCallbackLabel": "Hoặc dán địa chỉ trang cuối",
         "manualCallbackPlaceholder": "Dán đầy đủ URL callback, ví dụ: http://localhost:1455/auth/callback?code=...&state=..."
       },
       "refreshAll": "Làm mới tất cả",
@@ -577,9 +577,9 @@
         "list": "Dạng danh sách"
       },
       "addModal": {
-        "import": "Nhập từ máy",
-        "oauth": "Ủy quyền OAuth",
-        "token": "Nhập JSON"
+        "import": "Từ máy này",
+        "oauth": "Đăng nhập",
+        "token": "Từ tệp"
       },
       "quota": {
         "noData": "Không có dữ liệu hạn mức",
@@ -802,8 +802,8 @@
       "bindRequired": "Vui lòng chọn một tài khoản để liên kết",
       "optional": "Tùy chọn",
       "launchMode": "Chế độ khởi chạy",
-      "launchModeApp": "Bản desktop",
-      "launchModeCli": "Chế độ CLI",
+      "launchModeApp": "App máy tính",
+      "launchModeCli": "Dòng lệnh",
       "workingDir": "Thư mục làm việc",
       "workingDirPlaceholder": "Mặc định dùng đường dẫn hiện tại",
       "workingDirDesc": "Khi khởi động sẽ chuyển vào thư mục này trước",
@@ -1163,7 +1163,8 @@
       "proxyNoProxy": "Không đi qua proxy",
       "proxyNoProxyDesc": "Cách nhau bằng dấu phẩy",
       "proxyNoProxyPlaceholder": "ví dụ: 127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "Hãy nhập địa chỉ proxy trước khi bật."
+      "proxyUrlRequired": "Hãy nhập địa chỉ proxy trước khi bật.",
+      "portHint": "Đổi cổng cần mở lại app."
     },
     "about": {
       "manualWorkspaceUpdates": "Bản cài chưa ký số nên cập nhật bằng tay, tự cài đặt đang tắt",
@@ -1443,7 +1444,9 @@
       "viewRow": "Hàng",
       "viewCompact": "Gọn",
       "lineLeft": "{{label}} còn {{value}}",
-      "lineUsed": "{{label}} đã dùng {{value}}"
+      "lineUsed": "{{label}} đã dùng {{value}}",
+      "signInAgain": "Cần đăng nhập lại",
+      "signInAgainHint": "Mã đăng nhập đã hết hạn. Đăng nhập lại là dùng tiếp được ngay."
     },
     "recycleBinDescription": "Các tài khoản đã xóa được lưu cục bộ và có thể khôi phục hoặc xuất. Khi khôi phục, ứng dụng không tự chuyển tài khoản đang dùng hoặc khởi chạy trình khách.",
     "autoSwitch": {
@@ -1598,8 +1601,8 @@
       "copyValidationUrlTooltip": "Sao chép địa chỉ xác minh web"
     },
     "tabs": {
-      "oauth": "Ủy quyền OAuth",
-      "import": "Nhập",
+      "oauth": "Đăng nhập",
+      "import": "Từ tệp, máy",
       "accounts": "Tài khoản",
       "instances": "Nhiều bản chạy",
       "sessions": "Hội thoại",
@@ -1607,14 +1610,14 @@
       "network": "Đường mạng"
     },
     "oauth": {
-      "authorizing": "Đang xác thực OAuth...",
+      "authorizing": "Đang chờ bạn đăng nhập…",
       "success": "Xác thực OAuth thành công",
       "failed": "Xác thực OAuth thất bại: {{error}}",
-      "hint": "Chúng tôi khuyên bạn nên hoàn tất kết nối Google OAuth trong trình duyệt của mình.",
-      "start": "Bắt đầu xác thực OAuth",
-      "continue": "Tôi đã xác thực, tiếp tục",
-      "linkLabel": "Liên kết xác thực",
-      "generatingLink": "Đang tạo liên kết xác thực..."
+      "hint": "App mở trang đăng nhập thật của Google. Mật khẩu chỉ gõ trên trang đó, app không nhìn thấy.",
+      "start": "Mở trang đăng nhập",
+      "continue": "Tôi đã đăng nhập xong",
+      "linkLabel": "Trang đăng nhập",
+      "generatingLink": "Đang chuẩn bị trang đăng nhập…"
     },
     "token": {
       "desc": "Dán refresh_token hoặc JSON tài khoản để nhập hàng loạt.",
@@ -1842,13 +1845,11 @@
   },
   "closeDialog": {
     "minimizeWindow": "Thu nhỏ",
-    "title": "Đóng cửa sổ",
-    "description": "Chọn hành động khi đóng cửa sổ",
+    "title": "Đóng cửa sổ hay thoát hẳn?",
+    "description": "Thu nhỏ thì các phiên đang chạy vẫn làm tiếp ở nền.",
     "minimize": "Thu nhỏ vào khay",
-    "minimizeDesc": "Ứng dụng sẽ tiếp tục chạy nền",
-    "quit": "Thoát ứng dụng",
-    "quitDesc": "Đóng hoàn toàn ứng dụng",
-    "remember": "Ghi nhớ lựa chọn của tôi và không hỏi lại"
+    "quit": "Thoát hẳn",
+    "remember": "Nhớ lựa chọn này"
   },
   "codex": {
     "workspaceName": "Không gian: {{name}}",
@@ -2276,19 +2277,19 @@
     },
     "addModal": {
       "title": "Thêm tài khoản Codex",
-      "oauth": "Ủy quyền OAuth",
-      "token": "Nhập JSON",
-      "local": "Nhập từ máy",
+      "oauth": "Đăng nhập",
+      "token": "Từ tệp",
+      "local": "Từ máy này",
       "accessToken": "Token truy cập"
     },
     "oauth": {
-      "desc": "Nhấn nút bên dưới và hoàn tất ủy quyền OpenAI trong trình duyệt",
+      "desc": "App mở trang đăng nhập thật của OpenAI. Mật khẩu chỉ gõ trên trang đó, app không nhìn thấy.",
       "trialGuideTitle": "Mẹo đăng ký dùng thử",
       "trialGuideDesc": "Khi chuẩn bị tài khoản mới, nên ưu tiên Gmail có thể truy cập lâu dài để tài khoản ổn định hơn và dễ xác minh về sau.",
       "trialGuideAliasDesc": "Một Gmail chính có thể chuẩn bị tối đa 5 địa chỉ bí danh để tách các bản ghi đăng ký ChatGPT; hãy dùng theo quy định của dịch vụ đích.",
       "trialGuideLink": "Xem hướng dẫn dùng thử",
       "gmailAliasLink": "Tạo bí danh Gmail",
-      "preparing": "Đang chuẩn bị liên kết ủy quyền...",
+      "preparing": "Đang chuẩn bị trang đăng nhập…",
       "exchanging": "Đang đổi token...",
       "portInUse": "Cổng {{port}} đang được sử dụng. Hãy đóng ứng dụng đang dùng cổng này và thử lại.",
       "portInUseTitle": "Cổng đang được sử dụng",
@@ -4029,7 +4030,6 @@
       "tabs": {
         "overview": "Tổng quan",
         "keys": "Khóa",
-        "accounts": "Nhóm tài khoản",
         "models": "Mô hình",
         "logs": "Nhật ký"
       },
@@ -4315,7 +4315,12 @@
           "performance": "Tốc độ",
           "proxy": "Đường mạng",
           "requestId": "ID yêu cầu",
-          "actions": "Thao tác"
+          "apiKey": "Khóa",
+          "input": "Vào",
+          "output": "Ra",
+          "firstResponse": "Chữ đầu",
+          "latency": "Cả câu",
+          "notes": "Ghi thêm"
         },
         "columnSettings": "Cột",
         "tokenInput": "Đầu vào",
@@ -4334,8 +4339,11 @@
         "originalTier": "Mức ban đầu: {{tier}}",
         "moreFilters": "Lọc thêm",
         "listTitle": "Từng yêu cầu",
-        "listHint": "Bấm \"Chi tiết\" để xem kỹ một yêu cầu",
-        "listSpeed": "Tốc độ trung bình trang này {{value}} token mỗi giây"
+        "listHint": "Bấm một dòng để xem chi tiết",
+        "listSpeed": "Bấm một dòng để xem chi tiết. Tốc độ trung bình trang này {{value}} token mỗi giây",
+        "done": "Xong",
+        "failed": "Lỗi",
+        "seconds": "{{value}} giây"
       },
       "timeouts": {
         "retryTitle": "Thử lại khi gửi và theo tài khoản",
@@ -5137,7 +5145,7 @@
         "accounts": "Liên kết tài khoản",
         "unified": "Hợp nhất",
         "addSource": "Thêm nguồn",
-        "input_subscription": "Đăng ký",
+        "input_subscription": "Gói đăng ký",
         "input_text": "Liên kết nút",
         "sourceName": "Tên nguồn",
         "subscriptionUrl": "URL đăng ký",
@@ -5401,7 +5409,6 @@
         "engineHint": "Mihomo chạy các nút và nhóm proxy. Tải xuống hoặc nhập gói cài đặt có sẵn trên máy.",
         "addHint": "Cài Mihomo trước khi thêm nút proxy hoặc nhập gói đăng ký.",
         "missing": "Bộ máy proxy chưa sẵn sàng. Cấu hình proxy được giữ lại; hãy cài đặt hoặc sửa bộ máy để sử dụng.",
-        "assignHint": "Bộ máy đã sẵn sàng. Chọn “Chỉ định” trong danh sách proxy để chọn tài khoản. Khả năng kết nối vẫn cần được kiểm tra riêng.",
         "manage": "Chi tiết bộ máy",
         "collapse": "Thu gọn chi tiết"
       },
@@ -6004,7 +6011,7 @@
     },
     "addAccount": {
       "desktopTitle": "Thêm tài khoản Claude",
-      "cliTitle": "Thêm tài khoản Claude CLI"
+      "cliTitle": "Thêm tài khoản Claude Code"
     },
     "deleteConfirm": "Xóa tài khoản Claude {{email}}?",
     "instances": {
@@ -6028,10 +6035,10 @@
       "verificationWindowFailed": "Không mở được cửa sổ xác minh Claude: {{error}}"
     },
     "addTabs": {
-      "desktop": "Màn hình",
-      "oauth": "OAuth",
+      "desktop": "Đăng nhập",
+      "oauth": "Đăng nhập",
       "apiKey": "Khóa API",
-      "import": "Cục bộ/JSON",
+      "import": "Từ tệp, máy",
       "desktopGateway": "Cổng"
     },
     "apiKey": {
@@ -6106,20 +6113,20 @@
     },
     "oauth": {
       "switchHint": "Chuyển sang Claude Code cục bộ",
-      "title": "Ủy quyền Claude OAuth",
-      "desc": "Mở trang ủy quyền OAuth chính thức của Claude, rồi dán liên kết callback hoặc code để nhập tài khoản.",
+      "title": "Đăng nhập trên trang của Claude",
+      "desc": "App mở trang đăng nhập thật. Mật khẩu chỉ gõ trên trang đó, app không nhìn thấy.",
       "proRequiredHint": "OAuth chính thức của Claude thường dùng cho Claude Code. Nếu trang dừng ở nâng cấp hoặc không có quyền, hãy dùng đăng nhập Claude.",
-      "openInstruction": "Nhấn nút bên dưới và hoàn tất ủy quyền Claude OAuth trong trình duyệt.",
-      "waiting": "Sau khi hoàn tất, dán URL trang cuối hoặc code được hiển thị vào bên dưới.",
-      "authUrl": "Liên kết ủy quyền",
-      "preparing": "Đang tạo liên kết ủy quyền...",
-      "openInBrowser": "Mở trong trình duyệt",
+      "openInstruction": "Bấm nút bên dưới rồi đăng nhập trong trình duyệt.",
+      "waiting": "Xong thì dán địa chỉ trang cuối, hoặc mã hiện trên trang đó, vào đây.",
+      "authUrl": "Trang đăng nhập",
+      "preparing": "Đang chuẩn bị trang đăng nhập…",
+      "openInBrowser": "Mở trang đăng nhập",
       "openFailed": "Không thể mở liên kết ủy quyền: {{error}}",
-      "callbackPlaceholder": "Dán liên kết callback hoặc code ủy quyền",
+      "callbackPlaceholder": "Dán mã hoặc địa chỉ trang cuối",
       "callbackRequired": "Dán liên kết callback hoặc code sau khi hoàn tất ủy quyền",
       "authorizeUrlNotCallback": "Bạn đã dán liên kết bắt đầu ủy quyền ở trên, không phải code sau khi hoàn tất. Hãy hoàn tất ủy quyền trong trình duyệt trước, rồi sao chép URL trang cuối hoặc code được hiển thị.",
-      "complete": "Hoàn tất nhập",
-      "emailPlaceholder": "Email (điền nếu không tự nhận diện được)",
+      "complete": "Tôi đã đăng nhập xong",
+      "emailPlaceholder": "Email, chỉ cần khi app không tự nhận ra",
       "importSuccess": "Đã nhập ủy quyền Claude OAuth: {{name}}"
     },
     "cli": {

@@ -61,7 +61,7 @@ test("the quota page queries its selected account, date and minute interval and 
   context.mock.timers.tick(100);
   assert.equal(jobs[0].args.accountId, "a");
   assert.deepEqual(elements(h.flush()).filter((el) => el.type === Segmented)
-    .map((el) => el.props.options.map(({ label }: { label: string }) => label)), [["Ngày", "Tuần", "Tháng", "Tự chọn"], ["Biểu đồ", "Chi tiết"]]);
+    .map((el) => Array.from(el.props.options as { label: string }[], ({ label }) => label)), [["Ngày", "Tuần", "Tháng", "Tự chọn"], ["Biểu đồ", "Chi tiết"]]);
   const choose = (value: string) => node((el) => el.type === Segmented && el.props.options.some((option: { value: string }) => option.value === value))
     .props.onValueChange(value);
   node((el) => el.type === Dropdown).props.onValueChange("b");

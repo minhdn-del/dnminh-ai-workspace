@@ -1,4 +1,4 @@
-import { AlertCircle, Save } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { CodexProxyDirectHosts } from '../../components/codex/CodexProxyDirectHosts';
 import { Button } from '../../ui';
 import type { SettingsPageViewProps } from '../SettingsPageView';
@@ -84,16 +84,15 @@ export function SettingsNetworkPanel({
       </SettingsGroup>
 
       <div className="settings-actions">
-        {needsRestart && (
+        <Button variant="primary" onClick={() => void handleSaveNetworkConfig()} disabled={networkSaving}>
+          {networkSaving ? t('common.saving') : t('common.save')}
+        </Button>
+        {needsRestart ? (
           <p className="settings-restart" role="status">
             <AlertCircle size={16} aria-hidden="true" />
             {t('settings.network.restartRequired')}
           </p>
-        )}
-        <Button variant="primary" onClick={() => void handleSaveNetworkConfig()} disabled={networkSaving}>
-          <Save size={16} aria-hidden="true" />
-          {networkSaving ? t('common.saving') : t('settings.saveSettings')}
-        </Button>
+        ) : <span className="row-desc">{t('settings.network.portHint')}</span>}
       </div>
     </div>
   );

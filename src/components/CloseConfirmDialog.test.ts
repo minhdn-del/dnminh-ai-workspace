@@ -5,7 +5,8 @@ import { loadHookModule, settlePromises } from '../../tests/helpers/reactHookHar
 interface RenderedNode {
   props?: {
     children?: unknown;
-    className?: string;
+    footer?: unknown;
+    variant?: string;
     role?: string;
     onClick?: () => void;
   };
@@ -19,7 +20,7 @@ function findNode(node: unknown, matches: (element: RenderedNode) => boolean): R
     }
   } else if (node && typeof node === 'object') {
     const element = node as RenderedNode;
-    return matches(element) ? element : findNode(element.props?.children, matches);
+    return matches(element) ? element : findNode([element.props?.children, element.props?.footer], matches);
   }
 }
 
@@ -29,7 +30,7 @@ test('the close dialog offers system minimize when the tray is hidden and allows
   let trayVisible = false;
   const harness = loadHookModule(new URL('./CloseConfirmDialog.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
-    '../hooks/useEscClose': { useEscClose: () => {} },
+    '../ui': { Button: 'button', Dialog: 'dialog' },
     '@tauri-apps/api/core': {
       invoke: async (command: string, args: { action: string }) => {
         assert.equal(command, 'handle_window_close');
@@ -44,7 +45,7 @@ test('the close dialog offers system minimize when the tray is hidden and allows
   }));
   assert.ok(findNode(tree, (node) => node.props?.children === 'closeDialog.minimizeWindow'));
   const clickMinimize = () => {
-    const button = findNode(harness.flush(), (node) => node.props?.className === 'close-option-btn minimize');
+    const button = findNode(harness.flush(), (node) => node.props?.variant === 'primary');
     assert.ok(button?.props?.onClick);
     button.props.onClick();
   };

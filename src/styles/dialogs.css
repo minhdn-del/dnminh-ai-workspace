@@ -1,0 +1,34 @@
+/* Dialogs that predate the shared one, in the same clothes: one surface, one heading, one set of buttons. */
+.modal-overlay.modal-overlay { background: var(--l-scrim); -webkit-backdrop-filter: none; backdrop-filter: none }
+:is(.modal, .modal-content):is(.modal, .modal-content):is(.modal, .modal-content) {
+  border: 1px solid var(--l-line); border-radius: 20px; background: var(--l-solid); box-shadow: var(--l-shadow);
+  color: var(--l-text);
+}
+:is(.modal, .modal-content):is(.modal, .modal-content) > .modal-header {
+  align-items: flex-start; min-height: 0; padding: 18px 14px 12px 20px; border: 0; background: none;
+}
+:is(.modal, .modal-content):is(.modal, .modal-content) > .modal-header h2 { padding-top: 5px; color: var(--l-text); font: 600 20px/26px var(--l-font-display); letter-spacing: 0 }
+:is(.modal, .modal-content) > .modal-header .modal-close { width: 36px; height: 36px; border-radius: 11px; color: var(--l-muted) }
+:is(.modal, .modal-content) > .modal-header .modal-close:hover { background: var(--l-tint); color: var(--l-text); transform: none }
+:is(.modal, .modal-content):is(.modal, .modal-content) > .modal-footer { gap: 8px; padding: 12px 20px 18px; border: 0; background: none; box-shadow: inset 0 1px 0 var(--l-line) }
+
+/* The ways to add an account: one track, the open one lifted. */
+.modal-tabs.modal-tabs.modal-tabs { display: flex; gap: 0; margin: 0 20px 14px; padding: 3px; border: 0; border-radius: 12px; background: var(--l-raised); overflow-x: auto; scrollbar-width: none; flex: none }
+.modal-tabs.modal-tabs > .modal-tab.modal-tab {
+  flex: 1 0 auto; justify-content: center; height: 32px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 9px;
+  background: none; box-shadow: none; color: var(--l-muted); font: 600 14px/20px var(--l-font);
+}
+.modal-tabs.modal-tabs > .modal-tab.modal-tab:hover { color: var(--l-text) }
+.modal-tabs.modal-tabs > .modal-tab.modal-tab.active { background: var(--l-tint); color: var(--l-on-tint) }
+.modal-tabs.modal-tabs > .modal-tab > svg { display: none }
+.modal-tabs + .modal-body.modal-body { padding: 0 20px 20px }
+
+/* What a way to sign in does, said once in the middle. */
+:is(.modal, .modal-content) .add-method-card.add-method-card { border: 1px solid var(--l-line); border-radius: 16px; background: var(--l-surface); box-shadow: none }
+:is(.modal, .modal-content) .add-section :is(.btn).btn { min-height: 36px; border-radius: 11px; font: 600 14px/20px var(--l-font); box-shadow: none }
+:is(.modal, .modal-content) .add-section .btn-primary.btn-primary { border: 0; background: var(--l-accent); color: var(--l-on-accent) }
+:is(.modal, .modal-content) .add-section .btn-secondary.btn-secondary { border: 0; background: var(--l-tint); color: var(--l-on-tint) }
+
+.dialog-check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer }
+.dialog-check > input { width: 16px; height: 16px; margin: 0; accent-color: var(--l-accent) }
+.dialog-error { margin: 12px 0 0; color: var(--l-danger); overflow-wrap: anywhere }

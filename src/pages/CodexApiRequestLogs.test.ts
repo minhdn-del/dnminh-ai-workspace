@@ -74,7 +74,8 @@ function harness(preferences: ReturnType<typeof storage>) {
   });
   return hook;
 }
-function storage(initial: string | null = null) {
+const DETAILED_COLUMNS = ['time', 'model', 'account', 'result', 'cost', 'tokens', 'performance', 'notes', 'source'];
+function storage(initial: string | null = JSON.stringify(DETAILED_COLUMNS)) {
   let value = initial;
   return { getItem: () => value, setItem: (_key: string, next: string) => { value = next; } };
 }
@@ -162,8 +163,8 @@ test('one row records local attempts with the masked source account, without cha
   }
   assert.match(text(rows[4]), /\[masked-final\]/);
   assert.doesNotMatch(badges[4][0].props.title, /masked-final|Final B|Private Source/);
-  assert.match(text(rows[0]), /codex.localAccess.requestLogSuccess/);
-  assert.match(text(rows[1]), /codex.localAccess.requestLogFailed/);
+  assert.match(text(rows[0]), /codex.apiService.logs.done/);
+  assert.match(text(rows[1]), /codex.apiService.logs.failed/);
   assert.doesNotMatch(text(rows[0]), /private@example.com|subscription_sharing_user_not_eligible/);
   const css = readFileSync(new URL('../components/codex/CodexAuthorizationFallback.css', import.meta.url), 'utf8');
   assert.match(css, /white-space: normal/);
@@ -202,8 +203,8 @@ test('speed badges and tooltips reflect the request regardless of the upstream r
   assert.equal(badges[0][0].props.title, badges[8][0].props.title);
   assert.equal(nodes(badges[8][0]).filter((n) => n.type === 'Zap').length, 1);
   assert.equal(nodes(badges[3][0]).filter((n) => n.type === 'Zap').length, 0);
-  const details = nodes(rows[0]).find((n) => n.type === 'button' && text(n) === 'codex.requestDiagnostics.details')!;
-  details.props.onClick();
+  assert.ok(nodes(rows[0]).some((n) => n.type === 'button' && n.props.title === 'codex.requestDiagnostics.details'));
+  rows[0].props.onClick();
   const event = nodes(hook.flush()).find((n) => n.type === 'CodexRequestDetailModal')!.props.event;
   assert.equal(event.requestedServiceTier, 'priority');
   assert.equal(event.responseServiceTier, 'default');
@@ -214,7 +215,7 @@ test('fixed log columns preserve source labels, actual model, privacy, token bre
   hook.render(() => hook.exports.CodexApiRequestLogs(props([sample, { ...sample, requestId: '', upstreamModel: '', success: false, httpStatus: 500, errorCategory: 'upstream_error', errorMessage: 'Full error detail' }])));
   const tree = nodes(hook.flush());
   const headers = tree.filter((n) => n.type === 'th').map((n) => text(n));
-  assert.deepEqual(headers.map((v) => v.split('.').pop()), ['time', 'model', 'result', 'source', 'account', 'tokens', 'cost', 'performance', 'actions']);
+  assert.deepEqual(headers.map((v) => v.split('.').pop()), DETAILED_COLUMNS);
   const rows = tree.filter((n) => n.type === 'tr').slice(1);
   for (const row of rows) assert.equal(nodes(row).filter((n) => n.type === 'td').length, headers.length);
   assert.equal(tree.filter((n) => n.props.title === 'codex.apiService.logs.upstreamModel: gpt-model').length, 1);
@@ -224,10 +225,21 @@ test('fixed log columns preserve source labels, actual model, privacy, token bre
   assert.equal(text(rows[0]).includes(sample.email), false);
   assert.equal(tree.some((n) => n.props.title === sample.email), false);
   assert.ok(tree.some((n) => n.props.title === 'Full error detail' && text(n) === 'upstream_error'));
-  const details = tree.filter((n) => n.type === 'button' && text(n) === 'codex.requestDiagnostics.details');
+  const details = tree.filter((n) => n.type === 'button' && n.props.title === 'codex.requestDiagnostics.details');
   assert.equal(details.length, 1);
-  details[0].props.onClick();
+  rows[0].props.onClick();
   assert.equal(nodes(hook.flush()).find((n) => n.type === 'CodexRequestDetailModal')!.props.event, sample);
+});
+
+test('the default columns show one short line per request and an untouched filter stays closed', () => {
+  const hook = harness(storage(null));
+  hook.render(() => hook.exports.CodexApiRequestLogs({ ...props(), requestLogInstanceQuery: 'all', requestLogSourceKind: 'all' }));
+  const tree = nodes(hook.flush());
+  assert.deepEqual(tree.filter((n) => n.type === 'th').map((n) => text(n).split('.').pop()),
+    ['time', 'model', 'account', 'apiKey', 'result', 'input', 'output', 'firstResponse', 'latency']);
+  const more = tree.find((n) => n.type === 'button' && text(n).includes('moreFilters'))!;
+  assert.equal(more.props['aria-expanded'], false);
+  hook.unmount();
 });
 
 test('column choices persist and prevent hiding both model and result', () => {
@@ -284,7 +296,7 @@ test('timeout navigation closes request details and reopening retains the select
   const hook = harness(storage());
   const targets: string[] = [];
   hook.render(() => hook.exports.CodexApiRequestLogs({ ...props(), openTimeoutSettings: (field: string) => targets.push(field) }));
-  const open = () => nodes(hook.flush()).find((n) => n.type === 'button' && text(n) === 'codex.requestDiagnostics.details')!.props.onClick();
+  const open = () => nodes(hook.flush()).filter((n) => n.type === 'tr')[1].props.onClick();
   open();
   nodes(hook.flush()).find((n) => n.type === 'CodexRequestDetailModal')!.props.onOpenTimeoutSettings('sidecarStreamOpenTimeoutMs');
   assert.deepEqual(targets, ['sidecarStreamOpenTimeoutMs']);
@@ -307,7 +319,7 @@ test('official speed adjustment is explicit and does not invent a downgrade for 
   assert.equal(adjusted.props.title, 'codex.apiService.logs.officialDefaultSpeed');
   assert.equal(text(adjusted), 'codex.apiService.logs.speedAdjusted:codex.speed.fast');
   assert.equal(nodes(adjusted).filter((node) => node.type === 'Zap').length, 0);
-  assert.doesNotMatch(text(rows[0]), /requestLogFailed|authorizationFallback.summary/);
+  assert.doesNotMatch(text(rows[0]), /apiService\.logs\.failed|authorizationFallback.summary/);
   assert.match(text(rows[1]), /codex.speed.fast/);
   assert.doesNotMatch(text(rows[1]), /speedAdjusted/);
   hook.unmount();

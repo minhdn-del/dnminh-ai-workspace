@@ -33,7 +33,7 @@ export function CodexQuotaHistoryPage({ accounts, resolveDisplayName }: {
   const [defaultAccountId, setDefaultAccountId] = useState<string | null>(null);
   const [view, setView] = useState<"chart" | "details">("chart");
   const [onlyChanges, setOnlyChanges] = useState(true);
-  const [period, setPeriod] = useState<QuotaHistoryPreset>("today");
+  const [period, setPeriod] = useState<QuotaHistoryPreset>("thisWeek");
   const [offset, setOffset] = useState(0);
   const [customRange, setCustomRange] = useState<{ from: number; to: number }>();
   const [dateInputs, setDateInputs] = useState({ start: "", end: "" });
@@ -152,14 +152,14 @@ export function CodexQuotaHistoryPage({ accounts, resolveDisplayName }: {
         {accountId && <>
           <Select value={accountId} onValueChange={setPreferredAccountId} label={t("codex.quotaHistory.account")}
             options={eligible.map((account) => ({ value: account.id, label: resolveDisplayName(account) }))} />
-          <Segmented label={t("codex.quotaHistory.period")} value={customRange ? "custom" : period} onValueChange={pickPeriod}
+          <Segmented compact label={t("codex.quotaHistory.period")} value={customRange ? "custom" : period} onValueChange={pickPeriod}
             options={[
               { value: "today", label: t("codex.localAccess.statsRange.daily") },
               { value: "thisWeek", label: t("codex.localAccess.statsRange.weekly") },
               { value: "thisMonth", label: t("codex.localAccess.statsRange.monthly") },
               { value: "custom", label: t("codex.localAccess.statsRange.custom") },
             ]} />
-          <Segmented label={t("codex.quotaHistory.title")} value={view} onValueChange={setView}
+          <Segmented compact label={t("codex.quotaHistory.title")} value={view} onValueChange={setView}
             options={[{ value: "chart", label: t("codex.quotaHistory.chart") }, { value: "details", label: t("codex.quotaHistory.details") }]} />
         </>}
         <span className="codex-quota-history__gap" />

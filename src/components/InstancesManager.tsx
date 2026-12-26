@@ -2577,7 +2577,7 @@ export function InstancesManager<TAccount extends AccountLike>({
                 subtitle={<>{details}{args && <>, <code title={args}>{args}</code></>}</>}
                 trailing={
                   <span className="instance-actions">
-                    {status && <span className="account-card-current" title={instance.lastPid ? `PID ${instance.lastPid}` : undefined}>{status}</span>}
+                    {status && <span className="l-acct__using" title={instance.lastPid ? `PID ${instance.lastPid}` : undefined}>{status}</span>}
                     {instance.running && !isTerminalLaunchInstance && (
                       <Button variant="quiet" onClick={() => handleLocateInstance(instance)} disabled={blocked}>
                         {t("instances.actions.openWindow")}

@@ -1,9 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
-import { X, Minimize2, LogOut } from 'lucide-react';
-import { useEscClose } from '../hooks/useEscClose';
-import './CloseConfirmDialog.css';
+import { Button, Dialog } from '../ui';
 
 interface CloseConfirmDialogProps {
   trayVisible: boolean;
@@ -17,14 +15,6 @@ export function CloseConfirmDialog({ trayVisible, preview, onClose }: CloseConfi
   const [rememberChoice, setRememberChoice] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const errorRef = useRef<HTMLParagraphElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
-
-  useEscClose(true, onClose);
-  useEffect(() => {
-    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [error]);
 
   const handleAction = async (action: 'minimize' | 'quit') => {
     if (preview) { onClose(); return; }
@@ -43,66 +33,25 @@ export function CloseConfirmDialog({ trayVisible, preview, onClose }: CloseConfi
   };
 
   return (
-    <div className="close-dialog-overlay">
-      <div className="close-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}
-        aria-describedby={descriptionId} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="close-dialog-x" aria-label={t('common.close')} onClick={onClose}>
-          <X size={18} />
-        </button>
-        
-        <h2 id={titleId} className="close-dialog-title">{t('closeDialog.title')}</h2>
-        <div className="modal-body close-dialog-body">
-          <p id={descriptionId} className="close-dialog-desc">{t('closeDialog.description')}</p>
-          <div className="close-dialog-options">
-            <button
-              type="button"
-              className="close-option-btn minimize"
-              onClick={() => handleAction('minimize')}
-              disabled={loading}
-            >
-              <div className="option-icon">
-                <Minimize2 size={24} />
-              </div>
-              <div className="option-content">
-                <div className="option-title">
-                  {t(trayVisible ? 'closeDialog.minimize' : 'closeDialog.minimizeWindow')}
-                </div>
-                <div className="option-desc">{t('closeDialog.minimizeDesc')}</div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className="close-option-btn quit"
-              onClick={() => handleAction('quit')}
-              disabled={loading}
-            >
-              <div className="option-icon">
-                <LogOut size={24} />
-              </div>
-              <div className="option-content">
-                <div className="option-title">{t('closeDialog.quit')}</div>
-                <div className="option-desc">{t('closeDialog.quitDesc')}</div>
-              </div>
-            </button>
-          </div>
-
-          {error && (
-            <p className="close-dialog-error" role="alert" ref={errorRef}>
-              {t('common.failed')} · {error}
-            </p>
-          )}
-        </div>
-        
-        <label className="close-dialog-remember">
-          <input
-            type="checkbox"
-            checked={rememberChoice}
-            onChange={(e) => setRememberChoice(e.target.checked)}
-          />
-          <span>{t('closeDialog.remember')}</span>
-        </label>
-      </div>
-    </div>
+    <Dialog
+      open
+      className="close-dialog"
+      onClose={onClose}
+      title={t('closeDialog.title')}
+      description={t('closeDialog.description')}
+      footer={<>
+        <Button variant="quiet" disabled={loading} onClick={() => void handleAction('quit')}>{t('closeDialog.quit')}</Button>
+        <span style={{ flex: 1 }} />
+        <Button variant="primary" disabled={loading} onClick={() => void handleAction('minimize')}>
+          {t(trayVisible ? 'closeDialog.minimize' : 'closeDialog.minimizeWindow')}
+        </Button>
+      </>}
+    >
+      <label className="dialog-check">
+        <input type="checkbox" checked={rememberChoice} onChange={(event) => setRememberChoice(event.target.checked)} />
+        <span>{t('closeDialog.remember')}</span>
+      </label>
+      {error && <p className="dialog-error" role="alert">{t('common.failed')}: {error}</p>}
+    </Dialog>
   );
 }

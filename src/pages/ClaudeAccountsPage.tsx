@@ -2670,7 +2670,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     <div className="codex-accounts-page claude-accounts-page">
       <PageTabs tabs={pageTabs} active={activeSection} onSelect={setActiveSection}
         label={platformName}
-        trailing={<>
+        trailing={!isInstancesSection && <>
           <span className="page-tabs__lead">{t('claude.useIn', 'Đổi tài khoản cho')}</span>
           <Segmented compact label={t('claude.useIn', 'Đổi tài khoản cho')} value={subPlatform}
             options={[{ value: 'desktop', label: 'Claude Desktop' }, { value: 'cli', label: 'Claude Code' }]}

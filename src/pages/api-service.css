@@ -3,8 +3,10 @@
 .api-overview, .codex-api-service-page .codex-api-service-content, .codex-api-service-page .codex-api-service-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .api-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .api-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.api-keys, .api-logs { display: grid; gap: 12px; min-width: 0; }
 .api-note { margin: 0; padding: 4px 20px 16px; color: var(--l-muted); font-size: 13px; line-height: 20px; }
 .api-pad { display: grid; gap: 12px; padding: 0 20px 16px; }
+.api-status .l-row--plain { min-height: 78px; }
 .api-status .l-row__trailing { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
 .api-find { position: relative; display: inline-flex; align-items: center; }
@@ -13,6 +15,7 @@
 
 .api-fold > summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 40px; padding: 0 4px; color: var(--l-muted); font-size: 13.5px; font-weight: 600; list-style: none; cursor: pointer; }
 .api-fold > summary::-webkit-details-marker { display: none; }
+.l-card > .api-fold > summary { padding: 0 18px; }
 .api-fold > summary:hover { color: var(--l-text); }
 .api-fold > summary:focus-visible { outline: 2px solid var(--l-accent); border-radius: 8px; }
 .api-fold > summary svg { transition: transform .2s var(--l-out); }
@@ -34,6 +37,9 @@
 .api-table th { height: 34px; color: var(--l-muted); font-size: 12.5px; font-weight: 600; }
 .api-table :is(th, td):first-child { text-align: start; }
 .api-table tbody tr + tr td { border-top: 1px solid var(--l-line); }
+.api-table td > .l-button { margin-block: 9px; }
+.api-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.api-name:focus-visible { outline: 2px solid var(--l-accent); outline-offset: 3px; border-radius: 6px; }
 .api-table tbody tr:hover td { background: var(--l-tint); }
 
 .api-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }

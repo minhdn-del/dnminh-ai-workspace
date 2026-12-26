@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Blocks, Globe2, ListChecks, MessageSquare, PanelLeft, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
 import { version } from '../../../package.json';
 import type { Page } from '../../types/navigation';
 import { changeView, openPanel, useBoard, zoom } from '../../pages/agentHub/hub';
@@ -28,12 +29,27 @@ const icons: Record<Section, ReactNode> = {
 const main: readonly Section[] = ['sessions', 'work', 'accounts', 'browser', 'tools'];
 const listKey = 'dnminh.workspace.compact';
 
+/** Whether the settings keep the API service among the account tabs. */
+function useApiTabShown() {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    let current = true;
+    const read = () => void invoke<{ codex_local_access_entry_visible?: boolean }>('get_general_config')
+      .then((config) => { if (current) setShown(config.codex_local_access_entry_visible !== false); }, () => {});
+    read();
+    window.addEventListener('config-updated', read);
+    return () => { current = false; window.removeEventListener('config-updated', read); };
+  }, []);
+  return shown;
+}
+
 /** Rail, page heading, session list and quick search around whatever page is open. */
 export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: WorkspaceShellProps) {
   const b = useBoard();
   const place = placeOf(page, b.view);
   const { section } = place;
-  const tabs = placesIn(section);
+  const apiTabShown = useApiTabShown();
+  const tabs = placesIn(section).filter((tab) => tab.id !== 'codex-api' || apiTabShown || tab === place);
   const [listOpen, setListOpen] = useState(() => window.innerWidth > 820 && localStorage.getItem(listKey) !== '1');
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [noteSlot, setNoteSlot] = useState<HTMLElement | null>(null);

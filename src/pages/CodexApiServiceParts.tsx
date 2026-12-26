@@ -8,7 +8,7 @@ import { CodexClaudeCodeSettings } from "../components/codex/CodexClaudeCodeSett
 import { CodexImageForwardConfig } from "../components/CodexImageForwardConfig";
 import { CodexImageModelSelect } from "../components/CodexImageModelConfig";
 import { CodexStatsRangePicker } from "../components/CodexStatsRangePicker";
-import { metersFromMetrics } from "../components/accounts/accountMeters";
+import { metersFromMetrics, planName } from "../components/accounts/accountMeters";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import type { CodexAccount } from "../types/codex";
@@ -30,7 +30,7 @@ export function useAmount() {
       : value >= 1e4 ? t("tokenUsage.thousand", { value: short.format(Math.round(value / 1e3)) }) : short.format(value);
 }
 
-const money = (value: number) => {
+export const money = (value: number) => {
   const text = new Intl.NumberFormat(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return value > 0 && value < 0.01 ? `< ${text.format(0.01)} USD` : `${text.format(value)} USD`;
 };
@@ -278,7 +278,7 @@ export function ServiceOverview({ props, accounts, health, accountUsage, overloa
               const shown = buildCodexAccountPresentation(account, t);
               const meter = metersFromMetrics(shown.quotaItems).find((item) => item.percent !== null);
               return <Row key={account.id} title={maskAccountText(shown.displayName)}
-                subtitle={[shown.planLabel, t("codex.apiService.overview.requestCount", { count: accountUsage(account.id)?.requestCount ?? 0 })].filter(Boolean).join(", ")}
+                subtitle={[planName(shown.planLabel), t("codex.apiService.overview.requestCount", { count: accountUsage(account.id)?.requestCount ?? 0 })].filter(Boolean).join(", ")}
                 trailing={meter && <><Meter className="api-meter" value={meter.percent ?? 0} label={meter.label} /><span className="api-percent">{meter.percent}%</span></>} />;
             })}
           <div className="api-provider-quota"><CodexServiceProviderQuotaRows accounts={memberAccounts} t={t} /></div>
@@ -398,8 +398,7 @@ export function ServiceModels({ props }: { props: CodexApiServiceViewProps }) {
         </Button>
       </div>
 
-      <Card title={t("codex.apiService.models.priceTitle")} subtitle={t("codex.apiService.models.priceHint")}
-        action={<Button variant="quiet" disabled={!collection} onClick={handleOpenPricingModal}>{t("codex.apiService.models.priceEdit")}</Button>}>
+      <Card title={t("codex.apiService.models.priceTitle")} subtitle={t("codex.apiService.models.priceHint")}>
         {names.length === 0 ? <p className="api-note">{t("codex.apiService.models.noMatch")}</p>
           : <div className="api-table__scroll"><table className="api-table">
             <thead><tr>
@@ -409,9 +408,10 @@ export function ServiceModels({ props }: { props: CodexApiServiceViewProps }) {
             <tbody>{names.map((id) => {
               const row = priced.get(id.toLowerCase());
               return <tr key={id}>
-                <td>{id}</td><td>{price(row?.inputUsdPerMillion)}</td><td>{price(row?.cachedInputUsdPerMillion)}</td><td>{price(row?.outputUsdPerMillion)}</td>
-                <td><Button variant="quiet" onClick={() => void navigator.clipboard.writeText(id).then(() => setNotice(t("codex.apiService.models.nameCopied", { name: id })))}>
-                  {t("codex.apiService.models.copyName")}</Button></td>
+                <td><button type="button" className="api-name" title={t("codex.apiService.models.copyName")}
+                  onClick={() => void navigator.clipboard.writeText(id).then(() => setNotice(t("codex.apiService.models.nameCopied", { name: id })))}>{id}</button></td>
+                <td>{price(row?.inputUsdPerMillion)}</td><td>{price(row?.cachedInputUsdPerMillion)}</td><td>{price(row?.outputUsdPerMillion)}</td>
+                <td><Button variant="quiet" disabled={!collection} onClick={handleOpenPricingModal}>{t("codex.apiService.models.priceEdit")}</Button></td>
               </tr>;
             })}</tbody>
           </table></div>}

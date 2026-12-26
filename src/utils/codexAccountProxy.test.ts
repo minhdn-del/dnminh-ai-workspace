@@ -83,6 +83,7 @@ test('proxy page reports the effective exit mode instead of a saved-or-bound fla
   };
   const h = loadHookModule(new URL('../components/codex/CodexProxyAccountsSection.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
+    '../../ui': { Button: 'button', Card: 'section' },
     '../../utils/codexPreferences': { getCodexPlanBadgeStyle: () => 'default' },
     '../../utils/codexProxyPresentation': { proxySummary: () => 'Saved proxy' },
     '../../services/codexProxyTargetService': { applyCodexProxyAccountSnapshot() {} },
@@ -98,24 +99,24 @@ test('proxy page reports the effective exit mode instead of a saved-or-bound fla
     if (Array.isArray(value)) return value.flatMap(elements);
     return [value, ...elements(value.props?.children)];
   }
-  const rows = () => elements(h.render(() => h.exports.CodexProxyAccountsSection())).filter((node) => node.type === 'tr' && node.key);
-  const modes = () => rows().map((row) => elements(row).find((node) => node.props?.className?.startsWith('codex-proxy-accounts-mode ')).props.className);
-  assert.deepEqual(modes(), ['independent', 'stale', 'unified', 'disabled'].map((mode) => `codex-proxy-accounts-mode is-${mode}`));
+  const rows = () => elements(h.render(() => h.exports.CodexProxyAccountsSection())).filter((node) => node.props?.['data-mode']);
+  const modes = () => rows().map((row) => row.props['data-mode']);
+  assert.deepEqual(modes(), ['independent', 'stale', 'unified', 'disabled']);
   const staleRow = rows().find((row) => row.key === 'missing');
-  assert.ok(elements(staleRow).some((node) => node.type === 'small' && node.props.children === 'codex.proxy.modeStale'));
+  assert.ok(elements(staleRow).some((node) => node.props?.className === 'l-row__subtitle is-stale' && node.props.children === 'codex.proxy.modeStale'));
   const disabledRow = rows().find((row) => row.key === 'disabled');
   assert.ok(elements(disabledRow).some((node) => node.props?.children === 'codex.proxy.modeDisabled'));
   workspace.catalogLoading = true;
-  assert.equal(modes()[1], 'codex-proxy-accounts-mode is-independent');
+  assert.equal(modes()[1], 'independent');
   workspace.catalogLoading = false; workspace.catalogError = 'catalog unavailable';
-  assert.equal(modes()[1], 'codex-proxy-accounts-mode is-independent');
+  assert.equal(modes()[1], 'independent');
   workspace.catalogError = ''; workspace.unified = { ...workspace.unified, mode: 'off' };
-  assert.equal(modes()[2], 'codex-proxy-accounts-mode is-default');
-  assert.equal(modes()[3], 'codex-proxy-accounts-mode is-disabled');
+  assert.equal(modes()[2], 'default');
+  assert.equal(modes()[3], 'disabled');
   h.unmount();
   // A saved binding must never be presented as a verified exit on its own.
   const source = readFileSync(new URL('../components/codex/CodexProxyAccountsSection.tsx', import.meta.url), 'utf8');
-  assert.match(source, /codex\.proxy\.modeStale(?:Hint)?|codexProxyExitModeKey\(mode\)/);
+  assert.match(source, /codex\.proxy\.modeStale/);
 });
 
 

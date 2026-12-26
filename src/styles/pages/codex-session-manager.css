@@ -2,12 +2,7 @@
 .codex-session-manager {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-secondary);
-  box-shadow: var(--shadow-sm);
+  gap: 12px;
 }
 
 .codex-session-usage-summary {
@@ -223,7 +218,7 @@
 .codex-session-manager__find > svg { position: absolute; left: 12px; color: var(--l-muted); pointer-events: none; }
 .codex-session-manager__find > .l-input { width: 260px; padding-inline-start: 36px; }
 .codex-session-manager__picked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--l-tint); }
-.codex-session-manager__picked > strong { flex: 1; color: var(--l-text); font-size: 13.5px; font-weight: 600; }
+.codex-session-manager__picked > strong { flex: 1; font-variant-numeric: tabular-nums; color: var(--l-text); font-size: 13.5px; font-weight: 600; }
 .codex-session-manager__list { display: grid; gap: 14px; }
 .codex-session-manager__empty { padding: 40px 20px; border: 1px solid var(--l-line); border-radius: 16px; background: var(--l-surface); }
 .codex-session-folder { overflow: hidden; }

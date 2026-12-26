@@ -534,18 +534,18 @@
       },
       "oauth": {
         "failed": "Authorization failed",
-        "deviceAuth": "Device auth",
+        "deviceAuth": "Device code",
         "deviceCode": "Device code",
-        "browserAuth": "Browser auth",
+        "browserAuth": "Sign in in the browser",
         "deviceAuthWaiting": "Complete the steps below and the app will continue automatically",
         "deviceAuthPrerequisite": "If device code authorization is not enabled, enable Codex device code authorization in ChatGPT Security settings first.",
         "openSecuritySettings": "Open settings",
         "deviceAuthFootnote": "Device auth does not use the local 1455 callback port.",
-        "hint": "Once authorized, this window will update automatically",
-        "openBrowser": "Open in Browser",
+        "hint": "This window updates itself once you have signed in",
+        "openBrowser": "Open the sign-in page",
         "success": "Authorization successful",
-        "waiting": "Waiting for authorization...",
-        "manualCallbackLabel": "Manual callback URL",
+        "waiting": "Waiting for you to sign in…",
+        "manualCallbackLabel": "Or paste the last address",
         "manualCallbackPlaceholder": "Paste the full callback URL, e.g. http://localhost:1455/auth/callback?code=...&state=..."
       },
       "refreshAll": "Refresh All",
@@ -582,9 +582,9 @@
         "list": "List view"
       },
       "addModal": {
-        "import": "Local Import",
-        "oauth": "OAuth Authorization",
-        "token": "Token / JSON"
+        "import": "This PC",
+        "oauth": "Sign in",
+        "token": "File"
       },
       "quota": {
         "noData": "No quota data",
@@ -1317,7 +1317,8 @@
       "proxyNoProxy": "NO_PROXY List",
       "proxyNoProxyDesc": "Comma-separated; matched hosts bypass proxy.",
       "proxyNoProxyPlaceholder": "127.0.0.1,localhost,::1",
-      "proxyUrlRequired": "Proxy URL cannot be empty when global proxy is enabled."
+      "proxyUrlRequired": "Proxy URL cannot be empty when global proxy is enabled.",
+      "portHint": "A new port needs the app to be reopened."
     },
     "about": {
       "manualWorkspaceUpdates": "This unsigned build uses manual updates. Download new installers from this project’s Windows builds; automatic installation is disabled.",
@@ -1443,7 +1444,9 @@
       "viewRow": "Rows",
       "viewCompact": "Compact",
       "lineLeft": "{{label}} {{value}} left",
-      "lineUsed": "{{label}} {{value}} used"
+      "lineUsed": "{{label}} {{value}} used",
+      "signInAgain": "Sign in again",
+      "signInAgainHint": "The sign-in has expired. Sign in again to keep using this account."
     },
     "recycleBinDescription": "Deleted accounts are kept locally and can be restored or exported. Restoring an account does not automatically switch accounts or launch the client.",
     "autoSwitch": {
@@ -1639,8 +1642,8 @@
       "clearFailed": "Failed to clear switch history: {{error}}"
     },
     "tabs": {
-      "oauth": "OAuth Authorization",
-      "import": "Import",
+      "oauth": "Sign in",
+      "import": "File or this PC",
       "accounts": "Accounts",
       "instances": "Copies",
       "sessions": "Conversations",
@@ -1648,14 +1651,14 @@
       "network": "Network"
     },
     "oauth": {
-      "authorizing": "Authorizing OAuth...",
+      "authorizing": "Waiting for you to sign in…",
       "success": "OAuth authorized",
       "failed": "OAuth authorization failed: {{error}}",
-      "hint": "We recommend completing Google OAuth in your browser.",
-      "start": "Start OAuth authorization",
-      "continue": "I've authorized, continue",
-      "linkLabel": "Authorization link",
-      "generatingLink": "Generating authorization link..."
+      "hint": "The app opens the real Google sign-in page. You type the password only there, and the app never sees it.",
+      "start": "Open the sign-in page",
+      "continue": "I have signed in",
+      "linkLabel": "Sign-in page",
+      "generatingLink": "Preparing the sign-in page…"
     },
     "token": {
       "desc": "Paste refresh_token or account JSON to import in bulk.",
@@ -1842,13 +1845,11 @@
   },
   "closeDialog": {
     "minimizeWindow": "Minimize",
-    "title": "Close Window",
-    "description": "Choose an action when closing the window",
+    "title": "Close the window or quit?",
+    "description": "If you minimize it, running sessions keep working in the background.",
     "minimize": "Minimize to Tray",
-    "minimizeDesc": "App will continue running in the background",
-    "quit": "Quit Application",
-    "quitDesc": "Completely close the application",
-    "remember": "Remember my choice, don't ask again"
+    "quit": "Quit",
+    "remember": "Remember this choice"
   },
   "codex": {
     "workspaceName": "Workspace: {{name}}",
@@ -2345,19 +2346,19 @@
     },
     "addModal": {
       "title": "Add Codex Account",
-      "oauth": "OAuth Authorization",
-      "token": "API Key",
-      "local": "Local Import",
+      "oauth": "Sign in",
+      "token": "File",
+      "local": "This PC",
       "accessToken": "Access token"
     },
     "oauth": {
-      "desc": "Click the button below and complete OpenAI authorization in your browser",
+      "desc": "The app opens the real OpenAI sign-in page. You type the password only there, and the app never sees it.",
       "trialGuideTitle": "Trial signup tips",
       "trialGuideDesc": "When preparing a new account, prefer a Gmail address you can keep long term; it tends to make retention and later verification easier.",
       "trialGuideAliasDesc": "One primary Gmail can prepare up to 5 alias addresses for separating ChatGPT signup records; use them according to the target service rules.",
       "trialGuideLink": "View trial guide",
       "gmailAliasLink": "Generate Gmail alias",
-      "preparing": "Preparing authorization link...",
+      "preparing": "Preparing the sign-in page…",
       "exchanging": "Exchanging token...",
       "portInUse": "Port {{port}} is already in use. Please close the app using this port and try again.",
       "portInUseTitle": "Port in use",
@@ -4041,7 +4042,6 @@
       "tabs": {
         "overview": "Overview",
         "keys": "Keys",
-        "accounts": "Account Pool",
         "models": "Models",
         "logs": "Log"
       },
@@ -4417,7 +4417,12 @@
           "performance": "Speed",
           "proxy": "Path",
           "requestId": "Request ID",
-          "actions": "Actions"
+          "apiKey": "Key",
+          "input": "In",
+          "output": "Out",
+          "firstResponse": "First word",
+          "latency": "Whole reply",
+          "notes": "Notes"
         },
         "columnSettings": "Columns",
         "tokenInput": "In",
@@ -4436,8 +4441,11 @@
         "originalTier": "Original tier: {{tier}}",
         "moreFilters": "More filters",
         "listTitle": "Every request",
-        "listHint": "Choose \"Details\" to look closer at a request",
-        "listSpeed": "This page averages {{value}} tokens a second"
+        "listHint": "Select a row to see its details",
+        "listSpeed": "Select a row to see its details. This page averages {{value}} tokens per second",
+        "done": "Done",
+        "failed": "Failed",
+        "seconds": "{{value}} s"
       },
       "recovery": {
         "progress": "Recovering account configuration ({{attempt}}/{{total}})",
@@ -5401,7 +5409,6 @@
         "engineHint": "Mihomo runs proxy nodes and groups. Download it or import a local archive.",
         "addHint": "Install Mihomo before adding proxy nodes or importing subscriptions.",
         "missing": "The proxy engine is not ready. Your proxy settings are kept; install or repair the engine to use them.",
-        "assignHint": "The engine is ready. Use Assign in the proxy list to choose accounts. Connectivity still needs a separate check.",
         "manage": "Engine details",
         "collapse": "Hide details"
       },
@@ -6012,7 +6019,7 @@
     "noCliAccounts": "No Claude CLI accounts yet",
     "addAccount": {
       "desktopTitle": "Add Claude Account",
-      "cliTitle": "Add Claude CLI Account"
+      "cliTitle": "Add a Claude Code account"
     },
     "deleteConfirm": "Delete Claude account {{email}}?",
     "instances": {
@@ -6036,10 +6043,10 @@
       "verificationWindowFailed": "Failed to open Claude verification window: {{error}}"
     },
     "addTabs": {
-      "desktop": "Claude",
-      "oauth": "OAuth",
+      "desktop": "Sign in",
+      "oauth": "Sign in",
       "apiKey": "API Key",
-      "import": "Local/JSON",
+      "import": "File or this PC",
       "desktopGateway": "Gateway"
     },
     "apiKey": {
@@ -6114,20 +6121,20 @@
     },
     "oauth": {
       "switchHint": "Switch to local Claude Code",
-      "title": "Claude OAuth Authorization",
-      "desc": "Open the official Claude OAuth authorization page, then paste the callback URL or code to import the account.",
+      "title": "Sign in on the Claude page",
+      "desc": "The app opens the real sign-in page. You type the password only there, and the app never sees it.",
       "proRequiredHint": "Claude official OAuth is usually for Claude Code authorization. If the page stops on an upgrade or permission page, use Claude sign-in instead.",
-      "openInstruction": "Click the button below and complete Claude OAuth authorization in your browser.",
-      "waiting": "After authorization, paste the final page URL or displayed code below.",
-      "authUrl": "Authorization link",
-      "preparing": "Generating authorization link...",
-      "openInBrowser": "Open in browser",
+      "openInstruction": "Press the button below, then sign in in the browser.",
+      "waiting": "When done, paste the address of the last page, or the code it shows, here.",
+      "authUrl": "Sign-in page",
+      "preparing": "Preparing the sign-in page…",
+      "openInBrowser": "Open the sign-in page",
       "openFailed": "Failed to open authorization link: {{error}}",
-      "callbackPlaceholder": "Paste callback URL or authorization code",
+      "callbackPlaceholder": "Paste the code or the last address",
       "callbackRequired": "Paste the callback URL or code after authorization completes",
       "authorizeUrlNotCallback": "This is the authorization entry link above, not the code after authorization. Complete authorization in the browser first, then copy the final page URL or displayed code.",
-      "complete": "Complete import",
-      "emailPlaceholder": "Email (fill in if it cannot be detected)",
+      "complete": "I have signed in",
+      "emailPlaceholder": "Email, only if the app cannot tell",
       "importSuccess": "Claude OAuth authorization imported: {{name}}"
     },
     "cli": {

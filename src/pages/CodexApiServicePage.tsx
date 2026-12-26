@@ -20,7 +20,6 @@ import {
   Activity,
   Image,
   KeyRound,
-  Users,
 } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { subscribeCodexLocalAccessStateUpdates } from "../utils/codexLocalAccessStateUpdates";
@@ -3459,11 +3458,6 @@ export function useCodexApiServicePageController() {
       id: "keys",
       label: t("codex.apiService.tabs.keys", "Khóa máy khách"),
       icon: <KeyRound />,
-    },
-    {
-      id: "accounts",
-      label: t("codex.apiService.tabs.accounts", "Nhóm tài khoản"),
-      icon: <Users />,
     },
     {
       id: "models",

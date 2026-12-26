@@ -325,7 +325,7 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
             : t('codex.proxy.catalog.availabilityCount', { count: entry.nodes.length, available: entry.nodes.filter((node) => node.supported).length }),
           entry.usage ? t('codex.proxy.resources.usageLine', { used: formatProxyBytes(entry.usage.upload + entry.usage.download),
             total: entry.usage.total > 0 ? formatProxyBytes(entry.usage.total) : t('codex.proxy.resources.usageUnknown') }) : '',
-          entry.usage?.expireAt ? t('codex.proxy.resources.expireLine', { date: formatProxyDateTime(entry.usage.expireAt) }) : '',
+          entry.usage?.expireAt ? t('codex.proxy.resources.expireLine', { date: new Date(entry.usage.expireAt).toLocaleDateString(uiLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }) }) : '',
         ].filter(Boolean).join(', ');
         return <article key={entry.id} className={'codex-resource-entry' + (open ? ' is-expanded' : '') + (ordering.draggingId === entry.id ? ' is-dragging' : '')}
           onMouseEnter={(event) => ordering.hover(entry.id, event.buttons)}>

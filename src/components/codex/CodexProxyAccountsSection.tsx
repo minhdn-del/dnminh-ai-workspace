@@ -79,7 +79,7 @@ export function CodexProxyAccountsSection() {
           const mode = entry.egress_proxy_error ? 'stale' : resolveExitMode(binding, { catalog, loading: catalogLoading, failed: Boolean(catalogError) }, following.has(entry.id), entry.egress_proxy_disabled, entry.egress_proxy_client_defaults);
           const proxy = (entry as CodexProxyTargetAccount).proxyTargetError ? t('codex.proxy.runtimeReadFailed') : (entry as CodexProxyTargetAccount).proxyTargetLoading ? t('common.loading') : entry.egress_proxy_error ? t('codex.proxy.modeStale') : entry.egress_proxy_client_defaults ? t('codex.proxy.modeClient') : entry.egress_proxy_disabled ? t('codex.proxy.modeDisabled') : binding ? proxySummary(binding) : following.has(entry.id) ? unifiedLabel : t('codex.proxy.modeDefault');
           return <div key={entry.id} ref={entry.id === entryAccountId ? entryRow : undefined}
-            className={`l-row l-row--plain${entry.id === selectedId && entry.id === entryAccountId ? ' is-current' : ''}`}>
+            data-mode={mode} className={`l-row l-row--plain${entry.id === selectedId && entry.id === entryAccountId ? ' is-current' : ''}`}>
             <input type="checkbox" checked={selection.includes(entry.id)} disabled={!ready(entry)} onChange={() => toggle(entry.id)}
               aria-label={t('codex.sessionManager.actions.selectOne', { name: resolveName(entry) })} />
             <span className="l-row__main">

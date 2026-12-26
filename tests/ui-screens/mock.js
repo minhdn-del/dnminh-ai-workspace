@@ -41,17 +41,17 @@
 
   const general = {
     ws_enabled: false, ws_port: 19528, language: 'vi', default_terminal: 'system', theme, theme_color: 'default', reduced_motion_enabled: params.get('motion') === 'off', ui_scale: 1,
-    auto_refresh_minutes: -1, codex_auto_refresh_minutes: -1, codex_auto_refresh_plan_types: [], claude_auto_refresh_minutes: -1, codex_sync_wsl: false,
+    auto_refresh_minutes: 10, codex_auto_refresh_minutes: 10, codex_auto_refresh_plan_types: [], claude_auto_refresh_minutes: 10, codex_sync_wsl: false,
     codex_app_ui_injection_enabled: false, codex_wsl_config_dir: '', close_behavior: 'ask', show_tray_icon: true, startup_minimized: false, remember_main_window_state: true,
-    startup_page: 'last', app_auto_launch_enabled: false, token_keeper_enabled: false, auto_import_from_local_enabled: false, antigravity_app_path: 'C:\\Mau\\Antigravity.exe',
+    startup_page: 'last', app_auto_launch_enabled: false, token_keeper_enabled: true, auto_import_from_local_enabled: true, antigravity_app_path: 'C:\\Mau\\Antigravity.exe',
     antigravity_legacy_app_path: '', codex_app_path: 'C:\\Mau\\ChatGPT.exe', claude_app_path: 'C:\\Mau\\Claude.exe', claude_app_scan_roots: '', claude_cli_path: '', antigravity_cli_path: '',
     codex_specified_app_path: '', codex_launch_on_switch: true, codex_automatic_session_repair: { enabled: false }, codex_auto_restore_takeover_on_launch: false,
     antigravity_launch_on_switch: true, codex_restart_specified_app_on_switch: false, codex_local_access_entry_visible: true, codex_hide_relay_quota: false, top_right_ad_visible: false,
-    antigravity_dual_switch_no_restart_enabled: false, auto_switch_enabled: false, auto_switch_threshold: 20, auto_switch_scope_mode: 'any_group', auto_switch_selected_group_ids: [],
+    antigravity_dual_switch_no_restart_enabled: false, auto_switch_enabled: true, auto_switch_threshold: 20, auto_switch_scope_mode: 'any_group', auto_switch_selected_group_ids: [],
     auto_switch_account_scope_mode: 'all_accounts', auto_switch_selected_account_ids: [], codex_auto_switch_enabled: false, codex_auto_switch_primary_threshold: 20,
-    codex_auto_switch_secondary_threshold: 20, codex_auto_switch_account_scope_mode: 'all_accounts', codex_auto_switch_selected_account_ids: [], quota_alert_enabled: false,
-    quota_alert_threshold: 20, codex_quota_alert_enabled: false, codex_quota_alert_threshold: 20, codex_quota_alert_primary_threshold: 20, codex_quota_alert_secondary_threshold: 20,
-    claude_quota_alert_enabled: false, claude_quota_alert_threshold: 20, claude_quota_display_remaining: false, opencode_sync_on_switch: false,
+    codex_auto_switch_secondary_threshold: 20, codex_auto_switch_account_scope_mode: 'all_accounts', codex_auto_switch_selected_account_ids: [], quota_alert_enabled: true,
+    quota_alert_threshold: 20, codex_quota_alert_enabled: true, codex_quota_alert_threshold: 20, codex_quota_alert_primary_threshold: 20, codex_quota_alert_secondary_threshold: 20,
+    claude_quota_alert_enabled: true, claude_quota_alert_threshold: 20, claude_quota_display_remaining: true, opencode_sync_on_switch: false,
   };
 
   const talk = [
@@ -163,7 +163,7 @@
     id, name, baseUrl, modelCatalog: Array.from({ length: models }, (_, i) => 'mo-hinh-mau-' + (i + 1)), supportsVision: n < 2, wireApi: n === 2 ? 'chat' : 'responses', supportsWebsockets: false,
     apiKeys: Array.from({ length: keys }, (_, i) => ({ id: id + '-khoa-' + i, name: 'Khóa ' + (i + 1), apiKey: 'mau-khong-phai-khoa-that', createdAt: now * 1000, updatedAt: now * 1000 })), createdAt: now * 1000, updatedAt: now * 1000 }));
   const networkSources = [
-    { id: 'nha', name: 'Nhà', kind: 'subscription', updatedAt: now - hour, lastAttemptAt: now - hour, revision: 1, autoUpdate: true, error: null, nodes: Array.from({ length: 12 }, (_, n) => ({ id: 'nut-' + (n + 1), name: (n < 6 ? 'Nhật Bản ' : 'Singapore ') + (n % 6 + 1), protocol: 'vless', supported: true, error: null })), groups: [], default: null, defaultInvalidated: false, usage: { upload: 2e9, download: 16e9, total: 100e9, expireAt: now + 35 * day, at: now - hour } },
+    { id: 'nha', name: 'Nhà', kind: 'subscription', updatedAt: now - hour, lastAttemptAt: now - hour, revision: 1, autoUpdate: true, error: null, nodes: Array.from({ length: 12 }, (_, n) => ({ id: 'nut-' + (n + 1), name: (n < 6 ? 'Nhật Bản ' : 'Singapore ') + (n % 6 + 1), protocol: 'vless', supported: true, error: null })), groups: [], default: null, defaultInvalidated: false, usage: { upload: 2e9, download: 16e9, total: 100e9, expireAt: (now + 35 * day) * 1000, at: now - hour } },
     { id: 'van-phong', name: 'Văn phòng', kind: 'manual', updatedAt: now - day, lastAttemptAt: now - day, revision: 1, autoUpdate: false, error: null, nodes: [{ id: 'vp', name: 'Văn phòng', protocol: 'socks5', supported: true, error: null }], groups: [], default: null, defaultInvalidated: false },
     { id: 'chinh', name: 'Chính, dự phòng', kind: 'strategy', updatedAt: now - day, lastAttemptAt: now - day, revision: 1, autoUpdate: false, error: null, nodes: [], groups: [{ id: 'g1', name: 'Chính, dự phòng', kind: 'fallback', members: ['Nhật Bản 1', 'Nhật Bản 2', 'Văn phòng'], supported: true, error: null }], default: null, defaultInvalidated: false },
   ];

@@ -10,12 +10,12 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactElement } fro
 import { useCodexCardReorder } from "../hooks/useCodexCardReorder";
 import { mergeCodexCardOrder } from "../utils/codexCardOrder";
 import { writeCodexCustomSortActive, writeCodexCustomSortOrder } from "../utils/codexAccountOverview";
-import { RefreshCw, Upload, Trash2, X, Database, Copy, Check, Play, RotateCw, CircleAlert, Info, Calendar, Tag, Eye, EyeOff, FileText, ExternalLink, Pencil, PenLine, Terminal, Link2, Waypoints, Shield, ArrowLeftRight, Server } from "lucide-react";
+import { RefreshCw, Upload, Trash2, X, Database, Copy, Check, Play, RotateCw, CircleAlert, Info, Calendar, Tag, Eye, EyeOff, FileText, ExternalLink, Pencil, PenLine, Terminal, Link2, Waypoints, Shield, ArrowLeftRight } from "lucide-react";
 import { AccountLastUsed } from '../components/AccountLastUsed';
 import { AccountCard, AccountFacts, AccountPill, type AccountCardLayout, type AccountMainAction } from '../components/accounts/AccountCard';
 import { metersFromMetrics, planName } from '../components/accounts/accountMeters';
 import { CodexIcon } from '../components/icons/CodexIcon';
-import { Button, Card, Row, type MenuActions } from '../ui';
+import { Button, type MenuActions } from '../ui';
 import { isCodexApiKeyAccount } from "../types/codex";
 import { getCodexAccountRefreshFeedback, type CodexAccountRefreshMessage } from "../utils/codexQuotaRefreshFeedback";
 import { CodexQuotaMiniRows } from "../components/codex/CodexQuotaMiniRows";
@@ -29,7 +29,6 @@ import { formatCodexWindowCostUsd, formatCodexWindowRequestCount, formatCodexWin
 import { CodexTeamQuotaHistory } from "../components/codex/CodexTeamQuotaHistory";
 import { isCodexAccountReauthRequired, isCodexApiUsableReauthNotice, isCodexRefreshTokenNoticeOnly, isCodexRefreshTokenReusedAccount, isCodexServerRevokedReauth } from "../utils/codexSwitchAuthFailure";
  import { isDeepSeekAccount, shouldShowCodexApiKeyUsagePanel } from "../utils/codexDeepSeekAccess";
-import { CODEX_LOCAL_ACCESS_STATUS_KEYS, resolveCodexLocalAccessRuntimeStatus } from "../utils/codexLocalAccessStatus";
 import { getCodexAccountNoteTitle, hasCodexAccountNoteDetails, isPendingOAuthCodexAccount, resolveApiKeyUsageMode } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
@@ -97,10 +96,8 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
   | "localAccessAccountPoolHealthSummary"
   | "localAccessAddressOptions"
   | "localAccessBusy"
-  | "localAccessCollection"
   | "localAccessCopiedField"
   | "localAccessDetailsExpanded"
-  | "localAccessEntryVisible"
   | "instanceGatewaySummary"
   | "instanceGatewaysLoading"
   | "localAccessKeyVisible"
@@ -112,7 +109,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
   | "localAccessRefreshing"
   | "localAccessScopeLabel"
   | "localAccessStarting"
-  | "localAccessState"
   | "maskAccountText"
   | "openAccountNoteModal"
   | "openApiKeyCredentialsModal"
@@ -222,9 +218,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     importApiServiceGuideCount,
     inlineRenameDiscardRef,
     localAccessAccountIdSet,
-    localAccessCollection,
-    localAccessEntryVisible,
-    localAccessState,
     maskAccountText,
     openAccountNoteModal,
     openApiKeyCredentialsModal,
@@ -528,9 +521,14 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           })
         : undefined;
 
+    /** The old numbers say nothing once the sign-in is gone, so the card asks for it instead. */
+    const mustSignIn = (account: OverviewAccount, info: AccountInfo) =>
+      !info.isApiKeyAccount && !info.isPendingOAuthAccount && !info.isRefreshTokenNotice && !info.isQuotaRefreshNotice &&
+      isCodexAccountReauthRequired(account);
+
     const accountMeters = (account: OverviewAccount, info: AccountInfo) =>
       // Usage-based business plans have their own chart instead of windows.
-      info.isApiKeyAccount || info.showApiKeyUsagePanel || account.plan_type === 'self_serve_business_usage_based'
+      info.isApiKeyAccount || info.showApiKeyUsagePanel || mustSignIn(account, info) || account.plan_type === 'self_serve_business_usage_based'
         ? []
         : metersFromMetrics(info.quotaItems).map((meter, index) => ({
             ...meter,
@@ -990,7 +988,10 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
               </div>
             ) : renderApiKeyUsagePanel(account, info.apiKeyUsageProvider, "table"))}
             {showOwnQuota && <CodexTeamQuotaHistory account={account} />}
-            {showIssueLine && renderAccountIssue(account, info, !isCard)}
+            {showIssueLine && (mustSignIn(account, info)
+              ? <div className="l-acct__note" data-tone="danger" title={info.accountIssueDisplayText}>
+                <strong>{t("accounts.card.signInAgain")}</strong><span>{t("accounts.card.signInAgainHint")}</span></div>
+              : renderAccountIssue(account, info, !isCard))}
             {showOwnQuota && !showIssueLine && info.quotaItems.length === 0 && (
               <div className="l-acct__window">
                 {t("common.shared.quota.noData", "Không có dữ liệu hạn mức")}
@@ -1004,23 +1005,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       );
     };
 
-    const localAccessCard = localAccessEntryVisible ? (
-      <Card>
-        <Row
-          leading={<Server size={18} />}
-          title={t("codex.localAccess.title")}
-          subtitle={[
-            t(CODEX_LOCAL_ACCESS_STATUS_KEYS[resolveCodexLocalAccessRuntimeStatus(localAccessCollection, localAccessState)]),
-            t("codex.localAccess.accountCount", { count: localAccessState?.memberCount ?? 0 }),
-          ].join(", ")}
-          trailing={
-            <Button variant="quiet" onClick={() => window.dispatchEvent(new CustomEvent("app-request-navigate", { detail: "codex-api-service" }))}>
-              {t("codex.localAccess.open")}
-            </Button>
-          }
-        />
-      </Card>
-    ) : null;
     const externalImportRunning = [
       "receiving",
       "fetching",
@@ -1436,7 +1420,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     handleCopyExternalImportErrors,
     handleViewExternalImportAccounts,
     renderApiKeyUsageDetailModal,
-    localAccessCard,
     renderAccount,
   };
 }

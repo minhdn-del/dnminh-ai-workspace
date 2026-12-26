@@ -187,7 +187,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     isCustomSortActive,
     isResetCreditConfirmSubmitting,
     loading,
-    localAccessCard,
     localAccessAddressOptions,
     localAccessCollection,
     localAccessHealthActionBusy,
@@ -664,8 +663,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
             onPreviousPage={pagination.goToPreviousPage}
             onNextPage={pagination.goToNextPage}
           />
-
-          {localAccessCard}
 
           {<CodexAddAccountDialog {...props} />}
 

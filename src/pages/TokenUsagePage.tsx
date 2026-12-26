@@ -197,7 +197,7 @@ export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => vo
       <Button variant="quiet" iconOnly aria-label={t('tokenUsage.reload')} title={t('tokenUsage.reload')} disabled={loading} onClick={reload}><RefreshCw size={16} /></Button>
       <Button variant="quiet" disabled={busy || rows.length === 0} onClick={saveTable}><Download size={16} />{t('tokenUsage.saveTable')}</Button>
     </div>
-    <SilkStrip active={loading} label={t('tokenUsage.reading')} />
+    {loading && <SilkStrip active label={t('tokenUsage.reading')} />}
     {!total && <p className="tku-alert" role="alert">{t('tokenUsage.overflow')}</p>}
     <div className="tku-tiles">{tiles.map(([title, value, hint]) => <Card key={title} padded><div className="tku-note">{title}</div><div className="tku-big"><RollingText>{value}</RollingText></div><div className="tku-note">{hint}</div></Card>)}</div>
 

@@ -458,8 +458,8 @@ async function run() {
   await until(`!!document.querySelector('.close-dialog') && !window.fixture.native.visible`, 'application close dialog hides the native surface');
   assert.equal(await ev(`document.querySelector('.close-dialog').getAttribute('role')`), 'dialog');
   assert.equal(await ev(`document.querySelector('.close-dialog').getAttribute('aria-modal')`), 'true');
-  assert.equal(await ev(`document.getElementById(document.querySelector('.close-dialog').getAttribute('aria-labelledby'))?.textContent`), 'Đóng cửa sổ');
-  await click('.close-dialog-x');
+  assert.equal(await ev(`document.getElementById(document.querySelector('.close-dialog').getAttribute('aria-labelledby'))?.textContent`), 'Đóng cửa sổ hay thoát hẳn?');
+  await click('.close-dialog .l-sheet__head .l-button');
   await until(`!document.querySelector('.close-dialog') && window.fixture.native.visible`, 'canceling application close restores native ChatGPT');
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
   result.applicationCloseOverlay = true;
