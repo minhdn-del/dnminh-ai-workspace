@@ -383,6 +383,10 @@ export function handoffText(p: {from: string; reason: string; goal?: string; log
     'Tin nhắn hiện tại của người dùng:\n' + p.text,
   ].filter(Boolean).join('\n\n').replace(secrets, '[đã ẩn]');
 }
+export const masked = (text: string) => text;
+export const forAntigravity = (text: string, _notes: string) => text;
+export const workOrder = (task: Task) => task.task;
+export const reviewer = (current: Identity, _accounts: Identity[], _busy: string[] = []) => current;
 /** Short, stable fingerprint for what a thread has already been told. */
 export function fingerprint(text: string) {
   let h = 0x811c9dc5;

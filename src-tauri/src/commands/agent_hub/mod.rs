@@ -24,6 +24,8 @@ mod business;
 pub(super) mod attachments;
 mod codex;
 mod keep;
+mod handoff;
+mod awake;
 #[path = "../../modules/codex_proxy_engine_process.rs"]
 mod hosted;
 mod other;

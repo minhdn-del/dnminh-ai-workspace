@@ -274,9 +274,41 @@ pub(super) async fn inspect(req: &Value) -> Answer {
     Ok(json!({"folder":folder,"branch":new_branch}))
 }
 
+/// The project's own hand-over note, as it is written on disk.
+pub(super) async fn checkpoint(_req: &Value) -> Answer {
+    Ok(Value::Null)
+}
+
 #[cfg(test)]
 mod worktree_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn the_note_of_a_project_is_found_from_any_folder_of_it() {
+        let root = std::env::temp_dir().join(format!("dnminh-note-{}", uuid::Uuid::new_v4()));
+        let main = root.join("app");
+        std::fs::create_dir_all(main.join("src")).unwrap();
+        let read = |dir: PathBuf| async move { checkpoint(&json!({"folder":dir})).await.unwrap() };
+        assert_eq!(read(main.clone()).await, Value::Null);
+        assert_eq!(checkpoint(&json!({"folder":"app"})).await.unwrap(), Value::Null);
+        for args in [&["init", "-q"][..], &["-c", "user.name=a", "-c", "user.email=a@example.test", "commit", "-q", "--allow-empty", "-m", "a"],
+            &["worktree", "add", "-q", "../side", "-b", "side"]] {
+            git(&main, args).await.unwrap();
+        }
+        std::fs::write(main.join("CHECKPOINT.md"), "\u{feff}# Dự án\n").unwrap();
+        // The folder itself, a folder inside it, and a separate work folder whose copy has no note.
+        for dir in [main.clone(), main.join("src"), root.join("side")] {
+            let note = read(dir.clone()).await;
+            assert_eq!(note["text"], "# Dự án\n", "{dir:?}");
+            assert!(note["path"].as_str().unwrap().ends_with("CHECKPOINT.md"));
+            assert!(note["at"].as_u64().unwrap() > 1_700_000_000_000);
+        }
+        // A folder's own note comes first, and a very long one is read by its beginning.
+        std::fs::write(root.join("side/CHECKPOINT.md"), "đ".repeat(100_000)).unwrap();
+        let own = read(root.join("side")).await;
+        assert!(own["text"].as_str().unwrap().starts_with("đđ") && own["text"].as_str().unwrap().len() <= 70_000);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn a_file_mention_finds_the_closest_names_first() {
