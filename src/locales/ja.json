@@ -21,7 +21,6 @@
     "desktopSettingsHint": "Cockpit Tools から Antigravity を起動すると、レイアウトとローカルの既定権限が適用されます。",
     "desktopLanguageChinese": "簡体字中国語",
     "initializeTitle": "Antigravity IDE は未初期化です",
-    "initializeThenSwitch": "IDE を一度起動すると、アカウントを切り替えられます。",
     "initializeThenBind": "インスタンスを一度起動すると、アカウントを関連付けられます。",
     "initializeThenUseAccount": "インスタンスを一度起動すると、関連付け済みのアカウントを使えます。",
     "initializeAction": "一度起動する",
@@ -535,7 +534,6 @@
         "actions": "操作",
         "plan": "プラン",
         "addOnPromptCredits": "追加プロンプトクレジット",
-        "credits": "クレジット",
         "email": "メール",
         "promptCredits": "プロンプトクレジット",
         "creditPackage": "追加 Credits",
@@ -577,11 +575,7 @@
           "statusSkipped": "スキップ",
           "statusPending": "インポート待ち"
         },
-        "invalidJson": "JSON の形式が無効です。ファイルまたは貼り付けた内容を確認してください。",
-        "empty": "インポート内容が空です。",
-        "sizeLimit": "ファイルは {{limit}} MiB 以下にしてください。",
-        "countLimit": "一度にインポートできるのは {{count}} アカウントまでです。",
-        "itemFailed": "項目 {{index}}：{{error}}"
+        "invalidJson": "JSON の形式が無効です。ファイルまたは貼り付けた内容を確認してください。"
       },
       "externalImport": {
         "bundleInvalidJson": "インポートパッケージは有効な JSON ではありません",
@@ -695,13 +689,9 @@
         "title": "アカウント概要"
       },
       "quota": {
-        "usageWithUnit": "使用量（{{unit}}）",
-        "usage": "使用量",
         "noData": "クォータデータなし",
         "queryFailed": "割り当ての取得に失敗しました",
         "resetDone": "リセット済み",
-        "hourly": "5 時間クォータ",
-        "weekly": "週次クォータ",
         "resetAt": "リセット: {{time}}",
         "expiresAt": "有効期限：{{time}}",
         "unlimited": "無制限",
@@ -711,30 +701,21 @@
         "lastSuccessfulQuery": "最終成功: {{time}}",
         "cachedNeedsReauth": "⚠️ 続行するにはウェブ検証が必要です（以下は前回の成功データです）"
       },
-      "subtitle": "GitHub Copilot アカウントを管理します",
       "time": {
         "lessThanMinute": "<1分",
-        "relativeDays": "{{days}}日",
         "relativeDaysHours": "{{days}}日{{hours}}時間",
-        "relativeHours": "{{hours}}時間",
         "relativeHoursMinutes": "{{hours}}時間{{minutes}}分",
-        "relativeMinutes": "{{minutes}}分",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}}分"
       },
       "credits": {
         "availableAiCredits": "利用可能な AI クレジット",
         "planEndsIn": "{{days}} 日後にサイクルがリセットされます",
-        "planEndsUnknown": "サイクル時刻は利用できません",
         "planEndsInHours": "{{hours}}h でリセット"
       },
       "flowNotice": {
         "alternative": "マルチインスタンス分離: 個別の管理プロファイルを使い、各インスタンスで一度ログインするとアカウント環境を素早く切り替えられます。"
       },
       "injecting": "注入中...",
-      "usage": {
-        "resetLine": "利用枠は{{dateText}}にリセットされます。",
-        "resetUnknown": "利用枠のリセットまで -"
-      },
       "updated": {
         "label": "{{relative}}前に更新"
       },
@@ -821,13 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "アカウント管理",
     "settings": "設定",
     "codex": "Codex​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "ダッシュボード",
     "morePlatforms": "その他のプラットフォーム",
     "instances": "マルチインスタンス",
@@ -837,14 +815,6 @@
       "restart": "再起動",
       "installing": "インストール中"
     },
-    "codebuddy": "CodeBuddy​",
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "サイドバーを展開",
     "collapseSidebar": "サイドバーを折りたたむ",
     "logs": "ログ",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "今すぐ切り替える",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "スポンサー",
@@ -894,7 +863,7 @@
     "groupBadge": "グループ",
     "groupDefault": "既定のプラットフォーム",
     "groupName": "グループ名",
-    "groupNamePlaceholder": "例: CodeBuddy スイート",
+    "groupNamePlaceholder": "例: Codex スイート",
     "groupIcon": "グループアイコン",
     "groupIconFromPlatform": "プラットフォームアイコン",
     "groupIconCustom": "カスタム画像",
@@ -1385,10 +1354,6 @@
       "codexWslConfigDirDesc": "WSL 内の .codex ディレクトリを入力します。\\\\wsl.localhost\\ のパスに対応しています。",
       "codexWslConfigDirPlaceholder": "例: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "VS Code 起動",
-      "vscodeAppPath": "VS Code アプリのパス",
-      "vscodeAppPathDesc": "空欄の場合は既定のパスを使用します",
-      "vscodeAppPathPlaceholder": "既定のパス",
-      "vscodePathSelect": "選択",
       "vscodePathReset": "既定に戻す",
       "antigravityAppPath": "{{appName}} アプリのパス",
       "antigravityTitle": "Antigravity IDE 起動",
@@ -1403,26 +1368,6 @@
       "codexOAuthAppVersion": "OAuth クライアントバージョン",
       "codexOAuthAppVersionDesc": "空欄の場合はリモート既定値 {{version}} を使用します。入力すると OAuth 認証 URL のバージョン項目だけを上書きします。",
       "codexOAuthAppVersionPlaceholder": "空欄で {{version}} を使用",
-      "githubCopilotSettingsTitle": "GitHub Copilot 設定",
-      "ghcpAutoRefresh": "GitHub Copilot クォータの自動更新",
-      "ghcpAutoRefreshDesc": "バックグラウンド更新頻度",
-      "windsurfSettingsTitle": "Devin 設定",
-      "windsurfAutoRefresh": "Devin 自動更新クォータ",
-      "windsurfAutoRefreshDesc": "バックグラウンドでの更新頻度",
-      "windsurfAppPath": "Devin アプリのパス",
-      "windsurfAppPathDesc": "空欄の場合は既定のパスを使用します",
-      "windsurfAppPathPlaceholder": "既定のパス",
-      "windsurfPathSelect": "選択",
-      "windsurfPathReset": "既定に戻す",
-      "kiroSettingsTitle": "キロの設定",
-      "kiroAutoRefresh": "Kiro 自動更新クォータ",
-      "kiroAutoRefreshDesc": "バックグラウンド更新頻度",
-      "kiroAppPath": "Kiro アプリのパス",
-      "kiroAppPathDesc": "デフォルトのパスを使用するには空のままにしてください",
-      "kiroAppPathPlaceholder": "デフォルトのパス",
-      "kiroPathSelect": "選択",
-      "kiroPathReset": "デフォルトにリセットする",
-      "cursorPathReset": "デフォルトにリセット",
       "codexLaunchOnSwitch": "Codex 切替時に Codex App を自動起動",
       "codexLaunchOnSwitchDesc": "アカウント切替後に Codex App を自動で起動または再起動",
       "codexAutomaticSessionRepair": "セッションの表示を自動修復",
@@ -1436,50 +1381,8 @@
       "opencodeAuthOverwrite": "Codex 切り替え時に OpenCode のログインを上書きする",
       "opencodeAuthOverwriteDesc": "オフの場合は Codex のみ切り替え、OpenCode は現在のログイン状態を維持します",
       "opencodeRestartRequiresOverwrite": "先に「Codex 切り替え時に OpenCode のログインを上書きする」を有効にしてください",
-      "codebuddySettingsTitle": "CodeBuddy 設定",
-      "codebuddyAutoRefresh": "CodeBuddy クォータ自動更新",
-      "codebuddyAutoRefreshDesc": "バックグラウンドでの自動更新頻度",
-      "codebuddyShareSessionsOnSwitch": "切替時にローカル会話を共有",
-      "codebuddyShareSessionsOnSwitchDesc": "この端末の CodeBuddy アカウント間でローカル会話と復元状態を統合します。会話内容はローカルでのみ読み書きされ、アップロードされません。",
-      "workbuddyShareSessionsOnSwitch": "切替時にローカル会話を共有",
-      "workbuddyShareSessionsOnSwitchDesc": "この端末の WorkBuddy アカウント間でローカル会話と復元状態を統合します。会話内容はローカルでのみ読み書きされ、アップロードされません。",
-      "workbuddyAiSettingsTitle": "WorkBuddy AI 設定",
-      "workbuddyAiShareSessionsOnSwitch": "アカウント切り替え時にローカル会話を共有",
-      "workbuddyAiShareSessionsOnSwitchDesc": "この端末の WorkBuddy AI の会話データベースとピン留め情報を更新します。会話の内容はアップロードされません。",
-      "codebuddyAppPath": "CodeBuddy 起動パス",
-      "codebuddyAppPathDesc": "空欄の場合はデフォルトパスを使用します",
-      "codebuddyAppPathPlaceholder": "デフォルトパス",
-      "codebuddyPathSelect": "選択",
-      "codebuddyPathReset": "デフォルトに戻す",
-      "qoderPathReset": "デフォルトに戻す",
-      "traeAutoRefresh": "Trae クォータ自動更新",
-      "traeAutoRefreshDesc": "バックグラウンドでの自動更新頻度",
-      "traeAppPath": "Trae 起動パス",
-      "traeAppPathDesc": "空欄の場合はデフォルトパスを使用します",
-      "traeAppPathPlaceholder": "デフォルトパス",
-      "traePathSelect": "選択",
-      "traePathReset": "デフォルトに戻す",
-      "workbuddyAppPath": "WorkBuddy 中国版のパス",
-      "workbuddyAppPathDesc": "空欄の場合はデフォルトパスを使用します",
-      "workbuddyAppPathPlaceholder": "デフォルトパス",
-      "workbuddyPathSelect": "選択",
-      "workbuddyPathReset": "デフォルトに戻す",
-      "minimaxCodeAppPath": "MiniMax Code 起動パス",
-      "minimaxCodeAppPathDesc": "空欄の場合はデフォルトパスを使用します",
-      "minimaxCodeAppPathPlaceholder": "デフォルトパス",
-      "minimaxCodePathSelect": "選択",
-      "minimaxCodeAppPathPathSelect": "選択",
-      "minimaxCodePathReset": "デフォルトに戻す",
       "openclawAuthOverwrite": "Codex 切り替え時に OpenClaw のログインを上書きする",
       "openclawAuthOverwriteDesc": "オフの場合は Codex のみ切り替え、OpenClaw は現在のログイン状態を維持します",
-      "ghcpOpencodeAuthOverwrite": "GitHub Copilot 切り替え時に OpenCode のログインを上書きする",
-      "ghcpOpencodeRestart": "GitHub Copilot 切替時に OpenCode を自動再起動",
-      "grokOpencodeAuthOverwrite": "Grok 切り替え時に OpenCode のログインを上書きする",
-      "grokOpencodeAuthOverwriteDesc": "オフの場合は Grok のみ切り替え、OpenCode は現在のログイン状態を維持します",
-      "grokOpencodeRestart": "Grok 切替時に OpenCode を自動再起動",
-      "grokOpencodeRestartDesc": "OpenCode のログイン情報を上書きしたあと、すぐに反映するよう再起動します",
-      "grokOpencodeRestartRequiresOverwrite": "先に「Grok 切り替え時に OpenCode のログインを上書きする」を有効にしてください",
-      "ghcpLaunchOnSwitch": "GitHub Copilot 切替時に GitHub Copilot App を自動起動",
       "updateReminder": "アップデート通知",
       "updateReminderDesc": "新しいバージョンが検出されたとき、更新通知とサイドバーのクイック入口を表示します。",
       "updateReminderOff": "オフ（通知しない）",
@@ -1507,28 +1410,6 @@
       "codexAutoSwitchAccountScope": "Codex 自動切替アカウント範囲",
       "codexAutoSwitchAccountScopeDesc": "現在の Codex 自動切替ステータス：{{status}}。この範囲内のアカウントのみ対象になります。",
       "currentAccountRefreshRequiresAutoRefresh": "現在のアカウントの更新を設定するには、先に「クォータ自動更新」を有効にしてください。",
-      "codebuddyCnAppPath": "CodeBuddy CN 起動パス",
-      "codebuddyCnAppPathDesc": "空欄の場合はデフォルトパスを使用",
-      "codebuddyCnAppPathPlaceholder": "デフォルトパス",
-      "codebuddyCnAutoRefresh": "CodeBuddy CN 自動配額更新",
-      "codebuddyCnAutoRefreshDesc": "バックグラウンド自動更新頻度",
-      "codebuddyCnPathReset": "デフォルトにリセット",
-      "codebuddyCnPathSelect": "選択",
-      "codebuddyCnSettingsTitle": "CodeBuddy CN 設定",
-      "zcodeAppPath": "ZCode 起動パス",
-      "zcodeAppPathDesc": "空欄の場合は既定のパスを使用します",
-      "qoderAppPath": "Qoder 起動パス",
-      "qoderAppPathDesc": "空欄の場合はデフォルトパスを使用",
-      "qoderAppPathPlaceholder": "デフォルトパス",
-      "zcodeAutoRefresh": "ZCode 自動更新",
-      "zcodeAutoRefreshDesc": "バックグラウンドでのクォータ更新間隔",
-      "qoderAutoRefresh": "Qoder 自動配額更新",
-      "qoderAutoRefreshDesc": "バックグラウンド自動更新頻度",
-      "qoderPathSelect": "選択",
-      "workbuddyAutoRefresh": "WorkBuddy 自動配額更新",
-      "workbuddyAutoRefreshDesc": "バックグラウンド自動更新頻度",
-      "minimaxCodeAutoRefresh": "MiniMax Code 自動配額更新",
-      "minimaxCodeAutoRefreshDesc": "バックグラウンド自動更新頻度",
       "codexLocalAccessEntryVisible": "APIサービス入口を表示",
       "codexLocalAccessEntryVisibleDesc": "Codex 概要で API サービス入口を表示するかどうかだけを切り替えます。ローカル API サービス自体は停止せず、ここかクイック設定から再表示できます。",
       "codexLocalAccessEnabled": "APIサービスを有効化",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "既定プロファイルは Microsoft Store ターゲットを使用できます。複数インスタンスには実際の Claude.exe が必要です。",
       "tokenKeeper": "認証の維持",
       "tokenKeeperDesc": "認証の期限が近い場合だけアカウント Token を小分けに更新し、多数アカウント時のバックグラウンド要求を減らします。",
-      "platformAutoRefresh": "{{platform}} クォータ自動更新",
-      "traeSoloAppPath": "TraeWork 起動パス",
-      "traeCnAppPath": "Trae CN 起動パス",
-      "traeSoloCnAppPath": "TraeWork CN 起動パス",
       "reducedMotion": "アニメ軽減",
       "reducedMotionDesc": "フェード・モーダル遷移・影・ぼかし・スムーズスクロールを抑え、必要な読み込み表示のみ残します",
       "autoImportFromLocal": "ローカルアカウント自動取り込み",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "レイアウトの例（使用量はサンプル）",
       "menuBarQuotaLayoutHorizontal": "横並び1行",
       "menuBarQuotaLayoutStacked": "コンパクトな2行",
-      "qoderCnAppPath": "Qoder CN 起動パス",
-      "qoderCnAppPathDesc": "空欄の場合は自動検出します。アカウント切り替え時にデスクトップクライアントを終了して再起動します",
-      "qoderCnAppPathPlaceholder": "デフォルトパス",
-      "qoderCnPathReset": "デフォルトに戻す",
       "antigravityLaunchOnSwitch": "切り替え時に Antigravity IDE を起動",
-      "antigravityLaunchOnSwitchDesc": "オフにすると、切り替え時は Antigravity IDE の既定アカウントデータのみを書き込み、アプリの終了、起動、再起動は行いません。",
-      "qoderCnAutoRefresh": "Qoder CN 自動配額更新"
+      "antigravityLaunchOnSwitchDesc": "オフにすると、切り替え時は Antigravity IDE の既定アカウントデータのみを書き込み、アプリの終了、起動、再起動は行いません。"
     },
     "network": {
       "apiTitle": "反重力コックピット API",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "インポートする内容を選択してください。旧形式のアカウントバックアップは「アカウントデータのみ」として扱われます。",
       "selectionTitle": "データ範囲",
       "accountsOptionTitle": "アカウントデータ",
-      "accountsOptionDesc": "復元可能な各プラットフォームのアカウントバックアップを含み、旧形式の JSON との互換性も維持します。Grok CLI の認証情報は含まれないため、公式の auth.json を別途インポートしてください。",
+      "accountsOptionDesc": "復元可能な各プラットフォームのアカウントバックアップを含み、旧形式の JSON との互換性も維持します。",
       "configOptionTitle": "設定データ",
       "configOptionDesc": "アプリ設定、グループ、インスタンス、モデルプロバイダー設定を含みます。",
       "exportConfirm": "データをエクスポート",
@@ -1954,7 +1826,6 @@
       "autoDetect": "自動検出",
       "noInstallation": "{{app}} が見つかりません。",
       "installationGuide": "公式インストールガイド",
-      "copyInstallCommand": "インストールコマンドをコピー",
       "configured": "設定済み",
       "detected": "自動検出",
       "checkFailed": "パスの確認に失敗しました",
@@ -2289,7 +2160,6 @@
       "title": "JSON をエクスポート"
     },
     "importJsonFailed": "JSON インポートに失敗: {{error}}",
-    "importJsonHint": "本ツールでエクスポートした Qoder JSON ファイルをインポートします。",
     "importJsonSuccess": "JSON インポート成功",
     "noTags": "タグなし",
     "privacy": {
@@ -6388,54 +6258,11 @@
     }
   },
   "githubCopilot": {
-    "title": "GitHub Copilot アカウント管理",
-    "instances": {
-      "unsupported": {
-        "desc": "GitHub Copilotマルチインスタンスは現在macOSでのみ利用可能です。"
-      }
-    },
-    "empty": {
-      "description": "「アカウントを追加」から GitHub Copilot アカウントを管理できます"
-    },
-    "addModal": {
-      "title": "GitHub Copilot アカウントを追加"
-    },
-    "oauth": {
-      "desc": "下のボタンをクリックし、ブラウザで GitHub Copilot の認可を完了してください。"
-    },
-    "token": {
-      "desc": "GitHub Copilot のアクセストークン、またはエクスポートした JSON データを貼り付けてください。",
-      "requiredFields": "必須項目：Token 形式では GitHub access token を直接貼り付けてください。JSON 形式では id、github_login、github_id、github_access_token、copilot_token、created_at、last_used が必要です。"
-    },
-    "import": {
-      "localDesc": "ローカル VS Code または JSON ファイルから GitHub Copilot アカウントデータをインポートします。",
-      "localClient": "ローカル VS Code からインポート"
-    },
-    "sort": {
-      "weekly": "週間クォータ",
-      "hourly": "5時間クォータ",
-      "premium": "プレミアム リクエストの使用量順",
-      "weeklyReset": "週間クォータのリセット時間",
-      "hourlyReset": "5時間クォータのリセット時間"
-    },
     "columns": {
-      "hourly": "5時間クォータ",
-      "weekly": "週間クォータ",
       "premium": "プレミアム リクエスト"
     },
     "usage": {
-      "included": "含まれる",
-      "usedOfTotal": "{{used}} / {{total}} 使用"
-    },
-    "injectToVSCode": "VS Codeに切り替え",
-    "injectSuccess": "トークンをVS Codeに正常に注入しました。VS Codeを起動しています。",
-    "injectRequireClose": "注入する前にVS Codeを閉じてください。",
-    "flowNotice": {
-      "title": "GitHub Copilot アカウントガイド（クリックで展開/折りたたみ）",
-      "desc": "アカウント切り替えでは、VS Code のローカル認証ストレージを読み取り、システムの資格情報サービスを使って復号・再書き込みを行う必要があります。データは端末内のみで処理されます。",
-      "inject": "ワンクリック切り替え: このツールはローカルの VS Code 暗号化情報（DPAPI/Keychain/Secret Service）を読み取り、state.vscdb 内の認証セッションを復号して GitHub Copilot トークンを置き換え、再暗号化します。処理はすべて端末内で完結します。",
-      "reason": "必要な権限: VS Code 認証データベース（state.vscdb）を読み取り、システム暗号化機能（Windows DPAPI / macOS Keychain / Linux Secret Service）を呼び出して復号・再書き込みを行います。",
-      "storage": "データ範囲: ローカルインポートは VS Code の GitHub ログインセッションを読み取り、切り替えは同じ種類のセッションを更新します。OAuth、トークンインポート、ローカルインポート検証、クォータ更新では GitHub 公式 API に必要な認証フィールドのみを送信し、state.vscdb やシステムキーはアップロードしません。"
+      "included": "含まれる"
     }
   },
   "runtime": {
@@ -6471,7 +6298,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "プラン分布",
       "current": "現在のアカウント",
       "recommended": "おすすめアカウント",
@@ -6570,13 +6396,8 @@
         "launchFailed": "Codex の再起動に失敗しました: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "GitHub Copilot 設定",
-      "appPath": "VS Code パス"
-    },
     "refreshInterval": "クォータ自動更新",
     "codexRefreshInterval": "クォータ自動更新",
-    "ghcpRefreshInterval": "クォータ自動更新",
     "autoSwitch": {
       "title": "自動切替",
       "enable": "自動切替",
@@ -6608,64 +6429,12 @@
     "inputMinutes": "分数を入力",
     "inputPercent": "パーセントを入力",
     "inputCredits": "Credits を入力",
-    "windsurf": {
-      "title": "Devin 設定",
-      "appPath": "Devin パス"
-    },
-    "windsurfRefreshInterval": "クォータ自動更新",
-    "kiro": {
-      "title": "キロの設定",
-      "appPath": "キロパス"
-    },
-    "kiroRefreshInterval": "自動更新クォータ",
-    "cursor": {
-      "title": "Cursor 設定",
-      "appPath": "Cursor パス"
-    },
-    "cursorRefreshInterval": "クォータ自動更新",
-    "grok": {
-      "title": "Grok CLI 設定",
-      "appPath": "Grok CLI のパス",
-      "cliPath": "CLI のパス",
-      "cliDetected": "検出済み: {{version}} · {{path}}",
-      "cliMissing": "Grok CLI が見つかりません。任意のパスを入力してください。",
-      "syncOfficialAuthOnSwitch": "切替時に公式ログインへ同期",
-      "syncOfficialAuthOnSwitchDesc": "有効にすると、デフォルトインスタンスで OAuth アカウントを切り替えた際に公式の ~/.grok/auth.json へ書き込みます。無効時は個別の GROK_HOME を使用します。API Key と追加インスタンスは公式ログインを上書きしません。"
-    },
-    "grokRefreshInterval": "クォータ自動更新",
-    "codebuddy": {
-      "title": "CodeBuddy 設定",
-      "appPath": "CodeBuddy パス"
-    },
     "error": {
       "loadFailed": "設定の読み込みに失敗しました：{{error}}",
       "saveFailed": "設定の保存に失敗しました：{{error}}",
       "pickPathFailed": "パスの選択に失敗しました：{{error}}",
       "resetPathFailed": "パスのリセットに失敗しました：{{error}}",
       "openCodexConfigFailed": "Codex の config.toml を開けませんでした: {{error}}"
-    },
-    "qoder": {
-      "title": "Qoder 設定",
-      "appPath": "Qoder パス"
-    },
-    "trae": {
-      "title": "Trae 設定",
-      "appPath": "Trae パス"
-    },
-    "codebuddyCn": {
-      "appPath": "CodeBuddy CN パス"
-    },
-    "workbuddy": {
-      "title": "WorkBuddy 設定",
-      "appPath": "WorkBuddy パス"
-    },
-    "minimaxCode": {
-      "title": "MiniMax Code 設定",
-      "appPath": "MiniMax Code パス"
-    },
-    "zcode": {
-      "title": "ZCode 設定",
-      "appPath": "ZCode パス"
     },
     "filterPersistence": {
       "title": "フィルター記憶",
@@ -6677,26 +6446,11 @@
       "appPath": "Claude パス",
       "appTargetPlaceholder": "Claude.exe のパスまたは shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "TraeWork パス",
-      "title": "TraeWork 設定"
-    },
-    "traeCn": {
-      "appPath": "Trae CN パス",
-      "title": "Trae CN 設定"
-    },
-    "traeSoloCn": {
-      "appPath": "TraeWork CN パス",
-      "title": "TraeWork CN 設定"
-    },
     "validation": {
       "refreshIntervalInvalid": "更新間隔は 1〜999 の整数で入力するか、-1 で自動更新を無効にしてください。",
       "quotaAlertThresholdInvalid": "警告しきい値は 0〜100 の整数で入力してください。"
     },
-    "disableRefreshHint": "-1 で無効化",
-    "qoderCn": {
-      "title": "Qoder CN 設定"
-    }
+    "disableRefreshHint": "-1 で無効化"
   },
   "quotaAlert": {
     "bannerText": "{{email}} のクォータ警告（しきい値 {{threshold}}%、最低 {{lowest}}%、モデル: {{models}}）",
@@ -6722,80 +6476,8 @@
     }
   },
   "windsurf": {
-    "title": "Devin アカウント管理",
-    "instances": {
-      "unsupported": {
-        "desc": "Devinマルチインスタンスは現在macOSでのみ利用可能です。"
-      }
-    },
-    "empty": {
-      "description": "「アカウントを追加」から Devin アカウントを管理できます"
-    },
-    "addModal": {
-      "title": "Devin アカウントを追加",
-      "password": "メールログイン"
-    },
-    "password": {
-      "desc": "Devin アカウントのメールアドレスとパスワードでログインし、API Key とアカウント情報を自動取得します。",
-      "emailPlaceholder": "メールアドレス",
-      "passwordPlaceholder": "パスワード",
-      "empty": "メールアドレスとパスワードを入力してください",
-      "login": "ログイン",
-      "logging": "ログイン中...",
-      "success": "ログイン成功: {{login}}",
-      "failed": "ログイン失敗: {{error}}",
-      "modeLabel": "モード",
-      "modeSingle": "単体",
-      "modeBatch": "一括",
-      "batchDesc": "一括インポートは JSON または 1 行 1 アカウントのテキストに対応します。テキストモードでは区切り文字を明示してください。",
-      "batchInputModeLabel": "形式",
-      "batchInputModeJson": "JSON形式",
-      "batchInputModeText": "テキスト",
-      "batchDelimiterLabel": "区切り",
-      "batchDelimiterTab": "タブ",
-      "batchDelimiterSpace": "スペース",
-      "batchDelimiterComma": "カンマ",
-      "batchDelimiterPipe": "パイプ",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "カスタム",
-      "batchJsonDesc": "各項目に email と password を含む JSON 配列を貼り付けてください。",
-      "batchTextDesc": "1 行に 1 アカウントを入力し、選択した区切り文字で厳密に解析します。",
-      "batchExampleTitle": "形式例（クリックで展開）",
-      "batchExampleJsonLabel": "JSON 例",
-      "batchExampleTextLabel": "テキスト例",
-      "batchCustomDelimiterPlaceholder": "カスタム区切り文字を入力",
-      "batchCustomDelimiterEmpty": "カスタム区切り文字を入力",
-      "batchPlaceholderJson": "email と password を含む JSON 配列を貼り付け",
-      "batchPlaceholderText": "1 行に 1 アカウントを、選択した区切りで入力",
-      "batchEmpty": "先に一括インポート内容を入力してください",
-      "batchJsonInvalid": "JSON 形式が無効です: {{error}}",
-      "batchJsonArrayRequired": "JSON の最上位は配列である必要があります",
-      "batchJsonItemInvalid": "{{line}} 件目には email と password が必要です",
-      "batchTextLineInvalid": "{{line}} 行目の形式が無効です。選択した区切り文字を確認してください。",
-      "batchImport": "一括インポート",
-      "batchImporting": "{{count}} 件をインポート中...",
-      "batchImportingShort": "インポート中...",
-      "batchSuccess": "{{count}} 件のインポートに成功しました",
-      "batchPartial": "成功 {{success}} 件、失敗 {{failed}} 件",
-      "batchFailed": "一括インポートで {{failed}} 件失敗しました",
-      "batchFailureEntryWithLine": "{{line}} 件目（{{email}}）: {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "さらに {{count}} 件失敗"
-    },
-    "oauth": {
-      "desc": "下のボタンをクリックし、ブラウザで Devin の認可を完了してください。"
-    },
-    "token": {
-      "desc": "Devin のアクセストークン、またはエクスポートした JSON データを貼り付けてください。",
-      "requiredFields": "必須項目：github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "ローカルでログイン済みのセッションから Devin アカウントをインポート。",
-      "localClient": "ローカル Devin からインポート"
-    },
     "credits": {
       "title": "プラン",
-      "renewMonthly": "クレジットは毎月更新されます",
       "left": "{{value}} クレジット残り",
       "leftUnknown": "残りクレジット -",
       "promptLeft": "残り {{remaining}}/{{total}} プロンプトクレジット",
@@ -6805,158 +6487,24 @@
       "promptCreditsLeftLabel": "残りのプロンプトクレジット",
       "addOnCreditsAvailableLabel": "利用可能な追加クレジット"
     },
-    "columns": {
-      "plan": "タグ"
-    },
     "usageSummary": {
       "dailyQuota": "1日あたりのクォータ使用量",
       "weeklyQuota": "週間クォータ使用量",
-      "extraUsageBalance": "追加利用残高",
-      "autoRecharge": "自動チャージ",
-      "remaining": "残り {{value}}"
-    },
-    "injectToVSCode": "Devinに切り替え",
-    "injectSuccess": "切り替えが完了しました。Devin を起動しています。",
-    "injectRequireClose": "切り替える前に Devin を閉じてください。",
-    "flowNotice": {
-      "title": "Devin アカウントガイド（クリックで展開/折りたたみ）",
-      "desc": "アカウント切り替えでは、Devin のローカル認証ストレージを読み取り、システムの資格情報サービスを使って復号・再書き込みを行う必要があります。データは端末内のみで処理されます。",
-      "inject": "ワンクリック切り替え: このツールはローカルの Devin 暗号化情報（DPAPI/Keychain/Secret Service）を読み取り、state.vscdb 内の認証セッションを復号して Devin トークンを置き換え、再暗号化します。処理はすべて端末内で完結します。",
-      "reason": "必要な権限: Devin 認証データベース（state.vscdb）を読み取り、システム暗号化機能（Windows DPAPI / macOS Keychain / Linux Secret Service）を呼び出して復号・再書き込みを行います。",
-      "storage": "読み取り範囲: Devin ログインセッション関連データのみを処理し、すべての処理はローカルで実行されます。"
+      "extraUsageBalance": "追加利用残高"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "ログインプロバイダー不明",
-      "signedInWithProvider": "{{provider}} でログイン",
       "signedInWith": "{{provider}} でサインインしました",
       "providerUnknown": "未知",
       "userId": "ユーザーID"
-    },
-    "credits": {
-      "estimatedResetOn": "推定使用量は {{date}} にリセットされます",
-      "bonusUsageLine": "{{used}} 使用 / {{total}} 合計",
-      "planUsageCoveredLine": "{{used}} が使用されました / {{total}} は計画に含まれています",
-      "expiryDays": "{{days}}日",
-      "expiryUnknown": "—​",
-      "resetNow": "すぐにリセットします",
-      "resetInHours": "{{hours}}h でリセット",
-      "resetInMinutes": "{{minutes}}m 後にリセットされます"
-    },
-    "columns": {
-      "bonusCredits": "ボーナスクレジット",
-      "estimatedUsage": "推定使用量",
-      "expiry": "有効期限",
-      "estUsage": "EST（東部基準時。使用法"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "未知"
-    },
-    "flowNotice": {
-      "title": "Kiro アカウント管理ガイド（クリックで展開/折りたたみ）",
-      "desc": "アカウント切り替えでは、この端末上で Kiro のローカル認証ファイルとインスタンス設定を読み書きします。OAuth ログインとクォータ更新では Kiro 公式 API を呼び出します。Enterprise/IdC アカウントでは、更新時に AWS IAM Identity Center の OIDC API も呼び出します。",
-      "reason": "処理対象パスには、~/.aws/sso/cache/kiro-auth-token.json、インスタンスの profile.json、state.vscdb 内の kiro.kiroAgent エントリが含まれます。",
-      "storage": "処理されるデータには Kiro のセッション情報とクォータ情報が含まれます。Kiro 公式 API へのリクエスト時には、必要な認証フィールド（code、refreshToken、accessToken、profileArn など）を送信します。Enterprise/IdC の更新では、OIDC に必要なフィールド（client_id、client_secret、refresh_token など）も追加で送信します。"
-    },
-    "title": "キロアカウント管理",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro マルチインスタンスは、macOS、Windows、および Linux でのみ使用できます。"
-      }
-    },
-    "empty": {
-      "description": "「アカウントを追加」をクリックして Kiro アカウントの管理を開始します"
-    },
-    "addModal": {
-      "title": "Kiroアカウントを追加する",
-      "idc": "AWS SSO ログイン"
-    },
-    "oauth": {
-      "desc": "下のボタンをクリックして、ブラウザで Kiro 認証を完了してください。"
-    },
-    "idc": {
-      "builderId": "AWS Builder ID アカウント",
-      "enterprise": "企業アカウント",
-      "desc": "ブラウザで AWS IAM Identity Center の認証を完了すると、アカウントが自動的に保存されます。",
-      "region": "AWS リージョン",
-      "startUrl": "IAM Identity Center の開始 URL",
-      "start": "企業ログインを開始",
-      "regionRequired": "AWS リージョンを入力してください",
-      "startUrlRequired": "IAM Identity Center の開始 URL を入力してください"
-    },
-    "token": {
-      "desc": "Kiro アクセス トークンまたはエクスポートされた JSON データを貼り付けます。",
-      "requiredFields": "必須項目：JSON では access_token + refresh_token の指定を推奨します（accessToken / refreshToken は互換用）。"
-    },
-    "import": {
-      "localDesc": "ローカルまたは JSON からインポートできます。JSON のアカウントは先に保存し、認証状態と利用枠をバックグラウンドで更新します。",
-      "localClient": "地元キロから輸入",
-      "invalidCredentials": "認証情報の項目が不足しているか未対応です。アカウントを再度エクスポートしてください。"
-    },
-    "injectToVSCode": "キロに切り替えます"
+    }
   },
   "cursor": {
-    "subscription": "サブスクリプション",
-    "injectToCursor": "Cursor に切り替え",
     "quota": {
       "weeklyUsage": "週の使用量",
-      "monthlyUsage": "月の使用量",
-      "additionalBalance": "追加利用残高",
       "additionalMonthlyUsed": "今月の追加利用",
-      "additionalMonthlyLimit": "月間追加利用の上限",
-      "limitUnset": "未設定",
-      "autoTopUp": "自動チャージ",
-      "autoTopUpDetails": "{{threshold}} 未満で {{amount}} をチャージ",
-      "usedPercent": "{{percent}}% 使用済み",
-      "details": "使用量の詳細",
-      "sandUsage": "Grok Bot 使用量",
-      "cursorModels": "Cursor モデル",
-      "otherModels": "その他のモデル",
       "onDemand": "オンデマンド"
-    },
-    "title": "Cursor アカウント管理",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Cursor のマルチインスタンスは macOS、Windows、Linux のみ対応しています。"
-      }
-    },
-    "empty": {
-      "description": "「アカウント追加」をクリックして Cursor アカウントの管理を開始してください"
-    },
-    "addModal": {
-      "title": "Cursor アカウントを追加"
-    },
-    "token": {
-      "desc": "Cursor の JWT、ブラウザーのセッショントークン、またはエクスポートした JSON を貼り付けます。",
-      "formatHint": "必須フィールドと例（クリックで展開）",
-      "formatRequired": "1 件は JWT またはブラウザーのセッショントークンを使用します。複数件は JSON 配列を使用します。",
-      "singleExample": "単一の例（JWT）",
-      "batchExample": "一括の例（JSON）",
-      "invalidBrowserToken": "ブラウザーのセッショントークンの形式が無効か、ユーザー ID が JWT と一致しません。"
-    },
-    "import": {
-      "localDesc": "ローカルの Cursor クライアントまたは JSON ファイルからアカウントデータをインポートします。",
-      "localClient": "ローカル Cursor からインポート"
-    },
-    "flowNotice": {
-      "title": "Cursor アカウントガイド（クリックで展開/折りたたみ）",
-      "desc": "ローカルの Cursor インストールからのインポートまたは JWT トークンの貼り付けで Cursor アカウントを管理します。データはローカルでのみ処理されます。",
-      "reason": "権限範囲：アカウントインポートとトークン注入のために Cursor のローカル認証ストレージを読み取ります。",
-      "storage": "データ範囲：Cursor の認証セッション関連エントリのみが読み取り/更新されます。キー/トークンはアップロードされません。"
-    },
-    "oauth": {
-      "desc": "下のボタンをクリックして、ブラウザで Cursor の認可を完了してください。"
-    },
-    "filters": {
-      "quotaFailed": "クォータ照会に失敗（{{count}}）",
-      "cleanQuotaFailedAction": "クォータ照会に失敗したアカウントを削除（{{count}}）",
-      "cleanQuotaFailedConfirm": "クォータ照会に失敗した{{count}}件のアカウントをすべて削除しますか？"
     }
   },
   "announcement": {
@@ -6988,13 +6536,9 @@
       "collapseAll": "すべて折りたたむ",
       "expandAll": "すべて展開",
       "goAntigravity": "Antigravity IDEへ",
-      "goCodex": "Codexへ",
       "goDashboard": "ダッシュボードへ",
-      "goGitHubCopilot": "GitHub Copilotへ",
       "goInstances": "マルチインスタンスへ",
-      "goKiro": "Kiroへ",
       "goSettings": "設定へ",
-      "goWindsurf": "Devinへ",
       "openLayout": "プラットフォーム配置を開く"
     },
     "antigravity": {
@@ -7109,32 +6653,6 @@
       "title": "マルチインスタンス（重点）"
     },
     "navTitle": "機能マニュアル",
-    "providers": {
-      "cautions": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro で一括・高リスク操作を行う前に必ずバックアップします。",
-        "1": "Codex / GitHub Copilot / Devin / Kiro 実行前にフィルタ条件と対象を再確認します。"
-      },
-      "keywords": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro プラットフォーム",
-        "1": "ガイド",
-        "2": "手順",
-        "3": "アカウント",
-        "4": "設定",
-        "5": "障害対応"
-      },
-      "outcomes": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro で何ができるかを理解します。",
-        "1": "Codex / GitHub Copilot / Devin / Kiro の推奨フローでミスを減らします。",
-        "2": "Codex / GitHub Copilot / Devin / Kiro で1回成功を確認してから拡張します。"
-      },
-      "steps": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro のページを開きます。",
-        "1": "Codex / GitHub Copilot / Devin / Kiro の基本設定と必要な紐付けを完了します。",
-        "2": "Codex / GitHub Copilot / Devin / Kiro で手動操作を1回実行し、結果を確認します。"
-      },
-      "summary": "このセクションでは Codex / GitHub Copilot / Devin / Kiro の使い方を説明します。",
-      "title": "Codex / GitHub Copilot / Devin / Kiro プラットフォーム"
-    },
     "quickStart": {
       "cautions": {
         "0": "クイックスタート（5分） で一括・高リスク操作を行う前に必ずバックアップします。",
@@ -7193,93 +6711,10 @@
     "title": "機能マニュアル"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "すべての状態",
-      "statusCompleted": "完了",
-      "statusInProgress": "進行中",
-      "statusFilter": "セッションの状態",
-      "noMatching": "一致するセッションがありません",
-      "noSessions": "セッションはまだありません",
-      "untitled": "（無題）",
-      "labels": {
-        "session": "セッション",
-        "user": "ユーザー",
-        "dir": "フォルダー"
-      },
-      "unknownTime": "時刻不明",
-      "searchPlaceholder": "タイトルまたは作業フォルダーで検索",
-      "rebind": {
-        "title": "ワークスペースのフォルダーを変更",
-        "scope": "選択した WorkBuddy インスタンスで、このフォルダー内のすべてのローカルセッションを再関連付けします。適用前にインスタンスを終了してください。",
-        "instance": "WorkBuddy インスタンス",
-        "choose": "新しいフォルダーを選択",
-        "apply": "セッションを再関連付け",
-        "noSessions": "このフォルダーにローカルセッションは残っていません。一覧を更新して再試行してください。",
-        "success": "再関連付けしたローカルセッション（{{count}} 件）"
-      }
-    },
-    "title": "CodeBuddyアカウント管理",
-    "noAccounts": "CodeBuddy アカウントがありません",
-    "addAccount": "CodeBuddy アカウントを追加",
-    "flowNotice": {
-      "title": "CodeBuddy アカウント管理ガイド（クリックで展開/折りたたみ）",
-      "desc": "アカウント切り替えには、CodeBuddy のローカル認証ストレージを読み取り、システム資格情報サービスで復号・再暗号化する必要があります。データはローカルでのみ処理されます。",
-      "permission": "権限範囲：CodeBuddy 認証データベース（state.vscdb）を読み取り、システム資格情報機能（macOS Keychain / Windows DPAPI / Linux Secret Service）を呼び出して復号・書き戻しを行います。",
-      "network": "ネットワーク範囲：OAuth ログインと Token 更新では codebuddy.ai へのリクエストが必要で、クォータ照会では課金 API を呼び出します。ローカルの鍵や認証情報はアップロードされません。"
-    },
-    "nickname": "ニックネーム",
-    "enterprise": "企業",
-    "usage": "使用状況",
-    "creditsBalance": "クレジット残高",
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "詳細を見る",
-    "usageDetailTitle": "利用状態の詳細",
-    "oauthWaiting": "認証完了を待機中...",
-    "oauthDesc": "下のボタンをクリックすると、ブラウザで CodeBuddy の認証ページを開きます。",
-    "oauthDescWebview": "下のボタンをクリックすると、内蔵 WebView で CodeBuddy の認証ページを開きます。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE ログイン情報のみを認証",
-        "item1": "ブラウザで OAuth を完了すると、アカウントを追加して IDE 切り替えに利用できます。",
-        "item2": "クォータ照会パラメータは自動では紐付けられません。",
-        "item3": "クォータ表示が必要な場合は、アカウントカードで「クォータ照会」を手動実行してください。"
-      }
-    },
-    "oauthWebviewTab": "WebView 認証",
-    "oauthOpenWebview": "WebView で開く",
-    "oauthOpenWebviewIncognito": "シークレット WebView で開く",
-    "oauthOpenWebviewFailed": "WebView を開けませんでした：{{error}}",
-    "oauthOpenBrowserFallback": "ブラウザで開く（代替）",
-    "oauthOpenBrowserFailed": "ブラウザを開けませんでした：{{error}}",
-    "oauthWebviewProgressHint": "WebView 上部に横向きのステップバーを表示し、停止した段階を特定しやすくします。",
-    "oauthFlow": {
-      "prepare": "認証リンクを準備",
-      "authorize": "認証リンクを開いて承認",
-      "bind": "認証結果をポーリングしてアカウントに紐付け",
-      "retryPrepare": "認証リンクを再生成",
-      "retryAuthorize": "認証リンクを再要求",
-      "retryBind": "認証ポーリングを再試行",
-      "error": "フローエラー：{{error}}"
-    },
-    "tokenDesc": "CodeBuddy の access token を貼り付けてください：",
-    "jsonDesc": "CodeBuddy アカウントを含む JSON ファイルを選択してください：",
-    "import": {
-      "localDesc": "ローカルの CodeBuddy クライアントまたは JSON ファイルからアカウントデータを取り込めます。",
-      "localClient": "ローカルの CodeBuddy から取り込む"
-    },
-    "search": "CodeBuddy アカウントを検索...",
     "quotaQuery": {
-      "failedRefreshCompact": "クォータ更新失敗",
-      "sectionTitle": "クォータ照会",
-      "empty": "まだクォータ照会情報が紐付けられていません",
       "packageUnknown": "プラン情報不明",
-      "quotaLabel": "残りクォータ",
       "updatedAt": "最終照会：{{time}}",
-      "cycleRange": "期間：{{start}} - {{end}}",
-      "cycleUnknown": "期間情報なし",
       "expireAt": "有効期限：{{time}}",
-      "expireUnknown": "有効期限：なし",
       "packageTitle": {
         "base": "基本体験パッケージ",
         "activity": "アクティビティ特典パッケージ",
@@ -7289,237 +6724,23 @@
     "extraCredit": {
       "title": "追加クレジット"
     },
-    "oauthUrlInputPlaceholder": "認証 URL を手動入力できます",
-    "oauthInvalidUrl": "認証 URL の形式が正しくありません。完全な URL を入力してください。",
-    "oauthGotoWebview": "開いている WebView を入力 URL に移動",
-    "oauthGotoWebviewSuccess": "WebView に入力 URL への移動を要求しました。",
-    "oauthGotoWebviewFailed": "WebView の移動に失敗しました：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "この WebView 内で移動する URL を入力",
-    "oauthWebviewInlineGo": "移動",
-    "oauthSuccessClosePrompt": "アカウントの追加が完了しました。今すぐこの WebView を閉じますか？\n「WebView を閉じる」を選ぶとすぐ閉じ、「後で」を選ぶと開いたままにします。",
-    "oauthSuccessCloseTitle": "アカウント追加完了",
-    "oauthSuccessCloseNowLabel": "WebView を閉じる",
-    "oauthSuccessCloseLaterLabel": "後で",
-    "oauthSuccessCloseNowStatus": "✅ アカウント追加が完了しました。ウィンドウを閉じます...",
-    "oauthSuccessCloseLaterStatus": "✅ アカウント追加が完了しました。この WebView は開いたままです。",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 認証リンクを準備",
-        "authorize": "2 認証リンクを開いて承認",
-        "bind": "3 認証結果をポーリングしてアカウントに紐付け",
-        "complete": "5 完了（手動で閉じる）"
-      },
-      "status": {
-        "loginConfirm": "このページでサインインと認可を完了してください。"
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "Qoder IDE の初期化が完了していません。現在の OS ユーザーで開き、終了してから再試行してください。フォルダー：{{detail}}",
-      "storageUnavailable": "Qoder IDE の認証情報を利用できません。両アプリを同じ OS ユーザーで実行してください。{{detail}}",
-      "profileConflict": "起動設定が別のプロファイルを指しています。実際のフォルダー：{{detail}}",
-      "dataRootUnavailable": "Qoder IDE のプロファイルフォルダーが見つかりません。",
-      "busy": "別の Qoder 操作を実行中です。しばらくしてから再試行してください。",
-      "reauthRequired": "Qoder のログインが失効しました。再認証するか、IDE でログインし直してインポートしてください。",
-      "apiUnauthorized": "Qoder サービスはこのリクエストを承認しませんでした。",
-      "renewalFailed": "Qoder の認証情報を更新できませんでした。しばらくしてから再試行してください。",
-      "sessionChanged": "Qoder セッションが変更されました。アカウント一覧を更新して再試行してください。",
-      "endpointUnavailable": "Qoder の接続先を確認できません。IDE のログインと組織設定を確認してください。",
-      "switchLaunchFailed": "アカウントは書き込まれましたが、Qoder IDE を起動できませんでした。{{detail}}",
-      "refreshCount": "{{total}} 件中 {{count}} 件を更新しました。",
-      "launchUnconfirmed": "Qoder IDE の起動を確認できませんでした。",
-      "workerFailed": "Qoder のバックグラウンド処理に失敗しました。{{detail}}",
-      "oauthUrlEmpty": "Qoder OAuth 認証 URL が空です。",
-      "qoderCnPathMissing": "Qoder CN デスクトップが見つかりません。設定で起動パスを指定するか、インストールしてから再試行してください。",
-      "platformMismatch": "このアカウントは別リージョンのビルドに属しているため、現在のクライアントには書き込めません。",
-      "cnRelaunchFailed": "アカウントは切り替わりましたが、Qoder CN クライアントを起動できませんでした。{{detail}}",
-      "cnDesktopUnsupported": "このシステムで Qoder CN のアカウントを切り替えるには CLI を使用してください。",
-      "clientInvalid": "クライアント種別が無効です。切り替え先を選び直してください。",
-      "nativeTokenMissing": "このアカウントには書き込み可能なログイン資格情報がありません。再認証するか、再インポートしてください。",
-      "nativeWriteVerifyFailed": "資格情報の書き込み後に検証が失敗したため、元の状態への復元を試みました。クライアントを終了して再試行してください。",
-      "nativeKeyUnreadable": "ローカルの資格情報キーを読み取れません。Cockpit と Qoder が同じシステムアカウントで実行されていることを確認してください。",
-      "nativeImportInvalid": "インポートした資格情報にアカウント情報がないため、どのアカウントか特定できません。",
-      "nativeImportFailed": "ローカル Qoder のログイン情報をインポートできませんでした。先にクライアントでログインしてから再試行してください。",
-      "nativeProcessProbeFailed": "Qoder のプロセス状態を検出できません。しばらくしてから再試行してください。",
-      "regionUnsupported": "このアカウントのリージョンビルドを特定できません。再認証してください。",
-      "clientRunning": "アカウントを切り替える前に {{client}} を終了してください。"
-    },
-    "title": "Qoderアカウント管理",
-    "comingSoon": {
-      "title": "マルチインスタンス機能は近日公開",
-      "desc": "異なるアカウントで複数のQoder.appインスタンスを同時に実行できます。お楽しみに。"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Qoder のマルチインスタンスは macOS、Windows、Linux のみ対応しています。"
-      }
-    },
-    "oauth": {
-      "hint": "開いたブラウザページでログインを完了してください。ログインページが自動的に開かない場合は、「ログインリンクをコピー」をクリックし、リンクをコピーしてブラウザに貼り付けてログインを完了してください。",
-      "copyLoginUrl": "ログインリンクをコピー"
-    },
     "usageOverview": {
-      "enterpriseManaged": "組織で管理",
-      "title": "利用状況の概要",
-      "viewDetails": "詳細を見る",
       "includedCredits": "プラン内クレジット",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "プランをアップグレードして月間上限を増やす",
-      "upgradeAction": "アップグレード"
-    },
-    "flowNotice": {
-      "title": "Qoder アカウントガイド（クリックで展開/折りたたみ）",
-      "desc": "公式 OAuth ログイン（コールバック）、ローカルインポート、JSON インポート、アカウント切り替え注入、マルチインスタンス関連付け、クォータ概要に対応しています。ログインフローは Qoder クライアントの実際の保存データ形式に従います。",
-      "permission": "Cockpit は Qoder IDE のログイン、プラン、使用量、端末識別のキャッシュを読み取ります。切り替え時は OS の保護を使用して選択したプロファイルに書き込みます。",
-      "network": "ブラウザー認証には Qoder のログインページを使用します。認証結果の確認、資格情報の更新、使用量取得のため、認証パラメーター、該当する端末識別子、トークンをセッションの Qoder サービスへ送信します。"
-    },
-    "addModal": {
-      "title": "Qoder アカウントを追加"
-    },
-    "import": {
-      "localDesc": "ローカルの Qoder クライアントから現在のログイン状態を読み込みます。ユーザー情報、プラン、クレジットの利用状況を含みます。",
-      "localFailed": "ローカルインポートに失敗: {{error}}",
-      "localSuccess": "ローカルの Qoder からアカウントをインポートしました。"
-    },
-    "empty": {
-      "desc": "「アカウントを追加」をクリックすると、認証ログイン、ローカルインポート、または JSON インポートを利用できます。"
-    },
-    "region": {
-      "cn": "Qoder CN · 中国版",
-      "global": "Qoder · 国際版"
-    },
-    "clientTarget": {
-      "importSource": "ローカルの読み込み元",
-      "initializeHint": "選択したクライアントを開いて初期設定を完了し、再試行してください。",
-      "label": "切り替え／ローカルインポート先",
-      "ariaLabel": "Qoder クライアント",
-      "desktop": "Qoder デスクトップ",
-      "desktopCn": "Qoder CN デスクトップ",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "アカウントを切り替えました。対象のクライアントを再起動してください。",
-      "windowsOnly": "（Windows のみ）",
-      "desktopSwitchSuccess": "アカウントを切り替え、{{client}}を再起動しました。",
-      "relaunchFailed": "アカウントは切り替えましたが、{{client}}を自動起動できませんでした。手動で起動してください。"
-    },
-    "cn": {
-      "nativeOnly": "Qoder CN アカウントではデスクトップまたは CLI を選択してください。",
-      "ideUnavailable": "Qoder CN アカウントではデスクトップまたは CLI を選択してください。ここでの IDE アダプターは国際版専用です。",
-      "instancesUnsupported": "Qoder CN のデスクトップと CLI は既定クライアントのアカウント切り替えに対応しています。アプリのマルチインスタンスはまだ未対応です。",
-      "flowNoticeDesc": "公式認証、デスクトップ版または CLI からの読み込み、JSON の読み込み、利用枠の確認に対応しています。切り替え時は、選択したクライアントのログインの更新のみ、または更新後の起動を選べます。",
-      "flowNoticePermission": "ローカルの読み込みではデスクトップ版または CLI のログイン情報を読み取ります。切り替え時は選択した Qoder CN クライアントのローカルのログイン情報のみを更新します。",
-      "flowNoticeNetwork": "ネットワーク範囲：公式認証ログインは Qoder CN の公式サービスに接続してコールバックを完了します。クォータ照会は Qoder CN API から使用量を取得します。ローカルキーや資格情報はアップロードされません。",
-      "flowNoticeTitle": "Qoder CN アカウントガイド（クリックで展開/折りたたみ）",
-      "oauthHint": "下のボタンをクリックして、ブラウザで Qoder CN アカウントの OAuth 認証を完了してください。",
-      "importJsonHint": "本ツールでエクスポートした Qoder CN JSON ファイルをインポートします。",
-      "importLocalDesc": "ローカルの Qoder CN クライアントから現在のログイン状態を読み込みます。ユーザー情報、プラン、クレジットの利用状況を含みます。",
-      "importLocalSuccess": "ローカルの Qoder CN からアカウントをインポートしました。"
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "Trae アカウント管理",
-    "empty": {
-      "description": "「アカウント追加」をクリックして Trae アカウント管理を開始するか、ローカル Trae データまたは JSON ファイルからインポートできます。",
-      "descriptionWithPlatform": "「アカウントを追加」をクリックして {{platform}} アカウントを管理するか、ローカルの {{platform}} データまたは JSON ファイルからインポートします。"
-    },
-    "addModal": {
-      "title": "Trae アカウントを追加",
-      "titleWithPlatform": "{{platform}} アカウントを追加"
-    },
-    "oauth": {
-      "desc": "下のボタンをクリックし、ブラウザで Trae OAuth 認証を完了してください。",
-      "descWithPlatform": "下のボタンをクリックし、ブラウザーで {{platform}} OAuth 認可を完了してください。"
-    },
-    "import": {
-      "localDesc": "ローカルの Trae 設定ディレクトリから、現在ログイン中のアカウント、プラン情報、キャッシュ済みクォーターデータを読み込みます。",
-      "jsonTab": "JSON ファイル",
-      "localDescWithPlatform": "ローカルの {{platform}} 設定ディレクトリから、現在ログイン中のアカウント、プラン情報、キャッシュ済みクォータデータをインポートします。"
-    },
     "quota": {
       "usedOfTotal": "使用済み $ {{used}} / $ {{total}}",
-      "usageUnknown": "利用量：--",
-      "resetAt": "リセット時刻: {{date}}",
-      "resetUnknown": "リセット時刻不明",
-      "statusUnknown": "状態：不明",
-      "statusNormal": "状態：正常",
-      "statusSynced": "状態：同期済み",
-      "statusSyncedPending": "状態：同期済み、残量未確定",
-      "fastAvailable": "高速枠 {{times}}",
-      "fastTimes": "{{count}} 回",
-      "fastUnlimited": "無制限",
-      "fastPerMonth": "高速/月：{{count}}",
-      "fastChannelPerMonth": "高速枠: {{count}}/月",
-      "fastChannelStatus": "高速枠: {{status}}",
-      "freeRemainingUnknown": "無料残量：--",
-      "timesRemainingUnknown": "残回数：--",
-      "soloParallel": "特典: Solo 並列 {{count}}",
-      "statusExhaustedFree": "状態：利用量上限に達しました。プランのアップグレードを推奨します",
-      "statusExhaustedPro": "状態：利用量上限に達しました。プランのアップグレードまたは従量課金の有効化を推奨します",
-      "bonusUsed": "ボーナス：+{{amount}}",
-      "bonusIncluded": "ボーナス：含まれる",
-      "bonusEmpty": "ボーナス：--",
-      "packageConsuming": "利用パック：消費中",
-      "packageAvailable": "利用パック：利用可能",
-      "packageEmpty": "利用パック：--",
-      "payAsYouGoConsuming": "従量課金：消費中",
-      "payAsYouGoEnabled": "従量課金：有効",
-      "payAsYouGoEmpty": "従量課金：--",
-      "payAsYouGoLabel": "従量課金",
-      "creditsMember": "会員クレジット",
-      "creditsBonus": "ボーナスクレジット"
-    },
-    "flowNotice": {
-      "title": "Trae アカウントガイド（クリックで展開/折りたたみ）",
-      "desc": "公式 OAuth ログイン、ローカルインポート、JSON インポート、ローカル注入によるアカウント切り替えに対応しています。切り替え時は Trae クライアントの実際の保存ルールに従って書き戻します。",
-      "permission": "権限範囲: ローカルの Trae storage.json 内のログイン関連フィールドを読み書きし、アカウントのインポート、切り替え注入、プラン表示に使用します。すべてのデータはローカル端末上で処理されます。",
-      "network": "ネットワーク範囲: OAuth ログイン、トークン更新、プラン照会では Trae 公式 API を呼び出します。ローカルのアカウントファイルや生の保存内容を第三者サービスへアップロードすることはありません。",
-      "titleWithPlatform": "{{platform}} アカウント接続ガイド（クリックで展開/折りたたみ）",
-      "descWithPlatform": "{{platform}} 公式 OAuth 認可、ローカルインポート、JSON インポート、ローカル注入によるアカウント切り替えに対応します。切り替え時は {{platform}} クライアントの実際の保存ルールに従って書き戻します。",
-      "permissionWithPlatform": "権限範囲：アカウントインポート、切り替え注入、プラン表示のため、ローカル {{platform}} の storage.json 内のログイン関連フィールドを読み書きします。すべてのデータはローカルで処理されます。",
-      "networkGlobal": "ネットワーク範囲：{{platform}} OAuth ログイン、トークン更新、プラン照会では公式 trae.ai / traeapi.us API を呼び出します。ローカルのアカウントファイルや生の保存内容を第三者サービスへアップロードしません。",
-      "networkCn": "ネットワーク範囲：{{platform}} OAuth ログイン、トークン更新、プラン照会では公式 trae.cn / trae.com.cn API を呼び出します。ローカルのアカウントファイルや生の保存内容を第三者サービスへアップロードしません。"
-    },
-    "token": {
-      "jsonOnlyDesc": "完全な Trae CN アカウント JSON を貼り付けてください。生トークンは不安定な識別や利用不能なログイン状態を避けるため非対応です。",
-      "jsonOnlyPlaceholder": "完全な Trae CN JSON を貼り付け..."
-    },
-    "checkin": {
-      "modalTitle": "毎日チェックイン",
-      "durationMs": "{{ms}} ms",
-      "durationSeconds": "{{seconds}} 秒",
-      "durationTitle": "合計チェックイン時間",
-      "logSuccess": "成功 ({{done}}/{{total}})",
-      "logPartial": "一部成功 ({{done}}/{{total}})",
-      "logIncomplete": "未完了",
-      "detailSuccess": "チェックイン成功",
-      "detailAlreadyClaimed": "本日受領済み",
-      "detailError": "チェックインエラー"
+      "payAsYouGoLabel": "従量課金"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "{{app}} を起動",
-    "launchDesktop": "デスクトップ版を起動",
-    "recheck": "再確認",
-    "checking": "CodeBuddy CLI を確認中…",
-    "rememberDirectory": "このアカウントで最後に使った作業フォルダーを記憶します。",
-    "installGuide": "公式インストールガイド",
-    "launch": "CLI を起動",
-    "terminalOpened": "起動コマンドを送信しました。CLI の出力はターミナルで確認できます。",
-    "account": "アカウント",
-    "selectAccount": "アカウントを選択",
-    "chooseDirectory": "フォルダーを選択",
-    "homeDirectory": "ホームフォルダー",
-    "instances": "CLI インスタンス",
-    "newInstance": "インスタンスを追加",
-    "editInstance": "インスタンスを編集",
-    "noInstances": "保存済みのインスタンスはありません。",
-    "removeConfirmation": "このインスタンスを削除しますか？CLI の設定と履歴はディスクに残ります。",
     "errors": {
       "cliCheckFailed": "CodeBuddy CLI の有無を確認できませんでした。",
       "accountMissing": "保存済みのアカウントが見つかりません。",
@@ -7535,154 +6756,18 @@
       "terminalUnsupported": "一般設定で対応するターミナルを選択してください。macOS では Terminal、iTerm2、Ghostty が使えます。"
     }
   },
-  "codebuddyCn": {
-    "title": "CodeBuddy CNアカウント管理",
-    "noAccounts": "CodeBuddy CN アカウントがありません",
-    "addAccount": "CodeBuddy CN アカウントを追加",
-    "search": "CodeBuddy CN アカウントを検索...",
-    "oauthDesc": "下のボタンをクリックすると、ブラウザで CodeBuddy CN の認証ページを開きます。",
-    "tokenDesc": "CodeBuddy CN の access token を貼り付けてください：",
-    "flowNotice": {
-      "title": "CodeBuddy CN アカウント管理ガイド（クリックで展開/折りたたみ）",
-      "desc": "アカウント切り替えには、CodeBuddy CN のローカル認証ストレージを読み取り、システム資格情報サービスで復号・再暗号化する必要があります。データはローカルでのみ処理されます。",
-      "permission": "権限範囲：CodeBuddy CN 認証データベース（state.vscdb）を読み取り、システム資格情報機能（macOS Keychain / Windows DPAPI / Linux Secret Service）を呼び出して復号・書き戻しを行います。",
-      "network": "ネットワーク範囲：OAuth ログインと Token 更新では codebuddy.cn / copilot.tencent.com へのリクエストが必要で、クォータ照会では課金 API を呼び出します。ローカルの鍵や認証情報はアップロードされません。"
-    },
-    "import": {
-      "localDesc": "ローカルの CodeBuddy CN クライアントまたは JSON ファイルからアカウントデータを取り込めます。",
-      "localClient": "ローカルの CodeBuddy CN から取り込む"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "CodeBuddy CN のマルチインスタンスは macOS、Windows、Linux のみ対応しています。"
-      }
-    },
-    "syncFailed": "同期に失敗: {{error}}",
-    "syncSuccess": "{{count}} 件のアカウントを WorkBuddy に同期しました",
-    "syncToWorkbuddy": "WorkBuddyに同期"
-  },
-  "workbuddyAi": {
-    "search": "WorkBuddy AI アカウントを検索",
-    "noAccounts": "WorkBuddy AI アカウントがありません",
-    "addAccount": "WorkBuddy AI アカウントを追加",
-    "oauthDesc": "ブラウザーで WorkBuddy AI の認証ページを開きます。",
-    "tokenDesc": "WorkBuddy AI のアクセストークンまたはエクスポートした JSON を貼り付けます。",
-    "importDesc": "端末のアプリまたは JSON から読み込みます。",
-    "importClient": "WorkBuddy AI から読み込む",
-    "flowNotice": {
-      "title": "WorkBuddy AI アカウントについて",
-      "desc": "切り替えると端末のログインファイルを更新し、国際版を起動します。",
-      "permission": "読み書きするのは国際版のログインファイルです。既存の暗号化項目には公式アプリの暗号化機能を使います。",
-      "network": "認証、トークン更新、クレジット照会は WorkBuddy AI に接続します。ログインファイルと暗号化情報は端末内に残ります。"
-    },
-    "oauthFeature": {
-      "title": "WorkBuddy AI にログイン",
-      "signIn": "ブラウザーで WorkBuddy AI にログインします。",
-      "switch": "認証後、一覧から国際版のアカウントを切り替えられます。",
-      "credits": "残りのクレジットはアカウントカードで確認できます。"
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "このパスは Node ランタイム（{{path}}）を指しています。WorkBuddy.exe を選択してください。",
       "keyProcessFailed": "WorkBuddy の公式キーを読み込めなかったため、ログイン情報の上書きを中止しました。設定でクライアントのパス（{{path}}）を確認し、正しければ更新を確認してください。"
     },
-    "desktopEdition": "WorkBuddy（中国版）",
     "credits": {
-      "planBase": "プラン基本クレジット",
-      "planBonus": "プラン特典クレジット",
-      "benefit": "プラットフォーム報酬",
-      "addon": "購入クレジット",
-      "total": "残りクレジット合計",
-      "details": "クレジット明細",
-      "usedOf": "使用済み {{used}}/{{total}}",
-      "remainingPercent": "残り {{percent}}%",
-      "nearestExpiry": "直近の有効期限 {{time}}",
-      "nextRefresh": "次回更新 {{time}}",
-      "expiring": "まもなく期限切れのクレジットを含む",
-      "valid": "有効",
-      "expired": "期限切れ",
-      "expiresAt": "有効期限 {{time}}",
-      "expiryHours": "24時間以内に期限切れ",
-      "expiryDays": "3日以内に期限切れ",
-      "empty": "明細なし",
-      "loadFailed": "読み込めませんでした（{{error}}）",
-      "overview": "クレジット概要",
-      "remaining": "残り {{amount}}",
-      "loadMore": "さらに表示",
-      "usage": "消費明細",
-      "requestAndTime": "リクエストと時刻",
-      "creditUsed": "消費クレジット",
-      "model": "モデル",
-      "recentUsage": "最新の5件",
-      "viewMore": "もっと見る",
-      "expiringHintTitle": "期限切れ間近のクレジット詳細を見る",
-      "expiringSoon": "24時間以内 {{amount}}",
-      "expiringSoonTitle": "24時間以内に期限が切れるクレジット",
-      "expiringSoonSummary": "合計 {{amount}} · {{packageCount}} 件"
+      "total": "残りクレジット合計"
     },
-    "title": "WorkBuddyアカウント管理",
-    "noAccounts": "WorkBuddy アカウントがありません",
-    "addAccount": "WorkBuddy アカウントを追加",
-    "flowNotice": {
-      "title": "WorkBuddy アカウント管理ガイド（クリックで展開/折りたたみ）",
-      "desc": "アカウント切り替えでは、最新の WorkBuddy 公式クライアントの形式に従ってローカルのログインファイルを書き込みます。ローカルインポートも同じファイルを読み取ります。データはローカルでのみ処理されます。",
-      "permission": "権限範囲：ローカルインポートとアカウント切り替えのために WorkBuddy のログインファイル（CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info）を読み書きします。旧 state.vscdb は読み取りも変更もしません。",
-      "network": "OAuth ログインとトークン更新では WorkBuddy に接続します。残高と明細の取得には、アカウントのトークンを使って課金サービスに接続します。ログインファイルとシステムキーは端末内に保存されます。 モデル確認では選択モデルとテストメッセージを WorkBuddy の会話サービスとセッション接続先に送り、返信を読み取ります。"
-    },
-    "nickname": "ニックネーム",
-    "enterprise": "企業",
-    "usage": "使用状況",
-    "creditsBalance": "クレジット残高",
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "詳細を見る",
-    "usageDetailTitle": "利用状態の詳細",
-    "oauthWaiting": "認証完了を待機中...",
-    "oauthDesc": "下のボタンをクリックすると、ブラウザで WorkBuddy の認証ページを開きます。",
-    "oauthDescWebview": "下のボタンをクリックすると、内蔵 WebView で WorkBuddy の認証ページを開きます。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE ログイン情報のみを認証",
-        "item1": "ブラウザで OAuth を完了すると、アカウントを追加して IDE 切り替えに利用できます。",
-        "item2": "認証後にクレジット残高を自動で照会します。",
-        "item3": "アカウントカードに残高の概要が表示されます。明細では付与履歴と有効期限を確認できます。"
-      }
-    },
-    "oauthWebviewTab": "WebView 認証",
-    "oauthOpenWebview": "WebView で開く",
-    "oauthOpenWebviewIncognito": "シークレット WebView で開く",
-    "oauthOpenWebviewFailed": "WebView を開けませんでした：{{error}}",
-    "oauthOpenBrowserFallback": "ブラウザで開く（代替）",
-    "oauthOpenBrowserFailed": "ブラウザを開けませんでした：{{error}}",
-    "oauthWebviewProgressHint": "WebView 上部に横向きのステップバーを表示し、停止した段階を特定しやすくします。",
-    "oauthFlow": {
-      "prepare": "認証リンクを準備",
-      "authorize": "認証リンクを開いて承認",
-      "bind": "認証結果をポーリングしてアカウントに紐付け",
-      "retryPrepare": "認証リンクを再生成",
-      "retryAuthorize": "認証リンクを再要求",
-      "retryBind": "認証ポーリングを再試行",
-      "error": "フローエラー：{{error}}"
-    },
-    "tokenDesc": "WorkBuddy の access token を貼り付けてください：",
-    "jsonDesc": "WorkBuddy アカウントを含む JSON ファイルを選択してください：",
-    "import": {
-      "localDesc": "ローカルの WorkBuddy クライアントまたは JSON ファイルからアカウントデータを取り込めます。",
-      "localClient": "ローカルの WorkBuddy から取り込む"
-    },
-    "search": "WorkBuddy アカウントを検索...",
     "quotaQuery": {
-      "failedRefreshCompact": "クォータ更新失敗",
-      "sectionTitle": "クォータ照会",
-      "empty": "まだクォータ照会情報が紐付けられていません",
       "packageUnknown": "プラン情報不明",
-      "quotaLabel": "残りクォータ",
       "updatedAt": "最終照会：{{time}}",
-      "cycleRange": "期間：{{start}} - {{end}}",
-      "cycleUnknown": "期間情報なし",
       "expireAt": "有効期限：{{time}}",
-      "expireUnknown": "有効期限：なし",
       "packageTitle": {
         "base": "基本体験パッケージ",
         "activity": "アクティビティ特典パッケージ"
@@ -7691,154 +6776,11 @@
     "extraCredit": {
       "title": "追加クレジット"
     },
-    "oauthUrlInputPlaceholder": "認証 URL を手動入力できます",
-    "oauthInvalidUrl": "認証 URL の形式が正しくありません。完全な URL を入力してください。",
-    "oauthGotoWebview": "開いている WebView を入力 URL に移動",
-    "oauthGotoWebviewSuccess": "WebView に入力 URL への移動を要求しました。",
-    "oauthGotoWebviewFailed": "WebView の移動に失敗しました：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "この WebView 内で移動する URL を入力",
-    "oauthWebviewInlineGo": "移動",
-    "oauthSuccessClosePrompt": "アカウントの追加が完了しました。今すぐこの WebView を閉じますか？\n「WebView を閉じる」を選ぶとすぐ閉じ、「後で」を選ぶと開いたままにします。",
-    "oauthSuccessCloseTitle": "アカウント追加完了",
-    "oauthSuccessCloseNowLabel": "WebView を閉じる",
-    "oauthSuccessCloseLaterLabel": "後で",
-    "oauthSuccessCloseNowStatus": "✅ アカウント追加が完了しました。ウィンドウを閉じます...",
-    "oauthSuccessCloseLaterStatus": "✅ アカウント追加が完了しました。この WebView は開いたままです。",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 認証リンクを準備",
-        "authorize": "2 認証リンクを開いて承認",
-        "bind": "3 認証結果をポーリングしてアカウントに紐付け",
-        "complete": "5 完了（手動で閉じる）"
-      },
-      "status": {
-        "loginConfirm": "このページでサインインと認可を完了してください。"
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "WorkBuddy のマルチインスタンスは macOS、Windows、Linux のみ対応しています。"
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
-    "checkin": {
-      "title": "デイリーチェックイン",
-      "modalTitle": "デイリーチェックイン",
-      "status": "チェックイン状態",
-      "checkedIn": "チェックイン済み",
-      "notCheckedIn": "未チェックイン",
-      "button": "チェックイン",
-      "button.loading": "チェックイン中...",
-      "done": "完了",
-      "success": "チェックイン成功！{{days}}日連続",
-      "failure": "チェックイン失敗: {{message}}",
-      "failure.network": "ネットワークエラーです。しばらくしてから再試行してください",
-      "lastCheckin": "最終チェックイン: {{time}}",
-      "streak": "{{days}}日連続",
-      "reward": "報酬: {{reward}}",
-      "refreshStatus": "更新",
-      "checkAll": "一括チェックイン",
-      "noAccounts": "アカウントがありません",
-      "querying": "読み込み中...",
-      "streakDays": "{{days}}日",
-      "streakRewardCountdown": "ボーナス報酬まであと{{days}}日",
-      "streakRewardToday": "本日はボーナス報酬を受け取れます！",
-      "recentDates": "最近: ",
-      "claimed": "受取済み",
-      "queryFailed": "照会失敗",
-      "retry": "再試行",
-      "inactive": "利用不可",
-      "inactiveHint": "このアカウントではチェックインが無効です",
-      "autoCheckinSettings": "自動チェックイン設定",
-      "autoCheckinLabel": "自動チェックイン",
-      "autoCheckinOff": "自動チェックインオフ",
-      "autoCheckinEnabledHint": "自動チェックイン有効：{{start}} から {{end}} の間にランダムチェックイン",
-      "autoCheckinDisabledHint": "自動チェックイン無効",
-      "enableAutoCheckin": "自動チェックインを有効化",
-      "enableAutoCheckinDesc": "指定された時間帯内で毎日ランダムにチェックインします",
-      "randomTimeRange": "ランダムチェックイン時間帯",
-      "startTime": "開始時間",
-      "endTime": "終了時間",
-      "timeRangeHint": "バックグラウンドチェックインを完了するため、この時間帯から毎日ランダムな時間を自動選択します。",
-      "errors": "エラー",
-      "totalCredits": "{{credits}} ポイント",
-      "timeRangeError": "開始時間は終了時間より後にできません"
-    },
-    "modelProbe": {
-      "results": "テスト結果",
-      "reply": "モデルの応答",
-      "backToSetup": "設定に戻る",
-      "catalogUnavailable": "モデル一覧を読み込めませんでした。",
-      "scopeAll": "すべて（{{count}}）",
-      "scopeSelected": "選択済み（{{count}}）",
-      "scopeCurrent": "現在のアカウント",
-      "title": "モデル確認",
-      "hint": "短いメッセージを送信して返信を確認します。少量の利用枠を消費します。テスト会話は既定で削除されます。",
-      "account": "アカウント",
-      "model": "モデル",
-      "catalog": "モデルを選択",
-      "modelPlaceholder": "モデル ID を入力",
-      "catalog_loading": "モデルを取得中…",
-      "catalog_loaded": "モデルを選ぶか ID を入力してください。",
-      "catalog_error": "モデルを取得できません。ID を入力して再試行できます。",
-      "keep": "テスト会話を残す",
-      "run": "確認開始",
-      "running": "確認中…",
-      "failed": "確認に失敗",
-      "status_available": "利用可能",
-      "status_rate_limited": "制限中",
-      "status_error": "要求失敗",
-      "status_unknown": "未確認",
-      "deleted": "テスト会話を削除しました",
-      "retained": "テスト会話を保存しました",
-      "cleanupFailed": "会話を削除できません。後で手動削除できます。",
-      "protocolFailure": "プロトコルの確認が未完了です。再試行するか認証を確認してください。",
-      "open": "モデルを確認"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} は {{time}} に利用可能になりました",
-      "until": "{{model}} の前回確認は制限中、解除 {{time}}",
-      "unavailable": "{{model}} の前回確認は制限中",
-      "failed": "{{model}} の前回確認に失敗",
-      "logUntil": "{{model}} クライアントログで制限検出、リセット {{time}}",
-      "logUnknownUntil": "クライアントログでレート制限を検出、リセット {{time}}",
-      "logHits": "ログ一致 {{count}} 回"
-    },
-    "exposeToCodex": {
-      "title": "WorkBuddy トークンをコピーせずに Native Rust ゲートウェイ経由で接続します",
-      "textOnlyTitle": "従来の Native ACP はテキストのみ対応しています。ファイルの読み書きやコマンドの実行には「Codex ツールブリッジ」を使用してください。",
-      "textOnlyAction": "Codex に接続（テキストのみ）"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "この Key は WorkBuddy ネイティブツールブリッジによって管理されています。変更するには、この設定を取り消して、新しい設定を作成してください。",
-      "nativeRequired": "先に API サービスページで Native Rust サービスを作成し、有効にしてください。モードは自動で切り替わりません。",
-      "enterpriseUnsupported": "初期バージョンでは企業テナントを厳密に固定できないため、個人用の WorkBuddy ソースのみ対応しています。",
-      "revokedFilesPreserved": "専用 Key は失効済みです。設定ファイルが変更されているか、安全に削除できないため、変更されたファイルとセッションデータはすべて保持されています。ファイルを確認してから復元を再試行できます。",
-      "notOwned": "設定の所有権情報が専用 Key と一致しません。どの Key も変更していません。設定ディレクトリの所有権マーカーを確認してください。",
-      "profileChanged": "この独立設定は変更されています。プログラムが変更内容を上書きすることはありません。",
-      "selectionChanged": "モデルまたは推論強度が利用できなくなりました。一覧を再取得して選択し直してください。",
-      "sourceUnavailable": "この WorkBuddy ソースは利用できません。ログイン状態を確認してください。他のアカウントは試行しません。",
-      "operationFailed": "操作に失敗しました。WorkBuddy CLI がインストールされ、アカウントが有効であることを確認してから、一覧を再取得してください。",
-      "title": "WorkBuddy → Codex ネイティブツールブリッジ",
-      "scope": "ソースを固定した専用ローカル Key と独立した CODEX_HOME を作成します。ツールは Codex 自身が実行します。WorkBuddy トークンは Codex の設定に書き込まれず、既定のログインや API サービスのメイン Key も変更しません。",
-      "account": "WorkBuddy ソース",
-      "noSourceSelected": "利用できるソースがありません。作成済みの設定は引き続き管理できます",
-      "model": "CLI の現在利用可能なモデル",
-      "readCatalog": "最新の一覧を取得してください",
-      "effort": "推論強度",
-      "metadataOnly": "一覧の取得では CLI の初期化のみを行い、モデルへのプロンプトは送信しません。作成前にモデルと推論強度を再検証し、ソースが無効な場合は他のアカウントへ切り替えず、直ちにエラーを表示します。HTTP Responses のみ対応しています。独立設定ではウェブ検索（web_search）が無効になっており、画像、その他のホスト型ツール、compact、WebSocket は利用できません。",
-      "refreshCatalog": "一覧を再取得",
-      "managedProfile": "作成済みの独立設定",
-      "profileSource": "ソース：",
-      "profileSourceMissing": "ソースは削除されています。専用 Key の失効と独立設定の復元は引き続き実行できます。",
-      "profileSourceUnavailable": "ソースは現在利用できません。失効と復元は、ソースのログイン状態に関係なく実行できます。",
-      "launchHelp": "ターミナルでプロジェクトのディレクトリに移動し、次のコマンドを実行してください。この設定は今回の Codex 起動にのみ使用されます。",
-      "retryRestore": "復元を再試行（Key は失効済み）",
-      "restore": "専用 Key を失効させ、この設定を復元",
-      "create": "専用 Key と独立設定を作成",
-      "open": "Codex ツールブリッジ"
+      "managedKeyRotation": "この Key は WorkBuddy ネイティブツールブリッジによって管理されています。変更するには、この設定を取り消して、新しい設定を作成してください。"
     }
   },
   "minimaxCode": {
@@ -7848,214 +6790,13 @@
       "credentialsChanged": "MiniMax Code の認証情報が更新されました。再試行してください。",
       "missingAccessToken": "MiniMax Code は更新時にアクセストークンを返しませんでした。"
     },
-    "title": "MiniMax Codeアカウント管理",
-    "noAccounts": "MiniMax Code アカウントがありません",
-    "addAccount": "MiniMax Code アカウントを追加",
-    "flowNotice": {
-      "title": "MiniMax Code アカウント管理ガイド（クリックで展開/折りたたみ）",
-      "desc": "MiniMax Code のローカルログインとアカウント切り替えを管理します。",
-      "permission": "MiniMax Code の公式ログインファイルを読み書きします。各インスタンスは独立したデータフォルダを使用します。",
-      "network": "認証・アカウント・プラン・クレジット情報は MiniMax 公式 API にのみ問い合わせます。ローカルのログインファイルは送信しません。"
-    },
-    "nickname": "ニックネーム",
-    "enterprise": "企業",
-    "usage": "使用状況",
-    "creditsBalance": "クレジット残高",
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "詳細を見る",
-    "usageDetailTitle": "利用状態の詳細",
-    "oauthWaiting": "認証完了を待機中...",
-    "oauthDesc": "下のボタンをクリックすると、ブラウザで MiniMax Code の認証ページを開きます。",
-    "oauthDescWebview": "下のボタンをクリックすると、内蔵 WebView で MiniMax Code の認証ページを開きます。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE ログイン情報のみを認証",
-        "item1": "ブラウザで OAuth を完了すると、アカウントを追加して IDE 切り替えに利用できます。",
-        "item2": "クレジット残高",
-        "item3": "購入クレジット · 特典クレジット"
-      }
-    },
-    "oauthWebviewTab": "WebView 認証",
-    "oauthOpenWebview": "WebView で開く",
-    "oauthOpenWebviewIncognito": "シークレット WebView で開く",
-    "oauthOpenWebviewFailed": "WebView を開けませんでした：{{error}}",
-    "oauthOpenBrowserFallback": "ブラウザで開く（代替）",
-    "oauthOpenBrowserFailed": "ブラウザを開けませんでした：{{error}}",
-    "oauthWebviewProgressHint": "WebView 上部に横向きのステップバーを表示し、停止した段階を特定しやすくします。",
-    "oauthFlow": {
-      "prepare": "認証リンクを準備",
-      "authorize": "認証リンクを開いて承認",
-      "bind": "認証結果をポーリングしてアカウントに紐付け",
-      "retryPrepare": "認証リンクを再生成",
-      "retryAuthorize": "認証リンクを再要求",
-      "retryBind": "認証ポーリングを再試行",
-      "error": "フローエラー：{{error}}"
-    },
-    "tokenDesc": "MiniMax Code の access token を貼り付けてください：",
-    "jsonDesc": "MiniMax Code アカウントを含む JSON ファイルを選択してください：",
-    "import": {
-      "localDesc": "ローカルの MiniMax Code クライアントまたは JSON ファイルからアカウントデータを取り込めます。",
-      "localClient": "ローカルの MiniMax Code から取り込む"
-    },
-    "search": "MiniMax Code アカウントを検索...",
     "quotaQuery": {
-      "failedRefreshCompact": "クォータ更新失敗",
-      "sectionTitle": "クォータ照会",
-      "empty": "まだクォータ照会情報が紐付けられていません",
       "packageUnknown": "プラン情報不明",
-      "quotaLabel": "残りクォータ",
       "updatedAt": "最終照会：{{time}}",
-      "cycleRange": "期間：{{start}} - {{end}}",
-      "cycleUnknown": "期間情報なし",
-      "expireAt": "有効期限：{{time}}",
-      "expireUnknown": "有効期限：なし",
-      "packageTitle": {
-        "base": "基本体験パッケージ",
-        "activity": "アクティビティ特典パッケージ"
-      }
-    },
-    "extraCredit": {
-      "title": "追加クレジット"
-    },
-    "oauthUrlInputPlaceholder": "認証 URL を手動入力できます",
-    "oauthInvalidUrl": "認証 URL の形式が正しくありません。完全な URL を入力してください。",
-    "oauthGotoWebview": "開いている WebView を入力 URL に移動",
-    "oauthGotoWebviewSuccess": "WebView に入力 URL への移動を要求しました。",
-    "oauthGotoWebviewFailed": "WebView の移動に失敗しました：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "この WebView 内で移動する URL を入力",
-    "oauthWebviewInlineGo": "移動",
-    "oauthSuccessClosePrompt": "アカウントの追加が完了しました。今すぐこの WebView を閉じますか？\n「WebView を閉じる」を選ぶとすぐ閉じ、「後で」を選ぶと開いたままにします。",
-    "oauthSuccessCloseTitle": "アカウント追加完了",
-    "oauthSuccessCloseNowLabel": "WebView を閉じる",
-    "oauthSuccessCloseLaterLabel": "後で",
-    "oauthSuccessCloseNowStatus": "✅ アカウント追加が完了しました。ウィンドウを閉じます...",
-    "oauthSuccessCloseLaterStatus": "✅ アカウント追加が完了しました。この WebView は開いたままです。",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 認証リンクを準備",
-        "authorize": "2 認証リンクを開いて承認",
-        "bind": "3 認証結果をポーリングしてアカウントに紐付け",
-        "complete": "5 完了（手動で閉じる）"
-      },
-      "status": {
-        "loginConfirm": "このページでサインインと認可を完了してください。"
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "MiniMax Code のマルチインスタンスは macOS、Windows、Linux のみ対応しています。"
-      }
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "M Plan 未加入",
-      "purchased": "購入クレジット",
-      "gifted": "特典クレジット"
-    },
-    "checkin": {
-      "title": "デイリーチェックイン",
-      "modalTitle": "デイリーチェックイン",
-      "status": "チェックイン状態",
-      "checkedIn": "チェックイン済み",
-      "notCheckedIn": "未チェックイン",
-      "button": "チェックイン",
-      "button.loading": "チェックイン中...",
-      "done": "完了",
-      "success": "チェックイン成功！{{days}}日連続",
-      "failure": "チェックイン失敗: {{message}}",
-      "failure.network": "ネットワークエラーです。しばらくしてから再試行してください",
-      "lastCheckin": "最終チェックイン: {{time}}",
-      "streak": "{{days}}日連続",
-      "reward": "報酬: {{reward}}",
-      "refreshStatus": "更新",
-      "checkAll": "一括チェックイン",
-      "noAccounts": "アカウントがありません",
-      "querying": "読み込み中...",
-      "streakDays": "{{days}}日",
-      "streakRewardCountdown": "ボーナス報酬まであと{{days}}日",
-      "streakRewardToday": "本日はボーナス報酬を受け取れます！",
-      "recentDates": "最近: ",
-      "claimed": "受取済み",
-      "queryFailed": "照会失敗",
-      "retry": "再試行",
-      "inactive": "利用不可",
-      "inactiveHint": "このアカウントではチェックインが無効です",
-      "autoCheckinSettings": "自動チェックイン設定",
-      "autoCheckinLabel": "自動チェックイン",
-      "autoCheckinOff": "自動チェックインオフ",
-      "autoCheckinEnabledHint": "自動チェックイン有効：{{start}} から {{end}} の間にランダムチェックイン",
-      "autoCheckinDisabledHint": "自動チェックイン無効",
-      "enableAutoCheckin": "自動チェックインを有効化",
-      "enableAutoCheckinDesc": "指定された時間帯内で毎日ランダムにチェックインします",
-      "randomTimeRange": "ランダムチェックイン時間帯",
-      "startTime": "開始時間",
-      "endTime": "終了時間",
-      "timeRangeHint": "バックグラウンドチェックインを完了するため、この時間帯から毎日ランダムな時間を自動選択します。",
-      "timeRangeError": "開始時間は終了時間より後にできません"
-    },
-    "placeholder": "MiniMax Code アカウント管理は近日公開予定です。"
-  },
-  "zcode": {
-    "search": "ZCode アカウントを検索...",
-    "flowNotice": {
-      "title": "ZCode アカウント管理について",
-      "desc": "Cockpit は ZCode の暗号化されたローカル認証情報を読み書きし、実際のアカウント切替とインスタンス連携に使用します。",
-      "permission": "ローカル範囲：~/.zcode/v2/credentials.json と管理対象インスタンスのディレクトリ。",
-      "network": "ネットワーク範囲：OAuth、ユーザー情報、サブスクリプション、クォータ API。アカウントを Cockpit サービスへ送信しません。"
-    },
-    "empty": "ZCode アカウントはありません",
-    "addAccount": "ZCode アカウントを追加",
-    "oauth": {
-      "desc": "ZCode を終了し、Cockpit の認証ウィンドウでログインしてください。コールバックは Cockpit が直接受信します。",
-      "title": "ZCode OAuth 認証",
-      "item1": "Z.ai と BigModel の公式ログインに対応。",
-      "item2": "認証後にアカウントを保存し、プランとモデルクォータを更新。",
-      "item3": "標準クライアントの切替と複数インスタンスの連携に使用可能。",
-      "urlPlaceholder": "ZCode OAuth 認証 URL",
-      "waiting": "ZCode OAuth コールバックを待機中...",
-      "openWindow": "認証ウィンドウを開く",
-      "provider": "ログインサービス",
-      "success": "ZCode OAuth ログインに成功しました"
-    },
-    "token": {
-      "desc": "Cockpit からエクスポートした ZCode アカウント JSON を貼り付けます。"
-    },
-    "apiKey": {
-      "tab": "API キー",
-      "desc": "Z.ai または BigModel の公式 API キーを追加します。アカウント切り替えや管理対象インスタンスでは、それぞれの config.json に書き込みます。",
-      "placeholder": "API キーを貼り付け",
-      "add": "API キーを追加",
-      "provider": "API キーサービス"
-    },
-    "import": {
-      "localDesc": "ローカルの暗号化された ZCode 認証情報または JSON ファイルからインポートします。",
-      "localClient": "ローカル ZCode からインポート"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "エラー",
-    "usageViewDetail": "詳細",
-    "usageDetailTitle": "使用状況の詳細",
-    "usage": "使用状況",
-    "quota": {
-      "models": "モデルクォータ",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "更新：{{time}}",
       "expireAt": "有効期限：{{time}}"
     },
-    "quotaQuery": {
-      "failedRefreshCompact": "クォータ取得失敗",
-      "empty": "クォータデータなし",
-      "sectionTitle": "クォータ"
-    },
-    "instances": {
-      "unsupported": "ZCode の複数インスタンスは macOS、Windows、Linux のみ対応しています。"
-    },
-    "exposeToCodex": {
-      "startPlan": "ZCode の利用枠を更新して、個人用 Z.ai Start Plan が有効か確認してください。",
-      "projectKey": "プロジェクトキーを使って BigModel API Key アカウントを接続してください。",
-      "signIn": "ZCode に再ログインしてから再試行してください。",
-      "title": "ZCode の API キーや OAuth トークンを Codex の設定にコピーせずに、Native Rust ゲートウェイ経由で接続します"
+    "quota": {
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "logViewer": {
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Grok の請求サービスから使用枠のデータが返されませんでした。後で再試行してください。",
-    "search": "Grok CLI アカウントを検索...",
-    "flowNotice": {
-      "title": "Grok CLI アカウント管理",
-      "desc": "通常は個別の GROK_HOME を使用します。公式ログイン同期を有効にすると、デフォルトインスタンスの OAuth 切替時に公式の ~/.grok/auth.json へ書き込み、追加インスタンスは分離されたままです。",
-      "permission": "ローカル範囲: 既定の ~/.grok/auth.json はインポート時に読み取れます。書き込みは同期が有効なデフォルトインスタンスの OAuth 切替時のみで、API Key は公式ログインを上書きしません。",
-      "network": "ネットワーク範囲: OAuth 認証、認証情報の更新、アカウント使用量の照会。認証情報を Cockpit サービスへアップロードすることはありません。"
-    },
-    "empty": "Grok CLI アカウントはありません",
-    "addAccount": "Grok CLI アカウントを追加",
-    "oauth": {
-      "desc": "xAI の認証ページを開いてデバイスコードを入力します。完了後、アカウントは自動保存されます。",
-      "title": "Grok デバイス OAuth",
-      "item1": "ローカルのコールバックポートを使わず、Grok CLI 公式のデバイスフローを使用します。",
-      "item2": "認証後に個別の GROK_HOME を保存し、認証情報の有効性を維持します。",
-      "item3": "既定 CLI の切り替えや、相互に分離された複数インスタンスで使用できます。",
-      "urlPlaceholder": "Grok OAuth 認証 URL",
-      "waiting": "Grok OAuth 認証を待機中...",
-      "openWindow": "認証ページを開く",
-      "success": "Grok OAuth ログインに成功しました"
-    },
-    "import": {
-      "pasteTab": "JSON を貼り付け",
-      "pasteDesc": "公式 Grok CLI の auth.json、または本アプリが書き出した完全なアカウント JSON（再インポート可）を貼り付けます。資格情報はローカルのみ。",
-      "pastePlaceholder": "Grok アカウントの JSON を貼り付け",
-      "pasteAction": "JSON をインポート",
-      "localDesc": "既定の ~/.grok/auth.json から取り込みます。公式 auth.json または本アプリの完全エクスポート JSON も選択できます。",
-      "localClient": "ローカルの Grok CLI からインポート",
-      "apiKeyTab": "APIキー",
-      "apiKeyDesc": "xAI API キー（公式 XAI_API_KEY / xai-…）を貼り付けます。CLI 起動時にアカウント専用 GROK_HOME 経由で注入し、公式 OAuth ログインは上書きしません。",
-      "apiKeyPlaceholder": "xai- で始まるキー",
-      "apiKeyAction": "API Key を追加",
-      "apiMode": "API の種類",
-      "apiModeOfficial": "xAI 公式",
-      "apiModeCustom": "サードパーティ",
-      "customApiDesc": "OpenAI 互換の Base URL、モデル ID、API キーを設定します。起動時にアカウント専用の config.toml を書き込み、キーはその CLI プロセスにだけ注入します。",
-      "customApiKeyPlaceholder": "サードパーティ API キーを貼り付け",
-      "apiBaseUrl": "接続先 URL",
-      "apiBaseUrlPlaceholder": "例: https://api.example.com/v1",
-      "apiModel": "モデル ID",
-      "apiModelPlaceholder": "例: grok-4.1-fast",
-      "apiFieldRequired": "{{field}}を入力してください",
-      "apiBaseUrlInvalid": "認証情報、クエリパラメータ、フラグメントを含まない完全な http:// または https:// URL を入力してください"
-    },
-    "instances": {
-      "accountHomeReady": "分離フォルダーの準備ができました：{{email}}",
-      "installLaunchHint": "以下の公式コマンドをターミナルで実行してください。インストール後にもう一度「ターミナルで実行」を選択してください。",
-      "unsupported": "Grok CLI の複数インスタンスは macOS、Windows、Linux のみ対応しています。",
-      "launchDialogTitle": "インスタンスを起動",
-      "launchHint": "コマンドをコピーして手動実行するか、ターミナルで直接実行できます。",
-      "runInTerminal": "ターミナルで実行",
-      "cliReady": "検出済み",
-      "cliMissingShort": "未検出",
-      "cliPathInvalid": "設定された Grok CLI のパスが無効です：{{path}}",
-      "saveAndRetry": "保存して再試行",
-      "installCommand": "公式インストールコマンド",
-      "installHint": "ターミナルで次の公式コマンドを実行し、インストール完了後に更新してください。",
-      "selectWorkingDir": "Grok CLI の作業ディレクトリを選択",
-      "workingDirAccountHint": "作業ディレクトリはこのアカウントに紐づき、次回起動時に復元されます。",
-      "launchCommandPlaceholder": "作業ディレクトリを選択または確認すると起動コマンドを生成します",
-      "reauthLaunchHint": "アカウント認証の有効期限が切れました。再認証します。以下の起動コマンドは引き続き使用できます。"
-    },
-    "switch": {
-      "success": "アカウントを切り替えました"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "詳細を表示",
-    "usageDetailTitle": "使用量の詳細",
-    "usage": "使用量",
     "quotaQuery": {
-      "failedRefreshCompact": "クォータの照会に失敗しました",
-      "empty": "クォータデータがありません",
-      "sectionTitle": "クォータ"
+      "empty": "クォータデータがありません"
     },
     "quota": {
-      "cliUnavailable": "CLI の使用量を取得できません",
       "weekly": "週間使用量",
       "monthly": "月間使用量",
       "onDemand": "従量使用量",
       "balance": "残高とクレジット",
       "included": "プラン内使用量",
-      "promotional": "キャンペーン枠",
       "frequent": "高頻度タスク",
-      "occasional": "通常タスク",
-      "resetAt": "{{label}} リセット：{{time}}",
-      "empty": "枠なし",
-      "apiKeyUnsupported": "API Key アカウントにプラン枠はありません"
-    },
-    "quotaAlert": {
-      "hint": "現在のアカウントのいずれかのクォータ項目がしきい値を下回った場合、ネイティブ通知を送信し、アプリにクイック切り替え操作を表示します。",
-      "thresholdDesc": "いずれかのクォータ項目がこの割合を下回ったときに警告します",
-      "items": "対象クォータ項目",
-      "unknownItem": "不明なクォータ項目"
+      "occasional": "通常タスク"
     }
   },
   "claude": {

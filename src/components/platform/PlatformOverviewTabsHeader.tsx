@@ -1,19 +1,8 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen, Globe2, Layers, MoreHorizontal, PanelTop, Server } from 'lucide-react';
-import { CopilotIcon } from '../icons/CopilotIcon';
 import { CodexIcon } from '../icons/CodexIcon';
 import { ClaudeIcon } from '../icons/ClaudeIcon';
-import { WindsurfIcon } from '../icons/WindsurfIcon';
-import { KiroIcon } from '../icons/KiroIcon';
-import { CursorIcon } from '../icons/CursorIcon';
-import { GrokIcon } from '../icons/GrokIcon';
-import { CodebuddyIcon } from '../icons/CodebuddyIcon';
-import { QoderIcon } from '../icons/QoderIcon';
-import { TraeCnIcon, TraeIcon, TraeSoloCnIcon, TraeSoloIcon } from '../icons/TraeIcon';
-import { WorkbuddyIcon } from '../icons/WorkbuddyIcon';
-import { MinimaxCodeIcon } from '../icons/MinimaxCodeIcon';
-import { ZcodeIcon } from '../icons/ZcodeIcon';
 import { ManualHelpIconButton } from '../ManualHelpIconButton';
 import { PlatformId } from '../../types/platform';
 import {
@@ -35,24 +24,7 @@ export type PlatformOverviewTab =
   | 'top-layout';
 export type PlatformOverviewHeaderId =
   | 'codex'
-  | 'claude'
-  | 'github-copilot'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'grok'
-  | 'codebuddy'
-  | 'codebuddy_cn'
-  | 'qoder'
-  | 'qoder_cn'
-  | 'zcode'
-  | 'trae'
-  | 'trae_solo'
-  | 'trae_cn'
-  | 'trae_solo_cn'
-  | 'workbuddy'
-  | 'workbuddy_ai'
-  | 'minimaxcode';
+  | 'claude';
 
 interface PlatformOverviewTabsHeaderProps<T extends string> {
   platform: PlatformOverviewHeaderId;
@@ -82,74 +54,6 @@ const CONFIGS: Record<PlatformOverviewHeaderId, PlatformOverviewConfig> = {
   claude: {
     platformLabel: 'Claude',
     overviewIcon: <ClaudeIcon className="tab-icon" />,
-  },
-  'github-copilot': {
-    platformLabel: 'GitHub Copilot',
-    overviewIcon: <CopilotIcon className="tab-icon" size={16} />,
-  },
-  windsurf: {
-    platformLabel: 'Devin',
-    overviewIcon: <WindsurfIcon className="tab-icon" />,
-  },
-  kiro: {
-    platformLabel: 'Kiro',
-    overviewIcon: <KiroIcon className="tab-icon" />,
-  },
-  cursor: {
-    platformLabel: 'Cursor',
-    overviewIcon: <CursorIcon className="tab-icon" />,
-  },
-  grok: {
-    platformLabel: 'Grok CLI',
-    overviewIcon: <GrokIcon className="tab-icon" />,
-  },
-  codebuddy: {
-    platformLabel: 'CodeBuddy',
-    overviewIcon: <CodebuddyIcon className="tab-icon" />,
-  },
-  codebuddy_cn: {
-    platformLabel: 'CodeBuddy CN',
-    overviewIcon: <CodebuddyIcon className="tab-icon" />,
-  },
-  qoder: {
-    platformLabel: 'Qoder',
-    overviewIcon: <QoderIcon className="tab-icon" />,
-  },
-  qoder_cn: {
-    platformLabel: 'Qoder CN',
-    overviewIcon: <QoderIcon className="tab-icon" region="cn" />,
-  },
-  zcode: {
-    platformLabel: 'ZCode',
-    overviewIcon: <ZcodeIcon className="tab-icon" />,
-  },
-  trae: {
-    platformLabel: 'Trae',
-    overviewIcon: <TraeIcon className="tab-icon" />,
-  },
-  trae_solo: {
-    platformLabel: 'TraeWork',
-    overviewIcon: <TraeSoloIcon className="tab-icon" />,
-  },
-  trae_cn: {
-    platformLabel: 'Trae CN',
-    overviewIcon: <TraeCnIcon className="tab-icon" />,
-  },
-  trae_solo_cn: {
-    platformLabel: 'TraeWork CN',
-    overviewIcon: <TraeSoloCnIcon className="tab-icon" />,
-  },
-  workbuddy: {
-    platformLabel: 'WorkBuddy',
-    overviewIcon: <WorkbuddyIcon className="tab-icon" />,
-  },
-  workbuddy_ai: {
-    platformLabel: 'WorkBuddy AI',
-    overviewIcon: <WorkbuddyIcon className="tab-icon" />,
-  },
-  minimaxcode: {
-    platformLabel: 'MiniMax Code',
-    overviewIcon: <MinimaxCodeIcon className="tab-icon" />,
   },
 };
 

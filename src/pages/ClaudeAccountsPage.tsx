@@ -2703,7 +2703,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     oauthCompleting;
 
   return (
-    <div className="ghcp-accounts-page codex-accounts-page claude-accounts-page">
+    <div className="codex-accounts-page claude-accounts-page">
       <div className="page-top-strip">
         <div className="page-top-strip-left">
           <span className="page-top-strip-label">
@@ -2744,21 +2744,21 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         <ClaudeInstancesContent accountsForSelect={accountsForInstances} />
       ) : (
         <>
-          <div className={`ghcp-flow-notice ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} role="note">
+          <div className={`claude-flow-notice ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} role="note">
             <button
               type="button"
-              className="ghcp-flow-notice-toggle"
+              className="claude-flow-notice-toggle"
               onClick={() => setIsFlowNoticeCollapsed((prev) => !prev)}
             >
-              <div className="ghcp-flow-notice-title">
+              <div className="claude-flow-notice-title">
                 <CircleAlert size={16} />
                 <span>{t('claude.flowNotice.title', 'Claude 账号管理说明（点击展开/收起）')}</span>
               </div>
-              <ChevronDown size={16} className={`ghcp-flow-notice-arrow ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} />
+              <ChevronDown size={16} className={`claude-flow-notice-arrow ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} />
             </button>
             {!isFlowNoticeCollapsed && (
-              <div className="ghcp-flow-notice-body">
-                <div className="ghcp-flow-notice-desc">
+              <div className="claude-flow-notice-body">
+                <div className="claude-flow-notice-desc">
                   {t(
                     isDesktopSubPlatform ? 'claude.flowNotice.desktopDesc' : 'claude.flowNotice.cliDesc',
                     isDesktopSubPlatform
@@ -2766,7 +2766,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                       : '本工具可管理 Claude Code OAuth 与多供应商 API Key。OAuth 切号会写入本机 Claude Code 配置；API Key 会写入 Claude Code settings.json 的 env。',
                   )}
                 </div>
-                <ul className="ghcp-flow-notice-list">
+                <ul className="claude-flow-notice-list">
                   <li>
                     {t(
                     isDesktopSubPlatform ? 'claude.flowNotice.desktopPermission' : 'claude.flowNotice.cliPermission',
@@ -3141,7 +3141,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
 
       {showAddModal && (
         <div className="modal-overlay">
-          <div className="modal ghcp-add-modal platform-account-add-modal claude-add-modal" onClick={(event) => event.stopPropagation()}>
+          <div className="modal platform-account-add-modal claude-add-modal" onClick={(event) => event.stopPropagation()}>
             <div className="modal-header">
               <h2>
                 {t(

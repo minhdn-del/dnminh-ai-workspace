@@ -954,12 +954,6 @@ html[data-theme="dark"] .side-nav-classic-handle:hover {
   color: var(--text-muted);
 }
 
-.side-nav-group-icon {
-  border-radius: 6px;
-  object-fit: cover;
-  display: block;
-}
-
 .side-nav-more-sub-list {
   display: flex;
   flex-direction: column;

@@ -3,7 +3,6 @@ import type { PlatformId } from '../types/platform';
 const aliases: Partial<Record<PlatformId, string>> = {
   claude_manager: 'Claude Code Claude Desktop Anthropic',
   codex: 'OpenAI ChatGPT',
-  'github-copilot': 'GitHub Copilot',
 };
 
 function normalize(value: string): string {

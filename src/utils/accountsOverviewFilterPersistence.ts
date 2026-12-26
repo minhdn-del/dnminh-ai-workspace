@@ -19,22 +19,6 @@ const QUICK_SETTINGS_SCOPE_MAP: Record<string, string> = {
   antigravity: 'antigravity',
   codex: 'codex',
   claude: 'claude',
-  github_copilot: 'githubcopilot',
-  windsurf: 'windsurf',
-  kiro: 'kiro',
-  cursor: 'cursor',
-  grok: 'grok',
-  codebuddy: 'codebuddy',
-  codebuddy_cn: 'codebuddy_cn',
-  qoder: 'qoder',
-  qoder_cn: 'qoder_cn',
-  zcode: 'zcode',
-  trae: 'trae',
-  trae_solo: 'trae_solo',
-  trae_cn: 'trae_cn',
-  trae_solo_cn: 'trae_solo_cn',
-  workbuddy: 'workbuddy',
-  minimaxcode: 'minimaxcode',
 };
 
 function getEnabledStorageKey(scope: string): OverviewFilterFlagKey {

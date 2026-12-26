@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ALL_PLATFORM_IDS, RETIRED_PLATFORMS, retiredPlatform, type PlatformId } from "../src/types/platform.ts";
+import { ALL_PLATFORM_IDS, type PlatformId } from "../src/types/platform.ts";
 import {
   isPlatformDisabled,
   makePlatformEntryId,
@@ -11,25 +11,7 @@ import {
 } from "../src/stores/usePlatformLayoutStore.ts";
 
 // 应用设置中拥有独立配置分区的平台（与 PlatformSettingsSection 的调用点一致）
-const SETTINGS_PLATFORM_IDS: PlatformId[] = [
-  "antigravity",
-  "claude_manager",
-  "github-copilot",
-  "windsurf",
-  "kiro",
-  "codebuddy",
-  "codebuddy_cn",
-  "qoder",
-  "zcode",
-  "trae",
-  "trae_solo",
-  "trae_cn",
-  "trae_solo_cn",
-  "workbuddy",
-  "cursor",
-  "grok",
-  "codex",
-];
+const SETTINGS_PLATFORM_IDS: PlatformId[] = ["antigravity", "claude_manager", "codex"];
 
 function resetState() {
   usePlatformLayoutStore.setState({
@@ -53,12 +35,12 @@ test("hidden and disabled are independent", () => {
 test("disabling does not hide the platform entry", () => {
   resetState();
 
-  usePlatformLayoutStore.getState().setDisabledPlatform("cursor", true);
+  usePlatformLayoutStore.getState().setDisabledPlatform("claude_manager", true);
 
   const state = usePlatformLayoutStore.getState();
-  assert.equal(isPlatformDisabled("cursor"), true);
+  assert.equal(isPlatformDisabled("claude_manager"), true);
   assert.equal(
-    state.hiddenPlatformIds.includes("cursor"),
+    state.hiddenPlatformIds.includes("claude_manager"),
     false,
     "禁用不应把平台从布局中隐藏",
   );
@@ -75,14 +57,13 @@ test("toggling disabled twice restores the enabled state", () => {
   assert.equal(isPlatformDisabled("antigravity"), false);
 });
 
-test("retired platforms cannot be reactivated by a stored switch or a route alias", () => {
+test("a switch stored for a removed platform is ignored", () => {
   resetState();
-  assert.equal(RETIRED_PLATFORMS.length, 17);
-  for (const id of RETIRED_PLATFORMS) {
-    usePlatformLayoutStore.getState().setDisabledPlatform(id, false);
-    assert.equal(isPlatformDisabled(id), true, id);
-    assert.equal(retiredPlatform(id.replaceAll("_", "-")), true, id);
+  for (const id of ["windsurf", "github-copilot", "trae_solo_cn", "minimaxcode"]) {
+    usePlatformLayoutStore.getState().setDisabledPlatform(id as PlatformId, true);
+    assert.equal(isPlatformDisabled(id), false, id);
   }
+  assert.deepEqual(usePlatformLayoutStore.getState().disabledPlatformIds, []);
 });
 
 test("re-enabling a disabled platform only clears that platform", () => {
@@ -90,11 +71,11 @@ test("re-enabling a disabled platform only clears that platform", () => {
 
   const store = usePlatformLayoutStore.getState();
   store.setDisabledPlatform("codex", true);
-  usePlatformLayoutStore.getState().setDisabledPlatform("cursor", true);
+  usePlatformLayoutStore.getState().setDisabledPlatform("claude_manager", true);
   usePlatformLayoutStore.getState().setDisabledPlatform("codex", false);
 
   assert.equal(isPlatformDisabled("codex"), false);
-  assert.equal(isPlatformDisabled("cursor"), true);
+  assert.equal(isPlatformDisabled("claude_manager"), true);
 });
 
 // 应用设置中的平台分区需在禁用时隐藏：这里验证驱动该行为的订阅谓词，
@@ -111,7 +92,6 @@ test("disabled set reflects every platform having an App Settings section", () =
   for (const id of SETTINGS_PLATFORM_IDS) {
     assert.equal(disabled.has(id), true, `${id} 应被标记为禁用`);
   }
-  assert.equal(isPlatformDisabled("grok"), true);
 });
 
 // 回归：平台可能以「独立条目」或「分组子级」两种形态出现。
@@ -122,7 +102,7 @@ test("only supported platforms resolve to reachable layout entries", () => {
   const { orderedEntryIds, platformGroups } = usePlatformLayoutStore.getState();
   for (const id of ALL_PLATFORM_IDS) {
     const entry = resolveEntryIdForPlatform(id, platformGroups);
-    assert.equal(orderedEntryIds.includes(entry), !RETIRED_PLATFORMS.includes(id), `${id} → ${entry}`);
+    assert.ok(orderedEntryIds.includes(entry), `${id} → ${entry}`);
   }
   assert.equal(
     resolveEntryIdForPlatform("antigravity_ide", platformGroups),
@@ -135,15 +115,15 @@ test("only supported platforms resolve to reachable layout entries", () => {
 test("disabling via a prefixed entry id takes effect", () => {
   resetState();
 
-  const entryId = makePlatformEntryId("cursor");
-  assert.equal(entryId, "platform:cursor");
+  const entryId = makePlatformEntryId("claude_manager");
+  assert.equal(entryId, "platform:claude_manager");
 
   const platformId = parsePlatformEntryId(entryId);
-  assert.equal(platformId, "cursor");
+  assert.equal(platformId, "claude_manager");
   usePlatformLayoutStore.getState().setDisabledPlatform(platformId!, true);
 
-  assert.deepEqual(usePlatformLayoutStore.getState().disabledPlatformIds, ["cursor"]);
-  assert.equal(isPlatformDisabled("cursor"), true);
+  assert.deepEqual(usePlatformLayoutStore.getState().disabledPlatformIds, ["claude_manager"]);
+  assert.equal(isPlatformDisabled("claude_manager"), true);
 
   // UI 用 entry id 形态回显勾选状态，必须能对上
   const rendered = new Set(
@@ -156,12 +136,12 @@ test("a raw entry id is rejected instead of silently dropped", () => {
   resetState();
 
   const before = [...usePlatformLayoutStore.getState().disabledPlatformIds];
-  usePlatformLayoutStore.getState().setDisabledPlatform("platform:cursor" as PlatformId, true);
+  usePlatformLayoutStore.getState().setDisabledPlatform("platform:claude_manager" as PlatformId, true);
 
   // 这是曾经导致开关失效的写法：断言它确实无效，提醒调用方必须先 parse
   const after = usePlatformLayoutStore.getState().disabledPlatformIds;
   assert.deepEqual(after, before);
-  assert.equal(parsePlatformEntryId("group:trae-suite"), null);
+  assert.equal(parsePlatformEntryId("group:codex-suite"), null);
 });
 
 // 回归：分组行的「启用」开关控制整组。组内平台全部启用 → 勾选；

@@ -22,9 +22,8 @@ function fillAutoRefreshImports(imports: Record<string, unknown>, fallbackStore:
   return imports;
 }
 
-test('TRAE refresh schedules use native identities without reading old WebView selections', async () => {
+test('Claude and Codex refresh schedules use native identities without reading old WebView selections', async () => {
   const refreshes: string[] = [];
-  const requested: string[][] = [];
   const codexRefreshes: Array<{ ids: string[]; background: boolean }> = [];
   const currentCodexRefreshes: Array<boolean | undefined> = [];
   let codexReloads = 0;
@@ -33,19 +32,17 @@ test('TRAE refresh schedules use native identities without reading old WebView s
   let schedulersCreated = 0;
   let configUpdated: (() => void) | undefined;
   let legacyReads = 0;
-  const account = { id: 'global-current', email: 'global@example.test' };
-  const paused = { id: 'solo-current', email: 'solo@example.test' };
-  let globalCurrent = account;
+  const claudeAccount = { id: 'claude-current', email: 'claude@example.test' };
+  let nativeCurrentId: string | null = claudeAccount.id;
 
-  const state = new Proxy({ accounts: [], currentAccountId: null, currentAccount: null }, {
-    get(target, key) {
-      if (key === 'refreshToken') return async (id: string) => { refreshes.push(id); };
-      return Reflect.get(target, key) ?? (() => {});
-    },
-  });
-  const store = Object.assign((select: (value: typeof state) => unknown) => select(state), {
-    getState: () => ({ accounts: [], currentAccountId: null, currentAccount: null }),
-  });
+  const claudeState = {
+    accounts: [claudeAccount],
+    currentAccountId: claudeAccount.id,
+    fetchCurrentAccountId: async () => nativeCurrentId,
+    refreshToken: async (id: string) => { refreshes.push(id); },
+    refreshAllTokens: async () => {},
+  };
+  const store = Object.assign((select: (value: object) => unknown) => select({}), { getState: () => ({}) });
   const codexState = {
     accounts: [
       { id: 'codex-plus', plan_type: 'plus' },
@@ -65,19 +62,18 @@ test('TRAE refresh schedules use native identities without reading old WebView s
       return {
         codex_auto_refresh_minutes: 1,
         codex_auto_refresh_plan_types: ['plus'],
-        trae_auto_refresh_minutes: 60,
-        trae_solo_auto_refresh_minutes: 60,
+        claude_auto_refresh_minutes: 60,
       };
     } },
-    '../services/traeService': {
-      getTraeCurrentAccounts: async (platforms: string[]) => {
-        requested.push([...platforms]);
-        return { trae: globalCurrent, trae_solo: paused };
-      },
+    '../types/claude': { getClaudeAccountDisplayEmail: (account: { email: string }) => account.email },
+    '../stores/useClaudeAccountStore': {
+      useClaudeAccountStore: Object.assign((select: (value: typeof claudeState) => unknown) => select(claudeState), {
+        getState: () => claudeState,
+      }),
     },
     '../utils/currentAccountRefresh': {
-      loadCurrentAccountRefreshMinutesMap: () => ({ trae: 30, trae_solo: 30 }),
-      getAccountRefreshMinutes: (_platform: string, email: string) => email === paused.email ? -1 : 7,
+      loadCurrentAccountRefreshMinutesMap: () => ({ codex: 30, claude: 30 }),
+      getAccountRefreshMinutes: () => 7,
     },
     '../utils/autoRefreshScheduler': {
       createAutoRefreshScheduler: (next: AutoRefreshSchedulerTask[]) => {
@@ -131,17 +127,15 @@ test('TRAE refresh schedules use native identities without reading old WebView s
   startup();
   await settlePromises();
 
-  assert.deepEqual(requested, [['trae', 'trae_solo']]);
   assert.equal(legacyReads, 0);
-  assert.equal(tasks.find(task => task.key === 'full:trae_solo')?.intervalMs, 60 * 60_000);
-  assert.ok(!tasks.some(task => task.key === 'current:trae_solo'));
-  const current = tasks.find(task => task.key === 'current:trae');
+  assert.equal(tasks.find(task => task.key === 'full:claude')?.intervalMs, 60 * 60_000);
+  const current = tasks.find(task => task.key === 'current:claude');
   assert.ok(current);
   assert.equal(current.intervalMs, 7 * 60_000);
   await current.run();
-  globalCurrent = paused;
+  nativeCurrentId = null;
   await current.run();
-  assert.deepEqual(refreshes, ['global-current']);
+  assert.deepEqual(refreshes, ['claude-current']);
 
   const codex = tasks.find(task => task.key === 'full:codex');
   assert.ok(codex);

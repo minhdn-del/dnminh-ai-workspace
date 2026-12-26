@@ -1,6 +1,6 @@
 /**
  * 全平台通用账号分组服务
- * - 支持任意平台（Antigravity、Codex、WorkBuddy、Cursor、Windsurf、Trae、GitHub Copilot 等）
+ * - 支持任意平台（Antigravity、Codex、Claude）
  * - 按平台事务持久化存储
  * - 本地 activeGroupTab 独立记忆（不纳入备份同步）
  */

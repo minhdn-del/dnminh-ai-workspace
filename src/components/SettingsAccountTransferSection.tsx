@@ -84,11 +84,6 @@ const BACKUP_USAGE_SOURCE_ORDER = [
   'scheduled',
   'claude',
   'codex',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
-  'codebuddy',
-  'trae',
 ] as const;
 
 function normalizeError(error: unknown): string {

@@ -190,7 +190,6 @@
     "desktopSettingsHint": "Layout and default local permissions are applied when Antigravity is launched from Cockpit Tools.",
     "desktopLanguageChinese": "Simplified Chinese",
     "initializeTitle": "Antigravity IDE needs initialization",
-    "initializeThenSwitch": "Open the IDE once to enable account switching.",
     "initializeThenBind": "Launch the instance once to bind an account.",
     "initializeThenUseAccount": "Launch the instance once to use its bound account.",
     "initializeAction": "Launch once",
@@ -711,7 +710,6 @@
         "actions": "Actions",
         "plan": "Plan",
         "addOnPromptCredits": "Add-on prompt credits",
-        "credits": "Credits",
         "email": "Email",
         "promptCredits": "User Prompt credits",
         "creditPackage": "Credit Package",
@@ -753,11 +751,7 @@
           "statusSkipped": "Skipped",
           "statusPending": "Pending import"
         },
-        "invalidJson": "Invalid JSON. Check the file or pasted content.",
-        "empty": "Import data is empty.",
-        "sizeLimit": "Import files must not exceed {{limit}} MiB.",
-        "countLimit": "Import up to {{count}} accounts at a time.",
-        "itemFailed": "Item {{index}}: {{error}}"
+        "invalidJson": "Invalid JSON. Check the file or pasted content."
       },
       "externalImport": {
         "bundleInvalidJson": "The import bundle is not valid JSON",
@@ -871,13 +865,9 @@
         "title": "Account Overview"
       },
       "quota": {
-        "usageWithUnit": "Usage ({{unit}})",
-        "usage": "Usage",
         "noData": "No quota data",
         "queryFailed": "Quota query failed",
         "resetDone": "Reset",
-        "hourly": "Inline Suggestions",
-        "weekly": "Chat messages",
         "resetAt": "Reset: {{time}}",
         "expiresAt": "Expires at: {{time}}",
         "unlimited": "Unlimited",
@@ -887,30 +877,21 @@
         "lastSuccessfulQuery": "Last successful: {{time}}",
         "cachedNeedsReauth": "⚠️ Web verification required to continue (cached data below)"
       },
-      "subtitle": "Monitor quota status for all accounts in real time.",
       "time": {
         "lessThanMinute": "<1m",
-        "relativeDays": "{{days}}d",
         "relativeDaysHours": "{{days}}d {{hours}}h",
-        "relativeHours": "{{hours}}h",
         "relativeHoursMinutes": "{{hours}}h {{minutes}}m",
-        "relativeMinutes": "{{minutes}}m",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})"
+        "relativeMinutes": "{{minutes}}m"
       },
       "credits": {
         "availableAiCredits": "Available AI Credits",
         "planEndsIn": "Cycle resets in {{days}} days",
-        "planEndsUnknown": "Cycle timing unavailable",
         "planEndsInHours": "Resets in {{hours}}h"
       },
       "flowNotice": {
         "alternative": "Multi-instance isolation: use separate managed profiles and sign in once per instance to switch account environments quickly."
       },
       "injecting": "Injecting...",
-      "usage": {
-        "resetLine": "Allowance resets {{dateText}}.",
-        "resetUnknown": "Allowance resets -"
-      },
       "updated": {
         "label": "Updated {{relative}} ago"
       },
@@ -995,14 +976,10 @@
     "platformSearch": "Find a platform",
     "platformSearchPlaceholder": "Search by platform name",
     "platformSearchEmpty": "No matching platform",
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE",
     "accounts": "Accounts",
     "settings": "Settings",
     "codex": "Codex",
-    "codebuddy": "CodeBuddy",
-    "githubCopilot": "GitHub Copilot",
-    "windsurf": "Devin",
     "dashboard": "Dashboard",
     "morePlatforms": "More Platforms",
     "collapseSidebar": "Collapse sidebar",
@@ -1017,13 +994,6 @@
       "restart": "Restart",
       "installing": "Installing"
     },
-    "qoder": "Qoder",
-    "trae": "Trae",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN",
-    "minimaxcode": "MiniMax Code",
     "switchClassicLayoutEntry": "Switch to classic layout",
     "switchClassicLayoutTitle": "Switch to the classic sidebar layout",
     "switchClassicLayoutDesc": "The classic layout shows the full platform navigation and supports sidebar collapsing. You can switch back anytime in Settings > General > Sidebar Layout.",
@@ -1031,8 +1001,7 @@
     "switchClassicLayoutConfirm": "Switch now",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "Sponsors",
@@ -1102,7 +1071,7 @@
     "trayToggle": "Show in tray",
     "groupDefault": "Default platform",
     "groupName": "Group name",
-    "groupNamePlaceholder": "Example: CodeBuddy Suite",
+    "groupNamePlaceholder": "Example: Codex Suite",
     "groupIcon": "Group icon",
     "groupIconFromPlatform": "Platform icon",
     "groupIconCustom": "Custom image",
@@ -1602,10 +1571,6 @@
       "codexWslConfigDirDesc": "Enter the .codex directory inside WSL. \\\\wsl.localhost\\ paths are supported.",
       "codexWslConfigDirPlaceholder": "Example: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "VS Code Launch",
-      "vscodeAppPath": "VS Code App Path",
-      "vscodeAppPathDesc": "Leave empty to use default path",
-      "vscodeAppPathPlaceholder": "Default path",
-      "vscodePathSelect": "Select",
       "vscodePathReset": "Reset to default",
       "antigravityAppPath": "{{appName}} App Path",
       "antigravityTitle": "Antigravity IDE Launch",
@@ -1620,41 +1585,6 @@
       "codexOAuthAppVersion": "OAuth client version",
       "codexOAuthAppVersionDesc": "Leave empty to follow the remote default {{version}}; a value only overrides the version field in OAuth authorization URLs.",
       "codexOAuthAppVersionPlaceholder": "Leave empty to use {{version}}",
-      "githubCopilotSettingsTitle": "GitHub Copilot Settings",
-      "ghcpAutoRefresh": "GitHub Copilot Auto Refresh Quota",
-      "ghcpAutoRefreshDesc": "Background update frequency",
-      "windsurfSettingsTitle": "Devin Settings",
-      "windsurfAutoRefresh": "Devin Auto Refresh Quota",
-      "windsurfAutoRefreshDesc": "Background update frequency",
-      "windsurfAppPath": "Devin App Path",
-      "windsurfAppPathDesc": "Leave empty to use default path",
-      "windsurfAppPathPlaceholder": "Default path",
-      "windsurfPathSelect": "Select",
-      "windsurfPathReset": "Reset to default",
-      "kiroSettingsTitle": "Kiro Settings",
-      "kiroAutoRefresh": "Kiro Auto Refresh Quota",
-      "kiroAutoRefreshDesc": "Background update frequency",
-      "kiroAppPath": "Kiro App Path",
-      "kiroAppPathDesc": "Leave empty to use default path",
-      "kiroAppPathPlaceholder": "Default path",
-      "kiroPathSelect": "Select",
-      "kiroPathReset": "Reset to default",
-      "codebuddySettingsTitle": "CodeBuddy Settings",
-      "codebuddyAutoRefresh": "CodeBuddy Auto Refresh Quota",
-      "codebuddyAutoRefreshDesc": "Background auto-refresh interval",
-      "codebuddyShareSessionsOnSwitch": "Share Local Sessions on Switch",
-      "codebuddyShareSessionsOnSwitchDesc": "Merge local sessions and restore state between CodeBuddy accounts on this device. Session content is read and written locally and is not uploaded.",
-      "workbuddyShareSessionsOnSwitch": "Share Local Sessions on Switch",
-      "workbuddyShareSessionsOnSwitchDesc": "Merge local sessions and restore state between WorkBuddy accounts on this device. Session content is read and written locally and is not uploaded.",
-      "workbuddyAiSettingsTitle": "WorkBuddy AI Settings",
-      "workbuddyAiShareSessionsOnSwitch": "Share local chats on account switch",
-      "workbuddyAiShareSessionsOnSwitchDesc": "Updates the WorkBuddy AI chat database and pinned chats on this device. Chat contents are never uploaded by this feature.",
-      "codebuddyAppPath": "CodeBuddy Launch Path",
-      "codebuddyAppPathDesc": "Leave empty for default path",
-      "codebuddyAppPathPlaceholder": "Default path",
-      "codebuddyPathSelect": "Select",
-      "codebuddyPathReset": "Reset to default",
-      "cursorPathReset": "Reset default",
       "codexLaunchOnSwitch": "Launch Codex App when switching Codex",
       "codexLaunchOnSwitchDesc": "Start or restart Codex App after switching accounts",
       "codexAutomaticSessionRepair": "Automatic session visibility repair",
@@ -1692,63 +1622,10 @@
       "updateReminderDesc": "Show update prompts and the sidebar quick entry when a new version is detected.",
       "updateReminderOff": "Off (no reminders)",
       "updateReminderOn": "On (show reminders)",
-      "qoderPathReset": "Reset to default",
-      "traeAutoRefresh": "Trae Auto Refresh Quota",
-      "platformAutoRefresh": "{{platform}} Auto Refresh Quota",
-      "traeAutoRefreshDesc": "Background auto-refresh interval",
-      "traeAppPath": "Trae Launch Path",
-      "traeSoloAppPath": "TraeWork Launch Path",
-      "traeCnAppPath": "Trae CN Launch Path",
-      "traeSoloCnAppPath": "TraeWork CN Launch Path",
-      "traeAppPathDesc": "Leave empty for default path",
-      "traeAppPathPlaceholder": "Default path",
-      "traePathSelect": "Select",
-      "traePathReset": "Reset to default",
-      "workbuddyAppPath": "WorkBuddy China path",
-      "workbuddyAppPathDesc": "Leave empty for default path",
-      "workbuddyAppPathPlaceholder": "Default path",
-      "workbuddyPathSelect": "Select",
-      "workbuddyPathReset": "Reset to default",
-      "minimaxCodeAppPath": "MiniMax Code Launch Path",
-      "minimaxCodeAppPathDesc": "Leave empty for default path",
-      "minimaxCodeAppPathPlaceholder": "Default path",
-      "minimaxCodePathSelect": "Select",
-      "minimaxCodeAppPathPathSelect": "Select",
-      "minimaxCodePathReset": "Reset to default",
       "openclawAuthOverwrite": "Overwrite OpenClaw login when switching Codex",
       "openclawAuthOverwriteDesc": "When off, only Codex is switched and OpenClaw keeps its current login state",
-      "ghcpOpencodeAuthOverwrite": "Overwrite OpenCode login when switching GitHub Copilot",
-      "ghcpOpencodeRestart": "Restart OpenCode when switching GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "Overwrite OpenCode login when switching Grok",
-      "grokOpencodeAuthOverwriteDesc": "When off, only Grok is switched and OpenCode keeps its current login state",
-      "grokOpencodeRestart": "Restart OpenCode when switching Grok",
-      "grokOpencodeRestartDesc": "After overwriting OpenCode login info, restart OpenCode to apply it immediately",
-      "grokOpencodeRestartRequiresOverwrite": "Enable \"Overwrite OpenCode login when switching Grok\" first",
-      "ghcpLaunchOnSwitch": "Launch GitHub Copilot App when switching GitHub Copilot",
       "antigravityDualSwitchNoRestart": "Dual switch without restart",
       "antigravityDualSwitchNoRestartDesc": "On switch, write local account data and call extension seamless switch in one flow, without restarting Antigravity IDE.",
-      "codebuddyCnAppPath": "CodeBuddy CN App Path",
-      "codebuddyCnAppPathDesc": "Leave blank to use the default path",
-      "codebuddyCnAppPathPlaceholder": "Default path",
-      "codebuddyCnAutoRefresh": "CodeBuddy CN Auto Refresh",
-      "codebuddyCnAutoRefreshDesc": "Background auto-refresh frequency",
-      "codebuddyCnPathReset": "Reset to Default",
-      "codebuddyCnPathSelect": "Select",
-      "codebuddyCnSettingsTitle": "CodeBuddy CN Settings",
-      "zcodeAppPath": "ZCode Launch Path",
-      "zcodeAppPathDesc": "Leave blank to use the default path",
-      "qoderAppPath": "Qoder App Path",
-      "qoderAppPathDesc": "Leave blank to use the default path",
-      "qoderAppPathPlaceholder": "Default path",
-      "zcodeAutoRefresh": "ZCode Auto Refresh",
-      "zcodeAutoRefreshDesc": "Background quota refresh interval",
-      "qoderAutoRefresh": "Qoder Auto Refresh",
-      "qoderAutoRefreshDesc": "Background auto-refresh frequency",
-      "qoderPathSelect": "Select",
-      "workbuddyAutoRefresh": "WorkBuddy Auto Refresh",
-      "workbuddyAutoRefreshDesc": "Background auto-refresh frequency",
-      "minimaxCodeAutoRefresh": "MiniMax Code Auto Refresh",
-      "minimaxCodeAutoRefreshDesc": "Background auto-refresh frequency",
       "codexAppSpeed": "Codex Speed",
       "codexAppSpeedDesc": "Saves the official Codex launch speed; this app writes it before each Codex launch.",
       "codexAppSpeedStandard": "Standard",
@@ -1830,13 +1707,8 @@
       "menuBarQuotaLayoutPreview": "Layout previews with sample quotas",
       "menuBarQuotaLayoutHorizontal": "Horizontal single line",
       "menuBarQuotaLayoutStacked": "Compact two-line",
-      "qoderCnAppPath": "Qoder CN launch path",
-      "qoderCnAppPathDesc": "Leave empty to auto-detect. Switching accounts closes and relaunches the desktop client.",
-      "qoderCnAppPathPlaceholder": "Default path",
-      "qoderCnPathReset": "Reset to default",
       "antigravityLaunchOnSwitch": "Launch Antigravity IDE on switch",
-      "antigravityLaunchOnSwitchDesc": "When off, switching only writes the default Antigravity account data and will not close, launch, or restart the app.",
-      "qoderCnAutoRefresh": "Qoder CN Auto Refresh"
+      "antigravityLaunchOnSwitchDesc": "When off, switching only writes the default Antigravity account data and will not close, launch, or restart the app."
     },
     "tabs": {
       "general": "General",
@@ -1976,7 +1848,7 @@
       "importModalDesc": "Choose what to import. Legacy account backups are handled as account-only imports.",
       "selectionTitle": "Data Scope",
       "accountsOptionTitle": "Account Data",
-      "accountsOptionDesc": "Includes restorable platform account backups and keeps legacy account JSON compatible. Grok CLI credentials are excluded; import the official auth.json separately.",
+      "accountsOptionDesc": "Includes restorable platform account backups and keeps legacy account JSON compatible.",
       "configOptionTitle": "Config Data",
       "configOptionDesc": "Includes app settings, groups, instances, and model provider config.",
       "exportConfirm": "Export Data",
@@ -2165,7 +2037,6 @@
       "autoDetect": "Auto-detect",
       "noInstallation": "{{app}} was not detected.",
       "installationGuide": "Official install guide",
-      "copyInstallCommand": "Copy install command",
       "configured": "Configured",
       "detected": "Auto-detected",
       "checkFailed": "Path check failed",
@@ -2506,7 +2377,6 @@
       "title": "Export JSON"
     },
     "importJsonFailed": "JSON import failed: {{error}}",
-    "importJsonHint": "Import a Qoder JSON file exported from this tool.",
     "importJsonSuccess": "JSON import successful",
     "noTags": "No tags",
     "privacy": {
@@ -6614,107 +6484,13 @@
     }
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "All statuses",
-      "statusCompleted": "Completed",
-      "statusInProgress": "In progress",
-      "statusFilter": "Session status",
-      "noMatching": "No matching sessions",
-      "noSessions": "No sessions yet",
-      "untitled": "(untitled)",
-      "labels": {
-        "session": "Session",
-        "user": "User",
-        "dir": "Folder"
-      },
-      "unknownTime": "Unknown time",
-      "searchPlaceholder": "Search by title or working directory",
-      "rebind": {
-        "title": "Change workspace folder",
-        "scope": "Rebind all local sessions from this folder in the selected WorkBuddy instance. Quit that instance before applying.",
-        "instance": "WorkBuddy instance",
-        "choose": "Choose new folder",
-        "apply": "Rebind sessions",
-        "noSessions": "No local sessions remain in that folder. Refresh the list and try again.",
-        "success": "Local sessions rebound ({{count}})"
-      }
-    },
-    "title": "CodeBuddy Account",
-    "noAccounts": "No CodeBuddy accounts",
-    "addAccount": "Add CodeBuddy Account",
-    "flowNotice": {
-      "title": "CodeBuddy Account Info (click to expand/collapse)",
-      "desc": "Switching accounts requires reading CodeBuddy local auth storage and calling system credential services for decryption/re-encryption. Data is processed locally only.",
-      "permission": "Permission scope: read CodeBuddy auth database (state.vscdb), call system credential capabilities (macOS Keychain / Windows DPAPI / Linux Secret Service) for decrypt/write-back.",
-      "network": "Network scope: OAuth login and token refresh require network requests to codebuddy.ai; quota queries call billing APIs. No local keys or credentials are uploaded."
-    },
-    "nickname": "Nickname",
-    "enterprise": "Enterprise",
-    "usage": "Usage Status",
-    "creditsBalance": "Credits Balance",
-    "usageNormal": "Normal",
-    "usageAbnormal": "Abnormal",
-    "usageViewDetail": "View details",
-    "usageDetailTitle": "Usage Status Details",
-    "oauthWaiting": "Waiting for authorization...",
-    "oauthDesc": "Click the button below to open the CodeBuddy authorization page in your browser.",
-    "oauthDescWebview": "Click the button below to open the CodeBuddy authorization page in built-in WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE sign-in only",
-        "item1": "Add the account after completing OAuth in your browser, then use it for IDE switching.",
-        "item2": "Resource-package quota data will refresh automatically after authorization.",
-        "item3": "Account cards show quota amount, progress, and refresh/expiry time by resource package."
-      }
-    },
-    "oauthWebviewTab": "WebView OAuth",
-    "oauthOpenWebview": "Open in WebView",
-    "oauthOpenWebviewIncognito": "Open in Incognito WebView",
-    "oauthOpenWebviewFailed": "Failed to open WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Open in Browser (Fallback)",
-    "oauthOpenBrowserFailed": "Failed to open browser: {{error}}",
-    "oauthWebviewProgressHint": "A horizontal step bar is shown at the top of the WebView to locate stuck stages.",
-    "oauthFlow": {
-      "prepare": "Prepare OAuth link",
-      "authorize": "Open authorization link and confirm",
-      "bind": "Poll auth result and bind account",
-      "retryPrepare": "Regenerate OAuth link",
-      "retryAuthorize": "Request authorization link again",
-      "retryBind": "Retry auth polling",
-      "error": "Flow error: {{error}}"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Prepare OAuth link",
-        "authorize": "2 Open authorization link and confirm",
-        "bind": "3 Poll auth result and bind account",
-        "complete": "5 Done (close manually)"
-      },
-      "status": {
-        "loginConfirm": "Please complete sign-in and authorization on this page."
-      }
-    },
-    "tokenDesc": "Paste your CodeBuddy access token:",
-    "jsonDesc": "Select a JSON file containing CodeBuddy accounts:",
-    "import": {
-      "localDesc": "Import account data from local CodeBuddy client or a JSON file.",
-      "localClient": "Import from local CodeBuddy"
-    },
-    "search": "Search CodeBuddy accounts...",
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed",
-      "sectionTitle": "Quota Query",
-      "empty": "No quota data available",
       "packageUnknown": "Unknown package",
-      "quotaLabel": "Remaining quota",
       "updatedAt": "Next refresh time: {{time}}",
-      "cycleRange": "Cycle: {{start}} - {{end}}",
-      "cycleUnknown": "Cycle info unavailable",
       "expireAt": "Expires at: {{time}}",
-      "expireUnknown": "Expires at: N/A",
       "packageTitle": {
         "base": "Base Experience Package",
         "activity": "Activity Gift Package",
@@ -6723,70 +6499,14 @@
     },
     "extraCredit": {
       "title": "Credit Package"
-    },
-    "oauthUrlInputPlaceholder": "You can enter an authorization URL manually",
-    "oauthInvalidUrl": "Invalid authorization URL. Please enter a full URL.",
-    "oauthGotoWebview": "Navigate opened WebView to input URL",
-    "oauthGotoWebviewSuccess": "Requested WebView to navigate to the input URL.",
-    "oauthGotoWebviewFailed": "Failed to navigate WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Enter a URL to navigate within this WebView",
-    "oauthWebviewInlineGo": "Go",
-    "oauthSuccessClosePrompt": "Account added successfully. Close this WebView now?\nChoose \"Close WebView\" to close now, or \"Later\" to keep it open.",
-    "oauthSuccessCloseTitle": "Account Added",
-    "oauthSuccessCloseNowLabel": "Close WebView",
-    "oauthSuccessCloseLaterLabel": "Later",
-    "oauthSuccessCloseNowStatus": "✅ Account added. Closing window...",
-    "oauthSuccessCloseLaterStatus": "✅ Account added. This WebView stays open."
+    }
   },
   "githubCopilot": {
-    "title": "GitHub Copilot Account",
-    "instances": {
-      "unsupported": {
-        "desc": "GitHub Copilot multi-instance is available only on macOS."
-      }
-    },
-    "empty": {
-      "description": "Click \"Add Account\" to start managing your GitHub Copilot accounts"
-    },
-    "addModal": {
-      "title": "Add GitHub Copilot Account"
-    },
-    "oauth": {
-      "desc": "Click the button below and complete GitHub Copilot authorization in your browser."
-    },
-    "token": {
-      "desc": "Paste your GitHub Copilot access token or exported JSON data.",
-      "requiredFields": "Required fields: paste a GitHub access token directly in Token mode; JSON mode requires id, github_login, github_id, github_access_token, copilot_token, created_at, and last_used."
-    },
-    "import": {
-      "localDesc": "Import GitHub Copilot account data from local VS Code or a JSON file.",
-      "localClient": "Import from local VS Code"
-    },
-    "sort": {
-      "weekly": "By Chat messages usage",
-      "hourly": "By Inline Suggestions usage",
-      "premium": "By Premium requests usage",
-      "weeklyReset": "By Chat messages reset time",
-      "hourlyReset": "By Inline Suggestions reset time"
-    },
     "columns": {
-      "hourly": "Inline Suggestions",
-      "weekly": "Chat messages",
       "premium": "Premium requests"
     },
     "usage": {
-      "included": "Included",
-      "usedOfTotal": "{{used}} / {{total}}"
-    },
-    "injectToVSCode": "Switch to VS Code",
-    "injectSuccess": "Token injected to VS Code successfully. VS Code is launching.",
-    "injectRequireClose": "Please close VS Code before injecting.",
-    "flowNotice": {
-      "title": "GitHub Copilot account guide (click to expand/collapse)",
-      "desc": "Switching accounts requires reading VS Code local auth storage and using the system credential service for decrypt/write-back. Data is processed locally only.",
-      "inject": "One-click switching: This tool reads local VS Code encryption material (DPAPI/Keychain/Secret Service), decrypts the auth session in state.vscdb, replaces the GitHub Copilot token, and re-encrypts it — all locally on your machine.",
-      "reason": "Permission scope: read VS Code auth database (state.vscdb) and call system credential capability (Windows DPAPI / macOS Keychain / Linux Secret Service) for decrypt/write-back.",
-      "storage": "Data scope: local import reads GitHub auth sessions from VS Code, and switching updates the same entries; OAuth, token import, local-import validation, and quota refresh call GitHub official APIs with required auth fields. state.vscdb and system keys are not uploaded."
+      "included": "Included"
     }
   },
   "runtime": {
@@ -6822,7 +6542,6 @@
     "panels": {
       "antigravity": "Antigravity IDE",
       "codex": "Codex",
-      "githubCopilot": "GitHub Copilot",
       "planDistribution": "Plan distribution",
       "current": "Current account",
       "recommended": "Recommended account",
@@ -6921,13 +6640,8 @@
         "launchFailed": "Failed to restart Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "GitHub Copilot Settings",
-      "appPath": "VS Code Path"
-    },
     "refreshInterval": "Quota Auto Refresh",
     "codexRefreshInterval": "Quota Auto Refresh",
-    "ghcpRefreshInterval": "Quota Auto Refresh",
     "autoSwitch": {
       "title": "Auto Switch",
       "enable": "Enable Auto Switch",
@@ -6964,35 +6678,6 @@
     "inputMinutes": "Enter minutes",
     "inputPercent": "Enter percentage",
     "inputCredits": "Enter credits",
-    "windsurf": {
-      "title": "Devin Settings",
-      "appPath": "Devin Path"
-    },
-    "windsurfRefreshInterval": "Quota Auto Refresh",
-    "kiro": {
-      "title": "Kiro Settings",
-      "appPath": "Kiro Path"
-    },
-    "kiroRefreshInterval": "Auto refresh quota",
-    "cursor": {
-      "title": "Cursor Settings",
-      "appPath": "Cursor Path"
-    },
-    "cursorRefreshInterval": "Quota Auto Refresh",
-    "codebuddy": {
-      "title": "CodeBuddy Settings",
-      "appPath": "CodeBuddy Path"
-    },
-    "grok": {
-      "title": "Grok CLI Settings",
-      "appPath": "Grok CLI Path",
-      "cliPath": "CLI Path",
-      "cliDetected": "Detected {{version}} · {{path}}",
-      "cliMissing": "Grok CLI not found. Enter a custom path.",
-      "syncOfficialAuthOnSwitch": "Sync official login on switch",
-      "syncOfficialAuthOnSwitchDesc": "When enabled, switching the default instance to an OAuth account writes the official ~/.grok/auth.json. When disabled, a separate GROK_HOME is used. API keys and additional instances never overwrite the official login."
-    },
-    "grokRefreshInterval": "Quota Auto Refresh",
     "error": {
       "loadFailed": "Failed to load config: {{error}}",
       "saveFailed": "Failed to save config: {{error}}",
@@ -7000,54 +6685,16 @@
       "resetPathFailed": "Failed to reset path: {{error}}",
       "openCodexConfigFailed": "Failed to open Codex config.toml: {{error}}"
     },
-    "qoder": {
-      "title": "Qoder Settings",
-      "appPath": "Qoder Path"
-    },
-    "zcode": {
-      "title": "ZCode Settings",
-      "appPath": "ZCode Path"
-    },
-    "trae": {
-      "title": "Trae Settings",
-      "appPath": "Trae Path"
-    },
-    "codebuddyCn": {
-      "appPath": "CodeBuddy CN Path"
-    },
-    "workbuddy": {
-      "title": "WorkBuddy Settings",
-      "appPath": "WorkBuddy Path"
-    },
-    "minimaxCode": {
-      "title": "MiniMax Code Settings",
-      "appPath": "MiniMax Code Path"
-    },
     "claudeRefreshInterval": "Quota auto refresh",
     "claude": {
       "appPath": "Claude path",
       "appTargetPlaceholder": "Claude.exe path or shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "title": "TraeWork Settings",
-      "appPath": "TraeWork Path"
-    },
-    "traeCn": {
-      "title": "Trae CN Settings",
-      "appPath": "Trae CN Path"
-    },
-    "traeSoloCn": {
-      "title": "TraeWork CN Settings",
-      "appPath": "TraeWork CN Path"
-    },
     "validation": {
       "refreshIntervalInvalid": "Enter a whole number between 1 and 999, or -1 to disable auto refresh.",
       "quotaAlertThresholdInvalid": "Enter a whole number between 0 and 100."
     },
-    "disableRefreshHint": "Use -1 to disable.",
-    "qoderCn": {
-      "title": "Qoder CN Settings"
-    }
+    "disableRefreshHint": "Use -1 to disable."
   },
   "quotaAlert": {
     "bannerText": "Quota alert for {{email}} (threshold {{threshold}}%, lowest {{lowest}}%, models: {{models}})",
@@ -7073,80 +6720,8 @@
     }
   },
   "windsurf": {
-    "title": "Devin Account",
-    "instances": {
-      "unsupported": {
-        "desc": "Devin multi-instance is available only on macOS."
-      }
-    },
-    "empty": {
-      "description": "Click \"Add Account\" to start managing your Devin accounts"
-    },
-    "addModal": {
-      "title": "Add Devin Account",
-      "password": "Email Login"
-    },
-    "oauth": {
-      "desc": "Click the button below and complete Devin authorization in your browser."
-    },
-    "password": {
-      "desc": "Sign in with your Devin email and password to fetch the API key and account data automatically.",
-      "emailPlaceholder": "Email address",
-      "passwordPlaceholder": "Password",
-      "empty": "Enter your email and password",
-      "login": "Sign in",
-      "logging": "Signing in...",
-      "success": "Signed in: {{login}}",
-      "failed": "Sign-in failed: {{error}}",
-      "modeLabel": "Mode",
-      "modeSingle": "Single",
-      "modeBatch": "Batch",
-      "batchDesc": "Batch import supports JSON or one-account-per-line text. Text mode requires an explicit delimiter.",
-      "batchInputModeLabel": "Format",
-      "batchInputModeJson": "JSON",
-      "batchInputModeText": "Text",
-      "batchDelimiterLabel": "Delimiter",
-      "batchDelimiterTab": "Tab",
-      "batchDelimiterSpace": "Space",
-      "batchDelimiterComma": "Comma",
-      "batchDelimiterPipe": "Pipe",
-      "batchDelimiterDash": "----",
-      "batchDelimiterCustom": "Custom",
-      "batchJsonDesc": "Paste a JSON array with email and password in each item.",
-      "batchTextDesc": "Enter one account per line and parse strictly by the selected delimiter.",
-      "batchExampleTitle": "Format example (click to expand)",
-      "batchExampleJsonLabel": "JSON example",
-      "batchExampleTextLabel": "Text example",
-      "batchCustomDelimiterPlaceholder": "Enter a custom delimiter",
-      "batchCustomDelimiterEmpty": "Enter a custom delimiter",
-      "batchPlaceholderJson": "Paste a JSON array with email and password",
-      "batchPlaceholderText": "One account per line using the selected delimiter",
-      "batchEmpty": "Enter batch import content first",
-      "batchJsonInvalid": "Invalid JSON: {{error}}",
-      "batchJsonArrayRequired": "The JSON root must be an array",
-      "batchJsonItemInvalid": "Item {{line}} must include email and password",
-      "batchTextLineInvalid": "Line {{line}} is invalid. Check the selected delimiter.",
-      "batchImport": "Batch Import",
-      "batchImporting": "Importing {{count}} account(s)...",
-      "batchImportingShort": "Importing...",
-      "batchSuccess": "Imported {{count}} account(s)",
-      "batchPartial": "Imported {{success}} account(s), {{failed}} failed",
-      "batchFailed": "Batch import failed for {{failed}} account(s)",
-      "batchFailureEntryWithLine": "Item {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}",
-      "batchFailureMore": "{{count}} more failed"
-    },
-    "token": {
-      "desc": "Paste your Devin access token or exported JSON data.",
-      "requiredFields": "Required fields: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "Import Devin account data from a JSON file.",
-      "localClient": "Import from local Devin"
-    },
     "credits": {
       "title": "Plan",
-      "renewMonthly": "Credits renew every month",
       "left": "{{value}} credits left",
       "leftUnknown": "Credits left -",
       "promptLeft": "{{remaining}}/{{total}} prompt credits left",
@@ -7156,158 +6731,24 @@
       "promptCreditsLeftLabel": "prompt credits left",
       "addOnCreditsAvailableLabel": "add-on credits available"
     },
-    "columns": {
-      "plan": "Tag"
-    },
     "usageSummary": {
       "dailyQuota": "Daily quota usage",
       "weeklyQuota": "Weekly quota usage",
-      "extraUsageBalance": "Extra usage balance",
-      "autoRecharge": "Auto recharge",
-      "remaining": "{{value}} remaining"
-    },
-    "injectToVSCode": "Switch to Devin",
-    "injectSuccess": "Switch completed. Devin is launching.",
-    "injectRequireClose": "Please close Devin before switching.",
-    "flowNotice": {
-      "title": "Devin account guide (click to expand/collapse)",
-      "desc": "Switching accounts requires reading Devin local auth storage and, with client-compatible rules, using system credential/encryption capabilities for decrypt/write-back. Data is processed locally only.",
-      "inject": "One-click switching: This tool reads local Devin encryption material (DPAPI/Keychain/Secret Service), processes the auth session in state.vscdb, writes back the Devin token, and keeps everything local on your machine.",
-      "reason": "Permission scope: read Devin auth database (state.vscdb) and use system encryption capabilities (Windows DPAPI / macOS Keychain / Linux Secret Service) to decrypt and write back auth-session data.",
-      "storage": "Data scope: only Devin auth-session related entries are read/updated; all processes run locally."
+      "extraUsageBalance": "Extra usage balance"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "Sign-in provider unknown",
-      "signedInWithProvider": "Signed in with {{provider}}",
       "signedInWith": "Signed in with {{provider}}",
       "providerUnknown": "Unknown",
       "userId": "User ID"
-    },
-    "credits": {
-      "estimatedResetOn": "Estimated Usage resets on {{date}}",
-      "bonusUsageLine": "{{used}} used / {{total}} total",
-      "planUsageCoveredLine": "{{used}} used / {{total}} covered in plan",
-      "expiryDays": "{{days}} days",
-      "expiryUnknown": "—",
-      "resetNow": "Reset soon",
-      "resetInHours": "Resets in {{hours}}h",
-      "resetInMinutes": "Resets in {{minutes}}m"
-    },
-    "columns": {
-      "bonusCredits": "Bonus Credits",
-      "estimatedUsage": "Estimated Usage",
-      "expiry": "Expiry",
-      "estUsage": "Est. Usage"
-    },
-    "plan": {
-      "free": "Kiro Free",
-      "individual": "Kiro Individual",
-      "pro": "Kiro Pro",
-      "business": "Kiro Business",
-      "enterprise": "Kiro Enterprise",
-      "unknown": "Unknown"
-    },
-    "flowNotice": {
-      "title": "Kiro account guide (click to expand/collapse)",
-      "desc": "Account switching reads and writes local Kiro auth files and instance settings on this device; OAuth login and quota refresh call Kiro official APIs. For Enterprise/IdC accounts, refresh also calls AWS IAM Identity Center OIDC APIs.",
-      "reason": "Processing paths include ~/.aws/sso/cache/kiro-auth-token.json, instance profile.json, and the kiro.kiroAgent entry in state.vscdb.",
-      "storage": "Processed data includes Kiro session and quota information; requests to Kiro official APIs send required auth fields (such as code, refreshToken, accessToken, and profileArn). Enterprise/IdC refresh additionally sends required OIDC fields (such as client_id, client_secret, and refresh_token)."
-    },
-    "title": "Kiro Account",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro multi-instance is available only on macOS, Windows and Linux."
-      }
-    },
-    "empty": {
-      "description": "Click \"Add Account\" to start managing your Kiro accounts"
-    },
-    "addModal": {
-      "title": "Add Kiro Account",
-      "idc": "AWS SSO"
-    },
-    "oauth": {
-      "desc": "Click the button below and complete Kiro authorization in your browser."
-    },
-    "idc": {
-      "builderId": "AWS Builder ID",
-      "enterprise": "Enterprise",
-      "desc": "Complete AWS IAM Identity Center authorization in your browser. The account will be saved automatically.",
-      "region": "AWS Region",
-      "startUrl": "IAM Identity Center Start URL",
-      "start": "Start enterprise login",
-      "regionRequired": "Enter an AWS Region",
-      "startUrlRequired": "Enter an IAM Identity Center Start URL"
-    },
-    "token": {
-      "desc": "Paste your Kiro access token or exported JSON data.",
-      "requiredFields": "Required fields: for JSON, access_token + refresh_token are recommended (accessToken / refreshToken are supported for compatibility only)."
-    },
-    "import": {
-      "localDesc": "Import locally or from JSON. JSON accounts are saved first, then credentials and quotas refresh in the background.",
-      "localClient": "Import from local Kiro",
-      "invalidCredentials": "Credential fields are missing or unsupported. Export the account again."
-    },
-    "injectToVSCode": "Switch to Kiro"
+    }
   },
   "cursor": {
-    "subscription": "Subscription",
-    "injectToCursor": "Switch to Cursor",
     "quota": {
       "weeklyUsage": "Weekly usage",
-      "monthlyUsage": "Monthly usage",
-      "additionalBalance": "Credit balance",
       "additionalMonthlyUsed": "Monthly extra usage",
-      "additionalMonthlyLimit": "Monthly extra limit",
-      "limitUnset": "Not set",
-      "autoTopUp": "Auto top-up",
-      "autoTopUpDetails": "Below {{threshold}} · Add {{amount}}",
-      "usedPercent": "{{percent}}% used",
-      "details": "Usage details",
-      "sandUsage": "Grok Bot usage",
-      "cursorModels": "Cursor Models",
-      "otherModels": "Other Models",
       "onDemand": "On-Demand"
-    },
-    "title": "Cursor Account",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Cursor multi-instance is supported on macOS, Windows, and Linux only."
-      }
-    },
-    "empty": {
-      "description": "Click \"Add Account\" to start managing your Cursor accounts"
-    },
-    "addModal": {
-      "title": "Add Cursor Account"
-    },
-    "oauth": {
-      "desc": "Click the button below and complete Cursor authorization in your browser."
-    },
-    "token": {
-      "desc": "Paste a Cursor JWT, browser session token, or exported JSON.",
-      "formatHint": "Required fields & examples (click to expand)",
-      "formatRequired": "Use a JWT or browser session token for one account. Use a JSON array for multiple accounts.",
-      "singleExample": "Single example (JWT)",
-      "batchExample": "Batch example (JSON)",
-      "invalidBrowserToken": "The browser session token is malformed or its user ID does not match the JWT."
-    },
-    "import": {
-      "localDesc": "Import account data from local Cursor client or a JSON file.",
-      "localClient": "Import from local Cursor"
-    },
-    "flowNotice": {
-      "title": "Cursor account guide (click to expand/collapse)",
-      "desc": "Manage Cursor accounts by importing from local Cursor installation, pasting a JWT token, or signing in via OAuth.",
-      "reason": "Permission scope: read and write Cursor local auth storage (state.vscdb) for account import and token injection (account switching).",
-      "storage": "Network scope: when refreshing quota, the JWT is sent to cursor.com official APIs to fetch usage, user info, and subscription data. No data is sent to any third-party server."
-    },
-    "filters": {
-      "quotaFailed": "Quota query failed ({{count}})",
-      "cleanQuotaFailedAction": "Delete quota-failed accounts ({{count}})",
-      "cleanQuotaFailedConfirm": "Delete all {{count}} account(s) with quota query failures?"
     }
   },
   "announcement": {
@@ -7339,13 +6780,9 @@
       "collapseAll": "Collapse all",
       "expandAll": "Expand all",
       "goAntigravity": "Go to Antigravity IDE",
-      "goCodex": "Go to Codex",
       "goDashboard": "Go to Dashboard",
-      "goGitHubCopilot": "Go to GitHub Copilot",
       "goInstances": "Go to Multi-Instance",
-      "goKiro": "Go to Kiro",
       "goSettings": "Go to Settings",
-      "goWindsurf": "Go to Devin",
       "openLayout": "Open Platform Layout"
     },
     "antigravity": {
@@ -7460,32 +6897,6 @@
       "title": "Multi-Instance (Key)"
     },
     "navTitle": "User Manual",
-    "providers": {
-      "cautions": {
-        "0": "Account notes describe local read/write and permission scope. Read first before operating.",
-        "1": "Some platforms or capabilities are system-limited. Follow on-page prompts."
-      },
-      "keywords": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro platforms",
-        "1": "github copilot",
-        "2": "windsurf",
-        "3": "kiro",
-        "4": "inject",
-        "5": "account switch"
-      },
-      "outcomes": {
-        "0": "Codex: account switching + quota refresh.",
-        "1": "GitHub Copilot/Devin/Kiro: support injection into VS Code chain.",
-        "2": "Each platform supports independent filtering, grouping, import, and export."
-      },
-      "steps": {
-        "0": "Complete OAuth or Token import first.",
-        "1": "Confirm plan/quota and reset time are visible in account list.",
-        "2": "Execute \"Switch/Inject\" and verify in client that it takes effect."
-      },
-      "summary": "The four platform pages share the same structure: account overview + multi-instance, with OAuth, Token/JSON import and switching.",
-      "title": "Codex / GitHub Copilot / Devin / Kiro Platforms"
-    },
     "quickStart": {
       "cautions": {
         "0": "For first-time usage, operate one platform only. Finish one full flow before bulk import.",
@@ -7504,7 +6915,7 @@
       },
       "steps": {
         "0": "Open \"Dashboard\" and confirm the platforms you need are visible.",
-        "1": "Go to target platform page (for example Codex / GitHub Copilot), then add 1 account first.",
+        "1": "Go to target platform page (for example Codex), then add 1 account first.",
         "2": "Use \"Switch/Inject\" button to verify account switching takes effect.",
         "3": "Then go to \"Multi-Instance\" and create 1 instance to verify isolation and parallel running."
       },
@@ -7544,270 +6955,18 @@
     "title": "User Manual"
   },
   "qoder": {
-    "diagnostics": {
-      "launchUnconfirmed": "Could not confirm that Qoder IDE started.",
-      "workerFailed": "The Qoder background operation failed. {{detail}}",
-      "profileUninitialized": "Qoder IDE setup is incomplete. Open this profile as the current system user, quit the IDE, then retry. Folder: {{detail}}",
-      "storageUnavailable": "Qoder IDE credentials are unavailable. Make sure Cockpit and Qoder IDE run as the same system user. {{detail}}",
-      "profileConflict": "Launch arguments or environment variables point this instance to another profile. Check the instance settings. Actual folder: {{detail}}",
-      "dataRootUnavailable": "Could not resolve the Qoder IDE profile folder.",
-      "busy": "Another Qoder operation is in progress. Try again shortly.",
-      "reauthRequired": "Qoder sign-in has expired. Authorize again, or sign in to Qoder IDE and reimport.",
-      "apiUnauthorized": "The Qoder service did not authorize this request.",
-      "renewalFailed": "Could not renew Qoder credentials. Try again shortly.",
-      "sessionChanged": "The Qoder session changed. Refresh the account list and try again.",
-      "endpointUnavailable": "The service address for this Qoder session could not be verified. Check the sign-in and organization settings in the corresponding Qoder IDE.",
-      "switchLaunchFailed": "The account was written, but Qoder IDE failed to start. {{detail}}",
-      "refreshCount": "Refreshed {{count}} of {{total}} accounts.",
-      "oauthUrlEmpty": "Qoder OAuth authorization URL is empty.",
-      "qoderCnPathMissing": "Qoder CN Desktop was not found. Set its launch path in Settings or install it, then retry.",
-      "platformMismatch": "This account belongs to the other regional build and cannot be written to the current client.",
-      "cnRelaunchFailed": "The account was switched, but Qoder CN failed to start. {{detail}}",
-      "cnDesktopUnsupported": "Use the CLI to switch Qoder CN accounts on this system.",
-      "clientInvalid": "Invalid client type. Choose the switch target again.",
-      "nativeTokenMissing": "This account has no credentials that can be written. Authorize or import it again.",
-      "nativeWriteVerifyFailed": "Credential verification failed after writing; the previous state was restored. Close the client and retry.",
-      "nativeKeyUnreadable": "Could not read the local credential key. Make sure Cockpit and Qoder run as the same system user.",
-      "nativeImportInvalid": "The imported credentials do not identify an account.",
-      "nativeImportFailed": "Could not import the local Qoder sign-in. Sign in to the client first, then retry.",
-      "nativeProcessProbeFailed": "Could not inspect Qoder processes. Try again shortly.",
-      "regionUnsupported": "Could not determine the regional build for this account. Authorize it again.",
-      "clientRunning": "Close {{client}} before switching accounts."
-    },
-    "title": "Qoder Account",
-    "flowNotice": {
-      "title": "Qoder account guide (click to expand/collapse)",
-      "desc": "Supports official CLI device login authorization, local import, JSON import, account switching injection, multi-instance binding, and quota overview. Browser authorization does not require Qoder to stay running; injection writes back using Qoder client's actual on-disk rules.",
-      "permission": "Local access: Cockpit reads Qoder IDE sign-in, plan, usage, and machine identity caches. Switching writes sign-in and usage data to the selected profile using OS credential protection.",
-      "network": "Network access: Browser authorization uses the Qoder sign-in page. Cockpit sends the authorization parameters, applicable machine identifiers, and tokens to the Qoder service for the session to poll sign-in, renew credentials, and query usage."
-    },
-    "oauth": {
-      "hint": "Click the button below to complete Qoder authorization in your browser. This uses the official CLI device login flow and does not require Qoder to stay running.",
-      "copyLoginUrl": "Copy Sign In URL"
-    },
     "usageOverview": {
-      "enterpriseManaged": "Managed by organization",
-      "title": "Usage Overview",
-      "viewDetails": "View Details",
       "includedCredits": "Included Credits",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "usedEmpty": "-- / --",
-      "upgradeHint": "Upgrade your plan to increase monthly quota",
-      "upgradeAction": "Upgrade"
-    },
-    "comingSoon": {
-      "title": "Qoder Account Integration In Progress",
-      "desc": "This release supports Qoder multi-instance, platform management, and tray entry. Account login and quota panels will arrive in a later release."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Qoder multi-instance is available only on macOS, Windows, and Linux."
-      }
-    },
-    "addModal": {
-      "title": "Add Qoder Account"
-    },
-    "import": {
-      "localDesc": "Read the current sign-in state from the local Qoder client, including user info, plan, and credits usage.",
-      "localFailed": "Local import failed: {{error}}",
-      "localSuccess": "Account imported from local Qoder."
-    },
-    "empty": {
-      "desc": "Click \"Add Account\" to use auth login, local import, or JSON import."
-    },
-    "region": {
-      "cn": "Qoder CN · China",
-      "global": "Qoder · International"
-    },
-    "clientTarget": {
-      "importSource": "Import source",
-      "initializeHint": "Open this client and finish first-run setup, then try again.",
-      "label": "Switch / local import target",
-      "ariaLabel": "Qoder client",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "Account switched. Reopen the target client.",
-      "desktopSwitchSuccess": "Account switched. {{client}} has been restarted.",
-      "relaunchFailed": "Account switched, but {{client}} could not be launched automatically. Open it manually.",
-      "windowsOnly": " (Windows only)"
-    },
-    "cn": {
-      "nativeOnly": "Select Desktop or CLI for Qoder CN accounts.",
-      "ideUnavailable": "Select Desktop or CLI for Qoder CN accounts. The IDE adapter here is for the international version only.",
-      "instancesUnsupported": "Qoder CN Desktop and CLI support switching accounts for the default client. App multi-instance is not supported yet.",
-      "flowNoticeDesc": "Supports official sign-in, local Desktop or CLI import, JSON import, and quota checks. Choose a client to update its sign-in or switch and launch it.",
-      "flowNoticePermission": "Local import reads the Desktop or CLI sign-in. Switching accounts updates only the local sign-in of the selected Qoder CN client.",
-      "flowNoticeNetwork": "Network access: official sign-in contacts Qoder CN services to complete the callback; quota queries fetch usage from the Qoder CN API. Local keys and credentials are never uploaded.",
-      "flowNoticeTitle": "Qoder CN account guide (click to expand/collapse)",
-      "oauthHint": "Click the button below to complete Qoder CN OAuth authorization in your browser.",
-      "importJsonHint": "Import a Qoder CN JSON file exported from this tool.",
-      "importLocalDesc": "Read the current sign-in state from the local Qoder CN client, including user info, plan, and credits usage.",
-      "importLocalSuccess": "Account imported from local Qoder CN."
-    }
-  },
-  "zcode": {
-    "search": "Search ZCode accounts...",
-    "flowNotice": {
-      "title": "ZCode account guide",
-      "desc": "Cockpit reads and writes ZCode's encrypted local credentials for real account switching and instance binding.",
-      "permission": "Local scope: ~/.zcode/v2/credentials.json and managed instance directories.",
-      "network": "Network scope: OAuth, user info, subscription, and quota APIs. Accounts are not uploaded to a Cockpit service."
-    },
-    "empty": "No ZCode accounts",
-    "addAccount": "Add ZCode Account",
-    "oauth": {
-      "desc": "Close ZCode, then sign in through the Cockpit authorization window. Cockpit will capture the callback directly.",
-      "title": "ZCode OAuth",
-      "item1": "Official Z.ai and BigModel sign-in.",
-      "item2": "Saves the account and refreshes plan and model quotas after authorization.",
-      "item3": "Use accounts for default-client switching and multi-instance binding.",
-      "urlPlaceholder": "ZCode OAuth URL",
-      "waiting": "Waiting for ZCode OAuth callback...",
-      "openWindow": "Open authorization window",
-      "provider": "Sign-in service",
-      "success": "ZCode OAuth sign-in successful"
-    },
-    "token": {
-      "desc": "Paste a ZCode account JSON exported by Cockpit."
-    },
-    "apiKey": {
-      "tab": "API Key",
-      "desc": "Add an official Z.ai or BigModel API Key. Account switching and managed instances write it to their own config.json.",
-      "placeholder": "Paste API Key",
-      "add": "Add API Key",
-      "provider": "API Key service"
-    },
-    "import": {
-      "localDesc": "Import from encrypted local ZCode credentials or a JSON file.",
-      "localClient": "Import from Local ZCode"
-    },
-    "usageNormal": "Normal",
-    "usageAbnormal": "Error",
-    "usageViewDetail": "Details",
-    "usageDetailTitle": "Usage Details",
-    "usage": "Usage",
-    "quota": {
-      "models": "Model Quota",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Updated: {{time}}",
-      "expireAt": "Expires: {{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed",
-      "empty": "No quota data",
-      "sectionTitle": "Quota"
-    },
-    "instances": {
-      "unsupported": "ZCode multi-instance is available only on macOS, Windows, and Linux."
-    },
-    "exposeToCodex": {
-      "startPlan": "Refresh ZCode quota to confirm an active personal Z.ai Start Plan.",
-      "projectKey": "Connect a BigModel API Key account using your project key.",
-      "signIn": "Sign in to ZCode again and retry.",
-      "title": "Connects through the Native Rust gateway without copying the ZCode API key or OAuth token into the Codex configuration"
+      "usedOfTotal": "{{used}} / {{total}}"
     }
   },
   "trae": {
-    "title": "Trae Account",
-    "empty": {
-      "description": "Click \"Add Account\" to start managing your Trae accounts, or import from local Trae data or a JSON file.",
-      "descriptionWithPlatform": "Click \"Add Account\" to manage {{platform}} accounts, or import from local {{platform}} data or a JSON file."
-    },
-    "addModal": {
-      "title": "Add Trae Account",
-      "titleWithPlatform": "Add {{platform}} Account"
-    },
-    "oauth": {
-      "desc": "Click the button below and complete Trae OAuth authorization in your browser.",
-      "descWithPlatform": "Click the button below and complete {{platform}} OAuth authorization in your browser."
-    },
-    "import": {
-      "localDesc": "Import the current signed-in account, plan information, and cached quota data from the local Trae configuration directory.",
-      "jsonTab": "JSON File",
-      "localDescWithPlatform": "Import the current signed-in account, plan information, and cached quota data from the local {{platform}} configuration directory."
-    },
     "quota": {
       "usedOfTotal": "${{used}} / ${{total}}",
-      "usageUnknown": "Usage: --",
-      "resetAt": "Subscription reset: {{date}}",
-      "resetUnknown": "Subscription reset: --",
-      "statusUnknown": "Status: --",
-      "statusNormal": "Status: Normal",
-      "statusSynced": "Status: Synced",
-      "statusSyncedPending": "Status: Synced, remaining pending",
-      "fastAvailable": "Fast left: {{times}}",
-      "fastTimes": "{{count}}",
-      "fastUnlimited": "Unlimited",
-      "fastPerMonth": "Fast/mo: {{count}}",
-      "fastChannelPerMonth": "Express: {{count}}/mo",
-      "fastChannelStatus": "Express: {{status}}",
-      "freeRemainingUnknown": "Free left: --",
-      "timesRemainingUnknown": "Left: --",
-      "soloParallel": "Pack: Solo x{{count}}",
-      "statusExhaustedFree": "Status: Usage exhausted, upgrade recommended",
-      "statusExhaustedPro": "Status: Usage exhausted, upgrade or enable on-demand usage",
-      "bonusUsed": "Bonus: +{{amount}}",
-      "bonusIncluded": "Bonus: Included",
-      "bonusEmpty": "Bonus: --",
-      "packageConsuming": "Package: Consuming",
-      "packageAvailable": "Package: Available",
-      "packageEmpty": "Package: --",
-      "payAsYouGoLabel": "On-Demand Usage",
-      "payAsYouGoConsuming": "On-Demand Usage: Consuming",
-      "payAsYouGoEnabled": "On-Demand Usage: Enabled",
-      "payAsYouGoEmpty": "On-Demand Usage: --",
-      "creditsMember": "Membership credits",
-      "creditsBonus": "Bonus credits"
-    },
-    "flowNotice": {
-      "title": "Trae account guide (click to expand/collapse)",
-      "desc": "Supports official OAuth sign-in, local import, JSON import, and local injection-based account switching. Account switching writes back using Trae client's actual on-disk rules.",
-      "permission": "Permission scope: read and write login-related fields in the local Trae storage.json for account import, account switching injection, and plan display. All data is processed locally on your machine.",
-      "network": "Network scope: OAuth sign-in, token refresh, and plan queries call official Trae APIs. Local account files and raw storage contents are not uploaded to third-party services.",
-      "titleWithPlatform": "{{platform}} account guide (click to expand/collapse)",
-      "descWithPlatform": "Supports official {{platform}} OAuth sign-in, local import, JSON import, and local injection-based account switching. Account switching writes back using the actual {{platform}} client on-disk rules.",
-      "permissionWithPlatform": "Permission scope: read and write login-related fields in the local {{platform}} storage.json for account import, account switching injection, and plan display. All data is processed locally on your machine.",
-      "networkGlobal": "Network scope: {{platform}} OAuth sign-in, token refresh, and plan queries call official trae.ai / traeapi.us APIs. Local account files and raw storage contents are not uploaded to third-party services.",
-      "networkCn": "Network scope: {{platform}} OAuth sign-in, token refresh, and plan queries call official trae.cn / trae.com.cn APIs. Local account files and raw storage contents are not uploaded to third-party services."
-    },
-    "token": {
-      "jsonOnlyDesc": "Paste full Trae CN account JSON. Raw tokens are unsupported to avoid unstable identity or unusable local login state.",
-      "jsonOnlyPlaceholder": "Paste full Trae CN JSON..."
-    },
-    "checkin": {
-      "modalTitle": "Daily Check-in",
-      "durationMs": "{{ms}} ms",
-      "durationSeconds": "{{seconds}} s",
-      "durationTitle": "Total check-in time",
-      "logSuccess": "Success ({{done}}/{{total}})",
-      "logPartial": "Partial ({{done}}/{{total}})",
-      "logIncomplete": "Incomplete",
-      "detailSuccess": "Checked in",
-      "detailAlreadyClaimed": "Claimed today",
-      "detailError": "Check-in error"
+      "payAsYouGoLabel": "On-Demand Usage"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "Launch {{app}}",
-    "launchDesktop": "Launch Desktop",
-    "recheck": "Check again",
-    "checking": "Checking for CodeBuddy CLI…",
-    "rememberDirectory": "The last working directory is saved for this account.",
-    "installGuide": "Official installation guide",
-    "launch": "Launch CLI",
-    "terminalOpened": "Launch sent to terminal. Check the terminal for CLI output.",
-    "account": "Account",
-    "selectAccount": "Select an account",
-    "chooseDirectory": "Choose folder",
-    "homeDirectory": "Home folder",
-    "instances": "CLI instances",
-    "newInstance": "New instance",
-    "editInstance": "Edit instance",
-    "noInstances": "No saved instances.",
-    "removeConfirmation": "Remove this saved instance? Its CLI configuration and history will stay on disk.",
     "errors": {
       "cliCheckFailed": "Could not check whether CodeBuddy CLI is available.",
       "accountMissing": "The saved account could not be found.",
@@ -7823,211 +6982,21 @@
       "terminalUnsupported": "Choose a supported terminal in General Settings. On macOS use Terminal, iTerm2, or Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "CodeBuddy CN Account",
-    "noAccounts": "No CodeBuddy CN accounts",
-    "addAccount": "Add CodeBuddy CN Account",
-    "search": "Search CodeBuddy CN accounts...",
-    "oauthDesc": "Click the button below to open the CodeBuddy CN authorization page in your browser.",
-    "tokenDesc": "Paste your CodeBuddy CN access token:",
-    "flowNotice": {
-      "title": "CodeBuddy CN Account Info (click to expand/collapse)",
-      "desc": "Switching accounts requires reading CodeBuddy CN local auth storage and calling system credential services for decryption/re-encryption. Data is processed locally only.",
-      "permission": "Permission scope: read CodeBuddy CN auth database (state.vscdb), call system credential capabilities (macOS Keychain / Windows DPAPI / Linux Secret Service) for decrypt/write-back.",
-      "network": "Network scope: OAuth login and token refresh require network requests to codebuddy.cn and copilot.tencent.com; resource-package quota refresh calls billing APIs. No local keys or credentials are uploaded."
-    },
-    "import": {
-      "localDesc": "Import account data from local CodeBuddy CN client or a JSON file.",
-      "localClient": "Import from local CodeBuddy CN"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "CodeBuddy CN multi-instance is supported on macOS, Windows, and Linux only."
-      }
-    },
-    "syncFailed": "Sync failed: {{error}}",
-    "syncSuccess": "{{count}} account(s) synced to WorkBuddy",
-    "syncToWorkbuddy": "Sync to WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "Search WorkBuddy AI accounts",
-    "noAccounts": "No WorkBuddy AI accounts",
-    "addAccount": "Add a WorkBuddy AI account",
-    "oauthDesc": "Open the WorkBuddy AI sign-in page in your browser.",
-    "tokenDesc": "Paste a WorkBuddy AI access token or an exported JSON record.",
-    "importDesc": "Import from the local WorkBuddy AI app or a JSON export.",
-    "importClient": "Import from WorkBuddy AI",
-    "flowNotice": {
-      "title": "About WorkBuddy AI accounts",
-      "desc": "Switching updates the local WorkBuddy AI sign-in file and starts the international desktop app.",
-      "permission": "Local import and switching use the international edition’s sign-in file. Existing encrypted fields are handled with the installed WorkBuddy AI app’s encryption.",
-      "network": "Browser authorization, token refresh, and credit queries contact WorkBuddy AI. The sign-in file and encryption material stay on this device."
-    },
-    "oauthFeature": {
-      "title": "WorkBuddy AI sign-in",
-      "signIn": "Sign in to your WorkBuddy AI account in the browser.",
-      "switch": "After signing in, switch accounts in the international desktop app from the account list.",
-      "credits": "See remaining credits on the account card."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "This path points to the Node runtime ({{path}}). Select WorkBuddy.exe.",
       "keyProcessFailed": "Could not read the official WorkBuddy key. Sign-in data was left intact. Verify the client path ({{path}}) in Settings, then check for client updates."
     },
-    "desktopEdition": "WorkBuddy (China edition)",
     "credits": {
-      "planBase": "Plan Base Credits",
-      "planBonus": "Plan Bonus Credits",
-      "benefit": "Platform Reward Credits",
-      "addon": "Top-up Credits",
-      "total": "Total credits left",
-      "details": "Credit details",
-      "usedOf": "Used {{used}}/{{total}}",
-      "remainingPercent": "{{percent}}% left",
-      "nearestExpiry": "Earliest expiry {{time}}",
-      "nextRefresh": "Next refresh {{time}}",
-      "expiring": "Includes credits expiring soon",
-      "valid": "Valid",
-      "expired": "Expired",
-      "expiresAt": "Expires {{time}}",
-      "expiryHours": "Expires within 24 hours",
-      "expiryDays": "Expires within 3 days",
-      "empty": "No information yet",
-      "loadFailed": "Could not load credit details ({{error}})",
-      "overview": "Credit overview",
-      "remaining": "{{amount}} left",
-      "loadMore": "Load more",
-      "usage": "Usage details",
-      "requestAndTime": "Request and time",
-      "creditUsed": "Credits used",
-      "model": "Model",
-      "recentUsage": "Last 5 records",
-      "viewMore": "View more",
-      "expiringHintTitle": "View expiring credits",
-      "expiringSoon": "{{amount}} in 24h",
-      "expiringSoonTitle": "Credits expiring within 24 hours",
-      "expiringSoonSummary": "Total {{amount}} · {{packageCount}} packages"
+      "total": "Total credits left"
     },
-    "title": "WorkBuddy Account",
-    "noAccounts": "No WorkBuddy accounts",
-    "addAccount": "Add WorkBuddy Account",
-    "checkin": {
-      "title": "Daily Check-in",
-      "modalTitle": "Daily Check-in",
-      "status": "Check-in Status",
-      "checkedIn": "Checked In",
-      "notCheckedIn": "Not Checked In",
-      "button": "Check In",
-      "button.loading": "Checking in...",
-      "done": "Done",
-      "claimed": "Claimed",
-      "success": "Check-in successful! {{days}} day streak",
-      "failure": "Check-in failed: {{message}}",
-      "failure.network": "Network error, please try again later",
-      "lastCheckin": "Last check-in: {{time}}",
-      "streak": "{{days}}-day streak",
-      "reward": "Reward: {{reward}}",
-      "refreshStatus": "Refresh",
-      "checkAll": "Check In All",
-      "noAccounts": "No accounts",
-      "querying": "Loading...",
-      "queryFailed": "Status check failed",
-      "retry": "Retry",
-      "inactive": "Unavailable",
-      "inactiveHint": "Check-in is not active for this account",
-      "streakDays": "{{days}} days",
-      "streakRewardCountdown": "{{days}} more days for bonus reward",
-      "streakRewardToday": "Bonus reward available today!",
-      "recentDates": "Recent: ",
-      "autoCheckinSettings": "Auto Check-in Settings",
-      "autoCheckinLabel": "Auto Check-in",
-      "autoCheckinOff": "Auto Check-in Off",
-      "autoCheckinEnabledHint": "Auto Check-in Enabled: Random check-in between {{start}} and {{end}}",
-      "autoCheckinDisabledHint": "Auto Check-in Disabled",
-      "enableAutoCheckin": "Enable Auto Check-in",
-      "enableAutoCheckinDesc": "Randomly check in daily within the specified time window",
-      "randomTimeRange": "Random Check-in Time Range",
-      "startTime": "Start Time",
-      "endTime": "End Time",
-      "timeRangeHint": "While the app is running, it selects a random time within this range daily to complete background check-in.",
-      "errors": "Errors",
-      "totalCredits": "{{credits}} credits",
-      "timeRangeError": "Start time cannot be later than end time"
-    },
-    "flowNotice": {
-      "title": "WorkBuddy Account Info (click to expand/collapse)",
-      "desc": "Account switching writes the local WorkBuddy sign-in file using the current official client layout; local import reads the same file. Data is processed locally only. If an opaque official encryption wrapper is detected, the original file is preserved and the overwrite is stopped.",
-      "permission": "Permission scope: read and write the WorkBuddy sign-in file (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) for local import and account switching; the legacy state.vscdb is no longer read or modified. Files with an official encryption wrapper are not overwritten without its key.",
-      "network": "OAuth sign-in and token refresh contact WorkBuddy. Credit balances and details are fetched from its billing service using the account token. Local sign-in files and system keys stay on this device. Model probes also send the selected model and a test message to the WorkBuddy conversation service and its session endpoint, then read the reply."
-    },
-    "nickname": "Nickname",
-    "enterprise": "Enterprise",
-    "usage": "Usage Status",
-    "creditsBalance": "Credits Balance",
-    "usageNormal": "Normal",
-    "usageAbnormal": "Abnormal",
-    "usageViewDetail": "View details",
-    "usageDetailTitle": "Usage Status Details",
-    "oauthWaiting": "Waiting for authorization...",
-    "oauthDesc": "Click the button below to open the WorkBuddy authorization page in your browser.",
-    "oauthDescWebview": "Click the button below to open the WorkBuddy authorization page in built-in WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE sign-in only",
-        "item1": "Add the account after completing OAuth in your browser, then use it for IDE switching.",
-        "item2": "Credit balances are queried automatically after authorization.",
-        "item3": "Account cards show a credit overview. Open Credit details for individual grants and expiry dates."
-      }
-    },
-    "oauthWebviewTab": "WebView OAuth",
-    "oauthOpenWebview": "Open in WebView",
-    "oauthOpenWebviewIncognito": "Open in Incognito WebView",
-    "oauthOpenWebviewFailed": "Failed to open WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Open in Browser (Fallback)",
-    "oauthOpenBrowserFailed": "Failed to open browser: {{error}}",
-    "oauthWebviewProgressHint": "A horizontal step bar is shown at the top of the WebView to locate stuck stages.",
-    "oauthFlow": {
-      "prepare": "Prepare OAuth link",
-      "authorize": "Open authorization link and confirm",
-      "bind": "Poll auth result and bind account",
-      "retryPrepare": "Regenerate OAuth link",
-      "retryAuthorize": "Request authorization link again",
-      "retryBind": "Retry auth polling",
-      "error": "Flow error: {{error}}"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Prepare OAuth link",
-        "authorize": "2 Open authorization link and confirm",
-        "bind": "3 Poll auth result and bind account",
-        "complete": "5 Done (close manually)"
-      },
-      "status": {
-        "loginConfirm": "Please complete sign-in and authorization on this page."
-      }
-    },
-    "tokenDesc": "Paste your WorkBuddy access token:",
-    "jsonDesc": "Select a JSON file containing WorkBuddy accounts:",
-    "import": {
-      "localDesc": "Import account data from local WorkBuddy client or a JSON file.",
-      "localClient": "Import from local WorkBuddy"
-    },
-    "search": "Search WorkBuddy accounts...",
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed",
-      "sectionTitle": "Quota Query",
-      "empty": "No quota data available",
       "packageUnknown": "Unknown package",
-      "quotaLabel": "Remaining quota",
       "updatedAt": "Next refresh time: {{time}}",
-      "cycleRange": "Cycle: {{start}} - {{end}}",
-      "cycleUnknown": "Cycle info unavailable",
       "expireAt": "Expires at: {{time}}",
-      "expireUnknown": "Expires at: N/A",
       "packageTitle": {
         "base": "Base Experience Package",
         "activity": "Activity Gift Package"
@@ -8036,97 +7005,8 @@
     "extraCredit": {
       "title": "Credit Package"
     },
-    "oauthUrlInputPlaceholder": "You can enter an authorization URL manually",
-    "oauthInvalidUrl": "Invalid authorization URL. Please enter a full URL.",
-    "oauthGotoWebview": "Navigate opened WebView to input URL",
-    "oauthGotoWebviewSuccess": "Requested WebView to navigate to the input URL.",
-    "oauthGotoWebviewFailed": "Failed to navigate WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Enter a URL to navigate within this WebView",
-    "oauthWebviewInlineGo": "Go",
-    "oauthSuccessClosePrompt": "Account added successfully. Close this WebView now?\nChoose \"Close WebView\" to close now, or \"Later\" to keep it open.",
-    "oauthSuccessCloseTitle": "Account Added",
-    "oauthSuccessCloseNowLabel": "Close WebView",
-    "oauthSuccessCloseLaterLabel": "Later",
-    "oauthSuccessCloseNowStatus": "✅ Account added. Closing window...",
-    "oauthSuccessCloseLaterStatus": "✅ Account added. This WebView stays open.",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "WorkBuddy multi-instance is supported on macOS, Windows, and Linux only."
-      }
-    },
-    "modelProbe": {
-      "results": "Test results",
-      "reply": "Model reply",
-      "backToSetup": "Back to setup",
-      "catalogUnavailable": "Could not load models.",
-      "scopeAll": "All ({{count}})",
-      "scopeSelected": "Selected ({{count}})",
-      "scopeCurrent": "Current account",
-      "title": "Model probe",
-      "hint": "Send a short message and read the reply. This uses a small amount of quota. Test conversations are deleted by default.",
-      "account": "Account",
-      "model": "Model",
-      "catalog": "Choose model",
-      "modelPlaceholder": "Enter model ID",
-      "catalog_loading": "Loading models…",
-      "catalog_loaded": "Choose a model or enter its ID.",
-      "catalog_error": "Could not load models. Enter a model ID to retry.",
-      "keep": "Keep test conversation",
-      "run": "Run probe",
-      "running": "Probing…",
-      "failed": "Probe failed",
-      "status_available": "Available",
-      "status_rate_limited": "Rate limited",
-      "status_error": "Request failed",
-      "status_unknown": "Unconfirmed",
-      "deleted": "Test conversation deleted",
-      "retained": "Test conversation kept",
-      "cleanupFailed": "Could not delete the conversation. You can remove it manually later.",
-      "protocolFailure": "Protocol verification is incomplete. Retry or check account authorization.",
-      "open": "Probe models"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} available again at {{time}}",
-      "until": "{{model}} was limited at last probe, resets {{time}}",
-      "unavailable": "{{model}} was limited at last probe",
-      "failed": "Last probe of {{model}} failed",
-      "logUntil": "{{model}} limited in client logs, resets {{time}}",
-      "logUnknownUntil": "Rate limited in client logs, resets {{time}}",
-      "logHits": "Matched {{count}} times in logs"
-    },
-    "exposeToCodex": {
-      "title": "Connects through the Native Rust gateway without copying the WorkBuddy token",
-      "textOnlyTitle": "The legacy Native ACP route supports text only. To read or edit files and run commands, use the Codex tool bridge.",
-      "textOnlyAction": "Connect to Codex (text only)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "This key is managed by the WorkBuddy native bridge. To change it, revoke the profile and create a new one.",
-      "nativeRequired": "First create and enable a Native Rust service on the API Service page. The mode will not be switched automatically.",
-      "enterpriseUnsupported": "This first release cannot strictly pin an enterprise tenant; only personal WorkBuddy sources are supported.",
-      "revokedFilesPreserved": "The dedicated key has been revoked. Configuration files were changed or could not be safely cleaned up. All changed files and session data have been preserved; inspect the files before retrying restore.",
-      "notOwned": "The profile ownership proof does not match its dedicated key. No key was changed. Check the ownership marker in the profile directory.",
-      "profileChanged": "This independent profile was modified. Your changes will not be overwritten.",
-      "selectionChanged": "The model or reasoning effort is no longer available. Reload the catalog and select again.",
-      "sourceUnavailable": "This WorkBuddy source is unavailable. Check its sign-in status. No other account will be tried.",
-      "operationFailed": "The operation failed. Check that WorkBuddy CLI is installed and the account is valid, then reload the catalog.",
-      "title": "WorkBuddy → Codex native tool bridge",
-      "scope": "Create a dedicated local key pinned to one source and an independent CODEX_HOME. Codex executes tools itself. The WorkBuddy token is not written to the Codex profile, and neither the default sign-in nor the API Service master key is changed.",
-      "account": "WorkBuddy source",
-      "noSourceSelected": "No source is available; existing profiles can still be managed",
-      "model": "Live CLI model",
-      "readCatalog": "Read the live catalog first",
-      "effort": "Reasoning effort",
-      "metadataOnly": "Reading the catalog initializes CLI without sending a model prompt. The model and effort are validated again before creation. An invalid source fails explicitly; no other account is used. HTTP Responses only. Web search (web_search) is disabled in the independent profile; images, other hosted tools, compact and WebSocket are unsupported.",
-      "refreshCatalog": "Reload catalog",
-      "managedProfile": "Created independent profile",
-      "profileSource": "Source: ",
-      "profileSourceMissing": "The source was deleted. Its dedicated key can still be revoked and the independent profile restored.",
-      "profileSourceUnavailable": "The source is currently unavailable. Revocation and restore do not require the source to be signed in.",
-      "launchHelp": "Open your project directory in a terminal, then run the command below. Only this Codex launch uses the profile.",
-      "retryRestore": "Retry restore (key revoked)",
-      "restore": "Revoke dedicated key and restore this profile",
-      "create": "Create dedicated key and independent profile",
-      "open": "Codex tool bridge"
+      "managedKeyRotation": "This key is managed by the WorkBuddy native bridge. To change it, revoke the profile and create a new one."
     }
   },
   "minimaxCode": {
@@ -8136,153 +7016,14 @@
       "credentialsChanged": "MiniMax Code credentials changed. Please try again.",
       "missingAccessToken": "MiniMax Code did not return an access token during renewal."
     },
-    "title": "MiniMax Code Account",
-    "noAccounts": "No MiniMax Code accounts",
-    "addAccount": "Add MiniMax Code Account",
-    "checkin": {
-      "title": "Daily Check-in",
-      "modalTitle": "Daily Check-in",
-      "status": "Check-in Status",
-      "checkedIn": "Checked In",
-      "notCheckedIn": "Not Checked In",
-      "button": "Check In",
-      "button.loading": "Checking in...",
-      "done": "Done",
-      "claimed": "Claimed",
-      "success": "Check-in successful! {{days}} day streak",
-      "failure": "Check-in failed: {{message}}",
-      "failure.network": "Network error, please try again later",
-      "lastCheckin": "Last check-in: {{time}}",
-      "streak": "{{days}}-day streak",
-      "reward": "Reward: {{reward}}",
-      "refreshStatus": "Refresh",
-      "checkAll": "Check In All",
-      "noAccounts": "No accounts",
-      "querying": "Loading...",
-      "queryFailed": "Status check failed",
-      "retry": "Retry",
-      "inactive": "Unavailable",
-      "inactiveHint": "Check-in is not active for this account",
-      "streakDays": "{{days}} days",
-      "streakRewardCountdown": "{{days}} more days for bonus reward",
-      "streakRewardToday": "Bonus reward available today!",
-      "recentDates": "Recent: ",
-      "autoCheckinSettings": "Auto Check-in Settings",
-      "autoCheckinLabel": "Auto Check-in",
-      "autoCheckinOff": "Auto Check-in Off",
-      "autoCheckinEnabledHint": "Auto Check-in Enabled: Random check-in between {{start}} and {{end}}",
-      "autoCheckinDisabledHint": "Auto Check-in Disabled",
-      "enableAutoCheckin": "Enable Auto Check-in",
-      "enableAutoCheckinDesc": "Randomly check in daily within the specified time window",
-      "randomTimeRange": "Random Check-in Time Range",
-      "startTime": "Start Time",
-      "endTime": "End Time",
-      "timeRangeHint": "While the app is running, it selects a random time within this range daily to complete background check-in.",
-      "timeRangeError": "Start time cannot be later than end time"
-    },
-    "flowNotice": {
-      "title": "MiniMax Code Account Info (click to expand/collapse)",
-      "desc": "Manage local MiniMax Code sign-in and account switching.",
-      "permission": "Read and write official MiniMax Code sign-in files. Default and additional instances use separate data directories.",
-      "network": "Contact only official MiniMax APIs for authorization, profile, plan and credit information. Local sign-in files are not uploaded."
-    },
-    "nickname": "Nickname",
-    "enterprise": "Enterprise",
-    "usage": "Usage Status",
-    "creditsBalance": "Credits Balance",
-    "usageNormal": "Normal",
-    "usageAbnormal": "Abnormal",
-    "usageViewDetail": "View details",
-    "usageDetailTitle": "Usage Status Details",
-    "oauthWaiting": "Waiting for authorization...",
-    "oauthDesc": "Click the button below to open the MiniMax Code authorization page in your browser.",
-    "oauthDescWebview": "Click the button below to open the MiniMax Code authorization page in built-in WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE sign-in only",
-        "item1": "Add the account after completing OAuth in your browser, then use it for IDE switching.",
-        "item2": "Credits Balance",
-        "item3": "Purchased credits · Gifted credits"
-      }
-    },
-    "oauthWebviewTab": "WebView OAuth",
-    "oauthOpenWebview": "Open in WebView",
-    "oauthOpenWebviewIncognito": "Open in Incognito WebView",
-    "oauthOpenWebviewFailed": "Failed to open WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Open in Browser (Fallback)",
-    "oauthOpenBrowserFailed": "Failed to open browser: {{error}}",
-    "oauthWebviewProgressHint": "A horizontal step bar is shown at the top of the WebView to locate stuck stages.",
-    "oauthFlow": {
-      "prepare": "Prepare OAuth link",
-      "authorize": "Open authorization link and confirm",
-      "bind": "Poll auth result and bind account",
-      "retryPrepare": "Regenerate OAuth link",
-      "retryAuthorize": "Request authorization link again",
-      "retryBind": "Retry auth polling",
-      "error": "Flow error: {{error}}"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Prepare OAuth link",
-        "authorize": "2 Open authorization link and confirm",
-        "bind": "3 Poll auth result and bind account",
-        "complete": "5 Done (close manually)"
-      },
-      "status": {
-        "loginConfirm": "Please complete sign-in and authorization on this page."
-      }
-    },
-    "tokenDesc": "Paste your MiniMax Code access token:",
-    "jsonDesc": "Select a JSON file containing MiniMax Code accounts:",
-    "import": {
-      "localDesc": "Import account data from local MiniMax Code client or a JSON file.",
-      "localClient": "Import from local MiniMax Code"
-    },
-    "search": "Search MiniMax Code accounts...",
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}",
-      "noPlan": "No M Plan subscription",
-      "purchased": "Purchased credits",
-      "gifted": "Gifted credits"
+      "usedOfTotal": "{{used}} / {{total}}"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed",
-      "sectionTitle": "Quota Query",
-      "empty": "No quota data available",
       "packageUnknown": "Unknown package",
-      "quotaLabel": "Remaining quota",
       "updatedAt": "Next refresh time: {{time}}",
-      "cycleRange": "Cycle: {{start}} - {{end}}",
-      "cycleUnknown": "Cycle info unavailable",
-      "expireAt": "Expires at: {{time}}",
-      "expireUnknown": "Expires at: N/A",
-      "packageTitle": {
-        "base": "Base Experience Package",
-        "activity": "Activity Gift Package"
-      }
-    },
-    "extraCredit": {
-      "title": "Credit Package"
-    },
-    "oauthUrlInputPlaceholder": "You can enter an authorization URL manually",
-    "oauthInvalidUrl": "Invalid authorization URL. Please enter a full URL.",
-    "oauthGotoWebview": "Navigate opened WebView to input URL",
-    "oauthGotoWebviewSuccess": "Requested WebView to navigate to the input URL.",
-    "oauthGotoWebviewFailed": "Failed to navigate WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Enter a URL to navigate within this WebView",
-    "oauthWebviewInlineGo": "Go",
-    "oauthSuccessClosePrompt": "Account added successfully. Close this WebView now?\nChoose \"Close WebView\" to close now, or \"Later\" to keep it open.",
-    "oauthSuccessCloseTitle": "Account Added",
-    "oauthSuccessCloseNowLabel": "Close WebView",
-    "oauthSuccessCloseLaterLabel": "Later",
-    "oauthSuccessCloseNowStatus": "✅ Account added. Closing window...",
-    "oauthSuccessCloseLaterStatus": "✅ Account added. This WebView stays open.",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "MiniMax Code multi-instance is supported on macOS, Windows, and Linux only."
-      }
-    },
-    "placeholder": "MiniMax Code account management is coming soon."
+      "expireAt": "Expires at: {{time}}"
+    }
   },
   "logViewer": {
     "fileLabel": "Log File",
@@ -8306,99 +7047,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Grok billing returned no quota data. Try again later.",
-    "search": "Search Grok CLI accounts...",
-    "flowNotice": {
-      "title": "Grok CLI account guide",
-      "desc": "Separate GROK_HOME directories are used by default. With official-login sync enabled, OAuth switches for the default instance write the official ~/.grok/auth.json; additional instances stay isolated.",
-      "permission": "Local scope: the default ~/.grok/auth.json can be read for import and is written only when the switch is enabled for a default-instance OAuth switch. API keys never overwrite the official login.",
-      "network": "Network scope: OAuth authorization, credential refresh, and account usage queries. Credentials are not uploaded to Cockpit services."
-    },
-    "empty": "No Grok CLI accounts yet",
-    "addAccount": "Add Grok CLI Account",
-    "oauth": {
-      "desc": "Open the xAI authorization page and enter the device code. The account is saved automatically after authorization.",
-      "title": "Grok Device OAuth",
-      "item1": "Uses the official Grok CLI device flow without occupying a local callback port.",
-      "item2": "Saves a separate GROK_HOME after authorization and keeps credentials valid.",
-      "item3": "Accounts can switch the default CLI or run in mutually isolated instances.",
-      "urlPlaceholder": "Grok OAuth authorization URL",
-      "waiting": "Waiting for Grok OAuth authorization...",
-      "openWindow": "Open Authorization Page",
-      "success": "Grok OAuth sign-in succeeded"
-    },
-    "import": {
-      "pasteTab": "Paste JSON",
-      "pasteDesc": "Paste official Grok CLI auth.json, or a full account JSON exported by this app (includes credentials and can be re-imported). Credentials stay local.",
-      "pastePlaceholder": "Paste Grok account JSON",
-      "pasteAction": "Import JSON",
-      "localDesc": "Import from default ~/.grok/auth.json, or choose an official auth.json / full export JSON file from this app.",
-      "localClient": "Import from Local Grok CLI",
-      "apiKeyTab": "API Key",
-      "apiKeyDesc": "Paste an xAI API key (official XAI_API_KEY / xai-…). It is injected through an account-specific GROK_HOME at CLI launch without overwriting official OAuth login.",
-      "apiKeyPlaceholder": "xai-...",
-      "apiKeyAction": "Add API Key",
-      "apiMode": "API type",
-      "apiModeOfficial": "Official xAI",
-      "apiModeCustom": "Third-party",
-      "customApiDesc": "Configure an OpenAI-compatible Base URL, model ID, and API key. An account-specific config.toml is written at launch, and the key is injected only into that CLI process.",
-      "customApiKeyPlaceholder": "Paste third-party API key",
-      "apiBaseUrl": "Base URL",
-      "apiBaseUrlPlaceholder": "https://api.example.com/v1",
-      "apiModel": "Model ID",
-      "apiModelPlaceholder": "For example, grok-4.1-fast",
-      "apiFieldRequired": "Enter {{field}}",
-      "apiBaseUrlInvalid": "Enter a full http:// or https:// URL without credentials, query parameters, or fragments"
-    },
-    "instances": {
-      "accountHomeReady": "Isolated folder ready for {{email}}",
-      "installLaunchHint": "Run the official command below in a terminal. After installation, choose Run in Terminal again.",
-      "unsupported": "Grok CLI multi-instance is supported on macOS, Windows, and Linux only.",
-      "launchDialogTitle": "Launch Instance",
-      "launchHint": "Copy the command to run it manually, or execute it directly in a terminal.",
-      "runInTerminal": "Run in Terminal",
-      "cliReady": "Detected",
-      "cliMissingShort": "Not detected",
-      "cliPathInvalid": "The configured Grok CLI path is invalid: {{path}}",
-      "saveAndRetry": "Save and retry",
-      "installCommand": "Official install command",
-      "installHint": "Run the official command below in a terminal, then refresh after installation.",
-      "selectWorkingDir": "Select Grok CLI working directory",
-      "workingDirAccountHint": "Working directory is bound to this account and will be restored on next launch.",
-      "launchCommandPlaceholder": "Choose or confirm a working directory to generate the launch command",
-      "reauthLaunchHint": "Account auth expired. Re-authorize; the launch command below is still available."
-    },
-    "switch": {
-      "success": "Account switched"
-    },
-    "usageNormal": "Normal",
-    "usageAbnormal": "Abnormal",
-    "usageViewDetail": "View details",
-    "usageDetailTitle": "Usage Details",
-    "usage": "Usage",
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed",
-      "empty": "No quota data available",
-      "sectionTitle": "Quota"
+      "empty": "No quota data available"
     },
     "quota": {
-      "cliUnavailable": "CLI usage unavailable",
       "weekly": "Weekly usage",
       "monthly": "Monthly usage",
       "onDemand": "On-demand usage",
       "balance": "Balance and credits",
       "included": "Included usage",
-      "promotional": "Promotional quota",
       "frequent": "Frequent tasks",
-      "occasional": "Occasional tasks",
-      "resetAt": "{{label}} resets: {{time}}",
-      "empty": "No quota",
-      "apiKeyUnsupported": "No plan quota for API key accounts"
-    },
-    "quotaAlert": {
-      "hint": "When any quota item for the current account falls below the threshold, send a native notification and show a quick-switch action in the app.",
-      "thresholdDesc": "Trigger an alert when any quota item falls below this percentage",
-      "items": "Quota items",
-      "unknownItem": "Unknown quota item"
+      "occasional": "Occasional tasks"
     }
   },
   "claude": {

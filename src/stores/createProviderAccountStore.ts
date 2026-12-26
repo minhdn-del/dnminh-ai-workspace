@@ -330,7 +330,7 @@ export function createProviderAccountStore<TAccount extends ProviderAccountAugme
 
     switchAccount: async (accountId: string) => {
       await service.injectAccount(accountId);
-      // acceptEmpty：以后端为准（如 Grok 关闭「切号同步官方登录」时无当前账号）。
+      // acceptEmpty：以后端为准（可能没有当前账号）。
       // 其他平台仍乐观写入当前账号，再拉取列表/状态。
       if (acceptEmptyCurrentAccountId && hasCurrentAccountResolver) {
         allowNextEmptyCurrentAccountId = true;

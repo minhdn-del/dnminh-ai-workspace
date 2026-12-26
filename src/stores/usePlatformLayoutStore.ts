@@ -1,33 +1,10 @@
 import { create } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
-import { retiredPlatform, ALL_PLATFORM_IDS, isMenuVisiblePlatform, MENU_VISIBLE_PLATFORM_IDS, PlatformId } from '../types/platform';
+import { ALL_PLATFORM_IDS, isMenuVisiblePlatform, MENU_VISIBLE_PLATFORM_IDS, PlatformId } from '../types/platform';
 import { persistPlatformLayout, readPlatformLayout } from '../utils/uiPreferences';
 
-const LEGACY_TRAY_CORE_IDS: PlatformId[] = ['antigravity', 'codex', 'github-copilot', 'windsurf'];
-const TRAY_MIGRATED_PLATFORM_IDS: PlatformId[] = [
-  'antigravity_ide',
-  'claude_manager',
-  'kiro',
-  'cursor',
-  'grok',
-  'codebuddy',
-  'codebuddy_cn',
-  'qoder',
-  'qoder_cn',
-  'zcode',
-  'trae',
-  'trae_solo',
-  'trae_cn',
-  'trae_solo_cn',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
-];
-const DEFAULT_CODEBUDDY_GROUP_ID = 'codebuddy-suite';
 const DEFAULT_ANTIGRAVITY_GROUP_ID = 'antigravity-suite';
-const DEFAULT_TRAE_GROUP_ID = 'trae-suite';
 const DEFAULT_CODEX_GROUP_ID = 'codex-suite';
-const TRAE_SUITE_PLATFORM_IDS: PlatformId[] = ['trae', 'trae_solo', 'trae_cn', 'trae_solo_cn'];
 const CODEX_SUITE_PLATFORM_IDS: PlatformId[] = ['codex', 'codex_api_service'];
 
 const PLATFORM_ENTRY_PREFIX = 'platform:';
@@ -67,7 +44,6 @@ type PersistedPlatformLayout = {
   hiddenEntryIds?: PlatformLayoutEntryId[];
   sidebarEntryIds?: PlatformLayoutEntryId[];
   antigravityGroupFirstMigrated?: boolean;
-  traeSuiteDefaultGroupRestored?: boolean;
   codexApiServiceSuiteMigrated?: boolean;
   independentPlatformsMigrated?: boolean;
   codexApiServiceDefaultGrouped?: boolean;
@@ -86,7 +62,6 @@ interface PlatformLayoutState {
   hiddenEntryIds: PlatformLayoutEntryId[];
   sidebarEntryIds: PlatformLayoutEntryId[];
   antigravityGroupFirstMigrated: boolean;
-  traeSuiteDefaultGroupRestored: boolean;
   codexApiServiceSuiteMigrated: boolean;
   independentPlatformsMigrated: boolean;
   codexApiServiceDefaultGrouped: boolean;
@@ -129,7 +104,6 @@ interface NormalizedLayoutStateData {
   hiddenEntryIds: PlatformLayoutEntryId[];
   sidebarEntryIds: PlatformLayoutEntryId[];
   antigravityGroupFirstMigrated: boolean;
-  traeSuiteDefaultGroupRestored: boolean;
   codexApiServiceSuiteMigrated: boolean;
   independentPlatformsMigrated: boolean;
   codexApiServiceDefaultGrouped: boolean;
@@ -150,7 +124,7 @@ export function makeGroupEntryId(groupId: string): PlatformLayoutEntryId {
  * 后台自动活动统一用这个入口判断是否跳过某平台，避免各处重复读取 store。
  */
 export function isPlatformDisabled(platformId: string): boolean {
-  return retiredPlatform(platformId) || (usePlatformLayoutStore.getState().disabledPlatformIds as readonly string[]).includes(platformId);
+  return (usePlatformLayoutStore.getState().disabledPlatformIds as readonly string[]).includes(platformId);
 }
 
 export function parsePlatformEntryId(entryId: string): PlatformId | null {
@@ -276,23 +250,6 @@ export function resolveEntryPlatformIds(
   return group ? [...group.platformIds] : [];
 }
 
-function createDefaultTraeSuiteGroup(): PlatformLayoutGroup {
-  return {
-    id: DEFAULT_TRAE_GROUP_ID,
-    name: 'Trae',
-    platformIds: TRAE_SUITE_PLATFORM_IDS,
-    defaultPlatformId: 'trae',
-    iconKind: 'platform',
-    iconPlatformId: 'trae',
-    childConfigs: [
-      { platformId: 'trae', name: 'Trae' },
-      { platformId: 'trae_solo', name: 'TraeWork' },
-      { platformId: 'trae_cn', name: 'Trae CN' },
-      { platformId: 'trae_solo_cn', name: 'TraeWork CN' },
-    ],
-  };
-}
-
 function createDefaultCodexSuiteGroup(): PlatformLayoutGroup {
   return {
     id: DEFAULT_CODEX_GROUP_ID,
@@ -319,15 +276,6 @@ function legacyDefaultPlatformGroups(): PlatformLayoutGroup[] {
       ],
     },
     createDefaultCodexSuiteGroup(),
-    {
-      id: DEFAULT_CODEBUDDY_GROUP_ID,
-      name: 'CodeBuddy',
-      platformIds: ['codebuddy', 'codebuddy_cn', 'workbuddy'],
-      defaultPlatformId: 'codebuddy',
-      iconKind: 'platform',
-      iconPlatformId: 'codebuddy',
-    },
-    createDefaultTraeSuiteGroup(),
   ];
 }
 
@@ -515,7 +463,7 @@ function defaultSidebarEntryIds(
 }
 
 function defaultSidebarPlatformIds(): PlatformId[] {
-  return ['claude_manager', 'codex', 'antigravity', 'github-copilot'];
+  return ['claude_manager', 'codex', 'antigravity'];
 }
 
 function normalizeHidden(hidden: PlatformId[]): PlatformId[] {
@@ -526,28 +474,8 @@ function normalizeSidebar(sidebar: PlatformId[], hidden: PlatformId[]): Platform
   return sanitizePlatformIds(sidebar).filter((id) => !hidden.includes(id));
 }
 
-function normalizeTray(
-  tray: PlatformId[],
-  rawOrder: PlatformId[] = [],
-  allowLegacyMigration = false,
-): PlatformId[] {
-  const normalized = sanitizePlatformIds(tray);
-  const rawOrderSet = new Set(sanitizePlatformIds(rawOrder));
-  const hasLegacyDefault = LEGACY_TRAY_CORE_IDS.every((id) => normalized.includes(id))
-    && normalized.length <= ALL_PLATFORM_IDS.length - 1;
-
-  if (!allowLegacyMigration || !hasLegacyDefault) {
-    return normalized;
-  }
-
-  const next = [...normalized];
-  for (const id of TRAY_MIGRATED_PLATFORM_IDS) {
-    if (next.includes(id) || rawOrderSet.has(id)) {
-      continue;
-    }
-    next.push(id);
-  }
-  return next;
+function normalizeTray(tray: PlatformId[]): PlatformId[] {
+  return sanitizePlatformIds(tray);
 }
 
 function normalizeTraySortMode(mode: unknown): 'auto' | 'manual' {
@@ -568,7 +496,7 @@ function normalizeGroupName(raw: unknown, fallbackPlatform: PlatformId): string 
   if (typeof raw === 'string') {
     const name = raw.trim();
     if (name) {
-      return normalizeLegacyTraeBrand(name, fallbackPlatform);
+      return name;
     }
   }
   if (fallbackPlatform === 'antigravity') {
@@ -577,59 +505,13 @@ function normalizeGroupName(raw: unknown, fallbackPlatform: PlatformId): string 
   if (fallbackPlatform === 'antigravity_ide') {
     return 'Antigravity IDE';
   }
-  if (fallbackPlatform === 'codebuddy_cn') {
-    return 'CodeBuddy CN';
-  }
-  if (fallbackPlatform === 'qoder_cn') {
-    return 'Qoder CN';
-  }
-  if (fallbackPlatform === 'github-copilot') {
-    return 'GitHub Copilot';
-  }
   if (fallbackPlatform === 'claude_manager') {
     return 'Claude';
   }
   if (fallbackPlatform === 'codex_api_service') {
     return 'Codex API';
   }
-  if (fallbackPlatform === 'workbuddy_ai') {
-    return 'WorkBuddy AI';
-  }
-  if (fallbackPlatform === 'workbuddy') {
-    return 'WorkBuddy';
-  }
-  if (fallbackPlatform === 'minimaxcode') {
-    return 'MiniMax Code';
-  }
-  if (fallbackPlatform === 'qoder') {
-    return 'Qoder';
-  }
-  if (fallbackPlatform === 'zcode') {
-    return 'ZCode';
-  }
-  if (fallbackPlatform === 'trae') {
-    return 'Trae';
-  }
-  if (fallbackPlatform === 'trae_solo') {
-    return 'TraeWork';
-  }
-  if (fallbackPlatform === 'trae_cn') {
-    return 'Trae CN';
-  }
-  if (fallbackPlatform === 'trae_solo_cn') {
-    return 'TraeWork CN';
-  }
-  if (fallbackPlatform === 'grok') {
-    return 'Grok CLI';
-  }
   return fallbackPlatform.charAt(0).toUpperCase() + fallbackPlatform.slice(1);
-}
-
-function normalizeLegacyTraeBrand(name: string, platformId: PlatformId): string {
-  const legacyName = name.replace(/\u200b$/, '');
-  if (platformId === 'trae_solo' && legacyName === 'TRAE SOLO') return 'TraeWork';
-  if (platformId === 'trae_solo_cn' && legacyName === 'TRAE SOLO CN') return 'TraeWork CN';
-  return name;
 }
 
 function normalizeGroupChildName(raw: unknown, platformId: PlatformId): string | undefined {
@@ -646,7 +528,7 @@ function normalizeGroupChildName(raw: unknown, platformId: PlatformId): string |
   if (platformId === 'claude_manager' && (value === 'Claude' || value === 'Claude CLI')) {
     return 'Claude';
   }
-  return normalizeLegacyTraeBrand(value, platformId);
+  return value;
 }
 
 function normalizeGroupChildConfigs(
@@ -1132,12 +1014,8 @@ function normalizeStateData(
     hiddenEntryIds: PlatformLayoutEntryId[];
     sidebarEntryIds: PlatformLayoutEntryId[];
     antigravityGroupFirstMigrated?: boolean;
-    traeSuiteDefaultGroupRestored?: boolean;
     codexApiServiceSuiteMigrated?: boolean;
   },
-  options: {
-    allowLegacyTrayMigration?: boolean;
-  } = {},
 ): NormalizedLayoutStateData {
   const normalizedPlatformOrder = normalizeOrder(raw.orderedPlatformIds);
   const platformGroups = normalizePlatformGroups(raw.platformGroups, false)
@@ -1171,11 +1049,7 @@ function normalizeStateData(
     // 只接受裸平台 ID，调用方需先用 parsePlatformEntryId 从 `platform:xxx` 解析。
     disabledPlatformIds: sanitizePlatformIds(raw.disabledPlatformIds ?? []),
     sidebarPlatformIds,
-    trayPlatformIds: normalizeTray(
-      raw.trayPlatformIds,
-      orderedPlatformIds,
-      options.allowLegacyTrayMigration === true,
-    ),
+    trayPlatformIds: normalizeTray(raw.trayPlatformIds),
     traySortMode: normalizeTraySortMode(raw.traySortMode),
     platformGroups,
     orderedEntryIds,
@@ -1183,7 +1057,6 @@ function normalizeStateData(
     sidebarEntryIds,
     antigravityGroupFirstMigrated:
       raw.antigravityGroupFirstMigrated !== false,
-    traeSuiteDefaultGroupRestored: raw.traeSuiteDefaultGroupRestored !== false,
     codexApiServiceSuiteMigrated: raw.codexApiServiceSuiteMigrated !== false,
     independentPlatformsMigrated: true,
     codexApiServiceDefaultGrouped: true,
@@ -1208,7 +1081,6 @@ function loadPersistedState(): NormalizedLayoutStateData {
         hiddenEntryIds: [],
         sidebarEntryIds: defaultSidebarEntryIds(defaultGroups),
         antigravityGroupFirstMigrated: true,
-        traeSuiteDefaultGroupRestored: true,
         codexApiServiceSuiteMigrated: true,
       });
       return defaults;
@@ -1249,18 +1121,13 @@ function loadPersistedState(): NormalizedLayoutStateData {
       hiddenPlatformIds,
       disabledPlatformIds: parsed.disabledPlatformIds,
       sidebarPlatformIds,
-      trayPlatformIds: normalizeTray(
-        parsed.trayPlatformIds ?? defaultPlatformOrder(),
-        sanitizePlatformIds(parsed.orderedPlatformIds ?? []),
-        true,
-      ),
+      trayPlatformIds: normalizeTray(parsed.trayPlatformIds ?? defaultPlatformOrder()),
       traySortMode: normalizeTraySortMode(parsed.traySortMode),
       platformGroups,
       orderedEntryIds,
       hiddenEntryIds,
       sidebarEntryIds,
       antigravityGroupFirstMigrated,
-      traeSuiteDefaultGroupRestored: true,
       codexApiServiceSuiteMigrated: true,
     });
     // Normalize in memory only. Startup migration is not a user edit and must
@@ -1281,7 +1148,6 @@ function loadPersistedState(): NormalizedLayoutStateData {
       hiddenEntryIds: [],
       sidebarEntryIds: defaultSidebarEntryIds(defaultGroups),
       antigravityGroupFirstMigrated: true,
-      traeSuiteDefaultGroupRestored: true,
       codexApiServiceSuiteMigrated: true,
     });
   }
@@ -1301,7 +1167,6 @@ function persist(
     | 'hiddenEntryIds'
     | 'sidebarEntryIds'
     | 'antigravityGroupFirstMigrated'
-    | 'traeSuiteDefaultGroupRestored'
     | 'codexApiServiceSuiteMigrated'
     | 'independentPlatformsMigrated'
     | 'codexApiServiceDefaultGrouped'
@@ -1789,7 +1654,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       hiddenEntryIds: [],
       sidebarEntryIds: defaultSidebarEntryIds(defaults),
       antigravityGroupFirstMigrated: true,
-      traeSuiteDefaultGroupRestored: true,
       codexApiServiceSuiteMigrated: true,
     });
 

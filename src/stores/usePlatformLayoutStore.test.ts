@@ -118,31 +118,25 @@ test('only Codex and its API service are grouped by default and explicit layouts
     assertDefaultGrouping(migrated);
     // Entries of removed platforms in an older layout disappear without an error.
     assert.deepEqual(migrated.orderedEntryIds.slice(0, 2), ['group:codex-suite', 'platform:antigravity']);
-    assert.equal(JSON.stringify(migrated).includes('zed'), false);
+    assert.doesNotMatch(JSON.stringify(migrated), /zed|trae_|codebuddy|workbuddy/);
     assert.deepEqual(migrated.hiddenEntryIds, ['group:codex-suite']);
-    assert.deepEqual(migrated.sidebarEntryIds, [], 'retired Trae shortcuts must not return when importing old layouts');
+    assert.deepEqual(migrated.sidebarEntryIds, [], 'shortcuts of removed platforms must not return when importing old layouts');
     assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).sidebarEntryIds, old.sidebarEntryIds);
     assert.equal('apiRelayEntryOrder' in migrated, false, 'the position of a removed entry is dropped');
     assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).orderedEntryIds, old.orderedEntryIds);
     assert.equal(storage.getItem(key), savedAppLayout, 'imports do not write the old cache');
 
-    const traeSuite = {
-      ...suites[3],
-      childConfigs: [
-        { platformId: 'trae_solo', name: 'TRAE SOLO' },
-        { platformId: 'trae_solo_cn', name: 'TRAE SOLO CN\u200b' },
-        { platformId: 'trae_cn', name: 'My Trae IDE' },
-      ],
-    };
-    const renamedLayout = await hydrate({ independentPlatformsMigrated: true, platformGroups: [traeSuite] });
-    const renamedSuite = renamedLayout.platformGroups.find((item) => item.id === traeSuite.id)!;
-    assert.deepEqual(renamedSuite.platformIds, traeSuite.platformIds);
-    const childNames = Object.fromEntries(renamedSuite.childConfigs!.map(({ platformId, name }) => [platformId, name]));
-    assert.deepEqual(childNames, {
-      trae_solo: 'TraeWork',
-      trae_solo_cn: 'TraeWork CN',
-      trae_cn: 'My Trae IDE',
-    });
+    // A customized group of removed platforms goes away; a mixed one keeps only its supported members.
+    const pruned = await hydrate({ independentPlatformsMigrated: true, platformGroups: [
+      { ...suites[3], name: 'My editors', childConfigs: [{ platformId: 'trae_solo', name: 'TRAE SOLO' }] },
+      { id: 'mixed', name: 'Mixed', platformIds: ['trae', 'claude_manager', 'antigravity'], defaultPlatformId: 'trae',
+        iconKind: 'platform', iconPlatformId: 'trae', childConfigs: [{ platformId: 'trae', name: 'My Trae' }] },
+    ] });
+    assert.equal(pruned.platformGroups.some((item) => item.id === 'trae-suite'), false);
+    const mixed = pruned.platformGroups.find((item) => item.id === 'mixed')!;
+    assert.deepEqual([...mixed.platformIds].sort(), ['antigravity', 'claude_manager']);
+    assert.notEqual(mixed.defaultPlatformId as string, 'trae');
+    assert.notEqual(mixed.iconPlatformId as string, 'trae');
 
     for (const customized of [
       { ...suites[1], name: 'My models' },

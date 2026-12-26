@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { open } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { Check, Copy, ExternalLink, FolderOpen, ScanSearch } from 'lucide-react';
+import { Check, ExternalLink, FolderOpen, ScanSearch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   PLATFORM_LAUNCH_PATHS, readPlatformLaunchPath, savePlatformLaunchPath, scanPlatformLaunchPaths,
@@ -23,14 +22,12 @@ export function PlatformLaunchPathField({ target, disabled, recovery, onSaving, 
   const { t } = useTranslation();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const { label: appName, guide } = PLATFORM_LAUNCH_PATHS[target];
-  const app = target === 'qoder_desktop' ? t('qoder.clientTarget.desktop') : appName;
+  const { label: app, guide } = PLATFORM_LAUNCH_PATHS[target];
   const [status, setStatus] = useState<Awaited<ReturnType<typeof readPlatformLaunchPath>>>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [draft, setDraft] = useState<string>();
   const [candidates, setCandidates] = useState<string[]>([]);
   const [scanEmpty, setScanEmpty] = useState(false);
-  const [installCopied, setInstallCopied] = useState(false);
   const [busy, setBusy] = useState<'pick' | 'scan' | 'save'>();
   const editRevision = useRef(0);
   const error = useModalErrorState();
@@ -154,15 +151,6 @@ export function PlatformLaunchPathField({ target, disabled, recovery, onSaving, 
     }
   };
 
-  const copyInstall = async () => {
-    try {
-      await writeText('npm install -g @tencent-ai/codebuddy-code');
-      setInstallCopied(true);
-    } catch {
-      error.report(t('common.shared.export.copyFailed'));
-    }
-  };
-
   return (
     <section className="platform-launch-path">
       <label htmlFor={id}>{label}</label>
@@ -227,12 +215,6 @@ export function PlatformLaunchPathField({ target, disabled, recovery, onSaving, 
         {showGuide && (
           <button type="button" className="btn btn-ghost" disabled={disabled} onClick={() => void openGuide()}>
             <ExternalLink size={13} aria-hidden="true" />{t('appPath.missing.installationGuide')}
-          </button>
-        )}
-        {showGuide && target === 'codebuddy_cli' && (
-          <button type="button" className="btn btn-ghost" disabled={disabled} onClick={() => void copyInstall()}>
-            {installCopied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-            {t(installCopied ? 'common.copied' : 'appPath.missing.copyInstallCommand')}
           </button>
         )}
       </div>

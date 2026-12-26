@@ -21,7 +21,6 @@
     "desktopSettingsHint": "从 Cockpit Tools 启动 Antigravity 桌面版时，应用布局和本机默认权限。",
     "desktopLanguageChinese": "简体中文",
     "initializeTitle": "Antigravity IDE 尚未初始化",
-    "initializeThenSwitch": "先打开 IDE，初始化后即可切号。",
     "initializeThenBind": "初始化后即可绑定账号。",
     "initializeThenUseAccount": "初始化后即可使用已绑定账号。",
     "initializeAction": "先启动一次",
@@ -542,7 +541,6 @@
         "actions": "操作",
         "plan": "订阅",
         "addOnPromptCredits": "Add-on prompt credits",
-        "credits": "制作人员",
         "email": "邮箱",
         "promptCredits": "User Prompt credits",
         "creditPackage": "附加 Credits",
@@ -584,11 +582,7 @@
           "statusSkipped": "已跳过",
           "statusPending": "待导入"
         },
-        "invalidJson": "JSON 格式无效，请检查文件或粘贴内容。",
-        "empty": "导入内容为空。",
-        "sizeLimit": "导入文件不能超过 {{limit}} MiB。",
-        "countLimit": "每次最多导入 {{count}} 个账号。",
-        "itemFailed": "第 {{index}} 条：{{error}}"
+        "invalidJson": "JSON 格式无效，请检查文件或粘贴内容。"
       },
       "externalImport": {
         "bundleInvalidJson": "导入包不是有效 JSON",
@@ -702,13 +696,9 @@
         "title": "账号总览"
       },
       "quota": {
-        "usageWithUnit": "用量（{{unit}}）",
-        "usage": "用量",
         "noData": "暂无配额数据",
         "queryFailed": "配额查询失败",
         "resetDone": "已重置",
-        "hourly": "Inline Suggestions",
-        "weekly": "Chat messages",
         "resetAt": "重置：{{time}}",
         "expiresAt": "到期时间：{{time}}",
         "unlimited": "无限额度",
@@ -718,30 +708,21 @@
         "cachedNeedsReauth": "⚠️ 账号需完成网页验证以继续使用（以下为上次成功数据）",
         "lastSuccessfulQuery": "上次成功：{{time}}"
       },
-      "subtitle": "实时监控所有账号的配额状态。",
       "time": {
         "lessThanMinute": "<1分钟",
-        "relativeDays": "{{days}}天",
         "relativeDaysHours": "{{days}}天{{hours}}小时",
-        "relativeHours": "{{hours}}小时",
         "relativeHoursMinutes": "{{hours}}小时{{minutes}}分钟",
-        "relativeMinutes": "{{minutes}}分钟",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})"
+        "relativeMinutes": "{{minutes}}分钟"
       },
       "credits": {
         "availableAiCredits": "可用 AI 积分",
         "planEndsIn": "配额周期剩余 {{days}} 天",
-        "planEndsUnknown": "配额周期时间未知",
         "planEndsInHours": "{{hours}} 小时后重置"
       },
       "flowNotice": {
         "alternative": "应用多开隔离：使用独立受管 profile；每个实例登录一次，后续按实例快速切换账号环境。"
       },
       "injecting": "注入中...",
-      "usage": {
-        "resetLine": "Allowance resets {{dateText}}.",
-        "resetUnknown": "Allowance resets -"
-      },
       "updated": {
         "label": "更新于 {{relative}}前"
       },
@@ -821,14 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE",
     "accounts": "账号管理",
     "settings": "设置",
     "codex": "Codex",
-    "codebuddy": "CodeBuddy",
-    "githubCopilot": "GitHub Copilot",
-    "windsurf": "Devin",
     "dashboard": "仪表盘",
     "morePlatforms": "更多平台",
     "collapseSidebar": "收起侧边栏",
@@ -843,13 +820,6 @@
       "restart": "重启",
       "installing": "安装中"
     },
-    "qoder": "Qoder",
-    "trae": "Trae",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN",
-    "minimaxcode": "MiniMax Code",
     "switchClassicLayoutEntry": "切换到经典布局",
     "switchClassicLayoutTitle": "切换至经典侧边栏布局",
     "switchClassicLayoutDesc": "经典布局将展示完整平台导航，并支持可折叠侧边栏。你可在“设置 > 通用 > 侧边栏布局”中随时切换回原始布局。",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "立即切换",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "赞助商",
@@ -928,7 +897,7 @@
     "trayToggle": "菜单栏显示",
     "groupDefault": "默认平台",
     "groupName": "分组名称",
-    "groupNamePlaceholder": "例如：CodeBuddy 套件",
+    "groupNamePlaceholder": "例如：Codex 套件",
     "groupIcon": "分组图标",
     "groupIconFromPlatform": "平台图标",
     "groupIconCustom": "自定义图片",
@@ -1427,10 +1396,6 @@
       "codexWslConfigDirDesc": "填写 WSL 中的 .codex 目录，支持 \\\\wsl.localhost\\ 形式。",
       "codexWslConfigDirPlaceholder": "例如：\\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "VS Code 启动",
-      "vscodeAppPath": "VS Code 启动路径",
-      "vscodeAppPathDesc": "留空则使用默认路径",
-      "vscodeAppPathPlaceholder": "默认路径",
-      "vscodePathSelect": "选择",
       "vscodePathReset": "重置默认",
       "antigravityAppPath": "{{appName}} 启动路径",
       "antigravityTitle": "Antigravity IDE 启动",
@@ -1445,41 +1410,6 @@
       "codexOAuthAppVersion": "OAuth 客户端版本",
       "codexOAuthAppVersionDesc": "留空跟随远端默认值 {{version}}；填写后仅覆盖 OAuth 授权链接中的版本字段。",
       "codexOAuthAppVersionPlaceholder": "留空使用 {{version}}",
-      "githubCopilotSettingsTitle": "GitHub Copilot 设置",
-      "ghcpAutoRefresh": "GitHub Copilot 自动刷新配额",
-      "ghcpAutoRefreshDesc": "后台自动更新频率",
-      "windsurfSettingsTitle": "Devin 设置",
-      "windsurfAutoRefresh": "Devin 自动刷新配额",
-      "windsurfAutoRefreshDesc": "后台自动更新频率",
-      "windsurfAppPath": "Devin 启动路径",
-      "windsurfAppPathDesc": "留空则使用默认路径",
-      "windsurfAppPathPlaceholder": "默认路径",
-      "windsurfPathSelect": "选择",
-      "windsurfPathReset": "重置默认",
-      "kiroSettingsTitle": "Kiro 设置",
-      "kiroAutoRefresh": "Kiro 自动刷新配额",
-      "kiroAutoRefreshDesc": "后台自动更新频率",
-      "kiroAppPath": "Kiro 启动路径",
-      "kiroAppPathDesc": "留空则使用默认路径",
-      "kiroAppPathPlaceholder": "默认路径",
-      "kiroPathSelect": "选择",
-      "kiroPathReset": "重置默认",
-      "codebuddySettingsTitle": "CodeBuddy 设置",
-      "codebuddyAutoRefresh": "CodeBuddy 自动刷新配额",
-      "codebuddyAutoRefreshDesc": "后台自动更新频率",
-      "codebuddyShareSessionsOnSwitch": "切号共享本地会话",
-      "codebuddyShareSessionsOnSwitchDesc": "切号时在本机 CodeBuddy 账号间合并本地会话与恢复状态；仅读写本地文件，不上传会话内容。",
-      "workbuddyShareSessionsOnSwitch": "切号共享本地会话",
-      "workbuddyShareSessionsOnSwitchDesc": "切号时在本机 WorkBuddy 账号间合并本地会话与恢复状态；仅读写本地文件，不上传会话内容。",
-      "workbuddyAiSettingsTitle": "WorkBuddy AI 设置",
-      "workbuddyAiShareSessionsOnSwitch": "切号共享本地会话",
-      "workbuddyAiShareSessionsOnSwitchDesc": "切号时更新本机 WorkBuddy AI 的会话数据库和置顶状态，不上传会话内容。",
-      "codebuddyAppPath": "CodeBuddy 启动路径",
-      "codebuddyAppPathDesc": "留空则使用默认路径",
-      "codebuddyAppPathPlaceholder": "默认路径",
-      "codebuddyPathSelect": "选择",
-      "codebuddyPathReset": "重置默认",
-      "cursorPathReset": "重置默认",
       "codexLaunchOnSwitch": "切换 Codex 时自动启动 Codex App",
       "codexLaunchOnSwitchDesc": "切换账号后自动启动或重启 Codex App",
       "codexAutomaticSessionRepair": "自动修复会话可见性",
@@ -1517,63 +1447,10 @@
       "updateReminderDesc": "检测到新版本时，提示更新并在侧边栏显示快捷入口。",
       "updateReminderOff": "关闭（不提示）",
       "updateReminderOn": "开启（提示更新）",
-      "qoderPathReset": "重置默认",
-      "traeAutoRefresh": "Trae 自动刷新配额",
-      "platformAutoRefresh": "{{platform}} 自动刷新配额",
-      "traeAutoRefreshDesc": "后台自动更新频率",
-      "traeAppPath": "Trae 启动路径",
-      "traeSoloAppPath": "TraeWork 启动路径",
-      "traeCnAppPath": "Trae CN 启动路径",
-      "traeSoloCnAppPath": "TraeWork CN 启动路径",
-      "traeAppPathDesc": "留空则使用默认路径",
-      "traeAppPathPlaceholder": "默认路径",
-      "traePathSelect": "选择",
-      "traePathReset": "重置默认",
-      "workbuddyAppPath": "WorkBuddy 国内版路径",
-      "workbuddyAppPathDesc": "留空则使用默认路径",
-      "workbuddyAppPathPlaceholder": "默认路径",
-      "workbuddyPathSelect": "选择",
-      "workbuddyPathReset": "重置默认",
-      "minimaxCodeAppPath": "MiniMax Code 启动路径",
-      "minimaxCodeAppPathDesc": "留空则使用默认路径",
-      "minimaxCodeAppPathPlaceholder": "默认路径",
-      "minimaxCodePathSelect": "选择",
-      "minimaxCodeAppPathPathSelect": "选择",
-      "minimaxCodePathReset": "重置默认",
       "openclawAuthOverwrite": "切换 Codex 时覆盖 OpenClaw 登录信息",
       "openclawAuthOverwriteDesc": "关闭后仅切换 Codex，不会改写 OpenClaw 当前登录态",
-      "ghcpOpencodeAuthOverwrite": "切换 GitHub Copilot 时覆盖 OpenCode 登录信息",
-      "ghcpOpencodeRestart": "切换 GitHub Copilot 时自动重启 OpenCode",
-      "grokOpencodeAuthOverwrite": "切换 Grok 时覆盖 OpenCode 登录信息",
-      "grokOpencodeAuthOverwriteDesc": "关闭后只切 Grok，不改 OpenCode 当前登录态",
-      "grokOpencodeRestart": "切换 Grok 时自动重启 OpenCode",
-      "grokOpencodeRestartDesc": "覆盖 OpenCode 登录信息后重启，使授权立即生效",
-      "grokOpencodeRestartRequiresOverwrite": "请先开启“切换 Grok 时覆盖 OpenCode 登录信息”",
-      "ghcpLaunchOnSwitch": "切换 GitHub Copilot 时自动启动 GitHub Copilot App",
       "antigravityDualSwitchNoRestart": "无感双通道切号（不重启）",
       "antigravityDualSwitchNoRestartDesc": "切号时同时执行本地落盘与扩展无感切号，不再自动重启 Antigravity IDE。",
-      "codebuddyCnAppPath": "CodeBuddy CN 启动路径",
-      "codebuddyCnAppPathDesc": "留空则使用默认路径",
-      "codebuddyCnAppPathPlaceholder": "默认路径",
-      "codebuddyCnAutoRefresh": "CodeBuddy CN 自动刷新配额",
-      "codebuddyCnAutoRefreshDesc": "后台自动更新频率",
-      "codebuddyCnPathReset": "重置默认",
-      "codebuddyCnPathSelect": "选择",
-      "codebuddyCnSettingsTitle": "CodeBuddy CN 设置",
-      "zcodeAppPath": "ZCode 启动路径",
-      "zcodeAppPathDesc": "留空则使用默认路径",
-      "qoderAppPath": "Qoder 启动路径",
-      "qoderAppPathDesc": "留空则使用默认路径",
-      "qoderAppPathPlaceholder": "默认路径",
-      "zcodeAutoRefresh": "ZCode 自动刷新",
-      "zcodeAutoRefreshDesc": "后台配额刷新间隔",
-      "qoderAutoRefresh": "Qoder 自动刷新配额",
-      "qoderAutoRefreshDesc": "后台自动更新频率",
-      "qoderPathSelect": "选择",
-      "workbuddyAutoRefresh": "WorkBuddy 自动刷新配额",
-      "workbuddyAutoRefreshDesc": "后台自动更新频率",
-      "minimaxCodeAutoRefresh": "MiniMax Code 自动刷新配额",
-      "minimaxCodeAutoRefreshDesc": "后台自动更新频率",
       "codexAppSpeed": "Codex 速度",
       "codexAppSpeedDesc": "保存为官方 Codex 启动速度；每次从本应用启动 Codex 前都会写入。",
       "codexAppSpeedStandard": "标准",
@@ -1655,13 +1532,8 @@
       "menuBarQuotaLayoutPreview": "布局示意，额度为示例数据",
       "menuBarQuotaLayoutHorizontal": "横向单行",
       "menuBarQuotaLayoutStacked": "紧凑双行",
-      "qoderCnAppPath": "Qoder CN 启动路径",
-      "qoderCnAppPathDesc": "留空则自动检测；切换账号时会自动关闭并重新启动桌面端",
-      "qoderCnAppPathPlaceholder": "默认路径",
-      "qoderCnPathReset": "重置默认",
       "antigravityLaunchOnSwitch": "切换时启动 Antigravity IDE",
-      "antigravityLaunchOnSwitchDesc": "关闭后切号只写入 Antigravity 默认账号数据，不会关闭、启动或重启应用。",
-      "qoderCnAutoRefresh": "Qoder CN 自动刷新配额"
+      "antigravityLaunchOnSwitchDesc": "关闭后切号只写入 Antigravity 默认账号数据，不会关闭、启动或重启应用。"
     },
     "tabs": {
       "general": "通用",
@@ -1801,7 +1673,7 @@
       "importModalDesc": "选择要导入的数据类型。旧版账号备份会自动按“仅账号数据”处理。",
       "selectionTitle": "数据范围",
       "accountsOptionTitle": "账号数据",
-      "accountsOptionDesc": "包含可恢复的平台账号备份，并继续兼容旧版账号 JSON。Grok CLI 凭据不在其中，需单独导入官方 auth.json。",
+      "accountsOptionDesc": "包含可恢复的平台账号备份，并继续兼容旧版账号 JSON。",
       "configOptionTitle": "配置数据",
       "configOptionDesc": "包含应用设置、分组、实例与模型 Provider 配置。",
       "exportConfirm": "导出数据",
@@ -1988,7 +1860,6 @@
       "autoDetect": "自动检测",
       "noInstallation": "未检测到 {{app}}。",
       "installationGuide": "官方安装指南",
-      "copyInstallCommand": "复制安装命令",
       "configured": "已配置",
       "detected": "自动检测",
       "checkFailed": "路径检测失败",
@@ -2329,7 +2200,6 @@
       "title": "导出 JSON"
     },
     "importJsonFailed": "JSON 导入失败：{{error}}",
-    "importJsonHint": "导入由本工具导出的 Qoder JSON 文件。",
     "importJsonSuccess": "JSON 导入成功",
     "noTags": "暂无标签",
     "privacy": {
@@ -6422,107 +6292,13 @@
     }
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "全部状态",
-      "statusCompleted": "已完成",
-      "statusInProgress": "进行中",
-      "statusFilter": "会话状态",
-      "noMatching": "没有匹配的会话",
-      "noSessions": "暂无会话记录",
-      "untitled": "（无标题）",
-      "labels": {
-        "session": "会话",
-        "user": "用户",
-        "dir": "目录"
-      },
-      "unknownTime": "时间未知",
-      "searchPlaceholder": "搜索标题或工作目录",
-      "rebind": {
-        "title": "更换工作区目录",
-        "scope": "重绑所选 WorkBuddy 实例中此目录的所有本地会话。应用前请退出该实例。",
-        "instance": "WorkBuddy 实例",
-        "choose": "选择新目录",
-        "apply": "重绑会话",
-        "noSessions": "此目录已没有待重绑的本地会话。请刷新列表后重试。",
-        "success": "已重绑 {{count}} 个本地会话。"
-      }
-    },
-    "title": "CodeBuddy 账号管理",
-    "noAccounts": "暂无 CodeBuddy 账号",
-    "addAccount": "添加 CodeBuddy 账号",
-    "flowNotice": {
-      "title": "CodeBuddy 账号管理说明（点击展开/收起）",
-      "desc": "切换账号需读取 CodeBuddy 本地认证存储并调用系统凭据服务进行加解密，数据仅在本地处理。",
-      "permission": "权限范围：读取 CodeBuddy 认证数据库 (state.vscdb)，调用系统凭据能力（macOS Keychain / Windows DPAPI / Linux Secret Service）进行解密/回写。",
-      "network": "网络范围：OAuth 授权登录与 Token 刷新需联网请求 codebuddy.ai；配额查询需调用计费 API。不上传本地密钥或凭证。"
-    },
-    "nickname": "昵称",
-    "enterprise": "企业",
-    "usage": "用量状态",
-    "creditsBalance": "积分余额",
-    "usageNormal": "正常",
-    "usageAbnormal": "异常",
-    "usageViewDetail": "查看详情",
-    "usageDetailTitle": "用量状态详情",
-    "oauthWaiting": "等待授权完成...",
-    "oauthDesc": "点击下方按钮将在浏览器中打开 CodeBuddy 授权页面。",
-    "oauthDescWebview": "点击下方按钮将在内置 WebView 中打开 CodeBuddy 授权页面。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "仅授权 IDE 登录信息",
-        "item1": "在浏览器完成 OAuth 后即可添加账号并用于 IDE 切换。",
-        "item2": "授权完成后会自动刷新资源包配额数据。",
-        "item3": "账号卡片将按资源包展示额度、进度和刷新/到期时间。"
-      }
-    },
-    "oauthWebviewTab": "WebView 授权",
-    "oauthOpenWebview": "在 WebView 中打开",
-    "oauthOpenWebviewIncognito": "在无痕 WebView 中打开",
-    "oauthOpenWebviewFailed": "打开 WebView 失败：{{error}}",
-    "oauthOpenBrowserFallback": "在浏览器中打开（备用）",
-    "oauthOpenBrowserFailed": "打开浏览器失败：{{error}}",
-    "oauthWebviewProgressHint": "WebView 顶部显示横向步骤条，便于定位卡住步骤。",
-    "oauthFlow": {
-      "prepare": "准备授权链接",
-      "authorize": "访问授权链接并确认授权",
-      "bind": "轮询授权结果并绑定账号",
-      "retryPrepare": "重新生成授权链接",
-      "retryAuthorize": "重新请求授权链接",
-      "retryBind": "重新轮询授权结果",
-      "error": "流程异常：{{error}}"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 准备授权链接",
-        "authorize": "2 访问授权链接并确认授权",
-        "bind": "3 轮询授权结果并绑定账号",
-        "complete": "5 已完成（请手动关闭）"
-      },
-      "status": {
-        "loginConfirm": "请在页面中完成登录并确认授权。"
-      }
-    },
-    "tokenDesc": "粘贴 CodeBuddy 的 access token：",
-    "jsonDesc": "选择包含 CodeBuddy 账号的 JSON 文件：",
-    "import": {
-      "localDesc": "支持从本机 CodeBuddy 客户端或 JSON 文件导入账号数据。",
-      "localClient": "从本机 CodeBuddy 导入"
-    },
-    "search": "搜索 CodeBuddy 账号...",
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "配额查询失败",
-      "sectionTitle": "配额查询",
-      "empty": "暂无可用配额数据",
       "packageUnknown": "套餐信息未知",
-      "quotaLabel": "剩余配额",
       "updatedAt": "下次刷新时间：{{time}}",
-      "cycleRange": "周期：{{start}} - {{end}}",
-      "cycleUnknown": "周期信息暂无",
       "expireAt": "到期时间：{{time}}",
-      "expireUnknown": "到期时间：暂无",
       "packageTitle": {
         "base": "基础体验包",
         "activity": "活动赠送包",
@@ -6531,70 +6307,14 @@
     },
     "extraCredit": {
       "title": "加量包"
-    },
-    "oauthUrlInputPlaceholder": "可手动输入授权地址",
-    "oauthInvalidUrl": "授权链接格式不正确，请输入完整 URL。",
-    "oauthGotoWebview": "让已打开 WebView 跳转到输入地址",
-    "oauthGotoWebviewSuccess": "已请求 WebView 跳转到输入地址。",
-    "oauthGotoWebviewFailed": "WebView 跳转失败：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "在此输入网址并在当前 WebView 跳转",
-    "oauthWebviewInlineGo": "跳转",
-    "oauthSuccessClosePrompt": "账号添加完成，是否关闭 WebView？\n点击“关闭 WebView”将立即关闭；点击“稍后再说”保持当前页面不关闭。",
-    "oauthSuccessCloseTitle": "账号添加完成",
-    "oauthSuccessCloseNowLabel": "关闭 WebView",
-    "oauthSuccessCloseLaterLabel": "稍后再说",
-    "oauthSuccessCloseNowStatus": "✅ 账号添加完成，窗口即将关闭…",
-    "oauthSuccessCloseLaterStatus": "✅ 账号添加完成，已保持当前页面打开。"
+    }
   },
   "githubCopilot": {
-    "title": "GitHub Copilot 账号管理",
-    "instances": {
-      "unsupported": {
-        "desc": "GitHub Copilot 应用多开仅支持 macOS。"
-      }
-    },
-    "empty": {
-      "description": "点击\"添加账号\"开始管理您的 GitHub Copilot 账号"
-    },
-    "addModal": {
-      "title": "添加 GitHub Copilot 账号"
-    },
-    "oauth": {
-      "desc": "点击下方按钮，在浏览器中完成 GitHub Copilot OAuth 授权。"
-    },
-    "token": {
-      "desc": "粘贴您的 GitHub Copilot Access Token 或导出的 JSON 数据。",
-      "requiredFields": "必填字段：Token 模式直接粘贴 GitHub access token；JSON 模式需包含 id、github_login、github_id、github_access_token、copilot_token、created_at、last_used"
-    },
-    "import": {
-      "localDesc": "支持从本机 VS Code 或 JSON 文件导入 GitHub Copilot 账号数据。",
-      "localClient": "从本机 VS Code 导入"
-    },
-    "sort": {
-      "weekly": "按 Chat messages 使用量",
-      "hourly": "按 Inline Suggestions 使用量",
-      "premium": "按 Premium requests 使用量",
-      "weeklyReset": "按 Chat messages 重置时间",
-      "hourlyReset": "按 Inline Suggestions 重置时间"
-    },
     "columns": {
-      "hourly": "Inline Suggestions",
-      "weekly": "Chat messages",
       "premium": "Premium requests"
     },
     "usage": {
-      "included": "已包含",
-      "usedOfTotal": "{{used}} / {{total}}"
-    },
-    "injectToVSCode": "切换到 VS Code",
-    "injectSuccess": "已成功将令牌注入 VS Code，VS Code 正在启动。",
-    "injectRequireClose": "请先关闭 VS Code 再进行注入。",
-    "flowNotice": {
-      "title": "GitHub Copilot 账号管理说明（点击展开/收起）",
-      "desc": "切换账号时需要读取 VS Code 本地认证存储，并调用系统凭据服务完成解密与回写；数据仅在本机处理。",
-      "inject": "一键切号：本工具读取本地 VS Code 加密材料（DPAPI/Keychain/Secret Service），解密 state.vscdb 中的认证会话，替换 GitHub Copilot 令牌并重新加密 —— 全部在本机完成。",
-      "reason": "权限需求：读取 VS Code 认证数据库（state.vscdb），并调用系统加密能力（Windows DPAPI / macOS Keychain / Linux Secret Service）进行解密与写回。",
-      "storage": "数据范围：本机导入会读取 VS Code 中的 GitHub 登录会话，切号会更新同类会话；OAuth、Token 导入、本机导入校验和配额刷新会调用 GitHub 官方 API，仅发送必要认证字段，不上传 state.vscdb 或系统密钥。"
+      "included": "已包含"
     }
   },
   "runtime": {
@@ -6630,7 +6350,6 @@
     "panels": {
       "antigravity": "Antigravity IDE",
       "codex": "Codex",
-      "githubCopilot": "GitHub Copilot",
       "planDistribution": "订阅分布",
       "current": "当前账号",
       "recommended": "推荐账号",
@@ -6729,13 +6448,8 @@
         "launchFailed": "重启 Codex 失败：{{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "GitHub Copilot 设置",
-      "appPath": "VS Code 路径"
-    },
     "refreshInterval": "配额自动刷新",
     "codexRefreshInterval": "配额自动刷新",
-    "ghcpRefreshInterval": "配额自动刷新",
     "autoSwitch": {
       "title": "自动切号",
       "enable": "自动切号",
@@ -6772,35 +6486,6 @@
     "inputMinutes": "输入分钟数",
     "inputPercent": "输入百分比",
     "inputCredits": "输入 Credits",
-    "windsurf": {
-      "title": "Devin 设置",
-      "appPath": "Devin 路径"
-    },
-    "windsurfRefreshInterval": "配额自动刷新",
-    "kiro": {
-      "title": "Kiro 设置",
-      "appPath": "Kiro 路径"
-    },
-    "kiroRefreshInterval": "配额自动刷新",
-    "cursor": {
-      "title": "Cursor 设置",
-      "appPath": "Cursor 路径"
-    },
-    "cursorRefreshInterval": "配额自动刷新",
-    "codebuddy": {
-      "title": "CodeBuddy 设置",
-      "appPath": "CodeBuddy 路径"
-    },
-    "grok": {
-      "title": "Grok CLI 设置",
-      "appPath": "Grok CLI 路径",
-      "cliPath": "CLI 路径",
-      "cliDetected": "已检测 {{version}} · {{path}}",
-      "cliMissing": "未检测到 Grok CLI，可填写自定义路径",
-      "syncOfficialAuthOnSwitch": "切号同步官方登录",
-      "syncOfficialAuthOnSwitchDesc": "开启后，默认实例切换 OAuth 账号会写入官方 ~/.grok/auth.json；关闭时使用独立 GROK_HOME。API Key 和多开实例不改写官方登录。"
-    },
-    "grokRefreshInterval": "配额自动刷新",
     "error": {
       "loadFailed": "加载配置失败：{{error}}",
       "saveFailed": "保存配置失败：{{error}}",
@@ -6808,54 +6493,16 @@
       "resetPathFailed": "重置路径失败：{{error}}",
       "openCodexConfigFailed": "打开 Codex config.toml 失败：{{error}}"
     },
-    "qoder": {
-      "title": "Qoder 设置",
-      "appPath": "Qoder 路径"
-    },
-    "zcode": {
-      "title": "ZCode 设置",
-      "appPath": "ZCode 路径"
-    },
-    "trae": {
-      "title": "Trae 设置",
-      "appPath": "Trae 路径"
-    },
-    "codebuddyCn": {
-      "appPath": "CodeBuddy CN 路径"
-    },
-    "workbuddy": {
-      "title": "WorkBuddy 设置",
-      "appPath": "WorkBuddy 路径"
-    },
-    "minimaxCode": {
-      "title": "MiniMax Code 设置",
-      "appPath": "MiniMax Code 路径"
-    },
     "claudeRefreshInterval": "配额自动刷新",
     "claude": {
       "appPath": "Claude 路径",
       "appTargetPlaceholder": "Claude.exe 路径或 shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "title": "TraeWork 设置",
-      "appPath": "TraeWork 路径"
-    },
-    "traeCn": {
-      "title": "Trae CN 设置",
-      "appPath": "Trae CN 路径"
-    },
-    "traeSoloCn": {
-      "title": "TraeWork CN 设置",
-      "appPath": "TraeWork CN 路径"
-    },
     "validation": {
       "refreshIntervalInvalid": "刷新间隔需填写 1-999 的整数，或填 -1 关闭自动刷新。",
       "quotaAlertThresholdInvalid": "预警阈值需填写 0-100 的整数。"
     },
-    "disableRefreshHint": "-1 表示禁用",
-    "qoderCn": {
-      "title": "Qoder CN 设置"
-    }
+    "disableRefreshHint": "-1 表示禁用"
   },
   "quotaAlert": {
     "bannerText": "账号 {{email}} 触发配额预警（阈值 {{threshold}}%，最低 {{lowest}}%，模型：{{models}}）",
@@ -6881,80 +6528,8 @@
     }
   },
   "windsurf": {
-    "title": "Devin 账号管理",
-    "instances": {
-      "unsupported": {
-        "desc": "Devin 应用多开仅支持 macOS。"
-      }
-    },
-    "empty": {
-      "description": "点击\"添加账号\"开始管理您的 Devin 账号"
-    },
-    "addModal": {
-      "title": "添加 Devin 账号",
-      "password": "邮箱密码"
-    },
-    "oauth": {
-      "desc": "点击下方按钮，在浏览器中完成 Devin OAuth 授权。"
-    },
-    "password": {
-      "desc": "使用 Devin 账号邮箱和密码登录，自动获取 API Key 与账号信息。",
-      "emailPlaceholder": "邮箱地址",
-      "passwordPlaceholder": "密码",
-      "empty": "请输入邮箱和密码",
-      "login": "登录",
-      "logging": "正在登录...",
-      "success": "登录成功：{{login}}",
-      "failed": "登录失败：{{error}}",
-      "modeLabel": "操作方式",
-      "modeSingle": "单个登录",
-      "modeBatch": "批量导入",
-      "batchDesc": "批量导入支持 JSON 或逐行文本；文本模式必须显式选择分隔符。",
-      "batchInputModeLabel": "导入格式",
-      "batchInputModeJson": "JSON 格式",
-      "batchInputModeText": "文本",
-      "batchDelimiterLabel": "分隔符",
-      "batchDelimiterTab": "制表符",
-      "batchDelimiterSpace": "空格",
-      "batchDelimiterComma": "逗号",
-      "batchDelimiterPipe": "竖线",
-      "batchDelimiterDash": "----",
-      "batchDelimiterCustom": "自定义",
-      "batchJsonDesc": "粘贴 JSON 数组，每项包含 email 和 password。",
-      "batchTextDesc": "每行一组账号，严格按当前分隔符解析。",
-      "batchExampleTitle": "格式示例（点击展开）",
-      "batchExampleJsonLabel": "JSON 示例",
-      "batchExampleTextLabel": "文本示例",
-      "batchCustomDelimiterPlaceholder": "输入自定义分隔符",
-      "batchCustomDelimiterEmpty": "请输入自定义分隔符",
-      "batchPlaceholderJson": "粘贴 JSON 数组，每项包含 email 和 password",
-      "batchPlaceholderText": "每行一组账号，使用当前分隔符填写 email 和 password",
-      "batchEmpty": "请先输入批量导入内容",
-      "batchJsonInvalid": "JSON 格式无效：{{error}}",
-      "batchJsonArrayRequired": "JSON 顶层必须是数组",
-      "batchJsonItemInvalid": "第 {{line}} 项必须包含 email 和 password 字段",
-      "batchTextLineInvalid": "第 {{line}} 行格式无效，请检查当前分隔符设置",
-      "batchImport": "批量导入",
-      "batchImporting": "正在导入 {{count}} 个账号...",
-      "batchImportingShort": "导入中...",
-      "batchSuccess": "成功导入 {{count}} 个账号",
-      "batchPartial": "成功 {{success}} 个，失败 {{failed}} 个",
-      "batchFailed": "批量导入失败，共 {{failed}} 个账号失败",
-      "batchFailureEntryWithLine": "第 {{line}} 项（{{email}}）：{{error}}",
-      "batchFailureEntry": "{{email}}：{{error}}",
-      "batchFailureMore": "还有 {{count}} 项失败"
-    },
-    "token": {
-      "desc": "粘贴您的 Devin Access Token 或导出的 JSON 数据。",
-      "requiredFields": "必填字段：github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "从 JSON 文件导入 Devin 账号数据。",
-      "localClient": "从本机 Devin 导入"
-    },
     "credits": {
       "title": "计划",
-      "renewMonthly": "积分每月自动重置",
       "left": "剩余 {{value}} 积分",
       "leftUnknown": "剩余积分 -",
       "promptLeft": "剩余 {{remaining}}/{{total}} prompt credits",
@@ -6964,158 +6539,24 @@
       "promptCreditsLeftLabel": "剩余提示积分",
       "addOnCreditsAvailableLabel": "可用附加积分"
     },
-    "columns": {
-      "plan": "标签"
-    },
     "usageSummary": {
       "dailyQuota": "每日额度用量",
       "weeklyQuota": "每周额度用量",
-      "extraUsageBalance": "额外用量余额",
-      "autoRecharge": "自动充值",
-      "remaining": "剩余 {{value}}"
-    },
-    "injectToVSCode": "切换到 Devin",
-    "injectSuccess": "已完成切换，Devin 正在启动。",
-    "injectRequireClose": "请先关闭 Devin 再进行切换。",
-    "flowNotice": {
-      "title": "Devin 账号管理说明（点击展开/收起）",
-      "desc": "切换账号时需要读取 Devin 本地认证存储，并按客户端兼容规则调用系统凭据能力完成会话解密与写回；数据仅在本机处理。",
-      "inject": "一键切号：本工具读取本机 Devin 加密材料（DPAPI/Keychain/Secret Service），处理 state.vscdb 中的认证会话并写回 Devin 令牌 —— 全部在本机完成。",
-      "reason": "权限需求：读取 Devin 认证数据库（state.vscdb），并使用系统加密能力（Windows DPAPI / macOS Keychain / Linux Secret Service）处理登录会话的解密与写回。",
-      "storage": "读取范围：仅处理 Devin 登录会话相关数据，所有流程均在本地执行。"
+      "extraUsageBalance": "额外用量余额"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "登录渠道未知",
-      "signedInWithProvider": "通过 {{provider}} 登录",
       "signedInWith": "使用 {{provider}} 登录",
       "providerUnknown": "未知方式",
       "userId": "用户 ID"
-    },
-    "credits": {
-      "estimatedResetOn": "Estimated Usage 在 {{date}} 重置",
-      "bonusUsageLine": "使用 {{used}} / 总共 {{total}}",
-      "planUsageCoveredLine": "{{used}} 已使用 / {{total}} 包含在计划中",
-      "expiryDays": "{{days}} 天",
-      "expiryUnknown": "—",
-      "resetNow": "即将重置",
-      "resetInHours": "{{hours}} 小时后重置",
-      "resetInMinutes": "{{minutes}} 分钟后重置"
-    },
-    "columns": {
-      "bonusCredits": "奖励积分",
-      "estimatedUsage": "预计使用量",
-      "expiry": "到期日",
-      "estUsage": "预计。用法"
-    },
-    "plan": {
-      "free": "Kiro Free",
-      "individual": "Kiro Individual",
-      "pro": "Kiro Pro",
-      "business": "Kiro Business",
-      "enterprise": "Kiro Enterprise",
-      "unknown": "未知"
-    },
-    "flowNotice": {
-      "title": "Kiro 账号管理说明（点击展开/收起）",
-      "desc": "账号切换会在本机读写 Kiro 登录文件与实例配置；OAuth 授权与配额刷新会调用 Kiro 官方接口。对于 Enterprise/IdC 账号，刷新还会调用 AWS IAM Identity Center OIDC 接口。",
-      "reason": "处理路径包括 ~/.aws/sso/cache/kiro-auth-token.json、实例目录 profile.json，以及 state.vscdb 中 kiro.kiroAgent 条目。",
-      "storage": "处理数据包括 Kiro 登录会话与配额信息；请求 Kiro 官方接口时会发送必要认证字段（如 code、refreshToken、accessToken、profileArn）。Enterprise/IdC 刷新会额外发送 OIDC 必要字段（如 client_id、client_secret、refresh_token）。"
-    },
-    "title": "Kiro 账号管理",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro 应用多开仅支持 macOS、Windows 和 Linux。"
-      }
-    },
-    "empty": {
-      "description": "点击\"添加账号\"开始管理您的 Kiro 账号"
-    },
-    "addModal": {
-      "title": "添加 Kiro 账号",
-      "idc": "AWS 单点登录"
-    },
-    "oauth": {
-      "desc": "点击下方按钮，在浏览器中完成 Kiro OAuth 授权。"
-    },
-    "idc": {
-      "builderId": "AWS Builder ID 账号",
-      "enterprise": "企业账号",
-      "desc": "在浏览器中完成 AWS IAM Identity Center 授权，授权完成后账号会自动保存。",
-      "region": "AWS Region",
-      "startUrl": "IAM Identity Center Start URL",
-      "start": "开始企业登录",
-      "regionRequired": "请填写 AWS Region",
-      "startUrlRequired": "请填写 IAM Identity Center Start URL"
-    },
-    "token": {
-      "desc": "粘贴您的 Kiro Access Token 或导出的 JSON 数据。",
-      "requiredFields": "必填字段：JSON 建议使用 access_token + refresh_token（accessToken/refreshToken 仅兼容）"
-    },
-    "import": {
-      "localDesc": "支持本机或 JSON 导入；JSON 账号先保存，再后台刷新登录态与额度。",
-      "localClient": "从本机 Kiro 导入",
-      "invalidCredentials": "凭据字段缺失或不受支持，请重新导出账号。"
-    },
-    "injectToVSCode": "切换到 Kiro"
+    }
   },
   "cursor": {
-    "subscription": "订阅状态",
-    "injectToCursor": "切换到 Cursor",
     "quota": {
       "weeklyUsage": "周用量",
-      "monthlyUsage": "月用量",
-      "additionalBalance": "额外用量余额",
       "additionalMonthlyUsed": "本月额外用量",
-      "additionalMonthlyLimit": "月度额外用量上限",
-      "limitUnset": "未设置",
-      "autoTopUp": "自动充值",
-      "autoTopUpDetails": "低于 {{threshold}} 时充值 {{amount}}",
-      "usedPercent": "已用 {{percent}}%",
-      "details": "用量详情",
-      "sandUsage": "Grok Bot 用量",
-      "cursorModels": "Cursor 模型",
-      "otherModels": "其他模型",
       "onDemand": "按需使用"
-    },
-    "title": "Cursor 账号管理",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Cursor 应用多开仅支持 macOS、Windows 和 Linux。"
-      }
-    },
-    "empty": {
-      "description": "点击\"添加账号\"开始管理您的 Cursor 账号"
-    },
-    "addModal": {
-      "title": "添加 Cursor 账号"
-    },
-    "oauth": {
-      "desc": "点击下方按钮，在浏览器中完成 Cursor 授权登录。"
-    },
-    "token": {
-      "desc": "粘贴 Cursor JWT、浏览器会话令牌或导出的 JSON 数据。",
-      "formatHint": "必填字段与示例（点击展开）",
-      "formatRequired": "单条可用 JWT 或浏览器会话令牌。批量导入使用 JSON 数组。",
-      "singleExample": "单条示例（JWT）",
-      "batchExample": "批量示例（JSON）",
-      "invalidBrowserToken": "浏览器会话令牌格式错误，或用户 ID 与 JWT 不一致。"
-    },
-    "import": {
-      "localDesc": "支持从本机 Cursor 客户端或 JSON 文件导入账号数据。",
-      "localClient": "从本机 Cursor 导入"
-    },
-    "flowNotice": {
-      "title": "Cursor 账号管理说明（点击展开/收起）",
-      "desc": "支持从本地 Cursor 安装导入、粘贴 JWT 令牌或 OAuth 授权登录来管理 Cursor 账号。",
-      "reason": "权限范围：读取并写入 Cursor 本地认证存储（state.vscdb），用于账号导入与令牌注入（切号）。",
-      "storage": "网络请求范围：刷新配额时携带 JWT 向 cursor.com 官方接口请求使用量、用户信息及订阅信息；不向任何第三方服务器上传数据。"
-    },
-    "filters": {
-      "quotaFailed": "配额查询失败 ({{count}})",
-      "cleanQuotaFailedAction": "删除配额查询失败账号 ({{count}})",
-      "cleanQuotaFailedConfirm": "确定要删除全部 {{count}} 个配额查询失败的账号吗？"
     }
   },
   "announcement": {
@@ -7147,13 +6588,9 @@
       "collapseAll": "全部收起",
       "expandAll": "全部展开",
       "goAntigravity": "前往 Antigravity IDE",
-      "goCodex": "前往 Codex",
       "goDashboard": "前往仪表盘",
-      "goGitHubCopilot": "前往 GitHub Copilot",
       "goInstances": "前往应用多开",
-      "goKiro": "前往 Kiro",
       "goSettings": "前往设置",
-      "goWindsurf": "前往 Devin",
       "openLayout": "打开平台布局"
     },
     "antigravity": {
@@ -7268,32 +6705,6 @@
       "title": "应用多开（重点）"
     },
     "navTitle": "功能使用手册",
-    "providers": {
-      "cautions": {
-        "0": "账号管理说明条里写了本地读写和权限范围，建议先读再操作。",
-        "1": "部分平台或能力受系统限制，请按页面提示处理。"
-      },
-      "keywords": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro 平台",
-        "1": "GitHub Copilot 平台",
-        "2": "Devin 平台",
-        "3": "Kiro 平台",
-        "4": "注入",
-        "5": "切号"
-      },
-      "outcomes": {
-        "0": "Codex：账号切换 + 配额刷新。",
-        "1": "GitHub Copilot/Devin/Kiro：支持注入到 VS Code 链路。",
-        "2": "每个平台都可独立做筛选、分组、导入导出。"
-      },
-      "steps": {
-        "0": "先完成 OAuth 或 Token 导入。",
-        "1": "确认账号列表中能看到计划/配额和重置时间。",
-        "2": "执行“切换/注入”并在客户端验证生效。"
-      },
-      "summary": "四个平台页结构一致：账号总览 + 应用多开，支持 OAuth、Token/JSON 导入与切换。",
-      "title": "Codex / GitHub Copilot / Devin / Kiro 平台"
-    },
     "quickStart": {
       "cautions": {
         "0": "第一次上手建议只操作一个平台，先跑通流程再批量导入。",
@@ -7312,7 +6723,7 @@
       },
       "steps": {
         "0": "打开“仪表盘”，确认你需要管理的平台已经可见。",
-        "1": "进入目标平台页（如 Codex / GitHub Copilot），先添加 1 个账号。",
+        "1": "进入目标平台页（如 Codex），先添加 1 个账号。",
         "2": "使用“切换/注入”按钮验证切号生效。",
         "3": "再进入“应用多开”创建 1 个实例，验证隔离和并行运行。"
       },
@@ -7352,270 +6763,18 @@
     "title": "功能使用手册"
   },
   "qoder": {
-    "diagnostics": {
-      "launchUnconfirmed": "未能确认 Qoder IDE 已启动。",
-      "workerFailed": "Qoder 后台操作失败。{{detail}}",
-      "profileUninitialized": "Qoder IDE 未完成初始化。请用当前系统账号打开该资料目录，退出后重试。目录：{{detail}}",
-      "storageUnavailable": "无法访问 Qoder IDE 的本机凭据。请确认 Cockpit 和 Qoder IDE 使用同一系统账号。{{detail}}",
-      "profileConflict": "启动参数或环境变量会将实例指向其他资料目录。请检查实例设置。实际目录：{{detail}}",
-      "dataRootUnavailable": "无法解析 Qoder IDE 的资料目录。",
-      "busy": "Qoder 正在处理另一项操作，请稍后重试。",
-      "reauthRequired": "Qoder 登录已失效，请重新授权，或在 Qoder IDE 登录后重新导入。",
-      "apiUnauthorized": "Qoder 服务未授权本次查询。",
-      "renewalFailed": "Qoder 凭据续期失败，请稍后重试。",
-      "sessionChanged": "Qoder 会话已变更，请刷新账号列表后重试。",
-      "endpointUnavailable": "无法确认该 Qoder 会话的服务地址。请在对应的 Qoder IDE 中检查登录及组织配置。",
-      "switchLaunchFailed": "账号已写入，但 Qoder IDE 启动失败。{{detail}}",
-      "refreshCount": "成功刷新 {{count}} / {{total}} 个账号。",
-      "oauthUrlEmpty": "Qoder OAuth 授权链接为空",
-      "qoderCnPathMissing": "未找到 Qoder CN 桌面端。请在设置中填写启动路径，或安装后重试。",
-      "platformMismatch": "该账号属于其他区域版本，无法写入当前客户端。",
-      "cnRelaunchFailed": "账号已切换，但 Qoder CN 客户端启动失败。{{detail}}",
-      "cnDesktopUnsupported": "当前系统不支持 Qoder CN 桌面端切号，请选择 CLI。",
-      "clientInvalid": "客户端类型无效，请重新选择切换目标。",
-      "nativeTokenMissing": "该账号缺少可写入的登录凭据，请重新授权或重新导入。",
-      "nativeWriteVerifyFailed": "凭据写入后校验失败，已尝试回滚到原状态。请关闭客户端后重试。",
-      "nativeKeyUnreadable": "无法读取本机凭据密钥。请确认 Cockpit 与 Qoder 使用同一系统账号。",
-      "nativeImportInvalid": "导入的凭据缺少账号信息，无法识别是哪个账号。",
-      "nativeImportFailed": "导入本地 Qoder 登录信息失败。请先在客户端登录后重试。",
-      "nativeProcessProbeFailed": "无法检测 Qoder 进程状态，请稍后重试。",
-      "regionUnsupported": "无法识别该账号所属的区域版本，请重新授权。",
-      "clientRunning": "请先退出 {{client}} 再切换账号。"
-    },
-    "title": "Qoder 账号管理",
-    "flowNotice": {
-      "title": "Qoder 账号接入说明（点击展开/收起）",
-      "desc": "当前支持官方 CLI device login 授权、本地导入、JSON 导入、切号注入、应用多开绑定与配额概览。浏览器授权无需保持 Qoder 运行；切号注入按 Qoder 客户端真实落盘规则写回。",
-      "permission": "权限范围：读取 Qoder IDE 的本机登录、套餐、额度和机器标识缓存。切号会向目标资料目录写入登录状态和用量缓存，并使用操作系统的凭据保护。",
-      "network": "网络范围：浏览器授权在 Qoder 官方页面完成。Cockpit 向会话对应的 Qoder 服务发送授权参数、所需机器标识和令牌，以轮询登录、续期及查询用量。"
-    },
-    "oauth": {
-      "hint": "点击下方按钮，在浏览器中完成 Qoder 官方授权。该流程走官方 CLI device login 链路，无需保持 Qoder 运行。",
-      "copyLoginUrl": "复制登录链接"
-    },
     "usageOverview": {
-      "enterpriseManaged": "企业管理",
-      "title": "用量概览",
-      "viewDetails": "查看详情",
       "includedCredits": "套餐内 Credits",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "usedEmpty": "-- / --",
-      "upgradeHint": "升级套餐以提升每月额度",
-      "upgradeAction": "升级"
-    },
-    "comingSoon": {
-      "title": "Qoder 账号接入准备中",
-      "desc": "当前版本已支持 Qoder 应用多开、平台管理与菜单栏入口，账号登录与配额面板将在后续版本开放。"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Qoder 应用多开仅支持 macOS、Windows 和 Linux。"
-      }
-    },
-    "addModal": {
-      "title": "添加 Qoder 账号"
-    },
-    "import": {
-      "localDesc": "从本机 Qoder 客户端读取当前登录状态（包含用户信息、套餐与 Credits 使用情况）。",
-      "localFailed": "本机导入失败：{{error}}",
-      "localSuccess": "已从本机 Qoder 导入账号。"
-    },
-    "empty": {
-      "desc": "点击“添加账号”，可使用授权登录、本机导入或 JSON 导入。"
-    },
-    "region": {
-      "cn": "Qoder CN · 国内版",
-      "global": "Qoder · 国际版"
-    },
-    "clientTarget": {
-      "importSource": "导入来源",
-      "initializeHint": "请先打开此客户端，完成首次启动设置后再重试。",
-      "label": "切换／本机导入目标",
-      "ariaLabel": "Qoder 客户端",
-      "desktop": "Qoder 桌面端",
-      "desktopCn": "Qoder CN 桌面端",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "账号已切换，请重新打开对应客户端。",
-      "desktopSwitchSuccess": "账号已切换，{{client}}已重新启动。",
-      "relaunchFailed": "账号已切换，但 {{client}}自动启动失败，请手动打开。",
-      "windowsOnly": "（仅 Windows）"
-    },
-    "cn": {
-      "nativeOnly": "国内账号请选择桌面端或 CLI。",
-      "ideUnavailable": "国内账号请选择桌面端或 CLI；此处 IDE 适配器只用于国际版。",
-      "instancesUnsupported": "国内版桌面端与 CLI 支持默认客户端账号切换，当前暂不支持应用多开。",
-      "flowNoticeDesc": "支持官方授权、桌面端或 CLI 本机导入、JSON 导入与配额查询。切号时选择客户端，可仅更新登录或切号后启动该客户端。",
-      "flowNoticePermission": "本机导入读取桌面端或 CLI 的登录状态。切号只更新所选 Qoder CN 客户端的本机登录数据。",
-      "flowNoticeNetwork": "网络范围：官方授权登录需联网请求 Qoder CN 官方服务完成回调；配额查询通过 Qoder CN API 获取用量数据。不上传本地密钥或凭证。",
-      "flowNoticeTitle": "Qoder CN 账号接入说明（点击展开/收起）",
-      "oauthHint": "点击下方按钮，在浏览器中完成 Qoder CN 账号 OAuth 授权。",
-      "importJsonHint": "导入由本工具导出的 Qoder CN JSON 文件。",
-      "importLocalDesc": "从本机 Qoder CN 客户端读取当前登录状态（包含用户信息、套餐与 Credits 使用情况）。",
-      "importLocalSuccess": "已从本机 Qoder CN 导入账号。"
-    }
-  },
-  "zcode": {
-    "search": "搜索 ZCode 账号...",
-    "flowNotice": {
-      "title": "ZCode 账号管理说明",
-      "desc": "Cockpit 按 ZCode 官方格式管理 OAuth 凭据与 API Key，用于真实切号与实例绑定。",
-      "permission": "本地范围：~/.zcode/v2/credentials.json、config.json、setting.json 与受管实例目录。",
-      "network": "网络范围：OAuth、用户信息、订阅与配额接口；不会将账号上传到 Cockpit 服务。"
-    },
-    "empty": "暂无 ZCode 账号",
-    "addAccount": "添加 ZCode 账号",
-    "oauth": {
-      "desc": "关闭 ZCode 后，在 Cockpit 授权窗口完成登录；回调将由 Cockpit 直接接收。",
-      "title": "ZCode 授权登录",
-      "item1": "支持 Z.ai 与 BigModel 官方登录。",
-      "item2": "授权后自动保存账号并刷新套餐与模型额度。",
-      "item3": "账号可用于默认客户端切号和多开实例绑定。",
-      "urlPlaceholder": "ZCode OAuth 授权地址",
-      "waiting": "等待 ZCode OAuth 回调...",
-      "openWindow": "打开授权窗口",
-      "provider": "登录服务",
-      "success": "ZCode OAuth 登录成功"
-    },
-    "token": {
-      "desc": "粘贴由 Cockpit 导出的 ZCode 账号 JSON。"
-    },
-    "apiKey": {
-      "tab": "API 密钥",
-      "desc": "添加 ZCode 官方支持的 Z.ai 或 BigModel API Key。切号和多开实例会写入各自的 config.json。",
-      "placeholder": "粘贴 API Key",
-      "add": "添加 API Key",
-      "provider": "API Key 服务"
-    },
-    "import": {
-      "localDesc": "从本机 ZCode 加密凭据或 JSON 文件导入账号。",
-      "localClient": "从本机 ZCode 导入"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "异常",
-    "usageViewDetail": "查看详情",
-    "usageDetailTitle": "用量状态详情",
-    "usage": "用量状态",
-    "quota": {
-      "models": "模型额度",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "更新：{{time}}",
-      "expireAt": "到期：{{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "配额查询失败",
-      "empty": "暂无配额数据",
-      "sectionTitle": "配额"
-    },
-    "instances": {
-      "unsupported": "ZCode 多开仅支持 macOS、Windows 和 Linux。"
-    },
-    "exposeToCodex": {
-      "startPlan": "请刷新 ZCode 额度，确认已启用个人 Z.ai Start Plan。",
-      "projectKey": "请通过 BigModel API Key 账号接入项目密钥。",
-      "signIn": "请重新登录 ZCode 后重试。",
-      "title": "仅在 Native Rust 网关中接入，不会复制 ZCode API Key 或 OAuth Token 到 Codex 配置"
+      "usedOfTotal": "{{used}} / {{total}}"
     }
   },
   "trae": {
-    "title": "Trae 账号管理",
-    "empty": {
-      "description": "点击“添加账号”开始管理您的 Trae 账号，也可以从本机 Trae 数据或 JSON 文件导入。",
-      "descriptionWithPlatform": "点击“添加账号”开始管理您的 {{platform}} 账号，也可以从本机 {{platform}} 数据或 JSON 文件导入。"
-    },
-    "addModal": {
-      "title": "添加 Trae 账号",
-      "titleWithPlatform": "添加 {{platform}} 账号"
-    },
-    "oauth": {
-      "desc": "点击下方按钮，在浏览器中完成 Trae OAuth 授权登录。",
-      "descWithPlatform": "点击下方按钮，在浏览器中完成 {{platform}} OAuth 授权登录。"
-    },
-    "import": {
-      "localDesc": "支持从本机 Trae 配置目录读取当前登录账号、套餐信息和配额缓存数据。",
-      "jsonTab": "JSON 文件",
-      "localDescWithPlatform": "支持从本机 {{platform}} 配置目录读取当前登录账号、套餐信息和配额缓存数据。"
-    },
     "quota": {
       "usedOfTotal": "${{used}} / ${{total}}",
-      "usageUnknown": "用量：--",
-      "resetAt": "订阅重置：{{date}}",
-      "resetUnknown": "订阅重置：--",
-      "statusUnknown": "状态：--",
-      "statusNormal": "状态：正常",
-      "statusSynced": "状态：已同步",
-      "statusSyncedPending": "状态：已同步，剩余额待确认",
-      "statusExhaustedFree": "状态：用量已耗尽，建议升级方案",
-      "statusExhaustedPro": "状态：用量已耗尽，建议升级方案或开启超额自动扣费",
-      "bonusUsed": "Bonus：+{{amount}}",
-      "bonusIncluded": "Bonus：已包含",
-      "bonusEmpty": "Bonus：--",
-      "packageConsuming": "用量包：消耗中",
-      "packageAvailable": "用量包：可用",
-      "packageEmpty": "用量包：--",
-      "payAsYouGoLabel": "超额自动扣费",
-      "payAsYouGoConsuming": "超额自动扣费：消耗中",
-      "payAsYouGoEnabled": "超额自动扣费：已开启",
-      "payAsYouGoEmpty": "超额自动扣费：--",
-      "fastAvailable": "速通可用 {{times}}",
-      "fastTimes": "{{count}} 次",
-      "fastUnlimited": "无限次",
-      "fastPerMonth": "快请求/月：{{count}}",
-      "fastChannelPerMonth": "快通道: {{count}}/月",
-      "fastChannelStatus": "快通道: {{status}}",
-      "freeRemainingUnknown": "免费剩余：--",
-      "timesRemainingUnknown": "剩余次数：--",
-      "soloParallel": "权益包: Solo 并发 {{count}}",
-      "creditsMember": "会员积分",
-      "creditsBonus": "奖励积分"
-    },
-    "token": {
-      "jsonOnlyDesc": "粘贴完整 Trae CN 账号 JSON。暂不支持裸 Token，避免导入后无法稳定识别账号或写入不可用登录态。",
-      "jsonOnlyPlaceholder": "粘贴完整 Trae CN JSON..."
-    },
-    "flowNotice": {
-      "title": "Trae 账号接入说明（点击展开/收起）",
-      "desc": "支持官方 OAuth 授权、本机导入、JSON 导入与本地注入切号；切号过程按 Trae 客户端真实落盘规则写回。",
-      "permission": "权限范围：读取并写入本机 Trae 配置目录中的 storage.json 登录相关字段，用于账号导入、切号注入与套餐信息展示；所有数据仅在本机处理。",
-      "network": "网络范围：OAuth 登录、令牌刷新和套餐查询会请求 Trae 官方接口；不会向第三方服务上传本地账号文件或原始存储内容。",
-      "titleWithPlatform": "{{platform}} 账号接入说明（点击展开/收起）",
-      "descWithPlatform": "支持 {{platform}} 官方 OAuth 授权、本机导入、JSON 导入与本地注入切号；切号过程按 {{platform}} 客户端真实落盘规则写回。",
-      "permissionWithPlatform": "权限范围：读取并写入本机 {{platform}} 配置目录中的 storage.json 登录相关字段，用于账号导入、切号注入与套餐信息展示；所有数据仅在本机处理。",
-      "networkGlobal": "网络范围：{{platform}} OAuth 登录、令牌刷新和套餐查询会请求 trae.ai / traeapi.us 官方接口；不会向第三方服务上传本地账号文件或原始存储内容。",
-      "networkCn": "网络范围：{{platform}} OAuth 登录、令牌刷新和套餐查询会请求 trae.cn / trae.com.cn 官方接口；不会向第三方服务上传本地账号文件或原始存储内容。"
-    },
-    "checkin": {
-      "modalTitle": "每日签到",
-      "durationMs": "{{ms}} 毫秒",
-      "durationSeconds": "{{seconds}} 秒",
-      "durationTitle": "累计签到耗时",
-      "logSuccess": "成功 ({{done}}/{{total}})",
-      "logPartial": "部分成功 ({{done}}/{{total}})",
-      "logIncomplete": "未完成",
-      "detailSuccess": "签到成功",
-      "detailAlreadyClaimed": "今日已领",
-      "detailError": "签到异常"
+      "payAsYouGoLabel": "超额自动扣费"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "启动 {{app}}",
-    "launchDesktop": "启动桌面版",
-    "recheck": "重新检测",
-    "checking": "正在检测 CodeBuddy CLI…",
-    "rememberDirectory": "记住此账号上次使用的工作目录。",
-    "installGuide": "官方安装指南",
-    "launch": "启动 CLI",
-    "terminalOpened": "启动命令已发送，请在终端查看 CLI 输出。",
-    "account": "账号",
-    "selectAccount": "选择账号",
-    "chooseDirectory": "选择目录",
-    "homeDirectory": "用户主目录",
-    "instances": "CLI 实例",
-    "newInstance": "新建实例",
-    "editInstance": "编辑实例",
-    "noInstances": "暂无已保存的实例。",
-    "removeConfirmation": "移除此实例？其 CLI 配置和会话历史仍保留在磁盘上。",
     "errors": {
       "cliCheckFailed": "无法检测 CodeBuddy CLI。",
       "accountMissing": "找不到已保存的账号。",
@@ -7631,211 +6790,21 @@
       "terminalUnsupported": "请在通用设置中选择受支持的终端。macOS 可用 Terminal、iTerm2 或 Ghostty。"
     }
   },
-  "codebuddyCn": {
-    "title": "CodeBuddy CN 账号管理",
-    "noAccounts": "暂无 CodeBuddy CN 账号",
-    "addAccount": "添加 CodeBuddy CN 账号",
-    "search": "搜索 CodeBuddy CN 账号...",
-    "oauthDesc": "点击下方按钮将在浏览器中打开 CodeBuddy CN 授权页面。",
-    "tokenDesc": "粘贴 CodeBuddy CN 的 access token：",
-    "flowNotice": {
-      "title": "CodeBuddy CN 账号管理说明（点击展开/收起）",
-      "desc": "切换账号需读取 CodeBuddy CN 本地认证存储并调用系统凭据服务进行加解密，数据仅在本地处理。",
-      "permission": "权限范围：读取 CodeBuddy CN 认证数据库 (state.vscdb)，调用系统凭据能力（macOS Keychain / Windows DPAPI / Linux Secret Service）进行解密/回写。",
-      "network": "网络范围：OAuth 授权登录与 Token 刷新需联网请求 codebuddy.cn 与 copilot.tencent.com；资源包配额刷新需调用计费 API。不上传本地密钥或凭证。"
-    },
-    "import": {
-      "localDesc": "支持从本机 CodeBuddy CN 客户端或 JSON 文件导入账号数据。",
-      "localClient": "从本机 CodeBuddy CN 导入"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "CodeBuddy CN 应用多开仅支持 macOS、Windows 和 Linux。"
-      }
-    },
-    "syncFailed": "同步失败: {{error}}",
-    "syncSuccess": "成功同步 {{count}} 个账号到 WorkBuddy",
-    "syncToWorkbuddy": "同步到 WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "搜索 WorkBuddy AI 账号",
-    "noAccounts": "暂无 WorkBuddy AI 账号",
-    "addAccount": "添加 WorkBuddy AI 账号",
-    "oauthDesc": "在浏览器中打开 WorkBuddy AI 的授权页面。",
-    "tokenDesc": "粘贴 WorkBuddy AI 的访问令牌或导出的 JSON。",
-    "importDesc": "从本机 WorkBuddy AI 客户端或导出的 JSON 文件导入。",
-    "importClient": "从本机导入 WorkBuddy AI",
-    "flowNotice": {
-      "title": "WorkBuddy AI 账号管理说明",
-      "desc": "切号会更新 WorkBuddy AI 的本地登录文件并启动国际版客户端。",
-      "permission": "本机导入和切号只读写国际版的登录文件。已有加密字段时，通过本机国际版客户端的加密能力处理。",
-      "network": "浏览器授权、令牌刷新和积分查询会请求 WorkBuddy AI。登录文件和加密材料保留在本机。"
-    },
-    "oauthFeature": {
-      "title": "WorkBuddy AI 授权",
-      "signIn": "在浏览器中登录你的 WorkBuddy AI 账号。",
-      "switch": "授权后可在账号列表中切换国际版客户端。",
-      "credits": "账号卡片可查看剩余积分。"
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "当前路径指向 Node 运行时（{{path}}）。请选择 WorkBuddy.exe。",
       "keyProcessFailed": "读取 WorkBuddy 官方密钥失败，已停止覆盖登录信息。请在设置中核对客户端路径（{{path}}），并在确认路径正确后检查客户端更新。"
     },
-    "desktopEdition": "WorkBuddy 国内版",
     "credits": {
-      "planBase": "套餐基础积分",
-      "planBonus": "套餐赠送积分",
-      "benefit": "平台奖励积分",
-      "addon": "购买积分",
-      "total": "总剩余积分",
-      "details": "积分明细",
-      "usedOf": "已使用 {{used}}/{{total}}",
-      "remainingPercent": "剩余{{percent}}%",
-      "nearestExpiry": "最近到期时间 {{time}}",
-      "nextRefresh": "下次刷新时间 {{time}}",
-      "expiring": "包含即将到期的积分",
-      "valid": "有效期内",
-      "expired": "已过期",
-      "expiresAt": "到期时间 {{time}}",
-      "expiryHours": "24小时内到期",
-      "expiryDays": "3天内到期",
-      "empty": "暂无明细",
-      "loadFailed": "积分明细加载失败（{{error}}）",
-      "overview": "积分概览",
-      "remaining": "剩余 {{amount}}",
-      "loadMore": "加载更多",
-      "usage": "消耗明细",
-      "requestAndTime": "请求与时间",
-      "creditUsed": "积分消耗",
-      "model": "模型",
-      "recentUsage": "仅展示最近的 5 条数据",
-      "viewMore": "查看更多",
-      "expiringHintTitle": "查看即将到期的积分明细",
-      "expiringSoon": "24h内 {{amount}}",
-      "expiringSoonTitle": "24小时内到期的积分",
-      "expiringSoonSummary": "合计 {{amount}} · {{packageCount}} 个积分包"
+      "total": "总剩余积分"
     },
-    "title": "WorkBuddy 账号管理",
-    "noAccounts": "暂无 WorkBuddy 账号",
-    "addAccount": "添加 WorkBuddy 账号",
-    "checkin": {
-      "title": "每日签到",
-      "modalTitle": "每日签到",
-      "status": "签到状态",
-      "checkedIn": "已签到",
-      "notCheckedIn": "未签到",
-      "button": "签到",
-      "button.loading": "签到中...",
-      "done": "已完成",
-      "claimed": "已领取",
-      "success": "签到成功！连续签到 {{days}} 天",
-      "failure": "签到失败：{{message}}",
-      "failure.network": "网络异常，请稍后重试",
-      "lastCheckin": "最后签到：{{time}}",
-      "streak": "连续签到 {{days}} 天",
-      "reward": "奖励：{{reward}}",
-      "refreshStatus": "刷新状态",
-      "checkAll": "一键签到",
-      "noAccounts": "暂无账号",
-      "querying": "查询中...",
-      "queryFailed": "状态查询失败",
-      "retry": "重试",
-      "inactive": "不可用",
-      "inactiveHint": "签到活动未开启或不适用当前账号",
-      "streakDays": "{{days}} 天",
-      "streakRewardCountdown": "再签 {{days}} 天获大礼包",
-      "streakRewardToday": "今日可获得大礼包!",
-      "recentDates": "近期签到：",
-      "autoCheckinSettings": "自动签到设置",
-      "autoCheckinLabel": "自动签到",
-      "autoCheckinOff": "自动签到未开启",
-      "autoCheckinEnabledHint": "自动签到已开启：将在 {{start}} 至 {{end}} 随机签到",
-      "autoCheckinDisabledHint": "自动签到未开启",
-      "enableAutoCheckin": "开启自动签到",
-      "enableAutoCheckinDesc": "每天在指定时间段内随机选取一个时间完成自动签到",
-      "randomTimeRange": "随机签到时间段",
-      "startTime": "开始时间",
-      "endTime": "结束时间",
-      "timeRangeHint": "应用保持运行时，会在这个时间段内随机选取一个时间点完成后台自动签到。",
-      "errors": "异常",
-      "totalCredits": "{{credits}} 积分",
-      "timeRangeError": "开始时间不能晚于结束时间"
-    },
-    "flowNotice": {
-      "title": "WorkBuddy 账号管理说明（点击展开/收起）",
-      "desc": "切换账号会按当前 WorkBuddy 官方客户端登录文件布局写入本机；本机导入读取同一登录文件，数据仅在本地处理。若检测到无法解密的官方封装，会保留原文件并停止覆盖。",
-      "permission": "权限范围：读取并写入 WorkBuddy 登录文件（CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info），用于本机导入与账号切换；不再读取或修改旧版 state.vscdb。遇到官方加密封装且未取得密钥时不会覆盖原文件。",
-      "network": "OAuth 登录和 Token 刷新会请求 WorkBuddy 服务。积分余额与明细查询使用账号 Token 请求 WorkBuddy 计费服务。本地登录文件和系统密钥保留在本机。 模型探测还会向 WorkBuddy 对话服务和其会话端点发送所选模型及测试消息，并读取回复。"
-    },
-    "nickname": "昵称",
-    "enterprise": "企业",
-    "usage": "用量状态",
-    "creditsBalance": "积分余额",
-    "usageNormal": "正常",
-    "usageAbnormal": "异常",
-    "usageViewDetail": "查看详情",
-    "usageDetailTitle": "用量状态详情",
-    "oauthWaiting": "等待授权完成...",
-    "oauthDesc": "点击下方按钮将在浏览器中打开 WorkBuddy 授权页面。",
-    "oauthDescWebview": "点击下方按钮将在内置 WebView 中打开 WorkBuddy 授权页面。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "仅授权 IDE 登录信息",
-        "item1": "在浏览器完成 OAuth 后即可添加账号并用于 IDE 切换。",
-        "item2": "授权完成后会自动查询积分余额。",
-        "item3": "账号卡片展示积分概览，可打开「积分明细」查看积分记录和到期时间。"
-      }
-    },
-    "oauthWebviewTab": "WebView 授权",
-    "oauthOpenWebview": "在 WebView 中打开",
-    "oauthOpenWebviewIncognito": "在无痕 WebView 中打开",
-    "oauthOpenWebviewFailed": "打开 WebView 失败：{{error}}",
-    "oauthOpenBrowserFallback": "在浏览器中打开（备用）",
-    "oauthOpenBrowserFailed": "打开浏览器失败：{{error}}",
-    "oauthWebviewProgressHint": "WebView 顶部显示横向步骤条，便于定位卡住步骤。",
-    "oauthFlow": {
-      "prepare": "准备授权链接",
-      "authorize": "访问授权链接并确认授权",
-      "bind": "轮询授权结果并绑定账号",
-      "retryPrepare": "重新生成授权链接",
-      "retryAuthorize": "重新请求授权链接",
-      "retryBind": "重新轮询授权结果",
-      "error": "流程异常：{{error}}"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 准备授权链接",
-        "authorize": "2 访问授权链接并确认授权",
-        "bind": "3 轮询授权结果并绑定账号",
-        "complete": "5 已完成（请手动关闭）"
-      },
-      "status": {
-        "loginConfirm": "请在页面中完成登录并确认授权。"
-      }
-    },
-    "tokenDesc": "粘贴 WorkBuddy 的 access token：",
-    "jsonDesc": "选择包含 WorkBuddy 账号的 JSON 文件：",
-    "import": {
-      "localDesc": "支持从本机 WorkBuddy 客户端或 JSON 文件导入账号数据。",
-      "localClient": "从本机 WorkBuddy 导入"
-    },
-    "search": "搜索 WorkBuddy 账号...",
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "配额查询失败",
-      "sectionTitle": "配额查询",
-      "empty": "暂无可用配额数据",
       "packageUnknown": "套餐信息未知",
-      "quotaLabel": "剩余配额",
       "updatedAt": "下次刷新时间：{{time}}",
-      "cycleRange": "周期：{{start}} - {{end}}",
-      "cycleUnknown": "周期信息暂无",
       "expireAt": "到期时间：{{time}}",
-      "expireUnknown": "到期时间：暂无",
       "packageTitle": {
         "base": "基础体验包",
         "activity": "活动赠送包"
@@ -7844,97 +6813,8 @@
     "extraCredit": {
       "title": "加量包"
     },
-    "oauthUrlInputPlaceholder": "可手动输入授权地址",
-    "oauthInvalidUrl": "授权链接格式不正确，请输入完整 URL。",
-    "oauthGotoWebview": "让已打开 WebView 跳转到输入地址",
-    "oauthGotoWebviewSuccess": "已请求 WebView 跳转到输入地址。",
-    "oauthGotoWebviewFailed": "WebView 跳转失败：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "在此输入网址并在当前 WebView 跳转",
-    "oauthWebviewInlineGo": "跳转",
-    "oauthSuccessClosePrompt": "账号添加完成，是否关闭 WebView？\n点击“关闭 WebView”将立即关闭；点击“稍后再说”保持当前页面不关闭。",
-    "oauthSuccessCloseTitle": "账号添加完成",
-    "oauthSuccessCloseNowLabel": "关闭 WebView",
-    "oauthSuccessCloseLaterLabel": "稍后再说",
-    "oauthSuccessCloseNowStatus": "✅ 账号添加完成，窗口即将关闭…",
-    "oauthSuccessCloseLaterStatus": "✅ 账号添加完成，已保持当前页面打开。",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "WorkBuddy 应用多开仅支持 macOS、Windows 和 Linux。"
-      }
-    },
-    "modelProbe": {
-      "results": "探测结果",
-      "reply": "模型回复",
-      "backToSetup": "返回配置",
-      "catalogUnavailable": "模型目录加载失败",
-      "scopeAll": "全部（{{count}}）",
-      "scopeSelected": "已勾选（{{count}}）",
-      "scopeCurrent": "当前账号",
-      "title": "模型探测",
-      "hint": "发送一条简短消息并读取实际回复，会消耗少量额度。默认删除测试会话。",
-      "account": "账号",
-      "model": "模型",
-      "catalog": "选择模型",
-      "modelPlaceholder": "输入模型 ID",
-      "catalog_loading": "正在加载模型目录…",
-      "catalog_loaded": "可选择模型或直接输入 ID。",
-      "catalog_error": "模型目录加载失败，可输入模型 ID 重试。",
-      "keep": "保留测试会话",
-      "run": "开始探测",
-      "running": "探测中…",
-      "failed": "探测失败",
-      "status_available": "可用",
-      "status_rate_limited": "受限",
-      "status_error": "请求失败",
-      "status_unknown": "尚未确认",
-      "deleted": "测试会话已删除",
-      "retained": "测试会话已保留",
-      "cleanupFailed": "会话删除失败，可稍后手动清理。",
-      "protocolFailure": "尚未完成协议确认，可重试或检查账号授权。",
-      "open": "探测模型"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} 已恢复（{{time}}）",
-      "until": "{{model}} 上次探测受限，恢复时间 {{time}}",
-      "unavailable": "{{model}} 上次探测受限",
-      "failed": "{{model}} 上次探测失败",
-      "logUntil": "{{model}} 客户端日志受限，恢复时间 {{time}}",
-      "logUnknownUntil": "客户端日志检测到限流，恢复时间 {{time}}",
-      "logHits": "日志命中 {{count}} 次"
-    },
-    "exposeToCodex": {
-      "title": "仅在 Native Rust 网关中接入，不会复制 WorkBuddy Token",
-      "textOnlyTitle": "旧式 Native ACP 仅支持纯文本；需要读写文件和运行命令，请使用「Codex 工具桥」",
-      "textOnlyAction": "接入 Codex（纯文本）"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "此 Key 由 WorkBuddy 原生工具桥管理；如需更换，请撤销该配置后重新创建。",
-      "nativeRequired": "请先在 API 服务页面创建并启用 Native Rust 服务；不会自动切换模式。",
-      "enterpriseUnsupported": "首版尚不能严格绑定企业租户，仅支持个人 WorkBuddy 来源。",
-      "revokedFilesPreserved": "专属 Key 已撤销。配置文件已被修改或无法安全清理，所有修改文件与会话数据均已保留；可检查文件后重试恢复。",
-      "notOwned": "配置所有权凭证与专属 Key 不匹配，未修改任何 Key。请检查配置目录的归属标记。",
-      "profileChanged": "该独立配置已被修改，程序不会覆盖你的修改。",
-      "selectionChanged": "模型或推理强度已不可用，请重新读取目录并选择。",
-      "sourceUnavailable": "该 WorkBuddy 来源不可用，请检查登录状态。不会尝试其他账号。",
-      "operationFailed": "操作失败，请检查 WorkBuddy CLI 是否已安装、账号是否有效，并重新读取目录。",
-      "title": "WorkBuddy → Codex 原生工具桥",
-      "scope": "创建固定来源的专属本地 Key 和独立 CODEX_HOME。Codex 自己执行工具；WorkBuddy Token 不会写入 Codex 配置，也不会修改默认登录或 API 服务主 Key。",
-      "account": "WorkBuddy 来源",
-      "noSourceSelected": "暂无可用来源；仍可管理已创建的配置",
-      "model": "CLI 实时模型",
-      "readCatalog": "请读取实时目录",
-      "effort": "推理强度",
-      "metadataOnly": "读取目录只初始化 CLI，不发送模型提示词。创建前会再次校验模型和强度；来源失效时直接报错，不回退其他账号。仅支持 HTTP Responses；独立配置已禁用联网搜索（web_search），不支持图片、其他托管工具、compact 或 WebSocket。",
-      "refreshCatalog": "重新读取目录",
-      "managedProfile": "已创建的独立配置",
-      "profileSource": "来源：",
-      "profileSourceMissing": "来源已删除；仍可撤销该专属 Key 并恢复独立配置。",
-      "profileSourceUnavailable": "来源当前不可用；撤销和恢复不依赖来源登录状态。",
-      "launchHelp": "在终端进入你的项目目录，再运行下面的命令。仅该次 Codex 启动使用此配置。",
-      "retryRestore": "重试恢复（Key 已撤销）",
-      "restore": "撤销专属 Key 并恢复此配置",
-      "create": "创建专属 Key 与独立配置",
-      "open": "Codex 工具桥"
+      "managedKeyRotation": "此 Key 由 WorkBuddy 原生工具桥管理；如需更换，请撤销该配置后重新创建。"
     }
   },
   "minimaxCode": {
@@ -7944,153 +6824,14 @@
       "credentialsChanged": "MiniMax Code 凭据已更新，请重试。",
       "missingAccessToken": "MiniMax Code 续期未返回访问令牌。"
     },
-    "title": "MiniMax Code 账号管理",
-    "noAccounts": "暂无 MiniMax Code 账号",
-    "addAccount": "添加 MiniMax Code 账号",
-    "checkin": {
-      "title": "每日签到",
-      "modalTitle": "每日签到",
-      "status": "签到状态",
-      "checkedIn": "已签到",
-      "notCheckedIn": "未签到",
-      "button": "签到",
-      "button.loading": "签到中...",
-      "done": "已完成",
-      "claimed": "已领取",
-      "success": "签到成功！连续签到 {{days}} 天",
-      "failure": "签到失败：{{message}}",
-      "failure.network": "网络异常，请稍后重试",
-      "lastCheckin": "最后签到：{{time}}",
-      "streak": "连续签到 {{days}} 天",
-      "reward": "奖励：{{reward}}",
-      "refreshStatus": "刷新状态",
-      "checkAll": "一键签到",
-      "noAccounts": "暂无账号",
-      "querying": "查询中...",
-      "queryFailed": "状态查询失败",
-      "retry": "重试",
-      "inactive": "不可用",
-      "inactiveHint": "签到活动未开启或不适用当前账号",
-      "streakDays": "{{days}} 天",
-      "streakRewardCountdown": "再签 {{days}} 天获大礼包",
-      "streakRewardToday": "今日可获得大礼包!",
-      "recentDates": "近期签到：",
-      "autoCheckinSettings": "自动签到设置",
-      "autoCheckinLabel": "自动签到",
-      "autoCheckinOff": "自动签到未开启",
-      "autoCheckinEnabledHint": "自动签到已开启：将在 {{start}} 至 {{end}} 随机签到",
-      "autoCheckinDisabledHint": "自动签到未开启",
-      "enableAutoCheckin": "开启自动签到",
-      "enableAutoCheckinDesc": "每天在指定时间段内随机选取一个时间完成自动签到",
-      "randomTimeRange": "随机签到时间段",
-      "startTime": "开始时间",
-      "endTime": "结束时间",
-      "timeRangeHint": "应用保持运行时，会在这个时间段内随机选取一个时间点完成后台自动签到。",
-      "timeRangeError": "开始时间不能晚于结束时间"
-    },
-    "flowNotice": {
-      "title": "MiniMax Code 账号管理说明（点击展开/收起）",
-      "desc": "管理 MiniMax Code 的本地登录与账号切换。",
-      "permission": "读取并写入 MiniMax Code 的官方登录文件；默认实例与多开实例使用各自的数据目录。",
-      "network": "仅向 MiniMax 官方接口请求授权、账号、套餐和积分信息；本地登录文件不会上传。"
-    },
-    "nickname": "昵称",
-    "enterprise": "企业",
-    "usage": "用量状态",
-    "creditsBalance": "积分余额",
-    "usageNormal": "正常",
-    "usageAbnormal": "异常",
-    "usageViewDetail": "查看详情",
-    "usageDetailTitle": "用量状态详情",
-    "oauthWaiting": "等待授权完成...",
-    "oauthDesc": "点击下方按钮将在浏览器中打开 MiniMax Code 授权页面。",
-    "oauthDescWebview": "点击下方按钮将在内置 WebView 中打开 MiniMax Code 授权页面。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "仅授权 IDE 登录信息",
-        "item1": "在浏览器完成 OAuth 后即可添加账号并用于 IDE 切换。",
-        "item2": "积分余额",
-        "item3": "购买积分 · 赠送积分"
-      }
-    },
-    "oauthWebviewTab": "WebView 授权",
-    "oauthOpenWebview": "在 WebView 中打开",
-    "oauthOpenWebviewIncognito": "在无痕 WebView 中打开",
-    "oauthOpenWebviewFailed": "打开 WebView 失败：{{error}}",
-    "oauthOpenBrowserFallback": "在浏览器中打开（备用）",
-    "oauthOpenBrowserFailed": "打开浏览器失败：{{error}}",
-    "oauthWebviewProgressHint": "WebView 顶部显示横向步骤条，便于定位卡住步骤。",
-    "oauthFlow": {
-      "prepare": "准备授权链接",
-      "authorize": "访问授权链接并确认授权",
-      "bind": "轮询授权结果并绑定账号",
-      "retryPrepare": "重新生成授权链接",
-      "retryAuthorize": "重新请求授权链接",
-      "retryBind": "重新轮询授权结果",
-      "error": "流程异常：{{error}}"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 准备授权链接",
-        "authorize": "2 访问授权链接并确认授权",
-        "bind": "3 轮询授权结果并绑定账号",
-        "complete": "5 已完成（请手动关闭）"
-      },
-      "status": {
-        "loginConfirm": "请在页面中完成登录并确认授权。"
-      }
-    },
-    "tokenDesc": "粘贴 MiniMax Code 的 access token：",
-    "jsonDesc": "选择包含 MiniMax Code 账号的 JSON 文件：",
-    "import": {
-      "localDesc": "支持从本机 MiniMax Code 客户端或 JSON 文件导入账号数据。",
-      "localClient": "从本机 MiniMax Code 导入"
-    },
-    "search": "搜索 MiniMax Code 账号...",
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}",
-      "noPlan": "未订阅 M Plan",
-      "purchased": "购买积分",
-      "gifted": "赠送积分"
+      "usedOfTotal": "{{used}} / {{total}}"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "配额查询失败",
-      "sectionTitle": "配额查询",
-      "empty": "暂无可用配额数据",
       "packageUnknown": "套餐信息未知",
-      "quotaLabel": "剩余配额",
       "updatedAt": "下次刷新时间：{{time}}",
-      "cycleRange": "周期：{{start}} - {{end}}",
-      "cycleUnknown": "周期信息暂无",
-      "expireAt": "到期时间：{{time}}",
-      "expireUnknown": "到期时间：暂无",
-      "packageTitle": {
-        "base": "基础体验包",
-        "activity": "活动赠送包"
-      }
-    },
-    "extraCredit": {
-      "title": "加量包"
-    },
-    "oauthUrlInputPlaceholder": "可手动输入授权地址",
-    "oauthInvalidUrl": "授权链接格式不正确，请输入完整 URL。",
-    "oauthGotoWebview": "让已打开 WebView 跳转到输入地址",
-    "oauthGotoWebviewSuccess": "已请求 WebView 跳转到输入地址。",
-    "oauthGotoWebviewFailed": "WebView 跳转失败：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "在此输入网址并在当前 WebView 跳转",
-    "oauthWebviewInlineGo": "跳转",
-    "oauthSuccessClosePrompt": "账号添加完成，是否关闭 WebView？\n点击“关闭 WebView”将立即关闭；点击“稍后再说”保持当前页面不关闭。",
-    "oauthSuccessCloseTitle": "账号添加完成",
-    "oauthSuccessCloseNowLabel": "关闭 WebView",
-    "oauthSuccessCloseLaterLabel": "稍后再说",
-    "oauthSuccessCloseNowStatus": "✅ 账号添加完成，窗口即将关闭…",
-    "oauthSuccessCloseLaterStatus": "✅ 账号添加完成，已保持当前页面打开。",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "MiniMax Code 应用多开仅支持 macOS、Windows 和 Linux。"
-      }
-    },
-    "placeholder": "MiniMax Code 账号管理即将推出。"
+      "expireAt": "到期时间：{{time}}"
+    }
   },
   "logViewer": {
     "fileLabel": "日志文件",
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Grok 账单接口未返回额度数据，请稍后重试。",
-    "search": "搜索 Grok CLI 账号...",
-    "flowNotice": {
-      "title": "Grok CLI 账号管理说明",
-      "desc": "默认使用独立 GROK_HOME；开启“切号同步官方登录”后，默认实例切换 OAuth 账号会写入官方 ~/.grok/auth.json，多开实例仍保持隔离。",
-      "permission": "本地范围：可读取默认 ~/.grok/auth.json 用于导入；仅在开关开启且默认实例切换 OAuth 账号时写入该文件，API Key 不会覆盖官方登录。",
-      "network": "网络范围：OAuth 授权、凭据刷新及账号用量查询；不会上传凭据到 Cockpit 服务。"
-    },
-    "empty": "暂无 Grok CLI 账号",
-    "addAccount": "添加 Grok CLI 账号",
-    "oauth": {
-      "desc": "打开 xAI 授权页并输入设备验证码，完成后账号会自动保存。",
-      "title": "Grok 设备 OAuth",
-      "item1": "使用 Grok CLI 官方 device flow，不占用本地回调端口。",
-      "item2": "授权成功后保存独立 GROK_HOME，并维护凭据有效状态。",
-      "item3": "账号可用于默认 CLI 切号和相互隔离的多开实例。",
-      "urlPlaceholder": "Grok OAuth 授权地址",
-      "waiting": "等待 Grok OAuth 授权...",
-      "openWindow": "打开授权页",
-      "success": "Grok OAuth 登录成功"
-    },
-    "import": {
-      "pasteTab": "粘贴 JSON",
-      "pasteDesc": "粘贴官方 Grok CLI auth.json，或本应用导出的完整账号 JSON（含凭据，可再导入恢复）。凭据仅在本机处理。",
-      "pastePlaceholder": "粘贴 Grok 账号 JSON",
-      "pasteAction": "导入 JSON",
-      "localDesc": "从默认 ~/.grok/auth.json 导入；也可选择官方 auth.json 或本应用导出的完整账号 JSON 文件。",
-      "localClient": "从本机 Grok CLI 导入",
-      "apiKeyTab": "API 密钥",
-      "apiKeyDesc": "粘贴 xAI API Key（官方 XAI_API_KEY / xai-…）。启动 CLI 时通过账号专属 GROK_HOME 注入，不会覆盖官方 OAuth 登录。",
-      "apiKeyPlaceholder": "粘贴 xai- 开头的密钥",
-      "apiKeyAction": "添加 API Key",
-      "apiMode": "API 类型",
-      "apiModeOfficial": "xAI 官方",
-      "apiModeCustom": "第三方兼容",
-      "customApiDesc": "配置 OpenAI 兼容的 Base URL、模型 ID 与 API Key。启动时写入账号专属 config.toml，并仅向该 CLI 进程注入密钥。",
-      "customApiKeyPlaceholder": "粘贴第三方 API Key",
-      "apiBaseUrl": "接口地址",
-      "apiBaseUrlPlaceholder": "例如 https://api.example.com/v1",
-      "apiModel": "模型 ID",
-      "apiModelPlaceholder": "例如 grok-4.1-fast",
-      "apiFieldRequired": "请填写{{field}}",
-      "apiBaseUrlInvalid": "请输入完整的 http:// 或 https:// 地址，且不要包含用户名、查询参数或片段"
-    },
-    "instances": {
-      "accountHomeReady": "已为 {{email}} 准备独立目录",
-      "installLaunchHint": "在终端运行下方官方命令。安装完成后，再点击「在终端执行」。",
-      "unsupported": "Grok CLI 多开仅支持 macOS、Windows 和 Linux。",
-      "launchDialogTitle": "启动实例",
-      "launchHint": "可复制命令手动执行，或点击下方按钮直接在终端执行。",
-      "runInTerminal": "终端执行",
-      "cliReady": "已检测",
-      "cliMissingShort": "未检测",
-      "cliPathInvalid": "配置的 Grok CLI 路径无效：{{path}}",
-      "saveAndRetry": "保存并重试",
-      "installCommand": "官方安装命令",
-      "installHint": "可在终端运行以下官方命令，安装完成后点击刷新。",
-      "selectWorkingDir": "选择 Grok CLI 工作目录",
-      "workingDirAccountHint": "工作目录与当前账号绑定，下次切号启动会自动回填。",
-      "launchCommandPlaceholder": "选择或确认工作目录后生成启动命令",
-      "reauthLaunchHint": "账号授权已失效，请重新授权后再用 CLI；下方启动命令仍可查看/复制。"
-    },
-    "switch": {
-      "success": "切号成功"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "异常",
-    "usageViewDetail": "查看详情",
-    "usageDetailTitle": "用量状态详情",
-    "usage": "用量状态",
     "quotaQuery": {
-      "failedRefreshCompact": "配额查询失败",
-      "empty": "暂无可用配额数据",
-      "sectionTitle": "配额查询"
+      "empty": "暂无可用配额数据"
     },
     "quota": {
-      "cliUnavailable": "CLI 用量暂不可得",
       "weekly": "每周用量",
       "monthly": "每月用量",
       "onDemand": "按量用量",
       "balance": "余额与积分",
       "included": "套餐用量",
-      "promotional": "活动额度",
       "frequent": "高频任务",
-      "occasional": "普通任务",
-      "resetAt": "{{label}} 重置：{{time}}",
-      "empty": "暂无额度",
-      "apiKeyUnsupported": "API Key 账号无套餐配额"
-    },
-    "quotaAlert": {
-      "hint": "当当前账号任意配额项低于阈值时，发送原生通知并在页面提示快捷切号。",
-      "thresholdDesc": "任意配额项低于此百分比时触发预警",
-      "items": "触发配额项",
-      "unknownItem": "未知配额项"
+      "occasional": "普通任务"
     }
   },
   "claude": {

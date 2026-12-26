@@ -9,23 +9,6 @@ export type Page =
   | 'claude'
   | 'claude-cli'
   | 'codex-api-service'
-  | 'github-copilot'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'grok'
-  | 'codebuddy'
-  | 'codebuddy-cn'
-  | 'qoder'
-  | 'qoder-cn'
-  | 'zcode'
-  | 'trae'
-  | 'trae-solo'
-  | 'trae-cn'
-  | 'trae-solo-cn'
-  | 'workbuddy'
-  | 'workbuddy_ai'
-  | 'minimaxcode'
   | 'codex-instances'
   | 'instances'
   | 'accounts'
@@ -43,23 +26,6 @@ export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'claude',
   'claude-cli',
   'codex-api-service',
-  'github-copilot',
-  'windsurf',
-  'kiro',
-  'cursor',
-  'grok',
-  'codebuddy',
-  'codebuddy-cn',
-  'qoder',
-  'qoder-cn',
-  'zcode',
-  'trae',
-  'trae-solo',
-  'trae-cn',
-  'trae-solo-cn',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
   'settings',
 ] as const;
 

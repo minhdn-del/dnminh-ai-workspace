@@ -1,0 +1,1728 @@
+/* ============================================
+   GitHub Copilot Accounts Page
+   ============================================ */
+
+.claude-accounts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fadeUp 0.5s ease;
+}
+
+.claude-accounts-page .status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(14, 165, 233, 0.28);
+  background: rgba(125, 211, 252, 0.12);
+  color: #0f172a;
+}
+
+.claude-accounts-page .status-banner.error {
+  border-color: rgba(239, 68, 68, 0.38);
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.claude-accounts-page .settings-select {
+  height: 34px;
+  min-width: 128px;
+  max-width: 220px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  padding: 0 28px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  appearance: none;
+}
+
+.claude-accounts-page .settings-select:focus {
+  outline: none;
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+/* 使用通用的 page-header 样式，不再覆盖 */
+
+.claude-flow-notice {
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  background: linear-gradient(
+    135deg,
+    rgba(191, 219, 254, 0.28),
+    rgba(153, 246, 228, 0.18)
+  );
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.claude-flow-notice.collapsed {
+  gap: 0;
+}
+
+.claude-flow-notice-toggle {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 4px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.claude-flow-notice-arrow {
+  color: #2563eb;
+  transition: transform 0.2s ease;
+}
+
+.claude-flow-notice-arrow.collapsed {
+  transform: rotate(-90deg);
+}
+
+.claude-flow-notice-body {
+  padding: 0 6px 6px 6px;
+}
+
+.claude-flow-notice-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.claude-flow-notice-desc {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.claude-flow-notice-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* GitHub Copilot 账号卡片 */
+
+.claude-accounts-page .codex-account-card.sponsor-api-account {
+  border-color: rgba(217, 119, 6, 0.38);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 247, 237, 0.96) 0%,
+      rgba(254, 240, 138, 0.3) 44%,
+      rgba(255, 255, 255, 0.96) 100%
+    ),
+    var(--bg-card);
+  box-shadow: 0 14px 34px rgba(180, 83, 9, 0.12);
+}
+
+.claude-accounts-page .account-table tr.sponsor-api-account td:first-child {
+  border-left: 3px solid rgba(217, 119, 6, 0.52);
+}
+
+.claude-accounts-page .status-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  border: 1px solid transparent;
+}
+
+.claude-accounts-page .status-pill.warning {
+  color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.claude-accounts-page .status-pill.forbidden {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.tier-badge.account-picker-plan,
+.claude-accounts-page .account-table .tier-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tier-badge.account-picker-plan::before,
+.claude-accounts-page .account-table .tier-badge::before {
+  display: none;
+}
+
+.claude-accounts-page .claude-api-key-line {
+  align-items: center;
+  gap: 10px;
+}
+
+.claude-accounts-page .claude-api-key-copy {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.claude-accounts-page .claude-api-key-copy:hover {
+  background: var(--bg-hover);
+  color: var(--primary);
+}
+
+.claude-accounts-page .claude-api-key-stats-panel {
+  margin-top: 10px;
+}
+
+.claude-accounts-page .claude-api-key-stats-panel .codex-api-key-usage-grid > div {
+  min-height: 76px;
+  justify-content: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.claude-accounts-page .claude-api-key-stats-panel .codex-api-key-usage-grid span {
+  color: var(--text-secondary);
+}
+
+.claude-accounts-page .claude-account-table-container {
+  border-radius: 18px;
+  overflow: auto;
+}
+
+.claude-accounts-page .claude-account-table {
+  min-width: 1080px;
+}
+
+.claude-accounts-page.codex-accounts-page .claude-account-table th:first-child,
+.claude-accounts-page.codex-accounts-page .claude-account-table td:first-child {
+  width: 40px;
+  min-width: 40px;
+}
+
+.claude-accounts-page.codex-accounts-page .claude-account-table th:nth-child(2),
+.claude-accounts-page.codex-accounts-page .claude-account-table td:nth-child(2) {
+  min-width: 260px;
+}
+
+.claude-accounts-page.codex-accounts-page .claude-account-table th:nth-child(3),
+.claude-accounts-page.codex-accounts-page .claude-account-table td:nth-child(3) {
+  min-width: 140px;
+}
+
+.claude-accounts-page.codex-accounts-page .claude-account-table th:nth-child(4),
+.claude-accounts-page.codex-accounts-page .claude-account-table td:nth-child(4) {
+  min-width: 320px;
+  white-space: normal;
+}
+
+.claude-accounts-page.codex-accounts-page .claude-account-table th:nth-child(5),
+.claude-accounts-page.codex-accounts-page .claude-account-table td:nth-child(5) {
+  min-width: 180px;
+  white-space: nowrap;
+}
+
+.claude-accounts-page.codex-accounts-page .claude-account-table tr.selected {
+  background: var(--primary-light);
+}
+
+.claude-accounts-page .claude-account-table th:first-child,
+.claude-accounts-page .claude-account-table td:first-child {
+  min-width: 330px;
+}
+
+.claude-accounts-page .claude-account-table th:nth-child(2),
+.claude-accounts-page .claude-account-table td:nth-child(2) {
+  min-width: 150px;
+}
+
+.claude-accounts-page .claude-account-table th:nth-child(3),
+.claude-accounts-page .claude-account-table td:nth-child(3) {
+  min-width: 250px;
+}
+
+.claude-accounts-page .claude-account-table th:nth-child(4),
+.claude-accounts-page .claude-account-table td:nth-child(4) {
+  min-width: 190px;
+  white-space: nowrap;
+}
+
+.claude-accounts-page .claude-account-table .table-action-header,
+.claude-accounts-page .claude-account-table .table-action-cell {
+  min-width: 180px;
+}
+
+.claude-accounts-page .claude-account-table .table-email {
+  display: block;
+  min-width: 0;
+  max-width: min(42vw, 520px);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-accounts-page .claude-account-table .tag-pill {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tier-badge.account-picker-plan.free,
+.claude-accounts-page .account-table .tier-badge.free {
+  background: var(--plan-free-bg);
+  color: var(--plan-free-color);
+  border: 1px solid var(--plan-free-border);
+}
+
+.claude-accounts-page .account-table .tier-badge.individual {
+  background: var(--plan-individual-bg);
+  color: var(--plan-individual-color);
+  border: 1px solid var(--plan-individual-border);
+}
+
+.claude-accounts-page .account-table .tier-badge.business {
+  background: var(--plan-business-bg);
+  color: var(--plan-business-color);
+  border: 1px solid var(--plan-business-border);
+}
+
+.tier-badge.account-picker-plan.plus,
+.claude-accounts-page .account-table .tier-badge.plus {
+  background: var(--plan-plus-bg);
+  color: var(--plan-plus-color);
+  border: 1px solid var(--plan-plus-border);
+}
+
+.claude-accounts-page .account-table .tier-badge.team {
+  background: var(--plan-team-bg);
+  color: var(--plan-team-color);
+  border: 1px solid var(--plan-team-border);
+}
+
+.claude-accounts-page .account-table .tier-badge.teams {
+  background: var(--plan-team-bg);
+  color: var(--plan-team-color);
+  border: 1px solid var(--plan-team-border);
+}
+
+.tier-badge.account-picker-plan.enterprise,
+.claude-accounts-page .account-table .tier-badge.enterprise {
+  background: var(--plan-enterprise-bg);
+  color: var(--plan-enterprise-color);
+  border: 1px solid var(--plan-enterprise-border);
+}
+
+.tier-badge.account-picker-plan.pro,
+.claude-accounts-page .account-table .tier-badge.pro {
+  background: var(--plan-pro-bg);
+  color: var(--plan-pro-color);
+  border: 1px solid var(--plan-pro-border);
+}
+
+.tier-badge.account-picker-plan.trial,
+.claude-accounts-page .account-table .tier-badge.trial {
+  background: var(--plan-trial-bg);
+  color: var(--plan-trial-color);
+  border: 1px solid var(--plan-trial-border);
+}
+
+.claude-accounts-page .account-table .tier-badge.ultra {
+  background: var(--plan-ultra-bg);
+  color: var(--plan-ultra-color);
+  border: 1px solid var(--plan-ultra-border);
+}
+
+.tier-badge.account-picker-plan.unknown,
+.claude-accounts-page .account-table .tier-badge.unknown {
+  background: var(--plan-unknown-bg);
+  color: var(--plan-unknown-color);
+  border: 1px solid var(--plan-unknown-border);
+}
+
+/* 配额部分 */
+
+.claude-accounts-page .quota-query-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.claude-accounts-page .quota-query-state-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.claude-accounts-page .quota-query-state-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.claude-accounts-page .quota-query-state.error {
+  color: var(--danger);
+}
+
+.claude-accounts-page .account-sub-line {
+  min-width: 0;
+}
+
+/* 空状态 */
+.claude-accounts-page .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  gap: 16px;
+}
+
+.claude-accounts-page .empty-state svg {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+.claude-accounts-page .empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.claude-accounts-page .empty-state p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  max-width: 300px;
+}
+
+/* 加载状态 */
+.claude-accounts-page .loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+/* 消息条 */
+.claude-accounts-page .message-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  animation: fadeUp 0.3s ease;
+}
+
+.claude-accounts-page .message-bar.success {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.claude-accounts-page .message-bar.error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.claude-accounts-page .message-bar button {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+  padding: 4px;
+}
+
+.claude-accounts-page .message-bar button:hover {
+  opacity: 1;
+}
+
+.claude-accounts-page .toolbar .btn.icon-only {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.claude-accounts-page .toolbar .btn.icon-only svg {
+  width: 14px;
+  height: 14px;
+}
+
+.claude-accounts-page .toolbar > .toolbar-left {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.claude-accounts-page .toolbar > .toolbar-right {
+  max-width: 100%;
+}
+
+.claude-accounts-page .tag-filter {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.claude-accounts-page .tag-filter-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.claude-accounts-page .tag-filter-btn.active {
+  border-color: rgba(59, 130, 246, 0.4);
+  background: linear-gradient(
+    135deg,
+    rgba(191, 219, 254, 0.45),
+    rgba(153, 246, 228, 0.4)
+  );
+  color: #0f172a;
+}
+
+.claude-accounts-page .tag-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 220px;
+  background: var(--bg-surface);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 16px 30px rgba(15, 23, 42, 0.16);
+  padding: 10px;
+  z-index: 20;
+}
+
+.claude-accounts-page .tag-filter-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.25);
+  margin: 4px 0;
+}
+
+.claude-accounts-page .tag-filter-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.claude-accounts-page .tag-filter-group-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary);
+}
+
+.claude-accounts-page .tag-filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.claude-accounts-page .tag-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.claude-accounts-page .tag-filter-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-accounts-page .tag-filter-delete {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.claude-accounts-page .tag-filter-delete:hover {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.claude-accounts-page .tag-filter-option input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--primary);
+}
+
+.claude-accounts-page .tag-filter-option.selected {
+  background: rgba(14, 165, 233, 0.12);
+  color: var(--text-primary);
+}
+
+.claude-accounts-page .tag-filter-empty {
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 6px 4px;
+}
+
+.claude-accounts-page .tag-filter-actions {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.claude-accounts-page .tag-filter-action-btn,
+.claude-accounts-page .tag-filter-clear {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.claude-accounts-page .tag-filter-action-btn:hover:not(:disabled),
+.claude-accounts-page .tag-filter-clear:hover:not(:disabled) {
+  background: var(--bg-hover, var(--bg-secondary));
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+.claude-accounts-page .tag-filter-action-btn:disabled,
+.claude-accounts-page .tag-filter-clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.claude-accounts-page .tag-filter-panel > .tag-filter-clear {
+  margin-top: 10px;
+  width: 100%;
+}
+
+.claude-accounts-page .tag-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.claude-accounts-page .tag-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.claude-accounts-page .tag-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.claude-accounts-page .tag-group-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.claude-accounts-page .tag-group-grid {
+  margin-top: 12px;
+}
+
+.claude-accounts-page .tag-group-row td {
+  padding: 8px 16px;
+  background: rgba(15, 23, 42, 0.04);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.claude-accounts-page .card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.claude-accounts-page .tag-pill {
+  padding: 2px 8px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 4px;
+  border: 1px solid var(--border-light);
+}
+
+.claude-accounts-page .tag-pill.more {
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+.claude-accounts-page .view-switcher {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  padding: 2px;
+  gap: 4px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.claude-accounts-page .view-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.claude-accounts-page .view-btn.active {
+  background: var(--gradient-primary);
+  color: white;
+  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.3);
+}
+
+.claude-accounts-page .search-box {
+  width: clamp(120px, 11vw, 160px);
+  flex-shrink: 0;
+}
+
+.claude-accounts-page .account-table-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(10px);
+}
+
+[data-theme="dark"] .claude-accounts-page .account-table-container {
+  background: rgba(8, 11, 19, 0.98);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 18px 36px rgba(2, 6, 23, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme="dark"] .claude-accounts-page .account-table th {
+  background: rgba(15, 23, 42, 0.98);
+  color: rgba(226, 232, 240, 0.9);
+  border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+
+[data-theme="dark"] .claude-accounts-page .account-table tbody tr {
+  background: rgba(15, 23, 42, 0.86);
+}
+
+[data-theme="dark"]
+  .claude-accounts-page
+  .account-table
+  tbody
+  tr:nth-child(even) {
+  background: rgba(15, 23, 42, 0.92);
+}
+
+[data-theme="dark"] .claude-accounts-page .account-table td {
+  border-bottom-color: rgba(148, 163, 184, 0.1);
+  color: rgba(226, 232, 240, 0.92);
+}
+
+.claude-accounts-page .account-table th {
+  background: rgba(15, 23, 42, 0.06);
+  white-space: nowrap;
+}
+
+.claude-accounts-page .account-table tr.current {
+  background: rgba(29, 78, 216, 0.08);
+}
+
+.claude-accounts-page .account-table tr.disabled {
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.claude-accounts-page .account-table .quota-item {
+  min-height: 52px;
+}
+
+.claude-accounts-page .account-table th:nth-child(3),
+.claude-accounts-page .account-table td:nth-child(3) {
+  min-width: 96px;
+}
+
+.claude-accounts-page .account-table th:nth-child(6),
+.claude-accounts-page .account-table td:nth-child(6) {
+  min-width: 150px;
+}
+
+@media (min-width: 1800px) {
+  .claude-accounts-page .account-table th,
+  .claude-accounts-page .account-table td {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+.claude-accounts-page .account-table .quota-progress-track {
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.claude-accounts-page .account-table .quota-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+  box-shadow: none;
+}
+
+.claude-accounts-page .account-table .quota-progress-bar.high {
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+}
+
+.claude-accounts-page .account-table .quota-progress-bar.medium {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+.claude-accounts-page .account-table .quota-progress-bar.low {
+  background: linear-gradient(90deg, #f97316, #ea580c);
+}
+
+.claude-accounts-page .account-table .quota-progress-bar.critical {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+
+.claude-accounts-page .account-table .quota-value.high {
+  color: var(--success);
+  text-shadow: none;
+}
+
+.claude-accounts-page .account-table .quota-value.medium {
+  color: #f59e0b;
+  text-shadow: none;
+}
+
+.claude-accounts-page .account-table .quota-value.low {
+  color: #f97316;
+  text-shadow: none;
+}
+
+.claude-accounts-page .account-table .quota-value.critical {
+  color: var(--danger);
+  text-shadow: none;
+}
+
+.claude-accounts-page .account-table .quota-reset {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+
+.claude-accounts-page .sort-direction-btn {
+  width: 32px;
+  height: 32px;
+  margin-left: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.claude-accounts-page .sort-direction-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+  transform: scale(1.05);
+}
+
+.claude-accounts-page .sort-direction-btn:active {
+  transform: scale(0.95);
+}
+
+/* 通用 modal-content 样式 */
+/* 基类用 :where() 降到零优先级：组件自己的弹框类永远能覆盖这里的默认值，
+   不再依赖打包后的 CSS 加载顺序。 */
+:where(.modal-content) {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  max-height: 85vh;
+  overflow: auto;
+  animation: modalFadeIn 0.25s ease;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 添加弹窗 */
+.claude-add-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100vw - 48px));
+  max-width: 620px;
+  max-height: min(820px, calc(100dvh - 48px));
+  overflow: hidden;
+}
+
+/* 所有平台的添加账号弹框统一使用 Codex 的大弹框基准。 */
+.modal.platform-account-add-modal,
+.modal-content.platform-account-add-modal {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+}
+
+.claude-add-modal > .modal-header {
+  min-height: 72px;
+  padding: 18px 24px;
+}
+
+.claude-add-modal > .modal-header h2 {
+  font-size: 18px;
+}
+
+.claude-add-modal {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+}
+
+.claude-add-modal .claude-gateway-models-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.claude-add-modal .claude-gateway-models-input {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.claude-add-modal .claude-gateway-mapping-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.claude-add-modal .claude-gateway-mapping-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--bg-card));
+}
+
+.claude-add-modal .claude-gateway-mapping-summary-header,
+.claude-add-modal .claude-gateway-mapping-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.claude-add-modal .claude-gateway-mapping-summary-header > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.claude-add-modal .claude-gateway-mapping-summary-header strong,
+.claude-add-modal .claude-gateway-mapping-editor-toolbar span {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.claude-add-modal .claude-gateway-mapping-summary-header span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.claude-add-modal .claude-gateway-mapping-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.claude-add-modal .claude-gateway-mapping-preview-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.claude-add-modal .claude-gateway-mapping-preview-item span:first-child,
+.claude-add-modal .claude-gateway-mapping-preview-item span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-add-modal .claude-gateway-mapping-preview-item span:nth-child(2),
+.claude-add-modal .claude-gateway-mapping-preview-more {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.claude-add-modal .claude-gateway-mapping-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.claude-add-modal .claude-gateway-mapping-row .btn {
+  white-space: nowrap;
+}
+
+.claude-add-modal .claude-gateway-mapped-model-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.claude-add-modal .claude-gateway-mapped-model-field .single-select-dropdown {
+  width: 100%;
+}
+
+.claude-add-modal .claude-gateway-supports1m-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.claude-add-modal .claude-gateway-supports1m-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.claude-add-modal .claude-gateway-supports1m-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid color-mix(in srgb, var(--text-muted) 45%, var(--border));
+  border-radius: 4px;
+  color: var(--primary);
+  background: var(--bg-card);
+}
+
+.claude-add-modal .claude-gateway-supports1m-toggle:has(input:checked) {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--bg-secondary));
+}
+
+.claude-add-modal .claude-gateway-segmented {
+  display: grid;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+}
+
+.claude-add-modal .claude-gateway-auth-segmented {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.claude-add-modal .claude-gateway-mode-segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.claude-add-modal .claude-gateway-segmented .claude-provider-endpoint-chip {
+  justify-content: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: none;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.claude-add-modal .claude-gateway-segmented .claude-provider-endpoint-chip:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--primary) 7%, var(--bg-card));
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.claude-add-modal .claude-gateway-segmented .claude-provider-endpoint-chip.active {
+  border-color: color-mix(in srgb, var(--primary) 34%, transparent);
+  background: var(--bg-card);
+  color: var(--primary);
+  box-shadow: 0 6px 14px -8px rgba(14, 165, 233, 0.45);
+}
+
+.claude-add-modal .claude-gateway-model-status-group {
+  margin-top: -4px;
+}
+
+@media (max-width: 720px) {
+  .claude-add-modal .claude-gateway-mapping-summary-header,
+  .claude-add-modal .claude-gateway-mapping-editor-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .claude-add-modal .claude-gateway-mapping-row {
+    grid-template-columns: 1fr;
+  }
+
+  .claude-add-modal .claude-gateway-auth-segmented,
+  .claude-add-modal .claude-gateway-mode-segmented {
+    grid-template-columns: 1fr;
+  }
+}
+
+.claude-add-modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 24px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 42%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.claude-add-modal .modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.claude-add-modal .modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.claude-add-modal .modal-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 42%, transparent);
+}
+
+.claude-add-modal .modal-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin: 16px 24px 0;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* 4 页签时与 Codex 一致：单行等分，文案省略 */
+
+.claude-add-modal .modal-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 0;
+}
+
+.claude-add-modal .modal-tab > svg {
+  flex-shrink: 0;
+}
+
+.claude-add-modal .modal-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.claude-add-modal .modal-tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.claude-add-modal .modal-tab.active {
+  background: var(--gradient-primary);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.claude-add-modal .claude-provider-chip-list,
+.claude-add-modal .claude-provider-endpoint-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.claude-add-modal .claude-provider-chip,
+.claude-add-modal .claude-provider-endpoint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.claude-add-modal .claude-provider-chip:hover,
+.claude-add-modal .claude-provider-endpoint-chip:hover {
+  border-color: var(--primary);
+  color: var(--text-primary);
+}
+
+.claude-add-modal .claude-provider-chip.active,
+.claude-add-modal .claude-provider-endpoint-chip.active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--bg-secondary));
+  color: var(--primary);
+}
+
+.claude-add-modal .claude-provider-chip.sponsor {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.claude-add-modal .api-provider-chip-badge {
+  flex: 0 0 auto;
+  color: #f59e0b;
+}
+
+.claude-add-modal .add-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.claude-add-modal .add-method-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+}
+
+.claude-add-modal .method-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.claude-add-modal .add-method-card h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.claude-add-modal .add-method-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.claude-add-modal .section-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.claude-add-modal .oauth-url-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.claude-add-modal .oauth-url-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.claude-add-modal .oauth-url-box {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.claude-add-modal .oauth-manual-input input {
+  font-family: var(--font-mono);
+}
+
+.claude-add-modal .oauth-url-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.claude-add-modal .oauth-url-box button {
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.claude-add-modal .oauth-url-box button.oauth-copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.claude-add-modal .claude-secret-input {
+  min-width: 0;
+}
+
+.claude-add-modal .claude-secret-input .codex-secret-toggle-btn {
+  min-width: 40px;
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+
+.claude-add-modal .oauth-manual-input button {
+  min-width: 132px;
+}
+
+.claude-add-modal .oauth-url-box button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.claude-add-modal .oauth-hint {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.claude-add-modal .oauth-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 30px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+
+  .claude-add-modal {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .modal.platform-account-add-modal,
+  .modal-content.platform-account-add-modal {
+    width: 100%;
+  }
+
+  .claude-add-modal > .modal-header {
+    min-height: 64px;
+    padding: 14px 16px;
+  }
+
+  .claude-add-modal .modal-tabs {
+    margin: 12px 16px 0;
+  }
+
+  .claude-add-modal .modal-body {
+    padding: 16px;
+  }
+
+  .claude-add-modal .add-method-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .claude-add-modal .add-method-card > .btn {
+    grid-column: 1 / -1;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .claude-add-modal .oauth-url-box {
+    flex-direction: column;
+  }
+
+  .claude-add-modal .oauth-url-box button {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+.claude-add-modal .token-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  resize: vertical;
+  min-height: 120px;
+}
+
+.claude-add-modal .token-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.claude-add-modal .token-format-collapse {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.claude-add-modal .token-format-collapse-summary {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.claude-add-modal .token-format-collapse[open] .token-format-collapse-summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.claude-add-modal .token-format {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.claude-add-modal .token-format-required {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.claude-add-modal .token-format-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.claude-add-modal .token-format-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.claude-add-modal .token-format-code {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.45;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.claude-add-modal .btn-full {
+  width: 100%;
+}
+
+.claude-add-modal .add-status {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  animation: fadeUp 0.3s ease;
+}
+
+.claude-add-modal .add-status > svg {
+  flex: none;
+  margin-block-start: calc((1.45em - 16px) / 2);
+}
+
+.claude-add-modal .add-status > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.claude-add-modal .add-status > .btn {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.claude-add-modal .add-status.loading {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.claude-add-modal .add-status.success {
+  background: rgba(34, 197, 94, 0.12);
+  color: #15803d;
+}
+
+.claude-add-modal .add-status.error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+/* Dark mode */
+
+[data-theme="dark"] .claude-accounts-page .codex-account-card.sponsor-api-account {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(217, 119, 6, 0.24) 0%,
+      rgba(15, 23, 42, 0.94) 52%,
+      rgba(15, 23, 42, 0.96) 100%
+    ),
+    rgba(15, 23, 42, 0.94);
+  border-color: rgba(251, 191, 36, 0.36);
+  box-shadow: 0 16px 36px rgba(180, 116, 11, 0.18);
+}
+
+[data-theme="dark"] .claude-accounts-page .codex-account-card.sponsor-api-account .codex-api-key-usage-panel {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+
+[data-theme="dark"] .claude-accounts-page .message-bar.success {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}
+
+[data-theme="dark"] .claude-accounts-page .message-bar.error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+[data-theme="dark"] .claude-add-modal .add-status.success {
+  color: #4ade80;
+}
+
+[data-theme="dark"] .claude-add-modal .add-status.error {
+  color: #f87171;
+}
+
+[data-theme="dark"] .claude-flow-notice {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: linear-gradient(
+    135deg,
+    rgba(30, 64, 175, 0.25),
+    rgba(15, 118, 110, 0.2)
+  );
+}
+
+[data-theme="dark"] .claude-flow-notice-arrow {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .claude-flow-notice-title {
+  color: #93c5fd;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dark Mode Table Overrides */

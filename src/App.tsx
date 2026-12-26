@@ -1,7 +1,5 @@
 import { CLI_PATH_LABELS, isCliPathApp, readCliLaunchPath, saveCliLaunchPath, type CliPathApp } from './utils/cliLaunchPath';
 import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, LAUNCH_ONLY_COMMANDS, isLaunchPathApp, readMissingLaunchPathApp, type LaunchPathApp } from './utils/appLaunchPath';
-import { useWorkbuddyAiAccountStore } from './stores/useWorkbuddyAiAccountStore';
-import { useZcodeAccountStore } from './stores/useZcodeAccountStore';
 import { hydrateDurableUiSettings } from './utils/durableUiSettings';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
@@ -25,7 +23,6 @@ import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
-import { retiredPlatform } from './types/platform';
 import { FolderOpen, RefreshCw, X } from 'lucide-react';
 import { SideNav } from './components/layout/SideNav';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
@@ -45,19 +42,6 @@ import { changeLanguage, getCurrentLanguage, normalizeLanguage, syncLanguage } f
 import { refreshAfterAntigravityDeletion, useAccountStore } from './stores/useAccountStore';
 import { useCodexAccountStore } from './stores/useCodexAccountStore';
 import { useClaudeAccountStore } from './stores/useClaudeAccountStore';
-import { useGitHubCopilotAccountStore } from './stores/useGitHubCopilotAccountStore';
-import { useWindsurfAccountStore } from './stores/useWindsurfAccountStore';
-import { useKiroAccountStore } from './stores/useKiroAccountStore';
-import { useCursorAccountStore } from './stores/useCursorAccountStore';
-import { useGrokAccountStore } from './stores/useGrokAccountStore';
-import { useCodebuddyAccountStore } from './stores/useCodebuddyAccountStore';
-import { useCodebuddyCnAccountStore } from './stores/useCodebuddyCnAccountStore';
-import { formatQoderError } from './utils/qoderErrors';
-import { useQoderAccountStore } from './stores/useQoderAccountStore';
-import { useQoderCnAccountStore } from './stores/useQoderCnAccountStore';
-import { useTraeAccountStore } from './stores/useTraeAccountStore';
-import { useWorkbuddyAccountStore } from './stores/useWorkbuddyAccountStore';
-import { useMinimaxCodeAccountStore } from './stores/useMinimaxCodeAccountStore';
 import { useSideNavLayoutStore } from './stores/useSideNavLayoutStore';
 import { usePlatformLayoutStore } from './stores/usePlatformLayoutStore';
 import { initializeClassicSidebar } from './utils/classicSidebarStartup';
@@ -95,12 +79,6 @@ import {
   hydrateUserMemory,
   USER_MEMORY_FLAGS,
 } from './utils/userMemory';
-import {
-  getWorkbuddyAutoCheckinConfigAsync,
-  stageWorkbuddyAutoCheckinLegacyLogs,
-} from './services/workbuddyAutoCheckinService';
-import { getMinimaxCodeAutoCheckinConfigAsync } from './services/minimaxCodeAutoCheckinService';
-import { getTraeAutoCheckinConfigAsync } from './services/traeAutoCheckinService';
 import { prepareCodexLocalAccessForRestart } from './services/codexLocalAccessService';
 import { applyReducedMotion } from './utils/reducedMotion';
 import { initLocalTimeZone } from './utils/localTimeZone';
@@ -180,23 +158,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'claude',
   'claude-cli',
   'codex-api-service',
-  'github-copilot',
-  'windsurf',
-  'kiro',
-  'cursor',
-  'grok',
-  'codebuddy',
-  'codebuddy-cn',
-  'qoder',
-  'qoder-cn',
-  'zcode',
-  'trae',
-  'trae-solo',
-  'trae-cn',
-  'trae-solo-cn',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
   'instances',
   'manual',
   'settings',
@@ -239,36 +200,12 @@ interface GeneralConfig extends GeneralConfigTheme, GeneralConfigLanguage {
   codex_app_path: string;
   codex_launch_on_switch: boolean;
   vscode_app_path: string;
-  windsurf_app_path: string;
-  kiro_app_path: string;
-  cursor_app_path: string;
   claude_app_path: string;
   claude_app_scan_roots: string;
-  codebuddy_app_path: string;
-  codebuddy_cn_app_path: string;
-  qoder_app_path: string;
-  qoder_cn_app_path: string;
-  trae_app_path: string;
-  trae_solo_app_path: string;
-  trae_cn_app_path: string;
-  trae_solo_cn_app_path: string;
-  trae_app_scan_roots: string;
-  trae_solo_app_scan_roots: string;
-  trae_cn_app_scan_roots: string;
-  trae_solo_cn_app_scan_roots: string;
-  workbuddy_app_path: string;
-  minimax_code_app_path: string;
-  workbuddy_ai_app_path: string;
-  zcode_app_path: string;
-  minimax_code_auto_refresh_minutes: number;
-  minimax_code_region: string;
-  minimax_code_quota_alert_enabled: boolean;
-  minimax_code_quota_alert_threshold: number;
 }
 
 type AppPathMissingDetail = {
   pathRuntimeTarget?: string;
-  invalidWorkbuddyPath?: string;
   app: LaunchPathApp | CliPathApp;
   resume?: () => Promise<void>;
   cancel?: () => void;
@@ -295,26 +232,6 @@ function isClaudeWindowsAppLaunchTarget(value: string): boolean {
 }
 
 
-function isTraePlatformApp(app: string): app is 'trae' | 'trae_solo' | 'trae_cn' | 'trae_solo_cn' {
-  return app === 'trae' || app === 'trae_solo' || app === 'trae_cn' || app === 'trae_solo_cn';
-}
-
-type TraePlatformApp = 'trae' | 'trae_solo' | 'trae_cn' | 'trae_solo_cn';
-
-function getTraeAppPath(config: GeneralConfig, app: TraePlatformApp): string {
-  switch (app) {
-    case 'trae_solo':
-      return config.trae_solo_app_path;
-    case 'trae_cn':
-      return config.trae_cn_app_path;
-    case 'trae_solo_cn':
-      return config.trae_solo_cn_app_path;
-    case 'trae':
-    default:
-      return config.trae_app_path;
-  }
-}
-
 const EXTERNAL_IMPORT_DEDUPE_WINDOW_MS = 30 * 1000;
 
 type QuotaAlertPayload = {
@@ -333,20 +250,7 @@ type QuotaAlertPayload = {
 type QuotaAlertPlatform =
   | 'antigravity'
   | 'codex'
-  | 'claude'
-  | 'github_copilot'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'grok'
-  | 'codebuddy'
-  | 'codebuddy_cn'
-  | 'qoder'
-  | 'qoder_cn'
-  | 'trae'
-  | 'workbuddy'
-  | 'minimaxcode'
-  ;
+  | 'claude';
 function buildExternalImportDedupeKey(payload: {
   providerId: string;
   page: string;
@@ -401,34 +305,6 @@ function normalizeQuotaAlertPlatform(platform: string | undefined): QuotaAlertPl
     case 'claude':
     case 'claude-cli':
       return 'claude';
-    case 'github_copilot':
-      return 'github_copilot';
-    case 'windsurf':
-      return 'windsurf';
-    case 'kiro':
-      return 'kiro';
-    case 'cursor':
-      return 'cursor';
-    case 'grok':
-      return 'grok';
-    case 'codebuddy':
-      return 'codebuddy';
-    case 'codebuddy_cn':
-      return 'codebuddy_cn';
-    case 'qoder':
-      return 'qoder';
-    case 'qoder_cn':
-      return 'qoder_cn';
-    case 'trae':
-    case 'trae-solo':
-    case 'trae_solo':
-    case 'trae-cn':
-    case 'trae_cn':
-    case 'trae-solo-cn':
-    case 'trae_solo_cn':
-      return 'trae';
-    case 'minimaxcode':
-      return 'minimaxcode';
     default:
       return 'antigravity';
   }
@@ -443,28 +319,6 @@ function getQuotaAlertPlatformLabel(
       return t('nav.codex', 'Codex');
     case 'claude':
       return t('nav.claude', 'Claude');
-    case 'github_copilot':
-      return t('nav.githubCopilot', 'GitHub Copilot');
-    case 'windsurf':
-      return 'Devin';
-    case 'kiro':
-      return 'Kiro';
-    case 'cursor':
-      return 'Cursor';
-    case 'grok':
-      return 'Grok CLI';
-    case 'codebuddy':
-      return 'CodeBuddy';
-    case 'codebuddy_cn':
-      return t('nav.codebuddyCn', 'CodeBuddy CN');
-    case 'qoder':
-      return t('nav.qoder', 'Qoder');
-    case 'qoder_cn':
-      return t('nav.qoderCn', 'Qoder CN');
-    case 'trae':
-      return t('nav.trae', 'Trae');
-    case 'minimaxcode':
-      return t('nav.minimaxcode', 'MiniMax Code');
     default:
       return t('nav.overview', 'Antigravity IDE');
   }
@@ -476,30 +330,6 @@ function getQuotaAlertTargetPage(platform: QuotaAlertPlatform): Page {
       return 'codex';
     case 'claude':
       return 'claude';
-    case 'github_copilot':
-      return 'github-copilot';
-    case 'windsurf':
-      return 'windsurf';
-    case 'kiro':
-      return 'kiro';
-    case 'cursor':
-      return 'cursor';
-    case 'grok':
-      return 'grok';
-    case 'codebuddy':
-      return 'codebuddy';
-    case 'codebuddy_cn':
-      return 'codebuddy-cn';
-    case 'qoder':
-      return 'qoder';
-    case 'qoder_cn':
-      return 'qoder-cn';
-    case 'trae':
-      return 'trae';
-    case 'workbuddy':
-      return 'workbuddy';
-    case 'minimaxcode':
-      return 'minimaxcode';
     default:
       return 'overview';
   }
@@ -513,30 +343,6 @@ function getQuotaAlertQuickSettingsType(
       return 'codex';
     case 'claude':
       return 'claude';
-    case 'github_copilot':
-      return 'github_copilot';
-    case 'windsurf':
-      return 'windsurf';
-    case 'kiro':
-      return 'kiro';
-    case 'cursor':
-      return 'cursor';
-    case 'grok':
-      return 'grok';
-    case 'codebuddy':
-      return 'codebuddy';
-    case 'codebuddy_cn':
-      return 'codebuddy_cn';
-    case 'qoder':
-      return 'qoder';
-    case 'qoder_cn':
-      return 'qoder_cn';
-    case 'trae':
-      return 'trae';
-    case 'workbuddy':
-      return 'workbuddy';
-    case 'minimaxcode':
-      return 'minimaxcode';
     default:
       return 'antigravity';
   }
@@ -598,7 +404,7 @@ function MainApp() {
     } catch {}
     return 'dashboard';
   });
-  const page = route === 'dashboard' || retiredPlatform(route) ? 'agent-hub' : route;
+  const page = route === 'dashboard' ? 'agent-hub' : route;
   const applyStartupPreference = useCallback((preference?: string) => {
     const preferred = normalizeStartupPagePreference(preference);
     const antigravityTarget = resolveAntigravityStartupTarget(preference);
@@ -1895,10 +1701,6 @@ function MainApp() {
 
   // 启动时把可读的旧 WebView 签到配置交给后台调度器。
   useEffect(() => {
-    void getWorkbuddyAutoCheckinConfigAsync();
-    void stageWorkbuddyAutoCheckinLegacyLogs().catch(() => {});
-    void getMinimaxCodeAutoCheckinConfigAsync();
-    void getTraeAutoCheckinConfigAsync();
   }, []);
 
   // Check for updates on startup
@@ -2295,9 +2097,7 @@ function MainApp() {
       const hasRecommendation = Boolean(payload.recommended_account_id && payload.recommended_email);
       const lowQuotaItemsText = payload.low_models.length > 0
         ? payload.low_models.join(', ')
-        : platform === 'grok'
-          ? t('grok.quotaAlert.unknownItem', '未知配额项')
-          : t('quotaAlert.modal.unknownModel', '未知模型');
+        : t('quotaAlert.modal.unknownModel', '未知模型');
 
       showModal({
         title: t('quotaAlert.modal.title', '配额预警'),
@@ -2326,9 +2126,7 @@ function MainApp() {
             </div>
             <div className="quota-alert-modal-row quota-alert-modal-row--stack">
               <span>
-                {platform === 'grok'
-                  ? t('grok.quotaAlert.items', '触发配额项')
-                  : t('quotaAlert.modal.models', '触发模型')}
+                {t('quotaAlert.modal.models', '触发模型')}
               </span>
               <strong>{lowQuotaItemsText}</strong>
             </div>
@@ -2372,42 +2170,6 @@ function MainApp() {
                     } else if (platform === 'claude') {
                       await useClaudeAccountStore.getState().switchAccount(targetAccountId);
                       setPage('claude');
-                    } else if (platform === 'github_copilot') {
-                      await useGitHubCopilotAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('github-copilot');
-                    } else if (platform === 'windsurf') {
-                      await useWindsurfAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('windsurf');
-                    } else if (platform === 'kiro') {
-                      await useKiroAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('kiro');
-                    } else if (platform === 'cursor') {
-                      await useCursorAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('cursor');
-                    } else if (platform === 'grok') {
-                      await useGrokAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('grok');
-                    } else if (platform === 'codebuddy') {
-                      await useCodebuddyAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('codebuddy');
-                    } else if (platform === 'codebuddy_cn') {
-                      await useCodebuddyCnAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('codebuddy-cn');
-                    } else if (platform === 'qoder') {
-                      await useQoderAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('qoder');
-                    } else if (platform === 'qoder_cn') {
-                      await useQoderCnAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('qoder-cn');
-                    } else if (platform === 'trae') {
-                      await useTraeAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('trae');
-                    } else if (platform === 'workbuddy') {
-                      await useWorkbuddyAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('workbuddy');
-                    } else if (platform === 'minimaxcode') {
-                      await useMinimaxCodeAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('minimaxcode');
                     } else {
                       await useAccountStore.getState().switchAccount(targetAccountId);
                       setPage('overview');
@@ -2641,9 +2403,9 @@ function MainApp() {
         const currentPath = isCliPathApp(app)
           ? await readCliLaunchPath(app)
           : await invoke<GeneralConfig>('get_general_config').then((config) =>
-            isTraePlatformApp(app) ? getTraeAppPath(config, app) : config[app === 'antigravity'
+            config[app === 'antigravity'
               ? antigravityRecoveryApp === 'antigravity_legacy' ? 'antigravity_legacy_app_path' : 'antigravity_app_path'
-              : app === 'minimaxcode' ? 'minimax_code_app_path' : `${app}_app_path` as const]);
+              : `${app}_app_path` as const]);
         if (active) {
           const normalizedPath = currentPath || '';
           const shouldClearClaudeDefaultTarget =
@@ -2727,12 +2489,7 @@ function MainApp() {
         return;
       }
       if (retry?.kind === 'switchAccount' && retry.accountId) {
-        const store = app === 'workbuddy' ? useWorkbuddyAccountStore
-          : app === 'workbuddy_ai' ? useWorkbuddyAiAccountStore
-          : app === 'minimaxcode' ? useMinimaxCodeAccountStore
-          : app === 'zcode' ? useZcodeAccountStore
-          : app === 'qoder' ? useQoderAccountStore
-          : app === 'claude' ? useClaudeAccountStore
+        const store = app === 'claude' ? useClaudeAccountStore
           : undefined;
         if (store) {
           await store.getState().switchAccount(retry.accountId);
@@ -2754,10 +2511,6 @@ function MainApp() {
         const instanceCommand = INSTANCE_START_COMMANDS[app];
         if (command && (retry?.kind === 'launchOnly' || !instanceCommand)) {
           await invoke(command);
-        } else if (isTraePlatformApp(app)) {
-          await invoke(retry?.kind === 'launchOnly' ? 'trae_launch_current' : 'trae_start_instance', {
-            platformId: app, instanceId,
-          });
         } else if (instanceCommand) {
           await invoke(instanceCommand, { instanceId });
         } else if (app === 'antigravity') {
@@ -2779,9 +2532,7 @@ function MainApp() {
       console.error('设置应用路径失败:', error);
       setAppPathActionError((readMissingLaunchPathApp(error) || /^CLI_PATH_NOT_FOUND:/.test(String(error).replace(/^Error: /, '')))
         ? t('appPath.missing.invalidPath', { app: appPathMissingAppName })
-        : appPathMissing.app === 'qoder' || appPathMissing.app === 'qoder_cn'
-          ? formatQoderError(error, appPathMissing.app === 'qoder_cn' ? 'cn' : 'global')
-          : String(error));
+        : String(error));
       setAppPathSetting(false);
     } finally {
       setAppPathSetting(false);
@@ -2884,7 +2635,6 @@ function MainApp() {
   }), []);
 
   useEffect(() => subscribeTauriEvent('cursor:index-recovered', () => {
-    void useCursorAccountStore.getState().fetchAccounts();
   }), []);
 
   useEffect(() => {
@@ -3061,9 +2811,7 @@ function MainApp() {
             <div className="modal-body qs-body">
               <div className="qs-section">
                 <p className="app-path-missing-desc">
-                  {appPathMissing.invalidWorkbuddyPath
-                    ? t('workbuddy.errors.nodeAppPath', { path: appPathMissing.invalidWorkbuddyPath })
-                    : appPathMissing.retry?.kind === 'configure' ? t('appPath.missing.configureHint')
+                  {appPathMissing.retry?.kind === 'configure' ? t('appPath.missing.configureHint')
                     : isCliPathApp(appPathMissing.app) ? t('appPath.missing.cliHint', { app: appPathMissingAppName })
                     : t('appPath.missing.desc', { app: appPathMissingAppName })}
                 </p>
@@ -3128,23 +2876,7 @@ function MainApp() {
                             : (
                             appPathMissing.app === 'vscode'
                               ? t('settings.general.vscodePathReset', '重置默认')
-                              : appPathMissing.app === 'windsurf'
-                                ? t('settings.general.windsurfPathReset', '重置默认')
-                                : appPathMissing.app === 'kiro'
-                                  ? t('settings.general.kiroPathReset', '重置默认')
-                                  : appPathMissing.app === 'cursor'
-                                  ? t('settings.general.cursorPathReset', '重置默认')
-                                    : appPathMissing.app === 'codebuddy'
-                                      ? t('settings.general.codebuddyPathReset', '重置默认')
-                                    : appPathMissing.app === 'codebuddy_cn'
-                                      ? t('settings.general.codebuddyPathReset', '重置默认')
-                                    : appPathMissing.app === 'qoder'
-                                      ? t('settings.general.qoderPathReset', '重置默认')
-                                    : appPathMissing.app === 'qoder_cn'
-                                      ? t('settings.general.qoderCnPathReset', '重置默认')
-                                    : isTraePlatformApp(appPathMissing.app)
-                                      ? t('settings.general.traePathReset', '重置默认')
-                                    : t('settings.general.codexPathReset', '重置默认')
+                              : t('settings.general.codexPathReset', '重置默认')
                           )
                       }
                     >

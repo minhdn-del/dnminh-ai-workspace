@@ -11,11 +11,7 @@
 @import "./pages/antigravity-token-usage.css";
 @import "./pages/accounts-shared.css";
 @import "./pages/codex.css";
-@import "./pages/github-copilot.css";
-@import "./pages/codebuddy.css";
-@import "./pages/workbuddy.css";
-@import "./pages/minimax-code.css";
-@import "./pages/grok.css";
+@import "./pages/claude-accounts.css";
 @import "./pages/instances.css";
 @import "./pages/codex-plan-badges.css";
 @import "./pages/manual.css";

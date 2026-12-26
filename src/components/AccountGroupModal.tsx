@@ -25,14 +25,7 @@ import { listAccounts } from '../services/accountService';
 import { getAntigravityTierBadge } from '../utils/account';
 import { CodexAccountPlanBadge } from './codex/CodexAccountPlanBadge';
 import type { CodexAccount } from '../types/codex';
-import {
-  buildClaudeAccountPresentation, buildCodebuddyAccountPresentation, buildCursorAccountPresentation,
-  buildGitHubCopilotAccountPresentation, buildKiroAccountPresentation, buildTraeAccountPresentation,
-  buildWindsurfAccountPresentation, buildWorkbuddyAccountPresentation, buildZcodeAccountPresentation,
-} from '../presentation/platformAccountPresentation';
-import { getQoderPlanBadge, resolveQoderPlanBadgeClass, type QoderAccount } from '../types/qoder';
-import { getGrokPlanBadge, getGrokPlanBadgeClass, type GrokAccount } from '../types/grok';
-import { getMinimaxCodePlanBadge, type MinimaxCodeAccount } from '../types/minimaxCode';
+import { buildClaudeAccountPresentation } from '../presentation/platformAccountPresentation';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
 import {
   moveAccountsBetweenCodexGroups,
@@ -603,20 +596,6 @@ export interface UniversalGroupAccountPickerModalProps {
 
 const groupAccountPresentations = {
   claude_manager: buildClaudeAccountPresentation,
-  github_copilot: buildGitHubCopilotAccountPresentation,
-  windsurf: buildWindsurfAccountPresentation,
-  cursor: buildCursorAccountPresentation,
-  kiro: buildKiroAccountPresentation,
-  trae: buildTraeAccountPresentation,
-  trae_cn: buildTraeAccountPresentation,
-  trae_solo: buildTraeAccountPresentation,
-  trae_solo_cn: buildTraeAccountPresentation,
-  codebuddy: buildCodebuddyAccountPresentation,
-  codebuddy_cn: buildCodebuddyAccountPresentation,
-  workbuddy: buildWorkbuddyAccountPresentation,
-  workbuddy_ai: (...[account, t]: Parameters<typeof buildWorkbuddyAccountPresentation>) =>
-    buildWorkbuddyAccountPresentation(account, t, false, true),
-  zcode: buildZcodeAccountPresentation,
 };
 
 export function UniversalGroupAccountPickerModal({
@@ -630,7 +609,6 @@ export function UniversalGroupAccountPickerModal({
 }: UniversalGroupAccountPickerModalProps) {
   const { t } = useTranslation();
   useEscClose(isOpen, onClose);
-  const preservePlanText = ['cursor', 'windsurf', 'qoder', 'qoder_cn', 'grok'].includes(platform) || platform.startsWith('trae');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -818,16 +796,6 @@ export function UniversalGroupAccountPickerModal({
                 const badge = platform === 'antigravity' ? getAntigravityTierBadge(account.quota)
                   : presentation ? { label: presentation.planLabel, className: presentation.planClass }
                   : { label: rawPlan ?? t('common.unknown'), className: rawPlan ? 'plan-badge-default' : 'unknown' };
-                if (platform === 'qoder' || platform === 'qoder_cn') {
-                  badge.label = getQoderPlanBadge(account as QoderAccount);
-                  badge.className = resolveQoderPlanBadgeClass(badge.label);
-                } else if (platform === 'grok') {
-                  badge.label = getGrokPlanBadge(account as GrokAccount) || t('common.none');
-                  badge.className = getGrokPlanBadgeClass(badge.label, account as GrokAccount);
-                } else if (platform === 'minimaxcode') {
-                  badge.label = getMinimaxCodePlanBadge(account as MinimaxCodeAccount) || t('common.unknown');
-                  badge.className = 'free';
-                }
 
                 return (
                   <label
@@ -847,7 +815,7 @@ export function UniversalGroupAccountPickerModal({
                       <div className="group-account-meta">
                         {platform === 'codex' ? <CodexAccountPlanBadge account={account as CodexAccount} /> : (
                           <span
-                            className={`tier-badge ${badge.className} ${platform === 'antigravity' ? 'group-account-tier-badge' : 'account-picker-plan'}${preservePlanText ? ' raw-value' : ''}`}
+                            className={`tier-badge ${badge.className} ${platform === 'antigravity' ? 'group-account-tier-badge' : 'account-picker-plan'}`}
                             title={('rawTier' in badge && badge.rawTier) || badge.label}
                           >
                             {badge.label}

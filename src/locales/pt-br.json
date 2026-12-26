@@ -21,7 +21,6 @@
     "desktopSettingsHint": "A disposição e as permissões locais são aplicadas ao iniciar o Antigravity pelo Cockpit Tools.",
     "desktopLanguageChinese": "Chinês simplificado",
     "initializeTitle": "O Antigravity IDE precisa ser inicializado",
-    "initializeThenSwitch": "Abra o IDE uma vez para poder trocar de conta.",
     "initializeThenBind": "Inicie a instância uma vez para vincular uma conta.",
     "initializeThenUseAccount": "Inicie a instância uma vez para usar a conta vinculada.",
     "initializeAction": "Iniciar uma vez",
@@ -535,7 +534,6 @@
         "actions": "Ações",
         "plan": "Plano",
         "addOnPromptCredits": "Créditos de prompt adicionais",
-        "credits": "Créditos",
         "email": "E-mail",
         "promptCredits": "Créditos de prompt",
         "creditPackage": "Pacote de créditos",
@@ -577,11 +575,7 @@
           "statusSkipped": "Ignorado",
           "statusPending": "Importação pendente"
         },
-        "invalidJson": "JSON inválido. Verifique o arquivo ou o conteúdo colado.",
-        "empty": "Os dados de importação estão vazios.",
-        "sizeLimit": "O arquivo não pode exceder {{limit}} MiB.",
-        "countLimit": "Importe no máximo {{count}} contas por vez.",
-        "itemFailed": "Entrada {{index}}: {{error}}"
+        "invalidJson": "JSON inválido. Verifique o arquivo ou o conteúdo colado."
       },
       "externalImport": {
         "bundleInvalidJson": "O pacote de importação não é um JSON válido",
@@ -695,13 +689,9 @@
         "title": "Visão geral das contas"
       },
       "quota": {
-        "usageWithUnit": "Utilização ({{unit}})",
-        "usage": "Utilização",
         "noData": "Sem dados de cota",
         "queryFailed": "Falha na consulta de cota",
         "resetDone": "Redefinido",
-        "hourly": "Sugestões inline",
-        "weekly": "Mensagens de chat",
         "resetAt": "Reinicia: {{time}}",
         "expiresAt": "Expira em: {{time}}",
         "unlimited": "Cota ilimitada",
@@ -711,30 +701,21 @@
         "lastSuccessfulQuery": "Último sucesso: {{time}}",
         "cachedNeedsReauth": "⚠️ Verificação na web necessária para continuar (dados em cache abaixo)"
       },
-      "subtitle": "Monitore em tempo real o status de cota de todas as contas.",
       "time": {
         "lessThanMinute": "<1 min",
-        "relativeDays": "{{days}} d",
         "relativeDaysHours": "{{days}} d {{hours}} h",
-        "relativeHours": "{{hours}} h",
         "relativeHoursMinutes": "{{hours}} h {{minutes}} min",
-        "relativeMinutes": "{{minutes}} min",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}} min"
       },
       "credits": {
         "availableAiCredits": "Créditos de IA disponíveis",
         "planEndsIn": "O ciclo reinicia em {{days}} dias",
-        "planEndsUnknown": "Período do ciclo indisponível",
         "planEndsInHours": "Reinicia em {{hours}}h"
       },
       "flowNotice": {
         "alternative": "Isolamento multi-instância: use perfis gerenciados separados e faça login uma vez por instância para alternar contas rapidamente."
       },
       "injecting": "Injetando...",
-      "usage": {
-        "resetLine": "A franquia será redefinida {{dateText}}.",
-        "resetUnknown": "A franquia será redefinida em -"
-      },
       "updated": {
         "label": "Atualizado há {{relative}}"
       },
@@ -821,13 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Contas",
     "settings": "Configurações",
     "codex": "Codex​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "Painel",
     "morePlatforms": "Mais plataformas",
     "instances": "Multi-Instância",
@@ -837,14 +815,6 @@
       "restart": "Reiniciar",
       "installing": "Instalando"
     },
-    "codebuddy": "CodeBuddy​",
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "Expandir barra lateral",
     "collapseSidebar": "Recolher barra lateral",
     "logs": "Registros",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "Mudar agora",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "Patrocinadores",
@@ -894,7 +863,7 @@
     "groupBadge": "Grupo",
     "groupDefault": "Plataforma padrão",
     "groupName": "Nome do grupo",
-    "groupNamePlaceholder": "Exemplo: Suíte CodeBuddy",
+    "groupNamePlaceholder": "Exemplo: Suíte Codex",
     "groupIcon": "Ícone do grupo",
     "groupIconFromPlatform": "Ícone da plataforma",
     "groupIconCustom": "Imagem personalizada",
@@ -1385,10 +1354,6 @@
       "codexWslConfigDirDesc": "Informe o diretório .codex dentro do WSL. Caminhos \\\\wsl.localhost\\ são compatíveis.",
       "codexWslConfigDirPlaceholder": "Exemplo: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "Inicialização do VS Code",
-      "vscodeAppPath": "Caminho do app VS Code",
-      "vscodeAppPathDesc": "Deixe vazio para usar o caminho padrão",
-      "vscodeAppPathPlaceholder": "Caminho padrão",
-      "vscodePathSelect": "Selecionar",
       "vscodePathReset": "Redefinir padrão",
       "antigravityAppPath": "Caminho do app {{appName}}",
       "antigravityTitle": "Inicialização do Antigravity IDE",
@@ -1403,26 +1368,6 @@
       "codexOAuthAppVersion": "Versão do cliente OAuth",
       "codexOAuthAppVersionDesc": "Deixe vazio para seguir o padrão remoto {{version}}; um valor preenchido substitui apenas o campo de versão nas URLs de autorização OAuth.",
       "codexOAuthAppVersionPlaceholder": "Deixe vazio para usar {{version}}",
-      "githubCopilotSettingsTitle": "Configurações do GitHub Copilot",
-      "ghcpAutoRefresh": "Atualização automática de cota do GitHub Copilot",
-      "ghcpAutoRefreshDesc": "Frequência de atualização em segundo plano",
-      "windsurfSettingsTitle": "Configurações do Devin",
-      "windsurfAutoRefresh": "Atualização automática da cota Devin",
-      "windsurfAutoRefreshDesc": "Frequência de atualização em segundo plano",
-      "windsurfAppPath": "Caminho do app Devin",
-      "windsurfAppPathDesc": "Deixe vazio para usar o caminho padrão",
-      "windsurfAppPathPlaceholder": "Caminho padrão",
-      "windsurfPathSelect": "Selecionar",
-      "windsurfPathReset": "Redefinir padrão",
-      "kiroSettingsTitle": "Configurações do Kiro",
-      "kiroAutoRefresh": "Cota de atualização automática Kiro",
-      "kiroAutoRefreshDesc": "Frequência de atualização em segundo plano",
-      "kiroAppPath": "Caminho do aplicativo Kiro",
-      "kiroAppPathDesc": "Deixe em branco para usar o caminho padrão",
-      "kiroAppPathPlaceholder": "Caminho padrão",
-      "kiroPathSelect": "Selecione",
-      "kiroPathReset": "Redefinir para o padrão",
-      "cursorPathReset": "Redefinir padrão",
       "codexLaunchOnSwitch": "Iniciar Codex App ao trocar Codex",
       "codexLaunchOnSwitchDesc": "Iniciar ou reiniciar automaticamente o Codex App após trocar de conta",
       "codexAutomaticSessionRepair": "Reparo automático da visibilidade das sessões",
@@ -1436,50 +1381,8 @@
       "opencodeAuthOverwrite": "Substituir o login do OpenCode ao trocar o Codex",
       "opencodeAuthOverwriteDesc": "Quando desligado, apenas o Codex é alternado e o OpenCode mantém seu estado de login atual",
       "opencodeRestartRequiresOverwrite": "Habilite primeiro \"Substituir login do OpenCode ao trocar o Codex\"",
-      "codebuddySettingsTitle": "Configuracoes do CodeBuddy",
-      "codebuddyAutoRefresh": "Atualizacao automatica de cota do CodeBuddy",
-      "codebuddyAutoRefreshDesc": "Intervalo de atualizacao automatica em segundo plano",
-      "codebuddyShareSessionsOnSwitch": "Compartilhar sessões locais ao trocar",
-      "codebuddyShareSessionsOnSwitchDesc": "Mescla sessões locais e o estado de restauração entre contas CodeBuddy neste dispositivo. O conteúdo é lido e gravado apenas localmente e não é enviado.",
-      "workbuddyShareSessionsOnSwitch": "Compartilhar sessões locais ao trocar",
-      "workbuddyShareSessionsOnSwitchDesc": "Mescla sessões locais e o estado de restauração entre contas WorkBuddy neste dispositivo. O conteúdo é lido e gravado apenas localmente e não é enviado.",
-      "workbuddyAiSettingsTitle": "Configurações do WorkBuddy AI",
-      "workbuddyAiShareSessionsOnSwitch": "Compartilhar conversas locais ao trocar de conta",
-      "workbuddyAiShareSessionsOnSwitchDesc": "Atualiza o banco de conversas e as conversas fixadas do WorkBuddy AI neste dispositivo. O conteúdo das conversas não é enviado.",
-      "codebuddyAppPath": "Caminho de inicializacao do CodeBuddy",
-      "codebuddyAppPathDesc": "Deixe em branco para usar o caminho padrao",
-      "codebuddyAppPathPlaceholder": "Caminho padrao",
-      "codebuddyPathSelect": "Selecionar",
-      "codebuddyPathReset": "Redefinir para o padrao",
-      "qoderPathReset": "Redefinir para o padrao",
-      "traeAutoRefresh": "Atualizacao automatica de cota do Trae",
-      "traeAutoRefreshDesc": "Intervalo de atualizacao automatica em segundo plano",
-      "traeAppPath": "Caminho de inicializacao do Trae",
-      "traeAppPathDesc": "Deixe em branco para usar o caminho padrao",
-      "traeAppPathPlaceholder": "Caminho padrao",
-      "traePathSelect": "Selecionar",
-      "traePathReset": "Redefinir para o padrao",
-      "workbuddyAppPath": "Caminho do WorkBuddy da China",
-      "workbuddyAppPathDesc": "Deixe em branco para usar o caminho padrao",
-      "workbuddyAppPathPlaceholder": "Caminho padrao",
-      "workbuddyPathSelect": "Selecionar",
-      "workbuddyPathReset": "Redefinir para o padrao",
-      "minimaxCodeAppPath": "Caminho de inicializacao do MiniMax Code",
-      "minimaxCodeAppPathDesc": "Deixe em branco para usar o caminho padrao",
-      "minimaxCodeAppPathPlaceholder": "Caminho padrao",
-      "minimaxCodePathSelect": "Selecionar",
-      "minimaxCodeAppPathPathSelect": "Selecionar",
-      "minimaxCodePathReset": "Redefinir para o padrao",
       "openclawAuthOverwrite": "Substituir o login do OpenClaw ao trocar o Codex",
       "openclawAuthOverwriteDesc": "Quando desligado, apenas o Codex é alternado e o OpenClaw mantém seu estado de login atual",
-      "ghcpOpencodeAuthOverwrite": "Substituir o login do OpenCode ao trocar o GitHub Copilot",
-      "ghcpOpencodeRestart": "Reiniciar o OpenCode ao trocar o GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "Substituir o login do OpenCode ao trocar o Grok",
-      "grokOpencodeAuthOverwriteDesc": "Se desativado, apenas o Grok é trocado e o OpenCode mantém o login atual",
-      "grokOpencodeRestart": "Reiniciar o OpenCode ao trocar o Grok",
-      "grokOpencodeRestartDesc": "Após substituir o login do OpenCode, reinicie-o para aplicar imediatamente",
-      "grokOpencodeRestartRequiresOverwrite": "Ative primeiro \"Substituir o login do OpenCode ao trocar o Grok\"",
-      "ghcpLaunchOnSwitch": "Iniciar GitHub Copilot App ao trocar GitHub Copilot",
       "updateReminder": "Lembretes de atualização",
       "updateReminderDesc": "Quando uma nova versão for detectada, mostrar avisos de atualização e atalho rápido na barra lateral.",
       "updateReminderOff": "Desativado (sem lembretes)",
@@ -1507,28 +1410,6 @@
       "codexAutoSwitchAccountScope": "Escopo de troca automática de contas do Codex",
       "codexAutoSwitchAccountScopeDesc": "Status atual da troca automática do Codex: {{status}}. Apenas contas dentro deste escopo serão consideradas.",
       "currentAccountRefreshRequiresAutoRefresh": "Ative primeiro a \"Atualização automática de cota\" para configurar a atualização da conta atual.",
-      "codebuddyCnAppPath": "Caminho do aplicativo CodeBuddy CN",
-      "codebuddyCnAppPathDesc": "Deixe em branco para usar o caminho padrão",
-      "codebuddyCnAppPathPlaceholder": "Caminho padrão",
-      "codebuddyCnAutoRefresh": "Atualização automática de cota CodeBuddy CN",
-      "codebuddyCnAutoRefreshDesc": "Frequência de atualização automática em segundo plano",
-      "codebuddyCnPathReset": "Redefinir para padrão",
-      "codebuddyCnPathSelect": "Selecionar",
-      "codebuddyCnSettingsTitle": "Configurações do CodeBuddy CN",
-      "zcodeAppPath": "Caminho de inicialização do ZCode",
-      "zcodeAppPathDesc": "Deixe em branco para usar o caminho padrão",
-      "qoderAppPath": "Caminho do aplicativo Qoder",
-      "qoderAppPathDesc": "Deixe em branco para usar o caminho padrão",
-      "qoderAppPathPlaceholder": "Caminho padrão",
-      "zcodeAutoRefresh": "Atualização automática do ZCode",
-      "zcodeAutoRefreshDesc": "Intervalo de atualização da cota em segundo plano",
-      "qoderAutoRefresh": "Atualização automática de cota Qoder",
-      "qoderAutoRefreshDesc": "Frequência de atualização automática em segundo plano",
-      "qoderPathSelect": "Selecionar",
-      "workbuddyAutoRefresh": "Atualização automática de cota WorkBuddy",
-      "workbuddyAutoRefreshDesc": "Frequência de atualização automática em segundo plano",
-      "minimaxCodeAutoRefresh": "Atualização automática de cota MiniMax Code",
-      "minimaxCodeAutoRefreshDesc": "Frequência de atualização automática em segundo plano",
       "codexLocalAccessEntryVisible": "Mostrar entrada do serviço de API",
       "codexLocalAccessEntryVisibleDesc": "Controla apenas se a entrada do serviço de API aparece na visão geral do Codex. Isso não interrompe o serviço de API local; você pode ativá-la novamente aqui ou nas Configurações rápidas.",
       "codexLocalAccessEnabled": "Ativar serviço de API",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "O perfil padrão pode usar um alvo da Microsoft Store; perfis multi-instância precisam do Claude.exe real.",
       "tokenKeeper": "Manter auth",
       "tokenKeeperDesc": "Atualiza tokens de conta em pequenos lotes somente quando a autorização está perto de expirar, reduzindo requisições em segundo plano.",
-      "platformAutoRefresh": "Atualização automática de cota do {{platform}}",
-      "traeSoloAppPath": "Caminho de inicialização do TraeWork",
-      "traeCnAppPath": "Caminho de inicialização do Trae CN",
-      "traeSoloCnAppPath": "Caminho de inicialização do TraeWork CN",
       "reducedMotion": "Reduzir animação",
       "reducedMotionDesc": "Reduz fades, transições de modal, sombras, desfoque e rolagem suave; mantém só o feedback de carregamento essencial",
       "autoImportFromLocal": "Importar contas locais auto",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "Prévia com cotas de exemplo",
       "menuBarQuotaLayoutHorizontal": "Linha única horizontal",
       "menuBarQuotaLayoutStacked": "Duas linhas compactas",
-      "qoderCnAppPath": "Caminho de inicialização do Qoder CN",
-      "qoderCnAppPathDesc": "Deixe vazio para detectar automaticamente. Ao trocar de conta, o cliente desktop é fechado e reiniciado.",
-      "qoderCnAppPathPlaceholder": "Caminho padrão",
-      "qoderCnPathReset": "Redefinir padrão",
       "antigravityLaunchOnSwitch": "Iniciar Antigravity IDE ao alternar",
-      "antigravityLaunchOnSwitchDesc": "Quando desativado, a troca apenas grava os dados da conta padrão do Antigravity IDE e não fecha, inicia nem reinicia o app.",
-      "qoderCnAutoRefresh": "Atualização automática de cota Qoder CN"
+      "antigravityLaunchOnSwitchDesc": "Quando desativado, a troca apenas grava os dados da conta padrão do Antigravity IDE e não fecha, inicia nem reinicia o app."
     },
     "network": {
       "apiTitle": "API de cockpit antigravidade",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "Escolha o que importar. Backups antigos de contas são tratados como importação apenas de contas.",
       "selectionTitle": "Escopo dos dados",
       "accountsOptionTitle": "Dados das contas",
-      "accountsOptionDesc": "Inclui backups restauráveis das contas e mantém compatibilidade com o JSON legado. As credenciais do Grok CLI são excluídas; importe o auth.json oficial separadamente.",
+      "accountsOptionDesc": "Inclui backups restauráveis das contas e mantém compatibilidade com o JSON legado.",
       "configOptionTitle": "Dados de configuração",
       "configOptionDesc": "Inclui configurações do app, grupos, instâncias e configuração de provedores de modelo.",
       "exportConfirm": "Exportar dados",
@@ -1954,7 +1826,6 @@
       "autoDetect": "Detectar",
       "noInstallation": "{{app}} não foi detectado.",
       "installationGuide": "Guia oficial de instalação",
-      "copyInstallCommand": "Copiar comando de instalação",
       "configured": "Configurado",
       "detected": "Detectado automaticamente",
       "checkFailed": "Falha ao verificar o caminho",
@@ -2289,7 +2160,6 @@
       "title": "Exportar JSON"
     },
     "importJsonFailed": "Falha ao importar JSON: {{error}}",
-    "importJsonHint": "Importe um arquivo Qoder JSON exportado desta ferramenta.",
     "importJsonSuccess": "Importação JSON bem-sucedida",
     "noTags": "Sem tags",
     "privacy": {
@@ -6388,54 +6258,11 @@
     }
   },
   "githubCopilot": {
-    "title": "Gerenciamento de contas do GitHub Copilot",
-    "instances": {
-      "unsupported": {
-        "desc": "A multi-instância do GitHub Copilot está disponível apenas no macOS."
-      }
-    },
-    "empty": {
-      "description": "Clique em \"Adicionar conta\" para começar a gerenciar suas contas do GitHub Copilot"
-    },
-    "addModal": {
-      "title": "Adicionar conta do GitHub Copilot"
-    },
-    "oauth": {
-      "desc": "Clique no botão abaixo e conclua a autorização do GitHub Copilot no navegador."
-    },
-    "token": {
-      "desc": "Cole seu token de acesso do GitHub Copilot ou dados JSON exportados.",
-      "requiredFields": "Campos obrigatórios: no modo Token, cole diretamente um GitHub access token; o modo JSON requer id, github_login, github_id, github_access_token, copilot_token, created_at e last_used."
-    },
-    "import": {
-      "localDesc": "Importe dados de contas do GitHub Copilot do VS Code local ou de um arquivo JSON.",
-      "localClient": "Importar do VS Code local"
-    },
-    "sort": {
-      "weekly": "Por uso de mensagens de chat",
-      "hourly": "Por uso de sugestões inline",
-      "premium": "Por uso de solicitações premium",
-      "weeklyReset": "Por horário de redefinição de mensagens de chat",
-      "hourlyReset": "Por horário de redefinição de sugestões inline"
-    },
     "columns": {
-      "hourly": "Sugestões inline",
-      "weekly": "Mensagens de chat",
       "premium": "Solicitações premium"
     },
     "usage": {
-      "included": "Incluído",
-      "usedOfTotal": "{{used}} de {{total}}"
-    },
-    "injectToVSCode": "Alternar para VS Code",
-    "injectSuccess": "O token foi injetado no VS Code com sucesso. O VS Code está sendo iniciado.",
-    "injectRequireClose": "Feche o VS Code antes de injetar.",
-    "flowNotice": {
-      "title": "Guia de contas do GitHub Copilot (clique para expandir/recolher)",
-      "desc": "A troca de conta exige ler o armazenamento local de autenticação do VS Code e usar o serviço de credenciais do sistema para descriptografar e gravar de volta; os dados são processados apenas localmente.",
-      "inject": "Troca com um clique: esta ferramenta lê o material de criptografia local do VS Code (DPAPI/Keychain/Secret Service), descriptografa a sessão de autenticação em state.vscdb, substitui o token do GitHub Copilot e criptografa novamente — tudo localmente na sua máquina.",
-      "reason": "Escopo de permissões: ler o banco de autenticação do VS Code (state.vscdb) e chamar a criptografia do sistema (Windows DPAPI / macOS Keychain / Linux Secret Service) para descriptografar e gravar de volta.",
-      "storage": "Escopo de dados: a importação local lê as sessões de login do GitHub no VS Code, e a troca atualiza essas entradas; OAuth, importação de token, validação da importação local e atualização de cotas chamam as APIs oficiais do GitHub com os campos de autenticação necessários. state.vscdb e chaves do sistema não são enviados."
+      "included": "Incluído"
     }
   },
   "runtime": {
@@ -6471,7 +6298,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "Distribuição de planos",
       "current": "Conta atual",
       "recommended": "Conta recomendada",
@@ -6570,13 +6396,8 @@
         "launchFailed": "Falha ao reiniciar o Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "Configurações do GitHub Copilot",
-      "appPath": "Caminho do VS Code"
-    },
     "refreshInterval": "Atualização automática de cota",
     "codexRefreshInterval": "Atualização automática de cota",
-    "ghcpRefreshInterval": "Atualização automática de cota",
     "autoSwitch": {
       "title": "Troca automática",
       "enable": "Troca automática",
@@ -6608,64 +6429,12 @@
     "inputMinutes": "Digite os minutos",
     "inputPercent": "Digite a porcentagem",
     "inputCredits": "Digite os créditos",
-    "windsurf": {
-      "title": "Configurações do Devin",
-      "appPath": "Caminho do Devin"
-    },
-    "windsurfRefreshInterval": "Atualização automática de cota",
-    "kiro": {
-      "title": "Configurações do Kiro",
-      "appPath": "Caminho Kiro"
-    },
-    "kiroRefreshInterval": "Cota de atualização automática",
-    "cursor": {
-      "title": "Configurações do Cursor",
-      "appPath": "Caminho do Cursor"
-    },
-    "cursorRefreshInterval": "Atualização automática de cota",
-    "grok": {
-      "title": "Configurações do Grok CLI",
-      "appPath": "Caminho do Grok CLI",
-      "cliPath": "Caminho da CLI",
-      "cliDetected": "Detectado: {{version}} · {{path}}",
-      "cliMissing": "Grok CLI não encontrado. Informe um caminho.",
-      "syncOfficialAuthOnSwitch": "Sincronizar login oficial ao trocar",
-      "syncOfficialAuthOnSwitchDesc": "Quando ativado, trocar a instância padrão para uma conta OAuth grava o arquivo oficial ~/.grok/auth.json. Quando desativado, usa um GROK_HOME separado. Chaves de API e instâncias adicionais não substituem o login oficial."
-    },
-    "grokRefreshInterval": "Atualização automática de cota",
-    "codebuddy": {
-      "title": "Configuracoes do CodeBuddy",
-      "appPath": "Caminho do CodeBuddy"
-    },
     "error": {
       "loadFailed": "Falha ao carregar configuração: {{error}}",
       "saveFailed": "Falha ao salvar configuração: {{error}}",
       "pickPathFailed": "Falha ao selecionar caminho: {{error}}",
       "resetPathFailed": "Falha ao redefinir caminho: {{error}}",
       "openCodexConfigFailed": "Falha ao abrir o config.toml do Codex: {{error}}"
-    },
-    "qoder": {
-      "title": "Configuracoes do Qoder",
-      "appPath": "Caminho do Qoder"
-    },
-    "trae": {
-      "title": "Configuracoes do Trae",
-      "appPath": "Caminho do Trae"
-    },
-    "codebuddyCn": {
-      "appPath": "Caminho do CodeBuddy CN"
-    },
-    "workbuddy": {
-      "title": "Configuracoes do WorkBuddy",
-      "appPath": "Caminho do WorkBuddy"
-    },
-    "minimaxCode": {
-      "title": "Configuracoes do MiniMax Code",
-      "appPath": "Caminho do MiniMax Code"
-    },
-    "zcode": {
-      "title": "Configurações do ZCode",
-      "appPath": "Caminho do ZCode"
     },
     "filterPersistence": {
       "title": "Memória de filtros",
@@ -6677,26 +6446,11 @@
       "appPath": "Caminho do Claude",
       "appTargetPlaceholder": "Caminho do Claude.exe ou shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "Caminho do TraeWork",
-      "title": "Configurações do TraeWork"
-    },
-    "traeCn": {
-      "appPath": "Caminho do Trae CN",
-      "title": "Configurações do Trae CN"
-    },
-    "traeSoloCn": {
-      "appPath": "Caminho do TraeWork CN",
-      "title": "Configurações do TraeWork CN"
-    },
     "validation": {
       "refreshIntervalInvalid": "Informe um número inteiro entre 1 e 999, ou -1 para desativar a atualização automática.",
       "quotaAlertThresholdInvalid": "Informe um número inteiro entre 0 e 100."
     },
-    "disableRefreshHint": "-1 desativa a atualização automática.",
-    "qoderCn": {
-      "title": "Configuracoes do Qoder CN"
-    }
+    "disableRefreshHint": "-1 desativa a atualização automática."
   },
   "quotaAlert": {
     "bannerText": "Alerta de cota para {{email}} (limite {{threshold}}%, mínimo {{lowest}}%, modelos: {{models}})",
@@ -6722,80 +6476,8 @@
     }
   },
   "windsurf": {
-    "title": "Gerenciamento de contas do Devin",
-    "instances": {
-      "unsupported": {
-        "desc": "A multi-instância do Devin está disponível apenas no macOS."
-      }
-    },
-    "empty": {
-      "description": "Clique em \"Adicionar conta\" para começar a gerenciar suas contas do Devin"
-    },
-    "addModal": {
-      "title": "Adicionar conta do Devin",
-      "password": "Login por e-mail"
-    },
-    "password": {
-      "desc": "Entre com o e-mail e a senha da sua conta Devin para buscar automaticamente a chave de API e os dados da conta.",
-      "emailPlaceholder": "Endereço de e-mail",
-      "passwordPlaceholder": "Senha",
-      "empty": "Informe e-mail e senha",
-      "login": "Entrar",
-      "logging": "Entrando...",
-      "success": "Login concluído: {{login}}",
-      "failed": "Falha no login: {{error}}",
-      "modeLabel": "Modo",
-      "modeSingle": "Único",
-      "modeBatch": "Lote",
-      "batchDesc": "A importação em lote aceita JSON ou texto com uma conta por linha. No modo texto, é preciso definir um delimitador.",
-      "batchInputModeLabel": "Formato",
-      "batchInputModeJson": "Formato JSON",
-      "batchInputModeText": "Texto",
-      "batchDelimiterLabel": "Delimitador",
-      "batchDelimiterTab": "Tabulação",
-      "batchDelimiterSpace": "Espaço",
-      "batchDelimiterComma": "Vírgula",
-      "batchDelimiterPipe": "Barra vertical",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "Personalizado",
-      "batchJsonDesc": "Cole um array JSON em que cada item contenha email e password.",
-      "batchTextDesc": "Informe uma conta por linha e faça a leitura estrita pelo delimitador selecionado.",
-      "batchExampleTitle": "Exemplo de formato (clique para expandir)",
-      "batchExampleJsonLabel": "Exemplo JSON",
-      "batchExampleTextLabel": "Exemplo de texto",
-      "batchCustomDelimiterPlaceholder": "Informe um delimitador personalizado",
-      "batchCustomDelimiterEmpty": "Informe um delimitador personalizado",
-      "batchPlaceholderJson": "Cole um array JSON com email e password",
-      "batchPlaceholderText": "Uma conta por linha usando o delimitador escolhido",
-      "batchEmpty": "Informe primeiro o conteúdo da importação em lote",
-      "batchJsonInvalid": "JSON inválido: {{error}}",
-      "batchJsonArrayRequired": "A raiz do JSON deve ser um array",
-      "batchJsonItemInvalid": "O item {{line}} deve incluir email e password",
-      "batchTextLineInvalid": "A linha {{line}} é inválida. Revise o delimitador selecionado.",
-      "batchImport": "Importar em lote",
-      "batchImporting": "Importando {{count}} conta(s)...",
-      "batchImportingShort": "Importando...",
-      "batchSuccess": "{{count}} conta(s) importadas",
-      "batchPartial": "{{success}} importadas, {{failed}} com falha",
-      "batchFailed": "A importação em lote falhou para {{failed}} conta(s)",
-      "batchFailureEntryWithLine": "Linha {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "{{count}} outras falharam"
-    },
-    "oauth": {
-      "desc": "Clique no botão abaixo e conclua a autorização do Devin no navegador."
-    },
-    "token": {
-      "desc": "Cole seu token de acesso do Devin ou dados JSON exportados.",
-      "requiredFields": "Campo obrigatório: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "Importe dados de contas do Devin de um arquivo JSON.",
-      "localClient": "Importar do Devin local"
-    },
     "credits": {
       "title": "Plano",
-      "renewMonthly": "Os créditos são renovados todo mês",
       "left": "{{value}} créditos restantes",
       "leftUnknown": "Créditos restantes -",
       "promptLeft": "{{remaining}}/{{total}} créditos de prompt restantes",
@@ -6805,158 +6487,24 @@
       "promptCreditsLeftLabel": "Créditos de prompt restantes",
       "addOnCreditsAvailableLabel": "Créditos adicionais disponíveis"
     },
-    "columns": {
-      "plan": "Etiqueta"
-    },
     "usageSummary": {
       "dailyQuota": "Uso da cota diária",
       "weeklyQuota": "Uso da cota semanal",
-      "extraUsageBalance": "Saldo de uso extra",
-      "autoRecharge": "Recarga automática",
-      "remaining": "{{value}} restante"
-    },
-    "injectToVSCode": "Alternar para Devin",
-    "injectSuccess": "Alternância concluída. O Devin está iniciando.",
-    "injectRequireClose": "Feche o Devin antes de alternar.",
-    "flowNotice": {
-      "title": "Guia de contas do Devin (clique para expandir/recolher)",
-      "desc": "A troca de conta exige ler o armazenamento local de autenticação do Devin e usar o serviço de credenciais do sistema para descriptografar e gravar de volta; os dados são processados apenas localmente.",
-      "inject": "Troca com um clique: esta ferramenta lê o material de criptografia local do Devin (DPAPI/Keychain/Secret Service), descriptografa a sessão de autenticação em state.vscdb, substitui o token do Devin e criptografa novamente — tudo localmente na sua máquina.",
-      "reason": "Escopo de permissões: ler o banco de autenticação do Devin (state.vscdb) e chamar a criptografia do sistema (Windows DPAPI / macOS Keychain / Linux Secret Service) para descriptografar e gravar de volta.",
-      "storage": "Escopo de leitura: apenas dados relacionados à sessão de login do Devin são processados; todos os processos são executados localmente."
+      "extraUsageBalance": "Saldo de uso extra"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "Provedor de login desconhecido",
-      "signedInWithProvider": "Login feito com {{provider}}",
       "signedInWith": "Conectado com {{provider}}",
       "providerUnknown": "Desconhecido",
       "userId": "ID do usuário"
-    },
-    "credits": {
-      "estimatedResetOn": "O uso estimado é redefinido em {{date}}",
-      "bonusUsageLine": "{{used}} usado / {{total}} total",
-      "planUsageCoveredLine": "{{used}} usada / {{total}} coberta no plano",
-      "expiryDays": "{{days}} dias",
-      "expiryUnknown": "—​",
-      "resetNow": "Redefinir em breve",
-      "resetInHours": "Reinicia em {{hours}}h",
-      "resetInMinutes": "Reinicia em {{minutes}}m"
-    },
-    "columns": {
-      "bonusCredits": "Créditos de bônus",
-      "estimatedUsage": "Uso estimado",
-      "expiry": "Termo",
-      "estUsage": "Husa. Uso"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "Desconhecido"
-    },
-    "flowNotice": {
-      "title": "Guia da conta Kiro (clique para expandir/recolher)",
-      "desc": "A troca de conta lê e grava arquivos locais de autenticação do Kiro e configurações da instância neste dispositivo; o login OAuth e a atualização de cota chamam as APIs oficiais do Kiro. Para contas Enterprise/IdC, a atualização também chama as APIs OIDC do AWS IAM Identity Center.",
-      "reason": "Os caminhos processados incluem ~/.aws/sso/cache/kiro-auth-token.json, o profile.json da instância e a entrada kiro.kiroAgent no state.vscdb.",
-      "storage": "Os dados processados incluem informações de sessão e cota do Kiro; requisições para APIs oficiais do Kiro enviam os campos de autenticação necessários (como code, refreshToken, accessToken e profileArn). A atualização de Enterprise/IdC também envia campos OIDC necessários (como client_id, client_secret e refresh_token)."
-    },
-    "title": "Gerenciamento de contas Kiro",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "A multiinstância Kiro está disponível apenas em macOS, Windows e Linux."
-      }
-    },
-    "empty": {
-      "description": "Clique em \"Adicionar conta\" para começar a gerenciar suas contas Kiro"
-    },
-    "addModal": {
-      "title": "Adicionar conta Kiro",
-      "idc": "Login AWS"
-    },
-    "oauth": {
-      "desc": "Clique no botão abaixo e conclua a autorização do Kiro em seu navegador."
-    },
-    "idc": {
-      "builderId": "Conta AWS Builder ID",
-      "enterprise": "Conta empresarial",
-      "desc": "Conclua a autorização do AWS IAM Identity Center no navegador. A conta será salva automaticamente.",
-      "region": "Região da AWS",
-      "startUrl": "URL inicial do IAM Identity Center",
-      "start": "Iniciar login empresarial",
-      "regionRequired": "Informe uma região da AWS",
-      "startUrlRequired": "Informe uma URL inicial do IAM Identity Center"
-    },
-    "token": {
-      "desc": "Cole seu token de acesso Kiro ou dados JSON exportados.",
-      "requiredFields": "Campos obrigatórios: para JSON, recomenda-se access_token + refresh_token (accessToken / refreshToken apenas por compatibilidade)."
-    },
-    "import": {
-      "localDesc": "Importe do cliente local ou de JSON. As contas JSON são salvas primeiro; as credenciais e cotas são atualizadas em segundo plano.",
-      "localClient": "Importar do Kiro local",
-      "invalidCredentials": "Faltam campos de credenciais ou eles não são compatíveis. Exporte a conta novamente."
-    },
-    "injectToVSCode": "Mudar para Kiro"
+    }
   },
   "cursor": {
-    "subscription": "Assinatura",
-    "injectToCursor": "Alternar para Cursor",
     "quota": {
       "weeklyUsage": "Uso semanal",
-      "monthlyUsage": "Uso mensal",
-      "additionalBalance": "Saldo de créditos",
       "additionalMonthlyUsed": "Uso extra neste mês",
-      "additionalMonthlyLimit": "Limite mensal extra",
-      "limitUnset": "Não definido",
-      "autoTopUp": "Recarga automática",
-      "autoTopUpDetails": "Abaixo de {{threshold}} · Recarregar {{amount}}",
-      "usedPercent": "{{percent}}% usado",
-      "details": "Detalhes de uso",
-      "sandUsage": "Uso do Grok Bot",
-      "cursorModels": "Modelos do Cursor",
-      "otherModels": "Outros modelos",
       "onDemand": "Sob demanda"
-    },
-    "title": "Gerenciamento de contas Cursor",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Múltiplas instâncias do Cursor são compatíveis apenas com macOS, Windows e Linux."
-      }
-    },
-    "empty": {
-      "description": "Clique em \"Adicionar conta\" para começar a gerenciar suas contas Cursor"
-    },
-    "addModal": {
-      "title": "Adicionar conta Cursor"
-    },
-    "token": {
-      "desc": "Cole um JWT do Cursor, um token de sessão do navegador ou os dados JSON exportados.",
-      "formatHint": "Campos obrigatórios e exemplos (clique para expandir)",
-      "formatRequired": "Para uma conta, use um JWT ou um token de sessão. Para várias contas, use um array JSON.",
-      "singleExample": "Exemplo único (JWT)",
-      "batchExample": "Exemplo em lote (JSON)",
-      "invalidBrowserToken": "O token de sessão do navegador é inválido ou seu ID de usuário não corresponde ao JWT."
-    },
-    "import": {
-      "localDesc": "Importar dados da conta do cliente Cursor local ou de um arquivo JSON.",
-      "localClient": "Importar do Cursor local"
-    },
-    "flowNotice": {
-      "title": "Guia de conta Cursor (clique para expandir/recolher)",
-      "desc": "Gerencie contas Cursor importando da instalação local do Cursor ou colando tokens JWT. Os dados são processados apenas localmente.",
-      "reason": "Escopo de permissões: leitura do armazenamento de autenticação local do Cursor para importação de conta e injeção de token.",
-      "storage": "Escopo de dados: apenas registros de sessão de autenticação do Cursor são lidos/atualizados; nenhuma chave/token é enviada."
-    },
-    "oauth": {
-      "desc": "Clique no botão abaixo e conclua a autorização do Cursor no navegador."
-    },
-    "filters": {
-      "quotaFailed": "Falha na consulta de cota ({{count}})",
-      "cleanQuotaFailedAction": "Excluir contas com falha na consulta de cota ({{count}})",
-      "cleanQuotaFailedConfirm": "Excluir todas as {{count}} conta(s) com falha na consulta de cota?"
     }
   },
   "announcement": {
@@ -6988,13 +6536,9 @@
       "collapseAll": "Recolher tudo",
       "expandAll": "Expandir tudo",
       "goAntigravity": "Ir para Antigravity IDE",
-      "goCodex": "Ir para Codex",
       "goDashboard": "Ir para o painel",
-      "goGitHubCopilot": "Ir para GitHub Copilot",
       "goInstances": "Ir para múltiplas instâncias",
-      "goKiro": "Ir para Kiro",
       "goSettings": "Ir para configurações",
-      "goWindsurf": "Ir para Devin",
       "openLayout": "Abrir layout de plataformas"
     },
     "antigravity": {
@@ -7109,32 +6653,6 @@
       "title": "Múltiplas instâncias (principal)"
     },
     "navTitle": "Manual de uso",
-    "providers": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Confira filtros e alvo antes de executar em Codex / GitHub Copilot / Devin / Kiro."
-      },
-      "keywords": {
-        "0": "Plataformas Codex / GitHub Copilot / Devin / Kiro",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta",
-        "4": "configurações",
-        "5": "diagnóstico"
-      },
-      "outcomes": {
-        "0": "Entenda o que Codex / GitHub Copilot / Devin / Kiro ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Codex / GitHub Copilot / Devin / Kiro para reduzir erros.",
-        "2": "Valide uma execução bem-sucedida em Codex / GitHub Copilot / Devin / Kiro antes de escalar."
-      },
-      "steps": {
-        "0": "Abra a página de Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Conclua configuração básica e vínculos necessários em Codex / GitHub Copilot / Devin / Kiro.",
-        "2": "Execute uma operação manual em Codex / GitHub Copilot / Devin / Kiro para verificar o resultado."
-      },
-      "summary": "Esta seção explica como usar Codex / GitHub Copilot / Devin / Kiro no fluxo diário.",
-      "title": "Plataformas Codex / GitHub Copilot / Devin / Kiro"
-    },
     "quickStart": {
       "cautions": {
         "0": "Faça backup antes de ações arriscadas ou em lote em Início rápido (5 minutos).",
@@ -7193,93 +6711,10 @@
     "title": "Manual de uso"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "Todos os estados",
-      "statusCompleted": "Concluída",
-      "statusInProgress": "Em andamento",
-      "statusFilter": "Status da sessão",
-      "noMatching": "Nenhuma sessão correspondente",
-      "noSessions": "Ainda não há sessões",
-      "untitled": "(sem título)",
-      "labels": {
-        "session": "Sessão",
-        "user": "Usuário",
-        "dir": "Pasta"
-      },
-      "unknownTime": "Horário desconhecido",
-      "searchPlaceholder": "Buscar por título ou pasta de trabalho",
-      "rebind": {
-        "title": "Alterar a pasta do espaço de trabalho",
-        "scope": "Vincule novamente todas as sessões locais desta pasta na instância selecionada do WorkBuddy. Encerre a instância antes de aplicar a alteração.",
-        "instance": "Instância do WorkBuddy",
-        "choose": "Escolher nova pasta",
-        "apply": "Vincular sessões novamente",
-        "noSessions": "Não há mais sessões locais nessa pasta. Atualize a lista e tente novamente.",
-        "success": "Sessões locais vinculadas novamente ({{count}})"
-      }
-    },
-    "title": "Gerenciamento de contas do CodeBuddy",
-    "noAccounts": "Nenhuma conta CodeBuddy",
-    "addAccount": "Adicionar conta CodeBuddy",
-    "flowNotice": {
-      "title": "Informacoes de gerenciamento de conta do CodeBuddy (clique para expandir/recolher)",
-      "desc": "A troca de conta requer leitura do armazenamento local de autenticacao do CodeBuddy e chamada dos servicos de credenciais do sistema para descriptografar e recriptografar. Os dados sao processados somente localmente.",
-      "permission": "Escopo de permissao: ler o banco de autenticacao do CodeBuddy (state.vscdb), chamar recursos de credenciais do sistema (Keychain do macOS / DPAPI do Windows / Secret Service do Linux) para descriptografar e regravar.",
-      "network": "Escopo de rede: login OAuth e renovacao de token exigem requisicoes para codebuddy.ai; consultas de cota chamam APIs de cobranca. Nenhuma chave local ou credencial e enviada."
-    },
-    "nickname": "Apelido",
-    "enterprise": "Empresa",
-    "usage": "Status de uso",
-    "creditsBalance": "Saldo de créditos",
-    "usageNormal": "Estado normal",
-    "usageAbnormal": "Anormal",
-    "usageViewDetail": "Ver detalhes",
-    "usageDetailTitle": "Detalhes do status de uso",
-    "oauthWaiting": "Aguardando autorizacao...",
-    "oauthDesc": "Clique no botao abaixo para abrir a pagina de autorizacao do CodeBuddy no navegador.",
-    "oauthDescWebview": "Clique no botao abaixo para abrir a pagina de autorizacao do CodeBuddy na WebView incorporada.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Somente login do IDE",
-        "item1": "Adicione a conta apos concluir o OAuth no navegador e use-a para alternancia no IDE.",
-        "item2": "Os parametros de consulta de cota nao sao vinculados automaticamente.",
-        "item3": "Se precisar exibir a cota, execute manualmente \"Consultar cota\" no cartao da conta."
-      }
-    },
-    "oauthWebviewTab": "OAuth na WebView",
-    "oauthOpenWebview": "Abrir na WebView",
-    "oauthOpenWebviewIncognito": "Abrir na WebView anonima",
-    "oauthOpenWebviewFailed": "Falha ao abrir a WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Abrir no navegador (fallback)",
-    "oauthOpenBrowserFailed": "Falha ao abrir o navegador: {{error}}",
-    "oauthWebviewProgressHint": "Uma barra horizontal de etapas e mostrada no topo da WebView para localizar pontos travados.",
-    "oauthFlow": {
-      "prepare": "Preparar link OAuth",
-      "authorize": "Abrir link de autorizacao e confirmar",
-      "bind": "Verificar resultado da autenticacao e vincular conta",
-      "retryPrepare": "Gerar novamente o link OAuth",
-      "retryAuthorize": "Solicitar novamente o link de autorizacao",
-      "retryBind": "Tentar novamente a verificacao da autenticacao",
-      "error": "Erro do fluxo: {{error}}"
-    },
-    "tokenDesc": "Cole seu token de acesso do CodeBuddy:",
-    "jsonDesc": "Selecione um arquivo JSON contendo contas do CodeBuddy:",
-    "import": {
-      "localDesc": "Importe dados de conta do cliente local do CodeBuddy ou de um arquivo JSON.",
-      "localClient": "Importar do CodeBuddy local"
-    },
-    "search": "Pesquisar contas do CodeBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Falha na atualizacao da cota",
-      "sectionTitle": "Consulta de cota",
-      "empty": "Ainda nao ha informacoes vinculadas de consulta de cota",
       "packageUnknown": "Pacote desconhecido",
-      "quotaLabel": "Cota restante",
       "updatedAt": "Ultima consulta: {{time}}",
-      "cycleRange": "Ciclo: {{start}} - {{end}}",
-      "cycleUnknown": "Informacoes do ciclo indisponiveis",
       "expireAt": "Expira em: {{time}}",
-      "expireUnknown": "Expiracao: N/A",
       "packageTitle": {
         "base": "Pacote de experiência básica",
         "activity": "Pacote de bônus de atividade",
@@ -7289,237 +6724,23 @@
     "extraCredit": {
       "title": "Pacote de creditos"
     },
-    "oauthUrlInputPlaceholder": "Voce pode inserir manualmente uma URL de autorizacao",
-    "oauthInvalidUrl": "URL de autorizacao invalida. Informe uma URL completa.",
-    "oauthGotoWebview": "Navegar a WebView aberta para a URL informada",
-    "oauthGotoWebviewSuccess": "Solicitacao enviada para a WebView navegar ate a URL informada.",
-    "oauthGotoWebviewFailed": "Falha ao navegar na WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Digite uma URL para abrir nesta WebView",
-    "oauthWebviewInlineGo": "Ir",
-    "oauthSuccessClosePrompt": "Conta adicionada com sucesso. Fechar esta WebView agora?\nEscolha \"Fechar WebView\" para fechar agora, ou \"Depois\" para mantê-la aberta.",
-    "oauthSuccessCloseTitle": "Conta adicionada",
-    "oauthSuccessCloseNowLabel": "Fechar WebView",
-    "oauthSuccessCloseLaterLabel": "Depois",
-    "oauthSuccessCloseNowStatus": "✅ Conta adicionada. Fechando janela...",
-    "oauthSuccessCloseLaterStatus": "✅ Conta adicionada. Esta WebView permanecera aberta.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Preparar link OAuth",
-        "authorize": "2 Abrir link de autorizacao e confirmar",
-        "bind": "3 Verificar resultado da autenticacao e vincular conta",
-        "complete": "5 Concluído (fechar manualmente)"
-      },
-      "status": {
-        "loginConfirm": "Conclua o login e a autorização nesta página."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "O Qoder IDE ainda não foi inicializado. Abra este perfil com o usuário atual do sistema, feche o IDE e tente novamente. Pasta: {{detail}}",
-      "storageUnavailable": "As credenciais do Qoder IDE estão indisponíveis. Execute os dois aplicativos com o mesmo usuário do sistema. {{detail}}",
-      "profileConflict": "A configuração de inicialização aponta para outro perfil. Pasta real: {{detail}}",
-      "dataRootUnavailable": "Não foi possível encontrar a pasta do perfil do Qoder IDE.",
-      "busy": "Outra operação do Qoder está em andamento. Tente novamente em instantes.",
-      "reauthRequired": "O login do Qoder expirou. Autorize novamente ou entre no IDE e reimporte a conta.",
-      "apiUnauthorized": "O serviço do Qoder não autorizou esta solicitação.",
-      "renewalFailed": "Não foi possível renovar as credenciais do Qoder. Tente novamente em instantes.",
-      "sessionChanged": "A sessão do Qoder mudou. Atualize a lista de contas e tente novamente.",
-      "endpointUnavailable": "Não foi possível verificar o endereço do serviço do Qoder. Confira o login e a organização no IDE.",
-      "switchLaunchFailed": "A conta foi gravada, mas o Qoder IDE não iniciou. {{detail}}",
-      "refreshCount": "{{count}} de {{total}} contas atualizadas.",
-      "launchUnconfirmed": "Não foi possível confirmar a inicialização do Qoder IDE.",
-      "workerFailed": "A operação do Qoder em segundo plano falhou. {{detail}}",
-      "oauthUrlEmpty": "A URL de autorização OAuth do Qoder está vazia.",
-      "qoderCnPathMissing": "Qoder CN Desktop não encontrado. Defina o caminho de inicialização nas configurações ou instale-o e tente novamente.",
-      "platformMismatch": "Esta conta pertence a uma versão de outra região e não pode ser gravada no cliente atual.",
-      "cnRelaunchFailed": "A conta foi trocada, mas o cliente Qoder CN não iniciou. {{detail}}",
-      "cnDesktopUnsupported": "Use a CLI para trocar de conta do Qoder CN neste sistema.",
-      "clientInvalid": "O tipo de cliente é inválido. Selecione novamente o destino da troca.",
-      "nativeTokenMissing": "Esta conta não tem credenciais de login graváveis. Autorize-a novamente ou importe outra vez.",
-      "nativeWriteVerifyFailed": "A verificação das credenciais gravadas falhou e foi tentada a restauração do estado original. Feche o cliente e tente novamente.",
-      "nativeKeyUnreadable": "Não foi possível ler a chave de credenciais local. Verifique se o Cockpit e o Qoder usam a mesma conta do sistema.",
-      "nativeImportInvalid": "As credenciais importadas não contêm informações da conta, então não é possível identificá-la.",
-      "nativeImportFailed": "Falha ao importar o login local do Qoder. Entre no cliente primeiro e tente novamente.",
-      "nativeProcessProbeFailed": "Não foi possível detectar o estado do processo do Qoder. Tente novamente mais tarde.",
-      "regionUnsupported": "Não foi possível identificar a versão regional da conta. Autorize-a novamente.",
-      "clientRunning": "Feche o {{client}} antes de trocar de conta."
-    },
-    "title": "Gerenciamento de contas do Qoder",
-    "comingSoon": {
-      "title": "Multi-Instância Em Breve",
-      "desc": "Execute várias instâncias do Qoder.app com diferentes contas simultaneamente."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Múltiplas instâncias do Qoder são compatíveis apenas com macOS, Windows e Linux."
-      }
-    },
-    "oauth": {
-      "hint": "Conclua o login na página do navegador que foi aberta: se a página de login não abrir automaticamente, clique em \"Copiar link de login\", copie o link e cole-o no navegador para concluir o login.",
-      "copyLoginUrl": "Copiar link de login"
-    },
     "usageOverview": {
-      "enterpriseManaged": "Gerenciado pela organização",
-      "title": "Visão geral de uso",
-      "viewDetails": "Ver detalhes",
       "includedCredits": "Créditos incluídos no plano",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "Faça upgrade do plano para aumentar a cota mensal",
-      "upgradeAction": "Atualizar plano"
-    },
-    "flowNotice": {
-      "title": "Guia de contas Qoder (clique para expandir/recolher)",
-      "desc": "Suporta login oficial via OAuth (callback), importacao local, importacao JSON, injecao para troca de conta, vinculacao multi-instancia e visao geral de cota. O fluxo de login segue os dados reais gravados pelo cliente Qoder.",
-      "permission": "O Cockpit lê os caches de login, plano, uso e identificação do dispositivo do Qoder IDE. Na troca, grava no perfil escolhido com a proteção do sistema.",
-      "network": "A autorização no navegador usa a página de login do Qoder. O Cockpit envia parâmetros de autorização, identificadores de dispositivo aplicáveis e tokens ao serviço do Qoder da sessão para verificar e renovar o login e consultar o uso."
-    },
-    "addModal": {
-      "title": "Adicionar conta Qoder"
-    },
-    "import": {
-      "localDesc": "Lê o estado atual de login do cliente local do Qoder, incluindo informações do usuário, plano e uso de créditos.",
-      "localFailed": "Falha na importação local: {{error}}",
-      "localSuccess": "Conta importada do Qoder local."
-    },
-    "empty": {
-      "desc": "Clique em \"Adicionar conta\" para usar login de autenticação, importação local ou importação JSON."
-    },
-    "region": {
-      "cn": "Qoder CN · China (continental)",
-      "global": "Qoder · Global"
-    },
-    "clientTarget": {
-      "importSource": "Origem da importação local",
-      "initializeHint": "Abra o cliente selecionado, conclua a configuração e tente novamente.",
-      "label": "Destino de troca / importação local",
-      "ariaLabel": "Cliente Qoder",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "Conta alterada. Reabra o cliente de destino.",
-      "windowsOnly": " (somente Windows)",
-      "desktopSwitchSuccess": "Conta alterada. O {{client}} foi reiniciado.",
-      "relaunchFailed": "Conta alterada, mas não foi possível iniciar o {{client}} automaticamente. Abra-o manualmente."
-    },
-    "cn": {
-      "nativeOnly": "Selecione Desktop ou CLI para contas Qoder CN.",
-      "ideUnavailable": "Selecione Desktop ou CLI para contas Qoder CN. O adaptador IDE aqui é apenas para a versão internacional.",
-      "instancesUnsupported": "Qoder CN Desktop e CLI permitem trocar a conta do cliente padrão. Múltiplas instâncias do app ainda não são suportadas.",
-      "flowNoticeDesc": "Permite login oficial, importação local do aplicativo ou da CLI, importação JSON e consulta de cotas. Ao trocar de conta, você pode escolher se deseja abrir o cliente selecionado.",
-      "flowNoticePermission": "A importação local lê a sessão do aplicativo ou da CLI. A troca de conta atualiza apenas a sessão local do cliente Qoder CN selecionado.",
-      "flowNoticeNetwork": "Acesso à rede: o login oficial contata os serviços do Qoder CN para concluir o callback; as consultas de cota obtêm o uso pela API do Qoder CN. Chaves e credenciais locais nunca são enviadas.",
-      "flowNoticeTitle": "Guia de contas Qoder CN (clique para expandir/recolher)",
-      "oauthHint": "Clique no botão abaixo para concluir a autorização OAuth da conta Qoder CN no navegador.",
-      "importJsonHint": "Importe um arquivo Qoder CN JSON exportado desta ferramenta.",
-      "importLocalDesc": "Lê o estado atual de login do cliente local do Qoder CN, incluindo informações do usuário, plano e uso de créditos.",
-      "importLocalSuccess": "Conta importada do Qoder CN local."
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "Gerenciamento de contas Trae",
-    "empty": {
-      "description": "Clique em \"Adicionar conta\" para comecar a gerenciar suas contas Trae ou importe-as dos dados locais do Trae ou de um arquivo JSON.",
-      "descriptionWithPlatform": "Clique em \"Adicionar conta\" para gerenciar contas {{platform}}, ou importe dados locais do {{platform}} ou um arquivo JSON."
-    },
-    "addModal": {
-      "title": "Adicionar conta Trae",
-      "titleWithPlatform": "Adicionar conta {{platform}}"
-    },
-    "oauth": {
-      "desc": "Clique no botao abaixo e conclua a autorizacao OAuth do Trae no navegador.",
-      "descWithPlatform": "Clique no botão abaixo e conclua a autorização OAuth do {{platform}} no navegador."
-    },
-    "import": {
-      "localDesc": "Importa a conta conectada no momento, as informacoes do plano e os dados de cota em cache do diretorio local de configuracao do Trae.",
-      "jsonTab": "Arquivo JSON",
-      "localDescWithPlatform": "Importa a conta conectada atual, informações do plano e dados de cota em cache do diretório local de configuração do {{platform}}."
-    },
     "quota": {
       "usedOfTotal": "Usado $ {{used}} de $ {{total}}",
-      "usageUnknown": "Uso: --",
-      "resetAt": "Redefinicao: {{date}}",
-      "resetUnknown": "Horario de redefinicao desconhecido",
-      "statusUnknown": "Status: desconhecido",
-      "statusNormal": "Status: normal",
-      "statusSynced": "Status: sync",
-      "statusSyncedPending": "Status: sync, saldo pendente",
-      "fastAvailable": "Rápido: {{times}}",
-      "fastTimes": "{{count}}",
-      "fastUnlimited": "Ilimitado",
-      "fastPerMonth": "Rápido/mês: {{count}}",
-      "fastChannelPerMonth": "Express: {{count}}/mês",
-      "fastChannelStatus": "Canal rápido: {{status}}",
-      "freeRemainingUnknown": "Free resto: --",
-      "timesRemainingUnknown": "Resto: --",
-      "soloParallel": "Pacote: Solo ×{{count}}",
-      "statusExhaustedFree": "Status: uso esgotado, recomendamos fazer upgrade",
-      "statusExhaustedPro": "Status: uso esgotado, faca upgrade do plano ou ative o uso sob demanda",
-      "bonusUsed": "Bonus extra: +{{amount}}",
-      "bonusIncluded": "Bonus extra: incluido",
-      "bonusEmpty": "Bonus extra: --",
-      "packageConsuming": "Pacote de uso: consumindo",
-      "packageAvailable": "Pacote de uso: disponivel",
-      "packageEmpty": "Pacote de uso: --",
-      "payAsYouGoConsuming": "Uso sob demanda: consumindo",
-      "payAsYouGoEnabled": "Uso sob demanda: ativado",
-      "payAsYouGoEmpty": "Uso sob demanda: --",
-      "payAsYouGoLabel": "Uso sob demanda",
-      "creditsMember": "Créditos de assinatura",
-      "creditsBonus": "Créditos de bônus"
-    },
-    "flowNotice": {
-      "title": "Guia de contas Trae (clique para expandir/recolher)",
-      "desc": "Suporta login oficial via OAuth, importacao local, importacao JSON e troca de conta por injecao local. Ao trocar a conta, os dados sao regravados seguindo as regras reais de persistencia do cliente Trae.",
-      "permission": "Escopo de permissao: le e grava campos relacionados ao login no storage.json local do Trae para importacao de conta, injecao de troca de conta e exibicao do plano. Todos os dados sao processados localmente no seu dispositivo.",
-      "network": "Escopo de rede: login OAuth, renovacao de token e consultas de plano chamam as APIs oficiais do Trae. Os arquivos locais de conta e o conteudo bruto do armazenamento nao sao enviados para servicos de terceiros.",
-      "titleWithPlatform": "Guia de contas {{platform}} (clique para expandir/recolher)",
-      "descWithPlatform": "Compatível com OAuth oficial do {{platform}}, importação local, importação JSON e troca de conta por injeção local. A troca grava seguindo as regras reais em disco do cliente {{platform}}.",
-      "permissionWithPlatform": "Escopo de permissões: lê e grava campos de login no storage.json local do {{platform}} para importação de conta, injeção de troca de conta e exibição do plano. Todos os dados são processados localmente.",
-      "networkGlobal": "Escopo de rede: login OAuth, atualização de token e consultas de plano do {{platform}} chamam APIs oficiais trae.ai / traeapi.us. Arquivos locais de conta e conteúdo bruto não são enviados a serviços de terceiros.",
-      "networkCn": "Escopo de rede: login OAuth, atualização de token e consultas de plano do {{platform}} chamam APIs oficiais trae.cn / trae.com.cn. Arquivos locais de conta e conteúdo bruto não são enviados a serviços de terceiros."
-    },
-    "token": {
-      "jsonOnlyDesc": "Cole o JSON completo da conta Trae CN. Token puro não é suportado.",
-      "jsonOnlyPlaceholder": "JSON completo Trae CN..."
-    },
-    "checkin": {
-      "modalTitle": "Check-in diário",
-      "durationMs": "{{ms}} ms",
-      "durationSeconds": "{{seconds}} s",
-      "durationTitle": "Tempo total de check-in",
-      "logSuccess": "Sucesso ({{done}}/{{total}})",
-      "logPartial": "Parcial ({{done}}/{{total}})",
-      "logIncomplete": "Incompleto",
-      "detailSuccess": "Check-in realizado",
-      "detailAlreadyClaimed": "Já resgatado hoje",
-      "detailError": "Erro de check-in"
+      "payAsYouGoLabel": "Uso sob demanda"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "Iniciar {{app}}",
-    "launchDesktop": "Iniciar aplicativo para desktop",
-    "recheck": "Verificar novamente",
-    "checking": "Procurando o CodeBuddy CLI…",
-    "rememberDirectory": "A última pasta de trabalho fica salva para esta conta.",
-    "installGuide": "Guia oficial de instalação",
-    "launch": "Abrir CLI",
-    "terminalOpened": "Comando enviado. Confira a saída da CLI no terminal.",
-    "account": "Conta",
-    "selectAccount": "Selecionar conta",
-    "chooseDirectory": "Escolher pasta",
-    "homeDirectory": "Pasta pessoal",
-    "instances": "Instâncias da CLI",
-    "newInstance": "Nova instância",
-    "editInstance": "Editar instância",
-    "noInstances": "Nenhuma instância salva.",
-    "removeConfirmation": "Remover esta instância? A configuração e o histórico da CLI continuarão no disco.",
     "errors": {
       "cliCheckFailed": "Não foi possível verificar a disponibilidade do CodeBuddy CLI.",
       "accountMissing": "A conta salva não foi encontrada.",
@@ -7535,154 +6756,18 @@
       "terminalUnsupported": "Escolha um terminal compatível nas configurações gerais. No macOS, use Terminal, iTerm2 ou Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "Gerenciamento de contas do CodeBuddy CN",
-    "noAccounts": "Nenhuma conta CodeBuddy CN",
-    "addAccount": "Adicionar conta CodeBuddy CN",
-    "search": "Pesquisar contas do CodeBuddy CN...",
-    "oauthDesc": "Clique no botao abaixo para abrir a pagina de autorizacao do CodeBuddy CN no navegador.",
-    "tokenDesc": "Cole seu token de acesso do CodeBuddy CN:",
-    "flowNotice": {
-      "title": "Informacoes de gerenciamento de conta do CodeBuddy CN (clique para expandir/recolher)",
-      "desc": "A troca de conta requer leitura do armazenamento local de autenticacao do CodeBuddy CN e chamada dos servicos de credenciais do sistema para descriptografar e recriptografar. Os dados sao processados somente localmente.",
-      "permission": "Escopo de permissao: ler o banco de autenticacao do CodeBuddy CN (state.vscdb), chamar recursos de credenciais do sistema (Keychain do macOS / DPAPI do Windows / Secret Service do Linux) para descriptografar e regravar.",
-      "network": "Escopo de rede: login OAuth e renovacao de token exigem requisicoes para codebuddy.cn / copilot.tencent.com; consultas de cota chamam APIs de cobranca. Nenhuma chave local ou credencial e enviada."
-    },
-    "import": {
-      "localDesc": "Importe dados de conta do cliente local do CodeBuddy CN ou de um arquivo JSON.",
-      "localClient": "Importar do CodeBuddy CN local"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "A multiinstância CodeBuddy CN é compatível apenas com macOS, Windows e Linux."
-      }
-    },
-    "syncFailed": "Falha na sincronização: {{error}}",
-    "syncSuccess": "{{count}} conta(s) sincronizada(s) com WorkBuddy",
-    "syncToWorkbuddy": "Sincronizar com WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "Buscar contas do WorkBuddy AI",
-    "noAccounts": "Nenhuma conta do WorkBuddy AI",
-    "addAccount": "Adicionar conta do WorkBuddy AI",
-    "oauthDesc": "Abra a página de acesso do WorkBuddy AI no navegador.",
-    "tokenDesc": "Cole um token de acesso do WorkBuddy AI ou um JSON exportado.",
-    "importDesc": "Importe do aplicativo local ou de um arquivo JSON.",
-    "importClient": "Importar do WorkBuddy AI",
-    "flowNotice": {
-      "title": "Sobre as contas do WorkBuddy AI",
-      "desc": "A troca atualiza o arquivo local de acesso e abre a edição internacional.",
-      "permission": "A importação e a troca usam o arquivo de acesso da edição internacional. O aplicativo oficial processa os campos criptografados existentes.",
-      "network": "A autorização, a renovação do token e a consulta de créditos acessam o WorkBuddy AI. O arquivo de acesso e os dados criptográficos ficam no dispositivo."
-    },
-    "oauthFeature": {
-      "title": "Acesso ao WorkBuddy AI",
-      "signIn": "Entre no WorkBuddy AI pelo navegador.",
-      "switch": "Depois de autorizar, troque a conta da edição internacional pela lista.",
-      "credits": "Veja os créditos restantes no cartão da conta."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "Este caminho aponta para o ambiente de execução do Node ({{path}}). Selecione WorkBuddy.exe.",
       "keyProcessFailed": "Não foi possível ler a chave oficial do WorkBuddy. Os dados de login foram preservados. Verifique o caminho do cliente ({{path}}) nas configurações e depois procure atualizações."
     },
-    "desktopEdition": "WorkBuddy (edição chinesa)",
     "credits": {
-      "planBase": "Créditos básicos do plano",
-      "planBonus": "Bônus do plano",
-      "benefit": "Prêmios da plataforma",
-      "addon": "Créditos comprados",
-      "total": "Total de créditos restantes",
-      "details": "Detalhes dos créditos",
-      "usedOf": "Usados {{used}}/{{total}}",
-      "remainingPercent": "Restam {{percent}}%",
-      "nearestExpiry": "Próximo vencimento {{time}}",
-      "nextRefresh": "Próxima renovação {{time}}",
-      "expiring": "Alguns créditos vencem em breve",
-      "valid": "Válidos",
-      "expired": "Vencidos",
-      "expiresAt": "Vence em {{time}}",
-      "expiryHours": "Vence em 24 h",
-      "expiryDays": "Vence em 3 dias",
-      "empty": "Nenhum registro",
-      "loadFailed": "Falha ao carregar ({{error}})",
-      "overview": "Visão geral",
-      "remaining": "Restam {{amount}}",
-      "loadMore": "Carregar mais",
-      "usage": "Detalhes de consumo",
-      "requestAndTime": "Solicitação e horário",
-      "creditUsed": "Créditos usados",
-      "model": "Modelo",
-      "recentUsage": "Últimos 5 registros",
-      "viewMore": "Ver mais",
-      "expiringHintTitle": "Ver detalhes dos créditos que expiram em breve",
-      "expiringSoon": "{{amount}} em 24 h",
-      "expiringSoonTitle": "Créditos que expiram em 24 horas",
-      "expiringSoonSummary": "Total {{amount}} · {{packageCount}} pacotes"
+      "total": "Total de créditos restantes"
     },
-    "title": "Gerenciamento de contas do WorkBuddy",
-    "noAccounts": "Nenhuma conta WorkBuddy",
-    "addAccount": "Adicionar conta WorkBuddy",
-    "flowNotice": {
-      "title": "Informacoes de gerenciamento de conta do WorkBuddy (clique para expandir/recolher)",
-      "desc": "A troca de conta grava o arquivo local de login seguindo o layout mais recente do cliente oficial do WorkBuddy; a importação local lê o mesmo arquivo. Os dados são processados somente localmente.",
-      "permission": "Escopo de permissão: ler e gravar o arquivo de login do WorkBuddy (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) para importação local e troca de conta; o state.vscdb legado não é mais lido nem modificado.",
-      "network": "O login OAuth e a renovação do token se conectam ao WorkBuddy. O saldo e os detalhes dos créditos são consultados no serviço de cobrança com o token da conta. Os arquivos de login e as chaves do sistema ficam no dispositivo. Os testes também enviam o modelo escolhido e uma mensagem ao serviço de conversas WorkBuddy e ao endpoint de sessão, e leem a resposta."
-    },
-    "nickname": "Apelido",
-    "enterprise": "Empresa",
-    "usage": "Status de uso",
-    "creditsBalance": "Saldo de créditos",
-    "usageNormal": "Estado normal",
-    "usageAbnormal": "Anormal",
-    "usageViewDetail": "Ver detalhes",
-    "usageDetailTitle": "Detalhes do status de uso",
-    "oauthWaiting": "Aguardando autorizacao...",
-    "oauthDesc": "Clique no botao abaixo para abrir a pagina de autorizacao do WorkBuddy no navegador.",
-    "oauthDescWebview": "Clique no botao abaixo para abrir a pagina de autorizacao do WorkBuddy na WebView incorporada.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Somente login do IDE",
-        "item1": "Adicione a conta apos concluir o OAuth no navegador e use-a para alternancia no IDE.",
-        "item2": "O saldo de créditos é consultado automaticamente após a autorização.",
-        "item3": "O cartão mostra um resumo dos créditos. Abra os detalhes para ver cada crédito concedido e seu vencimento."
-      }
-    },
-    "oauthWebviewTab": "OAuth na WebView",
-    "oauthOpenWebview": "Abrir na WebView",
-    "oauthOpenWebviewIncognito": "Abrir na WebView anonima",
-    "oauthOpenWebviewFailed": "Falha ao abrir a WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Abrir no navegador (fallback)",
-    "oauthOpenBrowserFailed": "Falha ao abrir o navegador: {{error}}",
-    "oauthWebviewProgressHint": "Uma barra horizontal de etapas e mostrada no topo da WebView para localizar pontos travados.",
-    "oauthFlow": {
-      "prepare": "Preparar link OAuth",
-      "authorize": "Abrir link de autorizacao e confirmar",
-      "bind": "Verificar resultado da autenticacao e vincular conta",
-      "retryPrepare": "Gerar novamente o link OAuth",
-      "retryAuthorize": "Solicitar novamente o link de autorizacao",
-      "retryBind": "Tentar novamente a verificacao da autenticacao",
-      "error": "Erro do fluxo: {{error}}"
-    },
-    "tokenDesc": "Cole seu token de acesso do WorkBuddy:",
-    "jsonDesc": "Selecione um arquivo JSON contendo contas do WorkBuddy:",
-    "import": {
-      "localDesc": "Importe dados de conta do cliente local do WorkBuddy ou de um arquivo JSON.",
-      "localClient": "Importar do WorkBuddy local"
-    },
-    "search": "Pesquisar contas do WorkBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Falha na atualizacao da cota",
-      "sectionTitle": "Consulta de cota",
-      "empty": "Ainda nao ha informacoes vinculadas de consulta de cota",
       "packageUnknown": "Pacote desconhecido",
-      "quotaLabel": "Cota restante",
       "updatedAt": "Ultima consulta: {{time}}",
-      "cycleRange": "Ciclo: {{start}} - {{end}}",
-      "cycleUnknown": "Informacoes do ciclo indisponiveis",
       "expireAt": "Expira em: {{time}}",
-      "expireUnknown": "Expiracao: N/A",
       "packageTitle": {
         "base": "Pacote de experiência básica",
         "activity": "Pacote de bônus de atividade"
@@ -7691,154 +6776,11 @@
     "extraCredit": {
       "title": "Pacote de creditos"
     },
-    "oauthUrlInputPlaceholder": "Voce pode inserir manualmente uma URL de autorizacao",
-    "oauthInvalidUrl": "URL de autorizacao invalida. Informe uma URL completa.",
-    "oauthGotoWebview": "Navegar a WebView aberta para a URL informada",
-    "oauthGotoWebviewSuccess": "Solicitacao enviada para a WebView navegar ate a URL informada.",
-    "oauthGotoWebviewFailed": "Falha ao navegar na WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Digite uma URL para abrir nesta WebView",
-    "oauthWebviewInlineGo": "Ir",
-    "oauthSuccessClosePrompt": "Conta adicionada com sucesso. Fechar esta WebView agora?\nEscolha \"Fechar WebView\" para fechar agora, ou \"Depois\" para mantê-la aberta.",
-    "oauthSuccessCloseTitle": "Conta adicionada",
-    "oauthSuccessCloseNowLabel": "Fechar WebView",
-    "oauthSuccessCloseLaterLabel": "Depois",
-    "oauthSuccessCloseNowStatus": "✅ Conta adicionada. Fechando janela...",
-    "oauthSuccessCloseLaterStatus": "✅ Conta adicionada. Esta WebView permanecera aberta.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Preparar link OAuth",
-        "authorize": "2 Abrir link de autorizacao e confirmar",
-        "bind": "3 Verificar resultado da autenticacao e vincular conta",
-        "complete": "5 Concluído (fechar manualmente)"
-      },
-      "status": {
-        "loginConfirm": "Conclua o login e a autorização nesta página."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "A multiinstância WorkBuddy é compatível apenas com macOS, Windows e Linux."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
-    "checkin": {
-      "title": "Check-in diário",
-      "modalTitle": "Check-in diário",
-      "status": "Status do check-in",
-      "checkedIn": "Check-in concluído",
-      "notCheckedIn": "Sem check-in",
-      "button": "Registrar presença",
-      "button.loading": "Fazendo check-in...",
-      "done": "Concluído",
-      "success": "Check-in realizado com sucesso! Sequência de {{days}} dias",
-      "failure": "Falha ao registrar presença: {{message}}",
-      "failure.network": "Erro de rede, tente novamente mais tarde",
-      "lastCheckin": "Último check-in: {{time}}",
-      "streak": "Sequência de {{days}} dias",
-      "reward": "Recompensa: {{reward}}",
-      "refreshStatus": "Atualizar",
-      "checkAll": "Fazer check-in em todos",
-      "noAccounts": "Sem contas",
-      "querying": "Carregando...",
-      "streakDays": "{{days}} dias",
-      "streakRewardCountdown": "Faltam {{days}} dias para a recompensa bônus",
-      "streakRewardToday": "Recompensa bônus disponível hoje!",
-      "recentDates": "Recentes: ",
-      "claimed": "Resgatado",
-      "queryFailed": "Falha na consulta",
-      "retry": "Tentar de novo",
-      "inactive": "Indisponível",
-      "inactiveHint": "Check-in inativo nesta conta",
-      "autoCheckinSettings": "Configurações de check-in automático",
-      "autoCheckinLabel": "Check-in Automático",
-      "autoCheckinOff": "Check-in Automático Desligado",
-      "autoCheckinEnabledHint": "Check-in automático ativado: check-in aleatório entre {{start}} e {{end}}",
-      "autoCheckinDisabledHint": "Check-in automático desativado",
-      "enableAutoCheckin": "Ativar check-in automático",
-      "enableAutoCheckinDesc": "Realiza check-in diário aleatório dentro da janela de tempo especificada",
-      "randomTimeRange": "Intervalo de tempo para check-in aleatório",
-      "startTime": "Horário de início",
-      "endTime": "Horário de término",
-      "timeRangeHint": "Seleciona diariamente um horário aleatório dentro deste intervalo para concluir o check-in.",
-      "errors": "Erros",
-      "totalCredits": "{{credits}} créditos",
-      "timeRangeError": "O horário de início não pode ser posterior ao horário de término"
-    },
-    "modelProbe": {
-      "results": "Resultados do teste",
-      "reply": "Resposta do modelo",
-      "backToSetup": "Voltar à configuração",
-      "catalogUnavailable": "Não foi possível carregar os modelos.",
-      "scopeAll": "Todos ({{count}})",
-      "scopeSelected": "Selecionados ({{count}})",
-      "scopeCurrent": "Conta atual",
-      "title": "Teste de modelo",
-      "hint": "Envia uma mensagem curta e lê a resposta. Consome uma pequena cota. A conversa de teste é excluída por padrão.",
-      "account": "Conta",
-      "model": "Modelo",
-      "catalog": "Escolher modelo",
-      "modelPlaceholder": "Digite o ID do modelo",
-      "catalog_loading": "Carregando modelos…",
-      "catalog_loaded": "Escolha um modelo ou digite o ID.",
-      "catalog_error": "Não foi possível carregar os modelos. Digite um ID para tentar novamente.",
-      "keep": "Manter conversa",
-      "run": "Iniciar teste",
-      "running": "Testando…",
-      "failed": "Falha no teste",
-      "status_available": "Disponível",
-      "status_rate_limited": "Limitado",
-      "status_error": "Falha na solicitação",
-      "status_unknown": "Não confirmado",
-      "deleted": "Conversa de teste excluída",
-      "retained": "Conversa de teste mantida",
-      "cleanupFailed": "Não foi possível excluir a conversa. Você pode removê-la manualmente depois.",
-      "protocolFailure": "Verificação de protocolo incompleta. Tente novamente ou confira a autorização da conta.",
-      "open": "Testar modelos"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} voltou a ficar disponível às {{time}}",
-      "until": "{{model}} limitado no último teste, restauração {{time}}",
-      "unavailable": "{{model}} limitado no último teste",
-      "failed": "Último teste de {{model}} falhou",
-      "logUntil": "{{model}} limitado nos logs do cliente, reinício {{time}}",
-      "logUnknownUntil": "Limite detectado nos logs do cliente, reinício {{time}}",
-      "logHits": "{{count}} ocorrências nos logs"
-    },
-    "exposeToCodex": {
-      "title": "Conecta pela gateway Native Rust sem copiar o token do WorkBuddy",
-      "textOnlyTitle": "O modo antigo Native ACP aceita apenas texto simples. Para ler e gravar arquivos e executar comandos, use a ponte de ferramentas do Codex.",
-      "textOnlyAction": "Conectar ao Codex (somente texto)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "Esta Key é gerenciada pela ponte nativa de ferramentas do WorkBuddy. Para alterá-la, revogue a configuração e crie uma nova.",
-      "nativeRequired": "Primeiro crie e ative o serviço Native Rust na página do serviço de API. O modo não será alterado automaticamente.",
-      "enterpriseUnsupported": "A primeira versão ainda não garante a vinculação estrita a um locatário empresarial. Apenas contas pessoais do WorkBuddy são compatíveis.",
-      "revokedFilesPreserved": "A Key exclusiva foi revogada. Os arquivos de configuração foram alterados ou não podem ser removidos com segurança; todos os arquivos modificados e os dados de sessão foram preservados. Confira os arquivos e tente restaurar novamente.",
-      "notOwned": "A comprovação de propriedade da configuração não corresponde à Key exclusiva. Nenhuma Key foi alterada. Verifique o marcador de propriedade no diretório da configuração.",
-      "profileChanged": "Esta configuração independente foi alterada. O programa não sobrescreverá suas alterações.",
-      "selectionChanged": "O modelo ou o nível de raciocínio não está mais disponível. Recarregue o catálogo e selecione novamente.",
-      "sourceUnavailable": "Esta conta de origem do WorkBuddy está indisponível. Confira o estado do login. Nenhuma outra conta será tentada.",
-      "operationFailed": "A operação falhou. Confira se o WorkBuddy CLI está instalado e se a conta é válida; depois, recarregue o catálogo.",
-      "title": "WorkBuddy → Codex — ponte nativa de ferramentas",
-      "scope": "Cria uma Key local exclusiva vinculada a uma conta fixa e um CODEX_HOME independente. O próprio Codex executa as ferramentas. O token do WorkBuddy não é gravado na configuração do Codex, e o login padrão e a Key principal do serviço de API não são alterados.",
-      "account": "Conta de origem do WorkBuddy",
-      "noSourceSelected": "Nenhuma conta de origem disponível; você ainda pode gerenciar as configurações já criadas",
-      "model": "Modelos atuais do CLI",
-      "readCatalog": "Carregue o catálogo atual",
-      "effort": "Nível de raciocínio",
-      "metadataOnly": "Carregar o catálogo apenas inicializa o CLI, sem enviar prompts ao modelo. O modelo e o nível de raciocínio são verificados novamente antes da criação. Se a conta de origem ficar inválida, um erro será retornado sem recorrer a outra conta. Apenas HTTP Responses é compatível. A busca na web (web_search) está desativada na configuração independente; imagens, outras ferramentas hospedadas, compact e WebSocket não são compatíveis.",
-      "refreshCatalog": "Recarregar catálogo",
-      "managedProfile": "Configuração independente criada",
-      "profileSource": "Conta de origem: ",
-      "profileSourceMissing": "A conta de origem foi excluída. Você ainda pode revogar a Key exclusiva e restaurar a configuração independente.",
-      "profileSourceUnavailable": "A conta de origem está indisponível no momento. A revogação e a restauração não dependem do login nessa conta.",
-      "launchHelp": "No terminal, entre no diretório do seu projeto e execute o comando abaixo. Esta configuração será usada apenas nessa execução do Codex.",
-      "retryRestore": "Tentar restaurar novamente (Key revogada)",
-      "restore": "Revogar a Key exclusiva e restaurar esta configuração",
-      "create": "Criar Key exclusiva e configuração independente",
-      "open": "Ponte de ferramentas do Codex"
+      "managedKeyRotation": "Esta Key é gerenciada pela ponte nativa de ferramentas do WorkBuddy. Para alterá-la, revogue a configuração e crie uma nova."
     }
   },
   "minimaxCode": {
@@ -7848,214 +6790,13 @@
       "credentialsChanged": "As credenciais do MiniMax Code mudaram. Tente novamente.",
       "missingAccessToken": "O MiniMax Code não retornou um token de acesso na renovação."
     },
-    "title": "Gerenciamento de contas do MiniMax Code",
-    "noAccounts": "Nenhuma conta MiniMax Code",
-    "addAccount": "Adicionar conta MiniMax Code",
-    "flowNotice": {
-      "title": "Informacoes de gerenciamento de conta do MiniMax Code (clique para expandir/recolher)",
-      "desc": "Gerencie o login local e a troca de contas do MiniMax Code.",
-      "permission": "Lê e grava os arquivos oficiais de login. Cada instância do MiniMax Code usa sua própria pasta de dados.",
-      "network": "Consulta apenas as APIs oficiais do MiniMax para autorização, conta, plano e créditos. Os arquivos locais de login não são enviados."
-    },
-    "nickname": "Apelido",
-    "enterprise": "Empresa",
-    "usage": "Status de uso",
-    "creditsBalance": "Saldo de créditos",
-    "usageNormal": "Estado normal",
-    "usageAbnormal": "Anormal",
-    "usageViewDetail": "Ver detalhes",
-    "usageDetailTitle": "Detalhes do status de uso",
-    "oauthWaiting": "Aguardando autorizacao...",
-    "oauthDesc": "Clique no botao abaixo para abrir a pagina de autorizacao do MiniMax Code no navegador.",
-    "oauthDescWebview": "Clique no botao abaixo para abrir a pagina de autorizacao do MiniMax Code na WebView incorporada.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Somente login do IDE",
-        "item1": "Adicione a conta apos concluir o OAuth no navegador e use-a para alternancia no IDE.",
-        "item2": "Saldo de créditos",
-        "item3": "Créditos comprados · Créditos recebidos"
-      }
-    },
-    "oauthWebviewTab": "OAuth na WebView",
-    "oauthOpenWebview": "Abrir na WebView",
-    "oauthOpenWebviewIncognito": "Abrir na WebView anonima",
-    "oauthOpenWebviewFailed": "Falha ao abrir a WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Abrir no navegador (fallback)",
-    "oauthOpenBrowserFailed": "Falha ao abrir o navegador: {{error}}",
-    "oauthWebviewProgressHint": "Uma barra horizontal de etapas e mostrada no topo da WebView para localizar pontos travados.",
-    "oauthFlow": {
-      "prepare": "Preparar link OAuth",
-      "authorize": "Abrir link de autorizacao e confirmar",
-      "bind": "Verificar resultado da autenticacao e vincular conta",
-      "retryPrepare": "Gerar novamente o link OAuth",
-      "retryAuthorize": "Solicitar novamente o link de autorizacao",
-      "retryBind": "Tentar novamente a verificacao da autenticacao",
-      "error": "Erro do fluxo: {{error}}"
-    },
-    "tokenDesc": "Cole seu token de acesso do MiniMax Code:",
-    "jsonDesc": "Selecione um arquivo JSON contendo contas do MiniMax Code:",
-    "import": {
-      "localDesc": "Importe dados de conta do cliente local do MiniMax Code ou de um arquivo JSON.",
-      "localClient": "Importar do MiniMax Code local"
-    },
-    "search": "Pesquisar contas do MiniMax Code...",
     "quotaQuery": {
-      "failedRefreshCompact": "Falha na atualizacao da cota",
-      "sectionTitle": "Consulta de cota",
-      "empty": "Ainda nao ha informacoes vinculadas de consulta de cota",
       "packageUnknown": "Pacote desconhecido",
-      "quotaLabel": "Cota restante",
       "updatedAt": "Ultima consulta: {{time}}",
-      "cycleRange": "Ciclo: {{start}} - {{end}}",
-      "cycleUnknown": "Informacoes do ciclo indisponiveis",
-      "expireAt": "Expira em: {{time}}",
-      "expireUnknown": "Expiracao: N/A",
-      "packageTitle": {
-        "base": "Pacote de experiência básica",
-        "activity": "Pacote de bônus de atividade"
-      }
-    },
-    "extraCredit": {
-      "title": "Pacote de creditos"
-    },
-    "oauthUrlInputPlaceholder": "Voce pode inserir manualmente uma URL de autorizacao",
-    "oauthInvalidUrl": "URL de autorizacao invalida. Informe uma URL completa.",
-    "oauthGotoWebview": "Navegar a WebView aberta para a URL informada",
-    "oauthGotoWebviewSuccess": "Solicitacao enviada para a WebView navegar ate a URL informada.",
-    "oauthGotoWebviewFailed": "Falha ao navegar na WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Digite uma URL para abrir nesta WebView",
-    "oauthWebviewInlineGo": "Ir",
-    "oauthSuccessClosePrompt": "Conta adicionada com sucesso. Fechar esta WebView agora?\nEscolha \"Fechar WebView\" para fechar agora, ou \"Depois\" para mantê-la aberta.",
-    "oauthSuccessCloseTitle": "Conta adicionada",
-    "oauthSuccessCloseNowLabel": "Fechar WebView",
-    "oauthSuccessCloseLaterLabel": "Depois",
-    "oauthSuccessCloseNowStatus": "✅ Conta adicionada. Fechando janela...",
-    "oauthSuccessCloseLaterStatus": "✅ Conta adicionada. Esta WebView permanecera aberta.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Preparar link OAuth",
-        "authorize": "2 Abrir link de autorizacao e confirmar",
-        "bind": "3 Verificar resultado da autenticacao e vincular conta",
-        "complete": "5 Concluído (fechar manualmente)"
-      },
-      "status": {
-        "loginConfirm": "Conclua o login e a autorização nesta página."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "A multiinstância MiniMax Code é compatível apenas com macOS, Windows e Linux."
-      }
+      "expireAt": "Expira em: {{time}}"
     },
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "Sem assinatura M Plan",
-      "purchased": "Créditos comprados",
-      "gifted": "Créditos recebidos"
-    },
-    "checkin": {
-      "title": "Check-in diário",
-      "modalTitle": "Check-in diário",
-      "status": "Status do check-in",
-      "checkedIn": "Check-in concluído",
-      "notCheckedIn": "Sem check-in",
-      "button": "Registrar presença",
-      "button.loading": "Fazendo check-in...",
-      "done": "Concluído",
-      "success": "Check-in realizado com sucesso! Sequência de {{days}} dias",
-      "failure": "Falha ao registrar presença: {{message}}",
-      "failure.network": "Erro de rede, tente novamente mais tarde",
-      "lastCheckin": "Último check-in: {{time}}",
-      "streak": "Sequência de {{days}} dias",
-      "reward": "Recompensa: {{reward}}",
-      "refreshStatus": "Atualizar",
-      "checkAll": "Fazer check-in em todos",
-      "noAccounts": "Sem contas",
-      "querying": "Carregando...",
-      "streakDays": "{{days}} dias",
-      "streakRewardCountdown": "Faltam {{days}} dias para a recompensa bônus",
-      "streakRewardToday": "Recompensa bônus disponível hoje!",
-      "recentDates": "Recentes: ",
-      "claimed": "Resgatado",
-      "queryFailed": "Falha na consulta",
-      "retry": "Tentar de novo",
-      "inactive": "Indisponível",
-      "inactiveHint": "Check-in inativo nesta conta",
-      "autoCheckinSettings": "Configurações de check-in automático",
-      "autoCheckinLabel": "Check-in Automático",
-      "autoCheckinOff": "Check-in Automático Desligado",
-      "autoCheckinEnabledHint": "Check-in automático ativado: check-in aleatório entre {{start}} e {{end}}",
-      "autoCheckinDisabledHint": "Check-in automático desativado",
-      "enableAutoCheckin": "Ativar check-in automático",
-      "enableAutoCheckinDesc": "Realiza check-in diário aleatório dentro da janela de tempo especificada",
-      "randomTimeRange": "Intervalo de tempo para check-in aleatório",
-      "startTime": "Horário de início",
-      "endTime": "Horário de término",
-      "timeRangeHint": "Seleciona diariamente um horário aleatório dentro deste intervalo para concluir o check-in.",
-      "timeRangeError": "O horário de início não pode ser posterior ao horário de término"
-    },
-    "placeholder": "O gerenciamento de contas do MiniMax Code estará disponível em breve."
-  },
-  "zcode": {
-    "search": "Buscar contas ZCode...",
-    "flowNotice": {
-      "title": "Guia de contas ZCode",
-      "desc": "O Cockpit lê e regrava as credenciais locais criptografadas do ZCode para troca real de conta e vínculo de instâncias.",
-      "permission": "Escopo local: ~/.zcode/v2/credentials.json e diretórios de instâncias gerenciadas.",
-      "network": "Escopo de rede: APIs de OAuth, usuário, assinatura e cota. As contas não são enviadas a um serviço do Cockpit."
-    },
-    "empty": "Nenhuma conta ZCode",
-    "addAccount": "Adicionar conta ZCode",
-    "oauth": {
-      "desc": "Feche o ZCode e entre pela janela de autorização do Cockpit; o Cockpit receberá o retorno diretamente.",
-      "title": "OAuth do ZCode",
-      "item1": "Login oficial pelo Z.ai e BigModel.",
-      "item2": "Salva a conta e atualiza o plano e as cotas de modelos.",
-      "item3": "Use contas para trocar o cliente e vincular várias instâncias.",
-      "urlPlaceholder": "URL OAuth do ZCode",
-      "waiting": "Aguardando retorno OAuth do ZCode...",
-      "openWindow": "Abrir janela de autorização",
-      "provider": "Serviço de login",
-      "success": "Login OAuth do ZCode concluído"
-    },
-    "token": {
-      "desc": "Cole o JSON de uma conta ZCode exportado pelo Cockpit."
-    },
-    "apiKey": {
-      "tab": "Chave de API",
-      "desc": "Adicione uma chave de API oficial da Z.ai ou BigModel. A troca de conta e as instâncias gerenciadas a gravam em seu próprio config.json.",
-      "placeholder": "Cole a chave de API",
-      "add": "Adicionar chave de API",
-      "provider": "Serviço de chave de API"
-    },
-    "import": {
-      "localDesc": "Importe credenciais locais criptografadas do ZCode ou um arquivo JSON.",
-      "localClient": "Importar do ZCode local"
-    },
-    "usageNormal": "Regular",
-    "usageAbnormal": "Erro",
-    "usageViewDetail": "Detalhes",
-    "usageDetailTitle": "Detalhes de uso",
-    "usage": "Uso",
-    "quota": {
-      "models": "Cota de modelos",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Atualizado: {{time}}",
-      "expireAt": "Expira: {{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "Falha ao consultar cota",
-      "empty": "Sem dados de cota",
-      "sectionTitle": "Cota"
-    },
-    "instances": {
-      "unsupported": "Várias instâncias do ZCode estão disponíveis apenas no macOS, Windows e Linux."
-    },
-    "exposeToCodex": {
-      "startPlan": "Atualize a cota do ZCode para confirmar que seu Z.ai Start Plan pessoal está ativo.",
-      "projectKey": "Conecte uma conta BigModel API Key com a chave do projeto.",
-      "signIn": "Entre novamente no ZCode e tente de novo.",
-      "title": "Conecta pela gateway Native Rust sem copiar a chave de API ou o token OAuth do ZCode para a configuração do Codex"
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "logViewer": {
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "O faturamento do Grok não retornou dados de cota. Tente novamente mais tarde.",
-    "search": "Buscar contas do Grok CLI...",
-    "flowNotice": {
-      "title": "Gerenciamento de contas do Grok CLI",
-      "desc": "Por padrão, são usados GROK_HOME separados. Com a sincronização ativa, uma troca OAuth da instância padrão grava em ~/.grok/auth.json; as instâncias adicionais continuam isoladas.",
-      "permission": "Escopo local: ~/.grok/auth.json pode ser lido para importação e só é gravado com a sincronização ativa em uma troca OAuth da instância padrão. Chaves de API nunca substituem o login oficial.",
-      "network": "Escopo de rede: autorização OAuth, renovação de credenciais e consulta de uso. As credenciais não são enviadas aos serviços do Cockpit."
-    },
-    "empty": "Nenhuma conta do Grok CLI",
-    "addAccount": "Adicionar conta do Grok CLI",
-    "oauth": {
-      "desc": "Abra a página de autorização da xAI e informe o código do dispositivo. A conta será salva automaticamente.",
-      "title": "OAuth de dispositivo do Grok",
-      "item1": "Usa o fluxo de dispositivo oficial do Grok CLI sem ocupar uma porta de retorno local.",
-      "item2": "Salva um GROK_HOME separado após a autorização e mantém as credenciais válidas.",
-      "item3": "As contas podem alternar a CLI padrão ou executar instâncias isoladas entre si.",
-      "urlPlaceholder": "Endereço de autorização OAuth do Grok",
-      "waiting": "Aguardando autorização OAuth do Grok...",
-      "openWindow": "Abrir autorização",
-      "success": "Login OAuth do Grok concluído"
-    },
-    "import": {
-      "pasteTab": "Colar JSON",
-      "pasteDesc": "Cole o auth.json oficial do Grok CLI ou um JSON completo exportado por este app (reimportável). Credenciais ficam no dispositivo.",
-      "pastePlaceholder": "Colar JSON da conta Grok",
-      "pasteAction": "Importar JSON",
-      "localDesc": "Importe de ~/.grok/auth.json ou escolha auth.json oficial / JSON de exportação completa deste app.",
-      "localClient": "Importar do Grok CLI local",
-      "apiKeyTab": "Chave API",
-      "apiKeyDesc": "Cole uma API key xAI (XAI_API_KEY / xai-… oficial). Ela é injetada por um GROK_HOME específico da conta ao iniciar o CLI, sem sobrescrever o login OAuth oficial.",
-      "apiKeyPlaceholder": "colar xai-…",
-      "apiKeyAction": "Adicionar API Key",
-      "apiMode": "Tipo de API",
-      "apiModeOfficial": "xAI oficial",
-      "apiModeCustom": "Terceiros",
-      "customApiDesc": "Configure uma Base URL compatível com OpenAI, o ID do modelo e a API key. Ao iniciar, um config.toml específico da conta é gravado e a chave é injetada apenas nesse processo CLI.",
-      "customApiKeyPlaceholder": "Cole a API key de terceiros",
-      "apiBaseUrl": "URL base",
-      "apiBaseUrlPlaceholder": "Ex.: https://api.example.com/v1",
-      "apiModel": "ID do modelo",
-      "apiModelPlaceholder": "Por exemplo, grok-4.1-fast",
-      "apiFieldRequired": "Informe {{field}}",
-      "apiBaseUrlInvalid": "Informe uma URL http:// ou https:// completa, sem credenciais, parâmetros de consulta ou fragmentos"
-    },
-    "instances": {
-      "accountHomeReady": "Pasta isolada pronta para {{email}}",
-      "installLaunchHint": "Execute o comando oficial abaixo em um terminal. Após a instalação, escolha Executar no terminal novamente.",
-      "unsupported": "Várias instâncias do Grok CLI são compatíveis apenas com macOS, Windows e Linux.",
-      "launchDialogTitle": "Iniciar instância",
-      "launchHint": "Copie o comando para executar manualmente ou inicie-o diretamente em um terminal.",
-      "runInTerminal": "Executar no terminal",
-      "cliReady": "Detectado",
-      "cliMissingShort": "Não detectado",
-      "cliPathInvalid": "O caminho configurado do Grok CLI é inválido: {{path}}",
-      "saveAndRetry": "Salvar e tentar novamente",
-      "installCommand": "Comando oficial de instalação",
-      "installHint": "Execute o comando oficial abaixo no terminal e, após a instalação, clique em Atualizar.",
-      "selectWorkingDir": "Selecionar diretório de trabalho do Grok CLI",
-      "workingDirAccountHint": "O diretório de trabalho fica vinculado a esta conta e será restaurado no próximo lançamento.",
-      "launchCommandPlaceholder": "Escolha ou confirme um diretório para gerar o comando de lançamento",
-      "reauthLaunchHint": "A autorização da conta expirou. Autorizar novamente; o comando de lançamento abaixo ainda está disponível."
-    },
-    "switch": {
-      "success": "Conta alternada"
-    },
-    "usageNormal": "Disponível",
-    "usageAbnormal": "Irregular",
-    "usageViewDetail": "Ver detalhes",
-    "usageDetailTitle": "Detalhes de uso",
-    "usage": "Uso",
     "quotaQuery": {
-      "failedRefreshCompact": "Falha ao consultar a cota",
-      "empty": "Sem dados de cota",
-      "sectionTitle": "Cota"
+      "empty": "Sem dados de cota"
     },
     "quota": {
-      "cliUnavailable": "Uso da CLI indisponível",
       "weekly": "Uso semanal",
       "monthly": "Uso mensal",
       "onDemand": "Uso sob demanda",
       "balance": "Saldo e créditos",
       "included": "Uso incluído",
-      "promotional": "Cota promocional",
       "frequent": "Tarefas frequentes",
-      "occasional": "Tarefas ocasionais",
-      "resetAt": "{{label}} redefine: {{time}}",
-      "empty": "Sem cota",
-      "apiKeyUnsupported": "Sem cota de plano em contas API Key"
-    },
-    "quotaAlert": {
-      "hint": "Quando qualquer item de cota da conta atual ficar abaixo do limite, envie uma notificação nativa e mostre uma ação de troca rápida no app.",
-      "thresholdDesc": "Acionar um alerta quando qualquer item de cota ficar abaixo desta porcentagem",
-      "items": "Itens de cota",
-      "unknownItem": "Item de cota desconhecido"
+      "occasional": "Tarefas ocasionais"
     }
   },
   "claude": {

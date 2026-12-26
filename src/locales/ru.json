@@ -21,7 +21,6 @@
     "desktopSettingsHint": "Вид интерфейса и локальные разрешения применяются при запуске Antigravity из Cockpit Tools.",
     "desktopLanguageChinese": "Упрощённый китайский",
     "initializeTitle": "Antigravity IDE требует инициализации",
-    "initializeThenSwitch": "Откройте IDE один раз, чтобы можно было сменить аккаунт.",
     "initializeThenBind": "Запустите экземпляр один раз, чтобы привязать аккаунт.",
     "initializeThenUseAccount": "Запустите экземпляр один раз, чтобы использовать привязанный аккаунт.",
     "initializeAction": "Запустить один раз",
@@ -535,7 +534,6 @@
         "actions": "Действия",
         "plan": "План",
         "addOnPromptCredits": "Доп. кредиты промптов",
-        "credits": "Кредиты",
         "email": "Электронная почта",
         "promptCredits": "Кредиты промптов",
         "creditPackage": "Пакет кредитов",
@@ -577,11 +575,7 @@
           "statusSkipped": "Пропущено",
           "statusPending": "Ожидает импорта"
         },
-        "invalidJson": "Неверный формат JSON. Проверьте файл или вставленный текст.",
-        "empty": "Данные для импорта пусты.",
-        "sizeLimit": "Размер файла не должен превышать {{limit}} MiB.",
-        "countLimit": "За один раз можно импортировать не более {{count}} аккаунтов.",
-        "itemFailed": "Запись {{index}}: {{error}}"
+        "invalidJson": "Неверный формат JSON. Проверьте файл или вставленный текст."
       },
       "externalImport": {
         "bundleInvalidJson": "Пакет импорта не является корректным JSON",
@@ -695,13 +689,9 @@
         "title": "Обзор аккаунтов"
       },
       "quota": {
-        "usageWithUnit": "Использование ({{unit}})",
-        "usage": "Использование",
         "noData": "Нет данных квоты",
         "queryFailed": "Не удалось получить квоту",
         "resetDone": "Сброшено",
-        "hourly": "Квота 5 часов",
-        "weekly": "Недельная квота",
         "resetAt": "Сброс: {{time}}",
         "expiresAt": "Истекает: {{time}}",
         "unlimited": "Безлимитная квота",
@@ -711,30 +701,21 @@
         "lastSuccessfulQuery": "Последний успех: {{time}}",
         "cachedNeedsReauth": "⚠️ Требуется веб-проверка для продолжения (ниже кэшированные данные)"
       },
-      "subtitle": "Управляйте аккаунтами GitHub Copilot",
       "time": {
         "lessThanMinute": "<1 мин",
-        "relativeDays": "{{days}} д",
         "relativeDaysHours": "{{days}} д {{hours}} ч",
-        "relativeHours": "{{hours}} ч",
         "relativeHoursMinutes": "{{hours}} ч {{minutes}} мин",
-        "relativeMinutes": "{{minutes}} мин",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}} мин"
       },
       "credits": {
         "availableAiCredits": "Доступные кредиты ИИ",
         "planEndsIn": "Цикл сбросится через {{days}} дн.",
-        "planEndsUnknown": "Время цикла недоступно",
         "planEndsInHours": "Сбрасывается через {{hours}}h"
       },
       "flowNotice": {
         "alternative": "Изоляция мульти-инстансов: используйте отдельные управляемые профили и войдите один раз в каждый инстанс для быстрого переключения аккаунтов."
       },
       "injecting": "Внедрение...",
-      "usage": {
-        "resetLine": "Лимит будет сброшен {{dateText}}.",
-        "resetUnknown": "Лимит сбрасывается через -"
-      },
       "updated": {
         "label": "Обновлено {{relative}} назад"
       },
@@ -821,13 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Аккаунты",
     "settings": "Настройки",
     "codex": "Codex​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "Панель",
     "morePlatforms": "Другие платформы",
     "instances": "Мульти-инстанс",
@@ -837,14 +815,6 @@
       "restart": "Перезапустить",
       "installing": "Установка"
     },
-    "codebuddy": "CodeBuddy​",
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "Развернуть боковую панель",
     "collapseSidebar": "Свернуть боковую панель",
     "logs": "Журналы",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "Переключить сейчас",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "Спонсоры",
@@ -894,7 +863,7 @@
     "groupBadge": "Группа",
     "groupDefault": "Платформа по умолчанию",
     "groupName": "Название группы",
-    "groupNamePlaceholder": "Например: Набор CodeBuddy",
+    "groupNamePlaceholder": "Например: Набор Codex",
     "groupIcon": "Иконка группы",
     "groupIconFromPlatform": "Иконка платформы",
     "groupIconCustom": "Пользовательское изображение",
@@ -1385,10 +1354,6 @@
       "codexWslConfigDirDesc": "Укажите каталог .codex внутри WSL. Поддерживаются пути \\\\wsl.localhost\\.",
       "codexWslConfigDirPlaceholder": "Пример: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "Запуск VS Code",
-      "vscodeAppPath": "Путь к приложению VS Code",
-      "vscodeAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "vscodeAppPathPlaceholder": "Путь по умолчанию",
-      "vscodePathSelect": "Выбрать",
       "vscodePathReset": "Сбросить по умолчанию",
       "antigravityAppPath": "Путь к приложению {{appName}}",
       "antigravityTitle": "Запуск Antigravity IDE",
@@ -1403,26 +1368,6 @@
       "codexOAuthAppVersion": "Версия клиента OAuth",
       "codexOAuthAppVersionDesc": "Оставьте пустым, чтобы использовать удалённое значение по умолчанию {{version}}; указанное значение изменяет только поле версии в URL авторизации OAuth.",
       "codexOAuthAppVersionPlaceholder": "Оставьте пустым для {{version}}",
-      "githubCopilotSettingsTitle": "Настройки GitHub Copilot",
-      "ghcpAutoRefresh": "Автообновление квоты GitHub Copilot",
-      "ghcpAutoRefreshDesc": "Частота фонового обновления",
-      "windsurfSettingsTitle": "Настройки Devin",
-      "windsurfAutoRefresh": "Автообновление квоты Devin",
-      "windsurfAutoRefreshDesc": "Частота фонового обновления",
-      "windsurfAppPath": "Путь к приложению Devin",
-      "windsurfAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "windsurfAppPathPlaceholder": "Путь по умолчанию",
-      "windsurfPathSelect": "Выбрать",
-      "windsurfPathReset": "Сбросить по умолчанию",
-      "kiroSettingsTitle": "Настройки Киро",
-      "kiroAutoRefresh": "Киро Автообновление Квоты",
-      "kiroAutoRefreshDesc": "Частота фонового обновления",
-      "kiroAppPath": "Путь к приложению Киро",
-      "kiroAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "kiroAppPathPlaceholder": "Путь по умолчанию",
-      "kiroPathSelect": "Выбирать",
-      "kiroPathReset": "Сбросить настройки по умолчанию",
-      "cursorPathReset": "Сбросить по умолчанию",
       "codexLaunchOnSwitch": "Автоматически запускать Codex App при переключении Codex",
       "codexLaunchOnSwitchDesc": "После переключения аккаунта автоматически запускать или перезапускать Codex App",
       "codexAutomaticSessionRepair": "Автоматическое восстановление видимости сеансов",
@@ -1436,50 +1381,8 @@
       "opencodeAuthOverwrite": "Перезаписать логин OpenCode при переключении Кодекса",
       "opencodeAuthOverwriteDesc": "Если выключено, переключается только Codex, а OpenCode сохраняет текущее состояние входа в систему.",
       "opencodeRestartRequiresOverwrite": "Сначала включите «Перезаписывать логин OpenCode при переключении Кодекса».",
-      "codebuddySettingsTitle": "Настройки CodeBuddy",
-      "codebuddyAutoRefresh": "Автообновление квоты CodeBuddy",
-      "codebuddyAutoRefreshDesc": "Интервал фонового автообновления",
-      "codebuddyShareSessionsOnSwitch": "Общие локальные сеансы при смене",
-      "codebuddyShareSessionsOnSwitchDesc": "Объединяет локальные сеансы и состояние восстановления между аккаунтами CodeBuddy на этом устройстве. Содержимое читается и записывается только локально и не отправляется.",
-      "workbuddyShareSessionsOnSwitch": "Общие локальные сеансы при смене",
-      "workbuddyShareSessionsOnSwitchDesc": "Объединяет локальные сеансы и состояние восстановления между аккаунтами WorkBuddy на этом устройстве. Содержимое читается и записывается только локально и не отправляется.",
-      "workbuddyAiSettingsTitle": "Настройки WorkBuddy AI",
-      "workbuddyAiShareSessionsOnSwitch": "Делиться локальными чатами при смене аккаунта",
-      "workbuddyAiShareSessionsOnSwitchDesc": "Обновляет базу чатов WorkBuddy AI и сведения о закреплении на этом устройстве. Содержимое чатов никуда не отправляется.",
-      "codebuddyAppPath": "Путь запуска CodeBuddy",
-      "codebuddyAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "codebuddyAppPathPlaceholder": "Путь по умолчанию",
-      "codebuddyPathSelect": "Выбрать",
-      "codebuddyPathReset": "Сбросить по умолчанию",
-      "qoderPathReset": "Сбросить по умолчанию",
-      "traeAutoRefresh": "Автообновление квоты Trae",
-      "traeAutoRefreshDesc": "Интервал фонового автообновления",
-      "traeAppPath": "Путь запуска Trae",
-      "traeAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "traeAppPathPlaceholder": "Путь по умолчанию",
-      "traePathSelect": "Выбрать",
-      "traePathReset": "Сбросить по умолчанию",
-      "workbuddyAppPath": "Путь к WorkBuddy для Китая",
-      "workbuddyAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "workbuddyAppPathPlaceholder": "Путь по умолчанию",
-      "workbuddyPathSelect": "Выбрать",
-      "workbuddyPathReset": "Сбросить по умолчанию",
-      "minimaxCodeAppPath": "Путь запуска MiniMax Code",
-      "minimaxCodeAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "minimaxCodeAppPathPlaceholder": "Путь по умолчанию",
-      "minimaxCodePathSelect": "Выбрать",
-      "minimaxCodeAppPathPathSelect": "Выбрать",
-      "minimaxCodePathReset": "Сбросить по умолчанию",
       "openclawAuthOverwrite": "Перезаписать логин OpenClaw при переключении Кодекса",
       "openclawAuthOverwriteDesc": "Если выключено, переключается только Codex, а OpenClaw сохраняет текущее состояние входа в систему.",
-      "ghcpOpencodeAuthOverwrite": "Перезаписать логин OpenCode при переключении GitHub Copilot",
-      "ghcpOpencodeRestart": "Перезапускать OpenCode при переключении GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "Перезаписать логин OpenCode при переключении Grok",
-      "grokOpencodeAuthOverwriteDesc": "Если выключено, переключается только Grok, а OpenCode сохраняет текущий вход",
-      "grokOpencodeRestart": "Перезапускать OpenCode при переключении Grok",
-      "grokOpencodeRestartDesc": "После перезаписи входа OpenCode перезапустите его, чтобы применить сразу",
-      "grokOpencodeRestartRequiresOverwrite": "Сначала включите «Перезаписать логин OpenCode при переключении Grok»",
-      "ghcpLaunchOnSwitch": "Автоматически запускать GitHub Copilot App при переключении GitHub Copilot",
       "updateReminder": "Напоминания об обновлениях",
       "updateReminderDesc": "При обнаружении новой версии показывать подсказки обновления и быстрый вход в боковой панели.",
       "updateReminderOff": "Выключено (без напоминаний)",
@@ -1507,28 +1410,6 @@
       "codexAutoSwitchAccountScope": "Область автопереключения аккаунтов Codex",
       "codexAutoSwitchAccountScopeDesc": "Текущий статус автопереключения Codex: {{status}}. Учитываются только аккаунты в этой области.",
       "currentAccountRefreshRequiresAutoRefresh": "Сначала включите «Автообновление квоты», чтобы настроить обновление текущего аккаунта.",
-      "codebuddyCnAppPath": "Путь приложения CodeBuddy CN",
-      "codebuddyCnAppPathDesc": "Оставьте пустым для использования пути по умолчанию",
-      "codebuddyCnAppPathPlaceholder": "Путь по умолчанию",
-      "codebuddyCnAutoRefresh": "Автообновление квоты CodeBuddy CN",
-      "codebuddyCnAutoRefreshDesc": "Частота автоматического обновления в фоне",
-      "codebuddyCnPathReset": "Сбросить по умолчанию",
-      "codebuddyCnPathSelect": "Выбрать",
-      "codebuddyCnSettingsTitle": "Настройки CodeBuddy CN",
-      "zcodeAppPath": "Путь запуска ZCode",
-      "zcodeAppPathDesc": "Оставьте пустым для пути по умолчанию",
-      "qoderAppPath": "Путь приложения Qoder",
-      "qoderAppPathDesc": "Оставьте пустым для использования пути по умолчанию",
-      "qoderAppPathPlaceholder": "Путь по умолчанию",
-      "zcodeAutoRefresh": "Автообновление ZCode",
-      "zcodeAutoRefreshDesc": "Интервал фонового обновления квоты",
-      "qoderAutoRefresh": "Автообновление квоты Qoder",
-      "qoderAutoRefreshDesc": "Частота автоматического обновления в фоне",
-      "qoderPathSelect": "Выбрать",
-      "workbuddyAutoRefresh": "Автообновление квоты WorkBuddy",
-      "workbuddyAutoRefreshDesc": "Частота автоматического обновления в фоне",
-      "minimaxCodeAutoRefresh": "Автообновление квоты MiniMax Code",
-      "minimaxCodeAutoRefreshDesc": "Частота автоматического обновления в фоне",
       "codexLocalAccessEntryVisible": "Показывать пункт API-сервиса",
       "codexLocalAccessEntryVisibleDesc": "Управляет только отображением пункта API-сервиса в обзоре Codex. Это не останавливает локальный API-сервис; его можно снова включить здесь или в быстрых настройках.",
       "codexLocalAccessEnabled": "Включить API-сервис",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "Стандартный профиль может использовать цель Microsoft Store; нескольким экземплярам нужен реальный Claude.exe.",
       "tokenKeeper": "Поддержка auth",
       "tokenKeeperDesc": "Обновляет токены аккаунтов небольшими пакетами только перед истечением авторизации, снижая фоновые запросы при большом числе аккаунтов.",
-      "platformAutoRefresh": "Автообновление квоты {{platform}}",
-      "traeSoloAppPath": "Путь запуска TraeWork",
-      "traeCnAppPath": "Путь запуска Trae CN",
-      "traeSoloCnAppPath": "Путь запуска TraeWork CN",
       "reducedMotion": "Меньше анимации",
       "reducedMotionDesc": "Уменьшает затухания, переходы модалок, тени, размытие и плавную прокрутку; оставляет только нужную индикацию загрузки",
       "autoImportFromLocal": "Автоимпорт локальных аккаунтов",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "Примеры расположения с условными квотами",
       "menuBarQuotaLayoutHorizontal": "Одна горизонтальная строка",
       "menuBarQuotaLayoutStacked": "Две компактные строки",
-      "qoderCnAppPath": "Путь запуска Qoder CN",
-      "qoderCnAppPathDesc": "Оставьте пустым для автоопределения. При смене аккаунта клиент закрывается и запускается заново.",
-      "qoderCnAppPathPlaceholder": "Путь по умолчанию",
-      "qoderCnPathReset": "Сбросить по умолчанию",
       "antigravityLaunchOnSwitch": "Запускать Antigravity IDE при переключении",
-      "antigravityLaunchOnSwitchDesc": "Если выключено, переключение только записывает данные аккаунта по умолчанию Antigravity IDE и не закрывает, не запускает и не перезапускает приложение.",
-      "qoderCnAutoRefresh": "Автообновление квоты Qoder CN"
+      "antigravityLaunchOnSwitchDesc": "Если выключено, переключение только записывает данные аккаунта по умолчанию Antigravity IDE и не закрывает, не запускает и не перезапускает приложение."
     },
     "network": {
       "apiTitle": "API антигравитационной кабины",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "Выберите, что импортировать. Старые резервные копии аккаунтов будут обработаны как импорт только данных аккаунтов.",
       "selectionTitle": "Объём данных",
       "accountsOptionTitle": "Данные аккаунтов",
-      "accountsOptionDesc": "Включает восстанавливаемые резервные копии аккаунтов и сохраняет совместимость со старым JSON. Учётные данные Grok CLI исключены; импортируйте официальный auth.json отдельно.",
+      "accountsOptionDesc": "Включает восстанавливаемые резервные копии аккаунтов и сохраняет совместимость со старым JSON.",
       "configOptionTitle": "Данные конфигурации",
       "configOptionDesc": "Включает настройки приложения, группы, экземпляры и конфигурацию провайдеров моделей.",
       "exportConfirm": "Экспортировать данные",
@@ -1954,7 +1826,6 @@
       "autoDetect": "Найти автоматически",
       "noInstallation": "{{app}} не обнаружен.",
       "installationGuide": "Официальное руководство по установке",
-      "copyInstallCommand": "Копировать команду установки",
       "configured": "Настроено",
       "detected": "Обнаружено автоматически",
       "checkFailed": "Не удалось проверить путь",
@@ -2289,7 +2160,6 @@
       "title": "Экспорт JSON"
     },
     "importJsonFailed": "Ошибка импорта JSON: {{error}}",
-    "importJsonHint": "Импортируйте файл Qoder JSON, экспортированный из этого инструмента.",
     "importJsonSuccess": "Импорт JSON выполнен успешно",
     "noTags": "Нет тегов",
     "privacy": {
@@ -6388,54 +6258,11 @@
     }
   },
   "githubCopilot": {
-    "title": "Управление аккаунтами GitHub Copilot",
-    "instances": {
-      "unsupported": {
-        "desc": "Мульти-инстанс GitHub Copilot в настоящее время доступен только на macOS."
-      }
-    },
-    "empty": {
-      "description": "Нажмите «Добавить аккаунт», чтобы начать"
-    },
-    "addModal": {
-      "title": "Добавить аккаунт GitHub Copilot"
-    },
-    "oauth": {
-      "desc": "Нажмите ниже и завершите авторизацию GitHub Copilot в браузере."
-    },
-    "token": {
-      "desc": "Вставьте токен доступа GitHub Copilot или экспортированные данные JSON.",
-      "requiredFields": "Обязательные поля: в режиме Token вставьте GitHub access token напрямую; для формата JSON требуются id, github_login, github_id, github_access_token, copilot_token, created_at и last_used."
-    },
-    "import": {
-      "localDesc": "Импортируйте данные аккаунта GitHub Copilot из локального VS Code или JSON-файла.",
-      "localClient": "Импорт из локального VS Code"
-    },
-    "sort": {
-      "weekly": "Недельная квота",
-      "hourly": "5-часовая квота",
-      "premium": "По использованию премиум-запросов",
-      "weeklyReset": "Время еженедельного сброса",
-      "hourlyReset": "Время сброса 5-часовой квоты"
-    },
     "columns": {
-      "hourly": "Квота 5ч",
-      "weekly": "Квота нед",
       "premium": "Премиум-запросы"
     },
     "usage": {
-      "included": "Включено",
-      "usedOfTotal": "{{used}} из {{total}}"
-    },
-    "injectToVSCode": "Переключить в VS Code",
-    "injectSuccess": "Токен успешно внедрён в VS Code. VS Code запускается.",
-    "injectRequireClose": "Перед внедрением закройте VS Code.",
-    "flowNotice": {
-      "title": "Руководство по аккаунтам GitHub Copilot (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Для переключения аккаунта требуется чтение локального хранилища аутентификации VS Code и использование системной службы учетных данных для расшифровки и обратной записи; данные обрабатываются только локально.",
-      "inject": "Переключение в один клик: инструмент читает локальный криптографический материал VS Code (DPAPI/Keychain/Secret Service), расшифровывает сессию авторизации в state.vscdb, заменяет токен GitHub Copilot и шифрует обратно — всё локально на вашем устройстве.",
-      "reason": "Объем разрешений: чтение базы аутентификации VS Code (state.vscdb) и вызов системного шифрования (Windows DPAPI / macOS Keychain / Linux Secret Service) для расшифровки и обратной записи.",
-      "storage": "Область данных: локальный импорт читает сессии входа GitHub в VS Code, а переключение обновляет эти записи; OAuth, импорт токена, проверка локального импорта и обновление квот вызывают официальные API GitHub с необходимыми полями аутентификации. state.vscdb и системные ключи не загружаются."
+      "included": "Включено"
     }
   },
   "runtime": {
@@ -6471,7 +6298,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "Распределение планов",
       "current": "Текущий аккаунт",
       "recommended": "Рекомендуемый аккаунт",
@@ -6570,13 +6396,8 @@
         "launchFailed": "Не удалось перезапустить Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "Настройки GitHub Copilot",
-      "appPath": "Путь к VS Code"
-    },
     "refreshInterval": "Автообновление квоты",
     "codexRefreshInterval": "Автообновление квоты",
-    "ghcpRefreshInterval": "Автообновление квоты",
     "autoSwitch": {
       "title": "Автопереключение",
       "enable": "Автопереключение",
@@ -6608,64 +6429,12 @@
     "inputMinutes": "Введите минуты",
     "inputPercent": "Введите процент",
     "inputCredits": "Введите кредиты",
-    "windsurf": {
-      "title": "Настройки Devin",
-      "appPath": "Путь к Devin"
-    },
-    "windsurfRefreshInterval": "Автообновление квоты",
-    "kiro": {
-      "title": "Настройки Киро",
-      "appPath": "Киро Путь"
-    },
-    "kiroRefreshInterval": "Автоматическое обновление квоты",
-    "cursor": {
-      "title": "Настройки Cursor",
-      "appPath": "Путь к Cursor"
-    },
-    "cursorRefreshInterval": "Автообновление квоты",
-    "grok": {
-      "title": "Настройки Grok CLI",
-      "appPath": "Путь к Grok CLI",
-      "cliPath": "Путь к CLI",
-      "cliDetected": "Обнаружено: {{version}} · {{path}}",
-      "cliMissing": "Grok CLI не найден. Укажите свой путь.",
-      "syncOfficialAuthOnSwitch": "Синхронизировать официальный вход",
-      "syncOfficialAuthOnSwitchDesc": "Если включено, при переключении OAuth-аккаунта экземпляра по умолчанию записывается официальный файл ~/.grok/auth.json. Если выключено, используется отдельный GROK_HOME. API-ключи и дополнительные экземпляры не перезаписывают официальный вход."
-    },
-    "grokRefreshInterval": "Автоматическое обновление квоты",
-    "codebuddy": {
-      "title": "Настройки CodeBuddy",
-      "appPath": "Путь CodeBuddy"
-    },
     "error": {
       "loadFailed": "Не удалось загрузить настройки: {{error}}",
       "saveFailed": "Не удалось сохранить настройки: {{error}}",
       "pickPathFailed": "Не удалось выбрать путь: {{error}}",
       "resetPathFailed": "Не удалось сбросить путь: {{error}}",
       "openCodexConfigFailed": "Не удалось открыть Codex config.toml: {{error}}"
-    },
-    "qoder": {
-      "title": "Настройки Qoder",
-      "appPath": "Путь Qoder"
-    },
-    "trae": {
-      "title": "Настройки Trae",
-      "appPath": "Путь Trae"
-    },
-    "codebuddyCn": {
-      "appPath": "Путь CodeBuddy CN"
-    },
-    "workbuddy": {
-      "title": "Настройки WorkBuddy",
-      "appPath": "Путь WorkBuddy"
-    },
-    "minimaxCode": {
-      "title": "Настройки MiniMax Code",
-      "appPath": "Путь MiniMax Code"
-    },
-    "zcode": {
-      "title": "Настройки ZCode",
-      "appPath": "Путь ZCode"
     },
     "filterPersistence": {
       "title": "Память фильтров",
@@ -6677,26 +6446,11 @@
       "appPath": "Путь Claude",
       "appTargetPlaceholder": "Путь Claude.exe или shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "Путь TraeWork",
-      "title": "Настройки TraeWork"
-    },
-    "traeCn": {
-      "appPath": "Путь Trae CN",
-      "title": "Настройки Trae CN"
-    },
-    "traeSoloCn": {
-      "appPath": "Путь TraeWork CN",
-      "title": "Настройки TraeWork CN"
-    },
     "validation": {
       "refreshIntervalInvalid": "Введите целое число от 1 до 999 или -1, чтобы отключить автообновление.",
       "quotaAlertThresholdInvalid": "Введите целое число от 0 до 100."
     },
-    "disableRefreshHint": "-1 отключает автоматическое обновление.",
-    "qoderCn": {
-      "title": "Настройки Qoder CN"
-    }
+    "disableRefreshHint": "-1 отключает автоматическое обновление."
   },
   "quotaAlert": {
     "bannerText": "Предупреждение о квоте для {{email}} (порог {{threshold}}%, минимум {{lowest}}%, модели: {{models}})",
@@ -6722,80 +6476,8 @@
     }
   },
   "windsurf": {
-    "title": "Управление аккаунтами Devin",
-    "instances": {
-      "unsupported": {
-        "desc": "Мульти-инстанс Devin в настоящее время доступен только на macOS."
-      }
-    },
-    "empty": {
-      "description": "Нажмите «Добавить аккаунт», чтобы начать"
-    },
-    "addModal": {
-      "title": "Добавить аккаунт Devin",
-      "password": "Вход по почте"
-    },
-    "password": {
-      "desc": "Войдите с почтой и паролем аккаунта Devin, чтобы автоматически получить API key и данные аккаунта.",
-      "emailPlaceholder": "Адрес почты",
-      "passwordPlaceholder": "Пароль",
-      "empty": "Введите почту и пароль",
-      "login": "Войти",
-      "logging": "Выполняется вход...",
-      "success": "Вход выполнен: {{login}}",
-      "failed": "Ошибка входа: {{error}}",
-      "modeLabel": "Режим",
-      "modeSingle": "Одиночно",
-      "modeBatch": "Пакетно",
-      "batchDesc": "Пакетный импорт поддерживает JSON или текст по одной учетной записи в строке. В текстовом режиме нужно явно выбрать разделитель.",
-      "batchInputModeLabel": "Формат",
-      "batchInputModeJson": "JSON формат",
-      "batchInputModeText": "Текст",
-      "batchDelimiterLabel": "Разделитель",
-      "batchDelimiterTab": "Табуляция",
-      "batchDelimiterSpace": "Пробел",
-      "batchDelimiterComma": "Запятая",
-      "batchDelimiterPipe": "Вертикальная черта",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "Свой",
-      "batchJsonDesc": "Вставьте JSON-массив, где каждый элемент содержит email и password.",
-      "batchTextDesc": "Укажите одну учетную запись в строке; разбор идет строго по выбранному разделителю.",
-      "batchExampleTitle": "Пример формата (нажмите, чтобы раскрыть)",
-      "batchExampleJsonLabel": "Пример JSON",
-      "batchExampleTextLabel": "Пример текста",
-      "batchCustomDelimiterPlaceholder": "Введите свой разделитель",
-      "batchCustomDelimiterEmpty": "Введите свой разделитель",
-      "batchPlaceholderJson": "Вставьте JSON-массив с email и password",
-      "batchPlaceholderText": "Одна учетная запись в строке с выбранным разделителем",
-      "batchEmpty": "Сначала введите содержимое пакетного импорта",
-      "batchJsonInvalid": "Некорректный JSON: {{error}}",
-      "batchJsonArrayRequired": "Корень JSON должен быть массивом",
-      "batchJsonItemInvalid": "Элемент {{line}} должен содержать поля email и password",
-      "batchTextLineInvalid": "Строка {{line}} некорректна. Проверьте выбранный разделитель.",
-      "batchImport": "Пакетный импорт",
-      "batchImporting": "Импортируется {{count}} аккаунт(ов)...",
-      "batchImportingShort": "Импорт...",
-      "batchSuccess": "Импортировано {{count}} аккаунт(ов)",
-      "batchPartial": "Успешно {{success}}, ошибок {{failed}}",
-      "batchFailed": "Пакетный импорт не удался для {{failed}} аккаунт(ов)",
-      "batchFailureEntryWithLine": "Элемент {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "Еще {{count}} с ошибкой"
-    },
-    "oauth": {
-      "desc": "Нажмите ниже и завершите авторизацию Devin в браузере."
-    },
-    "token": {
-      "desc": "Вставьте токен доступа Devin или экспортированные данные JSON.",
-      "requiredFields": "Обязательное поле: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "Импортировать аккаунты Devin из локальных вошедших сессий.",
-      "localClient": "Импорт из локального Devin"
-    },
     "credits": {
       "title": "Тариф",
-      "renewMonthly": "Кредиты обновляются каждый месяц",
       "left": "осталось {{value}} кредитов",
       "leftUnknown": "Оставшиеся кредиты -",
       "promptLeft": "Осталось {{remaining}}/{{total}} кредитов промптов",
@@ -6805,158 +6487,24 @@
       "promptCreditsLeftLabel": "Оставшиеся prompt-кредиты",
       "addOnCreditsAvailableLabel": "Доступные дополнительные кредиты"
     },
-    "columns": {
-      "plan": "Тег"
-    },
     "usageSummary": {
       "dailyQuota": "Использование дневной квоты",
       "weeklyQuota": "Использование недельной квоты",
-      "extraUsageBalance": "Баланс дополнительного использования",
-      "autoRecharge": "Автопополнение",
-      "remaining": "Осталось {{value}}"
-    },
-    "injectToVSCode": "Переключить в Devin",
-    "injectSuccess": "Переключение завершено. Devin запускается.",
-    "injectRequireClose": "Пожалуйста, закройте Devin перед переключением.",
-    "flowNotice": {
-      "title": "Руководство по аккаунтам Devin (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Для переключения аккаунта требуется чтение локального хранилища аутентификации Devin и использование системной службы учетных данных для расшифровки и обратной записи; данные обрабатываются только локально.",
-      "inject": "Переключение в один клик: инструмент читает локальный криптографический материал Devin (DPAPI/Keychain/Secret Service), расшифровывает сессию авторизации в state.vscdb, заменяет токен Devin и шифрует обратно — всё локально на вашем устройстве.",
-      "reason": "Объем разрешений: чтение базы аутентификации Devin (state.vscdb) и вызов системного шифрования (Windows DPAPI / macOS Keychain / Linux Secret Service) для расшифровки и обратной записи.",
-      "storage": "Область чтения: обрабатываются только данные, связанные с сессией входа Devin; все процессы выполняются локально."
+      "extraUsageBalance": "Баланс дополнительного использования"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "Поставщик входа неизвестен",
-      "signedInWithProvider": "Вход через {{provider}}",
       "signedInWith": "Выполнен вход с помощью {{provider}}",
       "providerUnknown": "Неизвестный",
       "userId": "ID пользователя"
-    },
-    "credits": {
-      "estimatedResetOn": "Предполагаемое использование сбрасывается {{date}}.",
-      "bonusUsageLine": "{{used}} использовано / всего {{total}}",
-      "planUsageCoveredLine": "{{used}} использовано / {{total}} включено в план",
-      "expiryDays": "{{days}} дней",
-      "expiryUnknown": "—​",
-      "resetNow": "Скоро сброс",
-      "resetInHours": "Сбрасывается через {{hours}}h",
-      "resetInMinutes": "Сброс через {{minutes}}м."
-    },
-    "columns": {
-      "bonusCredits": "Бонусные кредиты",
-      "estimatedUsage": "Предполагаемое использование",
-      "expiry": "Срок действия",
-      "estUsage": "Стандартное восточное время. Использование"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "Неизвестный"
-    },
-    "flowNotice": {
-      "title": "Справка по аккаунту Kiro (нажмите, чтобы развернуть/свернуть)",
-      "desc": "При переключении аккаунта на этом устройстве читаются и записываются локальные файлы аутентификации Kiro и настройки инстанса; вход OAuth и обновление квот обращаются к официальным API Kiro. Для аккаунтов Enterprise/IdC при обновлении также вызываются OIDC API AWS IAM Identity Center.",
-      "reason": "Обрабатываемые пути включают ~/.aws/sso/cache/kiro-auth-token.json, profile.json инстанса и запись kiro.kiroAgent в state.vscdb.",
-      "storage": "Обрабатываемые данные включают сведения о сессии и квотах Kiro; запросы к официальным API Kiro отправляют необходимые поля аутентификации (например, code, refreshToken, accessToken и profileArn). При обновлении Enterprise/IdC дополнительно отправляются обязательные поля OIDC (например, client_id, client_secret и refresh_token)."
-    },
-    "title": "Управление учетными записями Киро",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Многоэкземплярный режим Kiro доступен только в macOS, Windows и Linux."
-      }
-    },
-    "empty": {
-      "description": "Нажмите «Добавить учетную запись», чтобы начать управлять своими учетными записями Kiro."
-    },
-    "addModal": {
-      "title": "Добавить аккаунт Киро",
-      "idc": "Вход через AWS"
-    },
-    "oauth": {
-      "desc": "Нажмите кнопку ниже и завершите авторизацию Kiro в своем браузере."
-    },
-    "idc": {
-      "builderId": "Аккаунт AWS Builder ID",
-      "enterprise": "Корпоративный аккаунт",
-      "desc": "Завершите авторизацию AWS IAM Identity Center в браузере. Аккаунт будет сохранён автоматически.",
-      "region": "Регион AWS",
-      "startUrl": "Начальный URL IAM Identity Center",
-      "start": "Начать корпоративный вход",
-      "regionRequired": "Введите регион AWS",
-      "startUrlRequired": "Введите начальный URL IAM Identity Center"
-    },
-    "token": {
-      "desc": "Вставьте свой токен доступа Kiro или экспортированные данные JSON.",
-      "requiredFields": "Обязательные поля: для JSON рекомендуются access_token + refresh_token (accessToken / refreshToken только для совместимости)."
-    },
-    "import": {
-      "localDesc": "Импорт из локального клиента или JSON. Аккаунты JSON сначала сохраняются, затем данные входа и квоты обновляются в фоне.",
-      "localClient": "Импорт из местного Киро",
-      "invalidCredentials": "Поля учётных данных отсутствуют или не поддерживаются. Экспортируйте аккаунт заново."
-    },
-    "injectToVSCode": "Переключиться на Киро"
+    }
   },
   "cursor": {
-    "subscription": "Подписка",
-    "injectToCursor": "Переключиться на Cursor",
     "quota": {
       "weeklyUsage": "Расход за неделю",
-      "monthlyUsage": "Расход за месяц",
-      "additionalBalance": "Баланс кредитов",
       "additionalMonthlyUsed": "Доп. расход за месяц",
-      "additionalMonthlyLimit": "Лимит доп. расхода",
-      "limitUnset": "Не задан",
-      "autoTopUp": "Автопополнение",
-      "autoTopUpDetails": "Ниже {{threshold}} · Пополнить на {{amount}}",
-      "usedPercent": "Использовано {{percent}}%",
-      "details": "Детали расхода",
-      "sandUsage": "Расход Grok Bot",
-      "cursorModels": "Модели Cursor",
-      "otherModels": "Другие модели",
       "onDemand": "По запросу"
-    },
-    "title": "Управление аккаунтами Cursor",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Несколько экземпляров Cursor поддерживаются только на macOS, Windows и Linux."
-      }
-    },
-    "empty": {
-      "description": "Нажмите «Добавить аккаунт», чтобы начать управление аккаунтами Cursor"
-    },
-    "addModal": {
-      "title": "Добавить аккаунт Cursor"
-    },
-    "token": {
-      "desc": "Вставьте JWT Cursor, токен сеанса браузера или экспортированные данные JSON.",
-      "formatHint": "Обязательные поля и примеры (нажмите для раскрытия)",
-      "formatRequired": "Для одной учётной записи используйте JWT или токен сеанса браузера, для нескольких — массив JSON.",
-      "singleExample": "Пример одиночного токена (JWT)",
-      "batchExample": "Пример массового импорта (JSON)",
-      "invalidBrowserToken": "Неверный формат токена сеанса браузера или идентификатор пользователя не совпадает с JWT."
-    },
-    "import": {
-      "localDesc": "Импорт данных аккаунта из локального клиента Cursor или JSON-файла.",
-      "localClient": "Импорт из локального Cursor"
-    },
-    "flowNotice": {
-      "title": "Руководство по аккаунту Cursor (нажмите для раскрытия/сворачивания)",
-      "desc": "Управляйте аккаунтами Cursor, импортируя из локальной установки Cursor или вставляя JWT-токены. Данные обрабатываются только локально.",
-      "reason": "Область разрешений: чтение локального хранилища аутентификации Cursor для импорта аккаунта и внедрения токена.",
-      "storage": "Область данных: читаются/обновляются только записи сессий аутентификации Cursor; ни один ключ/токен не загружается на сервер."
-    },
-    "oauth": {
-      "desc": "Нажмите кнопку ниже и завершите авторизацию Cursor в браузере."
-    },
-    "filters": {
-      "quotaFailed": "Ошибка запроса квоты ({{count}})",
-      "cleanQuotaFailedAction": "Удалить аккаунты с ошибкой запроса квоты ({{count}})",
-      "cleanQuotaFailedConfirm": "Удалить все аккаунты ({{count}}), для которых запрос квоты завершился ошибкой?"
     }
   },
   "announcement": {
@@ -6988,13 +6536,9 @@
       "collapseAll": "Свернуть всё",
       "expandAll": "Развернуть всё",
       "goAntigravity": "Перейти в Antigravity IDE",
-      "goCodex": "Перейти в Codex",
       "goDashboard": "Перейти в панель",
-      "goGitHubCopilot": "Перейти в GitHub Copilot",
       "goInstances": "Перейти к инстансам",
-      "goKiro": "Перейти в Kiro",
       "goSettings": "Перейти в настройки",
-      "goWindsurf": "Перейти в Devin",
       "openLayout": "Открыть раскладку платформ"
     },
     "antigravity": {
@@ -7109,32 +6653,6 @@
       "title": "Несколько инстансов (ключевое)"
     },
     "navTitle": "Руководство пользователя",
-    "providers": {
-      "cautions": {
-        "0": "Перед рискованными или массовыми действиями в Codex / GitHub Copilot / Devin / Kiro сделайте резервную копию.",
-        "1": "Перед запуском в Codex / GitHub Copilot / Devin / Kiro проверьте фильтры и целевой диапазон."
-      },
-      "keywords": {
-        "0": "Платформы Codex / GitHub Copilot / Devin / Kiro",
-        "1": "гайд",
-        "2": "поток",
-        "3": "аккаунт",
-        "4": "настройки",
-        "5": "диагностика"
-      },
-      "outcomes": {
-        "0": "Поймите, какие задачи решает Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Используйте рекомендованный поток в Codex / GitHub Copilot / Devin / Kiro, чтобы снизить ошибки.",
-        "2": "Перед масштабированием подтвердите один успешный запуск в Codex / GitHub Copilot / Devin / Kiro."
-      },
-      "steps": {
-        "0": "Откройте страницу Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Завершите базовую настройку и необходимые привязки в Codex / GitHub Copilot / Devin / Kiro.",
-        "2": "Выполните одно ручное действие в Codex / GitHub Copilot / Devin / Kiro и проверьте результат."
-      },
-      "summary": "Этот раздел объясняет использование Codex / GitHub Copilot / Devin / Kiro в повседневном процессе.",
-      "title": "Платформы Codex / GitHub Copilot / Devin / Kiro"
-    },
     "quickStart": {
       "cautions": {
         "0": "Перед рискованными или массовыми действиями в Быстрый старт (5 минут) сделайте резервную копию.",
@@ -7193,93 +6711,10 @@
     "title": "Руководство пользователя"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "Все статусы",
-      "statusCompleted": "Завершён",
-      "statusInProgress": "В процессе",
-      "statusFilter": "Статус сеанса",
-      "noMatching": "Подходящих сеансов нет",
-      "noSessions": "Сеансов пока нет",
-      "untitled": "(без названия)",
-      "labels": {
-        "session": "Сеанс",
-        "user": "Пользователь",
-        "dir": "Папка"
-      },
-      "unknownTime": "Время неизвестно",
-      "searchPlaceholder": "Поиск по названию или рабочей папке",
-      "rebind": {
-        "title": "Изменить папку рабочей области",
-        "scope": "Перепривяжите все локальные сеансы из этой папки в выбранном экземпляре WorkBuddy. Перед применением закройте этот экземпляр.",
-        "instance": "Экземпляр WorkBuddy",
-        "choose": "Выбрать новую папку",
-        "apply": "Перепривязать сеансы",
-        "noSessions": "В этой папке больше нет локальных сеансов. Обновите список и повторите попытку.",
-        "success": "Перепривязанные локальные сеансы ({{count}})"
-      }
-    },
-    "title": "Управление аккаунтами CodeBuddy",
-    "noAccounts": "Нет аккаунтов CodeBuddy",
-    "addAccount": "Добавить аккаунт CodeBuddy",
-    "flowNotice": {
-      "title": "Информация об управлении аккаунтами CodeBuddy (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Переключение аккаунтов требует чтения локального хранилища аутентификации CodeBuddy и вызова системных сервисов учетных данных для расшифровки и повторного шифрования. Данные обрабатываются только локально.",
-      "permission": "Область доступа: чтение базы аутентификации CodeBuddy (state.vscdb), вызов системных возможностей хранения учетных данных (macOS Keychain / Windows DPAPI / Linux Secret Service) для расшифровки и обратной записи.",
-      "network": "Сетевой доступ: вход по OAuth и обновление токена требуют запросов к codebuddy.ai; запросы квоты обращаются к billing API. Никакие локальные ключи или учетные данные не загружаются."
-    },
-    "nickname": "Псевдоним",
-    "enterprise": "Корпоративный",
-    "usage": "Статус использования",
-    "creditsBalance": "Баланс кредитов",
-    "usageNormal": "В норме",
-    "usageAbnormal": "Аномально",
-    "usageViewDetail": "Подробнее",
-    "usageDetailTitle": "Подробности статуса использования",
-    "oauthWaiting": "Ожидание авторизации...",
-    "oauthDesc": "Нажмите кнопку ниже, чтобы открыть страницу авторизации CodeBuddy в браузере.",
-    "oauthDescWebview": "Нажмите кнопку ниже, чтобы открыть страницу авторизации CodeBuddy во встроенном WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Только вход в IDE",
-        "item1": "Добавьте аккаунт после завершения OAuth в браузере, затем используйте его для переключения в IDE.",
-        "item2": "Параметры запроса квоты не привязываются автоматически.",
-        "item3": "Если нужен показ квоты, вручную запустите «Запросить квоту» на карточке аккаунта."
-      }
-    },
-    "oauthWebviewTab": "OAuth в WebView",
-    "oauthOpenWebview": "Открыть в WebView",
-    "oauthOpenWebviewIncognito": "Открыть в WebView инкогнито",
-    "oauthOpenWebviewFailed": "Не удалось открыть WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Открыть в браузере (резервный вариант)",
-    "oauthOpenBrowserFailed": "Не удалось открыть браузер: {{error}}",
-    "oauthWebviewProgressHint": "В верхней части WebView отображается горизонтальная шкала шагов, чтобы легче было найти зависший этап.",
-    "oauthFlow": {
-      "prepare": "Подготовить ссылку OAuth",
-      "authorize": "Открыть ссылку авторизации и подтвердить",
-      "bind": "Опросить результат авторизации и привязать аккаунт",
-      "retryPrepare": "Сгенерировать ссылку OAuth заново",
-      "retryAuthorize": "Повторно запросить ссылку авторизации",
-      "retryBind": "Повторить опрос авторизации",
-      "error": "Ошибка потока: {{error}}"
-    },
-    "tokenDesc": "Вставьте токен доступа CodeBuddy:",
-    "jsonDesc": "Выберите JSON-файл с аккаунтами CodeBuddy:",
-    "import": {
-      "localDesc": "Импортируйте данные аккаунта из локального клиента CodeBuddy или из JSON-файла.",
-      "localClient": "Импорт из локального CodeBuddy"
-    },
-    "search": "Поиск аккаунтов CodeBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Не удалось обновить квоту",
-      "sectionTitle": "Запрос квоты",
-      "empty": "Привязанной информации о запросе квоты пока нет",
       "packageUnknown": "Неизвестный пакет",
-      "quotaLabel": "Оставшаяся квота",
       "updatedAt": "Последний запрос: {{time}}",
-      "cycleRange": "Цикл: {{start}} - {{end}}",
-      "cycleUnknown": "Информация о цикле недоступна",
       "expireAt": "Истекает: {{time}}",
-      "expireUnknown": "Срок действия: Н/Д",
       "packageTitle": {
         "base": "Базовый пакет опыта",
         "activity": "Подарочный пакет активности",
@@ -7289,237 +6724,23 @@
     "extraCredit": {
       "title": "Пакет кредитов"
     },
-    "oauthUrlInputPlaceholder": "Вы можете вручную ввести URL авторизации",
-    "oauthInvalidUrl": "Недопустимый URL авторизации. Введите полный URL.",
-    "oauthGotoWebview": "Перейти в открытом WebView по введенному URL",
-    "oauthGotoWebviewSuccess": "В WebView отправлен запрос на переход по введенному URL.",
-    "oauthGotoWebviewFailed": "Не удалось выполнить переход в WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Введите URL для перехода в этом WebView",
-    "oauthWebviewInlineGo": "Перейти",
-    "oauthSuccessClosePrompt": "Аккаунт успешно добавлен. Закрыть этот WebView сейчас?\nВыберите \"Закрыть WebView\", чтобы закрыть сейчас, или \"Позже\", чтобы оставить его открытым.",
-    "oauthSuccessCloseTitle": "Аккаунт добавлен",
-    "oauthSuccessCloseNowLabel": "Закрыть WebView",
-    "oauthSuccessCloseLaterLabel": "Позже",
-    "oauthSuccessCloseNowStatus": "✅ Аккаунт добавлен. Закрываем окно...",
-    "oauthSuccessCloseLaterStatus": "✅ Аккаунт добавлен. Этот WebView останется открытым.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Подготовить ссылку OAuth",
-        "authorize": "2 Открыть ссылку авторизации и подтвердить",
-        "bind": "3 Опросить результат авторизации и привязать аккаунт",
-        "complete": "5 Готово (закройте вручную)"
-      },
-      "status": {
-        "loginConfirm": "Пожалуйста, завершите вход и авторизацию на этой странице."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "Qoder IDE ещё не инициализирована. Откройте этот профиль от имени текущего пользователя ОС, закройте IDE и повторите попытку. Папка: {{detail}}",
-      "storageUnavailable": "Учётные данные Qoder IDE недоступны. Запустите оба приложения от имени одного пользователя ОС. {{detail}}",
-      "profileConflict": "Параметры запуска указывают на другой профиль. Фактическая папка: {{detail}}",
-      "dataRootUnavailable": "Не удалось найти папку профиля Qoder IDE.",
-      "busy": "Выполняется другая операция Qoder. Повторите попытку чуть позже.",
-      "reauthRequired": "Срок входа в Qoder истёк. Пройдите авторизацию заново или войдите в IDE и повторите импорт.",
-      "apiUnauthorized": "Сервис Qoder не авторизовал запрос.",
-      "renewalFailed": "Не удалось обновить учётные данные Qoder. Повторите попытку чуть позже.",
-      "sessionChanged": "Сеанс Qoder изменился. Обновите список аккаунтов и повторите попытку.",
-      "endpointUnavailable": "Не удалось проверить адрес сервиса Qoder. Проверьте вход и параметры организации в IDE.",
-      "switchLaunchFailed": "Аккаунт записан, но запустить Qoder IDE не удалось. {{detail}}",
-      "refreshCount": "Обновлено аккаунтов: {{count}} из {{total}}.",
-      "launchUnconfirmed": "Не удалось подтвердить запуск Qoder IDE.",
-      "workerFailed": "Фоновая операция Qoder завершилась ошибкой. {{detail}}",
-      "oauthUrlEmpty": "URL авторизации Qoder OAuth пуст.",
-      "qoderCnPathMissing": "Qoder CN Desktop не найден. Укажите путь запуска в настройках или установите клиент и повторите попытку.",
-      "platformMismatch": "Этот аккаунт относится к сборке другого региона и не может быть записан в текущий клиент.",
-      "cnRelaunchFailed": "Аккаунт переключён, но клиент Qoder CN не запустился. {{detail}}",
-      "cnDesktopUnsupported": "Для смены аккаунта Qoder CN в этой системе используйте CLI.",
-      "clientInvalid": "Недопустимый тип клиента. Выберите цель переключения заново.",
-      "nativeTokenMissing": "У этого аккаунта нет записываемых учётных данных для входа. Повторно авторизуйте или импортируйте его.",
-      "nativeWriteVerifyFailed": "Проверка записанных учётных данных не удалась, предпринята попытка отката к исходному состоянию. Закройте клиент и повторите попытку.",
-      "nativeKeyUnreadable": "Не удалось прочитать локальный ключ учётных данных. Убедитесь, что Cockpit и Qoder работают под одной учётной записью системы.",
-      "nativeImportInvalid": "В импортированных учётных данных нет сведений об аккаунте, поэтому определить его невозможно.",
-      "nativeImportFailed": "Не удалось импортировать локальные данные входа Qoder. Сначала войдите в клиенте и повторите попытку.",
-      "nativeProcessProbeFailed": "Не удалось определить состояние процесса Qoder. Повторите попытку позже.",
-      "regionUnsupported": "Не удалось определить региональную сборку аккаунта. Повторно авторизуйте его.",
-      "clientRunning": "Закройте {{client}} перед сменой аккаунта."
-    },
-    "title": "Управление аккаунтами Qoder",
-    "comingSoon": {
-      "title": "Мульти-инстанс скоро",
-      "desc": "Запускайте несколько экземпляров Qoder.app с разными аккаунтами одновременно."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Несколько экземпляров Qoder поддерживаются только на macOS, Windows и Linux."
-      }
-    },
-    "oauth": {
-      "hint": "Завершите вход на открытой странице браузера: если страница входа не открылась автоматически, нажмите «Скопировать ссылку для входа», скопируйте ссылку и вставьте её в браузер, чтобы завершить вход.",
-      "copyLoginUrl": "Скопировать ссылку для входа"
-    },
     "usageOverview": {
-      "enterpriseManaged": "Управляет организация",
-      "title": "Обзор использования",
-      "viewDetails": "Подробнее",
       "includedCredits": "Кредиты в рамках тарифа",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "Обновите тариф, чтобы увеличить месячный лимит",
-      "upgradeAction": "Обновить"
-    },
-    "flowNotice": {
-      "title": "Руководство по аккаунту Qoder (нажмите, чтобы развернуть или свернуть)",
-      "desc": "Поддерживает официальный вход через OAuth (callback), локальный импорт, импорт JSON, инъекцию переключения аккаунта, привязку нескольких инстансов и обзор квоты. Поток входа использует реальные данные, сохраненные клиентом Qoder.",
-      "permission": "Cockpit читает кэш входа, тарифа, расхода и идентификаторов устройства Qoder IDE. При переключении данные записываются в выбранный профиль с защитой ОС.",
-      "network": "Для авторизации используется страница входа Qoder. Cockpit отправляет параметры авторизации, применимые идентификаторы устройства и токены сервису Qoder текущего сеанса для проверки и продления входа и запроса расхода."
-    },
-    "addModal": {
-      "title": "Добавить аккаунт Qoder"
-    },
-    "import": {
-      "localDesc": "Читает текущее состояние входа из локального клиента Qoder, включая данные пользователя, тариф и использование кредитов.",
-      "localFailed": "Локальный импорт не выполнен: {{error}}",
-      "localSuccess": "Аккаунт импортирован из локального Qoder."
-    },
-    "empty": {
-      "desc": "Нажмите «Добавить аккаунт», чтобы использовать вход, локальный импорт или импорт JSON."
-    },
-    "region": {
-      "cn": "Qoder CN · Китай",
-      "global": "Qoder · Международный"
-    },
-    "clientTarget": {
-      "importSource": "Источник локального импорта",
-      "initializeHint": "Откройте выбранный клиент, завершите настройку и повторите попытку.",
-      "label": "Цель переключения / локального импорта",
-      "ariaLabel": "Клиент Qoder",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "Аккаунт переключён. Откройте целевой клиент заново.",
-      "windowsOnly": " (только Windows)",
-      "desktopSwitchSuccess": "Аккаунт переключён. {{client}} перезапущен.",
-      "relaunchFailed": "Аккаунт переключён, но {{client}} не удалось запустить автоматически. Откройте его вручную."
-    },
-    "cn": {
-      "nativeOnly": "Для аккаунтов Qoder CN выберите Desktop или CLI.",
-      "ideUnavailable": "Для аккаунтов Qoder CN выберите Desktop или CLI. Адаптер IDE здесь предназначен только для международной версии.",
-      "instancesUnsupported": "Qoder CN Desktop и CLI поддерживают переключение аккаунта клиента по умолчанию. Мультиэкземплярность приложения пока не поддерживается.",
-      "flowNoticeDesc": "Доступны официальный вход, локальный импорт из приложения или CLI, импорт JSON и проверка квоты. Можно сменить аккаунт или сменить его и запустить выбранный клиент.",
-      "flowNoticePermission": "Локальный импорт читает данные входа из приложения или CLI. Смена аккаунта обновляет только локальный сеанс выбранного клиента Qoder CN.",
-      "flowNoticeNetwork": "Сетевой доступ: официальный вход обращается к сервисам Qoder CN для завершения callback; запросы квоты получают данные об использовании через API Qoder CN. Локальные ключи и учётные данные не загружаются.",
-      "flowNoticeTitle": "Руководство по аккаунту Qoder CN (нажмите, чтобы развернуть или свернуть)",
-      "oauthHint": "Нажмите кнопку ниже, чтобы завершить OAuth-авторизацию аккаунта Qoder CN в браузере.",
-      "importJsonHint": "Импортируйте файл Qoder CN JSON, экспортированный из этого инструмента.",
-      "importLocalDesc": "Читает текущее состояние входа из локального клиента Qoder CN, включая данные пользователя, тариф и использование кредитов.",
-      "importLocalSuccess": "Аккаунт импортирован из локального Qoder CN."
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "Управление аккаунтами Trae",
-    "empty": {
-      "description": "Нажмите «Добавить аккаунт», чтобы начать управлять аккаунтами Trae, или импортируйте их из локальных данных Trae либо из JSON-файла.",
-      "descriptionWithPlatform": "Нажмите «Добавить аккаунт», чтобы управлять аккаунтами {{platform}}, либо импортируйте локальные данные {{platform}} или JSON-файл."
-    },
-    "addModal": {
-      "title": "Добавить аккаунт Trae",
-      "titleWithPlatform": "Добавить аккаунт {{platform}}"
-    },
-    "oauth": {
-      "desc": "Нажмите кнопку ниже и завершите авторизацию Trae OAuth в браузере.",
-      "descWithPlatform": "Нажмите кнопку ниже и завершите OAuth-авторизацию {{platform}} в браузере."
-    },
-    "import": {
-      "localDesc": "Импортирует текущий авторизованный аккаунт, информацию о плане и кэшированные данные квоты из локального каталога конфигурации Trae.",
-      "jsonTab": "JSON-файл",
-      "localDescWithPlatform": "Импортирует текущий вошедший аккаунт, сведения о плане и кэшированные данные квоты из локального каталога настроек {{platform}}."
-    },
     "quota": {
       "usedOfTotal": "Использовано $ {{used}} из $ {{total}}",
-      "usageUnknown": "Использование: --",
-      "resetAt": "Сброс: {{date}}",
-      "resetUnknown": "Время сброса неизвестно",
-      "statusUnknown": "Статус: неизвестно",
-      "statusNormal": "Статус: нормально",
-      "statusSynced": "Статус: синхр.",
-      "statusSyncedPending": "Статус: синхр., остаток уточн.",
-      "fastAvailable": "Быстрые: {{times}}",
-      "fastTimes": "{{count}}",
-      "fastUnlimited": "Безлимит",
-      "fastPerMonth": "Быстрые/мес: {{count}}",
-      "fastChannelPerMonth": "Экспресс: {{count}}/мес",
-      "fastChannelStatus": "Экспресс: {{status}}",
-      "freeRemainingUnknown": "Free ост.: --",
-      "timesRemainingUnknown": "Ост.: --",
-      "soloParallel": "Пакет: Solo ×{{count}}",
-      "statusExhaustedFree": "Статус: лимит использования исчерпан, рекомендуем повысить тариф",
-      "statusExhaustedPro": "Статус: лимит использования исчерпан, повысьте тариф или включите оплату по факту",
-      "bonusUsed": "Бонус: +{{amount}}",
-      "bonusIncluded": "Бонус: включен",
-      "bonusEmpty": "Бонус: --",
-      "packageConsuming": "Пакет использования: расходуется",
-      "packageAvailable": "Пакет использования: доступен",
-      "packageEmpty": "Пакет использования: --",
-      "payAsYouGoConsuming": "Оплата по факту: расходуется",
-      "payAsYouGoEnabled": "Оплата по факту: включена",
-      "payAsYouGoEmpty": "Оплата по факту: --",
-      "payAsYouGoLabel": "Использование по требованию",
-      "creditsMember": "Кредиты подписки",
-      "creditsBonus": "Бонусные кредиты"
-    },
-    "flowNotice": {
-      "title": "Руководство по аккаунту Trae (нажмите, чтобы развернуть или свернуть)",
-      "desc": "Поддерживает официальный вход через OAuth, локальный импорт, импорт JSON и переключение аккаунта через локальную инъекцию. При переключении данные записываются по реальным правилам хранения клиента Trae.",
-      "permission": "Область разрешений: читает и записывает поля, связанные со входом, в локальном Trae storage.json для импорта аккаунта, инъекции переключения аккаунта и отображения плана. Все данные обрабатываются только локально на вашем устройстве.",
-      "network": "Сетевой диапазон: вход OAuth, обновление токена и запросы плана вызывают официальные API Trae. Локальные файлы аккаунтов и сырое содержимое хранилища не загружаются в сторонние сервисы.",
-      "titleWithPlatform": "Руководство по аккаунтам {{platform}} (нажмите, чтобы раскрыть/свернуть)",
-      "descWithPlatform": "Поддерживаются официальный OAuth {{platform}}, локальный импорт, импорт JSON и локальное переключение аккаунта через запись данных. Переключение выполняет запись по реальным правилам клиента {{platform}}.",
-      "permissionWithPlatform": "Область разрешений: чтение и запись полей входа в локальном storage.json {{platform}} для импорта аккаунта, переключения и отображения плана. Все данные обрабатываются локально.",
-      "networkGlobal": "Сеть: OAuth-вход {{platform}}, обновление токенов и запросы плана обращаются к официальным API trae.ai / traeapi.us. Локальные файлы аккаунтов и сырые данные не загружаются в сторонние сервисы.",
-      "networkCn": "Сеть: OAuth-вход {{platform}}, обновление токенов и запросы плана обращаются к официальным API trae.cn / trae.com.cn. Локальные файлы аккаунтов и сырые данные не загружаются в сторонние сервисы."
-    },
-    "token": {
-      "jsonOnlyDesc": "Вставьте полный JSON аккаунта Trae CN. Сырой token не поддерживается.",
-      "jsonOnlyPlaceholder": "Полный Trae CN JSON..."
-    },
-    "checkin": {
-      "modalTitle": "Ежедневный чек-ин",
-      "durationMs": "{{ms}} мс",
-      "durationSeconds": "{{seconds}} с",
-      "durationTitle": "Общее время check-in",
-      "logSuccess": "Успешно ({{done}}/{{total}})",
-      "logPartial": "Частично ({{done}}/{{total}})",
-      "logIncomplete": "Не завершено",
-      "detailSuccess": "Check-in выполнен",
-      "detailAlreadyClaimed": "Уже получено сегодня",
-      "detailError": "Ошибка check-in"
+      "payAsYouGoLabel": "Использование по требованию"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "Запустить {{app}}",
-    "launchDesktop": "Запустить настольное приложение",
-    "recheck": "Проверить ещё раз",
-    "checking": "Проверка наличия CodeBuddy CLI…",
-    "rememberDirectory": "Последняя рабочая папка сохраняется для этой учётной записи.",
-    "installGuide": "Официальное руководство по установке",
-    "launch": "Запустить CLI",
-    "terminalOpened": "Команда отправлена. Проверьте вывод CLI в терминале.",
-    "account": "Учётная запись",
-    "selectAccount": "Выберите учётную запись",
-    "chooseDirectory": "Выбрать папку",
-    "homeDirectory": "Домашняя папка",
-    "instances": "Экземпляры CLI",
-    "newInstance": "Новый экземпляр",
-    "editInstance": "Изменить экземпляр",
-    "noInstances": "Сохранённых экземпляров нет.",
-    "removeConfirmation": "Удалить этот экземпляр? Настройки и история CLI останутся на диске.",
     "errors": {
       "cliCheckFailed": "Не удалось проверить наличие CodeBuddy CLI.",
       "accountMissing": "Сохранённая учётная запись не найдена.",
@@ -7535,154 +6756,18 @@
       "terminalUnsupported": "Выберите поддерживаемый терминал в общих настройках. В macOS доступны Terminal, iTerm2 и Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "Управление аккаунтами CodeBuddy CN",
-    "noAccounts": "Нет аккаунтов CodeBuddy CN",
-    "addAccount": "Добавить аккаунт CodeBuddy CN",
-    "search": "Поиск аккаунтов CodeBuddy CN...",
-    "oauthDesc": "Нажмите кнопку ниже, чтобы открыть страницу авторизации CodeBuddy CN в браузере.",
-    "tokenDesc": "Вставьте токен доступа CodeBuddy CN:",
-    "flowNotice": {
-      "title": "Информация об управлении аккаунтами CodeBuddy CN (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Переключение аккаунтов требует чтения локального хранилища аутентификации CodeBuddy CN и вызова системных сервисов учетных данных для расшифровки и повторного шифрования. Данные обрабатываются только локально.",
-      "permission": "Область доступа: чтение базы аутентификации CodeBuddy CN (state.vscdb), вызов системных возможностей хранения учетных данных (macOS Keychain / Windows DPAPI / Linux Secret Service) для расшифровки и обратной записи.",
-      "network": "Сетевой доступ: вход по OAuth и обновление токена требуют запросов к codebuddy.cn / copilot.tencent.com; запросы квоты обращаются к billing API. Никакие локальные ключи или учетные данные не загружаются."
-    },
-    "import": {
-      "localDesc": "Импортируйте данные аккаунта из локального клиента CodeBuddy CN или из JSON-файла.",
-      "localClient": "Импорт из локального CodeBuddy CN"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Мультиэкземпляр CodeBuddy CN поддерживается только в macOS, Windows и Linux."
-      }
-    },
-    "syncFailed": "Ошибка синхронизации: {{error}}",
-    "syncSuccess": "{{count}} аккаунт(ов) синхронизировано с WorkBuddy",
-    "syncToWorkbuddy": "Синхронизировать с WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "Поиск аккаунтов WorkBuddy AI",
-    "noAccounts": "Нет аккаунтов WorkBuddy AI",
-    "addAccount": "Добавить аккаунт WorkBuddy AI",
-    "oauthDesc": "Откройте страницу входа в WorkBuddy AI в браузере.",
-    "tokenDesc": "Вставьте токен доступа WorkBuddy AI или экспортированный JSON.",
-    "importDesc": "Импортируйте из приложения на устройстве или из файла JSON.",
-    "importClient": "Импорт из WorkBuddy AI",
-    "flowNotice": {
-      "title": "Об аккаунтах WorkBuddy AI",
-      "desc": "При смене аккаунта обновляется локальный файл входа и запускается международная версия.",
-      "permission": "Импорт и смена аккаунта используют файл входа международной версии. Существующие зашифрованные поля обрабатывает официальное приложение.",
-      "network": "Авторизация, обновление токена и проверка кредитов обращаются к WorkBuddy AI. Файл входа и данные шифрования остаются на устройстве."
-    },
-    "oauthFeature": {
-      "title": "Вход в WorkBuddy AI",
-      "signIn": "Войдите в WorkBuddy AI через браузер.",
-      "switch": "После авторизации аккаунт международной версии можно сменить из списка.",
-      "credits": "Остаток кредитов показан в карточке аккаунта."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "Этот путь указывает на среду выполнения Node ({{path}}). Выберите WorkBuddy.exe.",
       "keyProcessFailed": "Не удалось прочитать официальный ключ WorkBuddy. Данные входа сохранены. Проверьте путь к клиенту ({{path}}) в настройках, затем проверьте наличие обновлений."
     },
-    "desktopEdition": "WorkBuddy (версия для Китая)",
     "credits": {
-      "planBase": "Базовые баллы тарифа",
-      "planBonus": "Бонусы тарифа",
-      "benefit": "Награды платформы",
-      "addon": "Купленные баллы",
-      "total": "Всего баллов осталось",
-      "details": "Сведения о баллах",
-      "usedOf": "Использовано {{used}}/{{total}}",
-      "remainingPercent": "Осталось {{percent}}%",
-      "nearestExpiry": "Ближайшее истечение {{time}}",
-      "nextRefresh": "Следующее обновление {{time}}",
-      "expiring": "Часть баллов скоро сгорит",
-      "valid": "Действуют",
-      "expired": "Истекли",
-      "expiresAt": "Действует до {{time}}",
-      "expiryHours": "Истекает в течение 24 ч",
-      "expiryDays": "Истекает в течение 3 дней",
-      "empty": "Нет записей",
-      "loadFailed": "Не удалось загрузить ({{error}})",
-      "overview": "Обзор",
-      "remaining": "Осталось {{amount}}",
-      "loadMore": "Загрузить ещё",
-      "usage": "История расхода",
-      "requestAndTime": "Запрос и время",
-      "creditUsed": "Потрачено баллов",
-      "model": "Модель",
-      "recentUsage": "Последние 5 записей",
-      "viewMore": "Смотреть ещё",
-      "expiringHintTitle": "Показать детали скоро истекающих кредитов",
-      "expiringSoon": "{{amount}} за 24 ч",
-      "expiringSoonTitle": "Кредиты, истекающие в течение 24 часов",
-      "expiringSoonSummary": "Итого {{amount}} · {{packageCount}} пакетов"
+      "total": "Всего баллов осталось"
     },
-    "title": "Управление аккаунтами WorkBuddy",
-    "noAccounts": "Нет аккаунтов WorkBuddy",
-    "addAccount": "Добавить аккаунт WorkBuddy",
-    "flowNotice": {
-      "title": "Информация об управлении аккаунтами WorkBuddy (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Переключение аккаунта записывает локальный файл входа по актуальной структуре официального клиента WorkBuddy; локальный импорт читает тот же файл. Данные обрабатываются только локально.",
-      "permission": "Область доступа: чтение и запись файла входа WorkBuddy (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) для локального импорта и переключения аккаунтов; устаревший state.vscdb больше не читается и не изменяется.",
-      "network": "Вход через OAuth и обновление токена обращаются к WorkBuddy. Баланс и сведения о баллах запрашиваются у службы биллинга с токеном аккаунта. Файлы входа и системные ключи остаются на устройстве. Проверки также отправляют выбранную модель и тестовое сообщение службе диалогов WorkBuddy и её адресу сессии, затем читают ответ."
-    },
-    "nickname": "Псевдоним",
-    "enterprise": "Корпоративный",
-    "usage": "Статус использования",
-    "creditsBalance": "Баланс кредитов",
-    "usageNormal": "В норме",
-    "usageAbnormal": "Аномально",
-    "usageViewDetail": "Подробнее",
-    "usageDetailTitle": "Подробности статуса использования",
-    "oauthWaiting": "Ожидание авторизации...",
-    "oauthDesc": "Нажмите кнопку ниже, чтобы открыть страницу авторизации WorkBuddy в браузере.",
-    "oauthDescWebview": "Нажмите кнопку ниже, чтобы открыть страницу авторизации WorkBuddy во встроенном WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Только вход в IDE",
-        "item1": "Добавьте аккаунт после завершения OAuth в браузере, затем используйте его для переключения в IDE.",
-        "item2": "После авторизации баланс баллов запрашивается автоматически.",
-        "item3": "На карточке аккаунта виден баланс. В деталях можно посмотреть начисления и сроки их действия."
-      }
-    },
-    "oauthWebviewTab": "OAuth в WebView",
-    "oauthOpenWebview": "Открыть в WebView",
-    "oauthOpenWebviewIncognito": "Открыть в WebView инкогнито",
-    "oauthOpenWebviewFailed": "Не удалось открыть WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Открыть в браузере (резервный вариант)",
-    "oauthOpenBrowserFailed": "Не удалось открыть браузер: {{error}}",
-    "oauthWebviewProgressHint": "В верхней части WebView отображается горизонтальная шкала шагов, чтобы легче было найти зависший этап.",
-    "oauthFlow": {
-      "prepare": "Подготовить ссылку OAuth",
-      "authorize": "Открыть ссылку авторизации и подтвердить",
-      "bind": "Опросить результат авторизации и привязать аккаунт",
-      "retryPrepare": "Сгенерировать ссылку OAuth заново",
-      "retryAuthorize": "Повторно запросить ссылку авторизации",
-      "retryBind": "Повторить опрос авторизации",
-      "error": "Ошибка потока: {{error}}"
-    },
-    "tokenDesc": "Вставьте токен доступа WorkBuddy:",
-    "jsonDesc": "Выберите JSON-файл с аккаунтами WorkBuddy:",
-    "import": {
-      "localDesc": "Импортируйте данные аккаунта из локального клиента WorkBuddy или из JSON-файла.",
-      "localClient": "Импорт из локального WorkBuddy"
-    },
-    "search": "Поиск аккаунтов WorkBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Не удалось обновить квоту",
-      "sectionTitle": "Запрос квоты",
-      "empty": "Привязанной информации о запросе квоты пока нет",
       "packageUnknown": "Неизвестный пакет",
-      "quotaLabel": "Оставшаяся квота",
       "updatedAt": "Последний запрос: {{time}}",
-      "cycleRange": "Цикл: {{start}} - {{end}}",
-      "cycleUnknown": "Информация о цикле недоступна",
       "expireAt": "Истекает: {{time}}",
-      "expireUnknown": "Срок действия: Н/Д",
       "packageTitle": {
         "base": "Базовый пакет опыта",
         "activity": "Подарочный пакет активности"
@@ -7691,154 +6776,11 @@
     "extraCredit": {
       "title": "Пакет кредитов"
     },
-    "oauthUrlInputPlaceholder": "Вы можете вручную ввести URL авторизации",
-    "oauthInvalidUrl": "Недопустимый URL авторизации. Введите полный URL.",
-    "oauthGotoWebview": "Перейти в открытом WebView по введенному URL",
-    "oauthGotoWebviewSuccess": "В WebView отправлен запрос на переход по введенному URL.",
-    "oauthGotoWebviewFailed": "Не удалось выполнить переход в WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Введите URL для перехода в этом WebView",
-    "oauthWebviewInlineGo": "Перейти",
-    "oauthSuccessClosePrompt": "Аккаунт успешно добавлен. Закрыть этот WebView сейчас?\nВыберите \"Закрыть WebView\", чтобы закрыть сейчас, или \"Позже\", чтобы оставить его открытым.",
-    "oauthSuccessCloseTitle": "Аккаунт добавлен",
-    "oauthSuccessCloseNowLabel": "Закрыть WebView",
-    "oauthSuccessCloseLaterLabel": "Позже",
-    "oauthSuccessCloseNowStatus": "✅ Аккаунт добавлен. Закрываем окно...",
-    "oauthSuccessCloseLaterStatus": "✅ Аккаунт добавлен. Этот WebView останется открытым.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Подготовить ссылку OAuth",
-        "authorize": "2 Открыть ссылку авторизации и подтвердить",
-        "bind": "3 Опросить результат авторизации и привязать аккаунт",
-        "complete": "5 Готово (закройте вручную)"
-      },
-      "status": {
-        "loginConfirm": "Пожалуйста, завершите вход и авторизацию на этой странице."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Мультиэкземпляр WorkBuddy поддерживается только в macOS, Windows и Linux."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
-    "checkin": {
-      "title": "Ежедневный check-in",
-      "modalTitle": "Ежедневный check-in",
-      "status": "Статус check-in",
-      "checkedIn": "Отмечено",
-      "notCheckedIn": "Не отмечено",
-      "button": "Отметиться",
-      "button.loading": "Выполняется check-in...",
-      "done": "Готово",
-      "success": "Check-in выполнен! Серия {{days}} дней",
-      "failure": "Не удалось отметиться: {{message}}",
-      "failure.network": "Ошибка сети, попробуйте позже",
-      "lastCheckin": "Последний check-in: {{time}}",
-      "streak": "Серия {{days}} дней",
-      "reward": "Награда: {{reward}}",
-      "refreshStatus": "Обновить",
-      "checkAll": "Отметить все",
-      "noAccounts": "Нет аккаунтов",
-      "querying": "Загрузка...",
-      "streakDays": "{{days}} дней",
-      "streakRewardCountdown": "До бонусной награды осталось {{days}} дней",
-      "streakRewardToday": "Бонусная награда доступна сегодня!",
-      "recentDates": "Недавние: ",
-      "claimed": "Получено",
-      "queryFailed": "Сбой запроса",
-      "retry": "Повтор",
-      "inactive": "Недоступно",
-      "inactiveHint": "Чек-ин недоступен для этого аккаунта",
-      "autoCheckinSettings": "Настройки автоматической отметки",
-      "autoCheckinLabel": "Авто-отметка",
-      "autoCheckinOff": "Авто-отметка выключена",
-      "autoCheckinEnabledHint": "Авто-отметка включена: случайная отметка между {{start}} и {{end}}",
-      "autoCheckinDisabledHint": "Авто-отметка отключена",
-      "enableAutoCheckin": "Включить авто-отметку",
-      "enableAutoCheckinDesc": "Ежедневно выполняет случайную отметку в указанном временном интервале",
-      "randomTimeRange": "Случайный интервал времени отметки",
-      "startTime": "Время начала",
-      "endTime": "Время окончания",
-      "timeRangeHint": "Ежедневно выбирает случайное время в этом интервале для выполнения фоновой отметки.",
-      "errors": "Ошибки",
-      "totalCredits": "{{credits}} кредитов",
-      "timeRangeError": "Время начала не может быть позже времени окончания"
-    },
-    "modelProbe": {
-      "results": "Результаты проверки",
-      "reply": "Ответ модели",
-      "backToSetup": "Вернуться к настройке",
-      "catalogUnavailable": "Не удалось загрузить модели.",
-      "scopeAll": "Все ({{count}})",
-      "scopeSelected": "Выбрано ({{count}})",
-      "scopeCurrent": "Текущий аккаунт",
-      "title": "Проверка модели",
-      "hint": "Отправляет короткое сообщение и читает ответ. Расходует небольшую часть квоты. Тестовый диалог по умолчанию удаляется.",
-      "account": "Аккаунт",
-      "model": "Модель",
-      "catalog": "Выбрать модель",
-      "modelPlaceholder": "Введите ID модели",
-      "catalog_loading": "Загрузка моделей…",
-      "catalog_loaded": "Выберите модель или введите её ID.",
-      "catalog_error": "Не удалось загрузить модели. Введите ID для повторной попытки.",
-      "keep": "Сохранить диалог",
-      "run": "Начать проверку",
-      "running": "Проверка…",
-      "failed": "Ошибка проверки",
-      "status_available": "Доступна",
-      "status_rate_limited": "Ограничена",
-      "status_error": "Ошибка запроса",
-      "status_unknown": "Не подтверждено",
-      "deleted": "Тестовый диалог удалён",
-      "retained": "Тестовый диалог сохранён",
-      "cleanupFailed": "Не удалось удалить диалог. Его можно удалить вручную позже.",
-      "protocolFailure": "Проверка протокола не завершена. Повторите попытку или проверьте авторизацию.",
-      "open": "Проверить модели"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} снова доступна с {{time}}",
-      "until": "{{model}} ограничена при последней проверке, сброс {{time}}",
-      "unavailable": "{{model}} ограничена при последней проверке",
-      "failed": "Последняя проверка {{model}} не удалась",
-      "logUntil": "{{model}} ограничен по логам клиента, сброс {{time}}",
-      "logUnknownUntil": "Лимит обнаружен в логах клиента, сброс {{time}}",
-      "logHits": "Совпадений в логах: {{count}}"
-    },
-    "exposeToCodex": {
-      "title": "Подключается через шлюз Native Rust без копирования токена WorkBuddy",
-      "textOnlyTitle": "Прежний режим Native ACP поддерживает только обычный текст. Для чтения и записи файлов и выполнения команд используйте мост инструментов Codex.",
-      "textOnlyAction": "Подключить к Codex (только текст)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "Этим ключом управляет нативный мост инструментов WorkBuddy. Чтобы изменить его, отзовите конфигурацию и создайте новую.",
-      "nativeRequired": "Сначала создайте и включите службу Native Rust на странице службы API. Режим не переключается автоматически.",
-      "enterpriseUnsupported": "Первая версия пока не обеспечивает строгую привязку к корпоративному арендатору. Поддерживаются только личные учётные записи WorkBuddy.",
-      "revokedFilesPreserved": "Выделенный Key отозван. Файлы конфигурации изменены или не могут быть безопасно удалены, поэтому все изменённые файлы и данные сеансов сохранены. Проверьте файлы и повторите восстановление.",
-      "notOwned": "Подтверждение владения конфигурацией не соответствует выделенному Key. Ни один Key не изменён. Проверьте маркер владельца в каталоге конфигурации.",
-      "profileChanged": "Эта отдельная конфигурация изменена. Программа не перезапишет ваши изменения.",
-      "selectionChanged": "Модель или уровень рассуждений больше недоступны. Загрузите каталог заново и повторите выбор.",
-      "sourceUnavailable": "Эта исходная учётная запись WorkBuddy недоступна. Проверьте состояние входа. Другие учётные записи использоваться не будут.",
-      "operationFailed": "Операция не выполнена. Убедитесь, что WorkBuddy CLI установлен, а учётная запись действительна, затем загрузите каталог заново.",
-      "title": "WorkBuddy → Codex — нативный мост инструментов",
-      "scope": "Создаёт выделенный локальный Key с привязкой к одной учётной записи и отдельный CODEX_HOME. Codex самостоятельно выполняет инструменты. Токен WorkBuddy не записывается в конфигурацию Codex; вход по умолчанию и основной Key службы API не изменяются.",
-      "account": "Исходная учётная запись WorkBuddy",
-      "noSourceSelected": "Нет доступной исходной учётной записи; созданными конфигурациями по-прежнему можно управлять",
-      "model": "Актуальные модели CLI",
-      "readCatalog": "Загрузите актуальный каталог",
-      "effort": "Уровень рассуждений",
-      "metadataOnly": "Загрузка каталога только инициализирует CLI и не отправляет запросы модели. Перед созданием модель и уровень рассуждений проверяются повторно. Если исходная учётная запись станет недействительной, возвращается ошибка без перехода на другую учётную запись. Поддерживается только HTTP Responses. В отдельной конфигурации отключён поиск в интернете (web_search); изображения, другие размещённые инструменты, compact и WebSocket не поддерживаются.",
-      "refreshCatalog": "Загрузить каталог заново",
-      "managedProfile": "Созданная отдельная конфигурация",
-      "profileSource": "Исходная учётная запись: ",
-      "profileSourceMissing": "Исходная учётная запись удалена. Вы по-прежнему можете отозвать выделенный Key и восстановить отдельную конфигурацию.",
-      "profileSourceUnavailable": "Исходная учётная запись сейчас недоступна. Отзыв и восстановление не требуют входа в неё.",
-      "launchHelp": "В терминале перейдите в каталог проекта и выполните команду ниже. Эта конфигурация используется только для данного запуска Codex.",
-      "retryRestore": "Повторить восстановление (Key отозван)",
-      "restore": "Отозвать выделенный Key и восстановить эту конфигурацию",
-      "create": "Создать выделенный Key и отдельную конфигурацию",
-      "open": "Мост инструментов Codex"
+      "managedKeyRotation": "Этим ключом управляет нативный мост инструментов WorkBuddy. Чтобы изменить его, отзовите конфигурацию и создайте новую."
     }
   },
   "minimaxCode": {
@@ -7848,214 +6790,13 @@
       "credentialsChanged": "Данные для входа в MiniMax Code изменились. Повторите попытку.",
       "missingAccessToken": "MiniMax Code не вернул токен доступа при обновлении."
     },
-    "title": "Управление аккаунтами MiniMax Code",
-    "noAccounts": "Нет аккаунтов MiniMax Code",
-    "addAccount": "Добавить аккаунт MiniMax Code",
-    "flowNotice": {
-      "title": "Информация об управлении аккаунтами MiniMax Code (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Управление локальным входом и сменой аккаунтов MiniMax Code.",
-      "permission": "Чтение и запись официальных файлов входа. Каждый экземпляр MiniMax Code использует отдельную папку данных.",
-      "network": "Запросы авторизации, профиля, тарифа и кредитов отправляются только в официальные API MiniMax. Локальные файлы входа не загружаются."
-    },
-    "nickname": "Псевдоним",
-    "enterprise": "Корпоративный",
-    "usage": "Статус использования",
-    "creditsBalance": "Баланс кредитов",
-    "usageNormal": "В норме",
-    "usageAbnormal": "Аномально",
-    "usageViewDetail": "Подробнее",
-    "usageDetailTitle": "Подробности статуса использования",
-    "oauthWaiting": "Ожидание авторизации...",
-    "oauthDesc": "Нажмите кнопку ниже, чтобы открыть страницу авторизации MiniMax Code в браузере.",
-    "oauthDescWebview": "Нажмите кнопку ниже, чтобы открыть страницу авторизации MiniMax Code во встроенном WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Только вход в IDE",
-        "item1": "Добавьте аккаунт после завершения OAuth в браузере, затем используйте его для переключения в IDE.",
-        "item2": "Баланс кредитов",
-        "item3": "Купленные кредиты · Подарочные кредиты"
-      }
-    },
-    "oauthWebviewTab": "OAuth в WebView",
-    "oauthOpenWebview": "Открыть в WebView",
-    "oauthOpenWebviewIncognito": "Открыть в WebView инкогнито",
-    "oauthOpenWebviewFailed": "Не удалось открыть WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Открыть в браузере (резервный вариант)",
-    "oauthOpenBrowserFailed": "Не удалось открыть браузер: {{error}}",
-    "oauthWebviewProgressHint": "В верхней части WebView отображается горизонтальная шкала шагов, чтобы легче было найти зависший этап.",
-    "oauthFlow": {
-      "prepare": "Подготовить ссылку OAuth",
-      "authorize": "Открыть ссылку авторизации и подтвердить",
-      "bind": "Опросить результат авторизации и привязать аккаунт",
-      "retryPrepare": "Сгенерировать ссылку OAuth заново",
-      "retryAuthorize": "Повторно запросить ссылку авторизации",
-      "retryBind": "Повторить опрос авторизации",
-      "error": "Ошибка потока: {{error}}"
-    },
-    "tokenDesc": "Вставьте токен доступа MiniMax Code:",
-    "jsonDesc": "Выберите JSON-файл с аккаунтами MiniMax Code:",
-    "import": {
-      "localDesc": "Импортируйте данные аккаунта из локального клиента MiniMax Code или из JSON-файла.",
-      "localClient": "Импорт из локального MiniMax Code"
-    },
-    "search": "Поиск аккаунтов MiniMax Code...",
     "quotaQuery": {
-      "failedRefreshCompact": "Не удалось обновить квоту",
-      "sectionTitle": "Запрос квоты",
-      "empty": "Привязанной информации о запросе квоты пока нет",
       "packageUnknown": "Неизвестный пакет",
-      "quotaLabel": "Оставшаяся квота",
       "updatedAt": "Последний запрос: {{time}}",
-      "cycleRange": "Цикл: {{start}} - {{end}}",
-      "cycleUnknown": "Информация о цикле недоступна",
-      "expireAt": "Истекает: {{time}}",
-      "expireUnknown": "Срок действия: Н/Д",
-      "packageTitle": {
-        "base": "Базовый пакет опыта",
-        "activity": "Подарочный пакет активности"
-      }
-    },
-    "extraCredit": {
-      "title": "Пакет кредитов"
-    },
-    "oauthUrlInputPlaceholder": "Вы можете вручную ввести URL авторизации",
-    "oauthInvalidUrl": "Недопустимый URL авторизации. Введите полный URL.",
-    "oauthGotoWebview": "Перейти в открытом WebView по введенному URL",
-    "oauthGotoWebviewSuccess": "В WebView отправлен запрос на переход по введенному URL.",
-    "oauthGotoWebviewFailed": "Не удалось выполнить переход в WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Введите URL для перехода в этом WebView",
-    "oauthWebviewInlineGo": "Перейти",
-    "oauthSuccessClosePrompt": "Аккаунт успешно добавлен. Закрыть этот WebView сейчас?\nВыберите \"Закрыть WebView\", чтобы закрыть сейчас, или \"Позже\", чтобы оставить его открытым.",
-    "oauthSuccessCloseTitle": "Аккаунт добавлен",
-    "oauthSuccessCloseNowLabel": "Закрыть WebView",
-    "oauthSuccessCloseLaterLabel": "Позже",
-    "oauthSuccessCloseNowStatus": "✅ Аккаунт добавлен. Закрываем окно...",
-    "oauthSuccessCloseLaterStatus": "✅ Аккаунт добавлен. Этот WebView останется открытым.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Подготовить ссылку OAuth",
-        "authorize": "2 Открыть ссылку авторизации и подтвердить",
-        "bind": "3 Опросить результат авторизации и привязать аккаунт",
-        "complete": "5 Готово (закройте вручную)"
-      },
-      "status": {
-        "loginConfirm": "Пожалуйста, завершите вход и авторизацию на этой странице."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Мультиэкземпляр MiniMax Code поддерживается только в macOS, Windows и Linux."
-      }
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "Нет подписки M Plan",
-      "purchased": "Купленные кредиты",
-      "gifted": "Подарочные кредиты"
-    },
-    "checkin": {
-      "title": "Ежедневный check-in",
-      "modalTitle": "Ежедневный check-in",
-      "status": "Статус check-in",
-      "checkedIn": "Отмечено",
-      "notCheckedIn": "Не отмечено",
-      "button": "Отметиться",
-      "button.loading": "Выполняется check-in...",
-      "done": "Готово",
-      "success": "Check-in выполнен! Серия {{days}} дней",
-      "failure": "Не удалось отметиться: {{message}}",
-      "failure.network": "Ошибка сети, попробуйте позже",
-      "lastCheckin": "Последний check-in: {{time}}",
-      "streak": "Серия {{days}} дней",
-      "reward": "Награда: {{reward}}",
-      "refreshStatus": "Обновить",
-      "checkAll": "Отметить все",
-      "noAccounts": "Нет аккаунтов",
-      "querying": "Загрузка...",
-      "streakDays": "{{days}} дней",
-      "streakRewardCountdown": "До бонусной награды осталось {{days}} дней",
-      "streakRewardToday": "Бонусная награда доступна сегодня!",
-      "recentDates": "Недавние: ",
-      "claimed": "Получено",
-      "queryFailed": "Сбой запроса",
-      "retry": "Повтор",
-      "inactive": "Недоступно",
-      "inactiveHint": "Чек-ин недоступен для этого аккаунта",
-      "autoCheckinSettings": "Настройки автоматической отметки",
-      "autoCheckinLabel": "Авто-отметка",
-      "autoCheckinOff": "Авто-отметка выключена",
-      "autoCheckinEnabledHint": "Авто-отметка включена: случайная отметка между {{start}} и {{end}}",
-      "autoCheckinDisabledHint": "Авто-отметка отключена",
-      "enableAutoCheckin": "Включить авто-отметку",
-      "enableAutoCheckinDesc": "Ежедневно выполняет случайную отметку в указанном временном интервале",
-      "randomTimeRange": "Случайный интервал времени отметки",
-      "startTime": "Время начала",
-      "endTime": "Время окончания",
-      "timeRangeHint": "Ежедневно выбирает случайное время в этом интервале для выполнения фоновой отметки.",
-      "timeRangeError": "Время начала не может быть позже времени окончания"
-    },
-    "placeholder": "Управление аккаунтами MiniMax Code скоро появится."
-  },
-  "zcode": {
-    "search": "Поиск аккаунтов ZCode...",
-    "flowNotice": {
-      "title": "Управление аккаунтами ZCode",
-      "desc": "Cockpit читает и перезаписывает зашифрованные локальные данные ZCode для реального переключения аккаунтов и привязки экземпляров.",
-      "permission": "Локальный доступ: ~/.zcode/v2/credentials.json и каталоги управляемых экземпляров.",
-      "network": "Сетевой доступ: API OAuth, профиля, подписки и квот. Аккаунты не отправляются в сервис Cockpit."
-    },
-    "empty": "Нет аккаунтов ZCode",
-    "addAccount": "Добавить аккаунт ZCode",
-    "oauth": {
-      "desc": "Закройте ZCode и войдите через окно авторизации Cockpit; Cockpit получит обратный вызов напрямую.",
-      "title": "OAuth ZCode",
-      "item1": "Официальный вход через Z.ai и BigModel.",
-      "item2": "Сохраняет аккаунт и обновляет тариф и квоты моделей.",
-      "item3": "Используйте аккаунты для смены клиента и привязки экземпляров.",
-      "urlPlaceholder": "URL OAuth ZCode",
-      "waiting": "Ожидание обратного вызова OAuth ZCode...",
-      "openWindow": "Открыть окно авторизации",
-      "provider": "Сервис входа",
-      "success": "Вход через OAuth ZCode выполнен"
-    },
-    "token": {
-      "desc": "Вставьте JSON аккаунта ZCode, экспортированный из Cockpit."
-    },
-    "apiKey": {
-      "tab": "Ключ API",
-      "desc": "Добавьте официальный ключ API Z.ai или BigModel. При смене аккаунта и для управляемых экземпляров он записывается в их config.json.",
-      "placeholder": "Вставьте ключ API",
-      "add": "Добавить ключ API",
-      "provider": "Сервис ключа API"
-    },
-    "import": {
-      "localDesc": "Импортируйте зашифрованные локальные данные ZCode или файл JSON.",
-      "localClient": "Импорт из локального ZCode"
-    },
-    "usageNormal": "Норма",
-    "usageAbnormal": "Ошибка",
-    "usageViewDetail": "Подробнее",
-    "usageDetailTitle": "Сведения об использовании",
-    "usage": "Использование",
-    "quota": {
-      "models": "Квота моделей",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Обновлено: {{time}}",
       "expireAt": "Истекает: {{time}}"
     },
-    "quotaQuery": {
-      "failedRefreshCompact": "Не удалось получить квоту",
-      "empty": "Нет данных о квоте",
-      "sectionTitle": "Квота"
-    },
-    "instances": {
-      "unsupported": "Несколько экземпляров ZCode доступны только в macOS, Windows и Linux."
-    },
-    "exposeToCodex": {
-      "startPlan": "Обновите данные о квоте ZCode, чтобы проверить, активен ли личный Z.ai Start Plan.",
-      "projectKey": "Подключите аккаунт BigModel API Key с помощью ключа проекта.",
-      "signIn": "Снова войдите в ZCode и повторите попытку.",
-      "title": "Подключается через шлюз Native Rust без копирования ключа API ZCode или токена OAuth в конфигурацию Codex"
+    "quota": {
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "logViewer": {
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Сервис выставления счетов Grok не вернул данные о квоте. Повторите попытку позже.",
-    "search": "Поиск аккаунтов Grok CLI...",
-    "flowNotice": {
-      "title": "Управление аккаунтами Grok CLI",
-      "desc": "По умолчанию используются отдельные GROK_HOME. При включённой синхронизации смена OAuth-аккаунта экземпляра по умолчанию записывает ~/.grok/auth.json; дополнительные экземпляры остаются изолированными.",
-      "permission": "Локальный доступ: ~/.grok/auth.json можно читать для импорта; запись выполняется только при включённой синхронизации и смене OAuth-аккаунта экземпляра по умолчанию. API-ключи не перезаписывают официальный вход.",
-      "network": "Сетевой доступ: авторизация OAuth, обновление учётных данных и запрос использования аккаунта. Учётные данные не отправляются в службы Cockpit."
-    },
-    "empty": "Аккаунтов Grok CLI пока нет",
-    "addAccount": "Добавить аккаунт Grok CLI",
-    "oauth": {
-      "desc": "Откройте страницу авторизации xAI и введите код устройства. После этого аккаунт сохранится автоматически.",
-      "title": "OAuth на устройстве Grok",
-      "item1": "Использует официальный поток устройства Grok CLI, не занимая локальный порт обратного вызова.",
-      "item2": "После авторизации сохраняет отдельный GROK_HOME и поддерживает действительность учётных данных.",
-      "item3": "Аккаунты могут переключать CLI по умолчанию или работать во взаимно изолированных экземплярах.",
-      "urlPlaceholder": "Адрес авторизации OAuth Grok",
-      "waiting": "Ожидание авторизации OAuth Grok...",
-      "openWindow": "Открыть авторизацию",
-      "success": "Вход через OAuth Grok выполнен"
-    },
-    "import": {
-      "pasteTab": "Вставить JSON",
-      "pasteDesc": "Вставьте официальный auth.json Grok CLI или полный JSON аккаунта, экспортированный этим приложением (можно импортировать снова). Учётные данные только локально.",
-      "pastePlaceholder": "Вставить JSON аккаунта Grok",
-      "pasteAction": "Импортировать JSON",
-      "localDesc": "Импорт из ~/.grok/auth.json или выберите официальный auth.json / полный JSON экспорта этого приложения.",
-      "localClient": "Импортировать из локального Grok CLI",
-      "apiKeyTab": "Ключ API",
-      "apiKeyDesc": "Вставьте ключ xAI API (официальный XAI_API_KEY / xai-…). При запуске CLI он передаётся через отдельный GROK_HOME аккаунта и не перезаписывает официальный OAuth-вход.",
-      "apiKeyPlaceholder": "вставьте xai-…",
-      "apiKeyAction": "Добавить API Key",
-      "apiMode": "Тип API",
-      "apiModeOfficial": "Официальный xAI",
-      "apiModeCustom": "Сторонний",
-      "customApiDesc": "Настройте совместимый с OpenAI Base URL, ID модели и ключ API. При запуске записывается отдельный config.toml аккаунта, а ключ передаётся только этому процессу CLI.",
-      "customApiKeyPlaceholder": "Вставьте сторонний ключ API",
-      "apiBaseUrl": "Базовый URL",
-      "apiBaseUrlPlaceholder": "Например: https://api.example.com/v1",
-      "apiModel": "ID модели",
-      "apiModelPlaceholder": "Например, grok-4.1-fast",
-      "apiFieldRequired": "Введите {{field}}",
-      "apiBaseUrlInvalid": "Введите полный URL http:// или https:// без учётных данных, параметров запроса и фрагмента"
-    },
-    "instances": {
-      "accountHomeReady": "Изолированная папка готова для {{email}}",
-      "installLaunchHint": "Выполните в терминале официальную команду ниже. После установки снова выберите «Запустить в терминале».",
-      "unsupported": "Несколько экземпляров Grok CLI поддерживаются только в macOS, Windows и Linux.",
-      "launchDialogTitle": "Запустить экземпляр",
-      "launchHint": "Скопируйте команду для ручного запуска или выполните её прямо в терминале.",
-      "runInTerminal": "Запустить в терминале",
-      "cliReady": "Обнаружен",
-      "cliMissingShort": "Не обнаружен",
-      "cliPathInvalid": "Указанный путь к Grok CLI недействителен: {{path}}",
-      "saveAndRetry": "Сохранить и повторить",
-      "installCommand": "Официальная команда установки",
-      "installHint": "Выполните указанную ниже официальную команду в терминале, а после установки нажмите «Обновить».",
-      "selectWorkingDir": "Выберите рабочую папку Grok CLI",
-      "workingDirAccountHint": "Рабочая папка привязана к этому аккаунту и будет восстановлена при следующем запуске.",
-      "launchCommandPlaceholder": "Выберите или подтвердите папку, чтобы сформировать команду запуска",
-      "reauthLaunchHint": "Срок действия аутентификации аккаунта истек. Повторная авторизация; приведенная ниже команда запуска все еще доступна."
-    },
-    "switch": {
-      "success": "Аккаунт переключён"
-    },
-    "usageNormal": "В порядке",
-    "usageAbnormal": "Есть отклонения",
-    "usageViewDetail": "Показать сведения",
-    "usageDetailTitle": "Сведения об использовании",
-    "usage": "Использование",
     "quotaQuery": {
-      "failedRefreshCompact": "Не удалось запросить квоту",
-      "empty": "Нет данных о квоте",
-      "sectionTitle": "Квота"
+      "empty": "Нет данных о квоте"
     },
     "quota": {
-      "cliUnavailable": "Нет данных CLI",
       "weekly": "Недельное использование",
       "monthly": "Расход за месяц",
       "onDemand": "Использование по запросу",
       "balance": "Баланс и кредиты",
       "included": "Включённое использование",
-      "promotional": "Промоквота",
       "frequent": "Частые задачи",
-      "occasional": "Обычные задачи",
-      "resetAt": "{{label}} сброс: {{time}}",
-      "empty": "Нет квоты",
-      "apiKeyUnsupported": "У API Key-аккаунтов нет квоты подписки"
-    },
-    "quotaAlert": {
-      "hint": "Если любой элемент квоты текущей учётной записи опустится ниже порога, будет отправлено системное уведомление, а в приложении появится действие быстрого переключения.",
-      "thresholdDesc": "Предупреждать, когда любой элемент квоты опускается ниже этого процента",
-      "items": "Элементы квоты",
-      "unknownItem": "Неизвестный элемент квоты"
+      "occasional": "Обычные задачи"
     }
   },
   "claude": {

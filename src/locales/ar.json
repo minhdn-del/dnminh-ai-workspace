@@ -21,7 +21,6 @@
     "desktopSettingsHint": "يُطبَّق التخطيط والأذونات المحلية عند تشغيل Antigravity من Cockpit Tools.",
     "desktopLanguageChinese": "الصينية المبسطة",
     "initializeTitle": "يحتاج Antigravity IDE إلى التهيئة",
-    "initializeThenSwitch": "افتح IDE مرة واحدة لتتمكّن من تبديل الحساب.",
     "initializeThenBind": "شغّل المثيل مرة واحدة لتتمكّن من ربط حساب.",
     "initializeThenUseAccount": "شغّل المثيل مرة واحدة لتتمكّن من استخدام الحساب المرتبط به.",
     "initializeAction": "شغّل مرة واحدة",
@@ -530,7 +529,6 @@
         "actions": "إجراءات",
         "plan": "الخطة",
         "addOnPromptCredits": "أرصدة الأوامر الإضافية",
-        "credits": "الأرصدة",
         "email": "البريد الإلكتروني",
         "promptCredits": "أرصدة الأوامر",
         "creditPackage": "حزمة الرصيد",
@@ -572,11 +570,7 @@
           "statusSkipped": "تم التخطي",
           "statusPending": "بانتظار الاستيراد"
         },
-        "invalidJson": "تنسيق JSON غير صالح. تحقق من الملف أو المحتوى الملصق.",
-        "empty": "بيانات الاستيراد فارغة.",
-        "sizeLimit": "يجب ألا يتجاوز الملف {{limit}} MiB.",
-        "countLimit": "يمكن استيراد {{count}} حساب كحد أقصى في المرة الواحدة.",
-        "itemFailed": "العنصر {{index}}: {{error}}"
+        "invalidJson": "تنسيق JSON غير صالح. تحقق من الملف أو المحتوى الملصق."
       },
       "externalImport": {
         "bundleInvalidJson": "حزمة الاستيراد ليست JSON صالحا",
@@ -690,13 +684,9 @@
         "title": "نظرة عامة على الحسابات"
       },
       "quota": {
-        "usageWithUnit": "الاستخدام ({{unit}})",
-        "usage": "الاستخدام",
         "noData": "لا توجد بيانات للحصة",
         "queryFailed": "فشل استعلام الحصة",
         "resetDone": "تمت إعادة الضبط",
-        "hourly": "الاقتراحات المضمنة",
-        "weekly": "رسائل الدردشة",
         "resetAt": "إعادة الضبط: {{time}}",
         "expiresAt": "ينتهي في: {{time}}",
         "unlimited": "حصة غير محدودة",
@@ -706,30 +696,21 @@
         "lastSuccessfulQuery": "آخر نجاح: {{time}}",
         "cachedNeedsReauth": "⚠️ يلزم التحقق من الويب للمتابعة (البيانات المخزنة مؤقتًا أدناه)"
       },
-      "subtitle": "مراقبة حالة الحصة لجميع الحسابات في الوقت الفعلي.",
       "time": {
         "lessThanMinute": "<1 دقيقة",
-        "relativeDays": "{{days}} يوم",
         "relativeDaysHours": "{{days}} يوم {{hours}} ساعة",
-        "relativeHours": "{{hours}} ساعة",
         "relativeHoursMinutes": "{{hours}} ساعة {{minutes}} دقيقة",
-        "relativeMinutes": "{{minutes}} دقيقة",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}} دقيقة"
       },
       "credits": {
         "availableAiCredits": "أرصدة الذكاء الاصطناعي المتاحة",
         "planEndsIn": "تتم إعادة ضبط الدورة خلال {{days}} يومًا",
-        "planEndsUnknown": "توقيت الدورة غير متاح",
         "planEndsInHours": "تتم إعادة الضبط خلال {{hours}} ساعة"
       },
       "flowNotice": {
         "alternative": "العزل عبر مثيلات متعددة: استخدم ملفات تعريف مُدارة منفصلة وسجّل الدخول مرة لكل مثيل للتبديل بسرعة بين بيئات الحسابات."
       },
       "injecting": "جارٍ الحقن...",
-      "usage": {
-        "resetLine": "تتم إعادة تعيين الحصة {{dateText}}.",
-        "resetUnknown": "إعادة تعيين الحصة بعد -"
-      },
       "updated": {
         "label": "تم التحديث قبل {{relative}}"
       },
@@ -821,13 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "إدارة الحسابات",
     "settings": "الإعدادات",
     "codex": "Codex​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "لوحة التحكم",
     "morePlatforms": "المزيد من المنصات",
     "instances": "مثيلات متعددة",
@@ -837,14 +815,6 @@
       "restart": "إعادة التشغيل",
       "installing": "جارٍ التثبيت"
     },
-    "codebuddy": "CodeBuddy​",
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "توسيع الشريط الجانبي",
     "collapseSidebar": "طي الشريط الجانبي",
     "logs": "السجلات",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "التبديل الآن",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "الرعاة",
@@ -894,7 +863,7 @@
     "groupBadge": "مجموعة",
     "groupDefault": "المنصة الافتراضية",
     "groupName": "اسم المجموعة",
-    "groupNamePlaceholder": "مثال: مجموعة CodeBuddy",
+    "groupNamePlaceholder": "مثال: مجموعة Codex",
     "groupIcon": "أيقونة المجموعة",
     "groupIconFromPlatform": "أيقونة المنصة",
     "groupIconCustom": "صورة مخصصة",
@@ -1381,10 +1350,6 @@
       "codexWslConfigDirDesc": "أدخل مجلد .codex داخل WSL. مسارات \\\\wsl.localhost\\ مدعومة.",
       "codexWslConfigDirPlaceholder": "مثال: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "تشغيل VS Code",
-      "vscodeAppPath": "مسار تطبيق VS Code",
-      "vscodeAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "vscodeAppPathPlaceholder": "المسار الافتراضي",
-      "vscodePathSelect": "اختيار",
       "vscodePathReset": "إعادة التعيين إلى الافتراضي",
       "antigravityAppPath": "مسار تطبيق {{appName}}",
       "antigravityTitle": "تشغيل Antigravity IDE",
@@ -1399,26 +1364,6 @@
       "codexOAuthAppVersion": "إصدار عميل OAuth",
       "codexOAuthAppVersionDesc": "اتركه فارغًا لاستخدام الإعداد الافتراضي البعيد {{version}}؛ القيمة المدخلة تستبدل حقل الإصدار في روابط OAuth فقط.",
       "codexOAuthAppVersionPlaceholder": "اتركه فارغًا لاستخدام {{version}}",
-      "githubCopilotSettingsTitle": "إعدادات GitHub Copilot",
-      "ghcpAutoRefresh": "تحديث حصة GitHub Copilot تلقائيا",
-      "ghcpAutoRefreshDesc": "تكرار التحديث في الخلفية",
-      "windsurfSettingsTitle": "إعدادات Devin",
-      "windsurfAutoRefresh": "تحديث تلقائي لحصة Devin",
-      "windsurfAutoRefreshDesc": "تردد التحديث التلقائي في الخلفية",
-      "windsurfAppPath": "مسار تطبيق Devin",
-      "windsurfAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "windsurfAppPathPlaceholder": "المسار الافتراضي",
-      "windsurfPathSelect": "اختيار",
-      "windsurfPathReset": "إعادة التعيين إلى الافتراضي",
-      "kiroSettingsTitle": "إعدادات كيرو",
-      "kiroAutoRefresh": "حصة التحديث التلقائي لـ Kiro",
-      "kiroAutoRefreshDesc": "تردد تحديث الخلفية",
-      "kiroAppPath": "مسار تطبيق كيرو",
-      "kiroAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "kiroAppPathPlaceholder": "المسار الافتراضي",
-      "kiroPathSelect": "يختار",
-      "kiroPathReset": "إعادة التعيين إلى الوضع الافتراضي",
-      "cursorPathReset": "إعادة تعيين الافتراضي",
       "codexLaunchOnSwitch": "تشغيل تطبيق Codex App تلقائيًا عند تبديل Codex",
       "codexLaunchOnSwitchDesc": "تشغيل أو إعادة تشغيل تطبيق Codex App تلقائيًا بعد تبديل الحساب",
       "codexAutomaticSessionRepair": "إصلاح ظهور الجلسات تلقائيًا",
@@ -1432,50 +1377,8 @@
       "opencodeAuthOverwrite": "استبدال تسجيل دخول OpenCode عند تبديل Codex",
       "opencodeAuthOverwriteDesc": "عند التعطيل، يتم تبديل Codex فقط ويحتفظ OpenCode بحالة تسجيل الدخول الحالية",
       "opencodeRestartRequiresOverwrite": "فعّل أولاً \"استبدال تسجيل دخول OpenCode عند تبديل Codex\"",
-      "codebuddySettingsTitle": "إعدادات CodeBuddy",
-      "codebuddyAutoRefresh": "التحديث التلقائي لحصة CodeBuddy",
-      "codebuddyAutoRefreshDesc": "فاصل التحديث التلقائي في الخلفية",
-      "codebuddyShareSessionsOnSwitch": "مشاركة الجلسات المحلية عند التبديل",
-      "codebuddyShareSessionsOnSwitchDesc": "يدمج الجلسات المحلية وحالة الاستعادة بين حسابات CodeBuddy على هذا الجهاز. تتم قراءة محتوى الجلسات وكتابته محليًا فقط ولا يتم رفعه.",
-      "workbuddyShareSessionsOnSwitch": "مشاركة الجلسات المحلية عند التبديل",
-      "workbuddyShareSessionsOnSwitchDesc": "يدمج الجلسات المحلية وحالة الاستعادة بين حسابات WorkBuddy على هذا الجهاز. تتم قراءة محتوى الجلسات وكتابته محليًا فقط ولا يتم رفعه.",
-      "workbuddyAiSettingsTitle": "إعدادات WorkBuddy AI",
-      "workbuddyAiShareSessionsOnSwitch": "مشاركة المحادثات المحلية عند تبديل الحساب",
-      "workbuddyAiShareSessionsOnSwitchDesc": "يحدّث قاعدة بيانات محادثات WorkBuddy AI وحالة تثبيتها على هذا الجهاز. لا يُرفع محتوى المحادثات.",
-      "codebuddyAppPath": "مسار تشغيل CodeBuddy",
-      "codebuddyAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "codebuddyAppPathPlaceholder": "المسار الافتراضي",
-      "codebuddyPathSelect": "اختيار",
-      "codebuddyPathReset": "إعادة إلى الافتراضي",
-      "qoderPathReset": "إعادة إلى الافتراضي",
-      "traeAutoRefresh": "التحديث التلقائي لحصة Trae",
-      "traeAutoRefreshDesc": "فاصل التحديث التلقائي في الخلفية",
-      "traeAppPath": "مسار تشغيل Trae",
-      "traeAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "traeAppPathPlaceholder": "المسار الافتراضي",
-      "traePathSelect": "اختيار",
-      "traePathReset": "إعادة إلى الافتراضي",
-      "workbuddyAppPath": "مسار WorkBuddy للصين",
-      "workbuddyAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "workbuddyAppPathPlaceholder": "المسار الافتراضي",
-      "workbuddyPathSelect": "اختيار",
-      "workbuddyPathReset": "إعادة إلى الافتراضي",
-      "minimaxCodeAppPath": "مسار تشغيل MiniMax Code",
-      "minimaxCodeAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "minimaxCodeAppPathPlaceholder": "المسار الافتراضي",
-      "minimaxCodePathSelect": "اختيار",
-      "minimaxCodeAppPathPathSelect": "اختيار",
-      "minimaxCodePathReset": "إعادة إلى الافتراضي",
       "openclawAuthOverwrite": "استبدال تسجيل دخول OpenClaw عند تبديل Codex",
       "openclawAuthOverwriteDesc": "عند التعطيل، يتم تبديل Codex فقط ويحتفظ OpenClaw بحالة تسجيل الدخول الحالية",
-      "ghcpOpencodeAuthOverwrite": "استبدال تسجيل دخول OpenCode عند تبديل GitHub Copilot",
-      "ghcpOpencodeRestart": "إعادة تشغيل OpenCode عند تبديل GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "استبدال تسجيل دخول OpenCode عند تبديل Grok",
-      "grokOpencodeAuthOverwriteDesc": "عند التعطيل، يتم تبديل Grok فقط ويحتفظ OpenCode بحالة تسجيل الدخول الحالية",
-      "grokOpencodeRestart": "إعادة تشغيل OpenCode عند تبديل Grok",
-      "grokOpencodeRestartDesc": "بعد استبدال معلومات تسجيل دخول OpenCode، أعد تشغيل OpenCode لتطبيقها فورًا",
-      "grokOpencodeRestartRequiresOverwrite": "فعّل أولاً «استبدال تسجيل دخول OpenCode عند تبديل Grok»",
-      "ghcpLaunchOnSwitch": "تشغيل تطبيق GitHub Copilot App تلقائيًا عند تبديل GitHub Copilot",
       "updateReminder": "تذكيرات التحديث",
       "updateReminderDesc": "عند اكتشاف إصدار جديد، اعرض تنبيه التحديث والمدخل السريع في الشريط الجانبي.",
       "updateReminderOff": "إيقاف (بدون تذكيرات)",
@@ -1507,28 +1410,6 @@
       "terminalSystem": "افتراضي النظام",
       "terminalSystemWindowsCompatibility": "توافق النظام (PowerShell)",
       "currentAccountRefreshRequiresAutoRefresh": "فعّل أولاً \"التحديث التلقائي للحصة\" حتى تتمكن من إعداد تحديث الحساب الحالي.",
-      "codebuddyCnAppPath": "مسار تطبيق CodeBuddy CN",
-      "codebuddyCnAppPathDesc": "يُستخدم المسار الافتراضي إذا تُرك فارغًا",
-      "codebuddyCnAppPathPlaceholder": "المسار الافتراضي",
-      "codebuddyCnAutoRefresh": "تحديث تلقائي لحصة CodeBuddy CN",
-      "codebuddyCnAutoRefreshDesc": "تكرار التحديث التلقائي في الخلفية",
-      "codebuddyCnPathReset": "إعادة تعيين إلى الافتراضي",
-      "codebuddyCnPathSelect": "اختر",
-      "codebuddyCnSettingsTitle": "إعدادات CodeBuddy CN",
-      "zcodeAppPath": "مسار تشغيل ZCode",
-      "zcodeAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "qoderAppPath": "مسار تطبيق Qoder",
-      "qoderAppPathDesc": "يُستخدم المسار الافتراضي إذا تُرك فارغًا",
-      "qoderAppPathPlaceholder": "المسار الافتراضي",
-      "zcodeAutoRefresh": "تحديث ZCode تلقائيًا",
-      "zcodeAutoRefreshDesc": "فاصل تحديث الحصة في الخلفية",
-      "qoderAutoRefresh": "تحديث تلقائي لحصة Qoder",
-      "qoderAutoRefreshDesc": "تكرار التحديث التلقائي في الخلفية",
-      "qoderPathSelect": "اختر",
-      "workbuddyAutoRefresh": "تحديث تلقائي لحصة WorkBuddy",
-      "workbuddyAutoRefreshDesc": "تكرار التحديث التلقائي في الخلفية",
-      "minimaxCodeAutoRefresh": "تحديث تلقائي لحصة MiniMax Code",
-      "minimaxCodeAutoRefreshDesc": "تكرار التحديث التلقائي في الخلفية",
       "codexLocalAccessEntryVisible": "إظهار مدخل خدمة API",
       "codexLocalAccessEntryVisibleDesc": "يتحكم هذا فقط في ظهور مدخل خدمة API ضمن نظرة Codex العامة. لن يوقف خدمة API المحلية؛ ويمكنك إعادة إظهاره هنا أو من الإعدادات السريعة.",
       "codexLocalAccessEnabled": "تفعيل خدمة API",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "يمكن للملف الافتراضي استخدام هدف Microsoft Store؛ أما الملفات متعددة المثيلات فتحتاج Claude.exe الحقيقي.",
       "tokenKeeper": "إبقاء التفويض",
       "tokenKeeperDesc": "يحدّث رموز Token للحسابات على دفعات صغيرة فقط عند اقتراب انتهاء التفويض، مما يقلل طلبات الخلفية عند كثرة الحسابات.",
-      "platformAutoRefresh": "تحديث حصة {{platform}} تلقائيًا",
-      "traeSoloAppPath": "مسار تشغيل TraeWork",
-      "traeCnAppPath": "مسار تشغيل Trae CN",
-      "traeSoloCnAppPath": "مسار تشغيل TraeWork CN",
       "reducedMotion": "تقليل الحركة",
       "reducedMotionDesc": "يقلل التلاشي وانتقالات النوافذ والظلال والضبابية والتمرير السلس، ويبقي فقط ملاحظات التحميل الضرورية",
       "autoImportFromLocal": "استيراد الحسابات المحلية تلقائياً",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "معاينة التخطيط مع حصص توضيحية",
       "menuBarQuotaLayoutHorizontal": "سطر أفقي واحد",
       "menuBarQuotaLayoutStacked": "سطران مدمجان",
-      "qoderCnAppPath": "مسار تشغيل Qoder CN",
-      "qoderCnAppPathDesc": "اتركه فارغًا للكشف التلقائي. عند تبديل الحساب يتم إغلاق تطبيق سطح المكتب وإعادة تشغيله.",
-      "qoderCnAppPathPlaceholder": "المسار الافتراضي",
-      "qoderCnPathReset": "إعادة التعيين إلى الافتراضي",
       "antigravityLaunchOnSwitch": "تشغيل Antigravity IDE عند التبديل",
-      "antigravityLaunchOnSwitchDesc": "عند الإيقاف، يكتب التبديل بيانات الحساب الافتراضي في Antigravity IDE فقط، ولا يغلق التطبيق أو يشغله أو يعيد تشغيله.",
-      "qoderCnAutoRefresh": "تحديث تلقائي لحصة Qoder CN"
+      "antigravityLaunchOnSwitchDesc": "عند الإيقاف، يكتب التبديل بيانات الحساب الافتراضي في Antigravity IDE فقط، ولا يغلق التطبيق أو يشغله أو يعيد تشغيله."
     },
     "network": {
       "apiTitle": "واجهة برمجة تطبيقات قمرة القيادة المضادة للجاذبية",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "اختر ما تريد استيراده. ستُعامل نسخ الحسابات الاحتياطية القديمة كاستيراد للحسابات فقط.",
       "selectionTitle": "نطاق البيانات",
       "accountsOptionTitle": "بيانات الحسابات",
-      "accountsOptionDesc": "تتضمن نسخًا احتياطية قابلة للاستعادة لحسابات المنصات وتحافظ على توافق JSON القديم للحسابات. لا تتضمن بيانات اعتماد Grok CLI؛ استورد ملف auth.json الرسمي بشكل منفصل.",
+      "accountsOptionDesc": "تتضمن نسخًا احتياطية قابلة للاستعادة لحسابات المنصات وتحافظ على توافق JSON القديم للحسابات.",
       "configOptionTitle": "بيانات الإعدادات",
       "configOptionDesc": "تتضمن إعدادات التطبيق والمجموعات والمثيلات وإعدادات مزوّدي النماذج.",
       "exportConfirm": "تصدير البيانات",
@@ -1954,7 +1826,6 @@
       "autoDetect": "اكتشاف تلقائي",
       "noInstallation": "لم يتم العثور على {{app}}.",
       "installationGuide": "دليل التثبيت الرسمي",
-      "copyInstallCommand": "نسخ أمر التثبيت",
       "configured": "مُعدّ",
       "detected": "اكتُشف تلقائيًا",
       "checkFailed": "تعذّر التحقق من المسار",
@@ -2289,7 +2160,6 @@
       "title": "تصدير JSON"
     },
     "importJsonFailed": "فشل استيراد JSON: {{error}}",
-    "importJsonHint": "استورد ملف JSON الخاص بـ Qoder المُصدَّر من هذه الأداة.",
     "importJsonSuccess": "تم استيراد JSON بنجاح",
     "noTags": "لا توجد وسوم",
     "privacy": {
@@ -6388,54 +6258,11 @@
     }
   },
   "githubCopilot": {
-    "title": "إدارة حسابات GitHub Copilot",
-    "instances": {
-      "unsupported": {
-        "desc": "ميزة المثيلات المتعددة لـ GitHub Copilot متاحة على macOS فقط."
-      }
-    },
-    "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات GitHub Copilot"
-    },
-    "addModal": {
-      "title": "إضافة حساب GitHub Copilot"
-    },
-    "oauth": {
-      "desc": "انقر الزر أدناه وأكمل تفويض GitHub Copilot في المتصفح."
-    },
-    "token": {
-      "desc": "الصق رمز وصول GitHub Copilot أو بيانات JSON المصدّرة.",
-      "requiredFields": "الحقول المطلوبة: في وضع Token الصق GitHub access token مباشرة؛ ويتطلب وضع JSON الحقول id و github_login و github_id و github_access_token و copilot_token و created_at و last_used."
-    },
-    "import": {
-      "localDesc": "استيراد بيانات حساب GitHub Copilot من VS Code المحلي أو ملف JSON.",
-      "localClient": "استيراد من VS Code المحلي"
-    },
-    "sort": {
-      "weekly": "حسب استخدام رسائل الدردشة",
-      "hourly": "حسب استخدام الاقتراحات المضمنة",
-      "premium": "حسب استخدام الطلبات المميزة",
-      "weeklyReset": "حسب وقت إعادة ضبط رسائل الدردشة",
-      "hourlyReset": "حسب وقت إعادة ضبط الاقتراحات المضمنة"
-    },
     "columns": {
-      "hourly": "الاقتراحات المضمنة",
-      "weekly": "رسائل الدردشة",
       "premium": "الطلبات المميزة"
     },
     "usage": {
-      "included": "مضمّن",
-      "usedOfTotal": "{{used}} من {{total}}"
-    },
-    "injectToVSCode": "التبديل إلى VS Code",
-    "injectSuccess": "تم حقن الرمز في VS Code بنجاح. يتم الآن تشغيل VS Code.",
-    "injectRequireClose": "يرجى إغلاق VS Code قبل الحقن.",
-    "flowNotice": {
-      "title": "دليل حسابات GitHub Copilot (انقر للتوسيع/الطي)",
-      "desc": "يتطلب تبديل الحساب قراءة مخزن المصادقة المحلي في VS Code واستخدام خدمة بيانات الاعتماد في النظام لفك التشفير وإعادة الكتابة؛ وتتم معالجة البيانات محليًا فقط.",
-      "inject": "تبديل بنقرة واحدة: تقرأ هذه الأداة مواد التشفير المحلية في VS Code (DPAPI/Keychain/Secret Service)، وتفك تشفير جلسة المصادقة في state.vscdb، وتستبدل رمز GitHub Copilot ثم تعيد التشفير — وكل ذلك محليًا على جهازك.",
-      "reason": "نطاق الأذونات: قراءة قاعدة بيانات مصادقة VS Code ‏(state.vscdb) واستدعاء قدرات التشفير في النظام (Windows DPAPI / macOS Keychain / Linux Secret Service) لفك التشفير وإعادة الكتابة.",
-      "storage": "نطاق البيانات: يقرأ الاستيراد المحلي جلسات تسجيل الدخول إلى GitHub في VS Code، ويحدّث تبديل الحساب الإدخالات نفسها؛ تستدعي OAuth واستيراد الرمز والتحقق من الاستيراد المحلي وتحديث الحصص واجهات GitHub الرسمية مع حقول المصادقة اللازمة فقط. لا يتم رفع state.vscdb أو مفاتيح النظام."
+      "included": "مضمّن"
     }
   },
   "runtime": {
@@ -6471,7 +6298,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "توزيع الخطط",
       "current": "الحساب الحالي",
       "recommended": "الحساب الموصى به",
@@ -6570,13 +6396,8 @@
         "launchFailed": "فشلت إعادة تشغيل Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "إعدادات GitHub Copilot",
-      "appPath": "مسار VS Code"
-    },
     "refreshInterval": "تحديث الحصة تلقائياً",
     "codexRefreshInterval": "تحديث الحصة تلقائياً",
-    "ghcpRefreshInterval": "تحديث الحصة تلقائياً",
     "autoSwitch": {
       "title": "التبديل التلقائي",
       "enable": "التبديل التلقائي",
@@ -6608,64 +6429,12 @@
     "inputMinutes": "أدخل الدقائق",
     "inputPercent": "أدخل النسبة المئوية",
     "inputCredits": "أدخل الرصيد",
-    "windsurf": {
-      "title": "إعدادات Devin",
-      "appPath": "مسار Devin"
-    },
-    "windsurfRefreshInterval": "تحديث الحصة تلقائياً",
-    "kiro": {
-      "title": "إعدادات Kiro",
-      "appPath": "مسار Kiro"
-    },
-    "kiroRefreshInterval": "تحديث الحصة تلقائياً",
-    "cursor": {
-      "title": "إعدادات Cursor",
-      "appPath": "مسار Cursor"
-    },
-    "cursorRefreshInterval": "تحديث الحصة تلقائيًا",
-    "grok": {
-      "title": "إعدادات Grok CLI",
-      "appPath": "مسار Grok CLI",
-      "cliPath": "مسار CLI",
-      "cliDetected": "تم الاكتشاف: {{version}} · {{path}}",
-      "cliMissing": "لم يتم العثور على Grok CLI. أدخل مسارًا مخصصًا.",
-      "syncOfficialAuthOnSwitch": "مزامنة تسجيل الدخول الرسمي",
-      "syncOfficialAuthOnSwitchDesc": "عند التفعيل، يؤدي تبديل حساب OAuth للمثيل الافتراضي إلى الكتابة في الملف الرسمي ~/.grok/auth.json. عند التعطيل، يُستخدم GROK_HOME مستقل. لا تستبدل مفاتيح API والمثيلات الإضافية تسجيل الدخول الرسمي."
-    },
-    "grokRefreshInterval": "تحديث الحصة تلقائيًا",
-    "codebuddy": {
-      "title": "إعدادات CodeBuddy",
-      "appPath": "مسار CodeBuddy"
-    },
     "error": {
       "loadFailed": "فشل تحميل الإعدادات: {{error}}",
       "saveFailed": "فشل حفظ الإعدادات: {{error}}",
       "pickPathFailed": "فشل اختيار المسار: {{error}}",
       "resetPathFailed": "فشل إعادة تعيين المسار: {{error}}",
       "openCodexConfigFailed": "فشل فتح ملف Codex config.toml: {{error}}"
-    },
-    "qoder": {
-      "title": "إعدادات Qoder",
-      "appPath": "مسار Qoder"
-    },
-    "trae": {
-      "title": "إعدادات Trae",
-      "appPath": "مسار Trae"
-    },
-    "codebuddyCn": {
-      "appPath": "مسار CodeBuddy CN"
-    },
-    "workbuddy": {
-      "title": "إعدادات WorkBuddy",
-      "appPath": "مسار WorkBuddy"
-    },
-    "minimaxCode": {
-      "title": "إعدادات MiniMax Code",
-      "appPath": "مسار MiniMax Code"
-    },
-    "zcode": {
-      "title": "إعدادات ZCode",
-      "appPath": "مسار ZCode"
     },
     "filterPersistence": {
       "title": "تذكّر الفلاتر",
@@ -6677,26 +6446,11 @@
       "appPath": "مسار Claude",
       "appTargetPlaceholder": "مسار Claude.exe أو shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "مسار TraeWork",
-      "title": "إعدادات TraeWork"
-    },
-    "traeCn": {
-      "appPath": "مسار Trae CN",
-      "title": "إعدادات Trae CN"
-    },
-    "traeSoloCn": {
-      "appPath": "مسار TraeWork CN",
-      "title": "إعدادات TraeWork CN"
-    },
     "validation": {
       "refreshIntervalInvalid": "أدخل عددًا صحيحًا بين 1 و999، أو -1 لتعطيل التحديث التلقائي.",
       "quotaAlertThresholdInvalid": "أدخل عددًا صحيحًا بين 0 و100."
     },
-    "disableRefreshHint": "-1 يعطّل التحديث التلقائي.",
-    "qoderCn": {
-      "title": "إعدادات Qoder CN"
-    }
+    "disableRefreshHint": "-1 يعطّل التحديث التلقائي."
   },
   "quotaAlert": {
     "bannerText": "تنبيه حصة للحساب {{email}} (العتبة {{threshold}}%، الأدنى {{lowest}}%، النماذج: {{models}})",
@@ -6722,80 +6476,8 @@
     }
   },
   "windsurf": {
-    "title": "إدارة حسابات Devin",
-    "instances": {
-      "unsupported": {
-        "desc": "ميزة المثيلات المتعددة لـ Devin متاحة على macOS فقط."
-      }
-    },
-    "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Devin"
-    },
-    "addModal": {
-      "title": "إضافة حساب Devin",
-      "password": "تسجيل البريد الإلكتروني"
-    },
-    "password": {
-      "desc": "سجّل الدخول ببريد حساب Devin الإلكتروني وكلمة المرور لجلب مفتاح API وبيانات الحساب تلقائيًا.",
-      "emailPlaceholder": "عنوان البريد الإلكتروني",
-      "passwordPlaceholder": "كلمة المرور",
-      "empty": "أدخل البريد الإلكتروني وكلمة المرور",
-      "login": "تسجيل الدخول",
-      "logging": "جارٍ تسجيل الدخول...",
-      "success": "تم تسجيل الدخول: {{login}}",
-      "failed": "فشل تسجيل الدخول: {{error}}",
-      "modeLabel": "الوضع",
-      "modeSingle": "فردي",
-      "modeBatch": "دفعة",
-      "batchDesc": "يدعم الاستيراد الدفعي JSON أو نصًا بحساب واحد في كل سطر. يتطلب وضع النص محددًا صريحًا.",
-      "batchInputModeLabel": "التنسيق",
-      "batchInputModeJson": "صيغة JSON",
-      "batchInputModeText": "نص",
-      "batchDelimiterLabel": "الفاصل",
-      "batchDelimiterTab": "تبويب",
-      "batchDelimiterSpace": "مسافة",
-      "batchDelimiterComma": "فاصلة",
-      "batchDelimiterPipe": "خط عمودي",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "مخصص",
-      "batchJsonDesc": "ألصق مصفوفة JSON تحتوي كل خانة فيها على email و password.",
-      "batchTextDesc": "أدخل حسابًا واحدًا في كل سطر وسيجري التحليل بدقة حسب الفاصل المحدد.",
-      "batchExampleTitle": "مثال التنسيق (انقر للتوسيع)",
-      "batchExampleJsonLabel": "مثال JSON",
-      "batchExampleTextLabel": "مثال نصي",
-      "batchCustomDelimiterPlaceholder": "أدخل فاصلًا مخصصًا",
-      "batchCustomDelimiterEmpty": "أدخل فاصلًا مخصصًا",
-      "batchPlaceholderJson": "ألصق مصفوفة JSON تحتوي على email و password",
-      "batchPlaceholderText": "حساب واحد في كل سطر باستخدام الفاصل المحدد",
-      "batchEmpty": "أدخل محتوى الاستيراد الدفعي أولًا",
-      "batchJsonInvalid": "JSON غير صالح: {{error}}",
-      "batchJsonArrayRequired": "يجب أن يكون جذر JSON مصفوفة",
-      "batchJsonItemInvalid": "يجب أن يحتوي العنصر {{line}} على حقلي email و password",
-      "batchTextLineInvalid": "السطر {{line}} غير صالح. تحقّق من الفاصل المحدد.",
-      "batchImport": "استيراد دفعي",
-      "batchImporting": "جارٍ استيراد {{count}} حسابًا...",
-      "batchImportingShort": "جارٍ الاستيراد...",
-      "batchSuccess": "تم استيراد {{count}} حسابًا",
-      "batchPartial": "تم بنجاح {{success}} وفشل {{failed}}",
-      "batchFailed": "فشل الاستيراد الدفعي لـ {{failed}} حسابًا",
-      "batchFailureEntryWithLine": "العنصر {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "فشل {{count}} أخرى"
-    },
-    "oauth": {
-      "desc": "انقر الزر أدناه وأكمل تفويض Devin في المتصفح."
-    },
-    "token": {
-      "desc": "الصق رمز وصول Devin أو بيانات JSON المصدّرة.",
-      "requiredFields": "الحقل المطلوب: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "استيراد بيانات حسابات Devin من ملف JSON.",
-      "localClient": "استيراد من Devin المحلي"
-    },
     "credits": {
       "title": "الباقة",
-      "renewMonthly": "تتجدد الاعتمادات كل شهر",
       "left": "{{value}} رصيدًا متبقيًا",
       "leftUnknown": "الأرصدة المتبقية -",
       "promptLeft": "متبقي {{remaining}}/{{total}} من أرصدة الأوامر",
@@ -6805,158 +6487,24 @@
       "promptCreditsLeftLabel": "اعتمادات المطالبات المتبقية",
       "addOnCreditsAvailableLabel": "الاعتمادات الإضافية المتاحة"
     },
-    "columns": {
-      "plan": "الوسم"
-    },
     "usageSummary": {
       "dailyQuota": "استخدام الحصة اليومية",
       "weeklyQuota": "استخدام الحصة الأسبوعية",
-      "extraUsageBalance": "رصيد الاستخدام الإضافي",
-      "autoRecharge": "إعادة الشحن التلقائي",
-      "remaining": "متبقٍ {{value}}"
-    },
-    "injectToVSCode": "التبديل إلى Devin",
-    "injectSuccess": "اكتمل التبديل. جارٍ تشغيل Devin.",
-    "injectRequireClose": "يرجى إغلاق Devin قبل التبديل.",
-    "flowNotice": {
-      "title": "دليل حسابات Devin (انقر للتوسيع/الطي)",
-      "desc": "يتطلب تبديل الحساب قراءة مخزن المصادقة المحلي في Devin واستخدام خدمة بيانات الاعتماد في النظام لفك التشفير وإعادة الكتابة؛ وتتم معالجة البيانات محليًا فقط.",
-      "inject": "تبديل بنقرة واحدة: تقرأ هذه الأداة مواد التشفير المحلية في Devin (DPAPI/Keychain/Secret Service)، وتفك تشفير جلسة المصادقة في state.vscdb، وتستبدل رمز Devin ثم تعيد التشفير — وكل ذلك محليًا على جهازك.",
-      "reason": "نطاق الأذونات: قراءة قاعدة بيانات مصادقة Devin ‏(state.vscdb) واستدعاء قدرات التشفير في النظام (Windows DPAPI / macOS Keychain / Linux Secret Service) لفك التشفير وإعادة الكتابة.",
-      "storage": "نطاق القراءة: تتم معالجة بيانات جلسات تسجيل الدخول المرتبطة بـ Devin فقط، وجميع العمليات تُنفّذ محليًا."
+      "extraUsageBalance": "رصيد الاستخدام الإضافي"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "مزوّد تسجيل الدخول غير معروف",
-      "signedInWithProvider": "تسجيل الدخول عبر {{provider}}",
       "signedInWith": "تم تسجيل الدخول باستخدام {{provider}}",
       "providerUnknown": "مجهول",
       "userId": "معرف المستخدم"
-    },
-    "credits": {
-      "estimatedResetOn": "إعادة تعيين الاستخدام المقدر على {{date}}",
-      "bonusUsageLine": "{{used}} مستخدم / {{total}} إجمالي",
-      "planUsageCoveredLine": "{{used}} مستخدم / {{total}} مغطى في الخطة",
-      "expiryDays": "{{days}} يوم",
-      "expiryUnknown": "—​",
-      "resetNow": "سيُعاد التعيين قريبًا",
-      "resetInHours": "تتم إعادة الضبط خلال {{hours}} ساعة",
-      "resetInMinutes": "تتم إعادة الضبط خلال {{minutes}} دقيقة"
-    },
-    "columns": {
-      "bonusCredits": "اعتمادات المكافأة",
-      "estimatedUsage": "الاستخدام المقدر",
-      "expiry": "انتهاء الصلاحية",
-      "estUsage": "EST. الاستخدام"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "مجهول"
-    },
-    "flowNotice": {
-      "title": "دليل إدارة حساب Kiro (انقر للتوسيع/الطي)",
-      "desc": "يقرأ تبديل الحساب ويكتب ملفات مصادقة Kiro المحلية وإعدادات المثيل على هذا الجهاز؛ كما يستدعي واجهات Kiro الرسمية أثناء تسجيل الدخول عبر OAuth أو تحديث الحصص. وبالنسبة لحسابات Enterprise/IdC، فإن عملية التحديث تستدعي أيضًا واجهات OIDC الخاصة بـ AWS IAM Identity Center.",
-      "reason": "تشمل مسارات المعالجة: ~/.aws/sso/cache/kiro-auth-token.json، وملف profile.json الخاص بالمثيل، والبند kiro.kiroAgent داخل state.vscdb.",
-      "storage": "تشمل البيانات المعالجة معلومات جلسة Kiro والحصة؛ وعند طلب واجهات Kiro الرسمية تُرسل حقول مصادقة لازمة (مثل code وrefreshToken وaccessToken وprofileArn). كما أن تحديث Enterprise/IdC يرسل حقول OIDC اللازمة (مثل client_id وclient_secret وrefresh_token)."
-    },
-    "title": "إدارة حسابات Kiro",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "ميزة المثيلات المتعددة لـ Kiro متاحة على macOS وWindows وLinux فقط."
-      }
-    },
-    "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Kiro"
-    },
-    "addModal": {
-      "title": "إضافة حساب Kiro",
-      "idc": "مركز هوية AWS"
-    },
-    "oauth": {
-      "desc": "انقر الزر أدناه وأكمل تفويض Kiro في المتصفح."
-    },
-    "idc": {
-      "builderId": "حساب AWS Builder ID",
-      "enterprise": "حساب مؤسسي",
-      "desc": "أكمل تفويض AWS IAM Identity Center في المتصفح، وسيُحفظ الحساب تلقائياً.",
-      "region": "منطقة AWS",
-      "startUrl": "عنوان بدء IAM Identity Center",
-      "start": "بدء تسجيل دخول المؤسسة",
-      "regionRequired": "أدخل منطقة AWS",
-      "startUrlRequired": "أدخل عنوان بدء IAM Identity Center"
-    },
-    "token": {
-      "desc": "الصق رمز وصول Kiro أو بيانات JSON المصدّرة.",
-      "requiredFields": "الحقول المطلوبة: يُوصى لملفات JSON باستخدام access_token + refresh_token (ويُدعم accessToken / refreshToken للتوافق فقط)."
-    },
-    "import": {
-      "localDesc": "استورد من التطبيق المحلي أو JSON. تُحفظ حسابات JSON أولاً، ثم تُحدّث بيانات الدخول والحصص في الخلفية.",
-      "localClient": "استيراد من Kiro المحلي",
-      "invalidCredentials": "حقول بيانات الاعتماد ناقصة أو غير مدعومة. أعد تصدير الحساب."
-    },
-    "injectToVSCode": "التبديل إلى Kiro"
+    }
   },
   "cursor": {
-    "subscription": "الاشتراك",
-    "injectToCursor": "التبديل إلى Cursor",
     "quota": {
       "weeklyUsage": "الاستخدام الأسبوعي",
-      "monthlyUsage": "الاستخدام الشهري",
-      "additionalBalance": "الرصيد الإضافي",
       "additionalMonthlyUsed": "الاستخدام الإضافي هذا الشهر",
-      "additionalMonthlyLimit": "الحد الإضافي الشهري",
-      "limitUnset": "غير محدد",
-      "autoTopUp": "الشحن التلقائي",
-      "autoTopUpDetails": "أقل من {{threshold}} · إضافة {{amount}}",
-      "usedPercent": "استُخدم {{percent}}٪",
-      "details": "تفاصيل الاستخدام",
-      "sandUsage": "استخدام Grok Bot",
-      "cursorModels": "نماذج Cursor",
-      "otherModels": "نماذج أخرى",
       "onDemand": "حسب الطلب"
-    },
-    "title": "إدارة حسابات Cursor",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "تعدد مثيلات Cursor مدعوم فقط على macOS وWindows وLinux."
-      }
-    },
-    "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Cursor الخاصة بك"
-    },
-    "addModal": {
-      "title": "إضافة حساب Cursor"
-    },
-    "token": {
-      "desc": "ألصق رمز JWT أو رمز جلسة المتصفح أو بيانات JSON المصدّرة من Cursor.",
-      "formatHint": "الحقول المطلوبة والأمثلة (انقر للتوسيع)",
-      "formatRequired": "استخدم JWT أو رمز جلسة المتصفح لحساب واحد، ومصفوفة JSON لعدة حسابات.",
-      "singleExample": "مثال مفرد (JWT)",
-      "batchExample": "مثال دفعي (JSON)",
-      "invalidBrowserToken": "تنسيق رمز جلسة المتصفح غير صالح أو أن معرّف المستخدم لا يطابق JWT."
-    },
-    "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل Cursor المحلي أو ملف JSON.",
-      "localClient": "الاستيراد من Cursor المحلي"
-    },
-    "flowNotice": {
-      "title": "دليل حساب Cursor (انقر للتوسيع/الطي)",
-      "desc": "إدارة حسابات Cursor عن طريق الاستيراد من تثبيت Cursor المحلي أو لصق رموز JWT. تتم معالجة البيانات محليًا فقط.",
-      "reason": "نطاق الصلاحيات: قراءة تخزين المصادقة المحلي لـ Cursor لاستيراد الحساب وحقن الرمز.",
-      "storage": "نطاق البيانات: يتم قراءة/تحديث إدخالات جلسة المصادقة المتعلقة بـ Cursor فقط؛ لا يتم رفع أي مفتاح/رمز."
-    },
-    "oauth": {
-      "desc": "انقر الزر أدناه لإكمال تفويض Cursor في المتصفح."
-    },
-    "filters": {
-      "quotaFailed": "فشل الاستعلام عن الحصة ({{count}})",
-      "cleanQuotaFailedAction": "حذف الحسابات التي فشل الاستعلام عن حصتها ({{count}})",
-      "cleanQuotaFailedConfirm": "هل تريد حذف جميع الحسابات {{count}} التي فشل الاستعلام عن حصتها؟"
     }
   },
   "announcement": {
@@ -6988,13 +6536,9 @@
       "collapseAll": "طي الكل",
       "expandAll": "توسيع الكل",
       "goAntigravity": "اذهب إلى Antigravity IDE",
-      "goCodex": "اذهب إلى Codex",
       "goDashboard": "اذهب إلى لوحة المعلومات",
-      "goGitHubCopilot": "اذهب إلى GitHub Copilot",
       "goInstances": "اذهب إلى المثيلات المتعددة",
-      "goKiro": "اذهب إلى Kiro",
       "goSettings": "اذهب إلى الإعدادات",
-      "goWindsurf": "اذهب إلى Devin",
       "openLayout": "فتح تخطيط المنصات"
     },
     "antigravity": {
@@ -7109,32 +6653,6 @@
       "title": "المثيلات المتعددة (أساسي)"
     },
     "navTitle": "دليل الاستخدام",
-    "providers": {
-      "cautions": {
-        "0": "انسخ البيانات احتياطيًا قبل الإجراءات الخطرة أو المجمعة في Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "تحقق من المرشحات والهدف قبل التنفيذ في Codex / GitHub Copilot / Devin / Kiro."
-      },
-      "keywords": {
-        "0": "منصات Codex / GitHub Copilot / Devin / Kiro",
-        "1": "دليل",
-        "2": "سير عمل",
-        "3": "حساب",
-        "4": "إعدادات",
-        "5": "استكشاف أخطاء"
-      },
-      "outcomes": {
-        "0": "افهم ما الذي يمكن أن يقدمه Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "استخدم التدفق المقترح في Codex / GitHub Copilot / Devin / Kiro لتقليل الأخطاء.",
-        "2": "تحقق من نجاح تشغيل واحد في Codex / GitHub Copilot / Devin / Kiro قبل التوسع."
-      },
-      "steps": {
-        "0": "افتح صفحة Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "أكمل الإعداد الأساسي والربط المطلوب في Codex / GitHub Copilot / Devin / Kiro.",
-        "2": "نفّذ عملية يدوية واحدة في Codex / GitHub Copilot / Devin / Kiro للتحقق من النتيجة."
-      },
-      "summary": "يوضح هذا القسم كيفية استخدام Codex / GitHub Copilot / Devin / Kiro ضمن سير العمل اليومي.",
-      "title": "منصات Codex / GitHub Copilot / Devin / Kiro"
-    },
     "quickStart": {
       "cautions": {
         "0": "انسخ البيانات احتياطيًا قبل الإجراءات الخطرة أو المجمعة في البدء السريع (5 دقائق).",
@@ -7193,93 +6711,10 @@
     "title": "دليل الاستخدام"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "كل الحالات",
-      "statusCompleted": "مكتملة",
-      "statusInProgress": "قيد التنفيذ",
-      "statusFilter": "حالة الجلسة",
-      "noMatching": "لا توجد جلسات مطابقة",
-      "noSessions": "لا توجد جلسات",
-      "untitled": "(بلا عنوان)",
-      "labels": {
-        "session": "الجلسة",
-        "user": "المستخدم",
-        "dir": "المجلد"
-      },
-      "unknownTime": "الوقت غير معروف",
-      "searchPlaceholder": "ابحث بالعنوان أو مجلد العمل",
-      "rebind": {
-        "title": "تغيير مجلد مساحة العمل",
-        "scope": "أعد ربط كل الجلسات المحلية في هذا المجلد ضمن مثيل WorkBuddy المحدد. أغلق المثيل قبل التطبيق.",
-        "instance": "مثيل WorkBuddy",
-        "choose": "اختيار مجلد جديد",
-        "apply": "إعادة ربط الجلسات",
-        "noSessions": "لا توجد جلسات محلية متبقية في هذا المجلد. حدّث القائمة وأعد المحاولة.",
-        "success": "الجلسات المحلية التي أُعيد ربطها ({{count}})"
-      }
-    },
-    "title": "إدارة حسابات CodeBuddy",
-    "noAccounts": "لا توجد حسابات CodeBuddy",
-    "addAccount": "إضافة حساب CodeBuddy",
-    "flowNotice": {
-      "title": "معلومات إدارة حسابات CodeBuddy (انقر للتوسيع/الطي)",
-      "desc": "يتطلب تبديل الحسابات قراءة تخزين مصادقة CodeBuddy المحلي واستدعاء خدمات بيانات الاعتماد في النظام لفك التشفير/إعادة التشفير. تتم معالجة البيانات محليًا فقط.",
-      "permission": "نطاق الأذونات: قراءة قاعدة بيانات مصادقة CodeBuddy (state.vscdb)، واستدعاء قدرات بيانات الاعتماد بالنظام (macOS Keychain / Windows DPAPI / Linux Secret Service) لفك التشفير/إعادة الكتابة.",
-      "network": "نطاق الشبكة: تسجيل دخول OAuth وتحديث الرمز يتطلبان طلبات شبكة إلى codebuddy.ai؛ واستعلامات الحصة تستدعي واجهات فوترة API. لا يتم رفع أي مفاتيح أو بيانات اعتماد محلية."
-    },
-    "nickname": "الاسم المستعار",
-    "enterprise": "المؤسسة",
-    "usage": "حالة الاستخدام",
-    "creditsBalance": "رصيد النقاط",
-    "usageNormal": "طبيعي",
-    "usageAbnormal": "غير طبيعي",
-    "usageViewDetail": "عرض التفاصيل",
-    "usageDetailTitle": "تفاصيل حالة الاستخدام",
-    "oauthWaiting": "بانتظار التفويض...",
-    "oauthDesc": "انقر الزر أدناه لفتح صفحة تفويض CodeBuddy في متصفحك.",
-    "oauthDescWebview": "انقر الزر أدناه لفتح صفحة تفويض CodeBuddy في WebView المدمج.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "تسجيل دخول IDE فقط",
-        "item1": "أضف الحساب بعد إكمال OAuth في المتصفح، ثم استخدمه للتبديل داخل IDE.",
-        "item2": "لا يتم ربط معلمات استعلام الحصة تلقائيًا.",
-        "item3": "إذا احتجت عرض الحصة، شغّل \"استعلام الحصة\" يدويًا من بطاقة الحساب."
-      }
-    },
-    "oauthWebviewTab": "OAuth عبر WebView",
-    "oauthOpenWebview": "فتح في WebView",
-    "oauthOpenWebviewIncognito": "فتح في WebView المتخفي",
-    "oauthOpenWebviewFailed": "فشل فتح WebView: {{error}}",
-    "oauthOpenBrowserFallback": "فتح في المتصفح (بديل)",
-    "oauthOpenBrowserFailed": "فشل فتح المتصفح: {{error}}",
-    "oauthWebviewProgressHint": "يتم عرض شريط خطوات أفقي أعلى WebView لتحديد المرحلة المتوقفة.",
-    "oauthFlow": {
-      "prepare": "تحضير رابط OAuth",
-      "authorize": "فتح رابط التفويض وتأكيده",
-      "bind": "استطلاع نتيجة التفويض وربط الحساب",
-      "retryPrepare": "إعادة إنشاء رابط OAuth",
-      "retryAuthorize": "طلب رابط التفويض مرة أخرى",
-      "retryBind": "إعادة محاولة استطلاع التفويض",
-      "error": "خطأ في المسار: {{error}}"
-    },
-    "tokenDesc": "ألصق رمز الوصول الخاص بـ CodeBuddy:",
-    "jsonDesc": "اختر ملف JSON يحتوي على حسابات CodeBuddy:",
-    "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل CodeBuddy المحلي أو من ملف JSON.",
-      "localClient": "استيراد من CodeBuddy المحلي"
-    },
-    "search": "ابحث في حسابات CodeBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "فشل تحديث الحصة",
-      "sectionTitle": "استعلام الحصة",
-      "empty": "لا توجد معلومات ربط لاستعلام الحصة بعد",
       "packageUnknown": "باقة غير معروفة",
-      "quotaLabel": "الحصة المتبقية",
       "updatedAt": "آخر استعلام: {{time}}",
-      "cycleRange": "الدورة: {{start}} - {{end}}",
-      "cycleUnknown": "معلومات الدورة غير متاحة",
       "expireAt": "ينتهي في: {{time}}",
-      "expireUnknown": "وقت الانتهاء: غير متاح",
       "packageTitle": {
         "base": "حزمة التجربة الأساسية",
         "activity": "حزمة هدية النشاط",
@@ -7289,237 +6724,23 @@
     "extraCredit": {
       "title": "باقة الرصيد"
     },
-    "oauthUrlInputPlaceholder": "يمكنك إدخال رابط التفويض يدويًا",
-    "oauthInvalidUrl": "رابط تفويض غير صالح. يرجى إدخال رابط كامل.",
-    "oauthGotoWebview": "توجيه WebView المفتوح إلى الرابط المُدخل",
-    "oauthGotoWebviewSuccess": "تم طلب توجيه WebView إلى الرابط المُدخل.",
-    "oauthGotoWebviewFailed": "فشل توجيه WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "أدخل رابطًا للتنقل داخل WebView هذا",
-    "oauthWebviewInlineGo": "انتقال",
-    "oauthSuccessClosePrompt": "تمت إضافة الحساب بنجاح. هل تريد إغلاق WebView الآن؟\nاختر \"إغلاق WebView\" للإغلاق الآن، أو \"لاحقًا\" للإبقاء عليه مفتوحًا.",
-    "oauthSuccessCloseTitle": "تمت إضافة الحساب",
-    "oauthSuccessCloseNowLabel": "إغلاق WebView",
-    "oauthSuccessCloseLaterLabel": "لاحقًا",
-    "oauthSuccessCloseNowStatus": "✅ تمت إضافة الحساب. جارٍ إغلاق النافذة...",
-    "oauthSuccessCloseLaterStatus": "✅ تمت إضافة الحساب. سيبقى WebView مفتوحًا.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 تحضير رابط OAuth",
-        "authorize": "2 فتح رابط التفويض وتأكيده",
-        "bind": "3 استطلاع نتيجة التفويض وربط الحساب",
-        "complete": "5 تم (إغلاق يدوي)"
-      },
-      "status": {
-        "loginConfirm": "يرجى إكمال تسجيل الدخول والتفويض في هذه الصفحة."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "لم يكتمل إعداد Qoder IDE. افتح هذا الملف الشخصي بحساب النظام الحالي، ثم أغلق التطبيق وأعد المحاولة. المجلد: {{detail}}",
-      "storageUnavailable": "بيانات اعتماد Qoder IDE غير متاحة. شغّل التطبيقين بحساب النظام نفسه. {{detail}}",
-      "profileConflict": "تشير إعدادات التشغيل إلى ملف شخصي آخر. المجلد الفعلي: {{detail}}",
-      "dataRootUnavailable": "تعذر العثور على مجلد الملف الشخصي لـ Qoder IDE.",
-      "busy": "هناك عملية أخرى لـ Qoder قيد التنفيذ. أعد المحاولة بعد قليل.",
-      "reauthRequired": "انتهت صلاحية تسجيل الدخول إلى Qoder. أعد التفويض، أو سجّل الدخول في التطبيق وأعد استيراد الحساب.",
-      "apiUnauthorized": "لم تسمح خدمة Qoder بهذا الطلب.",
-      "renewalFailed": "تعذر تجديد بيانات اعتماد Qoder. أعد المحاولة بعد قليل.",
-      "sessionChanged": "تغيرت جلسة Qoder. حدّث قائمة الحسابات وأعد المحاولة.",
-      "endpointUnavailable": "تعذر التحقق من عنوان خدمة Qoder. تحقق من تسجيل الدخول وإعدادات المؤسسة في التطبيق.",
-      "switchLaunchFailed": "حُفظ الحساب، لكن تعذر تشغيل Qoder IDE. {{detail}}",
-      "refreshCount": "تم تحديث {{count}} من أصل {{total}} حسابًا.",
-      "launchUnconfirmed": "تعذر تأكيد تشغيل Qoder IDE.",
-      "workerFailed": "فشلت عملية Qoder في الخلفية. {{detail}}",
-      "oauthUrlEmpty": "رابط تفويض Qoder OAuth فارغ.",
-      "qoderCnPathMissing": "لم يتم العثور على Qoder CN Desktop. حدّد مسار التشغيل في الإعدادات أو ثبّته ثم أعد المحاولة.",
-      "platformMismatch": "ينتمي هذا الحساب إلى إصدار منطقة أخرى، لذا لا يمكن كتابته في العميل الحالي.",
-      "cnRelaunchFailed": "تم تبديل الحساب، لكن تعذر تشغيل عميل Qoder CN. {{detail}}",
-      "cnDesktopUnsupported": "استخدم واجهة الأوامر لتبديل حساب Qoder CN على هذا النظام.",
-      "clientInvalid": "نوع العميل غير صالح. أعد اختيار هدف التبديل.",
-      "nativeTokenMissing": "يفتقر هذا الحساب إلى بيانات اعتماد قابلة للكتابة. أعد التفويض أو أعد الاستيراد.",
-      "nativeWriteVerifyFailed": "فشل التحقق من بيانات الاعتماد بعد كتابتها، وجرت محاولة التراجع إلى الحالة الأصلية. أغلق العميل ثم أعد المحاولة.",
-      "nativeKeyUnreadable": "تعذر قراءة مفتاح بيانات الاعتماد المحلي. تأكد من تشغيل Cockpit وQoder تحت حساب النظام نفسه.",
-      "nativeImportInvalid": "لا تتضمن بيانات الاعتماد المستوردة معلومات الحساب، لذا يتعذر تحديد الحساب.",
-      "nativeImportFailed": "تعذر استيراد معلومات تسجيل الدخول المحلية لـ Qoder. سجّل الدخول في العميل أولاً ثم أعد المحاولة.",
-      "nativeProcessProbeFailed": "تعذر اكتشاف حالة عملية Qoder. أعد المحاولة لاحقًا.",
-      "regionUnsupported": "تعذر تحديد إصدار المنطقة الذي ينتمي إليه الحساب. أعد التفويض.",
-      "clientRunning": "أغلق {{client}} قبل تبديل الحسابات."
-    },
-    "title": "إدارة حسابات Qoder",
-    "comingSoon": {
-      "title": "ميزة المثيلات المتعددة قادمة قريبًا",
-      "desc": "تشغيل عدة مثيلات Qoder.app بحسابات مختلفة في وقت واحد، ترقبوا."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "تعدد مثيلات Qoder مدعوم فقط على macOS وWindows وLinux."
-      }
-    },
-    "oauth": {
-      "hint": "يرجى إكمال تسجيل الدخول في صفحة المتصفح المفتوحة: إذا لم تُفتح صفحة تسجيل الدخول تلقائيًا، فانقر على \"نسخ رابط تسجيل الدخول\" ثم الصق الرابط في المتصفح لإكمال تسجيل الدخول.",
-      "copyLoginUrl": "نسخ رابط تسجيل الدخول"
-    },
     "usageOverview": {
-      "enterpriseManaged": "تديره المؤسسة",
-      "title": "نظرة عامة على الاستخدام",
-      "viewDetails": "عرض التفاصيل",
       "includedCredits": "الأرصدة ضمن الخطة",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "قم بترقية الخطة لزيادة الحصة الشهرية",
-      "upgradeAction": "ترقية"
-    },
-    "flowNotice": {
-      "title": "دليل حساب Qoder (انقر للتوسيع أو الطي)",
-      "desc": "يدعم تسجيل الدخول الرسمي عبر OAuth (مع الاستدعاء الراجع) والاستيراد المحلي واستيراد JSON وحقن تبديل الحساب وربط النوافذ المتعددة وعرض الحصة. يتبع تدفق تسجيل الدخول بيانات التخزين الفعلية لعميل Qoder.",
-      "permission": "يقرأ Cockpit ذاكرة التخزين المؤقت لتسجيل الدخول والخطة والاستخدام وهوية الجهاز في Qoder IDE. عند تبديل الحساب يكتب في الملف الشخصي المحدد باستخدام حماية النظام.",
-      "network": "يستخدم التفويض في المتصفح صفحة تسجيل الدخول إلى Qoder. يرسل Cockpit معاملات التفويض ومعرّفات الجهاز المعنية والرموز إلى خدمة Qoder الخاصة بالجلسة للتحقق من تسجيل الدخول وتجديده والاستعلام عن الاستخدام."
-    },
-    "addModal": {
-      "title": "إضافة حساب Qoder"
-    },
-    "import": {
-      "localDesc": "يقرأ حالة تسجيل الدخول الحالية من عميل Qoder المحلي، بما في ذلك معلومات المستخدم والخطة واستخدام الرصيد.",
-      "localFailed": "فشل الاستيراد المحلي: {{error}}",
-      "localSuccess": "تم استيراد الحساب من Qoder المحلي."
-    },
-    "empty": {
-      "desc": "انقر على \"إضافة حساب\" لاستخدام تسجيل الدخول، الاستيراد المحلي، أو استيراد JSON."
-    },
-    "region": {
-      "cn": "Qoder CN · الصين",
-      "global": "Qoder · الدولي"
-    },
-    "clientTarget": {
-      "importSource": "مصدر الاستيراد المحلي",
-      "initializeHint": "افتح العميل المحدد وأكمل الإعداد، ثم حاول مجددًا.",
-      "label": "هدف التبديل / الاستيراد المحلي",
-      "ariaLabel": "عميل Qoder",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "تم تبديل الحساب. أعد فتح العميل الهدف.",
-      "windowsOnly": " (Windows فقط)",
-      "desktopSwitchSuccess": "تم تبديل الحساب. تمت إعادة تشغيل {{client}}.",
-      "relaunchFailed": "تم تبديل الحساب، لكن تعذر تشغيل {{client}} تلقائيًا. افتحه يدويًا."
-    },
-    "cn": {
-      "nativeOnly": "اختر Desktop أو CLI لحسابات Qoder CN.",
-      "ideUnavailable": "اختر Desktop أو CLI لحسابات Qoder CN. محول IDE هنا مخصص للنسخة الدولية فقط.",
-      "instancesUnsupported": "يدعم Qoder CN Desktop وCLI تبديل حساب العميل الافتراضي. تعدد مثيلات التطبيق غير مدعوم بعد.",
-      "flowNoticeDesc": "يتوفر تسجيل الدخول الرسمي والاستيراد المحلي من تطبيق سطح المكتب أو واجهة الأوامر واستيراد JSON والتحقق من الحصة. يمكنك تبديل الحساب فقط أو تشغيل العميل المحدد أيضًا.",
-      "flowNoticePermission": "يقرأ الاستيراد المحلي جلسة تطبيق سطح المكتب أو واجهة الأوامر. يحدّث تبديل الحساب الجلسة المحلية لعميل Qoder CN المحدد فقط.",
-      "flowNoticeNetwork": "نطاق الشبكة: يتصل تسجيل الدخول الرسمي بخدمات Qoder CN لإكمال الاستدعاء؛ وتجلب استعلامات الحصة بيانات الاستخدام عبر واجهة Qoder CN API. لا يتم رفع المفاتيح أو بيانات الاعتماد المحلية.",
-      "flowNoticeTitle": "دليل حساب Qoder CN (انقر للتوسيع أو الطي)",
-      "oauthHint": "انقر على الزر أدناه لإكمال تفويض OAuth لحساب Qoder CN في المتصفح.",
-      "importJsonHint": "استورد ملف JSON الخاص بـ Qoder CN المُصدَّر من هذه الأداة.",
-      "importLocalDesc": "يقرأ حالة تسجيل الدخول الحالية من عميل Qoder CN المحلي، بما في ذلك معلومات المستخدم والخطة واستخدام الرصيد.",
-      "importLocalSuccess": "تم استيراد الحساب من Qoder CN المحلي."
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "إدارة حسابات Trae",
-    "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Trae، أو استيرادها من بيانات Trae المحلية أو من ملف JSON.",
-      "descriptionWithPlatform": "انقر على \"إضافة حساب\" لإدارة حسابات {{platform}}، أو استورد بيانات {{platform}} المحلية أو ملف JSON."
-    },
-    "addModal": {
-      "title": "إضافة حساب Trae",
-      "titleWithPlatform": "إضافة حساب {{platform}}"
-    },
-    "oauth": {
-      "desc": "انقر الزر أدناه وأكمل تفويض Trae OAuth في المتصفح.",
-      "descWithPlatform": "انقر على الزر أدناه وأكمل تفويض OAuth الخاص بـ {{platform}} في المتصفح."
-    },
-    "import": {
-      "localDesc": "استورد الحساب المسجل حاليا ومعلومات الخطة وبيانات الحصة المخزنة مؤقتا من دليل إعدادات Trae المحلي.",
-      "jsonTab": "ملف JSON",
-      "localDescWithPlatform": "استيراد الحساب المسجل حاليًا ومعلومات الخطة وبيانات الحصة المخزنة مؤقتًا من مجلد إعدادات {{platform}} المحلي."
-    },
     "quota": {
       "usedOfTotal": "المستخدم $ {{used}} من $ {{total}}",
-      "usageUnknown": "الاستخدام: --",
-      "resetAt": "وقت إعادة التعيين: {{date}}",
-      "resetUnknown": "وقت إعادة التعيين غير معروف",
-      "statusUnknown": "الحالة: غير معروفة",
-      "statusNormal": "الحالة: طبيعي",
-      "statusExhaustedFree": "الحالة: تم استنفاد الاستخدام، نوصي بالترقية",
-      "statusExhaustedPro": "الحالة: تم استنفاد الاستخدام، قم بالترقية أو فعّل الاستخدام حسب الطلب",
-      "bonusUsed": "الرصيد الإضافي: +{{amount}}",
-      "bonusIncluded": "الرصيد الإضافي: متضمن",
-      "bonusEmpty": "الرصيد الإضافي: --",
-      "packageConsuming": "حزمة الاستخدام: قيد الاستهلاك",
-      "packageAvailable": "حزمة الاستخدام: متاحة",
-      "packageEmpty": "حزمة الاستخدام: --",
-      "payAsYouGoConsuming": "الاستخدام حسب الطلب: قيد الاستهلاك",
-      "payAsYouGoEnabled": "الاستخدام حسب الطلب: مفعل",
-      "payAsYouGoEmpty": "الاستخدام حسب الطلب: --",
-      "payAsYouGoLabel": "الاستخدام حسب الطلب",
-      "statusSynced": "الحالة: متزامن",
-      "statusSyncedPending": "الحالة: متزامن، المتبقي قيد التأكيد",
-      "fastAvailable": "سريع متبقي {{times}}",
-      "fastTimes": "{{count}}",
-      "fastUnlimited": "غير محدود",
-      "fastPerMonth": "سريع/شهر: {{count}}",
-      "fastChannelPerMonth": "Express: {{count}}/شهر",
-      "fastChannelStatus": "قناة سريعة: {{status}}",
-      "freeRemainingUnknown": "Free متبقي: --",
-      "timesRemainingUnknown": "المتبقي: --",
-      "soloParallel": "حزمة: Solo ×{{count}}",
-      "creditsMember": "رصيد العضوية",
-      "creditsBonus": "رصيد المكافآت"
-    },
-    "flowNotice": {
-      "title": "دليل حساب Trae (انقر للتوسيع أو الطي)",
-      "desc": "يدعم تسجيل الدخول الرسمي عبر OAuth والاستيراد المحلي واستيراد JSON وتبديل الحساب عبر الحقن المحلي. تتم إعادة الكتابة وفقا لقواعد التخزين الفعلية لعميل Trae.",
-      "permission": "نطاق الصلاحيات: قراءة وكتابة الحقول المرتبطة بتسجيل الدخول في ملف storage.json المحلي الخاص بـ Trae لاستخدامها في استيراد الحساب وحقن تبديل الحساب وعرض الخطة. تتم معالجة جميع البيانات محليا على جهازك.",
-      "network": "نطاق الشبكة: تسجيل الدخول عبر OAuth وتحديث الرمز المميز واستعلامات الخطة تستدعي واجهات Trae الرسمية. لا يتم رفع ملفات الحساب المحلية أو محتوى التخزين الخام إلى خدمات خارجية.",
-      "titleWithPlatform": "دليل حسابات {{platform}} (انقر للتوسيع/الطي)",
-      "descWithPlatform": "يدعم OAuth الرسمي لـ {{platform}} والاستيراد المحلي واستيراد JSON وتبديل الحسابات عبر الحقن المحلي. تتم الكتابة عند التبديل وفق قواعد التخزين الفعلية لعميل {{platform}}.",
-      "permissionWithPlatform": "نطاق الأذونات: قراءة وكتابة حقول تسجيل الدخول في ملف storage.json المحلي الخاص بـ {{platform}} لاستيراد الحساب وحقن تبديل الحساب وعرض الخطة. تتم معالجة كل البيانات محليًا فقط.",
-      "networkGlobal": "نطاق الشبكة: تسجيل دخول OAuth وتحديث الرمز واستعلامات الخطة في {{platform}} تستدعي واجهات trae.ai / traeapi.us الرسمية. لا يتم رفع ملفات الحساب المحلية أو محتوى التخزين الخام إلى خدمات طرف ثالث.",
-      "networkCn": "نطاق الشبكة: تسجيل دخول OAuth وتحديث الرمز واستعلامات الخطة في {{platform}} تستدعي واجهات trae.cn / trae.com.cn الرسمية. لا يتم رفع ملفات الحساب المحلية أو محتوى التخزين الخام إلى خدمات طرف ثالث."
-    },
-    "token": {
-      "jsonOnlyDesc": "الصق JSON حساب Trae CN الكامل. الرمز الخام غير مدعوم.",
-      "jsonOnlyPlaceholder": "JSON Trae CN كامل..."
-    },
-    "checkin": {
-      "modalTitle": "تسجيل يومي",
-      "durationMs": "{{ms}} مللي ثانية",
-      "durationSeconds": "{{seconds}} ثانية",
-      "durationTitle": "إجمالي وقت التسجيل",
-      "logSuccess": "نجاح ({{done}}/{{total}})",
-      "logPartial": "نجاح جزئي ({{done}}/{{total}})",
-      "logIncomplete": "غير مكتمل",
-      "detailSuccess": "تم التسجيل بنجاح",
-      "detailAlreadyClaimed": "تم الاستلام اليوم",
-      "detailError": "خطأ في التسجيل"
+      "payAsYouGoLabel": "الاستخدام حسب الطلب"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "تشغيل {{app}}",
-    "launchDesktop": "تشغيل تطبيق سطح المكتب",
-    "recheck": "إعادة الفحص",
-    "checking": "جارٍ البحث عن CodeBuddy CLI…",
-    "rememberDirectory": "يتذكر التطبيق آخر مجلد عمل لهذا الحساب.",
-    "installGuide": "دليل التثبيت الرسمي",
-    "launch": "تشغيل CLI",
-    "terminalOpened": "أُرسل أمر التشغيل. راجع مخرجات CLI في الطرفية.",
-    "account": "الحساب",
-    "selectAccount": "اختر حسابًا",
-    "chooseDirectory": "اختر مجلدًا",
-    "homeDirectory": "المجلد الرئيسي",
-    "instances": "مثيلات CLI",
-    "newInstance": "مثيل جديد",
-    "editInstance": "تعديل المثيل",
-    "noInstances": "لا توجد مثيلات محفوظة.",
-    "removeConfirmation": "هل تريد إزالة هذا المثيل؟ ستبقى إعدادات CLI والسجل على القرص.",
     "errors": {
       "cliCheckFailed": "تعذّر التحقّق من توفر CodeBuddy CLI.",
       "accountMissing": "تعذّر العثور على الحساب المحفوظ.",
@@ -7535,154 +6756,18 @@
       "terminalUnsupported": "اختر طرفية مدعومة في الإعدادات العامة. على macOS استخدم Terminal أو iTerm2 أو Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "إدارة حسابات CodeBuddy CN",
-    "noAccounts": "لا توجد حسابات CodeBuddy CN",
-    "addAccount": "إضافة حساب CodeBuddy CN",
-    "search": "ابحث في حسابات CodeBuddy CN...",
-    "oauthDesc": "انقر الزر أدناه لفتح صفحة تفويض CodeBuddy CN في متصفحك.",
-    "tokenDesc": "ألصق رمز الوصول الخاص بـ CodeBuddy CN:",
-    "flowNotice": {
-      "title": "معلومات إدارة حسابات CodeBuddy CN (انقر للتوسيع/الطي)",
-      "desc": "يتطلب تبديل الحسابات قراءة تخزين مصادقة CodeBuddy CN المحلي واستدعاء خدمات بيانات الاعتماد في النظام لفك التشفير/إعادة التشفير. تتم معالجة البيانات محليًا فقط.",
-      "permission": "نطاق الأذونات: قراءة قاعدة بيانات مصادقة CodeBuddy CN (state.vscdb)، واستدعاء قدرات بيانات الاعتماد بالنظام (macOS Keychain / Windows DPAPI / Linux Secret Service) لفك التشفير/إعادة الكتابة.",
-      "network": "نطاق الشبكة: تسجيل دخول OAuth وتحديث الرمز يتطلبان طلبات شبكة إلى codebuddy.cn / copilot.tencent.com؛ واستعلامات الحصة تستدعي واجهات فوترة API. لا يتم رفع أي مفاتيح أو بيانات اعتماد محلية."
-    },
-    "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل CodeBuddy CN المحلي أو من ملف JSON.",
-      "localClient": "استيراد من CodeBuddy CN المحلي"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "تعدد مثيلات CodeBuddy CN مدعوم فقط على macOS وWindows وLinux."
-      }
-    },
-    "syncFailed": "فشل المزامنة: {{error}}",
-    "syncSuccess": "تمت مزامنة {{count}} حساب/حسابات مع WorkBuddy",
-    "syncToWorkbuddy": "مزامنة مع WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "البحث في حسابات WorkBuddy AI",
-    "noAccounts": "لا توجد حسابات WorkBuddy AI",
-    "addAccount": "إضافة حساب WorkBuddy AI",
-    "oauthDesc": "افتح صفحة تسجيل الدخول إلى WorkBuddy AI في المتصفح.",
-    "tokenDesc": "ألصق رمز وصول WorkBuddy AI أو ملف JSON مُصدّرًا.",
-    "importDesc": "استورد من التطبيق المحلي أو من ملف JSON.",
-    "importClient": "استيراد من WorkBuddy AI",
-    "flowNotice": {
-      "title": "حول حسابات WorkBuddy AI",
-      "desc": "يحدّث تبديل الحساب ملف الدخول المحلي ويشغّل الإصدار الدولي.",
-      "permission": "يستخدم الاستيراد والتبديل ملف الدخول الخاص بالإصدار الدولي. يعالج التطبيق الرسمي الحقول المشفّرة الموجودة.",
-      "network": "يتصل التفويض وتجديد الرموز والاستعلام عن الرصيد بخدمة WorkBuddy AI. يبقى ملف الدخول ومواد التشفير على الجهاز."
-    },
-    "oauthFeature": {
-      "title": "الدخول إلى WorkBuddy AI",
-      "signIn": "سجّل الدخول إلى WorkBuddy AI في المتصفح.",
-      "switch": "بعد التفويض، اختر حساب الإصدار الدولي من القائمة.",
-      "credits": "يظهر الرصيد المتبقي في بطاقة الحساب."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "يشير هذا المسار إلى بيئة تشغيل Node ‏({{path}}). اختر WorkBuddy.exe.",
       "keyProcessFailed": "تعذّرت قراءة مفتاح WorkBuddy الرسمي. بقيت بيانات تسجيل الدخول كما هي. تحقّق من مسار التطبيق ({{path}}) في الإعدادات، ثم تحقّق من وجود تحديثات."
     },
-    "desktopEdition": "WorkBuddy (إصدار الصين)",
     "credits": {
-      "planBase": "رصيد الباقة الأساسي",
-      "planBonus": "رصيد الباقة الإضافي",
-      "benefit": "رصيد مكافآت المنصة",
-      "addon": "الرصيد المُشترى",
-      "total": "إجمالي الرصيد المتبقي",
-      "details": "تفاصيل الرصيد",
-      "usedOf": "المستخدم {{used}}/{{total}}",
-      "remainingPercent": "المتبقي {{percent}}%",
-      "nearestExpiry": "أقرب انتهاء {{time}}",
-      "nextRefresh": "التجديد التالي {{time}}",
-      "expiring": "رصيد ينتهي قريبًا",
-      "valid": "ساري",
-      "expired": "منتهي",
-      "expiresAt": "ينتهي {{time}}",
-      "expiryHours": "ينتهي خلال 24 ساعة",
-      "expiryDays": "ينتهي خلال 3 أيام",
-      "empty": "لا توجد تفاصيل",
-      "loadFailed": "تعذر التحميل ({{error}})",
-      "overview": "نظرة عامة",
-      "remaining": "المتبقي {{amount}}",
-      "loadMore": "عرض المزيد",
-      "usage": "تفاصيل الاستهلاك",
-      "requestAndTime": "الطلب والوقت",
-      "creditUsed": "الرصيد المستخدم",
-      "model": "النموذج",
-      "recentUsage": "أحدث 5 سجلات",
-      "viewMore": "عرض المزيد",
-      "expiringHintTitle": "عرض تفاصيل الأرصدة المنتهية قريبًا",
-      "expiringSoon": "{{amount}} خلال 24 ساعة",
-      "expiringSoonTitle": "أرصدة تنتهي خلال 24 ساعة",
-      "expiringSoonSummary": "الإجمالي {{amount}} · {{packageCount}} حزمة"
+      "total": "إجمالي الرصيد المتبقي"
     },
-    "title": "إدارة حسابات WorkBuddy",
-    "noAccounts": "لا توجد حسابات WorkBuddy",
-    "addAccount": "إضافة حساب WorkBuddy",
-    "flowNotice": {
-      "title": "معلومات إدارة حسابات WorkBuddy (انقر للتوسيع/الطي)",
-      "desc": "يكتب تبديل الحسابات ملف تسجيل الدخول المحلي وفق بنية أحدث عميل WorkBuddy الرسمي؛ ويقرأ الاستيراد المحلي الملف نفسه. تتم معالجة البيانات محليًا فقط.",
-      "permission": "نطاق الأذونات: قراءة ملف تسجيل دخول WorkBuddy وكتابته (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) للاستيراد المحلي وتبديل الحسابات؛ لم يعد يتم قراءة state.vscdb القديم أو تعديله.",
-      "network": "يتصل تسجيل OAuth وتجديد الرمز بخدمة WorkBuddy. يستخدم استعلام الرصيد وتفاصيله رمز الحساب للوصول إلى خدمة الفوترة. تبقى ملفات تسجيل الدخول ومفاتيح النظام على الجهاز. ترسل اختبارات النماذج أيضًا النموذج المحدد ورسالة اختبار إلى خدمة محادثات WorkBuddy ونقطة جلساتها، ثم تقرأ الرد."
-    },
-    "nickname": "الاسم المستعار",
-    "enterprise": "المؤسسة",
-    "usage": "حالة الاستخدام",
-    "creditsBalance": "رصيد النقاط",
-    "usageNormal": "طبيعي",
-    "usageAbnormal": "غير طبيعي",
-    "usageViewDetail": "عرض التفاصيل",
-    "usageDetailTitle": "تفاصيل حالة الاستخدام",
-    "oauthWaiting": "بانتظار التفويض...",
-    "oauthDesc": "انقر الزر أدناه لفتح صفحة تفويض WorkBuddy في متصفحك.",
-    "oauthDescWebview": "انقر الزر أدناه لفتح صفحة تفويض WorkBuddy في WebView المدمج.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "تسجيل دخول IDE فقط",
-        "item1": "أضف الحساب بعد إكمال OAuth في المتصفح، ثم استخدمه للتبديل داخل IDE.",
-        "item2": "يُستعلم عن الرصيد تلقائيًا بعد التفويض.",
-        "item3": "تعرض البطاقة ملخص الرصيد، وتعرض نافذة التفاصيل سجلاته وتواريخ انتهائه."
-      }
-    },
-    "oauthWebviewTab": "OAuth عبر WebView",
-    "oauthOpenWebview": "فتح في WebView",
-    "oauthOpenWebviewIncognito": "فتح في WebView المتخفي",
-    "oauthOpenWebviewFailed": "فشل فتح WebView: {{error}}",
-    "oauthOpenBrowserFallback": "فتح في المتصفح (بديل)",
-    "oauthOpenBrowserFailed": "فشل فتح المتصفح: {{error}}",
-    "oauthWebviewProgressHint": "يتم عرض شريط خطوات أفقي أعلى WebView لتحديد المرحلة المتوقفة.",
-    "oauthFlow": {
-      "prepare": "تحضير رابط OAuth",
-      "authorize": "فتح رابط التفويض وتأكيده",
-      "bind": "استطلاع نتيجة التفويض وربط الحساب",
-      "retryPrepare": "إعادة إنشاء رابط OAuth",
-      "retryAuthorize": "طلب رابط التفويض مرة أخرى",
-      "retryBind": "إعادة محاولة استطلاع التفويض",
-      "error": "خطأ في المسار: {{error}}"
-    },
-    "tokenDesc": "ألصق رمز الوصول الخاص بـ WorkBuddy:",
-    "jsonDesc": "اختر ملف JSON يحتوي على حسابات WorkBuddy:",
-    "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل WorkBuddy المحلي أو من ملف JSON.",
-      "localClient": "استيراد من WorkBuddy المحلي"
-    },
-    "search": "ابحث في حسابات WorkBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "فشل تحديث الحصة",
-      "sectionTitle": "استعلام الحصة",
-      "empty": "لا توجد معلومات ربط لاستعلام الحصة بعد",
       "packageUnknown": "باقة غير معروفة",
-      "quotaLabel": "الحصة المتبقية",
       "updatedAt": "آخر استعلام: {{time}}",
-      "cycleRange": "الدورة: {{start}} - {{end}}",
-      "cycleUnknown": "معلومات الدورة غير متاحة",
       "expireAt": "ينتهي في: {{time}}",
-      "expireUnknown": "وقت الانتهاء: غير متاح",
       "packageTitle": {
         "base": "حزمة التجربة الأساسية",
         "activity": "حزمة هدية النشاط"
@@ -7691,154 +6776,11 @@
     "extraCredit": {
       "title": "باقة الرصيد"
     },
-    "oauthUrlInputPlaceholder": "يمكنك إدخال رابط التفويض يدويًا",
-    "oauthInvalidUrl": "رابط تفويض غير صالح. يرجى إدخال رابط كامل.",
-    "oauthGotoWebview": "توجيه WebView المفتوح إلى الرابط المُدخل",
-    "oauthGotoWebviewSuccess": "تم طلب توجيه WebView إلى الرابط المُدخل.",
-    "oauthGotoWebviewFailed": "فشل توجيه WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "أدخل رابطًا للتنقل داخل WebView هذا",
-    "oauthWebviewInlineGo": "انتقال",
-    "oauthSuccessClosePrompt": "تمت إضافة الحساب بنجاح. هل تريد إغلاق WebView الآن؟\nاختر \"إغلاق WebView\" للإغلاق الآن، أو \"لاحقًا\" للإبقاء عليه مفتوحًا.",
-    "oauthSuccessCloseTitle": "تمت إضافة الحساب",
-    "oauthSuccessCloseNowLabel": "إغلاق WebView",
-    "oauthSuccessCloseLaterLabel": "لاحقًا",
-    "oauthSuccessCloseNowStatus": "✅ تمت إضافة الحساب. جارٍ إغلاق النافذة...",
-    "oauthSuccessCloseLaterStatus": "✅ تمت إضافة الحساب. سيبقى WebView مفتوحًا.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 تحضير رابط OAuth",
-        "authorize": "2 فتح رابط التفويض وتأكيده",
-        "bind": "3 استطلاع نتيجة التفويض وربط الحساب",
-        "complete": "5 تم (إغلاق يدوي)"
-      },
-      "status": {
-        "loginConfirm": "يرجى إكمال تسجيل الدخول والتفويض في هذه الصفحة."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "تعدد مثيلات WorkBuddy مدعوم فقط على macOS وWindows وLinux."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
-    "checkin": {
-      "title": "التسجيل اليومي",
-      "modalTitle": "التسجيل اليومي",
-      "status": "حالة التسجيل",
-      "checkedIn": "تم التسجيل",
-      "notCheckedIn": "لم يتم التسجيل",
-      "button": "تسجيل الحضور",
-      "button.loading": "جاري التسجيل...",
-      "done": "تم",
-      "success": "تم التسجيل بنجاح! {{days}} يوم متتالي",
-      "failure": "فشل تسجيل الحضور: {{message}}",
-      "failure.network": "خطأ في الشبكة، يرجى المحاولة لاحقًا",
-      "lastCheckin": "آخر تسجيل: {{time}}",
-      "streak": "{{days}} يوم متتالي",
-      "reward": "المكافأة: {{reward}}",
-      "refreshStatus": "تحديث الحالة",
-      "checkAll": "تسجيل الكل",
-      "noAccounts": "لا توجد حسابات",
-      "querying": "جارٍ التحميل...",
-      "streakDays": "{{days}} يوم",
-      "streakRewardCountdown": "يتبقى {{days}} يومًا للحصول على المكافأة الإضافية",
-      "streakRewardToday": "المكافأة الإضافية متاحة اليوم!",
-      "recentDates": "الأيام الأخيرة: ",
-      "claimed": "تم الاستلام",
-      "queryFailed": "فشل الاستعلام",
-      "retry": "إعادة",
-      "inactive": "غير متاح",
-      "inactiveHint": "تسجيل الحضور غير مفعّل لهذا الحساب",
-      "autoCheckinSettings": "إعدادات تسجيل الوصول التلقائي",
-      "autoCheckinLabel": "تسجيل الوصول التلقائي",
-      "autoCheckinOff": "إيقاف تسجيل الوصول التلقائي",
-      "autoCheckinEnabledHint": "تم تمكين تسجيل الوصول التلقائي: تسجيل عشوائي بين {{start}} و {{end}}",
-      "autoCheckinDisabledHint": "تم تعطيل تسجيل الوصول التلقائي",
-      "enableAutoCheckin": "تمكين تسجيل الوصول التلقائي",
-      "enableAutoCheckinDesc": "تسجيل الوصول يوميًا بشكل عشوائي ضمن النطاق الزمني المحدد",
-      "randomTimeRange": "النطاق الزمني لتسجيل الوصول العشوائي",
-      "startTime": "وقت البدء",
-      "endTime": "وقت الانتهاء",
-      "timeRangeHint": "يختار وقتًا عشوائيًا يوميًا ضمن هذا النطاق لإكمال تسجيل الوصول في الخلفية.",
-      "errors": "أخطاء",
-      "totalCredits": "{{credits}} نقطة",
-      "timeRangeError": "لا يمكن أن يكون وقت البدء متأخرًا عن وقت الانتهاء"
-    },
-    "modelProbe": {
-      "results": "نتائج الاختبار",
-      "reply": "رد النموذج",
-      "backToSetup": "العودة إلى الإعداد",
-      "catalogUnavailable": "تعذر تحميل النماذج.",
-      "scopeAll": "الكل ({{count}})",
-      "scopeSelected": "المحدد ({{count}})",
-      "scopeCurrent": "الحساب الحالي",
-      "title": "اختبار النموذج",
-      "hint": "يرسل رسالة قصيرة ويقرأ الرد. يستهلك مقدارًا قليلًا من الحصة. تُحذف محادثة الاختبار افتراضيًا.",
-      "account": "الحساب",
-      "model": "النموذج",
-      "catalog": "اختر نموذجًا",
-      "modelPlaceholder": "أدخل معرّف النموذج",
-      "catalog_loading": "جارٍ تحميل النماذج…",
-      "catalog_loaded": "اختر نموذجًا أو أدخل معرّفه.",
-      "catalog_error": "تعذر تحميل النماذج. أدخل معرّفًا للمحاولة مجددًا.",
-      "keep": "الاحتفاظ بمحادثة الاختبار",
-      "run": "بدء الاختبار",
-      "running": "جارٍ الاختبار…",
-      "failed": "فشل الاختبار",
-      "status_available": "متاح",
-      "status_rate_limited": "مقيّد",
-      "status_error": "فشل الطلب",
-      "status_unknown": "غير مؤكد",
-      "deleted": "حُذفت محادثة الاختبار",
-      "retained": "تم الاحتفاظ بمحادثة الاختبار",
-      "cleanupFailed": "تعذر حذف المحادثة. يمكنك حذفها يدويًا لاحقًا.",
-      "protocolFailure": "لم يكتمل التحقق من البروتوكول. أعد المحاولة أو تحقق من تفويض الحساب.",
-      "open": "اختبار النماذج"
-    },
-    "probeNotice": {
-      "recovered": "عاد {{model}} للعمل في {{time}}",
-      "until": "كان {{model}} مقيّدًا في آخر اختبار، إعادة التعيين {{time}}",
-      "unavailable": "كان {{model}} مقيّدًا في آخر اختبار",
-      "failed": "فشل آخر اختبار لـ {{model}}",
-      "logUntil": "{{model}} مقيد في سجلات العميل، إعادة الضبط {{time}}",
-      "logUnknownUntil": "تم اكتشاف حد المعدل في سجلات العميل، إعادة الضبط {{time}}",
-      "logHits": "تطابق {{count}} مرات في السجلات"
-    },
-    "exposeToCodex": {
-      "title": "يتصل عبر بوابة Native Rust دون نسخ رمز WorkBuddy",
-      "textOnlyTitle": "يدعم Native ACP القديم النصوص فقط؛ لقراءة الملفات وكتابتها وتشغيل الأوامر، استخدم «جسر أدوات Codex».",
-      "textOnlyAction": "الاتصال بـ Codex (نص فقط)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "يتولى جسر الأدوات الأصلي في WorkBuddy إدارة هذا المفتاح. لتغييره، ألغِ الإعداد ثم أنشئ إعدادًا جديدًا.",
-      "nativeRequired": "أنشئ خدمة Native Rust وفعّلها أولاً من صفحة خدمة API؛ لن يتغيّر الوضع تلقائياً.",
-      "enterpriseUnsupported": "لا يدعم الإصدار الأول ربط المستأجر المؤسسي بدقة؛ تُدعم مصادر WorkBuddy الشخصية فقط.",
-      "revokedFilesPreserved": "أُلغي Key المخصّص. عُدّلت ملفات الإعداد أو تعذّر تنظيفها بأمان، لذا احتُفظ بجميع الملفات المعدّلة وبيانات الجلسات؛ يمكنك فحص الملفات ثم إعادة محاولة الاستعادة.",
-      "notOwned": "لا يتطابق إثبات ملكية الإعداد مع Key المخصّص. لم يُعدَّل أي Key. تحقّق من علامة الملكية في مجلد الإعداد.",
-      "profileChanged": "عُدّل هذا الإعداد المستقل، ولن يستبدل البرنامج تعديلاتك.",
-      "selectionChanged": "لم يعد النموذج أو مستوى الاستدلال متاحاً. أعد جلب القائمة واختر من جديد.",
-      "sourceUnavailable": "مصدر WorkBuddy هذا غير متاح. تحقّق من حالة تسجيل الدخول. لن يُجرَّب أي حساب آخر.",
-      "operationFailed": "فشلت العملية. تأكّد من تثبيت WorkBuddy CLI وصلاحية الحساب، ثم أعد جلب القائمة.",
-      "title": "WorkBuddy → Codex: جسر الأدوات الأصلي",
-      "scope": "أنشئ Key محلياً مخصّصاً لمصدر ثابت وCODEX_HOME مستقلاً. ينفّذ Codex الأدوات بنفسه؛ لن يُكتب رمز WorkBuddy في إعداد Codex، ولن يتغيّر تسجيل الدخول الافتراضي أو Key الرئيسي لخدمة API.",
-      "account": "مصدر WorkBuddy",
-      "noSourceSelected": "لا يوجد مصدر متاح؛ لا يزال بإمكانك إدارة الإعدادات التي أنشأتها",
-      "model": "نماذج CLI المتاحة حالياً",
-      "readCatalog": "اجلب قائمة النماذج الحالية",
-      "effort": "مستوى الاستدلال",
-      "metadataOnly": "يهيّئ جلب القائمة CLI فقط، ولا يرسل أي مطالبات إلى النموذج. يُعاد التحقّق من النموذج ومستوى الاستدلال قبل الإنشاء؛ إذا أصبح المصدر غير صالح، يظهر خطأ مباشرةً دون اللجوء إلى حساب آخر. يُدعم HTTP Responses فقط؛ البحث عبر الإنترنت (web_search) معطّل في الإعداد المستقل، ولا تُدعم الصور أو الأدوات المستضافة الأخرى أو compact أو WebSocket.",
-      "refreshCatalog": "إعادة جلب القائمة",
-      "managedProfile": "الإعداد المستقل المُنشأ",
-      "profileSource": "المصدر: ",
-      "profileSourceMissing": "حُذف المصدر؛ لا يزال بإمكانك إلغاء Key المخصّص واستعادة الإعداد المستقل.",
-      "profileSourceUnavailable": "المصدر غير متاح حالياً؛ لا يعتمد الإلغاء أو الاستعادة على تسجيل الدخول إلى المصدر.",
-      "launchHelp": "انتقل إلى مجلد مشروعك في الطرفية، ثم شغّل الأمر أدناه. يستخدم تشغيل Codex هذا وحده هذا الإعداد.",
-      "retryRestore": "إعادة محاولة الاستعادة (أُلغي Key)",
-      "restore": "إلغاء Key المخصّص واستعادة هذا الإعداد",
-      "create": "إنشاء Key مخصّص وإعداد مستقل",
-      "open": "جسر أدوات Codex"
+      "managedKeyRotation": "يتولى جسر الأدوات الأصلي في WorkBuddy إدارة هذا المفتاح. لتغييره، ألغِ الإعداد ثم أنشئ إعدادًا جديدًا."
     }
   },
   "minimaxCode": {
@@ -7848,214 +6790,13 @@
       "credentialsChanged": "تغيّرت بيانات اعتماد MiniMax Code. أعد المحاولة.",
       "missingAccessToken": "لم يعُد MiniMax Code برمز وصول بعد التجديد."
     },
-    "title": "إدارة حسابات MiniMax Code",
-    "noAccounts": "لا توجد حسابات MiniMax Code",
-    "addAccount": "إضافة حساب MiniMax Code",
-    "flowNotice": {
-      "title": "معلومات إدارة حسابات MiniMax Code (انقر للتوسيع/الطي)",
-      "desc": "إدارة تسجيل الدخول المحلي والتبديل بين حسابات MiniMax Code.",
-      "permission": "قراءة ملفات تسجيل الدخول الرسمية وكتابتها. تستخدم كل نسخة من MiniMax Code مجلد بيانات منفصلًا.",
-      "network": "تُستخدم واجهات MiniMax الرسمية فقط للتفويض والحساب والخطة والأرصدة. لا تُرفع ملفات تسجيل الدخول المحلية."
-    },
-    "nickname": "الاسم المستعار",
-    "enterprise": "المؤسسة",
-    "usage": "حالة الاستخدام",
-    "creditsBalance": "رصيد النقاط",
-    "usageNormal": "طبيعي",
-    "usageAbnormal": "غير طبيعي",
-    "usageViewDetail": "عرض التفاصيل",
-    "usageDetailTitle": "تفاصيل حالة الاستخدام",
-    "oauthWaiting": "بانتظار التفويض...",
-    "oauthDesc": "انقر الزر أدناه لفتح صفحة تفويض MiniMax Code في متصفحك.",
-    "oauthDescWebview": "انقر الزر أدناه لفتح صفحة تفويض MiniMax Code في WebView المدمج.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "تسجيل دخول IDE فقط",
-        "item1": "أضف الحساب بعد إكمال OAuth في المتصفح، ثم استخدمه للتبديل داخل IDE.",
-        "item2": "رصيد النقاط",
-        "item3": "أرصدة مشتراة · أرصدة هدايا"
-      }
-    },
-    "oauthWebviewTab": "OAuth عبر WebView",
-    "oauthOpenWebview": "فتح في WebView",
-    "oauthOpenWebviewIncognito": "فتح في WebView المتخفي",
-    "oauthOpenWebviewFailed": "فشل فتح WebView: {{error}}",
-    "oauthOpenBrowserFallback": "فتح في المتصفح (بديل)",
-    "oauthOpenBrowserFailed": "فشل فتح المتصفح: {{error}}",
-    "oauthWebviewProgressHint": "يتم عرض شريط خطوات أفقي أعلى WebView لتحديد المرحلة المتوقفة.",
-    "oauthFlow": {
-      "prepare": "تحضير رابط OAuth",
-      "authorize": "فتح رابط التفويض وتأكيده",
-      "bind": "استطلاع نتيجة التفويض وربط الحساب",
-      "retryPrepare": "إعادة إنشاء رابط OAuth",
-      "retryAuthorize": "طلب رابط التفويض مرة أخرى",
-      "retryBind": "إعادة محاولة استطلاع التفويض",
-      "error": "خطأ في المسار: {{error}}"
-    },
-    "tokenDesc": "ألصق رمز الوصول الخاص بـ MiniMax Code:",
-    "jsonDesc": "اختر ملف JSON يحتوي على حسابات MiniMax Code:",
-    "import": {
-      "localDesc": "استيراد بيانات الحساب من عميل MiniMax Code المحلي أو من ملف JSON.",
-      "localClient": "استيراد من MiniMax Code المحلي"
-    },
-    "search": "ابحث في حسابات MiniMax Code...",
     "quotaQuery": {
-      "failedRefreshCompact": "فشل تحديث الحصة",
-      "sectionTitle": "استعلام الحصة",
-      "empty": "لا توجد معلومات ربط لاستعلام الحصة بعد",
       "packageUnknown": "باقة غير معروفة",
-      "quotaLabel": "الحصة المتبقية",
       "updatedAt": "آخر استعلام: {{time}}",
-      "cycleRange": "الدورة: {{start}} - {{end}}",
-      "cycleUnknown": "معلومات الدورة غير متاحة",
-      "expireAt": "ينتهي في: {{time}}",
-      "expireUnknown": "وقت الانتهاء: غير متاح",
-      "packageTitle": {
-        "base": "حزمة التجربة الأساسية",
-        "activity": "حزمة هدية النشاط"
-      }
-    },
-    "extraCredit": {
-      "title": "باقة الرصيد"
-    },
-    "oauthUrlInputPlaceholder": "يمكنك إدخال رابط التفويض يدويًا",
-    "oauthInvalidUrl": "رابط تفويض غير صالح. يرجى إدخال رابط كامل.",
-    "oauthGotoWebview": "توجيه WebView المفتوح إلى الرابط المُدخل",
-    "oauthGotoWebviewSuccess": "تم طلب توجيه WebView إلى الرابط المُدخل.",
-    "oauthGotoWebviewFailed": "فشل توجيه WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "أدخل رابطًا للتنقل داخل WebView هذا",
-    "oauthWebviewInlineGo": "انتقال",
-    "oauthSuccessClosePrompt": "تمت إضافة الحساب بنجاح. هل تريد إغلاق WebView الآن؟\nاختر \"إغلاق WebView\" للإغلاق الآن، أو \"لاحقًا\" للإبقاء عليه مفتوحًا.",
-    "oauthSuccessCloseTitle": "تمت إضافة الحساب",
-    "oauthSuccessCloseNowLabel": "إغلاق WebView",
-    "oauthSuccessCloseLaterLabel": "لاحقًا",
-    "oauthSuccessCloseNowStatus": "✅ تمت إضافة الحساب. جارٍ إغلاق النافذة...",
-    "oauthSuccessCloseLaterStatus": "✅ تمت إضافة الحساب. سيبقى WebView مفتوحًا.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 تحضير رابط OAuth",
-        "authorize": "2 فتح رابط التفويض وتأكيده",
-        "bind": "3 استطلاع نتيجة التفويض وربط الحساب",
-        "complete": "5 تم (إغلاق يدوي)"
-      },
-      "status": {
-        "loginConfirm": "يرجى إكمال تسجيل الدخول والتفويض في هذه الصفحة."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "تعدد مثيلات MiniMax Code مدعوم فقط على macOS وWindows وLinux."
-      }
+      "expireAt": "ينتهي في: {{time}}"
     },
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "لا يوجد اشتراك M Plan",
-      "purchased": "أرصدة مشتراة",
-      "gifted": "أرصدة هدايا"
-    },
-    "checkin": {
-      "title": "التسجيل اليومي",
-      "modalTitle": "التسجيل اليومي",
-      "status": "حالة التسجيل",
-      "checkedIn": "تم التسجيل",
-      "notCheckedIn": "لم يتم التسجيل",
-      "button": "تسجيل الحضور",
-      "button.loading": "جاري التسجيل...",
-      "done": "تم",
-      "success": "تم التسجيل بنجاح! {{days}} يوم متتالي",
-      "failure": "فشل تسجيل الحضور: {{message}}",
-      "failure.network": "خطأ في الشبكة، يرجى المحاولة لاحقًا",
-      "lastCheckin": "آخر تسجيل: {{time}}",
-      "streak": "{{days}} يوم متتالي",
-      "reward": "المكافأة: {{reward}}",
-      "refreshStatus": "تحديث الحالة",
-      "checkAll": "تسجيل الكل",
-      "noAccounts": "لا توجد حسابات",
-      "querying": "جارٍ التحميل...",
-      "streakDays": "{{days}} يوم",
-      "streakRewardCountdown": "يتبقى {{days}} يومًا للحصول على المكافأة الإضافية",
-      "streakRewardToday": "المكافأة الإضافية متاحة اليوم!",
-      "recentDates": "الأيام الأخيرة: ",
-      "claimed": "تم الاستلام",
-      "queryFailed": "فشل الاستعلام",
-      "retry": "إعادة",
-      "inactive": "غير متاح",
-      "inactiveHint": "تسجيل الحضور غير مفعّل لهذا الحساب",
-      "autoCheckinSettings": "إعدادات تسجيل الوصول التلقائي",
-      "autoCheckinLabel": "تسجيل الوصول التلقائي",
-      "autoCheckinOff": "إيقاف تسجيل الوصول التلقائي",
-      "autoCheckinEnabledHint": "تم تمكين تسجيل الوصول التلقائي: تسجيل عشوائي بين {{start}} و {{end}}",
-      "autoCheckinDisabledHint": "تم تعطيل تسجيل الوصول التلقائي",
-      "enableAutoCheckin": "تمكين تسجيل الوصول التلقائي",
-      "enableAutoCheckinDesc": "تسجيل الوصول يوميًا بشكل عشوائي ضمن النطاق الزمني المحدد",
-      "randomTimeRange": "النطاق الزمني لتسجيل الوصول العشوائي",
-      "startTime": "وقت البدء",
-      "endTime": "وقت الانتهاء",
-      "timeRangeHint": "يختار وقتًا عشوائيًا يوميًا ضمن هذا النطاق لإكمال تسجيل الوصول في الخلفية.",
-      "timeRangeError": "لا يمكن أن يكون وقت البدء متأخرًا عن وقت الانتهاء"
-    },
-    "placeholder": "ستتوفر إدارة حسابات MiniMax Code قريبًا."
-  },
-  "zcode": {
-    "search": "البحث في حسابات ZCode...",
-    "flowNotice": {
-      "title": "دليل إدارة حسابات ZCode",
-      "desc": "يقرأ Cockpit بيانات اعتماد ZCode المحلية المشفرة ويعيد كتابتها للتبديل الفعلي بين الحسابات وربط النسخ.",
-      "permission": "النطاق المحلي: ~/.zcode/v2/credentials.json وأدلة النسخ المُدارة.",
-      "network": "نطاق الشبكة: واجهات OAuth والمستخدم والاشتراك والحصة. لا تُرفع الحسابات إلى خدمة Cockpit."
-    },
-    "empty": "لا توجد حسابات ZCode",
-    "addAccount": "إضافة حساب ZCode",
-    "oauth": {
-      "desc": "أغلق ZCode، ثم أكمل تسجيل الدخول في نافذة التفويض داخل Cockpit؛ وسيتلقى Cockpit رد الاتصال مباشرةً.",
-      "title": "OAuth لـ ZCode",
-      "item1": "تسجيل الدخول الرسمي عبر Z.ai وBigModel.",
-      "item2": "يحفظ الحساب ويحدّث الخطة وحصص النماذج.",
-      "item3": "استخدم الحسابات لتبديل العميل وربط عدة نسخ.",
-      "urlPlaceholder": "رابط OAuth لـ ZCode",
-      "waiting": "بانتظار رد OAuth من ZCode...",
-      "openWindow": "فتح نافذة التفويض",
-      "provider": "خدمة تسجيل الدخول",
-      "success": "تم تسجيل الدخول إلى ZCode عبر OAuth"
-    },
-    "token": {
-      "desc": "الصق ملف JSON لحساب ZCode مُصدّرًا من Cockpit."
-    },
-    "apiKey": {
-      "tab": "مفتاح API",
-      "desc": "أضف مفتاح API رسميًا من Z.ai أو BigModel. عند تبديل الحساب أو تشغيل مثيلات متعددة، يُكتب المفتاح في config.json الخاص بكل مثيل.",
-      "placeholder": "الصق مفتاح API",
-      "add": "إضافة مفتاح API",
-      "provider": "خدمة مفتاح API"
-    },
-    "import": {
-      "localDesc": "استورد بيانات اعتماد ZCode المحلية المشفرة أو ملف JSON.",
-      "localClient": "استيراد من ZCode المحلي"
-    },
-    "usageNormal": "طبيعي",
-    "usageAbnormal": "خطأ",
-    "usageViewDetail": "التفاصيل",
-    "usageDetailTitle": "تفاصيل الاستخدام",
-    "usage": "الاستخدام",
-    "quota": {
-      "models": "حصة النماذج",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "آخر تحديث: {{time}}",
-      "expireAt": "تنتهي: {{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "فشل استعلام الحصة",
-      "empty": "لا توجد بيانات حصة",
-      "sectionTitle": "الحصة"
-    },
-    "instances": {
-      "unsupported": "تعدد نسخ ZCode متاح فقط على macOS وWindows وLinux."
-    },
-    "exposeToCodex": {
-      "startPlan": "حدّث حصة ZCode للتحقق من تفعيل خطة Z.ai Start Plan الشخصية.",
-      "projectKey": "اربط حساب BigModel API Key باستخدام مفتاح المشروع.",
-      "signIn": "سجّل الدخول إلى ZCode مجددًا ثم أعد المحاولة.",
-      "title": "يتصل عبر بوابة Native Rust دون نسخ مفتاح API أو رمز OAuth الخاص بـ ZCode إلى إعدادات Codex"
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "logViewer": {
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "لم تُرجع خدمة فوترة Grok بيانات الحصة. حاول مجددًا لاحقًا.",
-    "search": "البحث في حسابات Grok CLI...",
-    "flowNotice": {
-      "title": "إدارة حسابات Grok CLI",
-      "desc": "تُستخدم أدلة GROK_HOME مستقلة افتراضيًا. عند تفعيل المزامنة، يكتب تبديل OAuth للمثيل الافتراضي في ~/.grok/auth.json، بينما تبقى المثيلات الإضافية معزولة.",
-      "permission": "النطاق المحلي: يمكن قراءة ~/.grok/auth.json للاستيراد، ولا يُكتب إلا عند تفعيل المزامنة أثناء تبديل OAuth للمثيل الافتراضي. لا تستبدل مفاتيح API تسجيل الدخول الرسمي.",
-      "network": "نطاق الشبكة: تفويض OAuth وتجديد بيانات الاعتماد والاستعلام عن استخدام الحساب. لا تُرفع بيانات الاعتماد إلى خدمات Cockpit."
-    },
-    "empty": "لا توجد حسابات Grok CLI بعد",
-    "addAccount": "إضافة حساب Grok CLI",
-    "oauth": {
-      "desc": "افتح صفحة تفويض xAI وأدخل رمز الجهاز. سيُحفظ الحساب تلقائيًا بعد ذلك.",
-      "title": "OAuth لجهاز Grok",
-      "item1": "يستخدم مسار الجهاز الرسمي لـ Grok CLI دون شغل منفذ رد اتصال محلي.",
-      "item2": "يحفظ GROK_HOME منفصلًا بعد التفويض ويحافظ على صلاحية بيانات الاعتماد.",
-      "item3": "يمكن للحسابات تبديل CLI الافتراضي أو العمل في نسخ معزولة عن بعضها.",
-      "urlPlaceholder": "عنوان تفويض OAuth لـ Grok",
-      "waiting": "في انتظار تفويض OAuth لـ Grok...",
-      "openWindow": "فتح صفحة التفويض",
-      "success": "تم تسجيل الدخول عبر OAuth لـ Grok"
-    },
-    "import": {
-      "pasteTab": "لصق JSON",
-      "pasteDesc": "الصق auth.json الرسمي لـ Grok CLI أو JSON الحساب الكامل الذي صدّره هذا التطبيق (يمكن استيراده مجددًا). تُعالَج بيانات الاعتماد محليًا فقط.",
-      "pastePlaceholder": "لصق JSON لحساب Grok",
-      "pasteAction": "استيراد JSON",
-      "localDesc": "استورد من ~/.grok/auth.json أو اختر auth.json رسميًا / JSON التصدير الكامل من هذا التطبيق.",
-      "localClient": "الاستيراد من Grok CLI المحلي",
-      "apiKeyTab": "مفتاح API",
-      "apiKeyDesc": "الصق مفتاح xAI API (XAI_API_KEY / xai-… الرسمي). يُحقن عبر GROK_HOME خاص بالحساب عند تشغيل CLI ولا يستبدل تسجيل الدخول OAuth الرسمي.",
-      "apiKeyPlaceholder": "الصق xai-…",
-      "apiKeyAction": "إضافة API Key",
-      "apiMode": "نوع API",
-      "apiModeOfficial": "xAI الرسمي",
-      "apiModeCustom": "طرف ثالث",
-      "customApiDesc": "اضبط Base URL متوافقًا مع OpenAI ومعرّف النموذج ومفتاح API. عند التشغيل، يُكتب config.toml خاص بالحساب ويُحقن المفتاح في عملية CLI هذه فقط.",
-      "customApiKeyPlaceholder": "الصق مفتاح API للطرف الثالث",
-      "apiBaseUrl": "عنوان Base URL",
-      "apiBaseUrlPlaceholder": "مثال: https://api.example.com/v1",
-      "apiModel": "معرّف النموذج",
-      "apiModelPlaceholder": "مثال: grok-4.1-fast",
-      "apiFieldRequired": "أدخل {{field}}",
-      "apiBaseUrlInvalid": "أدخل عنوان http:// أو https:// كاملاً من دون بيانات اعتماد أو معلمات استعلام أو جزء"
-    },
-    "instances": {
-      "accountHomeReady": "المجلد المعزول جاهز: {{email}}",
-      "installLaunchHint": "شغّل أمر التثبيت الرسمي أدناه في الطرفية، ثم أعد التشغيل من الطرفية بعد انتهاء التثبيت.",
-      "unsupported": "تتوافر نسخ Grok CLI المتعددة على macOS وWindows وLinux فقط.",
-      "launchDialogTitle": "تشغيل النسخة",
-      "launchHint": "انسخ الأمر لتشغيله يدويًا أو نفّذه مباشرة في الطرفية.",
-      "runInTerminal": "تشغيل في الطرفية",
-      "cliReady": "تم الاكتشاف",
-      "cliMissingShort": "غير مكتشف",
-      "cliPathInvalid": "مسار Grok CLI المحدد غير صالح: {{path}}",
-      "saveAndRetry": "حفظ وإعادة المحاولة",
-      "installCommand": "أمر التثبيت الرسمي",
-      "installHint": "شغّل الأمر الرسمي التالي في الطرفية، ثم انقر على التحديث بعد اكتمال التثبيت.",
-      "selectWorkingDir": "اختر مجلد عمل Grok CLI",
-      "workingDirAccountHint": "يرتبط مجلد العمل بهذا الحساب ويُستعاد عند التشغيل التالي.",
-      "launchCommandPlaceholder": "اختر مجلدًا أو أكّده لإنشاء أمر التشغيل",
-      "reauthLaunchHint": "انتهت صلاحية مصادقة الحساب. إعادة التفويض؛ لا يزال أمر التشغيل أدناه متاحًا."
-    },
-    "switch": {
-      "success": "تم تبديل الحساب"
-    },
-    "usageNormal": "سليم",
-    "usageAbnormal": "غير طبيعي",
-    "usageViewDetail": "عرض التفاصيل",
-    "usageDetailTitle": "تفاصيل الاستخدام",
-    "usage": "الاستخدام",
     "quotaQuery": {
-      "failedRefreshCompact": "فشل الاستعلام عن الحصة",
-      "empty": "لا توجد بيانات حصة",
-      "sectionTitle": "الحصة"
+      "empty": "لا توجد بيانات حصة"
     },
     "quota": {
-      "cliUnavailable": "استخدام CLI غير متاح",
       "weekly": "الاستخدام الأسبوعي",
       "monthly": "الاستخدام الشهري",
       "onDemand": "الاستخدام عند الطلب",
       "balance": "الرصيد والنقاط",
       "included": "الاستخدام المضمّن",
-      "promotional": "الحصة الترويجية",
       "frequent": "مهام متكررة",
-      "occasional": "مهام عرضية",
-      "resetAt": "{{label}} إعادة التعيين: {{time}}",
-      "empty": "لا حصة",
-      "apiKeyUnsupported": "لا حصة باقة لحسابات API Key"
-    },
-    "quotaAlert": {
-      "hint": "عندما ينخفض أي بند حصة للحساب الحالي عن الحد، أرسل إشعارًا أصليًا واعرض إجراء تبديل سريع داخل التطبيق.",
-      "thresholdDesc": "تشغيل تنبيه عندما ينخفض أي بند حصة عن هذه النسبة المئوية",
-      "items": "بنود الحصة",
-      "unknownItem": "بند حصة غير معروف"
+      "occasional": "مهام عرضية"
     }
   },
   "claude": {

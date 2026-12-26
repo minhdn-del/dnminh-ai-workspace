@@ -11,19 +11,7 @@ type PlatformInstanceCommandPrefix =
   | ""
   | "antigravity_legacy"
   | "codex"
-  | "claude"
-  | "github_copilot"
-  | "windsurf"
-  | "kiro"
-  | "cursor"
-  | "grok"
-  | "codebuddy"
-  | "codebuddy_cn"
-  | "qoder"
-  | "trae"
-  | "workbuddy"
-  | "minimax_code"
-  | "zcode";
+  | "claude";
 
 type InstancePayload = {
   name: string;

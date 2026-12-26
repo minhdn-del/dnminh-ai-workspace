@@ -952,6 +952,16 @@
   color: var(--text-secondary);
 }
 
+.btn-ghost:disabled {
+  opacity: 0.5;
+}
+
+.btn-xs {
+  padding: 3px 8px;
+  font-size: 11px;
+  height: 26px;
+}
+
 .btn-ghost:hover:not(:disabled) {
   background: var(--bg-tertiary);
   color: var(--text-primary);

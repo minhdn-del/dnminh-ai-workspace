@@ -8,31 +8,7 @@ import { useAccountStore } from '../stores/useAccountStore';
 import { isPlatformDisabled } from '../stores/usePlatformLayoutStore';
 import { useCodexAccountStore } from '../stores/useCodexAccountStore';
 import { useClaudeAccountStore } from '../stores/useClaudeAccountStore';
-import { useGitHubCopilotAccountStore } from '../stores/useGitHubCopilotAccountStore';
-import { useWindsurfAccountStore } from '../stores/useWindsurfAccountStore';
-import { useKiroAccountStore } from '../stores/useKiroAccountStore';
-import { useCursorAccountStore } from '../stores/useCursorAccountStore';
-import { useGrokAccountStore } from '../stores/useGrokAccountStore';
-import { useCodebuddyAccountStore } from '../stores/useCodebuddyAccountStore';
-import { useCodebuddyCnAccountStore } from '../stores/useCodebuddyCnAccountStore';
-import { useWorkbuddyAccountStore } from '../stores/useWorkbuddyAccountStore';
-import { useMinimaxCodeAccountStore } from '../stores/useMinimaxCodeAccountStore';
-import { useQoderAccountStore } from '../stores/useQoderAccountStore';
-import { useQoderCnAccountStore } from '../stores/useQoderCnAccountStore';
-import { useZcodeAccountStore } from '../stores/useZcodeAccountStore';
-import { useTraeAccountStore } from '../stores/useTraeAccountStore';
-import { getGitHubCopilotAccountDisplayEmail } from '../types/githubCopilot';
-import { getWindsurfAccountDisplayEmail } from '../types/windsurf';
-import { getKiroAccountDisplayEmail } from '../types/kiro';
-import { getCursorAccountDisplayEmail } from '../types/cursor';
-import { getGrokAccountDisplayEmail } from '../types/grok';
 import { getClaudeAccountDisplayEmail } from '../types/claude';
-import { getCodebuddyAccountDisplayEmail } from '../types/codebuddy';
-import { getWorkbuddyAccountDisplayEmail } from '../types/workbuddy';
-import { getMinimaxCodeAccountDisplayEmail } from '../types/minimaxCode';
-import { getQoderAccountDisplayEmail } from '../types/qoder';
-import { getZcodeAccountDisplayEmail } from '../types/zcode';
-import * as traeService from '../services/traeService';
 import {
   CURRENT_ACCOUNT_REFRESH_PREFERENCES_CHANGED_EVENT,
   loadCurrentAccountRefreshMinutesMap,
@@ -68,22 +44,6 @@ interface GeneralConfig {
   claude_auto_refresh_minutes: number;
   codex_sync_wsl: boolean;
   codex_wsl_config_dir: string;
-  ghcp_auto_refresh_minutes: number;
-  windsurf_auto_refresh_minutes: number;
-  kiro_auto_refresh_minutes: number;
-  cursor_auto_refresh_minutes: number;
-  grok_auto_refresh_minutes: number;
-  codebuddy_auto_refresh_minutes: number;
-  codebuddy_cn_auto_refresh_minutes: number;
-  workbuddy_auto_refresh_minutes: number;
-  minimax_code_auto_refresh_minutes: number;
-  qoder_auto_refresh_minutes: number;
-  qoder_cn_auto_refresh_minutes: number;
-  zcode_auto_refresh_minutes: number;
-  trae_auto_refresh_minutes: number;
-  trae_solo_auto_refresh_minutes: number;
-  trae_cn_auto_refresh_minutes: number;
-  trae_solo_cn_auto_refresh_minutes: number;
   auto_switch_enabled: boolean;
   codex_auto_switch_enabled?: boolean;
   codex_quota_alert_enabled?: boolean;
@@ -92,21 +52,9 @@ interface GeneralConfig {
   antigravity_app_path?: string;
   codex_app_path?: string;
   vscode_app_path?: string;
-  windsurf_app_path?: string;
-  kiro_app_path?: string;
-  cursor_app_path?: string;
-  codebuddy_app_path?: string;
-  codebuddy_cn_app_path?: string;
-  qoder_app_path?: string;
-  zcode_app_path?: string;
-  trae_app_path?: string;
   opencode_sync_on_switch?: boolean;
   opencode_auth_overwrite_on_switch?: boolean;
   codex_launch_on_switch?: boolean;
-  cursor_quota_alert_enabled?: boolean;
-  cursor_quota_alert_threshold?: number;
-  grok_quota_alert_enabled?: boolean;
-  grok_quota_alert_threshold?: number;
 }
 
 interface PlatformRefreshDescriptor {
@@ -154,8 +102,7 @@ function resolveCurrentMinutes(
     : defaultMap[platform];
 }
 
-type TraeRefreshPlatform = traeService.TraePlatformId;
-type OtherRefreshPlatform = Exclude<CurrentAccountRefreshPlatform, TraeRefreshPlatform | 'antigravity'>;
+type OtherRefreshPlatform = Exclude<CurrentAccountRefreshPlatform, 'antigravity'>;
 
 function getCurrentAccountEmails(): Record<OtherRefreshPlatform, string | null> {
   const getProviderEmail = <T extends { id: string; email?: string | null }>(
@@ -170,18 +117,6 @@ function getCurrentAccountEmails(): Record<OtherRefreshPlatform, string | null> 
   return {
     codex: useCodexAccountStore.getState().currentAccount?.email ?? null,
     claude: getProviderEmail(useClaudeAccountStore, getClaudeAccountDisplayEmail),
-    ghcp: getProviderEmail(useGitHubCopilotAccountStore, getGitHubCopilotAccountDisplayEmail),
-    windsurf: getProviderEmail(useWindsurfAccountStore, getWindsurfAccountDisplayEmail),
-    kiro: getProviderEmail(useKiroAccountStore, getKiroAccountDisplayEmail),
-    cursor: getProviderEmail(useCursorAccountStore, getCursorAccountDisplayEmail),
-    grok: getProviderEmail(useGrokAccountStore, getGrokAccountDisplayEmail),
-    codebuddy: getProviderEmail(useCodebuddyAccountStore, getCodebuddyAccountDisplayEmail),
-    codebuddy_cn: getProviderEmail(useCodebuddyCnAccountStore, getCodebuddyAccountDisplayEmail),
-    workbuddy: getProviderEmail(useWorkbuddyAccountStore, getWorkbuddyAccountDisplayEmail),
-    minimaxcode: getProviderEmail(useMinimaxCodeAccountStore, getMinimaxCodeAccountDisplayEmail),
-    qoder: getProviderEmail(useQoderAccountStore, getQoderAccountDisplayEmail),
-    qoder_cn: getProviderEmail(useQoderCnAccountStore, getQoderAccountDisplayEmail),
-    zcode: getProviderEmail(useZcodeAccountStore, getZcodeAccountDisplayEmail),
   };
 }
 
@@ -192,81 +127,11 @@ export function useAutoRefresh() {
   const refreshAllClaudeQuotas = useClaudeAccountStore((state) => state.refreshAllTokens);
   const fetchCurrentClaudeAccountId = useClaudeAccountStore((state) => state.fetchCurrentAccountId);
   const refreshClaudeQuota = useClaudeAccountStore((state) => state.refreshToken);
-  const refreshAllGhcpTokens = useGitHubCopilotAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentGhcpAccountId = useGitHubCopilotAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshGhcpToken = useGitHubCopilotAccountStore((state) => state.refreshToken);
-  const refreshAllWindsurfTokens = useWindsurfAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentWindsurfAccountId = useWindsurfAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshWindsurfToken = useWindsurfAccountStore((state) => state.refreshToken);
-  const refreshAllKiroTokens = useKiroAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentKiroAccountId = useKiroAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshKiroToken = useKiroAccountStore((state) => state.refreshToken);
-  const refreshAllCursorTokens = useCursorAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentCursorAccountId = useCursorAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshCursorToken = useCursorAccountStore((state) => state.refreshToken);
-  const refreshAllGrokTokens = useGrokAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentGrokAccountId = useGrokAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshGrokToken = useGrokAccountStore((state) => state.refreshToken);
-  const refreshAllCodebuddyTokens = useCodebuddyAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentCodebuddyAccountId = useCodebuddyAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshCodebuddyToken = useCodebuddyAccountStore((state) => state.refreshToken);
-  const refreshAllCodebuddyCnTokens = useCodebuddyCnAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentCodebuddyCnAccountId = useCodebuddyCnAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshCodebuddyCnToken = useCodebuddyCnAccountStore((state) => state.refreshToken);
-  const refreshAllWorkbuddyTokens = useWorkbuddyAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentWorkbuddyAccountId = useWorkbuddyAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshWorkbuddyToken = useWorkbuddyAccountStore((state) => state.refreshToken);
-  const refreshAllMinimaxCodeTokens = useMinimaxCodeAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentMinimaxCodeAccountId = useMinimaxCodeAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshMinimaxCodeToken = useMinimaxCodeAccountStore((state) => state.refreshToken);
-  const refreshAllQoderTokens = useQoderAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentQoderAccountId = useQoderAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshQoderToken = useQoderAccountStore((state) => state.refreshToken);
-  const refreshAllQoderCnTokens = useQoderCnAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentQoderCnAccountId = useQoderCnAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshQoderCnToken = useQoderCnAccountStore((state) => state.refreshToken);
-  const refreshAllZcodeTokens = useZcodeAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentZcodeAccountId = useZcodeAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshZcodeToken = useZcodeAccountStore((state) => state.refreshToken);
-  const fetchTraeAccounts = useTraeAccountStore((state) => state.fetchAccounts);
-  const refreshTraeToken = useTraeAccountStore((state) => state.refreshToken);
 
   const codexRefreshingRef = useRef(false);
   const codexCurrentRefreshingRef = useRef(false);
   const claudeRefreshingRef = useRef(false);
   const claudeCurrentRefreshingRef = useRef(false);
-  const ghcpRefreshingRef = useRef(false);
-  const ghcpCurrentRefreshingRef = useRef(false);
-  const windsurfRefreshingRef = useRef(false);
-  const windsurfCurrentRefreshingRef = useRef(false);
-  const kiroRefreshingRef = useRef(false);
-  const kiroCurrentRefreshingRef = useRef(false);
-  const cursorRefreshingRef = useRef(false);
-  const cursorCurrentRefreshingRef = useRef(false);
-  const grokRefreshingRef = useRef(false);
-  const grokCurrentRefreshingRef = useRef(false);
-  const codebuddyRefreshingRef = useRef(false);
-  const codebuddyCurrentRefreshingRef = useRef(false);
-  const codebuddyCnRefreshingRef = useRef(false);
-  const codebuddyCnCurrentRefreshingRef = useRef(false);
-  const workbuddyRefreshingRef = useRef(false);
-  const workbuddyCurrentRefreshingRef = useRef(false);
-  const minimaxcodeRefreshingRef = useRef(false);
-  const minimaxcodeCurrentRefreshingRef = useRef(false);
-  const qoderRefreshingRef = useRef(false);
-  const qoderCurrentRefreshingRef = useRef(false);
-  const qoderCnRefreshingRef = useRef(false);
-  const qoderCnCurrentRefreshingRef = useRef(false);
-  const zcodeRefreshingRef = useRef(false);
-  const zcodeCurrentRefreshingRef = useRef(false);
-  const traeRefreshingRef = useRef(false);
-  const traeCurrentRefreshingRef = useRef(false);
-  const traeSoloRefreshingRef = useRef(false);
-  const traeSoloCurrentRefreshingRef = useRef(false);
-  const traeCnRefreshingRef = useRef(false);
-  const traeCnCurrentRefreshingRef = useRef(false);
-  const traeSoloCnRefreshingRef = useRef(false);
-  const traeSoloCnCurrentRefreshingRef = useRef(false);
 
   const schedulerRef = useRef<AutoRefreshSchedulerHandle | null>(null);
   const setupRunningRef = useRef(false);
@@ -345,29 +210,10 @@ export function useAutoRefresh() {
             return;
           }
 
-          const traePlatforms: TraeRefreshPlatform[] = [];
-          if (config.trae_auto_refresh_minutes > 0) traePlatforms.push('trae');
-          if (config.trae_solo_auto_refresh_minutes > 0) traePlatforms.push('trae_solo');
-          if (config.trae_cn_auto_refresh_minutes > 0) traePlatforms.push('trae_cn');
-          if (config.trae_solo_cn_auto_refresh_minutes > 0) traePlatforms.push('trae_solo_cn');
-          const traeCurrentAccounts = await traeService.getTraeCurrentAccounts(traePlatforms).catch(error => {
-            console.warn('[AutoRefresh] 读取 TRAE 当前账号失败:', error);
-            return null;
-          });
           if (destroyedRef.current) return;
 
           const currentRefreshMinutesMap = loadCurrentAccountRefreshMinutesMap();
           const currentAccountEmails = getCurrentAccountEmails();
-          const resolveTraeCurrentMinutes = (platform: TraeRefreshPlatform): number =>
-            traeCurrentAccounts?.[platform] === undefined
-              ? 0
-              : resolveCurrentMinutes(platform, traeCurrentAccounts[platform]?.email ?? null, currentRefreshMinutesMap);
-          const runTraeCurrentRefresh = async (platform: TraeRefreshPlatform) => {
-            const account = (await traeService.getTraeCurrentAccounts([platform]))[platform];
-            if (account && resolveCurrentMinutes(platform, account.email, currentRefreshMinutesMap) > 0) {
-              await refreshTraeToken(account.id);
-            }
-          };
           const eligibleCodexQuotaAccount = createCodexAutomaticQuotaRefreshPredicate(config.codex_auto_refresh_plan_types);
           const runProviderCurrentRefresh = async (
             fetchCurrentProviderAccountId: () => Promise<string | null>,
@@ -471,245 +317,6 @@ export function useAutoRefresh() {
               runCurrentRefresh: async () => {
                 await runProviderCurrentRefresh(fetchCurrentClaudeAccountId, refreshClaudeQuota);
               },
-            },
-            {
-              key: 'ghcp',
-              label: 'GitHub Copilot',
-              intervalMinutes: config.ghcp_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('ghcp', currentAccountEmails.ghcp, currentRefreshMinutesMap),
-              fullRefreshingRef: ghcpRefreshingRef,
-              currentRefreshingRef: ghcpCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllGhcpTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentGhcpAccountId, refreshGhcpToken);
-              },
-            },
-            {
-              key: 'windsurf',
-              label: 'Devin',
-              intervalMinutes: config.windsurf_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('windsurf', currentAccountEmails.windsurf, currentRefreshMinutesMap),
-              fullRefreshingRef: windsurfRefreshingRef,
-              currentRefreshingRef: windsurfCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllWindsurfTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(
-                  fetchCurrentWindsurfAccountId,
-                  refreshWindsurfToken,
-                );
-              },
-            },
-            {
-              key: 'kiro',
-              label: 'Kiro',
-              intervalMinutes: config.kiro_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('kiro', currentAccountEmails.kiro, currentRefreshMinutesMap),
-              fullRefreshingRef: kiroRefreshingRef,
-              currentRefreshingRef: kiroCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllKiroTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentKiroAccountId, refreshKiroToken);
-              },
-            },
-            {
-              key: 'cursor',
-              label: 'Cursor',
-              intervalMinutes: config.cursor_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('cursor', currentAccountEmails.cursor, currentRefreshMinutesMap),
-              fullRefreshingRef: cursorRefreshingRef,
-              currentRefreshingRef: cursorCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllCursorTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentCursorAccountId, refreshCursorToken);
-              },
-            },
-            {
-              key: 'grok',
-              label: 'Grok',
-              intervalMinutes: config.grok_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('grok', currentAccountEmails.grok, currentRefreshMinutesMap),
-              fullRefreshingRef: grokRefreshingRef,
-              currentRefreshingRef: grokCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllGrokTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentGrokAccountId, refreshGrokToken);
-              },
-            },
-            {
-              key: 'codebuddy',
-              label: 'CodeBuddy',
-              intervalMinutes: config.codebuddy_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('codebuddy', currentAccountEmails.codebuddy, currentRefreshMinutesMap),
-              fullRefreshingRef: codebuddyRefreshingRef,
-              currentRefreshingRef: codebuddyCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllCodebuddyTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(
-                  fetchCurrentCodebuddyAccountId,
-                  refreshCodebuddyToken,
-                );
-              },
-            },
-            {
-              key: 'codebuddy_cn',
-              label: 'CodeBuddy CN',
-              intervalMinutes: config.codebuddy_cn_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('codebuddy_cn', currentAccountEmails.codebuddy_cn, currentRefreshMinutesMap),
-              fullRefreshingRef: codebuddyCnRefreshingRef,
-              currentRefreshingRef: codebuddyCnCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllCodebuddyCnTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(
-                  fetchCurrentCodebuddyCnAccountId,
-                  refreshCodebuddyCnToken,
-                );
-              },
-            },
-            {
-              key: 'workbuddy',
-              label: 'WorkBuddy',
-              intervalMinutes: config.workbuddy_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('workbuddy', currentAccountEmails.workbuddy, currentRefreshMinutesMap),
-              fullRefreshingRef: workbuddyRefreshingRef,
-              currentRefreshingRef: workbuddyCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllWorkbuddyTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(
-                  fetchCurrentWorkbuddyAccountId,
-                  refreshWorkbuddyToken,
-                );
-              },
-            },
-            {
-              key: 'minimaxcode',
-              label: 'MiniMax Code',
-              intervalMinutes: config.minimax_code_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('minimaxcode', currentAccountEmails.minimaxcode, currentRefreshMinutesMap),
-              fullRefreshingRef: minimaxcodeRefreshingRef,
-              currentRefreshingRef: minimaxcodeCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllMinimaxCodeTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(
-                  fetchCurrentMinimaxCodeAccountId,
-                  refreshMinimaxCodeToken,
-                );
-              },
-            },
-            {
-              key: 'qoder',
-              label: 'Qoder',
-              intervalMinutes: config.qoder_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('qoder', currentAccountEmails.qoder, currentRefreshMinutesMap),
-              fullRefreshingRef: qoderRefreshingRef,
-              currentRefreshingRef: qoderCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllQoderTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentQoderAccountId, refreshQoderToken);
-              },
-            },
-            {
-              key: 'qoder_cn',
-              label: 'Qoder CN',
-              intervalMinutes: config.qoder_cn_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes(
-                'qoder_cn',
-                currentAccountEmails.qoder_cn,
-                currentRefreshMinutesMap,
-              ),
-              fullRefreshingRef: qoderCnRefreshingRef,
-              currentRefreshingRef: qoderCnCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllQoderCnTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentQoderCnAccountId, refreshQoderCnToken);
-              },
-            },
-            {
-              key: 'zcode',
-              label: 'ZCode',
-              intervalMinutes: config.zcode_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('zcode', currentAccountEmails.zcode, currentRefreshMinutesMap),
-              fullRefreshingRef: zcodeRefreshingRef,
-              currentRefreshingRef: zcodeCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllZcodeTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentZcodeAccountId, refreshZcodeToken);
-              },
-            },
-            {
-              key: 'trae',
-              label: 'Trae',
-              intervalMinutes: config.trae_auto_refresh_minutes,
-              currentMinutes: resolveTraeCurrentMinutes('trae'),
-              fullRefreshingRef: traeRefreshingRef,
-              currentRefreshingRef: traeCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await traeService.refreshAllTraeTokens('trae');
-                await fetchTraeAccounts();
-              },
-              runCurrentRefresh: () => runTraeCurrentRefresh('trae'),
-            },
-            {
-              key: 'trae_solo',
-              label: 'TraeWork',
-              intervalMinutes: config.trae_solo_auto_refresh_minutes,
-              currentMinutes: resolveTraeCurrentMinutes('trae_solo'),
-              fullRefreshingRef: traeSoloRefreshingRef,
-              currentRefreshingRef: traeSoloCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await traeService.refreshAllTraeTokens('trae_solo');
-                await fetchTraeAccounts();
-              },
-              runCurrentRefresh: () => runTraeCurrentRefresh('trae_solo'),
-            },
-            {
-              key: 'trae_cn',
-              label: 'Trae CN',
-              intervalMinutes: config.trae_cn_auto_refresh_minutes,
-              currentMinutes: resolveTraeCurrentMinutes('trae_cn'),
-              fullRefreshingRef: traeCnRefreshingRef,
-              currentRefreshingRef: traeCnCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await traeService.refreshAllTraeTokens('trae_cn');
-                await fetchTraeAccounts();
-              },
-              runCurrentRefresh: () => runTraeCurrentRefresh('trae_cn'),
-            },
-            {
-              key: 'trae_solo_cn',
-              label: 'TraeWork CN',
-              intervalMinutes: config.trae_solo_cn_auto_refresh_minutes,
-              currentMinutes: resolveTraeCurrentMinutes('trae_solo_cn'),
-              fullRefreshingRef: traeSoloCnRefreshingRef,
-              currentRefreshingRef: traeSoloCnCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await traeService.refreshAllTraeTokens('trae_solo_cn');
-                await fetchTraeAccounts();
-              },
-              runCurrentRefresh: () => runTraeCurrentRefresh('trae_solo_cn'),
             },
           ];
 
@@ -836,47 +443,9 @@ export function useAutoRefresh() {
     executeWithGuard,
     fetchCodexAccounts,
     fetchCurrentClaudeAccountId,
-    fetchCurrentCodebuddyAccountId,
-    fetchCurrentCodebuddyCnAccountId,
     fetchCurrentCodexAccount,
-    fetchCurrentCursorAccountId,
-    fetchCurrentGrokAccountId,
-    fetchCurrentGhcpAccountId,
-    fetchCurrentKiroAccountId,
-    fetchCurrentQoderAccountId,
-    fetchCurrentQoderCnAccountId,
-    fetchCurrentZcodeAccountId,
-    fetchTraeAccounts,
-    fetchCurrentWindsurfAccountId,
-    fetchCurrentWorkbuddyAccountId,
-    fetchCurrentMinimaxCodeAccountId,
-    refreshAllCodebuddyCnTokens,
-    refreshAllCodebuddyTokens,
     refreshAllClaudeQuotas,
-    refreshAllCursorTokens,
-    refreshAllGrokTokens,
-    refreshAllGhcpTokens,
-    refreshAllKiroTokens,
-    refreshAllQoderTokens,
-    refreshAllQoderCnTokens,
-    refreshAllZcodeTokens,
-    refreshAllWindsurfTokens,
-    refreshAllWorkbuddyTokens,
-    refreshAllMinimaxCodeTokens,
-    refreshCodebuddyCnToken,
-    refreshCodebuddyToken,
     refreshClaudeQuota,
-    refreshCursorToken,
-    refreshGrokToken,
-    refreshGhcpToken,
-    refreshKiroToken,
-    refreshQoderToken,
-    refreshQoderCnToken,
-    refreshZcodeToken,
-    refreshTraeToken,
-    refreshWindsurfToken,
-    refreshWorkbuddyToken,
-    refreshMinimaxCodeToken,
   ]);
 
   useEffect(() => {

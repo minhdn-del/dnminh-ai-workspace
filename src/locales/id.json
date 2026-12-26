@@ -21,7 +21,6 @@
     "desktopSettingsHint": "Tata letak dan izin lokal berlaku saat Antigravity dijalankan dari Cockpit Tools.",
     "desktopLanguageChinese": "Tionghoa Sederhana",
     "initializeTitle": "Antigravity IDE perlu diinisialisasi",
-    "initializeThenSwitch": "Buka IDE sekali agar dapat beralih akun.",
     "initializeThenBind": "Jalankan instans sekali agar dapat menautkan akun.",
     "initializeThenUseAccount": "Jalankan instans sekali agar dapat memakai akun tertaut.",
     "initializeAction": "Jalankan sekali",
@@ -542,7 +541,6 @@
         "actions": "Tindakan",
         "plan": "Paket",
         "addOnPromptCredits": "Kredit prompt tambahan",
-        "credits": "Kredit",
         "email": "Email​",
         "promptCredits": "Kredit prompt pengguna",
         "creditPackage": "Paket Kredit",
@@ -584,11 +582,7 @@
           "statusSkipped": "Dilewati",
           "statusPending": "Menunggu impor"
         },
-        "invalidJson": "JSON tidak valid. Periksa file atau konten yang ditempel.",
-        "empty": "Data impor kosong.",
-        "sizeLimit": "Berkas tidak boleh melebihi {{limit}} MiB.",
-        "countLimit": "Impor maksimal {{count}} akun sekaligus.",
-        "itemFailed": "Entri {{index}}: {{error}}"
+        "invalidJson": "JSON tidak valid. Periksa file atau konten yang ditempel."
       },
       "externalImport": {
         "bundleInvalidJson": "Paket impor bukan JSON yang valid",
@@ -702,13 +696,9 @@
         "title": "Ringkasan Akun"
       },
       "quota": {
-        "usageWithUnit": "Pemakaian ({{unit}})",
-        "usage": "Pemakaian",
         "noData": "Tidak ada data kuota",
         "queryFailed": "Kueri kuota gagal",
         "resetDone": "Direset",
-        "hourly": "Saran Inline",
-        "weekly": "Pesan obrolan",
         "resetAt": "Atur ulang: {{time}}",
         "expiresAt": "Kedaluwarsa: {{time}}",
         "unlimited": "Kuota tak terbatas",
@@ -718,30 +708,21 @@
         "lastSuccessfulQuery": "Keberhasilan terakhir: {{time}}",
         "cachedNeedsReauth": "⚠️ Verifikasi web diperlukan untuk melanjutkan (data cache di bawah)"
       },
-      "subtitle": "Pantau status kuota seluruh akun secara real-time.",
       "time": {
         "lessThanMinute": "<1m​",
-        "relativeDays": "{{days}}h",
         "relativeDaysHours": "{{days}}h {{hours}}j",
-        "relativeHours": "{{hours}}j",
         "relativeHoursMinutes": "{{hours}}j {{minutes}}m",
-        "relativeMinutes": "{{minutes}}m​",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}}m​"
       },
       "credits": {
         "availableAiCredits": "Kredit AI Tersedia",
         "planEndsIn": "Siklus direset dalam {{days}} hari",
-        "planEndsUnknown": "Waktu siklus tidak tersedia",
         "planEndsInHours": "Direset dalam {{hours}} jam"
       },
       "flowNotice": {
         "alternative": "Isolasi multi-instansi: gunakan profil terkelola terpisah dan masuk sekali per instansi untuk cepat berpindah lingkungan akun."
       },
       "injecting": "Menyuntikkan...",
-      "usage": {
-        "resetLine": "Jatah direset {{dateText}}.",
-        "resetUnknown": "Jatah direset -"
-      },
       "updated": {
         "label": "Diperbarui {{relative}} yang lalu"
       },
@@ -821,14 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Akun",
     "settings": "Pengaturan",
     "codex": "Codex​",
-    "codebuddy": "CodeBuddy​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "Dasbor",
     "morePlatforms": "Platform Lainnya",
     "collapseSidebar": "Ciutkan bilah sisi",
@@ -843,13 +820,6 @@
       "restart": "Mulai Ulang",
       "installing": "Memasang"
     },
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "switchClassicLayoutEntry": "Beralih ke tata letak klasik",
     "switchClassicLayoutTitle": "Beralih ke tata letak bilah sisi klasik",
     "switchClassicLayoutDesc": "Tata letak klasik menampilkan navigasi platform secara lengkap dan mendukung penciutan bilah sisi. Anda dapat beralih kembali kapan saja di Pengaturan > Umum > Tata Letak Bilah Sisi.",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "Beralih sekarang",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "Sponsor",
@@ -889,7 +858,7 @@
     "trayToggle": "Tampilkan di tray",
     "groupDefault": "Platform bawaan",
     "groupName": "Nama grup",
-    "groupNamePlaceholder": "Contoh: CodeBuddy Suite",
+    "groupNamePlaceholder": "Contoh: Codex Suite",
     "groupIcon": "Ikon grup",
     "groupIconFromPlatform": "Ikon platform",
     "groupIconCustom": "Gambar kustom",
@@ -1392,10 +1361,6 @@
       "codexWslConfigDirDesc": "Masukkan direktori .codex di dalam WSL. Path \\\\wsl.localhost\\ didukung.",
       "codexWslConfigDirPlaceholder": "Contoh: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "Peluncuran VS Code",
-      "vscodeAppPath": "Jalur Aplikasi VS Code",
-      "vscodeAppPathDesc": "Biarkan kosong untuk menggunakan jalur bawaan",
-      "vscodeAppPathPlaceholder": "Jalur bawaan",
-      "vscodePathSelect": "Pilih",
       "vscodePathReset": "Atur ulang ke bawaan",
       "antigravityAppPath": "Jalur Aplikasi {{appName}}",
       "antigravityTitle": "Peluncuran Antigravity IDE",
@@ -1410,41 +1375,6 @@
       "codexOAuthAppVersion": "Versi klien OAuth",
       "codexOAuthAppVersionDesc": "Kosongkan untuk mengikuti nilai default jarak jauh {{version}}; nilai yang diisi hanya mengganti bidang versi pada URL otorisasi OAuth.",
       "codexOAuthAppVersionPlaceholder": "Kosongkan untuk memakai {{version}}",
-      "githubCopilotSettingsTitle": "Pengaturan GitHub Copilot",
-      "ghcpAutoRefresh": "Penyegaran Otomatis Kuota GitHub Copilot",
-      "ghcpAutoRefreshDesc": "Frekuensi pembaruan latar belakang",
-      "windsurfSettingsTitle": "Pengaturan Devin",
-      "windsurfAutoRefresh": "Penyegaran Otomatis Kuota Devin",
-      "windsurfAutoRefreshDesc": "Frekuensi pembaruan latar belakang",
-      "windsurfAppPath": "Jalur Aplikasi Devin",
-      "windsurfAppPathDesc": "Biarkan kosong untuk menggunakan jalur bawaan",
-      "windsurfAppPathPlaceholder": "Jalur bawaan",
-      "windsurfPathSelect": "Pilih",
-      "windsurfPathReset": "Atur ulang ke bawaan",
-      "kiroSettingsTitle": "Pengaturan Kiro",
-      "kiroAutoRefresh": "Penyegaran Otomatis Kuota Kiro",
-      "kiroAutoRefreshDesc": "Frekuensi pembaruan latar belakang",
-      "kiroAppPath": "Jalur Aplikasi Kiro",
-      "kiroAppPathDesc": "Biarkan kosong untuk menggunakan jalur bawaan",
-      "kiroAppPathPlaceholder": "Jalur bawaan",
-      "kiroPathSelect": "Pilih",
-      "kiroPathReset": "Atur ulang ke bawaan",
-      "codebuddySettingsTitle": "Pengaturan CodeBuddy",
-      "codebuddyAutoRefresh": "Penyegaran Otomatis Kuota CodeBuddy",
-      "codebuddyAutoRefreshDesc": "Interval penyegaran otomatis latar belakang",
-      "codebuddyShareSessionsOnSwitch": "Bagikan sesi lokal saat beralih",
-      "codebuddyShareSessionsOnSwitchDesc": "Menggabungkan sesi lokal dan status pemulihan antar akun CodeBuddy di perangkat ini. Konten hanya dibaca dan ditulis secara lokal dan tidak diunggah.",
-      "workbuddyShareSessionsOnSwitch": "Bagikan sesi lokal saat beralih",
-      "workbuddyShareSessionsOnSwitchDesc": "Menggabungkan sesi lokal dan status pemulihan antar akun WorkBuddy di perangkat ini. Konten hanya dibaca dan ditulis secara lokal dan tidak diunggah.",
-      "workbuddyAiSettingsTitle": "Pengaturan WorkBuddy AI",
-      "workbuddyAiShareSessionsOnSwitch": "Bagikan percakapan lokal saat berganti akun",
-      "workbuddyAiShareSessionsOnSwitchDesc": "Memperbarui basis data percakapan dan sematan WorkBuddy AI di perangkat ini. Isi percakapan tidak diunggah.",
-      "codebuddyAppPath": "Jalur Peluncuran CodeBuddy",
-      "codebuddyAppPathDesc": "Biarkan kosong untuk jalur bawaan",
-      "codebuddyAppPathPlaceholder": "Jalur bawaan",
-      "codebuddyPathSelect": "Pilih",
-      "codebuddyPathReset": "Atur ulang ke bawaan",
-      "cursorPathReset": "Atur ulang bawaan",
       "codexLaunchOnSwitch": "Luncurkan Aplikasi Codex saat mengganti Codex",
       "codexLaunchOnSwitchDesc": "Mulai atau mulai ulang Aplikasi Codex setelah mengganti akun",
       "codexAutomaticSessionRepair": "Perbaikan visibilitas sesi otomatis",
@@ -1471,35 +1401,8 @@
       "updateReminderDesc": "Tampilkan pesan pembaruan dan entri cepat bilah sisi saat versi baru terdeteksi.",
       "updateReminderOff": "Nonaktif (tanpa pengingat)",
       "updateReminderOn": "Aktif (tampilkan pengingat)",
-      "qoderPathReset": "Atur ulang ke bawaan",
-      "traeAutoRefresh": "Penyegaran Otomatis Kuota Trae",
-      "traeAutoRefreshDesc": "Interval penyegaran otomatis latar belakang",
-      "traeAppPath": "Jalur Peluncuran Trae",
-      "traeAppPathDesc": "Biarkan kosong untuk jalur bawaan",
-      "traeAppPathPlaceholder": "Jalur bawaan",
-      "traePathSelect": "Pilih",
-      "traePathReset": "Atur ulang ke bawaan",
-      "workbuddyAppPath": "Lokasi WorkBuddy Tiongkok",
-      "workbuddyAppPathDesc": "Biarkan kosong untuk jalur bawaan",
-      "workbuddyAppPathPlaceholder": "Jalur bawaan",
-      "workbuddyPathSelect": "Pilih",
-      "workbuddyPathReset": "Atur ulang ke bawaan",
-      "minimaxCodeAppPath": "Jalur Peluncuran MiniMax Code",
-      "minimaxCodeAppPathDesc": "Biarkan kosong untuk jalur bawaan",
-      "minimaxCodeAppPathPlaceholder": "Jalur bawaan",
-      "minimaxCodePathSelect": "Pilih",
-      "minimaxCodeAppPathPathSelect": "Pilih",
-      "minimaxCodePathReset": "Atur ulang ke bawaan",
       "openclawAuthOverwrite": "Timpa login OpenClaw saat mengganti Codex",
       "openclawAuthOverwriteDesc": "Jika dinonaktifkan, hanya Codex yang diganti dan OpenClaw mempertahankan status login saat ini",
-      "ghcpOpencodeAuthOverwrite": "Timpa login OpenCode saat mengganti GitHub Copilot",
-      "ghcpOpencodeRestart": "Mulai ulang OpenCode saat mengganti GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "Timpa login OpenCode saat mengganti Grok",
-      "grokOpencodeAuthOverwriteDesc": "Jika dimatikan, hanya Grok yang diganti dan OpenCode tetap pada status login saat ini",
-      "grokOpencodeRestart": "Mulai ulang OpenCode saat mengganti Grok",
-      "grokOpencodeRestartDesc": "Setelah menimpa info login OpenCode, mulai ulang OpenCode agar langsung berlaku",
-      "grokOpencodeRestartRequiresOverwrite": "Aktifkan dulu \"Timpa login OpenCode saat mengganti Grok\"",
-      "ghcpLaunchOnSwitch": "Luncurkan Aplikasi GitHub Copilot saat mengganti GitHub Copilot",
       "antigravityDualSwitchNoRestart": "Penggantian ganda tanpa mulai ulang",
       "antigravityDualSwitchNoRestartDesc": "Saat mengganti, tulis data akun lokal dan panggil penggantian mulus ekstensi dalam satu alur, tanpa memulai ulang Antigravity IDE.",
       "defaultTerminal": "Terminal default",
@@ -1507,28 +1410,6 @@
       "terminalSystem": "Ikuti sistem",
       "terminalSystemWindowsCompatibility": "Kompatibilitas sistem (PowerShell)",
       "currentAccountRefreshRequiresAutoRefresh": "Aktifkan terlebih dahulu \"Penyegaran Kuota Otomatis\" untuk mengatur penyegaran akun saat ini.",
-      "codebuddyCnAppPath": "Path Aplikasi CodeBuddy CN",
-      "codebuddyCnAppPathDesc": "Kosongkan untuk menggunakan path default",
-      "codebuddyCnAppPathPlaceholder": "Path default",
-      "codebuddyCnAutoRefresh": "Auto Refresh Kuota CodeBuddy CN",
-      "codebuddyCnAutoRefreshDesc": "Frekuensi auto-refresh di latar belakang",
-      "codebuddyCnPathReset": "Reset ke Default",
-      "codebuddyCnPathSelect": "Pilih",
-      "codebuddyCnSettingsTitle": "Pengaturan CodeBuddy CN",
-      "zcodeAppPath": "Jalur peluncuran ZCode",
-      "zcodeAppPathDesc": "Kosongkan untuk memakai jalur bawaan",
-      "qoderAppPath": "Path Aplikasi Qoder",
-      "qoderAppPathDesc": "Kosongkan untuk menggunakan path default",
-      "qoderAppPathPlaceholder": "Path default",
-      "zcodeAutoRefresh": "Pembaruan Otomatis ZCode",
-      "zcodeAutoRefreshDesc": "Interval pembaruan kuota di latar belakang",
-      "qoderAutoRefresh": "Auto Refresh Kuota Qoder",
-      "qoderAutoRefreshDesc": "Frekuensi auto-refresh di latar belakang",
-      "qoderPathSelect": "Pilih",
-      "workbuddyAutoRefresh": "Auto Refresh Kuota WorkBuddy",
-      "workbuddyAutoRefreshDesc": "Frekuensi auto-refresh di latar belakang",
-      "minimaxCodeAutoRefresh": "Auto Refresh Kuota MiniMax Code",
-      "minimaxCodeAutoRefreshDesc": "Frekuensi auto-refresh di latar belakang",
       "codexLocalAccessEntryVisible": "Tampilkan entri Layanan API",
       "codexLocalAccessEntryVisibleDesc": "Hanya mengatur apakah entri Layanan API ditampilkan di ringkasan Codex. Ini tidak menghentikan layanan API lokal; Anda bisa menyalakannya lagi di sini atau di Pengaturan Cepat.",
       "codexLocalAccessEnabled": "Aktifkan Layanan API",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "Profil default dapat memakai target Microsoft Store; profil multi-instans membutuhkan Claude.exe asli.",
       "tokenKeeper": "Jaga auth",
       "tokenKeeperDesc": "Menyegarkan Token akun dalam batch kecil hanya saat otorisasi hampir kedaluwarsa, sehingga mengurangi permintaan latar belakang.",
-      "platformAutoRefresh": "Penyegaran otomatis kuota {{platform}}",
-      "traeSoloAppPath": "Jalur peluncuran TraeWork",
-      "traeCnAppPath": "Jalur peluncuran Trae CN",
-      "traeSoloCnAppPath": "Jalur peluncuran TraeWork CN",
       "reducedMotion": "Kurangi animasi",
       "reducedMotionDesc": "Kurangi fade, transisi modal, bayangan, blur, dan gulir halus; hanya sisakan umpan balik muat yang perlu",
       "autoImportFromLocal": "Impor otomatis akun lokal",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "Pratinjau tata letak dengan contoh kuota",
       "menuBarQuotaLayoutHorizontal": "Satu baris mendatar",
       "menuBarQuotaLayoutStacked": "Dua baris ringkas",
-      "qoderCnAppPath": "Jalur peluncuran Qoder CN",
-      "qoderCnAppPathDesc": "Biarkan kosong untuk deteksi otomatis. Saat berganti akun, klien desktop akan ditutup dan diluncurkan ulang.",
-      "qoderCnAppPathPlaceholder": "Jalur default",
-      "qoderCnPathReset": "Atur ulang ke default",
       "antigravityLaunchOnSwitch": "Jalankan Antigravity IDE saat beralih",
-      "antigravityLaunchOnSwitchDesc": "Jika nonaktif, perpindahan hanya menulis data akun default Antigravity IDE dan tidak menutup, menjalankan, atau memulai ulang aplikasi.",
-      "qoderCnAutoRefresh": "Auto Refresh Kuota Qoder CN"
+      "antigravityLaunchOnSwitchDesc": "Jika nonaktif, perpindahan hanya menulis data akun default Antigravity IDE dan tidak menutup, menjalankan, atau memulai ulang aplikasi."
     },
     "network": {
       "apiTitle": "API Antigravity Cockpit",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "Pilih data yang ingin diimpor. Cadangan akun lama akan diproses sebagai impor akun saja.",
       "selectionTitle": "Cakupan data",
       "accountsOptionTitle": "Data akun",
-      "accountsOptionDesc": "Mencakup cadangan akun platform yang dapat dipulihkan dan tetap kompatibel dengan JSON akun lama. Kredensial Grok CLI tidak disertakan; impor auth.json resmi secara terpisah.",
+      "accountsOptionDesc": "Mencakup cadangan akun platform yang dapat dipulihkan dan tetap kompatibel dengan JSON akun lama.",
       "configOptionTitle": "Data konfigurasi",
       "configOptionDesc": "Mencakup pengaturan aplikasi, grup, instance, dan konfigurasi penyedia model.",
       "exportConfirm": "Ekspor data",
@@ -1954,7 +1826,6 @@
       "autoDetect": "Deteksi otomatis",
       "noInstallation": "{{app}} tidak terdeteksi.",
       "installationGuide": "Panduan instalasi resmi",
-      "copyInstallCommand": "Salin perintah instalasi",
       "configured": "Dikonfigurasi",
       "detected": "Terdeteksi otomatis",
       "checkFailed": "Pemeriksaan jalur gagal",
@@ -2289,7 +2160,6 @@
       "title": "Ekspor JSON"
     },
     "importJsonFailed": "Import JSON gagal: {{error}}",
-    "importJsonHint": "Impor file Qoder JSON yang diekspor dari alat ini.",
     "importJsonSuccess": "Import JSON berhasil",
     "noTags": "Tidak ada tag",
     "privacy": {
@@ -6388,107 +6258,13 @@
     }
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "Semua status",
-      "statusCompleted": "Selesai",
-      "statusInProgress": "Berlangsung",
-      "statusFilter": "Status sesi",
-      "noMatching": "Tidak ada sesi yang cocok",
-      "noSessions": "Belum ada sesi",
-      "untitled": "(tanpa judul)",
-      "labels": {
-        "session": "Sesi",
-        "user": "Pengguna",
-        "dir": "Direktori"
-      },
-      "unknownTime": "Waktu tidak diketahui",
-      "searchPlaceholder": "Cari judul atau direktori kerja",
-      "rebind": {
-        "title": "Ubah folder ruang kerja",
-        "scope": "Tautkan ulang semua sesi lokal dari folder ini di instans WorkBuddy yang dipilih. Tutup instans tersebut sebelum menerapkan perubahan.",
-        "instance": "Instans WorkBuddy",
-        "choose": "Pilih folder baru",
-        "apply": "Tautkan ulang sesi",
-        "noSessions": "Tidak ada lagi sesi lokal di folder tersebut. Muat ulang daftar dan coba lagi.",
-        "success": "Sesi lokal yang ditautkan ulang ({{count}})"
-      }
-    },
-    "title": "Akun CodeBuddy",
-    "noAccounts": "Tidak ada akun CodeBuddy",
-    "addAccount": "Tambah Akun CodeBuddy",
-    "flowNotice": {
-      "title": "Info Akun CodeBuddy (klik untuk perluas/ciutkan)",
-      "desc": "Penggantian akun memerlukan pembacaan penyimpanan auth lokal CodeBuddy dan pemanggilan layanan kredensial sistem untuk dekripsi/enkripsi ulang. Data diproses secara lokal saja.",
-      "permission": "Cakupan izin: baca database auth CodeBuddy (state.vscdb), panggil kemampuan kredensial sistem (macOS Keychain / Windows DPAPI / Linux Secret Service) untuk dekripsi/tulis-balik.",
-      "network": "Cakupan jaringan: Login OAuth dan penyegaran token memerlukan permintaan jaringan ke codebuddy.ai; kueri kuota memanggil API penagihan. Tidak ada kunci lokal atau kredensial yang diunggah."
-    },
-    "nickname": "Nama panggilan",
-    "enterprise": "Perusahaan",
-    "usage": "Usage Status​",
-    "creditsBalance": "Credits Balance​",
-    "usageNormal": "Status normal",
-    "usageAbnormal": "Abnormal​",
-    "usageViewDetail": "View details​",
-    "usageDetailTitle": "Usage Status Details​",
-    "oauthWaiting": "Waiting for authorization...​",
-    "oauthDesc": "Klik tombol di bawah ini untuk membuka halaman otorisasi CodeBuddy di peramban Anda.",
-    "oauthDescWebview": "Klik tombol di bawah ini untuk membuka halaman otorisasi CodeBuddy di WebView bawaan.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE sign-in only​",
-        "item1": "Add the account after completing OAuth in your browser, then use it for IDE switching.​",
-        "item2": "Resource-package quota data will refresh automatically after authorization.​",
-        "item3": "Account cards show quota amount, progress, and refresh/expiry time by resource package.​"
-      }
-    },
-    "oauthWebviewTab": "WebView OAuth​",
-    "oauthOpenWebview": "Open in WebView​",
-    "oauthOpenWebviewIncognito": "Open in Incognito WebView​",
-    "oauthOpenWebviewFailed": "Failed to open WebView: {{error}}​",
-    "oauthOpenBrowserFallback": "Open in Browser (Fallback)​",
-    "oauthOpenBrowserFailed": "Failed to open browser: {{error}}​",
-    "oauthWebviewProgressHint": "A horizontal step bar is shown at the top of the WebView to locate stuck stages.​",
-    "oauthFlow": {
-      "prepare": "Prepare OAuth link​",
-      "authorize": "Open authorization link and confirm​",
-      "bind": "Poll auth result and bind account​",
-      "retryPrepare": "Regenerate OAuth link​",
-      "retryAuthorize": "Request authorization link again​",
-      "retryBind": "Retry auth polling​",
-      "error": "Flow error: {{error}}​"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Prepare OAuth link​",
-        "authorize": "2 Open authorization link and confirm​",
-        "bind": "3 Poll auth result and bind account​",
-        "complete": "5 Done (close manually)​"
-      },
-      "status": {
-        "loginConfirm": "Please complete sign-in and authorization on this page.​"
-      }
-    },
-    "tokenDesc": "Tempel token akses CodeBuddy Anda:",
-    "jsonDesc": "Pilih berkas JSON yang berisi akun CodeBuddy:",
-    "import": {
-      "localDesc": "Impor data akun dari klien CodeBuddy lokal atau berkas JSON.",
-      "localClient": "Impor dari CodeBuddy lokal"
-    },
-    "search": "Cari akun CodeBuddy...",
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed​",
-      "sectionTitle": "Quota Query​",
-      "empty": "No quota data available​",
       "packageUnknown": "Unknown package​",
-      "quotaLabel": "Remaining quota​",
       "updatedAt": "Next refresh time: {{time}}​",
-      "cycleRange": "Cycle: {{start}} - {{end}}​",
-      "cycleUnknown": "Cycle info unavailable​",
       "expireAt": "Expires at: {{time}}​",
-      "expireUnknown": "Expires at: N/A​",
       "packageTitle": {
         "base": "Base Experience Package​",
         "activity": "Activity Gift Package​",
@@ -6497,70 +6273,14 @@
     },
     "extraCredit": {
       "title": "Credit Package​"
-    },
-    "oauthUrlInputPlaceholder": "You can enter an authorization URL manually​",
-    "oauthInvalidUrl": "Invalid authorization URL. Please enter a full URL.​",
-    "oauthGotoWebview": "Navigate opened WebView to input URL​",
-    "oauthGotoWebviewSuccess": "Requested WebView to navigate to the input URL.​",
-    "oauthGotoWebviewFailed": "Failed to navigate WebView: {{error}}​",
-    "oauthWebviewInlineUrlPlaceholder": "Enter a URL to navigate within this WebView​",
-    "oauthWebviewInlineGo": "Go​",
-    "oauthSuccessClosePrompt": "Account added successfully. Close this WebView now?\nChoose \"Close WebView\" to close now, or \"Later\" to keep it open.​",
-    "oauthSuccessCloseTitle": "Account Added​",
-    "oauthSuccessCloseNowLabel": "Close WebView​",
-    "oauthSuccessCloseLaterLabel": "Later​",
-    "oauthSuccessCloseNowStatus": "Ã¢Å“â€¦ Account added. Closing window...",
-    "oauthSuccessCloseLaterStatus": "Ã¢Å“â€¦ Account added. This WebView stays open."
+    }
   },
   "githubCopilot": {
-    "title": "Akun GitHub Copilot",
-    "instances": {
-      "unsupported": {
-        "desc": "Multi-instansi GitHub Copilot hanya tersedia di macOS."
-      }
-    },
-    "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun GitHub Copilot Anda"
-    },
-    "addModal": {
-      "title": "Tambah Akun GitHub Copilot"
-    },
-    "oauth": {
-      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi GitHub Copilot di peramban Anda."
-    },
-    "token": {
-      "desc": "Tempel token akses GitHub Copilot atau data JSON yang diekspor.",
-      "requiredFields": "Kolom wajib: pada mode Token tempelkan GitHub access token secara langsung; mode JSON memerlukan id, github_login, github_id, github_access_token, copilot_token, created_at, dan last_used."
-    },
-    "import": {
-      "localDesc": "Impor data akun GitHub Copilot dari VS Code lokal atau berkas JSON.",
-      "localClient": "Impor dari VS Code lokal"
-    },
-    "sort": {
-      "weekly": "Berdasarkan penggunaan pesan Chat",
-      "hourly": "Berdasarkan penggunaan Saran Inline",
-      "premium": "Berdasarkan penggunaan permintaan Premium",
-      "weeklyReset": "Berdasarkan waktu reset pesan Chat",
-      "hourlyReset": "Berdasarkan waktu reset Saran Inline"
-    },
     "columns": {
-      "hourly": "Saran Inline",
-      "weekly": "Pesan chat",
       "premium": "Permintaan premium"
     },
     "usage": {
-      "included": "Termasuk",
-      "usedOfTotal": "{{used}} dari {{total}}"
-    },
-    "injectToVSCode": "Switch to VS Code​",
-    "injectSuccess": "Token injected to VS Code successfully. VS Code is launching.​",
-    "injectRequireClose": "Silakan tutup VS Code sebelum injeksi.",
-    "flowNotice": {
-      "title": "GitHub Copilot account guide (click to expand/collapse)​",
-      "desc": "Switching accounts requires reading VS Code local auth storage and using the system credential service for decrypt/write-back. Data is processed locally only.​",
-      "inject": "One-click switching: This tool reads local VS Code encryption material (DPAPI/Keychain/Secret Service), decrypts the auth session in state.vscdb, replaces the GitHub Copilot token, and re-encrypts it Ã¢â‚¬â€ all locally on your machine.",
-      "reason": "Permission scope: read VS Code auth database (state.vscdb) and call system credential capability (Windows DPAPI / macOS Keychain / Linux Secret Service) for decrypt/write-back.​",
-      "storage": "Cakupan data: impor lokal membaca sesi masuk GitHub di VS Code, dan pergantian akun memperbarui entri yang sama; OAuth, impor token, validasi impor lokal, dan penyegaran kuota memanggil API resmi GitHub dengan bidang autentikasi yang diperlukan. state.vscdb dan kunci sistem tidak diunggah."
+      "included": "Termasuk"
     }
   },
   "runtime": {
@@ -6596,7 +6316,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "Distribusi paket",
       "current": "Akun saat ini",
       "recommended": "Akun yang direkomendasikan",
@@ -6695,13 +6414,8 @@
         "launchFailed": "Gagal memulai ulang Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "GitHub Copilot Settings​",
-      "appPath": "VS Code Path​"
-    },
     "refreshInterval": "Quota Auto Refresh​",
     "codexRefreshInterval": "Quota Auto Refresh​",
-    "ghcpRefreshInterval": "Quota Auto Refresh​",
     "autoSwitch": {
       "title": "Penggantian Otomatis",
       "enable": "Aktifkan Penggantian Otomatis",
@@ -6733,64 +6447,12 @@
     "inputMinutes": "Enter minutes​",
     "inputPercent": "Enter percentage​",
     "inputCredits": "Masukkan kredit",
-    "windsurf": {
-      "title": "Devin Settings​",
-      "appPath": "Devin Path​"
-    },
-    "windsurfRefreshInterval": "Quota Auto Refresh​",
-    "kiro": {
-      "title": "Kiro Settings​",
-      "appPath": "Kiro Path​"
-    },
-    "kiroRefreshInterval": "Auto refresh quota​",
-    "cursor": {
-      "title": "Cursor Settings​",
-      "appPath": "Cursor Path​"
-    },
-    "cursorRefreshInterval": "Quota Auto Refresh​",
-    "codebuddy": {
-      "title": "CodeBuddy Settings​",
-      "appPath": "CodeBuddy Path​"
-    },
-    "grok": {
-      "title": "Pengaturan Grok CLI",
-      "appPath": "Lokasi Grok CLI",
-      "cliPath": "Lokasi CLI",
-      "cliDetected": "Terdeteksi: {{version}} · {{path}}",
-      "cliMissing": "Grok CLI tidak ditemukan. Masukkan lokasi khusus.",
-      "syncOfficialAuthOnSwitch": "Sinkronkan login resmi saat beralih",
-      "syncOfficialAuthOnSwitchDesc": "Jika aktif, peralihan akun OAuth pada instans default akan menulis ke ~/.grok/auth.json resmi. Jika nonaktif, GROK_HOME terpisah digunakan. API Key dan instans tambahan tidak menimpa login resmi."
-    },
-    "grokRefreshInterval": "Segarkan kuota otomatis",
     "error": {
       "loadFailed": "Gagal memuat konfigurasi: {{error}}",
       "saveFailed": "Gagal menyimpan konfigurasi: {{error}}",
       "pickPathFailed": "Gagal memilih jalur: {{error}}",
       "resetPathFailed": "Gagal mereset jalur: {{error}}",
       "openCodexConfigFailed": "Gagal membuka Codex config.toml: {{error}}"
-    },
-    "qoder": {
-      "title": "Qoder Settings​",
-      "appPath": "Qoder Path​"
-    },
-    "zcode": {
-      "title": "Pengaturan ZCode",
-      "appPath": "Jalur ZCode"
-    },
-    "trae": {
-      "title": "Trae Settings​",
-      "appPath": "Trae Path​"
-    },
-    "codebuddyCn": {
-      "appPath": "CodeBuddy CN Path​"
-    },
-    "workbuddy": {
-      "title": "WorkBuddy Settings​",
-      "appPath": "WorkBuddy Path​"
-    },
-    "minimaxCode": {
-      "title": "MiniMax Code Settings​",
-      "appPath": "MiniMax Code Path​"
     },
     "filterPersistence": {
       "title": "Simpan Filter",
@@ -6802,26 +6464,11 @@
       "appPath": "Jalur Claude",
       "appTargetPlaceholder": "Jalur Claude.exe atau shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "Path TraeWork",
-      "title": "Pengaturan TraeWork"
-    },
-    "traeCn": {
-      "appPath": "Path Trae CN",
-      "title": "Pengaturan Trae CN"
-    },
-    "traeSoloCn": {
-      "appPath": "Path TraeWork CN",
-      "title": "Pengaturan TraeWork CN"
-    },
     "validation": {
       "refreshIntervalInvalid": "Masukkan bilangan bulat antara 1 dan 999, atau -1 untuk menonaktifkan penyegaran otomatis.",
       "quotaAlertThresholdInvalid": "Masukkan bilangan bulat antara 0 dan 100."
     },
-    "disableRefreshHint": "-1 menonaktifkan penyegaran otomatis.",
-    "qoderCn": {
-      "title": "Pengaturan Qoder CN"
-    }
+    "disableRefreshHint": "-1 menonaktifkan penyegaran otomatis."
   },
   "quotaAlert": {
     "bannerText": "Quota alert for {{email}} (threshold {{threshold}}%, lowest {{lowest}}%, models: {{models}})​",
@@ -6847,80 +6494,8 @@
     }
   },
   "windsurf": {
-    "title": "Devin Account​",
-    "instances": {
-      "unsupported": {
-        "desc": "Devin multi-instance is available only on macOS.​"
-      }
-    },
-    "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Devin Anda"
-    },
-    "addModal": {
-      "title": "Tambah Akun Devin",
-      "password": "Login email"
-    },
-    "password": {
-      "desc": "Masuk dengan email dan kata sandi akun Devin untuk mengambil API key dan data akun secara otomatis.",
-      "emailPlaceholder": "Alamat email",
-      "passwordPlaceholder": "Kata sandi",
-      "empty": "Masukkan email dan kata sandi",
-      "login": "Masuk",
-      "logging": "Sedang masuk...",
-      "success": "Berhasil masuk: {{login}}",
-      "failed": "Gagal masuk: {{error}}",
-      "modeLabel": "Jenis",
-      "modeSingle": "Tunggal",
-      "modeBatch": "Massal",
-      "batchDesc": "Impor massal mendukung JSON atau teks satu akun per baris. Mode teks mewajibkan pemisah yang jelas.",
-      "batchInputModeLabel": "Jenis input",
-      "batchInputModeJson": "Format JSON",
-      "batchInputModeText": "Teks",
-      "batchDelimiterLabel": "Pemisah",
-      "batchDelimiterTab": "Tabulasi",
-      "batchDelimiterSpace": "Spasi",
-      "batchDelimiterComma": "Koma",
-      "batchDelimiterPipe": "Garis tegak",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "Kustom",
-      "batchJsonDesc": "Tempel array JSON yang tiap itemnya berisi email dan password.",
-      "batchTextDesc": "Masukkan satu akun per baris dan parse ketat sesuai pemisah yang dipilih.",
-      "batchExampleTitle": "Contoh format (klik untuk membuka)",
-      "batchExampleJsonLabel": "Contoh JSON",
-      "batchExampleTextLabel": "Contoh teks",
-      "batchCustomDelimiterPlaceholder": "Masukkan pemisah kustom",
-      "batchCustomDelimiterEmpty": "Masukkan pemisah kustom",
-      "batchPlaceholderJson": "Tempel array JSON berisi email dan password",
-      "batchPlaceholderText": "Satu akun per baris dengan pemisah yang dipilih",
-      "batchEmpty": "Masukkan isi impor massal terlebih dahulu",
-      "batchJsonInvalid": "JSON tidak valid: {{error}}",
-      "batchJsonArrayRequired": "Root JSON harus berupa array",
-      "batchJsonItemInvalid": "Item {{line}} harus berisi field email dan password",
-      "batchTextLineInvalid": "Baris {{line}} tidak valid. Periksa pemisah yang dipilih.",
-      "batchImport": "Impor massal",
-      "batchImporting": "Mengimpor {{count}} akun...",
-      "batchImportingShort": "Mengimpor...",
-      "batchSuccess": "{{count}} akun berhasil diimpor",
-      "batchPartial": "{{success}} berhasil, {{failed}} gagal",
-      "batchFailed": "Impor massal gagal untuk {{failed}} akun",
-      "batchFailureEntryWithLine": "Baris {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "{{count}} lainnya gagal"
-    },
-    "oauth": {
-      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi Devin di peramban Anda."
-    },
-    "token": {
-      "desc": "Tempel token akses Devin atau data JSON yang diekspor.",
-      "requiredFields": "Kolom wajib: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "Impor data akun Devin dari berkas JSON.",
-      "localClient": "Impor dari Devin lokal"
-    },
     "credits": {
       "title": "Plan​",
-      "renewMonthly": "Kredit diperbarui setiap bulan",
       "left": "{{value}} kredit tersisa",
       "leftUnknown": "Kredit tersisa -",
       "promptLeft": "{{remaining}}/{{total}} kredit prompt tersisa",
@@ -6930,158 +6505,24 @@
       "promptCreditsLeftLabel": "kredit prompt tersisa",
       "addOnCreditsAvailableLabel": "kredit tambahan tersedia"
     },
-    "columns": {
-      "plan": "Paket"
-    },
     "usageSummary": {
       "dailyQuota": "Penggunaan kuota harian",
       "weeklyQuota": "Penggunaan kuota mingguan",
-      "extraUsageBalance": "Saldo penggunaan ekstra",
-      "autoRecharge": "Isi ulang otomatis",
-      "remaining": "{{value}} tersisa"
-    },
-    "injectToVSCode": "Beralih ke Devin",
-    "injectSuccess": "Penggantian selesai. Devin diluncurkan.",
-    "injectRequireClose": "Silakan tutup Devin sebelum beralih.",
-    "flowNotice": {
-      "title": "Panduan akun Devin (klik untuk perluas/ciutkan)",
-      "desc": "Penggantian akun memerlukan pembacaan penyimpanan auth lokal Devin dan, dengan aturan yang kompatibel dengan klien, menggunakan kemampuan kredensial/enkripsi sistem untuk dekripsi/tulis-balik. Data diproses secara lokal saja.",
-      "inject": "Penggantian satu klik: Alat ini membaca materi enkripsi lokal Devin (DPAPI/Keychain/Secret Service), memproses sesi auth di state.vscdb, menulis kembali token Devin, dan menjaga semuanya lokal di mesin Anda.",
-      "reason": "Cakupan izin: baca database auth Devin (state.vscdb) dan gunakan kemampuan enkripsi sistem (Windows DPAPI / macOS Keychain / Linux Secret Service) untuk mendekripsi dan menulis kembali data sesi auth.",
-      "storage": "Cakupan data: hanya entri terkait sesi auth Devin yang dibaca/diperbarui; semua proses berjalan secara lokal."
+      "extraUsageBalance": "Saldo penggunaan ekstra"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "Penyedia masuk tidak diketahui",
-      "signedInWithProvider": "Masuk dengan {{provider}}",
       "signedInWith": "Signed in with {{provider}}​",
       "providerUnknown": "Unknown​",
       "userId": "User ID​"
-    },
-    "credits": {
-      "estimatedResetOn": "Estimated Usage resets on {{date}}​",
-      "bonusUsageLine": "{{used}} used / {{total}} total​",
-      "planUsageCoveredLine": "{{used}} used / {{total}} covered in plan​",
-      "expiryDays": "{{days}} days​",
-      "expiryUnknown": "Ã¢â‚¬â€",
-      "resetNow": "Reset soon​",
-      "resetInHours": "Resets in {{hours}}h​",
-      "resetInMinutes": "Resets in {{minutes}}m​"
-    },
-    "columns": {
-      "bonusCredits": "Bonus Credits​",
-      "estimatedUsage": "Estimated Usage​",
-      "expiry": "Expiry​",
-      "estUsage": "Est. Usage​"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "Unknown​"
-    },
-    "flowNotice": {
-      "title": "Kiro account guide (click to expand/collapse)​",
-      "desc": "Account switching reads and writes local Kiro auth files and instance settings on this device; OAuth login and quota refresh call Kiro official APIs. For Enterprise/IdC accounts, refresh also calls AWS IAM Identity Center OIDC APIs.​",
-      "reason": "Processing paths include ~/.aws/sso/cache/kiro-auth-token.json, instance profile.json, and the kiro.kiroAgent entry in state.vscdb.​",
-      "storage": "Processed data includes Kiro session and quota information; requests to Kiro official APIs send required auth fields (such as code, refreshToken, accessToken, and profileArn). Enterprise/IdC refresh additionally sends required OIDC fields (such as client_id, client_secret, and refresh_token).​"
-    },
-    "title": "Kiro Account​",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro multi-instance is available only on macOS, Windows and Linux.​"
-      }
-    },
-    "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Kiro Anda"
-    },
-    "addModal": {
-      "title": "Tambah Akun Kiro",
-      "idc": "SSO AWS"
-    },
-    "oauth": {
-      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi Kiro di peramban Anda."
-    },
-    "idc": {
-      "builderId": "Akun AWS Builder ID",
-      "enterprise": "Akun perusahaan",
-      "desc": "Selesaikan otorisasi AWS IAM Identity Center di peramban. Akun akan disimpan otomatis.",
-      "region": "Wilayah AWS",
-      "startUrl": "URL awal IAM Identity Center",
-      "start": "Mulai masuk perusahaan",
-      "regionRequired": "Masukkan wilayah AWS",
-      "startUrlRequired": "Masukkan URL awal IAM Identity Center"
-    },
-    "token": {
-      "desc": "Tempel token akses Kiro atau data JSON yang diekspor.",
-      "requiredFields": "Kolom wajib: untuk JSON disarankan access_token + refresh_token (accessToken / refreshToken hanya untuk kompatibilitas)."
-    },
-    "import": {
-      "localDesc": "Impor dari aplikasi lokal atau JSON. Akun JSON disimpan terlebih dahulu, lalu kredensial dan kuota diperbarui di latar belakang.",
-      "localClient": "Impor dari Kiro lokal",
-      "invalidCredentials": "Kolom kredensial tidak lengkap atau tidak didukung. Ekspor ulang akun."
-    },
-    "injectToVSCode": "Ganti ke Kiro"
+    }
   },
   "cursor": {
-    "subscription": "Subscription​",
-    "injectToCursor": "Switch to Cursor​",
     "quota": {
       "weeklyUsage": "Pemakaian mingguan",
-      "monthlyUsage": "Pemakaian bulanan",
-      "additionalBalance": "Saldo kredit",
       "additionalMonthlyUsed": "Pemakaian ekstra bulan ini",
-      "additionalMonthlyLimit": "Batas ekstra bulanan",
-      "limitUnset": "Belum diatur",
-      "autoTopUp": "Isi ulang otomatis",
-      "autoTopUpDetails": "Di bawah {{threshold}} · Isi {{amount}}",
-      "usedPercent": "{{percent}}% terpakai",
-      "details": "Rincian pemakaian",
-      "sandUsage": "Penggunaan Grok Bot",
-      "cursorModels": "Model Cursor",
-      "otherModels": "Model lain",
       "onDemand": "Sesuai permintaan"
-    },
-    "title": "Cursor Account​",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Cursor multi-instance is supported on macOS, Windows, and Linux only.​"
-      }
-    },
-    "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Cursor Anda"
-    },
-    "addModal": {
-      "title": "Tambah Akun Cursor"
-    },
-    "oauth": {
-      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi Cursor di peramban Anda."
-    },
-    "token": {
-      "desc": "Tempel JWT Cursor, token sesi browser, atau data JSON yang diekspor.",
-      "formatHint": "Bidang yang diperlukan & contoh (klik untuk perluas)",
-      "formatRequired": "Gunakan JWT atau token sesi browser untuk satu akun. Gunakan array JSON untuk beberapa akun.",
-      "singleExample": "Single example (JWT)​",
-      "batchExample": "Batch example (JSON)​",
-      "invalidBrowserToken": "Format token sesi browser tidak valid atau ID pengguna tidak cocok dengan JWT."
-    },
-    "import": {
-      "localDesc": "Impor data akun dari klien Cursor lokal atau berkas JSON.",
-      "localClient": "Impor dari Cursor lokal"
-    },
-    "flowNotice": {
-      "title": "Panduan akun Cursor (klik untuk perluas/ciutkan)",
-      "desc": "Kelola akun Cursor dengan mengimpor dari instalasi Cursor lokal, menempelkan token JWT, atau masuk melalui OAuth.",
-      "reason": "Cakupan izin: baca dan tulis penyimpanan auth lokal Cursor (state.vscdb) untuk impor akun dan injeksi token (penggantian akun).",
-      "storage": "Cakupan jaringan: saat menyegarkan kuota, JWT dikirim ke API resmi cursor.com untuk mengambil penggunaan, info pengguna, dan data langganan. Tidak ada data yang dikirim ke server pihak ketiga."
-    },
-    "filters": {
-      "quotaFailed": "Permintaan kuota gagal ({{count}})",
-      "cleanQuotaFailedAction": "Hapus akun dengan permintaan kuota gagal ({{count}})",
-      "cleanQuotaFailedConfirm": "Hapus semua {{count}} akun yang permintaan kuotanya gagal?"
     }
   },
   "announcement": {
@@ -7113,13 +6554,9 @@
       "collapseAll": "Collapse all​",
       "expandAll": "Expand all​",
       "goAntigravity": "Go to Antigravity IDE​",
-      "goCodex": "Go to Codex​",
       "goDashboard": "Go to Dashboard​",
-      "goGitHubCopilot": "Go to GitHub Copilot​",
       "goInstances": "Go to Multi-Instance​",
-      "goKiro": "Go to Kiro​",
       "goSettings": "Go to Settings​",
-      "goWindsurf": "Go to Devin​",
       "openLayout": "Open Platform Layout​"
     },
     "antigravity": {
@@ -7234,32 +6671,6 @@
       "title": "Multi-Instansi (Kunci)"
     },
     "navTitle": "Panduan Pengguna",
-    "providers": {
-      "cautions": {
-        "0": "Catatan akun menjelaskan cakupan baca/tulis lokal dan izin. Baca terlebih dahulu sebelum beroperasi.",
-        "1": "Beberapa platform atau kemampuan dibatasi sistem. Ikuti petunjuk di halaman."
-      },
-      "keywords": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro platforms​",
-        "1": "github copilot​",
-        "2": "windsurf​",
-        "3": "kiro​",
-        "4": "inject​",
-        "5": "account switch​"
-      },
-      "outcomes": {
-        "0": "Codex: penggantian akun + penyegaran kuota.",
-        "1": "GitHub Copilot/Devin/Kiro: mendukung injeksi ke rantai VS Code.",
-        "2": "Setiap platform mendukung filter independen, pengelompokan, impor, dan ekspor."
-      },
-      "steps": {
-        "0": "Selesaikan OAuth atau impor Token terlebih dahulu.",
-        "1": "Konfirmasi paket/kuota dan waktu reset terlihat di daftar akun.",
-        "2": "Jalankan \"Ganti/Injeksi\" dan verifikasi di klien bahwa itu berlaku."
-      },
-      "summary": "Keempat halaman platform berbagi struktur yang sama: ringkasan akun + multi-instansi, dengan OAuth, impor Token/JSON dan penggantian.",
-      "title": "Platform Codex / GitHub Copilot / Devin / Kiro"
-    },
     "quickStart": {
       "cautions": {
         "0": "Untuk penggunaan pertama kali, operasikan satu platform saja. Selesaikan satu alur penuh sebelum impor massal.",
@@ -7278,7 +6689,7 @@
       },
       "steps": {
         "0": "Buka \"Dasbor\" dan konfirmasi platform yang Anda butuhkan terlihat.",
-        "1": "Buka halaman platform target (misalnya Codex / GitHub Copilot), lalu tambahkan 1 akun terlebih dahulu.",
+        "1": "Buka halaman platform target (misalnya Codex), lalu tambahkan 1 akun terlebih dahulu.",
         "2": "Gunakan tombol \"Ganti/Injeksi\" untuk memverifikasi penggantian akun berlaku.",
         "3": "Kemudian buka \"Multi-Instansi\" dan buat 1 instansi untuk memverifikasi isolasi dan menjalankan paralel."
       },
@@ -7318,270 +6729,18 @@
     "title": "User Manual​"
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "Penyiapan Qoder IDE belum selesai. Buka profil ini sebagai pengguna sistem saat ini, tutup IDE, lalu coba lagi. Folder: {{detail}}",
-      "storageUnavailable": "Kredensial Qoder IDE tidak tersedia. Jalankan kedua aplikasi sebagai pengguna sistem yang sama. {{detail}}",
-      "profileConflict": "Pengaturan peluncuran menunjuk ke profil lain. Folder sebenarnya: {{detail}}",
-      "dataRootUnavailable": "Folder profil Qoder IDE tidak ditemukan.",
-      "busy": "Operasi Qoder lain sedang berjalan. Coba lagi sebentar lagi.",
-      "reauthRequired": "Login Qoder telah kedaluwarsa. Beri izin lagi, atau masuk ke IDE dan impor ulang akun.",
-      "apiUnauthorized": "Layanan Qoder tidak mengizinkan permintaan ini.",
-      "renewalFailed": "Kredensial Qoder tidak dapat diperbarui. Coba lagi sebentar lagi.",
-      "sessionChanged": "Sesi Qoder telah berubah. Muat ulang daftar akun dan coba lagi.",
-      "endpointUnavailable": "Alamat layanan Qoder tidak dapat diverifikasi. Periksa login dan pengaturan organisasi di IDE.",
-      "switchLaunchFailed": "Akun sudah ditulis, tetapi Qoder IDE gagal dijalankan. {{detail}}",
-      "refreshCount": "{{count}} dari {{total}} akun diperbarui.",
-      "launchUnconfirmed": "Peluncuran Qoder IDE tidak dapat dikonfirmasi.",
-      "workerFailed": "Operasi latar belakang Qoder gagal. {{detail}}",
-      "oauthUrlEmpty": "URL otorisasi Qoder OAuth kosong.",
-      "qoderCnPathMissing": "Qoder CN Desktop tidak ditemukan. Atur jalur peluncurannya di Pengaturan atau pasang aplikasinya, lalu coba lagi.",
-      "platformMismatch": "Akun ini milik build wilayah lain dan tidak dapat ditulis ke klien saat ini.",
-      "cnRelaunchFailed": "Akun telah diganti, tetapi klien Qoder CN gagal dijalankan. {{detail}}",
-      "cnDesktopUnsupported": "Gunakan CLI untuk mengganti akun Qoder CN di sistem ini.",
-      "clientInvalid": "Jenis klien tidak valid. Pilih ulang target penggantian.",
-      "nativeTokenMissing": "Akun ini tidak memiliki kredensial masuk yang dapat ditulis. Otorisasi ulang atau impor ulang.",
-      "nativeWriteVerifyFailed": "Verifikasi kredensial setelah ditulis gagal dan pemulihan ke keadaan semula telah dicoba. Tutup klien lalu coba lagi.",
-      "nativeKeyUnreadable": "Tidak dapat membaca kunci kredensial lokal. Pastikan Cockpit dan Qoder berjalan di akun sistem yang sama.",
-      "nativeImportInvalid": "Kredensial yang diimpor tidak berisi informasi akun, sehingga akun tidak dapat dikenali.",
-      "nativeImportFailed": "Gagal mengimpor info masuk Qoder lokal. Masuk di klien terlebih dahulu, lalu coba lagi.",
-      "nativeProcessProbeFailed": "Tidak dapat mendeteksi status proses Qoder. Coba lagi nanti.",
-      "regionUnsupported": "Tidak dapat menentukan build wilayah akun. Otorisasi ulang.",
-      "clientRunning": "Tutup {{client}} sebelum mengganti akun."
-    },
-    "title": "Akun Qoder",
-    "flowNotice": {
-      "title": "Panduan akun Qoder (klik untuk perluas/ciutkan)",
-      "desc": "Mendukung otorisasi login perangkat CLI resmi, impor lokal, impor JSON, injeksi penggantian akun, ikatan multi-instansi, dan ringkasan kuota. Otorisasi peramban tidak memerlukan Qoder tetap berjalan; injeksi menulis kembali menggunakan aturan on-disk klien Qoder yang sebenarnya.",
-      "permission": "Cockpit membaca cache login, paket, pemakaian, dan identitas perangkat Qoder IDE. Saat beralih akun, Cockpit menulis ke profil yang dipilih dengan perlindungan sistem.",
-      "network": "Otorisasi melalui browser menggunakan halaman login Qoder. Cockpit mengirim parameter otorisasi, pengenal perangkat yang berlaku, dan token ke layanan Qoder untuk sesi tersebut guna memeriksa login, memperbaruinya, dan membaca pemakaian."
-    },
-    "oauth": {
-      "hint": "Klik tombol di bawah ini untuk menyelesaikan otorisasi Qoder di peramban Anda. Ini menggunakan alur login perangkat CLI resmi dan tidak memerlukan Qoder tetap berjalan.",
-      "copyLoginUrl": "Salin URL Masuk"
-    },
     "usageOverview": {
-      "enterpriseManaged": "Dikelola organisasi",
-      "title": "Ringkasan Penggunaan",
-      "viewDetails": "Lihat Detail",
       "includedCredits": "Kredit Termasuk",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "Tingkatkan paket Anda untuk meningkatkan kuota bulanan",
-      "upgradeAction": "Tingkatkan"
-    },
-    "comingSoon": {
-      "title": "Integrasi Akun Qoder Sedang Berlangsung",
-      "desc": "Rilis ini mendukung multi-instansi Qoder, manajemen platform, dan entri tray. Panel login akun dan kuota akan hadir di rilis mendatang."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Multi-instansi Qoder hanya tersedia di macOS, Windows, dan Linux."
-      }
-    },
-    "addModal": {
-      "title": "Tambah Akun Qoder"
-    },
-    "import": {
-      "localDesc": "Baca status masuk saat ini dari klien Qoder lokal, termasuk info pengguna, paket, dan penggunaan kredit.",
-      "localFailed": "Import lokal gagal: {{error}}",
-      "localSuccess": "Akun berhasil diimpor dari Qoder lokal."
-    },
-    "empty": {
-      "desc": "Klik \"Tambah Akun\" untuk menggunakan login auth, import lokal, atau import JSON."
-    },
-    "region": {
-      "cn": "Qoder CN · Tiongkok",
-      "global": "Qoder · Internasional"
-    },
-    "clientTarget": {
-      "importSource": "Sumber impor lokal",
-      "initializeHint": "Buka klien yang dipilih, selesaikan penyiapan, lalu coba lagi.",
-      "label": "Target ganti / impor lokal",
-      "ariaLabel": "Klien Qoder",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "Akun diganti. Buka kembali klien tujuan.",
-      "windowsOnly": " (hanya Windows)",
-      "desktopSwitchSuccess": "Akun diganti. {{client}} telah diluncurkan ulang.",
-      "relaunchFailed": "Akun diganti, tetapi {{client}} tidak dapat diluncurkan otomatis. Buka secara manual."
-    },
-    "cn": {
-      "nativeOnly": "Pilih Desktop atau CLI untuk akun Qoder CN.",
-      "ideUnavailable": "Pilih Desktop atau CLI untuk akun Qoder CN. Adaptor IDE di sini hanya untuk versi internasional.",
-      "instancesUnsupported": "Qoder CN Desktop dan CLI mendukung pergantian akun klien default. Multi-instans aplikasi belum didukung.",
-      "flowNoticeDesc": "Mendukung login resmi, impor lokal dari aplikasi desktop atau CLI, impor JSON, dan pemeriksaan kuota. Anda dapat mengganti akun saja atau sekaligus membuka klien yang dipilih.",
-      "flowNoticePermission": "Impor lokal membaca sesi aplikasi desktop atau CLI. Pergantian akun hanya memperbarui sesi lokal klien Qoder CN yang dipilih.",
-      "flowNoticeNetwork": "Akses jaringan: login resmi menghubungi layanan Qoder CN untuk menyelesaikan callback; kueri kuota mengambil data penggunaan melalui API Qoder CN. Kunci dan kredensial lokal tidak pernah diunggah.",
-      "flowNoticeTitle": "Panduan akun Qoder CN (klik untuk perluas/ciutkan)",
-      "oauthHint": "Klik tombol di bawah untuk menyelesaikan otorisasi OAuth akun Qoder CN di peramban Anda.",
-      "importJsonHint": "Impor file Qoder CN JSON yang diekspor dari alat ini.",
-      "importLocalDesc": "Baca status masuk saat ini dari klien Qoder CN lokal, termasuk info pengguna, paket, dan penggunaan kredit.",
-      "importLocalSuccess": "Akun berhasil diimpor dari Qoder CN lokal."
-    }
-  },
-  "zcode": {
-    "search": "Cari akun ZCode...",
-    "flowNotice": {
-      "title": "Panduan akun ZCode",
-      "desc": "Cockpit membaca dan menulis ulang kredensial lokal terenkripsi ZCode untuk pergantian akun nyata dan pengikatan instans.",
-      "permission": "Cakupan lokal: ~/.zcode/v2/credentials.json dan direktori instans terkelola.",
-      "network": "Cakupan jaringan: API OAuth, pengguna, langganan, dan kuota. Akun tidak diunggah ke layanan Cockpit."
-    },
-    "empty": "Belum ada akun ZCode",
-    "addAccount": "Tambah Akun ZCode",
-    "oauth": {
-      "desc": "Tutup ZCode, lalu masuk melalui jendela otorisasi Cockpit; Cockpit akan menerima callback secara langsung.",
-      "title": "OAuth ZCode",
-      "item1": "Login resmi melalui Z.ai dan BigModel.",
-      "item2": "Menyimpan akun dan memperbarui paket serta kuota model.",
-      "item3": "Gunakan akun untuk berganti klien dan mengikat banyak instans.",
-      "urlPlaceholder": "URL OAuth ZCode",
-      "waiting": "Menunggu callback OAuth ZCode...",
-      "openWindow": "Buka jendela otorisasi",
-      "provider": "Layanan login",
-      "success": "Login OAuth ZCode berhasil"
-    },
-    "token": {
-      "desc": "Tempel JSON akun ZCode yang diekspor oleh Cockpit."
-    },
-    "apiKey": {
-      "tab": "Kunci API",
-      "desc": "Tambahkan Kunci API resmi Z.ai atau BigModel. Pergantian akun dan instans terkelola menuliskannya ke config.json masing-masing.",
-      "placeholder": "Tempel Kunci API",
-      "add": "Tambah Kunci API",
-      "provider": "Layanan Kunci API"
-    },
-    "import": {
-      "localDesc": "Impor kredensial lokal ZCode terenkripsi atau berkas JSON.",
-      "localClient": "Impor dari ZCode Lokal"
-    },
-    "usageNormal": "Baik",
-    "usageAbnormal": "Galat",
-    "usageViewDetail": "Detail",
-    "usageDetailTitle": "Detail Penggunaan",
-    "usage": "Penggunaan",
-    "quota": {
-      "models": "Kuota Model",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Diperbarui: {{time}}",
-      "expireAt": "Berakhir: {{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "Kueri kuota gagal",
-      "empty": "Belum ada data kuota",
-      "sectionTitle": "Kuota"
-    },
-    "instances": {
-      "unsupported": "Multi-instans ZCode hanya tersedia di macOS, Windows, dan Linux."
-    },
-    "exposeToCodex": {
-      "startPlan": "Muat ulang kuota ZCode untuk memastikan Z.ai Start Plan pribadi aktif.",
-      "projectKey": "Hubungkan akun BigModel API Key dengan kunci proyek Anda.",
-      "signIn": "Masuk kembali ke ZCode dan coba lagi.",
-      "title": "Terhubung melalui gateway Native Rust tanpa menyalin kunci API ZCode atau token OAuth ke konfigurasi Codex"
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "Akun Trae",
-    "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Trae Anda, atau impor dari data Trae lokal atau berkas JSON.",
-      "descriptionWithPlatform": "Klik \"Tambah Akun\" untuk mengelola akun {{platform}}, atau impor data {{platform}} lokal maupun file JSON."
-    },
-    "addModal": {
-      "title": "Tambah Akun Trae",
-      "titleWithPlatform": "Tambah Akun {{platform}}"
-    },
-    "oauth": {
-      "desc": "Klik tombol di bawah ini dan selesaikan otorisasi OAuth Trae di peramban Anda.",
-      "descWithPlatform": "Klik tombol di bawah dan selesaikan otorisasi OAuth {{platform}} di browser."
-    },
-    "import": {
-      "localDesc": "Impor akun yang sedang masuk saat ini, informasi paket, dan data kuota yang di-cache dari direktori konfigurasi Trae lokal.",
-      "jsonTab": "Berkas JSON",
-      "localDescWithPlatform": "Mengimpor akun yang sedang masuk, informasi paket, dan data kuota cache dari direktori konfigurasi lokal {{platform}}."
-    },
     "quota": {
       "usedOfTotal": "${{used}} / ${{total}}​",
-      "usageUnknown": "Penggunaan: --",
-      "resetAt": "Reset langganan: {{date}}",
-      "resetUnknown": "Reset langganan: --",
-      "statusUnknown": "Status: --​",
-      "statusNormal": "Status: Normal​",
-      "statusSynced": "Status: tersinkron",
-      "statusSyncedPending": "Status: sinkron, sisa menunggu",
-      "fastAvailable": "Cepat sisa {{times}}",
-      "fastTimes": "{{count}}×",
-      "fastUnlimited": "Tak terbatas",
-      "fastPerMonth": "Cepat/bln: {{count}}",
-      "fastChannelPerMonth": "Express: {{count}}/bln",
-      "fastChannelStatus": "Saluran cepat: {{status}}",
-      "freeRemainingUnknown": "Free sisa: --",
-      "timesRemainingUnknown": "Sisa: --",
-      "soloParallel": "Paket: Solo ×{{count}}",
-      "statusExhaustedFree": "Status: Penggunaan habis, disarankan upgrade",
-      "statusExhaustedPro": "Status: Penggunaan habis, upgrade atau aktifkan penggunaan on-demand",
-      "bonusUsed": "Bonus: +{{amount}}​",
-      "bonusIncluded": "Bonus: Termasuk",
-      "bonusEmpty": "Bonus: --​",
-      "packageConsuming": "Paket: Mengonsumsi",
-      "packageAvailable": "Paket: Tersedia",
-      "packageEmpty": "Paket: --",
-      "payAsYouGoLabel": "Penggunaan On-Demand",
-      "payAsYouGoConsuming": "Penggunaan On-Demand: Mengonsumsi",
-      "payAsYouGoEnabled": "Penggunaan On-Demand: Diaktifkan",
-      "payAsYouGoEmpty": "Penggunaan On-Demand: --",
-      "creditsMember": "Kredit keanggotaan",
-      "creditsBonus": "Kredit bonus"
-    },
-    "flowNotice": {
-      "title": "Panduan akun Trae (klik untuk perluas/ciutkan)",
-      "desc": "Mendukung masuk OAuth resmi, impor lokal, impor JSON, dan penggantian akun berbasis injeksi lokal. Penggantian akun menulis kembali menggunakan aturan on-disk klien Trae yang sebenarnya.",
-      "permission": "Cakupan izin: baca dan tulis bidang terkait login di storage.json Trae lokal untuk impor akun, injeksi penggantian akun, dan tampilan paket. Semua data diproses secara lokal di mesin Anda.",
-      "network": "Cakupan jaringan: Masuk OAuth, penyegaran token, dan kueri paket memanggil API resmi Trae. Berkas akun lokal dan konten penyimpanan mentah tidak diunggah ke layanan pihak ketiga.",
-      "titleWithPlatform": "Panduan akun {{platform}} (klik untuk buka/tutup)",
-      "descWithPlatform": "Mendukung OAuth resmi {{platform}}, impor lokal, impor JSON, dan pergantian akun berbasis injeksi lokal. Pergantian akun menulis kembali sesuai aturan penyimpanan nyata klien {{platform}}.",
-      "permissionWithPlatform": "Cakupan izin: membaca dan menulis kolom login di storage.json lokal {{platform}} untuk impor akun, injeksi pergantian akun, dan tampilan paket. Semua data diproses secara lokal.",
-      "networkGlobal": "Cakupan jaringan: login OAuth, penyegaran token, dan kueri paket {{platform}} memanggil API resmi trae.ai / traeapi.us. File akun lokal dan isi penyimpanan mentah tidak diunggah ke layanan pihak ketiga.",
-      "networkCn": "Cakupan jaringan: login OAuth, penyegaran token, dan kueri paket {{platform}} memanggil API resmi trae.cn / trae.com.cn. File akun lokal dan isi penyimpanan mentah tidak diunggah ke layanan pihak ketiga."
-    },
-    "token": {
-      "jsonOnlyDesc": "Tempel JSON akun Trae CN lengkap. Token mentah tidak didukung.",
-      "jsonOnlyPlaceholder": "JSON Trae CN lengkap..."
-    },
-    "checkin": {
-      "modalTitle": "Check-in harian",
-      "durationMs": "{{ms}} ms",
-      "durationSeconds": "{{seconds}} detik",
-      "durationTitle": "Total waktu check-in",
-      "logSuccess": "Berhasil ({{done}}/{{total}})",
-      "logPartial": "Sebagian ({{done}}/{{total}})",
-      "logIncomplete": "Tidak selesai",
-      "detailSuccess": "Check-in berhasil",
-      "detailAlreadyClaimed": "Sudah diklaim hari ini",
-      "detailError": "Kesalahan check-in"
+      "payAsYouGoLabel": "Penggunaan On-Demand"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "Jalankan {{app}}",
-    "launchDesktop": "Jalankan aplikasi desktop",
-    "recheck": "Periksa lagi",
-    "checking": "Memeriksa ketersediaan CodeBuddy CLI…",
-    "rememberDirectory": "Folder kerja terakhir diingat untuk akun ini.",
-    "installGuide": "Panduan instalasi resmi",
-    "launch": "Jalankan CLI",
-    "terminalOpened": "Perintah telah dikirim. Lihat keluaran CLI di terminal.",
-    "account": "Akun",
-    "selectAccount": "Pilih akun",
-    "chooseDirectory": "Pilih folder",
-    "homeDirectory": "Folder pengguna",
-    "instances": "Instans CLI",
-    "newInstance": "Instans baru",
-    "editInstance": "Edit instans",
-    "noInstances": "Belum ada instans tersimpan.",
-    "removeConfirmation": "Hapus instans ini? Konfigurasi dan riwayat CLI tetap tersimpan di disk.",
     "errors": {
       "cliCheckFailed": "Tidak dapat memeriksa ketersediaan CodeBuddy CLI.",
       "accountMissing": "Akun tersimpan tidak ditemukan.",
@@ -7597,168 +6756,21 @@
       "terminalUnsupported": "Pilih terminal yang didukung di Pengaturan Umum. Di macOS gunakan Terminal, iTerm2, atau Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "Akun CodeBuddy CN",
-    "noAccounts": "Tidak ada akun CodeBuddy CN",
-    "addAccount": "Tambah Akun CodeBuddy CN",
-    "search": "Cari akun CodeBuddy CN...",
-    "oauthDesc": "Klik tombol di bawah ini untuk membuka halaman otorisasi CodeBuddy CN di peramban Anda.",
-    "tokenDesc": "Tempel token akses CodeBuddy CN Anda:",
-    "flowNotice": {
-      "title": "Info Akun CodeBuddy CN (klik untuk perluas/ciutkan)",
-      "desc": "Penggantian akun memerlukan pembacaan penyimpanan auth lokal CodeBuddy CN dan pemanggilan layanan kredensial sistem untuk dekripsi/enkripsi ulang. Data diproses secara lokal saja.",
-      "permission": "Cakupan izin: baca database auth CodeBuddy CN (state.vscdb), panggil kemampuan kredensial sistem (macOS Keychain / Windows DPAPI / Linux Secret Service) untuk dekripsi/tulis-balik.",
-      "network": "Cakupan jaringan: Login OAuth dan penyegaran token memerlukan permintaan jaringan ke codebuddy.cn dan copilot.tencent.com; penyegaran kuota paket sumber daya memanggil API penagihan. Tidak ada kunci lokal atau kredensial yang diunggah."
-    },
-    "import": {
-      "localDesc": "Impor data akun dari klien CodeBuddy CN lokal atau berkas JSON.",
-      "localClient": "Impor dari CodeBuddy CN lokal"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Multi-instansi CodeBuddy CN didukung hanya di macOS, Windows, dan Linux."
-      }
-    },
-    "syncFailed": "Sinkronisasi gagal: {{error}}",
-    "syncSuccess": "{{count}} akun berhasil disinkronkan ke WorkBuddy",
-    "syncToWorkbuddy": "Sinkronkan ke WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "Cari akun WorkBuddy AI",
-    "noAccounts": "Belum ada akun WorkBuddy AI",
-    "addAccount": "Tambah akun WorkBuddy AI",
-    "oauthDesc": "Buka halaman masuk WorkBuddy AI di browser.",
-    "tokenDesc": "Tempel token akses WorkBuddy AI atau JSON yang diekspor.",
-    "importDesc": "Impor dari aplikasi lokal atau berkas JSON.",
-    "importClient": "Impor dari WorkBuddy AI",
-    "flowNotice": {
-      "title": "Tentang akun WorkBuddy AI",
-      "desc": "Pergantian akun memperbarui berkas masuk lokal dan membuka edisi internasional.",
-      "permission": "Impor dan pergantian akun memakai berkas masuk edisi internasional. Aplikasi resmi menangani kolom yang sudah terenkripsi.",
-      "network": "Otorisasi, pembaruan token, dan pemeriksaan kredit terhubung ke WorkBuddy AI. Berkas masuk dan materi enkripsi tetap di perangkat."
-    },
-    "oauthFeature": {
-      "title": "Masuk ke WorkBuddy AI",
-      "signIn": "Masuk ke WorkBuddy AI di browser.",
-      "switch": "Setelah otorisasi, ganti akun edisi internasional dari daftar.",
-      "credits": "Lihat sisa kredit di kartu akun."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "Jalur ini mengarah ke lingkungan runtime Node ({{path}}). Pilih WorkBuddy.exe.",
       "keyProcessFailed": "Kunci resmi WorkBuddy tidak dapat dibaca. Data login tetap tersimpan. Periksa jalur klien ({{path}}) di Pengaturan, lalu periksa pembaruan klien."
     },
-    "desktopEdition": "WorkBuddy (edisi Tiongkok)",
     "credits": {
-      "planBase": "Kredit dasar paket",
-      "planBonus": "Kredit bonus paket",
-      "benefit": "Kredit hadiah platform",
-      "addon": "Kredit yang dibeli",
-      "total": "Total kredit tersisa",
-      "details": "Rincian kredit",
-      "usedOf": "Digunakan {{used}}/{{total}}",
-      "remainingPercent": "{{percent}}% tersisa",
-      "nearestExpiry": "Kedaluwarsa berikutnya {{time}}",
-      "nextRefresh": "Pembaruan berikutnya {{time}}",
-      "expiring": "Termasuk kredit yang akan segera kedaluwarsa",
-      "valid": "Berlaku",
-      "expired": "Kedaluwarsa",
-      "expiresAt": "Kedaluwarsa {{time}}",
-      "expiryHours": "Kedaluwarsa dalam 24 jam",
-      "expiryDays": "Kedaluwarsa dalam 3 hari",
-      "empty": "Belum ada informasi",
-      "loadFailed": "Gagal memuat ({{error}})",
-      "overview": "Ringkasan",
-      "remaining": "Sisa {{amount}}",
-      "loadMore": "Muat lagi",
-      "usage": "Rincian pemakaian",
-      "requestAndTime": "Permintaan dan waktu",
-      "creditUsed": "Kredit terpakai",
-      "model": "Model AI",
-      "recentUsage": "5 catatan terakhir",
-      "viewMore": "Lihat lainnya",
-      "expiringHintTitle": "Lihat rincian kredit yang segera kedaluwarsa",
-      "expiringSoon": "{{amount}} dalam 24 jam",
-      "expiringSoonTitle": "Kredit yang kedaluwarsa dalam 24 jam",
-      "expiringSoonSummary": "Total {{amount}} · {{packageCount}} paket"
+      "total": "Total kredit tersisa"
     },
-    "title": "Akun WorkBuddy",
-    "noAccounts": "Tidak ada akun WorkBuddy",
-    "addAccount": "Tambah Akun WorkBuddy",
-    "flowNotice": {
-      "title": "Info Akun WorkBuddy (klik untuk perluas/ciutkan)",
-      "desc": "Penggantian akun menulis file masuk lokal sesuai tata letak terbaru klien resmi WorkBuddy; impor lokal membaca file yang sama. Data hanya diproses secara lokal.",
-      "permission": "Cakupan izin: baca dan tulis file masuk WorkBuddy (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) untuk impor lokal dan penggantian akun; state.vscdb lama tidak lagi dibaca atau diubah.",
-      "network": "Login OAuth dan pembaruan token menghubungi WorkBuddy. Saldo dan rincian kredit diambil dari layanan penagihan dengan token akun. Berkas login dan kunci sistem tetap di perangkat ini. Uji model juga mengirim model pilihan dan pesan uji ke layanan percakapan WorkBuddy serta endpoint sesinya, lalu membaca balasan."
-    },
-    "nickname": "Nama panggilan",
-    "enterprise": "Perusahaan",
-    "usage": "Status Penggunaan",
-    "creditsBalance": "Saldo Kredit",
-    "usageNormal": "Status normal",
-    "usageAbnormal": "Abnormal​",
-    "usageViewDetail": "Lihat detail",
-    "usageDetailTitle": "Detail Status Penggunaan",
-    "oauthWaiting": "Menunggu otorisasi...",
-    "oauthDesc": "Klik tombol di bawah ini untuk membuka halaman otorisasi WorkBuddy di peramban Anda.",
-    "oauthDescWebview": "Klik tombol di bawah ini untuk membuka halaman otorisasi WorkBuddy di WebView bawaan.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE sign-in only​",
-        "item1": "Add the account after completing OAuth in your browser, then use it for IDE switching.​",
-        "item2": "Saldo kredit diperiksa otomatis setelah otorisasi.",
-        "item3": "Kartu akun menampilkan ringkasan kredit. Buka rincian untuk melihat setiap kredit dan tanggal kedaluwarsanya."
-      }
-    },
-    "oauthWebviewTab": "WebView OAuth​",
-    "oauthOpenWebview": "Open in WebView​",
-    "oauthOpenWebviewIncognito": "Open in Incognito WebView​",
-    "oauthOpenWebviewFailed": "Failed to open WebView: {{error}}​",
-    "oauthOpenBrowserFallback": "Open in Browser (Fallback)​",
-    "oauthOpenBrowserFailed": "Failed to open browser: {{error}}​",
-    "oauthWebviewProgressHint": "A horizontal step bar is shown at the top of the WebView to locate stuck stages.​",
-    "oauthFlow": {
-      "prepare": "Prepare OAuth link​",
-      "authorize": "Open authorization link and confirm​",
-      "bind": "Poll auth result and bind account​",
-      "retryPrepare": "Regenerate OAuth link​",
-      "retryAuthorize": "Request authorization link again​",
-      "retryBind": "Retry auth polling​",
-      "error": "Flow error: {{error}}​"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Prepare OAuth link​",
-        "authorize": "2 Open authorization link and confirm​",
-        "bind": "3 Poll auth result and bind account​",
-        "complete": "5 Done (close manually)​"
-      },
-      "status": {
-        "loginConfirm": "Please complete sign-in and authorization on this page.​"
-      }
-    },
-    "tokenDesc": "Tempel token akses WorkBuddy Anda:",
-    "jsonDesc": "Pilih berkas JSON yang berisi akun WorkBuddy:",
-    "import": {
-      "localDesc": "Impor data akun dari klien WorkBuddy lokal atau berkas JSON.",
-      "localClient": "Impor dari WorkBuddy lokal"
-    },
-    "search": "Cari akun WorkBuddy...",
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed​",
-      "sectionTitle": "Quota Query​",
-      "empty": "No quota data available​",
       "packageUnknown": "Unknown package​",
-      "quotaLabel": "Remaining quota​",
       "updatedAt": "Next refresh time: {{time}}​",
-      "cycleRange": "Cycle: {{start}} - {{end}}​",
-      "cycleUnknown": "Cycle info unavailable​",
       "expireAt": "Expires at: {{time}}​",
-      "expireUnknown": "Expires at: N/A​",
       "packageTitle": {
         "base": "Base Experience Package​",
         "activity": "Activity Gift Package​"
@@ -7767,140 +6779,8 @@
     "extraCredit": {
       "title": "Credit Package​"
     },
-    "oauthUrlInputPlaceholder": "You can enter an authorization URL manually​",
-    "oauthInvalidUrl": "Invalid authorization URL. Please enter a full URL.​",
-    "oauthGotoWebview": "Navigate opened WebView to input URL​",
-    "oauthGotoWebviewSuccess": "Requested WebView to navigate to the input URL.​",
-    "oauthGotoWebviewFailed": "Failed to navigate WebView: {{error}}​",
-    "oauthWebviewInlineUrlPlaceholder": "Enter a URL to navigate within this WebView​",
-    "oauthWebviewInlineGo": "Go​",
-    "oauthSuccessClosePrompt": "Account added successfully. Close this WebView now?\nChoose \"Close WebView\" to close now, or \"Later\" to keep it open.​",
-    "oauthSuccessCloseTitle": "Account Added​",
-    "oauthSuccessCloseNowLabel": "Close WebView​",
-    "oauthSuccessCloseLaterLabel": "Later​",
-    "oauthSuccessCloseNowStatus": "Ã¢Å“â€¦ Account added. Closing window...",
-    "oauthSuccessCloseLaterStatus": "Ã¢Å“â€¦ Account added. This WebView stays open.",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Multi-instansi WorkBuddy didukung hanya di macOS, Windows, dan Linux."
-      }
-    },
-    "checkin": {
-      "title": "Check-in Harian",
-      "modalTitle": "Check-in Harian",
-      "status": "Status Check-in",
-      "checkedIn": "Sudah Check-in",
-      "notCheckedIn": "Belum Check-in",
-      "button": "Absen",
-      "button.loading": "Melakukan check-in...",
-      "done": "Selesai",
-      "success": "Check-in berhasil! Streak {{days}} hari",
-      "failure": "Absen gagal: {{message}}",
-      "failure.network": "Kesalahan jaringan, silakan coba lagi nanti",
-      "lastCheckin": "Check-in terakhir: {{time}}",
-      "streak": "Streak {{days}} hari",
-      "reward": "Hadiah: {{reward}}",
-      "refreshStatus": "Segarkan",
-      "checkAll": "Check In Semua",
-      "noAccounts": "Tidak ada akun",
-      "querying": "Memuat...",
-      "streakDays": "{{days}} hari",
-      "streakRewardCountdown": "{{days}} hari lagi untuk hadiah bonus",
-      "streakRewardToday": "Hadiah bonus tersedia hari ini!",
-      "recentDates": "Terbaru: ",
-      "claimed": "Diklaim",
-      "queryFailed": "Kueri gagal",
-      "retry": "Coba lagi",
-      "inactive": "Tidak tersedia",
-      "inactiveHint": "Check-in tidak aktif untuk akun ini",
-      "autoCheckinSettings": "Pengaturan Check-in Otomatis",
-      "autoCheckinLabel": "Check-in Otomatis",
-      "autoCheckinOff": "Check-in Otomatis Mati",
-      "autoCheckinEnabledHint": "Check-in otomatis aktif: Check-in acak antara {{start}} dan {{end}}",
-      "autoCheckinDisabledHint": "Check-in otomatis nonaktif",
-      "enableAutoCheckin": "Aktifkan Check-in Otomatis",
-      "enableAutoCheckinDesc": "Melakukan check-in harian secara acak dalam rentang waktu yang ditentukan",
-      "randomTimeRange": "Rentang Waktu Check-in Acak",
-      "startTime": "Waktu Mulai",
-      "endTime": "Waktu Selesai",
-      "timeRangeHint": "Memilih waktu acak dalam rentang ini setiap hari untuk menyelesaikan check-in latar belakang.",
-      "errors": "Error",
-      "totalCredits": "{{credits}} kredit",
-      "timeRangeError": "Waktu mulai tidak boleh lebih lambat dari waktu selesai"
-    },
-    "modelProbe": {
-      "results": "Hasil pengujian",
-      "reply": "Balasan model",
-      "backToSetup": "Kembali ke pengaturan",
-      "catalogUnavailable": "Model gagal dimuat.",
-      "scopeAll": "Semua ({{count}})",
-      "scopeSelected": "Dipilih ({{count}})",
-      "scopeCurrent": "Akun saat ini",
-      "title": "Uji model",
-      "hint": "Mengirim pesan singkat dan membaca balasan. Menggunakan sedikit kuota. Percakapan uji dihapus secara bawaan.",
-      "account": "Akun",
-      "model": "Model AI",
-      "catalog": "Pilih model",
-      "modelPlaceholder": "Masukkan ID model",
-      "catalog_loading": "Memuat model…",
-      "catalog_loaded": "Pilih model atau masukkan ID-nya.",
-      "catalog_error": "Model gagal dimuat. Masukkan ID untuk mencoba lagi.",
-      "keep": "Simpan percakapan uji",
-      "run": "Mulai uji",
-      "running": "Menguji…",
-      "failed": "Uji gagal",
-      "status_available": "Tersedia",
-      "status_rate_limited": "Dibatasi",
-      "status_error": "Permintaan gagal",
-      "status_unknown": "Belum dikonfirmasi",
-      "deleted": "Percakapan uji dihapus",
-      "retained": "Percakapan uji disimpan",
-      "cleanupFailed": "Percakapan gagal dihapus. Anda dapat menghapusnya secara manual nanti.",
-      "protocolFailure": "Verifikasi protokol belum selesai. Coba lagi atau periksa otorisasi akun.",
-      "open": "Uji model"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} kembali tersedia pada {{time}}",
-      "until": "{{model}} dibatasi pada uji terakhir, pulih {{time}}",
-      "unavailable": "{{model}} dibatasi pada uji terakhir",
-      "failed": "Uji terakhir {{model}} gagal",
-      "logUntil": "{{model}} dibatasi di log klien, reset {{time}}",
-      "logUnknownUntil": "Batas laju terdeteksi di log klien, reset {{time}}",
-      "logHits": "Cocok {{count}} kali di log"
-    },
-    "exposeToCodex": {
-      "title": "Terhubung melalui gateway Native Rust tanpa menyalin token WorkBuddy",
-      "textOnlyTitle": "Native ACP lama hanya mendukung teks. Untuk membaca dan menulis berkas serta menjalankan perintah, gunakan Penghubung alat Codex.",
-      "textOnlyAction": "Hubungkan ke Codex (teks saja)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "Key ini dikelola oleh penghubung alat native WorkBuddy. Untuk menggantinya, cabut konfigurasi ini lalu buat konfigurasi baru.",
-      "nativeRequired": "Buat dan aktifkan layanan Native Rust terlebih dahulu di halaman layanan API. Mode tidak akan dialihkan secara otomatis.",
-      "enterpriseUnsupported": "Versi awal belum dapat mengikat tenant perusahaan tertentu secara ketat; hanya sumber WorkBuddy pribadi yang didukung.",
-      "revokedFilesPreserved": "Key khusus telah dicabut. Berkas konfigurasi telah diubah atau tidak dapat dibersihkan dengan aman. Semua berkas yang diubah dan data sesi tetap disimpan; periksa berkas tersebut, lalu coba pemulihan lagi.",
-      "notOwned": "Bukti kepemilikan konfigurasi tidak cocok dengan Key khusus. Tidak ada Key yang diubah. Periksa penanda kepemilikan di direktori konfigurasi.",
-      "profileChanged": "Konfigurasi terpisah ini telah diubah. Program tidak akan menimpa perubahan Anda.",
-      "selectionChanged": "Model atau tingkat penalaran sudah tidak tersedia. Muat ulang katalog dan pilih kembali.",
-      "sourceUnavailable": "Sumber WorkBuddy ini tidak tersedia. Periksa status login. Akun lain tidak akan dicoba.",
-      "operationFailed": "Operasi gagal. Pastikan WorkBuddy CLI terpasang dan akun masih valid, lalu muat ulang katalog.",
-      "title": "WorkBuddy → Codex: penghubung alat native",
-      "scope": "Buat Key lokal khusus dengan sumber tetap dan CODEX_HOME terpisah. Codex menjalankan alatnya sendiri; token WorkBuddy tidak ditulis ke konfigurasi Codex, dan login default maupun Key utama layanan API tidak akan diubah.",
-      "account": "Sumber WorkBuddy",
-      "noSourceSelected": "Tidak ada sumber yang tersedia; konfigurasi yang sudah dibuat tetap dapat dikelola",
-      "model": "Model CLI yang tersedia saat ini",
-      "readCatalog": "Muat katalog terkini",
-      "effort": "Tingkat penalaran",
-      "metadataOnly": "Memuat katalog hanya menginisialisasi CLI tanpa mengirim prompt ke model. Model dan tingkat penalaran akan diperiksa kembali sebelum pembuatan; jika sumber tidak valid, kesalahan langsung ditampilkan tanpa beralih ke akun lain. Hanya HTTP Responses yang didukung; pencarian web (web_search) dinonaktifkan dalam konfigurasi terpisah. Gambar, alat terkelola lainnya, compact, dan WebSocket tidak didukung.",
-      "refreshCatalog": "Muat ulang katalog",
-      "managedProfile": "Konfigurasi terpisah yang telah dibuat",
-      "profileSource": "Sumber: ",
-      "profileSourceMissing": "Sumber telah dihapus; Anda tetap dapat mencabut Key khusus dan memulihkan konfigurasi terpisah.",
-      "profileSourceUnavailable": "Sumber sedang tidak tersedia; pencabutan dan pemulihan tidak bergantung pada status login sumber.",
-      "launchHelp": "Buka direktori proyek Anda di terminal, lalu jalankan perintah di bawah ini. Hanya peluncuran Codex kali ini yang menggunakan konfigurasi tersebut.",
-      "retryRestore": "Coba pemulihan lagi (Key telah dicabut)",
-      "restore": "Cabut Key khusus dan pulihkan konfigurasi ini",
-      "create": "Buat Key khusus dan konfigurasi terpisah",
-      "open": "Penghubung alat Codex"
+      "managedKeyRotation": "Key ini dikelola oleh penghubung alat native WorkBuddy. Untuk menggantinya, cabut konfigurasi ini lalu buat konfigurasi baru."
     }
   },
   "minimaxCode": {
@@ -7910,153 +6790,14 @@
       "credentialsChanged": "Kredensial MiniMax Code berubah. Silakan coba lagi.",
       "missingAccessToken": "MiniMax Code tidak mengembalikan token akses saat pembaruan."
     },
-    "title": "Akun MiniMax Code",
-    "noAccounts": "Tidak ada akun MiniMax Code",
-    "addAccount": "Tambah Akun MiniMax Code",
-    "flowNotice": {
-      "title": "Info Akun MiniMax Code (klik untuk perluas/ciutkan)",
-      "desc": "Kelola login lokal dan pergantian akun MiniMax Code.",
-      "permission": "Membaca dan menulis file login resmi. Setiap instans MiniMax Code memakai folder data terpisah.",
-      "network": "Hanya menghubungi API resmi MiniMax untuk otorisasi, akun, paket, dan kredit. File login lokal tidak diunggah."
-    },
-    "nickname": "Nama panggilan",
-    "enterprise": "Perusahaan",
-    "usage": "Status Penggunaan",
-    "creditsBalance": "Saldo Kredit",
-    "usageNormal": "Status normal",
-    "usageAbnormal": "Abnormal​",
-    "usageViewDetail": "Lihat detail",
-    "usageDetailTitle": "Detail Status Penggunaan",
-    "oauthWaiting": "Menunggu otorisasi...",
-    "oauthDesc": "Klik tombol di bawah ini untuk membuka halaman otorisasi MiniMax Code di peramban Anda.",
-    "oauthDescWebview": "Klik tombol di bawah ini untuk membuka halaman otorisasi MiniMax Code di WebView bawaan.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "IDE sign-in only​",
-        "item1": "Add the account after completing OAuth in your browser, then use it for IDE switching.​",
-        "item2": "Saldo Kredit",
-        "item3": "Kredit dibeli · Kredit hadiah"
-      }
-    },
-    "oauthWebviewTab": "WebView OAuth​",
-    "oauthOpenWebview": "Open in WebView​",
-    "oauthOpenWebviewIncognito": "Open in Incognito WebView​",
-    "oauthOpenWebviewFailed": "Failed to open WebView: {{error}}​",
-    "oauthOpenBrowserFallback": "Open in Browser (Fallback)​",
-    "oauthOpenBrowserFailed": "Failed to open browser: {{error}}​",
-    "oauthWebviewProgressHint": "A horizontal step bar is shown at the top of the WebView to locate stuck stages.​",
-    "oauthFlow": {
-      "prepare": "Prepare OAuth link​",
-      "authorize": "Open authorization link and confirm​",
-      "bind": "Poll auth result and bind account​",
-      "retryPrepare": "Regenerate OAuth link​",
-      "retryAuthorize": "Request authorization link again​",
-      "retryBind": "Retry auth polling​",
-      "error": "Flow error: {{error}}​"
-    },
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Prepare OAuth link​",
-        "authorize": "2 Open authorization link and confirm​",
-        "bind": "3 Poll auth result and bind account​",
-        "complete": "5 Done (close manually)​"
-      },
-      "status": {
-        "loginConfirm": "Please complete sign-in and authorization on this page.​"
-      }
-    },
-    "tokenDesc": "Tempel token akses MiniMax Code Anda:",
-    "jsonDesc": "Pilih berkas JSON yang berisi akun MiniMax Code:",
-    "import": {
-      "localDesc": "Impor data akun dari klien MiniMax Code lokal atau berkas JSON.",
-      "localClient": "Impor dari MiniMax Code lokal"
-    },
-    "search": "Cari akun MiniMax Code...",
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "Tanpa langganan M Plan",
-      "purchased": "Kredit dibeli",
-      "gifted": "Kredit hadiah"
+      "usedOfTotal": "{{used}} / {{total}}​"
     },
     "quotaQuery": {
-      "failedRefreshCompact": "Quota query failed​",
-      "sectionTitle": "Quota Query​",
-      "empty": "No quota data available​",
       "packageUnknown": "Unknown package​",
-      "quotaLabel": "Remaining quota​",
       "updatedAt": "Next refresh time: {{time}}​",
-      "cycleRange": "Cycle: {{start}} - {{end}}​",
-      "cycleUnknown": "Cycle info unavailable​",
-      "expireAt": "Expires at: {{time}}​",
-      "expireUnknown": "Expires at: N/A​",
-      "packageTitle": {
-        "base": "Base Experience Package​",
-        "activity": "Activity Gift Package​"
-      }
-    },
-    "extraCredit": {
-      "title": "Credit Package​"
-    },
-    "oauthUrlInputPlaceholder": "You can enter an authorization URL manually​",
-    "oauthInvalidUrl": "Invalid authorization URL. Please enter a full URL.​",
-    "oauthGotoWebview": "Navigate opened WebView to input URL​",
-    "oauthGotoWebviewSuccess": "Requested WebView to navigate to the input URL.​",
-    "oauthGotoWebviewFailed": "Failed to navigate WebView: {{error}}​",
-    "oauthWebviewInlineUrlPlaceholder": "Enter a URL to navigate within this WebView​",
-    "oauthWebviewInlineGo": "Go​",
-    "oauthSuccessClosePrompt": "Account added successfully. Close this WebView now?\nChoose \"Close WebView\" to close now, or \"Later\" to keep it open.​",
-    "oauthSuccessCloseTitle": "Account Added​",
-    "oauthSuccessCloseNowLabel": "Close WebView​",
-    "oauthSuccessCloseLaterLabel": "Later​",
-    "oauthSuccessCloseNowStatus": "Ã¢Å“â€¦ Account added. Closing window...",
-    "oauthSuccessCloseLaterStatus": "Ã¢Å“â€¦ Account added. This WebView stays open.",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Multi-instansi MiniMax Code didukung hanya di macOS, Windows, dan Linux."
-      }
-    },
-    "checkin": {
-      "title": "Check-in Harian",
-      "modalTitle": "Check-in Harian",
-      "status": "Status Check-in",
-      "checkedIn": "Sudah Check-in",
-      "notCheckedIn": "Belum Check-in",
-      "button": "Absen",
-      "button.loading": "Melakukan check-in...",
-      "done": "Selesai",
-      "success": "Check-in berhasil! Streak {{days}} hari",
-      "failure": "Absen gagal: {{message}}",
-      "failure.network": "Kesalahan jaringan, silakan coba lagi nanti",
-      "lastCheckin": "Check-in terakhir: {{time}}",
-      "streak": "Streak {{days}} hari",
-      "reward": "Hadiah: {{reward}}",
-      "refreshStatus": "Segarkan",
-      "checkAll": "Check In Semua",
-      "noAccounts": "Tidak ada akun",
-      "querying": "Memuat...",
-      "streakDays": "{{days}} hari",
-      "streakRewardCountdown": "{{days}} hari lagi untuk hadiah bonus",
-      "streakRewardToday": "Hadiah bonus tersedia hari ini!",
-      "recentDates": "Terbaru: ",
-      "claimed": "Diklaim",
-      "queryFailed": "Kueri gagal",
-      "retry": "Coba lagi",
-      "inactive": "Tidak tersedia",
-      "inactiveHint": "Check-in tidak aktif untuk akun ini",
-      "autoCheckinSettings": "Pengaturan Check-in Otomatis",
-      "autoCheckinLabel": "Check-in Otomatis",
-      "autoCheckinOff": "Check-in Otomatis Mati",
-      "autoCheckinEnabledHint": "Check-in otomatis aktif: Check-in acak antara {{start}} dan {{end}}",
-      "autoCheckinDisabledHint": "Check-in otomatis nonaktif",
-      "enableAutoCheckin": "Aktifkan Check-in Otomatis",
-      "enableAutoCheckinDesc": "Melakukan check-in harian secara acak dalam rentang waktu yang ditentukan",
-      "randomTimeRange": "Rentang Waktu Check-in Acak",
-      "startTime": "Waktu Mulai",
-      "endTime": "Waktu Selesai",
-      "timeRangeHint": "Memilih waktu acak dalam rentang ini setiap hari untuk menyelesaikan check-in latar belakang.",
-      "timeRangeError": "Waktu mulai tidak boleh lebih lambat dari waktu selesai"
-    },
-    "placeholder": "Manajemen akun MiniMax Code akan segera hadir."
+      "expireAt": "Expires at: {{time}}​"
+    }
   },
   "logViewer": {
     "fileLabel": "File log",
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Layanan penagihan Grok tidak mengembalikan data kuota. Coba lagi nanti.",
-    "search": "Cari akun Grok CLI...",
-    "flowNotice": {
-      "title": "Pengelolaan akun Grok CLI",
-      "desc": "Secara bawaan, GROK_HOME terpisah digunakan. Saat sinkronisasi aktif, peralihan OAuth pada instans default menulis ke ~/.grok/auth.json; instans tambahan tetap terisolasi.",
-      "permission": "Cakupan lokal: ~/.grok/auth.json dapat dibaca untuk impor dan hanya ditulis saat sinkronisasi aktif pada peralihan OAuth instans default. API Key tidak menimpa login resmi.",
-      "network": "Cakupan jaringan: otorisasi OAuth, penyegaran kredensial, dan kueri penggunaan akun. Kredensial tidak diunggah ke layanan Cockpit."
-    },
-    "empty": "Belum ada akun Grok CLI",
-    "addAccount": "Tambah akun Grok CLI",
-    "oauth": {
-      "desc": "Buka halaman otorisasi xAI dan masukkan kode perangkat. Akun akan disimpan otomatis setelahnya.",
-      "title": "OAuth perangkat Grok",
-      "item1": "Menggunakan alur perangkat resmi Grok CLI tanpa memakai port panggilan balik lokal.",
-      "item2": "Menyimpan GROK_HOME terpisah setelah otorisasi dan menjaga kredensial tetap berlaku.",
-      "item3": "Akun dapat mengganti CLI bawaan atau berjalan dalam instans yang saling terisolasi.",
-      "urlPlaceholder": "Alamat otorisasi OAuth Grok",
-      "waiting": "Menunggu otorisasi OAuth Grok...",
-      "openWindow": "Buka otorisasi",
-      "success": "Login OAuth Grok berhasil"
-    },
-    "import": {
-      "pasteTab": "Tempel JSON",
-      "pasteDesc": "Tempel auth.json Grok CLI resmi, atau JSON akun lengkap yang diekspor aplikasi ini (bisa diimpor ulang). Kredensial hanya diproses lokal.",
-      "pastePlaceholder": "Tempel JSON akun Grok",
-      "pasteAction": "Impor JSON",
-      "localDesc": "Impor dari ~/.grok/auth.json, atau pilih auth.json resmi / JSON ekspor lengkap aplikasi ini.",
-      "localClient": "Impor dari Grok CLI lokal",
-      "apiKeyTab": "Kunci API",
-      "apiKeyDesc": "Tempel kunci API xAI (XAI_API_KEY / xai-… resmi). Kunci diinjeksikan melalui GROK_HOME khusus akun saat CLI diluncurkan tanpa menimpa login OAuth resmi.",
-      "apiKeyPlaceholder": "tempel xai-…",
-      "apiKeyAction": "Tambah API Key",
-      "apiMode": "Jenis API",
-      "apiModeOfficial": "xAI resmi",
-      "apiModeCustom": "Pihak ketiga",
-      "customApiDesc": "Atur Base URL yang kompatibel dengan OpenAI, ID model, dan kunci API. Saat diluncurkan, config.toml khusus akun ditulis dan kunci hanya diinjeksikan ke proses CLI tersebut.",
-      "customApiKeyPlaceholder": "Tempel kunci API pihak ketiga",
-      "apiBaseUrl": "URL dasar",
-      "apiBaseUrlPlaceholder": "Contoh: https://api.example.com/v1",
-      "apiModel": "ID model",
-      "apiModelPlaceholder": "Contoh: grok-4.1-fast",
-      "apiFieldRequired": "Masukkan {{field}}",
-      "apiBaseUrlInvalid": "Masukkan URL http:// atau https:// lengkap tanpa kredensial, parameter kueri, atau fragmen"
-    },
-    "instances": {
-      "accountHomeReady": "Folder terisolasi siap untuk {{email}}",
-      "installLaunchHint": "Jalankan perintah resmi di bawah ini di terminal. Setelah pemasangan, pilih Jalankan di terminal lagi.",
-      "unsupported": "Multi-instans Grok CLI hanya didukung di macOS, Windows, dan Linux.",
-      "launchDialogTitle": "Jalankan instans",
-      "launchHint": "Salin perintah untuk menjalankannya secara manual atau jalankan langsung di terminal.",
-      "runInTerminal": "Jalankan di terminal",
-      "cliReady": "Terdeteksi",
-      "cliMissingShort": "Tidak terdeteksi",
-      "cliPathInvalid": "Path Grok CLI yang dikonfigurasi tidak valid: {{path}}",
-      "saveAndRetry": "Simpan dan coba lagi",
-      "installCommand": "Perintah instalasi resmi",
-      "installHint": "Jalankan perintah resmi berikut di terminal, lalu klik Segarkan setelah instalasi selesai.",
-      "selectWorkingDir": "Pilih direktori kerja Grok CLI",
-      "workingDirAccountHint": "Direktori kerja terikat ke akun ini dan akan dipulihkan pada peluncuran berikutnya.",
-      "launchCommandPlaceholder": "Pilih atau konfirmasi direktori untuk membuat perintah peluncuran",
-      "reauthLaunchHint": "Otentikasi akun sudah habis masa berlakunya. Otorisasi ulang; perintah peluncuran di bawah ini masih tersedia."
-    },
-    "switch": {
-      "success": "Akun diganti"
-    },
-    "usageNormal": "Baik",
-    "usageAbnormal": "Bermasalah",
-    "usageViewDetail": "Lihat detail",
-    "usageDetailTitle": "Detail penggunaan",
-    "usage": "Penggunaan",
     "quotaQuery": {
-      "failedRefreshCompact": "Kueri kuota gagal",
-      "empty": "Data kuota tidak tersedia",
-      "sectionTitle": "Kuota"
+      "empty": "Data kuota tidak tersedia"
     },
     "quota": {
-      "cliUnavailable": "Pemakaian CLI tidak tersedia",
       "weekly": "Penggunaan mingguan",
       "monthly": "Pemakaian bulanan",
       "onDemand": "Penggunaan sesuai permintaan",
       "balance": "Saldo dan kredit",
       "included": "Penggunaan termasuk paket",
-      "promotional": "Kuota promosi",
       "frequent": "Tugas sering",
-      "occasional": "Tugas sesekali",
-      "resetAt": "{{label}} direset: {{time}}",
-      "empty": "Tidak ada kuota",
-      "apiKeyUnsupported": "Akun API Key tidak punya kuota paket"
-    },
-    "quotaAlert": {
-      "hint": "Saat item kuota mana pun untuk akun saat ini berada di bawah ambang, kirim notifikasi sistem dan tampilkan tindakan ganti cepat di aplikasi.",
-      "thresholdDesc": "Picu peringatan saat item kuota mana pun berada di bawah persentase ini",
-      "items": "Item kuota",
-      "unknownItem": "Item kuota tidak dikenal"
+      "occasional": "Tugas sesekali"
     }
   },
   "claude": {

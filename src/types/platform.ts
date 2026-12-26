@@ -5,24 +5,7 @@ export type PlatformId =
   | 'antigravity_ide'
   | 'codex'
   | 'codex_api_service'
-  | 'claude_manager'
-  | 'github-copilot'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'grok'
-  | 'codebuddy'
-  | 'codebuddy_cn'
-  | 'qoder'
-  | 'qoder_cn'
-  | 'zcode'
-  | 'trae'
-  | 'trae_solo'
-  | 'trae_cn'
-  | 'trae_solo_cn'
-  | 'workbuddy'
-  | 'workbuddy_ai'
-  | 'minimaxcode';
+  | 'claude_manager';
 
 export const ALL_PLATFORM_IDS: PlatformId[] = [
   'claude_manager',
@@ -30,64 +13,9 @@ export const ALL_PLATFORM_IDS: PlatformId[] = [
   'codex_api_service',
   'antigravity',
   'antigravity_ide',
-  'github-copilot',
-  'windsurf',
-  'kiro',
-  'cursor',
-  'grok',
-  'codebuddy',
-  'codebuddy_cn',
-  'qoder',
-  'qoder_cn',
-  'zcode',
-  'trae',
-  'trae_solo',
-  'trae_cn',
-  'trae_solo_cn',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
 ];
 
-/** Platforms that do not own account lists (service / feature pages). */
-export const ACCOUNTLESS_PLATFORM_IDS: readonly PlatformId[] = ['codex_api_service'];
-
-export function isAccountPlatform(platformId: PlatformId): boolean {
-  return !ACCOUNTLESS_PLATFORM_IDS.includes(platformId);
-}
-
-/** Platforms deleted from the app. Older layouts, tray files and backups may still name them. */
-export const REMOVED_PLATFORM_IDS: readonly string[] = ['zed', 't3code'];
-
-export function isRemovedPlatform(id: string): boolean {
-  return REMOVED_PLATFORM_IDS.includes(id.trim().toLowerCase());
-}
-
-// Preserve legacy IDs for reading saved data, without offering new sessions or polling.
-export const RETIRED_PLATFORMS: readonly PlatformId[] = [
-  'github-copilot',
-  'windsurf',
-  'kiro',
-  'cursor',
-  'grok',
-  'codebuddy',
-  'codebuddy_cn',
-  'qoder',
-  'qoder_cn',
-  'zcode',
-  'trae',
-  'trae_solo',
-  'trae_cn',
-  'trae_solo_cn',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
-];
-export const MENU_HIDDEN_PLATFORM_IDS: PlatformId[] = ['antigravity_ide', ...RETIRED_PLATFORMS];
-
-export function retiredPlatform(id: string) {
-  return RETIRED_PLATFORMS.some((value) => value.replace(/_/g, '-') === id.replace(/_/g, '-'));
-}
+export const MENU_HIDDEN_PLATFORM_IDS: PlatformId[] = ['antigravity_ide'];
 
 export const MENU_VISIBLE_PLATFORM_IDS: PlatformId[] = ALL_PLATFORM_IDS.filter(
   (platformId) => !MENU_HIDDEN_PLATFORM_IDS.includes(platformId),
@@ -103,21 +31,4 @@ export const PLATFORM_PAGE_MAP: Record<PlatformId, Page> = {
   codex: 'codex',
   codex_api_service: 'codex-api-service',
   claude_manager: 'claude',
-  'github-copilot': 'github-copilot',
-  windsurf: 'windsurf',
-  kiro: 'kiro',
-  cursor: 'cursor',
-  grok: 'grok',
-  codebuddy: 'codebuddy',
-  codebuddy_cn: 'codebuddy-cn',
-  qoder: 'qoder',
-  qoder_cn: 'qoder-cn',
-  zcode: 'zcode',
-  trae: 'trae',
-  trae_solo: 'trae-solo',
-  trae_cn: 'trae-cn',
-  trae_solo_cn: 'trae-solo-cn',
-  workbuddy: 'workbuddy',
-  workbuddy_ai: 'workbuddy_ai',
-  minimaxcode: 'minimaxcode',
 };

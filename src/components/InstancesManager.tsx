@@ -1,4 +1,4 @@
-import { isLaunchPathApp, readInvalidWorkbuddyPath, readMissingLaunchPathApp } from '../utils/appLaunchPath';
+import { isLaunchPathApp, readMissingLaunchPathApp } from '../utils/appLaunchPath';
 import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
 import { isCodexLaunchCancelled } from '../utils/codexLaunchCancellation';
@@ -197,21 +197,7 @@ interface InstancesManagerProps<TAccount extends AccountLike> {
     | "antigravity_ide"
     | "codex"
     | "claude"
-    | "vscode"
-    | "windsurf"
-    | "kiro"
-    | "cursor"
-    | "grok"
-    | "codebuddy"
-    | "codebuddy_cn"
-    | "qoder"
-    | "trae"
-    | "trae_solo"
-    | "trae_cn"
-    | "trae_solo_cn"
-    | "workbuddy"
-    | "minimax_code"
-    | "zcode";
+    | "vscode";
   onLaunchRequest?: (instance: InstanceProfile) => void;
   onInstanceStarted?: (instance: InstanceProfile) => void | Promise<void>;
   onBeforeStart?: (instance: InstanceProfile) => boolean | Promise<boolean>;
@@ -729,11 +715,8 @@ export function InstancesManager<TAccount extends AccountLike>({
     () => new Set(stoppingInstanceIds),
     [stoppingInstanceIds],
   );
-  const isGrokApp = appType === "grok";
-  const supportsInstanceInitialization = !isGrokApp;
   const isCodexApp = appType === "codex";
   const isClaudeApp = appType === "claude";
-  const isCliOnlyApp = isGrokApp;
   const supportsLaunchModeSelect = isCodexApp || isClaudeApp;
   const modelRoutingProviderAccounts = useMemo(
     () => (isCodexApp ? eligibleCodexModelRoutingAccounts(accounts) : []),
@@ -777,24 +760,19 @@ export function InstancesManager<TAccount extends AccountLike>({
   const resolveInstanceLaunchMode = (
     instance?: InstanceProfile | null,
   ): InstanceLaunchMode => {
-    if (isCliOnlyApp) {
-      return "cli";
-    }
     if (isCodexApp || isClaudeApp) {
       return instance?.launchMode ?? "app";
     }
     return "app";
   };
   const usesTerminalLaunch = (instance: InstanceProfile) =>
-    isCliOnlyApp ||
     ((isCodexApp || isClaudeApp) &&
       resolveInstanceLaunchMode(instance) === "cli");
   const supportsStopControl = instances.some(
     (item) => !usesTerminalLaunch(item),
   );
-  const hidePathFieldInEditModal = isCliOnlyApp && Boolean(editing?.isDefault);
   const showWorkingDirField =
-    isCliOnlyApp || (supportsLaunchModeSelect && formLaunchMode === "cli");
+    (supportsLaunchModeSelect && formLaunchMode === "cli");
   const resolveApiServiceLabel = useCallback(
     () => t("codex.localAccess.title", "API 服务"),
     [t],
@@ -1058,7 +1036,7 @@ export function InstancesManager<TAccount extends AccountLike>({
     setFormExtraArgs("");
     setFormInitMode("empty");
     setFormCopyTimeoutMinutes("10");
-    setFormLaunchMode(isCliOnlyApp ? "cli" : "app");
+    setFormLaunchMode("app");
     setFormAppSpeed("standard");
     setFormBindAccountId("");
     setFormModelRoutingEnabled(false);
@@ -1287,7 +1265,7 @@ export function InstancesManager<TAccount extends AccountLike>({
     setMessage(null);
     const isEditingDefault = Boolean(editing?.isDefault);
     const isCreateEmpty =
-      !editing && supportsInstanceInitialization && formInitMode === "empty";
+      !editing && formInitMode === "empty";
 
     if (!isEditingDefault) {
       if (!formName.trim()) {
@@ -1304,12 +1282,10 @@ export function InstancesManager<TAccount extends AccountLike>({
 
     const isExistingDir =
       !editing &&
-      supportsInstanceInitialization &&
       formInitMode === "existingDir";
 
     if (
       !editing &&
-      supportsInstanceInitialization &&
       !isCreateEmpty &&
       !isExistingDir &&
       !formCopySourceInstanceId
@@ -1323,7 +1299,6 @@ export function InstancesManager<TAccount extends AccountLike>({
 
     if (
       !editing &&
-      supportsInstanceInitialization &&
       !isCreateEmpty &&
       !isExistingDir &&
       !formBindAccountId
@@ -1600,7 +1575,7 @@ export function InstancesManager<TAccount extends AccountLike>({
           userDataDir: formPath.trim(),
           workingDir: nextWorkingDir,
           extraArgs: formExtraArgs,
-          initMode: isGrokApp ? "empty" : formInitMode,
+          initMode: formInitMode,
           launchMode: nextLaunchMode,
           appSpeed: isCodexApp ? formAppSpeed : undefined,
           bindAccountId: resolveBindAccountValue(formBindAccountId),
@@ -1669,8 +1644,7 @@ export function InstancesManager<TAccount extends AccountLike>({
   const handleMissingPathError = (error: unknown, instanceId?: string) => {
     if (isCodexApp && isCodexLaunchCancelled(error)) return true;
     const message = String(error ?? "");
-    const invalidWorkbuddyPath = readInvalidWorkbuddyPath(error);
-    const app = invalidWorkbuddyPath ? 'workbuddy' : message === 'APP_PATH_NOT_FOUND:antigravity_legacy'
+    const app = message === 'APP_PATH_NOT_FOUND:antigravity_legacy'
       ? 'antigravity'
       : message.startsWith('CLAUDE_MULTI_INSTANCE_REQUIRES_EXE:')
         ? 'claude'
@@ -1688,7 +1662,7 @@ export function InstancesManager<TAccount extends AccountLike>({
       ? { kind: "instance" as const, instanceId, runtimeTarget }
       : { kind: "default" as const, runtimeTarget };
     window.dispatchEvent(
-      new CustomEvent("app-path-missing", { detail: { app, pathRuntimeTarget, retry, invalidWorkbuddyPath } }),
+      new CustomEvent("app-path-missing", { detail: { app, pathRuntimeTarget, retry } }),
     );
     return true;
   };
@@ -2574,8 +2548,7 @@ export function InstancesManager<TAccount extends AccountLike>({
           >
             <Plus size={16} />
           </button>
-          {!isGrokApp && (
-            <button
+          <button
               className="btn btn-secondary icon-only"
               onClick={handleStartAll}
               disabled={bulkActionLoading || restartingAll}
@@ -2584,7 +2557,6 @@ export function InstancesManager<TAccount extends AccountLike>({
             >
               <Play size={16} />
             </button>
-          )}
           {supportsStopControl && (
             <button
               className="btn btn-secondary icon-only"
@@ -3023,7 +2995,7 @@ export function InstancesManager<TAccount extends AccountLike>({
                 />
               </div>
 
-              {!editing && supportsInstanceInitialization && (
+              {!editing && (
                 <div className="form-group">
                   <label>{t("instances.form.initMode", "初始化方式")}</label>
                   <div className="instance-init-mode-group">
@@ -3082,8 +3054,7 @@ export function InstancesManager<TAccount extends AccountLike>({
                 </div>
               )}
 
-              {!hidePathFieldInEditModal && (
-                <div className="form-group">
+              <div className="form-group">
                   <label>{t("instances.form.path", "实例目录")}</label>
                   <div className="instance-path-row">
                     <input
@@ -3120,7 +3091,6 @@ export function InstancesManager<TAccount extends AccountLike>({
                     </p>
                   )}
                 </div>
-              )}
 
               {supportsLaunchModeSelect && (
                 <div className="form-group">
@@ -3201,7 +3171,6 @@ export function InstancesManager<TAccount extends AccountLike>({
               )}
 
               {!editing &&
-                supportsInstanceInitialization &&
                 formInitMode === "copy" && (
                   <div className="form-group">
                     <label>

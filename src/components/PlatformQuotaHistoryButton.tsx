@@ -24,7 +24,7 @@ interface History {
 }
 
 interface Props {
-  platform: 'antigravity' | 'cursor';
+  platform: 'antigravity';
   accounts: { value: string; label: string; createdAt: number }[];
 }
 
@@ -87,10 +87,6 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
     return totalMinutes < 60 ? minutes.format(totalMinutes)
       : `${hours.format(Math.floor(totalMinutes / 60))} ${minutes.format(totalMinutes % 60)}`;
   };
-  const cursorLabels: Record<string, string> = {
-    total: t('common.shared.quota.usage'), auto: t('cursor.quota.cursorModels'),
-    api: t('cursor.quota.otherModels'), sand: t('cursor.quota.sandUsage'), on_demand: t('cursor.quota.onDemand'),
-  };
   const title = t('codex.quotaHistory.title');
   const points = history?.points ?? [];
   const visible = points.slice(-shown).reverse();
@@ -141,7 +137,7 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
             <p role="status">{t('codex.quotaHistory.empty')}</p>
           ) : <>
             <SingleSelectDropdown value={history.selected ?? ''} ariaLabel={t('common.codexUsage.model')}
-              options={history.series.map(({ key, label }) => ({ value: key, label: platform === 'cursor' ? cursorLabels[key] ?? label : label }))}
+              options={history.series.map(({ key, label }) => ({ value: key, label }))}
               onChange={setMetric} />
             <QuotaTrend points={points} period={period} label={t('codex.quotaHistory.chart')} lang={lang} />
             <div className="platform-quota-history__table">

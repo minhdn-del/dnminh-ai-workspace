@@ -62,40 +62,12 @@ import {
   removeAccountRefreshOverride,
   type AccountRefreshOverrides,
 } from '../utils/currentAccountRefresh';
-import { useGitHubCopilotAccountStore } from '../stores/useGitHubCopilotAccountStore';
-import { useWindsurfAccountStore } from '../stores/useWindsurfAccountStore';
-import { useKiroAccountStore } from '../stores/useKiroAccountStore';
-import { useCursorAccountStore } from '../stores/useCursorAccountStore';
-import { useGrokAccountStore } from '../stores/useGrokAccountStore';
 import { useClaudeAccountStore } from '../stores/useClaudeAccountStore';
-import { useCodebuddyAccountStore } from '../stores/useCodebuddyAccountStore';
-import { useCodebuddyCnAccountStore } from '../stores/useCodebuddyCnAccountStore';
-import { useWorkbuddyAccountStore } from '../stores/useWorkbuddyAccountStore';
-import { useMinimaxCodeAccountStore } from '../stores/useMinimaxCodeAccountStore';
-import { useQoderAccountStore } from '../stores/useQoderAccountStore';
-import { useZcodeAccountStore } from '../stores/useZcodeAccountStore';
-import { useTraeAccountStore } from '../stores/useTraeAccountStore';
-import { getGitHubCopilotAccountDisplayEmail } from '../types/githubCopilot';
-import { getWindsurfAccountDisplayEmail } from '../types/windsurf';
-import { getKiroAccountDisplayEmail } from '../types/kiro';
-import { getCursorAccountDisplayEmail } from '../types/cursor';
-import { getGrokAccountDisplayEmail } from '../types/grok';
 import { getClaudeAccountDisplayEmail } from '../types/claude';
-import { getCodebuddyAccountDisplayEmail } from '../types/codebuddy';
-import { getWorkbuddyAccountDisplayEmail } from '../types/workbuddy';
-import { getMinimaxCodeAccountDisplayEmail } from '../types/minimaxCode';
-import { getQoderAccountDisplayEmail } from '../types/qoder';
-import { getZcodeAccountDisplayEmail } from '../types/zcode';
-import {
-  getTraeAccountDisplayEmail,
-  getTraeAccountPlatformId,
-} from '../types/trae';
 import { ALL_PLATFORM_IDS, PlatformId } from '../types/platform';
 import { useEscClose } from '../hooks/useEscClose';
 import './settings/Settings.css';
-import { RefreshCw } from 'lucide-react';
 import { SettingsPageView } from "./SettingsPageView";
-import { PlatformSettingsSection } from "./settings/PlatformSettingsSection";
 
 
 
@@ -109,15 +81,6 @@ interface NetworkConfig {
   global_proxy_enabled: boolean;
   global_proxy_url: string;
   global_proxy_no_proxy: string;
-}
-
-interface GrokCliStatus {
-  available: boolean;
-  binaryPath?: string | null;
-  configuredPath?: string | null;
-  version?: string | null;
-  source?: string | null;
-  message?: string | null;
 }
 
 /** 通用配置类型 */
@@ -138,14 +101,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_app_ui_injection_enabled?: boolean;
   codex_oauth_app_version?: string;
   codex_wsl_config_dir: string;
-  ghcp_auto_refresh_minutes: number;
-  windsurf_auto_refresh_minutes: number;
-  kiro_auto_refresh_minutes: number;
-  cursor_auto_refresh_minutes: number;
-  grok_auto_refresh_minutes: number;
-  grok_sync_official_auth_on_switch: boolean;
-  grok_opencode_sync_on_switch?: boolean;
-  grok_opencode_auth_overwrite_on_switch?: boolean;
   close_behavior: 'ask' | 'minimize' | 'quit';
   minimize_behavior?: 'dock_and_tray' | 'tray_only';
   hide_dock_icon?: boolean;
@@ -173,62 +128,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   claude_share_code_sessions_on_switch: boolean;
   codex_specified_app_path: string;
   vscode_app_path: string;
-  windsurf_app_path: string;
-  kiro_app_path: string;
-  cursor_app_path: string;
-  codebuddy_app_path: string;
-  codebuddy_share_sessions_on_switch: boolean;
-  codebuddy_cn_app_path: string;
-  codebuddy_cn_share_sessions_on_switch: boolean;
-  qoder_app_path: string;
-  zcode_app_path: string;
-  trae_app_path: string;
-  trae_solo_app_path: string;
-  trae_cn_app_path: string;
-  trae_solo_cn_app_path: string;
-  trae_share_sessions_on_switch: boolean;
-  trae_solo_share_sessions_on_switch: boolean;
-  trae_cn_share_sessions_on_switch: boolean;
-  trae_solo_cn_share_sessions_on_switch: boolean;
-  trae_app_scan_roots: string;
-  trae_solo_app_scan_roots: string;
-  trae_cn_app_scan_roots: string;
-  trae_solo_cn_app_scan_roots: string;
-  workbuddy_app_path: string;
-  workbuddy_share_sessions_on_switch: boolean;
-  workbuddy_ai_share_sessions_on_switch: boolean;
-  minimax_code_app_path: string;
-  codebuddy_auto_refresh_minutes: number;
-  codebuddy_cn_auto_refresh_minutes: number;
-  workbuddy_auto_refresh_minutes: number;
-  minimax_code_auto_refresh_minutes: number;
-  qoder_auto_refresh_minutes: number;
-  qoder_cn_auto_refresh_minutes: number;
-  zcode_auto_refresh_minutes: number;
-  trae_auto_refresh_minutes: number;
-  trae_solo_auto_refresh_minutes: number;
-  trae_cn_auto_refresh_minutes: number;
-  trae_solo_cn_auto_refresh_minutes: number;
-  codebuddy_quota_alert_enabled: boolean;
-  codebuddy_quota_alert_threshold: number;
-  codebuddy_cn_quota_alert_enabled: boolean;
-  codebuddy_cn_quota_alert_threshold: number;
-  qoder_quota_alert_enabled: boolean;
-  qoder_quota_alert_threshold: number;
-  qoder_cn_quota_alert_enabled: boolean;
-  qoder_cn_quota_alert_threshold: number;
-  trae_quota_alert_enabled: boolean;
-  trae_quota_alert_threshold: number;
-  trae_solo_quota_alert_enabled: boolean;
-  trae_solo_quota_alert_threshold: number;
-  trae_cn_quota_alert_enabled: boolean;
-  trae_cn_quota_alert_threshold: number;
-  trae_solo_cn_quota_alert_enabled: boolean;
-  trae_solo_cn_quota_alert_threshold: number;
-  workbuddy_quota_alert_enabled: boolean;
-  workbuddy_quota_alert_threshold: number;
-  minimax_code_quota_alert_enabled: boolean;
-  minimax_code_quota_alert_threshold: number;
   opencode_sync_on_switch: boolean;
   opencode_auth_overwrite_on_switch: boolean;
   openclaw_auth_overwrite_on_switch: boolean;
@@ -265,16 +164,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   claude_quota_alert_enabled: boolean;
   claude_quota_alert_threshold: number;
   claude_quota_display_remaining?: boolean;
-  ghcp_quota_alert_enabled: boolean;
-  ghcp_quota_alert_threshold: number;
-  windsurf_quota_alert_enabled: boolean;
-  windsurf_quota_alert_threshold: number;
-  kiro_quota_alert_enabled: boolean;
-  kiro_quota_alert_threshold: number;
-  cursor_quota_alert_enabled: boolean;
-  cursor_quota_alert_threshold: number;
-  grok_quota_alert_enabled: boolean;
-  grok_quota_alert_threshold: number;
 }
 
 type AppPathTarget =
@@ -283,24 +172,7 @@ type AppPathTarget =
   | 'codex'
   | 'claude'
   | 'vscode'
-  | 'opencode'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'codebuddy'
-  | 'codebuddy_cn'
-  | 'qoder'
-  | 'qoder_cn'
-  | 'zcode'
-  | 'trae'
-  | 'trae_solo'
-  | 'trae_cn'
-  | 'trae_solo_cn'
-  | 'workbuddy'
-  | 'minimaxcode'
-  ;
-
-type TraeAppPathTarget = 'trae' | 'trae_solo' | 'trae_cn' | 'trae_solo_cn';
+  | 'opencode';
 
 type ClaudeDesktopLaunchCandidate = {
   target_type: string;
@@ -327,24 +199,6 @@ const FALLBACK_PLATFORM_SETTINGS_ORDER: Record<PlatformId, number> = {
   codex: 2,
   codex_api_service: 3,
   claude_manager: 4,
-  'github-copilot': 5,
-  windsurf: 6,
-  kiro: 7,
-  cursor: 8,
-  grok: 9,
-  codebuddy: 10,
-  codebuddy_cn: 11,
-  qoder: 12,
-  // Fractional so the CN section sits right after Qoder without renumbering.
-  qoder_cn: 12.5,
-  zcode: 13,
-  trae: 14,
-  trae_solo: 15,
-  trae_cn: 16,
-  trae_solo_cn: 17,
-  workbuddy: 18,
-  workbuddy_ai: 22,
-  minimaxcode: 20,
 };
 type ConfigUpdatedEventDetail = {
   source?: string;
@@ -514,18 +368,6 @@ export function useSettingsPageController() {
   const [codexSyncWsl, setCodexSyncWsl] = useState(false);
   const [codexAppUiInjectionEnabled, setCodexAppUiInjectionEnabled] = useState(true);
   const [codexWslConfigDir, setCodexWslConfigDir] = useState('');
-  const [ghcpAutoRefresh, setGhcpAutoRefresh] = useState('10');
-  const [windsurfAutoRefresh, setWindsurfAutoRefresh] = useState('10');
-  const [kiroAutoRefresh, setKiroAutoRefresh] = useState('10');
-  const [cursorAutoRefresh, setCursorAutoRefresh] = useState('10');
-  const [grokAutoRefresh, setGrokAutoRefresh] = useState('10');
-  const [grokSyncOfficialAuthOnSwitch, setGrokSyncOfficialAuthOnSwitch] = useState(false);
-  const [grokOpencodeAuthOverwriteOnSwitch, setGrokOpencodeAuthOverwriteOnSwitch] = useState(false);
-  const [grokOpencodeSyncOnSwitch, setGrokOpencodeSyncOnSwitch] = useState(false);
-  const [grokCliPath, setGrokCliPath] = useState('');
-  const [grokCliStatus, setGrokCliStatus] = useState<GrokCliStatus | null>(null);
-  const [grokCliStatusError, setGrokCliStatusError] = useState<string | null>(null);
-  const [grokCliSaving, setGrokCliSaving] = useState(false);
   const [closeBehavior, setCloseBehavior] = useState<'ask' | 'minimize' | 'quit'>('ask');
   const [minimizeBehavior, setMinimizeBehavior] = useState<'dock_and_tray' | 'tray_only'>('dock_and_tray');
   const [hideDockIcon, setHideDockIcon] = useState(false);
@@ -565,33 +407,6 @@ export function useSettingsPageController() {
   const [claudeShareCodeSessionsOnSwitch, setClaudeShareCodeSessionsOnSwitch] = useState(false);
   const [codexSpecifiedAppPath, setCodexSpecifiedAppPath] = useState('');
   const [vscodeAppPath, setVscodeAppPath] = useState('');
-  const [windsurfAppPath, setWindsurfAppPath] = useState('');
-  const [kiroAppPath, setKiroAppPath] = useState('');
-  const [cursorAppPath, setCursorAppPath] = useState('');
-  const [codebuddyAppPath, setCodebuddyAppPath] = useState('');
-  const [codebuddyShareSessionsOnSwitch, setCodebuddyShareSessionsOnSwitch] = useState(false);
-  const [codebuddyCnAppPath, setCodebuddyCnAppPath] = useState('');
-  const [codebuddyCnShareSessionsOnSwitch, setCodebuddyCnShareSessionsOnSwitch] = useState(false);
-  const [zcodeAppPath, setZcodeAppPath] = useState('');
-  const [traeAppPath, setTraeAppPath] = useState('');
-  const [traeSoloAppPath, setTraeSoloAppPath] = useState('');
-  const [traeCnAppPath, setTraeCnAppPath] = useState('');
-  const [traeSoloCnAppPath, setTraeSoloCnAppPath] = useState('');
-  const [workbuddyAppPath, setWorkbuddyAppPath] = useState('');
-  const [workbuddyShareSessionsOnSwitch, setWorkbuddyShareSessionsOnSwitch] = useState(false);
-  const [workbuddyAiShareSessionsOnSwitch, setWorkbuddyAiShareSessionsOnSwitch] = useState(true);
-  const [minimaxCodeAppPath, setMinimaxCodeAppPath] = useState('');
-  const [codebuddyAutoRefresh, setCodebuddyAutoRefresh] = useState('10');
-  const [codebuddyCnAutoRefresh, setCodebuddyCnAutoRefresh] = useState('10');
-  const [workbuddyAutoRefresh, setWorkbuddyAutoRefresh] = useState('10');
-  const [minimaxCodeAutoRefresh, setMinimaxCodeAutoRefresh] = useState('10');
-  const [qoderAutoRefresh, setQoderAutoRefresh] = useState('10');
-  const [qoderCnAutoRefresh, setQoderCnAutoRefresh] = useState('10');
-  const [zcodeAutoRefresh, setZcodeAutoRefresh] = useState('10');
-  const [traeAutoRefresh, setTraeAutoRefresh] = useState('10');
-  const [traeSoloAutoRefresh, setTraeSoloAutoRefresh] = useState('10');
-  const [traeCnAutoRefresh, setTraeCnAutoRefresh] = useState('10');
-  const [traeSoloCnAutoRefresh, setTraeSoloCnAutoRefresh] = useState('10');
   const [currentAccountRefreshMinutes, setCurrentAccountRefreshMinutes] = useState<
     Record<CurrentAccountRefreshPlatform, string>
   >(() =>
@@ -606,55 +421,8 @@ export function useSettingsPageController() {
   const [accountLevelRefreshCustomMode, setAccountLevelRefreshCustomMode] = useState<
     Record<string, boolean>
   >({});
-  const [codebuddyQuotaAlertEnabled, setCodebuddyQuotaAlertEnabled] = useState(false);
-  const [codebuddyQuotaAlertThreshold, setCodebuddyQuotaAlertThreshold] = useState('20');
-  const [codebuddyCnQuotaAlertEnabled, setCodebuddyCnQuotaAlertEnabled] = useState(false);
-  const [codebuddyCnQuotaAlertThreshold, setCodebuddyCnQuotaAlertThreshold] = useState('20');
-  const [qoderQuotaAlertEnabled, setQoderQuotaAlertEnabled] = useState(false);
-  const [qoderCnQuotaAlertEnabled, setQoderCnQuotaAlertEnabled] = useState(false);
-  const [qoderQuotaAlertThreshold, setQoderQuotaAlertThreshold] = useState('20');
-  const [qoderCnQuotaAlertThreshold, setQoderCnQuotaAlertThreshold] = useState('20');
-  const [traeQuotaAlertEnabled, setTraeQuotaAlertEnabled] = useState(false);
-  const [traeQuotaAlertThreshold, setTraeQuotaAlertThreshold] = useState('20');
-  const [traeSoloQuotaAlertEnabled, setTraeSoloQuotaAlertEnabled] = useState(false);
-  const [traeSoloQuotaAlertThreshold, setTraeSoloQuotaAlertThreshold] = useState('20');
-  const [traeCnQuotaAlertEnabled, setTraeCnQuotaAlertEnabled] = useState(false);
-  const [traeCnQuotaAlertThreshold, setTraeCnQuotaAlertThreshold] = useState('20');
-  const [traeSoloCnQuotaAlertEnabled, setTraeSoloCnQuotaAlertEnabled] = useState(false);
-  const [traeSoloCnQuotaAlertThreshold, setTraeSoloCnQuotaAlertThreshold] = useState('20');
-  const [workbuddyQuotaAlertEnabled, setWorkbuddyQuotaAlertEnabled] = useState(false);
-  const [workbuddyQuotaAlertThreshold, setWorkbuddyQuotaAlertThreshold] = useState('20');
-  const [minimaxCodeQuotaAlertEnabled, setMinimaxCodeQuotaAlertEnabled] = useState(false);
-  const [minimaxCodeQuotaAlertThreshold, setMinimaxCodeQuotaAlertThreshold] = useState('20');
-  const [codebuddyAutoRefreshCustomMode, setCodebuddyAutoRefreshCustomMode] = useState(false);
-  const [codebuddyCnAutoRefreshCustomMode, setCodebuddyCnAutoRefreshCustomMode] = useState(false);
-  const [workbuddyAutoRefreshCustomMode, setWorkbuddyAutoRefreshCustomMode] = useState(false);
-  const [minimaxCodeAutoRefreshCustomMode, setMinimaxCodeAutoRefreshCustomMode] = useState(false);
-  const [codebuddyQuotaAlertThresholdCustomMode, setCodebuddyQuotaAlertThresholdCustomMode] = useState(false);
-  const [qoderAutoRefreshCustomMode, setQoderAutoRefreshCustomMode] = useState(false);
-  const [qoderCnAutoRefreshCustomMode, setQoderCnAutoRefreshCustomMode] = useState(false);
-  const [zcodeAutoRefreshCustomMode, setZcodeAutoRefreshCustomMode] = useState(false);
-  const [qoderQuotaAlertThresholdCustomMode, setQoderQuotaAlertThresholdCustomMode] = useState(false);
-  const [qoderCnQuotaAlertThresholdCustomMode, setQoderCnQuotaAlertThresholdCustomMode] = useState(false);
-  const [traeAutoRefreshCustomMode, setTraeAutoRefreshCustomMode] = useState(false);
-  const [traeQuotaAlertThresholdCustomMode, setTraeQuotaAlertThresholdCustomMode] = useState(false);
-  const [traeSoloAutoRefreshCustomMode, setTraeSoloAutoRefreshCustomMode] = useState(false);
-  const [traeSoloQuotaAlertThresholdCustomMode, setTraeSoloQuotaAlertThresholdCustomMode] = useState(false);
-  const [traeCnAutoRefreshCustomMode, setTraeCnAutoRefreshCustomMode] = useState(false);
-  const [traeCnQuotaAlertThresholdCustomMode, setTraeCnQuotaAlertThresholdCustomMode] = useState(false);
-  const [traeSoloCnAutoRefreshCustomMode, setTraeSoloCnAutoRefreshCustomMode] = useState(false);
-  const [traeSoloCnQuotaAlertThresholdCustomMode, setTraeSoloCnQuotaAlertThresholdCustomMode] = useState(false);
-  const [codebuddyCnQuotaAlertThresholdCustomMode, setCodebuddyCnQuotaAlertThresholdCustomMode] = useState(false);
-  const [workbuddyQuotaAlertThresholdCustomMode, setWorkbuddyQuotaAlertThresholdCustomMode] = useState(false);
-  const [minimaxCodeQuotaAlertThresholdCustomMode, setMinimaxCodeQuotaAlertThresholdCustomMode] = useState(false);
   const [appPathResetDetectingTargets, setAppPathResetDetectingTargets] = useState<Set<AppPathTarget>>(new Set());
   const [claudeLaunchCandidates, setClaudeLaunchCandidates] = useState<ClaudeDesktopLaunchCandidate[]>([]);
-  const [traeAppScanRoots, setTraeAppScanRoots] = useState('');
-  const [traeSoloAppScanRoots, setTraeSoloAppScanRoots] = useState('');
-  const [traeCnAppScanRoots, setTraeCnAppScanRoots] = useState('');
-  const [traeSoloCnAppScanRoots, setTraeSoloCnAppScanRoots] = useState('');
-  const [traeLaunchCandidatesTarget, setTraeLaunchCandidatesTarget] = useState<TraeAppPathTarget>('trae');
-  const [traeLaunchCandidates, setTraeLaunchCandidates] = useState<AppLaunchCandidate[]>([]);
   const [opencodeSyncOnSwitch, setOpencodeSyncOnSwitch] = useState(false);
   const [opencodeAuthOverwriteOnSwitch, setOpencodeAuthOverwriteOnSwitch] = useState(false);
   const [openclawAuthOverwriteOnSwitch, setOpenclawAuthOverwriteOnSwitch] = useState(false);
@@ -693,31 +461,13 @@ export function useSettingsPageController() {
   const [claudeQuotaAlertEnabled, setClaudeQuotaAlertEnabled] = useState(false);
   const [claudeQuotaAlertThreshold, setClaudeQuotaAlertThreshold] = useState('20');
   const [claudeQuotaDisplayRemaining, setClaudeQuotaDisplayRemaining] = useState(false);
-  const [ghcpQuotaAlertEnabled, setGhcpQuotaAlertEnabled] = useState(false);
-  const [ghcpQuotaAlertThreshold, setGhcpQuotaAlertThreshold] = useState('20');
-  const [windsurfQuotaAlertEnabled, setWindsurfQuotaAlertEnabled] = useState(false);
-  const [windsurfQuotaAlertThreshold, setWindsurfQuotaAlertThreshold] = useState('20');
-  const [kiroQuotaAlertEnabled, setKiroQuotaAlertEnabled] = useState(false);
-  const [kiroQuotaAlertThreshold, setKiroQuotaAlertThreshold] = useState('20');
-  const [cursorQuotaAlertEnabled, setCursorQuotaAlertEnabled] = useState(false);
-  const [cursorQuotaAlertThreshold, setCursorQuotaAlertThreshold] = useState('20');
-  const [grokQuotaAlertEnabled, setGrokQuotaAlertEnabled] = useState(false);
-  const [grokQuotaAlertThreshold, setGrokQuotaAlertThreshold] = useState('20');
   const [autoRefreshCustomMode, setAutoRefreshCustomMode] = useState(false);
   const [codexAutoRefreshCustomMode, setCodexAutoRefreshCustomMode] = useState(false);
   const [claudeAutoRefreshCustomMode, setClaudeAutoRefreshCustomMode] = useState(false);
-  const [ghcpAutoRefreshCustomMode, setGhcpAutoRefreshCustomMode] = useState(false);
-  const [windsurfAutoRefreshCustomMode, setWindsurfAutoRefreshCustomMode] = useState(false);
-  const [kiroAutoRefreshCustomMode, setKiroAutoRefreshCustomMode] = useState(false);
-  const [cursorAutoRefreshCustomMode, setCursorAutoRefreshCustomMode] = useState(false);
   const [autoSwitchThresholdCustomMode, setAutoSwitchThresholdCustomMode] = useState(false);
   const [autoSwitchCreditsThresholdCustomMode, setAutoSwitchCreditsThresholdCustomMode] = useState(false);
   const [quotaAlertThresholdCustomMode, setQuotaAlertThresholdCustomMode] = useState(false);
   const [claudeQuotaAlertThresholdCustomMode, setClaudeQuotaAlertThresholdCustomMode] = useState(false);
-  const [ghcpQuotaAlertThresholdCustomMode, setGhcpQuotaAlertThresholdCustomMode] = useState(false);
-  const [windsurfQuotaAlertThresholdCustomMode, setWindsurfQuotaAlertThresholdCustomMode] = useState(false);
-  const [kiroQuotaAlertThresholdCustomMode, setKiroQuotaAlertThresholdCustomMode] = useState(false);
-  const [cursorQuotaAlertThresholdCustomMode, setCursorQuotaAlertThresholdCustomMode] = useState(false);
   const [antigravitySeamlessSwitchUnlocked, setAntigravitySeamlessSwitchUnlocked] = useState(
     isAntigravitySeamlessSwitchFeatureUnlocked,
   );
@@ -961,7 +711,6 @@ export function useSettingsPageController() {
   useEffect(() => {
     loadGeneralConfig();
     loadNetworkConfig();
-    loadGrokCliStatus();
   }, []);
   
   useEffect(() => {
@@ -999,23 +748,7 @@ export function useSettingsPageController() {
     if (
       !autoRefresh.trim() ||
       !codexAutoRefresh.trim() ||
-      !claudeAutoRefresh.trim() ||
-      !ghcpAutoRefresh.trim() ||
-      !windsurfAutoRefresh.trim() ||
-      !kiroAutoRefresh.trim() ||
-      !codebuddyAutoRefresh.trim() ||
-      !codebuddyCnAutoRefresh.trim() ||
-      !workbuddyAutoRefresh.trim() ||
-      !minimaxCodeAutoRefresh.trim() ||
-      !qoderAutoRefresh.trim() ||
-      !qoderCnAutoRefresh.trim() ||
-      !zcodeAutoRefresh.trim() ||
-      !traeAutoRefresh.trim() ||
-      !traeSoloAutoRefresh.trim() ||
-      !traeCnAutoRefresh.trim() ||
-      !traeSoloCnAutoRefresh.trim() ||
-      !cursorAutoRefresh.trim() ||
-      !grokAutoRefresh.trim()
+      !claudeAutoRefresh.trim()
     ) {
       return;
     }
@@ -1023,22 +756,6 @@ export function useSettingsPageController() {
     const autoRefreshNum = parseInt(autoRefresh, 10) || -1;
     const codexAutoRefreshNum = parseInt(codexAutoRefresh, 10) || -1;
     const claudeAutoRefreshNum = parseInt(claudeAutoRefresh, 10) || -1;
-    const ghcpAutoRefreshNum = parseInt(ghcpAutoRefresh, 10) || -1;
-    const windsurfAutoRefreshNum = parseInt(windsurfAutoRefresh, 10) || -1;
-    const kiroAutoRefreshNum = parseInt(kiroAutoRefresh, 10) || -1;
-    const codebuddyAutoRefreshNum = parseInt(codebuddyAutoRefresh, 10) || -1;
-    const codebuddyCnAutoRefreshNum = parseInt(codebuddyCnAutoRefresh, 10) || -1;
-    const workbuddyAutoRefreshNum = parseInt(workbuddyAutoRefresh, 10) || -1;
-    const minimaxCodeAutoRefreshNum = parseInt(minimaxCodeAutoRefresh, 10) || -1;
-    const qoderAutoRefreshNum = parseInt(qoderAutoRefresh, 10) || -1;
-    const qoderCnAutoRefreshNum = parseInt(qoderCnAutoRefresh, 10) || -1;
-    const zcodeAutoRefreshNum = parseInt(zcodeAutoRefresh, 10) || -1;
-    const traeAutoRefreshNum = parseInt(traeAutoRefresh, 10) || -1;
-    const traeSoloAutoRefreshNum = parseInt(traeSoloAutoRefresh, 10) || -1;
-    const traeCnAutoRefreshNum = parseInt(traeCnAutoRefresh, 10) || -1;
-    const traeSoloCnAutoRefreshNum = parseInt(traeSoloCnAutoRefresh, 10) || -1;
-    const cursorAutoRefreshNum = parseInt(cursorAutoRefresh, 10) || -1;
-    const grokAutoRefreshNum = parseInt(grokAutoRefresh, 10) || -1;
     const parsedUiScale = Number.parseFloat(uiScale);
     const normalizedUiScale = Number.isFinite(parsedUiScale)
       ? Math.min(2, Math.max(0.3, parsedUiScale))
@@ -1047,21 +764,6 @@ export function useSettingsPageController() {
     const parsedAutoSwitchCreditsThreshold = Number.parseInt(autoSwitchCreditsThreshold, 10);
     const parsedQuotaAlertThreshold = Number.parseInt(quotaAlertThreshold, 10);
     const parsedClaudeQuotaAlertThreshold = Number.parseInt(claudeQuotaAlertThreshold, 10);
-    const parsedGhcpQuotaAlertThreshold = Number.parseInt(ghcpQuotaAlertThreshold, 10);
-    const parsedWindsurfQuotaAlertThreshold = Number.parseInt(windsurfQuotaAlertThreshold, 10);
-    const parsedKiroQuotaAlertThreshold = Number.parseInt(kiroQuotaAlertThreshold, 10);
-    const parsedCodebuddyQuotaAlertThreshold = Number.parseInt(codebuddyQuotaAlertThreshold, 10);
-    const parsedCodebuddyCnQuotaAlertThreshold = Number.parseInt(codebuddyCnQuotaAlertThreshold, 10);
-    const parsedWorkbuddyQuotaAlertThreshold = Number.parseInt(workbuddyQuotaAlertThreshold, 10);
-    const parsedMinimaxCodeQuotaAlertThreshold = Number.parseInt(minimaxCodeQuotaAlertThreshold, 10);
-    const parsedQoderQuotaAlertThreshold = Number.parseInt(qoderQuotaAlertThreshold, 10);
-    const parsedQoderCnQuotaAlertThreshold = Number.parseInt(qoderCnQuotaAlertThreshold, 10);
-    const parsedTraeQuotaAlertThreshold = Number.parseInt(traeQuotaAlertThreshold, 10);
-    const parsedTraeSoloQuotaAlertThreshold = Number.parseInt(traeSoloQuotaAlertThreshold, 10);
-    const parsedTraeCnQuotaAlertThreshold = Number.parseInt(traeCnQuotaAlertThreshold, 10);
-    const parsedTraeSoloCnQuotaAlertThreshold = Number.parseInt(traeSoloCnQuotaAlertThreshold, 10);
-    const parsedCursorQuotaAlertThreshold = Number.parseInt(cursorQuotaAlertThreshold, 10);
-    const parsedGrokQuotaAlertThreshold = Number.parseInt(grokQuotaAlertThreshold, 10);
     const payload: Record<string, unknown> = {
       language,
       default_terminal: defaultTerminal,
@@ -1078,25 +780,6 @@ export function useSettingsPageController() {
       codex_sync_wsl: codexSyncWsl,
       codex_app_ui_injection_enabled: codexAppUiInjectionEnabled,
       codex_wsl_config_dir: codexWslConfigDir,
-      ghcp_auto_refresh_minutes: ghcpAutoRefreshNum,
-      windsurf_auto_refresh_minutes: windsurfAutoRefreshNum,
-      kiro_auto_refresh_minutes: kiroAutoRefreshNum,
-      codebuddy_auto_refresh_minutes: codebuddyAutoRefreshNum,
-      codebuddy_cn_auto_refresh_minutes: codebuddyCnAutoRefreshNum,
-      workbuddy_auto_refresh_minutes: workbuddyAutoRefreshNum,
-      minimax_code_auto_refresh_minutes: minimaxCodeAutoRefreshNum,
-      qoder_auto_refresh_minutes: qoderAutoRefreshNum,
-      qoder_cn_auto_refresh_minutes: qoderCnAutoRefreshNum,
-      zcode_auto_refresh_minutes: zcodeAutoRefreshNum,
-      trae_auto_refresh_minutes: traeAutoRefreshNum,
-      trae_solo_auto_refresh_minutes: traeSoloAutoRefreshNum,
-      trae_cn_auto_refresh_minutes: traeCnAutoRefreshNum,
-      trae_solo_cn_auto_refresh_minutes: traeSoloCnAutoRefreshNum,
-      cursor_auto_refresh_minutes: cursorAutoRefreshNum,
-      grok_auto_refresh_minutes: grokAutoRefreshNum,
-      grok_sync_official_auth_on_switch: grokSyncOfficialAuthOnSwitch,
-      grok_opencode_auth_overwrite_on_switch: grokOpencodeAuthOverwriteOnSwitch,
-      grok_opencode_sync_on_switch: grokOpencodeAuthOverwriteOnSwitch && grokOpencodeSyncOnSwitch,
       close_behavior: closeBehavior,
       minimize_behavior: minimizeBehavior,
       hide_dock_icon: hideDockIcon,
@@ -1124,31 +807,6 @@ export function useSettingsPageController() {
       claude_share_code_sessions_on_switch: isMacOS ? claudeShareCodeSessionsOnSwitch : undefined,
       codex_specified_app_path: codexSpecifiedAppPath,
       vscode_app_path: vscodeAppPath,
-      windsurf_app_path: windsurfAppPath,
-      kiro_app_path: kiroAppPath,
-      cursor_app_path: cursorAppPath,
-      codebuddy_app_path: codebuddyAppPath,
-      codebuddy_share_sessions_on_switch: codebuddyShareSessionsOnSwitch,
-      codebuddy_cn_app_path: codebuddyCnAppPath,
-      codebuddy_cn_share_sessions_on_switch: codebuddyCnShareSessionsOnSwitch,
-      zcode_app_path: zcodeAppPath,
-      trae_app_path: traeAppPath,
-      trae_solo_app_path: traeSoloAppPath,
-      trae_cn_app_path: traeCnAppPath,
-      trae_solo_cn_app_path: traeSoloCnAppPath,
-      // Trae session sharing is disabled for this release (no effective cross-account history).
-      trae_share_sessions_on_switch: false,
-      trae_solo_share_sessions_on_switch: false,
-      trae_cn_share_sessions_on_switch: false,
-      trae_solo_cn_share_sessions_on_switch: false,
-      trae_app_scan_roots: traeAppScanRoots,
-      trae_solo_app_scan_roots: traeSoloAppScanRoots,
-      trae_cn_app_scan_roots: traeCnAppScanRoots,
-      trae_solo_cn_app_scan_roots: traeSoloCnAppScanRoots,
-      workbuddy_app_path: workbuddyAppPath,
-      workbuddy_share_sessions_on_switch: workbuddyShareSessionsOnSwitch,
-      workbuddy_ai_share_sessions_on_switch: workbuddyAiShareSessionsOnSwitch,
-      minimax_code_app_path: minimaxCodeAppPath,
       opencode_sync_on_switch: opencodeSyncOnSwitch,
       opencode_auth_overwrite_on_switch: opencodeAuthOverwriteOnSwitch,
       openclaw_auth_overwrite_on_switch: openclawAuthOverwriteOnSwitch,
@@ -1193,65 +851,6 @@ export function useSettingsPageController() {
         setClaudeQuotaDisplayRemainingEnabled(claudeQuotaDisplayRemaining);
         return claudeQuotaDisplayRemaining;
       })(),
-      ghcp_quota_alert_enabled: ghcpQuotaAlertEnabled,
-      ghcp_quota_alert_threshold: Number.isNaN(parsedGhcpQuotaAlertThreshold)
-        ? 20
-        : parsedGhcpQuotaAlertThreshold,
-      windsurf_quota_alert_enabled: windsurfQuotaAlertEnabled,
-      windsurf_quota_alert_threshold: Number.isNaN(parsedWindsurfQuotaAlertThreshold)
-        ? 20
-        : parsedWindsurfQuotaAlertThreshold,
-      kiro_quota_alert_enabled: kiroQuotaAlertEnabled,
-      kiro_quota_alert_threshold: Number.isNaN(parsedKiroQuotaAlertThreshold)
-        ? 20
-        : parsedKiroQuotaAlertThreshold,
-      codebuddy_quota_alert_enabled: codebuddyQuotaAlertEnabled,
-      codebuddy_quota_alert_threshold: Number.isNaN(parsedCodebuddyQuotaAlertThreshold)
-        ? 20
-        : parsedCodebuddyQuotaAlertThreshold,
-      codebuddy_cn_quota_alert_enabled: codebuddyCnQuotaAlertEnabled,
-      codebuddy_cn_quota_alert_threshold: Number.isNaN(parsedCodebuddyCnQuotaAlertThreshold)
-        ? 20
-        : parsedCodebuddyCnQuotaAlertThreshold,
-      workbuddy_quota_alert_enabled: workbuddyQuotaAlertEnabled,
-      workbuddy_quota_alert_threshold: Number.isNaN(parsedWorkbuddyQuotaAlertThreshold)
-        ? 20
-        : parsedWorkbuddyQuotaAlertThreshold,
-      minimax_code_quota_alert_enabled: minimaxCodeQuotaAlertEnabled,
-      minimax_code_quota_alert_threshold: Number.isNaN(parsedMinimaxCodeQuotaAlertThreshold)
-        ? 20
-        : parsedMinimaxCodeQuotaAlertThreshold,
-      qoder_quota_alert_enabled: qoderQuotaAlertEnabled,
-      qoder_cn_quota_alert_enabled: qoderCnQuotaAlertEnabled,
-      qoder_quota_alert_threshold: Number.isNaN(parsedQoderQuotaAlertThreshold)
-        ? 20
-        : parsedQoderQuotaAlertThreshold,
-      qoder_cn_quota_alert_threshold: Number.isNaN(parsedQoderCnQuotaAlertThreshold)
-        ? 20
-        : parsedQoderCnQuotaAlertThreshold,
-      trae_quota_alert_enabled: traeQuotaAlertEnabled,
-      trae_quota_alert_threshold: Number.isNaN(parsedTraeQuotaAlertThreshold)
-        ? 20
-        : parsedTraeQuotaAlertThreshold,
-      trae_solo_quota_alert_enabled: traeSoloQuotaAlertEnabled,
-      trae_solo_quota_alert_threshold: Number.isNaN(parsedTraeSoloQuotaAlertThreshold)
-        ? 20
-        : parsedTraeSoloQuotaAlertThreshold,
-      trae_cn_quota_alert_enabled: traeCnQuotaAlertEnabled,
-      trae_cn_quota_alert_threshold: Number.isNaN(parsedTraeCnQuotaAlertThreshold)
-        ? 20
-        : parsedTraeCnQuotaAlertThreshold,
-      trae_solo_cn_quota_alert_enabled: traeSoloCnQuotaAlertEnabled,
-      trae_solo_cn_quota_alert_threshold: Number.isNaN(parsedTraeSoloCnQuotaAlertThreshold)
-        ? 20
-        : parsedTraeSoloCnQuotaAlertThreshold,
-      cursor_quota_alert_enabled: cursorQuotaAlertEnabled,
-      cursor_quota_alert_threshold: Number.isNaN(parsedCursorQuotaAlertThreshold)
-        ? 20
-        : parsedCursorQuotaAlertThreshold,      grok_quota_alert_enabled: grokQuotaAlertEnabled,
-      grok_quota_alert_threshold: Number.isNaN(parsedGrokQuotaAlertThreshold)
-        ? 20
-        : parsedGrokQuotaAlertThreshold,
     };
     Object.keys(payload).forEach((key) => {
       if (payload[key] === undefined) delete payload[key];
@@ -1323,23 +922,6 @@ export function useSettingsPageController() {
     codexSyncWsl,
     codexAppUiInjectionEnabled,
     codexWslConfigDir,
-    ghcpAutoRefresh,
-    windsurfAutoRefresh,
-    kiroAutoRefresh,
-    traeAutoRefresh,
-    traeSoloAutoRefresh,
-    traeCnAutoRefresh,
-    traeSoloCnAutoRefresh,
-    workbuddyAutoRefresh,
-    minimaxCodeAutoRefresh,
-    qoderAutoRefresh,
-    qoderCnAutoRefresh,
-    zcodeAutoRefresh,
-    cursorAutoRefresh,
-    grokAutoRefresh,
-    grokSyncOfficialAuthOnSwitch,
-    grokOpencodeAuthOverwriteOnSwitch,
-    grokOpencodeSyncOnSwitch,
     closeBehavior,
     minimizeBehavior,
     hideDockIcon,
@@ -1377,26 +959,6 @@ export function useSettingsPageController() {
     claudeShareCodeSessionsOnSwitch,
     codexSpecifiedAppPath,
     vscodeAppPath,
-    windsurfAppPath,
-    kiroAppPath,
-    cursorAppPath,
-    codebuddyAppPath,
-    codebuddyShareSessionsOnSwitch,
-    codebuddyCnAppPath,
-    codebuddyCnShareSessionsOnSwitch,
-    zcodeAppPath,
-    traeAppPath,
-    traeSoloAppPath,
-    traeCnAppPath,
-    traeSoloCnAppPath,
-    traeAppScanRoots,
-    traeSoloAppScanRoots,
-    traeCnAppScanRoots,
-    traeSoloCnAppScanRoots,
-    workbuddyAppPath,
-    workbuddyShareSessionsOnSwitch,
-    workbuddyAiShareSessionsOnSwitch,
-    minimaxCodeAppPath,
     opencodeSyncOnSwitch,
     opencodeAuthOverwriteOnSwitch,
     openclawAuthOverwriteOnSwitch,
@@ -1430,38 +992,6 @@ export function useSettingsPageController() {
     claudeQuotaAlertEnabled,
     claudeQuotaAlertThreshold,
     claudeQuotaDisplayRemaining,
-    ghcpQuotaAlertEnabled,
-    ghcpQuotaAlertThreshold,
-    windsurfQuotaAlertEnabled,
-    windsurfQuotaAlertThreshold,
-    kiroQuotaAlertEnabled,
-    kiroQuotaAlertThreshold,
-    codebuddyAutoRefresh,
-    codebuddyCnAutoRefresh,
-    codebuddyQuotaAlertEnabled,
-    codebuddyQuotaAlertThreshold,
-    codebuddyCnQuotaAlertEnabled,
-    codebuddyCnQuotaAlertThreshold,
-    workbuddyQuotaAlertEnabled,
-    workbuddyQuotaAlertThreshold,
-    minimaxCodeQuotaAlertEnabled,
-    minimaxCodeQuotaAlertThreshold,
-    qoderQuotaAlertEnabled,
-    qoderQuotaAlertThreshold,
-    qoderCnQuotaAlertEnabled,
-    qoderCnQuotaAlertThreshold,
-    traeQuotaAlertEnabled,
-    traeQuotaAlertThreshold,
-    traeSoloQuotaAlertEnabled,
-    traeSoloQuotaAlertThreshold,
-    traeCnQuotaAlertEnabled,
-    traeCnQuotaAlertThreshold,
-    traeSoloCnQuotaAlertEnabled,
-    traeSoloCnQuotaAlertThreshold,
-    cursorQuotaAlertEnabled,
-    cursorQuotaAlertThreshold,
-    grokQuotaAlertEnabled,
-    grokQuotaAlertThreshold,
     configUpdateSource,
     t,
   ]);
@@ -1645,14 +1175,6 @@ export function useSettingsPageController() {
       setCodexSyncWsl(Boolean(config.codex_sync_wsl ?? false));
       setCodexAppUiInjectionEnabled(Boolean(config.codex_app_ui_injection_enabled ?? false));
       setCodexWslConfigDir(config.codex_wsl_config_dir || '');
-      setGhcpAutoRefresh(String(config.ghcp_auto_refresh_minutes ?? 10));
-      setWindsurfAutoRefresh(String(config.windsurf_auto_refresh_minutes ?? 10));
-      setKiroAutoRefresh(String(config.kiro_auto_refresh_minutes ?? 10));
-      setCursorAutoRefresh(String(config.cursor_auto_refresh_minutes ?? 10));
-      setGrokAutoRefresh(String(config.grok_auto_refresh_minutes ?? 10));
-      setGrokSyncOfficialAuthOnSwitch(Boolean(config.grok_sync_official_auth_on_switch));
-      setGrokOpencodeAuthOverwriteOnSwitch(Boolean(config.grok_opencode_auth_overwrite_on_switch));
-      setGrokOpencodeSyncOnSwitch(Boolean(config.grok_opencode_sync_on_switch));
       setCloseBehavior(config.close_behavior || 'ask');
       setMinimizeBehavior(config.minimize_behavior || 'dock_and_tray');
       setHideDockIcon(Boolean(config.hide_dock_icon));
@@ -1681,62 +1203,9 @@ export function useSettingsPageController() {
       setClaudeLaunchCandidates([]);
       setCodexSpecifiedAppPath(config.codex_specified_app_path || '');
       setVscodeAppPath(config.vscode_app_path || '');
-      setWindsurfAppPath(config.windsurf_app_path || '');
-      setKiroAppPath(config.kiro_app_path || '');
-      setCursorAppPath(config.cursor_app_path || '');
-      setCodebuddyAppPath(config.codebuddy_app_path || '');
-      setCodebuddyShareSessionsOnSwitch(config.codebuddy_share_sessions_on_switch ?? false);
-      setCodebuddyCnAppPath(config.codebuddy_cn_app_path || '');
-      setCodebuddyCnShareSessionsOnSwitch(config.codebuddy_cn_share_sessions_on_switch ?? false);
-      setZcodeAppPath(config.zcode_app_path || '');
-      setTraeAppPath(config.trae_app_path || '');
-      setTraeSoloAppPath(config.trae_solo_app_path || '');
-      setTraeCnAppPath(config.trae_cn_app_path || '');
-      setTraeSoloCnAppPath(config.trae_solo_cn_app_path || '');
-      setTraeAppScanRoots(config.trae_app_scan_roots || '');
-      setTraeSoloAppScanRoots(config.trae_solo_app_scan_roots || '');
-      setTraeCnAppScanRoots(config.trae_cn_app_scan_roots || '');
-      setTraeSoloCnAppScanRoots(config.trae_solo_cn_app_scan_roots || '');
-      setTraeLaunchCandidatesTarget('trae');
-      setTraeLaunchCandidates([]);
-      setWorkbuddyAppPath(config.workbuddy_app_path || '');
-      setWorkbuddyShareSessionsOnSwitch(config.workbuddy_share_sessions_on_switch ?? false);
-      setWorkbuddyAiShareSessionsOnSwitch(config.workbuddy_ai_share_sessions_on_switch ?? true);
-      setMinimaxCodeAppPath(config.minimax_code_app_path || '');
-      setCodebuddyAutoRefresh(String(config.codebuddy_auto_refresh_minutes ?? 10));
-      setCodebuddyCnAutoRefresh(String(config.codebuddy_cn_auto_refresh_minutes ?? 10));
-      setWorkbuddyAutoRefresh(String(config.workbuddy_auto_refresh_minutes ?? 10));
-      setMinimaxCodeAutoRefresh(String(config.minimax_code_auto_refresh_minutes ?? 10));
-      setQoderAutoRefresh(String(config.qoder_auto_refresh_minutes ?? 10));
-      setQoderCnAutoRefresh(String(config.qoder_cn_auto_refresh_minutes ?? 10));
-      setZcodeAutoRefresh(String(config.zcode_auto_refresh_minutes ?? 10));
-      setTraeAutoRefresh(String(config.trae_auto_refresh_minutes ?? 10));
-      setTraeSoloAutoRefresh(String(config.trae_solo_auto_refresh_minutes ?? 10));
-      setTraeCnAutoRefresh(String(config.trae_cn_auto_refresh_minutes ?? 10));
-      setTraeSoloCnAutoRefresh(String(config.trae_solo_cn_auto_refresh_minutes ?? 10));
       setCurrentAccountRefreshMinutes(
         toCurrentAccountRefreshMinutesStringMap(loadCurrentAccountRefreshMinutesMap()),
       );
-      setCodebuddyQuotaAlertEnabled(config.codebuddy_quota_alert_enabled ?? false);
-      setCodebuddyQuotaAlertThreshold(String(config.codebuddy_quota_alert_threshold ?? 20));
-      setCodebuddyCnQuotaAlertEnabled(config.codebuddy_cn_quota_alert_enabled ?? false);
-      setCodebuddyCnQuotaAlertThreshold(String(config.codebuddy_cn_quota_alert_threshold ?? 20));
-      setWorkbuddyQuotaAlertEnabled(config.workbuddy_quota_alert_enabled ?? false);
-      setWorkbuddyQuotaAlertThreshold(String(config.workbuddy_quota_alert_threshold ?? 20));
-      setMinimaxCodeQuotaAlertEnabled(config.minimax_code_quota_alert_enabled ?? false);
-      setMinimaxCodeQuotaAlertThreshold(String(config.minimax_code_quota_alert_threshold ?? 20));
-      setQoderQuotaAlertEnabled(config.qoder_quota_alert_enabled ?? false);
-      setQoderCnQuotaAlertEnabled(config.qoder_cn_quota_alert_enabled ?? false);
-      setQoderQuotaAlertThreshold(String(config.qoder_quota_alert_threshold ?? 20));
-      setQoderCnQuotaAlertThreshold(String(config.qoder_cn_quota_alert_threshold ?? 20));
-      setTraeQuotaAlertEnabled(config.trae_quota_alert_enabled ?? false);
-      setTraeQuotaAlertThreshold(String(config.trae_quota_alert_threshold ?? 20));
-      setTraeSoloQuotaAlertEnabled(config.trae_solo_quota_alert_enabled ?? false);
-      setTraeSoloQuotaAlertThreshold(String(config.trae_solo_quota_alert_threshold ?? 20));
-      setTraeCnQuotaAlertEnabled(config.trae_cn_quota_alert_enabled ?? false);
-      setTraeCnQuotaAlertThreshold(String(config.trae_cn_quota_alert_threshold ?? 20));
-      setTraeSoloCnQuotaAlertEnabled(config.trae_solo_cn_quota_alert_enabled ?? false);
-      setTraeSoloCnQuotaAlertThreshold(String(config.trae_solo_cn_quota_alert_threshold ?? 20));
       setOpencodeSyncOnSwitch(config.opencode_sync_on_switch ?? false);
       setOpencodeAuthOverwriteOnSwitch(config.opencode_auth_overwrite_on_switch ?? false);
       setOpenclawAuthOverwriteOnSwitch(config.openclaw_auth_overwrite_on_switch ?? false);
@@ -1785,48 +1254,15 @@ export function useSettingsPageController() {
       const claudeRemainingDisplay = config.claude_quota_display_remaining ?? false;
       setClaudeQuotaDisplayRemaining(claudeRemainingDisplay);
       setClaudeQuotaDisplayRemainingEnabled(claudeRemainingDisplay);
-      setGhcpQuotaAlertEnabled(config.ghcp_quota_alert_enabled ?? false);
-      setGhcpQuotaAlertThreshold(String(config.ghcp_quota_alert_threshold ?? 20));
-      setWindsurfQuotaAlertEnabled(config.windsurf_quota_alert_enabled ?? false);
-      setWindsurfQuotaAlertThreshold(String(config.windsurf_quota_alert_threshold ?? 20));
-      setKiroQuotaAlertEnabled(config.kiro_quota_alert_enabled ?? false);
-      setKiroQuotaAlertThreshold(String(config.kiro_quota_alert_threshold ?? 20));
-      setCursorQuotaAlertEnabled(config.cursor_quota_alert_enabled ?? false);
-      setCursorQuotaAlertThreshold(String(config.cursor_quota_alert_threshold ?? 20));      setGrokQuotaAlertEnabled(config.grok_quota_alert_enabled ?? false);
-      setGrokQuotaAlertThreshold(String(config.grok_quota_alert_threshold ?? 20));
+
       setAutoRefreshCustomMode(false);
       setCodexAutoRefreshCustomMode(false);
       setClaudeAutoRefreshCustomMode(false);
-      setGhcpAutoRefreshCustomMode(false);
-      setWindsurfAutoRefreshCustomMode(false);
-      setKiroAutoRefreshCustomMode(false);
-      setCodebuddyAutoRefreshCustomMode(false);
-      setCodebuddyCnAutoRefreshCustomMode(false);
-      setWorkbuddyAutoRefreshCustomMode(false);
-      setQoderAutoRefreshCustomMode(false);
-      setQoderCnAutoRefreshCustomMode(false);
-      setZcodeAutoRefreshCustomMode(false);
-      setTraeAutoRefreshCustomMode(false);
-      setTraeSoloAutoRefreshCustomMode(false);
-      setTraeCnAutoRefreshCustomMode(false);
-      setTraeSoloCnAutoRefreshCustomMode(false);
-      setCursorAutoRefreshCustomMode(false);      setAutoSwitchThresholdCustomMode(false);
+      setAutoSwitchThresholdCustomMode(false);
       setAutoSwitchCreditsThresholdCustomMode(false);
       setQuotaAlertThresholdCustomMode(false);
       setClaudeQuotaAlertThresholdCustomMode(false);
-      setGhcpQuotaAlertThresholdCustomMode(false);
-      setWindsurfQuotaAlertThresholdCustomMode(false);
-      setKiroQuotaAlertThresholdCustomMode(false);
-      setCodebuddyQuotaAlertThresholdCustomMode(false);
-      setCodebuddyCnQuotaAlertThresholdCustomMode(false);
-      setWorkbuddyQuotaAlertThresholdCustomMode(false);
-      setQoderQuotaAlertThresholdCustomMode(false);
-      setQoderCnQuotaAlertThresholdCustomMode(false);
-      setTraeQuotaAlertThresholdCustomMode(false);
-      setTraeSoloQuotaAlertThresholdCustomMode(false);
-      setTraeCnQuotaAlertThresholdCustomMode(false);
-      setTraeSoloCnQuotaAlertThresholdCustomMode(false);
-      setCursorQuotaAlertThresholdCustomMode(false);      setCurrentAccountRefreshCustomMode(buildDefaultCurrentAccountRefreshCustomModeMap());
+      setCurrentAccountRefreshCustomMode(buildDefaultCurrentAccountRefreshCustomModeMap());
       // 同步语言
       changeLanguage('vi');
       applyTheme(config.theme);
@@ -1874,33 +1310,6 @@ export function useSettingsPageController() {
     }
   };
 
-  const loadGrokCliStatus = async () => {
-    try {
-      const status = await invoke<GrokCliStatus>('grok_get_cli_status');
-      setGrokCliStatus(status);
-      setGrokCliPath(status.configuredPath || '');
-      setGrokCliStatusError(null);
-    } catch (error) {
-      setGrokCliStatusError(String(error));
-    }
-  };
-
-  const saveGrokCliPath = async () => {
-    setGrokCliSaving(true);
-    setGrokCliStatusError(null);
-    try {
-      const status = await invoke<GrokCliStatus>('grok_update_cli_runtime_config', {
-        grokCliPath: grokCliPath.trim() || null,
-      });
-      setGrokCliStatus(status);
-      setGrokCliPath(status.configuredPath || '');
-    } catch (error) {
-      setGrokCliStatusError(String(error));
-    } finally {
-      setGrokCliSaving(false);
-    }
-  };
-
   // 保存网络配置
   const handleSaveNetworkConfig = async () => {
     setNetworkSaving(true);
@@ -1944,55 +1353,6 @@ export function useSettingsPageController() {
 
   const isAppPathResetDetecting = (target: AppPathTarget) => appPathResetDetectingTargets.has(target);
 
-  const isTraeAppPathTarget = (target: AppPathTarget): target is TraeAppPathTarget =>
-    target === 'trae' || target === 'trae_solo' || target === 'trae_cn' || target === 'trae_solo_cn';
-
-  const getTraeAppPathValue = (target: TraeAppPathTarget) => {
-    switch (target) {
-      case 'trae_solo':
-        return traeSoloAppPath;
-      case 'trae_cn':
-        return traeCnAppPath;
-      case 'trae_solo_cn':
-        return traeSoloCnAppPath;
-      case 'trae':
-      default:
-        return traeAppPath;
-    }
-  };
-
-  const setTraeAppPathValue = (target: TraeAppPathTarget, path: string) => {
-    switch (target) {
-      case 'trae_solo':
-        setTraeSoloAppPath(path);
-        break;
-      case 'trae_cn':
-        setTraeCnAppPath(path);
-        break;
-      case 'trae_solo_cn':
-        setTraeSoloCnAppPath(path);
-        break;
-      case 'trae':
-      default:
-        setTraeAppPath(path);
-        break;
-    }
-  };
-
-  const getTraeAppDisplayName = (target: TraeAppPathTarget) => {
-    switch (target) {
-      case 'trae_solo':
-        return t('nav.traeSolo');
-      case 'trae_cn':
-        return 'Trae CN';
-      case 'trae_solo_cn':
-        return t('nav.traeSoloCn');
-      case 'trae':
-      default:
-        return 'Trae';
-    }
-  };
-
   const setAppPathForTarget = (target: AppPathTarget, path: string) => {
     if (target === 'antigravity') {
       setAntigravityAppPath(path);
@@ -2006,26 +1366,6 @@ export function useSettingsPageController() {
       setClaudeAppPath(path);
     } else if (target === 'vscode') {
       setVscodeAppPath(path);
-    } else if (target === 'windsurf') {
-      setWindsurfAppPath(path);
-    } else if (target === 'kiro') {
-      setKiroAppPath(path);
-    } else if (target === 'cursor') {
-      setCursorAppPath(path);
-    } else if (target === 'codebuddy') {
-      setCodebuddyAppPath(path);
-    } else if (target === 'codebuddy_cn') {
-      setCodebuddyCnAppPath(path);
-    } else if (target === 'zcode') {
-      setZcodeAppPath(path);
-    } else if (isTraeAppPathTarget(target)) {
-      setTraeAppPathValue(target, path);
-      setTraeLaunchCandidatesTarget(target);
-      setTraeLaunchCandidates([]);
-    } else if (target === 'workbuddy') {
-      setWorkbuddyAppPath(path);
-    } else if (target === 'minimaxcode') {
-      setMinimaxCodeAppPath(path);
     } else {
       setOpencodeAppPath(path);
     }
@@ -2043,29 +1383,6 @@ export function useSettingsPageController() {
         return 'Claude Desktop';
       case 'vscode':
         return 'Visual Studio Code';
-      case 'windsurf':
-        return 'Devin';
-      case 'kiro':
-        return 'Kiro';
-      case 'cursor':
-        return 'Cursor';
-      case 'codebuddy':
-        return 'CodeBuddy';
-      case 'codebuddy_cn':
-        return 'CodeBuddy CN';
-      case 'qoder':
-        return 'Qoder';
-      case 'zcode':
-        return 'ZCode';
-      case 'trae':
-      case 'trae_solo':
-      case 'trae_cn':
-      case 'trae_solo_cn':
-        return getTraeAppDisplayName(target);
-      case 'workbuddy':
-        return 'WorkBuddy';
-      case 'minimaxcode':
-        return 'MiniMax Code';
       case 'opencode':
         return 'OpenCode';
     }
@@ -2077,39 +1394,6 @@ export function useSettingsPageController() {
     }
     if (target === 'vscode') {
       return t('settings.general.vscodePathReset', '重置默认');
-    }
-    if (target === 'windsurf') {
-      return t('settings.general.windsurfPathReset', '重置默认');
-    }
-    if (target === 'kiro') {
-      return t('settings.general.kiroPathReset', '重置默认');
-    }
-    if (target === 'cursor') {
-      return t('settings.general.cursorPathReset', '重置默认');
-    }
-    if (target === 'codebuddy') {
-      return t('settings.general.codebuddyPathReset', '重置默认');
-    }
-    if (target === 'codebuddy_cn') {
-      return t('settings.general.codebuddyCnPathReset', '重置默认');
-    }
-    if (target === 'qoder') {
-      return t('settings.general.qoderPathReset', '重置默认');
-    }
-    if (target === 'qoder_cn') {
-      return t('settings.general.qoderCnPathReset', '重置默认');
-    }
-    if (target === 'zcode') {
-      return t('settings.general.codexPathReset', '重置默认');
-    }
-    if (isTraeAppPathTarget(target)) {
-      return t('settings.general.traePathReset', '重置默认');
-    }
-    if (target === 'workbuddy') {
-      return t('settings.general.workbuddyPathReset', '重置默认');
-    }
-    if (target === 'minimaxcode') {
-      return t('settings.general.minimaxCodePathReset', '重置默认');
     }
     if (target === 'opencode') {
       return t('settings.general.opencodePathReset', '重置默认');
@@ -2167,9 +1451,6 @@ export function useSettingsPageController() {
           setCodexLaunchCandidates(candidates);
         } else if (target === 'claude') {
           setClaudeLaunchCandidates(candidates);
-        } else if (isTraeAppPathTarget(target)) {
-          setTraeLaunchCandidatesTarget(target);
-          setTraeLaunchCandidates(candidates);
         }
 
         if (candidates.length > 0) {
@@ -2213,10 +1494,6 @@ export function useSettingsPageController() {
     setCodexAppPath(candidate.target);
   };
 
-  const handleSelectTraeLaunchCandidate = (target: TraeAppPathTarget, candidate: AppLaunchCandidate) => {
-    setTraeAppPathValue(target, candidate.target);
-  };
-
   const sanitizeNumberInput = (value: string) => value.replace(/[^\d]/g, '');
 
   const normalizeNumberInput = (value: string, min: number, max?: number): string => {
@@ -2226,76 +1503,6 @@ export function useSettingsPageController() {
     }
     const bounded = Math.max(min, max ? Math.min(parsed, max) : parsed);
     return String(bounded);
-  };
-
-  const renderTraeAppPathRow = (
-    target: TraeAppPathTarget,
-    titleKey: string,
-    titleDefault: string,
-  ) => {
-    const appPath = getTraeAppPathValue(target);
-    const displayName = getTraeAppDisplayName(target);
-    const showCandidates =
-      isWindows && traeLaunchCandidatesTarget === target && traeLaunchCandidates.length > 0;
-
-    return (
-      <div className="settings-row" key={target}>
-        <div className="row-label">
-          <div className="row-title">{t(titleKey, titleDefault)}</div>
-          <div className="row-desc">{t('settings.general.traeAppPathDesc', '留空则使用默认路径')}</div>
-        </div>
-        <div className="row-control row-control--grow settings-claude-launch-control">
-          <div className="settings-claude-launch-row">
-            <input
-              type="text"
-              className="settings-input settings-input--path"
-              value={appPath}
-              placeholder={t('settings.general.traeAppPathPlaceholder', '默认路径')}
-              onChange={(e) => setTraeAppPathValue(target, e.target.value)}
-            />
-            <button
-              className="btn btn-secondary"
-              onClick={() => handlePickAppPath(target)}
-              disabled={isAppPathResetDetecting(target)}
-            >
-              {t('settings.general.traePathSelect', '选择')}
-            </button>
-            <button
-              className="btn btn-secondary"
-              onClick={() => handleResetAppPath(target)}
-              disabled={isAppPathResetDetecting(target)}
-            >
-              <RefreshCw size={16} className={isAppPathResetDetecting(target) ? 'spin' : undefined} />
-              {isAppPathResetDetecting(target)
-                ? t('common.loading', '加载中...')
-                : getResetLabelByTarget(target)}
-            </button>
-          </div>
-          {showCandidates ? (
-            <div className="settings-claude-candidate-list">
-              {traeLaunchCandidates.map((candidate) => (
-                <button
-                  key={`${target}:${candidate.target_type}:${candidate.target}`}
-                  type="button"
-                  className={`settings-claude-candidate-item${
-                    appPath.trim() === candidate.target ? ' selected' : ''
-                  }`}
-                  onClick={() => handleSelectTraeLaunchCandidate(target, candidate)}
-                >
-                  <div className="settings-claude-candidate-main">
-                    <span>{candidate.label || displayName}</span>
-                    <span className="settings-claude-candidate-badge">EXE</span>
-                  </div>
-                  <div className="settings-claude-candidate-target">
-                    {candidate.target}
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    );
   };
 
   const setCurrentAccountRefreshValue = (
@@ -2333,38 +1540,6 @@ export function useSettingsPageController() {
         return parseRefresh(codexAutoRefresh) > 0;
       case 'claude':
         return parseRefresh(claudeAutoRefresh) > 0;
-      case 'ghcp':
-        return parseRefresh(ghcpAutoRefresh) > 0;
-      case 'windsurf':
-        return parseRefresh(windsurfAutoRefresh) > 0;
-      case 'kiro':
-        return parseRefresh(kiroAutoRefresh) > 0;
-      case 'cursor':
-        return parseRefresh(cursorAutoRefresh) > 0;
-      case 'grok':
-        return parseRefresh(grokAutoRefresh) > 0;
-      case 'codebuddy':
-        return parseRefresh(codebuddyAutoRefresh) > 0;
-      case 'codebuddy_cn':
-        return parseRefresh(codebuddyCnAutoRefresh) > 0;
-      case 'workbuddy':
-        return parseRefresh(workbuddyAutoRefresh) > 0;
-      case 'minimaxcode':
-        return parseRefresh(minimaxCodeAutoRefresh) > 0;
-      case 'qoder':
-        return parseRefresh(qoderAutoRefresh) > 0;
-      case 'qoder_cn':
-        return parseRefresh(qoderCnAutoRefresh) > 0;
-      case 'zcode':
-        return parseRefresh(zcodeAutoRefresh) > 0;
-      case 'trae':
-        return parseRefresh(traeAutoRefresh) > 0;
-      case 'trae_solo':
-        return parseRefresh(traeSoloAutoRefresh) > 0;
-      case 'trae_cn':
-        return parseRefresh(traeCnAutoRefresh) > 0;
-      case 'trae_solo_cn':
-        return parseRefresh(traeSoloCnAutoRefresh) > 0;
     }
   };
 
@@ -2473,14 +1648,6 @@ export function useSettingsPageController() {
         id: a.id,
         email: getDisplayEmail(a),
       }));
-    const getTraeAccounts = (target: TraeAppPathTarget) =>
-      useTraeAccountStore
-        .getState()
-        .accounts.filter((account) => getTraeAccountPlatformId(account) === target)
-        .map((account) => ({
-          id: account.id,
-          email: account.email || getTraeAccountDisplayEmail(account),
-        }));
 
     switch (platform) {
       case 'antigravity':
@@ -2489,36 +1656,6 @@ export function useSettingsPageController() {
         return codexAccounts.map((a) => ({ id: a.id, email: a.email, displayLabel: resolveCodexAccountDisplayName(a, t("common.apiKeyAccount")) }));
       case 'claude':
         return getProviderAccounts(useClaudeAccountStore, getClaudeAccountDisplayEmail);
-      case 'ghcp':
-        return getProviderAccounts(useGitHubCopilotAccountStore, getGitHubCopilotAccountDisplayEmail);
-      case 'windsurf':
-        return getProviderAccounts(useWindsurfAccountStore, getWindsurfAccountDisplayEmail);
-      case 'kiro':
-        return getProviderAccounts(useKiroAccountStore, getKiroAccountDisplayEmail);
-      case 'cursor':
-        return getProviderAccounts(useCursorAccountStore, getCursorAccountDisplayEmail);
-      case 'grok':
-        return getProviderAccounts(useGrokAccountStore, getGrokAccountDisplayEmail);
-      case 'codebuddy':
-        return getProviderAccounts(useCodebuddyAccountStore, getCodebuddyAccountDisplayEmail);
-      case 'codebuddy_cn':
-        return getProviderAccounts(useCodebuddyCnAccountStore, getCodebuddyAccountDisplayEmail);
-      case 'workbuddy':
-        return getProviderAccounts(useWorkbuddyAccountStore, getWorkbuddyAccountDisplayEmail);
-      case 'minimaxcode':
-        return getProviderAccounts(useMinimaxCodeAccountStore, getMinimaxCodeAccountDisplayEmail);
-      case 'qoder':
-        return getProviderAccounts(useQoderAccountStore, getQoderAccountDisplayEmail);
-      case 'zcode':
-        return getProviderAccounts(useZcodeAccountStore, getZcodeAccountDisplayEmail);
-      case 'trae':
-        return getTraeAccounts('trae');
-      case 'trae_solo':
-        return getTraeAccounts('trae_solo');
-      case 'trae_cn':
-        return getTraeAccounts('trae_cn');
-      case 'trae_solo_cn':
-        return getTraeAccounts('trae_solo_cn');
       default:
         return [];
     }
@@ -2876,117 +2013,15 @@ export function useSettingsPageController() {
     </div>
   );
 
-  const renderTraeVariantSettingsGroup = ({
-    target,
-    order,
-    titleKey,
-    titleDefault,
-    appPathTitleKey,
-    appPathTitleDefault,
-    autoRefresh,
-    setAutoRefresh,
-    autoRefreshCustomMode,
-    setAutoRefreshCustomMode,
-    autoRefreshIsPreset,
-    quotaAlertEnabled,
-    setQuotaAlertEnabled,
-    quotaAlertThreshold,
-    setQuotaAlertThreshold,
-    quotaAlertThresholdCustomMode,
-    setQuotaAlertThresholdCustomMode,
-    quotaAlertThresholdIsPreset,
-  }: {
-    target: TraeAppPathTarget;
-    order: number;
-    titleKey: string;
-    titleDefault: string;
-    appPathTitleKey: string;
-    appPathTitleDefault: string;
-    autoRefresh: string;
-    setAutoRefresh: (value: string) => void;
-    autoRefreshCustomMode: boolean;
-    setAutoRefreshCustomMode: (enabled: boolean) => void;
-    autoRefreshIsPreset: boolean;
-    quotaAlertEnabled: boolean;
-    setQuotaAlertEnabled: (enabled: boolean) => void;
-    quotaAlertThreshold: string;
-    setQuotaAlertThreshold: (value: string) => void;
-    quotaAlertThresholdCustomMode: boolean;
-    setQuotaAlertThresholdCustomMode: (enabled: boolean) => void;
-    quotaAlertThresholdIsPreset: boolean;
-  }) => {
-    const displayName = getTraeAppDisplayName(target);
-
-    return (
-      <PlatformSettingsSection platformId={target} order={order}>
-        <div className="group-title">{t(titleKey, titleDefault)}</div>
-        <div className="settings-group">
-          {renderPlatformAutoRefreshRow({
-            title: t('settings.general.platformAutoRefresh', {
-              defaultValue: '{{platform}} Auto Refresh Quota',
-              platform: displayName,
-            }),
-            description: t('settings.general.traeAutoRefreshDesc', 'Background auto-refresh interval'),
-            value: autoRefresh,
-            setValue: setAutoRefresh,
-            customMode: autoRefreshCustomMode,
-            setCustomMode: setAutoRefreshCustomMode,
-            isPreset: autoRefreshIsPreset,
-          })}
-          {renderCurrentAccountRefreshRow(target)}
-          {renderAccountLevelRefreshConfig(target)}
-          {renderTraeAppPathRow(target, appPathTitleKey, appPathTitleDefault)}
-          {renderPlatformQuotaAlertRows({
-            enabled: quotaAlertEnabled,
-            setEnabled: setQuotaAlertEnabled,
-            threshold: quotaAlertThreshold,
-            setThreshold: setQuotaAlertThreshold,
-            customMode: quotaAlertThresholdCustomMode,
-            setCustomMode: setQuotaAlertThresholdCustomMode,
-            isPreset: quotaAlertThresholdIsPreset,
-          })}
-        </div>
-      </PlatformSettingsSection>
-    );
-  };
-
   const autoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(autoRefresh);
   const codexAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(codexAutoRefresh);
   const claudeAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(claudeAutoRefresh);
-  const ghcpAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(ghcpAutoRefresh);
-  const windsurfAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(windsurfAutoRefresh);
-  const kiroAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(kiroAutoRefresh);
-  const codebuddyAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(codebuddyAutoRefresh);
-  const codebuddyCnAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(codebuddyCnAutoRefresh);
-  const workbuddyAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(workbuddyAutoRefresh);
-  const minimaxCodeAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(minimaxCodeAutoRefresh);
-  const qoderAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(qoderAutoRefresh);
-  const qoderCnAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(qoderCnAutoRefresh);
-  const zcodeAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(zcodeAutoRefresh);
-  const traeAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeAutoRefresh);
-  const traeSoloAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeSoloAutoRefresh);
-  const traeCnAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeCnAutoRefresh);
-  const traeSoloCnAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeSoloCnAutoRefresh);
-  const cursorAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(cursorAutoRefresh);  const autoSwitchThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(autoSwitchThreshold);
+    const autoSwitchThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(autoSwitchThreshold);
   const autoSwitchCreditsThresholdIsPreset = CREDITS_THRESHOLD_PRESET_VALUES.includes(
     autoSwitchCreditsThreshold,
   );
   const quotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(quotaAlertThreshold);
   const claudeQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(claudeQuotaAlertThreshold);
-  const ghcpQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(ghcpQuotaAlertThreshold);
-  const windsurfQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(windsurfQuotaAlertThreshold);
-  const kiroQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(kiroQuotaAlertThreshold);
-  const codebuddyQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(codebuddyQuotaAlertThreshold);
-  const codebuddyCnQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(codebuddyCnQuotaAlertThreshold);
-  const workbuddyQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(workbuddyQuotaAlertThreshold);
-  const minimaxCodeQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(minimaxCodeQuotaAlertThreshold);
-  const qoderQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(qoderQuotaAlertThreshold);
-  const qoderCnQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(qoderCnQuotaAlertThreshold);
-  const traeQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeQuotaAlertThreshold);
-  const traeSoloQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeSoloQuotaAlertThreshold);
-  const traeCnQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeCnQuotaAlertThreshold);
-  const traeSoloCnQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeSoloCnQuotaAlertThreshold);
-  const cursorQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(cursorQuotaAlertThreshold);
   const releaseHistorySections = useMemo<
     Array<{ key: ReleaseHistorySectionKey; label: string }>
   >(
@@ -3149,24 +2184,6 @@ export function useSettingsPageController() {
     claudeShareCodeSessionsOnSwitch,
     setClaudeShareCodeSessionsOnSwitch,
     closeBehavior,
-    codebuddyAppPath,
-    codebuddyAutoRefresh,
-    codebuddyAutoRefreshCustomMode,
-    codebuddyAutoRefreshIsPreset,
-    codebuddyCnAppPath,
-    codebuddyCnAutoRefresh,
-    codebuddyCnAutoRefreshCustomMode,
-    codebuddyCnAutoRefreshIsPreset,
-    codebuddyCnQuotaAlertEnabled,
-    codebuddyCnQuotaAlertThreshold,
-    codebuddyCnQuotaAlertThresholdCustomMode,
-    codebuddyCnQuotaAlertThresholdIsPreset,
-    codebuddyCnShareSessionsOnSwitch,
-    codebuddyQuotaAlertEnabled,
-    codebuddyQuotaAlertThreshold,
-    codebuddyQuotaAlertThresholdCustomMode,
-    codebuddyQuotaAlertThresholdIsPreset,
-    codebuddyShareSessionsOnSwitch,
     codexAppPath,
     codexOAuthAppVersion,
     codexAppScanError,
@@ -3195,40 +2212,15 @@ export function useSettingsPageController() {
     codexSpecifiedAppPath,
     codexSyncWsl,
     codexWslConfigDir,
-    cursorAppPath,
-    cursorAutoRefresh,
-    cursorAutoRefreshCustomMode,
-    cursorAutoRefreshIsPreset,
-    cursorQuotaAlertEnabled,
-    cursorQuotaAlertThreshold,
-    cursorQuotaAlertThresholdCustomMode,
-    cursorQuotaAlertThresholdIsPreset,
     defaultPort,
     defaultTerminal,
     externalNetworkEnabled,
     generalLoaded,
     generalLoadFailed,
     getResetLabelByTarget,
-    ghcpAutoRefresh,
-    ghcpAutoRefreshCustomMode,
-    ghcpAutoRefreshIsPreset,
-    ghcpQuotaAlertEnabled,
-    ghcpQuotaAlertThreshold,
-    ghcpQuotaAlertThresholdCustomMode,
-    ghcpQuotaAlertThresholdIsPreset,
     globalProxyEnabled,
     globalProxyNoProxy,
     globalProxyUrl,
-    grokAutoRefresh,
-    grokCliPath,
-    grokCliSaving,
-    grokCliStatus,
-    grokCliStatusError,
-    grokOpencodeAuthOverwriteOnSwitch,
-    grokOpencodeSyncOnSwitch,
-    grokQuotaAlertEnabled,
-    grokQuotaAlertThreshold,
-    grokSyncOfficialAuthOnSwitch,
     handleAboutAvatarTap,
     handleCloseMenuBarQuotaModal,
     handleCloseReleaseHistory,
@@ -3240,20 +2232,11 @@ export function useSettingsPageController() {
     handleSaveNetworkConfig,
     handleSelectClaudeLaunchCandidate,
     handleSelectCodexLaunchCandidate,
-    handleSelectTraeLaunchCandidate,
     hermesAuthOverwriteOnSwitch,
     hideDockIcon,
     isAppPathResetDetecting,
     isMacOS,
     isWindows,
-    kiroAppPath,
-    kiroAutoRefresh,
-    kiroAutoRefreshCustomMode,
-    kiroAutoRefreshIsPreset,
-    kiroQuotaAlertEnabled,
-    kiroQuotaAlertThreshold,
-    kiroQuotaAlertThresholdCustomMode,
-    kiroQuotaAlertThresholdIsPreset,
     language,
     languageOptions,
     loadGeneralConfig,
@@ -3270,14 +2253,6 @@ export function useSettingsPageController() {
     menuBarQuotaModalOpen,
     menuBarQuotaPlatform,
     menuBarQuotaPlatformOptions,
-    minimaxCodeAppPath,
-    minimaxCodeAutoRefresh,
-    minimaxCodeAutoRefreshCustomMode,
-    minimaxCodeAutoRefreshIsPreset,
-    minimaxCodeQuotaAlertEnabled,
-    minimaxCodeQuotaAlertThreshold,
-    minimaxCodeQuotaAlertThresholdCustomMode,
-    minimaxCodeQuotaAlertThresholdIsPreset,
     needsRestart,
     networkSaving,
     normalizeNumberInput,
@@ -3288,20 +2263,6 @@ export function useSettingsPageController() {
     openLink,
     openMenuBarQuotaModal,
     platformSettingsOrder,
-    qoderAutoRefresh,
-    qoderAutoRefreshCustomMode,
-    qoderAutoRefreshIsPreset,
-    qoderQuotaAlertEnabled,
-    qoderQuotaAlertThreshold,
-    qoderQuotaAlertThresholdCustomMode,
-    qoderQuotaAlertThresholdIsPreset,
-    qoderCnAutoRefresh,
-    qoderCnAutoRefreshCustomMode,
-    qoderCnAutoRefreshIsPreset,
-    qoderCnQuotaAlertEnabled,
-    qoderCnQuotaAlertThreshold,
-    qoderCnQuotaAlertThresholdCustomMode,
-    qoderCnQuotaAlertThresholdIsPreset,
     quotaAlertEnabled,
     quotaAlertThreshold,
     quotaAlertThresholdCustomMode,
@@ -3320,9 +2281,7 @@ export function useSettingsPageController() {
     renderPlatformQuotaAlertRows,
     renderReleaseHistoryLine,
     renderSessionSharingRow,
-    renderTraeVariantSettingsGroup,
     sanitizeNumberInput,
-    saveGrokCliPath,
     setActiveTab,
     setAntigravityAppPath,
     setAntigravityLegacyAppPath,
@@ -3355,20 +2314,6 @@ export function useSettingsPageController() {
     setClaudeQuotaAlertThresholdCustomMode,
     setClaudeQuotaDisplayRemaining,
     setCloseBehavior,
-    setCodebuddyAppPath,
-    setCodebuddyAutoRefresh,
-    setCodebuddyAutoRefreshCustomMode,
-    setCodebuddyCnAppPath,
-    setCodebuddyCnAutoRefresh,
-    setCodebuddyCnAutoRefreshCustomMode,
-    setCodebuddyCnQuotaAlertEnabled,
-    setCodebuddyCnQuotaAlertThreshold,
-    setCodebuddyCnQuotaAlertThresholdCustomMode,
-    setCodebuddyCnShareSessionsOnSwitch,
-    setCodebuddyQuotaAlertEnabled,
-    setCodebuddyQuotaAlertThreshold,
-    setCodebuddyQuotaAlertThresholdCustomMode,
-    setCodebuddyShareSessionsOnSwitch,
     setCodexAppPath,
     setCodexOAuthAppVersion,
     setCodexAppScanError,
@@ -3391,45 +2336,14 @@ export function useSettingsPageController() {
     setCodexSpecifiedAppPath,
     setCodexSyncWsl,
     setCodexWslConfigDir,
-    setCursorAppPath,
-    setCursorAutoRefresh,
-    setCursorAutoRefreshCustomMode,
-    setCursorQuotaAlertEnabled,
-    setCursorQuotaAlertThreshold,
-    setCursorQuotaAlertThresholdCustomMode,
     setDefaultTerminal,
     setExternalNetworkEnabled,
-    setGhcpAutoRefresh,
-    setGhcpAutoRefreshCustomMode,
-    setGhcpQuotaAlertEnabled,
-    setGhcpQuotaAlertThreshold,
-    setGhcpQuotaAlertThresholdCustomMode,
     setGlobalProxyEnabled,
     setGlobalProxyNoProxy,
     setGlobalProxyUrl,
-    setGrokAutoRefresh,
-    setGrokCliPath,
-    setGrokCliStatusError,
-    setGrokOpencodeAuthOverwriteOnSwitch,
-    setGrokOpencodeSyncOnSwitch,
-    setGrokQuotaAlertEnabled,
-    setGrokQuotaAlertThreshold,
-    setGrokSyncOfficialAuthOnSwitch,
     setHermesAuthOverwriteOnSwitch,
     setHideDockIcon,
     setShowTrayIcon,
-    setKiroAppPath,
-    setKiroAutoRefresh,
-    setKiroAutoRefreshCustomMode,
-    setKiroQuotaAlertEnabled,
-    setKiroQuotaAlertThreshold,
-    setKiroQuotaAlertThresholdCustomMode,
-    setMinimaxCodeAppPath,
-    setMinimaxCodeAutoRefresh,
-    setMinimaxCodeAutoRefreshCustomMode,
-    setMinimaxCodeQuotaAlertEnabled,
-    setMinimaxCodeQuotaAlertThreshold,
-    setMinimaxCodeQuotaAlertThresholdCustomMode,
     setLanguage,
     setMenuBarQuotaDraftLayout,
     setMenuBarQuotaDraftPlatform,
@@ -3440,16 +2354,6 @@ export function useSettingsPageController() {
     setOpencodeAppPath,
     setOpencodeAuthOverwriteOnSwitch,
     setOpencodeSyncOnSwitch,
-    setQoderAutoRefresh,
-    setQoderAutoRefreshCustomMode,
-    setQoderQuotaAlertEnabled,
-    setQoderQuotaAlertThreshold,
-    setQoderQuotaAlertThresholdCustomMode,
-    setQoderCnAutoRefresh,
-    setQoderCnAutoRefreshCustomMode,
-    setQoderCnQuotaAlertEnabled,
-    setQoderCnQuotaAlertThreshold,
-    setQoderCnQuotaAlertThresholdCustomMode,
     setQuotaAlertEnabled,
     setQuotaAlertThreshold,
     setQuotaAlertThresholdCustomMode,
@@ -3461,51 +2365,13 @@ export function useSettingsPageController() {
     setTheme,
     setThemeColor,
     setTokenKeeperEnabled,
-    setTraeAppPath,
-    setTraeAutoRefresh,
-    setTraeAutoRefreshCustomMode,
-    setTraeCnAutoRefresh,
-    setTraeCnAutoRefreshCustomMode,
-    setTraeCnQuotaAlertEnabled,
-    setTraeCnQuotaAlertThreshold,
-    setTraeCnQuotaAlertThresholdCustomMode,
-    setTraeQuotaAlertEnabled,
-    setTraeQuotaAlertThreshold,
-    setTraeQuotaAlertThresholdCustomMode,
-    setTraeSoloAutoRefresh,
-    setTraeSoloAutoRefreshCustomMode,
-    setTraeSoloCnAutoRefresh,
-    setTraeSoloCnAutoRefreshCustomMode,
-    setTraeSoloCnQuotaAlertEnabled,
-    setTraeSoloCnQuotaAlertThreshold,
-    setTraeSoloCnQuotaAlertThresholdCustomMode,
-    setTraeSoloQuotaAlertEnabled,
-    setTraeSoloQuotaAlertThreshold,
-    setTraeSoloQuotaAlertThresholdCustomMode,
     setTrayIconStyle,
     setUiScale,
     setUpdateRemindersEnabled,
     setVscodeAppPath,
     setWebdavAllowedDomains,
-    setWindsurfAppPath,
-    setWindsurfAutoRefresh,
-    setWindsurfAutoRefreshCustomMode,
-    setWindsurfQuotaAlertEnabled,
-    setWindsurfQuotaAlertThreshold,
-    setWindsurfQuotaAlertThresholdCustomMode,
-    setWorkbuddyAppPath,
-    setWorkbuddyAutoRefresh,
-    setWorkbuddyAutoRefreshCustomMode,
-    setWorkbuddyQuotaAlertEnabled,
-    setWorkbuddyQuotaAlertThreshold,
-    setWorkbuddyQuotaAlertThresholdCustomMode,
-    setWorkbuddyShareSessionsOnSwitch,
-    setWorkbuddyAiShareSessionsOnSwitch,
     setWsEnabled,
     setWsPort,
-    setZcodeAppPath,
-    setZcodeAutoRefresh,
-    setZcodeAutoRefreshCustomMode,
     showUnlockFireworks,
     sideNavLayoutMode,
     startupMinimized,
@@ -3516,37 +2382,6 @@ export function useSettingsPageController() {
     themeColor,
     THRESHOLD_PRESET_VALUES,
     tokenKeeperEnabled,
-    traeAppPath,
-    traeAutoRefresh,
-    traeAutoRefreshCustomMode,
-    traeAutoRefreshIsPreset,
-    traeCnAutoRefresh,
-    traeCnAutoRefreshCustomMode,
-    traeCnAutoRefreshIsPreset,
-    traeCnQuotaAlertEnabled,
-    traeCnQuotaAlertThreshold,
-    traeCnQuotaAlertThresholdCustomMode,
-    traeCnQuotaAlertThresholdIsPreset,
-    traeLaunchCandidates,
-    traeLaunchCandidatesTarget,
-    traeQuotaAlertEnabled,
-    traeQuotaAlertThreshold,
-    traeQuotaAlertThresholdCustomMode,
-    traeQuotaAlertThresholdIsPreset,
-    traeSoloAutoRefresh,
-    traeSoloAutoRefreshCustomMode,
-    traeSoloAutoRefreshIsPreset,
-    traeSoloCnAutoRefresh,
-    traeSoloCnAutoRefreshCustomMode,
-    traeSoloCnAutoRefreshIsPreset,
-    traeSoloCnQuotaAlertEnabled,
-    traeSoloCnQuotaAlertThreshold,
-    traeSoloCnQuotaAlertThresholdCustomMode,
-    traeSoloCnQuotaAlertThresholdIsPreset,
-    traeSoloQuotaAlertEnabled,
-    traeSoloQuotaAlertThreshold,
-    traeSoloQuotaAlertThresholdCustomMode,
-    traeSoloQuotaAlertThresholdIsPreset,
     trayIconStyle,
     showTrayIcon,
     uiScale,
@@ -3557,30 +2392,8 @@ export function useSettingsPageController() {
     updateSettingsLoadFailed,
     vscodeAppPath,
     webdavAllowedDomains,
-    windsurfAppPath,
-    windsurfAutoRefresh,
-    windsurfAutoRefreshCustomMode,
-    windsurfAutoRefreshIsPreset,
-    windsurfQuotaAlertEnabled,
-    windsurfQuotaAlertThreshold,
-    windsurfQuotaAlertThresholdCustomMode,
-    windsurfQuotaAlertThresholdIsPreset,
-    workbuddyAppPath,
-    workbuddyAutoRefresh,
-    workbuddyAutoRefreshCustomMode,
-    workbuddyAutoRefreshIsPreset,
-    workbuddyQuotaAlertEnabled,
-    workbuddyQuotaAlertThreshold,
-    workbuddyQuotaAlertThresholdCustomMode,
-    workbuddyQuotaAlertThresholdIsPreset,
-    workbuddyShareSessionsOnSwitch,
-    workbuddyAiShareSessionsOnSwitch,
     wsEnabled,
     wsPort,
-    zcodeAppPath,
-    zcodeAutoRefresh,
-    zcodeAutoRefreshCustomMode,
-    zcodeAutoRefreshIsPreset,
   };
 }
 

@@ -1,4 +1,3 @@
-import { readMissingLaunchPathApp } from '../utils/appLaunchPath';
 import { useDurableUiBooleanSetting } from './useDurableUiSetting';
 import type { FlowNoticeSettingKey } from '../utils/durableUiSettings';
 import { useAccountsOverviewFilterState } from './useAccountsOverviewFilterState';
@@ -6,7 +5,7 @@ import { applyExplicitApiBaseUrlToExternalImportItems } from '../utils/externalI
 /**
  * useProviderAccountsPage
  *
- * 通用 hook：封装所有 Provider AccountsPage（Kiro / Windsurf / GitHubCopilot / Codex）
+ * 通用 hook：封装所有 Provider AccountsPage（Claude / Codex）
  * 共享的 state、effects 和 handlers。
  *
  * 各平台页面只需提供一个 ProviderPageConfig 即可复用全部通用逻辑。
@@ -614,7 +613,7 @@ export interface UseProviderAccountsPageReturn {
   externalImportProgress: ExternalImportProgressState;
   closeExternalImportProgressModal: () => void;
 
-  // OAuth (device flow style: Kiro / Windsurf / GHCP)
+  // OAuth (device flow style)
   oauthUrl: string | null;
   oauthCallbackUrl: string | null;
   oauthUrlCopied: boolean;
@@ -1142,7 +1141,6 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
   const handleInjectToVSCode = useMemo(() => {
     if (!dataService.injectToVSCode) return null;
     const injectFn = dataService.injectToVSCode;
-    const resolveCurrent = platformKey === 'grok';
     return async (accountId: string) => {
       setMessage(null);
       setInjecting(accountId);
@@ -1151,12 +1149,8 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       try {
         await injectFn(accountId);
         let resolvedCurrentAccountId: string | null = accountId;
-        if (resolveCurrent && storeFetchCurrentAccountId) {
-          resolvedCurrentAccountId = await storeFetchCurrentAccountId();
-        } else {
-          setCurrentAccountId(accountId);
-          touchLastUsed?.(accountId);
-        }
+        setCurrentAccountId(accountId);
+        touchLastUsed?.(accountId);
         if (platformId) {
           await emitCurrentAccountChanged({
             platformId,
@@ -1180,21 +1174,11 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         }
         await fetchAccounts();
       } catch (e: unknown) {
-        const missingApp = readMissingLaunchPathApp(e);
-        if (missingApp === 'workbuddy_ai' || missingApp === 'minimaxcode' || missingApp === 'zcode' || missingApp === 'qoder') {
-          setInjecting(null);
-          if (String(e).startsWith('APP_PATH_MISSING_AFTER_SWITCH:')) await fetchAccounts();
-          return;
-        }
         const retrySwitch = async () => {
           await injectFn(accountId);
           let resolvedCurrentAccountId: string | null = accountId;
-          if (resolveCurrent && storeFetchCurrentAccountId) {
-            resolvedCurrentAccountId = await storeFetchCurrentAccountId();
-          } else {
-            setCurrentAccountId(accountId);
-            touchLastUsed?.(accountId);
-          }
+          setCurrentAccountId(accountId);
+          touchLastUsed?.(accountId);
           if (platformId) {
             await emitCurrentAccountChanged({
               platformId,

@@ -2,29 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness';
 
+// The dialog accepts any catalog; a long one keeps the former selection caps covered.
 const PLATFORM_IDS = [
   'codex',
   'antigravity',
-  'github-copilot',
-  'windsurf',
-  'kiro',
-  'cursor',
-  'grok',
-  'codebuddy',
-  'codebuddy_cn',
-  'qoder',
-  'zcode',
-  'trae',
-  'trae_solo',
-  'trae_cn',
-  'trae_solo_cn',
-  'workbuddy',
-  'workbuddy_ai',
-  'minimaxcode',
+  ...Array.from({ length: 16 }, (_, index) => `platform_${index + 1}`),
   'claude_manager',
 ];
 const GROUP_ENTRY_ID = 'group:assistants';
-const GROUP_PLATFORM_IDS = ['workbuddy_ai', 'claude_manager'];
+const GROUP_PLATFORM_IDS = ['platform_1', 'claude_manager'];
 
 function isElement(node: any) {
   return !!node && typeof node === 'object' && 'props' in node && typeof node.type !== 'undefined';

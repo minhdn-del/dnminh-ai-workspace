@@ -190,7 +190,6 @@
     "desktopSettingsHint": "Bố cục và quyền cục bộ được áp dụng khi khởi chạy Antigravity từ DNMINH AI Workspace.",
     "desktopLanguageChinese": "Tiếng Trung giản thể",
     "initializeTitle": "Antigravity IDE chưa được khởi tạo",
-    "initializeThenSwitch": "Mở IDE một lần để có thể chuyển tài khoản.",
     "initializeThenBind": "Khởi chạy phiên bản một lần để liên kết tài khoản.",
     "initializeThenUseAccount": "Khởi chạy phiên bản một lần để dùng tài khoản đã liên kết.",
     "initializeAction": "Khởi chạy một lần",
@@ -699,7 +698,6 @@
         "actions": "Hành động",
         "plan": "Gói",
         "addOnPromptCredits": "Tín dụng prompt bổ sung",
-        "credits": "Tín dụng",
         "email": "E-mail",
         "promptCredits": "Tín dụng prompt",
         "creditPackage": "Gói credit",
@@ -741,11 +739,7 @@
           "statusSkipped": "Đã bỏ qua",
           "statusPending": "Đang chờ nhập"
         },
-        "invalidJson": "JSON không hợp lệ. Kiểm tra tệp hoặc nội dung đã dán.",
-        "empty": "Dữ liệu nhập trống.",
-        "sizeLimit": "Tệp không được vượt quá {{limit}} MiB.",
-        "countLimit": "Mỗi lần chỉ được nhập tối đa {{count}} tài khoản.",
-        "itemFailed": "Mục {{index}}: {{error}}"
+        "invalidJson": "JSON không hợp lệ. Kiểm tra tệp hoặc nội dung đã dán."
       },
       "externalImport": {
         "bundleInvalidJson": "Gói nhập không phải JSON hợp lệ",
@@ -859,13 +853,9 @@
         "title": "Tổng quan tài khoản"
       },
       "quota": {
-        "usageWithUnit": "Mức sử dụng ({{unit}})",
-        "usage": "Mức sử dụng",
         "noData": "Không có dữ liệu hạn mức",
         "queryFailed": "Truy vấn hạn mức thất bại",
         "resetDone": "Đã đặt lại",
-        "hourly": "Hạn mức 5 giờ",
-        "weekly": "Hạn mức tuần",
         "resetAt": "Đặt lại: {{time}}",
         "expiresAt": "Hết hạn lúc: {{time}}",
         "unlimited": "Hạn mức không giới hạn",
@@ -875,30 +865,21 @@
         "lastSuccessfulQuery": "Lần thành công gần nhất: {{time}}",
         "cachedNeedsReauth": "⚠️ Cần xác minh web để tiếp tục (dữ liệu lưu trong bộ nhớ đệm bên dưới)"
       },
-      "subtitle": "Quản lý các tài khoản GitHub Copilot",
       "time": {
         "lessThanMinute": "<1 phút",
-        "relativeDays": "{{days}} ngày",
         "relativeDaysHours": "{{days}} ngày {{hours}} giờ",
-        "relativeHours": "{{hours}} giờ",
         "relativeHoursMinutes": "{{hours}} giờ {{minutes}} phút",
-        "relativeMinutes": "{{minutes}} phút",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}} phút"
       },
       "credits": {
         "availableAiCredits": "Tín dụng AI khả dụng",
         "planEndsIn": "Chu kỳ đặt lại sau {{days}} ngày",
-        "planEndsUnknown": "Không có thông tin chu kỳ",
         "planEndsInHours": "Đặt lại sau {{hours}}h"
       },
       "flowNotice": {
         "alternative": "Cô lập đa phiên bản: dùng hồ sơ được quản lý riêng và đăng nhập một lần cho mỗi phiên bản để chuyển nhanh giữa các tài khoản."
       },
       "injecting": "Đang chèn...",
-      "usage": {
-        "resetLine": "Hạn mức sẽ được đặt lại {{dateText}}.",
-        "resetUnknown": "Hạn mức sẽ đặt lại sau -"
-      },
       "updated": {
         "label": "Cập nhật {{relative}} trước"
       },
@@ -995,13 +976,10 @@
     "platformSearch": "Tìm nhanh",
     "platformSearchPlaceholder": "Nhập tên nền tảng",
     "platformSearchEmpty": "Không tìm thấy nền tảng phù hợp",
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Quản lý tài khoản",
     "settings": "Cài đặt",
     "codex": "Codex​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "Bảng điều khiển",
     "morePlatforms": "Thêm nền tảng",
     "instances": "Đa Phiên Bản",
@@ -1011,14 +989,6 @@
       "restart": "Khởi động lại",
       "installing": "Đang cài đặt"
     },
-    "codebuddy": "CodeBuddy​",
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "Mở rộng thanh bên",
     "collapseSidebar": "Thu gọn thanh bên",
     "logs": "Nhật ký",
@@ -1031,8 +1001,7 @@
     "switchClassicLayoutConfirm": "Chuyển ngay",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "Nhà tài trợ",
@@ -1068,7 +1037,7 @@
     "groupBadge": "Nhóm",
     "groupDefault": "Nền tảng mặc định",
     "groupName": "Tên nhóm",
-    "groupNamePlaceholder": "Ví dụ: Bộ CodeBuddy",
+    "groupNamePlaceholder": "Ví dụ: Bộ Codex",
     "groupIcon": "Biểu tượng nhóm",
     "groupIconFromPlatform": "Biểu tượng nền tảng",
     "groupIconCustom": "Ảnh tùy chỉnh",
@@ -1560,10 +1529,6 @@
       "codexWslConfigDirDesc": "Nhập thư mục .codex trong WSL. Hỗ trợ đường dẫn \\\\wsl.localhost\\.",
       "codexWslConfigDirPlaceholder": "Ví dụ: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "Khởi chạy VS Code",
-      "vscodeAppPath": "Đường dẫn ứng dụng VS Code",
-      "vscodeAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "vscodeAppPathPlaceholder": "Đường dẫn mặc định",
-      "vscodePathSelect": "Chọn",
       "vscodePathReset": "Đặt lại mặc định",
       "antigravityAppPath": "Đường dẫn ứng dụng {{appName}}",
       "antigravityTitle": "Khởi chạy Antigravity IDE",
@@ -1578,26 +1543,6 @@
       "codexOAuthAppVersion": "Phiên bản máy khách OAuth",
       "codexOAuthAppVersionDesc": "Để trống để dùng giá trị mặc định từ xa {{version}}; giá trị nhập vào chỉ ghi đè trường phiên bản trong URL ủy quyền OAuth.",
       "codexOAuthAppVersionPlaceholder": "Để trống để dùng {{version}}",
-      "githubCopilotSettingsTitle": "Cài đặt GitHub Copilot",
-      "ghcpAutoRefresh": "Tự động làm mới quota GitHub Copilot",
-      "ghcpAutoRefreshDesc": "Tần suất cập nhật nền",
-      "windsurfSettingsTitle": "Cài đặt Devin",
-      "windsurfAutoRefresh": "Tự động làm mới hạn mức Devin",
-      "windsurfAutoRefreshDesc": "Tần suất cập nhật tự động dưới nền",
-      "windsurfAppPath": "Đường dẫn ứng dụng Devin",
-      "windsurfAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "windsurfAppPathPlaceholder": "Đường dẫn mặc định",
-      "windsurfPathSelect": "Chọn",
-      "windsurfPathReset": "Đặt lại mặc định",
-      "kiroSettingsTitle": "Cài đặt Kiro",
-      "kiroAutoRefresh": "Hạn ngạch làm mới tự động của Kiro",
-      "kiroAutoRefreshDesc": "Tần suất cập nhật nền",
-      "kiroAppPath": "Đường dẫn ứng dụng Kiro",
-      "kiroAppPathDesc": "Để trống để sử dụng đường dẫn mặc định",
-      "kiroAppPathPlaceholder": "Đường dẫn mặc định",
-      "kiroPathSelect": "Lựa chọn",
-      "kiroPathReset": "Đặt lại về mặc định",
-      "cursorPathReset": "Đặt lại mặc định",
       "codexLaunchOnSwitch": "Tự động khởi chạy Codex App khi chuyển Codex",
       "codexLaunchOnSwitchDesc": "Tự động khởi động hoặc khởi động lại Codex App sau khi chuyển tài khoản",
       "codexAutomaticSessionRepair": "Tự động khôi phục khả năng hiển thị phiên",
@@ -1611,50 +1556,8 @@
       "opencodeAuthOverwrite": "Ghi đè đăng nhập OpenCode khi chuyển đổi Codex",
       "opencodeAuthOverwriteDesc": "Khi tắt, chỉ Codex được chuyển đổi và OpenCode giữ trạng thái đăng nhập hiện tại",
       "opencodeRestartRequiresOverwrite": "Trước tiên hãy bật \"Ghi đè đăng nhập OpenCode khi chuyển đổi Codex\"",
-      "codebuddySettingsTitle": "Cài đặt CodeBuddy",
-      "codebuddyAutoRefresh": "Tự động làm mới hạn ngạch CodeBuddy",
-      "codebuddyAutoRefreshDesc": "Tần suất tự động cập nhật nền",
-      "codebuddyShareSessionsOnSwitch": "Chia sẻ phiên cục bộ khi chuyển tài khoản",
-      "codebuddyShareSessionsOnSwitchDesc": "Hợp nhất phiên cục bộ và trạng thái khôi phục giữa các tài khoản CodeBuddy trên thiết bị này. Nội dung chỉ được đọc và ghi cục bộ, không được tải lên.",
-      "workbuddyShareSessionsOnSwitch": "Chia sẻ phiên cục bộ khi chuyển tài khoản",
-      "workbuddyShareSessionsOnSwitchDesc": "Hợp nhất phiên cục bộ và trạng thái khôi phục giữa các tài khoản WorkBuddy trên thiết bị này. Nội dung chỉ được đọc và ghi cục bộ, không được tải lên.",
-      "workbuddyAiSettingsTitle": "Cài đặt WorkBuddy AI",
-      "workbuddyAiShareSessionsOnSwitch": "Chia sẻ cuộc trò chuyện cục bộ khi đổi tài khoản",
-      "workbuddyAiShareSessionsOnSwitchDesc": "Cập nhật cơ sở dữ liệu và trạng thái ghim của các cuộc trò chuyện WorkBuddy AI trên thiết bị này. Nội dung trò chuyện không được tải lên.",
-      "codebuddyAppPath": "Đường dẫn khởi động CodeBuddy",
-      "codebuddyAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "codebuddyAppPathPlaceholder": "Đường dẫn mặc định",
-      "codebuddyPathSelect": "Chọn",
-      "codebuddyPathReset": "Đặt lại mặc định",
-      "qoderPathReset": "Đặt lại mặc định",
-      "traeAutoRefresh": "Tự động làm mới hạn ngạch Trae",
-      "traeAutoRefreshDesc": "Tần suất tự động cập nhật nền",
-      "traeAppPath": "Đường dẫn khởi động Trae",
-      "traeAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "traeAppPathPlaceholder": "Đường dẫn mặc định",
-      "traePathSelect": "Chọn",
-      "traePathReset": "Đặt lại mặc định",
-      "workbuddyAppPath": "Đường dẫn WorkBuddy bản Trung Quốc",
-      "workbuddyAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "workbuddyAppPathPlaceholder": "Đường dẫn mặc định",
-      "workbuddyPathSelect": "Chọn",
-      "workbuddyPathReset": "Đặt lại mặc định",
-      "minimaxCodeAppPath": "Đường dẫn khởi động MiniMax Code",
-      "minimaxCodeAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "minimaxCodeAppPathPlaceholder": "Đường dẫn mặc định",
-      "minimaxCodePathSelect": "Chọn",
-      "minimaxCodeAppPathPathSelect": "Chọn",
-      "minimaxCodePathReset": "Đặt lại mặc định",
       "openclawAuthOverwrite": "Ghi đè đăng nhập OpenClaw khi chuyển đổi Codex",
       "openclawAuthOverwriteDesc": "Khi tắt, chỉ Codex được chuyển đổi và OpenClaw giữ trạng thái đăng nhập hiện tại",
-      "ghcpOpencodeAuthOverwrite": "Ghi đè đăng nhập OpenCode khi chuyển đổi GitHub Copilot",
-      "ghcpOpencodeRestart": "Khởi động lại OpenCode khi chuyển GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "Ghi đè đăng nhập OpenCode khi chuyển đổi Grok",
-      "grokOpencodeAuthOverwriteDesc": "Khi tắt, chỉ chuyển Grok và OpenCode giữ nguyên trạng thái đăng nhập hiện tại",
-      "grokOpencodeRestart": "Khởi động lại OpenCode khi chuyển Grok",
-      "grokOpencodeRestartDesc": "Sau khi ghi đè thông tin đăng nhập OpenCode, khởi động lại để áp dụng ngay",
-      "grokOpencodeRestartRequiresOverwrite": "Hãy bật \"Ghi đè đăng nhập OpenCode khi chuyển đổi Grok\" trước",
-      "ghcpLaunchOnSwitch": "Tự động khởi chạy GitHub Copilot App khi chuyển GitHub Copilot",
       "updateReminder": "Nhắc cập nhật",
       "updateReminderDesc": "Khi phát hiện phiên bản mới, hiển thị nhắc cập nhật và lối tắt nhanh ở thanh bên.",
       "updateReminderOff": "Tắt (không nhắc)",
@@ -1682,28 +1585,6 @@
       "codexAutoSwitchAccountScope": "Phạm vi chuyển tự động tài khoản Codex",
       "codexAutoSwitchAccountScopeDesc": "Trạng thái chuyển tự động Codex hiện tại: {{status}}. Chỉ tài khoản trong phạm vi này mới được xét.",
       "currentAccountRefreshRequiresAutoRefresh": "Hãy bật \"Tự động làm mới hạn ngạch\" trước để cấu hình làm mới tài khoản hiện tại.",
-      "codebuddyCnAppPath": "Đường dẫn ứng dụng CodeBuddy CN",
-      "codebuddyCnAppPathDesc": "Để trống để sử dụng đường dẫn mặc định",
-      "codebuddyCnAppPathPlaceholder": "Đường dẫn mặc định",
-      "codebuddyCnAutoRefresh": "Tự động làm mới hạn ngạch CodeBuddy CN",
-      "codebuddyCnAutoRefreshDesc": "Tần suất tự động làm mới nền",
-      "codebuddyCnPathReset": "Đặt lại mặc định",
-      "codebuddyCnPathSelect": "Chọn",
-      "codebuddyCnSettingsTitle": "Cài đặt CodeBuddy CN",
-      "zcodeAppPath": "Đường dẫn khởi chạy ZCode",
-      "zcodeAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "qoderAppPath": "Đường dẫn ứng dụng Qoder",
-      "qoderAppPathDesc": "Để trống để sử dụng đường dẫn mặc định",
-      "qoderAppPathPlaceholder": "Đường dẫn mặc định",
-      "zcodeAutoRefresh": "Tự động làm mới ZCode",
-      "zcodeAutoRefreshDesc": "Khoảng làm mới hạn mức trong nền",
-      "qoderAutoRefresh": "Tự động làm mới hạn ngạch Qoder",
-      "qoderAutoRefreshDesc": "Tần suất tự động làm mới nền",
-      "qoderPathSelect": "Chọn",
-      "workbuddyAutoRefresh": "Tự động làm mới hạn ngạch WorkBuddy",
-      "workbuddyAutoRefreshDesc": "Tần suất tự động làm mới nền",
-      "minimaxCodeAutoRefresh": "Tự động làm mới hạn ngạch MiniMax Code",
-      "minimaxCodeAutoRefreshDesc": "Tần suất tự động làm mới nền",
       "codexLocalAccessEntryVisible": "Hiển thị mục Dịch vụ API",
       "codexLocalAccessEntryVisibleDesc": "Chỉ kiểm soát việc mục Dịch vụ API có hiển thị trong tổng quan Codex hay không. Thao tác này không dừng dịch vụ API cục bộ; bạn có thể bật lại tại đây hoặc trong Cài đặt nhanh.",
       "codexLocalAccessEnabled": "Bật Dịch vụ API",
@@ -1731,10 +1612,6 @@
       "claudeAppPathDesc": "Hồ sơ mặc định có thể dùng mục tiêu Microsoft Store; hồ sơ đa phiên bản cần Claude.exe thật.",
       "tokenKeeper": "Giữ auth",
       "tokenKeeperDesc": "Chỉ làm mới Token tài khoản theo từng nhóm nhỏ khi ủy quyền sắp hết hạn, giảm áp lực yêu cầu nền khi có nhiều tài khoản.",
-      "platformAutoRefresh": "Tự động làm mới hạn ngạch {{platform}}",
-      "traeSoloAppPath": "Đường dẫn khởi động TraeWork",
-      "traeCnAppPath": "Đường dẫn khởi động Trae CN",
-      "traeSoloCnAppPath": "Đường dẫn khởi động TraeWork CN",
       "reducedMotion": "Giảm chuyển động",
       "reducedMotionDesc": "Giảm fade, chuyển modal, bóng, blur và cuộn mượt; chỉ giữ phản hồi tải cần thiết",
       "autoImportFromLocal": "Tự nhập tài khoản cục bộ",
@@ -1802,13 +1679,8 @@
       "menuBarQuotaLayoutPreview": "Minh họa bố cục với hạn mức ví dụ",
       "menuBarQuotaLayoutHorizontal": "Một dòng ngang",
       "menuBarQuotaLayoutStacked": "Hai dòng gọn",
-      "qoderCnAppPath": "Đường dẫn khởi chạy Qoder CN",
-      "qoderCnAppPathDesc": "Để trống để tự động phát hiện. Khi chuyển tài khoản, ứng dụng máy tính sẽ đóng và khởi động lại.",
-      "qoderCnAppPathPlaceholder": "Đường dẫn mặc định",
-      "qoderCnPathReset": "Đặt lại mặc định",
       "antigravityLaunchOnSwitch": "Khởi chạy Antigravity IDE khi chuyển",
-      "antigravityLaunchOnSwitchDesc": "Khi tắt, việc chuyển chỉ ghi dữ liệu tài khoản mặc định của Antigravity IDE và không đóng, khởi chạy hoặc khởi động lại ứng dụng.",
-      "qoderCnAutoRefresh": "Tự động làm mới hạn ngạch Qoder CN"
+      "antigravityLaunchOnSwitchDesc": "Khi tắt, việc chuyển chỉ ghi dữ liệu tài khoản mặc định của Antigravity IDE và không đóng, khởi chạy hoặc khởi động lại ứng dụng."
     },
     "network": {
       "apiTitle": "API Antigravity Cockpit",
@@ -2001,7 +1873,7 @@
       "importModalDesc": "Chọn nội dung cần nhập. Bản sao lưu tài khoản kiểu cũ sẽ được xử lý như chỉ nhập dữ liệu tài khoản.",
       "selectionTitle": "Phạm vi dữ liệu",
       "accountsOptionTitle": "Dữ liệu tài khoản",
-      "accountsOptionDesc": "Bao gồm bản sao lưu tài khoản nền tảng có thể khôi phục và vẫn tương thích với JSON cũ. Thông tin đăng nhập Grok CLI không được bao gồm; hãy nhập riêng tệp auth.json chính thức.",
+      "accountsOptionDesc": "Bao gồm bản sao lưu tài khoản nền tảng có thể khôi phục và vẫn tương thích với JSON cũ.",
       "configOptionTitle": "Dữ liệu cấu hình",
       "configOptionDesc": "Bao gồm cài đặt ứng dụng, nhóm, instance và cấu hình nhà cung cấp mô hình.",
       "exportConfirm": "Xuất dữ liệu",
@@ -2132,7 +2004,6 @@
       "autoDetect": "Tự phát hiện",
       "noInstallation": "Không tìm thấy {{app}}.",
       "installationGuide": "Hướng dẫn cài đặt chính thức",
-      "copyInstallCommand": "Sao chép lệnh cài đặt",
       "configured": "Đã cấu hình",
       "detected": "Tự động phát hiện",
       "checkFailed": "Không kiểm tra được đường dẫn",
@@ -2467,7 +2338,6 @@
       "title": "Xuất JSON"
     },
     "importJsonFailed": "Nhập JSON thất bại: {{error}}",
-    "importJsonHint": "Nhập file Qoder JSON được xuất từ công cụ này.",
     "importJsonSuccess": "Nhập JSON thành công",
     "noTags": "Không có thẻ",
     "privacy": {
@@ -6581,54 +6451,11 @@
     }
   },
   "githubCopilot": {
-    "title": "Quản lý tài khoản GitHub Copilot",
-    "instances": {
-      "unsupported": {
-        "desc": "Đa phiên bản GitHub Copilot hiện chỉ khả dụng trên macOS."
-      }
-    },
-    "empty": {
-      "description": "Nhấn \"Thêm tài khoản\" để bắt đầu"
-    },
-    "addModal": {
-      "title": "Thêm tài khoản GitHub Copilot"
-    },
-    "oauth": {
-      "desc": "Nhấn nút bên dưới và hoàn tất ủy quyền GitHub Copilot trong trình duyệt."
-    },
-    "token": {
-      "desc": "Dán token truy cập GitHub Copilot hoặc dữ liệu JSON đã xuất.",
-      "requiredFields": "Trường bắt buộc: ở chế độ Token hãy dán trực tiếp GitHub access token; chế độ JSON cần có id, github_login, github_id, github_access_token, copilot_token, created_at và last_used."
-    },
-    "import": {
-      "localDesc": "Nhập dữ liệu tài khoản GitHub Copilot từ VS Code cục bộ hoặc tệp JSON.",
-      "localClient": "Nhập từ VS Code cục bộ"
-    },
-    "sort": {
-      "weekly": "Hạn mức tuần",
-      "hourly": "Hạn mức 5 giờ",
-      "premium": "Theo mức dùng yêu cầu Premium",
-      "weeklyReset": "Thời gian đặt lại theo tuần",
-      "hourlyReset": "Thời gian đặt lại 5 giờ"
-    },
     "columns": {
-      "hourly": "Hạn mức 5h",
-      "weekly": "Hạn mức tuần",
       "premium": "Yêu cầu Premium"
     },
     "usage": {
-      "included": "Đã bao gồm",
-      "usedOfTotal": "{{used}} / {{total}} đã dùng"
-    },
-    "injectToVSCode": "Chuyển sang VS Code",
-    "injectSuccess": "Đã chèn token vào VS Code thành công. VS Code đang được khởi chạy.",
-    "injectRequireClose": "Vui lòng đóng VS Code trước khi chèn.",
-    "flowNotice": {
-      "title": "Hướng dẫn tài khoản GitHub Copilot (bấm để mở rộng/thu gọn)",
-      "desc": "Việc chuyển tài khoản yêu cầu đọc kho xác thực cục bộ của VS Code và dùng dịch vụ thông tin xác thực hệ thống để giải mã/ghi lại; dữ liệu chỉ được xử lý trên máy cục bộ.",
-      "inject": "Chuyển đổi một lần nhấp: công cụ này đọc dữ liệu mã hóa cục bộ của VS Code (DPAPI/Keychain/Secret Service), giải mã phiên xác thực trong state.vscdb, thay thế token GitHub Copilot rồi mã hóa lại — mọi thao tác đều diễn ra cục bộ trên máy của bạn.",
-      "reason": "Phạm vi quyền: đọc cơ sở dữ liệu xác thực VS Code (state.vscdb) và gọi khả năng mã hóa hệ thống (Windows DPAPI / macOS Keychain / Linux Secret Service) để giải mã/ghi lại.",
-      "storage": "Phạm vi dữ liệu: nhập cục bộ đọc các phiên đăng nhập GitHub trong VS Code, còn chuyển tài khoản cập nhật các mục này; OAuth, nhập token, xác minh nhập cục bộ và làm mới hạn mức gọi API chính thức của GitHub với các trường xác thực cần thiết. Không tải lên state.vscdb hoặc khóa hệ thống."
+      "included": "Đã bao gồm"
     }
   },
   "runtime": {
@@ -6664,7 +6491,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "Phân bố gói",
       "current": "Tài khoản hiện tại",
       "recommended": "Tài khoản đề xuất",
@@ -6763,13 +6589,8 @@
         "launchFailed": "Không thể khởi động lại Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "Cài đặt GitHub Copilot",
-      "appPath": "Đường dẫn VS Code"
-    },
     "refreshInterval": "Tự động làm mới hạn ngạch",
     "codexRefreshInterval": "Tự động làm mới hạn ngạch",
-    "ghcpRefreshInterval": "Tự động làm mới hạn ngạch",
     "autoSwitch": {
       "title": "Tự động chuyển đổi",
       "enable": "Tự động chuyển đổi",
@@ -6801,64 +6622,12 @@
     "inputMinutes": "Nhập số phút",
     "inputPercent": "Nhập phần trăm",
     "inputCredits": "Nhập credits",
-    "windsurf": {
-      "title": "Cài đặt Devin",
-      "appPath": "Đường dẫn Devin"
-    },
-    "windsurfRefreshInterval": "Tự động làm mới hạn ngạch",
-    "kiro": {
-      "title": "Cài đặt Kiro",
-      "appPath": "Con đường Kiro"
-    },
-    "kiroRefreshInterval": "Hạn ngạch làm mới tự động",
-    "cursor": {
-      "title": "Cài đặt Cursor",
-      "appPath": "Đường dẫn Cursor"
-    },
-    "cursorRefreshInterval": "Tự động làm mới hạn mức",
-    "grok": {
-      "title": "Cài đặt Grok CLI",
-      "appPath": "Đường dẫn Grok CLI",
-      "cliPath": "Đường dẫn CLI",
-      "cliDetected": "Đã phát hiện: {{version}} · {{path}}",
-      "cliMissing": "Không tìm thấy Grok CLI. Hãy nhập đường dẫn riêng.",
-      "syncOfficialAuthOnSwitch": "Đồng bộ đăng nhập chính thức",
-      "syncOfficialAuthOnSwitchDesc": "Khi bật, việc chuyển tài khoản OAuth cho phiên bản mặc định sẽ ghi vào ~/.grok/auth.json chính thức. Khi tắt, một GROK_HOME riêng sẽ được dùng. API Key và các phiên bản bổ sung không ghi đè đăng nhập chính thức."
-    },
-    "grokRefreshInterval": "Tự động làm mới hạn ngạch",
-    "codebuddy": {
-      "title": "Cài đặt CodeBuddy",
-      "appPath": "Đường dẫn CodeBuddy"
-    },
     "error": {
       "loadFailed": "Tải cấu hình thất bại: {{error}}",
       "saveFailed": "Lưu cấu hình thất bại: {{error}}",
       "pickPathFailed": "Chọn đường dẫn thất bại: {{error}}",
       "resetPathFailed": "Đặt lại đường dẫn thất bại: {{error}}",
       "openCodexConfigFailed": "Không thể mở Codex config.toml: {{error}}"
-    },
-    "qoder": {
-      "title": "Cài đặt Qoder",
-      "appPath": "Đường dẫn Qoder"
-    },
-    "trae": {
-      "title": "Cài đặt Trae",
-      "appPath": "Đường dẫn Trae"
-    },
-    "codebuddyCn": {
-      "appPath": "Đường dẫn CodeBuddy CN"
-    },
-    "workbuddy": {
-      "title": "Cài đặt WorkBuddy",
-      "appPath": "Đường dẫn WorkBuddy"
-    },
-    "minimaxCode": {
-      "title": "Cài đặt MiniMax Code",
-      "appPath": "Đường dẫn MiniMax Code"
-    },
-    "zcode": {
-      "title": "Cài đặt ZCode",
-      "appPath": "Đường dẫn ZCode"
     },
     "filterPersistence": {
       "title": "Ghi nhớ bộ lọc",
@@ -6870,26 +6639,11 @@
       "appPath": "Đường dẫn Claude",
       "appTargetPlaceholder": "Đường dẫn Claude.exe hoặc shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "Đường dẫn TraeWork",
-      "title": "Cài đặt TraeWork"
-    },
-    "traeCn": {
-      "appPath": "Đường dẫn Trae CN",
-      "title": "Cài đặt Trae CN"
-    },
-    "traeSoloCn": {
-      "appPath": "Đường dẫn TraeWork CN",
-      "title": "Cài đặt TraeWork CN"
-    },
     "validation": {
       "refreshIntervalInvalid": "Nhập số nguyên từ 1 đến 999, hoặc -1 để tắt tự động làm mới.",
       "quotaAlertThresholdInvalid": "Nhập số nguyên từ 0 đến 100."
     },
-    "disableRefreshHint": "-1 sẽ tắt tự động làm mới.",
-    "qoderCn": {
-      "title": "Cài đặt Qoder CN"
-    }
+    "disableRefreshHint": "-1 sẽ tắt tự động làm mới."
   },
   "quotaAlert": {
     "bannerText": "Cảnh báo hạn mức cho {{email}} (ngưỡng {{threshold}}%, thấp nhất {{lowest}}%, mô hình: {{models}})",
@@ -6915,80 +6669,8 @@
     }
   },
   "windsurf": {
-    "title": "Quản lý tài khoản Devin",
-    "instances": {
-      "unsupported": {
-        "desc": "Đa phiên bản Devin hiện chỉ khả dụng trên macOS."
-      }
-    },
-    "empty": {
-      "description": "Nhấn \"Thêm tài khoản\" để bắt đầu"
-    },
-    "addModal": {
-      "title": "Thêm tài khoản Devin",
-      "password": "Đăng nhập email"
-    },
-    "password": {
-      "desc": "Đăng nhập bằng email và mật khẩu tài khoản Devin để tự động lấy API key và dữ liệu tài khoản.",
-      "emailPlaceholder": "Địa chỉ email",
-      "passwordPlaceholder": "Mật khẩu",
-      "empty": "Nhập email và mật khẩu",
-      "login": "Đăng nhập",
-      "logging": "Đang đăng nhập...",
-      "success": "Đăng nhập thành công: {{login}}",
-      "failed": "Đăng nhập thất bại: {{error}}",
-      "modeLabel": "Chế độ",
-      "modeSingle": "Đơn lẻ",
-      "modeBatch": "Hàng loạt",
-      "batchDesc": "Nhập hàng loạt hỗ trợ JSON hoặc văn bản mỗi dòng một tài khoản. Chế độ văn bản yêu cầu chọn rõ ký tự phân tách.",
-      "batchInputModeLabel": "Định dạng",
-      "batchInputModeJson": "Định dạng JSON",
-      "batchInputModeText": "Văn bản",
-      "batchDelimiterLabel": "Phân tách",
-      "batchDelimiterTab": "Ký tự tab",
-      "batchDelimiterSpace": "Dấu cách",
-      "batchDelimiterComma": "Dấu phẩy",
-      "batchDelimiterPipe": "Gạch dọc",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "Tùy chỉnh",
-      "batchJsonDesc": "Dán mảng JSON mà mỗi phần tử chứa email và password.",
-      "batchTextDesc": "Nhập một tài khoản mỗi dòng và phân tích nghiêm ngặt theo ký tự phân tách đã chọn.",
-      "batchExampleTitle": "Ví dụ định dạng (bấm để mở)",
-      "batchExampleJsonLabel": "Ví dụ JSON",
-      "batchExampleTextLabel": "Ví dụ văn bản",
-      "batchCustomDelimiterPlaceholder": "Nhập ký tự phân tách tùy chỉnh",
-      "batchCustomDelimiterEmpty": "Nhập ký tự phân tách tùy chỉnh",
-      "batchPlaceholderJson": "Dán mảng JSON chứa email và password",
-      "batchPlaceholderText": "Mỗi dòng một tài khoản với ký tự phân tách đã chọn",
-      "batchEmpty": "Hãy nhập nội dung nhập hàng loạt trước",
-      "batchJsonInvalid": "JSON không hợp lệ: {{error}}",
-      "batchJsonArrayRequired": "Gốc JSON phải là một mảng",
-      "batchJsonItemInvalid": "Mục {{line}} phải có trường email và password",
-      "batchTextLineInvalid": "Dòng {{line}} không hợp lệ. Hãy kiểm tra ký tự phân tách đã chọn.",
-      "batchImport": "Nhập hàng loạt",
-      "batchImporting": "Đang nhập {{count}} tài khoản...",
-      "batchImportingShort": "Đang nhập...",
-      "batchSuccess": "Đã nhập {{count}} tài khoản",
-      "batchPartial": "Thành công {{success}}, thất bại {{failed}}",
-      "batchFailed": "Nhập hàng loạt thất bại với {{failed}} tài khoản",
-      "batchFailureEntryWithLine": "Mục {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "{{count}} mục khác thất bại"
-    },
-    "oauth": {
-      "desc": "Nhấn nút bên dưới và hoàn tất ủy quyền Devin trong trình duyệt."
-    },
-    "token": {
-      "desc": "Dán token truy cập Devin hoặc dữ liệu JSON đã xuất.",
-      "requiredFields": "Trường bắt buộc: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "Nhập tài khoản Devin từ các phiên đăng nhập cục bộ.",
-      "localClient": "Nhập từ Devin cục bộ"
-    },
     "credits": {
       "title": "Gói",
-      "renewMonthly": "Tín dụng được làm mới mỗi tháng",
       "left": "Còn {{value}} tín dụng",
       "leftUnknown": "Tín dụng còn lại -",
       "promptLeft": "Còn {{remaining}}/{{total}} tín dụng prompt",
@@ -6998,158 +6680,24 @@
       "promptCreditsLeftLabel": "Số tín dụng prompt còn lại",
       "addOnCreditsAvailableLabel": "Số tín dụng bổ sung khả dụng"
     },
-    "columns": {
-      "plan": "Nhãn"
-    },
     "usageSummary": {
       "dailyQuota": "Mức sử dụng hạn ngạch ngày",
       "weeklyQuota": "Mức sử dụng hạn ngạch tuần",
-      "extraUsageBalance": "Số dư sử dụng bổ sung",
-      "autoRecharge": "Nạp tự động",
-      "remaining": "Còn {{value}}"
-    },
-    "injectToVSCode": "Chuyển sang Devin",
-    "injectSuccess": "Chuyển đổi hoàn tất. Devin đang khởi chạy.",
-    "injectRequireClose": "Vui lòng đóng Devin trước khi chuyển đổi.",
-    "flowNotice": {
-      "title": "Hướng dẫn tài khoản Devin (bấm để mở rộng/thu gọn)",
-      "desc": "Việc chuyển tài khoản yêu cầu đọc kho xác thực cục bộ của Devin và dùng dịch vụ thông tin xác thực hệ thống để giải mã/ghi lại; dữ liệu chỉ được xử lý trên máy cục bộ.",
-      "inject": "Chuyển đổi một lần nhấp: công cụ này đọc dữ liệu mã hóa cục bộ của Devin (DPAPI/Keychain/Secret Service), giải mã phiên xác thực trong state.vscdb, thay thế token Devin rồi mã hóa lại — mọi thao tác đều diễn ra cục bộ trên máy của bạn.",
-      "reason": "Phạm vi quyền: đọc cơ sở dữ liệu xác thực Devin (state.vscdb) và gọi khả năng mã hóa hệ thống (Windows DPAPI / macOS Keychain / Linux Secret Service) để giải mã/ghi lại.",
-      "storage": "Phạm vi đọc: chỉ xử lý dữ liệu liên quan đến phiên đăng nhập Devin; mọi quy trình đều được thực thi cục bộ."
+      "extraUsageBalance": "Số dư sử dụng bổ sung"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "Không rõ nhà cung cấp đăng nhập",
-      "signedInWithProvider": "Đã đăng nhập bằng {{provider}}",
       "signedInWith": "Đã đăng nhập bằng {{provider}}",
       "providerUnknown": "Không xác định",
       "userId": "ID người dùng"
-    },
-    "credits": {
-      "estimatedResetOn": "Mức sử dụng ước tính được đặt lại trên {{date}}",
-      "bonusUsageLine": "{{used}} đã sử dụng / tổng cộng {{total}}",
-      "planUsageCoveredLine": "{{used}} đã sử dụng / {{total}} nằm trong kế hoạch",
-      "expiryDays": "{{days}} ngày",
-      "expiryUnknown": "—​",
-      "resetNow": "Đặt lại sớm",
-      "resetInHours": "Đặt lại sau {{hours}}h",
-      "resetInMinutes": "Đặt lại sau {{minutes}} phút"
-    },
-    "columns": {
-      "bonusCredits": "Tín dụng thưởng",
-      "estimatedUsage": "Mức sử dụng ước tính",
-      "expiry": "Hết hạn",
-      "estUsage": "Ước tính. Cách sử dụng"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "Không xác định"
-    },
-    "flowNotice": {
-      "title": "Hướng dẫn tài khoản Kiro (bấm để mở rộng/thu gọn)",
-      "desc": "Chuyển tài khoản sẽ đọc/ghi các tệp xác thực Kiro cục bộ và cấu hình instance trên thiết bị này; đăng nhập OAuth và làm mới quota sẽ gọi các API chính thức của Kiro. Với tài khoản Enterprise/IdC, thao tác làm mới cũng gọi các API OIDC của AWS IAM Identity Center.",
-      "reason": "Các đường dẫn được xử lý gồm ~/.aws/sso/cache/kiro-auth-token.json, profile.json của instance và mục kiro.kiroAgent trong state.vscdb.",
-      "storage": "Dữ liệu được xử lý gồm thông tin phiên và quota của Kiro; các yêu cầu tới API chính thức của Kiro sẽ gửi các trường xác thực cần thiết (như code, refreshToken, accessToken và profileArn). Làm mới Enterprise/IdC cũng gửi thêm các trường OIDC cần thiết (như client_id, client_secret và refresh_token)."
-    },
-    "title": "Quản lý tài khoản Kiro",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro đa phiên bản chỉ khả dụng trên macOS, Windows và Linux."
-      }
-    },
-    "empty": {
-      "description": "Nhấp vào \"Thêm tài khoản\" để bắt đầu quản lý tài khoản Kiro của bạn"
-    },
-    "addModal": {
-      "title": "Thêm tài khoản Kiro",
-      "idc": "Đăng nhập AWS"
-    },
-    "oauth": {
-      "desc": "Nhấp vào nút bên dưới và hoàn tất ủy quyền Kiro trong trình duyệt của bạn."
-    },
-    "idc": {
-      "builderId": "Tài khoản AWS Builder ID",
-      "enterprise": "Tài khoản doanh nghiệp",
-      "desc": "Hoàn tất ủy quyền AWS IAM Identity Center trong trình duyệt. Tài khoản sẽ được lưu tự động.",
-      "region": "Khu vực AWS",
-      "startUrl": "URL bắt đầu IAM Identity Center",
-      "start": "Bắt đầu đăng nhập doanh nghiệp",
-      "regionRequired": "Nhập khu vực AWS",
-      "startUrlRequired": "Nhập URL bắt đầu IAM Identity Center"
-    },
-    "token": {
-      "desc": "Dán mã thông báo truy cập Kiro của bạn hoặc dữ liệu JSON đã xuất.",
-      "requiredFields": "Trường bắt buộc: với JSON nên dùng access_token + refresh_token (accessToken / refreshToken chỉ để tương thích)."
-    },
-    "import": {
-      "localDesc": "Nhập từ ứng dụng cục bộ hoặc JSON. Tài khoản JSON được lưu trước, sau đó trạng thái đăng nhập và hạn mức được cập nhật trong nền.",
-      "localClient": "Nhập khẩu từ Kiro địa phương",
-      "invalidCredentials": "Thiếu trường thông tin xác thực hoặc trường không được hỗ trợ. Hãy xuất lại tài khoản."
-    },
-    "injectToVSCode": "Chuyển sang Kiro"
+    }
   },
   "cursor": {
-    "subscription": "Gói đăng ký",
-    "injectToCursor": "Chuyển sang Cursor",
     "quota": {
       "weeklyUsage": "Mức dùng tuần",
-      "monthlyUsage": "Mức dùng tháng",
-      "additionalBalance": "Số dư tín dụng",
       "additionalMonthlyUsed": "Dùng thêm tháng này",
-      "additionalMonthlyLimit": "Hạn mức dùng thêm",
-      "limitUnset": "Chưa đặt",
-      "autoTopUp": "Tự động nạp",
-      "autoTopUpDetails": "Dưới {{threshold}} · Nạp {{amount}}",
-      "usedPercent": "Đã dùng {{percent}}%",
-      "details": "Chi tiết sử dụng",
-      "sandUsage": "Mức dùng Grok Bot",
-      "cursorModels": "Mô hình Cursor",
-      "otherModels": "Mô hình khác",
       "onDemand": "Theo yêu cầu"
-    },
-    "title": "Quản lý tài khoản Cursor",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Đa phiên bản Cursor chỉ được hỗ trợ trên macOS, Windows và Linux."
-      }
-    },
-    "empty": {
-      "description": "Nhấp \"Thêm tài khoản\" để bắt đầu quản lý tài khoản Cursor của bạn"
-    },
-    "addModal": {
-      "title": "Thêm tài khoản Cursor"
-    },
-    "token": {
-      "desc": "Dán JWT của Cursor, mã phiên trình duyệt hoặc dữ liệu JSON đã xuất.",
-      "formatHint": "Các trường bắt buộc và ví dụ (nhấp để mở rộng)",
-      "formatRequired": "Dùng JWT hoặc mã phiên trình duyệt cho một tài khoản. Dùng mảng JSON cho nhiều tài khoản.",
-      "singleExample": "Ví dụ đơn lẻ (JWT)",
-      "batchExample": "Ví dụ hàng loạt (JSON)",
-      "invalidBrowserToken": "Mã phiên trình duyệt sai định dạng hoặc ID người dùng không khớp với JWT."
-    },
-    "import": {
-      "localDesc": "Nhập dữ liệu tài khoản từ ứng dụng Cursor cục bộ hoặc tệp JSON.",
-      "localClient": "Nhập từ Cursor cục bộ"
-    },
-    "flowNotice": {
-      "title": "Hướng dẫn tài khoản Cursor (nhấp để mở rộng/thu gọn)",
-      "desc": "Quản lý tài khoản Cursor bằng cách nhập từ bản cài đặt Cursor cục bộ hoặc dán mã JWT. Dữ liệu chỉ được xử lý cục bộ.",
-      "reason": "Phạm vi quyền: đọc bộ nhớ xác thực cục bộ của Cursor để nhập tài khoản và chèn mã.",
-      "storage": "Phạm vi dữ liệu: chỉ đọc/cập nhật các mục phiên xác thực liên quan đến Cursor; không tải lên bất kỳ khóa/mã nào."
-    },
-    "oauth": {
-      "desc": "Nhấn nút bên dưới và hoàn tất ủy quyền Cursor trong trình duyệt."
-    },
-    "filters": {
-      "quotaFailed": "Truy vấn hạn ngạch thất bại ({{count}})",
-      "cleanQuotaFailedAction": "Xóa tài khoản có truy vấn hạn ngạch thất bại ({{count}})",
-      "cleanQuotaFailedConfirm": "Xóa tất cả {{count}} tài khoản có truy vấn hạn ngạch thất bại?"
     }
   },
   "announcement": {
@@ -7181,13 +6729,9 @@
       "collapseAll": "Thu gọn tất cả",
       "expandAll": "Mở rộng tất cả",
       "goAntigravity": "Đi tới Antigravity IDE",
-      "goCodex": "Đi tới Codex",
       "goDashboard": "Đi tới bảng điều khiển",
-      "goGitHubCopilot": "Đi tới GitHub Copilot",
       "goInstances": "Đi tới đa instance",
-      "goKiro": "Đi tới Kiro",
       "goSettings": "Đi tới cài đặt",
-      "goWindsurf": "Đi tới Devin",
       "openLayout": "Mở bố cục nền tảng"
     },
     "antigravity": {
@@ -7302,32 +6846,6 @@
       "title": "Đa instance (trọng tâm)"
     },
     "navTitle": "Sổ tay sử dụng",
-    "providers": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Kiểm tra bộ lọc và phạm vi mục tiêu trước khi chạy trong Codex / GitHub Copilot / Devin / Kiro."
-      },
-      "keywords": {
-        "0": "Nền tảng Codex / GitHub Copilot / Devin / Kiro",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản",
-        "4": "cài đặt",
-        "5": "khắc phục lỗi"
-      },
-      "outcomes": {
-        "0": "Hiểu Codex / GitHub Copilot / Devin / Kiro giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Codex / GitHub Copilot / Devin / Kiro để giảm lỗi thao tác.",
-        "2": "Xác nhận một lần chạy thành công trong Codex / GitHub Copilot / Devin / Kiro trước khi mở rộng."
-      },
-      "steps": {
-        "0": "Mở trang Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Codex / GitHub Copilot / Devin / Kiro.",
-        "2": "Chạy một thao tác thủ công trong Codex / GitHub Copilot / Devin / Kiro để xác minh kết quả."
-      },
-      "summary": "Mục này giải thích cách dùng Codex / GitHub Copilot / Devin / Kiro trong quy trình hàng ngày.",
-      "title": "Nền tảng Codex / GitHub Copilot / Devin / Kiro"
-    },
     "quickStart": {
       "cautions": {
         "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Bắt đầu nhanh (5 phút).",
@@ -7386,93 +6904,10 @@
     "title": "Sổ tay sử dụng"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "Mọi trạng thái",
-      "statusCompleted": "Đã xong",
-      "statusInProgress": "Đang chạy",
-      "statusFilter": "Trạng thái phiên",
-      "noMatching": "Không có phiên phù hợp",
-      "noSessions": "Chưa có phiên",
-      "untitled": "(không tiêu đề)",
-      "labels": {
-        "session": "Phiên",
-        "user": "Người dùng",
-        "dir": "Thư mục"
-      },
-      "unknownTime": "Không rõ thời gian",
-      "searchPlaceholder": "Tìm theo tiêu đề hoặc thư mục làm việc",
-      "rebind": {
-        "title": "Đổi thư mục không gian làm việc",
-        "scope": "Liên kết lại mọi phiên cục bộ của thư mục này trong phiên bản WorkBuddy đã chọn. Hãy thoát phiên bản đó trước khi áp dụng.",
-        "instance": "Phiên bản WorkBuddy",
-        "choose": "Chọn thư mục mới",
-        "apply": "Liên kết lại phiên",
-        "noSessions": "Không còn phiên cục bộ nào trong thư mục đó. Hãy làm mới danh sách rồi thử lại.",
-        "success": "Số phiên cục bộ đã liên kết lại ({{count}})"
-      }
-    },
-    "title": "Quản lý tài khoản CodeBuddy",
-    "noAccounts": "Chưa có tài khoản CodeBuddy",
-    "addAccount": "Thêm tài khoản CodeBuddy",
-    "flowNotice": {
-      "title": "Hướng dẫn quản lý tài khoản CodeBuddy (bấm để mở rộng/thu gọn)",
-      "desc": "Khi chuyển tài khoản, ứng dụng cần đọc vùng lưu xác thực cục bộ của CodeBuddy và gọi dịch vụ chứng thực hệ thống để giải mã/mã hóa lại. Dữ liệu chỉ được xử lý cục bộ.",
-      "permission": "Phạm vi quyền: đọc cơ sở dữ liệu xác thực CodeBuddy (state.vscdb), gọi khả năng chứng thực hệ thống (macOS Keychain / Windows DPAPI / Linux Secret Service) để giải mã và ghi lại.",
-      "network": "Phạm vi mạng: đăng nhập OAuth và làm mới Token cần gửi yêu cầu đến codebuddy.ai; truy vấn hạn ngạch sẽ gọi API tính phí. Không tải lên khóa hoặc thông tin xác thực cục bộ."
-    },
-    "nickname": "Biệt danh",
-    "enterprise": "Doanh nghiệp",
-    "usage": "Trạng thái sử dụng",
-    "creditsBalance": "Số dư tín dụng",
-    "usageNormal": "Bình thường",
-    "usageAbnormal": "Bất thường",
-    "usageViewDetail": "Xem chi tiết",
-    "usageDetailTitle": "Chi tiết trạng thái sử dụng",
-    "oauthWaiting": "Đang chờ hoàn tất ủy quyền...",
-    "oauthDesc": "Bấm nút bên dưới để mở trang ủy quyền CodeBuddy trong trình duyệt.",
-    "oauthDescWebview": "Bấm nút bên dưới để mở trang ủy quyền CodeBuddy trong WebView tích hợp.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Chỉ ủy quyền thông tin đăng nhập IDE",
-        "item1": "Sau khi hoàn tất OAuth trong trình duyệt, bạn có thể thêm tài khoản và dùng để chuyển IDE.",
-        "item2": "Tham số truy vấn hạn ngạch sẽ không được liên kết tự động.",
-        "item3": "Nếu cần hiển thị hạn ngạch, hãy chạy thủ công \"Truy vấn hạn ngạch\" trên thẻ tài khoản."
-      }
-    },
-    "oauthWebviewTab": "Xác thực WebView",
-    "oauthOpenWebview": "Mở trong WebView",
-    "oauthOpenWebviewIncognito": "Mở trong WebView ẩn danh",
-    "oauthOpenWebviewFailed": "Mở WebView thất bại: {{error}}",
-    "oauthOpenBrowserFallback": "Mở trong trình duyệt (dự phòng)",
-    "oauthOpenBrowserFailed": "Mở trình duyệt thất bại: {{error}}",
-    "oauthWebviewProgressHint": "Thanh bước ngang sẽ hiển thị ở đầu WebView để dễ xác định bước bị kẹt.",
-    "oauthFlow": {
-      "prepare": "Chuẩn bị liên kết ủy quyền",
-      "authorize": "Mở liên kết ủy quyền và xác nhận",
-      "bind": "Thăm dò kết quả ủy quyền và liên kết tài khoản",
-      "retryPrepare": "Tạo lại liên kết ủy quyền",
-      "retryAuthorize": "Yêu cầu lại liên kết ủy quyền",
-      "retryBind": "Thử lại thăm dò ủy quyền",
-      "error": "Lỗi quy trình: {{error}}"
-    },
-    "tokenDesc": "Dán access token của CodeBuddy:",
-    "jsonDesc": "Chọn tệp JSON chứa tài khoản CodeBuddy:",
-    "import": {
-      "localDesc": "Hỗ trợ nhập dữ liệu tài khoản từ ứng dụng CodeBuddy cục bộ hoặc từ tệp JSON.",
-      "localClient": "Nhập từ CodeBuddy cục bộ"
-    },
-    "search": "Tìm kiếm tài khoản CodeBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Làm mới hạn ngạch thất bại",
-      "sectionTitle": "Truy vấn hạn ngạch",
-      "empty": "Chưa có thông tin truy vấn hạn ngạch được liên kết",
       "packageUnknown": "Không rõ gói",
-      "quotaLabel": "Hạn ngạch còn lại",
       "updatedAt": "Lần truy vấn gần nhất: {{time}}",
-      "cycleRange": "Chu kỳ: {{start}} - {{end}}",
-      "cycleUnknown": "Chưa có thông tin chu kỳ",
       "expireAt": "Hết hạn lúc: {{time}}",
-      "expireUnknown": "Hết hạn: chưa có",
       "packageTitle": {
         "base": "Gói trải nghiệm cơ bản",
         "activity": "Gói quà tặng sự kiện",
@@ -7482,237 +6917,23 @@
     "extraCredit": {
       "title": "Gói cộng thêm"
     },
-    "oauthUrlInputPlaceholder": "Có thể nhập URL ủy quyền thủ công",
-    "oauthInvalidUrl": "Định dạng liên kết ủy quyền không đúng. Vui lòng nhập URL đầy đủ.",
-    "oauthGotoWebview": "Điều hướng WebView đã mở tới URL đã nhập",
-    "oauthGotoWebviewSuccess": "Đã yêu cầu WebView điều hướng tới URL đã nhập.",
-    "oauthGotoWebviewFailed": "Điều hướng WebView thất bại: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Nhập URL để điều hướng ngay trong WebView này",
-    "oauthWebviewInlineGo": "Đi",
-    "oauthSuccessClosePrompt": "Đã thêm tài khoản thành công. Đóng WebView này ngay bây giờ?\nChọn \"Đóng WebView\" để đóng ngay hoặc \"Để sau\" để giữ nguyên cửa sổ.",
-    "oauthSuccessCloseTitle": "Đã thêm tài khoản",
-    "oauthSuccessCloseNowLabel": "Đóng WebView",
-    "oauthSuccessCloseLaterLabel": "Để sau",
-    "oauthSuccessCloseNowStatus": "✅ Đã thêm tài khoản. Đang đóng cửa sổ...",
-    "oauthSuccessCloseLaterStatus": "✅ Đã thêm tài khoản. WebView này sẽ vẫn mở.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Chuẩn bị liên kết ủy quyền",
-        "authorize": "2 Mở liên kết ủy quyền và xác nhận",
-        "bind": "3 Thăm dò kết quả ủy quyền và liên kết tài khoản",
-        "complete": "5 Hoàn tất (đóng thủ công)"
-      },
-      "status": {
-        "loginConfirm": "Vui lòng hoàn tất đăng nhập và ủy quyền trên trang này."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "Qoder IDE chưa khởi tạo xong. Hãy mở hồ sơ bằng tài khoản hệ thống hiện tại, thoát IDE rồi thử lại. Thư mục: {{detail}}",
-      "storageUnavailable": "Không truy cập được thông tin đăng nhập Qoder IDE. Hãy chạy cả hai ứng dụng bằng cùng một tài khoản hệ thống. {{detail}}",
-      "profileConflict": "Cấu hình khởi chạy trỏ đến hồ sơ khác. Thư mục thực tế: {{detail}}",
-      "dataRootUnavailable": "Không tìm thấy thư mục hồ sơ Qoder IDE.",
-      "busy": "Một thao tác Qoder khác đang chạy. Vui lòng thử lại sau.",
-      "reauthRequired": "Phiên đăng nhập Qoder đã hết hạn. Hãy cấp quyền lại hoặc đăng nhập trong IDE rồi nhập lại tài khoản.",
-      "apiUnauthorized": "Dịch vụ Qoder không cấp quyền cho yêu cầu này.",
-      "renewalFailed": "Không thể gia hạn thông tin đăng nhập Qoder. Vui lòng thử lại sau.",
-      "sessionChanged": "Phiên Qoder đã thay đổi. Hãy tải lại danh sách tài khoản và thử lại.",
-      "endpointUnavailable": "Không xác minh được địa chỉ dịch vụ Qoder. Kiểm tra đăng nhập và cài đặt tổ chức trong IDE.",
-      "switchLaunchFailed": "Đã ghi tài khoản nhưng không khởi động được Qoder IDE. {{detail}}",
-      "refreshCount": "Đã làm mới {{count}} trên {{total}} tài khoản.",
-      "launchUnconfirmed": "Không xác nhận được Qoder IDE đã khởi chạy.",
-      "workerFailed": "Tác vụ nền Qoder thất bại. {{detail}}",
-      "oauthUrlEmpty": "URL ủy quyền Qoder OAuth đang trống.",
-      "qoderCnPathMissing": "Không tìm thấy Qoder CN Desktop. Hãy đặt đường dẫn khởi chạy trong Cài đặt hoặc cài đặt ứng dụng rồi thử lại.",
-      "platformMismatch": "Tài khoản này thuộc bản dựng của khu vực khác và không thể ghi vào ứng dụng hiện tại.",
-      "cnRelaunchFailed": "Đã chuyển tài khoản nhưng không khởi động được ứng dụng Qoder CN. {{detail}}",
-      "cnDesktopUnsupported": "Dùng CLI để chuyển tài khoản Qoder CN trên hệ thống này.",
-      "clientInvalid": "Loại ứng dụng không hợp lệ. Hãy chọn lại mục tiêu chuyển đổi.",
-      "nativeTokenMissing": "Tài khoản này thiếu thông tin đăng nhập có thể ghi. Hãy cấp quyền lại hoặc nhập lại.",
-      "nativeWriteVerifyFailed": "Xác minh thông tin đăng nhập sau khi ghi thất bại và đã thử khôi phục trạng thái ban đầu. Hãy đóng ứng dụng rồi thử lại.",
-      "nativeKeyUnreadable": "Không đọc được khóa thông tin đăng nhập cục bộ. Hãy đảm bảo Cockpit và Qoder chạy dưới cùng một tài khoản hệ thống.",
-      "nativeImportInvalid": "Thông tin đăng nhập đã nhập không có thông tin tài khoản nên không thể xác định tài khoản.",
-      "nativeImportFailed": "Nhập thông tin đăng nhập Qoder cục bộ thất bại. Hãy đăng nhập trong ứng dụng trước rồi thử lại.",
-      "nativeProcessProbeFailed": "Không phát hiện được trạng thái tiến trình Qoder. Hãy thử lại sau.",
-      "regionUnsupported": "Không xác định được bản dựng khu vực của tài khoản. Hãy cấp quyền lại.",
-      "clientRunning": "Hãy đóng {{client}} trước khi chuyển tài khoản."
-    },
-    "title": "Quản lý tài khoản Qoder",
-    "comingSoon": {
-      "title": "Đa Phiên Bản Sắp Ra Mắt",
-      "desc": "Chạy nhiều phiên bản Qoder.app với các tài khoản khác nhau cùng lúc."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Đa phiên bản Qoder chỉ được hỗ trợ trên macOS, Windows và Linux."
-      }
-    },
-    "oauth": {
-      "hint": "Hãy hoàn tất đăng nhập trên trang trình duyệt đã mở: nếu trang đăng nhập không tự động mở, hãy nhấp vào \"Sao chép liên kết đăng nhập\", sao chép liên kết rồi dán vào trình duyệt để hoàn tất đăng nhập.",
-      "copyLoginUrl": "Sao chép liên kết đăng nhập"
-    },
     "usageOverview": {
-      "enterpriseManaged": "Tổ chức quản lý",
-      "title": "Tổng quan sử dụng",
-      "viewDetails": "Xem chi tiết",
       "includedCredits": "Credits trong gói",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "Nâng cấp gói để tăng hạn mức hàng tháng",
-      "upgradeAction": "Nâng cấp"
-    },
-    "flowNotice": {
-      "title": "Hướng dẫn tài khoản Qoder (bấm để mở rộng hoặc thu gọn)",
-      "desc": "Hỗ trợ đăng nhập OAuth chính thức, nhập tài khoản từ máy hoặc tệp JSON, chuyển tài khoản, gắn nhiều phiên ứng dụng và xem hạn mức. Quy trình đăng nhập dùng đúng dữ liệu lưu trữ của ứng dụng Qoder.",
-      "permission": "Cockpit đọc bộ nhớ đệm đăng nhập, gói, mức sử dụng và mã thiết bị của Qoder IDE. Khi chuyển tài khoản, dữ liệu được ghi vào hồ sơ đã chọn với cơ chế bảo vệ của hệ điều hành.",
-      "network": "Trình duyệt dùng trang đăng nhập Qoder để cấp quyền. Cockpit gửi tham số cấp quyền, mã thiết bị phù hợp và mã thông báo tới dịch vụ Qoder của phiên để kiểm tra đăng nhập, gia hạn và tra cứu mức sử dụng."
-    },
-    "addModal": {
-      "title": "Thêm tài khoản Qoder"
-    },
-    "import": {
-      "localDesc": "Đọc trạng thái đăng nhập hiện tại từ ứng dụng Qoder cục bộ, bao gồm thông tin người dùng, gói và mức sử dụng tín dụng.",
-      "localFailed": "Nhập cục bộ thất bại: {{error}}",
-      "localSuccess": "Đã nhập tài khoản từ Qoder cục bộ."
-    },
-    "empty": {
-      "desc": "Nhấp vào \"Thêm tài khoản\" để sử dụng đăng nhập xác thực, nhập cục bộ hoặc nhập JSON."
-    },
-    "region": {
-      "cn": "Qoder CN · Trung Quốc",
-      "global": "Qoder · Quốc tế"
-    },
-    "clientTarget": {
-      "importSource": "Nguồn nhập cục bộ",
-      "initializeHint": "Mở ứng dụng đã chọn, hoàn tất thiết lập rồi thử lại.",
-      "label": "Đích chuyển đổi / nhập cục bộ",
-      "ariaLabel": "Ứng dụng khách Qoder",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "Đã chuyển tài khoản. Hãy mở lại ứng dụng khách đích.",
-      "windowsOnly": " (chỉ Windows)",
-      "desktopSwitchSuccess": "Đã chuyển tài khoản. {{client}} đã được khởi động lại.",
-      "relaunchFailed": "Đã chuyển tài khoản nhưng không thể tự động khởi chạy {{client}}. Hãy mở thủ công."
-    },
-    "cn": {
-      "nativeOnly": "Chọn Desktop hoặc CLI cho tài khoản Qoder CN.",
-      "ideUnavailable": "Chọn Desktop hoặc CLI cho tài khoản Qoder CN. Bộ chuyển đổi IDE tại đây chỉ dành cho phiên bản quốc tế.",
-      "instancesUnsupported": "Qoder CN Desktop và CLI hỗ trợ chuyển tài khoản cho ứng dụng khách mặc định. Chưa hỗ trợ chạy nhiều phiên bản ứng dụng.",
-      "flowNoticeDesc": "Hỗ trợ đăng nhập chính thức, nhập cục bộ từ ứng dụng máy tính hoặc CLI, nhập JSON và kiểm tra hạn mức. Bạn có thể chỉ chuyển tài khoản hoặc mở luôn ứng dụng đã chọn.",
-      "flowNoticePermission": "Tính năng nhập cục bộ đọc phiên đăng nhập của ứng dụng máy tính hoặc CLI. Thao tác chuyển tài khoản chỉ cập nhật phiên đăng nhập cục bộ của ứng dụng Qoder CN đã chọn.",
-      "flowNoticeNetwork": "Phạm vi mạng: đăng nhập chính thức kết nối với dịch vụ Qoder CN để hoàn tất callback; truy vấn hạn mức lấy dữ liệu sử dụng qua API Qoder CN. Khóa và thông tin đăng nhập cục bộ không bao giờ được tải lên.",
-      "flowNoticeTitle": "Hướng dẫn tài khoản Qoder CN (bấm để mở rộng hoặc thu gọn)",
-      "oauthHint": "Nhấp vào nút bên dưới để hoàn tất ủy quyền OAuth tài khoản Qoder CN trong trình duyệt.",
-      "importJsonHint": "Nhập file Qoder CN JSON được xuất từ công cụ này.",
-      "importLocalDesc": "Đọc trạng thái đăng nhập hiện tại từ ứng dụng Qoder CN cục bộ, bao gồm thông tin người dùng, gói và mức sử dụng tín dụng.",
-      "importLocalSuccess": "Đã nhập tài khoản từ Qoder CN cục bộ."
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "Quản lý tài khoản Trae",
-    "empty": {
-      "description": "Bấm Thêm tài khoản để bắt đầu, hoặc nhập tài khoản từ dữ liệu Trae trên máy hay tệp JSON.",
-      "descriptionWithPlatform": "Nhấp \"Thêm tài khoản\" để quản lý tài khoản {{platform}}, hoặc nhập dữ liệu {{platform}} cục bộ hay tệp JSON."
-    },
-    "addModal": {
-      "title": "Thêm tài khoản Trae",
-      "titleWithPlatform": "Thêm tài khoản {{platform}}"
-    },
-    "oauth": {
-      "desc": "Bấm nút bên dưới và hoàn tất cấp quyền OAuth của Trae trong trình duyệt.",
-      "descWithPlatform": "Nhấp nút bên dưới và hoàn tất ủy quyền OAuth của {{platform}} trong trình duyệt."
-    },
-    "import": {
-      "localDesc": "Nhập tài khoản đang đăng nhập, thông tin gói và dữ liệu hạn mức đã lưu từ thư mục cấu hình Trae trên máy.",
-      "jsonTab": "Tep JSON",
-      "localDescWithPlatform": "Nhập tài khoản đang đăng nhập, thông tin gói và dữ liệu hạn mức đã lưu cache từ thư mục cấu hình {{platform}} cục bộ."
-    },
     "quota": {
       "usedOfTotal": "Đã dùng $ {{used}} / $ {{total}}",
-      "usageUnknown": "Mức dùng: chưa rõ",
-      "resetAt": "Đặt lại: {{date}}",
-      "resetUnknown": "Chưa rõ thời gian đặt lại",
-      "statusUnknown": "Trạng thái: chưa rõ",
-      "statusNormal": "Trạng thái: bình thường",
-      "statusSynced": "Trạng thái: đã đồng bộ",
-      "statusSyncedPending": "Trạng thái: đã đồng bộ, còn lại chưa xác nhận",
-      "fastAvailable": "Nhanh còn {{times}}",
-      "fastTimes": "{{count}} lần",
-      "fastUnlimited": "Không giới hạn",
-      "fastPerMonth": "Nhanh/tháng: {{count}}",
-      "fastChannelPerMonth": "Lượt nhanh: {{count}}/tháng",
-      "fastChannelStatus": "Kênh nhanh: {{status}}",
-      "freeRemainingUnknown": "Gói miễn phí còn: chưa rõ",
-      "timesRemainingUnknown": "Còn lại: --",
-      "soloParallel": "Gói: Solo ×{{count}}",
-      "statusExhaustedFree": "Đã hết hạn mức. Có thể nâng cấp gói để tiếp tục.",
-      "statusExhaustedPro": "Đã hết hạn mức. Có thể nâng cấp gói hoặc bật thanh toán theo mức dùng.",
-      "bonusUsed": "Thưởng thêm: +{{amount}}",
-      "bonusIncluded": "Thưởng thêm: đã bao gồm",
-      "bonusEmpty": "Thưởng thêm: chưa rõ",
-      "packageConsuming": "Gói mức dùng: đang sử dụng",
-      "packageAvailable": "Gói mức dùng: khả dụng",
-      "packageEmpty": "Gói mức dùng: chưa rõ",
-      "payAsYouGoConsuming": "Thanh toán theo mức dùng: đang sử dụng",
-      "payAsYouGoEnabled": "Thanh toán theo mức dùng: đã bật",
-      "payAsYouGoEmpty": "Thanh toán theo mức dùng: chưa rõ",
-      "payAsYouGoLabel": "Thanh toán theo mức dùng",
-      "creditsMember": "Tín dụng thành viên",
-      "creditsBonus": "Tín dụng thưởng"
-    },
-    "flowNotice": {
-      "title": "Hướng dẫn tài khoản Trae (bấm để mở rộng hoặc thu gọn)",
-      "desc": "Hỗ trợ đăng nhập OAuth chính thức, nhập từ máy hoặc tệp JSON và chuyển tài khoản. Dữ liệu chuyển tài khoản được ghi theo quy tắc lưu trữ của ứng dụng Trae.",
-      "permission": "Ứng dụng đọc và ghi các trường đăng nhập trong storage.json của Trae để nhập tài khoản, chuyển tài khoản và hiển thị gói. Dữ liệu được xử lý trên máy của bạn.",
-      "network": "Đăng nhập OAuth, gia hạn mã truy cập và tra cứu gói dùng API chính thức của Trae. Tệp tài khoản và nội dung lưu trên máy không được tải lên dịch vụ bên thứ ba.",
-      "titleWithPlatform": "Hướng dẫn tài khoản {{platform}} (nhấp để mở/thu gọn)",
-      "descWithPlatform": "Hỗ trợ OAuth chính thức của {{platform}}, nhập cục bộ, nhập JSON và chuyển tài khoản bằng ghi cục bộ. Việc chuyển tài khoản ghi lại theo quy tắc lưu trữ thực tế của client {{platform}}.",
-      "permissionWithPlatform": "Phạm vi quyền: đọc và ghi các trường đăng nhập trong storage.json cục bộ của {{platform}} để nhập tài khoản, ghi chuyển tài khoản và hiển thị gói. Tất cả dữ liệu chỉ được xử lý trên máy.",
-      "networkGlobal": "Phạm vi mạng: đăng nhập OAuth, làm mới token và truy vấn gói của {{platform}} gọi API chính thức trae.ai / traeapi.us. Không tải tệp tài khoản cục bộ hoặc nội dung lưu trữ thô lên dịch vụ bên thứ ba.",
-      "networkCn": "Phạm vi mạng: đăng nhập OAuth, làm mới token và truy vấn gói của {{platform}} gọi API chính thức trae.cn / trae.com.cn. Không tải tệp tài khoản cục bộ hoặc nội dung lưu trữ thô lên dịch vụ bên thứ ba."
-    },
-    "token": {
-      "jsonOnlyDesc": "Dán JSON tài khoản Trae CN đầy đủ. Không hỗ trợ token thô.",
-      "jsonOnlyPlaceholder": "JSON Trae CN đầy đủ..."
-    },
-    "checkin": {
-      "modalTitle": "Điểm danh hàng ngày",
-      "durationMs": "{{ms}} ms",
-      "durationSeconds": "{{seconds}} giây",
-      "durationTitle": "Tổng thời gian check-in",
-      "logSuccess": "Thành công ({{done}}/{{total}})",
-      "logPartial": "Một phần ({{done}}/{{total}})",
-      "logIncomplete": "Chưa hoàn tất",
-      "detailSuccess": "Check-in thành công",
-      "detailAlreadyClaimed": "Đã nhận hôm nay",
-      "detailError": "Lỗi check-in"
+      "payAsYouGoLabel": "Thanh toán theo mức dùng"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "Khởi chạy {{app}}",
-    "launchDesktop": "Khởi chạy ứng dụng máy tính",
-    "recheck": "Kiểm tra lại",
-    "checking": "Đang tìm CodeBuddy CLI…",
-    "rememberDirectory": "Thư mục làm việc gần nhất được lưu cho tài khoản này.",
-    "installGuide": "Hướng dẫn cài đặt chính thức",
-    "launch": "Chạy CLI",
-    "terminalOpened": "Đã gửi lệnh. Xem đầu ra của CLI trong cửa sổ dòng lệnh.",
-    "account": "Tài khoản",
-    "selectAccount": "Chọn tài khoản",
-    "chooseDirectory": "Chọn thư mục",
-    "homeDirectory": "Thư mục chính",
-    "instances": "Phiên bản CLI",
-    "newInstance": "Phiên bản mới",
-    "editInstance": "Sửa phiên bản",
-    "noInstances": "Chưa có phiên bản đã lưu.",
-    "removeConfirmation": "Xóa phiên bản này? Cấu hình và lịch sử CLI vẫn được giữ trên đĩa.",
     "errors": {
       "cliCheckFailed": "Không thể kiểm tra xem có CodeBuddy CLI hay không.",
       "accountMissing": "Không tìm thấy tài khoản đã lưu.",
@@ -7728,154 +6949,18 @@
       "terminalUnsupported": "Chọn một ứng dụng dòng lệnh được hỗ trợ trong Cài đặt chung. Trên macOS, dùng Terminal, iTerm2 hoặc Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "Quản lý tài khoản CodeBuddy CN",
-    "noAccounts": "Chưa có tài khoản CodeBuddy CN",
-    "addAccount": "Thêm tài khoản CodeBuddy CN",
-    "search": "Tìm kiếm tài khoản CodeBuddy CN...",
-    "oauthDesc": "Bấm nút bên dưới để mở trang ủy quyền CodeBuddy CN trong trình duyệt.",
-    "tokenDesc": "Dán access token của CodeBuddy CN:",
-    "flowNotice": {
-      "title": "Hướng dẫn quản lý tài khoản CodeBuddy CN (bấm để mở rộng/thu gọn)",
-      "desc": "Khi chuyển tài khoản, ứng dụng cần đọc vùng lưu xác thực cục bộ của CodeBuddy CN và gọi dịch vụ chứng thực hệ thống để giải mã/mã hóa lại. Dữ liệu chỉ được xử lý cục bộ.",
-      "permission": "Phạm vi quyền: đọc cơ sở dữ liệu xác thực CodeBuddy CN (state.vscdb), gọi khả năng chứng thực hệ thống (macOS Keychain / Windows DPAPI / Linux Secret Service) để giải mã và ghi lại.",
-      "network": "Phạm vi mạng: đăng nhập OAuth và làm mới Token cần gửi yêu cầu đến codebuddy.cn / copilot.tencent.com; truy vấn hạn ngạch sẽ gọi API tính phí. Không tải lên khóa hoặc thông tin xác thực cục bộ."
-    },
-    "import": {
-      "localDesc": "Hỗ trợ nhập dữ liệu tài khoản từ ứng dụng CodeBuddy CN cục bộ hoặc từ tệp JSON.",
-      "localClient": "Nhập từ CodeBuddy CN cục bộ"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Phiên bản đa phiên bản CodeBuddy CN chỉ được hỗ trợ trên macOS, Windows và Linux."
-      }
-    },
-    "syncFailed": "Đồng bộ thất bại: {{error}}",
-    "syncSuccess": "Đã đồng bộ {{count}} tài khoản với WorkBuddy",
-    "syncToWorkbuddy": "Đồng bộ tới WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "Tìm tài khoản WorkBuddy AI",
-    "noAccounts": "Chưa có tài khoản WorkBuddy AI",
-    "addAccount": "Thêm tài khoản WorkBuddy AI",
-    "oauthDesc": "Mở trang đăng nhập WorkBuddy AI trong trình duyệt.",
-    "tokenDesc": "Dán mã truy cập WorkBuddy AI hoặc JSON đã xuất.",
-    "importDesc": "Nhập từ ứng dụng trên máy hoặc tệp JSON.",
-    "importClient": "Nhập từ WorkBuddy AI",
-    "flowNotice": {
-      "title": "Giới thiệu về tài khoản WorkBuddy AI",
-      "desc": "Khi đổi tài khoản, tệp đăng nhập trên máy được cập nhật và ứng dụng quốc tế được mở.",
-      "permission": "Việc nhập và đổi tài khoản dùng tệp đăng nhập của bản quốc tế. Ứng dụng chính thức xử lý các trường đã mã hóa.",
-      "network": "Xác thực, làm mới mã và kiểm tra điểm đều kết nối tới WorkBuddy AI. Tệp đăng nhập và dữ liệu mã hóa được giữ trên thiết bị."
-    },
-    "oauthFeature": {
-      "title": "Đăng nhập WorkBuddy AI",
-      "signIn": "Đăng nhập WorkBuddy AI trong trình duyệt.",
-      "switch": "Sau khi cấp quyền, hãy đổi tài khoản bản quốc tế từ danh sách.",
-      "credits": "Xem điểm còn lại trên thẻ tài khoản."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "Đường dẫn này trỏ đến môi trường chạy Node ({{path}}). Hãy chọn WorkBuddy.exe.",
       "keyProcessFailed": "Không đọc được khóa chính thức của WorkBuddy. Dữ liệu đăng nhập được giữ nguyên. Hãy kiểm tra đường dẫn ứng dụng ({{path}}) trong Cài đặt, sau đó kiểm tra bản cập nhật."
     },
-    "desktopEdition": "WorkBuddy (bản Trung Quốc)",
     "credits": {
-      "planBase": "Điểm cơ bản của gói",
-      "planBonus": "Điểm tặng kèm gói",
-      "benefit": "Điểm thưởng nền tảng",
-      "addon": "Điểm đã mua",
-      "total": "Tổng điểm còn lại",
-      "details": "Chi tiết điểm",
-      "usedOf": "Đã dùng {{used}}/{{total}}",
-      "remainingPercent": "Còn {{percent}}%",
-      "nearestExpiry": "Hết hạn gần nhất {{time}}",
-      "nextRefresh": "Lần làm mới tiếp theo {{time}}",
-      "expiring": "Có điểm sắp hết hạn",
-      "valid": "Còn hạn",
-      "expired": "Hết hạn",
-      "expiresAt": "Hết hạn lúc {{time}}",
-      "expiryHours": "Hết hạn trong 24 giờ",
-      "expiryDays": "Hết hạn trong 3 ngày",
-      "empty": "Không có dữ liệu",
-      "loadFailed": "Không tải được ({{error}})",
-      "overview": "Tổng quan",
-      "remaining": "Còn {{amount}}",
-      "loadMore": "Tải thêm",
-      "usage": "Chi tiết tiêu hao",
-      "requestAndTime": "Yêu cầu và thời gian",
-      "creditUsed": "Điểm đã dùng",
-      "model": "Mô hình",
-      "recentUsage": "5 mục gần nhất",
-      "viewMore": "Xem thêm",
-      "expiringHintTitle": "Xem chi tiết tín dụng sắp hết hạn",
-      "expiringSoon": "{{amount}} trong 24 giờ",
-      "expiringSoonTitle": "Tín dụng hết hạn trong 24 giờ",
-      "expiringSoonSummary": "Tổng {{amount}} · {{packageCount}} gói"
+      "total": "Tổng điểm còn lại"
     },
-    "title": "Quản lý tài khoản WorkBuddy",
-    "noAccounts": "Chưa có tài khoản WorkBuddy",
-    "addAccount": "Thêm tài khoản WorkBuddy",
-    "flowNotice": {
-      "title": "Hướng dẫn quản lý tài khoản WorkBuddy (bấm để mở rộng/thu gọn)",
-      "desc": "Khi chuyển tài khoản, ứng dụng ghi tệp đăng nhập cục bộ theo bố cục mới nhất của ứng dụng WorkBuddy chính thức; nhập cục bộ đọc cùng tệp đó. Dữ liệu chỉ được xử lý cục bộ.",
-      "permission": "Phạm vi quyền: đọc và ghi tệp đăng nhập WorkBuddy (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) để nhập cục bộ và chuyển tài khoản; state.vscdb cũ không còn được đọc hoặc sửa đổi.",
-      "network": "Đăng nhập OAuth và làm mới mã thông báo cần kết nối với WorkBuddy. Số dư và chi tiết điểm được truy vấn từ dịch vụ thanh toán bằng mã thông báo của tài khoản. Tệp đăng nhập và khóa hệ thống được giữ trên thiết bị. Thử mô hình còn gửi mô hình đã chọn và tin nhắn thử đến dịch vụ hội thoại WorkBuddy cùng điểm cuối phiên, rồi đọc phản hồi."
-    },
-    "nickname": "Biệt danh",
-    "enterprise": "Doanh nghiệp",
-    "usage": "Trạng thái sử dụng",
-    "creditsBalance": "Số dư tín dụng",
-    "usageNormal": "Bình thường",
-    "usageAbnormal": "Bất thường",
-    "usageViewDetail": "Xem chi tiết",
-    "usageDetailTitle": "Chi tiết trạng thái sử dụng",
-    "oauthWaiting": "Đang chờ hoàn tất ủy quyền...",
-    "oauthDesc": "Bấm nút bên dưới để mở trang ủy quyền WorkBuddy trong trình duyệt.",
-    "oauthDescWebview": "Bấm nút bên dưới để mở trang ủy quyền WorkBuddy trong WebView tích hợp.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Chỉ ủy quyền thông tin đăng nhập IDE",
-        "item1": "Sau khi hoàn tất OAuth trong trình duyệt, bạn có thể thêm tài khoản và dùng để chuyển IDE.",
-        "item2": "Số dư điểm được truy vấn tự động sau khi cấp quyền.",
-        "item3": "Thẻ tài khoản hiển thị tổng quan điểm. Mở chi tiết để xem từng khoản điểm và ngày hết hạn."
-      }
-    },
-    "oauthWebviewTab": "Xác thực WebView",
-    "oauthOpenWebview": "Mở trong WebView",
-    "oauthOpenWebviewIncognito": "Mở trong WebView ẩn danh",
-    "oauthOpenWebviewFailed": "Mở WebView thất bại: {{error}}",
-    "oauthOpenBrowserFallback": "Mở trong trình duyệt (dự phòng)",
-    "oauthOpenBrowserFailed": "Mở trình duyệt thất bại: {{error}}",
-    "oauthWebviewProgressHint": "Thanh bước ngang sẽ hiển thị ở đầu WebView để dễ xác định bước bị kẹt.",
-    "oauthFlow": {
-      "prepare": "Chuẩn bị liên kết ủy quyền",
-      "authorize": "Mở liên kết ủy quyền và xác nhận",
-      "bind": "Thăm dò kết quả ủy quyền và liên kết tài khoản",
-      "retryPrepare": "Tạo lại liên kết ủy quyền",
-      "retryAuthorize": "Yêu cầu lại liên kết ủy quyền",
-      "retryBind": "Thử lại thăm dò ủy quyền",
-      "error": "Lỗi quy trình: {{error}}"
-    },
-    "tokenDesc": "Dán access token của WorkBuddy:",
-    "jsonDesc": "Chọn tệp JSON chứa tài khoản WorkBuddy:",
-    "import": {
-      "localDesc": "Hỗ trợ nhập dữ liệu tài khoản từ ứng dụng WorkBuddy cục bộ hoặc từ tệp JSON.",
-      "localClient": "Nhập từ WorkBuddy cục bộ"
-    },
-    "search": "Tìm kiếm tài khoản WorkBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Làm mới hạn ngạch thất bại",
-      "sectionTitle": "Truy vấn hạn ngạch",
-      "empty": "Chưa có thông tin truy vấn hạn ngạch được liên kết",
       "packageUnknown": "Không rõ gói",
-      "quotaLabel": "Hạn ngạch còn lại",
       "updatedAt": "Lần truy vấn gần nhất: {{time}}",
-      "cycleRange": "Chu kỳ: {{start}} - {{end}}",
-      "cycleUnknown": "Chưa có thông tin chu kỳ",
       "expireAt": "Hết hạn lúc: {{time}}",
-      "expireUnknown": "Hết hạn: chưa có",
       "packageTitle": {
         "base": "Gói trải nghiệm cơ bản",
         "activity": "Gói quà tặng sự kiện"
@@ -7884,154 +6969,11 @@
     "extraCredit": {
       "title": "Gói cộng thêm"
     },
-    "oauthUrlInputPlaceholder": "Có thể nhập URL ủy quyền thủ công",
-    "oauthInvalidUrl": "Định dạng liên kết ủy quyền không đúng. Vui lòng nhập URL đầy đủ.",
-    "oauthGotoWebview": "Điều hướng WebView đã mở tới URL đã nhập",
-    "oauthGotoWebviewSuccess": "Đã yêu cầu WebView điều hướng tới URL đã nhập.",
-    "oauthGotoWebviewFailed": "Điều hướng WebView thất bại: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Nhập URL để điều hướng ngay trong WebView này",
-    "oauthWebviewInlineGo": "Đi",
-    "oauthSuccessClosePrompt": "Đã thêm tài khoản thành công. Đóng WebView này ngay bây giờ?\nChọn \"Đóng WebView\" để đóng ngay hoặc \"Để sau\" để giữ nguyên cửa sổ.",
-    "oauthSuccessCloseTitle": "Đã thêm tài khoản",
-    "oauthSuccessCloseNowLabel": "Đóng WebView",
-    "oauthSuccessCloseLaterLabel": "Để sau",
-    "oauthSuccessCloseNowStatus": "✅ Đã thêm tài khoản. Đang đóng cửa sổ...",
-    "oauthSuccessCloseLaterStatus": "✅ Đã thêm tài khoản. WebView này sẽ vẫn mở.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Chuẩn bị liên kết ủy quyền",
-        "authorize": "2 Mở liên kết ủy quyền và xác nhận",
-        "bind": "3 Thăm dò kết quả ủy quyền và liên kết tài khoản",
-        "complete": "5 Hoàn tất (đóng thủ công)"
-      },
-      "status": {
-        "loginConfirm": "Vui lòng hoàn tất đăng nhập và ủy quyền trên trang này."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Phiên bản đa phiên bản WorkBuddy chỉ được hỗ trợ trên macOS, Windows và Linux."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
-    "checkin": {
-      "title": "Điểm danh hằng ngày",
-      "modalTitle": "Điểm danh hằng ngày",
-      "status": "Trạng thái điểm danh",
-      "checkedIn": "Đã điểm danh",
-      "notCheckedIn": "Chưa điểm danh",
-      "button": "Điểm danh",
-      "button.loading": "Đang điểm danh...",
-      "done": "Hoàn tất",
-      "success": "Điểm danh thành công! Chuỗi {{days}} ngày",
-      "failure": "Điểm danh thất bại: {{message}}",
-      "failure.network": "Lỗi mạng, vui lòng thử lại sau",
-      "lastCheckin": "Lần điểm danh gần nhất: {{time}}",
-      "streak": "Chuỗi {{days}} ngày",
-      "reward": "Phần thưởng: {{reward}}",
-      "refreshStatus": "Làm mới",
-      "checkAll": "Điểm danh tất cả",
-      "noAccounts": "Không có tài khoản",
-      "querying": "Đang tải...",
-      "streakDays": "{{days}} ngày",
-      "streakRewardCountdown": "Còn {{days}} ngày nữa để nhận thưởng bonus",
-      "streakRewardToday": "Hôm nay có thể nhận thưởng bonus!",
-      "recentDates": "Gần đây: ",
-      "claimed": "Đã nhận",
-      "queryFailed": "Truy vấn thất bại",
-      "retry": "Thử lại",
-      "inactive": "Không khả dụng",
-      "inactiveHint": "Check-in không hoạt động với tài khoản này",
-      "autoCheckinSettings": "Cài đặt điểm danh tự động",
-      "autoCheckinLabel": "Điểm danh tự động",
-      "autoCheckinOff": "Điểm danh tự động tắt",
-      "autoCheckinEnabledHint": "Điểm danh tự động bật: Điểm danh ngẫu nhiên từ {{start}} đến {{end}}",
-      "autoCheckinDisabledHint": "Điểm danh tự động tắt",
-      "enableAutoCheckin": "Bật điểm danh tự động",
-      "enableAutoCheckinDesc": "Tự động điểm danh ngẫu nhiên mỗi ngày trong khoảng thời gian quy định",
-      "randomTimeRange": "Khoảng thời gian điểm danh ngẫu nhiên",
-      "startTime": "Thời gian bắt đầu",
-      "endTime": "Thời gian kết thúc",
-      "timeRangeHint": "Tự động chọn một thời điểm ngẫu nhiên mỗi ngày trong khoảng này để điểm danh chạy ngầm.",
-      "errors": "Lỗi",
-      "totalCredits": "{{credits}} điểm",
-      "timeRangeError": "Thời gian bắt đầu không thể sau thời gian kết thúc"
-    },
-    "modelProbe": {
-      "results": "Kết quả kiểm tra",
-      "reply": "Phản hồi của mô hình",
-      "backToSetup": "Quay lại cấu hình",
-      "catalogUnavailable": "Không thể tải danh sách mô hình.",
-      "scopeAll": "Tất cả ({{count}})",
-      "scopeSelected": "Đã chọn ({{count}})",
-      "scopeCurrent": "Tài khoản hiện tại",
-      "title": "Thử mô hình",
-      "hint": "Gửi tin nhắn ngắn và đọc phản hồi. Thao tác dùng một ít hạn mức. Cuộc trò chuyện thử sẽ được xóa mặc định.",
-      "account": "Tài khoản",
-      "model": "Mô hình",
-      "catalog": "Chọn mô hình",
-      "modelPlaceholder": "Nhập ID mô hình",
-      "catalog_loading": "Đang tải mô hình…",
-      "catalog_loaded": "Chọn mô hình hoặc nhập ID.",
-      "catalog_error": "Không tải được mô hình. Nhập ID để thử lại.",
-      "keep": "Giữ cuộc trò chuyện thử",
-      "run": "Bắt đầu thử",
-      "running": "Đang thử…",
-      "failed": "Thử thất bại",
-      "status_available": "Khả dụng",
-      "status_rate_limited": "Bị giới hạn",
-      "status_error": "Yêu cầu thất bại",
-      "status_unknown": "Chưa xác nhận",
-      "deleted": "Đã xóa cuộc trò chuyện thử",
-      "retained": "Đã giữ cuộc trò chuyện thử",
-      "cleanupFailed": "Không xóa được cuộc trò chuyện. Bạn có thể xóa thủ công sau.",
-      "protocolFailure": "Chưa xác minh xong giao thức. Hãy thử lại hoặc kiểm tra quyền tài khoản.",
-      "open": "Thử mô hình"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} khả dụng trở lại lúc {{time}}",
-      "until": "{{model}} bị giới hạn ở lần thử trước, đặt lại {{time}}",
-      "unavailable": "{{model}} bị giới hạn ở lần thử trước",
-      "failed": "Lần thử trước của {{model}} thất bại",
-      "logUntil": "{{model}} bị giới hạn trong nhật ký client, đặt lại {{time}}",
-      "logUnknownUntil": "Phát hiện giới hạn tốc độ trong nhật ký client, đặt lại {{time}}",
-      "logHits": "Khớp {{count}} lần trong nhật ký"
-    },
-    "exposeToCodex": {
-      "title": "Kết nối qua cổng Native Rust mà không sao chép token WorkBuddy",
-      "textOnlyTitle": "Chế độ Native ACP cũ chỉ hỗ trợ văn bản thuần. Để đọc, ghi tệp và chạy lệnh, hãy dùng cầu nối công cụ Codex.",
-      "textOnlyAction": "Kết nối Codex (chỉ văn bản)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "Key này do cầu nối công cụ gốc của WorkBuddy quản lý. Để thay đổi, hãy thu hồi cấu hình này rồi tạo cấu hình mới.",
-      "nativeRequired": "Trước tiên, hãy tạo và bật dịch vụ Native Rust trên trang dịch vụ API. Chế độ sẽ không tự động thay đổi.",
-      "enterpriseUnsupported": "Phiên bản đầu tiên chưa bảo đảm ràng buộc chính xác với bên thuê doanh nghiệp; chỉ hỗ trợ tài khoản WorkBuddy cá nhân.",
-      "revokedFilesPreserved": "Key chuyên dụng đã được thu hồi. Các tệp cấu hình đã bị sửa đổi hoặc không thể dọn dẹp an toàn, nên toàn bộ tệp đã sửa và dữ liệu phiên đều được giữ lại. Bạn có thể kiểm tra tệp rồi thử khôi phục lại.",
-      "notOwned": "Bằng chứng sở hữu cấu hình không khớp với Key chuyên dụng. Không có Key nào bị thay đổi. Hãy kiểm tra dấu xác nhận quyền sở hữu trong thư mục cấu hình.",
-      "profileChanged": "Cấu hình độc lập này đã bị sửa đổi. Chương trình sẽ không ghi đè thay đổi của bạn.",
-      "selectionChanged": "Mô hình hoặc mức suy luận không còn khả dụng. Hãy tải lại danh mục và chọn lại.",
-      "sourceUnavailable": "Tài khoản nguồn WorkBuddy này không khả dụng. Hãy kiểm tra trạng thái đăng nhập. Hệ thống sẽ không thử tài khoản khác.",
-      "operationFailed": "Thao tác thất bại. Hãy kiểm tra WorkBuddy CLI đã được cài đặt và tài khoản còn hợp lệ, rồi tải lại danh mục.",
-      "title": "WorkBuddy → Codex — cầu nối công cụ gốc",
-      "scope": "Tạo Key cục bộ chuyên dụng gắn với một tài khoản nguồn cố định và CODEX_HOME độc lập. Codex tự thực thi công cụ. Mã thông báo WorkBuddy không được ghi vào cấu hình Codex; thông tin đăng nhập mặc định và Key chính của dịch vụ API cũng không bị thay đổi.",
-      "account": "Tài khoản nguồn WorkBuddy",
-      "noSourceSelected": "Chưa có tài khoản nguồn khả dụng; bạn vẫn có thể quản lý các cấu hình đã tạo",
-      "model": "Mô hình hiện có của CLI",
-      "readCatalog": "Hãy tải danh mục hiện tại",
-      "effort": "Mức suy luận",
-      "metadataOnly": "Việc tải danh mục chỉ khởi tạo CLI, không gửi lời nhắc đến mô hình. Mô hình và mức suy luận sẽ được kiểm tra lại trước khi tạo. Nếu tài khoản nguồn mất hiệu lực, hệ thống báo lỗi ngay và không chuyển sang tài khoản khác. Chỉ hỗ trợ HTTP Responses. Tìm kiếm web (web_search) đã bị tắt trong cấu hình độc lập; không hỗ trợ hình ảnh, các công cụ được lưu trữ khác, compact hoặc WebSocket.",
-      "refreshCatalog": "Tải lại danh mục",
-      "managedProfile": "Cấu hình độc lập đã tạo",
-      "profileSource": "Tài khoản nguồn: ",
-      "profileSourceMissing": "Tài khoản nguồn đã bị xóa; bạn vẫn có thể thu hồi Key chuyên dụng và khôi phục cấu hình độc lập.",
-      "profileSourceUnavailable": "Tài khoản nguồn hiện không khả dụng. Việc thu hồi và khôi phục không phụ thuộc vào trạng thái đăng nhập của tài khoản nguồn.",
-      "launchHelp": "Trong terminal, chuyển đến thư mục dự án rồi chạy lệnh bên dưới. Cấu hình này chỉ áp dụng cho lần khởi chạy Codex đó.",
-      "retryRestore": "Thử khôi phục lại (Key đã thu hồi)",
-      "restore": "Thu hồi Key chuyên dụng và khôi phục cấu hình này",
-      "create": "Tạo Key chuyên dụng và cấu hình độc lập",
-      "open": "Cầu nối công cụ Codex"
+      "managedKeyRotation": "Key này do cầu nối công cụ gốc của WorkBuddy quản lý. Để thay đổi, hãy thu hồi cấu hình này rồi tạo cấu hình mới."
     }
   },
   "minimaxCode": {
@@ -8041,214 +6983,13 @@
       "credentialsChanged": "Thông tin đăng nhập MiniMax Code đã thay đổi. Hãy thử lại.",
       "missingAccessToken": "MiniMax Code không trả về mã truy cập khi gia hạn."
     },
-    "title": "Quản lý tài khoản MiniMax Code",
-    "noAccounts": "Chưa có tài khoản MiniMax Code",
-    "addAccount": "Thêm tài khoản MiniMax Code",
-    "flowNotice": {
-      "title": "Hướng dẫn quản lý tài khoản MiniMax Code (bấm để mở rộng/thu gọn)",
-      "desc": "Quản lý đăng nhập cục bộ và chuyển tài khoản MiniMax Code.",
-      "permission": "Đọc và ghi tệp đăng nhập chính thức. Mỗi phiên bản MiniMax Code dùng thư mục dữ liệu riêng.",
-      "network": "Chỉ gọi API chính thức của MiniMax để xác thực và lấy thông tin tài khoản, gói, điểm. Không tải lên tệp đăng nhập cục bộ."
-    },
-    "nickname": "Biệt danh",
-    "enterprise": "Doanh nghiệp",
-    "usage": "Trạng thái sử dụng",
-    "creditsBalance": "Số dư tín dụng",
-    "usageNormal": "Bình thường",
-    "usageAbnormal": "Bất thường",
-    "usageViewDetail": "Xem chi tiết",
-    "usageDetailTitle": "Chi tiết trạng thái sử dụng",
-    "oauthWaiting": "Đang chờ hoàn tất ủy quyền...",
-    "oauthDesc": "Bấm nút bên dưới để mở trang ủy quyền MiniMax Code trong trình duyệt.",
-    "oauthDescWebview": "Bấm nút bên dưới để mở trang ủy quyền MiniMax Code trong WebView tích hợp.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Chỉ ủy quyền thông tin đăng nhập IDE",
-        "item1": "Sau khi hoàn tất OAuth trong trình duyệt, bạn có thể thêm tài khoản và dùng để chuyển IDE.",
-        "item2": "Số dư tín dụng",
-        "item3": "Điểm đã mua · Điểm được tặng"
-      }
-    },
-    "oauthWebviewTab": "Xác thực WebView",
-    "oauthOpenWebview": "Mở trong WebView",
-    "oauthOpenWebviewIncognito": "Mở trong WebView ẩn danh",
-    "oauthOpenWebviewFailed": "Mở WebView thất bại: {{error}}",
-    "oauthOpenBrowserFallback": "Mở trong trình duyệt (dự phòng)",
-    "oauthOpenBrowserFailed": "Mở trình duyệt thất bại: {{error}}",
-    "oauthWebviewProgressHint": "Thanh bước ngang sẽ hiển thị ở đầu WebView để dễ xác định bước bị kẹt.",
-    "oauthFlow": {
-      "prepare": "Chuẩn bị liên kết ủy quyền",
-      "authorize": "Mở liên kết ủy quyền và xác nhận",
-      "bind": "Thăm dò kết quả ủy quyền và liên kết tài khoản",
-      "retryPrepare": "Tạo lại liên kết ủy quyền",
-      "retryAuthorize": "Yêu cầu lại liên kết ủy quyền",
-      "retryBind": "Thử lại thăm dò ủy quyền",
-      "error": "Lỗi quy trình: {{error}}"
-    },
-    "tokenDesc": "Dán access token của MiniMax Code:",
-    "jsonDesc": "Chọn tệp JSON chứa tài khoản MiniMax Code:",
-    "import": {
-      "localDesc": "Hỗ trợ nhập dữ liệu tài khoản từ ứng dụng MiniMax Code cục bộ hoặc từ tệp JSON.",
-      "localClient": "Nhập từ MiniMax Code cục bộ"
-    },
-    "search": "Tìm kiếm tài khoản MiniMax Code...",
     "quotaQuery": {
-      "failedRefreshCompact": "Làm mới hạn ngạch thất bại",
-      "sectionTitle": "Truy vấn hạn ngạch",
-      "empty": "Chưa có thông tin truy vấn hạn ngạch được liên kết",
       "packageUnknown": "Không rõ gói",
-      "quotaLabel": "Hạn ngạch còn lại",
       "updatedAt": "Lần truy vấn gần nhất: {{time}}",
-      "cycleRange": "Chu kỳ: {{start}} - {{end}}",
-      "cycleUnknown": "Chưa có thông tin chu kỳ",
-      "expireAt": "Hết hạn lúc: {{time}}",
-      "expireUnknown": "Hết hạn: chưa có",
-      "packageTitle": {
-        "base": "Gói trải nghiệm cơ bản",
-        "activity": "Gói quà tặng sự kiện"
-      }
-    },
-    "extraCredit": {
-      "title": "Gói cộng thêm"
-    },
-    "oauthUrlInputPlaceholder": "Có thể nhập URL ủy quyền thủ công",
-    "oauthInvalidUrl": "Định dạng liên kết ủy quyền không đúng. Vui lòng nhập URL đầy đủ.",
-    "oauthGotoWebview": "Điều hướng WebView đã mở tới URL đã nhập",
-    "oauthGotoWebviewSuccess": "Đã yêu cầu WebView điều hướng tới URL đã nhập.",
-    "oauthGotoWebviewFailed": "Điều hướng WebView thất bại: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Nhập URL để điều hướng ngay trong WebView này",
-    "oauthWebviewInlineGo": "Đi",
-    "oauthSuccessClosePrompt": "Đã thêm tài khoản thành công. Đóng WebView này ngay bây giờ?\nChọn \"Đóng WebView\" để đóng ngay hoặc \"Để sau\" để giữ nguyên cửa sổ.",
-    "oauthSuccessCloseTitle": "Đã thêm tài khoản",
-    "oauthSuccessCloseNowLabel": "Đóng WebView",
-    "oauthSuccessCloseLaterLabel": "Để sau",
-    "oauthSuccessCloseNowStatus": "✅ Đã thêm tài khoản. Đang đóng cửa sổ...",
-    "oauthSuccessCloseLaterStatus": "✅ Đã thêm tài khoản. WebView này sẽ vẫn mở.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Chuẩn bị liên kết ủy quyền",
-        "authorize": "2 Mở liên kết ủy quyền và xác nhận",
-        "bind": "3 Thăm dò kết quả ủy quyền và liên kết tài khoản",
-        "complete": "5 Hoàn tất (đóng thủ công)"
-      },
-      "status": {
-        "loginConfirm": "Vui lòng hoàn tất đăng nhập và ủy quyền trên trang này."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Phiên bản đa phiên bản MiniMax Code chỉ được hỗ trợ trên macOS, Windows và Linux."
-      }
+      "expireAt": "Hết hạn lúc: {{time}}"
     },
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "Chưa đăng ký M Plan",
-      "purchased": "Điểm đã mua",
-      "gifted": "Điểm được tặng"
-    },
-    "checkin": {
-      "title": "Điểm danh hằng ngày",
-      "modalTitle": "Điểm danh hằng ngày",
-      "status": "Trạng thái điểm danh",
-      "checkedIn": "Đã điểm danh",
-      "notCheckedIn": "Chưa điểm danh",
-      "button": "Điểm danh",
-      "button.loading": "Đang điểm danh...",
-      "done": "Hoàn tất",
-      "success": "Điểm danh thành công! Chuỗi {{days}} ngày",
-      "failure": "Điểm danh thất bại: {{message}}",
-      "failure.network": "Lỗi mạng, vui lòng thử lại sau",
-      "lastCheckin": "Lần điểm danh gần nhất: {{time}}",
-      "streak": "Chuỗi {{days}} ngày",
-      "reward": "Phần thưởng: {{reward}}",
-      "refreshStatus": "Làm mới",
-      "checkAll": "Điểm danh tất cả",
-      "noAccounts": "Không có tài khoản",
-      "querying": "Đang tải...",
-      "streakDays": "{{days}} ngày",
-      "streakRewardCountdown": "Còn {{days}} ngày nữa để nhận thưởng bonus",
-      "streakRewardToday": "Hôm nay có thể nhận thưởng bonus!",
-      "recentDates": "Gần đây: ",
-      "claimed": "Đã nhận",
-      "queryFailed": "Truy vấn thất bại",
-      "retry": "Thử lại",
-      "inactive": "Không khả dụng",
-      "inactiveHint": "Check-in không hoạt động với tài khoản này",
-      "autoCheckinSettings": "Cài đặt điểm danh tự động",
-      "autoCheckinLabel": "Điểm danh tự động",
-      "autoCheckinOff": "Điểm danh tự động tắt",
-      "autoCheckinEnabledHint": "Điểm danh tự động bật: Điểm danh ngẫu nhiên từ {{start}} đến {{end}}",
-      "autoCheckinDisabledHint": "Điểm danh tự động tắt",
-      "enableAutoCheckin": "Bật điểm danh tự động",
-      "enableAutoCheckinDesc": "Tự động điểm danh ngẫu nhiên mỗi ngày trong khoảng thời gian quy định",
-      "randomTimeRange": "Khoảng thời gian điểm danh ngẫu nhiên",
-      "startTime": "Thời gian bắt đầu",
-      "endTime": "Thời gian kết thúc",
-      "timeRangeHint": "Tự động chọn một thời điểm ngẫu nhiên mỗi ngày trong khoảng này để điểm danh chạy ngầm.",
-      "timeRangeError": "Thời gian bắt đầu không thể sau thời gian kết thúc"
-    },
-    "placeholder": "Quản lý tài khoản MiniMax Code sẽ sớm ra mắt."
-  },
-  "zcode": {
-    "search": "Tìm tài khoản ZCode...",
-    "flowNotice": {
-      "title": "Hướng dẫn quản lý ZCode",
-      "desc": "Cockpit đọc và ghi lại thông tin đăng nhập ZCode cục bộ đã mã hóa để chuyển tài khoản thực và liên kết phiên bản.",
-      "permission": "Phạm vi cục bộ: ~/.zcode/v2/credentials.json và thư mục phiên bản được quản lý.",
-      "network": "Phạm vi mạng: API OAuth, người dùng, gói đăng ký và hạn mức. Tài khoản không được tải lên dịch vụ Cockpit."
-    },
-    "empty": "Chưa có tài khoản ZCode",
-    "addAccount": "Thêm tài khoản ZCode",
-    "oauth": {
-      "desc": "Đóng ZCode rồi đăng nhập trong cửa sổ ủy quyền của Cockpit; Cockpit sẽ nhận callback trực tiếp.",
-      "title": "OAuth ZCode",
-      "item1": "Đăng nhập chính thức qua Z.ai và BigModel.",
-      "item2": "Lưu tài khoản và làm mới gói cùng hạn mức mô hình.",
-      "item3": "Dùng tài khoản để đổi trình khách và liên kết nhiều phiên bản.",
-      "urlPlaceholder": "URL OAuth ZCode",
-      "waiting": "Đang chờ callback OAuth ZCode...",
-      "openWindow": "Mở cửa sổ ủy quyền",
-      "provider": "Dịch vụ đăng nhập",
-      "success": "Đăng nhập OAuth ZCode thành công"
-    },
-    "token": {
-      "desc": "Dán JSON tài khoản ZCode đã xuất từ Cockpit."
-    },
-    "apiKey": {
-      "tab": "Khóa API",
-      "desc": "Thêm Khóa API chính thức của Z.ai hoặc BigModel. Khi chuyển tài khoản và dùng phiên bản được quản lý, khóa được ghi vào config.json riêng.",
-      "placeholder": "Dán Khóa API",
-      "add": "Thêm Khóa API",
-      "provider": "Dịch vụ Khóa API"
-    },
-    "import": {
-      "localDesc": "Nhập thông tin ZCode cục bộ đã mã hóa hoặc tệp JSON.",
-      "localClient": "Nhập từ ZCode cục bộ"
-    },
-    "usageNormal": "Bình thường",
-    "usageAbnormal": "Lỗi",
-    "usageViewDetail": "Chi tiết",
-    "usageDetailTitle": "Chi tiết sử dụng",
-    "usage": "Mức dùng",
-    "quota": {
-      "models": "Hạn mức mô hình",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Đã cập nhật: {{time}}",
-      "expireAt": "Hết hạn: {{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "Truy vấn hạn mức thất bại",
-      "empty": "Chưa có dữ liệu hạn mức",
-      "sectionTitle": "Hạn mức"
-    },
-    "instances": {
-      "unsupported": "Nhiều phiên bản ZCode chỉ hỗ trợ macOS, Windows và Linux."
-    },
-    "exposeToCodex": {
-      "startPlan": "Làm mới hạn mức ZCode để xác nhận gói Z.ai Start Plan cá nhân đang hoạt động.",
-      "projectKey": "Kết nối tài khoản BigModel API Key bằng khóa dự án.",
-      "signIn": "Đăng nhập lại vào ZCode rồi thử lại.",
-      "title": "Kết nối qua cổng Native Rust mà không sao chép khóa API hoặc token OAuth của ZCode vào cấu hình Codex"
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "logViewer": {
@@ -8307,99 +7048,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Dịch vụ thanh toán Grok không trả về dữ liệu hạn mức. Hãy thử lại sau.",
-    "search": "Tìm tài khoản Grok CLI...",
-    "flowNotice": {
-      "title": "Quản lý tài khoản Grok CLI",
-      "desc": "Mặc định dùng các GROK_HOME riêng. Khi bật đồng bộ, việc chuyển OAuth ở phiên bản mặc định sẽ ghi vào ~/.grok/auth.json; các phiên bản bổ sung vẫn được cách ly.",
-      "permission": "Phạm vi cục bộ: có thể đọc ~/.grok/auth.json để nhập và chỉ ghi khi bật đồng bộ trong lúc chuyển OAuth ở phiên bản mặc định. API Key không ghi đè đăng nhập chính thức.",
-      "network": "Phạm vi mạng: ủy quyền OAuth, làm mới thông tin xác thực và truy vấn mức sử dụng tài khoản. Thông tin xác thực không được tải lên dịch vụ Cockpit."
-    },
-    "empty": "Chưa có tài khoản Grok CLI",
-    "addAccount": "Thêm tài khoản Grok CLI",
-    "oauth": {
-      "desc": "Mở trang ủy quyền xAI và nhập mã thiết bị. Tài khoản sẽ được lưu tự động sau đó.",
-      "title": "OAuth thiết bị Grok",
-      "item1": "Dùng luồng thiết bị chính thức của Grok CLI mà không chiếm cổng gọi lại cục bộ.",
-      "item2": "Lưu GROK_HOME riêng sau khi ủy quyền và duy trì hiệu lực của thông tin xác thực.",
-      "item3": "Tài khoản có thể chuyển CLI mặc định hoặc chạy trong các phiên bản cách ly lẫn nhau.",
-      "urlPlaceholder": "Địa chỉ ủy quyền OAuth Grok",
-      "waiting": "Đang chờ ủy quyền OAuth Grok...",
-      "openWindow": "Mở trang ủy quyền",
-      "success": "Đăng nhập OAuth Grok thành công"
-    },
-    "import": {
-      "pasteTab": "Dán JSON",
-      "pasteDesc": "Dán auth.json Grok CLI chính thức hoặc JSON tài khoản đầy đủ do ứng dụng này xuất (có thể nhập lại). Thông tin đăng nhập chỉ xử lý cục bộ.",
-      "pastePlaceholder": "Dán JSON tài khoản Grok",
-      "pasteAction": "Nhập JSON",
-      "localDesc": "Nhập từ ~/.grok/auth.json, hoặc chọn auth.json chính thức / JSON xuất đầy đủ của ứng dụng này.",
-      "localClient": "Nhập từ Grok CLI cục bộ",
-      "apiKeyTab": "Khóa API",
-      "apiKeyDesc": "Dán khóa API xAI (XAI_API_KEY / xai-… chính thức). Khóa được đưa vào qua GROK_HOME riêng của tài khoản khi khởi chạy CLI và không ghi đè đăng nhập OAuth chính thức.",
-      "apiKeyPlaceholder": "dán xai-…",
-      "apiKeyAction": "Thêm API Key",
-      "apiMode": "Loại API",
-      "apiModeOfficial": "xAI chính thức",
-      "apiModeCustom": "Bên thứ ba",
-      "customApiDesc": "Cấu hình Base URL tương thích OpenAI, ID mô hình và khóa API. Khi khởi chạy, config.toml riêng của tài khoản được ghi và khóa chỉ được đưa vào tiến trình CLI đó.",
-      "customApiKeyPlaceholder": "Dán khóa API bên thứ ba",
-      "apiBaseUrl": "URL cơ sở",
-      "apiBaseUrlPlaceholder": "Ví dụ: https://api.example.com/v1",
-      "apiModel": "ID mô hình",
-      "apiModelPlaceholder": "Ví dụ: grok-4.1-fast",
-      "apiFieldRequired": "Nhập {{field}}",
-      "apiBaseUrlInvalid": "Nhập URL http:// hoặc https:// đầy đủ, không chứa thông tin xác thực, tham số truy vấn hay phân đoạn"
-    },
-    "instances": {
-      "accountHomeReady": "Thư mục riêng đã sẵn sàng cho {{email}}",
-      "installLaunchHint": "Chạy lệnh chính thức bên dưới trong thiết bị đầu cuối. Sau khi cài đặt, chọn Chạy trong thiết bị đầu cuối lần nữa.",
-      "unsupported": "Đa phiên bản Grok CLI chỉ được hỗ trợ trên macOS, Windows và Linux.",
-      "launchDialogTitle": "Chạy phiên bản",
-      "launchHint": "Sao chép lệnh để chạy thủ công hoặc thực thi trực tiếp trong terminal.",
-      "runInTerminal": "Chạy trong terminal",
-      "cliReady": "Đã phát hiện",
-      "cliMissingShort": "Chưa phát hiện",
-      "cliPathInvalid": "Đường dẫn Grok CLI đã cấu hình không hợp lệ: {{path}}",
-      "saveAndRetry": "Lưu và thử lại",
-      "installCommand": "Lệnh cài đặt chính thức",
-      "installHint": "Chạy lệnh chính thức sau trong terminal, rồi nhấn Làm mới sau khi cài đặt xong.",
-      "selectWorkingDir": "Chọn thư mục làm việc Grok CLI",
-      "workingDirAccountHint": "Thư mục làm việc được gắn với tài khoản này và sẽ được khôi phục lần khởi chạy sau.",
-      "launchCommandPlaceholder": "Chọn hoặc xác nhận thư mục để tạo lệnh khởi chạy",
-      "reauthLaunchHint": "Xác thực tài khoản đã hết hạn. Ủy quyền lại; lệnh khởi chạy bên dưới vẫn có sẵn."
-    },
-    "switch": {
-      "success": "Đã chuyển tài khoản"
-    },
-    "usageNormal": "Ổn định",
-    "usageAbnormal": "Bất thường",
-    "usageViewDetail": "Xem chi tiết",
-    "usageDetailTitle": "Chi tiết sử dụng",
-    "usage": "Mức sử dụng",
     "quotaQuery": {
-      "failedRefreshCompact": "Truy vấn hạn ngạch thất bại",
-      "empty": "Không có dữ liệu hạn ngạch",
-      "sectionTitle": "Hạn ngạch"
+      "empty": "Không có dữ liệu hạn ngạch"
     },
     "quota": {
-      "cliUnavailable": "Không có dữ liệu dùng CLI",
       "weekly": "Mức dùng hằng tuần",
       "monthly": "Mức dùng tháng",
       "onDemand": "Mức dùng theo nhu cầu",
       "balance": "Số dư và tín dụng",
       "included": "Mức dùng trong gói",
-      "promotional": "Hạn ngạch khuyến mãi",
       "frequent": "Tác vụ thường xuyên",
-      "occasional": "Tác vụ thông thường",
-      "resetAt": "{{label}} đặt lại: {{time}}",
-      "empty": "Không có hạn mức",
-      "apiKeyUnsupported": "Tài khoản API Key không có hạn mức gói"
-    },
-    "quotaAlert": {
-      "hint": "Khi bất kỳ mục hạn mức nào của tài khoản hiện tại xuống dưới ngưỡng, hãy gửi thông báo hệ thống và hiển thị thao tác chuyển nhanh trong ứng dụng.",
-      "thresholdDesc": "Kích hoạt cảnh báo khi bất kỳ mục hạn mức nào xuống dưới tỷ lệ này",
-      "items": "Mục hạn mức",
-      "unknownItem": "Mục hạn mức không xác định"
+      "occasional": "Tác vụ thông thường"
     }
   },
   "claude": {

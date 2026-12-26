@@ -21,7 +21,6 @@
     "desktopSettingsHint": "Rozložení a místní oprávnění se použijí při spuštění Antigravity z Cockpit Tools.",
     "desktopLanguageChinese": "Zjednodušená čínština",
     "initializeTitle": "Antigravity IDE vyžaduje inicializaci",
-    "initializeThenSwitch": "Spusťte IDE jednou a poté můžete přepnout účet.",
     "initializeThenBind": "Po prvním spuštění instance můžete přiřadit účet.",
     "initializeThenUseAccount": "Po prvním spuštění instance můžete použít přiřazený účet.",
     "initializeAction": "Spustit jednou",
@@ -530,7 +529,6 @@
         "actions": "Akce",
         "plan": "Plán",
         "addOnPromptCredits": "Doplňkové kredity promptů",
-        "credits": "Kredity",
         "email": "E-mail",
         "promptCredits": "Kredity promptů",
         "creditPackage": "Balíček kreditů",
@@ -572,11 +570,7 @@
           "statusSkipped": "Přeskočeno",
           "statusPending": "Čeká na import"
         },
-        "invalidJson": "Neplatný JSON. Zkontrolujte soubor nebo vložený obsah.",
-        "empty": "Importovaná data jsou prázdná.",
-        "sizeLimit": "Soubor nesmí překročit {{limit}} MiB.",
-        "countLimit": "Najednou lze importovat nejvýše {{count}} účtů.",
-        "itemFailed": "Položka {{index}}: {{error}}"
+        "invalidJson": "Neplatný JSON. Zkontrolujte soubor nebo vložený obsah."
       },
       "externalImport": {
         "bundleInvalidJson": "Importní balíček není platný JSON",
@@ -690,13 +684,9 @@
         "title": "Přehled účtů"
       },
       "quota": {
-        "usageWithUnit": "Využití ({{unit}})",
-        "usage": "Využití",
         "noData": "Žádná data kvóty",
         "queryFailed": "Dotaz na kvótu selhal",
         "resetDone": "Resetováno",
-        "hourly": "Kvóta 5 hodin",
-        "weekly": "Týdenní kvóta",
         "resetAt": "Obnovení: {{time}}",
         "expiresAt": "Vyprší: {{time}}",
         "unlimited": "Neomezená kvóta",
@@ -706,30 +696,21 @@
         "lastSuccessfulQuery": "Poslední úspěch: {{time}}",
         "cachedNeedsReauth": "⚠️ Pro pokračování je vyžadováno webové ověření (níže jsou data z mezipaměti)"
       },
-      "subtitle": "Spravujte své účty GitHub Copilot",
       "time": {
         "lessThanMinute": "<1 min",
-        "relativeDays": "{{days}} d",
         "relativeDaysHours": "{{days}} d {{hours}} h",
-        "relativeHours": "{{hours}} h",
         "relativeHoursMinutes": "{{hours}} h {{minutes}} min",
-        "relativeMinutes": "{{minutes}} min",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
+        "relativeMinutes": "{{minutes}} min"
       },
       "credits": {
         "availableAiCredits": "Dostupné AI kredity",
         "planEndsIn": "Cyklus se resetuje za {{days}} dní",
-        "planEndsUnknown": "Časování cyklu není k dispozici",
         "planEndsInHours": "Resetuje se za {{hours}}h"
       },
       "flowNotice": {
         "alternative": "Izolace více instancí: používejte oddělené spravované profily a v každé instanci se jednou přihlaste pro rychlé přepínání účtů."
       },
       "injecting": "Probíhá injektování...",
-      "usage": {
-        "resetLine": "Limit se obnoví {{dateText}}.",
-        "resetUnknown": "Limit se obnoví -"
-      },
       "updated": {
         "label": "Aktualizováno před {{relative}}"
       },
@@ -821,13 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
     "accounts": "Účty",
     "settings": "Nastavení",
     "codex": "Codex​",
-    "githubCopilot": "GitHub Copilot​",
-    "windsurf": "Devin​",
     "dashboard": "Dashboard​",
     "morePlatforms": "Další platformy",
     "instances": "Více instancí",
@@ -837,14 +815,6 @@
       "restart": "Restartovat",
       "installing": "Instalace"
     },
-    "codebuddy": "CodeBuddy​",
-    "qoder": "Qoder​",
-    "trae": "Trae​",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN​",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "Rozbalit postranní panel",
     "collapseSidebar": "Sbalit postranní panel",
     "logs": "Protokoly",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "Přepnout nyní",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "Sponzoři",
@@ -894,7 +863,7 @@
     "groupBadge": "Skupina",
     "groupDefault": "Výchozí platforma",
     "groupName": "Název skupiny",
-    "groupNamePlaceholder": "Např.: CodeBuddy Suite",
+    "groupNamePlaceholder": "Např.: Codex Suite",
     "groupIcon": "Ikona skupiny",
     "groupIconFromPlatform": "Ikona platformy",
     "groupIconCustom": "Vlastní obrázek",
@@ -1381,10 +1350,6 @@
       "codexWslConfigDirDesc": "Zadejte adresář .codex ve WSL. Cesty \\\\wsl.localhost\\ jsou podporované.",
       "codexWslConfigDirPlaceholder": "Příklad: \\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "Spuštění VS Code",
-      "vscodeAppPath": "Cesta k aplikaci VS Code",
-      "vscodeAppPathDesc": "Ponechte prázdné pro použití výchozí cesty",
-      "vscodeAppPathPlaceholder": "Výchozí cesta",
-      "vscodePathSelect": "Vybrat",
       "vscodePathReset": "Obnovit výchozí",
       "antigravityAppPath": "Cesta k aplikaci {{appName}}",
       "antigravityTitle": "Spuštění Antigravity IDE",
@@ -1399,26 +1364,6 @@
       "codexOAuthAppVersion": "Verze OAuth klienta",
       "codexOAuthAppVersionDesc": "Ponechte prázdné pro použití vzdálené výchozí hodnoty {{version}}; zadaná hodnota pouze přepíše verzi v autorizačních URL OAuth.",
       "codexOAuthAppVersionPlaceholder": "Ponechte prázdné pro použití {{version}}",
-      "githubCopilotSettingsTitle": "Nastavení GitHub Copilot",
-      "ghcpAutoRefresh": "Automatické obnovení kvóty GitHub Copilot",
-      "ghcpAutoRefreshDesc": "Frekvence aktualizace na pozadí",
-      "windsurfSettingsTitle": "Nastavení Devin",
-      "windsurfAutoRefresh": "Automatické obnovení kvóty Devin",
-      "windsurfAutoRefreshDesc": "Frekvence aktualizace na pozadí",
-      "windsurfAppPath": "Cesta k aplikaci Devin",
-      "windsurfAppPathDesc": "Ponechte prázdné pro použití výchozí cesty",
-      "windsurfAppPathPlaceholder": "Výchozí cesta",
-      "windsurfPathSelect": "Vybrat",
-      "windsurfPathReset": "Obnovit výchozí",
-      "kiroSettingsTitle": "Nastavení Kiro",
-      "kiroAutoRefresh": "Kvóta automatického obnovení Kiro",
-      "kiroAutoRefreshDesc": "Frekvence aktualizace na pozadí",
-      "kiroAppPath": "Cesta aplikace Kiro",
-      "kiroAppPathDesc": "Chcete-li použít výchozí cestu, ponechte prázdné",
-      "kiroAppPathPlaceholder": "Výchozí cesta",
-      "kiroPathSelect": "Vybrat",
-      "kiroPathReset": "Obnovit výchozí",
-      "cursorPathReset": "Obnovit výchozí",
       "codexLaunchOnSwitch": "Při přepnutí Codex automaticky spustit Codex App",
       "codexLaunchOnSwitchDesc": "Po přepnutí účtu automaticky spustit nebo restartovat Codex App",
       "codexAutomaticSessionRepair": "Automatická oprava viditelnosti relací",
@@ -1432,50 +1377,8 @@
       "opencodeAuthOverwrite": "Při přepnutí Codexu přepsat přihlášení OpenCode",
       "opencodeAuthOverwriteDesc": "Pokud je vypnuto, přepne se pouze Codex a OpenCode zůstane v aktuálním přihlášení",
       "opencodeRestartRequiresOverwrite": "Nejprve zapněte „Při přepnutí Codexu přepsat přihlášení OpenCode“",
-      "codebuddySettingsTitle": "Nastavení CodeBuddy",
-      "codebuddyAutoRefresh": "Automatické obnovení kvóty CodeBuddy",
-      "codebuddyAutoRefreshDesc": "Interval automatického obnovení na pozadí",
-      "codebuddyShareSessionsOnSwitch": "Sdílet místní relace při přepnutí",
-      "codebuddyShareSessionsOnSwitchDesc": "Sloučí místní relace a stav obnovení mezi účty CodeBuddy v tomto zařízení. Obsah se čte a zapisuje pouze místně a nikam se neodesílá.",
-      "workbuddyShareSessionsOnSwitch": "Sdílet místní relace při přepnutí",
-      "workbuddyShareSessionsOnSwitchDesc": "Sloučí místní relace a stav obnovení mezi účty WorkBuddy v tomto zařízení. Obsah se čte a zapisuje pouze místně a nikam se neodesílá.",
-      "workbuddyAiSettingsTitle": "Nastavení WorkBuddy AI",
-      "workbuddyAiShareSessionsOnSwitch": "Sdílet místní konverzace při změně účtu",
-      "workbuddyAiShareSessionsOnSwitchDesc": "Aktualizuje databázi konverzací WorkBuddy AI a jejich připnutí v tomto zařízení. Obsah konverzací se nikam neodesílá.",
-      "codebuddyAppPath": "Spouštěcí cesta CodeBuddy",
-      "codebuddyAppPathDesc": "Pro výchozí cestu ponechte prázdné",
-      "codebuddyAppPathPlaceholder": "Výchozí cesta",
-      "codebuddyPathSelect": "Vybrat",
-      "codebuddyPathReset": "Obnovit výchozí",
-      "qoderPathReset": "Obnovit výchozí",
-      "traeAutoRefresh": "Automatické obnovení kvóty Trae",
-      "traeAutoRefreshDesc": "Interval automatického obnovení na pozadí",
-      "traeAppPath": "Spouštěcí cesta Trae",
-      "traeAppPathDesc": "Pro výchozí cestu ponechte prázdné",
-      "traeAppPathPlaceholder": "Výchozí cesta",
-      "traePathSelect": "Vybrat",
-      "traePathReset": "Obnovit výchozí",
-      "workbuddyAppPath": "Cesta k WorkBuddy pro Čínu",
-      "workbuddyAppPathDesc": "Pro výchozí cestu ponechte prázdné",
-      "workbuddyAppPathPlaceholder": "Výchozí cesta",
-      "workbuddyPathSelect": "Vybrat",
-      "workbuddyPathReset": "Obnovit výchozí",
-      "minimaxCodeAppPath": "Spouštěcí cesta MiniMax Code",
-      "minimaxCodeAppPathDesc": "Pro výchozí cestu ponechte prázdné",
-      "minimaxCodeAppPathPlaceholder": "Výchozí cesta",
-      "minimaxCodePathSelect": "Vybrat",
-      "minimaxCodeAppPathPathSelect": "Vybrat",
-      "minimaxCodePathReset": "Obnovit výchozí",
       "openclawAuthOverwrite": "Při přepnutí Codexu přepsat přihlášení OpenClaw",
       "openclawAuthOverwriteDesc": "Pokud je vypnuto, přepne se pouze Codex a OpenClaw zůstane v aktuálním přihlášení",
-      "ghcpOpencodeAuthOverwrite": "Při přepnutí GitHub Copilot přepsat přihlášení OpenCode",
-      "ghcpOpencodeRestart": "Restartovat OpenCode při přepnutí GitHub Copilot",
-      "grokOpencodeAuthOverwrite": "Při přepnutí Groku přepsat přihlášení OpenCode",
-      "grokOpencodeAuthOverwriteDesc": "Pokud je vypnuto, přepne se pouze Grok a OpenCode zůstane v aktuálním přihlášení",
-      "grokOpencodeRestart": "Restartovat OpenCode při přepnutí Groku",
-      "grokOpencodeRestartDesc": "Po přepsání přihlášení OpenCode ho restartujte, aby se změny projevily ihned",
-      "grokOpencodeRestartRequiresOverwrite": "Nejprve zapněte „Při přepnutí Groku přepsat přihlášení OpenCode“",
-      "ghcpLaunchOnSwitch": "Při přepnutí GitHub Copilot automaticky spustit GitHub Copilot App",
       "updateReminder": "Připomenutí aktualizací",
       "updateReminderDesc": "Po zjištění nové verze zobrazit výzvu k aktualizaci a rychlý vstup v postranním panelu.",
       "updateReminderOff": "Vypnuto (bez připomenutí)",
@@ -1507,28 +1410,6 @@
       "terminalSystem": "Systémový výchozí",
       "terminalSystemWindowsCompatibility": "Systémová kompatibilita (PowerShell)",
       "currentAccountRefreshRequiresAutoRefresh": "Pro nastavení obnovení aktuálního účtu nejprve zapněte „Automatické obnovení kvóty“.",
-      "codebuddyCnAppPath": "Cesta k aplikaci CodeBuddy CN",
-      "codebuddyCnAppPathDesc": "Pokud je prázdné, použije se výchozí cesta",
-      "codebuddyCnAppPathPlaceholder": "Výchozí cesta",
-      "codebuddyCnAutoRefresh": "Automatické obnovení kvóty CodeBuddy CN",
-      "codebuddyCnAutoRefreshDesc": "Frekvence automatického obnovení na pozadí",
-      "codebuddyCnPathReset": "Obnovit výchozí",
-      "codebuddyCnPathSelect": "Vybrat",
-      "codebuddyCnSettingsTitle": "Nastavení CodeBuddy CN",
-      "zcodeAppPath": "Spouštěcí cesta ZCode",
-      "zcodeAppPathDesc": "Ponechte prázdné pro výchozí cestu",
-      "qoderAppPath": "Cesta k aplikaci Qoder",
-      "qoderAppPathDesc": "Pokud je prázdné, použije se výchozí cesta",
-      "qoderAppPathPlaceholder": "Výchozí cesta",
-      "zcodeAutoRefresh": "Automatická aktualizace ZCode",
-      "zcodeAutoRefreshDesc": "Interval aktualizace kvóty na pozadí",
-      "qoderAutoRefresh": "Automatické obnovení kvóty Qoder",
-      "qoderAutoRefreshDesc": "Frekvence automatického obnovení na pozadí",
-      "qoderPathSelect": "Vybrat",
-      "workbuddyAutoRefresh": "Automatické obnovení kvóty WorkBuddy",
-      "workbuddyAutoRefreshDesc": "Frekvence automatického obnovení na pozadí",
-      "minimaxCodeAutoRefresh": "Automatické obnovení kvóty MiniMax Code",
-      "minimaxCodeAutoRefreshDesc": "Frekvence automatického obnovení na pozadí",
       "codexLocalAccessEntryVisible": "Zobrazit položku služby API",
       "codexLocalAccessEntryVisibleDesc": "Určuje pouze, zda se v přehledu Codex zobrazuje položka služby API. Místní službu API to nezastaví; můžete ji znovu zapnout zde nebo v rychlém nastavení.",
       "codexLocalAccessEnabled": "Zapnout službu API",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "Výchozí profil může použít cíl Microsoft Store; více instancí potřebuje skutečný Claude.exe.",
       "tokenKeeper": "Udržení auth",
       "tokenKeeperDesc": "Obnovuje Tokeny účtů po malých dávkách jen před vypršením autorizace, čímž snižuje požadavky na pozadí u mnoha účtů.",
-      "platformAutoRefresh": "Automatické obnovení kvóty {{platform}}",
-      "traeSoloAppPath": "Spouštěcí cesta TraeWork",
-      "traeCnAppPath": "Spouštěcí cesta Trae CN",
-      "traeSoloCnAppPath": "Spouštěcí cesta TraeWork CN",
       "reducedMotion": "Méně animací",
       "reducedMotionDesc": "Sníží mizení, přechody modalů, stíny, rozostření a plynulé rolování; ponechá jen nezbytnou zpětnou vazbu načítání",
       "autoImportFromLocal": "Automatický import místních účtů",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "Náhledy rozložení s ukázkovými kvótami",
       "menuBarQuotaLayoutHorizontal": "Jeden vodorovný řádek",
       "menuBarQuotaLayoutStacked": "Dva kompaktní řádky",
-      "qoderCnAppPath": "Cesta spuštění Qoder CN",
-      "qoderCnAppPathDesc": "Ponechte prázdné pro automatické zjištění. Při přepnutí účtu se desktopový klient zavře a znovu spustí.",
-      "qoderCnAppPathPlaceholder": "Výchozí cesta",
-      "qoderCnPathReset": "Obnovit výchozí",
       "antigravityLaunchOnSwitch": "Spustit Antigravity IDE při přepnutí",
-      "antigravityLaunchOnSwitchDesc": "Po vypnutí přepnutí pouze zapíše data výchozího účtu Antigravity IDE a aplikaci nezavře, nespustí ani nerestartuje.",
-      "qoderCnAutoRefresh": "Automatické obnovení kvóty Qoder CN"
+      "antigravityLaunchOnSwitchDesc": "Po vypnutí přepnutí pouze zapíše data výchozího účtu Antigravity IDE a aplikaci nezavře, nespustí ani nerestartuje."
     },
     "network": {
       "apiTitle": "Antigravity Cockpit API​",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "Vyberte, co chcete importovat. Starší zálohy účtů se zpracují jako import pouze účtů.",
       "selectionTitle": "Rozsah dat",
       "accountsOptionTitle": "Data účtů",
-      "accountsOptionDesc": "Obsahuje obnovitelné zálohy účtů jednotlivých platforem a zachovává kompatibilitu se starším JSON účtů. Přihlašovací údaje Grok CLI nejsou zahrnuty; oficiální soubor auth.json importujte samostatně.",
+      "accountsOptionDesc": "Obsahuje obnovitelné zálohy účtů jednotlivých platforem a zachovává kompatibilitu se starším JSON účtů.",
       "configOptionTitle": "Konfigurační data",
       "configOptionDesc": "Obsahuje nastavení aplikace, skupiny, instance a konfiguraci poskytovatelů modelů.",
       "exportConfirm": "Exportovat data",
@@ -1954,7 +1826,6 @@
       "autoDetect": "Zjistit automaticky",
       "noInstallation": "Aplikace {{app}} nebyla nalezena.",
       "installationGuide": "Oficiální návod k instalaci",
-      "copyInstallCommand": "Zkopírovat instalační příkaz",
       "configured": "Nastaveno",
       "detected": "Zjištěno automaticky",
       "checkFailed": "Kontrola cesty selhala",
@@ -2289,7 +2160,6 @@
       "title": "Exportovat JSON"
     },
     "importJsonFailed": "Import JSON selhal: {{error}}",
-    "importJsonHint": "Importujte soubor Qoder JSON exportovaný z tohoto nástroje.",
     "importJsonSuccess": "Import JSON byl úspěšný",
     "noTags": "Žádné štítky",
     "privacy": {
@@ -6388,54 +6258,11 @@
     }
   },
   "githubCopilot": {
-    "title": "Správa účtů GitHub Copilot",
-    "instances": {
-      "unsupported": {
-        "desc": "Více instancí GitHub Copilot je aktuálně dostupné pouze na macOS."
-      }
-    },
-    "empty": {
-      "description": "Klikněte na „Přidat účet“"
-    },
-    "addModal": {
-      "title": "Přidat účet GitHub Copilot"
-    },
-    "oauth": {
-      "desc": "Klikněte níže a dokončete autorizaci GitHub Copilot v prohlížeči."
-    },
-    "token": {
-      "desc": "Vložte access token GitHub Copilot nebo exportovaná data JSON.",
-      "requiredFields": "Povinná pole: v režimu Token vložte přímo GitHub access token; režim JSON vyžaduje id, github_login, github_id, github_access_token, copilot_token, created_at a last_used."
-    },
-    "import": {
-      "localDesc": "Importujte data účtu GitHub Copilot z místního VS Code nebo souboru JSON.",
-      "localClient": "Importovat z místního VS Code"
-    },
-    "sort": {
-      "weekly": "Týdenní kvóta",
-      "hourly": "5hodinová kvóta",
-      "premium": "Podle využití prémiových požadavků",
-      "weeklyReset": "Čas týdenního resetu",
-      "hourlyReset": "Čas resetu 5 hodin"
-    },
     "columns": {
-      "hourly": "Kvóta 5h",
-      "weekly": "Kvóta týdn.",
       "premium": "Prémiové požadavky"
     },
     "usage": {
-      "included": "Zahrnuto",
-      "usedOfTotal": "{{used}} z {{total}}"
-    },
-    "injectToVSCode": "Přepnout do VS Code",
-    "injectSuccess": "Token byl úspěšně vložen do VS Code. VS Code se spouští.",
-    "injectRequireClose": "Před injektováním prosím zavřete VS Code.",
-    "flowNotice": {
-      "title": "Průvodce účty GitHub Copilot (kliknutím rozbalit/sbalit)",
-      "desc": "Přepnutí účtu vyžaduje čtení lokálního úložiště ověření ve VS Code a použití systémové služby přihlašovacích údajů pro dešifrování a zpětný zápis; data se zpracovávají pouze lokálně.",
-      "inject": "Přepnutí jedním kliknutím: Tento nástroj načte lokální šifrovací materiál VS Code (DPAPI/Keychain/Secret Service), dešifruje autentizační relaci ve state.vscdb, nahradí token GitHub Copilot a znovu ji zašifruje — vše lokálně na vašem zařízení.",
-      "reason": "Rozsah oprávnění: čtení databáze ověření VS Code (state.vscdb) a volání systémového šifrování (Windows DPAPI / macOS Keychain / Linux Secret Service) pro dešifrování a zpětný zápis.",
-      "storage": "Rozsah dat: místní import čte relace přihlášení GitHub ve VS Code a přepnutí účtu aktualizuje stejné záznamy; OAuth, import tokenu, ověření místního importu a obnovení kvót volají oficiální API GitHub s nezbytnými autentizačními poli. state.vscdb ani systémové klíče se neodesílají."
+      "included": "Zahrnuto"
     }
   },
   "runtime": {
@@ -6471,7 +6298,6 @@
     "panels": {
       "antigravity": "Antigravity IDE​",
       "codex": "Codex​",
-      "githubCopilot": "GitHub Copilot​",
       "planDistribution": "Rozložení plánů",
       "current": "Aktuální účet",
       "recommended": "Doporučený účet",
@@ -6570,13 +6396,8 @@
         "launchFailed": "Nepodařilo se restartovat Codex: {{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "Nastavení GitHub Copilot",
-      "appPath": "Cesta k VS Code"
-    },
     "refreshInterval": "Automatická aktualizace kvóty",
     "codexRefreshInterval": "Automatická aktualizace kvóty",
-    "ghcpRefreshInterval": "Automatická aktualizace kvóty",
     "autoSwitch": {
       "title": "Automatické přepnutí",
       "enable": "Automatické přepnutí",
@@ -6608,64 +6429,12 @@
     "inputMinutes": "Zadejte minuty",
     "inputPercent": "Zadejte procento",
     "inputCredits": "Zadejte kredity",
-    "windsurf": {
-      "title": "Nastavení Devin",
-      "appPath": "Cesta k Devin"
-    },
-    "windsurfRefreshInterval": "Automatická aktualizace kvóty",
-    "kiro": {
-      "title": "Nastavení Kiro",
-      "appPath": "Kiro cesta"
-    },
-    "kiroRefreshInterval": "Kvóta automatického obnovení",
-    "cursor": {
-      "title": "Nastavení Cursor",
-      "appPath": "Cesta k Cursor"
-    },
-    "cursorRefreshInterval": "Automatická obnova kvóty",
-    "grok": {
-      "title": "Nastavení Grok CLI",
-      "appPath": "Cesta ke Grok CLI",
-      "cliPath": "Cesta k CLI",
-      "cliDetected": "Nalezeno: {{version}} · {{path}}",
-      "cliMissing": "Grok CLI nebylo nalezeno. Zadejte vlastní cestu.",
-      "syncOfficialAuthOnSwitch": "Synchronizovat oficiální přihlášení",
-      "syncOfficialAuthOnSwitchDesc": "Po zapnutí změna účtu OAuth ve výchozí instanci zapíše oficiální soubor ~/.grok/auth.json. Po vypnutí se použije samostatný GROK_HOME. Klíče API ani další instance oficiální přihlášení nepřepisují."
-    },
-    "grokRefreshInterval": "Automatická obnova kvóty",
-    "codebuddy": {
-      "title": "Nastavení CodeBuddy",
-      "appPath": "Cesta CodeBuddy"
-    },
     "error": {
       "loadFailed": "Nepodařilo se načíst konfiguraci: {{error}}",
       "saveFailed": "Nepodařilo se uložit konfiguraci: {{error}}",
       "pickPathFailed": "Nepodařilo se vybrat cestu: {{error}}",
       "resetPathFailed": "Nepodařilo se resetovat cestu: {{error}}",
       "openCodexConfigFailed": "Nepodařilo se otevřít Codex config.toml: {{error}}"
-    },
-    "qoder": {
-      "title": "Nastavení Qoder",
-      "appPath": "Cesta Qoder"
-    },
-    "trae": {
-      "title": "Nastavení Trae",
-      "appPath": "Cesta Trae"
-    },
-    "codebuddyCn": {
-      "appPath": "Cesta CodeBuddy CN"
-    },
-    "workbuddy": {
-      "title": "Nastavení WorkBuddy",
-      "appPath": "Cesta WorkBuddy"
-    },
-    "minimaxCode": {
-      "title": "Nastavení MiniMax Code",
-      "appPath": "Cesta MiniMax Code"
-    },
-    "zcode": {
-      "title": "Nastavení ZCode",
-      "appPath": "Cesta k ZCode"
     },
     "filterPersistence": {
       "title": "Paměť filtrů",
@@ -6677,26 +6446,11 @@
       "appPath": "Cesta Claude",
       "appTargetPlaceholder": "Cesta Claude.exe nebo shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "Cesta TraeWork",
-      "title": "Nastavení TraeWork"
-    },
-    "traeCn": {
-      "appPath": "Cesta Trae CN",
-      "title": "Nastavení Trae CN"
-    },
-    "traeSoloCn": {
-      "appPath": "Cesta TraeWork CN",
-      "title": "Nastavení TraeWork CN"
-    },
     "validation": {
       "refreshIntervalInvalid": "Zadejte celé číslo od 1 do 999 nebo -1 pro vypnutí automatické aktualizace.",
       "quotaAlertThresholdInvalid": "Zadejte celé číslo od 0 do 100."
     },
-    "disableRefreshHint": "-1 vypne automatickou aktualizaci.",
-    "qoderCn": {
-      "title": "Nastavení Qoder CN"
-    }
+    "disableRefreshHint": "-1 vypne automatickou aktualizaci."
   },
   "quotaAlert": {
     "bannerText": "Upozornění na kvótu pro {{email}} (práh {{threshold}} %, minimum {{lowest}} %, modely: {{models}})",
@@ -6722,80 +6476,8 @@
     }
   },
   "windsurf": {
-    "title": "Správa účtů Devin",
-    "instances": {
-      "unsupported": {
-        "desc": "Více instancí Devin je aktuálně dostupné pouze na macOS."
-      }
-    },
-    "empty": {
-      "description": "Klikněte na „Přidat účet“"
-    },
-    "addModal": {
-      "title": "Přidat účet Devin",
-      "password": "Přihlášení e-mailem"
-    },
-    "password": {
-      "desc": "Přihlaste se e-mailem a heslem k účtu Devin a automaticky načtěte API klíč i data účtu.",
-      "emailPlaceholder": "E-mailová adresa",
-      "passwordPlaceholder": "Heslo",
-      "empty": "Zadejte e-mail a heslo",
-      "login": "Přihlásit se",
-      "logging": "Přihlašování...",
-      "success": "Přihlášeno: {{login}}",
-      "failed": "Přihlášení se nezdařilo: {{error}}",
-      "modeLabel": "Režim",
-      "modeSingle": "Jednotlivě",
-      "modeBatch": "Dávka",
-      "batchDesc": "Hromadný import podporuje JSON nebo text s jedním účtem na řádek. V textovém režimu je nutné zvolit oddělovač.",
-      "batchInputModeLabel": "Formát",
-      "batchInputModeJson": "Formát JSON",
-      "batchInputModeText": "Textový",
-      "batchDelimiterLabel": "Oddělovač",
-      "batchDelimiterTab": "Tabulátor",
-      "batchDelimiterSpace": "Mezera",
-      "batchDelimiterComma": "Čárka",
-      "batchDelimiterPipe": "Svislítko",
-      "batchDelimiterDash": "----​",
-      "batchDelimiterCustom": "Vlastní",
-      "batchJsonDesc": "Vložte pole JSON, kde každá položka obsahuje email a password.",
-      "batchTextDesc": "Zadejte jeden účet na řádek; parsování proběhne přesně podle zvoleného oddělovače.",
-      "batchExampleTitle": "Ukázka formátu (kliknutím rozbalíte)",
-      "batchExampleJsonLabel": "Ukázka JSON",
-      "batchExampleTextLabel": "Ukázka textu",
-      "batchCustomDelimiterPlaceholder": "Zadejte vlastní oddělovač",
-      "batchCustomDelimiterEmpty": "Zadejte vlastní oddělovač",
-      "batchPlaceholderJson": "Vložte pole JSON s email a password",
-      "batchPlaceholderText": "Jeden účet na řádek s použitím zvoleného oddělovače",
-      "batchEmpty": "Nejprve zadejte obsah hromadného importu",
-      "batchJsonInvalid": "Neplatný JSON: {{error}}",
-      "batchJsonArrayRequired": "Kořen JSON musí být pole",
-      "batchJsonItemInvalid": "Položka {{line}} musí obsahovat pole email a password",
-      "batchTextLineInvalid": "Řádek {{line}} je neplatný. Zkontrolujte zvolený oddělovač.",
-      "batchImport": "Hromadný import",
-      "batchImporting": "Importuji {{count}} účtů...",
-      "batchImportingShort": "Importuji...",
-      "batchSuccess": "Importováno {{count}} účtů",
-      "batchPartial": "Úspěšně {{success}}, neúspěšně {{failed}}",
-      "batchFailed": "Hromadný import selhal u {{failed}} účtů",
-      "batchFailureEntryWithLine": "Položka {{line}} ({{email}}): {{error}}",
-      "batchFailureEntry": "{{email}}: {{error}}​",
-      "batchFailureMore": "Dalších {{count}} selhalo"
-    },
-    "oauth": {
-      "desc": "Klikněte níže a dokončete autorizaci Devin v prohlížeči."
-    },
-    "token": {
-      "desc": "Vložte access token Devin nebo exportovaná data JSON.",
-      "requiredFields": "Povinné pole: github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "Importovat účty Devin z místně přihlášených relací.",
-      "localClient": "Import z místního Devin"
-    },
     "credits": {
       "title": "Tarif",
-      "renewMonthly": "Kredity se obnovují každý měsíc",
       "left": "zbývá {{value}} kreditů",
       "leftUnknown": "Zbývající kredity -",
       "promptLeft": "Zbývá {{remaining}}/{{total}} kreditů promptů",
@@ -6805,158 +6487,24 @@
       "promptCreditsLeftLabel": "Zbývající prompt kredity",
       "addOnCreditsAvailableLabel": "Dostupné doplňkové kredity"
     },
-    "columns": {
-      "plan": "Štítek"
-    },
     "usageSummary": {
       "dailyQuota": "Využití denní kvóty",
       "weeklyQuota": "Využití týdenní kvóty",
-      "extraUsageBalance": "Zůstatek dodatečného využití",
-      "autoRecharge": "Automatické dobíjení",
-      "remaining": "Zbývá {{value}}"
-    },
-    "injectToVSCode": "Přepnout do Devin",
-    "injectSuccess": "Přepnutí dokončeno. Devin se spouští.",
-    "injectRequireClose": "Před přepnutím prosím zavřete Devin.",
-    "flowNotice": {
-      "title": "Průvodce účty Devin (kliknutím rozbalit/sbalit)",
-      "desc": "Přepnutí účtu vyžaduje čtení lokálního úložiště ověření ve Devin a použití systémové služby přihlašovacích údajů pro dešifrování a zpětný zápis; data se zpracovávají pouze lokálně.",
-      "inject": "Přepnutí jedním kliknutím: Tento nástroj načte lokální šifrovací materiál Devin (DPAPI/Keychain/Secret Service), dešifruje autentizační relaci ve state.vscdb, nahradí token Devin a znovu ji zašifruje — vše lokálně na vašem zařízení.",
-      "reason": "Rozsah oprávnění: čtení databáze ověření Devin (state.vscdb) a volání systémového šifrování (Windows DPAPI / macOS Keychain / Linux Secret Service) pro dešifrování a zpětný zápis.",
-      "storage": "Rozsah čtení: zpracovávají se pouze položky související s relací přihlášení Devin a veškeré procesy probíhají lokálně."
+      "extraUsageBalance": "Zůstatek dodatečného využití"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "Neznámý poskytovatel přihlášení",
-      "signedInWithProvider": "Přihlášení přes {{provider}}",
       "signedInWith": "Přihlášen pomocí {{provider}}",
       "providerUnknown": "Neznámý",
       "userId": "ID uživatele"
-    },
-    "credits": {
-      "estimatedResetOn": "Odhadované využití se resetuje na {{date}}",
-      "bonusUsageLine": "{{used}} použitá / {{total}} celkem",
-      "planUsageCoveredLine": "{{used}} použitá / {{total}} pokrytá v plánu",
-      "expiryDays": "{{days}} dnů",
-      "expiryUnknown": "—​",
-      "resetNow": "Resetovat brzy",
-      "resetInHours": "Resetuje se za {{hours}}h",
-      "resetInMinutes": "Resetuje se za {{minutes}}m"
-    },
-    "columns": {
-      "bonusCredits": "Bonusové kredity",
-      "estimatedUsage": "Odhadované využití",
-      "expiry": "Uplynutí",
-      "estUsage": "Odhad. Používání"
-    },
-    "plan": {
-      "free": "Kiro Free​",
-      "individual": "Kiro Individual​",
-      "pro": "Kiro Pro​",
-      "business": "Kiro Business​",
-      "enterprise": "Kiro Enterprise​",
-      "unknown": "Neznámý"
-    },
-    "flowNotice": {
-      "title": "Průvodce správou účtu Kiro (kliknutím rozbalit/sbalit)",
-      "desc": "Přepnutí účtu čte a zapisuje místní autorizační soubory Kiro a nastavení instance na tomto zařízení; při OAuth přihlášení a obnovení kvót volá oficiální API Kiro. U účtů Enterprise/IdC obnovení navíc volá i rozhraní AWS IAM Identity Center OIDC.",
-      "reason": "Zpracovávané cesty zahrnují ~/.aws/sso/cache/kiro-auth-token.json, soubor profile.json instance a položku kiro.kiroAgent v state.vscdb.",
-      "storage": "Zpracovávaná data zahrnují informace o relaci a kvótách Kiro; při volání oficiálních API Kiro se odesílají nezbytná autentizační pole (např. code, refreshToken, accessToken a profileArn). Obnovení Enterprise/IdC navíc odesílá nezbytná pole OIDC (např. client_id, client_secret a refresh_token)."
-    },
-    "title": "Správa účtu Kiro",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro multi-instance je k dispozici pouze na macOS, Windows a Linux."
-      }
-    },
-    "empty": {
-      "description": "Kliknutím na „Přidat účet“ zahájíte správu účtů Kiro"
-    },
-    "addModal": {
-      "title": "Přidat Kiro účet",
-      "idc": "AWS SSO"
-    },
-    "oauth": {
-      "desc": "Klikněte na tlačítko níže a dokončete autorizaci Kiro ve svém prohlížeči."
-    },
-    "idc": {
-      "builderId": "Účet AWS Builder ID",
-      "enterprise": "Podnikový účet",
-      "desc": "Dokončete autorizaci AWS IAM Identity Center v prohlížeči. Účet se uloží automaticky.",
-      "region": "Oblast AWS",
-      "startUrl": "Počáteční URL IAM Identity Center",
-      "start": "Spustit podnikové přihlášení",
-      "regionRequired": "Zadejte oblast AWS",
-      "startUrlRequired": "Zadejte počáteční URL IAM Identity Center"
-    },
-    "token": {
-      "desc": "Vložte svůj přístupový token Kiro nebo exportovaná data JSON.",
-      "requiredFields": "Povinná pole: pro JSON se doporučují access_token + refresh_token (accessToken / refreshToken pouze pro kompatibilitu)."
-    },
-    "import": {
-      "localDesc": "Import z místního klienta nebo JSON. Účty JSON se nejprve uloží a poté se na pozadí obnoví přihlašovací údaje a limity.",
-      "localClient": "Dovoz z místní Kiro",
-      "invalidCredentials": "Pole přihlašovacích údajů chybí nebo nejsou podporována. Účet znovu exportujte."
-    },
-    "injectToVSCode": "Přepněte na Kiro"
+    }
   },
   "cursor": {
-    "subscription": "Předplatné",
-    "injectToCursor": "Přepnout na Cursor",
     "quota": {
       "weeklyUsage": "Týdenní využití",
-      "monthlyUsage": "Měsíční využití",
-      "additionalBalance": "Zůstatek kreditu",
       "additionalMonthlyUsed": "Využití navíc tento měsíc",
-      "additionalMonthlyLimit": "Měsíční limit navíc",
-      "limitUnset": "Nenastaveno",
-      "autoTopUp": "Automatické dobíjení",
-      "autoTopUpDetails": "Pod {{threshold}} · dobít {{amount}}",
-      "usedPercent": "Využito {{percent}} %",
-      "details": "Podrobnosti využití",
-      "sandUsage": "Využití Grok Bot",
-      "cursorModels": "Modely Cursor",
-      "otherModels": "Ostatní modely",
       "onDemand": "Na vyžádání"
-    },
-    "title": "Správa účtů Cursor",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Více instancí Cursor je podporováno pouze na macOS, Windows a Linuxu."
-      }
-    },
-    "empty": {
-      "description": "Klikněte na „Přidat účet“ a začněte spravovat své účty Cursor"
-    },
-    "addModal": {
-      "title": "Přidat účet Cursor"
-    },
-    "token": {
-      "desc": "Vložte JWT, token relace prohlížeče nebo exportovaná data JSON z Cursoru.",
-      "formatHint": "Povinná pole a příklady (klikněte pro rozbalení)",
-      "formatRequired": "Pro jeden účet použijte JWT nebo token relace prohlížeče. Pro více účtů použijte pole JSON.",
-      "singleExample": "Příklad jednoho tokenu (JWT)",
-      "batchExample": "Příklad hromadného importu (JSON)",
-      "invalidBrowserToken": "Token relace prohlížeče je neplatný nebo jeho ID uživatele neodpovídá JWT."
-    },
-    "import": {
-      "localDesc": "Importujte data účtu z místního klienta Cursor nebo souboru JSON.",
-      "localClient": "Import z místního Cursor"
-    },
-    "flowNotice": {
-      "title": "Průvodce účtem Cursor (klikněte pro rozbalení/sbalení)",
-      "desc": "Spravujte účty Cursor importem z místní instalace Cursor nebo vložením tokenů JWT. Data jsou zpracovávána pouze lokálně.",
-      "reason": "Rozsah oprávnění: čtení místního úložiště autorizace Cursor pro import účtu a injekci tokenu.",
-      "storage": "Rozsah dat: čtou/aktualizují se pouze záznamy autorizačních relací Cursor; žádný klíč/token se neodesílá."
-    },
-    "oauth": {
-      "desc": "Klikněte na tlačítko níže a dokončete autorizaci Cursor v prohlížeči."
-    },
-    "filters": {
-      "quotaFailed": "Dotaz kvóty selhal ({{count}})",
-      "cleanQuotaFailedAction": "Smazat účty s neúspěšným dotazem kvóty ({{count}})",
-      "cleanQuotaFailedConfirm": "Odstranit všech {{count}} účtů, u kterých selhal dotaz kvóty?"
     }
   },
   "announcement": {
@@ -6988,13 +6536,9 @@
       "collapseAll": "Sbalit vše",
       "expandAll": "Rozbalit vše",
       "goAntigravity": "Přejít na Antigravity IDE",
-      "goCodex": "Přejít na Codex",
       "goDashboard": "Přejít na Dashboard",
-      "goGitHubCopilot": "Přejít na GitHub Copilot",
       "goInstances": "Přejít na více instancí",
-      "goKiro": "Přejít na Kiro",
       "goSettings": "Přejít do nastavení",
-      "goWindsurf": "Přejít na Devin",
       "openLayout": "Otevřít rozložení platforem"
     },
     "antigravity": {
@@ -7109,32 +6653,6 @@
       "title": "Více instancí (klíčové)"
     },
     "navTitle": "Uživatelská příručka",
-    "providers": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Codex / GitHub Copilot / Devin / Kiro zálohujte data.",
-        "1": "Před spuštěním v Codex / GitHub Copilot / Devin / Kiro zkontrolujte filtry a cíle."
-      },
-      "keywords": {
-        "0": "Platformy Codex / GitHub Copilot / Devin / Kiro",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet",
-        "4": "nastavení",
-        "5": "řešení problémů"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Codex / GitHub Copilot / Devin / Kiro přináší.",
-        "1": "Použijte doporučený postup v Codex / GitHub Copilot / Devin / Kiro a snižte chyby.",
-        "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Codex / GitHub Copilot / Devin / Kiro."
-      },
-      "steps": {
-        "0": "Otevřete stránku Codex / GitHub Copilot / Devin / Kiro.",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Codex / GitHub Copilot / Devin / Kiro.",
-        "2": "Proveďte jednu ruční operaci v Codex / GitHub Copilot / Devin / Kiro a ověřte výsledek."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Codex / GitHub Copilot / Devin / Kiro v běžném workflow.",
-      "title": "Platformy Codex / GitHub Copilot / Devin / Kiro"
-    },
     "quickStart": {
       "cautions": {
         "0": "Před rizikovými nebo hromadnými akcemi v Rychlý start (5 minut) zálohujte data.",
@@ -7193,93 +6711,10 @@
     "title": "Uživatelská příručka"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "Všechny stavy",
-      "statusCompleted": "Dokončeno",
-      "statusInProgress": "Probíhá",
-      "statusFilter": "Stav relace",
-      "noMatching": "Žádné odpovídající relace",
-      "noSessions": "Zatím žádné relace",
-      "untitled": "(bez názvu)",
-      "labels": {
-        "session": "Relace",
-        "user": "Uživatel",
-        "dir": "Složka"
-      },
-      "unknownTime": "Neznámý čas",
-      "searchPlaceholder": "Hledat podle názvu či pracovní složky",
-      "rebind": {
-        "title": "Změnit složku pracovního prostoru",
-        "scope": "Převažte všechny místní relace z této složky ve vybrané instanci WorkBuddy. Před použitím tuto instanci ukončete.",
-        "instance": "Instance WorkBuddy",
-        "choose": "Vybrat novou složku",
-        "apply": "Převázat relace",
-        "noSessions": "V této složce už nejsou žádné místní relace. Obnovte seznam a zkuste to znovu.",
-        "success": "Převázané místní relace ({{count}})"
-      }
-    },
-    "title": "Správa účtů CodeBuddy",
-    "noAccounts": "Žádné účty CodeBuddy",
-    "addAccount": "Přidat účet CodeBuddy",
-    "flowNotice": {
-      "title": "Informace o správě účtů CodeBuddy (kliknutím rozbalíte/sbalíte)",
-      "desc": "Přepínání účtů vyžaduje čtení místního úložiště autentizace CodeBuddy a volání systémových služeb přihlašovacích údajů pro dešifrování/opětovné zašifrování. Data se zpracovávají pouze lokálně.",
-      "permission": "Rozsah oprávnění: čtení databáze autentizace CodeBuddy (state.vscdb), volání systémových schopností pro přihlašovací údaje (macOS Keychain / Windows DPAPI / Linux Secret Service) pro dešifrování/zápis zpět.",
-      "network": "Rozsah sítě: přihlášení OAuth a obnovení tokenu vyžadují síťové požadavky na codebuddy.ai; dotazy na kvótu volají billing API. Žádné místní klíče ani přihlašovací údaje se neodesílají."
-    },
-    "nickname": "Přezdívka",
-    "enterprise": "Podnikový",
-    "usage": "Stav využití",
-    "creditsBalance": "Zůstatek kreditů",
-    "usageNormal": "Normální",
-    "usageAbnormal": "Abnormální",
-    "usageViewDetail": "Zobrazit podrobnosti",
-    "usageDetailTitle": "Podrobnosti stavu využití",
-    "oauthWaiting": "Čekání na autorizaci...",
-    "oauthDesc": "Klikněte na tlačítko níže a otevřete autorizační stránku CodeBuddy v prohlížeči.",
-    "oauthDescWebview": "Klikněte na tlačítko níže a otevřete autorizační stránku CodeBuddy ve vestavěném WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Pouze přihlášení IDE",
-        "item1": "Po dokončení OAuth v prohlížeči přidejte účet a použijte ho pro přepínání IDE.",
-        "item2": "Parametry dotazu kvóty se nenavážou automaticky.",
-        "item3": "Pokud potřebujete zobrazení kvóty, spusťte na kartě účtu ručně \"Dotázat kvótu\"."
-      }
-    },
-    "oauthWebviewTab": "OAuth přes WebView",
-    "oauthOpenWebview": "Otevřít ve WebView",
-    "oauthOpenWebviewIncognito": "Otevřít v anonymním WebView",
-    "oauthOpenWebviewFailed": "Nepodařilo se otevřít WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Otevřít v prohlížeči (záloha)",
-    "oauthOpenBrowserFailed": "Nepodařilo se otevřít prohlížeč: {{error}}",
-    "oauthWebviewProgressHint": "V horní části WebView se zobrazuje vodorovná lišta kroků pro určení zaseknuté fáze.",
-    "oauthFlow": {
-      "prepare": "Připravit OAuth odkaz",
-      "authorize": "Otevřít autorizační odkaz a potvrdit",
-      "bind": "Dotazovat výsledek autorizace a navázat účet",
-      "retryPrepare": "Znovu vygenerovat OAuth odkaz",
-      "retryAuthorize": "Znovu vyžádat autorizační odkaz",
-      "retryBind": "Opakovat dotazování autorizace",
-      "error": "Chyba toku: {{error}}"
-    },
-    "tokenDesc": "Vložte přístupový token CodeBuddy:",
-    "jsonDesc": "Vyberte soubor JSON obsahující účty CodeBuddy:",
-    "import": {
-      "localDesc": "Importujte data účtu z místního klienta CodeBuddy nebo ze souboru JSON.",
-      "localClient": "Importovat z místního CodeBuddy"
-    },
-    "search": "Hledat účty CodeBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Obnovení kvóty selhalo",
-      "sectionTitle": "Dotaz kvóty",
-      "empty": "Zatím nejsou navázané informace o dotazu kvóty",
       "packageUnknown": "Neznámý balíček",
-      "quotaLabel": "Zbývající kvóta",
       "updatedAt": "Poslední dotaz: {{time}}",
-      "cycleRange": "Cyklus: {{start}} - {{end}}",
-      "cycleUnknown": "Informace o cyklu nejsou dostupné",
       "expireAt": "Vyprší: {{time}}",
-      "expireUnknown": "Vyprší: N/A",
       "packageTitle": {
         "base": "Základní balíček zkušeností",
         "activity": "Balíček dárků z akcí",
@@ -7289,237 +6724,23 @@
     "extraCredit": {
       "title": "Kreditní balíček"
     },
-    "oauthUrlInputPlaceholder": "Autorizační URL můžete zadat ručně",
-    "oauthInvalidUrl": "Neplatná autorizační URL. Zadejte úplnou URL.",
-    "oauthGotoWebview": "Přejít v otevřeném WebView na zadanou URL",
-    "oauthGotoWebviewSuccess": "WebView dostalo požadavek přejít na zadanou URL.",
-    "oauthGotoWebviewFailed": "Nepodařilo se navigovat WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Zadejte URL pro navigaci v tomto WebView",
-    "oauthWebviewInlineGo": "Přejít",
-    "oauthSuccessClosePrompt": "Účet byl úspěšně přidán. Zavřít toto WebView nyní?\nZvolte \"Zavřít WebView\" pro okamžité zavření nebo \"Později\" pro ponechání otevřeného.",
-    "oauthSuccessCloseTitle": "Účet přidán",
-    "oauthSuccessCloseNowLabel": "Zavřít WebView",
-    "oauthSuccessCloseLaterLabel": "Později",
-    "oauthSuccessCloseNowStatus": "✅ Účet přidán. Zavírám okno...",
-    "oauthSuccessCloseLaterStatus": "✅ Účet přidán. Toto WebView zůstane otevřené.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Připravit OAuth odkaz",
-        "authorize": "2 Otevřít autorizační odkaz a potvrdit",
-        "bind": "3 Dotazovat výsledek autorizace a navázat účet",
-        "complete": "5 Dokončeno (zavřít ručně)"
-      },
-      "status": {
-        "loginConfirm": "Na této stránce dokončete přihlášení a autorizaci."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "Nastavení Qoder IDE nebylo dokončeno. Otevřete tento profil pod aktuálním uživatelem systému, ukončete IDE a zkuste to znovu. Složka: {{detail}}",
-      "storageUnavailable": "Přihlašovací údaje Qoder IDE nejsou dostupné. Spusťte obě aplikace pod stejným uživatelem systému. {{detail}}",
-      "profileConflict": "Nastavení spuštění ukazuje na jiný profil. Skutečná složka: {{detail}}",
-      "dataRootUnavailable": "Složku profilu Qoder IDE se nepodařilo najít.",
-      "busy": "Probíhá jiná operace Qoder. Zkuste to za chvíli znovu.",
-      "reauthRequired": "Platnost přihlášení Qoder vypršela. Znovu proveďte autorizaci nebo se přihlaste v IDE a účet znovu importujte.",
-      "apiUnauthorized": "Služba Qoder tento požadavek neautorizovala.",
-      "renewalFailed": "Přihlašovací údaje Qoder se nepodařilo obnovit. Zkuste to za chvíli znovu.",
-      "sessionChanged": "Relace Qoder se změnila. Obnovte seznam účtů a zkuste to znovu.",
-      "endpointUnavailable": "Adresu služby Qoder se nepodařilo ověřit. Zkontrolujte přihlášení a organizaci v IDE.",
-      "switchLaunchFailed": "Účet byl zapsán, ale Qoder IDE se nepodařilo spustit. {{detail}}",
-      "refreshCount": "Obnoveno {{count}} z {{total}} účtů.",
-      "launchUnconfirmed": "Spuštění Qoder IDE se nepodařilo potvrdit.",
-      "workerFailed": "Operace Qoder na pozadí selhala. {{detail}}",
-      "oauthUrlEmpty": "Autorizační URL Qoder OAuth je prázdná.",
-      "qoderCnPathMissing": "Qoder CN Desktop nebyl nalezen. Nastavte cestu spuštění v nastavení nebo jej nainstalujte a zkuste to znovu.",
-      "platformMismatch": "Tento účet patří sestavení jiného regionu a nelze jej zapsat do aktuálního klienta.",
-      "cnRelaunchFailed": "Účet byl přepnut, ale klienta Qoder CN se nepodařilo spustit. {{detail}}",
-      "cnDesktopUnsupported": "V tomto systému použijte k přepnutí účtu Qoder CN rozhraní CLI.",
-      "clientInvalid": "Neplatný typ klienta. Znovu vyberte cíl přepnutí.",
-      "nativeTokenMissing": "Tomuto účtu chybí zapisovatelné přihlašovací údaje. Znovu jej autorizujte nebo importujte.",
-      "nativeWriteVerifyFailed": "Ověření zapsaných přihlašovacích údajů selhalo a bylo provedeno vrácení do původního stavu. Zavřete klienta a zkuste to znovu.",
-      "nativeKeyUnreadable": "Nepodařilo se načíst místní klíč přihlašovacích údajů. Ověřte, že Cockpit a Qoder běží pod stejným systémovým účtem.",
-      "nativeImportInvalid": "Importované přihlašovací údaje neobsahují informace o účtu, takže jej nelze identifikovat.",
-      "nativeImportFailed": "Import místního přihlášení Qoder selhal. Nejprve se přihlaste v klientovi a zkuste to znovu.",
-      "nativeProcessProbeFailed": "Nepodařilo se zjistit stav procesu Qoder. Zkuste to později.",
-      "regionUnsupported": "Nepodařilo se určit regionální sestavení účtu. Znovu jej autorizujte.",
-      "clientRunning": "Před přepnutím účtů zavřete {{client}}."
-    },
-    "title": "Správa účtů Qoder",
-    "comingSoon": {
-      "title": "Funkce více instancí již brzy",
-      "desc": "Spusťte více instancí Qoder.app s různými účty současně, zůstaňte naladěni."
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Více instancí Qoder je podporováno pouze na macOS, Windows a Linuxu."
-      }
-    },
-    "oauth": {
-      "hint": "Dokončete přihlášení v otevřené stránce prohlížeče: pokud se přihlašovací stránka neotevřela automaticky, klikněte na „Kopírovat odkaz pro přihlášení“, zkopírujte odkaz a vložte jej do prohlížeče.",
-      "copyLoginUrl": "Kopírovat odkaz pro přihlášení"
-    },
     "usageOverview": {
-      "enterpriseManaged": "Spravuje organizace",
-      "title": "Přehled využití",
-      "viewDetails": "Zobrazit podrobnosti",
       "includedCredits": "Kredity v rámci tarifu",
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "usedEmpty": "-- / --​",
-      "upgradeHint": "Upgradujte tarif pro navýšení měsíčního limitu",
-      "upgradeAction": "Upgradovat"
-    },
-    "flowNotice": {
-      "title": "Prirucka k uctu Qoder (kliknutim rozbalit/sbalit)",
-      "desc": "Podporuje oficialni prihlaseni pres OAuth (callback), mistni import, import JSON, injekci pro prepnuti uctu, navazani vice instanci a prehled kvot. Prihlasovaci tok vychazi ze skutecnych ulozenych dat klienta Qoder.",
-      "permission": "Cockpit čte mezipaměť přihlášení, tarifu, využití a identifikace zařízení Qoder IDE. Při přepnutí zapisuje do vybraného profilu s ochranou systému.",
-      "network": "Autorizace probíhá na přihlašovací stránce Qoder. Cockpit odesílá parametry autorizace, příslušné identifikátory zařízení a tokeny službě relace Qoder kvůli kontrole přihlášení, jeho obnovení a zjištění využití."
-    },
-    "addModal": {
-      "title": "Přidat účet Qoder"
-    },
-    "import": {
-      "localDesc": "Načte aktuální stav přihlášení z místního klienta Qoder, včetně informací o uživateli, plánu a využití kreditů.",
-      "localFailed": "Lokální import selhal: {{error}}",
-      "localSuccess": "Účet byl importován z lokálního Qoderu."
-    },
-    "empty": {
-      "desc": "Klikněte na Přidat účet a použijte přihlášení, lokální import nebo import JSON."
-    },
-    "region": {
-      "cn": "Qoder CN · Čína",
-      "global": "Qoder · Mezinárodní"
-    },
-    "clientTarget": {
-      "importSource": "Zdroj místního importu",
-      "initializeHint": "Otevřete vybraného klienta, dokončete nastavení a zkuste to znovu.",
-      "label": "Cíl přepnutí / místního importu",
-      "ariaLabel": "Klient Qoder",
-      "desktop": "Qoder Desktop",
-      "desktopCn": "Qoder CN Desktop",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "Účet byl přepnut. Znovu otevřete cílového klienta.",
-      "windowsOnly": " (pouze Windows)",
-      "desktopSwitchSuccess": "Účet byl přepnut. {{client}} byl restartován.",
-      "relaunchFailed": "Účet byl přepnut, ale {{client}} se nepodařilo automaticky spustit. Otevřete jej ručně."
-    },
-    "cn": {
-      "nativeOnly": "Pro účty Qoder CN vyberte Desktop nebo CLI.",
-      "ideUnavailable": "Pro účty Qoder CN vyberte Desktop nebo CLI. Adaptér IDE je zde pouze pro mezinárodní verzi.",
-      "instancesUnsupported": "Qoder CN Desktop a CLI podporují přepínání účtu výchozího klienta. Více instancí aplikace zatím není podporováno.",
-      "flowNoticeDesc": "K dispozici je oficiální přihlášení, místní import z aplikace nebo CLI, import JSON a kontrola kvót. Můžete jen přepnout účet, nebo také spustit vybraného klienta.",
-      "flowNoticePermission": "Místní import čte přihlášení z aplikace nebo CLI. Přepnutí účtu aktualizuje pouze místní přihlášení vybraného klienta Qoder CN.",
-      "flowNoticeNetwork": "Síťový přístup: oficiální přihlášení kontaktuje služby Qoder CN kvůli dokončení callbacku; dotazy na kvóty získávají data o využití přes API Qoder CN. Místní klíče a přihlašovací údaje se nikdy nenahrávají.",
-      "flowNoticeTitle": "Prirucka k uctu Qoder CN (kliknutim rozbalit/sbalit)",
-      "oauthHint": "Klikněte na tlačítko níže a dokončete autorizaci OAuth účtu Qoder CN v prohlížeči.",
-      "importJsonHint": "Importujte soubor Qoder CN JSON exportovaný z tohoto nástroje.",
-      "importLocalDesc": "Načte aktuální stav přihlášení z místního klienta Qoder CN, včetně informací o uživateli, plánu a využití kreditů.",
-      "importLocalSuccess": "Účet byl importován z lokálního Qoder CN CN."
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "trae": {
-    "title": "Sprava uctu Trae",
-    "empty": {
-      "description": "Kliknete na „Pridat ucet“ a zacnete spravovat ucty Trae, nebo je importujte z mistnich dat Trae ci ze souboru JSON.",
-      "descriptionWithPlatform": "Kliknutím na „Přidat účet“ začnete spravovat účty {{platform}}, případně importujte místní data {{platform}} nebo soubor JSON."
-    },
-    "addModal": {
-      "title": "Pridat ucet Trae",
-      "titleWithPlatform": "Přidat účet {{platform}}"
-    },
-    "oauth": {
-      "desc": "Kliknete na tlacitko nize a dokoncete autorizaci Trae OAuth v prohlizeci.",
-      "descWithPlatform": "Klikněte na tlačítko níže a dokončete autorizaci OAuth pro {{platform}} v prohlížeči."
-    },
-    "import": {
-      "localDesc": "Importuje aktualne prihlaseny ucet, informace o tarifu a cache kvoty z mistniho konfiguracniho adresare Trae.",
-      "jsonTab": "Soubor JSON",
-      "localDescWithPlatform": "Importuje aktuálně přihlášený účet, informace o plánu a uložená data kvóty z místního konfiguračního adresáře {{platform}}."
-    },
     "quota": {
       "usedOfTotal": "Vyuzito $ {{used}} z $ {{total}}",
-      "usageUnknown": "Vyuziti: --",
-      "resetAt": "Cas resetu: {{date}}",
-      "resetUnknown": "Cas resetu neni znam",
-      "statusUnknown": "Stav: neznamy",
-      "statusNormal": "Stav: normalni",
-      "statusSynced": "Stav: sync",
-      "statusSyncedPending": "Stav: sync, zbytek nejasný",
-      "fastAvailable": "Rychlé: {{times}}",
-      "fastTimes": "{{count}}×",
-      "fastUnlimited": "Neomezeně",
-      "fastPerMonth": "Rychlé/měs: {{count}}",
-      "fastChannelPerMonth": "Express: {{count}}/měs",
-      "fastChannelStatus": "Rychlý kanál: {{status}}",
-      "freeRemainingUnknown": "Free zbývá: --",
-      "timesRemainingUnknown": "Zbývá: --",
-      "soloParallel": "Balíček: Solo ×{{count}}",
-      "statusExhaustedFree": "Stav: vyuziti vycerpano, doporucujeme upgrade",
-      "statusExhaustedPro": "Stav: vyuziti vycerpano, upgradujte nebo zapnete prubezne uctovani",
-      "bonusUsed": "Bonus navic: +{{amount}}",
-      "bonusIncluded": "Bonus navic: zahrnut",
-      "bonusEmpty": "Bonus navic: --",
-      "packageConsuming": "Balicek pouziti: cerpa se",
-      "packageAvailable": "Balicek pouziti: dostupny",
-      "packageEmpty": "Balicek pouziti: --",
-      "payAsYouGoConsuming": "Prubezne uctovani: cerpa se",
-      "payAsYouGoEnabled": "Prubezne uctovani: zapnuto",
-      "payAsYouGoEmpty": "Prubezne uctovani: --",
-      "payAsYouGoLabel": "Pouziti na vyzadani",
-      "creditsMember": "Členské kredity",
-      "creditsBonus": "Bonusové kredity"
-    },
-    "flowNotice": {
-      "title": "Prirucka k uctu Trae (kliknutim rozbalit/sbalit)",
-      "desc": "Podporuje oficialni prihlaseni OAuth, mistni import, import JSON a prepinani uctu pomoci lokalni injekce. Pri prepnuti zapisuje data podle skutecnych pravidel klienta Trae.",
-      "permission": "Rozsah opravneni: cte a zapisuje prihlasovaci pole v mistnim souboru Trae storage.json pro import uctu, injekci prepnuti uctu a zobrazeni tarifu. Vsechna data se zpracovavaji pouze lokalne na vasem zarizeni.",
-      "network": "Sitovy rozsah: prihlaseni OAuth, obnoveni tokenu a dotazy na tarif volaji oficialni API Trae. Mistni soubory uctu ani puvodni obsah uloziste se neodesilaji sluzbam tretich stran.",
-      "titleWithPlatform": "Průvodce účty {{platform}} (kliknutím rozbalit/sbalit)",
-      "descWithPlatform": "Podporuje oficiální OAuth {{platform}}, místní import, import JSON a místní přepínání účtů přes injekci. Přepínání zapisuje podle skutečných pravidel klienta {{platform}} na disku.",
-      "permissionWithPlatform": "Rozsah oprávnění: čte a zapisuje pole přihlášení v místním storage.json {{platform}} pro import účtů, injekci přepnutí účtu a zobrazení plánu. Všechna data se zpracovávají pouze místně.",
-      "networkGlobal": "Rozsah sítě: OAuth přihlášení, obnova tokenů a dotazy plánu {{platform}} volají oficiální API trae.ai / traeapi.us. Místní soubory účtů ani surový obsah úložiště se nenahrávají třetím stranám.",
-      "networkCn": "Rozsah sítě: OAuth přihlášení, obnova tokenů a dotazy plánu {{platform}} volají oficiální API trae.cn / trae.com.cn. Místní soubory účtů ani surový obsah úložiště se nenahrávají třetím stranám."
-    },
-    "token": {
-      "jsonOnlyDesc": "Vložte úplné JSON účtu Trae CN. Holý token není podporován.",
-      "jsonOnlyPlaceholder": "Úplné Trae CN JSON..."
-    },
-    "checkin": {
-      "modalTitle": "Denní check-in",
-      "durationMs": "{{ms}} ms",
-      "durationSeconds": "{{seconds}} s",
-      "durationTitle": "Celková doba check-inu",
-      "logSuccess": "Úspěch ({{done}}/{{total}})",
-      "logPartial": "Částečný úspěch ({{done}}/{{total}})",
-      "logIncomplete": "Nedokončeno",
-      "detailSuccess": "Check-in proběhl",
-      "detailAlreadyClaimed": "Dnes již získáno",
-      "detailError": "Chyba check-inu"
+      "payAsYouGoLabel": "Pouziti na vyzadani"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "Spustit {{app}}",
-    "launchDesktop": "Spustit desktopovou aplikaci",
-    "recheck": "Zkontrolovat znovu",
-    "checking": "Hledání CodeBuddy CLI…",
-    "rememberDirectory": "Aplikace si pro tento účet zapamatuje poslední pracovní složku.",
-    "installGuide": "Oficiální návod k instalaci",
-    "launch": "Spustit CLI",
-    "terminalOpened": "Příkaz byl odeslán. Výstup CLI najdete v terminálu.",
-    "account": "Účet",
-    "selectAccount": "Vyberte účet",
-    "chooseDirectory": "Vybrat složku",
-    "homeDirectory": "Domovská složka",
-    "instances": "Instance CLI",
-    "newInstance": "Nová instance",
-    "editInstance": "Upravit instanci",
-    "noInstances": "Žádné uložené instance.",
-    "removeConfirmation": "Odebrat tuto instanci? Její nastavení a historie CLI zůstanou na disku.",
     "errors": {
       "cliCheckFailed": "Nepodařilo se ověřit dostupnost CodeBuddy CLI.",
       "accountMissing": "Uložený účet nebyl nalezen.",
@@ -7535,154 +6756,18 @@
       "terminalUnsupported": "V obecných nastaveních vyberte podporovaný terminál. V macOS použijte Terminal, iTerm2 nebo Ghostty."
     }
   },
-  "codebuddyCn": {
-    "title": "Správa účtů CodeBuddy CN",
-    "noAccounts": "Žádné účty CodeBuddy CN",
-    "addAccount": "Přidat účet CodeBuddy CN",
-    "search": "Hledat účty CodeBuddy CN...",
-    "oauthDesc": "Klikněte na tlačítko níže a otevřete autorizační stránku CodeBuddy CN v prohlížeči.",
-    "tokenDesc": "Vložte přístupový token CodeBuddy CN:",
-    "flowNotice": {
-      "title": "Informace o správě účtů CodeBuddy CN (kliknutím rozbalíte/sbalíte)",
-      "desc": "Přepínání účtů vyžaduje čtení místního úložiště autentizace CodeBuddy CN a volání systémových služeb přihlašovacích údajů pro dešifrování/opětovné zašifrování. Data se zpracovávají pouze lokálně.",
-      "permission": "Rozsah oprávnění: čtení databáze autentizace CodeBuddy CN (state.vscdb), volání systémových schopností pro přihlašovací údaje (macOS Keychain / Windows DPAPI / Linux Secret Service) pro dešifrování/zápis zpět.",
-      "network": "Rozsah sítě: přihlášení OAuth a obnovení tokenu vyžadují síťové požadavky na codebuddy.cn / copilot.tencent.com; dotazy na kvótu volají billing API. Žádné místní klíče ani přihlašovací údaje se neodesílají."
-    },
-    "import": {
-      "localDesc": "Importujte data účtu z místního klienta CodeBuddy CN nebo ze souboru JSON.",
-      "localClient": "Importovat z místního CodeBuddy CN"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Více instancí CodeBuddy CN je podporováno pouze na macOS, Windows a Linuxu."
-      }
-    },
-    "syncFailed": "Synchronizace selhala: {{error}}",
-    "syncSuccess": "{{count}} účtů bylo synchronizováno s WorkBuddy",
-    "syncToWorkbuddy": "Synchronizovat s WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "Hledat účty WorkBuddy AI",
-    "noAccounts": "Žádné účty WorkBuddy AI",
-    "addAccount": "Přidat účet WorkBuddy AI",
-    "oauthDesc": "Otevřete přihlašovací stránku WorkBuddy AI v prohlížeči.",
-    "tokenDesc": "Vložte přístupový token WorkBuddy AI nebo exportovaný JSON.",
-    "importDesc": "Importujte z místní aplikace nebo souboru JSON.",
-    "importClient": "Importovat z WorkBuddy AI",
-    "flowNotice": {
-      "title": "O účtech WorkBuddy AI",
-      "desc": "Přepnutí účtu aktualizuje místní přihlašovací soubor a spustí mezinárodní verzi.",
-      "permission": "Import a přepínání používají přihlašovací soubor mezinárodní verze. Stávající šifrovaná pole zpracovává oficiální aplikace.",
-      "network": "Autorizace, obnovení tokenu a kontrola kreditů se připojují k WorkBuddy AI. Přihlašovací soubor i šifrovací materiál zůstávají v zařízení."
-    },
-    "oauthFeature": {
-      "title": "Přihlášení do WorkBuddy AI",
-      "signIn": "Přihlaste se do WorkBuddy AI v prohlížeči.",
-      "switch": "Po autorizaci lze ze seznamu přepnout účet v mezinárodní verzi.",
-      "credits": "Zbývající kredity jsou na kartě účtu."
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "Tato cesta odkazuje na běhové prostředí Node ({{path}}). Vyberte WorkBuddy.exe.",
       "keyProcessFailed": "Oficiální klíč WorkBuddy se nepodařilo načíst. Přihlašovací údaje zůstaly beze změny. Ověřte v nastavení cestu ke klientovi ({{path}}) a poté zkontrolujte aktualizace."
     },
-    "desktopEdition": "WorkBuddy (čínská edice)",
     "credits": {
-      "planBase": "Základní kredity tarifu",
-      "planBonus": "Bonusové kredity tarifu",
-      "benefit": "Odměny platformy",
-      "addon": "Zakoupené kredity",
-      "total": "Celkem zbývá kreditů",
-      "details": "Přehled kreditů",
-      "usedOf": "Využito {{used}}/{{total}}",
-      "remainingPercent": "Zbývá {{percent}} %",
-      "nearestExpiry": "Nejbližší konec {{time}}",
-      "nextRefresh": "Další obnova {{time}}",
-      "expiring": "Obsahuje brzy končící kredity",
-      "valid": "Platné",
-      "expired": "Vypršelé",
-      "expiresAt": "Vyprší {{time}}",
-      "expiryHours": "Vyprší do 24 h",
-      "expiryDays": "Vyprší do 3 dnů",
-      "empty": "Žádné záznamy",
-      "loadFailed": "Načtení se nezdařilo ({{error}})",
-      "overview": "Přehled",
-      "remaining": "Zbývá {{amount}}",
-      "loadMore": "Načíst další",
-      "usage": "Historie spotřeby",
-      "requestAndTime": "Požadavek a čas",
-      "creditUsed": "Využité kredity",
-      "model": "Model AI",
-      "recentUsage": "Posledních 5 záznamů",
-      "viewMore": "Zobrazit další",
-      "expiringHintTitle": "Zobrazit podrobnosti o brzy expirujících kreditech",
-      "expiringSoon": "{{amount}} za 24 h",
-      "expiringSoonTitle": "Kredity vypršící do 24 hodin",
-      "expiringSoonSummary": "Celkem {{amount}} · {{packageCount}} balíčků"
+      "total": "Celkem zbývá kreditů"
     },
-    "title": "Správa účtů WorkBuddy",
-    "noAccounts": "Žádné účty WorkBuddy",
-    "addAccount": "Přidat účet WorkBuddy",
-    "flowNotice": {
-      "title": "Informace o správě účtů WorkBuddy (kliknutím rozbalíte/sbalíte)",
-      "desc": "Přepnutí účtu zapisuje místní soubor přihlášení podle aktuální struktury oficiálního klienta WorkBuddy; místní import čte stejný soubor. Data se zpracovávají pouze lokálně.",
-      "permission": "Rozsah oprávnění: čtení a zápis přihlašovacího souboru WorkBuddy (CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info) pro místní import a přepínání účtů; starší state.vscdb se již nečte ani neupravuje.",
-      "network": "Přihlášení OAuth a obnova tokenu vyžadují spojení se službou WorkBuddy. Dotazy na kredity a jejich podrobnosti používají token účtu. Přihlašovací soubory a systémové klíče zůstávají v zařízení. Testy také posílají vybraný model a zprávu konverzační službě WorkBuddy a jejímu koncovému bodu relace a čtou odpověď."
-    },
-    "nickname": "Přezdívka",
-    "enterprise": "Podnikový",
-    "usage": "Stav využití",
-    "creditsBalance": "Zůstatek kreditů",
-    "usageNormal": "Normální",
-    "usageAbnormal": "Abnormální",
-    "usageViewDetail": "Zobrazit podrobnosti",
-    "usageDetailTitle": "Podrobnosti stavu využití",
-    "oauthWaiting": "Čekání na autorizaci...",
-    "oauthDesc": "Klikněte na tlačítko níže a otevřete autorizační stránku WorkBuddy v prohlížeči.",
-    "oauthDescWebview": "Klikněte na tlačítko níže a otevřete autorizační stránku WorkBuddy ve vestavěném WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Pouze přihlášení IDE",
-        "item1": "Po dokončení OAuth v prohlížeči přidejte účet a použijte ho pro přepínání IDE.",
-        "item2": "Po autorizaci se kredity načtou automaticky.",
-        "item3": "Karta zobrazuje přehled kreditů. V podrobnostech najdete jednotlivé záznamy a data platnosti."
-      }
-    },
-    "oauthWebviewTab": "OAuth přes WebView",
-    "oauthOpenWebview": "Otevřít ve WebView",
-    "oauthOpenWebviewIncognito": "Otevřít v anonymním WebView",
-    "oauthOpenWebviewFailed": "Nepodařilo se otevřít WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Otevřít v prohlížeči (záloha)",
-    "oauthOpenBrowserFailed": "Nepodařilo se otevřít prohlížeč: {{error}}",
-    "oauthWebviewProgressHint": "V horní části WebView se zobrazuje vodorovná lišta kroků pro určení zaseknuté fáze.",
-    "oauthFlow": {
-      "prepare": "Připravit OAuth odkaz",
-      "authorize": "Otevřít autorizační odkaz a potvrdit",
-      "bind": "Dotazovat výsledek autorizace a navázat účet",
-      "retryPrepare": "Znovu vygenerovat OAuth odkaz",
-      "retryAuthorize": "Znovu vyžádat autorizační odkaz",
-      "retryBind": "Opakovat dotazování autorizace",
-      "error": "Chyba toku: {{error}}"
-    },
-    "tokenDesc": "Vložte přístupový token WorkBuddy:",
-    "jsonDesc": "Vyberte soubor JSON obsahující účty WorkBuddy:",
-    "import": {
-      "localDesc": "Importujte data účtu z místního klienta WorkBuddy nebo ze souboru JSON.",
-      "localClient": "Importovat z místního WorkBuddy"
-    },
-    "search": "Hledat účty WorkBuddy...",
     "quotaQuery": {
-      "failedRefreshCompact": "Obnovení kvóty selhalo",
-      "sectionTitle": "Dotaz kvóty",
-      "empty": "Zatím nejsou navázané informace o dotazu kvóty",
       "packageUnknown": "Neznámý balíček",
-      "quotaLabel": "Zbývající kvóta",
       "updatedAt": "Poslední dotaz: {{time}}",
-      "cycleRange": "Cyklus: {{start}} - {{end}}",
-      "cycleUnknown": "Informace o cyklu nejsou dostupné",
       "expireAt": "Vyprší: {{time}}",
-      "expireUnknown": "Vyprší: N/A",
       "packageTitle": {
         "base": "Základní balíček zkušeností",
         "activity": "Balíček dárků z akcí"
@@ -7691,154 +6776,11 @@
     "extraCredit": {
       "title": "Kreditní balíček"
     },
-    "oauthUrlInputPlaceholder": "Autorizační URL můžete zadat ručně",
-    "oauthInvalidUrl": "Neplatná autorizační URL. Zadejte úplnou URL.",
-    "oauthGotoWebview": "Přejít v otevřeném WebView na zadanou URL",
-    "oauthGotoWebviewSuccess": "WebView dostalo požadavek přejít na zadanou URL.",
-    "oauthGotoWebviewFailed": "Nepodařilo se navigovat WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Zadejte URL pro navigaci v tomto WebView",
-    "oauthWebviewInlineGo": "Přejít",
-    "oauthSuccessClosePrompt": "Účet byl úspěšně přidán. Zavřít toto WebView nyní?\nZvolte \"Zavřít WebView\" pro okamžité zavření nebo \"Později\" pro ponechání otevřeného.",
-    "oauthSuccessCloseTitle": "Účet přidán",
-    "oauthSuccessCloseNowLabel": "Zavřít WebView",
-    "oauthSuccessCloseLaterLabel": "Později",
-    "oauthSuccessCloseNowStatus": "✅ Účet přidán. Zavírám okno...",
-    "oauthSuccessCloseLaterStatus": "✅ Účet přidán. Toto WebView zůstane otevřené.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Připravit OAuth odkaz",
-        "authorize": "2 Otevřít autorizační odkaz a potvrdit",
-        "bind": "3 Dotazovat výsledek autorizace a navázat účet",
-        "complete": "5 Dokončeno (zavřít ručně)"
-      },
-      "status": {
-        "loginConfirm": "Na této stránce dokončete přihlášení a autorizaci."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Více instancí WorkBuddy je podporováno pouze na macOS, Windows a Linuxu."
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}​"
     },
-    "checkin": {
-      "title": "Denní check-in",
-      "modalTitle": "Denní check-in",
-      "status": "Stav check-inu",
-      "checkedIn": "Zaregistrováno",
-      "notCheckedIn": "Nezaregistrováno",
-      "button": "Přihlásit",
-      "button.loading": "Probíhá check-in...",
-      "done": "Hotovo",
-      "success": "Check-in úspěšný! Série {{days}} dní",
-      "failure": "Přihlášení selhalo: {{message}}",
-      "failure.network": "Chyba sítě, zkuste to prosím později",
-      "lastCheckin": "Poslední check-in: {{time}}",
-      "streak": "{{days}}denní série",
-      "reward": "Odměna: {{reward}}",
-      "refreshStatus": "Obnovit",
-      "checkAll": "Check-in všeho",
-      "noAccounts": "Žádné účty",
-      "querying": "Načítání...",
-      "streakDays": "{{days}} dní",
-      "streakRewardCountdown": "Do bonusové odměny zbývá {{days}} dní",
-      "streakRewardToday": "Bonusová odměna je dnes dostupná!",
-      "recentDates": "Nedávno: ",
-      "claimed": "Vyzvednuto",
-      "queryFailed": "Dotaz selhal",
-      "retry": "Znovu",
-      "inactive": "Nedostupné",
-      "inactiveHint": "Check-in není pro tento účet aktivní",
-      "autoCheckinSettings": "Nastavení automatického přihlášení",
-      "autoCheckinLabel": "Automatické přihlášení",
-      "autoCheckinOff": "Automatické přihlášení vypnuto",
-      "autoCheckinEnabledHint": "Automatické přihlášení povoleno: Náhodné přihlášení mezi {{start}} a {{end}}",
-      "autoCheckinDisabledHint": "Automatické přihlášení zakázáno",
-      "enableAutoCheckin": "Povolit automatické přihlášení",
-      "enableAutoCheckinDesc": "Provádí denně náhodné přihlášení v určeném časovém rozmezí",
-      "randomTimeRange": "Náhodný časový rozsah přihlášení",
-      "startTime": "Počáteční čas",
-      "endTime": "Koncový čas",
-      "timeRangeHint": "Vybere denně náhodný čas v tomto rozsahu k dokončení přihlášení na pozadí.",
-      "errors": "Chyby",
-      "totalCredits": "{{credits}} kreditů",
-      "timeRangeError": "Počáteční čas nesmí být pozdější než koncový čas"
-    },
-    "modelProbe": {
-      "results": "Výsledky testu",
-      "reply": "Odpověď modelu",
-      "backToSetup": "Zpět k nastavení",
-      "catalogUnavailable": "Modely se nepodařilo načíst.",
-      "scopeAll": "Vše ({{count}})",
-      "scopeSelected": "Vybráno ({{count}})",
-      "scopeCurrent": "Aktuální účet",
-      "title": "Test modelu",
-      "hint": "Odešle krátkou zprávu a přečte odpověď. Spotřebuje malou část kvóty. Testovací konverzace se ve výchozím stavu smaže.",
-      "account": "Účet",
-      "model": "Model AI",
-      "catalog": "Vybrat model",
-      "modelPlaceholder": "Zadejte ID modelu",
-      "catalog_loading": "Načítání modelů…",
-      "catalog_loaded": "Vyberte model nebo zadejte jeho ID.",
-      "catalog_error": "Modely se nepodařilo načíst. Zadejte ID a zkuste to znovu.",
-      "keep": "Ponechat konverzaci",
-      "run": "Spustit test",
-      "running": "Testování…",
-      "failed": "Test selhal",
-      "status_available": "Dostupný",
-      "status_rate_limited": "Omezený",
-      "status_error": "Požadavek selhal",
-      "status_unknown": "Nepotvrzeno",
-      "deleted": "Testovací konverzace smazána",
-      "retained": "Testovací konverzace ponechána",
-      "cleanupFailed": "Konverzaci se nepodařilo smazat. Můžete ji později odstranit ručně.",
-      "protocolFailure": "Ověření protokolu není dokončeno. Zkuste to znovu nebo ověřte oprávnění účtu.",
-      "open": "Testovat modely"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} je opět dostupný od {{time}}",
-      "until": "{{model}} při posledním testu omezen, obnova {{time}}",
-      "unavailable": "{{model}} při posledním testu omezen",
-      "failed": "Poslední test {{model}} selhal",
-      "logUntil": "{{model}} omezen v protokolech klienta, obnovení {{time}}",
-      "logUnknownUntil": "V protokolech klienta zjištěn limit, obnovení {{time}}",
-      "logHits": "{{count}} výskytů v protokolech"
-    },
-    "exposeToCodex": {
-      "title": "Připojí se přes bránu Native Rust bez kopírování tokenu WorkBuddy",
-      "textOnlyTitle": "Starší Native ACP podporuje pouze text. Pro čtení a zápis souborů a spouštění příkazů použijte Most nástrojů Codex.",
-      "textOnlyAction": "Připojit ke Codex (pouze text)"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "Tento klíč spravuje nativní most nástrojů WorkBuddy. Chcete-li jej změnit, zneplatněte konfiguraci a vytvořte novou.",
-      "nativeRequired": "Nejprve na stránce služby API vytvořte a povolte službu Native Rust; režim se automaticky nepřepne.",
-      "enterpriseUnsupported": "První verze zatím nedokáže spolehlivě navázat konkrétního firemního tenanta; podporuje pouze osobní zdroje WorkBuddy.",
-      "revokedFilesPreserved": "Vyhrazený Key byl zneplatněn. Konfigurační soubory byly změněny nebo je nelze bezpečně odstranit, proto byly všechny změněné soubory i data relací zachovány. Zkontrolujte soubory a zkuste obnovení znovu.",
-      "notOwned": "Doklad o vlastnictví konfigurace neodpovídá vyhrazenému Key. Žádný Key nebyl změněn. Zkontrolujte označení vlastníka v adresáři konfigurace.",
-      "profileChanged": "Tato samostatná konfigurace byla změněna. Program vaše úpravy nepřepíše.",
-      "selectionChanged": "Model nebo úroveň uvažování již nejsou dostupné. Znovu načtěte seznam a vyberte jinou možnost.",
-      "sourceUnavailable": "Tento zdroj WorkBuddy není dostupný. Zkontrolujte přihlášení. Jiný účet se zkoušet nebude.",
-      "operationFailed": "Operace se nezdařila. Ověřte instalaci WorkBuddy CLI a platnost účtu a znovu načtěte seznam.",
-      "title": "WorkBuddy → Codex: nativní most nástrojů",
-      "scope": "Vytvořte vyhrazený místní Key s pevně určeným zdrojem a samostatný CODEX_HOME. Nástroje spouští samotný Codex; token WorkBuddy se do konfigurace Codex nezapíše a nezmění se výchozí přihlášení ani hlavní Key služby API.",
-      "account": "Zdroj WorkBuddy",
-      "noSourceSelected": "Žádný dostupný zdroj; vytvořené konfigurace lze nadále spravovat",
-      "model": "Aktuálně dostupné modely CLI",
-      "readCatalog": "Načtěte aktuální seznam",
-      "effort": "Úroveň uvažování",
-      "metadataOnly": "Načtení seznamu pouze inicializuje CLI a neodesílá modelu žádný prompt. Před vytvořením se model a úroveň uvažování znovu ověří; při neplatném zdroji se rovnou zobrazí chyba, bez přechodu na jiný účet. Podporováno je pouze HTTP Responses; v samostatné konfiguraci je vypnuto vyhledávání na webu (web_search). Obrázky, jiné hostované nástroje, compact ani WebSocket nejsou podporovány.",
-      "refreshCatalog": "Znovu načíst seznam",
-      "managedProfile": "Vytvořená samostatná konfigurace",
-      "profileSource": "Zdroj: ",
-      "profileSourceMissing": "Zdroj byl odstraněn; vyhrazený Key lze stále zneplatnit a samostatnou konfiguraci obnovit.",
-      "profileSourceUnavailable": "Zdroj nyní není dostupný; zneplatnění ani obnovení nevyžadují přihlášení ke zdroji.",
-      "launchHelp": "V terminálu přejděte do adresáře projektu a spusťte níže uvedený příkaz. Tuto konfiguraci použije pouze toto spuštění Codex.",
-      "retryRestore": "Zkusit obnovení znovu (Key je zneplatněn)",
-      "restore": "Zneplatnit vyhrazený Key a obnovit tuto konfiguraci",
-      "create": "Vytvořit vyhrazený Key a samostatnou konfiguraci",
-      "open": "Most nástrojů Codex"
+      "managedKeyRotation": "Tento klíč spravuje nativní most nástrojů WorkBuddy. Chcete-li jej změnit, zneplatněte konfiguraci a vytvořte novou."
     }
   },
   "minimaxCode": {
@@ -7848,214 +6790,13 @@
       "credentialsChanged": "Přihlašovací údaje MiniMax Code se změnily. Zkuste to znovu.",
       "missingAccessToken": "MiniMax Code po obnovení nevrátil přístupový token."
     },
-    "title": "Správa účtů MiniMax Code",
-    "noAccounts": "Žádné účty MiniMax Code",
-    "addAccount": "Přidat účet MiniMax Code",
-    "flowNotice": {
-      "title": "Informace o správě účtů MiniMax Code (kliknutím rozbalíte/sbalíte)",
-      "desc": "Správa místního přihlášení a přepínání účtů MiniMax Code.",
-      "permission": "Čte a zapisuje oficiální přihlašovací soubory. Každá instance MiniMax Code používá vlastní datovou složku.",
-      "network": "Autorizace, účet, tarif a kredity se ověřují pouze přes oficiální API MiniMax. Místní přihlašovací soubory se neodesílají."
-    },
-    "nickname": "Přezdívka",
-    "enterprise": "Podnikový",
-    "usage": "Stav využití",
-    "creditsBalance": "Zůstatek kreditů",
-    "usageNormal": "Normální",
-    "usageAbnormal": "Abnormální",
-    "usageViewDetail": "Zobrazit podrobnosti",
-    "usageDetailTitle": "Podrobnosti stavu využití",
-    "oauthWaiting": "Čekání na autorizaci...",
-    "oauthDesc": "Klikněte na tlačítko níže a otevřete autorizační stránku MiniMax Code v prohlížeči.",
-    "oauthDescWebview": "Klikněte na tlačítko níže a otevřete autorizační stránku MiniMax Code ve vestavěném WebView.",
-    "oauthFeature": {
-      "oauth": {
-        "title": "Pouze přihlášení IDE",
-        "item1": "Po dokončení OAuth v prohlížeči přidejte účet a použijte ho pro přepínání IDE.",
-        "item2": "Zůstatek kreditů",
-        "item3": "Zakoupené kredity · Darované kredity"
-      }
-    },
-    "oauthWebviewTab": "OAuth přes WebView",
-    "oauthOpenWebview": "Otevřít ve WebView",
-    "oauthOpenWebviewIncognito": "Otevřít v anonymním WebView",
-    "oauthOpenWebviewFailed": "Nepodařilo se otevřít WebView: {{error}}",
-    "oauthOpenBrowserFallback": "Otevřít v prohlížeči (záloha)",
-    "oauthOpenBrowserFailed": "Nepodařilo se otevřít prohlížeč: {{error}}",
-    "oauthWebviewProgressHint": "V horní části WebView se zobrazuje vodorovná lišta kroků pro určení zaseknuté fáze.",
-    "oauthFlow": {
-      "prepare": "Připravit OAuth odkaz",
-      "authorize": "Otevřít autorizační odkaz a potvrdit",
-      "bind": "Dotazovat výsledek autorizace a navázat účet",
-      "retryPrepare": "Znovu vygenerovat OAuth odkaz",
-      "retryAuthorize": "Znovu vyžádat autorizační odkaz",
-      "retryBind": "Opakovat dotazování autorizace",
-      "error": "Chyba toku: {{error}}"
-    },
-    "tokenDesc": "Vložte přístupový token MiniMax Code:",
-    "jsonDesc": "Vyberte soubor JSON obsahující účty MiniMax Code:",
-    "import": {
-      "localDesc": "Importujte data účtu z místního klienta MiniMax Code nebo ze souboru JSON.",
-      "localClient": "Importovat z místního MiniMax Code"
-    },
-    "search": "Hledat účty MiniMax Code...",
     "quotaQuery": {
-      "failedRefreshCompact": "Obnovení kvóty selhalo",
-      "sectionTitle": "Dotaz kvóty",
-      "empty": "Zatím nejsou navázané informace o dotazu kvóty",
       "packageUnknown": "Neznámý balíček",
-      "quotaLabel": "Zbývající kvóta",
       "updatedAt": "Poslední dotaz: {{time}}",
-      "cycleRange": "Cyklus: {{start}} - {{end}}",
-      "cycleUnknown": "Informace o cyklu nejsou dostupné",
-      "expireAt": "Vyprší: {{time}}",
-      "expireUnknown": "Vyprší: N/A",
-      "packageTitle": {
-        "base": "Základní balíček zkušeností",
-        "activity": "Balíček dárků z akcí"
-      }
-    },
-    "extraCredit": {
-      "title": "Kreditní balíček"
-    },
-    "oauthUrlInputPlaceholder": "Autorizační URL můžete zadat ručně",
-    "oauthInvalidUrl": "Neplatná autorizační URL. Zadejte úplnou URL.",
-    "oauthGotoWebview": "Přejít v otevřeném WebView na zadanou URL",
-    "oauthGotoWebviewSuccess": "WebView dostalo požadavek přejít na zadanou URL.",
-    "oauthGotoWebviewFailed": "Nepodařilo se navigovat WebView: {{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "Zadejte URL pro navigaci v tomto WebView",
-    "oauthWebviewInlineGo": "Přejít",
-    "oauthSuccessClosePrompt": "Účet byl úspěšně přidán. Zavřít toto WebView nyní?\nZvolte \"Zavřít WebView\" pro okamžité zavření nebo \"Později\" pro ponechání otevřeného.",
-    "oauthSuccessCloseTitle": "Účet přidán",
-    "oauthSuccessCloseNowLabel": "Zavřít WebView",
-    "oauthSuccessCloseLaterLabel": "Později",
-    "oauthSuccessCloseNowStatus": "✅ Účet přidán. Zavírám okno...",
-    "oauthSuccessCloseLaterStatus": "✅ Účet přidán. Toto WebView zůstane otevřené.",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 Připravit OAuth odkaz",
-        "authorize": "2 Otevřít autorizační odkaz a potvrdit",
-        "bind": "3 Dotazovat výsledek autorizace a navázat účet",
-        "complete": "5 Dokončeno (zavřít ručně)"
-      },
-      "status": {
-        "loginConfirm": "Na této stránce dokončete přihlášení a autorizaci."
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Více instancí MiniMax Code je podporováno pouze na macOS, Windows a Linuxu."
-      }
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​",
-      "noPlan": "Bez předplatného M Plan",
-      "purchased": "Zakoupené kredity",
-      "gifted": "Darované kredity"
-    },
-    "checkin": {
-      "title": "Denní check-in",
-      "modalTitle": "Denní check-in",
-      "status": "Stav check-inu",
-      "checkedIn": "Zaregistrováno",
-      "notCheckedIn": "Nezaregistrováno",
-      "button": "Přihlásit",
-      "button.loading": "Probíhá check-in...",
-      "done": "Hotovo",
-      "success": "Check-in úspěšný! Série {{days}} dní",
-      "failure": "Přihlášení selhalo: {{message}}",
-      "failure.network": "Chyba sítě, zkuste to prosím později",
-      "lastCheckin": "Poslední check-in: {{time}}",
-      "streak": "{{days}}denní série",
-      "reward": "Odměna: {{reward}}",
-      "refreshStatus": "Obnovit",
-      "checkAll": "Check-in všeho",
-      "noAccounts": "Žádné účty",
-      "querying": "Načítání...",
-      "streakDays": "{{days}} dní",
-      "streakRewardCountdown": "Do bonusové odměny zbývá {{days}} dní",
-      "streakRewardToday": "Bonusová odměna je dnes dostupná!",
-      "recentDates": "Nedávno: ",
-      "claimed": "Vyzvednuto",
-      "queryFailed": "Dotaz selhal",
-      "retry": "Znovu",
-      "inactive": "Nedostupné",
-      "inactiveHint": "Check-in není pro tento účet aktivní",
-      "autoCheckinSettings": "Nastavení automatického přihlášení",
-      "autoCheckinLabel": "Automatické přihlášení",
-      "autoCheckinOff": "Automatické přihlášení vypnuto",
-      "autoCheckinEnabledHint": "Automatické přihlášení povoleno: Náhodné přihlášení mezi {{start}} a {{end}}",
-      "autoCheckinDisabledHint": "Automatické přihlášení zakázáno",
-      "enableAutoCheckin": "Povolit automatické přihlášení",
-      "enableAutoCheckinDesc": "Provádí denně náhodné přihlášení v určeném časovém rozmezí",
-      "randomTimeRange": "Náhodný časový rozsah přihlášení",
-      "startTime": "Počáteční čas",
-      "endTime": "Koncový čas",
-      "timeRangeHint": "Vybere denně náhodný čas v tomto rozsahu k dokončení přihlášení na pozadí.",
-      "timeRangeError": "Počáteční čas nesmí být pozdější než koncový čas"
-    },
-    "placeholder": "Správa účtů MiniMax Code bude brzy k dispozici."
-  },
-  "zcode": {
-    "search": "Hledat účty ZCode...",
-    "flowNotice": {
-      "title": "Správa účtů ZCode",
-      "desc": "Cockpit čte a zapisuje šifrované místní přihlašovací údaje ZCode pro skutečné přepínání účtů a propojení instancí.",
-      "permission": "Místní rozsah: ~/.zcode/v2/credentials.json a adresáře spravovaných instancí.",
-      "network": "Síťový rozsah: API OAuth, uživatele, předplatného a kvót. Účty se neodesílají do služby Cockpit."
-    },
-    "empty": "Žádné účty ZCode",
-    "addAccount": "Přidat účet ZCode",
-    "oauth": {
-      "desc": "Zavřete ZCode a přihlaste se v autorizačním okně Cockpit; zpětné volání převezme Cockpit přímo.",
-      "title": "OAuth ZCode",
-      "item1": "Oficiální přihlášení přes Z.ai a BigModel.",
-      "item2": "Uloží účet a obnoví tarif a kvóty modelů.",
-      "item3": "Účty lze použít pro přepnutí klienta a vazbu více instancí.",
-      "urlPlaceholder": "Adresa OAuth ZCode",
-      "waiting": "Čeká se na zpětné volání OAuth ZCode...",
-      "openWindow": "Otevřít autorizační okno",
-      "provider": "Přihlašovací služba",
-      "success": "Přihlášení OAuth ZCode bylo úspěšné"
-    },
-    "token": {
-      "desc": "Vložte JSON účtu ZCode exportovaný z Cockpit."
-    },
-    "apiKey": {
-      "tab": "Klíč API",
-      "desc": "Přidejte oficiální klíč API pro Z.ai nebo BigModel. Při přepnutí účtu a ve spravovaných instancích se zapíše do jejich config.json.",
-      "placeholder": "Vložte klíč API",
-      "add": "Přidat klíč API",
-      "provider": "Služba klíče API"
-    },
-    "import": {
-      "localDesc": "Importujte šifrované místní údaje ZCode nebo soubor JSON.",
-      "localClient": "Importovat z místního ZCode"
-    },
-    "usageNormal": "V pořádku",
-    "usageAbnormal": "Chyba",
-    "usageViewDetail": "Podrobnosti",
-    "usageDetailTitle": "Podrobnosti využití",
-    "usage": "Využití",
-    "quota": {
-      "models": "Kvóta modelů",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Aktualizováno: {{time}}",
       "expireAt": "Vyprší: {{time}}"
     },
-    "quotaQuery": {
-      "failedRefreshCompact": "Dotaz na kvótu selhal",
-      "empty": "Žádná data kvóty",
-      "sectionTitle": "Kvóta"
-    },
-    "instances": {
-      "unsupported": "Více instancí ZCode je dostupných pouze v systémech macOS, Windows a Linux."
-    },
-    "exposeToCodex": {
-      "startPlan": "Obnovte kvótu ZCode a ověřte, že je osobní Z.ai Start Plan aktivní.",
-      "projectKey": "Připojte účet BigModel API Key pomocí klíče projektu.",
-      "signIn": "Přihlaste se znovu k ZCode a zkuste to znovu.",
-      "title": "Připojí se přes bránu Native Rust bez kopírování klíče ZCode API ani tokenu OAuth do konfigurace Codex"
+    "quota": {
+      "usedOfTotal": "{{used}} / {{total}}​"
     }
   },
   "logViewer": {
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Fakturace Grok nevrátila údaje o kvótě. Zkuste to později.",
-    "search": "Hledat účty Grok CLI...",
-    "flowNotice": {
-      "title": "Správa účtů Grok CLI",
-      "desc": "Ve výchozím stavu se používají samostatné adresáře GROK_HOME. Při zapnuté synchronizaci změna účtu OAuth ve výchozí instanci zapíše ~/.grok/auth.json; další instance zůstávají izolované.",
-      "permission": "Místní rozsah: ~/.grok/auth.json lze číst při importu a zapisuje se jen při zapnuté synchronizaci během změny OAuth ve výchozí instanci. Klíče API oficiální přihlášení nepřepisují.",
-      "network": "Síťový rozsah: autorizace OAuth, obnova přihlašovacích údajů a dotazy na využití účtu. Přihlašovací údaje se do služeb Cockpit neodesílají."
-    },
-    "empty": "Zatím žádné účty Grok CLI",
-    "addAccount": "Přidat účet Grok CLI",
-    "oauth": {
-      "desc": "Otevřete autorizační stránku xAI a zadejte kód zařízení. Účet se poté automaticky uloží.",
-      "title": "OAuth zařízení Grok",
-      "item1": "Používá oficiální tok zařízení Grok CLI bez obsazení místního portu zpětného volání.",
-      "item2": "Po autorizaci uloží samostatný GROK_HOME a udržuje přihlašovací údaje platné.",
-      "item3": "Účty mohou přepínat výchozí CLI nebo běžet ve vzájemně izolovaných instancích.",
-      "urlPlaceholder": "Autorizační adresa OAuth Grok",
-      "waiting": "Čeká se na autorizaci OAuth Grok...",
-      "openWindow": "Otevřít autorizaci",
-      "success": "Přihlášení OAuth Grok proběhlo úspěšně"
-    },
-    "import": {
-      "pasteTab": "Vložit JSON",
-      "pasteDesc": "Vložte oficiální auth.json Grok CLI nebo plný JSON účtu z této aplikace (znovu importovatelný). Přihlašovací údaje jen lokálně.",
-      "pastePlaceholder": "Vložit JSON účtu Grok",
-      "pasteAction": "Importovat JSON",
-      "localDesc": "Import z ~/.grok/auth.json, nebo zvolte oficiální auth.json / plný export JSON z této aplikace.",
-      "localClient": "Importovat z místního Grok CLI",
-      "apiKeyTab": "Klíč API",
-      "apiKeyDesc": "Vložte xAI API klíč (oficiální XAI_API_KEY / xai-…). Při spuštění CLI se vloží přes GROK_HOME daného účtu a nepřepíše oficiální OAuth přihlášení.",
-      "apiKeyPlaceholder": "vložte xai-…",
-      "apiKeyAction": "Přidat API Key",
-      "apiMode": "Typ API",
-      "apiModeOfficial": "Oficiální xAI",
-      "apiModeCustom": "Třetí strana",
-      "customApiDesc": "Nastavte Base URL kompatibilní s OpenAI, ID modelu a API klíč. Při spuštění se zapíše config.toml daného účtu a klíč se vloží pouze do tohoto procesu CLI.",
-      "customApiKeyPlaceholder": "Vložte API klíč třetí strany",
-      "apiBaseUrl": "Základní URL",
-      "apiBaseUrlPlaceholder": "Např. https://api.example.com/v1",
-      "apiModel": "ID modelu",
-      "apiModelPlaceholder": "Například grok-4.1-fast",
-      "apiFieldRequired": "Zadejte {{field}}",
-      "apiBaseUrlInvalid": "Zadejte úplnou adresu http:// nebo https:// bez přihlašovacích údajů, parametrů dotazu či fragmentu"
-    },
-    "instances": {
-      "accountHomeReady": "Izolovaná složka je připravena: {{email}}",
-      "installLaunchHint": "Spusťte níže uvedený oficiální příkaz v terminálu. Po instalaci spusťte aplikaci z terminálu znovu.",
-      "unsupported": "Více instancí Grok CLI je podporováno jen v systémech macOS, Windows a Linux.",
-      "launchDialogTitle": "Spustit instanci",
-      "launchHint": "Příkaz zkopírujte a spusťte ručně, nebo jej spusťte přímo v terminálu.",
-      "runInTerminal": "Spustit v terminálu",
-      "cliReady": "Detekováno",
-      "cliMissingShort": "Nenalezeno",
-      "cliPathInvalid": "Nastavená cesta ke Grok CLI není platná: {{path}}",
-      "saveAndRetry": "Uložit a opakovat",
-      "installCommand": "Oficiální instalační příkaz",
-      "installHint": "Spusťte následující oficiální příkaz v terminálu a po dokončení instalace klikněte na Obnovit.",
-      "selectWorkingDir": "Vyberte pracovní adresář Grok CLI",
-      "workingDirAccountHint": "Pracovní adresář je vázán na tento účet a při příštím spuštění se obnoví.",
-      "launchCommandPlaceholder": "Vyberte nebo potvrďte adresář pro generování příkazu spuštění",
-      "reauthLaunchHint": "Platnost ověření účtu vypršela. Znovu autorizovat; níže uvedený příkaz ke spuštění je stále dostupný."
-    },
-    "switch": {
-      "success": "Účet přepnut"
-    },
-    "usageNormal": "V pořádku",
-    "usageAbnormal": "Nestandardní",
-    "usageViewDetail": "Zobrazit podrobnosti",
-    "usageDetailTitle": "Podrobnosti využití",
-    "usage": "Využití",
     "quotaQuery": {
-      "failedRefreshCompact": "Dotaz na kvótu selhal",
-      "empty": "Nejsou dostupná data kvóty",
-      "sectionTitle": "Kvóta"
+      "empty": "Nejsou dostupná data kvóty"
     },
     "quota": {
-      "cliUnavailable": "Využití CLI nedostupné",
       "weekly": "Týdenní využití",
       "monthly": "Měsíční využití",
       "onDemand": "Využití na vyžádání",
       "balance": "Zůstatek a kredity",
       "included": "Zahrnuté využití",
-      "promotional": "Propagační kvóta",
       "frequent": "Časté úlohy",
-      "occasional": "Občasné úlohy",
-      "resetAt": "{{label}} reset: {{time}}",
-      "empty": "Bez kvóty",
-      "apiKeyUnsupported": "Účty API Key nemají kvótu tarifu"
-    },
-    "quotaAlert": {
-      "hint": "Když libovolná položka kvóty aktuálního účtu klesne pod limit, odešle se systémové oznámení a v aplikaci se zobrazí rychlé přepnutí.",
-      "thresholdDesc": "Upozornit, když libovolná položka kvóty klesne pod toto procento",
-      "items": "Položky kvóty",
-      "unknownItem": "Neznámá položka kvóty"
+      "occasional": "Občasné úlohy"
     }
   },
   "claude": {

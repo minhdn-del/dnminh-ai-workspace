@@ -281,7 +281,7 @@ html[data-theme="dark"] body {
   }
 
   /* Cards stay still on hover; positioning transforms on controls remain intact. */
-  html[data-reduced-motion="true"] :where(.accounts-page, .codex-accounts-page, .ghcp-accounts-page) :is(.account-card, .codex-account-card, .ghcp-account-card) {
+  html[data-reduced-motion="true"] :where(.accounts-page, .codex-accounts-page) :is(.account-card, .codex-account-card, .ghcp-account-card) {
     transform: none !important;
   }
 
@@ -290,31 +290,27 @@ html[data-theme="dark"] body {
     .accounts-page .toolbar,
     .accounts-page .accounts-grid .account-card,
     .accounts-page .card-quota-grid,
-    .codex-accounts-page .codex-accounts-grid .codex-account-card,
-    .ghcp-accounts-page .ghcp-accounts-grid .ghcp-account-card
+    .codex-accounts-page .codex-accounts-grid .codex-account-card
   ) {
     background: var(--bg-surface) !important;
   }
 
   html[data-reduced-motion="true"] :where(
     .accounts-page .account-card.selected,
-    .codex-accounts-page .codex-accounts-grid .codex-account-card.selected,
-    .ghcp-accounts-page .ghcp-accounts-grid .ghcp-account-card.selected
+    .codex-accounts-page .codex-accounts-grid .codex-account-card.selected
   ) {
     background: color-mix(in srgb, var(--bg-surface) 88%, var(--primary) 12%) !important;
   }
 
   html[data-reduced-motion="true"] :where(
-    .accounts-page .account-card.disabled,
-    .ghcp-accounts-page .ghcp-accounts-grid .ghcp-account-card.disabled
+    .accounts-page .account-card.disabled
   ) {
     background: color-mix(in srgb, var(--bg-surface) 92%, var(--danger) 8%) !important;
   }
 
   html[data-reduced-motion="true"] :where(
     .codex-accounts-page .codex-accounts-grid .codex-account-card:is(.new-api-exclusive, .api-key-usage-account, .sponsor-api-account),
-    .claude-accounts-page .codex-account-card.sponsor-api-account,
-    .claude-accounts-page .ghcp-account-card.sponsor-api-account
+    .claude-accounts-page .codex-account-card.sponsor-api-account
   ) {
     background: var(--bg-surface) !important;
   }

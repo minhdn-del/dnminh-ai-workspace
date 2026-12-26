@@ -17,7 +17,7 @@ const BASELINE_FILE = 'en-US.json'; // 基准文件
 const ENGLISH_REFERENCE_FILES = new Set(['en-US.json', 'en.json']);
 const MIN_REUSED_ENGLISH_LOCALES = 2;
 const VALUE_REUSE_PREVIEW_LIMIT = 10;
-const PLATFORM_COMMON_NAMESPACES = ['codex', 'githubCopilot', 'windsurf', 'kiro'];
+const PLATFORM_COMMON_NAMESPACES = ['codex', 'claude'];
 const MIN_PLATFORM_DUPLICATE_COUNT = 2;
 const PLATFORM_DUP_PREVIEW_LIMIT = 10;
 const FAIL_ON_PLATFORM_COMMON_DUP = process.env.LOCALE_FAIL_ON_PLATFORM_COMMON_DUP === '1';
@@ -151,16 +151,12 @@ function isAllowedEnglishReuse(key, value) {
   if (!normalized) return true;
 
   const allowedBrandKeys = new Set([
-    'nav.codebuddy',
-    'nav.codebuddyCn',
     'nav.claude',
     // Official subscription product names, including the refresh-scope selector.
     'codex.autoRefreshScope.plans.go',
     'codex.autoRefreshScope.plans.plus',
     'codex.autoRefreshScope.plans.pro',
     'nav.gemini',
-    'nav.qoder',
-    'nav.qoderCn',
   ]);
 
   if (allowedBrandKeys.has(key)) {
@@ -177,29 +173,10 @@ function isAllowedEnglishReuse(key, value) {
     'Antigravity IDE',
     'Codex',
     'Claude',
-    'CodeBuddy',
-    'CodeBuddy CLI',
-    'WorkBuddy',
-    'WorkBuddy AI',
-    'MiniMax Code',
-    'GitHub Copilot',
-    'Kiro',
     'Alipay',
     'WeChat',
     'WeChat Pay',
-    'Windsurf',
-    'Devin',
-    'Trae',
-    'TraeWork',
-    'Trae CN',
-    'TraeWork CN',
     'Codex CLI',
-    'Qoder CN',
-    'Qoder Desktop',
-    'Qoder CN Desktop',
-    'Qoder CLI',
-    'Qoder CN CLI',
-    'Qoder IDE',
     '2FA',
     'Crontab',
     '🧩 Crontab',
@@ -252,12 +229,6 @@ function isAllowedEnglishReuse(key, value) {
     return true;
   }
 
-  // SI duration symbols are shared across languages.
-  if ((key === 'trae.checkin.durationMs' && normalized === '{{ms}} ms') ||
-      (key === 'trae.checkin.durationSeconds' && normalized === '{{seconds}} s')) {
-    return true;
-  }
-
   // Token speed contains only the approximation symbol, interpolation and a protocol unit.
   if (key === 'common.outputSpeed.value' && normalized === '≈ {{value}} tok/s') {
     return true;
@@ -291,7 +262,6 @@ function isAllowedEnglishReuse(key, value) {
     'gemini.quota.flash',
     'settings.about.sponsor',
     'instances.labels.quota',
-    'windsurf.credits.title',
     'settings.general.minutes',
     'settings.webdav.retentionTitle',
     'settings.webdav.retentionDesc',

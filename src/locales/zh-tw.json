@@ -21,7 +21,6 @@
     "desktopSettingsHint": "從 Cockpit Tools 啟動 Antigravity 桌面版時，會套用版面配置和本機預設權限。",
     "desktopLanguageChinese": "簡體中文",
     "initializeTitle": "Antigravity IDE 尚未初始化",
-    "initializeThenSwitch": "先開啟 IDE，初始化後即可切換帳號。",
     "initializeThenBind": "初始化後即可綁定帳號。",
     "initializeThenUseAccount": "初始化後即可使用已綁定的帳號。",
     "initializeAction": "先啟動一次",
@@ -535,7 +534,6 @@
         "actions": "操作",
         "plan": "訂閱",
         "addOnPromptCredits": "Add-on Prompt 點數",
-        "credits": "點數",
         "email": "電子郵件",
         "promptCredits": "User Prompt 點數",
         "creditPackage": "附加 Credits",
@@ -577,11 +575,7 @@
           "statusSkipped": "已略過",
           "statusPending": "待匯入"
         },
-        "invalidJson": "JSON 格式無效，請檢查檔案或貼上的內容。",
-        "empty": "匯入內容為空。",
-        "sizeLimit": "匯入檔案不能超過 {{limit}} MiB。",
-        "countLimit": "每次最多匯入 {{count}} 個帳號。",
-        "itemFailed": "第 {{index}} 筆：{{error}}"
+        "invalidJson": "JSON 格式無效，請檢查檔案或貼上的內容。"
       },
       "externalImport": {
         "bundleInvalidJson": "匯入包不是有效 JSON",
@@ -695,13 +689,9 @@
         "title": "帳號總覽"
       },
       "quota": {
-        "usageWithUnit": "用量（{{unit}}）",
-        "usage": "用量",
         "noData": "暫無配額資料",
         "queryFailed": "配額查詢失敗",
         "resetDone": "已重置",
-        "hourly": "5 小時配額",
-        "weekly": "週配額",
         "resetAt": "重置: {{time}}",
         "expiresAt": "到期時間：{{time}}",
         "unlimited": "無限額度",
@@ -711,30 +701,21 @@
         "lastSuccessfulQuery": "上次成功：{{time}}",
         "cachedNeedsReauth": "⚠️ 帳號需完成網頁驗證以繼續使用（以下為上次成功數據）"
       },
-      "subtitle": "管理您的 GitHub Copilot 帳號",
       "time": {
         "lessThanMinute": "<1分鐘",
-        "relativeDays": "{{days}}天",
         "relativeDaysHours": "{{days}}天{{hours}}小時",
-        "relativeHours": "{{hours}}小時",
         "relativeHoursMinutes": "{{hours}}小時{{minutes}}分鐘",
-        "relativeMinutes": "{{minutes}}分鐘",
-        "relativeWithAbsolute": "{{relative}} ({{absolute}})"
+        "relativeMinutes": "{{minutes}}分鐘"
       },
       "credits": {
         "availableAiCredits": "可用 AI 點數",
         "planEndsIn": "配額週期剩餘 {{days}} 天",
-        "planEndsUnknown": "配額週期時間未知",
         "planEndsInHours": "在 {{hours}}h 中重置"
       },
       "flowNotice": {
         "alternative": "應用多開隔離：使用獨立受管 profile；每個實例登入一次，之後即可按實例快速切換帳號環境。"
       },
       "injecting": "注入中...",
-      "usage": {
-        "resetLine": "額度將於 {{dateText}} 重置。",
-        "resetUnknown": "額度重置倒數 -"
-      },
       "updated": {
         "label": "更新於 {{relative}}前"
       },
@@ -821,13 +802,10 @@
     }
   },
   "nav": {
-    "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE",
     "accounts": "帳號管理",
     "settings": "設定",
     "codex": "Codex",
-    "githubCopilot": "GitHub Copilot",
-    "windsurf": "Devin",
     "dashboard": "儀表板",
     "morePlatforms": "更多平台",
     "instances": "應用多開",
@@ -837,14 +815,6 @@
       "restart": "重新啟動",
       "installing": "安裝中"
     },
-    "codebuddy": "CodeBuddy",
-    "qoder": "Qoder",
-    "trae": "Trae",
-    "traeSolo": "TraeWork",
-    "traeCn": "Trae CN​",
-    "traeSoloCn": "TraeWork CN",
-    "codebuddyCn": "CodeBuddy CN",
-    "minimaxcode": "MiniMax Code",
     "expandSidebar": "展開側邊欄",
     "collapseSidebar": "收起側邊欄",
     "logs": "日誌",
@@ -857,8 +827,7 @@
     "switchClassicLayoutConfirm": "立即切換",
     "claude": "Claude",
     "openrouter": "OpenRouter",
-    "opencode": "OpenCode",
-    "qoderCn": "Qoder CN"
+    "opencode": "OpenCode"
   },
   "sponsors": {
     "pageTitle": "贊助商",
@@ -894,7 +863,7 @@
     "groupBadge": "分組",
     "groupDefault": "預設平台",
     "groupName": "分組名稱",
-    "groupNamePlaceholder": "例如：CodeBuddy 套件",
+    "groupNamePlaceholder": "例如：Codex 套件",
     "groupIcon": "分組圖示",
     "groupIconFromPlatform": "平台圖示",
     "groupIconCustom": "自訂圖片",
@@ -1381,10 +1350,6 @@
       "codexWslConfigDirDesc": "填入 WSL 內的 .codex 目錄，支援 \\\\wsl.localhost\\ 路徑。",
       "codexWslConfigDirPlaceholder": "例如：\\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex",
       "vscodeTitle": "VS Code 啟動",
-      "vscodeAppPath": "VS Code 啟動路徑",
-      "vscodeAppPathDesc": "留空則使用預設路徑",
-      "vscodeAppPathPlaceholder": "預設路徑",
-      "vscodePathSelect": "選擇",
       "vscodePathReset": "重設預設值",
       "antigravityAppPath": "{{appName}} 啟動路徑",
       "antigravityTitle": "Antigravity IDE 啟動",
@@ -1399,26 +1364,6 @@
       "codexOAuthAppVersion": "OAuth 用戶端版本",
       "codexOAuthAppVersionDesc": "留空以跟隨遠端預設值 {{version}}；填寫後只會覆寫 OAuth 授權網址中的版本欄位。",
       "codexOAuthAppVersionPlaceholder": "留空使用 {{version}}",
-      "githubCopilotSettingsTitle": "GitHub Copilot 設定",
-      "ghcpAutoRefresh": "GitHub Copilot 自動重新整理配額",
-      "ghcpAutoRefreshDesc": "背景更新頻率",
-      "windsurfSettingsTitle": "Devin 設定",
-      "windsurfAutoRefresh": "Devin 自動刷新配額",
-      "windsurfAutoRefreshDesc": "背景自動更新頻率",
-      "windsurfAppPath": "Devin 啟動路徑",
-      "windsurfAppPathDesc": "留空則使用預設路徑",
-      "windsurfAppPathPlaceholder": "預設路徑",
-      "windsurfPathSelect": "選擇",
-      "windsurfPathReset": "重設預設值",
-      "kiroSettingsTitle": "基羅設定",
-      "kiroAutoRefresh": "Kiro 自動刷新配額",
-      "kiroAutoRefreshDesc": "後台更新頻率",
-      "kiroAppPath": "Kiro 應用程式路徑",
-      "kiroAppPathDesc": "留空以使用預設路徑",
-      "kiroAppPathPlaceholder": "預設路徑",
-      "kiroPathSelect": "選擇",
-      "kiroPathReset": "重設為預設值",
-      "cursorPathReset": "重設預設值",
       "codexLaunchOnSwitch": "切換 Codex 時自動啟動 Codex App",
       "codexLaunchOnSwitchDesc": "切換帳號後自動啟動或重新啟動 Codex App",
       "codexAutomaticSessionRepair": "自動修復工作階段可見性",
@@ -1432,50 +1377,8 @@
       "opencodeAuthOverwrite": "切換 Codex 時覆蓋 OpenCode 登入",
       "opencodeAuthOverwriteDesc": "關閉時，僅切換 Codex，OpenCode 保持目前登入狀態",
       "opencodeRestartRequiresOverwrite": "首先啟用“切換 Codex 時覆蓋 OpenCode 登入”",
-      "codebuddySettingsTitle": "CodeBuddy 設定",
-      "codebuddyAutoRefresh": "CodeBuddy 自動刷新配額",
-      "codebuddyAutoRefreshDesc": "背景自動更新頻率",
-      "codebuddyShareSessionsOnSwitch": "切換帳號時共享本機對話",
-      "codebuddyShareSessionsOnSwitchDesc": "切換帳號時合併此裝置上 CodeBuddy 帳號的本機對話與恢復狀態；只會在本機讀寫檔案，不會上傳對話內容。",
-      "workbuddyShareSessionsOnSwitch": "切換帳號時共享本機對話",
-      "workbuddyShareSessionsOnSwitchDesc": "切換帳號時合併此裝置上 WorkBuddy 帳號的本機對話與恢復狀態；只會在本機讀寫檔案，不會上傳對話內容。",
-      "workbuddyAiSettingsTitle": "WorkBuddy AI 設定",
-      "workbuddyAiShareSessionsOnSwitch": "切換帳號時共用本機對話",
-      "workbuddyAiShareSessionsOnSwitchDesc": "切換帳號時更新本機 WorkBuddy AI 的對話資料庫及釘選狀態，不會上傳對話內容。",
-      "codebuddyAppPath": "CodeBuddy 啟動路徑",
-      "codebuddyAppPathDesc": "留空則使用預設路徑",
-      "codebuddyAppPathPlaceholder": "預設路徑",
-      "codebuddyPathSelect": "選擇",
-      "codebuddyPathReset": "重設預設",
-      "qoderPathReset": "重設預設",
-      "traeAutoRefresh": "Trae 自動刷新配額",
-      "traeAutoRefreshDesc": "背景自動更新頻率",
-      "traeAppPath": "Trae 啟動路徑",
-      "traeAppPathDesc": "留空則使用預設路徑",
-      "traeAppPathPlaceholder": "預設路徑",
-      "traePathSelect": "選擇",
-      "traePathReset": "重設預設",
-      "workbuddyAppPath": "WorkBuddy 中國版路徑",
-      "workbuddyAppPathDesc": "留空則使用預設路徑",
-      "workbuddyAppPathPlaceholder": "預設路徑",
-      "workbuddyPathSelect": "選擇",
-      "workbuddyPathReset": "重設預設",
-      "minimaxCodeAppPath": "MiniMax Code 啟動路徑",
-      "minimaxCodeAppPathDesc": "留空則使用預設路徑",
-      "minimaxCodeAppPathPlaceholder": "預設路徑",
-      "minimaxCodePathSelect": "選擇",
-      "minimaxCodeAppPathPathSelect": "選擇",
-      "minimaxCodePathReset": "重設預設",
       "openclawAuthOverwrite": "切換 Codex 時覆蓋 OpenClaw 登入",
       "openclawAuthOverwriteDesc": "關閉時，僅切換 Codex，OpenClaw 保持目前登入狀態",
-      "ghcpOpencodeAuthOverwrite": "切換 GitHub Copilot 時覆蓋 OpenCode 登入",
-      "ghcpOpencodeRestart": "切換 GitHub Copilot 時自動重新啟動 OpenCode",
-      "grokOpencodeAuthOverwrite": "切換 Grok 時覆蓋 OpenCode 登入",
-      "grokOpencodeAuthOverwriteDesc": "關閉後只切 Grok，不改 OpenCode 目前登入狀態",
-      "grokOpencodeRestart": "切換 Grok 時自動重新啟動 OpenCode",
-      "grokOpencodeRestartDesc": "覆蓋 OpenCode 登入資訊後重新啟動，讓授權立即生效",
-      "grokOpencodeRestartRequiresOverwrite": "請先開啟「切換 Grok 時覆蓋 OpenCode 登入」",
-      "ghcpLaunchOnSwitch": "切換 GitHub Copilot 時自動啟動 GitHub Copilot App",
       "updateReminder": "更新提醒",
       "updateReminderDesc": "偵測到新版本時，提示更新並在側邊欄顯示快速入口。",
       "updateReminderOff": "關閉（不提醒）",
@@ -1507,28 +1410,6 @@
       "terminalSystem": "跟隨系統",
       "terminalSystemWindowsCompatibility": "系統相容（PowerShell）",
       "currentAccountRefreshRequiresAutoRefresh": "請先啟用「配額自動刷新」，才能設定目前帳號刷新。",
-      "codebuddyCnAppPath": "CodeBuddy CN 應用程式路徑",
-      "codebuddyCnAppPathDesc": "留白則使用預設路徑",
-      "codebuddyCnAppPathPlaceholder": "預設路徑",
-      "codebuddyCnAutoRefresh": "CodeBuddy CN 自動刷新配額",
-      "codebuddyCnAutoRefreshDesc": "背景自動更新頻率",
-      "codebuddyCnPathReset": "重設為預設",
-      "codebuddyCnPathSelect": "選擇",
-      "codebuddyCnSettingsTitle": "CodeBuddy CN 設定",
-      "zcodeAppPath": "ZCode 啟動路徑",
-      "zcodeAppPathDesc": "留空則使用預設路徑",
-      "qoderAppPath": "Qoder 應用程式路徑",
-      "qoderAppPathDesc": "留白則使用預設路徑",
-      "qoderAppPathPlaceholder": "預設路徑",
-      "zcodeAutoRefresh": "ZCode 自動更新",
-      "zcodeAutoRefreshDesc": "背景配額更新間隔",
-      "qoderAutoRefresh": "Qoder 自動刷新配額",
-      "qoderAutoRefreshDesc": "背景自動更新頻率",
-      "qoderPathSelect": "選擇",
-      "workbuddyAutoRefresh": "WorkBuddy 自動刷新配額",
-      "workbuddyAutoRefreshDesc": "背景自動更新頻率",
-      "minimaxCodeAutoRefresh": "MiniMax Code 自動刷新配額",
-      "minimaxCodeAutoRefreshDesc": "背景自動更新頻率",
       "codexLocalAccessEntryVisible": "顯示 API 服務入口",
       "codexLocalAccessEntryVisibleDesc": "僅控制 Codex 總覽中的 API 服務入口是否顯示，不會停止本機 API 服務；關閉後可在這裡或快速設定中重新開啟。",
       "codexLocalAccessEnabled": "啟用 API 服務",
@@ -1556,10 +1437,6 @@
       "claudeAppPathDesc": "預設實例可使用 Microsoft Store 應用目標；應用多開請選擇真實 Claude.exe。",
       "tokenKeeper": "背景授權保活",
       "tokenKeeperDesc": "僅在授權快過期時分批刷新帳號 Token，降低大量帳號場景下的背景請求壓力。",
-      "platformAutoRefresh": "{{platform}} 自動刷新配額",
-      "traeSoloAppPath": "TraeWork 啟動路徑",
-      "traeCnAppPath": "Trae CN 啟動路徑",
-      "traeSoloCnAppPath": "TraeWork CN 啟動路徑",
       "reducedMotion": "減少動畫",
       "reducedMotionDesc": "降低頁面淡入、彈層過渡、陰影、模糊與平滑捲動，僅保留必要載入回饋",
       "autoImportFromLocal": "本機帳號自動匯入",
@@ -1627,13 +1504,8 @@
       "menuBarQuotaLayoutPreview": "版面示意，額度為範例資料",
       "menuBarQuotaLayoutHorizontal": "橫向單行",
       "menuBarQuotaLayoutStacked": "緊湊雙行",
-      "qoderCnAppPath": "Qoder CN 啟動路徑",
-      "qoderCnAppPathDesc": "留空則自動偵測；切換帳號時會自動關閉並重新啟動桌面端",
-      "qoderCnAppPathPlaceholder": "預設路徑",
-      "qoderCnPathReset": "重設預設",
       "antigravityLaunchOnSwitch": "切換時啟動 Antigravity IDE",
-      "antigravityLaunchOnSwitchDesc": "關閉後切號只寫入 Antigravity IDE 預設帳號資料，不會關閉、啟動或重啟應用程式。",
-      "qoderCnAutoRefresh": "Qoder CN 自動刷新配額"
+      "antigravityLaunchOnSwitchDesc": "關閉後切號只寫入 Antigravity IDE 預設帳號資料，不會關閉、啟動或重啟應用程式。"
     },
     "network": {
       "apiTitle": "反重力駕駛艙 API",
@@ -1823,7 +1695,7 @@
       "importModalDesc": "選擇要匯入的資料類型。舊版帳號備份會自動按「僅帳號資料」處理。",
       "selectionTitle": "資料範圍",
       "accountsOptionTitle": "帳號資料",
-      "accountsOptionDesc": "包含可還原的平台帳號備份，並持續相容舊版帳號 JSON。Grok CLI 憑證不在其中，需另外匯入官方 auth.json。",
+      "accountsOptionDesc": "包含可還原的平台帳號備份，並持續相容舊版帳號 JSON。",
       "configOptionTitle": "設定資料",
       "configOptionDesc": "包含應用設定、群組、實例與模型 Provider 設定。",
       "exportConfirm": "匯出資料",
@@ -1954,7 +1826,6 @@
       "autoDetect": "自動偵測",
       "noInstallation": "未偵測到 {{app}}。",
       "installationGuide": "官方安裝指南",
-      "copyInstallCommand": "複製安裝指令",
       "configured": "已設定",
       "detected": "自動偵測",
       "checkFailed": "路徑偵測失敗",
@@ -2289,7 +2160,6 @@
       "title": "匯出 JSON"
     },
     "importJsonFailed": "JSON 匯入失敗：{{error}}",
-    "importJsonHint": "匯入從此工具匯出的 Qoder JSON 檔案。",
     "importJsonSuccess": "JSON 匯入成功",
     "noTags": "無標籤",
     "privacy": {
@@ -6388,54 +6258,11 @@
     }
   },
   "githubCopilot": {
-    "title": "GitHub Copilot 帳號管理",
-    "instances": {
-      "unsupported": {
-        "desc": "GitHub Copilot 應用多開僅支援 macOS，請在 macOS 上使用。"
-      }
-    },
-    "empty": {
-      "description": "點擊「新增帳號」開始管理您的 GitHub Copilot 帳號"
-    },
-    "addModal": {
-      "title": "新增 GitHub Copilot 帳號"
-    },
-    "oauth": {
-      "desc": "點擊下方按鈕，在瀏覽器中完成 GitHub Copilot 授權。"
-    },
-    "token": {
-      "desc": "貼上 GitHub Copilot 存取權杖或匯出的 JSON 資料。",
-      "requiredFields": "必填欄位：Token 模式請直接貼上 GitHub access token；JSON 模式須包含 id、github_login、github_id、github_access_token、copilot_token、created_at、last_used"
-    },
-    "import": {
-      "localDesc": "支援從本機 VS Code 或 JSON 檔案匯入 GitHub Copilot 帳號資料。",
-      "localClient": "從本機 VS Code 匯入"
-    },
-    "sort": {
-      "weekly": "按週配額",
-      "hourly": "按5小時配額",
-      "premium": "按進階請求使用量",
-      "weeklyReset": "按週配額重置時間",
-      "hourlyReset": "按5小時配額重置時間"
-    },
     "columns": {
-      "hourly": "5小時配額",
-      "weekly": "週配額",
       "premium": "進階請求"
     },
     "usage": {
-      "included": "已包含",
-      "usedOfTotal": "{{used}} / {{total}} 已用"
-    },
-    "injectToVSCode": "切換到 VS Code",
-    "injectSuccess": "已成功將權杖注入 VS Code，VS Code 正在啟動。",
-    "injectRequireClose": "注入前請先關閉 VS Code。",
-    "flowNotice": {
-      "title": "GitHub Copilot 帳號指南（點擊展開/收合）",
-      "desc": "切換帳號時需要讀取 VS Code 本機認證儲存，並呼叫系統憑證服務完成解密與回寫；資料僅在本機處理。",
-      "inject": "一鍵切換：本工具會讀取本機 VS Code 加密材料（DPAPI/Keychain/Secret Service），解密 state.vscdb 中的驗證工作階段，替換 GitHub Copilot 權杖後再加密，全部流程都在本機完成。",
-      "reason": "權限需求：讀取 VS Code 認證資料庫（state.vscdb），並呼叫系統加密能力（Windows DPAPI / macOS Keychain / Linux Secret Service）進行解密與寫回。",
-      "storage": "資料範圍：本機匯入會讀取 VS Code 中的 GitHub 登入會話，切換帳號會更新同類會話；OAuth、Token 匯入、本機匯入校驗與配額刷新會呼叫 GitHub 官方 API，只傳送必要認證欄位，不會上傳 state.vscdb 或系統金鑰。"
+      "included": "已包含"
     }
   },
   "runtime": {
@@ -6471,7 +6298,6 @@
     "panels": {
       "antigravity": "Antigravity IDE",
       "codex": "Codex",
-      "githubCopilot": "GitHub Copilot",
       "planDistribution": "方案分佈",
       "current": "目前帳號",
       "recommended": "推薦帳號",
@@ -6570,13 +6396,8 @@
         "launchFailed": "重新啟動 Codex 失敗：{{error}}"
       }
     },
-    "githubCopilot": {
-      "title": "GitHub Copilot 設定",
-      "appPath": "VS Code 路徑"
-    },
     "refreshInterval": "配額自動重新整理",
     "codexRefreshInterval": "配額自動重新整理",
-    "ghcpRefreshInterval": "配額自動重新整理",
     "autoSwitch": {
       "title": "自動切換",
       "enable": "自動切換",
@@ -6608,64 +6429,12 @@
     "inputMinutes": "輸入分鐘數",
     "inputPercent": "輸入百分比",
     "inputCredits": "輸入 Credits",
-    "windsurf": {
-      "title": "Devin 設定",
-      "appPath": "Devin 路徑"
-    },
-    "windsurfRefreshInterval": "配額自動重新整理",
-    "kiro": {
-      "title": "基羅設定",
-      "appPath": "基羅之路"
-    },
-    "kiroRefreshInterval": "自動刷新配額",
-    "cursor": {
-      "title": "Cursor 設定",
-      "appPath": "Cursor 路徑"
-    },
-    "cursorRefreshInterval": "配額自動更新",
-    "grok": {
-      "title": "Grok CLI 設定",
-      "appPath": "Grok CLI 路徑",
-      "cliPath": "CLI 路徑",
-      "cliDetected": "已偵測 {{version}} · {{path}}",
-      "cliMissing": "未偵測到 Grok CLI，可填寫自訂路徑",
-      "syncOfficialAuthOnSwitch": "切換帳號時同步官方登入",
-      "syncOfficialAuthOnSwitchDesc": "開啟後，預設執行個體切換 OAuth 帳號會寫入官方 ~/.grok/auth.json；關閉時使用獨立 GROK_HOME。API Key 與多開執行個體不會覆寫官方登入。"
-    },
-    "grokRefreshInterval": "配額自動重新整理",
-    "codebuddy": {
-      "title": "CodeBuddy 設定",
-      "appPath": "CodeBuddy 路徑"
-    },
     "error": {
       "loadFailed": "載入設定失敗：{{error}}",
       "saveFailed": "儲存設定失敗：{{error}}",
       "pickPathFailed": "選擇路徑失敗：{{error}}",
       "resetPathFailed": "重設路徑失敗：{{error}}",
       "openCodexConfigFailed": "開啟 Codex config.toml 失敗：{{error}}"
-    },
-    "qoder": {
-      "title": "Qoder 設定",
-      "appPath": "Qoder 路徑"
-    },
-    "trae": {
-      "title": "Trae 設定",
-      "appPath": "Trae 路徑"
-    },
-    "codebuddyCn": {
-      "appPath": "CodeBuddy CN 路徑"
-    },
-    "workbuddy": {
-      "title": "WorkBuddy 設定",
-      "appPath": "WorkBuddy 路徑"
-    },
-    "minimaxCode": {
-      "title": "MiniMax Code 設定",
-      "appPath": "MiniMax Code 路徑"
-    },
-    "zcode": {
-      "title": "ZCode 設定",
-      "appPath": "ZCode 路徑"
     },
     "filterPersistence": {
       "title": "篩選記憶",
@@ -6677,26 +6446,11 @@
       "appPath": "Claude 路徑",
       "appTargetPlaceholder": "Claude.exe 路徑或 shell:AppsFolder\\..."
     },
-    "traeSolo": {
-      "appPath": "TraeWork 路徑",
-      "title": "TraeWork 設定"
-    },
-    "traeCn": {
-      "appPath": "Trae CN 路徑",
-      "title": "Trae CN 設定"
-    },
-    "traeSoloCn": {
-      "appPath": "TraeWork CN 路徑",
-      "title": "TraeWork CN 設定"
-    },
     "validation": {
       "refreshIntervalInvalid": "重新整理間隔需填寫 1-999 的整數，或填 -1 關閉自動重新整理。",
       "quotaAlertThresholdInvalid": "預警閾值需填寫 0-100 的整數。"
     },
-    "disableRefreshHint": "-1 表示停用",
-    "qoderCn": {
-      "title": "Qoder CN 設定"
-    }
+    "disableRefreshHint": "-1 表示停用"
   },
   "quotaAlert": {
     "bannerText": "帳號 {{email}} 觸發配額預警（閾值 {{threshold}}%，最低 {{lowest}}%，模型：{{models}}）",
@@ -6722,80 +6476,8 @@
     }
   },
   "windsurf": {
-    "title": "Devin 帳號管理",
-    "instances": {
-      "unsupported": {
-        "desc": "Devin 應用多開僅支援 macOS，請在 macOS 上使用。"
-      }
-    },
-    "empty": {
-      "description": "點擊「新增帳號」開始管理您的 Devin 帳號"
-    },
-    "addModal": {
-      "title": "新增 Devin 帳號",
-      "password": "電子郵件密碼"
-    },
-    "password": {
-      "desc": "使用 Devin 帳號的電子郵件與密碼登入，自動取得 API Key 與帳號資訊。",
-      "emailPlaceholder": "電子郵件地址",
-      "passwordPlaceholder": "密碼",
-      "empty": "請輸入電子郵件與密碼",
-      "login": "登入",
-      "logging": "登入中...",
-      "success": "登入成功：{{login}}",
-      "failed": "登入失敗：{{error}}",
-      "modeLabel": "操作方式",
-      "modeSingle": "單筆登入",
-      "modeBatch": "批次匯入",
-      "batchDesc": "批次匯入支援 JSON 或逐行文字；文字模式必須明確指定分隔符。",
-      "batchInputModeLabel": "匯入格式",
-      "batchInputModeJson": "JSON 格式",
-      "batchInputModeText": "文字",
-      "batchDelimiterLabel": "分隔符",
-      "batchDelimiterTab": "製表符",
-      "batchDelimiterSpace": "空格",
-      "batchDelimiterComma": "逗號",
-      "batchDelimiterPipe": "豎線",
-      "batchDelimiterDash": "----",
-      "batchDelimiterCustom": "自訂",
-      "batchJsonDesc": "貼上 JSON 陣列，每項都要包含 email 和 password。",
-      "batchTextDesc": "每行一組帳號，會依目前分隔符嚴格解析。",
-      "batchExampleTitle": "格式範例（點擊展開）",
-      "batchExampleJsonLabel": "JSON 範例",
-      "batchExampleTextLabel": "文字範例",
-      "batchCustomDelimiterPlaceholder": "輸入自訂分隔符",
-      "batchCustomDelimiterEmpty": "請輸入自訂分隔符",
-      "batchPlaceholderJson": "貼上 JSON 陣列，每項包含 email 和 password",
-      "batchPlaceholderText": "每行一組帳號，使用目前分隔符填寫 email 和 password",
-      "batchEmpty": "請先輸入批次匯入內容",
-      "batchJsonInvalid": "JSON 格式無效：{{error}}",
-      "batchJsonArrayRequired": "JSON 頂層必須是陣列",
-      "batchJsonItemInvalid": "第 {{line}} 項必須包含 email 和 password 欄位",
-      "batchTextLineInvalid": "第 {{line}} 行格式無效，請檢查目前分隔符設定",
-      "batchImport": "批次匯入",
-      "batchImporting": "正在匯入 {{count}} 個帳號...",
-      "batchImportingShort": "匯入中...",
-      "batchSuccess": "成功匯入 {{count}} 個帳號",
-      "batchPartial": "成功 {{success}} 個，失敗 {{failed}} 個",
-      "batchFailed": "批次匯入失敗，共 {{failed}} 個帳號失敗",
-      "batchFailureEntryWithLine": "第 {{line}} 項（{{email}}）：{{error}}",
-      "batchFailureEntry": "{{email}}：{{error}}",
-      "batchFailureMore": "還有 {{count}} 項失敗"
-    },
-    "oauth": {
-      "desc": "點擊下方按鈕，在瀏覽器中完成 Devin 授權。"
-    },
-    "token": {
-      "desc": "貼上 Devin 存取權杖或匯出的 JSON 資料。",
-      "requiredFields": "必填欄位：github_access_token (API Key)"
-    },
-    "import": {
-      "localDesc": "從本機已登入的會話匯入 Devin 帳號。",
-      "localClient": "從本機 Devin 匯入"
-    },
     "credits": {
       "title": "方案",
-      "renewMonthly": "積分每月自動重置",
       "left": "剩餘 {{value}} 積分",
       "leftUnknown": "剩餘積分 -",
       "promptLeft": "剩餘 {{remaining}}/{{total}} prompt 點數",
@@ -6805,158 +6487,24 @@
       "promptCreditsLeftLabel": "剩餘提示積分",
       "addOnCreditsAvailableLabel": "可用附加積分"
     },
-    "columns": {
-      "plan": "標籤"
-    },
     "usageSummary": {
       "dailyQuota": "每日額度用量",
       "weeklyQuota": "每週額度用量",
-      "extraUsageBalance": "額外用量餘額",
-      "autoRecharge": "自動儲值",
-      "remaining": "剩餘 {{value}}"
-    },
-    "injectToVSCode": "切換到 Devin",
-    "injectSuccess": "已完成切換，Devin 正在啟動。",
-    "injectRequireClose": "請先關閉 Devin 再進行切換。",
-    "flowNotice": {
-      "title": "Devin 帳號指南（點擊展開/收合）",
-      "desc": "切換帳號時需要讀取 Devin 本機認證儲存，並呼叫系統憑證服務完成解密與回寫；資料僅在本機處理。",
-      "inject": "一鍵切換：本工具會讀取本機 Devin 加密材料（DPAPI/Keychain/Secret Service），解密 state.vscdb 中的驗證工作階段，替換 Devin 權杖後再加密，全部流程都在本機完成。",
-      "reason": "權限需求：讀取 Devin 認證資料庫（state.vscdb），並呼叫系統加密能力（Windows DPAPI / macOS Keychain / Linux Secret Service）進行解密與寫回。",
-      "storage": "讀取範圍：僅處理 Devin 登入工作階段相關資料，所有流程均在本機執行。"
+      "extraUsageBalance": "額外用量餘額"
     }
   },
   "kiro": {
     "account": {
-      "signedInWithUnknown": "登入管道未知",
-      "signedInWithProvider": "透過 {{provider}} 登入",
       "signedInWith": "使用 {{provider}} 登入",
       "providerUnknown": "未知",
       "userId": "使用者身分"
-    },
-    "credits": {
-      "estimatedResetOn": "預計使用量在 {{date}} 上重置",
-      "bonusUsageLine": "使用 {{used}} / 總共 {{total}}",
-      "planUsageCoveredLine": "{{used}} 已使用 / {{total}} 包含在計劃中",
-      "expiryDays": "{{days}} 天",
-      "expiryUnknown": "—",
-      "resetNow": "盡快重置",
-      "resetInHours": "在 {{hours}}h 中重置",
-      "resetInMinutes": "在 {{minutes}}m 中重置"
-    },
-    "columns": {
-      "bonusCredits": "獎勵積分",
-      "estimatedUsage": "預計使用量",
-      "expiry": "到期日",
-      "estUsage": "預計。用法"
-    },
-    "plan": {
-      "free": "Kiro Free",
-      "individual": "Kiro Individual",
-      "pro": "Kiro Pro",
-      "business": "Kiro Business",
-      "enterprise": "Kiro Enterprise",
-      "unknown": "未知"
-    },
-    "flowNotice": {
-      "title": "Kiro 帳號管理說明（點擊展開/收起）",
-      "desc": "帳號切換會在本機讀寫 Kiro 登入檔與實例設定；OAuth 登入與配額刷新會呼叫 Kiro 官方介面。對於 Enterprise/IdC 帳號，刷新也會呼叫 AWS IAM Identity Center OIDC 介面。",
-      "reason": "處理路徑包含 ~/.aws/sso/cache/kiro-auth-token.json、實例目錄 profile.json，以及 state.vscdb 中的 kiro.kiroAgent 條目。",
-      "storage": "處理資料包含 Kiro 登入會話與配額資訊；請求 Kiro 官方介面時會傳送必要認證欄位（如 code、refreshToken、accessToken、profileArn）。Enterprise/IdC 刷新也會額外傳送 OIDC 必要欄位（如 client_id、client_secret、refresh_token）。"
-    },
-    "title": "Kiro 帳戶管理",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Kiro 多執行個體僅適用於 macOS、Windows 和 Linux。"
-      }
-    },
-    "empty": {
-      "description": "點擊「新增帳戶」開始管理您的 Kiro 帳戶"
-    },
-    "addModal": {
-      "title": "新增 Kiro 帳戶",
-      "idc": "AWS 單點登入"
-    },
-    "oauth": {
-      "desc": "點擊下面的按鈕並在瀏覽器中完成 Kiro 授權。"
-    },
-    "idc": {
-      "builderId": "AWS Builder ID 帳戶",
-      "enterprise": "企業帳戶",
-      "desc": "在瀏覽器中完成 AWS IAM Identity Center 授權，完成後會自動儲存帳戶。",
-      "region": "AWS 區域",
-      "startUrl": "IAM Identity Center 起始 URL",
-      "start": "開始企業登入",
-      "regionRequired": "請輸入 AWS 區域",
-      "startUrlRequired": "請輸入 IAM Identity Center 起始 URL"
-    },
-    "token": {
-      "desc": "貼上您的 Kiro 存取權杖或匯出的 JSON 資料。",
-      "requiredFields": "必填欄位：JSON 建議使用 access_token + refresh_token（accessToken/refreshToken 僅供相容）"
-    },
-    "import": {
-      "localDesc": "支援本機或 JSON 匯入；JSON 帳號先儲存，再於背景更新登入狀態與額度。",
-      "localClient": "從當地Kiro進口",
-      "invalidCredentials": "憑證欄位缺失或不支援，請重新匯出帳號。"
-    },
-    "injectToVSCode": "切換到基羅"
+    }
   },
   "cursor": {
-    "subscription": "訂閱方案",
-    "injectToCursor": "切換至 Cursor",
     "quota": {
       "weeklyUsage": "每週用量",
-      "monthlyUsage": "每月用量",
-      "additionalBalance": "額外用量餘額",
       "additionalMonthlyUsed": "本月額外用量",
-      "additionalMonthlyLimit": "每月額外用量上限",
-      "limitUnset": "未設定",
-      "autoTopUp": "自動加值",
-      "autoTopUpDetails": "低於 {{threshold}} 時加值 {{amount}}",
-      "usedPercent": "已用 {{percent}}%",
-      "details": "用量明細",
-      "sandUsage": "Grok Bot 用量",
-      "cursorModels": "Cursor 模型",
-      "otherModels": "其他模型",
       "onDemand": "按需使用"
-    },
-    "title": "Cursor 帳號管理",
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Cursor 應用多開僅支援 macOS、Windows 和 Linux。"
-      }
-    },
-    "empty": {
-      "description": "點擊「新增帳號」開始管理您的 Cursor 帳號"
-    },
-    "addModal": {
-      "title": "新增 Cursor 帳號"
-    },
-    "token": {
-      "desc": "貼上 Cursor JWT、瀏覽器工作階段權杖或匯出的 JSON 資料。",
-      "formatHint": "必填欄位與範例（點擊展開）",
-      "formatRequired": "單筆可使用 JWT 或瀏覽器工作階段權杖。批次匯入使用 JSON 陣列。",
-      "singleExample": "單一範例（JWT）",
-      "batchExample": "批次範例（JSON）",
-      "invalidBrowserToken": "瀏覽器工作階段權杖格式錯誤，或使用者 ID 與 JWT 不相符。"
-    },
-    "import": {
-      "localDesc": "從本機 Cursor 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 Cursor 匯入"
-    },
-    "flowNotice": {
-      "title": "Cursor 帳號指南（點擊展開/收合）",
-      "desc": "透過從本機 Cursor 安裝匯入或貼上 JWT 權杖來管理 Cursor 帳號。資料僅在本機處理。",
-      "reason": "權限範圍：讀取 Cursor 本機驗證儲存以進行帳號匯入和權杖注入。",
-      "storage": "資料範圍：僅讀取/更新 Cursor 驗證工作階段相關項目；不會上傳任何金鑰/權杖。"
-    },
-    "oauth": {
-      "desc": "點擊下方按鈕，在瀏覽器中完成 Cursor 授權登入。"
-    },
-    "filters": {
-      "quotaFailed": "配額查詢失敗 ({{count}})",
-      "cleanQuotaFailedAction": "刪除配額查詢失敗的帳號 ({{count}})",
-      "cleanQuotaFailedConfirm": "確定要刪除全部 {{count}} 個配額查詢失敗的帳號嗎？"
     }
   },
   "announcement": {
@@ -6988,13 +6536,9 @@
       "collapseAll": "全部收起",
       "expandAll": "全部展開",
       "goAntigravity": "前往 Antigravity IDE",
-      "goCodex": "前往 Codex",
       "goDashboard": "前往儀表板",
-      "goGitHubCopilot": "前往 GitHub Copilot",
       "goInstances": "前往應用多開",
-      "goKiro": "前往 Kiro",
       "goSettings": "前往設定",
-      "goWindsurf": "前往 Devin",
       "openLayout": "打開平台佈局"
     },
     "antigravity": {
@@ -7109,32 +6653,6 @@
       "title": "應用多開（重點）"
     },
     "navTitle": "功能使用手冊",
-    "providers": {
-      "cautions": {
-        "0": "帳號管理說明條裡寫了本地讀寫和權限範圍，建議先讀再操作。",
-        "1": "部分平台或能力受系統限制，請按頁面提示處理。"
-      },
-      "keywords": {
-        "0": "Codex / GitHub Copilot / Devin / Kiro 平台",
-        "1": "GitHub Copilot 平台",
-        "2": "Devin 平台",
-        "3": "Kiro 平台",
-        "4": "注入",
-        "5": "切號"
-      },
-      "outcomes": {
-        "0": "Codex：帳號切換 + 配額刷新。",
-        "1": "GitHub Copilot/Devin/Kiro：支援注入到 VS Code 鏈路。",
-        "2": "每個平台都可獨立做篩選、分組、匯入匯出。"
-      },
-      "steps": {
-        "0": "先完成 OAuth 或 Token 匯入。",
-        "1": "確認帳號列表中能看到方案/配額和重置時間。",
-        "2": "執行「切換/注入」並在客戶端驗證生效。"
-      },
-      "summary": "四個平台頁結構一致：帳號總覽 + 應用多開，支援 OAuth、Token/JSON 匯入與切換。",
-      "title": "Codex / GitHub Copilot / Devin / Kiro 平台"
-    },
     "quickStart": {
       "cautions": {
         "0": "第一次上手建議只操作一個平台，先跑通流程再批量匯入。",
@@ -7153,7 +6671,7 @@
       },
       "steps": {
         "0": "打開「儀表板」，確認你需要管理的平台已經可見。",
-        "1": "進入目標平台頁（如 Codex / GitHub Copilot），先添加 1 個帳號。",
+        "1": "進入目標平台頁（如 Codex），先添加 1 個帳號。",
         "2": "使用「切換/注入」按鈕驗證切號生效。",
         "3": "再進入「應用多開」建立 1 個實例，驗證隔離和並行運行。"
       },
@@ -7193,93 +6711,10 @@
     "title": "功能使用手冊"
   },
   "codebuddy": {
-    "sessionManager": {
-      "statusAll": "所有狀態",
-      "statusCompleted": "已完成",
-      "statusInProgress": "進行中",
-      "statusFilter": "工作階段狀態",
-      "noMatching": "沒有相符的工作階段",
-      "noSessions": "尚無工作階段",
-      "untitled": "（無標題）",
-      "labels": {
-        "session": "工作階段",
-        "user": "使用者",
-        "dir": "資料夾"
-      },
-      "unknownTime": "時間未知",
-      "searchPlaceholder": "搜尋標題或工作目錄",
-      "rebind": {
-        "title": "變更工作區資料夾",
-        "scope": "重新繫結所選 WorkBuddy 執行個體中此資料夾的所有本機工作階段。套用前請結束該執行個體。",
-        "instance": "WorkBuddy 執行個體",
-        "choose": "選擇新資料夾",
-        "apply": "重新繫結工作階段",
-        "noSessions": "此資料夾已沒有可重新繫結的本機工作階段。請重新整理清單後再試一次。",
-        "success": "已重新繫結 {{count}} 個本機工作階段。"
-      }
-    },
-    "title": "CodeBuddy 帳號管理",
-    "noAccounts": "暫無 CodeBuddy 帳號",
-    "addAccount": "新增 CodeBuddy 帳號",
-    "flowNotice": {
-      "title": "CodeBuddy 帳號管理說明（點擊展開/收起）",
-      "desc": "切換帳號需讀取 CodeBuddy 本地認證儲存並呼叫系統憑證服務進行解密與重新加密，資料僅在本地處理。",
-      "permission": "權限範圍：讀取 CodeBuddy 認證資料庫（state.vscdb），呼叫系統憑證能力（macOS Keychain / Windows DPAPI / Linux Secret Service）進行解密與回寫。",
-      "network": "網路範圍：OAuth 登入與 Token 刷新需連線請求 codebuddy.ai；配額查詢需呼叫計費 API。不會上傳本地金鑰或憑證。"
-    },
-    "nickname": "暱稱",
-    "enterprise": "企業",
-    "usage": "用量狀態",
-    "creditsBalance": "積分餘額",
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "查看詳情",
-    "usageDetailTitle": "用量狀態詳情",
-    "oauthWaiting": "等待授權完成...",
-    "oauthDesc": "點擊下方按鈕將在瀏覽器中開啟 CodeBuddy 授權頁面。",
-    "oauthDescWebview": "點擊下方按鈕將在內建 WebView 中開啟 CodeBuddy 授權頁面。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "僅授權 IDE 登入資訊",
-        "item1": "在瀏覽器完成 OAuth 後即可新增帳號並用於 IDE 切換。",
-        "item2": "不會自動綁定配額查詢參數。",
-        "item3": "如需顯示配額，請在帳號卡片中手動執行「查詢配額」綁定。"
-      }
-    },
-    "oauthWebviewTab": "WebView 授權",
-    "oauthOpenWebview": "在 WebView 中開啟",
-    "oauthOpenWebviewIncognito": "在無痕 WebView 中開啟",
-    "oauthOpenWebviewFailed": "開啟 WebView 失敗：{{error}}",
-    "oauthOpenBrowserFallback": "在瀏覽器中開啟（備用）",
-    "oauthOpenBrowserFailed": "開啟瀏覽器失敗：{{error}}",
-    "oauthWebviewProgressHint": "WebView 頂部會顯示橫向步驟條，便於定位卡住的步驟。",
-    "oauthFlow": {
-      "prepare": "準備授權連結",
-      "authorize": "開啟授權連結並確認授權",
-      "bind": "輪詢授權結果並綁定帳號",
-      "retryPrepare": "重新產生授權連結",
-      "retryAuthorize": "重新請求授權連結",
-      "retryBind": "重新輪詢授權結果",
-      "error": "流程異常：{{error}}"
-    },
-    "tokenDesc": "貼上 CodeBuddy 的 access token：",
-    "jsonDesc": "選擇包含 CodeBuddy 帳號的 JSON 檔案：",
-    "import": {
-      "localDesc": "支援從本機 CodeBuddy 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 CodeBuddy 匯入"
-    },
-    "search": "搜尋 CodeBuddy 帳號...",
     "quotaQuery": {
-      "failedRefreshCompact": "刷新配額失敗",
-      "sectionTitle": "配額查詢",
-      "empty": "暫無綁定的配額查詢資訊",
       "packageUnknown": "套餐資訊未知",
-      "quotaLabel": "剩餘配額",
       "updatedAt": "最近查詢：{{time}}",
-      "cycleRange": "週期：{{start}} - {{end}}",
-      "cycleUnknown": "週期資訊暫無",
       "expireAt": "到期時間：{{time}}",
-      "expireUnknown": "到期時間：暫無",
       "packageTitle": {
         "base": "基礎體驗包",
         "activity": "活動贈送包",
@@ -7289,237 +6724,23 @@
     "extraCredit": {
       "title": "加量包"
     },
-    "oauthUrlInputPlaceholder": "可手動輸入授權網址",
-    "oauthInvalidUrl": "授權連結格式不正確，請輸入完整 URL。",
-    "oauthGotoWebview": "讓已開啟的 WebView 跳轉到輸入網址",
-    "oauthGotoWebviewSuccess": "已請求 WebView 跳轉到輸入網址。",
-    "oauthGotoWebviewFailed": "WebView 跳轉失敗：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "在此輸入網址並在目前 WebView 跳轉",
-    "oauthWebviewInlineGo": "跳轉",
-    "oauthSuccessClosePrompt": "帳號新增完成，是否關閉 WebView？\n點擊「關閉 WebView」將立即關閉；點擊「稍後再說」則保持目前頁面開啟。",
-    "oauthSuccessCloseTitle": "帳號新增完成",
-    "oauthSuccessCloseNowLabel": "關閉 WebView",
-    "oauthSuccessCloseLaterLabel": "稍後再說",
-    "oauthSuccessCloseNowStatus": "✅ 帳號新增完成，視窗即將關閉…",
-    "oauthSuccessCloseLaterStatus": "✅ 帳號新增完成，已保持目前頁面開啟。",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 準備授權連結",
-        "authorize": "2 開啟授權連結並確認授權",
-        "bind": "3 輪詢授權結果並綁定帳號",
-        "complete": "5 完成（手動關閉）"
-      },
-      "status": {
-        "loginConfirm": "請在此頁面完成登入與授權。"
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}"
     }
   },
   "qoder": {
-    "diagnostics": {
-      "profileUninitialized": "Qoder IDE 尚未初始化。請用目前的系統帳號開啟此設定檔，結束後再試。目錄：{{detail}}",
-      "storageUnavailable": "無法存取 Qoder IDE 憑證。請確認兩個程式使用同一系統帳號。{{detail}}",
-      "profileConflict": "啟動設定指向其他設定檔。實際目錄：{{detail}}",
-      "dataRootUnavailable": "找不到 Qoder IDE 設定檔目錄。",
-      "busy": "Qoder 正在處理另一項操作，請稍後再試。",
-      "reauthRequired": "Qoder 登入已過期，請重新授權，或在 IDE 登入後重新匯入。",
-      "apiUnauthorized": "Qoder 服務未授權此請求。",
-      "renewalFailed": "Qoder 憑證續期失敗，請稍後再試。",
-      "sessionChanged": "Qoder 工作階段已變更，請重新整理後再試。",
-      "endpointUnavailable": "無法確認此 Qoder 工作階段的服務位址。請檢查對應 IDE 的登入及組織設定。",
-      "switchLaunchFailed": "帳號已寫入，但 Qoder IDE 啟動失敗。{{detail}}",
-      "refreshCount": "已重新整理 {{count}}／{{total}} 個帳號。",
-      "launchUnconfirmed": "未確認 Qoder IDE 已啟動。",
-      "workerFailed": "Qoder 背景作業失敗。{{detail}}",
-      "oauthUrlEmpty": "Qoder OAuth 授權連結為空",
-      "qoderCnPathMissing": "未找到 Qoder CN 桌面端。請在設定中填寫啟動路徑，或安裝後重試。",
-      "platformMismatch": "此帳號屬於其他區域版本，無法寫入目前用戶端。",
-      "cnRelaunchFailed": "帳號已切換，但 Qoder CN 用戶端啟動失敗。{{detail}}",
-      "cnDesktopUnsupported": "目前系統不支援 Qoder CN 桌面版切換帳號，請選擇 CLI。",
-      "clientInvalid": "用戶端類型無效，請重新選擇切換目標。",
-      "nativeTokenMissing": "此帳號缺少可寫入的登入憑證，請重新授權或重新匯入。",
-      "nativeWriteVerifyFailed": "憑證寫入後驗證失敗，已嘗試還原到原始狀態。請關閉用戶端後重試。",
-      "nativeKeyUnreadable": "無法讀取本機憑證金鑰。請確認 Cockpit 與 Qoder 使用同一個系統帳號。",
-      "nativeImportInvalid": "匯入的憑證缺少帳號資訊，無法辨識是哪一個帳號。",
-      "nativeImportFailed": "匯入本機 Qoder 登入資訊失敗。請先在用戶端登入後重試。",
-      "nativeProcessProbeFailed": "無法偵測 Qoder 處理程序狀態，請稍後重試。",
-      "regionUnsupported": "無法辨識此帳號所屬的區域版本，請重新授權。",
-      "clientRunning": "請先結束 {{client}} 再切換帳號。"
-    },
-    "title": "Qoder 帳號管理",
-    "comingSoon": {
-      "title": "應用多開功能即將上線",
-      "desc": "支援以不同帳號同時運行多個 Qoder.app 實例，敬請期待。"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "Qoder 應用多開僅支援 macOS、Windows 和 Linux。"
-      }
-    },
-    "oauth": {
-      "hint": "請在開啟的瀏覽器頁面中完成登入：如果登入頁面未自動開啟，請點擊「複製登入連結」按鈕複製連結並貼到瀏覽器中完成登入。",
-      "copyLoginUrl": "複製登入連結"
-    },
     "usageOverview": {
-      "enterpriseManaged": "組織管理",
-      "title": "用量總覽",
-      "viewDetails": "查看詳情",
       "includedCredits": "方案內 Credits",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "usedEmpty": "-- / --",
-      "upgradeHint": "升級方案以提升每月額度",
-      "upgradeAction": "升級"
-    },
-    "flowNotice": {
-      "title": "Qoder 帳號接入說明（點擊展開/收起）",
-      "desc": "目前支援官方授權登入（回調）、本機匯入、JSON 匯入、切號注入、應用多開綁定與配額概覽。登入流程沿用 Qoder 用戶端真實落盤資料。",
-      "permission": "Cockpit 讀取 Qoder IDE 的登入、方案、用量及機器識別快取。切換時會使用系統憑證保護，寫入選定的設定檔。",
-      "network": "瀏覽器授權使用 Qoder 登入頁面。Cockpit 會將授權參數、適用的機器識別及權杖傳送到該工作階段的 Qoder 服務，以查詢登入結果、續期及查詢用量。"
-    },
-    "addModal": {
-      "title": "新增 Qoder 帳號"
-    },
-    "import": {
-      "localDesc": "從本機 Qoder 用戶端讀取目前登入狀態（包含使用者資訊、方案與 Credits 使用情況）。",
-      "localFailed": "本機匯入失敗：{{error}}",
-      "localSuccess": "已從本機 Qoder 匯入帳號。"
-    },
-    "empty": {
-      "desc": "點擊「新增帳號」以使用驗證登入、本機匯入或 JSON 匯入。"
-    },
-    "region": {
-      "cn": "Qoder CN · 中國版",
-      "global": "Qoder · 國際版"
-    },
-    "clientTarget": {
-      "importSource": "匯入來源",
-      "initializeHint": "請先開啟此用戶端，完成首次啟動設定後再試一次。",
-      "label": "切換／本機匯入目標",
-      "ariaLabel": "Qoder 用戶端",
-      "desktop": "Qoder 桌面端",
-      "desktopCn": "Qoder CN 桌面端",
-      "cli": "Qoder CLI",
-      "cliCn": "Qoder CN CLI",
-      "ide": "Qoder IDE",
-      "switchSuccess": "帳號已切換，請重新開啟對應用戶端。",
-      "windowsOnly": "（僅 Windows）",
-      "desktopSwitchSuccess": "帳號已切換，{{client}}已重新啟動。",
-      "relaunchFailed": "帳號已切換，但 {{client}}自動啟動失敗，請手動開啟。"
-    },
-    "cn": {
-      "nativeOnly": "國內帳號請選擇桌面端或 CLI。",
-      "ideUnavailable": "國內帳號請選擇桌面端或 CLI；此處 IDE 適配器僅用於國際版。",
-      "instancesUnsupported": "國內版桌面端與 CLI 支援預設用戶端帳號切換，目前暫不支援應用多開。",
-      "flowNoticeDesc": "支援官方授權、桌面版或 CLI 本機匯入、JSON 匯入及用量查詢。切換帳號時可只更新登入，或同時啟動所選用戶端。",
-      "flowNoticePermission": "本機匯入會讀取桌面版或 CLI 的登入狀態。切換帳號只會更新所選 Qoder CN 用戶端的本機登入資料。",
-      "flowNoticeNetwork": "網路範圍：官方授權登入需連網請求 Qoder CN 官方服務完成回呼；配額查詢透過 Qoder CN API 取得用量資料。不上傳本機金鑰或憑證。",
-      "flowNoticeTitle": "Qoder CN 帳號接入說明（點擊展開/收起）",
-      "oauthHint": "點擊下方按鈕，在瀏覽器中完成 Qoder CN 帳號 OAuth 授權。",
-      "importJsonHint": "匯入從此工具匯出的 Qoder CN JSON 檔案。",
-      "importLocalDesc": "從本機 Qoder CN 用戶端讀取目前登入狀態（包含使用者資訊、方案與 Credits 使用情況）。",
-      "importLocalSuccess": "已從本機 Qoder CN 匯入帳號。"
+      "usedOfTotal": "{{used}} / {{total}}"
     }
   },
   "trae": {
-    "title": "Trae 帳號管理",
-    "empty": {
-      "description": "點擊「新增帳號」開始管理您的 Trae 帳號，也可以從本機 Trae 資料或 JSON 檔案匯入。",
-      "descriptionWithPlatform": "點擊「新增帳號」開始管理您的 {{platform}} 帳號，也可以從本機 {{platform}} 資料或 JSON 檔匯入。"
-    },
-    "addModal": {
-      "title": "新增 Trae 帳號",
-      "titleWithPlatform": "新增 {{platform}} 帳號"
-    },
-    "oauth": {
-      "desc": "點擊下方按鈕，在瀏覽器中完成 Trae OAuth 授權登入。",
-      "descWithPlatform": "點擊下方按鈕，在瀏覽器中完成 {{platform}} OAuth 授權登入。"
-    },
-    "import": {
-      "localDesc": "支援從本機 Trae 設定目錄讀取目前登入帳號、方案資訊與配額快取資料。",
-      "jsonTab": "JSON 檔案",
-      "localDescWithPlatform": "支援從本機 {{platform}} 設定目錄讀取目前登入帳號、方案資訊與額度快取。"
-    },
     "quota": {
       "usedOfTotal": "已用 $ {{used}} / $ {{total}}",
-      "usageUnknown": "用量：--",
-      "resetAt": "重設時間：{{date}}",
-      "resetUnknown": "重設時間未知",
-      "statusUnknown": "狀態：--",
-      "statusNormal": "狀態：正常",
-      "statusSynced": "狀態：已同步",
-      "statusSyncedPending": "狀態：已同步，剩餘額待確認",
-      "fastAvailable": "速通可用 {{times}}",
-      "fastTimes": "{{count}} 次",
-      "fastUnlimited": "無限次",
-      "fastPerMonth": "快請求/月：{{count}}",
-      "fastChannelPerMonth": "快通道: {{count}}/月",
-      "fastChannelStatus": "快通道: {{status}}",
-      "freeRemainingUnknown": "免費剩餘：--",
-      "timesRemainingUnknown": "剩餘次數：--",
-      "soloParallel": "權益包: Solo 並發 {{count}}",
-      "statusExhaustedFree": "狀態：用量已耗盡，建議升級方案",
-      "statusExhaustedPro": "狀態：用量已耗盡，建議升級方案或開啟超額自動扣費",
-      "bonusUsed": "Bonus：+{{amount}}",
-      "bonusIncluded": "Bonus：已包含",
-      "bonusEmpty": "Bonus：--",
-      "packageConsuming": "用量包：消耗中",
-      "packageAvailable": "用量包：可用",
-      "packageEmpty": "用量包：--",
-      "payAsYouGoConsuming": "超額自動扣費：消耗中",
-      "payAsYouGoEnabled": "超額自動扣費：已開啟",
-      "payAsYouGoEmpty": "超額自動扣費：--",
-      "payAsYouGoLabel": "超額自動扣費",
-      "creditsMember": "會員積分",
-      "creditsBonus": "獎勵積分"
-    },
-    "flowNotice": {
-      "title": "Trae 帳號接入說明（點擊展開/收起）",
-      "desc": "支援官方 OAuth 授權、本機匯入、JSON 匯入與本地注入切號；切號流程會依 Trae 用戶端的實際落盤規則寫回。",
-      "permission": "權限範圍：讀取並寫入本機 Trae 設定目錄中的 storage.json 登入相關欄位，用於帳號匯入、切號注入與方案資訊顯示；所有資料僅在本機處理。",
-      "network": "網路範圍：OAuth 登入、權杖刷新與方案查詢會請求 Trae 官方 API；不會將本機帳號檔案或原始儲存內容上傳到第三方服務。",
-      "titleWithPlatform": "{{platform}} 帳號接入說明（點擊展開/收合）",
-      "descWithPlatform": "支援 {{platform}} 官方 OAuth 授權、本機匯入、JSON 匯入與本機注入切換帳號；切換時會依 {{platform}} 用戶端實際落盤規則寫回。",
-      "permissionWithPlatform": "權限範圍：讀寫本機 {{platform}} 設定目錄中的 storage.json 登入相關欄位，用於帳號匯入、切換注入與方案資訊顯示；所有資料僅在本機處理。",
-      "networkGlobal": "網路範圍：{{platform}} OAuth 登入、權杖刷新與方案查詢會請求 trae.ai / traeapi.us 官方介面；不會向第三方服務上傳本機帳號檔或原始儲存內容。",
-      "networkCn": "網路範圍：{{platform}} OAuth 登入、權杖刷新與方案查詢會請求 trae.cn / trae.com.cn 官方介面；不會向第三方服務上傳本機帳號檔或原始儲存內容。"
-    },
-    "token": {
-      "jsonOnlyDesc": "貼上完整 Trae CN 帳號 JSON。暫不支援裸 Token，避免匯入後無法穩定識別帳號或寫入不可用登入態。",
-      "jsonOnlyPlaceholder": "貼上完整 Trae CN JSON..."
-    },
-    "checkin": {
-      "modalTitle": "每日簽到",
-      "durationMs": "{{ms}} 毫秒",
-      "durationSeconds": "{{seconds}} 秒",
-      "durationTitle": "累計簽到耗時",
-      "logSuccess": "成功 ({{done}}/{{total}})",
-      "logPartial": "部分成功 ({{done}}/{{total}})",
-      "logIncomplete": "未完成",
-      "detailSuccess": "簽到成功",
-      "detailAlreadyClaimed": "今日已領",
-      "detailError": "簽到異常"
+      "payAsYouGoLabel": "超額自動扣費"
     }
   },
   "codebuddyCli": {
-    "launchTitle": "啟動 {{app}}",
-    "launchDesktop": "啟動桌面版",
-    "recheck": "重新偵測",
-    "checking": "正在偵測 CodeBuddy CLI…",
-    "rememberDirectory": "記住此帳號上次使用的工作目錄。",
-    "installGuide": "官方安裝指南",
-    "launch": "啟動 CLI",
-    "terminalOpened": "已將啟動命令傳送到終端機，請查看 CLI 輸出。",
-    "account": "帳號",
-    "selectAccount": "選擇帳號",
-    "chooseDirectory": "選擇資料夾",
-    "homeDirectory": "使用者家目錄",
-    "instances": "CLI 執行個體",
-    "newInstance": "新增執行個體",
-    "editInstance": "編輯執行個體",
-    "noInstances": "沒有已儲存的執行個體。",
-    "removeConfirmation": "移除此執行個體？CLI 設定和工作階段記錄仍會保留在磁碟上。",
     "errors": {
       "cliCheckFailed": "無法偵測 CodeBuddy CLI。",
       "accountMissing": "找不到已儲存的帳號。",
@@ -7535,154 +6756,18 @@
       "terminalUnsupported": "請在一般設定選擇支援的終端機。macOS 可用 Terminal、iTerm2 或 Ghostty。"
     }
   },
-  "codebuddyCn": {
-    "title": "CodeBuddy CN 帳號管理",
-    "noAccounts": "暫無 CodeBuddy CN 帳號",
-    "addAccount": "新增 CodeBuddy CN 帳號",
-    "search": "搜尋 CodeBuddy CN 帳號...",
-    "oauthDesc": "點擊下方按鈕將在瀏覽器中開啟 CodeBuddy CN 授權頁面。",
-    "tokenDesc": "貼上 CodeBuddy CN 的 access token：",
-    "flowNotice": {
-      "title": "CodeBuddy CN 帳號管理說明（點擊展開/收起）",
-      "desc": "切換帳號需讀取 CodeBuddy CN 本地認證儲存並呼叫系統憑證服務進行解密與重新加密，資料僅在本地處理。",
-      "permission": "權限範圍：讀取 CodeBuddy CN 認證資料庫（state.vscdb），呼叫系統憑證能力（macOS Keychain / Windows DPAPI / Linux Secret Service）進行解密與回寫。",
-      "network": "網路範圍：OAuth 登入與 Token 刷新需連線請求 codebuddy.cn 与 copilot.tencent.com；配額查詢需呼叫計費 API。不會上傳本地金鑰或憑證。"
-    },
-    "import": {
-      "localDesc": "支援從本機 CodeBuddy CN 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 CodeBuddy CN 匯入"
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "CodeBuddy CN 多執行個體僅在 macOS、Windows 和 Linux 上支援。"
-      }
-    },
-    "syncFailed": "同步失敗：{{error}}",
-    "syncSuccess": "已將 {{count}} 個帳號同步至 WorkBuddy",
-    "syncToWorkbuddy": "同步至 WorkBuddy"
-  },
-  "workbuddyAi": {
-    "search": "搜尋 WorkBuddy AI 帳號",
-    "noAccounts": "沒有 WorkBuddy AI 帳號",
-    "addAccount": "新增 WorkBuddy AI 帳號",
-    "oauthDesc": "在瀏覽器開啟 WorkBuddy AI 授權頁。",
-    "tokenDesc": "貼上 WorkBuddy AI 存取權杖或匯出的 JSON。",
-    "importDesc": "從本機應用程式或 JSON 匯入。",
-    "importClient": "從 WorkBuddy AI 匯入",
-    "flowNotice": {
-      "title": "關於 WorkBuddy AI 帳號",
-      "desc": "切換帳號會更新本機登入檔並啟動國際版。",
-      "permission": "只有國際版登入檔會被讀取或寫入。應用程式會處理現有加密欄位。",
-      "network": "授權、更新權杖和查詢點數會連線至 WorkBuddy AI。登入檔與加密資料留在本機。"
-    },
-    "oauthFeature": {
-      "title": "WorkBuddy AI 授權",
-      "signIn": "在瀏覽器登入 WorkBuddy AI。",
-      "switch": "授權後可從清單切換國際版帳號。",
-      "credits": "帳號卡片會顯示剩餘點數。"
-    }
-  },
   "workbuddy": {
     "errors": {
       "nodeAppPath": "目前路徑指向 Node 執行環境（{{path}}）。請選擇 WorkBuddy.exe。",
       "keyProcessFailed": "無法讀取 WorkBuddy 官方金鑰，已停止覆寫登入資訊。請在設定中核對用戶端路徑（{{path}}），確認路徑正確後再檢查用戶端更新。"
     },
-    "desktopEdition": "WorkBuddy 中國版",
     "credits": {
-      "planBase": "方案基礎點數",
-      "planBonus": "方案贈送點數",
-      "benefit": "平台獎勵點數",
-      "addon": "購買點數",
-      "total": "剩餘點數總計",
-      "details": "點數明細",
-      "usedOf": "已使用 {{used}}/{{total}}",
-      "remainingPercent": "剩餘 {{percent}}%",
-      "nearestExpiry": "最近到期時間 {{time}}",
-      "nextRefresh": "下次更新時間 {{time}}",
-      "expiring": "包含即將到期的點數",
-      "valid": "有效期限內",
-      "expired": "已過期",
-      "expiresAt": "到期時間 {{time}}",
-      "expiryHours": "24 小時內到期",
-      "expiryDays": "3 天內到期",
-      "empty": "沒有明細",
-      "loadFailed": "載入失敗 ({{error}})",
-      "overview": "點數總覽",
-      "remaining": "剩餘 {{amount}}",
-      "loadMore": "載入更多",
-      "usage": "消耗明細",
-      "requestAndTime": "請求與時間",
-      "creditUsed": "消耗點數",
-      "model": "模型",
-      "recentUsage": "僅顯示最近 5 筆資料",
-      "viewMore": "查看更多",
-      "expiringHintTitle": "查看即將到期的積分明細",
-      "expiringSoon": "24h內 {{amount}}",
-      "expiringSoonTitle": "24小時內到期的積分",
-      "expiringSoonSummary": "合計 {{amount}} · {{packageCount}} 個積分包"
+      "total": "剩餘點數總計"
     },
-    "title": "WorkBuddy 帳號管理",
-    "noAccounts": "暫無 WorkBuddy 帳號",
-    "addAccount": "新增 WorkBuddy 帳號",
-    "flowNotice": {
-      "title": "WorkBuddy 帳號管理說明（點擊展開/收起）",
-      "desc": "切換帳號會依新版 WorkBuddy 官方用戶端規則寫入本機登入檔；本機匯入讀取同一檔案，資料僅在本機處理。",
-      "permission": "權限範圍：讀取並寫入 WorkBuddy 登入檔（CodeBuddyExtension/Data/Public/auth/workbuddy-desktop.info），用於本機匯入與帳號切換；不再讀取或修改舊版 state.vscdb。",
-      "network": "OAuth 登入與 Token 更新會連線至 WorkBuddy 服務。點數餘額與明細會使用帳號 Token 向 WorkBuddy 計費服務查詢。本機登入檔案和系統金鑰保留在裝置上。 模型探測亦會向 WorkBuddy 對話服務及其工作階段端點傳送所選模型和測試訊息，並讀取回覆。"
-    },
-    "nickname": "暱稱",
-    "enterprise": "企業",
-    "usage": "用量狀態",
-    "creditsBalance": "積分餘額",
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "查看詳情",
-    "usageDetailTitle": "用量狀態詳情",
-    "oauthWaiting": "等待授權完成...",
-    "oauthDesc": "點擊下方按鈕將在瀏覽器中開啟 WorkBuddy 授權頁面。",
-    "oauthDescWebview": "點擊下方按鈕將在內建 WebView 中開啟 WorkBuddy 授權頁面。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "僅授權 IDE 登入資訊",
-        "item1": "在瀏覽器完成 OAuth 後即可新增帳號並用於 IDE 切換。",
-        "item2": "授權完成後會自動查詢點數餘額。",
-        "item3": "帳號卡片顯示點數總覽，可開啟「點數明細」查看點數紀錄和到期時間。"
-      }
-    },
-    "oauthWebviewTab": "WebView 授權",
-    "oauthOpenWebview": "在 WebView 中開啟",
-    "oauthOpenWebviewIncognito": "在無痕 WebView 中開啟",
-    "oauthOpenWebviewFailed": "開啟 WebView 失敗：{{error}}",
-    "oauthOpenBrowserFallback": "在瀏覽器中開啟（備用）",
-    "oauthOpenBrowserFailed": "開啟瀏覽器失敗：{{error}}",
-    "oauthWebviewProgressHint": "WebView 頂部會顯示橫向步驟條，便於定位卡住的步驟。",
-    "oauthFlow": {
-      "prepare": "準備授權連結",
-      "authorize": "開啟授權連結並確認授權",
-      "bind": "輪詢授權結果並綁定帳號",
-      "retryPrepare": "重新產生授權連結",
-      "retryAuthorize": "重新請求授權連結",
-      "retryBind": "重新輪詢授權結果",
-      "error": "流程異常：{{error}}"
-    },
-    "tokenDesc": "貼上 WorkBuddy 的 access token：",
-    "jsonDesc": "選擇包含 WorkBuddy 帳號的 JSON 檔案：",
-    "import": {
-      "localDesc": "支援從本機 WorkBuddy 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 WorkBuddy 匯入"
-    },
-    "search": "搜尋 WorkBuddy 帳號...",
     "quotaQuery": {
-      "failedRefreshCompact": "刷新配額失敗",
-      "sectionTitle": "配額查詢",
-      "empty": "暫無綁定的配額查詢資訊",
       "packageUnknown": "套餐資訊未知",
-      "quotaLabel": "剩餘配額",
       "updatedAt": "最近查詢：{{time}}",
-      "cycleRange": "週期：{{start}} - {{end}}",
-      "cycleUnknown": "週期資訊暫無",
       "expireAt": "到期時間：{{time}}",
-      "expireUnknown": "到期時間：暫無",
       "packageTitle": {
         "base": "基礎體驗包",
         "activity": "活動贈送包"
@@ -7691,154 +6776,11 @@
     "extraCredit": {
       "title": "加量包"
     },
-    "oauthUrlInputPlaceholder": "可手動輸入授權網址",
-    "oauthInvalidUrl": "授權連結格式不正確，請輸入完整 URL。",
-    "oauthGotoWebview": "讓已開啟的 WebView 跳轉到輸入網址",
-    "oauthGotoWebviewSuccess": "已請求 WebView 跳轉到輸入網址。",
-    "oauthGotoWebviewFailed": "WebView 跳轉失敗：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "在此輸入網址並在目前 WebView 跳轉",
-    "oauthWebviewInlineGo": "跳轉",
-    "oauthSuccessClosePrompt": "帳號新增完成，是否關閉 WebView？\n點擊「關閉 WebView」將立即關閉；點擊「稍後再說」則保持目前頁面開啟。",
-    "oauthSuccessCloseTitle": "帳號新增完成",
-    "oauthSuccessCloseNowLabel": "關閉 WebView",
-    "oauthSuccessCloseLaterLabel": "稍後再說",
-    "oauthSuccessCloseNowStatus": "✅ 帳號新增完成，視窗即將關閉…",
-    "oauthSuccessCloseLaterStatus": "✅ 帳號新增完成，已保持目前頁面開啟。",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 準備授權連結",
-        "authorize": "2 開啟授權連結並確認授權",
-        "bind": "3 輪詢授權結果並綁定帳號",
-        "complete": "5 完成（手動關閉）"
-      },
-      "status": {
-        "loginConfirm": "請在此頁面完成登入與授權。"
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "WorkBuddy 多執行個體僅在 macOS、Windows 和 Linux 上支援。"
-      }
-    },
     "quota": {
       "usedOfTotal": "{{used}} / {{total}}"
     },
-    "checkin": {
-      "title": "每日簽到",
-      "modalTitle": "每日簽到",
-      "status": "簽到狀態",
-      "checkedIn": "已簽到",
-      "notCheckedIn": "未簽到",
-      "button": "簽到",
-      "button.loading": "簽到中...",
-      "done": "已完成",
-      "success": "簽到成功！連續簽到 {{days}} 天",
-      "failure": "簽到失敗：{{message}}",
-      "failure.network": "網路異常，請稍後重試",
-      "lastCheckin": "最後簽到：{{time}}",
-      "streak": "連續簽到 {{days}} 天",
-      "reward": "獎勵：{{reward}}",
-      "refreshStatus": "刷新狀態",
-      "checkAll": "一鍵簽到",
-      "noAccounts": "暫無帳號",
-      "querying": "查詢中...",
-      "streakDays": "{{days}} 天",
-      "streakRewardCountdown": "再簽 {{days}} 天可得大禮包",
-      "streakRewardToday": "今日可獲得大禮包！",
-      "recentDates": "近期簽到：",
-      "claimed": "已領取",
-      "queryFailed": "狀態查詢失敗",
-      "retry": "重試",
-      "inactive": "不可用",
-      "inactiveHint": "簽到活動未開啟或不適用目前帳號",
-      "autoCheckinSettings": "自動簽到設定",
-      "autoCheckinLabel": "自動簽到",
-      "autoCheckinOff": "自動簽到未開啟",
-      "autoCheckinEnabledHint": "自動簽到已開啟：將在 {{start}} 至 {{end}} 隨機簽到",
-      "autoCheckinDisabledHint": "自動簽到未開啟",
-      "enableAutoCheckin": "開啟自動簽到",
-      "enableAutoCheckinDesc": "每天在指定時間段內隨機選取一個時間完成自動簽到",
-      "randomTimeRange": "隨機簽到時間段",
-      "startTime": "開始時間",
-      "endTime": "結束時間",
-      "timeRangeHint": "應用程式保持執行時，會在這個時間段內隨機選取一個時間點完成背景自動簽到。",
-      "errors": "異常",
-      "totalCredits": "{{credits}} 積分",
-      "timeRangeError": "開始時間不能晚於結束時間"
-    },
-    "modelProbe": {
-      "results": "探測結果",
-      "reply": "模型回覆",
-      "backToSetup": "返回設定",
-      "catalogUnavailable": "模型目錄載入失敗",
-      "scopeAll": "全部（{{count}}）",
-      "scopeSelected": "已勾選（{{count}}）",
-      "scopeCurrent": "目前帳號",
-      "title": "模型探測",
-      "hint": "傳送一則簡短訊息並讀取實際回覆，會消耗少量額度。預設刪除測試對話。",
-      "account": "帳號",
-      "model": "模型",
-      "catalog": "選擇模型",
-      "modelPlaceholder": "輸入模型 ID",
-      "catalog_loading": "正在載入模型目錄…",
-      "catalog_loaded": "可選擇模型或直接輸入 ID。",
-      "catalog_error": "模型目錄載入失敗，可輸入模型 ID 重試。",
-      "keep": "保留測試對話",
-      "run": "開始探測",
-      "running": "探測中…",
-      "failed": "探測失敗",
-      "status_available": "可用",
-      "status_rate_limited": "受限",
-      "status_error": "請求失敗",
-      "status_unknown": "尚未確認",
-      "deleted": "測試對話已刪除",
-      "retained": "測試對話已保留",
-      "cleanupFailed": "對話刪除失敗，可稍後手動清理。",
-      "protocolFailure": "尚未完成協定確認，可重試或檢查帳號授權。",
-      "open": "探測模型"
-    },
-    "probeNotice": {
-      "recovered": "{{model}} 已恢復（{{time}}）",
-      "until": "{{model}} 上次探測受限，恢復時間 {{time}}",
-      "unavailable": "{{model}} 上次探測受限",
-      "failed": "{{model}} 上次探測失敗",
-      "logUntil": "{{model}} 用戶端日誌受限，恢復時間 {{time}}",
-      "logUnknownUntil": "用戶端日誌偵測到限流，恢復時間 {{time}}",
-      "logHits": "日誌命中 {{count}} 次"
-    },
-    "exposeToCodex": {
-      "title": "僅透過 Native Rust 閘道接入，不會複製 WorkBuddy Token",
-      "textOnlyTitle": "舊版 Native ACP 僅支援純文字；如需讀寫檔案與執行命令，請使用「Codex 工具橋接」。",
-      "textOnlyAction": "接入 Codex（純文字）"
-    },
     "nativeCodex": {
-      "managedKeyRotation": "此 Key 由 WorkBuddy 原生工具橋接管理；如需更換，請撤銷此設定後重新建立。",
-      "nativeRequired": "請先在 API 服務頁面建立並啟用 Native Rust 服務；不會自動切換模式。",
-      "enterpriseUnsupported": "首版尚無法嚴格綁定企業租用戶，僅支援個人 WorkBuddy 來源。",
-      "revokedFilesPreserved": "專用 Key 已撤銷。設定檔已被修改或無法安全清理，所有修改過的檔案與工作階段資料均已保留；可檢查檔案後重試還原。",
-      "notOwned": "設定的所有權憑證與專用 Key 不符，未修改任何 Key。請檢查設定目錄的所有權標記。",
-      "profileChanged": "此獨立設定已被修改，程式不會覆寫你的修改。",
-      "selectionChanged": "模型或推理強度已無法使用，請重新讀取目錄並選擇。",
-      "sourceUnavailable": "此 WorkBuddy 來源無法使用，請檢查登入狀態。不會嘗試其他帳號。",
-      "operationFailed": "操作失敗，請檢查 WorkBuddy CLI 是否已安裝、帳號是否有效，並重新讀取目錄。",
-      "title": "WorkBuddy → Codex 原生工具橋接",
-      "scope": "建立綁定固定來源的專用本機 Key 與獨立 CODEX_HOME。Codex 自行執行工具；WorkBuddy 權杖不會寫入 Codex 設定，也不會修改預設登入或 API 服務主 Key。",
-      "account": "WorkBuddy 來源",
-      "noSourceSelected": "目前沒有可用來源；仍可管理已建立的設定",
-      "model": "CLI 即時模型",
-      "readCatalog": "請讀取即時目錄",
-      "effort": "推理強度",
-      "metadataOnly": "讀取目錄僅會初始化 CLI，不會傳送模型提示詞。建立前會再次驗證模型與強度；來源失效時會直接報錯，不會改用其他帳號。僅支援 HTTP Responses；獨立設定已停用網路搜尋（web_search），不支援圖片、其他託管工具、compact 或 WebSocket。",
-      "refreshCatalog": "重新讀取目錄",
-      "managedProfile": "已建立的獨立設定",
-      "profileSource": "來源：",
-      "profileSourceMissing": "來源已刪除；仍可撤銷此專用 Key 並還原獨立設定。",
-      "profileSourceUnavailable": "來源目前無法使用；撤銷與還原不依賴來源的登入狀態。",
-      "launchHelp": "在終端機進入你的專案目錄，再執行下方命令。僅此次 Codex 啟動會使用此設定。",
-      "retryRestore": "重試還原（Key 已撤銷）",
-      "restore": "撤銷專用 Key 並還原此設定",
-      "create": "建立專用 Key 與獨立設定",
-      "open": "Codex 工具橋接"
+      "managedKeyRotation": "此 Key 由 WorkBuddy 原生工具橋接管理；如需更換，請撤銷此設定後重新建立。"
     }
   },
   "minimaxCode": {
@@ -7848,214 +6790,13 @@
       "credentialsChanged": "MiniMax Code 憑證已更新，請再試一次。",
       "missingAccessToken": "MiniMax Code 續期時未傳回存取權杖。"
     },
-    "title": "MiniMax Code 帳號管理",
-    "noAccounts": "暫無 MiniMax Code 帳號",
-    "addAccount": "新增 MiniMax Code 帳號",
-    "flowNotice": {
-      "title": "MiniMax Code 帳號管理說明（點擊展開/收起）",
-      "desc": "管理 MiniMax Code 的本機登入與帳號切換。",
-      "permission": "讀取並寫入 MiniMax Code 官方登入檔案；預設與多開執行個體使用各自的資料目錄。",
-      "network": "僅向 MiniMax 官方介面請求授權、帳號、方案及積分資訊；不會上傳本機登入檔案。"
-    },
-    "nickname": "暱稱",
-    "enterprise": "企業",
-    "usage": "用量狀態",
-    "creditsBalance": "積分餘額",
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "查看詳情",
-    "usageDetailTitle": "用量狀態詳情",
-    "oauthWaiting": "等待授權完成...",
-    "oauthDesc": "點擊下方按鈕將在瀏覽器中開啟 MiniMax Code 授權頁面。",
-    "oauthDescWebview": "點擊下方按鈕將在內建 WebView 中開啟 MiniMax Code 授權頁面。",
-    "oauthFeature": {
-      "oauth": {
-        "title": "僅授權 IDE 登入資訊",
-        "item1": "在瀏覽器完成 OAuth 後即可新增帳號並用於 IDE 切換。",
-        "item2": "積分餘額",
-        "item3": "購買積分 · 贈送積分"
-      }
-    },
-    "oauthWebviewTab": "WebView 授權",
-    "oauthOpenWebview": "在 WebView 中開啟",
-    "oauthOpenWebviewIncognito": "在無痕 WebView 中開啟",
-    "oauthOpenWebviewFailed": "開啟 WebView 失敗：{{error}}",
-    "oauthOpenBrowserFallback": "在瀏覽器中開啟（備用）",
-    "oauthOpenBrowserFailed": "開啟瀏覽器失敗：{{error}}",
-    "oauthWebviewProgressHint": "WebView 頂部會顯示橫向步驟條，便於定位卡住的步驟。",
-    "oauthFlow": {
-      "prepare": "準備授權連結",
-      "authorize": "開啟授權連結並確認授權",
-      "bind": "輪詢授權結果並綁定帳號",
-      "retryPrepare": "重新產生授權連結",
-      "retryAuthorize": "重新請求授權連結",
-      "retryBind": "重新輪詢授權結果",
-      "error": "流程異常：{{error}}"
-    },
-    "tokenDesc": "貼上 MiniMax Code 的 access token：",
-    "jsonDesc": "選擇包含 MiniMax Code 帳號的 JSON 檔案：",
-    "import": {
-      "localDesc": "支援從本機 MiniMax Code 用戶端或 JSON 檔案匯入帳號資料。",
-      "localClient": "從本機 MiniMax Code 匯入"
-    },
-    "search": "搜尋 MiniMax Code 帳號...",
     "quotaQuery": {
-      "failedRefreshCompact": "刷新配額失敗",
-      "sectionTitle": "配額查詢",
-      "empty": "暫無綁定的配額查詢資訊",
       "packageUnknown": "套餐資訊未知",
-      "quotaLabel": "剩餘配額",
       "updatedAt": "最近查詢：{{time}}",
-      "cycleRange": "週期：{{start}} - {{end}}",
-      "cycleUnknown": "週期資訊暫無",
-      "expireAt": "到期時間：{{time}}",
-      "expireUnknown": "到期時間：暫無",
-      "packageTitle": {
-        "base": "基礎體驗包",
-        "activity": "活動贈送包"
-      }
-    },
-    "extraCredit": {
-      "title": "加量包"
-    },
-    "oauthUrlInputPlaceholder": "可手動輸入授權網址",
-    "oauthInvalidUrl": "授權連結格式不正確，請輸入完整 URL。",
-    "oauthGotoWebview": "讓已開啟的 WebView 跳轉到輸入網址",
-    "oauthGotoWebviewSuccess": "已請求 WebView 跳轉到輸入網址。",
-    "oauthGotoWebviewFailed": "WebView 跳轉失敗：{{error}}",
-    "oauthWebviewInlineUrlPlaceholder": "在此輸入網址並在目前 WebView 跳轉",
-    "oauthWebviewInlineGo": "跳轉",
-    "oauthSuccessClosePrompt": "帳號新增完成，是否關閉 WebView？\n點擊「關閉 WebView」將立即關閉；點擊「稍後再說」則保持目前頁面開啟。",
-    "oauthSuccessCloseTitle": "帳號新增完成",
-    "oauthSuccessCloseNowLabel": "關閉 WebView",
-    "oauthSuccessCloseLaterLabel": "稍後再說",
-    "oauthSuccessCloseNowStatus": "✅ 帳號新增完成，視窗即將關閉…",
-    "oauthSuccessCloseLaterStatus": "✅ 帳號新增完成，已保持目前頁面開啟。",
-    "oauthWebviewOverlay": {
-      "steps": {
-        "prepare": "1 準備授權連結",
-        "authorize": "2 開啟授權連結並確認授權",
-        "bind": "3 輪詢授權結果並綁定帳號",
-        "complete": "5 完成（手動關閉）"
-      },
-      "status": {
-        "loginConfirm": "請在此頁面完成登入與授權。"
-      }
-    },
-    "instances": {
-      "unsupported": {
-        "descPlatform": "MiniMax Code 多執行個體僅在 macOS、Windows 和 Linux 上支援。"
-      }
+      "expireAt": "到期時間：{{time}}"
     },
     "quota": {
-      "usedOfTotal": "{{used}} / {{total}}",
-      "noPlan": "未訂閱 M Plan",
-      "purchased": "購買積分",
-      "gifted": "贈送積分"
-    },
-    "checkin": {
-      "title": "每日簽到",
-      "modalTitle": "每日簽到",
-      "status": "簽到狀態",
-      "checkedIn": "已簽到",
-      "notCheckedIn": "未簽到",
-      "button": "簽到",
-      "button.loading": "簽到中...",
-      "done": "已完成",
-      "success": "簽到成功！連續簽到 {{days}} 天",
-      "failure": "簽到失敗：{{message}}",
-      "failure.network": "網路異常，請稍後重試",
-      "lastCheckin": "最後簽到：{{time}}",
-      "streak": "連續簽到 {{days}} 天",
-      "reward": "獎勵：{{reward}}",
-      "refreshStatus": "刷新狀態",
-      "checkAll": "一鍵簽到",
-      "noAccounts": "暫無帳號",
-      "querying": "查詢中...",
-      "streakDays": "{{days}} 天",
-      "streakRewardCountdown": "再簽 {{days}} 天可得大禮包",
-      "streakRewardToday": "今日可獲得大禮包！",
-      "recentDates": "近期簽到：",
-      "claimed": "已領取",
-      "queryFailed": "狀態查詢失敗",
-      "retry": "重試",
-      "inactive": "不可用",
-      "inactiveHint": "簽到活動未開啟或不適用目前帳號",
-      "autoCheckinSettings": "自動簽到設定",
-      "autoCheckinLabel": "自動簽到",
-      "autoCheckinOff": "自動簽到未開啟",
-      "autoCheckinEnabledHint": "自動簽到已開啟：將在 {{start}} 至 {{end}} 隨機簽到",
-      "autoCheckinDisabledHint": "自動簽到未開啟",
-      "enableAutoCheckin": "開啟自動簽到",
-      "enableAutoCheckinDesc": "每天在指定時間段內隨機選取一個時間完成自動簽到",
-      "randomTimeRange": "隨機簽到時間段",
-      "startTime": "開始時間",
-      "endTime": "結束時間",
-      "timeRangeHint": "應用程式保持執行時，會在這個時間段內隨機選取一個時間點完成背景自動簽到。",
-      "timeRangeError": "開始時間不能晚於結束時間"
-    },
-    "placeholder": "MiniMax Code 帳號管理即將推出。"
-  },
-  "zcode": {
-    "search": "搜尋 ZCode 帳號...",
-    "flowNotice": {
-      "title": "ZCode 帳號管理說明",
-      "desc": "Cockpit 讀取並回寫 ZCode 本機加密憑證，用於實際切換帳號與執行個體綁定。",
-      "permission": "本機範圍：~/.zcode/v2/credentials.json 與受管理的執行個體目錄。",
-      "network": "網路範圍：OAuth、使用者資訊、訂閱與配額介面；不會將帳號上傳至 Cockpit 服務。"
-    },
-    "empty": "尚無 ZCode 帳號",
-    "addAccount": "新增 ZCode 帳號",
-    "oauth": {
-      "desc": "關閉 ZCode 後，請在 Cockpit 授權視窗完成登入；回呼將由 Cockpit 直接接收。",
-      "title": "ZCode 授權登入",
-      "item1": "支援 Z.ai 與 BigModel 官方登入。",
-      "item2": "授權後自動儲存帳號並更新方案與模型配額。",
-      "item3": "帳號可用於預設用戶端切換與多開綁定。",
-      "urlPlaceholder": "ZCode OAuth 授權網址",
-      "waiting": "正在等待 ZCode OAuth 回呼...",
-      "openWindow": "開啟授權視窗",
-      "provider": "登入服務",
-      "success": "ZCode OAuth 登入成功"
-    },
-    "token": {
-      "desc": "貼上由 Cockpit 匯出的 ZCode 帳號 JSON。"
-    },
-    "apiKey": {
-      "tab": "API 金鑰",
-      "desc": "新增 Z.ai 或 BigModel 官方 API Key。切換帳號與受管執行個體會寫入各自的 config.json。",
-      "placeholder": "貼上 API Key",
-      "add": "新增 API Key",
-      "provider": "API Key 服務"
-    },
-    "import": {
-      "localDesc": "從本機 ZCode 加密憑證或 JSON 檔案匯入帳號。",
-      "localClient": "從本機 ZCode 匯入"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "查看詳情",
-    "usageDetailTitle": "用量狀態詳情",
-    "usage": "用量狀態",
-    "quota": {
-      "models": "模型配額",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "更新：{{time}}",
-      "expireAt": "到期：{{time}}"
-    },
-    "quotaQuery": {
-      "failedRefreshCompact": "配額查詢失敗",
-      "empty": "尚無配額資料",
-      "sectionTitle": "配額"
-    },
-    "instances": {
-      "unsupported": "ZCode 多開僅支援 macOS、Windows 與 Linux。"
-    },
-    "exposeToCodex": {
-      "startPlan": "請重新整理 ZCode 額度，確認已啟用個人 Z.ai Start Plan。",
-      "projectKey": "請透過 BigModel API Key 帳號接入專案金鑰。",
-      "signIn": "請重新登入 ZCode 後再試。",
-      "title": "僅透過 Native Rust 閘道接入，不會複製 ZCode API Key 或 OAuth Token 到 Codex 設定"
+      "usedOfTotal": "{{used}} / {{total}}"
     }
   },
   "logViewer": {
@@ -8114,99 +6855,17 @@
   },
   "grok": {
     "emptyBillingQuota": "Grok 帳單介面未傳回額度資料，請稍後再試。",
-    "search": "搜尋 Grok CLI 帳號...",
-    "flowNotice": {
-      "title": "Grok CLI 帳號管理說明",
-      "desc": "預設使用獨立 GROK_HOME；開啟「切換帳號時同步官方登入」後，預設執行個體切換 OAuth 帳號會寫入官方 ~/.grok/auth.json，多開執行個體仍維持隔離。",
-      "permission": "本機範圍：可讀取預設 ~/.grok/auth.json 以匯入；只有開關開啟且預設執行個體切換 OAuth 帳號時才會寫入，API Key 不會覆寫官方登入。",
-      "network": "網路範圍：OAuth 授權、憑證重新整理與帳號用量查詢；不會將憑證上傳至 Cockpit 服務。"
-    },
-    "empty": "尚無 Grok CLI 帳號",
-    "addAccount": "新增 Grok CLI 帳號",
-    "oauth": {
-      "desc": "開啟 xAI 授權頁並輸入裝置驗證碼，完成後會自動儲存帳號。",
-      "title": "Grok 裝置 OAuth",
-      "item1": "使用 Grok CLI 官方 device flow，不占用本機回呼連接埠。",
-      "item2": "授權成功後儲存獨立 GROK_HOME，並維持憑證有效。",
-      "item3": "帳號可用於預設 CLI 切號及彼此隔離的多開執行個體。",
-      "urlPlaceholder": "Grok OAuth 授權網址",
-      "waiting": "正在等待 Grok OAuth 授權...",
-      "openWindow": "開啟授權頁",
-      "success": "Grok OAuth 登入成功"
-    },
-    "import": {
-      "pasteTab": "貼上 JSON",
-      "pasteDesc": "貼上官方 Grok CLI auth.json，或本應用匯出的完整帳號 JSON（含憑證，可再匯入還原）。憑證僅在本機處理。",
-      "pastePlaceholder": "貼上 Grok 帳號 JSON",
-      "pasteAction": "匯入 JSON",
-      "localDesc": "從預設 ~/.grok/auth.json 匯入；也可選擇官方 auth.json 或本應用匯出的完整帳號 JSON 檔案。",
-      "localClient": "從本機 Grok CLI 匯入",
-      "apiKeyTab": "API 金鑰",
-      "apiKeyDesc": "貼上 xAI API Key（官方 XAI_API_KEY / xai-…）。啟動 CLI 時透過帳號專屬 GROK_HOME 注入，不會覆蓋官方 OAuth 登入。",
-      "apiKeyPlaceholder": "貼上 xai- 開頭的金鑰",
-      "apiKeyAction": "新增 API Key",
-      "apiMode": "API 類型",
-      "apiModeOfficial": "xAI 官方",
-      "apiModeCustom": "第三方相容",
-      "customApiDesc": "設定 OpenAI 相容的 Base URL、模型 ID 與 API Key。啟動時寫入帳號專屬 config.toml，並只向該 CLI 程序注入金鑰。",
-      "customApiKeyPlaceholder": "貼上第三方 API Key",
-      "apiBaseUrl": "介面位址",
-      "apiBaseUrlPlaceholder": "例如 https://api.example.com/v1",
-      "apiModel": "模型 ID",
-      "apiModelPlaceholder": "例如 grok-4.1-fast",
-      "apiFieldRequired": "請填寫{{field}}",
-      "apiBaseUrlInvalid": "請輸入完整的 http:// 或 https:// 位址，且不要包含使用者名稱、查詢參數或片段"
-    },
-    "instances": {
-      "accountHomeReady": "已為 {{email}} 準備獨立資料夾",
-      "installLaunchHint": "在終端機執行下方官方指令。安裝完成後，再按「在終端機執行」。",
-      "unsupported": "Grok CLI 多開僅支援 macOS、Windows 與 Linux。",
-      "launchDialogTitle": "啟動執行個體",
-      "launchHint": "可複製命令手動執行，或按下方按鈕直接在終端機執行。",
-      "runInTerminal": "在終端機執行",
-      "cliReady": "已偵測",
-      "cliMissingShort": "未偵測",
-      "cliPathInvalid": "設定的 Grok CLI 路徑無效：{{path}}",
-      "saveAndRetry": "儲存並重試",
-      "installCommand": "官方安裝指令",
-      "installHint": "可在終端機執行以下官方指令，安裝完成後點擊重新整理。",
-      "selectWorkingDir": "選擇 Grok CLI 工作目錄",
-      "workingDirAccountHint": "工作目錄與目前帳號綁定，下次切號啟動會自動回填。",
-      "launchCommandPlaceholder": "選擇或確認工作目錄後產生啟動命令",
-      "reauthLaunchHint": "帳戶授權已過期。重新授權；下面的啟動命令仍然可用。"
-    },
-    "switch": {
-      "success": "切換帳號成功"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "異常",
-    "usageViewDetail": "查看詳情",
-    "usageDetailTitle": "用量狀態詳情",
-    "usage": "用量狀態",
     "quotaQuery": {
-      "failedRefreshCompact": "配額查詢失敗",
-      "empty": "暫無可用配額資料",
-      "sectionTitle": "配額查詢"
+      "empty": "暫無可用配額資料"
     },
     "quota": {
-      "cliUnavailable": "暫無 CLI 用量",
       "weekly": "每週用量",
       "monthly": "每月用量",
       "onDemand": "按量用量",
       "balance": "餘額與點數",
       "included": "方案用量",
-      "promotional": "活動額度",
       "frequent": "高頻任務",
-      "occasional": "一般任務",
-      "resetAt": "{{label}} 重設：{{time}}",
-      "empty": "暫無額度",
-      "apiKeyUnsupported": "API Key 帳號無套餐配額"
-    },
-    "quotaAlert": {
-      "hint": "當目前帳號任一配額項目低於門檻時，傳送系統通知並在頁面顯示快速切換帳號操作。",
-      "thresholdDesc": "任一配額項目低於此百分比時觸發警示",
-      "items": "觸發配額項目",
-      "unknownItem": "未知配額項目"
+      "occasional": "一般任務"
     }
   },
   "claude": {

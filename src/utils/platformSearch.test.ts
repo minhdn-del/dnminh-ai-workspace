@@ -17,6 +17,6 @@ test('platform search matches Vietnamese without accents and Claude aliases', ()
   assert.ok(matchesPlatformSearch('khoa api', 'codex_api_service', 'Dịch vụ khóa API'));
   assert.ok(matchesPlatformSearch('dich vu', 'codex_api_service', 'Dịch vụ khóa API'));
   assert.ok(matchesPlatformSearch('claude desktop', 'claude_manager', 'Claude'));
-  assert.ok(matchesPlatformSearch('copilot github', 'github-copilot', 'GitHub Copilot'));
+  assert.ok(matchesPlatformSearch('desktop anthropic', 'claude_manager', 'Claude'));
   assert.equal(matchesPlatformSearch('Claude Desktop', 'codex', 'Codex'), false);
 });

@@ -1,4 +1,3 @@
-import { QoderLaunchPathFields } from './QoderCnLaunchDialog';
 import { PlatformLaunchPathField } from './PlatformLaunchPathField';
 import { CodexAppEnhancementSettings } from './codex/CodexAppEnhancementSettings';
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
@@ -103,25 +102,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_app_ui_injection_enabled?: boolean;
   codex_oauth_app_version?: string;
   codex_wsl_config_dir: string;
-  ghcp_auto_refresh_minutes: number;
-  windsurf_auto_refresh_minutes: number;
-  kiro_auto_refresh_minutes: number;
-  cursor_auto_refresh_minutes: number;
-  grok_auto_refresh_minutes: number;
-  grok_sync_official_auth_on_switch: boolean;
-  grok_opencode_sync_on_switch?: boolean;
-  grok_opencode_auth_overwrite_on_switch?: boolean;
-  codebuddy_auto_refresh_minutes: number;
-  codebuddy_cn_auto_refresh_minutes: number;
-  qoder_auto_refresh_minutes: number;
-  qoder_cn_auto_refresh_minutes: number;
-  zcode_auto_refresh_minutes: number;
-  trae_auto_refresh_minutes: number;
-  trae_solo_auto_refresh_minutes: number;
-  trae_cn_auto_refresh_minutes: number;
-  trae_solo_cn_auto_refresh_minutes: number;
-  workbuddy_auto_refresh_minutes: number;
-  minimax_code_auto_refresh_minutes: number;
   close_behavior: string;
   minimize_behavior?: 'dock_and_tray' | 'tray_only';
   hide_dock_icon?: boolean;
@@ -137,37 +117,8 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   claude_app_scan_roots: string;
   codex_specified_app_path: string;
   vscode_app_path: string;
-  windsurf_app_path: string;
-  kiro_app_path: string;
-  cursor_app_path: string;
-  codebuddy_app_path: string;
-  codebuddy_share_sessions_on_switch: boolean;
-  codebuddy_cn_app_path: string;
-  codebuddy_cn_share_sessions_on_switch: boolean;
-  qoder_app_path: string;
-  qoder_cn_app_path: string;
-  zcode_app_path: string;
-  trae_app_path: string;
-  trae_solo_app_path: string;
-  trae_cn_app_path: string;
-  trae_solo_cn_app_path: string;
-  trae_share_sessions_on_switch: boolean;
-  trae_solo_share_sessions_on_switch: boolean;
-  trae_cn_share_sessions_on_switch: boolean;
-  trae_solo_cn_share_sessions_on_switch: boolean;
-  trae_app_scan_roots: string;
-  trae_solo_app_scan_roots: string;
-  trae_cn_app_scan_roots: string;
-  trae_solo_cn_app_scan_roots: string;
-  workbuddy_app_path: string;
-  workbuddy_share_sessions_on_switch: boolean;
-  workbuddy_ai_share_sessions_on_switch: boolean;
-  minimax_code_app_path: string;
   opencode_sync_on_switch: boolean;
   opencode_auth_overwrite_on_switch: boolean;
-  ghcp_opencode_sync_on_switch: boolean;
-  ghcp_opencode_auth_overwrite_on_switch: boolean;
-  ghcp_launch_on_switch: boolean;
   openclaw_auth_overwrite_on_switch: boolean;
   hermes_auth_overwrite_on_switch?: boolean;
   codex_launch_on_switch: boolean;
@@ -199,127 +150,32 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_quota_alert_threshold: number;
   codex_quota_alert_primary_threshold: number;
   codex_quota_alert_secondary_threshold: number;
-  ghcp_quota_alert_enabled: boolean;
-  ghcp_quota_alert_threshold: number;
-  windsurf_quota_alert_enabled: boolean;
-  windsurf_quota_alert_threshold: number;
-  kiro_quota_alert_enabled: boolean;
-  kiro_quota_alert_threshold: number;
-  cursor_quota_alert_enabled: boolean;
-  cursor_quota_alert_threshold: number;
-  grok_quota_alert_enabled: boolean;
-  grok_quota_alert_threshold: number;
   claude_quota_alert_enabled: boolean;
   claude_quota_alert_threshold: number;
   claude_quota_display_remaining?: boolean;
   claude_share_code_sessions_on_switch?: boolean;
-  codebuddy_quota_alert_enabled: boolean;
-  codebuddy_quota_alert_threshold: number;
-  codebuddy_cn_quota_alert_enabled: boolean;
-  codebuddy_cn_quota_alert_threshold: number;
-  qoder_quota_alert_enabled: boolean;
-  qoder_quota_alert_threshold: number;
-  qoder_cn_quota_alert_enabled: boolean;
-  qoder_cn_quota_alert_threshold: number;
-  trae_quota_alert_enabled: boolean;
-  trae_quota_alert_threshold: number;
-  trae_solo_quota_alert_enabled: boolean;
-  trae_solo_quota_alert_threshold: number;
-  trae_cn_quota_alert_enabled: boolean;
-  trae_cn_quota_alert_threshold: number;
-  trae_solo_cn_quota_alert_enabled: boolean;
-  trae_solo_cn_quota_alert_threshold: number;
-  workbuddy_quota_alert_enabled: boolean;
-  workbuddy_quota_alert_threshold: number;
-  minimax_code_quota_alert_enabled: boolean;
-  minimax_code_quota_alert_threshold: number;
 }
 
 export type QuickSettingsType =
   | 'antigravity'
   | 'codex'
-  | 'claude'
-  | 'github_copilot'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'grok'
-  | 'codebuddy'
-  | 'codebuddy_cn'
-  | 'qoder'
-  | 'qoder_cn'
-  | 'zcode'
-  | 'trae'
-  | 'trae_solo'
-  | 'trae_cn'
-  | 'trae_solo_cn'
-  | 'workbuddy'
-  | 'workbuddy_ai'
-  | 'minimaxcode'
-  ;
+  | 'claude';
 
 type AppPathTarget =
   | 'antigravity'
   | 'antigravity_legacy'
   | 'codex'
   | 'claude'
-  | 'vscode'
-  | 'windsurf'
-  | 'kiro'
-  | 'cursor'
-  | 'codebuddy'
-  | 'codebuddy_cn'
-  | 'qoder'
-  | 'qoder_cn'
-  | 'zcode'
-  | 'trae'
-  | 'trae_solo'
-  | 'trae_cn'
-  | 'trae_solo_cn'
-  | 'workbuddy'
-  | 'minimaxcode'
-  ;
+  | 'vscode';
 
 type QuotaAlertEnabledKey =
   | 'quota_alert_enabled'
   | 'codex_quota_alert_enabled'
-  | 'claude_quota_alert_enabled'
-  | 'ghcp_quota_alert_enabled'
-  | 'windsurf_quota_alert_enabled'
-  | 'kiro_quota_alert_enabled'
-  | 'cursor_quota_alert_enabled'
-  | 'grok_quota_alert_enabled'
-  | 'codebuddy_quota_alert_enabled'
-  | 'codebuddy_cn_quota_alert_enabled'
-  | 'qoder_quota_alert_enabled'
-  | 'qoder_cn_quota_alert_enabled'
-  | 'trae_quota_alert_enabled'
-  | 'trae_solo_quota_alert_enabled'
-  | 'trae_cn_quota_alert_enabled'
-  | 'trae_solo_cn_quota_alert_enabled'
-  | 'workbuddy_quota_alert_enabled'
-  | 'minimax_code_quota_alert_enabled'
-  ;
+  | 'claude_quota_alert_enabled';
 type QuotaAlertThresholdKey =
   | 'quota_alert_threshold'
   | 'codex_quota_alert_threshold'
-  | 'claude_quota_alert_threshold'
-  | 'ghcp_quota_alert_threshold'
-  | 'windsurf_quota_alert_threshold'
-  | 'kiro_quota_alert_threshold'
-  | 'cursor_quota_alert_threshold'
-  | 'grok_quota_alert_threshold'
-  | 'codebuddy_quota_alert_threshold'
-  | 'codebuddy_cn_quota_alert_threshold'
-  | 'qoder_quota_alert_threshold'
-  | 'qoder_cn_quota_alert_threshold'
-  | 'trae_quota_alert_threshold'
-  | 'trae_solo_quota_alert_threshold'
-  | 'trae_cn_quota_alert_threshold'
-  | 'trae_solo_cn_quota_alert_threshold'
-  | 'workbuddy_quota_alert_threshold'
-  | 'minimax_code_quota_alert_threshold'
-  ;
+  | 'claude_quota_alert_threshold';
 type CodexWindowThresholdKey =
   | 'codex_auto_switch_primary_threshold'
   | 'codex_auto_switch_secondary_threshold'
@@ -348,34 +204,6 @@ const getAppPathKeyForTarget = (target: AppPathTarget): keyof GeneralConfig => {
       return 'claude_app_path';
     case 'vscode':
       return 'vscode_app_path';
-    case 'windsurf':
-      return 'windsurf_app_path';
-    case 'kiro':
-      return 'kiro_app_path';
-    case 'cursor':
-      return 'cursor_app_path';
-    case 'codebuddy':
-      return 'codebuddy_app_path';
-    case 'codebuddy_cn':
-      return 'codebuddy_cn_app_path';
-    case 'qoder':
-      return 'qoder_app_path';
-    case 'qoder_cn':
-      return 'qoder_cn_app_path';
-    case 'zcode':
-      return 'zcode_app_path';
-    case 'trae':
-      return 'trae_app_path';
-    case 'trae_solo':
-      return 'trae_solo_app_path';
-    case 'trae_cn':
-      return 'trae_cn_app_path';
-    case 'trae_solo_cn':
-      return 'trae_solo_cn_app_path';
-    case 'workbuddy':
-      return 'workbuddy_app_path';
-    case 'minimaxcode':
-      return 'minimax_code_app_path';
   }
 };
 
@@ -397,40 +225,6 @@ const getCurrentAccountRefreshPlatformForType = (
       return 'codex';
     case 'claude':
       return 'claude';
-    case 'github_copilot':
-      return 'ghcp';
-    case 'windsurf':
-      return 'windsurf';
-    case 'kiro':
-      return 'kiro';
-    case 'cursor':
-      return 'cursor';
-    case 'grok':
-      return 'grok';
-    case 'codebuddy':
-      return 'codebuddy';
-    case 'codebuddy_cn':
-      return 'codebuddy_cn';
-    case 'qoder':
-      return 'qoder';
-    case 'qoder_cn':
-      return 'qoder_cn';
-    case 'zcode':
-      return 'zcode';
-    case 'trae':
-      return 'trae';
-    case 'trae_solo':
-      return 'trae_solo';
-    case 'trae_cn':
-      return 'trae_cn';
-    case 'trae_solo_cn':
-      return 'trae_solo_cn';
-    case 'workbuddy':
-      return 'workbuddy';
-    case 'workbuddy_ai':
-      return null;
-    case 'minimaxcode':
-      return 'minimaxcode';
   }
 };
 
@@ -795,7 +589,7 @@ export function QuickSettingsPopover({
 
       const [cfg, groups, antigravityScopeData, codexScopeData] = await Promise.all([
         invoke<GeneralConfig>('get_general_config'),
-        type === 'workbuddy_ai' ? [] : getDisplayGroups().catch(() => [] as DisplayGroup[]),
+        getDisplayGroups().catch(() => [] as DisplayGroup[]),
         antigravityScopeDataPromise,
         codexScopeDataPromise,
       ]);
@@ -847,7 +641,7 @@ export function QuickSettingsPopover({
   };
 
   useEffect(() => {
-    if (!isOpen || (type !== 'codex' && type !== 'antigravity' && type !== 'workbuddy_ai')) return;
+    if (!isOpen || (type !== 'codex' && type !== 'antigravity')) return;
     const reload = (event: Event) => {
       if ((event as CustomEvent).detail === configSaveQueueRef) return;
       void loadConfig();
@@ -861,22 +655,6 @@ export function QuickSettingsPopover({
       case 'antigravity': return 'auto_refresh_minutes';
       case 'codex': return 'codex_auto_refresh_minutes';
       case 'claude': return 'claude_auto_refresh_minutes';
-      case 'github_copilot': return 'ghcp_auto_refresh_minutes';
-      case 'windsurf': return 'windsurf_auto_refresh_minutes';
-      case 'kiro': return 'kiro_auto_refresh_minutes';
-      case 'cursor': return 'cursor_auto_refresh_minutes';
-      case 'grok': return 'grok_auto_refresh_minutes';
-      case 'codebuddy': return 'codebuddy_auto_refresh_minutes';
-      case 'codebuddy_cn': return 'codebuddy_cn_auto_refresh_minutes';
-      case 'qoder': return 'qoder_auto_refresh_minutes';
-      case 'qoder_cn': return 'qoder_cn_auto_refresh_minutes';
-      case 'zcode': return 'zcode_auto_refresh_minutes';
-      case 'trae': return 'trae_auto_refresh_minutes';
-      case 'trae_solo': return 'trae_solo_auto_refresh_minutes';
-      case 'trae_cn': return 'trae_cn_auto_refresh_minutes';
-      case 'trae_solo_cn': return 'trae_solo_cn_auto_refresh_minutes';
-      case 'workbuddy': return 'workbuddy_auto_refresh_minutes';
-      case 'minimaxcode': return 'minimax_code_auto_refresh_minutes';
       default: return 'auto_refresh_minutes';
     }
   };
@@ -1014,7 +792,6 @@ export function QuickSettingsPopover({
   }, [openingCodexConfig, t]);
 
   const getTitle = () => {
-    if (type === 'workbuddy_ai') return t('settings.general.workbuddyAiSettingsTitle');
     const platformLabel = (() => {
       switch (type) {
         case 'antigravity':
@@ -1023,73 +800,9 @@ export function QuickSettingsPopover({
           return 'Codex';
         case 'claude':
           return 'Claude';
-        case 'github_copilot':
-          return 'GitHub Copilot';
-        case 'windsurf':
-          return 'Devin';
-        case 'kiro':
-          return 'Kiro';
-        case 'cursor':
-          return 'Cursor';
-        case 'grok':
-          return 'Grok CLI';
-        case 'codebuddy':
-          return 'CodeBuddy';
-        case 'codebuddy_cn':
-          return 'CodeBuddy CN';
-        case 'qoder':
-          return 'Qoder';
-        case 'qoder_cn':
-          return 'Qoder CN';
-        case 'zcode':
-          return 'ZCode';
-        case 'trae':
-          return 'Trae';
-        case 'trae_solo':
-          return t('nav.traeSolo');
-        case 'trae_cn':
-          return 'Trae CN';
-        case 'trae_solo_cn':
-          return t('nav.traeSoloCn');
-        case 'workbuddy':
-          return 'WorkBuddy';
-        case 'minimaxcode':
-          return 'MiniMax Code';
       }
     })();
     return `${platformLabel} ${t('nav.settings', '设置')}`;
-  };
-
-  const getSessionSharingPlatformLabel = () => {
-    switch (type) {
-      case 'codebuddy_cn':
-        return 'CodeBuddy CN';
-      case 'trae':
-        return 'Trae';
-      case 'trae_solo':
-        return t('nav.traeSolo');
-      case 'trae_cn':
-        return 'Trae CN';
-      case 'trae_solo_cn':
-        return t('nav.traeSoloCn');
-      default:
-        return '';
-    }
-  };
-
-  const getSessionSharingEnabled = () => {
-    if (!config) return false;
-    // Trae-series session sharing is disabled this release.
-    if (type === 'codebuddy_cn') {
-      return config.codebuddy_cn_share_sessions_on_switch ?? false;
-    }
-    return false;
-  };
-
-  const saveSessionSharingEnabled = (enabled: boolean) => {
-    if (type === 'codebuddy_cn') {
-      saveConfig({ codebuddy_cn_share_sessions_on_switch: enabled });
-    }
   };
 
   const getRefreshKey = (): keyof GeneralConfig => {
@@ -1102,36 +815,6 @@ export function QuickSettingsPopover({
         return 'codex_quota_alert_enabled';
       case 'claude':
         return 'claude_quota_alert_enabled';
-      case 'github_copilot':
-        return 'ghcp_quota_alert_enabled';
-      case 'windsurf':
-        return 'windsurf_quota_alert_enabled';
-      case 'kiro':
-        return 'kiro_quota_alert_enabled';
-      case 'cursor':
-        return 'cursor_quota_alert_enabled';
-      case 'grok':
-        return 'grok_quota_alert_enabled';
-      case 'codebuddy':
-        return 'codebuddy_quota_alert_enabled';
-      case 'codebuddy_cn':
-        return 'codebuddy_cn_quota_alert_enabled';
-      case 'qoder':
-        return 'qoder_quota_alert_enabled';
-      case 'qoder_cn':
-        return 'qoder_cn_quota_alert_enabled';
-      case 'trae':
-        return 'trae_quota_alert_enabled';
-      case 'trae_solo':
-        return 'trae_solo_quota_alert_enabled';
-      case 'trae_cn':
-        return 'trae_cn_quota_alert_enabled';
-      case 'trae_solo_cn':
-        return 'trae_solo_cn_quota_alert_enabled';
-      case 'workbuddy':
-        return 'workbuddy_quota_alert_enabled';
-      case 'minimaxcode':
-        return 'minimax_code_quota_alert_enabled';
       default:
         return 'quota_alert_enabled';
     }
@@ -1143,36 +826,6 @@ export function QuickSettingsPopover({
         return 'codex_quota_alert_threshold';
       case 'claude':
         return 'claude_quota_alert_threshold';
-      case 'github_copilot':
-        return 'ghcp_quota_alert_threshold';
-      case 'windsurf':
-        return 'windsurf_quota_alert_threshold';
-      case 'kiro':
-        return 'kiro_quota_alert_threshold';
-      case 'cursor':
-        return 'cursor_quota_alert_threshold';
-      case 'grok':
-        return 'grok_quota_alert_threshold';
-      case 'codebuddy':
-        return 'codebuddy_quota_alert_threshold';
-      case 'codebuddy_cn':
-        return 'codebuddy_cn_quota_alert_threshold';
-      case 'qoder':
-        return 'qoder_quota_alert_threshold';
-      case 'qoder_cn':
-        return 'qoder_cn_quota_alert_threshold';
-      case 'trae':
-        return 'trae_quota_alert_threshold';
-      case 'trae_solo':
-        return 'trae_solo_quota_alert_threshold';
-      case 'trae_cn':
-        return 'trae_cn_quota_alert_threshold';
-      case 'trae_solo_cn':
-        return 'trae_solo_cn_quota_alert_threshold';
-      case 'workbuddy':
-        return 'workbuddy_quota_alert_threshold';
-      case 'minimaxcode':
-        return 'minimax_code_quota_alert_threshold';
       default:
         return 'quota_alert_threshold';
     }
@@ -1186,34 +839,6 @@ export function QuickSettingsPopover({
         return t('quickSettings.codexRefreshInterval', '配额自动刷新');
       case 'claude':
         return t('quickSettings.claudeRefreshInterval', '配额自动刷新');
-      case 'github_copilot':
-        return t('quickSettings.ghcpRefreshInterval', '配额自动刷新');
-      case 'windsurf':
-        return t('quickSettings.windsurfRefreshInterval', '配额自动刷新');
-      case 'kiro':
-        return t('quickSettings.kiroRefreshInterval', '配额自动刷新');
-      case 'cursor':
-        return t('quickSettings.cursorRefreshInterval', '配额自动刷新');
-      case 'grok':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'codebuddy':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'codebuddy_cn':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'qoder':
-      case 'qoder_cn':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'zcode':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'trae':
-      case 'trae_solo':
-      case 'trae_cn':
-      case 'trae_solo_cn':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'workbuddy':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'minimaxcode':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
     }
   };
 
@@ -1230,38 +855,6 @@ export function QuickSettingsPopover({
         return config.codex_app_path;
       case 'claude':
         return config.claude_app_path;
-      case 'github_copilot':
-        return config.vscode_app_path;
-      case 'windsurf':
-        return config.windsurf_app_path;
-      case 'kiro':
-        return config.kiro_app_path;
-      case 'cursor':
-        return config.cursor_app_path;
-      case 'grok':
-        return '';
-      case 'codebuddy':
-        return config.codebuddy_app_path;
-      case 'codebuddy_cn':
-        return config.codebuddy_cn_app_path;
-      case 'qoder':
-        return config.qoder_app_path;
-      case 'qoder_cn':
-        return config.qoder_cn_app_path;
-      case 'zcode':
-        return config.zcode_app_path || '';
-      case 'trae':
-        return config.trae_app_path;
-      case 'trae_solo':
-        return config.trae_solo_app_path;
-      case 'trae_cn':
-        return config.trae_cn_app_path;
-      case 'trae_solo_cn':
-        return config.trae_solo_cn_app_path;
-      case 'workbuddy':
-        return config.workbuddy_app_path;
-      case 'minimaxcode':
-        return config.minimax_code_app_path;
       default:
         return '';
     }
@@ -1275,38 +868,6 @@ export function QuickSettingsPopover({
         return t('quickSettings.codex.appPath', '启动路径');
       case 'claude':
         return t('quickSettings.claude.appPath', 'Claude 启动路径');
-      case 'github_copilot':
-        return t('quickSettings.githubCopilot.appPath', 'VS Code 路径');
-      case 'windsurf':
-        return t('quickSettings.windsurf.appPath', 'Devin 路径');
-      case 'kiro':
-        return t('quickSettings.kiro.appPath', 'Kiro 路径');
-      case 'cursor':
-        return t('quickSettings.cursor.appPath', 'Cursor 路径');
-      case 'grok':
-        return t('quickSettings.grok.appPath', 'Grok CLI 路径');
-      case 'codebuddy':
-        return t('quickSettings.codebuddy.appPath', 'CodeBuddy 路径');
-      case 'codebuddy_cn':
-        return t('quickSettings.codebuddyCn.appPath', 'CodeBuddy CN 路径');
-      case 'qoder':
-        return t('appPath.missing.pathLabel', { app: t('qoder.clientTarget.ide') });
-      case 'qoder_cn':
-        return t('settings.general.qoderCnAppPath', 'Qoder CN 启动路径');
-      case 'zcode':
-        return t('quickSettings.zcode.appPath', 'ZCode 启动路径');
-      case 'trae':
-        return t('quickSettings.trae.appPath', 'Trae 路径');
-      case 'trae_solo':
-        return t('quickSettings.traeSolo.appPath', 'TraeWork 路径');
-      case 'trae_cn':
-        return t('quickSettings.traeCn.appPath', 'Trae CN 路径');
-      case 'trae_solo_cn':
-        return t('quickSettings.traeSoloCn.appPath', 'TraeWork CN 路径');
-      case 'workbuddy':
-        return t('settings.general.workbuddyAppPath');
-      case 'minimaxcode':
-        return t('quickSettings.minimaxCode.appPath', 'MiniMax Code 路径');
     }
   };
 
@@ -1318,57 +879,10 @@ export function QuickSettingsPopover({
         return 'codex';
       case 'claude':
         return 'claude';
-      case 'github_copilot':
-        return 'vscode';
-      case 'windsurf':
-        return 'windsurf';
-      case 'kiro':
-        return 'kiro';
-      case 'cursor':
-        return 'cursor';
-      case 'grok':
-      case 'workbuddy_ai':
-        return undefined;
-      case 'codebuddy':
-        return 'codebuddy';
-      case 'codebuddy_cn':
-        return 'codebuddy_cn';
-      case 'qoder':
-        return 'qoder';
-      case 'qoder_cn':
-        return 'qoder_cn';
-      case 'zcode':
-        return 'zcode';
-      case 'trae':
-        return 'trae';
-      case 'trae_solo':
-        return 'trae_solo';
-      case 'trae_cn':
-        return 'trae_cn';
-      case 'trae_solo_cn':
-        return 'trae_solo_cn';
-      case 'workbuddy':
-        return 'workbuddy';
-      case 'minimaxcode':
-        return 'minimaxcode';
     }
   };
 
   const appTarget = getAppTarget();
-
-  const workbuddySessionSharing = type === 'workbuddy_ai'
-    ? {
-      key: 'workbuddy_ai_share_sessions_on_switch',
-      label: 'settings.general.workbuddyAiShareSessionsOnSwitch',
-      description: 'settings.general.workbuddyAiShareSessionsOnSwitchDesc',
-      defaultEnabled: true,
-    } as const
-    : {
-      key: 'workbuddy_share_sessions_on_switch',
-      label: 'settings.general.workbuddyShareSessionsOnSwitch',
-      description: 'settings.general.workbuddyShareSessionsOnSwitchDesc',
-      defaultEnabled: false,
-    } as const;
 
   const refreshValue = config ? (config[getRefreshKey()] as number) : 10;
   const isPreset = refreshPresets.includes(String(refreshValue));
@@ -1655,7 +1169,6 @@ export function QuickSettingsPopover({
   /** 共用的配额预警 enable + threshold 控件 */
   const renderQuotaAlertControls = () => {
     const isCodexAlert = type === 'codex';
-    const isGrokAlert = type === 'grok';
     return (
       <>
         <div className="qs-row" style={{ marginTop: type === 'antigravity' ? 10 : 0 }}>
@@ -1824,12 +1337,7 @@ export function QuickSettingsPopover({
               </div>
             )}
             <div className="qs-hint" style={{ marginTop: 6 }}>
-              {isGrokAlert
-                ? t(
-                    'grok.quotaAlert.hint',
-                    '当当前账号任意配额项低于阈值时，发送原生通知并在页面提示快捷切号。',
-                  )
-                : t(
+              {t(
                     'quickSettings.quotaAlert.hint',
                     '当当前账号任意模型配额低于阈值时，发送原生通知并在页面提示快捷切号。',
                   )}
@@ -1897,92 +1405,6 @@ export function QuickSettingsPopover({
 
         {config && (
           <div className="qs-body">
-            {type === 'grok' && (
-              <div className="qs-section">
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <span>
-                      {t(
-                        'quickSettings.grok.syncOfficialAuthOnSwitch',
-                        '切号同步官方登录',
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.grok_sync_official_auth_on_switch}
-                        onChange={(event) =>
-                          saveConfig({
-                            grok_sync_official_auth_on_switch: event.target.checked,
-                          })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-hint">
-                  {t(
-                    'quickSettings.grok.syncOfficialAuthOnSwitchDesc',
-                    '开启后，默认实例切换 OAuth 账号会写入官方 ~/.grok/auth.json；关闭时使用独立 GROK_HOME。API Key 和多开实例不改写官方登录。',
-                  )}
-                </div>
-                <div className="qs-row" style={{ marginTop: 8 }}>
-                  <div className="qs-row-label">
-                    <span>
-                      {t(
-                        'settings.general.grokOpencodeAuthOverwrite',
-                        '切换 Grok 时覆盖 OpenCode 登录信息',
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(config.grok_opencode_auth_overwrite_on_switch)}
-                        onChange={(event) =>
-                          saveConfig(
-                            event.target.checked
-                              ? { grok_opencode_auth_overwrite_on_switch: true }
-                              : {
-                                  grok_opencode_auth_overwrite_on_switch: false,
-                                  grok_opencode_sync_on_switch: false,
-                                },
-                          )
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <span>
-                      {t(
-                        'settings.general.grokOpencodeRestart',
-                        '切换 Grok 时自动重启 OpenCode',
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(config.grok_opencode_sync_on_switch)}
-                        disabled={!config.grok_opencode_auth_overwrite_on_switch}
-                        onChange={(event) =>
-                          saveConfig({ grok_opencode_sync_on_switch: event.target.checked })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )}
             {type === 'codex' && config && (
               <div className="qs-section">
                 <CodexRefreshPlanScopeControl value={config.codex_auto_refresh_plan_types}
@@ -2246,7 +1668,6 @@ export function QuickSettingsPopover({
               </div>
             )}
 
-            {type !== 'workbuddy_ai' && <>
             {/* ─── Refresh Interval ─── */}
             <div className="qs-section">
               <div className="qs-section-header">
@@ -2393,8 +1814,6 @@ export function QuickSettingsPopover({
               </div>
             </div>
 
-            </>}
-
             {type === 'antigravity' && config && (
               <div className="qs-section">
                 <div className="qs-row">
@@ -2438,12 +1857,10 @@ export function QuickSettingsPopover({
             {/* ─── App Path ─── */}
             {appTarget && (
               <div className="qs-section">
-                {type !== 'codebuddy' && type !== 'codebuddy_cn' && type !== 'qoder' && type !== 'qoder_cn' && (
-                  <div className="qs-section-header">
+                <div className="qs-section-header">
                     <FolderOpen size={15} />
                     <span>{getAppPathLabel()}</span>
                   </div>
-                )}
                 {type === 'codex' && config && (
                   <>
                     <div className="qs-row">
@@ -2506,13 +1923,6 @@ export function QuickSettingsPopover({
                     <PlatformLaunchPathField key={antigravityPathTarget} target={antigravityAppPathTarget(antigravityPathTarget)} />
                     <PlatformLaunchPathField target="antigravity_cli" />
                   </>
-                ) : type === 'codebuddy' || type === 'codebuddy_cn' ? (
-                  <>
-                    <PlatformLaunchPathField key={type} target={type} />
-                    <PlatformLaunchPathField target="codebuddy_cli" />
-                  </>
-                ) : type === 'qoder' || type === 'qoder_cn' ? (
-                  <QoderLaunchPathFields region={type === 'qoder_cn' ? 'cn' : 'global'} />
                 ) : config && (
 	                <div className="qs-path-control">
                   <input
@@ -2533,19 +1943,6 @@ export function QuickSettingsPopover({
                     }}
                   />
                   <div className="qs-path-actions">
-                    {type === 'zcode' && (
-                      <button
-                        className="qs-btn"
-                        onClick={() => {
-                          setAppLaunchCandidates([]);
-                          saveConfig({ zcode_app_path: '' });
-                        }}
-                        disabled={pathDetecting || !getAppPath().trim()}
-                        title={t('common.clear', '清除')}
-                      >
-                        {t('common.clear', '清除')}
-                      </button>
-                    )}
                     <button
                       className="qs-btn"
                       onClick={() => handlePickAppPath(appTarget)}
@@ -2705,98 +2102,6 @@ export function QuickSettingsPopover({
                 </div>
                 <div className="qs-hint">
                   {t('settings.general.claudeShareCodeSessionsOnSwitchDesc')}
-                </div>
-              </div>
-            )}
-
-            {type === 'codebuddy' && (
-              <div className="qs-section">
-                <div className="qs-row qs-row--top">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>{t('settings.general.codebuddyShareSessionsOnSwitch')}</span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.codebuddy_share_sessions_on_switch ?? false}
-                        onChange={(event) =>
-                          saveConfig({
-                            codebuddy_share_sessions_on_switch: event.target.checked,
-                          })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-hint">
-                  {t('settings.general.codebuddyShareSessionsOnSwitchDesc')}
-                </div>
-              </div>
-            )}
-
-            {type === 'codebuddy_cn' && (
-              <div className="qs-section">
-                <div className="qs-row qs-row--top">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t('common.sessionSharing.title', {
-                        platform: getSessionSharingPlatformLabel(),
-                      })}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={getSessionSharingEnabled()}
-                        onChange={(event) => saveSessionSharingEnabled(event.target.checked)}
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-hint">
-                  {t('common.sessionSharing.fullDesc', {
-                    platform: getSessionSharingPlatformLabel(),
-                  })}
-                </div>
-              </div>
-            )}
-
-            {(type === 'workbuddy' || type === 'workbuddy_ai') && (
-              <div className="qs-section">
-                <div className="qs-row qs-row--top">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span
-                      title={t(workbuddySessionSharing.label)}
-                      style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    >
-                      {t(workbuddySessionSharing.label)}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        aria-label={t(workbuddySessionSharing.label)}
-                        checked={config[workbuddySessionSharing.key] ?? workbuddySessionSharing.defaultEnabled}
-                        onChange={(event) =>
-                          saveConfig({
-                            [workbuddySessionSharing.key]: event.target.checked,
-                          })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-hint">
-                  {t(workbuddySessionSharing.description)}
                 </div>
               </div>
             )}
@@ -3147,88 +2452,6 @@ export function QuickSettingsPopover({
 	            </div>
 	          )}
 
-            {/* ─── GitHub Copilot: opencode sync ─── */}
-            {type === 'github_copilot' && (
-              <div className="qs-section">
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
-                        'settings.general.ghcpLaunchOnSwitch',
-                        '切换 GitHub Copilot 时自动启动 GitHub Copilot'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.ghcp_launch_on_switch}
-                        onChange={(e) => saveConfig({ ghcp_launch_on_switch: e.target.checked })}
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
-                        'settings.general.ghcpOpencodeAuthOverwrite',
-                        '切换 GitHub Copilot 时覆盖 OpenCode 登录信息'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.ghcp_opencode_auth_overwrite_on_switch}
-                        onChange={(e) =>
-                          saveConfig(
-                            e.target.checked
-                              ? { ghcp_opencode_auth_overwrite_on_switch: true }
-                              : {
-                                  ghcp_opencode_auth_overwrite_on_switch: false,
-                                  ghcp_opencode_sync_on_switch: false,
-                                }
-                          )
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
-                        'settings.general.ghcpOpencodeRestart',
-                        '切换 GitHub Copilot 时自动重启 OpenCode'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.ghcp_opencode_sync_on_switch}
-                        disabled={!config.ghcp_opencode_auth_overwrite_on_switch}
-                        onChange={(e) =>
-                          saveConfig({ ghcp_opencode_sync_on_switch: e.target.checked })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* ─── Antigravity: Auto-switch ─── */}
             {type === 'antigravity' && (
@@ -3592,7 +2815,7 @@ export function QuickSettingsPopover({
               </div>
             )}
 
-            {type !== 'antigravity' && type !== 'zcode' && type !== 'workbuddy_ai' && (
+            {type !== 'antigravity' && (
               <div className="qs-section qs-section--highlight">
                 <div className="qs-section-header">
                   <Zap size={15} />

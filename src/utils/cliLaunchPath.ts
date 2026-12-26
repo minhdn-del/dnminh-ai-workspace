@@ -4,11 +4,7 @@ import i18n from '../i18n';
 export const CLI_PATH_LABELS = {
   antigravity_cli: 'Antigravity CLI (agy)',
   claude_cli: 'Claude Code',
-  codebuddy_cli: 'CodeBuddy CLI',
   codex_cli: 'Codex CLI',
-  grok_cli: 'Grok CLI',
-  qoder_cn_cli: 'Qoder CN CLI',
-  qoder_cli: 'Qoder CLI',
 } as const;
 
 interface CodexCliRuntimeConfig {
@@ -28,10 +24,6 @@ export async function readCliLaunchPath(app: CliPathApp, detect = false): Promis
     if (!detect && codexCliPath) return codexCliPath;
     return invoke<string | null>('codex_resolve_cli_path');
   }
-  if (app === 'grok_cli') {
-    const status = await invoke<{ configuredPath?: string; binaryPath?: string }>('grok_get_cli_status');
-    return (detect ? status.binaryPath : status.configuredPath ?? status.binaryPath) ?? null;
-  }
   return invoke('inspect_cli_launch_path', { app, detect });
 }
 
@@ -40,9 +32,6 @@ export async function saveCliLaunchPath(app: CliPathApp, path: string) {
     const { nodePath } = await invoke<CodexCliRuntimeConfig>('codex_get_cli_runtime_config');
     await invoke('codex_save_cli_runtime_config', { codexCliPath: path || null, nodePath: nodePath ?? null });
     if (!await invoke<string | null>('codex_resolve_cli_path')) throw new Error(`CLI_PATH_NOT_FOUND:${app}`);
-  } else if (app === 'grok_cli') {
-    const updated = await invoke<{ available: boolean }>('grok_update_cli_runtime_config', { grokCliPath: path || null });
-    if (!updated.available) throw new Error(`CLI_PATH_NOT_FOUND:${app}`);
   } else {
     await invoke('save_cli_launch_path', { app, path });
   }
