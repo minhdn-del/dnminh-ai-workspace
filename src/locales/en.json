@@ -249,7 +249,6 @@
     "dataQueryBusy": "Data is being processed. Please try again shortly.",
     "historyRestoring": "Restoring history…",
     "apiBudget": {
-      "sharedPool": "Shared pool",
       "keyScope": "This key",
       "upgradeRequired": "Update Cockpit Tools on the gateway computer to view statistics and request history.",
       "gatewayName": "Cockpit Gateway",
@@ -691,7 +690,6 @@
         "resetDone": "Reset",
         "expiresAt": "Expires at: {{time}}",
         "unlimited": "Unlimited",
-        "leftPercent": "{{value}}% left",
         "weeklyLimitReached": "Weekly limit reached",
         "cachedRefreshFailed": "Refresh failed; showing the last successful data",
         "lastSuccessfulQuery": "Last successful: {{time}}",
@@ -1365,7 +1363,7 @@
       "codexSyncWsl": "Sync Codex to WSL",
       "codexSyncWslDesc": "After switching the default Codex account, also write auth.json and config.toml to the WSL Codex directory.",
       "codexAppUiInjection": "Show API Service quota",
-      "codexAppUiInjectionDesc": "Codex instances bound to API Service show the selected model’s quota (GPT 5-hour/weekly quotas, DeepSeek balance or Grok quota), current-chat output speed and cache hit rate in the composer toolbar. The dialog includes quotas, chat metrics and API Service statistics. Switch request records between the current chat and the entire service, load more or refresh. Metrics show — when chat linkage or valid timing is unavailable. Keep Cockpit Tools running in the background; quota updates require a network connection.",
+      "codexAppUiInjectionDesc": "Codex instances bound to API Service show the selected model’s quota (GPT 5-hour/weekly quotas or DeepSeek balance), current-chat output speed and cache hit rate in the composer toolbar. The dialog includes quotas, chat metrics and API Service statistics. Switch request records between the current chat and the entire service, load more or refresh. Metrics show — when chat linkage or valid timing is unavailable. Keep Cockpit Tools running in the background; quota updates require a network connection.",
       "codexAppUiInjectionPoolLabel": "Accounts",
       "codexAppUiInjectionWeeklyLabel": "Week",
       "codexAppUiInjectionFiveHourLabel": "5h",
@@ -3167,9 +3165,6 @@
         "paused": "Paused"
       },
       "memberTitle": "Collection Members",
-      "memberPlatformLabel": "Platform",
-      "memberPlatformAll": "All platforms",
-      "memberPlatformGrok": "Grok platform accounts",
       "memberPriorityLabel": "Priority",
       "memberPriorityLowest": "Lowest",
       "memberPriorityNormal": "Normal",
@@ -3420,9 +3415,6 @@
           "message": "When enabled, normal text chats for this OAuth-bound API key account will go through the local gateway, where the image_generation tool declaration is removed before forwarding to avoid provider errors such as \"Image generation is not enabled\". gpt-image and other image models are not removed. Continue?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok Account"
     },
     "deepSeek": {
       "start": {
@@ -6380,21 +6372,6 @@
         "timeout": "Filter timed out. Simplify the expression or turn off regex.",
         "unavailable": "Unable to start the filter. Please retry."
       }
-    }
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok billing returned no quota data. Try again later.",
-    "quotaQuery": {
-      "empty": "No quota data available"
-    },
-    "quota": {
-      "weekly": "Weekly usage",
-      "monthly": "Monthly usage",
-      "onDemand": "On-demand usage",
-      "balance": "Balance and credits",
-      "included": "Included usage",
-      "frequent": "Frequent tasks",
-      "occasional": "Occasional tasks"
     }
   },
   "claude": {

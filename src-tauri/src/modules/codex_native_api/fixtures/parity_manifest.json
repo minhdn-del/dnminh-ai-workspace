@@ -385,15 +385,6 @@
         "agent_communication_http_tests.rs::agent_communication_json_tool_messages_survive_restart_and_replay_without_transferring_ownership",
         "agent_communication_http_tests.rs::agent_communication_failed_automatic_history_does_not_adopt_input_cipher"
       ]
-    },
-    {
-      "id": "A39",
-      "feature": "Grok明文通信工具保留官方显式plaintext标记与已有加密证据",
-      "status": "validated_in_local_regression",
-      "evidence": [
-        "grok_wire.rs",
-        "agent_communication_plaintext_tests.rs"
-      ]
     }
   ],
   "policies": [
@@ -526,8 +517,7 @@
       "cross-caller/account/owner rejection",
       "complete self-contained unknown client history is accepted automatically without decrypting or altering ciphertext",
       "new input provenance is recorded only after a valid complete successful response; failure and cancellation preserve unadopted input",
-      "HTTP/SSE/WS failures retain configured bounded retry and pre-output failover; observed output is not replayed and ciphertext is not deleted",
-      "Grok plaintext and encrypted metadata preserved"
+      "HTTP/SSE/WS failures retain configured bounded retry and pre-output failover; observed output is not replayed and ciphertext is not deleted"
     ]
   },
   "boundaries": [
@@ -697,7 +687,7 @@
         ]
       },
       {
-        "protocol": "Responses WebSocket and HTTP/Chat/Grok bridges",
+        "protocol": "Responses WebSocket and HTTP/Chat bridges",
         "coverage": "true failed/incomplete/cancelled terminals, output/usage recovery, per-turn reset, history proof preservation, sanitized errors",
         "tests": [
           "websocket_output_parity_tests.rs",

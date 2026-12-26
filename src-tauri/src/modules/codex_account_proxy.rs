@@ -56,12 +56,6 @@ pub fn eligible(account: &CodexAccount) -> bool {
             .unwrap_or("")
             .trim()
             .is_empty()
-        && account
-            .upstream_grok_account_id
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .is_empty()
 }
 
 /// 生效出口：账号自己的绑定优先于统一代理（全局）。
@@ -218,9 +212,9 @@ mod tests {
         account.api_provider_mode = CodexApiProviderMode::Custom;
         assert_eq!(configured_url(&account).unwrap(), None);
         account.api_provider_mode = CodexApiProviderMode::OpenaiBuiltin;
-        account.upstream_grok_account_id = Some("grok".into());
+        account.api_provider_id = Some("custom".into());
         assert!(!eligible(&account));
-        account.upstream_grok_account_id = None;
+        account.api_provider_id = None;
         account.token_source_mode = "chatgpt_web_session".into();
         assert!(!eligible(&account));
     }

@@ -29,7 +29,6 @@ test("provider mode respects protocol and replaces an older gateway binding for 
   assert.equal(resolveCodexProviderBindAccountId({ ...relay, api_instance_access_mode: "gateway" }), previousGateway);
   assert.deepEqual(codexProviderAccessModes({ ...relay, api_wire_api: "anthropic" }), ["gateway", "cdp"]);
   assert.deepEqual(codexProviderAccessModes({ ...relay, api_wire_api: undefined, api_base_url: "https://relay.example.invalid/v1/chat/completions" }), ["gateway", "cdp"]);
-  assert.deepEqual(codexProviderAccessModes({ ...relay, upstream_grok_account_id: "platform-account" }), ["gateway", "cdp"]);
 });
 
 function account(partial: Partial<CodexAccount>): CodexAccount {

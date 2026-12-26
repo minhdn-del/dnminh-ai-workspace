@@ -4,7 +4,6 @@ import { listModelProviderModels } from './modelProviderUsageService';
 export function codexLaunchModelDiscoveryRequest(account?: CodexAccount | null) {
   if (!account || !isCodexApiKeyAccount(account) || isCodexChatgptPlanAccount(account)
     || account.api_provider_mode !== 'custom' || account.api_model_catalog?.length
-    || account.upstream_grok_account_id
     || account.api_instance_access_mode === 'cdp') return null;
   const baseUrl = account.api_base_url?.trim();
   const apiKey = account.openai_api_key?.trim();

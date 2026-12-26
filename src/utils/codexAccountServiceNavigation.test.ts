@@ -6,7 +6,7 @@ import type { CodexAccount } from '../types/codex';
 test('dual authorization choices exclude credential kinds that cannot bind a Codex identity', () => {
   const account = { id: 'a', tokens: { access_token: 'access', id_token: 'id' } } as CodexAccount;
   assert.equal(canChooseCodexServiceAuthorization(account), true);
-  for (const extra of [{ auth_mode: 'apikey' }, { token_source_mode: 'chatgpt_web_session' }, { agent_identity: { agent_runtime_id: 'runtime' } }, { authorization_status: 'pending' }, { api_provider_mode: 'custom' }, { upstream_grok_account_id: 'grok' }, { api_provider_id: 'provider' }, { openai_api_key: 'key' }]) {
+  for (const extra of [{ auth_mode: 'apikey' }, { token_source_mode: 'chatgpt_web_session' }, { agent_identity: { agent_runtime_id: 'runtime' } }, { authorization_status: 'pending' }, { api_provider_mode: 'custom' }, { api_provider_id: 'provider' }, { openai_api_key: 'key' }]) {
     assert.equal(canChooseCodexServiceAuthorization({ ...account, ...extra } as CodexAccount), false);
   }
 });

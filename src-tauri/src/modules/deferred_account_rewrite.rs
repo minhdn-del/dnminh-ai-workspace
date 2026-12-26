@@ -161,28 +161,9 @@ pub fn schedule_account_rewrite_if_unchanged<F>(
     );
 }
 
-/// Compatibility path for callers that cannot yet provide the source file.
-/// Jobs are still bounded and coalesced, but callers should prefer the CAS API.
-pub fn schedule_account_rewrite<F>(platform: &'static str, account_id: String, action: F)
-where
-    F: FnOnce() + Send + 'static,
-{
-    let key = format!("{}:{}", platform, account_id);
-    schedule_keyed(
-        key,
-        Box::new(move || {
-            logger::log_info(&format!(
-                "[DeferredAccountRewrite] 开始写回: platform={}, account_id={}",
-                platform, account_id
-            ));
-            action();
-        }),
-    );
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{content_hash, schedule_account_rewrite};
+    use super::{content_hash, schedule_keyed};
     use std::sync::{Arc, Mutex};
     use std::thread;
     use std::time::Duration;
@@ -207,19 +188,25 @@ mod tests {
                 .unwrap_or(0)
         );
 
-        schedule_account_rewrite("test", unique_id.clone(), move || {
-            if let Ok(mut value) = counter_a.lock() {
-                *value += 1;
-            }
-            // Keep the first job pending long enough for the duplicate schedule call.
-            thread::sleep(Duration::from_millis(40));
-        });
+        schedule_keyed(
+            unique_id.clone(),
+            Box::new(move || {
+                if let Ok(mut value) = counter_a.lock() {
+                    *value += 1;
+                }
+                // Keep the first job pending long enough for the duplicate schedule call.
+                thread::sleep(Duration::from_millis(40));
+            }),
+        );
         // Same key while first job is still pending/queued should be dropped.
-        schedule_account_rewrite("test", unique_id, move || {
-            if let Ok(mut value) = counter_b.lock() {
-                *value += 10;
-            }
-        });
+        schedule_keyed(
+            unique_id,
+            Box::new(move || {
+                if let Ok(mut value) = counter_b.lock() {
+                    *value += 10;
+                }
+            }),
+        );
 
         thread::sleep(Duration::from_millis(120));
         let value = *counter.lock().expect("counter lock");

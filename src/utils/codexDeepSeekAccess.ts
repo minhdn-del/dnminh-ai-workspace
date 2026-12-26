@@ -37,8 +37,7 @@ export const DEEPSEEK_DIRECT_MODELS = [
 export type DeepSeekAccessMode = "gateway" | "direct" | "cdp";
 
 export function codexProviderAccessModes(account: DeepSeekStartTarget): DeepSeekAccessMode[] {
-  const needsGateway = Boolean(account.upstream_grok_account_id?.trim())
-    || account.api_provider_id === "cockpit_chatgpt_plan"
+  const needsGateway = account.api_provider_id === "cockpit_chatgpt_plan"
     || codexProviderNeedsProtocolGateway(account);
   return needsGateway ? ["gateway", "cdp"] : ["gateway", "direct", "cdp"];
 }
@@ -67,7 +66,6 @@ export type DeepSeekStartTarget = Pick<
   | "api_instance_access_mode"
   | "api_startup_model"
   | "api_model_catalog"
-  | "upstream_grok_account_id"
 > & {
   id?: string;
 };

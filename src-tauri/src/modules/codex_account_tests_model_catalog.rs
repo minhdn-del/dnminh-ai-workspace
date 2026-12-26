@@ -201,9 +201,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(!super::account_uses_provider_direct_access(&account));
         assert!(crate::modules::codex_local_access::account_requires_provider_gateway(&account));
         account.api_wire_api = Some("responses".to_string());
-        account.upstream_grok_account_id = Some("fixture-grok".into());
-        assert!(!super::account_uses_provider_direct_access(&account));
-        assert!(crate::modules::codex_local_access::account_requires_provider_gateway(&account));
+        assert!(super::account_uses_provider_direct_access(&account));
     }
 
     #[test]

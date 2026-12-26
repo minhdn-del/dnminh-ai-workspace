@@ -74,7 +74,6 @@ test('hard protocol exclusions mirror native rules without inferring support or 
   assert.equal(isCapabilityProtocolUnsupported(plan, 'web_search'), false);
   assert.equal(isCapabilityProtocolUnsupported(chat, 'web_search'), true);
   assert.equal(isCapabilityProtocolUnsupported(account({ api_base_url: 'https://api.deepseek.com' }), 'web_search'), false);
-  assert.equal(isCapabilityProtocolUnsupported(account({ auth_mode: 'apikey', api_wire_api: 'chat_completions', upstream_grok_account_id: 'g' }), 'web_search'), false);
   assert.equal(isCapabilityProtocolUnsupported(account({ auth_mode: 'apikey', api_wire_api: 'responses' }), 'web_search'), false);
   assert.equal(isCapabilityProtocolUnsupported(undefined, 'web_search'), false);
 });

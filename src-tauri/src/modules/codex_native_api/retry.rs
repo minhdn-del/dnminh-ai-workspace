@@ -136,13 +136,12 @@ fn remote_cockpit_upstream(route: &Route) -> bool {
 
 /// Third-party Responses upstreams have no Codex client tool-search adapter:
 /// their Responses API rejects the hosted `tool_search` tool type. The
-/// official Codex backend, the independent ChatGPT plan grant and Grok keep
-/// their own adapters.
+/// official Codex backend and the independent ChatGPT plan grant keep their
+/// own adapters.
 fn route_rejects_client_tool_search(route: &Route) -> bool {
     route.wire_api == WireApi::Responses
         && !route.chatgpt
         && !route.chatgpt_plan
-        && !super::grok_errors::applies(route)
         && !remote_cockpit_upstream(route)
 }
 
@@ -182,9 +181,7 @@ async fn send_inner(
         tracker.network_recovery.check()?;
         let deadline = tracker.overload.deadline(deadline);
         let compact = compact
-            || (prepared.route.wire_api == WireApi::Anthropic && super::anthropic_compact::triggered(&prepared.body))
-            || (super::grok_errors::applies(&prepared.route)
-                && super::grok_wire::compaction::triggered(&prepared.body));
+            || (prepared.route.wire_api == WireApi::Anthropic && super::anthropic_compact::triggered(&prepared.body));
         if state.stop.stopped() {
             return Err(stopping_error());
         }
@@ -259,7 +256,7 @@ async fn send_inner(
                 super::responses_http_input::normalize_external_results(&mut body);
             }
             super::multi_agent_transport::sanitize_reasoning(prepared, &mut body);
-            if chat || anthropic || super::grok_errors::applies(&prepared.route) {
+            if chat || anthropic {
                 super::multi_agent_transport::prepare(prepared, &mut body)?;
             }
             if chat {
@@ -287,18 +284,6 @@ async fn send_inner(
             }
             body["stream_options"]["include_usage"] = Value::Bool(true);
         }
-        prepared.grok_context = if super::grok_errors::applies(&prepared.route) {
-            let (wire_body, context) = if compact {
-                super::grok_wire::prepare_compact(body)?
-            } else {
-                super::grok_wire::prepare(body)?
-            };
-            body = wire_body;
-            prepared.binding.retain_transmitted_input_blobs(&body);
-            Some(context)
-        } else {
-            None
-        };
         let endpoint = compact
             .then_some(prepared.route.compact_endpoint.as_ref())
             .flatten().cloned();
@@ -335,21 +320,21 @@ async fn send_inner(
             super::codex_wire::normalize(
                 &mut headers,
                 &mut body,
-                prepared.route.chatgpt && !super::grok_errors::applies(&prepared.route),
+                prepared.route.chatgpt,
                 compact && !inline_compaction,
             )?;
             if inline_compaction {
                 super::codex_wire::add_compaction_trigger(&mut body)?;
             }
         }
-        if raw.is_none() && !chat && !anthropic && !super::grok_errors::applies(&prepared.route) {
+        if raw.is_none() && !chat && !anthropic {
             super::multi_agent_transport::prepare(prepared, &mut body)?;
         }
         if prepared.route.chatgpt && prepared.source_headers.get("x-cockpit-compat-source").is_some_and(|value| value == "claude")
             && body["max_output_tokens"].as_u64().is_some_and(|tokens| (1..16).contains(&tokens)) {
             body["max_output_tokens"] = Value::from(16);
         }
-        let codex_backend = prepared.route.chatgpt && !super::grok_errors::applies(&prepared.route);
+        let codex_backend = prepared.route.chatgpt;
         headers.remove(super::compat_http::CLAUDE_CACHE_SCOPE);
         if !compact && !chat && !anthropic && (codex_backend || prepared.route.chatgpt_plan) {
             headers.remove("x-claude-code-session-id");
@@ -762,7 +747,6 @@ async fn send_inner(
                         response,
                         policy,
                         deadline,
-                        super::grok_errors::applies(&prepared.route),
                         prepared.capability_fallback_enabled,
                     )
                     .await
@@ -805,7 +789,6 @@ async fn send_inner(
                 policy,
                 deadline,
                 &prepared.route.model,
-                super::grok_errors::applies(&prepared.route),
                 prepared.route.chatgpt_plan,
             )
             .await?;
@@ -1300,12 +1283,9 @@ async fn cooldown_round_inner(
     Ok(true)
 }
 
-// Host routes distinguish managed OAuth credentials from API keys through
-// chatgpt; native xAI OAuth projections additionally carry their verified marker.
+// Host routes distinguish managed OAuth credentials from API keys through chatgpt.
 pub(super) fn can_refresh_credentials(prepared: &Prepared) -> bool {
-    prepared.route.chatgpt
-        || prepared.route.chatgpt_plan
-        || prepared.route.headers.contains_key("x-xai-token-auth")
+    prepared.route.chatgpt || prepared.route.chatgpt_plan
 }
 
 pub(super) fn can_switch_account(prepared: &Prepared) -> bool {
@@ -1403,9 +1383,7 @@ fn compact_availability_neutral(
     credential_scope: bool,
     message: Option<&str>,
 ) -> bool {
-    (prepared.compact
-        || (super::grok_errors::applies(&prepared.route)
-            && super::grok_wire::compaction::triggered(&prepared.body)))
+    prepared.compact
         && !matches!(status, 401 | 402 | 403 | 429)
         && !credential_scope
         && !message.is_some_and(|message| {
@@ -1420,7 +1398,6 @@ pub(super) async fn inspect_status_error(
     policy: &ExecutionPolicy,
     deadline: Deadline,
     model: &str,
-    grok: bool,
     official: bool,
 ) -> Result<
     (
@@ -1474,17 +1451,13 @@ pub(super) async fn inspect_status_error(
     let mut value = serde_json::from_slice::<Value>(&bytes).ok();
     let normalized_sharing_quota = official && value.as_mut()
         .is_some_and(super::official_fallback::normalize_sharing_quota_error);
-    let (normalized_status, grok_wait) = if grok {
-        super::grok_errors::classify(
-            status.as_u16(),
-            &value
-                .clone()
-                .unwrap_or_else(|| Value::String(String::from_utf8_lossy(&bytes).into_owned())),
-        )
+    let status = if normalized_sharing_quota
+        || value.as_ref().is_some_and(super::transient_rate_limit::applies)
+    {
+        StatusCode::TOO_MANY_REQUESTS
     } else {
-        (if normalized_sharing_quota || value.as_ref().is_some_and(super::transient_rate_limit::applies) { 429 } else { status.as_u16() }, None)
+        status
     };
-    let status = StatusCode::from_u16(normalized_status).unwrap_or(status);
     let (mut message, scope) = value
         .as_ref()
         .map(|value| super::diagnostics::upstream_error_metadata_status(status.as_u16(), value))
@@ -1500,8 +1473,7 @@ pub(super) async fn inspect_status_error(
     }
     let body_retry_after = value
         .as_ref()
-        .and_then(super::events::retry_after_event)
-        .max(grok_wait);
+        .and_then(super::events::retry_after_event);
     let model_unavailable = match value.as_ref() {
         Some(value) => super::upstream_errors::model_unavailable(status.as_u16(), value, model),
         None => super::upstream_errors::model_unavailable(
@@ -1626,7 +1598,6 @@ pub(super) async fn recover_before_output(
             tracker.field_compat.rejected_for(prepared, &prepared.body, status, event);
         if !repaired
             && prepared.route.chatgpt
-            && !super::grok_errors::applies(&prepared.route)
             && super::encrypted_reasoning::rejection(event).is_some()
         {
             // Upstream sees the post-sanitization wire body (including normalized item IDs).

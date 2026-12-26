@@ -270,7 +270,7 @@ async fn parity22_runtime_wrapped_quota_preserves_go_reset_and_scope_before_fail
     for case in reference["wrapped_errors"].as_array().unwrap() {
         let event = &case["input"];
         let error =
-            first_event_rejection(&UpstreamMessage::Text(event.to_string().into()), false).unwrap();
+            first_event_rejection(&UpstreamMessage::Text(event.to_string().into())).unwrap();
         assert_eq!(
             error.0.status,
             u16::try_from(case["status"].as_u64().unwrap()).unwrap()
@@ -927,7 +927,7 @@ fn first_event_retry_detection_requires_an_error_without_any_output() {
         json!({"type":"error","error":{"code":"unknown"}}),
     ] {
         assert!(
-            first_event_rejection(&UpstreamMessage::Text(event.to_string().into()), false)
+            first_event_rejection(&UpstreamMessage::Text(event.to_string().into()))
                 .is_none()
         );
     }

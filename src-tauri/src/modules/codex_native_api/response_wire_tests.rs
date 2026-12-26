@@ -55,10 +55,10 @@ fn queued_and_empty_frames_keep_recovery_but_generated_content_disarms_it() {
     for frame in frames {
         let mut fence = bootstrap::Fence::new(true);
         assert!(fence
-            .observe(Some(&frame), frame.to_string().len(), false)
+            .observe(Some(&frame), frame.to_string().len())
             .is_none());
         assert!(fence.active(), "{frame}");
-        assert!(fence.observe(Some(&json!({"type":"response.failed","response":{"error":{"code":"server_is_overloaded"},"output":[]}})),100,false).is_some());
+        assert!(fence.observe(Some(&json!({"type":"response.failed","response":{"error":{"code":"server_is_overloaded"},"output":[]}})),100).is_some());
     }
     for frame in [
         json!({"type":"response.output_item.added","item":{"type":"function_call","arguments":"","output":[{"type":"message","content":"generated"}]}}),

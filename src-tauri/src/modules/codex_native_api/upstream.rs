@@ -23,7 +23,6 @@ pub(super) async fn canonical_stream(
     response: reqwest::Response,
     route: &Route,
     compact: bool,
-    grok_context: Option<super::grok_wire::Context>,
     plan_tools_context: Option<super::chatgpt_plan_tools::Context>,
     multi_agent_context: super::multi_agent_compat::Context,
     request_body: &Value,
@@ -50,7 +49,6 @@ pub(super) async fn canonical_stream(
     } else { super::chat_upstream::ToolContext::default() };
     let convert = response.status().is_success()
         && (chat || anthropic || deepseek_responses
-            || grok_context.is_some()
             || plan_tools_context.is_some()
             || multi_agent_context.is_active());
     let CanonicalStream {
@@ -129,12 +127,6 @@ pub(super) async fn canonical_stream(
                         "Upstream returned no response",
                     )
                 })?
-        } else if let Some(mut context) = grok_context {
-            super::grok_wire::restore_event(&mut context, value)?
-                .pop()
-                .ok_or_else(|| {
-                    ServiceError::new(502, "invalid_grok_response", "Grok returned no response")
-                })?
         } else {
             value
         };
@@ -159,25 +151,6 @@ pub(super) async fn canonical_stream(
                 return Ok(CanonicalStream{is_sse:true,bytes:stream::once(async move{Ok(Bytes::from(data))}).boxed()});
             }
         }
-        if !compact
-            && super::grok_errors::applies(route)
-            && super::grok_wire::compaction::triggered(request_body)
-        {
-            let events = super::grok_wire::compaction::events(canonical, &route.model)?;
-            let data: String = events
-                .iter()
-                .map(|event| {
-                    format!(
-                        "event: {}\ndata: {event}\n\n",
-                        event["type"].as_str().unwrap()
-                    )
-                })
-                .collect();
-            return Ok(CanonicalStream {
-                is_sse: true,
-                bytes: stream::once(async move { Ok(Bytes::from(data)) }).boxed(),
-            });
-        }
         return Ok(CanonicalStream {
             is_sse: false,
             bytes: stream::once(async move { Ok(Bytes::from(canonical.to_string())) }).boxed(),
@@ -194,8 +167,6 @@ pub(super) async fn canonical_stream(
             ), search_context)
         } else if let Some(context) = plan_tools_context {
             Transform::Plan(context)
-        } else if let Some(context) = grok_context {
-            Transform::Grok(context)
         } else if deepseek_responses {
             Transform::DeepSeekResponses
         } else {
@@ -509,7 +480,6 @@ enum Transform {
     DeepSeekResponses,
     Anthropic(super::anthropic::ResponsesStreamAdapter),
     Chat(super::chat_upstream::ResponsesStreamAdapter, Option<super::chatgpt_plan_tools::Context>),
-    Grok(super::grok_wire::Context),
     Plan(super::chatgpt_plan_tools::Context),
 }
 impl Transform {
@@ -523,7 +493,6 @@ impl Transform {
             }
             Self::Anthropic(adapter) => adapter.push(value),
             Self::Chat(adapter, context) => restore_chat_search(adapter.push(value)?, context),
-            Self::Grok(context) => super::grok_wire::restore_event(context, value.clone()),
             Self::Plan(context) => super::chatgpt_plan_tools::restore_event(context, value.clone()),
         }
     }
@@ -531,14 +500,14 @@ impl Transform {
         match self {
             Self::Chat(adapter, context) => restore_chat_search(adapter.finish()?, context),
             Self::Anthropic(adapter) => adapter.finish(),
-            Self::Grok(_) | Self::Plan(_) | Self::Responses | Self::DeepSeekResponses => Ok(Vec::new()),
+            Self::Plan(_) | Self::Responses | Self::DeepSeekResponses => Ok(Vec::new()),
         }
     }
     fn finish_done(&mut self) -> Result<Vec<Value>, ServiceError> {
         match self {
             Self::Chat(adapter, context) => restore_chat_search(adapter.finish_done()?, context),
             Self::Anthropic(adapter) => adapter.finish(),
-            Self::Grok(_) | Self::Plan(_) | Self::Responses | Self::DeepSeekResponses => Ok(Vec::new()),
+            Self::Plan(_) | Self::Responses | Self::DeepSeekResponses => Ok(Vec::new()),
         }
     }
 }
@@ -580,23 +549,18 @@ mod output_repair_tests {
     use serde_json::json;
 
     #[test]
-    fn grok_conversion_defers_output_repair_to_http_or_websocket_delivery() {
-        let (request, context) = super::super::grok_wire::prepare(
-            json!({"model":"grok","tools":[{"type":"custom","name":"shell"}],"input":[]}),
-        )
-        .unwrap();
-        let tool_name = request["tools"][0]["name"].as_str().unwrap();
+    fn conversion_defers_output_repair_to_http_or_websocket_delivery() {
         let reasoning =
             json!({"type":"reasoning","encrypted_content":"private-cipher","summary":[]});
-        let wire_tool = json!({"type":"function_call","name":tool_name,"call_id":"c","arguments":"{\"input\":\"pwd\"}"});
+        let tool =
+            json!({"type":"custom_tool_call","name":"shell","call_id":"c","input":"pwd"});
         let wire = format!(
             "data: {}\n\ndata: {}\n\ndata: {}\n\n",
             json!({"type":"response.output_item.done","output_index":0,"item":reasoning}),
-            json!({"type":"response.output_item.done","output_index":1,"item":wire_tool}),
-            json!({"type":"response.completed","response":{"id":"grok-response","status":"completed","output":[]}})
+            json!({"type":"response.output_item.done","output_index":1,"item":tool}),
+            json!({"type":"response.completed","response":{"id":"response","status":"completed","output":[]}})
         );
-        let mut conversion =
-            ChatStream::new(stream::empty().boxed(), Transform::Grok(context), 4096);
+        let mut conversion = ChatStream::new(stream::empty().boxed(), Transform::Responses, 4096);
         let frames = conversion.decoder.push_frames(wire.as_bytes()).unwrap();
         for frame in frames {
             let events = conversion.adapter.push(&frame.value.unwrap()).unwrap();
@@ -610,9 +574,7 @@ mod output_repair_tests {
         let mut ws_decoder = SseDecoder::without_output_repair(4096);
         let mut ws_events = ws_decoder.push(&bytes).unwrap();
         assert_eq!(ws_events.last().unwrap()["response"]["output"], json!([]));
-        let restored_tool =
-            json!({"type":"custom_tool_call","name":"shell","call_id":"c","input":"pwd"});
-        assert_eq!(ws_events[1]["item"], restored_tool);
+        assert_eq!(ws_events[1]["item"], tool);
         let mut collector = super::super::output_items::OutputCollector::new();
         let changed: Vec<_> = ws_events
             .iter_mut()
@@ -621,13 +583,13 @@ mod output_repair_tests {
         assert_eq!(changed, vec![false, false, true]);
         assert_eq!(
             ws_events.last().unwrap()["response"]["output"],
-            json!([reasoning, restored_tool])
+            json!([reasoning, tool])
         );
         let mut http_decoder = SseDecoder::new(4096);
         let http_events = http_decoder.push(&bytes).unwrap();
         assert_eq!(
             http_events.last().unwrap()["response"]["output"],
-            json!([reasoning, restored_tool])
+            json!([reasoning, tool])
         );
     }
 }

@@ -249,7 +249,6 @@
     "dataQueryBusy": "Dữ liệu đang được xử lý. Vui lòng thử lại sau ít phút.",
     "historyRestoring": "Đang khôi phục lịch sử…",
     "apiBudget": {
-      "sharedPool": "Hạn mức chung",
       "keyScope": "Khóa này",
       "upgradeRequired": "Cập nhật DNMINH AI Workspace trên máy tính cổng để xem thống kê và lịch sử yêu cầu.",
       "gatewayName": "Cổng Cockpit",
@@ -679,7 +678,6 @@
         "resetDone": "Đã đặt lại",
         "expiresAt": "Hết hạn lúc: {{time}}",
         "unlimited": "Hạn mức không giới hạn",
-        "leftPercent": "Còn {{value}}%",
         "weeklyLimitReached": "Đã đạt giới hạn tuần",
         "cachedRefreshFailed": "Làm mới thất bại; đang hiển thị dữ liệu thành công gần nhất",
         "lastSuccessfulQuery": "Lần thành công gần nhất: {{time}}",
@@ -1331,7 +1329,7 @@
       "codexSyncWsl": "Đồng bộ Codex sang WSL",
       "codexSyncWslDesc": "Sau khi chuyển tài khoản Codex mặc định, auth.json và config.toml cũng được ghi vào thư mục Codex trong WSL.",
       "codexAppUiInjection": "Hạn mức dịch vụ API",
-      "codexAppUiInjectionDesc": "Thanh nhập của Codex liên kết với dịch vụ API hiển thị hạn mức của mô hình đã chọn (hạn mức GPT 5 giờ và theo tuần, số dư DeepSeek hoặc hạn mức Grok), cùng tốc độ đầu ra và tỷ lệ trúng bộ nhớ đệm của hội thoại hiện tại. Hộp thoại có hạn mức, chỉ số hội thoại và thống kê dịch vụ API. Có thể chuyển lịch sử yêu cầu giữa hội thoại hiện tại và toàn dịch vụ, tải thêm hoặc làm mới. Khi không xác định được liên kết hội thoại hoặc thiếu thời gian đo hợp lệ, chỉ số tương ứng hiển thị —. Giữ DNMINH AI Workspace chạy nền; cập nhật hạn mức cần kết nối mạng.",
+      "codexAppUiInjectionDesc": "Thanh nhập của Codex liên kết với dịch vụ API hiển thị hạn mức của mô hình đã chọn (hạn mức GPT 5 giờ và theo tuần, hoặc số dư DeepSeek), cùng tốc độ đầu ra và tỷ lệ trúng bộ nhớ đệm của hội thoại hiện tại. Hộp thoại có hạn mức, chỉ số hội thoại và thống kê dịch vụ API. Có thể chuyển lịch sử yêu cầu giữa hội thoại hiện tại và toàn dịch vụ, tải thêm hoặc làm mới. Khi không xác định được liên kết hội thoại hoặc thiếu thời gian đo hợp lệ, chỉ số tương ứng hiển thị —. Giữ DNMINH AI Workspace chạy nền; cập nhật hạn mức cần kết nối mạng.",
       "codexAppUiInjectionPoolLabel": "Tài khoản",
       "codexAppUiInjectionWeeklyLabel": "Tuần",
       "codexAppUiInjectionFiveHourLabel": "5 giờ",
@@ -2844,9 +2842,6 @@
       "summaryMeta": "{{count}} tài khoản · {{scope}}",
       "summaryMetaUnconfigured": "Chưa cấu hình · {{scope}}",
       "memberTitle": "Thành viên bộ sưu tập",
-      "memberPlatformLabel": "Nền tảng",
-      "memberPlatformAll": "Tất cả nền tảng",
-      "memberPlatformGrok": "Tài khoản nền tảng Grok",
       "imagePolicy": {
         "label": "Chính sách hình ảnh",
         "inherit": "Hình ảnh: Tự động",
@@ -3810,9 +3805,6 @@
           "message": "Khi bật, hội thoại văn bản thường của tài khoản API Key đã liên kết OAuth này sẽ đi qua cổng cục bộ, nơi khai báo công cụ image_generation được bỏ trước khi chuyển tiếp để tránh lỗi như \"Image generation is not enabled\". Không xóa gpt-image hay các mô hình tạo ảnh khác. Tiếp tục?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Tài khoản Grok"
     },
     "deepSeek": {
       "start": {
@@ -6382,21 +6374,6 @@
     "savedProvider": "Nhà cung cấp đã lưu: {{name}}",
     "modelsTitle": "Mô hình hỗ trợ",
     "modelsEmpty": "Chưa có danh sách mô hình cố định từ xa. Sau khi lưu, Codex có thể dùng theo khả năng dịch vụ."
-  },
-  "grok": {
-    "emptyBillingQuota": "Dịch vụ thanh toán Grok không trả về dữ liệu hạn mức. Hãy thử lại sau.",
-    "quotaQuery": {
-      "empty": "Không có dữ liệu hạn ngạch"
-    },
-    "quota": {
-      "weekly": "Mức dùng hằng tuần",
-      "monthly": "Mức dùng tháng",
-      "onDemand": "Mức dùng theo nhu cầu",
-      "balance": "Số dư và tín dụng",
-      "included": "Mức dùng trong gói",
-      "frequent": "Tác vụ thường xuyên",
-      "occasional": "Tác vụ thông thường"
-    }
   },
   "claude": {
     "import": {

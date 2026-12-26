@@ -80,7 +80,6 @@
     "dataQueryBusy": "تجري معالجة البيانات. يُرجى المحاولة مرة أخرى بعد قليل.",
     "historyRestoring": "جارٍ استعادة السجل…",
     "apiBudget": {
-      "sharedPool": "الحصة المشتركة",
       "keyScope": "هذا المفتاح",
       "upgradeRequired": "حدّث Cockpit Tools على حاسوب البوابة لعرض الإحصاءات وسجل الطلبات.",
       "gatewayName": "بوابة Cockpit",
@@ -510,7 +509,6 @@
         "resetDone": "تمت إعادة الضبط",
         "expiresAt": "ينتهي في: {{time}}",
         "unlimited": "حصة غير محدودة",
-        "leftPercent": "متبقي {{value}}٪",
         "weeklyLimitReached": "تم بلوغ الحد الأسبوعي",
         "cachedRefreshFailed": "فشل التحديث؛ يتم عرض آخر بيانات ناجحة",
         "lastSuccessfulQuery": "آخر نجاح: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} حسابًا · {{scope}}",
       "summaryMetaUnconfigured": "غير مهيأ · {{scope}}",
       "memberTitle": "أعضاء المجموعة",
-      "memberPlatformLabel": "المنصة",
-      "memberPlatformAll": "كل المنصات",
-      "memberPlatformGrok": "حسابات منصة Grok",
       "imagePolicy": {
         "label": "سياسة الصور",
         "inherit": "الصور: تلقائي",
@@ -3632,9 +3627,6 @@
           "message": "عند التفعيل، ستمر محادثات النص العادية لحساب API Key المرتبط بـ OAuth عبر البوابة المحلية، حيث يُزال تعريف أداة image_generation قبل التمرير لتجنب أخطاء مثل \"Image generation is not enabled\". لا تُحذف نماذج الصور مثل gpt-image. هل تريد المتابعة؟"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "حساب Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "المزوّد المحفوظ: {{name}}",
     "modelsTitle": "النماذج المدعومة",
     "modelsEmpty": "لم يتم إعداد قائمة نماذج ثابتة عن بُعد. بعد الحفظ سيستخدم Codex قدرات الخدمة."
-  },
-  "grok": {
-    "emptyBillingQuota": "لم تُرجع خدمة فوترة Grok بيانات الحصة. حاول مجددًا لاحقًا.",
-    "quotaQuery": {
-      "empty": "لا توجد بيانات حصة"
-    },
-    "quota": {
-      "weekly": "الاستخدام الأسبوعي",
-      "monthly": "الاستخدام الشهري",
-      "onDemand": "الاستخدام عند الطلب",
-      "balance": "الرصيد والنقاط",
-      "included": "الاستخدام المضمّن",
-      "frequent": "مهام متكررة",
-      "occasional": "مهام عرضية"
-    }
   },
   "claude": {
     "import": {

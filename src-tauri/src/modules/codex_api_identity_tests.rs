@@ -130,7 +130,7 @@ fn equivalent_provider_urls_keep_one_installation() {
 }
 
 #[test]
-fn agent_tasks_and_grok_owner_enrichment_do_not_rotate_installations() {
+fn agent_tasks_do_not_rotate_installations() {
     let store = Store::new();
     let mut a = account("agent");
     a.agent_identity = Some(CodexAgentIdentity {
@@ -148,13 +148,6 @@ fn agent_tasks_and_grok_owner_enrichment_do_not_rotate_installations() {
     assert_eq!(first, resolve_at(&store.0, &a).unwrap());
     a.agent_identity.as_mut().unwrap().chatgpt_user_id = "other-user".into();
     assert_ne!(first, resolve_at(&store.0, &a).unwrap());
-    let mut grok = account("grok");
-    grok.auth_mode = crate::models::codex::CodexAuthMode::Apikey;
-    grok.upstream_grok_account_id = Some("grok-source".into());
-    let first = resolve_at(&store.0, &grok).unwrap();
-    grok.user_id = Some("resolved-grok-principal".into());
-    grok.account_id = Some("resolved-grok-team".into());
-    assert_eq!(first, resolve_at(&store.0, &grok).unwrap());
 }
 
 #[test]

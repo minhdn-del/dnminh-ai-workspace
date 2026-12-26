@@ -21,7 +21,7 @@ test('proxy eligibility does not depend on subscription tier or refresh token', 
 test('provider, pending, web-session and agent accounts cannot use independent proxy', () => {
   for (const update of [
     { api_provider_mode: 'custom' as const },
-    { api_provider_id: 'provider' }, { upstream_grok_account_id: 'grok' },
+    { api_provider_id: 'provider' },
     { authorization_status: 'pending' }, { token_source_mode: 'chatgpt_web_session' },
   ]) assert.equal(canUseCodexAccountProxy({ ...account, ...update }), false);
 });

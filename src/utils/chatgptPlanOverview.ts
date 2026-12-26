@@ -165,7 +165,7 @@ export function mergeChatGptPlanOverviewAccounts(
   displaySourceIds?: ReadonlyMap<string, string>,
 ): CodexAccount[] {
   const references = new Map(accounts.filter(isCodexChatgptPlanAccount).map((account) => [account.id, account]));
-  const result = accounts.filter((account) => !isCodexChatgptPlanAccount(account) && !account.upstream_grok_account_id?.trim());
+  const result = accounts.filter((account) => !isCodexChatgptPlanAccount(account));
   const seen = new Set<string>();
   const sourceIds = new Set(result.map((account) => account.id));
   for (const registration of registrations) {

@@ -118,7 +118,6 @@ test('missing keys and service credential references do not create providers', a
     { ...account(), auth_mode: 'oauth' },
     { ...account(), openai_api_key: '' },
     { ...account(), api_provider_id: 'cockpit_chatgpt_plan' },
-    { ...account(), upstream_grok_account_id: 'source-oauth' },
     { ...account(), api_base_url: '', api_provider_mode: 'custom' },
   ]);
   assert.equal(result.length, 0);

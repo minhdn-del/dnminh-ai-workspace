@@ -98,9 +98,9 @@ function harness(providerQuotas = []) {
   const dispatched = [];
   const window = { __cockpitUsageRequest: (value) => dispatched.push(JSON.parse(value)) };
   const context = { Date: Clock, window, usageLabels, missingLabel: '—', closeLabel: 'Close',
-    plans: [], providerQuotas, balanceLines: [], grokLines: [], accountCount: 0, availableAccountCount: 0,
+    plans: [], providerQuotas, balanceLines: [], accountCount: 0, availableAccountCount: 0,
     abnormalAccountCount: 0, cooldownAccountCount: 0, accountPoolLabel: 'Accounts', balanceLabel: 'Balance',
-    grokEmptyLabel: 'No Grok quota', quotaOverviewLabel: 'Quota', planLabel: 'Plan', fiveHourLabel: '5h',
+    quotaOverviewLabel: 'Quota', planLabel: 'Plan', fiveHourLabel: '5h',
     weeklyLabel: 'Week', quotaEmptyLabel: 'No quota', officialLabel: 'Official', document: { activeElement: null } };
   const api = vm.runInNewContext(source, context);
   const buttons = [ ['tab','overview'], ['tab','logs'], ['scope','chat'], ['scope','service'],
@@ -114,7 +114,7 @@ function harness(providerQuotas = []) {
       : buttons.find((button) => selector.includes(`"${button.action}"`) && (!button.value || selector.includes(`"${button.value}"`))) || null,
     querySelectorAll: () => buttons,
   };
-  const input = { badgeKind: 'codex', averageSpeed: '29 tok/s', averageCache: '74%', speed: '66 tok/s', cache: '74%', formatMoney: () => '—', shortProductLabel: String };
+  const input = { badgeKind: 'codex', averageSpeed: '29 tok/s', averageCache: '74%', speed: '66 tok/s', cache: '74%', formatMoney: () => '—' };
   const root = { threadId: thread, quotaDetailsOpen: true, hostAvailable: true,
     usageState: { __binding: { binding: 'service-key-instance' } } };
   root.render = () => api.render(root, details, input);

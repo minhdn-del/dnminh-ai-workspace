@@ -194,7 +194,6 @@ impl Source {
             || !account.api_model_catalog.is_empty()
             || codex_account::is_chatgpt_plan_account(account)
             || codex_account::account_uses_cdp_model_injection(account)
-            || codex_account::is_grok_upstream_provider(account)
             || super::codex_remote_service::is_known_account(account)
         {
             return None;

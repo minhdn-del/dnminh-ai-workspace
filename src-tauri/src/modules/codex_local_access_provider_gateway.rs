@@ -1284,9 +1284,6 @@ pub fn account_requires_provider_gateway(account: &CodexAccount) -> bool {
         .is_some_and(|remote| remote.capabilities.images) {
         return true;
     }
-    if codex_account::is_grok_upstream_provider(account) {
-        return true;
-    }
     if is_chat_completions_api_key_account(account) {
         return true;
     }
@@ -1321,10 +1318,6 @@ pub fn is_local_access_runtime_account_id(account_id: &str) -> bool {
 }
 
 fn is_provider_gateway_eligible_account(account: &CodexAccount) -> bool {
-    if codex_account::is_grok_upstream_provider(account) {
-        // Grok 供应商账号没有上游 API Key：凭据由绑定的 Grok 平台账号在 sidecar 里提供。
-        return true;
-    }
     account.is_api_key_auth()
         && account
             .openai_api_key
@@ -1351,17 +1344,6 @@ fn collection_uses_provider_gateway_account(
     })
 }
 
-/// 该供应商账号在 sidecar 中应使用的原生 provider（无 Provider Gateway 直连）。
-///
-/// Grok 供应商账号的凭据由 sidecar 的 xai auth 文件提供，因此必须走原生 provider
-/// 路由；其它账号仍然直连上游 Base URL，返回 None。
-fn native_provider_for_provider_account(account: &CodexAccount) -> Option<String> {
-    if codex_account::is_grok_upstream_provider(account) {
-        return Some("xai".to_string());
-    }
-    None
-}
-
 include!("codex_local_access_provider_vision.rs");
 
 fn provider_gateway_for_account(
@@ -1379,39 +1361,6 @@ fn provider_gateway_for_account(
             upstream_model:upstream_models.first().cloned().unwrap_or_default(),upstream_models,
             wire_api:Some("responses".into()),supports_vision:model_capabilities.values().any(|c|c.supports_vision),
             model_capabilities,vision_routing_model:None,
-        });
-    }
-    if codex_account::is_grok_upstream_provider(account) {
-        // 真正的上游凭据由 sidecar 的 xai auth 文件（绑定的 Grok 平台账号）提供。
-        let upstream_models = provider_gateway_models_for_account(account);
-        if upstream_models.is_empty() {
-            return Err("Grok 账号还没有可用模型，请先在「模型与能力」中添加".to_string());
-        }
-        let model_capabilities = upstream_models
-            .iter()
-            .map(|model| {
-                (
-                    model.trim().to_lowercase(),
-                    CodexLocalAccessProviderGatewayModelCapability {
-                        supports_vision: account
-                            .api_model_vision_support
-                            .get(model)
-                            .copied()
-                            .unwrap_or(account.api_supports_vision),
-                    },
-                )
-            })
-            .collect::<std::collections::HashMap<_, _>>();
-        return Ok(CodexLocalAccessProviderGateway {
-        auth_scheme: account.api_auth_scheme.clone(),
-            base_url: codex_account::GROK_CLI_CHAT_PROXY_BASE_URL.to_string(),
-            api_key: String::new(),
-            upstream_model: upstream_models.first().cloned().unwrap_or_default(),
-            upstream_models,
-            wire_api: Some("responses".to_string()),
-            supports_vision: account.api_supports_vision,
-            model_capabilities,
-            vision_routing_model: None,
         });
     }
     let api_key = account
@@ -1761,7 +1710,6 @@ fn build_mixed_model_gateway_collection_for_profile(
             namespace: route.namespace.clone(),
             provider_account_id: route.provider_account_id.clone(),
             provider_gateway,
-            native_provider: native_provider_for_provider_account(&provider_account),
         });
     }
 
@@ -1904,19 +1852,12 @@ fn build_provider_gateway_collection_for_profile(
     let key = provider_gateway_profile_api_key(profile_dir, &account.id)?;
     let now = now_ms();
     collection.api_key = key.clone();
-    // Grok 供应商账号的凭据来自绑定的 Grok 平台账号：sidecar 里作为 xai 原生账号
-    // 参与调度，因此这里不写 Provider Gateway（那是直连上游 Base URL 的路径）。
-    let uses_grok_upstream = codex_account::is_grok_upstream_provider(account);
     collection.api_keys.push(CodexLocalAccessApiKey {
         max_reasoning_effort: None,
         id: provider_gateway_api_key_id(&account.id),
         label: format!("Provider Gateway: {}", account.email),
         key: key.clone(),
-        provider_gateway: if uses_grok_upstream {
-            None
-        } else {
-            Some(provider_gateway.clone())
-        },
+        provider_gateway: Some(provider_gateway.clone()),
         model_routing: None,
         inherit_account_pool: Some(false),
         account_pool_id: None,
@@ -3286,127 +3227,6 @@ pub async fn ensure_bound_oauth_local_gateway_for_dir(
     }
 
     native_ensure_bound_profile(profile_dir, &account, collection, &key).await
-}
-
-include!("codex_local_access_grok_auth_sync.rs");
-
-/// Also used after source-account deletion: unavailable credentials are removed from every
-/// active auth directory before the delete command reports success. Keep provider settings so
-/// users can remove the orphan member or reauthorize the source account without losing them.
-pub async fn sync_grok_upstream_auth_files(grok_account_id: String) -> Result<(), String> {
-    let result =
-        sync_grok_upstream_auth_files_once(grok_account_id.clone(), GROK_AUTH_SYNC_LOCK_TIMEOUT)
-            .await;
-    if result.is_err() {
-        // Deletion still reports revocation failure, but cleanup must not depend on a user retry.
-        sync_grok_upstream_auth_files_in_background(grok_account_id);
-    }
-    result
-}
-
-async fn sync_grok_upstream_auth_files_once(
-    grok_account_id: String,
-    lock_timeout: Duration,
-) -> Result<(), String> {
-    let grok_account_id = grok_account_id.trim().to_string();
-    if grok_account_id.is_empty() {
-        return Ok(());
-    }
-    // A gateway may already have prepared its auth file but not entered the runtime store yet.
-    // Snapshot only after such launches complete; do not hold the runtime-state lock during I/O.
-    let _lifecycle = tokio::time::timeout(lock_timeout, provider_gateway_lifecycle_lock().lock())
-        .await
-        .map_err(|_| "等待 Grok 网关凭据同步超时，请重试".to_string())?;
-    let mut targets = {
-        let runtimes = provider_gateway_runtime_store().lock().await;
-        runtimes
-            .values()
-            .filter_map(|runtime| Some((runtime.collection.clone()?, runtime.sidecar_dir.clone()?)))
-            .collect::<Vec<_>>()
-    };
-    let global_collection = gateway_runtime().lock().await.collection.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut errors = Vec::new();
-        match local_access_sidecar_dir() {
-            Ok(base_dir) => {
-                if let Some(collection) = global_collection {
-                    targets.push((collection, base_dir.clone()));
-                }
-                match load_collection_from_disk() {
-                    Ok(Some(collection)) => targets.push((collection, base_dir)),
-                    Ok(None) => {}
-                    Err(error) => errors.push(error),
-                }
-            }
-            Err(error) => errors.push(error),
-        }
-        for (collection, sidecar_dir) in targets {
-            for account_id in effective_sidecar_account_ids(&collection) {
-                let path = sidecar_auths_dir(&sidecar_dir)
-                    .join(codex_account::grok_sidecar_auth_file_name(&account_id));
-                let Some(account) = codex_account::load_account(&account_id) else {
-                    // Do not report successful revocation if a persisted proxy cannot be read
-                    // while its runtime xAI credential still exists.
-                    match path.try_exists() {
-                        Ok(false) => {}
-                        Ok(true) => errors.push(format!(
-                            "无法读取 Grok 供应商账号以同步凭据: {}",
-                            account_id
-                        )),
-                        Err(error) => errors.push(format!(
-                            "读取 Grok sidecar 凭据失败: {}: {}",
-                            path.display(),
-                            error
-                        )),
-                    }
-                    continue;
-                };
-                if !codex_account::is_grok_upstream_provider(&account) {
-                    continue;
-                }
-                if account.upstream_grok_account_id.as_deref().map(str::trim)
-                    != Some(grok_account_id.as_str())
-                {
-                    continue;
-                }
-                match path.try_exists() {
-                    Ok(false) => continue,
-                    Ok(true) => {}
-                    Err(error) => {
-                        errors.push(format!(
-                            "读取 Grok sidecar 凭据失败: {}: {}",
-                            path.display(),
-                            error
-                        ));
-                        continue;
-                    }
-                };
-                let default_proxy_url = sidecar_effective_proxy_signature(&collection)
-                    .ok()
-                    .and_then(|signature| signature.proxy_url);
-                let grok_proxy_url =
-                    match sidecar_proxy_url_for_account(&account, default_proxy_url.as_deref()) {
-                        Ok(proxy_url) => proxy_url,
-                        Err(error) => {
-                            errors.push(error);
-                            continue;
-                        }
-                    };
-                if let Err(error) =
-                    prepare_grok_sidecar_auth_file(&account, &path, grok_proxy_url.as_deref())
-                {
-                    errors.push(error);
-                }
-            }
-        }
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors.join("; "))
-        }
-    })
-    .await
-    .map_err(|error| format!("同步 Grok sidecar 凭据任务失败: {}", error))?
 }
 
 pub fn reload_provider_gateway_for_profile_in_background(

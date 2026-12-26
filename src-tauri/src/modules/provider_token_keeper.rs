@@ -7,14 +7,13 @@ use std::time::Duration;
 use tauri::AppHandle;
 use tokio::sync::Notify;
 
-use crate::modules::{codex_account, config, grok_account, logger};
+use crate::modules::{codex_account, config, logger};
 
 const TOKEN_KEEPER_TICK_SECONDS: u64 = 60;
 const TOKEN_KEEPER_STARTUP_DELAY_SECONDS: u64 = 5 * 60;
 const TOKEN_KEEPER_MAX_REFRESHES_PER_PLATFORM: usize = 3;
 const TOKEN_KEEPER_IDLE_SCAN_SECONDS: i64 = 10 * 60;
 const TOKEN_KEEPER_ACTIVE_SCAN_SECONDS: i64 = 60;
-const TOKEN_REFRESH_LEAD_SECONDS: i64 = 15 * 60;
 const REFRESH_FAILURE_BACKOFF_SECONDS: i64 = 15 * 60;
 const TOKEN_KEEPER_LIST_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -105,10 +104,7 @@ async fn run_refresh_cycle(app_handle: &AppHandle) {
         return;
     }
 
-    let mut refreshed_any = false;
-
-    refreshed_any |= refresh_platform_if_due("codex", refresh_due_codex_accounts).await;
-    refreshed_any |= refresh_platform_if_due("grok", refresh_due_grok_accounts).await;
+    let refreshed_any = refresh_platform_if_due("codex", refresh_due_codex_accounts).await;
 
     if refreshed_any {
         let _ = crate::modules::tray::update_tray_menu(app_handle);
@@ -165,12 +161,6 @@ where
 
 fn reached_platform_refresh_limit(attempted_refreshes: usize) -> bool {
     attempted_refreshes >= TOKEN_KEEPER_MAX_REFRESHES_PER_PLATFORM
-}
-
-fn expires_at_seconds_due(expires_at: Option<i64>) -> bool {
-    expires_at
-        .map(|value| value <= now_ts() + TOKEN_REFRESH_LEAD_SECONDS)
-        .unwrap_or(true)
 }
 
 fn allow_attempt(key: &str) -> bool {
@@ -257,60 +247,5 @@ async fn refresh_due_codex_accounts() -> bool {
         }
     }
 
-    refreshed_any
-}
-
-async fn refresh_due_grok_accounts() -> bool {
-    let accounts = match list_accounts_blocking("grok", grok_account::list_accounts_checked).await {
-        Ok(accounts) => accounts,
-        Err(error) => {
-            logger::log_warn(&format!(
-                "[TokenKeeper][Grok] 读取账号列表失败，跳过本轮保活: {}",
-                error
-            ));
-            return false;
-        }
-    };
-
-    let mut refreshed_any = false;
-    let mut attempted_refreshes = 0usize;
-    for account in accounts {
-        if reached_platform_refresh_limit(attempted_refreshes) {
-            break;
-        }
-        if account.status.as_deref() == Some("reauth_required")
-            || !expires_at_seconds_due(account.expires_at)
-        {
-            continue;
-        }
-
-        let key = format!("grok:{}", account.id);
-        if !allow_attempt(&key) {
-            continue;
-        }
-        attempted_refreshes += 1;
-        // 软刷新：未临近过期不轮换单次 refresh_token，并在刷新前吸收 CLI 已写回的 auth.json，避免互抢
-        match grok_account::refresh_account(&account.id).await {
-            Ok(updated) => {
-                clear_attempt_backoff(&key);
-                refreshed_any = true;
-                // Grok 供应商账号（Codex 侧）用同一份 OAuth 令牌：刷新后写穿到运行中的 sidecar。
-                crate::modules::codex_local_access::sync_grok_upstream_auth_files_in_background(
-                    updated.id.clone(),
-                );
-                logger::log_info(&format!(
-                    "[TokenKeeper][Grok] Token 保活成功: account_id={}, email={}",
-                    updated.id, updated.email
-                ));
-            }
-            Err(error) => {
-                mark_attempt_failure(&key);
-                logger::log_warn(&format!(
-                    "[TokenKeeper][Grok] Token 保活失败，进入退避: account_id={}, error={}",
-                    account.id, error
-                ));
-            }
-        }
-    }
     refreshed_any
 }

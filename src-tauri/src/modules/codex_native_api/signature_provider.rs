@@ -1,11 +1,27 @@
-//! CPA DetectSignatureProvider's known-provider gate, sharing bounded protobuf
-//! parsing with the Grok adapter. Existing Grok validation remains unchanged.
-use super::{
-    classic_claude, decode_standard, entropy_ratio, field, gemini, only_bytes_field, uuid, varint,
-    walk, Engine, RAW,
+//! Recognises which provider issued an opaque reasoning signature, matching CPA's
+//! DetectSignatureProvider. Only the transport shape is inspected: a match never
+//! proves ownership or decryptability, and nothing is decoded or re-encoded.
+use base64::{
+    alphabet,
+    engine::{general_purpose::GeneralPurpose, DecodePaddingMode, GeneralPurposeConfig},
+    Engine,
 };
 
 const MAX_BYTES: usize = 32 * 1024 * 1024;
+// Go's base64 decoders permit nonzero unused trailing bits unless Strict() is
+// requested. Keep that compatibility.
+const RAW: GeneralPurpose = GeneralPurpose::new(
+    &alphabet::STANDARD,
+    GeneralPurposeConfig::new()
+        .with_encode_padding(false)
+        .with_decode_padding_mode(DecodePaddingMode::RequireNone)
+        .with_decode_allow_trailing_bits(true),
+);
+const PADDED: GeneralPurpose = GeneralPurpose::new(
+    &alphabet::STANDARD,
+    GeneralPurposeConfig::new().with_decode_allow_trailing_bits(true),
+);
+
 fn bypass(raw: &str) -> bool {
     matches!(
         raw,
@@ -223,4 +239,207 @@ fn cais_payload(decoded: &[u8], wrapped: bool) -> bool {
             && number(channel, 2) == Some(2)
             && block == "thinking"
             && container_signature)
+}
+
+fn entropy_ratio(bytes: &[u8]) -> f64 {
+    if bytes.len() <= 1 {
+        return 0.0;
+    }
+    let mut counts = [0usize; 256];
+    for &byte in bytes {
+        counts[byte as usize] += 1;
+    }
+    let n = bytes.len() as f64;
+    let entropy = counts
+        .iter()
+        .filter(|&&count| count != 0)
+        .map(|&count| {
+            let p = count as f64 / n;
+            -p * p.log2()
+        })
+        .sum::<f64>();
+    entropy / (bytes.len().min(256) as f64).log2()
+}
+
+// Foreign-envelope parsing is bounded and allocation-free. Unknown protobuf
+// fields are skipped; malformed trees do not establish foreign provenance.
+#[derive(Clone, Copy)]
+struct Field<'a> {
+    number: u64,
+    wire: u8,
+    bytes: &'a [u8],
+}
+
+fn varint(input: &[u8], offset: &mut usize) -> Option<u64> {
+    let mut value = 0u64;
+    for shift in (0..70).step_by(7) {
+        let byte = *input.get(*offset)?;
+        *offset += 1;
+        if shift == 63 && byte > 1 {
+            return None;
+        }
+        value |= u64::from(byte & 0x7f) << shift;
+        if byte < 0x80 {
+            return Some(value);
+        }
+    }
+    None
+}
+
+fn field<'a>(input: &'a [u8], offset: &mut usize, depth: usize) -> Option<Field<'a>> {
+    if depth > 64 {
+        return None;
+    }
+    let tag = varint(input, offset)?;
+    let number = tag >> 3;
+    let wire = (tag & 7) as u8;
+    if number == 0 || number > 0x1fff_ffff {
+        return None;
+    }
+    let mut bytes = &input[*offset..*offset];
+    match wire {
+        0 => {
+            varint(input, offset)?;
+        }
+        1 | 5 => {
+            let length = if wire == 1 { 8 } else { 4 };
+            *offset = offset.checked_add(length)?;
+            if *offset > input.len() {
+                return None;
+            }
+        }
+        2 => {
+            let length = usize::try_from(varint(input, offset)?).ok()?;
+            let end = offset.checked_add(length)?;
+            bytes = input.get(*offset..end)?;
+            *offset = end;
+        }
+        3 => loop {
+            let start = *offset;
+            let child_tag = varint(input, offset)?;
+            if child_tag & 7 == 4 {
+                if child_tag >> 3 != number {
+                    return None;
+                }
+                break;
+            }
+            *offset = start;
+            field(input, offset, depth + 1)?;
+        },
+        _ => return None,
+    }
+    Some(Field {
+        number,
+        wire,
+        bytes,
+    })
+}
+
+fn walk<'a>(input: &'a [u8], mut visit: impl FnMut(Field<'a>) -> bool) -> bool {
+    let mut offset = 0;
+    while offset < input.len() {
+        let Some(next) = field(input, &mut offset, 0) else {
+            return false;
+        };
+        if !visit(next) {
+            return false;
+        }
+    }
+    true
+}
+
+fn bytes_field(input: &[u8], number: u64) -> Option<&[u8]> {
+    let mut result = None;
+    if !walk(input, |f| {
+        if f.number == number {
+            if f.wire != 2 {
+                return false;
+            }
+            result = Some(f.bytes);
+        }
+        true
+    }) {
+        return None;
+    }
+    result
+}
+
+fn only_bytes_field(input: &[u8], number: u64) -> Option<&[u8]> {
+    let mut offset = 0;
+    let f = field(input, &mut offset, 0)?;
+    (offset == input.len() && f.number == number && f.wire == 2).then_some(f.bytes)
+}
+
+fn decode_standard(input: &[u8]) -> Option<Vec<u8>> {
+    if input.iter().any(|b| matches!(b, b'\r' | b'\n')) {
+        PADDED
+            .decode(
+                input
+                    .iter()
+                    .copied()
+                    .filter(|b| !matches!(b, b'\r' | b'\n'))
+                    .collect::<Vec<_>>(),
+            )
+            .ok()
+    } else {
+        PADDED.decode(input).ok()
+    }
+}
+
+fn classic_claude(raw: &str, decoded: &[u8]) -> bool {
+    if raw.len() % 4 != 0 {
+        return false;
+    }
+    let inner;
+    let payload = match raw.as_bytes()[0] {
+        b'E' => decoded,
+        b'R' if decoded.first() == Some(&b'E') => {
+            let Some(value) = decode_standard(decoded) else {
+                return false;
+            };
+            inner = value;
+            &inner
+        }
+        _ => return false,
+    };
+    if payload.first() != Some(&0x12) {
+        return false;
+    }
+    let Some(container) = bytes_field(payload, 2) else {
+        return false;
+    };
+    let Some(channel) = bytes_field(container, 1) else {
+        return false;
+    };
+    let mut have_channel = false;
+    walk(channel, |f| match f.number {
+        1 => {
+            have_channel = f.wire == 0;
+            have_channel
+        }
+        2 | 7 => f.wire == 0,
+        6 => f.wire == 2 && std::str::from_utf8(f.bytes).is_ok(),
+        _ => true,
+    }) && have_channel
+}
+
+fn gemini(decoded: &[u8]) -> bool {
+    let Some(container) = only_bytes_field(decoded, 2) else {
+        return false;
+    };
+    let Some(payload) = only_bytes_field(container, 1) else {
+        return false;
+    };
+    payload.first() == Some(&1) || uuid(payload)
+}
+
+fn uuid(bytes: &[u8]) -> bool {
+    bytes.len() == 36
+        && bytes.iter().enumerate().all(|(i, &b)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        })
 }

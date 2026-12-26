@@ -30,7 +30,7 @@ let pending: CodexAccountServiceRequest[] = [];
 export function canChooseCodexServiceAuthorization(account: CodexAccount): boolean {
   return !isCodexApiKeyAccount(account) && !isCodexAgentIdentityAccount(account)
     && !isCodexWebSessionAccount(account) && !isCodexPendingOAuthAccount(account)
-    && !account.upstream_grok_account_id && !account.id.startsWith('codex_grok_')
+    && !account.id.startsWith('codex_grok_')
     && (!account.api_provider_mode || account.api_provider_mode === 'openai_builtin')
     && !account.api_provider_id && !account.openai_api_key;
 }

@@ -33,11 +33,8 @@ fn scope(account: &CodexAccount) -> Result<String, String> {
     // Local records remain independent even when the same principal is imported
     // twice. A changed principal/workspace/realm gets a new installation, while
     // refreshing an OAuth token, changing a proxy or creating a task does not.
-    let grok = crate::modules::codex_account::is_grok_upstream_provider(account);
-    let api_key = account.is_api_key_auth() && !grok;
-    let realm = if grok {
-        "grok".to_owned()
-    } else if api_key {
+    let api_key = account.is_api_key_auth();
+    let realm = if api_key {
         api_realm(account)
     } else {
         "chatgpt".to_owned()
@@ -53,18 +50,18 @@ fn scope(account: &CodexAccount) -> Result<String, String> {
         1u8,
         &account.id,
         realm,
-        if grok {
-            "grok"
-        } else if api_key {
+        if api_key {
             "api_key"
         } else if account.agent_identity.is_some() {
             "agent_identity"
         } else {
             "oauth"
         },
-        (!grok).then_some(principal),
-        (!grok).then_some(workspace),
-        &account.upstream_grok_account_id,
+        principal,
+        workspace,
+        // Always null. The position is part of every stored scope digest, so
+        // dropping it would hand each account a new installation.
+        (),
         key_digest,
     ))
     .map_err(|_| "Account identity cannot be encoded".to_string())?;

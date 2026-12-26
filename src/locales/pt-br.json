@@ -80,7 +80,6 @@
     "dataQueryBusy": "Os dados estão sendo processados. Tente novamente em instantes.",
     "historyRestoring": "Restaurando o histórico…",
     "apiBudget": {
-      "sharedPool": "Cota compartilhada",
       "keyScope": "Esta chave",
       "upgradeRequired": "Atualize o Cockpit Tools no computador do gateway para ver estatísticas e histórico de solicitações.",
       "gatewayName": "Gateway do Cockpit",
@@ -515,7 +514,6 @@
         "resetDone": "Redefinido",
         "expiresAt": "Expira em: {{time}}",
         "unlimited": "Cota ilimitada",
-        "leftPercent": "{{value}}% restante",
         "weeklyLimitReached": "Limite semanal atingido",
         "cachedRefreshFailed": "Falha na atualização; mostrando os últimos dados bem-sucedidos",
         "lastSuccessfulQuery": "Último sucesso: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} contas · {{scope}}",
       "summaryMetaUnconfigured": "Não configurado · {{scope}}",
       "memberTitle": "Membros da coleção",
-      "memberPlatformLabel": "Plataforma",
-      "memberPlatformAll": "Todas as plataformas",
-      "memberPlatformGrok": "Contas da plataforma Grok",
       "imagePolicy": {
         "label": "Política de imagem",
         "inherit": "Imagem: Automático",
@@ -3632,9 +3627,6 @@
           "message": "Ao ativar, conversas de texto desta conta API Key vinculada ao OAuth passarão pelo gateway local, onde a declaração da ferramenta image_generation é removida antes do encaminhamento para evitar erros como \"Image generation is not enabled\". gpt-image e outros modelos de imagem não são removidos. Continuar?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Conta Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Provedor salvo: {{name}}",
     "modelsTitle": "Modelos compatíveis",
     "modelsEmpty": "Nenhuma lista fixa de modelos foi configurada remotamente. Após salvar, o Codex usará os recursos do serviço."
-  },
-  "grok": {
-    "emptyBillingQuota": "O faturamento do Grok não retornou dados de cota. Tente novamente mais tarde.",
-    "quotaQuery": {
-      "empty": "Sem dados de cota"
-    },
-    "quota": {
-      "weekly": "Uso semanal",
-      "monthly": "Uso mensal",
-      "onDemand": "Uso sob demanda",
-      "balance": "Saldo e créditos",
-      "included": "Uso incluído",
-      "frequent": "Tarefas frequentes",
-      "occasional": "Tarefas ocasionais"
-    }
   },
   "claude": {
     "import": {

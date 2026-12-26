@@ -920,7 +920,6 @@ fn load_account_from_dirs(
         // 绑定 OAuth 时强制关闭本地网关标志，避免误走旧「禁生图 + 本地网关」路径。
         let cleared_bound_oauth_gateway = clear_bound_oauth_local_gateway_flag(&mut account);
         let migrated_deepseek = enforce_deepseek_responses_account(&mut account);
-        let migrated_grok_catalog = upgrade_grok_default_model_catalog(&mut account);
         let migrated_opencode_go = upgrade_opencode_go_model_catalog(&mut account);
         let migrated_websocket = normalize_api_key_websocket_capability(&mut account);
         let cleared_retired_app_server_preflight =
@@ -930,7 +929,6 @@ fn load_account_from_dirs(
         }
         if needs_rotation
             || migrated_deepseek
-            || migrated_grok_catalog
             || migrated_opencode_go
             || migrated_websocket
             || cleared_retired_app_server_preflight
@@ -959,7 +957,6 @@ fn load_account_from_dirs(
     let mut account = parse_codex_account_compat(value.clone(), account_id, summary)?
         .ok_or_else(|| format!("账号详情缺少可识别凭据 ({})", path.display()))?;
     let _ = enforce_deepseek_responses_account(&mut account);
-    let _ = upgrade_grok_default_model_catalog(&mut account);
     let _ = upgrade_opencode_go_model_catalog(&mut account);
     let _ = clear_bound_oauth_local_gateway_flag(&mut account);
     let _ = clear_retired_app_server_preflight_reauth(&mut account);

@@ -67,7 +67,6 @@ async fn native_retry_cooldown_wait(
                         })
             })
             || (plan.oauth_only && !native_is_oauth_authorization_account(&account))
-            || native_xai_base_denied(&collection, key, &plan, &account)
         {
             continue;
         }

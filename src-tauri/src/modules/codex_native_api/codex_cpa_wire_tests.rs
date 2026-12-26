@@ -157,7 +157,7 @@ fn cpa_wire_reasoning_is_compat_and_store_are_independent_gates() {
 fn cpa_wire_compat_keeps_unknown_and_rejects_all_recognized_foreign_shapes() {
     for raw in foreign_samples() {
         assert!(
-            super::super::grok_wire::known_signature_provider(&raw, gpt_signature_valid),
+            super::super::signature_provider::known_signature_provider(&raw, gpt_signature_valid),
             "unrecognized fixture {raw}"
         );
         let mut body =
@@ -261,7 +261,7 @@ fn cpa_wire_input_id_collisions_are_order_independent_and_idempotent() {
 
 #[test]
 fn cpa_wire_input_id_hash_collisions_and_unicode_limit_match_cpa() {
-    let long = "grok-item-".repeat(10);
+    let long = "long-item-".repeat(10);
     let reserved = ids::hashed(&long, 0);
     let mut body =
         json!({"input":[{"id":long},{"id":reserved},{"id":"a".repeat(64)},{"id":"界".repeat(65)}]});

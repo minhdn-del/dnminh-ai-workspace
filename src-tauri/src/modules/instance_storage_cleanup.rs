@@ -171,7 +171,6 @@ fn roots_and_defaults() -> Result<(Vec<PlatformRoot>, Vec<PathBuf>), String> {
     platform!("antigravity-legacy", antigravity_legacy_instance);
     platform!("codex", codex_instance);
     platform!("claude", claude_instance);
-    platform!("grok", grok_instance);
     defaults.push(path_key(
         &modules::claude_instance::get_default_claude_cli_config_dir()?,
     ));
@@ -372,7 +371,6 @@ fn process_references() -> Result<Vec<String>, String> {
             "codex",
             "claude",
             "antigravity",
-            "grok",
         ]
         .iter()
         .any(|item| name.contains(item));

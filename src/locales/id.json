@@ -80,7 +80,6 @@
     "dataQueryBusy": "Data sedang diproses. Coba lagi sebentar lagi.",
     "historyRestoring": "Memulihkan riwayat…",
     "apiBudget": {
-      "sharedPool": "Kuota bersama",
       "keyScope": "Kunci ini",
       "upgradeRequired": "Perbarui Cockpit Tools di komputer gerbang untuk melihat statistik dan riwayat permintaan.",
       "gatewayName": "Gerbang Cockpit",
@@ -522,7 +521,6 @@
         "resetDone": "Direset",
         "expiresAt": "Kedaluwarsa: {{time}}",
         "unlimited": "Kuota tak terbatas",
-        "leftPercent": "Tersisa {{value}}%",
         "weeklyLimitReached": "Batas mingguan tercapai",
         "cachedRefreshFailed": "Pembaruan gagal; menampilkan data terakhir yang berhasil",
         "lastSuccessfulQuery": "Keberhasilan terakhir: {{time}}",
@@ -2669,9 +2667,6 @@
       "summaryMeta": "{{count}} akun · {{scope}}",
       "summaryMetaUnconfigured": "Belum dikonfigurasi · {{scope}}",
       "memberTitle": "Anggota koleksi",
-      "memberPlatformLabel": "Asal platform",
-      "memberPlatformAll": "Semua platform",
-      "memberPlatformGrok": "Akun platform Grok",
       "imagePolicy": {
         "label": "Kebijakan gambar",
         "inherit": "Gambar: Otomatis",
@@ -3632,9 +3627,6 @@
         "cost": "Biaya"
       },
       "costUnavailable": "Harga beberapa model tidak tersedia, sehingga biaya harian lengkap tidak dapat diperkirakan."
-    },
-    "grokAdd": {
-      "tab": "Akun Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Penyedia tersimpan: {{name}}",
     "modelsTitle": "Model yang didukung",
     "modelsEmpty": "Daftar model tetap belum dikonfigurasi dari jarak jauh. Setelah disimpan, Codex dapat memakai kemampuan layanan."
-  },
-  "grok": {
-    "emptyBillingQuota": "Layanan penagihan Grok tidak mengembalikan data kuota. Coba lagi nanti.",
-    "quotaQuery": {
-      "empty": "Data kuota tidak tersedia"
-    },
-    "quota": {
-      "weekly": "Penggunaan mingguan",
-      "monthly": "Pemakaian bulanan",
-      "onDemand": "Penggunaan sesuai permintaan",
-      "balance": "Saldo dan kredit",
-      "included": "Penggunaan termasuk paket",
-      "frequent": "Tugas sering",
-      "occasional": "Tugas sesekali"
-    }
   },
   "claude": {
     "import": {

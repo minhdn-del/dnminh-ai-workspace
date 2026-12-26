@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn pending_file_name_rejects_parent_traversal() {
         assert!(pending_file_path("..").is_err());
-        assert!(pending_file_path("../grok.json").is_err());
-        assert!(pending_file_path("folder/grok.json").is_err());
+        assert!(pending_file_path("../codex.json").is_err());
+        assert!(pending_file_path("folder/codex.json").is_err());
     }
 }

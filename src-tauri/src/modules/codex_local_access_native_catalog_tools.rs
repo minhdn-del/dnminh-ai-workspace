@@ -55,7 +55,7 @@ fn native_apply_catalog_tool_capabilities(
     }
     // A model can be scheduled on any eligible pool member, not merely the
     // first account used to supply display metadata. Plain Chat has no native
-    // tool-search history bridge; Anthropic, SIWC and Grok have client adapters.
+    // tool-search history bridge; Anthropic and SIWC have client adapters.
     if accounts
         .iter()
         .filter(|account| native_model_visible(collection, key, plan, account))
@@ -122,7 +122,6 @@ fn native_route_rejects_client_tool_search(
     }
     if !account.is_api_key_auth()
         || native_is_chatgpt_plan_account(account)
-        || codex_account::is_grok_upstream_provider(account)
         || crate::modules::codex_remote_service::is_known_account(account)
     {
         return false;

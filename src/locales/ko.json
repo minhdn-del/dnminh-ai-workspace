@@ -80,7 +80,6 @@
     "dataQueryBusy": "데이터를 처리 중입니다. 잠시 후 다시 시도하세요。",
     "historyRestoring": "기록 복원 중…",
     "apiBudget": {
-      "sharedPool": "공유 한도",
       "keyScope": "현재 Key",
       "upgradeRequired": "통계와 요청 기록을 보려면 게이트웨이 컴퓨터의 Cockpit Tools를 업데이트하세요.",
       "gatewayName": "Cockpit 게이트웨이",
@@ -515,7 +514,6 @@
         "resetDone": "재설정됨",
         "expiresAt": "만료 시간: {{time}}",
         "unlimited": "무제한 할당량",
-        "leftPercent": "{{value}}% 남음",
         "weeklyLimitReached": "주간 한도 도달",
         "cachedRefreshFailed": "새로고침 실패; 마지막으로 성공한 데이터를 표시합니다",
         "lastSuccessfulQuery": "마지막 성공: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}}개 계정 · {{scope}}",
       "summaryMetaUnconfigured": "미설정 · {{scope}}",
       "memberTitle": "컬렉션 멤버",
-      "memberPlatformLabel": "플랫폼",
-      "memberPlatformAll": "모든 플랫폼",
-      "memberPlatformGrok": "Grok 플랫폼 계정",
       "imagePolicy": {
         "label": "이미지 정책",
         "inherit": "이미지: 자동",
@@ -3632,9 +3627,6 @@
           "message": "켜면 이 OAuth 연결 API Key 계정의 일반 텍스트 대화가 로컬 게이트웨이를 거치며, 전달 전에 image_generation 도구 선언을 제거해 \"Image generation is not enabled\" 같은 오류를 피합니다. gpt-image 등 이미지 모델은 삭제하지 않습니다. 계속할까요?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok 계정"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "저장된 공급자: {{name}}",
     "modelsTitle": "지원 모델",
     "modelsEmpty": "원격에 고정 모델 목록이 설정되지 않았습니다. 저장 후 Codex가 서비스 기능에 따라 사용할 수 있습니다."
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok 결제 서비스에서 할당량 데이터를 반환하지 않았습니다. 나중에 다시 시도하세요.",
-    "quotaQuery": {
-      "empty": "할당량 데이터 없음"
-    },
-    "quota": {
-      "weekly": "주간 사용량",
-      "monthly": "월간 사용량",
-      "onDemand": "종량제 사용량",
-      "balance": "잔액 및 크레딧",
-      "included": "포함 사용량",
-      "frequent": "빈번한 작업",
-      "occasional": "일반 작업"
-    }
   },
   "claude": {
     "import": {

@@ -214,20 +214,18 @@ mod injection_display_tests {
     }
 
     #[test]
-    fn injection_display_excludes_deepseek_gpt_shells_and_grok_accounts() {
+    fn injection_display_excludes_deepseek_gpt_shells_and_other_vendors() {
         let dir = tempfile::tempdir().unwrap();
         let mut deepseek = api_account("deepseek", &["gpt-6.1-sol"]);
         deepseek.api_model_mappings = vec![crate::models::codex::CodexApiModelMapping {
             client_model: "gpt-6.1-sol".into(),
             upstream_model: "deepseek-flash".into(),
         }];
-        let grok = api_account("grok", &["grok-4"]);
-        let mut grok_identity = api_account("grok-identity", &["gpt-6.1-sol"]);
-        grok_identity.upstream_grok_account_id = Some("upstream-grok".into());
-        for account in [&deepseek, &grok, &grok_identity] {
+        let other = api_account("other", &["qwen-max"]);
+        for account in [&deepseek, &other] {
             save(dir.path(), account);
         }
-        let collection = collection(&["deepseek", "grok", "grok-identity"], false);
+        let collection = collection(&["deepseek", "other"], false);
         assert_eq!(count(dir.path(), &collection, "client-key"), Some(0));
     }
 

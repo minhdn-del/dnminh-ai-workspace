@@ -1875,7 +1875,6 @@ http_headers = { "x-cockpit-instance-id" = "default" }
                     model_capabilities: HashMap::new(),
                     vision_routing_model: None,
                 },
-                native_provider: None,
             }],
         });
         collection.api_keys = vec![api_key];
@@ -1939,7 +1938,7 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         );
     }
 
-    /// 只加了 DeepSeek + Grok 等第三方账号时，客户端目录里不能出现 GPT-5.6 Reserve。
+    /// 只加了 DeepSeek 等第三方账号时，客户端目录里不能出现 GPT-5.6 Reserve。
     #[test]
     fn profile_catalog_only_offers_reserve_when_official_gpt_models_are_present() {
         let third_party_only = serde_json::json!({
@@ -1982,27 +1981,25 @@ http_headers = { "x-cockpit-instance-id" = "default" }
             vec!["deepseek-flash".to_string(), "deepseek-v4-pro".to_string()],
         );
         deepseek.api_wire_api = Some("responses".to_string());
-        let mut grok = CodexAccount::new_api_key(
-            "grok-overlay".to_string(),
-            "grok-overlay@example.com".to_string(),
-            String::new(),
+        let mut relay = CodexAccount::new_api_key(
+            "relay-overlay".to_string(),
+            "relay-overlay@example.com".to_string(),
+            "sk-relay-overlay".to_string(),
             CodexApiProviderMode::Custom,
-            None,
-            Some("grok".to_string()),
-            Some("Grok".to_string()),
+            Some("https://relay.example.invalid/v1".to_string()),
+            Some("relay".to_string()),
+            Some("Relay".to_string()),
             vec![
                 "grok-4.6".to_string(),
                 "grok-4.5".to_string(),
                 "grok-4.3".to_string(),
             ],
         );
-        grok.api_wire_api = Some("responses".to_string());
-        grok.upstream_grok_account_id = Some("grok-source".to_string());
-        grok.openai_api_key = None;
+        relay.api_wire_api = Some("responses".to_string());
         crate::modules::codex_account::save_account(&deepseek).expect("save deepseek");
-        crate::modules::codex_account::save_account(&grok).expect("save grok");
+        crate::modules::codex_account::save_account(&relay).expect("save relay");
 
-        let mut collection = test_local_access_collection(vec![deepseek.id.clone(), grok.id.clone()]);
+        let mut collection = test_local_access_collection(vec![deepseek.id.clone(), relay.id.clone()]);
         collection.restrict_free_accounts = false;
         super::save_collection_to_disk(&collection).expect("save collection");
         write_local_access_profile_takeover(&profile_dir, &collection, None, true)
@@ -2042,7 +2039,6 @@ http_headers = { "x-cockpit-instance-id" = "default" }
             vec![
                 "deepseek-flash",
                 "deepseek-v4-pro",
-                "grok-4.7",
                 "grok-4.6",
                 "grok-4.5",
                 "grok-4.3",
@@ -2057,7 +2053,7 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         let mut with_context = overlaid.clone();
         let grok_46 = with_context.iter_mut()
             .find(|model| model.model_id == "grok-4.6")
-            .expect("grok-4.6 remains in the upgraded default catalog");
+            .expect("grok-4.6 remains in the relay catalog");
         grok_46.context_window = Some(1_000_000);
         grok_46.auto_compact_token_limit = Some(900_000);
         let preserved = super::overlay_rendered_pool_models_on_experimental_catalog(

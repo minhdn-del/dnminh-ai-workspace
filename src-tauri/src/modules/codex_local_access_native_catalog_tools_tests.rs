@@ -188,7 +188,7 @@ fn native_catalog_search_respects_key_account_grants_and_model_prefix() {
 }
 
 #[test]
-fn native_catalog_search_keeps_plan_and_grok_adapters_and_ignores_other_models() {
+fn native_catalog_search_keeps_plan_adapter_and_ignores_other_models() {
     let mut collection = collection();
     let mut plan_account = account("plan", "chat_completions");
     plan_account.api_provider_id = Some("cockpit_chatgpt_plan".into());
@@ -204,16 +204,6 @@ fn native_catalog_search_keeps_plan_and_grok_adapters_and_ignores_other_models()
         &plan,
         &[plan_account, unrelated],
     );
-    assert_eq!(model["supports_search_tool"], true);
-    let mut grok = account("grok", "chat_completions");
-    grok.upstream_grok_account_id = Some("synthetic-grok".into());
-    assert_eq!(
-        native_wire_api(&grok).unwrap(),
-        native_contract::WireApi::Responses
-    );
-    collection.account_ids = vec!["grok".into()];
-    let plan = native_model_route_plan(&collection, None, "custom-agent").unwrap();
-    native_apply_catalog_tool_capabilities(&mut model, &collection, None, &plan, &[grok]);
     assert_eq!(model["supports_search_tool"], true);
 }
 

@@ -139,19 +139,18 @@ fn transport_identity_uses_agent_task_key_generation_but_not_timestamp_assertion
         assert_ne!(changed.key(), key);
     }
     inputs.account.agent_identity = None;
-    inputs.account.upstream_grok_account_id = Some("grok-source".into());
     inputs.headers.insert(
         AUTHORIZATION,
-        HeaderValue::from_static("Bearer grok-before"),
+        HeaderValue::from_static("Bearer token-before"),
     );
     let before = inputs.key();
     inputs
         .headers
-        .insert(AUTHORIZATION, HeaderValue::from_static("Bearer grok-after"));
+        .insert(AUTHORIZATION, HeaderValue::from_static("Bearer token-after"));
     assert_ne!(
         inputs.key(),
         before,
-        "Grok token refresh may retain the Codex record's token_generation"
+        "A token refresh may retain the Codex record's token_generation"
     );
 }
 

@@ -60,7 +60,6 @@ pub(super) fn eligible(prepared: &Prepared, body: &Value) -> bool {
 pub(super) fn supports(prepared: &Prepared) -> bool {
     prepared.raw_chat.is_none()
         && !prepared.route.chatgpt_plan
-        && !super::super::grok_errors::applies(&prepared.route)
         && super::super::multi_agent_compat::is_codex_client(
             prepared
                 .source_headers

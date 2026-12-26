@@ -25,7 +25,7 @@ test('rapid account renders retain exactly two native subscriptions and dispatch
   context.mock.timers.tick(250);
   await settlePromises();
   assert.deepEqual(calls, ['usage:a:50']);
-  for (const payload of [{ platformId: 'grok', accountId: 'a' }, { platformId: 'codex', accountId: 'a', reason: 'delete' }]) {
+  for (const payload of [{ platformId: 'claude', accountId: 'a' }, { platformId: 'codex', accountId: 'a', reason: 'delete' }]) {
     listeners.get('accounts')!({ payload }); listeners.get('current')!({ payload });
   }
   hook.unmount(); listeners.get('current')!({ payload: { platformId: 'codex', accountId: 'a' } }); await settlePromises();

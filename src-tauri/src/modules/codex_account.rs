@@ -3,7 +3,6 @@
 // 因此调用方无需改变，启动、切号、刷新、重新授权和导入行为保持一致。
 include!("codex_account_provider.rs");
 include!("codex_account_model_vision.rs");
-include!("codex_account_grok_provider.rs");
 include!("codex_account_check.rs");
 include!("codex_account_model_retirement.rs");
 include!("codex_account_model_catalog.rs");

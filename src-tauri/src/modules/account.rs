@@ -1969,12 +1969,11 @@ pub(crate) fn pick_quota_alert_recommendation(
 }
 
 /// Display name of the platform a quota alert came from. Every platform that can
-/// raise one needs its own arm: the fallback is Antigravity, and a Grok alert
-/// titled "Antigravity IDE" is worse than no title at all.
+/// raise one needs its own arm: the fallback is Antigravity, and a wrong title
+/// is worse than no title at all.
 fn quota_alert_platform_label(platform: &str) -> &'static str {
     match platform {
         "codex" => "Codex",
-        "grok" => "Grok CLI",
         _ => "Antigravity IDE",
     }
 }
@@ -3697,9 +3696,8 @@ mod quota_alert_label_tests {
     #[test]
     fn other_platforms_are_not_labelled_as_antigravity() {
         assert_eq!(quota_alert_platform_label("codex"), "Codex");
-        assert_eq!(quota_alert_platform_label("grok"), "Grok CLI");
         assert_eq!(quota_alert_platform_label("antigravity"), "Antigravity IDE");
         // Only the unknown case may fall back to the default platform.
-        assert_eq!(quota_alert_platform_label("grok-typo"), "Antigravity IDE");
+        assert_eq!(quota_alert_platform_label("codex-typo"), "Antigravity IDE");
     }
 }

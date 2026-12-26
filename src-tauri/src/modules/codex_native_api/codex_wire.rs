@@ -22,7 +22,6 @@ pub(super) fn uses_inline_compaction(route: &Route, compact: bool) -> bool {
         && !route.chatgpt_plan
         && route.wire_api == WireApi::Responses
         && route.compact_endpoint.is_none()
-        && !super::grok_errors::applies(route)
 }
 
 pub(super) fn add_compaction_trigger(body: &mut Value) -> Result<(), ServiceError> {

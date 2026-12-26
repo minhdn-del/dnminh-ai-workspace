@@ -38,7 +38,6 @@ pub(super) async fn recover(
     let Some((status, _)) = fence.observe(
         original,
         frame.bytes.len(),
-        super::super::grok_errors::applies(&prepared.route),
     ) else {
         if status_503_or_overload {
             let reason = if !fence_was_active {

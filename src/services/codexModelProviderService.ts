@@ -593,7 +593,7 @@ export const mergeCodexModelProviderApiKeysFromAccounts = serializedProviderMuta
   for (const [index, account] of accounts.entries()) {
     if (index > 0 && index % 100 === 0) await new Promise<void>(resolve => setTimeout(resolve, 0));
     if ((account.auth_mode ?? '').trim().toLowerCase() !== 'apikey'
-      || account.api_provider_id === 'cockpit_chatgpt_plan' || account.upstream_grok_account_id?.trim()) continue;
+      || account.api_provider_id === 'cockpit_chatgpt_plan') continue;
     const apiKey = sanitizeApiKey(account.openai_api_key ?? '');
     const baseUrl = normalizeBaseUrlForStore(resolveAccountUsageBaseUrl(account));
     const endpoint = normalizeCodexModelProviderBaseUrl(baseUrl);

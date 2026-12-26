@@ -390,24 +390,6 @@ pub(crate) fn is_transient_refresh_transport_error(error: &str) -> bool {
         .is_some_and(|(_, error)| error.starts_with(REFRESH_TRANSPORT_ERROR_PREFIX))
 }
 
-pub(crate) fn is_transient_network_message(error: &str) -> bool {
-    [
-        "error sending request",
-        "error decoding response body",
-        "timed out",
-        "timeout",
-        "connection reset",
-        "connection refused",
-        "connection closed",
-        "broken pipe",
-        "dns error",
-        "超时",
-        "连接重置",
-    ]
-    .iter()
-    .any(|marker| error.contains(marker))
-}
-
 fn build_refreshed_token(
     current_token: &crate::models::TokenData,
     response: TokenResponse,

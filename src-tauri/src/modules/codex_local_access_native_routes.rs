@@ -1,6 +1,3 @@
-#[path = "codex_local_access_native_grok.rs"]
-mod native_grok;
-
 // Native provider selection, credentials and model catalogs. No legacy wire executor.
 
 fn native_is_chatgpt_plan_account(account: &CodexAccount) -> bool {
@@ -61,13 +58,11 @@ fn native_chatgpt_plan_model(
 #[derive(Clone)]
 struct NativeModelRoutePlan {
     model: String,
-    full_model: String,
     account_ids: Vec<String>,
     oauth_only: bool,
     provider: bool,
     automatic: bool,
     gateway: Option<CodexLocalAccessProviderGateway>,
-    xai: bool,
     codex_catalog: NativeRouteCodexCatalog,
 }
 
@@ -119,14 +114,12 @@ fn native_model_route_plan(
 ) -> Result<NativeModelRoutePlan, native_contract::ServiceError> {
     let mut plan = NativeModelRoutePlan {
         model: model.into(),
-        full_model: model.into(),
         account_ids: native_scoped_account_ids(collection, key),
         oauth_only: false,
         provider: false,
         automatic: key
             .is_none_or(|key| key.model_routing.is_none() && key.provider_gateway.is_none()),
         gateway: None,
-        xai: false,
         codex_catalog: NativeRouteCodexCatalog::default(),
     };
     let Some(key) = key else {
@@ -175,26 +168,15 @@ fn native_model_route_plan(
             None
         };
         if let Some((route, model)) = selected {
-            if route.provider_account_id.trim().is_empty()
-                || route
-                    .native_provider
-                    .as_deref()
-                    .is_some_and(|provider| !matches!(provider, "" | "xai"))
-            {
+            if route.provider_account_id.trim().is_empty() {
                 return Err(native_error(
                     400,
                     "invalid_provider_route",
                     "Provider route has no supported account binding",
                 ));
             }
-            plan.xai = route.native_provider.as_deref() == Some("xai");
             if !model.is_empty() {
-                let base = if plan.xai {
-                    native_api::grok_thinking::parse_model(model)?.0
-                } else {
-                    model.to_owned()
-                };
-                plan.model = native_gateway_model(&route.provider_gateway, &base, false)?;
+                plan.model = native_gateway_model(&route.provider_gateway, model, false)?;
             } else {
                 plan.model.clear();
             }
@@ -525,9 +507,13 @@ mod native_provider_routes_tests {
             owner,
             native_account_owner(&account, "https://different.invalid/v1")
         );
-        account.upstream_grok_account_id = Some("source".into());
+        account.openai_api_key = None;
+        account.api_credential_ref = Some("source".into());
+        let referenced = native_account_owner(&account, "https://example.invalid/v1");
+        assert_ne!(owner, referenced);
+        account.api_credential_ref = Some("another-source".into());
         assert_ne!(
-            owner,
+            referenced,
             native_account_owner(&account, "https://example.invalid/v1")
         );
     }
@@ -594,11 +580,7 @@ fn native_plan_account_model(
         // An explicit provider catalog can contain additional models not yet in the account catalog.
         account.is_api_key_auth().then(|| plan.model.clone())
     } else {
-        let model = if codex_account::is_grok_upstream_provider(account) {
-            native_api::grok_thinking::parse_model(&plan.model).ok()?.0
-        } else {
-            plan.model.clone()
-        };
+        let model = plan.model.clone();
         if plan.automatic {
             if !account.is_api_key_auth() {
                 if let Some(upstream) = native_account_mapped_model(account, &model) {
@@ -614,10 +596,7 @@ fn native_plan_account_model(
                         .map(|(_, upstream)| upstream);
                 }
             }
-            if !account.is_api_key_auth()
-                && !codex_account::is_grok_upstream_provider(account)
-                && !plan.codex_catalog.allows_codex_account(&model)
-            {
+            if !account.is_api_key_auth() && !plan.codex_catalog.allows_codex_account(&model) {
                 return None;
             }
             // Native/empty Responses pools accept the existing hidden routable models,
@@ -645,10 +624,7 @@ include!("codex_local_access_native_automatic.rs");
 fn native_wire_api(
     account: &CodexAccount,
 ) -> Result<native_contract::WireApi, native_contract::ServiceError> {
-    if native_is_chatgpt_plan_account(account)
-        || !account.is_api_key_auth()
-        || codex_account::is_grok_upstream_provider(account)
-    {
+    if native_is_chatgpt_plan_account(account) || !account.is_api_key_auth() {
         return Ok(native_contract::WireApi::Responses);
     }
     match account.api_wire_api.as_deref().unwrap_or("responses") {
@@ -681,7 +657,7 @@ fn native_account_owner(account: &CodexAccount, base_url: &str) -> String {
     // replacement has no such identity proof, even when the local record is the
     // same, so it must not reuse the old key's upstream continuation state.
     // Keep only a digest; credentials must never enter the identity database.
-    let credential_scope = if account.is_api_key_auth() && !codex_account::is_grok_upstream_provider(account) {
+    let credential_scope = if account.is_api_key_auth() {
         format!(
             "{:x}",
             Sha256::digest(account.openai_api_key.as_deref().unwrap_or("").as_bytes())
@@ -689,15 +665,12 @@ fn native_account_owner(account: &CodexAccount, base_url: &str) -> String {
     } else {
         String::new()
     };
-    let upstream_scope = if account.api_credential_ref.is_some() {
-        format!(
-            "{}:{}",
-            account.upstream_grok_account_id.as_deref().unwrap_or(""),
-            account.api_credential_ref.as_deref().unwrap_or("")
-        )
-    } else {
-        account.upstream_grok_account_id.as_deref().unwrap_or("").to_string()
-    };
+    // The leading separator is part of every owner ID already on disk.
+    let upstream_scope = account
+        .api_credential_ref
+        .as_deref()
+        .map(|reference| format!(":{reference}"))
+        .unwrap_or_default();
     let agent_scope = account.agent_identity.as_ref().map(|identity| {
         (
             identity.agent_runtime_id.as_str(),
@@ -796,33 +769,7 @@ async fn native_account_credentials(
         runtime.block_on(async move {
             let mut account = account;
             let mut headers = axum::http::HeaderMap::new();
-            let base_url = if codex_account::is_grok_upstream_provider(&account) {
-                let id = account.upstream_grok_account_id.as_deref().unwrap_or("");
-                let current = crate::modules::grok_account::load_account(id)
-                    .ok_or_else(|| "Grok account is unavailable".to_string())?;
-                if current.is_api_key_auth() {
-                    return Err("Grok source must be an OAuth account".to_string());
-                }
-                let current = if force {
-                    crate::modules::grok_account::force_refresh_account(id).await?;
-                    crate::modules::grok_account::load_account(id)
-                        .ok_or_else(|| "Grok account is unavailable".to_string())?
-                } else if current.access_token.is_empty()
-                    || current
-                        .expires_at
-                        .is_some_and(|expiry| expiry <= chrono::Utc::now().timestamp() + 30)
-                {
-                    crate::modules::grok_account::prepare_account_for_injection(id).await?
-                } else {
-                    current
-                };
-                headers = native_grok::credential_headers(
-                    &current.access_token,
-                    &native_grok::cached_client_version(),
-                )?;
-                native_grok::bind_owner(&mut account, &current);
-                codex_account::GROK_CLI_CHAT_PROXY_BASE_URL.to_string()
-            } else if account.is_agent_identity_auth() {
+            let base_url = if account.is_agent_identity_auth() {
                 let expected = if force {
                     account
                         .agent_identity
@@ -947,7 +894,6 @@ fn native_model_visible(
     plan.account_ids.contains(&account.id)
         && native_eligible(account)
         && (!plan.oauth_only || native_is_oauth_authorization_account(account))
-        && !native_xai_base_denied(collection, key, plan, account)
         && native_plan_account_model(plan, account).is_some_and(|upstream| {
             !native_excluded(&collection.excluded_models, &upstream)
                 && !key.is_some_and(|key| native_excluded(&key.excluded_models, &upstream))
@@ -1491,7 +1437,6 @@ async fn native_select_route_once(
                 ))
             })
             && (!plan.oauth_only || native_is_oauth_authorization_account(account))
-            && !native_xai_base_denied(&collection, key, &plan, account)
             && native_operation_model(
                 &collection,
                 &plan,
@@ -1692,7 +1637,7 @@ async fn native_select_route_once(
             } else {
                 automatic_api_service_provider_route_eligible(account, || {
                     native_automatic_upstream_models(&collection, account)
-                }) && !codex_account::is_grok_upstream_provider(account)
+                })
             };
             (std::cmp::Reverse(priority), relay)
         });
@@ -2431,11 +2376,7 @@ async fn native_route_for_prepared_account(
     })?;
     let wire_api = native_wire_api(&account)?;
     let remote_cockpit = crate::modules::codex_remote_service::is_known_account(&account);
-    if wire_api == native_contract::WireApi::Responses
-        && !chatgpt_plan
-        && !remote_cockpit
-        && !headers.contains_key("x-xai-token-auth")
-    {
+    if wire_api == native_contract::WireApi::Responses && !chatgpt_plan && !remote_cockpit {
         crate::modules::codex_api_identity::apply_headers(&installation_profile, &mut headers)
             .map_err(|_| {
                 native_error(
@@ -2461,8 +2402,6 @@ async fn native_route_for_prepared_account(
     } else {
         None
     };
-    let grok_endpoint = codex_account::is_grok_upstream_provider(&account)
-        .then(|| native_grok::official_endpoint(&headers));
     let owner_id = native_account_owner(&account, &base_url);
     let transport_context = NativeTransportContext {
         owner: &owner_id,
@@ -2471,16 +2410,13 @@ async fn native_route_for_prepared_account(
         wire_api,
         http1_only,
         headers: &headers,
-        compact_endpoint: grok_endpoint.as_ref(),
-        websocket_endpoint: grok_endpoint.as_ref(),
+        compact_endpoint: None,
+        websocket_endpoint: None,
     };
-    // Credentials and the principal may change while preparing Grok/Agent
+    // Credentials and the principal may change while preparing Agent
     // Identity. Build the pool key only from this final route snapshot.
     let (client, proxy, proxy_route, transport_identity) =
         native_http_client(host, collection, &account, &transport_context).await?;
-    if headers.contains_key("x-xai-token-auth") {
-        crate::modules::grok_client_version::refresh_in_background(client.clone());
-    }
     Ok(native_contract::Route {
         official_fallback_registration_id: None,
         official_fallback_authorization_revision: None,
@@ -2512,8 +2448,8 @@ async fn native_route_for_prepared_account(
         chatgpt,
         chatgpt_plan,
         wire_api,
-        compact_endpoint: grok_endpoint.clone(),
-        websocket_endpoint: grok_endpoint,
+        compact_endpoint: None,
+        websocket_endpoint: None,
         permit,
         default_service_tier,
     })
@@ -2537,15 +2473,13 @@ fn native_auxiliary_eligible(account: &CodexAccount, operation: Option<&str>) ->
     }
     let ordinary_oauth = !account.is_api_key_auth()
         && !account.is_agent_identity_auth()
-        && !account.is_web_session_auth()
-        && !codex_account::is_grok_upstream_provider(account);
+        && !account.is_web_session_auth();
     match operation {
         None => true,
         Some("responses.websocket") => true,
         Some("audio.transcriptions") => ordinary_oauth || account.is_api_key_auth(),
         Some("audio.translations" | "audio.speech") => account.is_api_key_auth(),
-        Some("search") => ordinary_oauth
-            || (account.is_api_key_auth() && !codex_account::is_grok_upstream_provider(account)),
+        Some("search") => ordinary_oauth || account.is_api_key_auth(),
         Some("realtime") => ordinary_oauth,
         Some(_) => false,
     }

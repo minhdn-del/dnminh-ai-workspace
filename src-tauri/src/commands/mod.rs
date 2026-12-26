@@ -24,8 +24,6 @@ mod codex_instance_model_catalog;
 mod codex_instance_routing;
 mod codex_instance_start_runtime;
 pub mod data_transfer;
-pub mod grok;
-pub mod grok_instance;
 pub mod group;
 pub mod import;
 pub mod instance;

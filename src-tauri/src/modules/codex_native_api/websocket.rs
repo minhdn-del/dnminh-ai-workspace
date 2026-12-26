@@ -271,9 +271,7 @@ async fn run(
                     for (mut event, _text) in std::mem::take(&mut reused_handshake) {
                         if !upstream_http { prepared.multi_agent_context.restore(&mut event); }
                         let text = event.to_string();
-                        if let Some(context) = prepared.grok_context.as_mut().filter(|_| !upstream_http) {
-                            events.extend(super::grok_wire::restore_event(context, event)?.into_iter().map(|event| { let text = event.to_string(); (event, text) }));
-                        } else { events.push((event, text)); }
+                        events.push((event, text));
                     }
                     for (mut event, _text) in events {
                         tracker.first_response_event(&event);
@@ -778,11 +776,6 @@ async fn run(
                                         let control = tokio::time::timeout(state.options.request_timeout,
                                             mapping::prepare_control(&state, &caller, &headers, &parent, body.clone())).await
                                             .map_err(|_| ServiceError::new(504, "request_policy_timeout", "Steering validation timed out"))??;
-                                        // xAI's Responses socket serializes create turns and does
-                                        // not implement the OpenAI steering control contract.
-                                        if super::grok_errors::applies(&control.route) {
-                                            return Err(ServiceError::new(400, "steering_not_supported", "The selected xAI upstream does not support response.steer"));
-                                        }
                                         state.host.check_quota_before_send(&control.route.account_id)?;
                                         let wire_text = control.body.to_string();
                                         tracker.payload("upstream_request", "websocket", &control.headers, &wire_text);
@@ -809,13 +802,6 @@ async fn run(
                                     if !active || target.is_none() || target != response_id.as_deref() {
                                         let error = ServiceError::new(409, "unknown_interrupt_response", "Interrupt must refer to this connection's active response");
                                         timed_client_until(&state, active.then_some(turn_deadline).and_then(Deadline::instant), client_sink.send(Message::Text(error_event(&error).to_string().into()))).await?;
-                                        continue;
-                                    }
-                                    if !upstream_http && super::grok_errors::applies(&prepared.route) {
-                                        let error = ServiceError::new(400, "interrupt_not_supported", "The selected xAI upstream does not support response.interrupt");
-                                        let mut event = error_event(&error);
-                                        if let Some(id) = body.get("event_id") { event["event_id"] = id.clone(); }
-                                        timed_client_until(&state, turn_deadline.instant(), client_sink.send(Message::Text(event.to_string().into()))).await?;
                                         continue;
                                     }
                                     if upstream_http {
@@ -1079,9 +1065,6 @@ async fn run(
                             reused_received_any_event = true;
                             tracker.network_recovery.recovered();
                             let mut event: Value = serde_json::from_str(text.as_str()).map_err(|_| ServiceError::new(502, "invalid_upstream_event", "Upstream returned invalid JSON"))?;
-                            if super::grok_errors::applies(&prepared.route) {
-                                super::grok_errors::normalize_event(&mut event);
-                            }
                             if prepared.route.chatgpt_plan {
                                 super::official_fallback::normalize_sharing_quota_error(&mut event);
                             }
@@ -1140,7 +1123,7 @@ async fn run(
                             if super::overload::event(&event) { tracker.observe_overload(); }
                             if !probe_reused { tracker.overload.recovered(); }
                             if probe_reused {
-                                if !upstream_http && first_event_rejection(&UpstreamMessage::Text(text.clone()), false).is_some_and(|(error, _)| error.status == 400) {
+                                if !upstream_http && first_event_rejection(&UpstreamMessage::Text(text.clone())).is_some_and(|(error, _)| error.status == 400) {
                                     let mut wire_headers = prepared.headers.clone();
                                     let mut body = prepared
                                         .execution
@@ -1183,9 +1166,9 @@ async fn run(
                                         continue;
                                     }
                                 }
-                                if let Some((error, wait)) = super::grok_errors::applies(&prepared.route).then(|| super::grok_errors::rejection(&event)).flatten().or_else(|| super::bootstrap::rejection(&event))
+                                if let Some((error, wait)) = super::bootstrap::rejection(&event)
                                     .or_else(|| continuation::rejection(&event).then(|| (400, event.clone())))
-                                    .and_then(|_| first_event_rejection(&UpstreamMessage::Text(text.clone()), super::grok_errors::applies(&prepared.route))) {
+                                    .and_then(|_| first_event_rejection(&UpstreamMessage::Text(text.clone()))) {
                                     tracker.attempt_error(&error);
                                     // HTTP bridge opening already shares the HTTP retry engine;
                                     // its published-metadata continuation must share its actual
@@ -1260,9 +1243,7 @@ async fn run(
                             for (mut event, _text) in std::mem::take(&mut reused_handshake).into_iter().chain(std::iter::once((event, text.to_string()))) {
                                 if !upstream_http { prepared.multi_agent_context.restore(&mut event); }
                         let text = event.to_string();
-                        if let Some(context) = prepared.grok_context.as_mut().filter(|_| !upstream_http) {
-                                    events.extend(super::grok_wire::restore_event(context, event)?.into_iter().map(|event| { let text = event.to_string(); (event, text) }));
-                                } else { events.push((event, text)); }
+                        events.push((event, text));
                             }
                             for (mut event, mut text) in events {
                                 let mut downstream = None;
@@ -1514,7 +1495,6 @@ fn websocket_connection_header_changes(previous: &HeaderMap, next: &HeaderMap) -
         "session_id",
         "thread-id",
         "thread_id",
-        "x-grok-conv-id",
         "x-codex-installation-id",
         "installation-id",
         "user-agent",
@@ -1820,7 +1800,7 @@ async fn open_response(
                 }) {
                     if let UpstreamMessage::Text(text) = last {
                         if let Ok(event) = serde_json::from_str::<Value>(text) {
-                            let status = first_event_rejection(last, false).map(|(error, _)| error.status).unwrap_or(0);
+                            let status = first_event_rejection(last).map(|(error, _)| error.status).unwrap_or(0);
                             if tracker.field_compat.rejected_for(&prepared, &wire_body, status, &event) {
                                 tracker.field_compat.commit_reasoning(prepared);
                                 tracker.attempt_result(400, false, Some(tracker.field_compat.reason()));
@@ -1865,8 +1845,6 @@ async fn open_response(
                             .is_some_and(|mut event| {
                                 super::upstream_errors::normalize_response_error(&mut event);
                                 super::bootstrap::rejection(&event).is_some()
-                                    || (super::grok_errors::applies(&prepared.route)
-                                        && super::grok_errors::rejection(&event).is_some())
                             }),
                         _ => false,
                     });
@@ -1881,7 +1859,7 @@ async fn open_response(
                 }
                 if let Some((error, wait)) = retryable
                     .then(|| {
-                        first_event_rejection(last, super::grok_errors::applies(&prepared.route))
+                        first_event_rejection(last)
                     })
                     .flatten()
                 {
@@ -2306,15 +2284,11 @@ fn lost_transport(error: ServiceError) -> transport_bridge::Transport {
 
 fn first_event_rejection(
     message: &UpstreamMessage,
-    grok: bool,
 ) -> Option<(ServiceError, Option<std::time::Duration>)> {
     let UpstreamMessage::Text(text) = message else {
         return None;
     };
     let mut event: Value = serde_json::from_str(text.as_str()).ok()?;
-    if grok {
-        super::grok_errors::normalize_event(&mut event);
-    }
     super::official_fallback::normalize_sharing_quota_error(&mut event);
     super::upstream_errors::normalize_response_error(&mut event);
     if !matches!(
@@ -2382,26 +2356,13 @@ async fn prepare_ws_body(
         body["stream"] = Value::Bool(true);
     }
     super::multi_agent_transport::sanitize_reasoning(prepared, &mut body);
-    if super::grok_errors::applies(&prepared.route) {
-        super::multi_agent_transport::prepare(prepared, &mut body)?;
-    }
-    prepared.grok_context = if super::grok_errors::applies(&prepared.route) {
-        let (wire_body, context) = super::grok_wire::prepare(body)?;
-        body = wire_body;
-        prepared.binding.retain_transmitted_input_blobs(&body);
-        Some(context)
-    } else {
-        None
-    };
     super::codex_wire::normalize_websocket(
         headers,
         &mut body,
-        prepared.route.chatgpt && !prepared.route.headers.contains_key("x-xai-token-auth"),
+        prepared.route.chatgpt,
     )?;
-    if !super::grok_errors::applies(&prepared.route) {
-        super::multi_agent_transport::prepare(prepared, &mut body)?;
-    }
-    let codex_backend = prepared.route.chatgpt && !super::grok_errors::applies(&prepared.route);
+    super::multi_agent_transport::prepare(prepared, &mut body)?;
+    let codex_backend = prepared.route.chatgpt;
     if codex_backend { super::codex_cpa_wire::sanitize_input_ids(&mut body); }
     super::codex_wire::finalize_routing_hint(headers, &body, codex_backend, &prepared.route.headers)?;
     prepared.multi_agent_context.capture_final(&body);
@@ -2422,7 +2383,7 @@ fn codex_routing_hint<'a>(
     headers: &'a HeaderMap,
     route: &super::contract::Route,
 ) -> Option<&'a HeaderValue> {
-    if route.chatgpt && !super::grok_errors::applies(route) {
+    if route.chatgpt {
         headers.get(super::codex_wire::ROUTING_HINT)
     } else {
         None

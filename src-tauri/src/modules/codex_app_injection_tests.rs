@@ -8,7 +8,7 @@ use super::{
     refresh_request_token_from_cdp_response, remote_debugging_port_from_command_line,
     sanitize_cdp_headers, selected_model_from_cdp_response, should_capture_cdp_response_body,
     supports_bind_account, AuthPageSnapshot, CdpTarget,
-    DeepSeekBalanceSnapshot, InjectionBadgeKind, InjectionBalanceLine, InjectionGrokQuotaLine,
+    DeepSeekBalanceSnapshot, InjectionBadgeKind, InjectionBalanceLine,
     QuotaPlanSummary, QuotaResponse, AUTH_DIAGNOSTIC_SCRIPT,
 };
 use crate::models::codex::{CodexAccount, CodexApiProviderMode, CodexTokens};
@@ -20,7 +20,6 @@ use serde_json::json;
 fn api_service_script(
     quota: &QuotaResponse,
     balance: &[InjectionBalanceLine],
-    grok: &[InjectionGrokQuotaLine],
     kind: InjectionBadgeKind,
     fallback: Option<&str>,
 ) -> String {
@@ -31,7 +30,6 @@ fn api_service_script(
         false,
         None,
         balance,
-        grok,
         kind,
         fallback,
         &json!({}),
@@ -300,7 +298,6 @@ fn custom_script_renders_weekly_and_optional_five_hour_fields() {
             }],
         },
         &[],
-        &[],
         InjectionBadgeKind::CodexQuota,
         None,
     );
@@ -357,7 +354,6 @@ fn api_service_details_keep_actions_errors_and_scroll_inside_viewport() {
     let script = api_service_script(
         &QuotaResponse::empty_pool(),
         &[],
-        &[],
         InjectionBadgeKind::CodexQuota,
         None,
     );
@@ -400,7 +396,6 @@ fn api_service_injection_embeds_usage_records_and_refresh_error() {
         "zh-cn",
         false,
         None,
-        &[],
         &[],
         InjectionBadgeKind::CodexQuota,
         None,
@@ -457,32 +452,6 @@ fn native_usage_selection_keeps_explicit_unknown_and_rejects_invalid_values() {
 }
 
 #[test]
-fn api_service_injection_renders_grok_build_quota_rows() {
-    let script = api_service_script(
-        &QuotaResponse {
-            account_count: Some(3),
-            ..QuotaResponse::default()
-        },
-        &[],
-        &[InjectionGrokQuotaLine {
-            product: "GrokBuild".to_string(),
-            count: 2,
-            remaining_percent: 75,
-        }],
-        InjectionBadgeKind::CodexQuota,
-        None,
-    );
-
-    assert!(script.contains(
-        "const grokLines = [{\"product\":\"GrokBuild\",\"count\":2,\"remainingPercent\":75}]"
-    ));
-    assert!(script.contains("if (kind === 'grok')"));
-    assert!(script.contains("grokLines.map(line =>"));
-    assert!(script.contains("quotaContent(root,input)"));
-    assert!(!script.contains("planTable + grokRows + balanceRows"));
-}
-
-#[test]
 fn api_service_injection_shows_balance_line_in_details() {
     let script = api_service_script(
         &QuotaResponse {
@@ -494,7 +463,6 @@ fn api_service_injection_shows_balance_line_in_details() {
             total_balance: 62.36,
             account_count: 2,
         }],
-        &[],
         InjectionBadgeKind::CodexQuota,
         None,
     );
@@ -519,35 +487,11 @@ fn api_service_injection_shows_balance_line_in_details() {
 
 #[test]
 fn api_service_injection_badge_follows_selected_model() {
-    let grok = [InjectionGrokQuotaLine {
-        product: "GrokBuild".to_string(),
-        count: 1,
-        remaining_percent: 94,
-    }];
     let balance = [InjectionBalanceLine {
         currency: Some("CNY".to_string()),
         total_balance: 13.47,
         account_count: 1,
     }];
-    let grok_script = api_service_script(
-        &QuotaResponse::empty_pool(),
-        &balance,
-        &grok,
-        InjectionBadgeKind::GrokQuota,
-        Some("grok-4.6"),
-    );
-    assert!(grok_script.contains("const hostBadgeKind = \"grok\""));
-    assert!(grok_script.contains("const fallbackModel = \"grok-4.6\""));
-    assert!(grok_script.contains("const grokBadgePercent = 94"));
-    assert!(grok_script.contains("if (badgeKind === 'deepseek')"));
-    assert!(grok_script.contains("} else if (badgeKind === 'grok')"));
-    assert!(grok_script.contains("readVisibleModel"));
-    assert!(grok_script.contains("classifyModel"));
-    // Grok 状态文字只写产品短名（Build），不带 Grok 前缀。
-    assert!(grok_script.contains("const shortProductLabel = value =>"));
-    assert!(grok_script.contains("text.replace(/^grok[\\s_\\-]*/i, '')"));
-    assert!(grok_script.contains("shortProductLabel(grokBadgeProduct) + ' ' + grokPercent"));
-
     let gpt_script = api_service_script(
         &QuotaResponse {
             weekly_remaining_percent: Some(61),
@@ -556,12 +500,14 @@ fn api_service_injection_badge_follows_selected_model() {
             ..QuotaResponse::default()
         },
         &balance,
-        &grok,
         InjectionBadgeKind::CodexQuota,
         Some("gpt-5.4"),
     );
     assert!(gpt_script.contains("const hostBadgeKind = \"codex\""));
     assert!(gpt_script.contains("const fallbackModel = \"gpt-5.4\""));
+    assert!(gpt_script.contains("if (badgeKind === 'deepseek')"));
+    assert!(gpt_script.contains("readVisibleModel"));
+    assert!(gpt_script.contains("classifyModel"));
     // GPT 底部显示两个额度与当前会话指标；账号数只提供给详情统计。
     let summary = gpt_script
         .split("const fields = [];")
@@ -579,13 +525,11 @@ fn api_service_injection_badge_follows_selected_model() {
         gpt_script.contains("metricField('weekly', weeklyLabel, Math.round(weeklyPercent) + '%'")
     );
     assert!(gpt_script.contains("quotaContent(root,input)"));
-    assert!(!gpt_script.contains("planTable + grokRows + balanceRows"));
     assert!(!gpt_script.contains("quotaRows"));
 
     let deepseek_script = api_service_script(
         &QuotaResponse::default(),
         &balance,
-        &grok,
         InjectionBadgeKind::DeepSeekBalance,
         Some("deepseek-v4-pro"),
     );
@@ -597,18 +541,12 @@ fn api_service_injection_badge_follows_selected_model() {
     assert!(deepseek_script.contains("formatMoney(line.totalBalance, line.currency)"));
     assert!(deepseek_script.contains("if (kind === 'deepseek')"));
     assert!(deepseek_script.contains("resource-table"));
-
-    // Grok 账号数据区域只列其自身额度，不混入 GPT 套餐或余额。
-    assert!(grok_script.contains("const quotaOverviewLabel = \"额度概览\""));
-    assert!(grok_script.contains("const grokEmptyLabel = \"暂无可用配额数据\""));
-    assert!(grok_script.contains("if (kind === 'grok')"));
 }
 
 #[test]
 fn api_service_injection_missing_label_is_translated_once() {
     let script = api_service_script(
         &QuotaResponse::default(),
-        &[],
         &[],
         InjectionBadgeKind::CodexQuota,
         None,
@@ -631,9 +569,8 @@ fn api_service_injection_ignores_picker_placeholder_text() {
     let script = api_service_script(
         &QuotaResponse::default(),
         &[],
-        &[],
-        InjectionBadgeKind::GrokQuota,
-        Some("grok-4.6"),
+        InjectionBadgeKind::DeepSeekBalance,
+        Some("deepseek-v4-pro"),
     );
     // 读不到模型名（选择器占位文案、界面未渲染完）时保持宿主给的徽章类型，
     // 不再回落成「其它模型 → GPT 周/5h 额度」。
@@ -660,8 +597,8 @@ fn injection_badge_kind_maps_model_slug() {
         InjectionBadgeKind::DeepSeekBalance
     );
     assert_eq!(
-        injection_badge_kind_for_model(Some("grok-4.6")),
-        InjectionBadgeKind::GrokQuota
+        injection_badge_kind_for_model(Some("qwen-max")),
+        InjectionBadgeKind::CodexQuota
     );
     assert_eq!(
         injection_badge_kind_for_model(Some("gpt-5.4")),
@@ -677,10 +614,10 @@ fn injection_badge_kind_maps_model_slug() {
     );
     assert_eq!(
         selected_model_from_cdp_response(&json!({
-            "result": { "result": { "value": { "selectedModel": "grok-4.6" } } }
+            "result": { "result": { "value": { "selectedModel": "gpt-5.4" } } }
         }))
         .as_deref(),
-        Some("grok-4.6")
+        Some("gpt-5.4")
     );
 }
 
@@ -694,7 +631,6 @@ fn five_hour_only_quota_is_not_relabelled_as_weekly() {
             ..QuotaResponse::default()
         },
         &[],
-        &[],
         InjectionBadgeKind::CodexQuota,
         None,
     );
@@ -707,7 +643,7 @@ fn empty_pool_quota_displays_unknown_windows_and_keeps_account_detail_counts() {
     let quota = QuotaResponse::empty_pool();
     assert_eq!(quota.account_count, Some(0));
 
-    let script = api_service_script(&quota, &[], &[], InjectionBadgeKind::CodexQuota, None);
+    let script = api_service_script(&quota, &[], InjectionBadgeKind::CodexQuota, None);
     assert!(script.contains("const accountCount = 0"));
     assert!(script.contains("const fiveHourPercent = null"));
     assert!(script.contains("const weeklyPercent = null"));
@@ -740,7 +676,7 @@ fn empty_pool_response_clears_zero_placeholders_and_preserves_real_exhaustion() 
         "accountCount": 1, "fiveHourRemainingPercent": 0, "weeklyRemainingPercent": 0,
     })).unwrap();
     let script = api_service_script(
-        &exhausted.normalize_empty_pool(), &[], &[], InjectionBadgeKind::CodexQuota, None,
+        &exhausted.normalize_empty_pool(), &[], InjectionBadgeKind::CodexQuota, None,
     );
     assert!(script.contains("const fiveHourPercent = 0"));
     assert!(script.contains("const weeklyPercent = 0"));
@@ -757,7 +693,7 @@ fn quota_capacity_fields_remain_optional_but_do_not_drive_display_colors() {
         "fiveHourRemainingPercent": 295, "accountCount": 4, "plans": [],
     }))
     .unwrap();
-    let legacy_script = api_service_script(&legacy, &[], &[], InjectionBadgeKind::CodexQuota, None);
+    let legacy_script = api_service_script(&legacy, &[], InjectionBadgeKind::CodexQuota, None);
     assert!(legacy_script.contains("const fiveHourPercent = 295"));
     assert!(!legacy_script.contains("quotaRatio"));
     let current: QuotaResponse = serde_json::from_value(json!({
@@ -767,7 +703,7 @@ fn quota_capacity_fields_remain_optional_but_do_not_drive_display_colors() {
     }))
     .unwrap();
     let current_script =
-        api_service_script(&current, &[], &[], InjectionBadgeKind::CodexQuota, None);
+        api_service_script(&current, &[], InjectionBadgeKind::CodexQuota, None);
     assert!(current_script.contains("const fiveHourPercent = 295"));
     assert!(current_script.contains("const weeklyPercent = 240"));
     assert!(!current_script.contains("quotaRatio"));

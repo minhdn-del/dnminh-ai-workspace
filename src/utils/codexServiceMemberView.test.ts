@@ -29,9 +29,8 @@ function model(accounts: CodexAccount[], memberIds: string[], accountHealth: Cod
 }
 
 test('member display names use the account name or email', () => {
-  const grok = { ...source, auth_mode: 'apikey', upstream_grok_account_id: 'grok-source',
-    api_base_url: 'https://cli-chat-proxy.grok.com/v1' };
-  assert.equal(getCodexServiceMemberName(grok, 'Unknown'), source.email);
+  const relay = { ...source, auth_mode: 'apikey', api_base_url: 'https://relay.example.invalid/v1' };
+  assert.equal(getCodexServiceMemberName(relay, 'Unknown'), source.email);
   const provider = { ...source, auth_mode: 'apikey', api_provider_name: 'DeepSeek', email: 'api-key-a1b2c3d4' };
   assert.equal(getCodexServiceMemberName({ ...provider, account_name: 'Research' }, 'Unknown'), 'Research');
   assert.equal(getCodexServiceMemberName(provider, 'Unknown'), 'Unknown');

@@ -69,10 +69,6 @@
     const tenths = BigInt(cached) * 1000n / BigInt(input);
     return String(tenths / 10n) + '.' + String(tenths % 10n) + '%';
   };
-  const shortProductLabel = value => {
-    const text = String(value || '').trim();
-    return text.replace(/^grok[\s_\-]*/i, '') || text || 'Grok';
-  };
   const formatMoney = (value, currency) => {
     if (!Number.isFinite(value)) return missingLabel;
     const symbols = { CNY: '¥', RMB: '¥', USD: '$', EUR: '€' };
@@ -83,7 +79,6 @@
     const slug = String(value || '').trim().toLowerCase();
     if (!slug) return null;
     if (slug.includes('deepseek')) return 'deepseek';
-    if (slug.includes('grok')) return 'grok';
     if (slug.includes('gpt') || slug.includes('codex') || slug.includes('openai') || /^[0-9]/.test(slug)) return 'codex';
     return null;
   };
@@ -317,11 +312,6 @@
       const text = balanceLabel + ' ' + (line ? formatMoney(line.totalBalance, line.currency) : missingLabel);
       fields.push(metricField('deepseek', balanceLabel, line ? formatMoney(line.totalBalance, line.currency) : missingLabel, text,
         { unknown: !line }));
-    } else if (badgeKind === 'grok') {
-      const grokPercent = formatPercent(grokBadgePercent);
-      const text = shortProductLabel(grokBadgeProduct) + ' ' + grokPercent;
-      fields.push(metricField('grok', shortProductLabel(grokBadgeProduct), grokPercent, quotaOverviewLabel + ' ' + text,
-        { tone: quotaTone(grokBadgePercent,'grok'), unknown: !Number.isFinite(grokBadgePercent) }));
     } else {
       if (Number.isFinite(fiveHourPercent)) {
         fields.push(metricField('five-hour', fiveHourLabel, Math.round(fiveHourPercent) + '%', usageLabels.aggregateHint,

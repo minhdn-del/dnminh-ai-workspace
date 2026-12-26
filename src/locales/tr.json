@@ -80,7 +80,6 @@
     "dataQueryBusy": "Veriler işleniyor. Lütfen biraz sonra tekrar deneyin.",
     "historyRestoring": "Geçmiş geri yükleniyor…",
     "apiBudget": {
-      "sharedPool": "Ortak kota",
       "keyScope": "Bu anahtar",
       "upgradeRequired": "İstatistikleri ve istek geçmişini görmek için ağ geçidi bilgisayarındaki Cockpit Tools uygulamasını güncelleyin.",
       "gatewayName": "Cockpit Ağ Geçidi",
@@ -510,7 +509,6 @@
         "resetDone": "Sıfırlandı",
         "expiresAt": "Bitiş: {{time}}",
         "unlimited": "Sınırsız kota",
-        "leftPercent": "%{{value}} kaldı",
         "weeklyLimitReached": "Haftalık sınır doldu",
         "cachedRefreshFailed": "Yenileme başarısız; son başarılı veriler gösteriliyor",
         "lastSuccessfulQuery": "Son başarılı: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} hesap · {{scope}}",
       "summaryMetaUnconfigured": "Yapılandırılmadı · {{scope}}",
       "memberTitle": "Koleksiyon üyeleri",
-      "memberPlatformLabel": "Platform seçimi",
-      "memberPlatformAll": "Tüm platformlar",
-      "memberPlatformGrok": "Grok platformu hesapları",
       "imagePolicy": {
         "label": "Görsel politikası",
         "inherit": "Görsel: Otomatik",
@@ -3632,9 +3627,6 @@
           "message": "Açılınca bu OAuth bağlı API Key hesabının normal metin sohbetleri yerel ağ geçidinden geçer; iletmeden önce image_generation araç bildirimi kaldırılarak \"Image generation is not enabled\" gibi hatalar önlenir. gpt-image ve diğer görsel modeller silinmez. Devam edilsin mi?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok Hesabı"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Kaydedilen sağlayıcı: {{name}}",
     "modelsTitle": "Desteklenen modeller",
     "modelsEmpty": "Uzakta sabit model listesi yapılandırılmamış. Kaydettikten sonra Codex servis yeteneklerini kullanabilir."
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok faturalandırma hizmeti kota verisi döndürmedi. Daha sonra tekrar deneyin.",
-    "quotaQuery": {
-      "empty": "Kota verisi yok"
-    },
-    "quota": {
-      "weekly": "Haftalık kullanım",
-      "monthly": "Aylık kullanım",
-      "onDemand": "İsteğe bağlı kullanım",
-      "balance": "Bakiye ve krediler",
-      "included": "Dahil kullanım",
-      "frequent": "Sık görevler",
-      "occasional": "Ara sıra görevler"
-    }
   },
   "claude": {
     "import": {

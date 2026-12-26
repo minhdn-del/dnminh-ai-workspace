@@ -212,9 +212,6 @@ pub struct CodexAccount {
     pub api_provider_name: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub api_model_catalog: Vec<String>,
-    /// Last applied Grok default catalog revision; prevents restoring user-deleted models.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grok_model_catalog_version: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opencode_go_model_catalog_version: Option<u32>,
     /// 供应商目录里按模型覆盖的 `context_window`。未填写时走官方值或全局兜底。
@@ -262,12 +259,6 @@ pub struct CodexAccount {
     /// 外部供应商适配器类型（旧数据可能仍有值）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_credential_kind: Option<String>,
-    /// 上游凭据来自 Grok 平台账号（OAuth）的供应商账号。
-    ///
-    /// 该账号自身不带上游 API Key：本地网关会把绑定的 Grok 平台账号的 OAuth
-    /// 访问令牌写成 xai auth 文件交给 sidecar，由 Grok(xAI) 执行器完成上游请求。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub upstream_grok_account_id: Option<String>,
     /// Historical API-service grouping only. Never an authorization or routing alias.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_service_source_account_id: Option<String>,
@@ -684,7 +675,6 @@ impl CodexAccount {
             api_provider_id: None,
             api_provider_name: None,
             api_model_catalog: Vec::new(),
-            grok_model_catalog_version: None,
             opencode_go_model_catalog_version: None,
             api_model_context_windows: HashMap::new(),
             api_model_mappings: Vec::new(),
@@ -703,7 +693,6 @@ impl CodexAccount {
             bound_oauth_use_local_gateway: false,
             api_credential_ref: None,
             api_credential_kind: None,
-            upstream_grok_account_id: None,
             api_service_source_account_id: None,
             official_registration_id: None,
             user_id: None,

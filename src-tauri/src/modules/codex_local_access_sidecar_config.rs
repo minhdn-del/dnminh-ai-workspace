@@ -388,23 +388,6 @@ fn sidecar_auth_backup_path(path: &Path) -> Result<PathBuf, String> {
     Ok(parent.join(backup_name))
 }
 
-fn remove_sidecar_auth_file_and_backup(path: &Path) -> Result<(), String> {
-    for candidate in [path.to_path_buf(), sidecar_auth_backup_path(path)?] {
-        match std::fs::remove_file(&candidate) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => {
-                return Err(format!(
-                    "清理 sidecar 认证文件失败: path={}, error={}",
-                    candidate.display(),
-                    error
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
 fn remove_stale_sidecar_auth_files(
     auths_dir: &Path,
     expected_file_names: &HashSet<String>,
@@ -496,10 +479,6 @@ fn sidecar_codex_api_key_auth_id(account: &CodexAccount) -> Option<String> {
 }
 
 fn sidecar_auth_id_for_account(account: &CodexAccount) -> Option<String> {
-    if codex_account::is_grok_upstream_provider(account) {
-        // Grok 供应商账号在 sidecar 里是 xai OAuth 账号，认证文件即账号 ID 对应文件。
-        return Some(codex_account::grok_sidecar_auth_file_name(&account.id));
-    }
     if account.is_api_key_auth() {
         return sidecar_codex_api_key_auth_id(account);
     }
@@ -916,8 +895,8 @@ fn effective_sidecar_account_ids_with_internal(
 /// `image_generation_account_ids` 只承接生图 / 图片编辑请求（见 sidecar 的
 /// `filterAuthsForAPIKeyScope`：图片请求才切换到生图账号池），对话请求永远只走
 /// `account_ids` 与各 API Key 自己的账号范围。因此判断「账号池能否承接官方 GPT /
-/// Codex 对话模型」时必须排除仅用于生图转发的 OAuth 账号，否则只加了 DeepSeek /
-/// Grok 的账号池会因为「绑定 OAuth 生图账号」而错误地展示整套官方 GPT 模型。
+/// Codex 对话模型」时必须排除仅用于生图转发的 OAuth 账号，否则只加了 DeepSeek
+/// 的账号池会因为「绑定 OAuth 生图账号」而错误地展示整套官方 GPT 模型。
 ///
 /// 同一账号既在对话池、又在生图池时，仍按对话账号参与判断。
 fn conversation_sidecar_account_ids(collection: &CodexLocalAccessCollection) -> Vec<String> {
@@ -1655,26 +1634,6 @@ fn sidecar_account_manifest_value_with_proxy(
     value
 }
 
-/// Grok 供应商账号在 sidecar 里的账号条目。
-///
-/// 该账号的上游是 Grok(xAI) provider，因此显式声明 `provider` 与 `modelIds`，
-/// 让 sidecar 只把绑定的 Grok 模型注册到这个账号上。
-fn grok_sidecar_account_manifest_value(account: &CodexAccount, auth_id: &str) -> Value {
-    let mut models = account.api_model_catalog.clone();
-    models.retain(|model| !model.trim().is_empty());
-    json!({
-        "id": account.id.clone(),
-        "continuityOwnerId": continuity_account_owner(account.clone()).ok(),
-        "continuityEligible": false,
-        "email": account.email.clone(),
-        "authId": auth_id,
-        "authKind": "oauth",
-        "provider": codex_account::GROK_PROVIDER_ID,
-        "modelIds": models,
-        "planType": account.plan_type.as_deref(),
-    })
-}
-
 /// Hosts that must not be treated as a real upstream for the local API sidecar.
 fn is_loopback_http_host(host: &str) -> bool {
     matches!(
@@ -2129,44 +2088,6 @@ fn sidecar_local_account_usable_for_start(account: &CodexAccount) -> bool {
                 || (!account.requires_reauth && codex_account::account_has_refresh_token(account))))
 }
 
-// Serialize Grok auth reads/writes with revocation. A refresh that started before deletion must
-// finish before cleanup, and a later refresh must observe the missing source credential.
-static GROK_SIDECAR_AUTH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-/// Returns whether the source credential is usable. Missing/broken members are isolated, while
-/// failures to remove or write a credential remain errors so revocation cannot silently fail.
-fn prepare_grok_sidecar_auth_file(
-    account: &CodexAccount,
-    auth_path: &Path,
-    proxy_url: Option<&str>,
-) -> Result<bool, String> {
-    let _guard = GROK_SIDECAR_AUTH_LOCK
-        .lock()
-        .map_err(|_| "获取 Grok sidecar 凭据锁失败".to_string())?;
-    let auth_json = match codex_account::grok_sidecar_auth_json(account, proxy_url) {
-        Ok(value) => value,
-        Err(error) => {
-            remove_sidecar_auth_file_and_backup(auth_path).map_err(|error| {
-                format!(
-                    "清理失效 Grok sidecar 凭据失败: path={}, error={}",
-                    auth_path.display(),
-                    error
-                )
-            })?;
-            logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] 隔离不可用的 Grok 上游账号: account_id={}, error={}",
-                account.id, error
-            ));
-            return Ok(false);
-        }
-    };
-    let auth_content = serde_json::to_string_pretty(&auth_json)
-        .map_err(|error| format!("序列化 sidecar Grok 认证失败: {}", error))?;
-    write_secret_string_atomic_if_changed(auth_path, &auth_content)?;
-    harden_sidecar_auth_file_permissions(auth_path)?;
-    Ok(true)
-}
-
 async fn prepare_sidecar_launch_config(
     collection: &CodexLocalAccessCollection,
     preparation: GatewayPreparationContext,
@@ -2175,7 +2096,6 @@ async fn prepare_sidecar_launch_config(
         collection,
     ))
     .await?;
-    refresh_grok_upstream_accounts_for_collection(collection).await;
     let health_snapshot = {
         let runtime = gateway_runtime().lock().await;
         runtime.account_health.clone()
@@ -2214,7 +2134,6 @@ async fn prepare_sidecar_launch_config_in_dir(
         collection,
     ))
     .await?;
-    refresh_grok_upstream_accounts_for_collection(collection).await;
     let collection = collection.clone();
     let default_service_tier = default_service_tier.map(str::to_owned);
     tauri::async_runtime::spawn_blocking(move || {
@@ -2230,37 +2149,6 @@ async fn prepare_sidecar_launch_config_in_dir(
     })
     .await
     .map_err(|_| "Provider gateway configuration worker failed".to_string())?
-}
-
-/// 启动网关前刷新 Grok 供应商账号绑定的 Grok 平台账号令牌。
-///
-/// 令牌快过期（或已过期）时先刷新再写 xai auth 文件，避免 sidecar 拿着失效令牌
-/// 启动；刷新失败只记日志，仍写入当前令牌，由后续保活与写穿补齐。
-async fn refresh_grok_upstream_accounts_for_collection(collection: &CodexLocalAccessCollection) {
-    for account_id in effective_sidecar_account_ids(collection) {
-        let Some(account) = codex_account::load_account(&account_id) else {
-            continue;
-        };
-        if !codex_account::is_grok_upstream_provider(&account) {
-            continue;
-        }
-        let Some(grok_account_id) = account
-            .upstream_grok_account_id
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-        else {
-            continue;
-        };
-        if let Err(error) =
-            crate::modules::grok_account::prepare_account_for_injection(grok_account_id).await
-        {
-            logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess][provider-gateway] Grok 账号令牌刷新失败（继续使用当前令牌）: account_id={}, grok_account_id={}, error={}",
-                account.id, grok_account_id, error
-            ));
-        }
-    }
 }
 
 fn prepare_sidecar_launch_config_in_dir_sync(
@@ -2403,20 +2291,6 @@ fn prepare_sidecar_launch_config_in_dir_sync(
             proxy_route_observers.push(observer);
         }
         account_proxy_fingerprints.push(account_proxy_fingerprint(account_proxy_url_ref));
-        if codex_account::is_grok_upstream_provider(&account) {
-            // Grok 供应商账号：把绑定的 Grok 平台账号令牌写成 xai auth 文件，
-            // sidecar 用 Grok(xAI) 执行器承接该账号的模型。
-            let file_name = codex_account::grok_sidecar_auth_file_name(&account.id);
-            let auth_path = auths_dir.join(&file_name);
-            if !prepare_grok_sidecar_auth_file(&account, &auth_path, account_proxy_url_ref)? {
-                continue;
-            }
-            routing_accounts.insert(account.id.clone(), account.clone());
-            expected_auth_files.insert(file_name.clone());
-            manifest_accounts.push(grok_sidecar_account_manifest_value(&account, &file_name));
-            continue;
-        }
-
         routing_accounts.insert(account.id.clone(), account.clone());
 
         if account.is_api_key_auth() {
@@ -2555,7 +2429,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
         let account = routing_accounts
             .get(id)
             .ok_or("Manifest account identity is missing")?;
-        if account.is_api_key_auth() && !codex_account::is_grok_upstream_provider(account) {
+        if account.is_api_key_auth() {
             // Declare the same endpoint as the generated SDK configuration.
             // Provider recovery can replace a stale local gateway URL without
             // changing the stored account record.
@@ -2585,18 +2459,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     }
     remove_stale_sidecar_auth_files(&auths_dir, &expected_auth_files)?;
 
-    // Explicit native routes must not advertise or select a revoked xAI credential. Keep the
-    // persisted route and key account scopes intact so recovery cannot broaden access scopes.
-    let mut runtime_collection = collection.clone();
-    for api_key in &mut runtime_collection.api_keys {
-        if let Some(routing) = api_key.model_routing.as_mut() {
-            routing.routes.retain(|route| {
-                route.native_provider.as_deref() != Some("xai")
-                    || routing_accounts.contains_key(&route.provider_account_id)
-            });
-        }
-    }
-    let mut model_collection = runtime_collection.clone();
+    let mut model_collection = collection.clone();
     model_collection
         .account_ids
         .retain(|id| routing_accounts.contains_key(id));
@@ -2606,22 +2469,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
         .iter()
         .map(|model| model.trim().to_ascii_lowercase())
         .collect::<HashSet<_>>();
-    // Grok 供应商账号自带模型目录：客户端可以直接请求这些模型名。
-    for account_id in effective_sidecar_account_ids(collection) {
-        let Some(account) = routing_accounts.get(&account_id) else {
-            continue;
-        };
-        if !codex_account::is_grok_upstream_provider(&account) {
-            continue;
-        }
-        for model in &account.api_model_catalog {
-            let model = model.trim();
-            if !model.is_empty() && model_id_keys.insert(model.to_ascii_lowercase()) {
-                model_ids.push(model.to_string());
-            }
-        }
-    }
-    for api_key in &runtime_collection.api_keys {
+    for api_key in &collection.api_keys {
         let Some(model_routing) = api_key.model_routing.as_ref() else {
             continue;
         };
@@ -2638,11 +2486,11 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     }
     let app_locale = crate::modules::config::get_user_config().language;
     let mut api_key_manifest_values =
-        sidecar_api_key_manifest_values_with_internal(&runtime_collection, api_service);
+        sidecar_api_key_manifest_values_with_internal(collection, api_service);
     if api_service {
         apply_automatic_api_service_model_routing(
             &mut api_key_manifest_values,
-            &runtime_collection,
+            collection,
             &routing_accounts,
         );
     }

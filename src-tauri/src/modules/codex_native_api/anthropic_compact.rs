@@ -167,8 +167,37 @@ pub(super) fn finish(summary: Value, model: &str) -> Result<Value, ServiceError>
 
 // Same framing as CPA's inline compact operation; the summary itself is never
 // emitted as an ordinary assistant answer or executed as a tool call.
-pub(super) fn events(response: Value, model: &str) -> Result<Vec<Value>, ServiceError> {
-    super::grok_wire::compaction::events(response, model)
+pub(super) fn events(mut response: Value, model: &str) -> Result<Vec<Value>, ServiceError> {
+    let missing = |message: &str| ServiceError::new(502, "anthropic_compaction_invalid", message);
+    let item = response
+        .get("output")
+        .and_then(Value::as_array)
+        .and_then(|items| items.first())
+        .cloned()
+        .filter(|item| {
+            item["type"] == "compaction"
+                && item["encrypted_content"]
+                    .as_str()
+                    .is_some_and(|blob| !blob.is_empty())
+        })
+        .ok_or_else(|| missing("Compact response is missing its compaction state"))?;
+    if response["id"].as_str().is_none_or(str::is_empty) {
+        return Err(missing("Compact response is missing its response ID"));
+    }
+    response["object"] = json!("response");
+    response["model"] = json!(model);
+    response["status"] = json!("completed");
+    response["output"] = json!([item]);
+    let mut started = response.clone();
+    started["status"] = json!("in_progress");
+    started["output"] = json!([]);
+    Ok(vec![
+        json!({"type":"response.created","sequence_number":0,"response":started}),
+        json!({"type":"response.in_progress","sequence_number":1,"response":started}),
+        json!({"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":item}),
+        json!({"type":"response.output_item.done","sequence_number":3,"output_index":0,"item":item}),
+        json!({"type":"response.completed","sequence_number":4,"response":response}),
+    ])
 }
 
 pub(super) fn messages(body: &Value) -> Result<Value, ServiceError> {
@@ -190,4 +219,28 @@ pub(super) fn messages(body: &Value) -> Result<Value, ServiceError> {
         }
     }
     Ok(messages)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_events_keep_blob_usage_and_id_without_fabricating_success() {
+        let response = json!({"id":"cmp-id","object":"response.compaction","output":[{"type":"compaction","id":"item-id","encrypted_content":"original+/blob"}],"usage":{"input_tokens":50,"output_tokens":5}});
+        let events = events(response.clone(), "claude").unwrap();
+        let completed = &events.last().unwrap()["response"];
+        assert_eq!(completed["id"], response["id"]);
+        assert_eq!(completed["output"], response["output"]);
+        assert_eq!(completed["usage"], response["usage"]);
+        assert_eq!(completed["status"], "completed");
+        for invalid in [
+            json!({"output":response["output"].clone()}),
+            json!({"id":"x","output":[]}),
+            json!({"id":"x","output":[{"type":"message"}]}),
+            json!({"id":"x","output":[{"type":"compaction","encrypted_content":""}]}),
+        ] {
+            assert!(super::events(invalid, "claude").is_err());
+        }
+    }
 }

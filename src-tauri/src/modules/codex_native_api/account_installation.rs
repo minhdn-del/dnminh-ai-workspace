@@ -9,12 +9,9 @@ pub(super) fn apply(
     headers: &mut HeaderMap,
     body: &mut Value,
 ) -> Result<(), ServiceError> {
-    // Chat and xAI have their own wire contracts. Their transports are still
-    // account-scoped, but they must not acquire unsupported Codex JSON fields.
-    if route.chatgpt_plan
-        || route.wire_api != WireApi::Responses
-        || route.headers.contains_key("x-xai-token-auth")
-    {
+    // Chat has its own wire contract. Its transport is still account-scoped,
+    // but it must not acquire unsupported Codex JSON fields.
+    if route.chatgpt_plan || route.wire_api != WireApi::Responses {
         return Ok(());
     }
     if let Some(profile) = &route.installation_profile {

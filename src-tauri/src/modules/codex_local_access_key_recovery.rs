@@ -184,7 +184,6 @@ fn can_preserve_gateway_accounts(signatures: &HashMap<String, String>) -> bool {
                 Ok(codex_account::CodexAccountStorageStatus::Present)
             ) && codex_account::load_account(id).is_some_and(|account| {
                 !signature.is_empty()
-                    && !codex_account::is_grok_upstream_provider(&account)
                     && !account.requires_reauth
                     && !codex_account::account_has_remote_api_auth_rejection(&account)
                     && sidecar_local_account_usable_for_start(&account)

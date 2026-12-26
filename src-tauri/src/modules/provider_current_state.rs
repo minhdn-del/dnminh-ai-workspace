@@ -25,7 +25,6 @@ struct LegacyRefs {
 
 fn normalize_platform(platform: &str) -> Result<&'static str, String> {
     match platform.trim() {
-        "grok" => Ok("grok"),
         "claude_desktop_account" => Ok("claude_desktop_account"),
         "claude_code_account" => Ok("claude_code_account"),
         other => Err(format!("不支持的平台: {}", other)),
@@ -492,12 +491,17 @@ mod tests {
             get_current_account_id("claude_code_account").expect("get claude current"),
             Some("claude-account".to_string())
         );
-        assert!(set_current_account_id("codebuddy", Some("old-account")).is_err());
+        assert!(set_current_account_id("grok", Some("old-account")).is_err());
 
-        set_current_account_id("grok", Some("grok-account")).expect("set grok current");
+        set_current_account_id("claude_desktop_account", Some("desktop-account"))
+            .expect("set desktop current");
         assert_eq!(
-            get_current_account_id("grok").expect("get grok canonical"),
-            Some("grok-account".to_string())
+            get_current_account_id("claude_desktop_account").expect("get desktop current"),
+            Some("desktop-account".to_string())
+        );
+        assert_eq!(
+            get_current_account_id("claude_code_account").expect("get claude current"),
+            Some("claude-account".to_string())
         );
     }
 
@@ -508,20 +512,20 @@ mod tests {
             .expect("lock env");
         let _guard = DataDirGuard::new("stale");
 
-        set_current_account_id("grok", Some("stale-account")).expect("set stale account");
+        set_current_account_id("claude_code_account", Some("stale-account")).expect("set stale account");
         assert_eq!(
-            resolve_existing_current_account_id("grok", ["other-account"].iter().copied()),
+            resolve_existing_current_account_id("claude_code_account", ["other-account"].iter().copied()),
             None
         );
         assert_eq!(
-            get_current_account_id("grok").expect("get account after stale cleanup"),
+            get_current_account_id("claude_code_account").expect("get account after stale cleanup"),
             None
         );
 
-        set_current_account_id("grok", Some("active-account")).expect("set active account");
+        set_current_account_id("claude_code_account", Some("active-account")).expect("set active account");
         assert_eq!(
             resolve_existing_current_account_id(
-                "grok",
+                "claude_code_account",
                 ["other-account", "active-account"].iter().copied()
             ),
             Some("active-account".to_string())
@@ -537,7 +541,7 @@ mod tests {
             .map(|index| (format!("legacy-{index}"), format!("id-{index}")))
             .collect();
         legacy.insert("claude".into(), "old-claude".into());
-        legacy.insert("grok".into(), "old-grok".into());
+        legacy.insert("claude_code_account".into(), "old-code".into());
         let bytes = serde_json::to_vec(&serde_json::json!({
             "version": "1.0", "current_accounts": legacy,
         }))
@@ -551,7 +555,7 @@ mod tests {
             root: directory.path().into(),
         };
         second.write("claude", None, None).unwrap();
-        second.write("grok", Some("new-grok"), None).unwrap();
+        second.write("claude_code_account", Some("new-code"), None).unwrap();
         for _ in 0..20 {
             if second.migrate_batch().unwrap() {
                 break;
@@ -560,8 +564,8 @@ mod tests {
         assert!(read_state(&second.open().unwrap()).unwrap().complete);
         assert_eq!(second.load("claude").unwrap(), None);
         assert_eq!(
-            second.load("grok").unwrap().as_deref(),
-            Some("new-grok")
+            second.load("claude_code_account").unwrap().as_deref(),
+            Some("new-code")
         );
         assert_eq!(second.load("legacy-59").unwrap().as_deref(), Some("id-59"));
         assert_eq!(fs::read(first.legacy(1)).unwrap(), bytes);

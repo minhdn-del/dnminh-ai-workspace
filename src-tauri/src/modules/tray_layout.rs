@@ -11,13 +11,11 @@ const TRAY_LAYOUT_FILE: &str = "tray_layout.json";
 pub const PLATFORM_ANTIGRAVITY: &str = "antigravity";
 pub const PLATFORM_CODEX: &str = "codex";
 pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
-pub const PLATFORM_GROK: &str = "grok";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 4] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 3] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
-    PLATFORM_GROK,
 ];
 
 const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
@@ -25,13 +23,13 @@ const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
     PLATFORM_CODEX,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 2] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 1] = [
     PLATFORM_CLAUDE_MANAGER,
-    PLATFORM_GROK,
 ];
 
 /// Deleted platforms that older layouts may still name.
-const REMOVED_PLATFORM_IDS: [&str; 16] = [
+const REMOVED_PLATFORM_IDS: [&str; 17] = [
+    "grok",
     "codebuddy",
     "codebuddy_cn",
     "workbuddy",
@@ -129,7 +127,6 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
         PLATFORM_CLAUDE_MANAGER => Some(PLATFORM_CLAUDE_MANAGER),
         PLATFORM_ANTIGRAVITY => Some(PLATFORM_ANTIGRAVITY),
         PLATFORM_CODEX => Some(PLATFORM_CODEX),
-        PLATFORM_GROK => Some(PLATFORM_GROK),
         _ => None,
     }
 }
@@ -415,19 +412,11 @@ fn normalize_config(
     }
 }
 
-// Keep the on-disk catalog intact for older profiles and backups.
-pub(crate) fn is_retired(id: &str) -> bool {
-    id.trim() == "grok"
-}
-
 /// 平台是否在「平台布局」中被用户禁用。
 ///
 /// 后台自动活动（token 保活、账号扫描等）统一用这个入口判断是否跳过某平台。
 /// 注意「隐藏」只影响显示，这里判断的是「禁用」集合，两者正交。
 pub fn is_platform_enabled(platform_id: &str) -> bool {
-    if is_retired(platform_id) {
-        return false;
-    }
     let disabled = load_tray_layout().disabled_platform_ids;
     if disabled.is_empty() {
         return true;
@@ -594,7 +583,7 @@ mod tests {
         let config: TrayLayoutConfig = serde_json::from_str(
             r#"{
                 "orderedPlatformIds": ["zed", "trae-solo", "github-copilot", "codex"],
-                "trayPlatformIds": ["zed", "minimaxcode", "codex"],
+                "trayPlatformIds": ["zed", "minimaxcode", "grok", "codex"],
                 "orderedEntryIds": ["platform:zed", "group:mixed"],
                 "hiddenPlatformIds": ["zed", "trae_solo", "antigravity_ide"],
                 "disabledPlatformIds": ["zed", "minimaxcode"],
@@ -615,7 +604,7 @@ mod tests {
         assert_eq!(normalized.platform_groups[0].platform_ids, [PLATFORM_CODEX]);
         assert_eq!(normalized.platform_groups[0].default_platform_id, PLATFORM_CODEX);
         let saved = serde_json::to_string(&normalized).unwrap();
-        for removed in ["zed", "trae", "copilot", "minimax"] {
+        for removed in ["zed", "trae", "copilot", "minimax", "grok"] {
             assert!(!saved.contains(removed), "{saved}");
         }
     }

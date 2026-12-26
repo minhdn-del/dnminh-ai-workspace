@@ -75,7 +75,6 @@ fn prepared_history() -> Prepared {
         source_headers: HeaderMap::new(),
         image_route_request: None,
         compact: false,
-        grok_context: None,
         plan_tools_context: None,
         multi_agent_policy: Default::default(),
         multi_agent_context: Default::default(),

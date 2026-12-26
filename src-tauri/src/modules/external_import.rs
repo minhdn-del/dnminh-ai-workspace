@@ -57,7 +57,6 @@ fn resolve_provider_and_page(value: &str) -> Option<(&'static str, &'static str)
     match normalized.as_str() {
         "antigravity" | "overview" | "accounts" => Some(("antigravity", "overview")),
         "codex" => Some(("codex", "codex")),
-        "grok" => Some(("grok", "grok")),
         _ => None,
     }
 }
@@ -448,12 +447,11 @@ mod tests {
     }
 
     #[test]
-    fn parse_grok_import_link() {
-        let raw = "cockpit-tools://import?provider=grok&token=%7B%7D";
-        let payload = parse_external_import_url(raw).expect("payload");
-        assert_eq!(payload.provider_id, "grok");
-        assert_eq!(payload.page, "grok");
-        assert_eq!(payload.token, "{}");
+    fn links_for_removed_platforms_are_rejected() {
+        for platform in ["grok", "cursor"] {
+            let raw = format!("cockpit-tools://import?provider={platform}&token=%7B%7D");
+            assert!(parse_external_import_url(&raw).is_none(), "{platform}");
+        }
     }
 
     #[test]

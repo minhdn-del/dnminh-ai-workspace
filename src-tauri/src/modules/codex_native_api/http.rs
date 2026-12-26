@@ -923,7 +923,7 @@ pub(super) async fn open_response_stream(
         let mut stop = state.stop.clone();
         let mut upstream = tokio::select! {
             _ = stop.wait() => Err(stopping_error()),
-            result = deadline::timeout_at(deadline, super::upstream::canonical_stream(state, response, &prepared.route, compact, prepared.grok_context.clone(), prepared.plan_tools_context.clone(), prepared.multi_agent_context.clone(), &prepared.body, super::anthropic_search_cache::scope(prepared), policy.idle_timeout, raw_proof.clone())) => result.map_err(|_| super::retry::total_timeout()).and_then(|value| value),
+            result = deadline::timeout_at(deadline, super::upstream::canonical_stream(state, response, &prepared.route, compact, prepared.plan_tools_context.clone(), prepared.multi_agent_context.clone(), &prepared.body, super::anthropic_search_cache::scope(prepared), policy.idle_timeout, raw_proof.clone())) => result.map_err(|_| super::retry::total_timeout()).and_then(|value| value),
         }?;
         if upstream.is_sse && status.is_success() && client_stream {
             let can_retry = super::retry::stream_bootstrap_can_retry(tracker, policy);

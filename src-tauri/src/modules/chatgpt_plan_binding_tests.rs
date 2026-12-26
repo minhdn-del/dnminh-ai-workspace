@@ -154,7 +154,7 @@ fn source_fingerprint_tracks_identity_and_workspace_but_not_token_refresh() {
         match kind {
             "apikey" => unsupported.auth_mode = CodexAuthMode::Apikey,
             "web" => unsupported.token_source_mode = "chatgpt_web_session".into(),
-            _ => unsupported.upstream_grok_account_id = Some("grok".into()),
+            _ => unsupported.id = "codex_grok_fixture".into(),
         }
         assert_eq!(
             source_identity(&unsupported).unwrap_err(),

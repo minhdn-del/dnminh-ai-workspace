@@ -80,7 +80,6 @@
     "dataQueryBusy": "Daten werden verarbeitet. Bitte versuchen Sie es gleich erneut.",
     "historyRestoring": "Verlauf wird wiederhergestellt …",
     "apiBudget": {
-      "sharedPool": "Geteiltes Kontingent",
       "keyScope": "Dieser Key",
       "upgradeRequired": "Aktualisieren Sie Cockpit Tools auf dem Gateway-Rechner, um Statistiken und Anfragen anzuzeigen.",
       "gatewayName": "Cockpit-Gateway",
@@ -515,7 +514,6 @@
         "resetDone": "Zurückgesetzt",
         "expiresAt": "Läuft ab am: {{time}}",
         "unlimited": "Unbegrenztes Kontingent",
-        "leftPercent": "{{value}} % übrig",
         "weeklyLimitReached": "Wochenlimit erreicht",
         "cachedRefreshFailed": "Aktualisierung fehlgeschlagen; letzte erfolgreiche Daten werden angezeigt",
         "lastSuccessfulQuery": "Letzter Erfolg: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} Konten · {{scope}}",
       "summaryMetaUnconfigured": "Nicht konfiguriert · {{scope}}",
       "memberTitle": "Sammlungsmitglieder",
-      "memberPlatformLabel": "Plattform",
-      "memberPlatformAll": "Alle Plattformen",
-      "memberPlatformGrok": "Grok-Plattformkonten",
       "imagePolicy": {
         "label": "Bildrichtlinie",
         "inherit": "Bild: Automatisch",
@@ -3632,9 +3627,6 @@
           "message": "Bei Aktivierung laufen normale Textchats dieses per OAuth gebundenen API-Key-Kontos über das lokale Gateway. Dort wird die Tool-Deklaration image_generation vor dem Weiterleiten entfernt, um Fehler wie „Image generation is not enabled“ zu vermeiden. gpt-image und andere Bildmodelle werden nicht entfernt. Fortfahren?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok-Konto"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Gespeicherter Anbieter: {{name}}",
     "modelsTitle": "Unterstützte Modelle",
     "modelsEmpty": "Remote ist keine feste Modellliste konfiguriert. Nach dem Speichern kann Codex die Dienstfunktionen nutzen."
-  },
-  "grok": {
-    "emptyBillingQuota": "Die Grok-Abrechnung lieferte keine Kontingentdaten. Versuche es später erneut.",
-    "quotaQuery": {
-      "empty": "Keine Kontingentdaten verfügbar"
-    },
-    "quota": {
-      "weekly": "Wöchentliche Nutzung",
-      "monthly": "Monatsverbrauch",
-      "onDemand": "Bedarfsnutzung",
-      "balance": "Guthaben und Credits",
-      "included": "Enthaltene Nutzung",
-      "frequent": "Häufige Aufgaben",
-      "occasional": "Gelegentliche Aufgaben"
-    }
   },
   "claude": {
     "import": {

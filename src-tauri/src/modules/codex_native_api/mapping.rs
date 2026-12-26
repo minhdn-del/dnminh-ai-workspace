@@ -32,7 +32,6 @@ pub(super) struct Prepared {
     pub source_headers: HeaderMap,
     pub image_route_request: Option<ImageRouteRequest>,
     pub compact: bool,
-    pub grok_context: Option<super::grok_wire::Context>,
     pub plan_tools_context: Option<super::chatgpt_plan_tools::Context>,
     pub multi_agent_policy: super::contract::MultiAgentPolicy,
     pub multi_agent_context: super::multi_agent_compat::Context,
@@ -447,9 +446,8 @@ async fn prepare_excluding_inner(
         // socket checkpoint, so expand a validated durable response here too.
         // Partial connection-local anchors were already resolved by WS history.
         && (!websocket || selected.chatgpt_plan)
-        && ((selected.chatgpt && !selected.headers.contains_key("x-xai-token-auth"))
+        && (selected.chatgpt
             || selected.chatgpt_plan
-            || super::grok_errors::applies(&selected)
             || official_deepseek_continuation)
         && selected.wire_api == super::contract::WireApi::Responses
         && (body
@@ -604,7 +602,6 @@ async fn prepare_selected_inner(
 ) -> Result<Prepared, ServiceError> {
     let mut context = inspect_mode(state, caller, incoming, &body, true).await?;
     if selected.route.chatgpt
-        && !selected.route.headers.contains_key("x-xai-token-auth")
         && body.get("previous_response_id").is_some_and(Value::is_string)
     {
         // Forced image tools use the same OAuth HTTP transport. It cannot
@@ -792,7 +789,7 @@ async fn finalize(
         context.disable_rebuild();
     }
     body["model"] = Value::String(selected.model.clone());
-    apply_grok_thinking(&selected, &source_body, &mut body, false)?;
+    apply_thinking(&selected, &source_body, &mut body, false)?;
     body = super::execution::within(
         state,
         state.host.prepare_body(
@@ -839,17 +836,6 @@ async fn finalize(
     .await?;
     let mut headers = headers;
     super::account_installation::apply(&selected, &mut headers, &mut body)?;
-    if selected.headers.contains_key("x-xai-token-auth")
-        && !headers.contains_key("x-grok-conv-id")
-    {
-        if let Some(session) = headers
-            .get("session-id")
-            .or_else(|| headers.get("session_id"))
-            .cloned()
-        {
-            headers.insert("x-grok-conv-id", session);
-        }
-    }
     body["model"] = Value::String(selected.model.clone());
     if selected.chatgpt_plan {
         super::chatgpt_plan_wire::adapt_service_tier(&mut body);
@@ -869,7 +855,6 @@ async fn finalize(
         source_headers,
         image_route_request,
         compact,
-        grok_context: None,
         plan_tools_context: None,
         multi_agent_policy,
         multi_agent_context: Default::default(),
@@ -1426,7 +1411,7 @@ async fn rewrite_with_context(
 ) -> Result<(Value, HeaderMap, Binding), ServiceError> {
     let mapping_enabled = context.restrict_session_mapping(prepared.route.uses_codex_session_mapping());
     body["model"] = Value::String(prepared.route.model.clone());
-    apply_grok_thinking(
+    apply_thinking(
         &prepared.route,
         &prepared.source_body,
         &mut body,
@@ -1514,33 +1499,18 @@ fn member_speed_overrides_the_client_but_the_gateway_default_does_not() {
     }
 }
 
-fn apply_grok_thinking(
+fn apply_thinking(
     route: &Route,
     source: &Value,
     body: &mut Value,
     chat: bool,
 ) -> Result<(), ServiceError> {
-    if super::grok_errors::applies(route) {
-        if let Some(model) = source.get("model").and_then(Value::as_str) {
-            super::grok_thinking::apply(body, model, chat)?;
-        }
-    } else if let Some(model) = source.get("model").and_then(Value::as_str) {
+    if let Some(model) = source.get("model").and_then(Value::as_str) {
         let selected = route.model.rsplit('/').next().unwrap_or(&route.model);
         let known_gpt = selected.starts_with("gpt-") || selected.starts_with("codex");
         // API-key Chat/Responses providers use OpenAI thinking semantics for
-        // their user-defined names too. A Grok-looking ordinary route is not
-        // proof of xAI capability; only the OAuth marker or official Responses
-        // endpoint verified above may rewrite it.
-        let grok_name = |name: &str| {
-            super::gpt_thinking::model_name(name)
-                .split('/')
-                .any(|part| {
-                    part.eq_ignore_ascii_case("grok")
-                        || part.to_ascii_lowercase().starts_with("grok-")
-                })
-        };
-        let compatible = !route.chatgpt && !grok_name(&route.model) && !grok_name(model);
-        if !known_gpt && !compatible {
+        // their user-defined names too.
+        if !known_gpt && route.chatgpt {
             return Ok(());
         }
         let levels = known_gpt
@@ -1842,7 +1812,7 @@ mod tests {
     use super::*;
     use serde_json::json;
     #[test]
-    fn api_key_non_gpt_suffix_applies_without_assuming_unverified_grok_capability() {
+    fn api_key_non_gpt_suffix_applies() {
         let mut route = Route {
             continuity_account_id: None,
             installation_profile: None,
@@ -1877,27 +1847,27 @@ mod tests {
             route.model = selected.into();
             let source = json!({"model":requested});
             let mut body = original.clone();
-            apply_grok_thinking(&route, &source, &mut body, false).unwrap();
+            apply_thinking(&route, &source, &mut body, false).unwrap();
             assert_eq!(body["reasoning"]["effort"], effort);
             assert_eq!(body["input"], original["input"]);
             assert_eq!(body["client_metadata"], original["client_metadata"]);
             assert_eq!(body["reasoning"]["summary"], "detailed");
             let mut chat = original.clone();
-            apply_grok_thinking(&route, &source, &mut chat, true).unwrap();
+            apply_thinking(&route, &source, &mut chat, true).unwrap();
             assert_eq!(chat["reasoning_effort"], effort);
         }
         route.model = "custom".into();
-        for requested in ["custom", "custom(unsupported)", "grok/public(high)"] {
+        for requested in ["custom", "custom(unsupported)"] {
             let mut body = original.clone();
-            apply_grok_thinking(&route, &json!({"model":requested}), &mut body, false).unwrap();
+            apply_thinking(&route, &json!({"model":requested}), &mut body, false).unwrap();
             assert_eq!(body, original);
         }
         route.chatgpt = true;
         let mut body = original.clone();
-        apply_grok_thinking(&route, &json!({"model":"custom(high)"}), &mut body, false).unwrap();
+        apply_thinking(&route, &json!({"model":"custom(high)"}), &mut body, false).unwrap();
         assert_eq!(body, original, "unknown OAuth capability is not inferred");
         route.model = "gpt-5.6-luna".into();
-        apply_grok_thinking(
+        apply_thinking(
             &route,
             &json!({"model":"gpt-5.6-luna(minimal)"}),
             &mut body,
@@ -1905,65 +1875,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(body["reasoning"]["effort"], "minimal");
-    }
-    #[test]
-    fn xai_thinking_requires_verified_route_and_keeps_history_in_both_protocols() {
-        let mut route = Route {
-            continuity_account_id: None,
-            installation_profile: None,
-            official_authorization_revision: None,
-            official_registration_id: None,
-            official_fallback_registration_id: None,
-            official_fallback_authorization_revision: None,
-            authorization_scope_fingerprint: None,
-                official_fallback_failure: None,
-            transport_identity: None,
-            account_id: "account".into(),
-            owner_id: "owner".into(),
-            base_url: "https://example.invalid/v1".into(),
-            model: "grok-4.5".into(),
-            headers: HeaderMap::new(),
-            client: reqwest::Client::builder().no_proxy().build().unwrap(),
-            proxy_url: None,
-            proxy_route: None,
-            chatgpt: false,
-            chatgpt_plan: false,
-            wire_api: super::super::contract::WireApi::Responses,
-            compact_endpoint: None,
-            websocket_endpoint: None,
-            default_service_tier: None,
-            permit: None,
-        };
-        let source = json!({"model":"grok/public(none)"});
-        let original = json!({"model":"grok-4.5","reasoning":{"effort":"high","summary":"detailed"},"input":[{"type":"reasoning","encrypted_content":"original-cipher"}]});
-        let mut body = original.clone();
-        apply_grok_thinking(&route, &source, &mut body, false).unwrap();
-        assert_eq!(
-            body, original,
-            "ordinary providers must retain their original payload"
-        );
-        route.base_url = "https://api.x.ai/v1".into();
-        apply_grok_thinking(&route, &source, &mut body, false).unwrap();
-        assert_eq!(body["reasoning"]["effort"], "low");
-        assert!(!route.headers.contains_key("x-xai-token-auth"));
-        assert_eq!(body["input"], original["input"]);
-        route.base_url = "https://example.invalid/v1".into();
-        body = original.clone();
-        route
-            .headers
-            .insert("x-xai-token-auth", "fixture".parse().unwrap());
-        apply_grok_thinking(&route, &source, &mut body, false).unwrap();
-        assert_eq!(body["reasoning"]["effort"], "low");
-        assert_eq!(
-            body["reasoning"]["summary"],
-            original["reasoning"]["summary"]
-        );
-        assert_eq!(body["input"], original["input"]);
-        let mut chat = json!({"model":"grok-4.5","messages":[{"role":"assistant","content":"history"}],"reasoning_effort":"high"});
-        let history = chat["messages"].clone();
-        apply_grok_thinking(&route, &source, &mut chat, true).unwrap();
-        assert_eq!(chat["reasoning_effort"], "low");
-        assert_eq!(chat["messages"], history);
     }
     #[test]
     fn vision_input_uses_real_content_and_preserves_history_and_raw_chat_fallback() {

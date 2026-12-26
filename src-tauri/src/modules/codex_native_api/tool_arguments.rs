@@ -2,7 +2,17 @@
 //! particular, never round large IDs through f64 or rewrite string contents.
 use serde_json::Value;
 
-pub(super) fn normalize(raw: &str) -> String {
+/// Rewrites the `arguments` of a function call item in place.
+pub(super) fn normalize_item(item: &mut Value) {
+    if let Some(raw) = item.get("arguments").and_then(Value::as_str) {
+        let normalized = normalize(raw);
+        if normalized != raw {
+            item["arguments"] = Value::String(normalized);
+        }
+    }
+}
+
+fn normalize(raw: &str) -> String {
     if serde_json::from_str::<Value>(raw).is_err() {
         return raw.to_owned();
     }
@@ -86,7 +96,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn grok_integral_arguments_preserve_precision_strings_and_fractional_values() {
+    fn integral_arguments_preserve_precision_strings_and_fractional_values() {
         let raw = r#"{ "timeout_ms":180000.0,"exponent":1.8e5,"id":9007199254740993.0,"max":9223372036854775807.0,"min":-9223372036854775808.0,"fraction":1.25,"text":"18.0 \\\"123\\\" 中文","huge":12345678901234567890123456789,"nested":[-0.0,1e300] }"#;
         let normalized = normalize(raw);
         assert!(normalized.contains(r#""timeout_ms":180000"#));

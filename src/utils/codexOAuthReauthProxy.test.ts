@@ -39,7 +39,6 @@ test('重新授权默认沿用账号生效出口，首次添加与 macOS 保持�
         chatgpt_user_id: 'user-1',
       },
     },
-    { upstream_grok_account_id: 'grok-1' },
     { api_provider_mode: 'custom' as const },
     { api_provider_id: 'provider-1' },
   ] satisfies Partial<CodexAccount>[]) {

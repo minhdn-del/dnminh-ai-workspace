@@ -680,8 +680,6 @@ fn native_eligible(account: &CodexAccount) -> bool {
     !account.is_web_session_auth()
         && !account.requires_reauth
         && !codex_account::account_has_remote_api_auth_rejection(account)
-        && (account.upstream_grok_account_id.is_none()
-            || codex_account::is_grok_upstream_provider(account))
         && native_wire_api(account).is_ok()
 }
 
@@ -1263,13 +1261,10 @@ impl native_contract::Host for NativeHostBridge {
             let key = native_caller_key(&collection, caller)?;
             let public_model = native_model_for_key(&collection, key, &request.model)?;
             let plan = native_model_route_plan(&collection, key, &public_model)?;
-            let mut account = self.load_route_account(route).await?.ok_or_else(|| native_error(404, "account_not_found", "Selected account no longer exists"))?;
-            if codex_account::is_grok_upstream_provider(&account) {
-                account = native_grok::current_account(account).await?;
-            }
+            let account = self.load_route_account(route).await?.ok_or_else(|| native_error(404, "account_not_found", "Selected account no longer exists"))?;
             if !native_model_visible(&collection, key, &plan, &account)
                 || native_wire_api(&account)? != route.wire_api
-                || (account.is_api_key_auth() && !codex_account::is_grok_upstream_provider(&account)
+                || (account.is_api_key_auth()
                     && account.api_base_url.as_deref().filter(|url| !url.trim().is_empty()).unwrap_or("https://api.openai.com/v1").trim_end_matches('/') != route.base_url.trim_end_matches('/'))
                 || native_plan_account_model(&plan, &account).as_deref() != Some(&route.model)
                 || native_account_owner(&account, &route.base_url) != route.owner_id

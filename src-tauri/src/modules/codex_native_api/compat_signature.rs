@@ -31,7 +31,7 @@ pub(super) fn input(value: Option<&Value>) -> Result<Option<String>, ServiceErro
     {
         return Err(invalid("thinking.signature", "invalid opaque signature"));
     }
-    // Preserve raw GPT and Grok encrypted_content exactly. Unknown values are
+    // Preserve raw GPT encrypted_content exactly. Unknown values are
     // rejected by ownership admission, rather than dropping a reasoning block.
     Ok(Some(payload.to_owned()))
 }

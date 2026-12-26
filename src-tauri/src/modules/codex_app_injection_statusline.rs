@@ -120,7 +120,6 @@ fn injection_script(
     refresh_in_progress: bool,
     handled_refresh_token: Option<&str>,
     balance_lines: &[InjectionBalanceLine],
-    grok_lines: &[InjectionGrokQuotaLine],
     badge_kind: InjectionBadgeKind,
     fallback_model: Option<&str>,
     usage_state: &Value,
@@ -135,14 +134,6 @@ fn injection_script(
     let cooldown_account_count = quota.cooldown_account_count.unwrap_or(0);
     let plans = serde_json::to_string(&quota.plans).unwrap_or_else(|_| "[]".to_string());
     let provider_quotas = serde_json::to_string(&quota.provider_quotas).unwrap_or_else(|_| "[]".to_string());
-    let grok_lines_value = serde_json::to_string(grok_lines).unwrap_or_else(|_| "[]".to_string());
-    let grok_badge_line = grok_lines.iter().max_by_key(|line| line.remaining_percent);
-    let grok_badge_percent =
-        serde_json::to_string(&grok_badge_line.map(|line| line.remaining_percent))
-            .unwrap_or_else(|_| "null".to_string());
-    let grok_badge_product =
-        serde_json::to_string(&grok_badge_line.map(|line| line.product.clone()))
-            .unwrap_or_else(|_| "null".to_string());
     let badge_kind_value =
         serde_json::to_string(badge_kind.as_js_str()).unwrap_or_else(|_| "\"codex\"".to_string());
     let fallback_model_value =
@@ -244,16 +235,12 @@ fn injection_script(
         &[],
     ))
     .unwrap_or_else(|_| "\"Total balance\"".to_string());
-    // Grok 弹框只讲 Grok 额度：标题复用额度概览，空态复用 Grok 平台的空数据文案。
     let quota_overview_label = serde_json::to_string(&i18n::translate(
         locale,
         "codex.modelProviders.usage.title",
         &[],
     ))
     .unwrap_or_else(|_| "\"Quota Overview\"".to_string());
-    let grok_empty_label =
-        serde_json::to_string(&i18n::translate(locale, "grok.quotaQuery.empty", &[]))
-            .unwrap_or_else(|_| "\"No quota\"".to_string());
     let balance_lines = serde_json::to_string(balance_lines).unwrap_or_else(|_| "[]".to_string());
     let official_label = serde_json::to_string(&i18n::translate(
         locale,
@@ -282,9 +269,6 @@ fn injection_script(
       const plans = {plans};
       const providerQuotas = {provider_quotas};
       const officialLabel = {official_label};
-      const grokLines = {grok_lines_value};
-      const grokBadgePercent = {grok_badge_percent};
-      const grokBadgeProduct = {grok_badge_product};
       const hostBadgeKind = {badge_kind_value};
       const fallbackModel = {fallback_model_value};
       const accountPoolLabel = {account_pool_label};
@@ -302,7 +286,6 @@ fn injection_script(
       const accountBalanceLabel = {account_balance_label};
       const totalBalanceLabel = {total_balance_label};
       const quotaOverviewLabel = {quota_overview_label};
-      const grokEmptyLabel = {grok_empty_label};
       const balanceLines = {balance_lines};
       const refreshInProgress = {refresh_in_progress};
       const handledRefreshToken = {handled_refresh_token};

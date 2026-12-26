@@ -84,10 +84,6 @@ pub struct GeneralConfig {
     pub codex_app_native_predictions_enabled: bool,
     /// Codex WSL 配置目录 (Windows Only)
     pub codex_wsl_config_dir: String,
-    /// Grok CLI 自动刷新间隔（分钟），-1 表示禁用
-    pub grok_auto_refresh_minutes: i32,
-    /// 默认实例切号时是否同步写入官方 ~/.grok/auth.json
-    pub grok_sync_official_auth_on_switch: bool,
     /// Claude 自动刷新间隔（分钟），-1 表示禁用
     pub claude_auto_refresh_minutes: i32,
     /// 窗口关闭行为: "ask", "minimize", "quit"
@@ -199,10 +195,6 @@ pub struct GeneralConfig {
     pub codex_quota_alert_primary_threshold: i32,
     /// Codex 周额度预警阈值；缺少时长时用于 secondary_window（百分比）
     pub codex_quota_alert_secondary_threshold: i32,
-    /// 是否启用 Grok CLI 配额预警通知
-    pub grok_quota_alert_enabled: bool,
-    /// Grok CLI 配额预警阈值（百分比）
-    pub grok_quota_alert_threshold: i32,
     /// 是否启用 Claude 配额预警通知
     pub claude_quota_alert_enabled: bool,
     /// Claude 配额预警阈值（百分比）
@@ -1081,8 +1073,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_app_api_quota_compat_enabled"
             | "codex_app_native_predictions_enabled"
             | "codex_wsl_config_dir"
-            | "grok_auto_refresh_minutes"
-            | "grok_sync_official_auth_on_switch"
             | "claude_auto_refresh_minutes"
             | "close_behavior"
             | "minimize_behavior"
@@ -1145,8 +1135,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_quota_alert_threshold"
             | "codex_quota_alert_primary_threshold"
             | "codex_quota_alert_secondary_threshold"
-            | "grok_quota_alert_enabled"
-            | "grok_quota_alert_threshold"
             | "claude_quota_alert_enabled"
             | "claude_quota_alert_threshold"
             | "claude_quota_display_remaining"

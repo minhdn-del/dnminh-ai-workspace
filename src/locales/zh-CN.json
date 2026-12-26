@@ -80,7 +80,6 @@
     "dataQueryBusy": "数据正在处理中，请稍后重试。",
     "historyRestoring": "正在恢复历史记录…",
     "apiBudget": {
-      "sharedPool": "共享额度",
       "keyScope": "当前 Key",
       "upgradeRequired": "请升级网关所在电脑的 Cockpit Tools，以查看统计和请求记录。",
       "gatewayName": "Cockpit 网关",
@@ -522,7 +521,6 @@
         "resetDone": "已重置",
         "expiresAt": "到期时间：{{time}}",
         "unlimited": "无限额度",
-        "leftPercent": "剩余 {{value}}%",
         "weeklyLimitReached": "周额度已用尽",
         "cachedRefreshFailed": "刷新失败，以下为上次成功数据",
         "cachedNeedsReauth": "⚠️ 账号需完成网页验证以继续使用（以下为上次成功数据）",
@@ -2989,9 +2987,6 @@
         "paused": "已暂停"
       },
       "memberTitle": "集合成员",
-      "memberPlatformLabel": "平台",
-      "memberPlatformAll": "全部平台",
-      "memberPlatformGrok": "Grok 平台账号",
       "memberPriorityLabel": "优先级",
       "memberPriorityLowest": "最低",
       "memberPriorityNormal": "正常",
@@ -3242,9 +3237,6 @@
           "message": "开启后，该 API Key 账号绑定 OAuth 后的普通文本对话会走本地网关，并在转发前移除 image_generation 工具声明，避免部分供应商报 “Image generation is not enabled”；不会删除 gpt-image 等生图模型。是否继续？"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok 账号"
     },
     "deepSeek": {
       "start": {
@@ -6188,21 +6180,6 @@
         "timeout": "筛选超时，请简化表达式或关闭正则。",
         "unavailable": "筛选无法启动，请重试。"
       }
-    }
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok 账单接口未返回额度数据，请稍后重试。",
-    "quotaQuery": {
-      "empty": "暂无可用配额数据"
-    },
-    "quota": {
-      "weekly": "每周用量",
-      "monthly": "每月用量",
-      "onDemand": "按量用量",
-      "balance": "余额与积分",
-      "included": "套餐用量",
-      "frequent": "高频任务",
-      "occasional": "普通任务"
     }
   },
   "claude": {

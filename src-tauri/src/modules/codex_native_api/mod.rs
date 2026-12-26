@@ -43,9 +43,6 @@ pub(super) mod provider_test_stream;
 mod event_documents;
 pub(crate) mod execution;
 pub(crate) mod gpt_thinking;
-pub(crate) mod grok_thinking;
-mod grok_errors;
-mod grok_wire;
 mod http;
 mod http_compression;
 pub mod identity;
@@ -96,7 +93,9 @@ mod stream_recovery_cli_tests;
 mod stream_recovery_http_tests;
 mod reasoning_policy;
 mod server;
+mod signature_provider;
 mod token_count;
+mod tool_arguments;
 mod transport;
 pub(crate) mod transient_rate_limit;
 mod upstream;
@@ -128,14 +127,6 @@ mod context_rebuild_http_tests;
 
 #[cfg(test)]
 mod http_checkpoint_tests;
-
-#[cfg(test)]
-mod agent_communication_plaintext_tests;
-
-#[cfg(test)]
-mod grok_tool_search_http_tests;
-#[cfg(test)]
-mod grok_error_http_tests;
 
 #[cfg(test)]
 mod live_acceptance_tests;

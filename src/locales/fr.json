@@ -80,7 +80,6 @@
     "dataQueryBusy": "Traitement des données en cours. Réessayez dans un instant.",
     "historyRestoring": "Restauration de l’historique…",
     "apiBudget": {
-      "sharedPool": "Quota partagé",
       "keyScope": "Cette clé",
       "upgradeRequired": "Mettez à jour Cockpit Tools sur l’ordinateur passerelle pour afficher les statistiques et l’historique des requêtes.",
       "gatewayName": "Passerelle Cockpit",
@@ -515,7 +514,6 @@
         "resetDone": "Réinitialisé",
         "expiresAt": "Expire le : {{time}}",
         "unlimited": "Quota illimité",
-        "leftPercent": "{{value}} % restants",
         "weeklyLimitReached": "Limite hebdomadaire atteinte",
         "cachedRefreshFailed": "Échec de l’actualisation ; affichage des dernières données réussies",
         "lastSuccessfulQuery": "Dernière réussite : {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} comptes · {{scope}}",
       "summaryMetaUnconfigured": "Non configuré · {{scope}}",
       "memberTitle": "Membres de la collection",
-      "memberPlatformLabel": "Plateforme",
-      "memberPlatformAll": "Toutes les plateformes",
-      "memberPlatformGrok": "Comptes de la plateforme Grok",
       "imagePolicy": {
         "label": "Politique d’image",
         "inherit": "Image : Auto",
@@ -3632,9 +3627,6 @@
           "message": "Une fois activé, les conversations texte de ce compte API Key lié à OAuth passeront par la passerelle locale, où la déclaration d’outil image_generation est retirée avant le transfert afin d’éviter des erreurs comme « Image generation is not enabled ». gpt-image et les autres modèles d’image ne sont pas supprimés. Continuer ?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Compte Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Fournisseur enregistré : {{name}}",
     "modelsTitle": "Modèles pris en charge",
     "modelsEmpty": "Aucune liste fixe de modèles n’est configurée à distance. Après l’enregistrement, Codex utilisera les capacités du service."
-  },
-  "grok": {
-    "emptyBillingQuota": "La facturation Grok n’a renvoyé aucune donnée de quota. Réessayez plus tard.",
-    "quotaQuery": {
-      "empty": "Aucune donnée de quota"
-    },
-    "quota": {
-      "weekly": "Utilisation hebdomadaire",
-      "monthly": "Usage mensuel",
-      "onDemand": "Utilisation à la demande",
-      "balance": "Solde et crédits",
-      "included": "Utilisation incluse",
-      "frequent": "Tâches fréquentes",
-      "occasional": "Tâches occasionnelles"
-    }
   },
   "claude": {
     "import": {

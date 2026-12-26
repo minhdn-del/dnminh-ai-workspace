@@ -113,7 +113,7 @@ pub(super) fn sanitize_reasoning(body: &mut Value, is_compat: bool) {
                     && (gpt_signature_valid(raw)
                         || (is_compat
                             && !raw.is_empty()
-                            && !super::grok_wire::known_signature_provider(
+                            && !super::signature_provider::known_signature_provider(
                                 raw,
                                 gpt_signature_valid,
                             )))

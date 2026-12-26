@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { getCodexQuotaClass } from '../src/types/codex';
-import { getGrokQuotaClass } from '../src/types/grok';
 
 const source = readFileSync(new URL('../src-tauri/src/modules/codex_app_injection.rs', import.meta.url), 'utf8');
 const translations = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
@@ -18,14 +17,14 @@ const values: Record<string, unknown> = {
   provider: 'Provider', weekly: 50, five_hour: 75, account_count_value: 2,
   five_hour_capacity: 200, weekly_capacity: 200,
   available_account_count_value: 2, abnormal_account_count_value: 0, cooldown_account_count_value: 0,
-  plans: [], grok_lines_value: [], grok_badge_percent: 90, grok_badge_product: 'GrokBuild',
+  plans: [],
   official_label: '官',
   badge_kind_value: 'codex', fallback_model_value: 'gpt-5.4',
   account_pool_label: 'Accounts', plan_label: 'Plan', weekly_label: 'Week', five_hour_label: '5h',
   account_pool_title: 'Account pool', quota_empty_label: 'No quota', available_text: 'Available',
   issue_text: 'Issues', refresh_label: 'Refresh', close_label: 'Close', missing_label: '—',
   balance_label: 'Balance', account_balance_label: 'Account balance', total_balance_label: 'Total balance',
-  quota_overview_label: 'Quota', grok_empty_label: 'No quota',
+  quota_overview_label: 'Quota',
   balance_lines: [{ totalBalance: 10, currency: 'CNY' }],
   refresh_in_progress: false, handled_refresh_token: null,
   balance: { totalBalance: 10, currency: 'CNY', isAvailable: true },
@@ -365,10 +364,10 @@ test('quota badge reads visible DeepSeek and updates the model, badge, and obser
   assert.equal(h.evaluate().selectedModel, 'deepseek-v4-pro');
   assert.match(h.host().textContent, /Balance ¥10.00/);
   old.card.hidden = true;
-  const next = composer('grok-4.6', false, 500);
+  const next = composer('gpt-6-sol', false, 500);
   h.body.appendChild(next.root);
-  assert.equal(h.evaluate().selectedModel, 'grok-4.6');
-  assert.match(h.host().textContent, /Build 90%/);
+  assert.equal(h.evaluate().selectedModel, 'gpt-6-sol');
+  assert.match(h.host().textContent, /5h 75%/);
   assert.doesNotMatch(h.host().textContent, /Balance/);
   assert.equal(h.host().style.top, '512px');
   assert.deepEqual(h.root().layoutObserver.targets, [next.footer, next.permissions, next.trigger]);
@@ -379,9 +378,9 @@ test('only a visible picker dropdown can supply a model when the current trigger
   active.trigger.setAttribute('aria-expanded', 'true');
   const h = harness('injection_script', [active]);
   h.body.appendChild(dropdown('deepseek-v4-pro', true));
-  h.body.appendChild(dropdown('grok-4.6'));
-  assert.equal(h.evaluate().selectedModel, 'grok-4.6');
-  assert.match(h.host().textContent, /Build 90%/);
+  h.body.appendChild(dropdown('gpt-6-sol'));
+  assert.equal(h.evaluate().selectedModel, 'gpt-6-sol');
+  assert.match(h.host().textContent, /5h 75%/);
 });
 
 test('multiple visible composers follow focus and preserve that owner while the usage dialog is focused', () => {
@@ -452,7 +451,7 @@ test('ambiguous native menus require the current open trigger aria-controls iden
   const active = composer('Select effort');
   active.trigger.setAttribute('aria-expanded', 'true');
   const h = harness('injection_script', [active]);
-  const first = dropdown('grok-4.6');
+  const first = dropdown('deepseek-v4-pro');
   first.setAttribute('id', 'other-menu');
   const current = dropdown('6 Astra');
   current.setAttribute('id', 'current-menu');
@@ -527,7 +526,7 @@ test('placeholder text retains the same composer model briefly, then returns to 
   const h = harness('injection_script', [active]);
   h.evaluate();
   active.trigger.textContent = 'Select effort';
-  h.body.appendChild(dropdown('grok-4.6', true));
+  h.body.appendChild(dropdown('gpt-6-sol', true));
   assert.equal(h.evaluate().selectedModel, null);
   assert.match(h.host().textContent, /Balance ¥10.00/);
   h.advance(15001);
@@ -839,13 +838,12 @@ test('the shipped wrapper reports a dialog request only while open and ingests t
   assert.equal(h.evaluate().dialogRequest, null);
 });
 
-test('quota details follow the selected model without mixing GPT, DeepSeek balances and Grok quotas', () => {
+test('quota details follow the selected model without mixing GPT quotas and DeepSeek balances', () => {
   const active = composer('gpt-6-sol');
   const h = harness('injection_script', [active]);
   const quota = {
     plans: [{plan:'API_KEY',count:7}, {plan:'ChatGPTTeamPlan',count:1,fiveHourRemainingPercent:97,weeklyRemainingPercent:100}],
     balance_lines: [{totalBalance:91.36,currency:'CNY',accountCount:2}, {totalBalance:12.50,currency:'USD',accountCount:1}],
-    grok_lines_value: [{product:'GrokBuild',count:2,remainingPercent:75}],
     usage_state: {__accountPool:{binding:'fixture-scope',gptApiKeyCount:1}},
   };
   h.evaluate(quota);
@@ -854,20 +852,14 @@ test('quota details follow the selected model without mixing GPT, DeepSeek balan
   let block = h.details().querySelector('.quota-block')!;
   assert.equal(block.getAttribute('data-resource-kind'),'codex');
   assert.match(block.textContent,/API1.*TEAM197%100%/);
-  assert.doesNotMatch(block.textContent,/91\.36|12\.50|Grok|Build/);
+  assert.doesNotMatch(block.textContent,/91\.36|12\.50/);
   assert.ok(block.querySelectorAll('.badge').some(node => node.textContent === 'TEAM' && node.getAttribute('title') === 'ChatGPTTeamPlan' && node.getAttribute('class')!.split(' ').includes('team')), 'ChatGPTTeamPlan uses the API Service TEAM badge and retains the raw tooltip');
   active.trigger.textContent = 'deepseek-flash';
   h.root().render();
   block = h.details().querySelector('.quota-block')!;
   assert.equal(block.getAttribute('data-resource-kind'),'deepseek');
   assert.match(block.textContent,/ProviderAccountsBalanceDeepSeek · CNY2¥91\.36.*DeepSeek · USD1\$12\.50/);
-  assert.doesNotMatch(block.textContent,/API_KEY|ChatGPTTeamPlan|Build|97%/);
-  active.trigger.textContent = 'grok-4.6';
-  h.root().render();
-  block = h.details().querySelector('.quota-block')!;
-  assert.equal(block.getAttribute('data-resource-kind'),'grok');
-  assert.match(block.textContent,/ProviderAccountsQuotaGrok · Build275%/);
-  assert.doesNotMatch(block.textContent,/DeepSeek|91\.36|API_KEY|ChatGPTTeamPlan|97%/);
+  assert.doesNotMatch(block.textContent,/API_KEY|ChatGPTTeamPlan|97%/);
   active.trigger.textContent = 'gpt-6-sol';
   h.root().render();
   assert.equal(h.details().querySelector('.quota-block')!.getAttribute('data-resource-kind'),'codex');
@@ -1561,7 +1553,7 @@ test('switching to standalone DeepSeek and back cleans up status line handlers a
 });
 
 test('measured overview height removes unused bottom space and stays identical across request tabs', () => {
-  for (const [model,naturalHeight] of [['deepseek-flash',214],['grok-4.6',238],['gpt-6-sol',264]] as const) {
+  for (const [model,naturalHeight] of [['deepseek-flash',214],['gpt-5.4',238],['gpt-6-sol',264]] as const) {
     const h = harness('injection_script',[composer(model)]);
     let probes = 0;
     h.measure(node => {
@@ -1818,30 +1810,12 @@ test('footer and overview output speeds truncate to exactly one decimal without 
   }
 });
 
-test('Grok uses its shared window for warning colors while DeepSeek balance stays uncolored', () => {
-  const active = composer('grok-4.6');
-  const h = harness('injection_script', [active]);
-  h.evaluate({ grok_badge_percent: 15, account_count_value: 8, five_hour_capacity: 800, usage_state: sessionUsage(h.now()) });
-  assert.equal(metric(h.host(), 'grok').textContent, 'Build 15%');
-  assertTone(metric(h.host(), 'grok'), 'low');
-  assertTone(metric(h.host(), 'speed'));
-  active.trigger.textContent = 'deepseek-v4-pro';
+test('DeepSeek balance stays uncolored', () => {
+  const h = harness('injection_script', [composer('deepseek-v4-pro')]);
   h.evaluate({ usage_state: sessionUsage(h.now()) });
   assert.equal(metric(h.host(), 'deepseek').textContent, 'Balance ¥10.00');
   assertTone(metric(h.host(), 'deepseek'));
-  assert.equal(metric(h.host(), 'grok'), null);
-});
-
-test('Grok status strip and details retain the thresholds of its own account overview', () => {
-  const h = harness('injection_script',[composer('grok-4.6')]);
-  for (const remaining of [0,9.999,10,10.001,30,30.001,60,60.001,100]) {
-    h.evaluate({grok_badge_percent:remaining,grok_lines_value:[{product:'GrokBuild',count:1,remainingPercent:remaining}]});
-    const tone = getGrokQuotaClass(100 - remaining);
-    assertTone(metric(h.host(),'grok'),tone);
-    h.host().click();
-    assert.equal(h.details().querySelector('.quota-percent')!.getAttribute('data-cockpit-quota-tone'),tone);
-    h.details().querySelector('[data-cockpit-quota-close]')!.click();
-  }
+  assertTone(metric(h.host(), 'speed'));
 });
 
 test('injected quota palette uses exactly the account overview text colors', () => {

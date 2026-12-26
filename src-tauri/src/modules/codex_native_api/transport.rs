@@ -145,12 +145,7 @@ pub(super) async fn connect_websocket_tracked(
         let body = serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_or_else(|_| {
             serde_json::Value::String(String::from_utf8_lossy(&bytes).into_owned())
         });
-        let (status, grok_wait) = if super::grok_errors::applies(route) {
-            super::grok_errors::classify(status, &body)
-        } else {
-            (status, None)
-        };
-        let retry_after = retry_after.max(grok_wait).max(super::events::retry_after_event(&body));
+        let retry_after = retry_after.max(super::events::retry_after_event(&body));
         let (mut message, scope) =
             super::diagnostics::upstream_error_metadata_status(status, &body);
         if header_challenge {

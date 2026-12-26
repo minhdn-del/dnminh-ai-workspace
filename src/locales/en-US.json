@@ -80,7 +80,6 @@
     "dataQueryBusy": "Data is being processed. Please try again shortly.",
     "historyRestoring": "Restoring history…",
     "apiBudget": {
-      "sharedPool": "Shared pool",
       "keyScope": "This key",
       "upgradeRequired": "Update Cockpit Tools on the gateway computer to view statistics and request history.",
       "gatewayName": "Cockpit Gateway",
@@ -522,7 +521,6 @@
         "resetDone": "Reset",
         "expiresAt": "Expires at: {{time}}",
         "unlimited": "Unlimited",
-        "leftPercent": "{{value}}% left",
         "weeklyLimitReached": "Weekly limit reached",
         "cachedRefreshFailed": "Refresh failed; showing the last successful data",
         "cachedNeedsReauth": "⚠️ Web verification required to continue (cached data below)",
@@ -2989,9 +2987,6 @@
         "paused": "Paused"
       },
       "memberTitle": "Collection Members",
-      "memberPlatformLabel": "Platform",
-      "memberPlatformAll": "All platforms",
-      "memberPlatformGrok": "Grok platform accounts",
       "memberPriorityLabel": "Priority",
       "memberPriorityLowest": "Lowest",
       "memberPriorityNormal": "Normal",
@@ -3242,9 +3237,6 @@
           "message": "When enabled, normal text chats for this OAuth-bound API key account will go through the local gateway, where the image_generation tool declaration is removed before forwarding to avoid provider errors such as \"Image generation is not enabled\". gpt-image and other image models are not removed. Continue?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok Account"
     },
     "deepSeek": {
       "start": {
@@ -6188,21 +6180,6 @@
         "timeout": "Filter timed out. Simplify the expression or turn off regex.",
         "unavailable": "Unable to start the filter. Please retry."
       }
-    }
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok billing returned no quota data. Try again later.",
-    "quotaQuery": {
-      "empty": "No quota data available"
-    },
-    "quota": {
-      "weekly": "Weekly usage",
-      "monthly": "Monthly usage",
-      "onDemand": "On-demand usage",
-      "balance": "Balance and credits",
-      "included": "Included usage",
-      "frequent": "Frequent tasks",
-      "occasional": "Occasional tasks"
     }
   },
   "claude": {

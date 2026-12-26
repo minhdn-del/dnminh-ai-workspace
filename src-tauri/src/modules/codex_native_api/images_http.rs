@@ -704,7 +704,6 @@ impl Execution {
                     &policy,
                     deadline,
                     &self.selected.image_model,
-                    super::super::grok_errors::applies(&self.selected.route),
                     self.selected.route.chatgpt_plan,
                 )
                 .await?;

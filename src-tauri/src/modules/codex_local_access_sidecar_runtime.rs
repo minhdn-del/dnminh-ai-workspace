@@ -1925,9 +1925,9 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
         codex_account::read_quick_config_from_config_toml(profile_dir)?
             .experimental_model_catalog_enabled;
     // 该 profile 能承接的账号池里没有 GPT / Codex 能力时，客户端选择器只展示账号池自己的模型
-    // （例如只加了 Grok 账号就只显示 Grok 模型），不再无条件塞入官方推荐 GPT 集。
+    // （例如只加了 DeepSeek 账号就只显示 DeepSeek 模型），不再无条件塞入官方推荐 GPT 集。
     // 这里必须只看对话账号：仅用于生图转发的 OAuth 账号不承接对话模型，否则「绑定 OAuth
-    // 生图账号」会让只加了 DeepSeek / Grok 的池也展示整套官方 GPT 模型。
+    // 生图账号」会让只加了 DeepSeek 的池也展示整套官方 GPT 模型。
     let pool_accounts: Vec<CodexAccount> = conversation_sidecar_account_ids(collection)
         .into_iter()
         .filter_map(|account_id| accounts.iter().find(|account|account.id==account_id).cloned())
@@ -2049,7 +2049,7 @@ fn write_local_access_profile_client_models(
     mut client_models: Value,
 ) -> Result<(), String> {
     // 只有目录里已经有官方 GPT / Codex 模型（或用户显式列出 gpt-reserve）时才追加额度兜底
-    // 条目。账号池没有能承接官方模型的账号时（例如只加了 DeepSeek + Grok 账号），客户端
+    // 条目。账号池没有能承接官方模型的账号时（例如只加了 DeepSeek 账号），客户端
     // 选择器里不应再出现 GPT-5.6 Reserve。
     if profile_catalog_allows_reserve(&client_models) {
         codex_protocol::ensure_codex_reserve_fallback(&mut client_models);
@@ -2110,7 +2110,7 @@ fn write_local_access_profile_client_models(
 ///
 /// `ensure_codex_reserve_fallback` 会强制把兜底条目设为可见，因此只在目录本身就有官方
 /// GPT 模型、或用户自己就列了 `gpt-reserve` 时调用；否则（例如账号池只有 DeepSeek /
-/// Grok）会把没有任何账号可承接的 `GPT-5.6 Reserve` 塞进选择器。
+/// Qwen）会把没有任何账号可承接的 `GPT-5.6 Reserve` 塞进选择器。
 fn profile_catalog_allows_reserve(client_models: &Value) -> bool {
     let Some(models) = client_models.get("models").and_then(Value::as_array) else {
         return false;

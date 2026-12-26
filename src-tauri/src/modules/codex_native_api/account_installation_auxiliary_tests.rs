@@ -123,7 +123,7 @@ async fn account_installation_provider_images_and_audio_never_forward_client_dev
 }
 
 #[tokio::test]
-async fn account_installation_chat_and_grok_keep_their_protocol_and_business_fields() {
+async fn account_installation_chat_keeps_its_protocol_and_business_fields() {
     let (mut handle, host, _, task, _dir) =
         identity_fixture(WireApi::Responses, false, false).await;
     let request = RouteRequest {
@@ -148,27 +148,14 @@ async fn account_installation_chat_and_grok_keep_their_protocol_and_business_fie
         label: "fixture".into(),
     };
     let mut route = host.route(&caller, request).await.unwrap();
-    for grok in [false, true] {
-        let mut headers = HeaderMap::new();
-        let mut body = json!({"metadata":{"installation_id":"business-data"},"input":[{"encrypted_content":"cipher"}]});
-        let original = body.clone();
-        if grok {
-            route.wire_api = WireApi::Responses;
-            route
-                .headers
-                .insert("x-xai-token-auth", "fixture".parse().unwrap());
-        } else {
-            route.wire_api = WireApi::Chat;
-        }
-        crate::modules::codex_native_api::account_installation::apply(
-            &route,
-            &mut headers,
-            &mut body,
-        )
+    route.wire_api = WireApi::Chat;
+    let mut headers = HeaderMap::new();
+    let mut body = json!({"metadata":{"installation_id":"business-data"},"input":[{"encrypted_content":"cipher"}]});
+    let original = body.clone();
+    crate::modules::codex_native_api::account_installation::apply(&route, &mut headers, &mut body)
         .unwrap();
-        assert!(headers.is_empty());
-        assert_eq!(body, original);
-    }
+    assert!(headers.is_empty());
+    assert_eq!(body, original);
     handle.shutdown(Duration::from_secs(2)).await.unwrap();
     task.abort();
 }

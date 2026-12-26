@@ -80,7 +80,6 @@
     "dataQueryBusy": "Data se zpracovávají. Zkuste to za chvíli znovu.",
     "historyRestoring": "Obnovuje se historie…",
     "apiBudget": {
-      "sharedPool": "Sdílený limit",
       "keyScope": "Tento klíč",
       "upgradeRequired": "Aktualizujte Cockpit Tools na počítači brány pro zobrazení statistik a historie požadavků.",
       "gatewayName": "Brána Cockpit",
@@ -510,7 +509,6 @@
         "resetDone": "Resetováno",
         "expiresAt": "Vyprší: {{time}}",
         "unlimited": "Neomezená kvóta",
-        "leftPercent": "Zbývá {{value}} %",
         "weeklyLimitReached": "Týdenní limit vyčerpán",
         "cachedRefreshFailed": "Aktualizace selhala; zobrazují se poslední úspěšná data",
         "lastSuccessfulQuery": "Poslední úspěch: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} účtů · {{scope}}",
       "summaryMetaUnconfigured": "Nenastaveno · {{scope}}",
       "memberTitle": "Členové kolekce",
-      "memberPlatformLabel": "Platforma",
-      "memberPlatformAll": "Všechny platformy",
-      "memberPlatformGrok": "Účty platformy Grok",
       "imagePolicy": {
         "label": "Zásady obrázků",
         "inherit": "Obrázky: automaticky",
@@ -3632,9 +3627,6 @@
           "message": "Po zapnutí budou běžné textové konverzace tohoto účtu API Key navázaného na OAuth procházet místní bránou, kde se před přeposláním odstraní deklarace nástroje image_generation, aby se předešlo chybám typu „Image generation is not enabled“. Modely obrázků jako gpt-image se nemažou. Pokračovat?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Účet Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Uložený poskytovatel: {{name}}",
     "modelsTitle": "Podporované modely",
     "modelsEmpty": "Vzdáleně není nastaven pevný seznam modelů. Po uložení Codex použije schopnosti služby."
-  },
-  "grok": {
-    "emptyBillingQuota": "Fakturace Grok nevrátila údaje o kvótě. Zkuste to později.",
-    "quotaQuery": {
-      "empty": "Nejsou dostupná data kvóty"
-    },
-    "quota": {
-      "weekly": "Týdenní využití",
-      "monthly": "Měsíční využití",
-      "onDemand": "Využití na vyžádání",
-      "balance": "Zůstatek a kredity",
-      "included": "Zahrnuté využití",
-      "frequent": "Časté úlohy",
-      "occasional": "Občasné úlohy"
-    }
   },
   "claude": {
     "import": {

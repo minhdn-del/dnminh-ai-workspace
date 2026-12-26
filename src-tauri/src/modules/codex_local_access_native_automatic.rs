@@ -1,31 +1,5 @@
 // Reuse the host's public routing/catalog policy, while keeping native wire execution independent.
 
-fn native_xai_base_denied(
-    collection: &CodexLocalAccessCollection,
-    key: Option<&CodexLocalAccessApiKey>,
-    plan: &NativeModelRoutePlan,
-    account: &CodexAccount,
-) -> bool {
-    if !plan.xai && !codex_account::is_grok_upstream_provider(account) {
-        return false;
-    }
-    let Ok((base, _)) = native_api::grok_thinking::parse_model(&plan.full_model) else {
-        return true;
-    };
-    let upstream_base = base.rsplit('/').next().unwrap_or(&base);
-    let excluded =
-        |rules: &[String]| native_excluded(rules, &base) || native_excluded(rules, upstream_base);
-    excluded(&collection.excluded_models)
-        || key.is_some_and(|key| {
-            excluded(&key.excluded_models)
-                || (!key.allowed_models.is_empty() && !native_excluded(&key.allowed_models, &base))
-        })
-        || collection
-            .account_model_rules
-            .iter()
-            .any(|rule| rule.account_id == account.id && excluded(&rule.excluded_models))
-}
-
 fn native_automatic_route_models(
     collection: &CodexLocalAccessCollection,
     account: &CodexAccount,
@@ -136,9 +110,6 @@ fn native_plan_vision_model(
     account: &CodexAccount,
     model: &str,
 ) -> String {
-    if plan.xai || codex_account::is_grok_upstream_provider(account) {
-        return model.to_owned();
-    }
     if let Some(gateway) = plan.gateway.as_ref() {
         if native_model_vision_capability(Some(gateway), account, model) == Some(false) {
             if let Some(vision) = native_gateway_vision_fallback(gateway, account) {
@@ -198,9 +169,6 @@ fn native_prepare_provider_vision_body(
     mut body: Value,
 ) -> Value {
     if crate::modules::codex_remote_service::is_known_account(account) {return body;}
-    if codex_account::is_grok_upstream_provider(account) {
-        return body;
-    }
     let model = body["model"].as_str().unwrap_or_default();
     let gateway = key
         .and_then(|key| key.provider_gateway.as_ref())

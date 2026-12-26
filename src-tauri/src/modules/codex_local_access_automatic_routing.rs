@@ -194,15 +194,11 @@ fn is_gpt_or_codex_namespace_model(model: &str) -> bool {
 /// 单个账号是否提供官方 GPT / Codex 对话模型。
 ///
 /// - OAuth(订阅) / 官方身份账号：直接承接官方模型；
-/// - Grok 供应商账号：不提供；
 /// - API Key 账号：按账号自己的模型清单判断，且只认「上游也是 GPT / Codex 家族」的槽位——
 ///   官方 DeepSeek 目录壳位（客户端名 `gpt-5.6-luna`、上游 `deepseek-flash`）不算，第三方 GPT
 ///   中转（客户端名与上游名都是 `gpt-5.6-sol`）才算；目录为空但按 Responses 直通时仍按官方
 ///   名称透传。
 fn account_provides_gpt_models(account: &CodexAccount) -> bool {
-    if account.upstream_grok_account_id.is_some() {
-        return false;
-    }
     if !account.is_api_key_auth() {
         return true;
     }
@@ -230,7 +226,7 @@ fn automatic_api_service_pool_model_ids(
     fallback: Vec<String>,
 ) -> Vec<String> {
     // 账号池里没有能承接官方 GPT / Codex 模型的账号时，官方推荐目录不参与展示：
-    // 客户端可见模型完全来自账号池（例如只加了 Grok 账号就只显示 Grok 模型），
+    // 客户端可见模型完全来自账号池（例如只加了 DeepSeek 账号就只显示 DeepSeek 模型），
     // 额度兜底条目 `gpt-reserve` 同样要隐藏（它只能由 OAuth 账号承接）。
     let fallback = if pool_provides_gpt_models(accounts) {
         fallback
@@ -434,11 +430,7 @@ fn automatic_api_service_model_routing_value(
                 .filter_map(|model| model["upstreamModel"].as_str().map(str::to_string))
                 .collect(),
         );
-        // Grok 供应商账号没有上游 API Key：模型直接以原生名称暴露，请求由 sidecar
-        // 的 Grok(xAI) 执行器用绑定的 Grok 平台账号凭据发出。
-        if !automatic_api_service_provider_route_eligible(account, || &upstream_models)
-            || codex_account::is_grok_upstream_provider(account)
-        {
+        if !automatic_api_service_provider_route_eligible(account, || &upstream_models) {
             for model in models {
                 let client = model["clientModel"].as_str().unwrap_or_default();
                 if seen_native.insert(client.to_ascii_lowercase()) {

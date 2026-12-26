@@ -80,7 +80,6 @@
     "dataQueryBusy": "Dane są przetwarzane. Spróbuj ponownie za chwilę.",
     "historyRestoring": "Przywracanie historii…",
     "apiBudget": {
-      "sharedPool": "Wspólny limit",
       "keyScope": "Ten klucz",
       "upgradeRequired": "Zaktualizuj Cockpit Tools na komputerze bramy, aby wyświetlić statystyki i historię żądań.",
       "gatewayName": "Brama Cockpit",
@@ -510,7 +509,6 @@
         "resetDone": "Zresetowano",
         "expiresAt": "Wygasa: {{time}}",
         "unlimited": "Bez limitu",
-        "leftPercent": "Pozostało {{value}}%",
         "weeklyLimitReached": "Osiągnięto limit tygodniowy",
         "cachedRefreshFailed": "Odświeżanie nie powiodło się; wyświetlam ostatnie poprawne dane",
         "lastSuccessfulQuery": "Ostatni sukces: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} kont · {{scope}}",
       "summaryMetaUnconfigured": "Nie skonfigurowano · {{scope}}",
       "memberTitle": "Członkowie kolekcji",
-      "memberPlatformLabel": "Platforma",
-      "memberPlatformAll": "Wszystkie platformy",
-      "memberPlatformGrok": "Konta platformy Grok",
       "imagePolicy": {
         "label": "Zasady obrazów",
         "inherit": "Obraz: Automatycznie",
@@ -3632,9 +3627,6 @@
           "message": "Po włączeniu zwykłe czaty tekstowe tego konta API Key powiązanego z OAuth przejdą przez lokalną bramę, gdzie deklaracja narzędzia image_generation zostanie usunięta przed przekazaniem, aby uniknąć błędów typu „Image generation is not enabled”. gpt-image i inne modele obrazów nie są usuwane. Kontynuować?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Konto Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Zapisany dostawca: {{name}}",
     "modelsTitle": "Obsługiwane modele",
     "modelsEmpty": "Zdalnie nie skonfigurowano stałej listy modeli. Po zapisaniu Codex użyje możliwości usługi."
-  },
-  "grok": {
-    "emptyBillingQuota": "Usługa rozliczeniowa Grok nie zwróciła danych o limicie. Spróbuj ponownie później.",
-    "quotaQuery": {
-      "empty": "Brak danych o limicie"
-    },
-    "quota": {
-      "weekly": "Użycie tygodniowe",
-      "monthly": "Użycie miesięczne",
-      "onDemand": "Użycie na żądanie",
-      "balance": "Saldo i kredyty",
-      "included": "Użycie w pakiecie",
-      "frequent": "Częste zadania",
-      "occasional": "Okazjonalne zadania"
-    }
   },
   "claude": {
     "import": {

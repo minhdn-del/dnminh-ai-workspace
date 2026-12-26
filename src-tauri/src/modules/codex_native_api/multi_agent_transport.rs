@@ -36,24 +36,19 @@ pub(super) async fn ingress(
 /// The history source and mapped input are retained; only this attempt's wire
 /// copy is adapted. Every reselected route receives a fresh host policy.
 pub(super) fn sanitize_reasoning(prepared: &Prepared, body: &mut Value) {
-    if (prepared.route.chatgpt || prepared.route.chatgpt_plan)
-        && !super::grok_errors::applies(&prepared.route) {
+    if prepared.route.chatgpt || prepared.route.chatgpt_plan {
         super::codex_cpa_wire::sanitize_reasoning(body, prepared.multi_agent_policy.options.is_compat);
     }
 }
 
 pub(super) fn prepare(prepared: &mut Prepared, body: &mut Value) -> Result<(), ServiceError> {
     let policy = &prepared.multi_agent_policy;
-    if !prepared.route.chatgpt && !prepared.route.chatgpt_plan
-        && !super::grok_errors::applies(&prepared.route)
-    {
+    if !prepared.route.chatgpt && !prepared.route.chatgpt_plan {
         super::multi_agent_compat::prepare_portable_gateway_input(
             &prepared.source_headers, body, policy.options,
         )?;
     }
-    if prepared.route.wire_api != super::contract::WireApi::Responses
-        || super::grok_errors::applies(&prepared.route)
-    {
+    if prepared.route.wire_api != super::contract::WireApi::Responses {
         // CPA applies this independent Codex-UA helper to every non-Codex
         // target before translation, even with both optimization flags off.
         super::multi_agent_compat::normalize_integer_tools(&prepared.source_headers, body);

@@ -834,13 +834,12 @@ fn build_account_storage_id(
     format!("codex_{:x}", md5::compute(seed.as_bytes()))
 }
 
-// OAuth 的邮箱兼容去重只能在自己的身份域内进行。Grok 的保留 ID
-// 也要排除：历史版本可能已把其 auth_mode 错改成 OAuth。
+// OAuth 的邮箱兼容去重只能在自己的身份域内进行。已移除的 Grok 供应商账号仍在
+// 磁盘上，其保留 ID 也要排除：历史版本可能已把其 auth_mode 错改成 OAuth。
 fn is_oauth_identity_candidate(account: &CodexAccount) -> bool {
     !account.is_api_key_auth()
         && !account.is_agent_identity_auth()
         && !account.id.starts_with("codex_grok_")
-        && normalize_optional_ref(account.upstream_grok_account_id.as_deref()).is_none()
 }
 
 fn find_existing_account_id(

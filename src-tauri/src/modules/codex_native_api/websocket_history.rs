@@ -111,7 +111,6 @@ impl History {
             || prepared.rebuild_applied
             || prepared.compact
             || prepared.raw_chat.is_some()
-            || prepared.grok_context.is_some()
             || prepared.route.chatgpt_plan
             || prepared.route.wire_api != super::super::contract::WireApi::Responses
             || source.get("previous_response_id").is_some_and(|id| !id.is_null())

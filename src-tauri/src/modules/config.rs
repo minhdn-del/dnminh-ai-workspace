@@ -142,12 +142,6 @@ pub struct UserConfig {
     /// Codex WSL 配置目录 (Windows Only)
     #[serde(default = "default_codex_wsl_config_dir")]
     pub codex_wsl_config_dir: String,
-    /// Grok CLI 自动刷新间隔（分钟），-1 表示禁用
-    #[serde(default = "default_grok_auto_refresh")]
-    pub grok_auto_refresh_minutes: i32,
-    /// 默认实例切号时是否同步写入官方 ~/.grok/auth.json
-    #[serde(default)]
-    pub grok_sync_official_auth_on_switch: bool,
     /// Claude 自动刷新间隔（分钟），-1 表示禁用
     #[serde(default = "default_claude_auto_refresh")]
     pub claude_auto_refresh_minutes: i32,
@@ -238,9 +232,6 @@ pub struct UserConfig {
     /// OAuth hosted login 使用的官方桌面版本（为空则跟随远端默认值）
     #[serde(default)]
     pub codex_oauth_app_version: String,
-    /// Grok CLI 路径（为空则自动检测）
-    #[serde(default)]
-    pub grok_cli_path: Option<String>,
     /// Claude 桌面应用启动路径（为空则使用默认路径）
     #[serde(default = "default_claude_app_path")]
     pub claude_app_path: String,
@@ -357,12 +348,6 @@ pub struct UserConfig {
     /// Codex 周额度预警阈值；缺少时长时用于 secondary_window（百分比）
     #[serde(default = "default_codex_quota_alert_secondary_threshold")]
     pub codex_quota_alert_secondary_threshold: i32,
-    /// 是否启用 Grok CLI 配额预警通知
-    #[serde(default = "default_grok_quota_alert_enabled")]
-    pub grok_quota_alert_enabled: bool,
-    /// Grok CLI 配额预警阈值（剩余百分比）
-    #[serde(default = "default_grok_quota_alert_threshold")]
-    pub grok_quota_alert_threshold: i32,
     /// 是否启用 Claude 配额预警通知
     #[serde(default = "default_claude_quota_alert_enabled")]
     pub claude_quota_alert_enabled: bool,
@@ -530,9 +515,6 @@ fn default_codex_app_native_predictions_enabled() -> bool {
 fn default_codex_wsl_config_dir() -> String {
     String::new()
 }
-fn default_grok_auto_refresh() -> i32 {
-    10
-}
 fn default_claude_auto_refresh() -> i32 {
     10
 }
@@ -596,7 +578,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "claude",
         "claude-cli",
         "codex-api-service",
-        "grok",
         "instances",
         "settings",
     ];
@@ -752,12 +733,6 @@ fn default_codex_quota_alert_primary_threshold() -> i32 {
 fn default_codex_quota_alert_secondary_threshold() -> i32 {
     20
 }
-fn default_grok_quota_alert_enabled() -> bool {
-    false
-}
-fn default_grok_quota_alert_threshold() -> i32 {
-    20
-}
 fn default_claude_quota_display_remaining() -> bool {
     false
 }
@@ -794,8 +769,6 @@ impl Default for UserConfig {
             codex_app_native_predictions_enabled: default_codex_app_native_predictions_enabled(),
             codex_app_native_predictions_default_on_migrated: true,
             codex_wsl_config_dir: default_codex_wsl_config_dir(),
-            grok_auto_refresh_minutes: default_grok_auto_refresh(),
-            grok_sync_official_auth_on_switch: false,
             claude_auto_refresh_minutes: default_claude_auto_refresh(),
             close_behavior: default_close_behavior(),
             minimize_behavior: default_minimize_behavior(),
@@ -827,7 +800,6 @@ impl Default for UserConfig {
             antigravity_legacy_app_path: String::new(),
             codex_app_path: default_codex_app_path(),
             codex_oauth_app_version: String::new(),
-            grok_cli_path: None,
             claude_app_path: default_claude_app_path(),
             claude_cli_path: String::new(),
             antigravity_cli_path: String::new(),
@@ -874,8 +846,6 @@ impl Default for UserConfig {
             codex_quota_alert_threshold: default_codex_quota_alert_threshold(),
             codex_quota_alert_primary_threshold: default_codex_quota_alert_primary_threshold(),
             codex_quota_alert_secondary_threshold: default_codex_quota_alert_secondary_threshold(),
-            grok_quota_alert_enabled: default_grok_quota_alert_enabled(),
-            grok_quota_alert_threshold: default_grok_quota_alert_threshold(),
             claude_quota_alert_enabled: default_claude_quota_alert_enabled(),
             claude_quota_display_remaining: default_claude_quota_display_remaining(),
             claude_quota_alert_threshold: default_claude_quota_alert_threshold(),
@@ -1684,19 +1654,6 @@ pub(crate) fn get_codex_proxy_direct_hosts() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// 更新 Grok CLI 路径；空白值恢复为自动检测。
-pub fn set_grok_cli_path(path: Option<String>) -> Result<(), String> {
-    let normalized = path.and_then(|value| {
-        let trimmed = value.trim().to_string();
-        (!trimmed.is_empty()).then_some(trimmed)
-    });
-    patch_user_config(move |config| {
-        config.grok_cli_path = normalized;
-        Ok(())
-    })?;
-    Ok(())
-}
-
 /// 获取用户配置的首选端口
 pub fn get_preferred_port() -> u16 {
     get_user_config().ws_port
@@ -1916,23 +1873,15 @@ mod tests {
             "kiro_quota_alert_enabled": true,
             "minimax_code_region": "cn",
             "trae_solo_quota_alert_threshold": 20,
+            "grok_cli_path": "C:/fixture/grok.exe",
+            "grok_sync_official_auth_on_switch": true,
         }))
         .expect("old config remains readable");
         assert_eq!(cfg.theme, "dark");
         let encoded = serde_json::to_string(&cfg).expect("serialize config");
-        for removed in ["ghcp", "windsurf", "kiro", "minimax", "trae"] {
+        for removed in ["ghcp", "windsurf", "kiro", "minimax", "trae", "grok"] {
             assert!(!encoded.contains(removed), "{removed} is still saved");
         }
-    }
-
-    #[test]
-    fn grok_official_auth_sync_defaults_to_disabled() {
-        let default_cfg = UserConfig::default();
-        assert!(!default_cfg.grok_sync_official_auth_on_switch);
-
-        let migrated_cfg: UserConfig =
-            serde_json::from_value(serde_json::json!({})).expect("旧配置反序列化应成功");
-        assert!(!migrated_cfg.grok_sync_official_auth_on_switch);
     }
 
     #[test]

@@ -106,7 +106,6 @@ fn native_local_fallback_model(
     if account.is_api_key_auth()
         || account.is_agent_identity_auth()
         || account.is_web_session_auth()
-        || codex_account::is_grok_upstream_provider(account)
         || !native_eligible(account)
     {
         return Err(native_error(

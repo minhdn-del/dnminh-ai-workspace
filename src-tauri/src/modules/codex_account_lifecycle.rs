@@ -548,7 +548,6 @@ fn upsert_account_with_hints_and_reauth_target(
         acc.tokens = tokens;
         mark_token_chain_updated(&mut acc);
         acc.auth_mode = CodexAuthMode::OAuth;
-        acc.upstream_grok_account_id = None;
         acc.agent_identity = None;
         acc.authorization_status = None;
         acc.openai_api_key = None;
@@ -574,7 +573,6 @@ fn upsert_account_with_hints_and_reauth_target(
         let mut acc = CodexAccount::new(existing_id.clone(), email.clone(), tokens);
         mark_token_chain_updated(&mut acc);
         acc.auth_mode = CodexAuthMode::OAuth;
-        acc.upstream_grok_account_id = None;
         acc.agent_identity = None;
         acc.authorization_status = None;
         acc.openai_api_key = None;

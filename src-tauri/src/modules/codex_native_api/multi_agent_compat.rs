@@ -7,8 +7,8 @@ use std::collections::{HashMap, HashSet};
 
 #[path = "multi_agent_compat_integer.rs"]
 mod integer;
-#[path = "grok_integer_schema.rs"]
-pub(crate) mod integer_fields;
+#[path = "multi_agent_compat_integer_fields.rs"]
+mod integer_fields;
 #[path = "multi_agent_compat_models.rs"]
 mod models;
 #[path = "multi_agent_compat_plaintext.rs"]

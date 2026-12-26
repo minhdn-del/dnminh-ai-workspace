@@ -15,32 +15,8 @@ use std::{
 };
 type Socket = yawc::WebSocket<yawc::MaybeTlsStream<tokio::net::TcpStream>>;
 
-fn expected<'a>(model: &str, marker: &'a str) -> &'a str {
-    if !model.starts_with("grok-") {
-        return marker;
-    }
-    match marker {
-        "LIVE_HTTP_OK" => "4",
-        "LIVE_ZSTD_OK" => "6",
-        "LIVE_WS_ONE" => "8",
-        "LIVE_HTTP_BRIDGE" => "10",
-        "LIVE_WS_TWO" => "12",
-        "LIVE_AFTER_REJECTION" => "14",
-        "LIVE_STEER_OK" => "16",
-        _ => marker,
-    }
-}
 fn request(model: &str, marker: &str, padding: usize) -> Value {
-    let answer = expected(model, marker);
-    let prompt = if let Ok(sum) = answer.parse::<u32>() {
-        format!(
-            "What is {} + {}? Answer with the number only.",
-            sum / 2,
-            sum / 2
-        )
-    } else {
-        format!("Reply with exactly {marker}.")
-    };
+    let prompt = format!("Reply with exactly {marker}.");
     json!({"model":model,"input":[{"role":"user","content":format!("{prompt}{}"," ".repeat(padding))}],"reasoning":{"effort":"low"},"stream":true})
 }
 fn response_text(event: &Value) -> String {
@@ -319,7 +295,7 @@ async fn switching(
                 kinds.push(kind.to_owned());
             }
             if terminal(&event) {
-                let pass = response_text(&event).trim() == expected(model, marker);
+                let pass = response_text(&event).trim() == marker;
                 results.push(json!({"upstream_http":http,"pass":pass,"events":kinds,"error":error_code(&event),"synthetic_output_excerpt":response_text(&event).chars().take(240).collect::<String>()}));
                 if !pass {
                     let _ = socket.close().await;
@@ -382,11 +358,7 @@ async fn steering(
                 .ok_or("missing_response_id")?
                 .to_owned();
             parent = Some(id.clone());
-            let input = if model.starts_with("grok-") {
-                "Stop the list. What is 8 + 8? Answer with the number only."
-            } else {
-                "Stop the list. Reply with exactly LIVE_STEER_OK."
-            };
+            let input = "Stop the list. Reply with exactly LIVE_STEER_OK.";
             send(&mut socket,json!({"type":"response.steer","event_id":"live-steer-control","previous_response_id":id,"input":input})).await?;
         } else if kind == "response.created"
             && event.pointer("/response/id").and_then(Value::as_str) != parent.as_deref()
@@ -428,7 +400,7 @@ async fn steering(
         }
         if terminal(&event) && automatic {
             result = Some(
-                json!({"pass":accepted&&response_text(&event).trim()==expected(model,"LIVE_STEER_OK"),"accepted":accepted,"automatic_successor":automatic,"error":error_code(&event),"event":kind}),
+                json!({"pass":accepted&&response_text(&event).trim()=="LIVE_STEER_OK","accepted":accepted,"automatic_successor":automatic,"error":error_code(&event),"event":kind}),
             );
             break;
         }
@@ -443,7 +415,7 @@ async fn steering(
                 };
                 if terminal(&event) {
                     result.as_mut().unwrap()["next_independent_turn_pass"] = json!(
-                        response_text(&event).trim() == expected(model, "LIVE_AFTER_REJECTION")
+                        response_text(&event).trim() == "LIVE_AFTER_REJECTION"
                     );
                     result.as_mut().unwrap()["next_independent_error"] = json!(error_code(&event));
                     break;

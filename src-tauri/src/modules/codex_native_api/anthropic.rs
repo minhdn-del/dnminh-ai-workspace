@@ -213,7 +213,7 @@ pub(super) fn responses_to_messages(body: &Value) -> Result<Value, ServiceError>
                     }
                     let signature = if let Some(raw) = signature.strip_prefix("claude#") {
                         raw
-                    } else if super::grok_wire::claude_signature(signature) {
+                    } else if super::signature_provider::claude_signature(signature) {
                         signature
                     } else {
                         return Err(invalid("This reasoning signature belongs to another provider; start a new conversation for Claude"));
@@ -511,13 +511,13 @@ fn output_item_partial(
             let mut item = json!({"id":format!("fc_{}",uuid::Uuid::now_v7()),"type":"function_call","status":"completed","call_id":block["id"],"name":block["name"],"arguments":block["input"].to_string()});
             context.restore_item(&mut item);
             if item["type"] == "function_call" {
-                super::grok_wire::normalize_tool_arguments(&mut item);
+                super::tool_arguments::normalize_item(&mut item);
             }
             item
         }
         "thinking" => {
             let signature = block["signature"].as_str().unwrap_or("");
-            let signature = if super::grok_wire::claude_signature(signature) {
+            let signature = if super::signature_provider::claude_signature(signature) {
                 signature.to_owned()
             } else {
                 format!("claude#{signature}")

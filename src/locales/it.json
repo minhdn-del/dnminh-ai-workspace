@@ -80,7 +80,6 @@
     "dataQueryBusy": "Elaborazione dei dati in corso. Riprova tra poco.",
     "historyRestoring": "Ripristino della cronologia…",
     "apiBudget": {
-      "sharedPool": "Quota condivisa",
       "keyScope": "Questa chiave",
       "upgradeRequired": "Aggiorna Cockpit Tools sul computer gateway per visualizzare statistiche e cronologia delle richieste.",
       "gatewayName": "Gateway Cockpit",
@@ -515,7 +514,6 @@
         "resetDone": "Reimpostato",
         "expiresAt": "Scade il: {{time}}",
         "unlimited": "Quota illimitata",
-        "leftPercent": "{{value}}% rimanente",
         "weeklyLimitReached": "Limite settimanale raggiunto",
         "cachedRefreshFailed": "Aggiornamento non riuscito; vengono mostrati gli ultimi dati validi",
         "lastSuccessfulQuery": "Ultimo successo: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} account · {{scope}}",
       "summaryMetaUnconfigured": "Non configurato · {{scope}}",
       "memberTitle": "Membri della raccolta",
-      "memberPlatformLabel": "Piattaforma",
-      "memberPlatformAll": "Tutte le piattaforme",
-      "memberPlatformGrok": "Account della piattaforma Grok",
       "imagePolicy": {
         "label": "Politica immagini",
         "inherit": "Immagine: Automatica",
@@ -3632,9 +3627,6 @@
           "message": "Se attivo, le chat di testo di questo account API Key collegato a OAuth passeranno dal gateway locale, dove la dichiarazione dello strumento image_generation viene rimossa prima dell'inoltro per evitare errori come \"Image generation is not enabled\". gpt-image e altri modelli immagine non vengono rimossi. Continuare?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Account Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Provider salvato: {{name}}",
     "modelsTitle": "Modelli supportati",
     "modelsEmpty": "Nessun elenco fisso di modelli è configurato da remoto. Dopo il salvataggio, Codex userà le capacità del servizio."
-  },
-  "grok": {
-    "emptyBillingQuota": "La fatturazione Grok non ha restituito dati sulla quota. Riprova più tardi.",
-    "quotaQuery": {
-      "empty": "Nessun dato sulla quota"
-    },
-    "quota": {
-      "weekly": "Utilizzo settimanale",
-      "monthly": "Uso mensile",
-      "onDemand": "Utilizzo a consumo",
-      "balance": "Saldo e crediti",
-      "included": "Utilizzo incluso",
-      "frequent": "Attività frequenti",
-      "occasional": "Attività occasionali"
-    }
   },
   "claude": {
     "import": {

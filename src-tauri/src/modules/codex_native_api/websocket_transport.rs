@@ -34,17 +34,6 @@ pub(super) async fn passthrough(
     if prepared.route.chatgpt_plan {
         return Ok(false);
     }
-    if super::super::grok_errors::applies(&prepared.route)
-        && (super::super::grok_wire::compaction::triggered(&prepared.body)
-            || prepared
-                .body
-                .get("previous_response_id")
-                .is_some_and(Value::is_string))
-    {
-        // A compact response was created through HTTP, outside the upstream
-        // socket's state. Expand the known local checkpoint before forwarding.
-        return Ok(false);
-    }
     let mut stop = state.stop.clone();
     tokio::select! {
         _=stop.wait()=>Err(stopping_error()),

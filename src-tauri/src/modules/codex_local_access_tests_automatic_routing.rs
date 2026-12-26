@@ -498,16 +498,15 @@ fn automatic_routing_hides_official_gpt_and_reserve_without_gpt_capability() {
 }
 
 #[test]
-fn gpt_pool_capability_ignores_grok_and_api_key_accounts() {
+fn gpt_pool_capability_ignores_other_vendor_api_key_accounts() {
     // 普通 API Key（DeepSeek）不算官方 GPT 能力。
     let deepseek = automatic_routing_account("deepseek", "responses", &["deepseek-flash"]);
-    // Grok 供应商账号（API Key + 绑定 Grok 平台账号）同样不算。
-    let mut grok = automatic_routing_account("grok", "responses", &["grok-4.6"]);
-    grok.upstream_grok_account_id = Some("grok-platform-1".to_string());
+    // 其它厂商的 API Key 账号同样不算。
+    let qwen = automatic_routing_account("qwen", "responses", &["qwen-max"]);
 
     assert!(
-        !super::pool_provides_gpt_models(&[deepseek.clone(), grok.clone()]),
-        "只包含 DeepSeek 与 Grok 的账号池不应被判定为具备官方 GPT 能力"
+        !super::pool_provides_gpt_models(&[deepseek.clone(), qwen.clone()]),
+        "只包含 DeepSeek 与 Qwen 的账号池不应被判定为具备官方 GPT 能力"
     );
 
     // 官方 OAuth 账号仍然提供官方 GPT 能力。
@@ -523,17 +522,17 @@ fn gpt_pool_capability_ignores_grok_and_api_key_accounts() {
     assert!(super::pool_provides_gpt_models(&[official]));
 }
 
-/// 生图转发账号不承接对话模型：只加 DeepSeek / Grok 的池即使绑定了 OAuth 生图账号，
+/// 生图转发账号不承接对话模型：只加 DeepSeek / Qwen 的池即使绑定了 OAuth 生图账号，
 /// 也不能判定为具备官方 GPT 能力。
 #[test]
 fn conversation_pool_excludes_image_generation_only_accounts() {
     let mut collection = automatic_routing_collection();
-    collection.account_ids = vec!["deepseek".to_string(), "grok".to_string()];
+    collection.account_ids = vec!["deepseek".to_string(), "qwen".to_string()];
     collection.image_generation_account_ids = vec!["gpt-image".to_string()];
 
     assert_eq!(
         super::conversation_sidecar_account_ids(&collection),
-        vec!["deepseek", "grok"],
+        vec!["deepseek", "qwen"],
         "生图账号不能进入对话账号范围"
     );
     // sidecar 账号清单仍需包含生图账号，否则拿不到转发凭据。

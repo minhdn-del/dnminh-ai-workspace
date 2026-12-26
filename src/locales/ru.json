@@ -80,7 +80,6 @@
     "dataQueryBusy": "Данные обрабатываются. Повторите попытку чуть позже.",
     "historyRestoring": "Восстановление истории…",
     "apiBudget": {
-      "sharedPool": "Общий лимит",
       "keyScope": "Этот ключ",
       "upgradeRequired": "Обновите Cockpit Tools на компьютере шлюза, чтобы просматривать статистику и историю запросов.",
       "gatewayName": "Шлюз Cockpit",
@@ -515,7 +514,6 @@
         "resetDone": "Сброшено",
         "expiresAt": "Истекает: {{time}}",
         "unlimited": "Безлимитная квота",
-        "leftPercent": "Осталось {{value}}%",
         "weeklyLimitReached": "Недельный лимит исчерпан",
         "cachedRefreshFailed": "Не удалось обновить; показаны последние успешно полученные данные",
         "lastSuccessfulQuery": "Последний успех: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} аккаунтов · {{scope}}",
       "summaryMetaUnconfigured": "Не настроено · {{scope}}",
       "memberTitle": "Участники коллекции",
-      "memberPlatformLabel": "Платформа",
-      "memberPlatformAll": "Все платформы",
-      "memberPlatformGrok": "Аккаунты платформы Grok",
       "imagePolicy": {
         "label": "Политика изображений",
         "inherit": "Изображения: авто",
@@ -3632,9 +3627,6 @@
           "message": "Если включено, обычные текстовые диалоги этого аккаунта API Key с привязкой OAuth будут идти через локальный шлюз, где объявление инструмента image_generation удаляется перед пересылкой, чтобы избежать ошибок вроде «Image generation is not enabled». gpt-image и другие модели изображений не удаляются. Продолжить?"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Аккаунт Grok"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "Сохранённый провайдер: {{name}}",
     "modelsTitle": "Поддерживаемые модели",
     "modelsEmpty": "Фиксированный список моделей не настроен удалённо. После сохранения Codex будет использовать возможности сервиса."
-  },
-  "grok": {
-    "emptyBillingQuota": "Сервис выставления счетов Grok не вернул данные о квоте. Повторите попытку позже.",
-    "quotaQuery": {
-      "empty": "Нет данных о квоте"
-    },
-    "quota": {
-      "weekly": "Недельное использование",
-      "monthly": "Расход за месяц",
-      "onDemand": "Использование по запросу",
-      "balance": "Баланс и кредиты",
-      "included": "Включённое использование",
-      "frequent": "Частые задачи",
-      "occasional": "Обычные задачи"
-    }
   },
   "claude": {
     "import": {

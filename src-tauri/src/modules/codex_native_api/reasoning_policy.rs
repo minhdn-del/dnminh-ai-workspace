@@ -105,7 +105,7 @@ impl ProofCache {
 }
 
 fn native_updates(route: &Route) -> bool {
-    route.chatgpt && !route.chatgpt_plan && !super::grok_errors::applies(route)
+    route.chatgpt && !route.chatgpt_plan
 }
 
 fn unverifiable() -> ServiceError {

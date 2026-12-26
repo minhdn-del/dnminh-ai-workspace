@@ -80,7 +80,6 @@
     "dataQueryBusy": "資料正在處理中，請稍後再試。",
     "historyRestoring": "正在還原歷史記錄…",
     "apiBudget": {
-      "sharedPool": "共用額度",
       "keyScope": "目前 Key",
       "upgradeRequired": "請升級閘道所在電腦的 Cockpit Tools，以查看統計和請求記錄。",
       "gatewayName": "Cockpit 閘道",
@@ -515,7 +514,6 @@
         "resetDone": "已重置",
         "expiresAt": "到期時間：{{time}}",
         "unlimited": "無限額度",
-        "leftPercent": "剩餘 {{value}}%",
         "weeklyLimitReached": "週額度已用盡",
         "cachedRefreshFailed": "刷新失敗，以下為上次成功資料",
         "lastSuccessfulQuery": "上次成功：{{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} 個帳號 · {{scope}}",
       "summaryMetaUnconfigured": "未設定 · {{scope}}",
       "memberTitle": "集合成員",
-      "memberPlatformLabel": "平台",
-      "memberPlatformAll": "全部平台",
-      "memberPlatformGrok": "Grok 平台帳號",
       "imagePolicy": {
         "label": "生圖策略",
         "inherit": "生圖：自動",
@@ -3632,9 +3627,6 @@
         "cost": "費用"
       },
       "costUnavailable": "部分模型沒有可用價格，無法完整估算當天費用。"
-    },
-    "grokAdd": {
-      "tab": "Grok 帳號"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "已儲存供應商：{{name}}",
     "modelsTitle": "支援模型",
     "modelsEmpty": "遠端尚未設定固定模型清單，儲存後可由 Codex 依服務能力使用。"
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok 帳單介面未傳回額度資料，請稍後再試。",
-    "quotaQuery": {
-      "empty": "暫無可用配額資料"
-    },
-    "quota": {
-      "weekly": "每週用量",
-      "monthly": "每月用量",
-      "onDemand": "按量用量",
-      "balance": "餘額與點數",
-      "included": "方案用量",
-      "frequent": "高頻任務",
-      "occasional": "一般任務"
-    }
   },
   "claude": {
     "import": {

@@ -122,10 +122,6 @@ fn source_identity(account: &CodexAccount) -> Result<(String, String), String> {
             .api_provider_id
             .as_deref()
             .is_some_and(|value| !value.trim().is_empty())
-        || account
-            .upstream_grok_account_id
-            .as_deref()
-            .is_some_and(|value| !value.trim().is_empty())
         || account.id.starts_with("codex_grok_")
         || account
             .openai_api_key

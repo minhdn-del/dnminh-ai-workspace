@@ -850,7 +850,6 @@ const VOICE_INSTALL_SCRIPT: &str = r#"(() => {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum InjectionBadgeKind {
     CodexQuota,
-    GrokQuota,
     DeepSeekBalance,
 }
 
@@ -858,7 +857,6 @@ impl InjectionBadgeKind {
     fn as_js_str(self) -> &'static str {
         match self {
             Self::CodexQuota => "codex",
-            Self::GrokQuota => "grok",
             Self::DeepSeekBalance => "deepseek",
         }
     }
@@ -892,16 +890,6 @@ fn normalize_injection_model_slug(value: &str) -> Option<String> {
             .to_string(),
         );
     }
-    if lower.contains("grok") {
-        for official in crate::modules::codex_account::GROK_CODEX_MODELS {
-            let needle = official.to_ascii_lowercase();
-            let compact = needle.replace('.', "");
-            if lower.contains(&needle) || lower.replace('.', "").contains(&compact) {
-                return Some((*official).to_string());
-            }
-        }
-        return Some((*crate::modules::codex_account::GROK_CODEX_MODELS.first()?).to_string());
-    }
     let slug = lower
         .split_whitespace()
         .next()
@@ -923,8 +911,6 @@ fn injection_badge_kind_for_model(model: Option<&str>) -> InjectionBadgeKind {
     let lower = model.to_ascii_lowercase();
     if lower.contains("deepseek") {
         InjectionBadgeKind::DeepSeekBalance
-    } else if lower.contains("grok") {
-        InjectionBadgeKind::GrokQuota
     } else {
         InjectionBadgeKind::CodexQuota
     }
@@ -966,15 +952,6 @@ struct InjectionBalanceLine {
     currency: Option<String>,
     total_balance: f64,
     account_count: usize,
-}
-
-/// API 服务账号池里的 Grok 共享额度或旧 GrokBuild 额度。
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct InjectionGrokQuotaLine {
-    product: String,
-    count: i64,
-    remaining_percent: i64,
 }
 
 #[derive(Debug, Deserialize, Default, Clone)]
@@ -1066,76 +1043,6 @@ async fn fetch_deepseek_balance(
         Err(error) => {
             logger::log_warn(&format!(
                 "[Codex App Injection] DeepSeek 余额查询失败: {}",
-                error
-            ));
-            None
-        }
-    }
-}
-
-/// API 服务账号池里的 Grok 额度汇总：共享池或旧 GrokBuild，多账号取最优剩余额度。
-///
-/// 数据来自 Cockpit 本地保存的 Grok 平台账号额度（账号保活会定期刷新），
-/// 因此这里不发额外网络请求；池里没有 Grok 账号时返回空列表，弹框不显示该行。
-#[path = "codex_app_injection_grok_quota.rs"]
-mod grok_quota;
-
-async fn api_service_grok_quota_lines(locale: &str) -> Option<Vec<InjectionGrokQuotaLine>> {
-    let state = codex_local_access::get_local_access_state().await.ok()?;
-    let Some(collection) = state.collection else {
-        return Some(Vec::new());
-    };
-    let shared_label = i18n::translate(locale, "common.apiBudget.sharedPool", &[]);
-    match tauri::async_runtime::spawn_blocking(move || {
-        let mut grouped: std::collections::BTreeMap<String, (i64, i64)> =
-            std::collections::BTreeMap::new();
-        for account_id in collection.account_ids {
-            let Some(account) = codex_account::load_account(&account_id) else {
-                return None;
-            };
-            if !codex_account::is_grok_upstream_provider(&account) {
-                continue;
-            }
-            let Some(grok_account_id) = account
-                .upstream_grok_account_id
-                .as_deref()
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-            else {
-                continue;
-            };
-            let Some(grok_account) = crate::modules::grok_account::load_account(grok_account_id)
-            else {
-                return None;
-            };
-            let Some(quota) = grok_account.quota else {
-                continue;
-            };
-            for (product, remaining_percent) in grok_quota::quota_lines(&quota, &shared_label) {
-                let entry = grouped.entry(product).or_insert((0, remaining_percent));
-                entry.0 += 1;
-                entry.1 = entry.1.max(remaining_percent);
-            }
-        }
-        Some(
-            grouped
-                .into_iter()
-                .map(
-                    |(product, (count, remaining_percent))| InjectionGrokQuotaLine {
-                        product,
-                        count,
-                        remaining_percent,
-                    },
-                )
-                .collect(),
-        )
-    })
-    .await
-    {
-        Ok(lines) => lines,
-        Err(error) => {
-            logger::log_warn(&format!(
-                "[Codex App Injection] Grok 额度读取任务失败: {}",
                 error
             ));
             None
@@ -3279,7 +3186,6 @@ async fn run_injection_loop(
     let mut quota = QuotaResponse::default();
     let mut balance: Option<DeepSeekBalanceSnapshot> = None;
     let mut api_service_balance_lines: Vec<InjectionBalanceLine> = Vec::new();
-    let mut api_service_grok_lines: Vec<InjectionGrokQuotaLine> = Vec::new();
     let mut handled_refresh_token: Option<String> = None;
     let mut handled_balance_token: Option<String> = None;
     let mut deepseek_account_cache: Option<CodexAccount> = None;
@@ -3341,17 +3247,8 @@ async fn run_injection_loop(
         }
         if let Some(result) = balance_fetch_tasks.try_join_next() {
             if !balance_fetch_due {
-                if let Ok((lines, grok_lines)) = result {
-                    if let Some(lines) = lines {
-                        api_service_balance_lines = lines;
-                    } else if balance_snapshot_pending && quota_refresh_error.is_none() {
-                        quota_refresh_error = Some("refreshFailed");
-                    }
-                    if let Some(lines) = grok_lines {
-                        api_service_grok_lines = lines;
-                    } else if balance_snapshot_pending && quota_refresh_error.is_none() {
-                        quota_refresh_error = Some("refreshFailed");
-                    }
+                if let Ok(Some(lines)) = result {
+                    api_service_balance_lines = lines;
                 } else if balance_snapshot_pending && quota_refresh_error.is_none() {
                     quota_refresh_error = Some("refreshFailed");
                 }
@@ -3594,13 +3491,8 @@ async fn run_injection_loop(
         ) {
             if balance_fetch_tasks.is_empty() {
                 let client = balance_client.clone();
-                let locale = locale.clone();
-                balance_fetch_tasks.spawn(async move {
-                    tokio::join!(
-                        fetch_api_service_balance_lines(&client),
-                        api_service_grok_quota_lines(&locale)
-                    )
-                });
+                balance_fetch_tasks
+                    .spawn(async move { fetch_api_service_balance_lines(&client).await });
                 balance_fetch_due = false;
                 last_api_service_balance_at = Instant::now();
             }
@@ -3628,7 +3520,6 @@ async fn run_injection_loop(
             !refresh_tasks.is_empty() || quota_snapshot_pending || balance_snapshot_pending,
             handled_refresh_token.as_deref(),
             &api_service_balance_lines,
-            &api_service_grok_lines,
             badge_kind,
             observed_model.as_deref(),
             &usage_state,
@@ -3683,7 +3574,6 @@ async fn run_injection_loop(
                             || balance_snapshot_pending,
                         handled_refresh_token.as_deref(),
                         &api_service_balance_lines,
-                        &api_service_grok_lines,
                         next_kind,
                         observed_model.as_deref(),
                         &usage_state,
@@ -3714,7 +3604,7 @@ async fn run_injection_loop(
             }
             pool_poller.refresh();
             quota_refresh_error = None;
-            // 手动刷新同时把余额与 Grok 额度快照请求一次，点刷新不会只更新账号池。
+            // 手动刷新同时把余额快照请求一次，点刷新不会只更新账号池。
             balance_fetch_due = true;
             let refreshing_kind = injection_badge_kind_for_model(observed_model.as_deref());
             let refreshing_script = injection_script(
@@ -3724,7 +3614,6 @@ async fn run_injection_loop(
                 true,
                 handled_refresh_token.as_deref(),
                 &api_service_balance_lines,
-                &api_service_grok_lines,
                 refreshing_kind,
                 observed_model.as_deref(),
                 &usage_state,

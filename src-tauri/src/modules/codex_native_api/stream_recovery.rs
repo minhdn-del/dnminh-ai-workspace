@@ -270,7 +270,6 @@ impl Candidate {
                     response,
                     &prepared.route,
                     false,
-                    prepared.grok_context.clone(),
                     prepared.plan_tools_context.clone(),
                     self.context.clone(),
                     &prepared.body,

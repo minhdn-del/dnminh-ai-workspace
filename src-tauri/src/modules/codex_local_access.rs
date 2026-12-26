@@ -144,7 +144,6 @@ mod tests {
     include!("codex_local_access_tests_pool_failure_dismissal.rs");
     include!("codex_local_access_tests_proxy.rs");
     include!("codex_local_access_tests_provider_auth_sync.rs");
-    include!("codex_local_access_tests_grok_lifecycle.rs");
     include!("codex_local_access_tests_pricing_profile.rs");
     include!("codex_local_access_tests_long_price_override.rs");
     include!("codex_local_access_tests_request_routing.rs");

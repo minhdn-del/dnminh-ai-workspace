@@ -160,7 +160,6 @@ mod tests {
     fn disable_all_periodic_refresh(config: &mut UserConfig) {
         config.auto_refresh_minutes = -1;
         config.codex_auto_refresh_minutes = -1;
-        config.grok_auto_refresh_minutes = -1;
         config.claude_auto_refresh_minutes = -1;
     }
 
@@ -266,7 +265,6 @@ fn should_preserve_main_window_for_menu_bar_refresh(
 fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) -> bool {
     [
         config.codex_auto_refresh_minutes,
-        config.grok_auto_refresh_minutes,
         config.claude_auto_refresh_minutes,
     ]
     .into_iter()
@@ -1089,7 +1087,6 @@ pub fn run() {
             commands::codex::codex_oauth_login_cancel,
             commands::codex::add_codex_account_with_token,
             commands::codex::add_codex_account_with_api_key,
-            commands::codex::add_codex_account_from_grok,
             commands::codex::update_codex_account_name,
             commands::codex::update_codex_account_egress_proxy,
             commands::codex::use_codex_client_proxy_defaults,
@@ -1244,40 +1241,6 @@ pub fn run() {
             commands::ssh_server::set_ssh_server_selected,
             commands::ssh_server::test_ssh_server_connection,
             commands::ssh_server::sync_current_codex_account_to_ssh_server,
-            // Grok Commands
-            commands::grok::grok_get_cli_status,
-            commands::grok::grok_execute_cli_install_command,
-            commands::grok::grok_update_cli_runtime_config,
-            commands::grok::list_grok_accounts,
-            commands::grok::delete_grok_account,
-            commands::grok::delete_grok_accounts,
-            commands::grok::import_grok_from_json,
-            commands::grok::add_grok_account_with_api_key,
-            commands::grok::import_grok_from_local,
-            commands::grok::export_grok_accounts,
-            commands::grok::grok_oauth_login_start,
-            commands::grok::grok_oauth_login_complete,
-            commands::grok::grok_oauth_login_cancel,
-            commands::grok::refresh_grok_account,
-            commands::grok::force_refresh_grok_account,
-            commands::grok::refresh_all_grok_accounts,
-            commands::grok::switch_grok_account,
-            commands::grok::update_grok_account_tags,
-            commands::grok::update_grok_account_working_dir,
-            commands::grok::get_grok_current_account_id,
-            commands::grok::get_grok_accounts_index_path,
-            // Grok Instance Commands
-            commands::grok_instance::grok_get_instance_defaults,
-            commands::grok_instance::grok_list_instances,
-            commands::grok_instance::grok_create_instance,
-            commands::grok_instance::grok_update_instance,
-            commands::grok_instance::grok_delete_instance,
-            commands::grok_instance::grok_start_instance,
-            commands::grok_instance::grok_stop_instance,
-            commands::grok_instance::grok_close_all_instances,
-            commands::grok_instance::grok_open_instance_window,
-            commands::grok_instance::grok_get_instance_launch_command,
-            commands::grok_instance::grok_execute_instance_launch_command,
             // Codex Instance Commands
             commands::codex_instance::codex_get_instance_defaults,
             commands::codex_instance::codex_list_instances,

@@ -8,7 +8,6 @@ export function canUseCodexOAuthAccountProxy(account: CodexAccount): boolean {
     && !account.agent_identity
     && !isCodexWebSessionAccount(account)
     && !isCodexPendingOAuthAccount(account)
-    && !account.upstream_grok_account_id?.trim()
     && account.api_provider_mode !== 'custom'
     && !account.api_provider_id?.trim();
 }

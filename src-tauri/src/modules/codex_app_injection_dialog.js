@@ -7,11 +7,10 @@
   const ms = value => !finite(value) ? missingLabel : value < 1000 ? Math.round(value) + 'ms' : (value / 1000).toFixed(2) + 's';
   const usd = value => !finite(value) ? missingLabel : value === 0 ? '$0.00' : value < 0.000001 ? '<$0.000001' : '$' + value.toFixed(value < 0.01 ? 6 : value < 1 ? 4 : 2);
   const percentage = value => finite(value) ? Math.round(value) + '%' : missingLabel;
-  // Keep in parity with getCodexQuotaClass / getGrokQuotaClass in account overview.
-  const quotaTone = (value, kind = 'codex') => !finite(value) ? null : kind === 'grok'
-    ? value <= 10 ? 'critical' : value <= 30 ? 'low' : value <= 60 ? 'medium' : 'high'
+  // Keep in parity with getCodexQuotaClass in account overview.
+  const quotaTone = value => !finite(value) ? null
     : value >= 80 ? 'high' : value >= 40 ? 'medium' : value >= 10 ? 'low' : 'critical';
-  const quotaPercentage = (value, kind = 'codex') => '<span class="quota-percent"' + (quotaTone(value,kind) ? ' data-cockpit-quota-tone="' + quotaTone(value,kind) + '"' : '') + '>' + esc(percentage(value)) + '</span>';
+  const quotaPercentage = value => '<span class="quota-percent"' + (quotaTone(value) ? ' data-cockpit-quota-tone="' + quotaTone(value) + '"' : '') + '>' + esc(percentage(value)) + '</span>';
   const badge = (value, raw = false, style = '', appearance) => {
     if (typeof value !== 'string' || !value.trim()) return '';
     const key = (appearance ?? value).trim().toLowerCase().replace(/^chatgpt[-_\s]?/, '').replace(/[-_\s]?plan$/, '');
@@ -223,7 +222,7 @@
     return updatedText ? '<span class="' + className + '" title="' + esc(updatedTitle || updatedText) + '">' + esc(updatedText) + '</span>' : '';
   }
   function quotaContent(root, input) {
-    const {badgeKind:kind,formatMoney,shortProductLabel,locale} = input;
+    const {badgeKind:kind,formatMoney,locale} = input;
     if (input.direct) {
       const {account, plan, windows, balances, resetLabel, emptyText} = input.direct;
       const accountRow = '<div class="direct-account"><span title="' + esc(account) + '">' + esc(account) + '</span>' + (input.accountBadge ?? badge(plan))
@@ -250,11 +249,6 @@
         'DeepSeek' + (line.currency ? ' · ' + line.currency : ''),number(line.accountCount,locale),formatMoney(line.totalBalance,line.currency)
       ]));
     }
-    if (kind === 'grok') {
-      return grokLines.length ? resourceTable([label('provider'),accountPoolLabel,quotaOverviewLabel],grokLines.map(line => [
-        'Grok · ' + shortProductLabel(line.product),number(line.count,locale),percentage(line.remainingPercent)
-      ]),grokLines.map(line => quotaTone(line.remainingPercent,'grok'))) : '<p class="empty-state">' + esc(grokEmptyLabel) + '</p>';
-    }
     // API_KEY in the generic quota reply includes other providers. Only the
     // routing-aware backend count can establish how many actually supply GPT.
     const apiCount = apiKeyCount(root);
@@ -279,9 +273,9 @@
     const amount = format(row.remaining) + (!row.unlimited && Number.isFinite(row.total) ? ' / ' + format(row.total) : '');
     return amount + (row.unit ? '' : ' · ' + label('providerQuotaUnitUnknown'));
   }
-  function resourceTable(headers, rows, tones = []) {
+  function resourceTable(headers, rows) {
     return '<table class="resource-table"><thead><tr>' + headers.map(value => '<th scope="col">' + esc(value) + '</th>').join('')
-      + '</tr></thead><tbody>' + rows.map((row,index) => '<tr>' + row.map((value,column) => '<td>' + (column === 2 && tones[index] ? '<span class="quota-percent" data-cockpit-quota-tone="' + tones[index] + '">' + esc(value) + '</span>' : esc(value)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+      + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map(value => '<td>' + esc(value) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   }
   function overview(root, input) {
     const s = state(root), summary = s.summary, session = s.session;

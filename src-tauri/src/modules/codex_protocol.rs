@@ -793,7 +793,7 @@ fn build_codex_client_model(model_id: &str, index: usize) -> Value {
         );
         object.insert("service_tiers".to_string(), Value::Array(Vec::new()));
         inherit_routed_gpt_capabilities(object, model_id);
-        // Grok 平台模型由第三方 executor 承接，官方模型目录没有对应条目。
+        // Grok 模型由第三方供应商承接，官方模型目录没有对应条目。
         // 缺少 multi_agent_version 时 Codex 客户端不会为这些模型注入子智能体
         // 协作工具（spawn/send/wait 等），会话里就表现为「找不到协作工具」。
         if is_grok_codex_model(model_id) {
@@ -887,14 +887,17 @@ fn inherit_routed_gpt_capabilities(object: &mut Map<String, Value>, model_id: &s
     }
 }
 
-/// Grok 平台模型沿用的官方多智能体协议版本；与官方 DeepSeek 条目保持一致。
+/// Grok 模型沿用的官方多智能体协议版本；与官方 DeepSeek 条目保持一致。
 const GROK_MULTI_AGENT_VERSION: &str = "v2";
 /// 声明 v2 协作能力所需的最低客户端版本，取官方同代模型的值。
 const GROK_MINIMAL_CLIENT_VERSION: &str = "0.144.0";
 
+/// 第三方供应商（例如 OpenRouter）按原名提供的 Grok 模型。
+const GROK_CODEX_MODELS: &[&str] = &["grok-4.7", "grok-4.6", "grok-4.5", "grok-4.3"];
+
 fn is_grok_codex_model(model_id: &str) -> bool {
     let model_id = model_id.trim();
-    crate::modules::codex_account::GROK_CODEX_MODELS
+    GROK_CODEX_MODELS
         .iter()
         .any(|id| id.eq_ignore_ascii_case(model_id))
 }

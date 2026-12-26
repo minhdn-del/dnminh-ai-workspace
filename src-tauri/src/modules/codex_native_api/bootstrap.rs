@@ -101,7 +101,7 @@ pub(super) struct Fence { active: bool, events: usize, bytes: usize }
 impl Fence {
     pub(super) fn new(enabled: bool) -> Self { Self { active:enabled,events:0,bytes:0 } }
     pub(super) fn active(&self) -> bool { self.active }
-    pub(super) fn observe(&mut self, event: Option<&Value>, bytes: usize, grok: bool) -> Option<(u16,Value)> {
+    pub(super) fn observe(&mut self, event: Option<&Value>, bytes: usize) -> Option<(u16,Value)> {
         if !self.active { return None; }
         let Some(event)=event else {
             self.bytes=self.bytes.saturating_add(bytes);
@@ -116,7 +116,7 @@ impl Fence {
         }
         self.active=false;
         if !pre_execution(event) {return None;}
-        grok.then(||super::grok_errors::rejection(event)).flatten().or_else(||rejection(event))
+        rejection(event)
             .or_else(||super::encrypted_reasoning::rejection(event))
     }
 }
@@ -303,7 +303,7 @@ pub(super) async fn probe(
     deadline: Deadline,
 ) -> Result<reqwest::Response, ServiceError> {
     probe_inner(
-        state, response, policy, deadline, false, false, false, false,
+        state, response, policy, deadline, false, false, false,
     )
     .await
 }
@@ -314,7 +314,7 @@ pub(super) async fn probe_chat(
     policy: &ExecutionPolicy,
     deadline: Deadline,
 ) -> Result<reqwest::Response, ServiceError> {
-    probe_inner(state, response, policy, deadline, true, false, false, false).await
+    probe_inner(state, response, policy, deadline, true, false, false).await
 }
 
 /// Official sharing can report quota only after its metadata handshake. Keep
@@ -332,7 +332,6 @@ pub(super) async fn probe_official(
         response,
         policy,
         deadline,
-        false,
         false,
         capability_fallback,
         true,
@@ -608,7 +607,6 @@ pub(super) async fn probe_provider(
     response: reqwest::Response,
     policy: &ExecutionPolicy,
     deadline: Deadline,
-    grok: bool,
     capability_fallback: bool,
 ) -> Result<reqwest::Response, ServiceError> {
     probe_inner(
@@ -617,7 +615,6 @@ pub(super) async fn probe_provider(
         policy,
         deadline,
         false,
-        grok,
         capability_fallback,
         false,
     )
@@ -631,7 +628,6 @@ async fn probe_inner(
     policy: &ExecutionPolicy,
     deadline: Deadline,
     chat: bool,
-    grok: bool,
     capability_fallback: bool,
     official: bool,
 ) -> Result<reqwest::Response, ServiceError> {
@@ -778,10 +774,7 @@ async fn probe_inner(
                     reject = Some((400, event));
                     break 'read;
                 }
-                if let Some(failure) = grok
-                    .then(|| super::grok_errors::rejection(&event))
-                    .flatten()
-                    .or_else(|| rejection(&event))
+                if let Some(failure) = rejection(&event)
                     .or_else(|| super::encrypted_reasoning::rejection(&event))
                 {
                     reject = Some(failure);

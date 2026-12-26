@@ -9,7 +9,7 @@ export function isCapabilityProtocolUnsupported(account: CodexAccount | undefine
     return (hosted && capability !== 'web_search') || ['audio_input', 'video_input', 'compact'].includes(capability);
   }
   // Native routing uses the persisted protocol, not host-name inference.
-  const chat = isCodexApiKeyAccount(account) && account.api_wire_api === 'chat_completions' && !account.upstream_grok_account_id?.trim();
+  const chat = isCodexApiKeyAccount(account) && account.api_wire_api === 'chat_completions';
   return chat && (hosted || capability === 'compact');
 }
 

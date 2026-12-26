@@ -80,7 +80,6 @@
     "dataQueryBusy": "データを処理中です。しばらくしてから再試行してください。",
     "historyRestoring": "履歴を復元中…",
     "apiBudget": {
-      "sharedPool": "共有枠",
       "keyScope": "この Key",
       "upgradeRequired": "統計とリクエスト履歴を表示するには、ゲートウェイ側の Cockpit Tools を更新してください。",
       "gatewayName": "Cockpit ゲートウェイ",
@@ -515,7 +514,6 @@
         "resetDone": "リセット済み",
         "expiresAt": "有効期限：{{time}}",
         "unlimited": "無制限",
-        "leftPercent": "残り {{value}}%",
         "weeklyLimitReached": "週間上限に到達",
         "cachedRefreshFailed": "更新に失敗したため、最後に成功したデータを表示しています",
         "lastSuccessfulQuery": "最終成功: {{time}}",
@@ -2666,9 +2664,6 @@
       "summaryMeta": "{{count}} 件のアカウント · {{scope}}",
       "summaryMetaUnconfigured": "未設定 · {{scope}}",
       "memberTitle": "集合メンバー",
-      "memberPlatformLabel": "プラットフォーム",
-      "memberPlatformAll": "すべてのプラットフォーム",
-      "memberPlatformGrok": "Grok プラットフォームのアカウント",
       "imagePolicy": {
         "label": "画像ポリシー",
         "inherit": "画像：自動",
@@ -3632,9 +3627,6 @@
           "message": "有効にすると、この OAuth 連携済み API Key アカウントの通常のテキスト対話はローカルゲートウェイ経由になり、転送前に image_generation ツール宣言を除外して「Image generation is not enabled」などのエラーを避けます。gpt-image などの画像モデルは削除しません。続行しますか？"
         }
       }
-    },
-    "grokAdd": {
-      "tab": "Grok アカウント"
     },
     "deepSeek": {
       "start": {
@@ -6189,21 +6181,6 @@
     "savedProvider": "保存済みプロバイダー: {{name}}",
     "modelsTitle": "対応モデル",
     "modelsEmpty": "固定モデル一覧はリモートで設定されていません。保存後、Codex がサービス機能に応じて使用します。"
-  },
-  "grok": {
-    "emptyBillingQuota": "Grok の請求サービスから使用枠のデータが返されませんでした。後で再試行してください。",
-    "quotaQuery": {
-      "empty": "クォータデータがありません"
-    },
-    "quota": {
-      "weekly": "週間使用量",
-      "monthly": "月間使用量",
-      "onDemand": "従量使用量",
-      "balance": "残高とクレジット",
-      "included": "プラン内使用量",
-      "frequent": "高頻度タスク",
-      "occasional": "通常タスク"
-    }
   },
   "claude": {
     "import": {

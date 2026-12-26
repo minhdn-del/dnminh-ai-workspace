@@ -226,17 +226,14 @@ pub(crate) enum PlatformId {
     Antigravity,
     Codex,
     Claude,
-
-    Grok,
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 4] {
+    pub(crate) fn default_order() -> [Self; 3] {
         [
             Self::Claude,
             Self::Codex,
             Self::Antigravity,
-            Self::Grok,
         ]
     }
 
@@ -245,7 +242,6 @@ impl PlatformId {
             crate::modules::tray_layout::PLATFORM_ANTIGRAVITY => Some(Self::Antigravity),
             crate::modules::tray_layout::PLATFORM_CODEX => Some(Self::Codex),
             crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER => Some(Self::Claude),
-            crate::modules::tray_layout::PLATFORM_GROK => Some(Self::Grok),
             _ => None,
         }
     }
@@ -255,7 +251,6 @@ impl PlatformId {
             Self::Antigravity => crate::modules::tray_layout::PLATFORM_ANTIGRAVITY,
             Self::Codex => crate::modules::tray_layout::PLATFORM_CODEX,
             Self::Claude => crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER,
-            Self::Grok => crate::modules::tray_layout::PLATFORM_GROK,
         }
     }
 
@@ -264,7 +259,6 @@ impl PlatformId {
             Self::Antigravity => "Antigravity IDE",
             Self::Codex => "Codex",
             Self::Claude => "Claude",
-            Self::Grok => "Grok CLI",
         }
     }
 
@@ -273,7 +267,6 @@ impl PlatformId {
             Self::Antigravity => "overview",
             Self::Codex => "codex",
             Self::Claude => "claude",
-            Self::Grok => "grok",
         }
     }
 }
@@ -715,7 +708,7 @@ fn resolve_tray_entries() -> Vec<TrayMenuEntry> {
         .collect();
     let visible = visible
         .into_iter()
-        .filter(|p| !hidden_set.contains(p) && !crate::modules::tray_layout::is_retired(p.nav_target()))
+        .filter(|p| !hidden_set.contains(p))
         .collect::<Vec<_>>();
     let visible_set: HashSet<PlatformId> = visible.iter().copied().collect();
 
@@ -838,7 +831,6 @@ fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayI
         PlatformId::Antigravity => build_antigravity_display_info(lang),
         PlatformId::Codex => build_codex_display_info(lang),
         PlatformId::Claude => build_claude_display_info(lang, true),
-        PlatformId::Grok => build_grok_display_info(lang),
     }
 }
 
@@ -1199,60 +1191,6 @@ fn build_claude_display_info(lang: &str, desktop: bool) -> AccountDisplayInfo {
         quota_lines.push(get_text("loading", lang));
     }
 
-    AccountDisplayInfo {
-        account: format!("📧 {}", account.email),
-        quota_lines,
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_grok_display_info(lang: &str) -> AccountDisplayInfo {
-    let accounts = crate::modules::grok_account::list_accounts_checked().unwrap_or_default();
-    let current_id = crate::modules::grok_account::current_account_id()
-        .ok()
-        .flatten();
-    let account = current_id
-        .as_deref()
-        .and_then(|id| accounts.iter().find(|account| account.id == id))
-        .or_else(|| accounts.iter().max_by_key(|account| account.last_used));
-    let Some(account) = account else {
-        return AccountDisplayInfo {
-            account: format!("📧 {}", get_text("not_logged_in", lang)),
-            quota_lines: vec!["—".to_string()],
-        };
-    };
-
-    let mut quota_lines = Vec::new();
-    if let Some(plan) = account
-        .plan_type
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        quota_lines.push(format!("{}: {}", get_text("plan", lang), plan));
-    }
-    if let Some(quota) = account.quota.as_ref() {
-        if let Some(used) = quota.weekly_limit_percent {
-            quota_lines.push(format!(
-                "{}: {:.0}% {}",
-                crate::modules::i18n::translate(lang, "grok.quota.weekly", &[]),
-                (100.0 - used.clamp(0.0, 100.0)),
-                get_text("left", lang)
-            ));
-        }
-        for product in quota.products.iter().take(3) {
-            if let Some(used) = product.usage_percent {
-                quota_lines.push(format!(
-                    "{}: {:.0}% {}",
-                    product.product,
-                    (100.0 - used.clamp(0.0, 100.0)),
-                    get_text("left", lang)
-                ));
-            }
-        }
-    }
-    if quota_lines.is_empty() {
-        quota_lines.push(get_text("loading", lang));
-    }
     AccountDisplayInfo {
         account: format!("📧 {}", account.email),
         quota_lines,

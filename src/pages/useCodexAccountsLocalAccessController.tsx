@@ -695,7 +695,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
         localAccessQuotaPreviewItems.length,
     );
     const overviewAccounts = useMemo(
-      () => accounts.filter((account) => !isCodexChatgptPlanAccount(account) && !account.upstream_grok_account_id?.trim()),
+      () => accounts.filter((account) => !isCodexChatgptPlanAccount(account)),
       [accounts],
     );
     const localAccessScope = localAccessCollection?.accessScope ?? "localhost";

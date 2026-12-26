@@ -812,7 +812,6 @@ pub(crate) fn account_wire_api_is_responses(account: &CodexAccount) -> bool {
 
 fn account_supports_provider_direct_access(account: &CodexAccount) -> bool {
     account.is_api_key_auth()
-        && !is_grok_upstream_provider(account)
         && !is_chatgpt_plan_account(account)
         && account_wire_api_is_responses(account)
 }
