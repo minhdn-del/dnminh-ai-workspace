@@ -6,7 +6,7 @@ import { ArchivedSessions, CardDetail, columns, NewCard, Performance } from './B
 import { Budget } from './Budget';
 import { workerLimit, controls } from './control';
 import { accountName } from './identity';
-import { useProjects } from './Memory';
+import { useProjects } from './MemoryPage';
 import { allowance, dependencies, stages, useOps, type Card } from './operations';
 import { useBackup } from './useBackup';
 import { when } from './wording';
