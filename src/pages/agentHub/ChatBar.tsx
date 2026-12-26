@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, ShieldCheck, Square, Trash2, X } from 'lucide-react';
-import { Button, Field, Popover, Row, Select, Switch, ToggleRow } from '../../ui';
+import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, ShieldCheck, Square, X } from 'lucide-react';
+import { Button, Popover, Row, ToggleRow } from '../../ui';
 import {
-  addReminder, allowsSwitch, attach, canAttach, changeReminder, connections, keyOf, nameOf, patch, setAccess, setAutoSwitch, slotLabel, stop,
+  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, setAccess, setAutoSwitch, slotLabel, stop,
   type Identity, type Session,
 } from './hub';
 import { activeControls, useOps } from './operations';
@@ -10,7 +10,7 @@ import { effectiveAccess } from './control';
 import { accessDetail } from './workspace';
 import { effortLabel, ModelMenu, modelChoices } from './ModelMenu';
 import { logo } from './identity';
-import { Pop } from './Pop';
+import { Schedule } from './Schedule';
 import './chatbar.css';
 
 /** What happens to a message sent while the AI is working. */
@@ -95,7 +95,7 @@ export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
         <hr />
         <Row leading={<EyeOff size={16} />} title="Ẩn nút này" subtitle="Bật lại trong Thiết lập phiên" onPick={() => { patch(s.id, { hideSend: true }, true); close(); }} />
       </Popover>
-      {scheduling && <Schedule s={s} a={a} close={() => schedule(false)} />}
+      {scheduling && <Schedule id={s.id} close={() => schedule(false)} />}
     </div>
   );
 }
@@ -123,38 +123,4 @@ export function Queue({ s }: { s: Session }) {
       <Button variant="quiet" iconOnly aria-label="Bỏ tin này" title="Bỏ tin này" onClick={() => patch(s.id, { queuedMessages: without(i) }, true)}><X size={15} /></Button>
     </div>
   ))}</>;
-}
-
-const repeats = [['0', 'Một lần'], ['3600000', 'Mỗi giờ'], ['86400000', 'Mỗi ngày'], ['604800000', 'Mỗi tuần']] as const;
-function Schedule({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
-  const alarms = useOps().alarms?.filter((x) => x.session === s.id) || [];
-  const [date, setDate] = useState(''), [period, repeat] = useState('0');
-  const [visible, show] = useState(false), [resume, setResume] = useState(false), [warn, say] = useState('');
-  const again = Number(period) > 0 && a.kind === 'codex';
-  const save = () => {
-    if (addReminder(s, a, new Date(date).getTime(), Number(period), visible, again && resume)) { say(''); setResume(false); setDate(''); }
-    else say('Viết nội dung, chọn giờ trong tương lai và đợi phiên rảnh. Lịch không kèm tệp.');
-  };
-  return (
-    <Pop title="Hẹn giờ gửi" description="Tin được gửi vào phiên này đúng giờ, với quyền hiện tại của phiên. Máy phải đang thức và Workspace đang mở." close={close}
-      footer={<><Button variant="quiet" onClick={close}>Đóng</Button><Button variant="primary" onClick={save}>Hẹn giờ</Button></>}>
-      <div className="dn-form">
-        <div className="dn-pair">
-          <Field label="Giờ"><input className="l-input" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Lặp lại"><Select label="Lặp lại" value={period} onValueChange={repeat} options={repeats.map(([value, label]) => ({ value, label }))} /></Field>
-        </div>
-        <Field label="Nội dung"><textarea className="l-input" rows={2} value={s.draft} placeholder="Ví dụ: tóm tắt việc hôm nay" onChange={(e) => patch(s.id, { draft: e.target.value })} /></Field>
-        <div className="l-card">
-          <ToggleRow title="Hiện phiên khi bắt đầu" checked={visible} onCheckedChange={show} />
-          {again && <ToggleRow title="Chạy tiếp khi mở lại Workspace" subtitle="Mỗi kỳ là một hội thoại mới, nhận kết quả kỳ trước để đối chiếu. Kỳ lỡ thì bỏ qua." checked={resume} onCheckedChange={setResume} />}
-        </div>
-        {warn && <p role="alert" className="dn-warn">{warn}</p>}
-        {alarms.length > 0 && <><h3>Lịch đang có</h3><div className="l-card">{alarms.map((x) => (
-          <Row key={x.id} title={x.text.slice(0, 90)} subtitle={(repeats.find(([value]) => value === String(x.interval))?.[1] || 'Một lần') + ', ' + new Date(x.due).toLocaleString('vi-VN') + (x.claimed ? ', đang xử lý' : '')}
-            trailing={<><Switch label={'Bật lịch ' + x.text.slice(0, 40)} checked={x.active} disabled={x.claimed} onCheckedChange={(on) => changeReminder(x.id, on)} />
-              <Button variant="quiet" iconOnly aria-label="Xóa lịch" title="Xóa lịch" onClick={() => changeReminder(x.id)}><Trash2 size={16} /></Button></>} />
-        ))}</div></>}
-      </div>
-    </Pop>
-  );
 }

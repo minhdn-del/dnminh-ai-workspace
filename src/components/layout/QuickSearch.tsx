@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { folder, labelOf, short, useBoard } from '../../pages/agentHub/hub';
+import { folder, labelOf, openPanel, short, useBoard } from '../../pages/agentHub/hub';
 import { CommandPalette, type CommandItem } from '../../ui';
 import { places, sectionLabels, type Place } from './places';
 
 type Command = CommandItem & { run: () => void };
+
+const board = places.find((place) => place.id === 'board')!;
 
 interface QuickSearchProps {
   onGo: (place: Place) => void;
@@ -54,6 +56,8 @@ export function QuickSearch({ onGo, onOpenSession, onOpenLogViewer }: QuickSearc
       id: place.id, label: place.label, keywords: place.keywords,
       kind: place.section === 'settings' ? 'Màn' : sectionLabels[place.section], run: () => onGo(place),
     })),
+    { id: 'card', label: 'Thêm việc vào bảng', keywords: 'giao việc hàng đợi', kind: 'Việc', run: () => { onGo(board); openPanel('newCard'); } },
+    { id: 'dispatch', label: 'Điều phối', keywords: 'điều hành phiên con quyền giới hạn máy', kind: 'Việc', run: () => { onGo(board); openPanel('controls'); } },
     { id: 'folder', label: 'Chọn dự án cho phiên mới', keywords: 'thư mục mở', kind: 'Việc', run: () => { void folder(); } },
     { id: 'log', label: 'Nhật ký hệ thống', keywords: 'log lỗi', kind: 'Cài đặt', run: onOpenLogViewer },
   ] : [], [searching, sessions, onGo, onOpenSession, onOpenLogViewer]);

@@ -55,6 +55,18 @@ export function phase(s: Row): keyof typeof statusLabels {
   return last?.type === 'reply' ? 'reply' : (!last&&s.restored)||'idle';
 }
 
+/** Where a session stands on the activity page, and how to say it. */
+export function standing(s: Row & Pick<Session, 'question' | 'loading'>): { group: 'ask' | 'busy' | 'done' | 'idle'; label: string } {
+  if (s.ticket) return { group: 'ask', label: s.question ? 'chờ bạn trả lời' : 'chờ bạn cho phép' };
+  if (s.running || s.job || s.loading) return { group: 'busy', label: 'đang làm' };
+  // Notes of the Workspace may follow an answer; they do not change how the turn ended.
+  const last = [...s.log].reverse().find((line) => line.type === 'reply' || line.type === 'error' || line.type === 'you');
+  const end = last ? last.type : s.restored;
+  if (end === 'error') return { group: 'ask', label: 'dừng vì lỗi' };
+  if (end) return { group: 'done', label: end === 'you' ? 'đã dừng' : s.accepted ? 'đã nghiệm thu' : 'đã trả lời' };
+  return { group: 'idle', label: s.draft ? 'đang soạn tin' : 'chưa bắt đầu' };
+}
+
 // Sort a copy for navigation. Never reorder the sessions backing the grid or a batch.
 export function railOrder<T extends Row>(rows: T[], frozen?: string[]) {
   const rank = (s: T) => {

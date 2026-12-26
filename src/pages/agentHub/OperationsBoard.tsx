@@ -1,155 +1,137 @@
-import {useState,type ReactNode} from 'react';
-import {ArrowUp, BookOpen, Check, ChevronRight, Clock3, FolderOpen, Gauge, Layers3, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Square, Trash2} from 'lucide-react';
-import {acceptCard,advance,armQueue,folder as chooseFolder,pauseQueue,short,stopCard,useBoard,zoom,available,keyOf,labelOf,archiveDone,archiveRows,reopenWorker,maxSessions} from './hub';
-import {useOps,stages,allowance,persist,signal,enqueue,editCard,removeCard,ready,dependencies,accountKey,usedBy,type Card} from './operations';
-import {metrics} from './teamwork';
-import './operations.css';
-import {Pop} from './Pop';
-import {Worktrees} from './Worktrees';
+import { useEffect, useRef, useState } from 'react';
+import { Archive, BookOpen, ChartNoAxesColumn, DatabaseBackup, Ellipsis, FolderOpen, Gauge, ListRestart, Pause, Play, Plus, Search, Undo2 } from 'lucide-react';
+import { Button, confirmAction, foldText, Popover, Row, Select, showToast, SilkStrip } from '../../ui';
+import { advance, archiveDone, archiveRows, armQueue, available, changeView, folder as chooseFolder, openPanel, pauseQueue, short, useBoard, type Session } from './hub';
+import { ArchivedSessions, CardDetail, columns, NewCard, Performance } from './BoardDialogs';
+import { Budget } from './Budget';
+import { workerLimit, controls } from './control';
+import { accountName } from './identity';
+import { useProjects } from './Memory';
+import { allowance, dependencies, stages, useOps, type Card } from './operations';
+import { useBackup } from './useBackup';
+import { when } from './wording';
 
-const columns=['Chờ làm','Đang làm','Cần xem','Đã xong'];
-const date=(value:number)=>new Date(value).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-function Dialog({name,children,close}:{name:string;children:ReactNode;close:()=>void}){
- return <Pop title={name} wide close={close}><div className="dh dh-in">{children}</div></Pop>
+/** What a card is waiting for, in a line of its own. */
+function Waiting({ t, items }: { t: Card; items: Card[] }) {
+  if (t.status !== 'pending') return null;
+  const before = dependencies(t).map((id) => items.find((x) => x.id === id && x.folder === t.folder)).filter((x) => x?.status !== 'done');
+  return <>
+    {before.length > 0 && <span className="wk-muted">{before.length > 1 ? 'Đợi ' + before.length + ' việc khác' : 'Đợi việc “' + (before[0]?.goal.split('\n')[0].slice(0, 60) || 'đã xóa') + '”'}</span>}
+    {!!t.due && t.due > Date.now() && <span className="wk-muted">Hẹn {when(t.due)}</span>}
+    {t.feedback && <span className="wk-muted">Chờ làm lại theo ý bạn</span>}
+    {t.priority && <span className="wk-muted">Ưu tiên cao</span>}
+  </>;
 }
-export function Operations(){
- const b=useBoard(),op=useOps();
- const projects=[...new Set([...b.sessions.map(s=>s.folder),b.folder,...op.items.map(t=>t.folder),...Object.keys(op.notes)].filter(Boolean))];
- const [choice,select]=useState(b.focusProject||b.folder);
- const path=choice==='*'||projects.includes(choice)?choice:projects[0]||'';
- const all=path==='*';
- const [search,find]=useState('');
- const [popup,show]=useState('');
- const [goal,setGoal]=useState(''),[after,waitFor]=useState(''),[due,when]=useState(''),[priority,prioritize]=useState(false);
- const [note,setNote]=useState(''),[cap,setCap]=useState(''),[feedback,report]=useState('');
- const [caps,setCaps]=useState<Record<string,number>>({});
- const [extra,waitAlso]=useState<string[]>([]);
- const identities=b.accounts.filter((a,i,all)=>available(a)&&all.findIndex(x=>available(x)&&accountKey(x)===accountKey(a))===i);
- const [project,pick]=useState('');
- const rows=op.items.filter(t=>all||t.folder===path);
- const cards=rows.filter(t=>!search||[t.goal,t.result,t.feedback,t.folder].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
- const workers=b.accounts.filter(a=>a.kind!=='agy'&&available(a)).length;
- const selected=op.items.find(t=>t.id===popup);
- const close=()=>show('');
- const newCard=(seed?:Card)=>{pick(seed?.folder||(all?projects[0]:path));setGoal(seed?.goal||'');waitFor('');waitAlso([]);when('');prioritize(false);show('new')};
- const used=allowance();
- const active=rows.filter(t=>t.status==='running').length;
- const left=rows.filter(t=>t.status==='pending').length;
- const launch=()=>{
-   if(all&&!window.confirm('Chạy hàng đợi của mọi dự án? Mỗi việc được gửi cho một phiên trong dự án đó, với quyền của phiên.'))return;
-   armQueue(all?'*':path);
- };
- return <section className="ws-page ops">
-   <header><div className="op-head"><span className="op-glyph"><Layers3/></span><div><h2>Bảng việc</h2>
-      <small>{workers} tài khoản sẵn sàng · {b.parallel} phiên song song theo tải máy</small></div></div>
-      <div className="op-actions">
-        <button onClick={()=>{setCap(String(op.limit||''));setCaps({...op.caps});show('budget')}}><Gauge/>{used}{op.limit?' / '+op.limit:''} lượt hôm nay</button>
-        <button onClick={()=>show('metrics')}>Hiệu suất</button>
-        <button disabled={all||!path} onClick={()=>{setNote(op.notes[path]||'');show('note')}}><BookOpen/>Ghi nhớ</button>
-        <button className="primary" disabled={!path||!op.ready||!!op.error} onClick={()=>newCard()}><Plus/>Thêm việc</button>
+
+function Tile({ t, items, sessions, all, open }: { t: Card; items: Card[]; sessions: Session[]; all: boolean; open: () => void }) {
+  const s = sessions.find((x) => x.id === t.lead), running = t.status === 'running';
+  const helpers = running ? sessions.filter((x) => x.job?.owner === t.lead && x.id !== t.lead) : [];
+  const about = [all && short(t.folder), s && accountName(s.key)].filter(Boolean).join(', ');
+  return (
+    <button type="button" className="l-card wk-card" onClick={open}>
+      <strong>{t.goal}</strong>
+      {about && <span className="wk-muted">{about}</span>}
+      {running && <SilkStrip active label="Đang làm" />}
+      {running && (s?.ticket ? <span className="wk-warn">{s.question ? 'Cần bạn trả lời' : 'Cần bạn cho phép'}</span> : <span className="wk-muted">{s?.step || 'Đang nhận việc'}</span>)}
+      {helpers.length > 0 && <span className="wk-muted">Phiên con xong {helpers.filter((x) => !x.running && x.step === 'Đã trả lời').length}/{helpers.length}</span>}
+      <Waiting t={t} items={items} />
+      {t.status === 'review' && <span className="wk-warn">Chờ bạn duyệt</span>}
+      {t.status === 'blocked' && <span className="wk-warn">Bị ngắt, cần xem lại</span>}
+    </button>
+  );
+}
+
+type Popup = '' | 'new' | 'budget' | 'metrics' | 'archive' | { card: string };
+
+/** Work for the AI on cards. Each card goes to a session of its project as an ordinary message. */
+export function Operations() {
+  const b = useBoard(), op = useOps(), backup = useBackup();
+  const { all: projects, name } = useProjects();
+  const [choice, select] = useState(projects.length > 1 ? '*' : '');
+  const path = choice === '*' || projects.includes(choice) ? choice : projects[0] || '';
+  const all = path === '*';
+  const [search, find] = useState('');
+  const [popup, show] = useState<Popup>(''), [seed, plant] = useState<Card>();
+  const [menu, open] = useState(false), more = useRef<HTMLButtonElement>(null);
+  const close = () => show('');
+  const start = (from?: Card) => { plant(from); show('new'); };
+  const usable = !!path && op.ready && !op.error;
+  useEffect(() => {
+    if (b.panel !== 'newCard' || !op.ready) return;
+    openPanel();
+    if (usable) start();
+    else showToast({ message: 'Chọn một dự án rồi thêm việc.' });
+  }, [b.panel, op.ready]);
+
+  const rows = op.items.filter((t) => all || t.folder === path);
+  const cards = rows.filter((t) => foldText([t.goal, t.result, t.feedback, t.folder].join(' ')).includes(foldText(search.trim())));
+  const workers = b.accounts.filter((a) => a.kind !== 'agy' && available(a)).length;
+  const active = rows.some((t) => t.status === 'running'), left = rows.some((t) => t.status === 'pending');
+  const done = archiveRows().filter((s) => all || s.folder === path);
+  const used = allowance();
+  const launch = async () => {
+    if (all && !await confirmAction({ title: 'Chạy hàng đợi của mọi dự án?', text: 'Mỗi việc được gửi cho một phiên trong dự án của nó, với quyền của phiên đó.', action: 'Chạy' })) return;
+    armQueue(all ? '*' : path);
+  };
+  const putAway = async () => {
+    const count = done.length;
+    for (const f of new Set(done.map((s) => s.folder))) await archiveDone(f);
+    showToast({ message: 'Đã cất ' + count + ' phiên con.' });
+  };
+  const pick = (run: () => void) => () => { open(false); run(); };
+  const selected = typeof popup === 'object' ? op.items.find((t) => t.id === popup.card) : undefined;
+  return (
+    <section className="ws-page" aria-label="Bảng việc">
+      <div className="wk" data-wide="">
+        <div className="wk-line">
+          {projects.length ? <Select label="Dự án trên bảng" value={path} onValueChange={select}
+            options={[...(projects.length > 1 ? [{ value: '*', label: 'Tất cả dự án' }] : []), ...projects.map((f) => ({ value: f, label: name(f), hint: f }))]} />
+            : <Button onClick={() => void chooseFolder()}><FolderOpen size={16} />Chọn dự án</Button>}
+          <label className="wk-search"><Search size={16} /><input className="l-input" type="search" placeholder="Tìm việc" aria-label="Tìm việc" value={search} onChange={(e) => find(e.target.value)} /></label>
+          <span className="dn-gap" />
+          <span className="wk-muted" role="status">{op.error ? 'Chưa lưu' : op.saving ? 'Đang lưu…' : op.ready ? 'Đã lưu' : 'Đang mở…'}</span>
+          {op.armed ? <Button onClick={() => pauseQueue()}><Pause size={16} />Tạm dừng hàng đợi</Button>
+            : <Button disabled={!usable || !workers || !left || active} onClick={() => void launch()}><Play size={16} />Chạy hàng đợi</Button>}
+          <Button ref={more} variant="quiet" iconOnly aria-label="Việc khác với bảng" title="Việc khác với bảng" aria-expanded={menu} onClick={() => open(!menu)}><Ellipsis size={18} /></Button>
+          <Button variant="primary" disabled={!usable} onClick={() => start()}><Plus size={17} />Thêm việc</Button>
+        </div>
+        {op.error ? <div className="wk-note" role="alert"><span>{op.error}</span>{backup.canRestore && <Button onClick={() => void backup.restore()}>Khôi phục bản sao</Button>}</div>
+          : <p className="wk-muted">{workers ? workers + ' tài khoản sẵn sàng, chạy cùng lúc nhiều nhất ' + Math.min(workerLimit(b.parallel, controls(op.controls)), 3) + ' việc.' : 'Cần một tài khoản Codex hoặc Claude đã đăng nhập.'}
+            {' Hôm nay đã dùng ' + used + (op.limit ? '/' + op.limit : '') + ' lượt.'}
+            {!op.armed && left && <span className="wk-warn"> Hàng đợi đang nghỉ, bấm Chạy hàng đợi để AI nhận việc.</span>}
+            {op.notice && ' ' + op.notice}</p>}
+        <div className="wk-board">{columns.map((label, i) => {
+          const tasks = cards.filter((t) => stages(t) === i).sort((x, y) => Number(!!y.priority) - Number(!!x.priority) || (i ? y.at - x.at : x.at - y.at));
+          return <section className="wk-column" key={label}>
+            <h3>{label} {tasks.length}</h3>
+            {tasks.map((t) => <Tile key={t.id} t={t} items={op.items} sessions={b.sessions} all={all} open={() => show({ card: t.id })} />)}
+            {!tasks.length && <p className="wk-hollow">{search ? 'Không có kết quả' : 'Chưa có việc'}</p>}
+          </section>;
+        })}</div>
       </div>
-   </header>
-   <div className="op-toolbar">
-     {projects.length?<select aria-label="Dự án trên bảng" title={path} value={path} onChange={e=>select(e.target.value)}>
-       {projects.length>1&&<option value="*">Tất cả dự án</option>}
-       {projects.map(f=><option key={f} value={f}>{projects.some(v=>v!==f&&short(v)===short(f))?f:short(f)}</option>)}
-     </select>:<button onClick={()=>void chooseFolder()}><FolderOpen/>Chọn dự án</button>}
-     <label className="op-search"><Search/><input placeholder="Tìm việc…" aria-label="Tìm việc" value={search} onChange={e=>find(e.target.value)}/></label>
-     <div className="op-actions">
-       {op.armed?<button className="op-run" onClick={()=>pauseQueue()}><Pause/>Tạm dừng</button>:<button className="op-run" disabled={!workers||!left||!!op.error||!!active} onClick={launch}><Play/>{all?'Chạy các dự án':'Chạy hàng đợi'}</button>}
-     </div>
-   </div>
-   <div className="op-meta"><span>{op.error||op.notice||(!workers?'Cần một tài khoản Codex hoặc Claude đã đăng nhập.':op.armed?'Đang chạy hàng đợi · Duyệt kết quả để mở việc phụ thuộc.':'Mỗi việc được gửi cho AI như một tin nhắn. AI tự quyết định cách làm và chia việc.')}</span>
-   {archiveRows().some(s=>s.folder===path)&&<button onClick={()=>void archiveDone(path)}>Cất phiên con đã xong</button>}
-   {!!op.archive?.length&&<button onClick={()=>show('archive')}>Phiên đã cất · {op.archive.length}</button>}
-   <small>{op.error?'Chưa lưu':op.saving?'Đang lưu…':op.ready?'Lưu trên máy':'Đang mở…'}</small></div>
-   <div className="op-grid">{columns.map((label,i)=>{
-    const tasks=cards.filter(t=>stages(t)===i).sort((a,b)=>Number(!!b.priority)-Number(!!a.priority)||(i?b.at-a.at:a.at-b.at));
-    return <section className={'op-col c'+i} key={i}><h3><i/>{label}<b>{tasks.length}</b></h3>
-    {tasks.map(t=>{
-      const s=b.sessions.find(s=>s.id===t.lead);
-      const r=t.status==='running';
-      const pending=dependencies(t).filter(id=>!rows.some(x=>x.folder===t.folder&&x.id===id&&x.status==='done'));
-      const previous=rows.find(x=>x.id===pending[0]);
-      return <button key={t.id} className="op-card" data-status={t.status} onClick={()=>{show(t.id);report('')}}>
-       <small>{t.priority&&<ArrowUp/>}{all?short(t.folder):t.lead&&s?labelOf(s.key):'Việc '+(rows.indexOf(t)+1)}<time>{date(t.at)}</time></small>
-       <strong>{t.goal}</strong>
-       {r&&b.sessions.filter(x=>x.job&&x.job.owner===t.lead&&x.id!==t.lead).map(x=><span className="op-member" key={x.id}>{x.running?'● ':x.step==='Đã trả lời'?'✓ ':'· '}{x.title}</span>)}
-       {t.result&&<p>{t.result}</p>}
-       <em>{r?s?.question?'Cần trả lời':s?.ticket?'Cần cấp quyền':s?.step||'Đang nhận việc':t.status==='pending'?(t.due&&t.due>Date.now()?<><Clock3/>{date(t.due)}</>:ready(t,rows)?t.feedback?'Chờ sửa':'Sẵn sàng':pending.length>1?'Chờ duyệt '+pending.length+' việc':'Chờ '+(previous?.goal.slice(0,30)||'việc trước')):t.status==='blocked'?'Bị ngắt · Xem lại':t.status==='review'?'Chờ bạn duyệt':'Đã duyệt'}<ChevronRight/></em>
-      </button>
-    })}
-    {!tasks.length&&<div className="op-empty">{search?'Không có kết quả':i===0?<button disabled={!path} onClick={()=>newCard()}><Plus/>Thêm việc</button>:['','Chưa có việc đang chạy','Chưa cần bạn xử lý','Kết quả đã duyệt'][i]}</div>}
-    </section>})}</div>
-    {popup==='archive'&&<Dialog name="Phiên đã cất" close={close}><div className="tm-form">
-      <small>Phiên con đã xong được tự cất khi sắp đầy {maxSessions} chỗ. Mở lại bất kỳ lúc nào để xem hoặc nhắn tiếp.</small>
-      {op.archive?.map(r=><button key={r.id} onClick={()=>{close();reopenWorker(r.id)}}>{short(r.folder)} · {labelOf(r.key)} · {r.title}<ChevronRight/></button>)}
-    </div></Dialog>}
-    {popup==='new'&&<Dialog name="Giao việc" close={close}><form className="tm-form" onSubmit={e=>{
-     e.preventDefault();if(enqueue(project,goal,after||undefined,due?new Date(due).getTime():undefined,priority,extra)){close();if(!all)select(project);find('');advance()}
-    }}>
-     <div className="tm-target">
-       <select aria-label="Dự án nhận việc" value={project} title={project} onChange={e=>{pick(e.target.value);waitFor('');waitAlso([])}}>{[...new Set([project,...projects].filter(Boolean))].map(f=><option key={f} value={f}>{f}</option>)}</select>
-       <Worktrees path={project} apply={repo=>{pick(repo.root);waitFor('');waitAlso([])}} purpose="Chọn cho công việc"/>
-     </div>
-     <textarea autoFocus aria-label="Nội dung việc" placeholder="Bạn muốn đạt kết quả gì?" value={goal} onChange={e=>setGoal(e.target.value)}/>
-     <label>Điều kiện bắt đầu<select aria-label="Việc cần xong trước" value={after} onChange={e=>{waitFor(e.target.value);waitAlso([])}}><option value="">Không cần chờ việc khác</option>
-      {op.items.filter(t=>t.folder===project).map(t=><option key={t.id} value={t.id}>Sau khi duyệt · {t.goal.slice(0,68)}</option>)}</select></label>
-     {after&&op.items.some(t=>t.folder===project&&t.id!==after)&&<details className="op-more">
-       <summary>Chờ thêm kết quả · {1+extra.length}/8</summary>
-       {op.items.filter(t=>t.folder===project&&t.id!==after).map(t=><label key={t.id} className="op-verify"><input type="checkbox" checked={extra.includes(t.id)} disabled={!extra.includes(t.id)&&extra.length>=7} onChange={e=>waitAlso(e.target.checked?[...extra,t.id]:extra.filter(v=>v!==t.id))}/>{t.goal.slice(0,68)}</label>)}
-     </details>}
-     <label>Hẹn giờ nếu cần<input type="datetime-local" value={due} aria-label="Giờ bắt đầu" onChange={e=>when(e.target.value)}/></label>
-     <label className="op-verify"><input type="checkbox" checked={priority} onChange={e=>prioritize(e.target.checked)}/>Ưu tiên làm trước</label>
-     <small>{op.armed?'Việc đủ điều kiện sẽ tự chạy.':'Bấm Chạy hàng đợi khi đã sẵn sàng.'} {due&&'Cần giữ ứng dụng mở.'}</small>
-     <footer><button type="button" onClick={close}>Hủy</button><button type="submit" className="primary" disabled={!goal.trim()}>Thêm vào bảng</button></footer>
-    </form></Dialog>}
-    {popup==='metrics'&&<Dialog name="Hiệu suất theo công việc" close={close}><div className="tm-form">
-      <small>480 lượt giao việc gần nhất trong 90 ngày, lưu trên máy. Số liệu để bạn tham khảo, không dùng để ràng buộc AI.</small>
-      {!metrics(op.measures||[]).size&&<p>Chưa có lượt giao việc nào.</p>}
-      {[...metrics(op.measures||[])].map(([key,v])=><div key={key} className="op-limit op-measure">
-        <span><b>{labelOf(v.slot)} · {v.kind}</b><small>{v.model}</small></span>
-        <span><b>{v.ok}/{v.n} · {Math.max(1,Math.round(v.ms/v.n/1000))} giây/lượt</b>
-        <small>{v.measured?Math.round(v.tokens/v.measured).toLocaleString('vi-VN')+' token/lượt có số liệu':'Chưa có số token'}{v.n<3?' · Ít mẫu':''}</small></span>
-      </div>)}
-    </div></Dialog>}
-    {popup==='note'&&<Dialog name={'Ghi nhớ · '+short(path)} close={close}><div className="tm-form">
-      <small>AI nhận ghi nhớ này làm bối cảnh mỗi khi làm việc trong dự án. Không ghi mật khẩu hay mã truy cập.</small>
-      <textarea aria-label="Ghi nhớ dự án" maxLength={3000} value={note} placeholder="Mục tiêu, quy ước, quyết định cần giữ…" onChange={e=>setNote(e.target.value)}/>
-      {rows.filter(t=>t.status==='done').sort((a,b)=>b.at-a.at).slice(0,3).map(t=><details key={t.id}><summary>{t.goal.slice(0,80)}</summary><pre>{t.result?.slice(0,600)}</pre></details>)}
-      <footer><button onClick={close}>Hủy</button><button className="primary" onClick={()=>{persist({notes:{...op.notes,[path]:note.trim()}});close()}}>Lưu ghi nhớ</button></footer>
-    </div></Dialog>}
-    {popup==='budget'&&<Dialog name="Lượt AI mỗi ngày" close={close}><div className="tm-form">
-      <small>Đếm mỗi lần Workspace gọi AI. Để trống là không giới hạn. Đây là giới hạn riêng bạn tự đặt trên máy. Hạn mức dịch vụ nằm ở thẻ Hạn mức.</small>
-      <label>Giới hạn mỗi ngày<input aria-label="Giới hạn mỗi ngày" type="number" min={1} max={100000} value={cap} placeholder="Để trống nếu không giới hạn" onChange={e=>setCap(e.target.value)}/></label>
-      {!!identities.length&&<div className="op-limits"><b>Theo tài khoản</b><small>Các phiên cùng dịch vụ và email dùng chung số lượt.</small>
-        {identities.map(a=>{
-          const k=accountKey(a),name=b.accounts.filter(x=>accountKey(x)===k).map(x=>labelOf(keyOf(x))).join(' + ');
-          return <label className="op-limit" key={k}><span><b>{name} · {usedBy(a)} lượt</b><small>{a.email||a.kind}</small></span>
-            <input aria-label={'Giới hạn '+name} type="number" min={1} max={100000} placeholder="Tự do" value={caps[k]||''} onChange={e=>setCaps({...caps,[k]:Number(e.target.value)})}/></label>
-        })}
-      </div>}
-      <footer><button onClick={close}>Hủy</button><button className="primary" disabled={!!cap&&(!Number.isInteger(+cap)||+cap<1||+cap>100000)||Object.values(caps).some(n=>!Number.isInteger(n)||n<0||n>100000)} onClick={()=>{persist({limit:Number(cap),caps});close()}}>Lưu giới hạn</button></footer>
-    </div></Dialog>}
-    {selected&&<Dialog name={columns[stages(selected)]+' · '+short(selected.folder)} close={close}><div className="tm-form">
-      <b>{selected.goal}</b>
-      {dependencies(selected).map(id=>{
-        const item=op.items.find(t=>t.id===id&&t.folder===selected.folder);
-        return item?<button key={id} className="op-link" onClick={()=>{report('');show(id)}}>{item.status==='done'?<Check/>:<Clock3/>}{item.goal.slice(0,60)}<ChevronRight/></button>:null;
-      })}
-      {selected.result&&<pre>{selected.result}</pre>}
-      {selected.reports?.map((r,i)=><details key={i}><summary>{labelOf(r.key)} · {r.name}</summary><pre>{r.text}</pre></details>)}
-      {selected.history?.map((r,i)=><details key={i}><summary>Kết quả lần {i+1}</summary><pre>{r}</pre></details>)}
-      {selected.lead&&b.sessions.some(s=>s.id===selected.lead)&&<button onClick={()=>zoom(selected.lead!)}><MessageSquare/>Mở phiên đang làm</button>}
-      {stages(selected)===2&&<textarea value={feedback} aria-label="Yêu cầu sửa" placeholder="Muốn giao lại? Nhập yêu cầu điều chỉnh tại đây." onChange={e=>report(e.target.value)}/>}
-      <footer>
-       {selected.status!=='running'&&<button aria-label="Xóa việc" onClick={()=>{if(window.confirm('Xóa việc này và kết quả trên bảng?')){if(!removeCard(selected.id))signal({notice:'Còn việc phụ thuộc. Hãy xử lý việc đó trước.'});close();advance()}}}><Trash2/></button>}
-       {selected.status==='running'?<button onClick={()=>{stopCard(selected);close()}}><Square/>Dừng</button>:<button onClick={()=>newCard(selected)}>Dùng lại</button>}
-       {stages(selected)===2&&<button disabled={selected.status==='review'&&!feedback.trim()} onClick={()=>{
-         editCard(selected.id,{status:'pending',feedback:feedback.trim(),history:[...selected.history||[],selected.result||''].slice(-5),result:'',due:undefined});close();advance()
-       }}><RotateCcw/>Giao lại</button>}
-       {selected.status==='review'&&<button className="primary" disabled={op.saving||!!op.error} onClick={async()=>{if(await acceptCard(selected))show(id=>id===selected.id?'':id)}}><Check/>Duyệt kết quả</button>}
-      </footer>
-    </div></Dialog>}
- </section>;
+      <Popover open={menu} onClose={() => open(false)} anchorRef={more} label="Việc khác với bảng" placement="bottom-end" className="dn-menu">
+        <Row leading={<Gauge size={16} />} title="Giới hạn lượt mỗi ngày" subtitle={op.limit ? op.limit + ' lượt' : 'Chưa giới hạn'} onPick={pick(() => show('budget'))} />
+        <Row leading={<ChartNoAxesColumn size={16} />} title="Hiệu suất" subtitle="90 ngày qua" onPick={pick(() => show('metrics'))} />
+        <Row leading={<BookOpen size={16} />} title="Ghi nhớ của dự án" onPick={pick(() => changeView('memory'))} />
+        <hr />
+        <Row leading={<Archive size={16} />} title="Cất các phiên con đã xong" subtitle={done.length ? done.length + ' phiên' : 'Không có phiên nào'} disabled={!done.length} onPick={pick(() => void putAway())} />
+        <Row leading={<ListRestart size={16} />} title="Phiên đã cất" subtitle={(op.archive?.length || 0) + ' phiên'} onPick={pick(() => show('archive'))} />
+        <hr />
+        <Row leading={<DatabaseBackup size={16} />} title="Sao lưu bảng việc" disabled={!backup.canSave} onPick={pick(() => void backup.save())} />
+        <Row leading={<Undo2 size={16} />} title="Khôi phục bảng việc" subtitle={backup.blocked || backup.about} disabled={!backup.canRestore} onPick={pick(() => void backup.restore())} />
+      </Popover>
+      {popup === 'new' && <NewCard seed={seed} folder={seed?.folder || (all ? projects[0] : path)} projects={projects} name={name} close={(added) => {
+        close();
+        if (!added) return;
+        if (!all) select(added);
+        find('');
+        advance();
+        showToast({ message: op.armed ? 'Đã thêm việc.' : 'Đã thêm vào Chờ làm.' });
+      }} />}
+      {popup === 'budget' && <Budget close={close} />}
+      {popup === 'metrics' && <Performance close={close} />}
+      {popup === 'archive' && <ArchivedSessions close={close} />}
+      {selected && <CardDetail key={selected.id} t={selected} close={close} open={(id) => show({ card: id })} reuse={() => start(selected)} />}
+    </section>
+  );
 }

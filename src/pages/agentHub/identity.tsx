@@ -1,11 +1,17 @@
 import { renderPlatformIcon } from '../../utils/platformMeta';
 import { Meter } from '../../ui';
-import type { Identity } from './hub';
+import { kindOfKey, labelOf, type Identity } from './hub';
 import './identity.css';
 
 /** How an account or a session is shown wherever the hub names one. */
 export const logo = (a: Pick<Identity, 'kind'>, size = 20) =>
   renderPlatformIcon(a.kind === 'agy' ? 'antigravity' : a.kind === 'claude' ? 'claude_manager' : 'codex', size);
+
+/** An account in a sentence: which app it belongs to, and which login of it. */
+export function accountName(key: string) {
+  const kind = kindOfKey(key);
+  return kind === 'codex' ? 'Codex ' + key.toUpperCase() : kind === 'agy' ? 'Antigravity' : key === 'claude' ? 'Claude Code' : labelOf(key);
+}
 
 export const state = (a: Identity) =>
   !a.installed ? 'Chưa cài CLI'

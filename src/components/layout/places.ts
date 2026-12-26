@@ -27,9 +27,11 @@ export const sectionLabels: Record<Section, string> = {
 export const places: readonly Place[] = [
   { id: 'sessions', section: 'sessions', page: 'agent-hub', view: 'agents', label: 'Phiên làm việc', keywords: 'agent hub cli chat dự án' },
   { id: 'activity', section: 'work', page: 'agent-hub', view: 'activity', label: 'Hoạt động', keywords: 'đang chạy tiến độ' },
-  { id: 'review', section: 'work', page: 'agent-hub', view: 'review', label: 'Kết quả', keywords: 'nghiệm thu xong' },
   { id: 'board', section: 'work', page: 'agent-hub', view: 'board', label: 'Bảng việc', keywords: 'hàng chờ giao việc' },
-  { id: 'control', section: 'work', page: 'agent-hub', view: 'control', label: 'Điều hành', keywords: 'điều phối lịch quyền' },
+  { id: 'review', section: 'work', page: 'agent-hub', view: 'review', label: 'Kết quả', keywords: 'nghiệm thu xong' },
+  { id: 'plans', section: 'work', page: 'agent-hub', view: 'plans', label: 'Lịch', keywords: 'hẹn giờ hàng đợi chờ gửi' },
+  { id: 'memory', section: 'work', page: 'agent-hub', view: 'memory', label: 'Ghi nhớ', keywords: 'ghi chú dùng chung quy ước' },
+  { id: 'shop', section: 'work', page: 'agent-hub', view: 'shop', label: 'Cửa hàng', keywords: 'kinh doanh tra cứu kế toán báo cáo' },
   { id: 'usage', section: 'accounts', page: 'agent-hub', view: 'usage', label: 'Hạn mức', keywords: 'quota sử dụng còn lại' },
   { id: 'codex', section: 'accounts', page: 'codex', label: 'Codex', keywords: 'openai chatgpt gpt' },
   { id: 'claude-cli', section: 'accounts', page: 'claude-cli', label: 'Claude Code', keywords: 'anthropic cli' },

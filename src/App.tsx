@@ -61,6 +61,7 @@ import {
   stepUiScale,
   UI_SCALE_DEFAULT,
 } from './utils/uiScale';
+import { Confirmer, Toaster } from './ui';
 import {
   emitAccountsChanged,
   isAntigravityDeletionRefresh,
@@ -1611,6 +1612,8 @@ function App() {
   return <>
     <MainApp />
     <CodexPathRecoveryDialog />
+    <Confirmer cancelLabel="Thôi" />
+    <Toaster label="Thông báo" dismissLabel="Đóng thông báo" />
   </>;
 }
 

@@ -41,7 +41,7 @@
 
 /* The steps on one thread: the icon of each hangs from the line that joins them. */
 .dn-steps {display:grid;padding-top:4px!important}
-.dn-steps>li, .dn-stages>li:not([data-kind=work],[data-kind=note]), .dn-digest ol>li {position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:12px;align-items:start}
+.dn-steps>li, .dn-stages>li:not([data-kind=work],[data-kind=note]) {position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:12px;align-items:start}
 .dn-steps>li {padding-bottom:12px;animation:dn-in .3s var(--l-out) backwards}
 .dn-steps>li:last-child {padding-bottom:4px}
 .dn-steps>li:not(:last-child)::before {content:'';position:absolute;left:10px;top:24px;bottom:2px;width:2px;border-radius:1px;background:var(--l-line)}
@@ -118,17 +118,3 @@
 /* Something else sits between the list and the message box: the list stands on its own. */
 .dn-pin:not(:has(+.dh-composer)) {margin-bottom:8px;border-bottom:1px solid var(--l-line);border-radius:14px}
 
-/* ── A turn in a few lines, on the activity page ── */
-.dn-digest {margin:0;padding:10px 14px 12px;border-radius:14px;background:var(--l-raised)}
-.dh .dn-digest-head {display:flex;align-items:center;gap:7px;margin:0;color:var(--l-muted);font-size:12.5px}
-.dn-digest-head svg {width:15px;height:15px;flex:none}
-.dn-digest-head strong {font-weight:600;color:var(--l-text)}
-.dn-digest[data-state=stopped] .dn-digest-head svg {color:var(--l-danger)}
-.dn-digest[data-state=paused] .dn-digest-head svg {color:var(--l-warn)}
-.dn-digest-head :is(.dn-duration,.dn-count) {font-variant-numeric:tabular-nums}
-.dn-digest-head time {margin-left:auto;font-variant-numeric:tabular-nums}
-.dh .dn-earlier {margin:7px 0 0 34px;color:var(--l-muted);font-size:12.5px}
-.dn-digest ol {display:grid;gap:6px;margin-top:8px}
-.dn-digest :is(.dn-say>p,.dn-remark,.dn-head>:is(.dn-title,.dn-cmd)) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dn-digest .dn-say {font-size:13.5px;line-height:21px}
-.dn-digest .dn-head {flex-wrap:nowrap}

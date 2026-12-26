@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import {readBoard,writeBoard,saveSnapshot,readSnapshot,snapshotExists} from './recovery';
-import {controls, restoreAlarm, type Controls, type SharedNote} from './control';
+import {controls, everyProject, restoreAlarm, type Controls, type SharedNote} from './control';
 import type {Identity,Session} from './hub';
 
 export type Stage='pending'|'running'|'blocked'|'review'|'done';
@@ -148,7 +148,7 @@ export function clean(text:string){return text.replace(/(?:Bearer\s+\S+|sk-[A-Za
 export function projectNotes(folder:string){
  if(!folder)return '';
  const own=data.notes[folder]?.trim();
- const shared=(data.shared||[]).filter(n=>n.folders.includes(folder)).sort((a,b)=>b.updated-a.updated).slice(0,5)
+ const shared=(data.shared||[]).filter(n=>n.folders.includes(folder)||n.folders.includes(everyProject)).sort((a,b)=>b.updated-a.updated).slice(0,5)
    .map(n=>'- '+n.title.slice(0,80)+': '+n.text.slice(0,1000));
  return clean([own,...shared].filter(Boolean).join('\n')).slice(0,6000);
 }

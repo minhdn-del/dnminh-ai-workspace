@@ -14,8 +14,6 @@
 .ws-project i.queued {background:var(--ws-warn)}
 .ws-project-name small {font-variant-numeric:tabular-nums}
 .dh .dh-snippet,.dh .dh-response>code {font-family:var(--editor);font-variant-numeric:tabular-nums}
-.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:var(--ws-ok-deep)}
-.dh .ws-result .outlined {margin-right:5px}
 
 /* Why the work went to these sessions, or why it could not. */
 .dh .dh-route {display:flex;align-items:flex-start;gap:8px;flex:none;max-height:72px;overflow:auto;margin:0 12px 8px;padding:8px 12px;border-radius:12px;background:var(--l-tint);color:var(--l-text);font-size:12.5px;line-height:18px;overflow-wrap:anywhere}
@@ -39,24 +37,3 @@
 .dn-track i[data-state=ask] {background:var(--l-warn)}
 .dn-to-lead {align-self:flex-start}
 .dh .dh-grid.many :is(.dn-team .l-row__subtitle,.dn-team-head small) {display:none}
-
-/* Forms of the board, until that page is drawn with src/ui. */
-.dh .tm-form,.tm-form fieldset {display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
-.dh .tm-form>strong {white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto}
-.dh .tm-form textarea,.dh .tm-form select,.dh .tm-form input:not([type=checkbox]) {
-  width:100%;font:400 13px/1.5 var(--font-sans);border-radius:8px;border:1px solid var(--ws-line-strong);
-  color:var(--ws-text);background:var(--ws-bg);outline:0;padding:8px 10px;
-}
-.dh .tm-form fieldset>textarea {font-size:15px;min-height:70px;max-height:128px;padding:11px 13px}
-.dh .tm-form textarea::placeholder {color:var(--quiet)}
-.dh .tm-form :is(textarea,select,input):focus-visible {border-color:var(--ws-accent);box-shadow:0 0 0 2px color-mix(in srgb, var(--focus-ring) 32%, transparent)}
-.tm-form .tm-target,.tm-form footer{display:flex;align-items:center;gap:9px;justify-content:space-between}
-.dh .tm-target svg {width:17px;flex:none;color:var(--iris)}
-.tm-form p[role=alert] {color:var(--ws-bad)}
-.dh .tm-form footer {position:sticky;bottom:-23px;background:var(--ws-surface);padding-block:14px;border-top:1px solid var(--border);z-index:1}
-.dh .tm-form footer button.primary {padding:10px 19px}
-.dh .tm-target select {flex:1;min-width:0}
-@media (max-width:900px) {
-  .dh .tm-target {flex-wrap:wrap}
-  .dh .tm-target select {min-width:55%}
-}

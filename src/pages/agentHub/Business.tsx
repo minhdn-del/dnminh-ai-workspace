@@ -1,153 +1,173 @@
-import { useEffect, useState } from 'react';
-import { CircleCheck, Plug, Search, Store } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Copy, RefreshCw, Search } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { Button, Card, Field, Row, Select, showToast } from '../../ui';
+import { formsFor, initialFields, object, overview, reports, values, type Form, type Overview, type Param, type Query, type Receipt } from './businessData';
 import { tableText } from './chatMarkdown';
-import { available, connections, hub, useBoard, type Identity } from './hub';
-import { signature } from './workspace';
-import { formsFor, initialFields, object, overview, reports, values, type Form, type Overview, type Query, type Receipt } from './businessData';
 import { searchKey } from './control';
+import { available, connections, hub, useBoard, type Identity } from './hub';
+import { accountName } from './identity';
+import { Pop } from './Pop';
+import { signature } from './workspace';
 
-const raw=(data:unknown)=>JSON.stringify(data,null,2);
-function Result({data}:{data:unknown}){
-  const [message,say]=useState('');
-  const view=object(data)&&data.status==='completed'&&'value' in data?data.value:data;
-  const rows=Array.isArray(view)?view:object(view)?Object.values(view).find(x=>Array.isArray(x)&&x.some(object)):undefined;
-  const records=Array.isArray(rows)?rows.filter(object):[];
-  const keys=[...new Set(records.slice(0,100).flatMap(row=>Object.keys(row)))].slice(0,64)
-    .filter(k=>records.every(r=>typeof r[k]!=='object'||r[k]===null));
-  if(!keys.length||!records.length)return <pre>{raw(data)}</pre>;
-  const visible=records.slice(0,100);
-  const cell=(r:Record<string,unknown>,key:string)=>Object.prototype.hasOwnProperty.call(r,key)?String(r[key]??''):'';
-  async function copy(){
-    try{
-      await writeText(tableText([keys,...visible.map(r=>keys.map(k=>cell(r,k)))]));
-      say('Đã chép '+visible.length+' dòng.');
-    }catch{say('Không chép được bảng. Chọn dữ liệu để sao chép.')}
-  }
-  return <>
-    <div className="cr-actions">
-      <button className="outlined" onClick={()=>void copy()}>Sao chép bảng đang hiện</button>
-      <small role="status">{message||('Hiện '+visible.length+' / '+records.length+' dòng trong trang.')}</small>
-    </div>
-    <div className="cr-table"><table><thead><tr>{keys.map(k=><th key={k}>{k}</th>)}</tr></thead>
-      <tbody>{visible.map((r,i)=><tr key={i}>{keys.map(k=><td key={k} title={cell(r,k)}>{cell(r,k)||'—'}</td>)}</tr>)}</tbody></table></div>
-    <details><summary>Phản hồi đầy đủ của trang này · {records.length} dòng</summary><pre>{raw(data)}</pre></details>
-  </>;
+const raw = (data: unknown) => JSON.stringify(data, null, 2);
+const most = 100;
+
+/** An answer of the shop's server: a table when it holds rows, the bare reply otherwise. */
+function Result({ title, data, next }: { title: string; data: unknown; next?: () => void }) {
+  const view = object(data) && data.status === 'completed' && 'value' in data ? data.value : data;
+  const list = Array.isArray(view) ? view : object(view) ? Object.values(view).find((x) => Array.isArray(x) && x.some(object)) : undefined;
+  const records: Record<string, unknown>[] = Array.isArray(list) ? list.filter(object) : [];
+  const visible = records.slice(0, most);
+  const keys = [...new Set(visible.flatMap((row) => Object.keys(row)))].slice(0, 64)
+    .filter((key) => records.every((row) => typeof row[key] !== 'object' || row[key] === null));
+  const cell = (row: Record<string, unknown>, key: string) => (Object.prototype.hasOwnProperty.call(row, key) ? String(row[key] ?? '') : '');
+  const more = next && <Button variant="quiet" onClick={next}>Trang tiếp</Button>;
+  if (!keys.length) return <Card title={title} action={more}><div className="wk-body"><pre className="wk-raw">{raw(data)}</pre></div></Card>;
+  const copy = async () => {
+    try {
+      await writeText(tableText([keys, ...visible.map((row) => keys.map((key) => cell(row, key)))]));
+      showToast({ message: 'Đã chép ' + visible.length + ' dòng.' });
+    } catch { showToast({ message: 'Chưa chép được bảng. Hãy bôi đen để chép.', tone: 'danger' }); }
+  };
+  return (
+    <Card title={title} subtitle={(visible.length < records.length ? visible.length + ' dòng đầu trên ' + records.length : records.length + ' dòng') + ' của trang này'}
+      action={<><Button variant="quiet" onClick={() => void copy()}><Copy size={16} />Chép bảng</Button>{more}</>}>
+      <div className="wk-scroll wk-rows"><table className="wk-table">
+        <thead><tr>{keys.map((key) => <th key={key}>{key}</th>)}</tr></thead>
+        <tbody>{visible.map((row, i) => <tr key={i}>{keys.map((key) => <td key={key} title={cell(row, key)}>{cell(row, key) || '…'}</td>)}</tr>)}</tbody>
+      </table></div>
+      <div className="wk-body"><details className="wk-fold"><summary>Phản hồi đầy đủ</summary><pre className="wk-raw">{raw(data)}</pre></details></div>
+    </Card>
+  );
 }
-function Reader({account}:{account:Identity}){
-  const [servers,setServers]=useState<string[]>([]);
-  const [key,choose]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false);
-  const [info,save]=useState<Overview>(),[term,find]=useState(''),[code,select]=useState('');
-  const [books,setBooks]=useState<ReturnType<typeof reports>>();
-  const [forms,load]=useState<Form[]>([]),[variant,pick]=useState(0),[fields,edit]=useState<Record<string,string>>({});
-  const form=forms[variant];
-  const [result,show]=useState<Receipt>(),[command,setCommand]=useState('');
-  const base={action:'connections',kind:account.kind,slot:account.slot,email:account.email,space:account.space};
-  useEffect(()=>{
-    let live=true;
-    hub<{servers:Record<string,boolean>;missing?:string[]}>({...base,op:'list'}).then(data=>{
-      if(!live)return;
-      const list=Object.keys(data.servers).filter(k=>data.servers[k]&&!data.missing?.includes(k));
-      if(!('codex_apps' in data.servers))list.push('codex_apps');
-      setServers(list);choose(list.find(k=>/moc.?sinh|dnminh/i.test(k))||list[0]||'');
-    }).catch(()=>{if(live)warn('Chưa đọc được cấu hình MCP.')});
-    return ()=>{live=false};
-  },[]);
-  const reset=(keepReports=false)=>{show(undefined);warn('');load([]);pick(0);select('');edit({});if(!keepReports)setBooks(undefined)};
-  async function query(query:Query, target='',offset?:number){
-    if(!key||busy)return;
-    wait(true);warn('');show(undefined);
-    try{
-      const params=(query==='lookup'||query==='bookRead')&&form?values(form,fields):undefined;
-      const reply=await hub<Receipt>({...base,op:'business',confirm:true,key,query,code:target,params,offset,
-        user:info?.nguoiDung.ma,entity:info?.phapNhan,profile:info?.cheDo,revision:form?.revision});
-      if(query==='overview'){save(overview(reply.data));reset()}
-      else if(query==='books'){
-        const page=reports(reply.data);
-        reset(true);setBooks(page);
-      }else if(query==='schema'||query==='bookForm'){
-        const next=formsFor(reply.data,target);
-        const initial=next.map(f=>initialFields(f,info?.phapNhan||''));
-        edit(initial[0]);pick(0);load(next);
-      }else show(reply);
-    }catch(e){warn(e instanceof Error?e.message:String(e))}
-    finally{wait(false)}
+
+function Input({ name, spec, required, value, disabled, onChange }: { name: string; spec: Param; required: boolean; value: string; disabled: boolean; onChange: (value: string) => void }) {
+  const options = spec.enum || (spec.type === 'boolean' ? [true, false] : undefined);
+  const say = (option: unknown) => (option === true ? 'Có' : option === false ? 'Không' : String(option));
+  return (
+    <Field label={name + (required ? ' *' : '')}>
+      {options ? <Select label={name} value={value} placeholder="Chọn" disabled={disabled} onValueChange={onChange}
+        options={[...(required ? [] : [{ value: '', label: 'Không chọn' }]), ...options.map((option) => ({ value: String(option), label: say(option) }))]} />
+        : <input className="l-input" value={value} disabled={disabled} required={required} type={spec.format === 'date' ? 'date' : 'text'}
+          placeholder={spec.type === 'array' ? 'Ngăn cách bằng dấu phẩy' : spec.description} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
+  );
+}
+
+/** Looks things up in the shop through one Codex account's own connection. It only reads. */
+function Reader({ account, picker }: { account: Identity; picker: ReactNode }) {
+  const [servers, setServers] = useState<string[]>([]);
+  const [key, choose] = useState(''), [error, warn] = useState(''), [busy, wait] = useState(false);
+  const [info, save] = useState<Overview>(), [term, find] = useState(''), [code, select] = useState('');
+  const [books, setBooks] = useState<ReturnType<typeof reports>>();
+  const [forms, load] = useState<Form[]>([]), [variant, pick] = useState(0), [fields, edit] = useState<Record<string, string>>({});
+  const [result, show] = useState<Receipt>(), [command, setCommand] = useState(''), [rights, open] = useState(false);
+  const form: Form | undefined = forms[variant];
+  const base = { action: 'connections', kind: account.kind, slot: account.slot, email: account.email, space: account.space };
+  useEffect(() => {
+    let live = true;
+    hub<{ servers: Record<string, boolean>; missing?: string[] }>({ ...base, op: 'list' }).then((data) => {
+      if (!live) return;
+      const list = Object.keys(data.servers).filter((name) => data.servers[name] && !data.missing?.includes(name));
+      if (!('codex_apps' in data.servers)) list.push('codex_apps');
+      setServers(list);
+      choose(list.find((name) => /moc.?sinh|dnminh/i.test(name)) || list[0] || '');
+    }).catch(() => { if (live) warn('Chưa đọc được cấu hình MCP.'); });
+    return () => { live = false; };
+  }, []);
+
+  const reset = (keepReports = false) => { show(undefined); warn(''); load([]); pick(0); select(''); edit({}); if (!keepReports) setBooks(undefined); };
+  const say = (e: unknown) => warn(e instanceof Error ? e.message : String(e));
+  async function query(kind: Query, target = '', offset?: number) {
+    if (!key || busy) return;
+    wait(true); warn(''); show(undefined);
+    try {
+      const params = (kind === 'lookup' || kind === 'bookRead') && form ? values(form, fields) : undefined;
+      const reply = await hub<Receipt>({ ...base, op: 'business', confirm: true, key, query: kind, code: target, params, offset,
+        user: info?.nguoiDung.ma, entity: info?.phapNhan, profile: info?.cheDo, revision: form?.revision });
+      if (kind === 'overview') { save(overview(reply.data)); reset(); }
+      else if (kind === 'books') { const page = reports(reply.data); reset(true); setBooks(page); }
+      else if (kind === 'schema' || kind === 'bookForm') { const next = formsFor(reply.data, target); edit(initialFields(next[0], info?.phapNhan || '')); pick(0); load(next); }
+      else show(reply);
+    } catch (e) { say(e); }
+    finally { wait(false); }
   }
-  const kinds=books?.items??info?.traCuu.filter(k=>searchKey(k.loai+' '+k.moTa).includes(searchKey(term)));
-  const index=object(result?.data)&&object(result.data.conTiep)?result.data.conTiep.boQua:undefined;
+  /** Another shape of the same lookup starts from its own fixed values. */
+  const reshape = (index: number) => {
+    show(undefined); warn('');
+    try { edit(initialFields(forms[index], info?.phapNhan || '')); pick(index); } catch (e) { say(e); }
+  };
+  const kinds = books?.items ?? info?.traCuu.filter((x) => searchKey(x.loai + ' ' + x.moTa).includes(searchKey(term))) ?? [];
+  const next = object(result?.data) && object(result.data.conTiep) ? result.data.conTiep.boQua : undefined;
+  const shape = (f: Form, i: number) => Object.entries(f.properties).filter(([, v]) => v.const !== undefined).map(([name, v]) => name + ' = ' + v.const).join(', ') || f.required?.join(', ') || 'Mẫu ' + (i + 1);
   return <>
-    <div className="cr-actions">
-      <label>Máy chủ MCP<select disabled={busy} value={key} onChange={e=>{choose(e.target.value);save(undefined);reset()}}>
-        {servers.map(s=><option key={s}>{s}</option>)}</select></label>
-      <button className="primary" disabled={busy||!key} onClick={()=>{save(undefined);reset();void query('overview')}}><Plug/>Đọc quyền và danh mục</button>
-      <button disabled={busy} onClick={()=>connections(account.slot)}>Quản lý kết nối</button>
-    </div>
-    <small>Chọn kết nối Mộc Sinh đã đăng nhập. Chỉ tra cứu trực tiếp qua CLI. Nội dung trả về không được thêm vào hội thoại hay ghi nhớ.</small>
-    {busy&&<p role="status">Đang đọc từ máy chủ…</p>}
-    {error&&<p role="alert">{error}</p>}
-    {info&&<>
-      <p className="cr-principal"><CircleCheck/> {info.nguoiDung.ten} · {info.cheDo} · {info.phapNhan}</p>
-      <div className="cr-split">
-        <section className="cr-panel">
-          <h3><Search/> {books?'Kế toán':'Tra cứu'} · {kinds?.length}</h3>
-          <label>Tìm theo tên hoặc nội dung<input maxLength={240} value={term} placeholder="Ví dụ, tồn kho" disabled={busy} onChange={e=>{find(e.target.value);reset()}}/></label>
-          <div className="cr-actions">
-            <button className="outlined" disabled={busy} onClick={()=>void query('books',term)}>Tìm báo cáo kế toán</button>
-            {books&&<button disabled={busy} onClick={()=>{find('');reset()}}>Về tra cứu</button>}
-            {books?.next!==undefined&&<button disabled={busy} onClick={()=>void query('books',term,books.next)}>Trang báo cáo tiếp</button>}
+    <div className="wk-two">
+      <Card title="Kết nối cửa hàng" subtitle="Chỉ đọc số liệu, không ghi gì. Nội dung không vào hội thoại hay ghi nhớ.">
+        <div className="wk-body">
+          <div className="dn-pair">
+            {picker}
+            <Field label="Máy chủ MCP"><Select label="Máy chủ MCP" value={key} placeholder="Chưa có máy chủ" disabled={busy} onValueChange={(value) => { choose(value); save(undefined); reset(); }} options={servers.map((name) => ({ value: name, label: name }))} /></Field>
           </div>
-          {books&&!books.items.length&&<small>Trang này không có báo cáo được phép đọc.</small>}
-          <label>Loại tra cứu<select value={code} disabled={busy} onChange={e=>{
-            reset(true);const value=e.target.value;select(value);if(value)void query(books?'bookForm':'schema',value);
-          }}><option value="">Chọn loại tra cứu</option>
-            {kinds?.map(x=><option value={x.loai} key={x.loai}>{books?x.moTa:x.loai+' · '+x.moTa}</option>)}
-          </select></label>
-          {code&&<p>{kinds?.find(x=>x.loai===code)?.moTa}</p>}
-          {forms.length>1&&<label>Mẫu tham số<select value={variant} disabled={busy} onChange={e=>{
-            const index=Number(e.target.value);show(undefined);warn('');pick(index);edit(initialFields(forms[index],info.phapNhan));
-          }}>{forms.map((f,i)=><option key={i} value={i}>{i+1} · {Object.entries(f.properties)
-              .filter(([,v])=>v.const!==undefined).map(([k,v])=>k+' = '+v.const).join(', ')||f.required?.join(', ')||'Tùy chọn'}</option>)}</select></label>}
-          {form&&<form onSubmit={e=>{e.preventDefault();void query(books?'bookRead':'lookup',code)}}>
-            {Object.entries(form.properties).map(([name,v])=>{
-              const options=v.enum||(v.type==='boolean'?[true,false]:undefined);
-              const props={value:fields[name]||'',disabled:busy||name==='legalEntityId'||v.const!==undefined,required:form.required?.includes(name),onChange:(e:{target:{value:string}})=>{show(undefined);edit({...fields,[name]:e.target.value})}};
-              return <label key={name}>{name}{props.required?' *':''}
-                {options?<select {...props}><option value="">Chọn</option>{options.map(o=><option key={String(o)}>{String(o)}</option>)}</select>:
-                  <input {...props} type={v.format==='date'?'date':'text'} placeholder={v.type==='array'?'Ngăn cách bằng dấu phẩy':v.description}/>}
-              </label>;
-            })}
-            <button type="submit" disabled={busy} className="primary">Tra cứu</button>
-          </form>}
-        </section>
-        <section className="cr-panel">
-          <h3>Phạm vi kết nối</h3>
-          <details><summary>Địa điểm và quyền</summary><pre>{raw({noi:info.noi,quyen:info.quyen})}</pre></details>
-          {info.nghiepVuGhi&&<p>{Number(info.nghiepVuGhi.moQuaCong?.length)||0} nghiệp vụ mở qua cổng · {Number(info.nghiepVuGhi.canPhienThietBi)||0} cần thiết bị</p>}
-          <button className="outlined" disabled={busy} onClick={()=>void query('catalog')}>Xem danh mục nghiệp vụ</button>
-          <label>Mã nghiệp vụ<input value={command} maxLength={64} disabled={busy} onChange={e=>{show(undefined);setCommand(e.target.value.toUpperCase())}}/></label>
-          <button className="outlined" disabled={busy||!command} onClick={()=>void query('command',command)}>Xem điều kiện ghi</button>
-          <small>Quyền thực hiện do máy chủ kiểm tra. Màn này không gửi giao dịch.</small>
-        </section>
-      </div>
-      {result&&<section className="cr-panel"><h3>{result.tool}</h3><Result data={result.data}/>
-        {typeof index==='number'&&Number.isSafeInteger(index)&&result.tool.endsWith('tra_cuu')&&
-          <button className="outlined" disabled={busy} onClick={()=>void query('lookup',code,index)}>Trang tiếp theo</button>}
-        <small>Kết quả có thể còn trang tiếp theo. Kiểm tra thông tin phân trang trước khi tổng hợp.</small></section>}
-    </>}
+          <div className="wk-line">
+            <Button variant={info ? 'soft' : 'primary'} disabled={busy || !key} onClick={() => { save(undefined); reset(); void query('overview'); }}><RefreshCw size={16} className={busy ? 'dh-spin' : undefined} />Đọc quyền và danh mục</Button>
+            <Button variant="quiet" disabled={busy} onClick={() => connections(account.slot)}>Quản lý kết nối</Button>
+          </div>
+          {busy && <p role="status" className="wk-muted">Đang đọc từ máy chủ…</p>}
+          {error && <p role="alert" className="wk-bad">{error}</p>}
+          {info && <div className="l-card wk-inset">
+            <Row title="Người dùng" trailing={info.nguoiDung.ten} /><Row title="Chế độ" trailing={info.cheDo} /><Row title="Cửa hàng" trailing={info.phapNhan} />
+          </div>}
+        </div>
+      </Card>
+      {info && <Card title={books ? 'Báo cáo kế toán' : 'Tra cứu'} subtitle={kinds.length + (books ? ' báo cáo trong trang này' : ' loại tra cứu')} className="wk-lookup">
+        <form className="wk-body" onSubmit={(e) => { e.preventDefault(); void query(books ? 'bookRead' : 'lookup', code); }}>
+          <Field label="Tìm theo tên hoặc nội dung"><input className="l-input" maxLength={240} value={term} placeholder="Ví dụ: tồn kho" disabled={busy} onChange={(e) => { find(e.target.value); reset(); }} /></Field>
+          <div className="wk-line">
+            <Button disabled={busy} onClick={() => void query('books', term)}>Tìm báo cáo kế toán</Button>
+            {books && <Button variant="quiet" disabled={busy} onClick={() => { find(''); reset(); }}>Về tra cứu</Button>}
+            {books?.next !== undefined && <Button variant="quiet" disabled={busy} onClick={() => void query('books', term, books.next)}>Trang báo cáo tiếp</Button>}
+          </div>
+          <Field label="Loại tra cứu"><Select label="Loại tra cứu" value={code} disabled={busy || !kinds.length} placeholder={kinds.length ? 'Chọn loại tra cứu' : 'Không có mục nào được phép đọc'}
+            onValueChange={(value) => { reset(true); select(value); void query(books ? 'bookForm' : 'schema', value); }}
+            options={kinds.map((x) => ({ value: x.loai, label: books ? x.moTa : x.loai, hint: books ? undefined : x.moTa }))} /></Field>
+          {forms.length > 1 && <Field label="Cách tra"><Select label="Cách tra" value={String(variant)} disabled={busy} onValueChange={(value) => reshape(Number(value))} options={forms.map((f, i) => ({ value: String(i), label: shape(f, i) }))} /></Field>}
+          {form && <>
+            {Object.keys(form.properties).length > 0 && <div className="dn-pair">{Object.entries(form.properties).map(([name, spec]) => <Input key={name} name={name} spec={spec} required={!!form.required?.includes(name)}
+              value={fields[name] || ''} disabled={busy || name === 'legalEntityId' || spec.const !== undefined} onChange={(value) => { show(undefined); edit({ ...fields, [name]: value }); }} />)}</div>}
+            <div className="wk-line"><Button type="submit" variant="primary" disabled={busy}><Search size={16} />Tra cứu</Button></div>
+          </>}
+        </form>
+      </Card>}
+    </div>
+    {result && <Result title={kinds.find((x) => x.loai === code)?.moTa || result.tool} data={result.data}
+      next={typeof next === 'number' && Number.isSafeInteger(next) && result.tool.endsWith('tra_cuu') ? () => void query('lookup', code, next) : undefined} />}
+    {info && <Card title="Phạm vi kết nối" subtitle="Quyền do máy chủ kiểm tra. Màn này không gửi giao dịch nào.">
+      <Row title="Địa điểm và quyền" trailing={<Button variant="quiet" onClick={() => open(true)}>Xem</Button>} />
+      <Row title="Danh mục nghiệp vụ" subtitle={info.nghiepVuGhi && (Number(info.nghiepVuGhi.moQuaCong?.length) || 0) + ' nghiệp vụ mở qua cổng, ' + (Number(info.nghiepVuGhi.canPhienThietBi) || 0) + ' cần thiết bị'}
+        trailing={<Button variant="quiet" disabled={busy} onClick={() => void query('catalog')}>Xem</Button>} />
+      <Row title="Điều kiện để được ghi" subtitle="Nhập mã nghiệp vụ để xem trước khi giao cho AI" trailing={<>
+        <input className="l-input wk-code" value={command} maxLength={64} disabled={busy} aria-label="Mã nghiệp vụ" placeholder="Mã nghiệp vụ" onChange={(e) => { show(undefined); setCommand(e.target.value.toUpperCase()); }} />
+        <Button disabled={busy || !command} onClick={() => void query('command', command)}>Xem</Button>
+      </>} />
+    </Card>}
+    {rights && info && <Pop title="Địa điểm và quyền" close={() => open(false)}><div className="dn-form"><pre>{raw({ noi: info.noi, quyen: info.quyen })}</pre></div></Pop>}
   </>;
 }
-export function Business(){
-  const {accounts}=useBoard();
-  const choices=accounts.filter(a=>a.kind==='codex'&&a.slot!=='desktop'&&a.email&&available(a));
-  const [selected,pick]=useState('');
-  const account=choices.find(a=>signature(a)===selected);
-  return <section className="cr-panel cr-business">
-    <h3><Store/> Mộc Sinh</h3>
-    <label>Hồ sơ Codex CLI<select value={account?selected:''} onChange={e=>pick(e.target.value)}>
-      <option value="">Chọn tài khoản</option>
-      {choices.map(a=><option value={signature(a)} key={a.slot}>{a.slot.toUpperCase()} · {a.email}</option>)}
-    </select></label>
-    {!choices.length&&<p>Cần đăng nhập hồ sơ Codex CLI để dùng kết nối Mộc Sinh.</p>}
-    {account&&<Reader key={selected} account={account}/>}
-  </section>;
+
+/** The shop's own figures, read through the connection a Codex account already has. */
+export function Business() {
+  const { accounts } = useBoard();
+  const choices = accounts.filter((a) => a.kind === 'codex' && a.slot !== 'desktop' && a.email && available(a));
+  const [selected, pick] = useState('');
+  const account = choices.find((a) => signature(a) === selected) || choices[0];
+  return (
+    <section className="ws-page" aria-label="Cửa hàng">
+      <div className="wk wk-shop">
+        {account ? <Reader key={signature(account)} account={account} picker={
+          <Field label="Hồ sơ Codex"><Select label="Hồ sơ Codex" value={signature(account)} onValueChange={pick} options={choices.map((a) => ({ value: signature(a), label: accountName(a.slot), hint: a.email }))} /></Field>} />
+          : <Card><div className="wk-blank"><strong>Chưa có tài khoản Codex nào sẵn sàng</strong><span>Cửa hàng đọc qua kết nối của một tài khoản Codex đã đăng nhập.</span></div></Card>}
+      </div>
+    </section>
+  );
 }

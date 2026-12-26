@@ -83,6 +83,11 @@
     tell({ type: 'activity', state: 'started', kind: 'command', text: '$ npm test dat-hoa', item: '4', detail: 'Tại C:/code/cua-hang' });
     tell({ type: 'approval', ticket: 'mau', text: 'npm test dat-hoa', tool: 'Bash' });
   };
+  const shop = (query) => {
+    if (query === 'overview') return { tool: 'gioi_thieu', data: { nguoiDung: { ten: 'Người mẫu', ma: 'mau' }, cheDo: 'Chỉ đọc', phapNhan: 'Cửa hàng mẫu', noi: [], quyen: [], traCuu: [{ loai: 'ton', moTa: 'Tồn kho theo mặt hàng' }, { loai: 'doanh-thu', moTa: 'Doanh thu theo ngày' }], nghiepVuGhi: { moQuaCong: ['a', 'b', 'c'], canPhienThietBi: 2 } } };
+    if (query === 'schema') return { tool: 'xem_tra_cuu', data: { loai: 'ton', schemaThamSo: { properties: { matHang: { type: 'string', description: 'Tên hoặc mã' }, denNgay: { type: 'string', format: 'date' } } } } };
+    return { tool: 'tra_cuu', data: [['Hoa hồng đỏ', 'bó', 42], ['Cẩm chướng', 'bó', 17], ['Baby trắng', 'bó', 8], ['Giấy gói', 'cuộn', 65]].map(([tenHang, donVi, con]) => ({ tenHang, donVi, con })) };
+  };
   const agentHub = (req, events) => {
     switch (req.action) {
       case 'list': return { parallel: 3, slots: ['tk1', 'tk2', 'tk3'], codex: true, claude: true, agy: true, claudeAccounts: claudeAccounts.slice(0, 2).map((a, i) => ({ id: a.id, email: a.email, plan: a.plan_type, current: i === 0 })) };
@@ -100,7 +105,7 @@
       case 'history': return talk;
       case 'checkFolder': return { exists: true, root: req.folder };
       case 'desktopAccounts': return { codex: null, claude: null, accounts: [] };
-      case 'connections': return req.op === 'list' ? { servers: { 'tra-cuu': true, 'lich-hop': false }, plugins: [] } : [];
+      case 'connections': return req.op === 'list' ? { servers: { 'tra-cuu': true, 'lich-hop': false }, plugins: [] } : req.op === 'business' ? shop(req.query) : [];
       case 'threads': case 'files': case 'findRepos': return [];
       case 'readFile': return { path: 'C:\\code\\cua-hang\\src\\phi-giao.ts', inside: 'src/phi-giao.ts', fresh: [[1, 1], [4, 6]], added: 4, removed: 1, new: false,
         text: "import { khuVuc } from './khu-vuc';\n\nexport function phiGiao(quan: string, tong: number) {\n  // Đơn từ 500.000 đ được miễn phí giao.\n  if (tong >= 500_000) return 0;\n  return khuVuc(quan).phi;\n}\n" };
@@ -148,7 +153,56 @@
     codex_proxy_engine_status: () => ({ installed: false, state: 'missing' }), codex_proxy_catalog_list: () => ({ revision: 0, sources: [] }),
     'plugin:app|version': () => '3.0.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
   };
-  const report = { unknown: {}, errors: [], calls: {} };
+  /** The board, schedules and notes of an invented flower shop. */
+  const board = () => {
+    const lead = '00000000-0000-4000-8000-00000000000', home = 'C:/code/cua-hang', site = 'C:/code/trang-chu';
+    const at = (hours) => Date.now() + hours * 3600000;
+    const card = (n, folder, goal, status, more = {}) => ({ id: 'mau-' + n, folder, goal, status, at: at(-n * 3), attempt: 0, ...more });
+    const alarm = (n, text, interval, due, more = {}) => ({ id: 'lich-' + n, session: lead + n, identity: '', folder: home, due, interval, visible: false, text, model: '', effort: '', active: true, resume: true, ...more });
+    const measure = (n, slot, model, kind, minutes, tokens, ok = true) => ({ who: slot, slot, model, kind, ms: minutes * 60000, tokens, ok, at: at(-n) });
+    return {
+      items: [
+        card(1, home, 'Nhắc khách sắp tới ngày kỷ niệm, soạn sẵn tin cho từng người', 'pending', { priority: true }),
+        card(2, home, 'Gộp hai trang giới thiệu làm một', 'pending', { after: 'mau-4' }),
+        card(3, site, 'Thay ảnh bìa theo mùa', 'pending', { due: at(20) }),
+        card(4, home, 'Viết mô tả cho 12 bó hoa mới', 'review', { lead: lead + 2, attempt: 2, approvalId: 'mau', history: ['Đã viết 12 mô tả, mỗi bó một đoạn dài.'], feedback: 'Câu mở đầu ngắn hơn',
+          result: 'Đã viết lại 12 mô tả, mỗi bó 2 câu.\nCâu mở đầu dài nhất còn 9 chữ.', reports: [{ name: 'Soát chính tả', key: 'tk2', text: 'Không còn lỗi chính tả. Đổi "dành dành" thành "dành cho".' }] }),
+        card(5, site, 'Sửa chân trang trên điện thoại', 'running', { lead: lead + 4 }),
+        card(6, home, 'Sửa lỗi giỏ hàng mất khi tải lại trang', 'done', { lead: lead + 3, result: 'Giỏ hàng được giữ lại sau khi tải lại.' }),
+        card(7, home, 'Đổi số điện thoại ở mọi trang', 'done', { result: 'Đã đổi ở 6 trang.' }),
+      ],
+      notes: { [home]: 'Giá luôn ghi bằng đồng. Chưa đưa gì lên trang thật khi chưa hỏi.' },
+      shared: [
+        { id: 'nho-1', title: 'Cách viết', text: 'Câu ngắn, xưng "tiệm", không dùng chữ viết tắt.', folders: ['*'], updated: at(-2) },
+        { id: 'nho-2', title: 'Giờ mở cửa', text: '7 giờ tới 20 giờ mỗi ngày, Chủ nhật đóng lúc 18 giờ.', folders: [home], updated: at(-30) },
+      ],
+      alarms: [
+        alarm(1, 'Tóm tắt đơn hàng hôm nay và các đơn chưa giao', 86400000, at(5), { last: at(-19), lastReport: 'Hôm nay có 14 đơn, 2 đơn chưa giao.' }),
+        alarm(3, 'Soát lại số lượng hoa trong kho', 604800000, at(60)),
+      ],
+      measures: [measure(4, 'tk1', 'mau-lon', 'viết mã', 6, 48000), measure(9, 'tk1', 'mau-lon', 'viết mã', 4, 36000), measure(12, 'tk2', 'mau-lon', 'soát lại', 2, 15000), measure(20, 'claude_sample_1', 'mau-lon', 'viết chữ', 3, undefined, false)],
+      limit: 60, day: new Date().toLocaleDateString('sv-SE'), counts: { mau: 14 }, controls: { autoSwitch: true },
+    };
+  };
+  /** Stores the board the way the app does: encrypted with the key kept beside it. */
+  const saveBoard = () => navigator.locks.request('sample-board', async () => {
+    const wait = (request) => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const opening = indexedDB.open('dnminh.agentHub.recovery', 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore('records');
+    const database = await wait(opening);
+    const records = (mode) => database.transaction('records', mode).objectStore('records');
+    let key = await wait(records('readonly').get('_key'));
+    if (!key) {
+      key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      await wait(records('readwrite').put(key, '_key'));
+    }
+    const iv = crypto.getRandomValues(new Uint8Array(12)), text = new TextEncoder();
+    const additionalData = text.encode(JSON.stringify(['_projectBoard', 'v1', 'local', undefined, '']));
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, text.encode(JSON.stringify(board())));
+    await wait(records('readwrite').put({ iv, data }, '_projectBoard'));
+    database.close();
+  });
+  const report = { unknown: {}, errors: [], calls: {}, saveBoard };
   const callbacks = new Map();
   let next = 1;
   window.isTauri = true;

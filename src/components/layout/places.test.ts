@@ -7,7 +7,9 @@ import { placeOf, places, placesIn } from './places';
 test('every page belongs to a section, and each Agent Hub view to its own place', () => {
   for (const page of MAIN_WINDOW_NAVIGABLE_PAGES) assert.ok(placeOf(page, 'agents'), page);
   assert.equal(placeOf('agent-hub', 'agents').section, 'sessions');
-  assert.equal(placeOf('agent-hub', 'board').section, 'work');
+  for (const view of ['activity', 'board', 'review', 'plans', 'memory', 'shop'] as const) {
+    assert.equal(placeOf('agent-hub', view).section, 'work', view);
+  }
   assert.equal(placeOf('agent-hub', 'usage').section, 'accounts');
   assert.equal(placeOf('agent-hub', 'connections').section, 'tools');
   assert.equal(placeOf('antigravity-usage', 'agents').id, 'overview');
@@ -29,4 +31,6 @@ test('places are found by the words people use for them', () => {
   assert.equal(first('chatgpt web'), 'browser');
   assert.equal(first('gemini'), 'overview');
   assert.equal(first('mcp'), 'tools');
+  assert.equal(first('hen gio'), 'plans');
+  assert.equal(first('ke toan'), 'shop');
 });

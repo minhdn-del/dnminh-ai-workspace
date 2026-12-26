@@ -121,7 +121,9 @@ export type Session = {
   routedModel?: string;
   routedEffort?: string;
 };
-export type View = 'agents' | 'activity' | 'review' | 'usage' | 'board'|'connections'|'control';
+export type View = 'agents' | 'activity' | 'board' | 'review' | 'plans' | 'memory' | 'shop' | 'usage' | 'connections';
+/** What can be opened over any page of the hub. */
+export type Panel = 'controls' | 'newCard';
 let targetConnection='';
 let targetFolder='';
 export function connections(key?:string,path=''){
@@ -145,6 +147,7 @@ type Board = {
   focusProject?: string;
   parallel: number;
   control?: string;
+  panel?: Panel;
   /** Commands each CLI offers on its own, as it last reported them. Not saved. */
   commands?: Record<string, string[]>;
 };
@@ -214,6 +217,7 @@ function fresh(key: string, folder: string, access: Grant = activeControls().def
     folder,
     access,
     auto: false,
+    autoSwitch: activeControls().autoSwitch || undefined,
     network: true,
     model: '',
     effort: '',
@@ -347,6 +351,7 @@ export const tell = (notice: string) => update({ notice });
 /** Takes a notice back once it no longer holds, unless something else has been said since. */
 export const untell = (notice: string) => { if (board.notice === notice) update({ notice: '' }); };
 export const changeView = (view: View) => update({ view });
+export const openPanel = (panel?: Panel) => update({ panel });
 export function zoom(focus: string) {
   const target = session(focus);
   if (focus && !target) return;
@@ -388,6 +393,11 @@ function switchHolder(s?: Session) {
 export function allowsSwitch(s?: Session) {
   return !!switchHolder(s)?.autoSwitch;
 }
+/** The same answer for every open session and for those opened later. */
+export function setSwitchEverywhere(on: boolean) {
+  if (!persist({controls: {...activeControls(), autoSwitch: on}})) return;
+  for (const s of board.sessions) if (switchHolder(s) === s) setAutoSwitch(s.id, on);
+}
 export function setAutoSwitch(id: string, on: boolean) {
   const holder = switchHolder(session(id));
   if (!holder) return;
@@ -402,7 +412,7 @@ function heed(id: string, words: string) {
   if (wanted === undefined || !s || wanted === allowsSwitch(s)) return;
   setAutoSwitch(id, wanted);
   say(id, [{type: 'note', text: wanted
-    ? 'Đã bật tự đổi tài khoản theo tin nhắn của bạn. Nếu không muốn, bỏ tích “Tự đổi tk” dưới ô soạn tin.'
+    ? 'Đã bật tự đổi tài khoản theo tin nhắn của bạn. Nếu không muốn, tắt trong nút “+” ở ô soạn tin.'
     : 'Đã tắt tự đổi tài khoản theo tin nhắn của bạn.'}], {}, true);
 }
 /** One confirmation when a session is given full access, not one per message. */
@@ -1158,10 +1168,10 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
         final = shown;
       }
       if (!pending) { replied = true; break; }
-      // Only when the user set a number in Điều hành. By default the AI hands out work as often as it sees fit.
+      // Only when the user set a number in Điều phối. By default the AI hands out work as often as it sees fit.
       const limit = activeControls().rounds;
       if (limit && round + 1 >= limit) {
-        say(id, [{type: 'note', text: 'Đã qua ' + limit + ' vòng giao việc cho một tin nhắn, đúng mức bạn đặt trong Điều hành. Nhắn “tiếp tục” nếu muốn AI làm tiếp.'}]);
+        say(id, [{type: 'note', text: 'Đã qua ' + limit + ' vòng giao việc cho một tin nhắn, đúng mức bạn đặt trong Điều phối. Nhắn “tiếp tục” nếu muốn AI làm tiếp.'}]);
         replied = true; break;
       }
       if (state.stopped) break;
@@ -1484,7 +1494,18 @@ async function fire(){
     firing=false;schedule();
   }
 }
+/** What the last pause stopped, to bring it back in one go. Forgotten when the app closes. */
+let halted:{armed:string;alarms:string[]}|undefined;
+export const haltedWork=()=>halted;
+export function resumeAutomation(){
+  const was=halted;halted=undefined;
+  if(!was)return;
+  for(const id of was.alarms)changeReminder(id,true);
+  if(was.armed)armQueue(was.armed);
+}
 export function pauseAutomation(){
+  const alarms=(ops().alarms||[]).filter(x=>x.active).map(x=>x.id);
+  if(ops().armed||alarms.length)halted={armed:ops().armed,alarms};
   pauseQueue('Đã dừng nhận việc và lịch mới. Các lượt đang làm vẫn tiếp tục.');
   persist({alarms:ops().alarms?.map(pauseReminder)});
   schedule();

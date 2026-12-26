@@ -40,12 +40,10 @@
 .dh :is(button,input,select):where(:not([class^="l-"],[class*=" l-"])):focus-visible {outline:2px solid var(--primary);outline-offset:1px}
 .dh button:where(:not([class^="l-"],[class*=" l-"])) svg {width:16px;height:16px;flex-shrink:0}
 .dh button:where(:not([class^="l-"],[class*=" l-"])):disabled {opacity:.5;cursor:default}
-.dh .outlined {background:var(--ws-surface);border-color:var(--ws-line-strong)}
 .dh button.primary {padding-inline:15px;background:var(--ws-accent);color:var(--ws-accent-ink);font-weight:600}
 .dh button.primary:hover:not(:disabled) {background:var(--primary-hover);color:var(--ws-accent-ink)}
 .dh-spin {animation:dh-spin 1s linear infinite}
 @keyframes dh-spin {to{transform:rotate(360deg)}}
-@keyframes ws-beat {50%{opacity:.35;transform:scale(.8)}}
 @keyframes ws-appear {from{opacity:.52;transform:translateY(4px)}}
 .dh .dh-note {margin:10px 14px 0;border-radius:10px;padding:9px 12px;background:var(--ws-raised);border:1px solid var(--ws-line-strong);overflow-wrap:anywhere;flex-shrink:0}
 .dh .dh-toast {position:absolute;top:62px;left:50%;z-index:30;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(680px,calc(100% - 28px));margin:0;padding:10px 10px 10px 14px;border-color:var(--border-strong);background:var(--bg-secondary);box-shadow:0 16px 44px #0000008c;color:var(--ws-text);font-size:13px;line-height:1.5;transform:translateX(-50%);animation:ws-toast .2s ease-out;backdrop-filter:blur(8px)}
@@ -164,66 +162,6 @@
 .dh .dh-grid:not(.one) .dh-composer {margin:0 10px 10px;padding:11px 8px 8px 14px;border-radius:18px}
 .dh .dh-grid.many .dh-composer textarea {max-height:96px;font-size:14px;line-height:22px}
 
-/* ── The other pages: activity, results, quota ── */
-.ws-page {animation:ws-appear .19s ease-out;flex:1;overflow:auto;scrollbar-width:thin;padding:22px 26px 32px}
-.ws-heading, .ws-row {display:flex;align-items:center;gap:12px}
-/* Every page starts the same way: its name, one line on what it is for, and what you can do on the right. */
-.ws-heading {margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
-.dh :is(.ws-heading,.cr header,.ops header) h2 {font-size:20px;font-weight:600;letter-spacing:-.4px;line-height:1.3;margin:0}
-.dh .ws-heading p {margin:0;color:var(--ws-text-2);font-size:13.5px;line-height:1.5;max-width:110ch}
-.ws-list {border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-surface);overflow:hidden}
-.ws-list>.ws-row {padding:15px 18px}
-.ws-list>.ws-row+.ws-row {border-top:1px solid var(--ws-line)}
-.ws-page>.ws-row {border-bottom:1px solid var(--ws-line);padding:16px 4px}
-.dh .ws-filter {display:flex;gap:2px;padding:3px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface)}
-.dh .ws-filter button {height:28px;padding:0 10px;gap:7px;border:0;border-radius:7px;color:var(--ws-text-2);font-size:12.5px;font-weight:500}
-.dh .ws-filter button[aria-pressed=true] {background:var(--ws-accent-soft);color:var(--ws-text);font-weight:600}
-.dh .ws-filter small {min-width:16px;color:var(--ws-text-3);font:600 12px/1 var(--font-sans);text-align:center;font-variant-numeric:tabular-nums}
-.dh .ws-filter button[aria-pressed=true] small {color:var(--ws-accent)}
-/* A session on the activity page: where it stands, what was asked, what was done, how it ended. */
-.ws-feed {display:grid;gap:10px;padding:14px 18px 16px;border-left:2px solid var(--ws-line-strong)}
-.ws-feed[data-mood=busy] {border-left-color:var(--ws-accent)}
-.ws-feed[data-mood=ask] {border-left-color:var(--ws-warn)}
-.ws-feed[data-mood=done] {border-left-color:var(--ws-ok)}
-.ws-feed[data-mood=error] {border-left-color:var(--ws-bad)}
-.ws-chip {display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:12px;flex:none;color:var(--ws-text-2);background:var(--bg-tertiary);font-size:12px;font-weight:500;white-space:nowrap}
-.ws-chip i {width:6px;height:6px;border-radius:50%;background:currentColor}
-.ws-chip[data-mood=busy] {color:var(--ws-accent-strong);background:var(--ws-accent-soft)}
-.ws-chip[data-mood=busy] i {animation:ws-beat 1.6s ease-in-out infinite}
-.ws-chip[data-mood=ask] {color:var(--ws-warn);background:var(--warning-tint)}
-.ws-chip[data-mood=done] {color:var(--ws-ok);background:var(--success-tint)}
-.ws-chip[data-mood=error] {color:var(--ws-bad);background:var(--danger-tint)}
-.dh .ws-said {display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:baseline;font-size:13.5px;line-height:1.6;color:var(--ws-text)}
-.ws-said b {color:var(--ws-text-3);font-size:12px;font-weight:600;letter-spacing:normal;text-transform:none}
-.ws-said span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
-.ws-said.bad span {color:var(--ws-bad)}
-.dh .ws-quiet {color:var(--ws-text-3);font-size:13px}
-.ws-feed .dn-digest {margin-left:88px;max-width:none}
-@container (max-width:700px) {
-  .dh .ws-said {grid-template-columns:1fr;gap:2px}
-  .ws-feed .dn-digest {margin-left:0}
-}
-.ws-row>div:first-of-type {display:grid;gap:3px;flex:1;overflow-wrap:anywhere}
-.ws-row>pre {max-width:56%;font-size:12px}
-.ws-result {background:var(--ws-surface);border:1px solid var(--ws-line);padding:16px 18px;border-radius:12px;margin:12px 0}
-.ws-page pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;scrollbar-width:thin;color:var(--text-primary);padding:12px;font:13px/1.65 var(--font-sans,'Segoe UI');background:var(--ws-sunken);border-radius:8px;margin-block:12px}
-.ws-result details {padding:9px 0;overflow-wrap:anywhere;color:var(--ws-text-2);border-top:1px solid var(--ws-line)}
-.ws-result summary {cursor:pointer}
-.ws-blank {display:grid;justify-items:center;gap:12px;color:var(--ws-text-2);margin-top:12vh}
-
-/* ── The little face that shows how a session is doing ── */
-.ws-face {width:54px;height:46px;flex:none;color:var(--primary);animation:ws-float 5.6s ease-in-out infinite}
-.ws-face .ws-eyes {transform-origin:24px 21px;animation:ws-blink 5.1s ease-in-out infinite}
-.dh-pane:nth-child(even) .ws-face .ws-eyes {animation-delay:-1.8s}
-.ws-face.busy .ws-beacon {animation:ws-pulse 1.15s ease-in-out infinite;transform-origin:24px 4px}
-.ws-face.ask {color:var(--text-caution);animation:ws-ask 1.9s ease-in-out infinite}
-.ws-face.done {color:var(--text-positive);animation:ws-bounce .48s ease-out}
-.ws-face.error {color:var(--text-negative);animation:none}
-@keyframes ws-blink {0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.09)}}
-@keyframes ws-float {0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes ws-pulse {50%{transform:scale(1.4);opacity:.45}}
-@keyframes ws-ask {0%,60%,100%{transform:rotate(0)}30%{transform:rotate(10deg)}}
-@keyframes ws-bounce {40%{transform:translateY(-4px)}75%{transform:translateY(1px)}}
 @media(prefers-reduced-motion:reduce) {.dh * {transition:none!important;animation:none!important}}
 html[data-reduced-motion="true"] .dh * {animation:none!important}
 
@@ -231,7 +169,6 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 /* ── Narrow panes and small windows ── */
 @container (max-width:560px) {
   .dn-where>:nth-child(n+3) {display:none}
-  .dh .ws-row {flex-wrap:wrap}
 }
 @container (max-width:390px) {
   .dh .dh-tabs button {font-size:12px;padding:0 8px}

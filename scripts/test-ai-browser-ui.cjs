@@ -703,44 +703,49 @@ async function run() {
   await until("document.querySelectorAll('#jump-list button').length===2", 'find two loaded Codex profiles');
   await ev("document.querySelector('#jump-list button').click()");
   const hubClick=async(label)=>{
-    const expression="Array.from(document.querySelectorAll('.dh button')).find(b=>b.textContent.trim()==="+JSON.stringify(label)+"&&!b.disabled)";
+    const expression="Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==="+JSON.stringify(label)+"&&!b.disabled)";
     await until("!!("+expression+")",label);
     await ev(expression+".click()");
   };
-  await ev("window.fixtureHub.changeView('control')");
-  await until("document.querySelector('.cr-machine')?.textContent.includes('23%')",'resource telemetry');
+  await ev("window.fixtureHub.openPanel('controls')");
+  await until("document.querySelector('.wk-dispatch')?.textContent.includes('23%')",'resource telemetry');
   const capturePanel=async file=>{
     if(!process.env.AI_BROWSER_TEST_REPORT)return;
     const shot=await send('Page.captureScreenshot',{format:'png'});
     fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),file),Buffer.from(shot.data,'base64'));
   };
   await capturePanel('control-2.0.png');
-  await hubClick('Tài nguyên và quyền');
   // The only access lock left is the one that refuses full access. Nothing makes a session read-only.
-  const lock="Array.from(document.querySelectorAll('.cr-check')).find(l=>l.textContent.includes('Không cho dùng toàn quyền'))?.querySelector('input')";
+  const lock="document.querySelector('.wk-dispatch [role=switch][aria-label=\"Không cho dùng toàn quyền\"]')";
   await until('!!'+lock,'the lock the user can turn on');
-  assert.equal(await ev("document.querySelector('.cr').textContent.includes('Chỉ đọc') || document.querySelector('.cr').textContent.includes('Chỉ cho đọc')"),false,'no read-only level or lock is offered to the user');
+  assert.equal(await ev("/Chỉ (cho )?đọc/.test(document.querySelector('.wk-dispatch').textContent)"),false,'no read-only level or lock is offered to the user');
   await ev(lock+'.click()');
-  await until('window.boardReady() && '+lock+'?.checked','policy save');
+  await until('window.boardReady() && '+lock+"?.getAttribute('aria-checked')==='true'",'policy save');
   await capturePanel('policy-2.0.png');
-  await hubClick('Mộc Sinh');
-  const chooseHubOption=async selector=>{
-    await until('document.querySelector('+JSON.stringify(selector)+')?.options.length>1','load '+selector);
-    await ev('(()=>{const el=document.querySelector('+JSON.stringify(selector)+');el.selectedIndex=1;el.dispatchEvent(new Event("change",{bubbles:true}))})()');
+  await hubClick('Xong');
+  await until("!document.querySelector('.wk-dispatch')",'close the panel');
+  await ev("window.fixtureHub.changeView('shop')");
+  /** Opens a list by its label and takes the first choice that has these words. */
+  const chooseHubOption=async(label,words)=>{
+    const field="document.querySelector('[role=combobox][aria-label="+JSON.stringify(label)+"]:not(:disabled)')";
+    await until('!!'+field,'list '+label);
+    await ev(field+'.click()');
+    const option="Array.from(document.querySelectorAll('[role=option]')).find(o=>o.textContent.includes("+JSON.stringify(words)+"))";
+    await until('!!('+option+')','choice '+words);
+    await ev(option+'.click()');
+    await until("!document.querySelector('[role=option]')",'close list '+label);
   };
-  await chooseHubOption('.cr-business>label select');
   await hubClick('Đọc quyền và danh mục');
-  await chooseHubOption('.cr-business .cr-split select');
+  await chooseHubOption('Loại tra cứu','Tồn kho');
   await hubClick('Tra cứu');
-  await until("document.querySelector('.cr-table')?.textContent.includes('9000')",'MCP read receipt');
+  await until("document.querySelector('.wk-rows')?.textContent.includes('9000')",'MCP read receipt');
   await hubClick('Tìm báo cáo kế toán');
-  await until("document.querySelector('.cr-business .cr-split select')?.textContent.includes('Báo cáo minh họa')",'accounting reads');
-  await chooseHubOption('.cr-business .cr-split select');
+  await chooseHubOption('Loại tra cứu','Báo cáo minh họa');
   await hubClick('Tra cứu');
-  await until("document.querySelector('.cr-table')?.textContent.includes('75000')",'accounting report receipt');
-  await hubClick('Sao chép bảng đang hiện');
+  await until("document.querySelector('.wk-rows')?.textContent.includes('75000')",'accounting report receipt');
+  await hubClick('Chép bảng');
   await until("window.spreadsheetText==='doanhThu\\r\\n75000'",'accounting clipboard content');
-  await ev("document.querySelector('.cr-table').scrollIntoView({block:'end'})");
+  await ev("document.querySelector('.wk-rows').scrollIntoView({block:'end'})");
   await capturePanel('business-2.0.png');
   await hubClick('Về tra cứu');
   assert.equal(await ev('window.verifyRuntime()'),true,'scheduler and connection recovery');

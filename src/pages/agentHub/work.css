@@ -1,0 +1,82 @@
+/* The pages of the Work section, the quota page, and the dialogs they open. */
+.ws-page {flex:1;overflow:auto;padding:22px 26px 32px;scrollbar-width:thin;animation:ws-appear .19s ease-out}
+.wk {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1080px;margin:0 auto;font:400 14px/20px var(--l-font);color:var(--l-text)}
+.wk[data-wide] {max-width:none}
+.wk-muted {color:var(--l-muted);font-size:12.5px;line-height:18px}
+.wk-warn {color:var(--l-warn)}
+.wk-bad {color:var(--l-danger)}
+.wk-line {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.wk-two {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;align-items:start}
+/* Free content of a card whose heading and rows already have their own spacing. */
+.wk-body {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 18px 16px}
+.wk-blank {display:grid;justify-items:center;gap:10px;padding:36px 20px;color:var(--l-muted);text-align:center}
+.wk-blank strong {font-weight:600}
+.wk-note {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px 14px;border-radius:14px;background:var(--l-warn-tint)}
+.wk-note>span {flex:1 1 240px}
+.wk-note b {font-weight:600;color:var(--l-warn)}
+.wk-note[data-tone=plain] {background:var(--l-raised)}
+.wk-note[data-tone=plain] b {color:inherit}
+
+/* Four numbers across the top. */
+.wk-tiles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:14px}
+.l-card.wk-tile {gap:2px;width:100%;appearance:none;text-align:start;cursor:pointer;transition:background .14s}
+.l-card.wk-tile:hover, .l-card.wk-card:hover {background:var(--l-raised)}
+.wk-big {font:600 28px/36px var(--l-font-display);font-variant-numeric:tabular-nums}
+.wk-big small, .dh .wk-big small {font:400 14px/20px var(--l-font);color:var(--l-muted)}
+
+/* One session on the activity page. */
+.l-segmented.wk-filter {justify-self:start;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.wk-filter .l-segmented__item {white-space:nowrap}
+.wk-group {display:grid;gap:8px}
+.wk-group>h3, .wk-column>h3 {margin:4px 4px 0;font:600 12.5px/18px var(--l-font);color:var(--l-muted)}
+.l-row.wk-work {align-items:flex-start;padding-block:14px}
+.wk-said {display:-webkit-box;margin-top:6px;overflow:hidden;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.wk-said>i {color:var(--l-muted);font-style:normal}
+.wk-said code {font:12.5px/20px var(--font-mono);white-space:pre-wrap}
+.wk-request {margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--l-warn-tint);-webkit-line-clamp:5}
+.wk-usage {white-space:pre-line;color:var(--l-muted);font-size:12.5px;-webkit-line-clamp:6}
+.wk-step {display:grid;gap:6px;max-width:420px;margin-top:10px;color:var(--l-muted);font-size:12.5px;line-height:18px}
+.wk-result .dn-rich {max-width:none;font-size:14px;line-height:22px}
+
+/* What each account has left. */
+.l-row--pick.wk-account {gap:14px;min-height:60px;padding:10px 18px;border-radius:0;flex-wrap:wrap}
+.wk-account+.wk-account {box-shadow:inset 0 1px 0 var(--l-line)}
+.wk-account:last-child {border-radius:0 0 15px 15px}
+.wk-account>.l-row__main {flex-basis:200px}
+.wk-window {display:grid;gap:6px;flex:0 1 200px;color:var(--l-muted);font-size:12.5px;line-height:18px;font-variant-numeric:tabular-nums}
+.wk-window[data-low] {color:var(--l-warn)}
+
+/* The board: a column for each stage, side by side for as long as they fit. */
+.wk-search {position:relative;flex:0 1 260px;min-width:150px}
+.wk-search svg {position:absolute;left:11px;top:10px;color:var(--l-faint);pointer-events:none}
+.wk-search .l-input {padding-left:34px}
+.wk-board {display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;align-items:start;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.wk-column {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.l-card.wk-card {display:grid;gap:6px;width:100%;padding:13px 14px;appearance:none;text-align:start;cursor:pointer;transition:background .14s}
+.wk-card>strong {display:-webkit-box;overflow:hidden;font-weight:600;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.wk-card>.wk-warn {font-size:12.5px;line-height:18px}
+.wk-card>.l-silk {margin-block:4px}
+.dh .wk-hollow {padding:18px 14px;border:1px dashed var(--l-line);border-radius:16px;color:var(--l-muted);font-size:12.5px;text-align:center}
+
+/* Inside the dialogs. */
+.l-input.wk-count {width:104px;text-align:end;font-variant-numeric:tabular-nums}
+.l-input.wk-date {width:210px}
+.l-input.wk-code {width:150px}
+.wk-goal {white-space:pre-wrap;overflow-wrap:anywhere}
+.wk-outcome {gap:6px}
+.wk-outcome>div {white-space:pre-wrap;overflow-wrap:anywhere}
+.wk-fold>summary {width:fit-content;padding:4px;border-radius:8px;color:var(--l-muted);font-size:13px;cursor:pointer}
+.wk-fold>summary:hover {color:var(--l-text)}
+.wk-fold[open]>summary {margin-bottom:6px}
+.wk-fold>.dn-hint {margin-top:8px}
+
+/* Rows of figures. */
+.wk-scroll {overflow:auto;scrollbar-width:thin}
+.wk-rows {max-height:420px;padding:0 6px 6px}
+.wk-table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.wk-table th {position:sticky;top:0;padding:8px 12px;background:var(--l-solid);color:var(--l-muted);font-size:12.5px;font-weight:600;text-align:start;white-space:nowrap}
+.wk-table td {max-width:45ch;padding:9px 12px;overflow:hidden;box-shadow:inset 0 1px 0 var(--l-line);text-overflow:ellipsis;white-space:nowrap}
+.wk-table [data-end] {text-align:end}
+.wk-raw {max-height:340px;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--l-raised);font:12.5px/20px var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
+.wk-inset .l-row--plain {min-height:44px}
+@media (max-width:640px) {.ws-page {padding:16px 14px 24px}}

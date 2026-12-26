@@ -79,7 +79,7 @@ test('nothing is restricted until the user turns a switch on',()=>{
     assert.equal(blockedAction(input,open),'');
   for(const level of ['agent','full'] as const)assert.equal(effectiveAccess(level,open),level);
 });
-test('the two switches in Điều hành hold only what the user locked',()=>{
+test('the two switches in Điều phối hold only what the user locked',()=>{
   const caps=controls({blockConnections:true,blockFull:true});
   for(const input of [{action:'run',access:'full'},{action:'connections',op:'install'}])assert.ok(blockedAction(input,caps));
   for(const input of [{action:'stop'},{action:'run',access:'agent'},{action:'run',access:'read'},{action:'worktree'},

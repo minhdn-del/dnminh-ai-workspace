@@ -93,7 +93,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
             <nav className="ws-tabs" aria-label={'Trong mục ' + sectionLabels[section]}>
               {tabs.map((tab) => (
                 <button key={tab.id} type="button" aria-current={tab === place ? 'page' : undefined} onClick={() => go(tab)}>
-                  {tab.label}{tab.id === 'board' && <BoardBadge />}
+                  {tab.label}{tab.id === 'activity' && asking.length > 0 && <small>{asking.length}</small>}{tab.id === 'board' && <BoardBadge />}
                 </button>
               ))}
             </nav>

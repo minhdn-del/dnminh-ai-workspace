@@ -60,6 +60,8 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const server = http.createServer((request, response) => {
     const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+    // An empty page of the same origin, where the sample board is stored before the app opens it.
+    if (name === '/sample') { response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>sample</title>'); return; }
     const file = path.join(dist, name === '/' ? 'index.html' : name);
     if (!file.startsWith(dist) || !fs.existsSync(file)) { response.writeHead(404).end(); return; }
     response.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
@@ -137,6 +139,9 @@ async function main() {
       await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable'); await send('Debugger.setAsyncCallStackDepth', { maxDepth: 4 }); await send('Performance.enable');
       await send('Page.addScriptToEvaluateOnNewDocument', { source: mock });
       await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
+      await send('Page.navigate', { url: `http://127.0.0.1:${site}/sample` });
+      for (let n = 0; n < 40 && !(await run(`location.pathname === '/sample' && !!window.uiScreens`)); n++) await wait(50);
+      await run('uiScreens.saveBoard()');
       await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=dark&page=${page}` });
       for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper') && !document.querySelector('.loading-state')`)); n++) await wait(100);
       await wait(900);

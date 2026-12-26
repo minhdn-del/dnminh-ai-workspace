@@ -169,31 +169,6 @@ function ActivityList({feed,follow,pinned}:{feed:Timeline;follow:()=>void;pinned
   </section>;
 }
 
-function Digest({feed,max}:{feed:Timeline;max:number}){
-  const {phase,started,ended,rows,status}=useSyncExternalStore(feed.subscribe,feed.snapshot);
-  const live=phase==='active';
-  const [title,Icon]=states[phase];
-  // The reasoning is for whoever opens the session; here it is what was done.
-  const steps=rows.filter(row=>row.kind!=='think');
-  const shown=steps.slice(-max);
-  const busy=nowText(live,status,rows[rows.length-1]);
-  const work=rows.filter(row=>row.tool).length;
-  return <section className="dn-progress dn-digest" data-state={phase} data-view="brief" aria-label="Các bước gần nhất của lượt này">
-    <p className="dn-digest-head"><Icon className={live?'dh-spin':''}/><strong>{title}</strong><Duration start={started} end={ended}/>
-      {work>0&&<span className="dn-count">{work} việc</span>}
-      <time dateTime={new Date(ended??started).toISOString()}>{clock(ended??started).slice(0,5)}</time></p>
-    {steps.length>shown.length&&<p className="dn-earlier">{steps.length-shown.length} bước trước đó</p>}
-    {shown.length>0&&<ol>{shown.map(row=><Entry key={row.n} row={row} live={live} mode="line"/>)}</ol>}
-    {busy&&<p className="dn-now"><span className="dn-spinner" aria-hidden="true"/>{busy}…</p>}
-  </section>;
-}
-
-/** The last steps of a turn, one line each: what a session is doing, without opening it. */
-export const TurnDigest=memo(function TurnDigest({prompt,max=5}:{prompt:object;max?:number}){
-  const feed=progressOf(prompt);
-  return feed?<Digest key={feed.snapshot().started} feed={feed} max={max}/>:null;
-});
-
 /** `pinned`: the checklist of a running turn is shown by `PinnedPlan`, so it is left out here. */
 export const TurnProgress=memo(function TurnProgress({prompt,follow,pinned=false}:{prompt:object;follow:()=>void;pinned?:boolean}){
   const feed=progressOf(prompt);

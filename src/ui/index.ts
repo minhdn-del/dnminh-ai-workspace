@@ -4,6 +4,7 @@ export { Button, type ButtonProps } from './Button';
 export { Card, type CardProps } from './Card';
 export { CommandPalette, type CommandPaletteProps } from './CommandPalette';
 export { foldText, type CommandItem } from './commandSearch';
+export { confirmAction, Confirmer, type Question } from './Confirm';
 export { Dialog, type DialogProps } from './Dialog';
 export { Drawer, type DrawerProps } from './Drawer';
 export { Field, type FieldProps } from './Field';

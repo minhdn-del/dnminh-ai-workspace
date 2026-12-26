@@ -62,4 +62,3 @@
 .dn-table th {font-size:12.5px;font-weight:600;color:var(--l-muted)}
 .dn-table tbody tr {box-shadow:inset 0 1px 0 var(--l-line);transition:background .14s}
 .dn-table tbody tr:hover {background:var(--l-raised)}
-.dh .ws-result .dh-response {margin-block:14px;font-size:14px}

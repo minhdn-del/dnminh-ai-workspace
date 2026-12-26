@@ -13,11 +13,13 @@ export type Controls = {
   defaultAccess: Grant;
   /** A system notification when a turn ends or the AI needs an answer while the window is not in front. */
   notify: boolean;
+  /** Whether a new session may move to another account when its own runs out. */
+  autoSwitch: boolean;
   /** How many times the AI may hand out work for one message before the Workspace asks. 0 means it never asks. */
   rounds: number;
 };
 export const defaults: Controls = {
-  workers: 0, strategy: 'balanced', blockFull: false, blockConnections: false, retries: 1, defaultAccess: 'agent', notify: true, rounds: 0,
+  workers: 0, strategy: 'balanced', blockFull: false, blockConnections: false, retries: 1, defaultAccess: 'agent', notify: true, autoSwitch: false, rounds: 0,
 };
 export function controls(input?: Partial<Controls>): Controls {
   return {
@@ -26,18 +28,18 @@ export function controls(input?: Partial<Controls>): Controls {
     blockFull: !!input?.blockFull, blockConnections: !!input?.blockConnections,
     retries: input?.retries === 0 || input?.retries === 2 ? input.retries : 1,
     defaultAccess: grantOf(input?.defaultAccess),
-    notify: input?.notify !== false,
+    notify: input?.notify !== false, autoSwitch: input?.autoSwitch === true,
     rounds: [16, 40, 100].includes(input?.rounds as number) ? input!.rounds! : 0,
   };
 }
 
 type Action = {action?:string; op?:string; access?:string};
-// Only switches the user turned on in Điều hành. Nothing here is on by default.
+// Only switches the user turned on in Điều phối. Nothing here is on by default.
 export function blockedAction(request: Action, policy: Controls) {
   const {action, op, access} = request;
   if (policy.blockConnections && action === 'connections' && !['list','catalog','probe','business'].includes(op || ''))
-    return 'Đã khóa thay đổi kết nối trong Điều hành.';
-  if (policy.blockFull && action === 'run' && access === 'full') return 'Đã khóa toàn quyền trong Điều hành.';
+    return 'Đã khóa thay đổi kết nối trong Điều phối.';
+  if (policy.blockFull && action === 'run' && access === 'full') return 'Đã khóa toàn quyền trong Điều phối.';
   return '';
 }
 /** What a session can use right now, after the user's own switch. */
@@ -91,6 +93,8 @@ export function approvalTarget(rows:Session[],worker:Session){
   return job&&rows.find(s=>s.id===job.owner&&s.job?.id===job.id&&s.job.role==='lead')?.id||worker.id;
 }
 
+/** Stands for every project in the folders of a shared note. */
+export const everyProject = '*';
 export type SharedNote = { id:string; title:string; text:string; folders:string[]; updated:number };
 export const searchKey = (s:string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
 export function matchingSessions(rows:Session[], query:string) {

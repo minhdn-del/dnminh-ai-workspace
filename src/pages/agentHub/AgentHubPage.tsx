@@ -1,42 +1,48 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Copy, CornerUpLeft, Undo2, ChevronRight, Quote, BookOpen, ChevronUp, ArrowDown, ChevronDown, FolderOpen, LayoutGrid, Maximize2, Plus, RefreshCw, UsersRound, X, Send, ArrowRightLeft, History, Workflow, CircleCheck,
+  Copy, CornerUpLeft, Undo2, Quote, BookOpen, ChevronUp, ArrowDown, ChevronDown, FolderOpen, LayoutGrid, Maximize2, Plus, SlidersHorizontal, UsersRound, X, Send, ArrowRightLeft, History, Workflow,
 } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { Button, foldText, showToast } from '../../ui';
 import { HeadingActions } from '../../components/layout/HeadingActions';
 import {
-  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, listed, loadHistory, nameOf, patch, refresh, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, hub as invokeHub, session as sessionOf, type Identity, type Session,
+  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, hub as invokeHub, session as sessionOf, type Identity, type Session,
 } from './hub';
 import { clean, flushed, ops, persist } from './operations';
-import { candidates, focusTarget, railOrder, remaining } from './coordination';
+import { candidates, focusTarget, remaining } from './coordination';
 import { shortLeft, spent } from './workspace';
 import { commandOf } from './compose';
 import { setStepsView, stepsView } from './activity';
-import { plain } from './chatMarkdown';
 import { withoutFile } from './attachments';
 import { Accounts } from './Accounts';
+import { Activity } from './Activity';
 import { Approval } from './Approval';
 import { AttachmentTray, ComposerFrame } from './AttachmentTray';
+import { Business } from './Business';
 import { ChatBar, Queue } from './ChatBar';
 import { Connections } from './Connections';
-import { ControlRoom } from './ControlRoom';
+import { Dispatch } from './Dispatch';
 import { FileHost } from './files';
-import { logo, Quota, state } from './identity';
+import { logo } from './identity';
+import { Memory } from './Memory';
 import { Message } from './Message';
 import { NextStep } from './NextStep';
 import { Operations } from './OperationsBoard';
 import { PaneHead } from './PaneHead';
+import { Plans } from './Plans';
 import { Prompt } from './Prompt';
 import { QuotaDock } from './QuotaDock';
+import { Quotas } from './Quotas';
+import { Results } from './Results';
 import { Jump, OpenSession, Relay, Resume, SendTogether, Shortcuts } from './SessionDialogs';
 import { SessionSettings } from './SessionSettings';
 import { Overview, TeamStatus } from './Teams';
-import { PinnedPlan, TurnDigest, TurnProgress } from './TurnProgress';
+import { PinnedPlan, TurnProgress } from './TurnProgress';
 import { Usage } from './Usage';
 import { useChatScroll } from './useChatScroll';
 import './hub.css';
 import './chat.css';
+import './work.css';
 
 const previewImage=(path:string)=>invokeHub<string>({action:'attachmentPreview',path});
 /** A notice that floats over the page and leaves on its own, so it never pushes the conversation down. */
@@ -53,99 +59,8 @@ function Toast({text}:{text:string}){
     <button aria-label="Đóng thông báo" onClick={()=>tell('')}><X/></button>
   </div>;
 }
-function Face({ mood }: {mood: 'idle'|'busy'|'ask'|'done'|'error'}) {
-  return <svg className={'ws-face '+mood} width="54" height="46" viewBox="0 0 48 40" fill="none" aria-hidden="true">
-    <path d="M24 9V5" stroke="currentColor" strokeWidth="2.5" />
-    <circle className="ws-beacon" cx="24" cy="4" r="3" fill="currentColor"/>
-    <rect x="2" y="17" width="44" height="11" rx="4" fill="currentColor" opacity=".48"/>
-    <rect x="6" y="9" width="36" height="27" rx="11" fill="currentColor"/>
-    <rect x="10" y="13" width="28" height="19" rx="8" fill="var(--bg-secondary)"/>
-    <g className="ws-eyes" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-      <path d={mood==='done'?'M15 22q3-6 6 0 M27 22q3-6 6 0':mood==='error'?'M16 19l3 2 M32 19l-3 2':'M18 19v3 M30 19v3'}/>
-    </g>
-    <path stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" d={mood==='error'?'M21 28q3-3 6 0':mood==='ask'?'M23 27a1 1 0 1 0 2 0a1 1 0 1 0-2 0':'M21 26q3 3 6 0'}/>
-  </svg>
-}
-
-const filters=[['all','Tất cả'],['busy','Đang làm'],['ask','Cần bạn'],['done','Đã xong']] as const;
-/** Where a session stands, for the pages that list sessions. */
-function standing(s: Session) {
-  if(s.ticket)return {mood:'ask',label:s.question?'Chờ trả lời':'Chờ duyệt'} as const;
-  if(s.running||s.job||s.loading)return {mood:'busy',label:'Đang làm'} as const;
-  const last=s.log[s.log.length-1];
-  if(last?.type==='error')return {mood:'error',label:'Lỗi'} as const;
-  if(last?.type==='reply')return {mood:'done',label:'Đã trả lời'} as const;
-  return {mood:'idle',label:s.draft?'Đang soạn':'Sẵn sàng'} as const;
-}
-
-function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
-  const {sessions,view,accounts,refreshing,checking}=useBoard();
-  const [relay,pass]=useState<{session:Session,text:string}>();
-  const [only,filter]=useState<typeof filters[number][0]>('all');
-  const review=view==='review';
-  if(view==='usage')return <div className="ws-page">
-    <div className="ws-heading"><div><h2>Hạn mức</h2><p>Phần còn lại do từng CLI báo về. Muốn app tự đổi tài khoản thì tích “Tự đổi tk” dưới ô soạn tin của phiên.</p></div>
-      <button className="outlined" onClick={refresh} disabled={refreshing||!!checking.length}><RefreshCw className={refreshing?'dh-spin':''}/> Làm mới</button></div>
-    <div className="ws-list">{listed(accounts).map(a=><div className="ws-row" key={keyOf(a)}>
-      {logo(a,22)}<div><b>{nameOf(a.kind)} {slotLabel(a)}</b><small>{state(a)}</small></div>
-      {available(a) && a.quota?.some(Boolean) ? <Quota a={a}/> : a.usage ? <pre>{a.usage}</pre> : <button className="outlined" onClick={openAccounts}>{a.logged?'Chi tiết':'Tài khoản'}</button>}
-    </div>)}</div>
-  </div>;
-  const all=railOrder(sessions.filter(s=>!review||s.log.some(item=>item.type==='reply')));
-  const stands=new Map(all.map(s=>[s.id,standing(s)]));
-  const matches=(s:Session,id:typeof only)=>id==='all'||(id==='done'?stands.get(s.id)!.mood==='done'||stands.get(s.id)!.mood==='error':stands.get(s.id)!.mood===id);
-  const rows=review?all:all.filter(s=>matches(s,only));
-  return <div className="ws-page">
-    <div className="ws-heading">
-      <div><h2>{review?'Kết quả':'Hoạt động'}</h2>
-        <p>{review?'Câu trả lời cuối của từng phiên, để bạn kiểm tra hoặc chuyển cho phiên khác.':'Mỗi phiên đang làm gì: yêu cầu gần nhất, các bước AI vừa làm và câu trả lời.'}</p></div>
-      {!review&&all.length>0&&<div className="ws-filter" role="group" aria-label="Lọc phiên">
-        {filters.map(([id,label])=>{
-          const n=all.filter(s=>matches(s,id)).length;
-          return <button key={id} aria-pressed={only===id} disabled={!n&&only!==id} onClick={()=>filter(id)}>{label}<small>{n}</small></button>;
-        })}
-      </div>}
-    </div>
-    {!rows.length && <div className="ws-blank"><Face mood="idle"/>{review?'Chưa có kết quả':all.length?'Không có phiên nào ở mục này':'Chưa có phiên'}</div>}
-    {rows.map(s=>{
-      const result=[...s.log].reverse().find(line=>line.type==='reply');
-      const final=!!result && result===s.log[s.log.length-1] && !s.running && !s.job;
-      const a=accounts.find(x=>keyOf(x)===s.key);
-      const stand=stands.get(s.id)!;
-      const open=<button className={s.ticket?'primary':'outlined'} onClick={()=>zoom(s.id)}>{s.question?'Trả lời câu hỏi':s.ticket?'Duyệt yêu cầu':'Xem phiên'}<ChevronRight/></button>;
-      if(review&&result)return <article className="ws-result" key={s.id}>
-        <div className="ws-row">
-          {a&&logo(a,21)}
-          <div><b>{s.title||labelOf(s.key)}</b><small>{short(s.folder)||'Chưa chọn dự án'}</small></div>
-          {open}
-        </div>
-        {!final && <small>Phản hồi trước hoặc chưa hoàn chỉnh</small>}
-        <Message text={result.text}/>
-        {final && <button className="outlined" aria-pressed={!!s.accepted} onClick={()=>patch(s.id,{accepted:!s.accepted})}><CircleCheck/>{s.accepted?'Đã nghiệm thu':'Xác nhận đã kiểm tra'}</button>}
-        {sessions.length>1 && <button className="outlined" onClick={()=>pass({session:s,text:result.text})}><ArrowRightLeft/>Chuyển kết quả</button>}
-      </article>;
-      // The last thing asked, what the AI did about it, and how it ended.
-      let at=-1;
-      for(let n=s.log.length-1;n>=0;n--)if(s.log[n].type==='you'){at=n;break}
-      const asked=s.log[at];
-      const ended=stand.mood==='busy'||stand.mood==='ask'?undefined:s.log.slice(at+1).reverse().find(line=>line.type==='reply'||line.type==='error');
-      return <article className="ws-result ws-feed" data-mood={stand.mood} key={s.id}>
-        <div className="ws-row">
-          {a&&logo(a,21)}
-          <div><b>{s.title||labelOf(s.key)}</b><small>{labelOf(s.key)} · {short(s.folder)||'Chưa chọn dự án'}{s.lead?' · phiên chính':''}</small></div>
-          <span className="ws-chip" data-mood={stand.mood}><i/>{stand.label}</span>
-          {open}
-        </div>
-        {s.goal&&s.goal!==asked?.text&&<p className="ws-said"><b>Mục tiêu</b><span>{plain(s.goal,260)}</span></p>}
-        {asked&&<p className="ws-said"><b>Bạn</b><span>{plain(asked.text,260)}</span></p>}
-        {asked&&<TurnDigest prompt={asked}/>}
-        {ended&&<p className={'ws-said'+(ended.type==='error'?' bad':'')}><b>{ended.type==='error'?'Lỗi':a?nameOf(a.kind):'AI'}</b><span>{plain(ended.text,320)}</span></p>}
-        {!asked&&<p className="ws-quiet">{s.draft?'Đang soạn: '+plain(s.draft,160):s.thread?'Hội thoại đã lưu, chưa mở lại nội dung.':'Chưa có tin nhắn nào.'}</p>}
-      </article>
-    })}
-    {relay&&<Relay s={relay.session} text={relay.text} close={()=>pass(undefined)}/>}
-  </div>;
-}
+/** The tabs of the Work section. */
+const work={activity:Activity,board:Operations,review:Results,plans:Plans,memory:Memory,shop:Business} as const;
 
 const ideas=[
   ['Tóm tắt dự án','Đọc cấu trúc dự án và tóm tắt các phần chính.'],
@@ -370,6 +285,7 @@ export default function AgentHubPage() {
   const target = focusTarget(b.sessions, b.focusProject ?? b.folder);
   const currentFolder = b.view !== 'agents' ? b.folder : b.focus ? visible[0]?.folder : target?.folder ?? b.folder;
   const matches = candidates(b.accounts,b.sessions);
+  const Work = b.view in work ? work[b.view as keyof typeof work] : undefined;
   return (
     <section ref={root} className="dh">
       {jump&&<Jump close={()=>setJump(false)}/>}
@@ -386,6 +302,7 @@ export default function AgentHubPage() {
         </Button>
         <Button variant="primary" onClick={()=>showPicker(true)}><Plus size={17}/>Mở phiên</Button>
       </HeadingActions>}
+      {Work && <HeadingActions><Button variant="quiet" onClick={()=>openPanel('controls')}><SlidersHorizontal size={17}/>Điều phối</Button></HeadingActions>}
       {b.notice && <Toast text={b.notice}/>}
       {b.view==='agents' && b.sessions.length>1 && (
         <div className="dh-tabs" role="tablist" aria-label="Phiên đang mở">
@@ -398,7 +315,7 @@ export default function AgentHubPage() {
           ))}
         </div>
       )}
-      {b.view==='control'?<ControlRoom/>:b.view==='connections'?<Connections/>:b.view==='board'?<Operations/>:b.view!=='agents'? <WorkspaceView openAccounts={openAccounts}/> : visible.length ? (
+      {Work ? <Work/> : b.view==='connections' ? <Connections/> : b.view==='usage' ? <Quotas manage={openAccounts}/> : visible.length ? (
         <div className={'dh-grid ' + (visible.length === 1 ? 'one' : visible.length > 2 ? 'many' : '')}>
           {visible.map((s) => {
             const a = b.accounts.find((x) => keyOf(x) === s.key) || {
@@ -423,6 +340,7 @@ export default function AgentHubPage() {
         </div>
       )}
       {picker && <OpenSession start={currentFolder||''} manage={()=>{showPicker(false);show(true)}} close={()=>showPicker(false)}/>}
+      {b.panel==='controls' && <Dispatch close={()=>openPanel()}/>}
       {accounts && <Accounts close={() => show(false)} />}
       {batch && <SendTogether ready={ready} close={()=>setBatch(false)}/>}
     </section>

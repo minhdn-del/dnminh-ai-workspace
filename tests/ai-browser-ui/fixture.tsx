@@ -5,7 +5,7 @@ import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
 import { WorkspaceShell } from '../../src/components/layout/WorkspaceShell';
 import '../../src/styles/layout.css';
-import {addReminder,changeReminder,changeView,pauseAutomation,patch,run,sendChat,session,stop,zoom} from '../../src/pages/agentHub/hub';
+import {addReminder,changeReminder,changeView,openPanel,pauseAutomation,patch,run,sendChat,session,stop,zoom} from '../../src/pages/agentHub/hub';
 import {ops,flushed,backupOps,recoverOps,persist,activeControls} from '../../src/pages/agentHub/operations';
 import {Message} from '../../src/pages/agentHub/Message';
 import React, { useEffect, useState } from 'react';
@@ -46,7 +46,7 @@ const answer=(entry:HubRun,text:string,thread='11111111-1111-4111-8111-111111111
 const refuse=(entry:HubRun,error:string)=>{closeRun(entry);entry.reject(error)};
 const hubEvent=(entry:HubRun,message:Record<string,unknown>)=>callbacks.get(entry.channel.id)?.({index:entry.sent++,message});
 // For scripts that drive a conversation by hand, such as the screenshots of the interface.
-Object.assign(window,{fixtureHub:{openRuns,requests,steers,decisions,calls:hubCalls,hubEvent,answer,refuse,patch,run,session,sendChat,stop,zoom,changeView}});
+Object.assign(window,{fixtureHub:{openRuns,requests,steers,decisions,calls:hubCalls,hubEvent,answer,refuse,patch,run,session,sendChat,stop,zoom,changeView,openPanel}});
 const failures = new Map<string, string>();
 const opened = new Set<string>();
 let holdOpen = false;

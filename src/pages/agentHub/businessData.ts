@@ -17,7 +17,7 @@ export function overview(value:unknown):Overview{
     typeof value.nguoiDung.ma!=='string'||!value.nguoiDung.ma||
     typeof value.phapNhan!=='string'||typeof value.cheDo!=='string'||!Array.isArray(value.traCuu)||
     !value.traCuu.every(x=>object(x)&&typeof x.loai==='string'&&typeof x.moTa==='string'))
-    throw Error('Kết nối chưa trả đủ thông tin Mộc Sinh. Kiểm tra hồ sơ và cổng tra cứu.');
+    throw Error('Kết nối chưa trả đủ thông tin cửa hàng. Kiểm tra hồ sơ và cổng tra cứu.');
   return value as Overview;
 }
 export function reports(value:unknown){
