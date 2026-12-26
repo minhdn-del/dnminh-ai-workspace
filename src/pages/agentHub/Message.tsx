@@ -6,25 +6,17 @@ import { Check, ChevronDown, CodeXml, Copy, WrapText } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { diffType } from './messageParts';
 import { tell } from './hub';
+import {AnswerImage,FileName,useFileHost} from './files';
+import {fileRef,isPicture} from './fileRef';
+import {paint,paintable} from './paint';
 import './message.css';
 
-// Only style short, complete lines. All output remains React text, including HTML.
-const tokens = /(\/\/.*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|\b(?:function|export|type|class|const|let|var|import|from|default|async|await|return|if|else|throw|new|for|of|in|true|false|null|undefined|interface|def|fn|pub|use|mut|match|struct|try|catch|void|number|string|boolean)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*(?=\())/g;
-function paint(text: string) {
-  if (text.length > 600) return text;
-  return text.split(tokens).map((piece, index) => {
-    if (index % 2 === 0) return piece;
-    const kind = piece.startsWith('//') ? 'comment' : /^["'`]/.test(piece) ? 'string'
-      : /^\d/.test(piece) ? 'number' : /^(?!if$|for$|catch$)\w/.test(piece) && text.includes(piece + '(') ? 'fn' : 'keyword';
-    return <span className={'dh-token-' + kind} key={index}>{piece}</span>;
-  });
-}
 const Source = memo(function Source({text, language}: {text: string; language: string}) {
   if (text.length > 24_000) return <code>{text}</code>;
   const lines = text.replace(/\r?\n$/, '').split(/\r?\n/);
   if (lines.length > 400) return <code>{text}</code>;
   const diff = /^(diff|patch)$/i.test(language);
-  const color = /^(tsx?|jsx?|javascript|typescript|json|rs|rust|py|python|java|css)$/i.test(language);
+  const color = paintable(language);
   return <code>{lines.map((line, i) =>
     <span className={'dh-code-row ' + (diff ? diffType(line) : '')} key={i} data-n={i+1}>
       <span>{color ? paint(line) : line}{i < lines.length - 1 ? '\n' : ''}</span>
@@ -54,7 +46,7 @@ function Snippet({language, text}: {language: string; text: string}) {
       </button>
       <button onClick={() => setWrap(!wrap)} title="Ngắt dòng" aria-label="Ngắt dòng" aria-pressed={wrap}><WrapText/></button>
       <button onClick={copy} aria-label="Sao chép mã" title="Sao chép mã">
-        {copied ? <Check/> : <Copy/>}<span aria-live="polite">{copied ? 'Đã chép' : 'Sao chép'}</span>
+        {copied ? <Check/> : <Copy/>}<span aria-live="polite">{copied ? 'Đã chép' : 'Chép'}</span>
       </button>
     </header>
     {!folded && <pre tabIndex={0} aria-label={name} className={wrap ? 'wrap' : ''}>
@@ -97,6 +89,12 @@ function renderTokens(tokens:Token[],depth=0):ReactNode{
   if(depth>24)return tokens.map(t=>t.raw).join('');
   return tokens.map((token,i)=><Fragment key={i}>{renderToken(token as MarkedToken,depth)}</Fragment>);
 }
+/** Links write a space in a path as %20. */
+const unescaped=(href:string)=>{try{return decodeURIComponent(href)}catch{return href}};
+/** A picture on this computer is shown only where there is a session folder to read it from. */
+function LocalImage({path,label,children}:{path:string;label:string;children:ReactNode}){
+  return useFileHost()?<AnswerImage path={path} label={label}/>:<>{children}</>;
+}
 function renderToken(t:MarkedToken,depth:number):ReactNode{
   const children=(tokens:Token[])=>renderTokens(tokens,depth+1);
   switch(t.type){
@@ -106,7 +104,10 @@ function renderToken(t:MarkedToken,depth:number):ReactNode{
     case 'strong':return <strong>{children(t.tokens)}</strong>;
     case 'em':return <em>{children(t.tokens)}</em>;
     case 'del':return <del>{children(t.tokens)}</del>;
-    case 'codespan':return <code>{t.text}</code>;
+    case 'codespan':{
+      const file=fileRef(t.text);
+      return file?<FileName file={file}><code>{t.text}</code></FileName>:<code>{t.text}</code>;
+    }
     case 'code':return <Snippet text={t.text} language={(t.lang||'').split(/\s/,1)[0].slice(0,36)}/>;
     case 'br':return <br/>;
     case 'hr':return <hr/>;
@@ -123,7 +124,12 @@ function renderToken(t:MarkedToken,depth:number):ReactNode{
     case 'link':case 'image':{
       const url=webLink(t.href);
       const label=t.type==='image'?(t.text||'Hình ảnh'):children(t.tokens);
-      if(!url)return <span title={t.href}>{label}</span>;
+      if(!url){
+        const file=fileRef(unescaped(t.href));
+        const text=<span title={t.href}>{label}</span>;
+        if(!file)return text;
+        return t.type==='image'&&isPicture(file.path)?<LocalImage path={file.path} label={t.text}>{text}</LocalImage>:<FileName file={file}>{text}</FileName>;
+      }
       return <a href={url} title={url} onAuxClick={e=>e.preventDefault()}
         onClick={e=>{e.preventDefault();void openUrl(url).catch(()=>tell('Không mở được liên kết.'))}}>{label}</a>;
     }

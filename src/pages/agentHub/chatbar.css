@@ -3,8 +3,6 @@
 .dh .dh-find input{flex:1;min-width:0;background:transparent;height:30px;padding:5px 6px;color:var(--ws-text);border:0}
 .dh .dh-find small{white-space:nowrap;font-variant-numeric:tabular-nums}
 .dh .dh-find button{padding:4px;height:28px}
-.dh .dh-msg[data-match=true]{outline:2px solid var(--ws-accent);outline-offset:3px;scroll-margin:18px}
-.dh .dh-msg .dh-buttons{flex-wrap:wrap}
 .dh .cb-line,.dh .cb-row,.dh .cb-opts,.cx-flex,.cx-heading,.cx-page header,.cx-row,.cx-search,.cb-popup header,.cb-choice,.cb-popup section{display:flex;align-items:center;gap:6px}
 .dh .cb-line{justify-content:flex-end;flex-wrap:wrap;gap:6px}
 .dh .cb-row{flex:1;min-width:0;flex-wrap:wrap;gap:4px}

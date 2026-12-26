@@ -41,3 +41,9 @@ test('without a database, as in this test, keeping and recalling do nothing and 
   await keep('s3',[]);
   assert.deepEqual(await recall('s3'),[]);
 });
+
+test('the next step left by an answer is kept, and a damaged one is dropped', ()=>{
+  const next={summary:'Đã sửa phí giao.',ask:'Chạy thử luôn nhé?',actions:['Chạy thử','Để sau']};
+  assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack('s3',[{type:'reply',text:'Xong.',next}])))),[{type:'reply',text:'Xong.',next}]);
+  assert.deepEqual(unpack({log:[{type:'reply',text:'a',next:{actions:['x']}},{type:'reply',text:'b',next:'y'}]}),[{type:'reply',text:'a'},{type:'reply',text:'b'}]);
+});

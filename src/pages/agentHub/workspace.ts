@@ -97,7 +97,12 @@ export type Directive =
   | {kind: 'delegate'; tasks: Task[]}
   | {kind: 'open'; folder: string}
   | {kind: 'find'; query: string}
-  | {kind: 'title'; title: string};
+  | {kind: 'title'; title: string}
+  | {kind: 'next'; next: Next};
+/** What the AI leaves the person with at the end of its answer: a short recap, one question, and answers to press. */
+export type Next = {summary?: string; ask?: string; actions: string[]};
+/** Commands that only change what is shown. They need no other turn from the AI. */
+export const silent = (d: Directive) => d.kind === 'title' || d.kind === 'next';
 export type Parsed = {text: string; directives: Directive[]; errors: string[]};
 
 const fence = /^[ \t]*(`{3,}|~{3,})[ \t]*dnminh[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1[ \t]*$/gm;
@@ -126,6 +131,16 @@ export function parseDirectives(reply: string): Parsed {
     return '';
   }).replace(/\n{3,}/g, '\n\n').trim();
   return {text, directives, errors};
+}
+/** Reads a recap, from the AI or from the saved conversation. Nothing usable in it means no box, never an error. */
+export function nextOf(value: unknown): Next | undefined {
+  if (!value || typeof value !== 'object') return;
+  const {summary, ask, actions} = value as Record<string, unknown>;
+  const said = line(summary, 300), question = line(ask, 140);
+  const answers = [...new Set((Array.isArray(actions) ? actions : []).map(a => line(a, 40)).filter(Boolean))].slice(0, 3);
+  // Answers without a question would be buttons nobody can read the meaning of.
+  if (!said && !question) return;
+  return {...(said ? {summary: said} : {}), ...(question ? {ask: question} : {}), actions: question ? answers : []};
 }
 function read(entry: unknown, out: Directive[], errors: string[]) {
   if (!entry || typeof entry !== 'object') { errors.push('Mỗi lệnh dnminh phải là một đối tượng JSON.'); return; }
@@ -166,6 +181,11 @@ function read(entry: unknown, out: Directive[], errors: string[]) {
     known = true;
     const title = line(value.title, 56);
     if (title) out.push({kind: 'title', title});
+  }
+  if ('next' in value) {
+    known = true;
+    const next = nextOf(value.next);
+    if (next) out.push({kind: 'next', next});
   }
   if (!known) errors.push('Lệnh dnminh chưa được hỗ trợ: ' + Object.keys(value).slice(0, 4).join(', '));
 }
@@ -301,6 +321,8 @@ export function contextBlock(c: Surroundings) {
     '- {"open":"<đường dẫn tuyệt đối>"}: chuyển phiên này sang thư mục dự án đó cho các lượt sau.',
     '- {"find":"<tên repo hoặc dự án>"}: Workspace tìm các repo Git trên máy và trả danh sách về cho bạn. Bạn cũng có thể tự tìm bằng công cụ của mình.',
     '- {"title":"<tên phiên>"}: đặt tên phiên hiển thị cho người dùng.',
+    '- {"next":{"summary":"<tóm tắt một hai câu>","ask":"<một câu hỏi ngắn>","actions":["<câu trả lời 1>","<câu trả lời 2>"]}}: hiện ngay trên ô nhập một khung nhỏ gồm tóm tắt, câu hỏi và tối đa 3 nút. Người dùng bấm nút nào thì chữ trên nút đó được gửi cho bạn làm tin nhắn. Lệnh này không tạo thêm lượt trả lời.',
+    'Cách Workspace hiển thị câu trả lời: tên tệp hoặc đường dẫn đặt trong dấu ` ` (có thể kèm :số dòng) là nút mở tệp đó; ảnh viết dạng ![mô tả](đường dẫn) hiện ngay trong khung trò chuyện; câu bạn nói trước khi dùng công cụ hiện làm dòng dẫn cho các bước theo sau; danh sách việc bạn lập được ghim trên ô nhập trong lúc bạn làm.',
     'Sau khi Workspace thực hiện, bạn sẽ nhận một tin bắt đầu bằng "' + contextMark + '" chứa kết quả. Khi không cần Workspace, cứ trả lời bình thường và không thêm khối dnminh.',
   ].filter(Boolean).join('\n\n');
 }
@@ -346,7 +368,7 @@ export function describeTasks(rows: Assignment[]) {
 // old thread, so it gets what was said and what was still in flight.
 const secrets = /(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[a-zA-Z0-9_]{12,}|(?:api[_-]?key|password|access_token|refresh_token|mật khẩu)\s*[:=]\s*["']?[^\s"']+)/gi;
 /** A row of the conversation. `turn` is the CLI's own id for the turn a message started, where it gives one. */
-export type Line = {type: 'you' | 'reply' | 'error' | 'note'; text: string; detail?: string; turn?: string};
+export type Line = {type: 'you' | 'reply' | 'error' | 'note'; text: string; detail?: string; turn?: string; next?: Next};
 export function handoffText(p: {from: string; reason: string; goal?: string; log: Line[]; partial?: string; text: string}) {
   const turns = p.log.filter(l => l.type === 'you' || l.type === 'reply').slice(-8)
     .map(l => (l.type === 'you' ? 'Người dùng: ' : 'AI: ') + (l.text.length > 2400 ? l.text.slice(0, 900) + '\n…\n' + l.text.slice(-1400) : l.text));

@@ -1,4 +1,4 @@
-// The screens to photograph. `page` is the page the app opens on, `steps` are clicks after that.
+// The screens to photograph. `page` is the page the app opens on, `steps` are clicks after that, or text to write in the message box.
 exports.screens = [
   { name: '01-phien', page: 'agent-hub' },
   { name: '02-phien-mot', page: 'agent-hub', steps: ['Trang đơn hàng tải chậm|.ws-session'] },
@@ -23,5 +23,8 @@ exports.screens = [
   { name: '21-cai-dat-du-lieu', page: 'settings', steps: ['Quản lý dữ liệu'] },
   { name: '22-gioi-thieu', page: 'settings', steps: ['Giới thiệu'] },
   { name: '23-mo-phien', page: 'agent-hub', steps: ['Mở phiên'] },
+  { name: '25-phien-dang-lam', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', { write: 'Phí giao hàng đang tính sai, sửa giúp mình' }, '.dh-send'] },
+  { name: '26-phien-xong', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send'] },
+  { name: '27-mo-tep', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send', '.dn-file'] },
   { name: '24-claude-them', page: 'claude-cli', steps: ['Thêm tài khoản|.claude-accounts-page .btn-primary'] },
 ];

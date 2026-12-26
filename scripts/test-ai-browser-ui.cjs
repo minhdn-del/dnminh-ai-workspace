@@ -616,13 +616,16 @@ async function run() {
     const shot = await send('Page.captureScreenshot', {format:'png'});
     fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'turn-progress.png'),Buffer.from(shot.data,'base64'));
   }
-  // A turn of real work is written out in full: the plan as a checklist, the edit as a diff, the command with what it prints.
+  // A running turn shows its steps: the plan as a checklist, the edit as a diff on request, the command with what it prints.
   await ev('window.fillTurn()');
   await until("document.querySelector('.dn-progress .dn-plan li[data-status=doing]')?.textContent==='Chạy kiểm thử'", 'the plan as a checklist');
+  assert.equal(await ev("document.querySelectorAll('.dn-progress .dn-line').length"), 0, 'a diff opens on request');
+  await ev("document.querySelector('.dn-progress li[data-tool=edit] .dn-peek').click()");
   await until("document.querySelectorAll('.dn-progress .dn-line.add').length===2 && document.querySelectorAll('.dn-progress .dn-line.remove').length===1", 'the edit as a coloured diff');
   assert.equal(await ev("document.querySelector('.dn-progress li[data-tool=edit] .dn-stat')?.textContent"), '+2−1');
   await until("document.querySelector('.dn-progress li[data-running] .dn-out pre')?.textContent.includes('chao.test.ts (2 tests)')", 'output of a command that is still running');
-  assert.equal(await ev("document.querySelector('.dn-progress li[data-kind=think]')?.textContent.includes('Cần sửa hàm')"), true, 'the reasoning is there to read');
+  await ev("document.querySelector('.dn-progress li[data-kind=think] button').click()");
+  await until("document.querySelector('.dn-progress li[data-kind=think]')?.textContent.includes('Cần sửa hàm')", 'the reasoning is there to read');
   // Passing states are shown as what is going on now and leave no entry behind.
   assert.equal(await ev("Array.from(document.querySelectorAll('.dn-progress ol>li')).some(li=>li.textContent.includes('Đang suy nghĩ'))"), false);
   // What was read is listed; its contents open on request.
@@ -633,16 +636,15 @@ async function run() {
     const shot = await send('Page.captureScreenshot', {format:'png'});
     fs.writeFileSync(path.join(path.dirname(process.env.AI_BROWSER_TEST_REPORT),'turn-transcript.png'),Buffer.from(shot.data,'base64'));
   }
-  const steps = await ev("document.querySelectorAll('.dn-progress ol>li').length");
-  assert.equal(steps, 7);
+  // Each session keeps a group of its own: one step of TK2, then the reasoning, the edit and the command of the lead.
+  assert.deepEqual(await ev("Array.from(document.querySelectorAll('.dn-steps'),list=>list.children.length)"), [1, 3]);
   await ev("window.turnFeed.finish('finished')");
-  // The reply does not fold the work away: it stays readable, as in the CLI.
-  await until("!!document.querySelector('.dn-progress[data-state=finished][data-view=full]') && !document.querySelector('.dn-progress li[data-running]')", 'the turn ends');
-  assert.equal(await ev("document.querySelectorAll('.dn-progress ol>li').length"), steps);
+  // Once it is over the work folds into one line, and a click brings every step back.
+  await until("!!document.querySelector('.dn-progress[data-state=finished][data-view=folded]') && !document.querySelector('.dn-progress ol')", 'the turn ends');
+  assert.match(await ev("document.querySelector('.dn-progress .dn-turn').textContent"), /^Đã làm 3 bước trong /);
   await ev("document.querySelector('.dn-progress .dn-turn').click()");
-  await until("!!document.querySelector('.dn-progress[data-view=brief]') && !document.querySelector('.dn-progress ol')", 'fold the steps of a turn');
-  await ev("document.querySelector('.dn-progress .dn-turn').click()");
-  await until("document.querySelectorAll('.dn-progress ol>li').length === "+steps, 'bring the steps back');
+  await until("document.querySelectorAll('.dn-steps>li').length===4 && !document.querySelector('.dn-progress li[data-running]')", 'bring the steps back');
+  assert.equal(await ev("document.querySelectorAll('.dn-sum')[1].textContent"), 'Đã sửa chao.ts, thêm 2 dòng, bỏ 1 dòng, chạy 1 lệnh');
   result.turnProgress = true;
   await ev("window.showChat()");
   await until("document.querySelectorAll('.dn-table tbody tr').length===1", 'partial table');

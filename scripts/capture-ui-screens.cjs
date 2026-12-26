@@ -141,6 +141,12 @@ async function main() {
       for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper') && !document.querySelector('.loading-state')`)); n++) await wait(100);
       await wait(900);
       for (const step of steps) {
+        if (step.write) {
+          await run(`(() => { const box = document.querySelector('.dh-composer textarea');
+            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, ${JSON.stringify(step.write)}); box.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+          await wait(200);
+          continue;
+        }
         // A step is a CSS selector, or the visible name of a button. "a|b" takes the first that exists.
         const clicked = await run(`(() => { for (const want of ${JSON.stringify(step.split('|'))}) {
           const all = [...document.querySelectorAll('button,[role=tab],[role=button],a,summary')].filter((e) => e.getClientRects().length);

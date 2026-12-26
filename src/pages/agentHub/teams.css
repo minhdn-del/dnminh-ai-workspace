@@ -22,15 +22,12 @@
 .dh .dh-title em,.dh .dh-model span,.dh .ws-usage>button b,.dh .tm-context,.ws-project-name small {font-variant-numeric:tabular-nums}
 .dh .dh-snippet,.dh .dh-response>code,.dh .dh-form pre {font-family:var(--editor);font-variant-numeric:tabular-nums}
 .dh .dh-strip button.tm-overview {color:var(--ws-ok)!important}
-.dh .dh-msg .dh-buttons {gap:10px}
 .dh .dh-model span{font-size:12px;color:var(--ws-text-2)}
 .dh .dh-pane .dh-model svg:first-child{color:var(--iris)}
 .dh .dh-pane .tm-low {color:var(--ws-warn);background:var(--ws-warn-deep);margin:2px 10px 0;flex:none;font-weight:500;padding:5px 6px;white-space:normal}
 .dh .tm-info {margin:15px 0;padding:12px 15px;border-radius:9px;background:var(--ws-raised)}
 .dh .tm-info small {display:block;margin-top:6px}
 .dh .tm-talk {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.dh .dh-msg.tm-steering {opacity:.72}
-.dh .dh-msg.tm-steering small {display:block;margin-top:4px;font-size:12px;color:var(--iris)}
 .dh .tm-config {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .dh .tm-config small {width:100%;font-family:var(--font-sans);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .dh .tm-config button[aria-pressed=true],.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:var(--ws-ok-deep)}
@@ -67,7 +64,6 @@
 .dh .dh-grid.many .dh-pane{overflow-y:auto;scrollbar-width:thin}
 .dh .dh-grid.many .dh-pane>.dh-chat {min-height:68px}
 .dh .dh-grid.many .dh-pane>:not(.dh-chat) {flex-shrink:0}
-.dh .dh-chat:has(.tm-status:only-child) {justify-content:safe center}
 .dh .dh-note {overflow-wrap:anywhere;flex-shrink:0}
 @container (max-width:460px) {
   .dh .dh-pane .ws-usage>button {font-size:12px;padding:3px 2px;gap:6px}
@@ -75,8 +71,6 @@
   .dh .dh-pane .tm-low {font-size:12px}
 }
 
-.dh .tm-prompt {margin-top:5px;font-size:12px;color:var(--ws-text-2);max-height:148px;overflow:auto}
-.dh .tm-prompt summary {font-size:12px;cursor:pointer;text-align:right;color:var(--ws-text-2)}
 .dh button.tm-pick {justify-content:flex-start;padding:12px;gap:10px}
 .dh .tm-pick span {flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden}
 .dh .tm-pick em {font-size:12px;font-style:normal;color:var(--mint)}

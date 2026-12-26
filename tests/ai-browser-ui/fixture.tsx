@@ -317,10 +317,10 @@ function ChatExample(){
       emit('tauri://drag-drop',{paths:['C:/example/tong-hop.pdf'],position:{x:(rect.left+20)*devicePixelRatio,y:(rect.top+10)*devicePixelRatio}});
     }});
   return <div className="dn-sample dh-pane" style={{padding:'16px',height:'auto',flex:'none',width:'min(760px,100%)',margin:'auto'}}>
-    <div className="dh-chat" style={{flex:'none'}}>
+    <div className="dh-chat" style={{flex:'none'}}><div className="dh-flow">
       <div className="dh-msg you">So sánh tính năng chat bản 1.7 và 1.8 theo bảng.</div>
       <div className="dh-msg reply"><Message text={text}/></div>
-    </div>
+    </div></div>
     <ComposerFrame enabled={!busy} busy={busy} notice={warn} onBusy={setBusy}
       onPaths={paths=>setMedia(m=>appendFiles(m,paths))} onClips={clips=>setMedia(m=>appendFiles(m,[],clips))}>
       <AttachmentTray media={media} read={async()=>''} remove={path=>setMedia(m=>withoutFile(m,path))}/>
@@ -472,7 +472,7 @@ Object.assign(window, {showTurnProgress(){
       hubEvent(lead,{type:'activity',state:'ended',text:'',item:'c1',detail:' M src/app.ts'});
       hubEvent(lead,{type:'approval',ticket:'ticket-1',text:'$ npm install\nTại C:/example'});
       await waitUntil(()=>document.querySelectorAll('.dh-approval button').length===3,'three answers to an approval');
-      (document.querySelectorAll('.dh-approval button')[2] as HTMLButtonElement).click();
+      (document.querySelectorAll('.dh-approval button')[1] as HTMLButtonElement).click();
       await waitUntil(()=>decisions.length===1,'decision sent');
       if(decisions[0].ticket!=='ticket-1'||decisions[0].approve!==true||decisions[0].always!==true)throw Error('Decision');
       hubEvent(lead,{type:'decision',text:'Đã cho phép đến hết lượt'});
@@ -718,10 +718,11 @@ Object.assign(window, {showTurnProgress(){
       await next;
 
       // Ctrl O switches between the full and the short transcript, for every session.
+      if(document.querySelector('.dn-progress ol'))throw Error('A finished turn must start as one line');
       key('o',{ctrlKey:true});
-      await waitUntil(()=>localStorage.getItem('dnminh.agentHub.steps.v1')==='brief'&&!document.querySelector('.dn-progress ol'),'the short transcript');
+      await waitUntil(()=>localStorage.getItem('dnminh.agentHub.steps.v1')==='full','the full transcript');
       key('o',{ctrlKey:true});
-      await waitUntil(()=>localStorage.getItem('dnminh.agentHub.steps.v1')==='full','the full transcript again');
+      await waitUntil(()=>localStorage.getItem('dnminh.agentHub.steps.v1')==='brief'&&!document.querySelector('.dn-progress ol'),'the short transcript again');
       return true;
     },
     // What a terminal session does without asking the AI: a message added

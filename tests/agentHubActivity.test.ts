@@ -117,11 +117,11 @@ test('a saved turn comes back as it ended, and the view choice is one for every 
   assert.equal(progressOf(prompt),back);
   let seen=0;
   const off=watchStepsView(()=>seen++);
-  assert.equal(stepsView(),'full');
-  setStepsView('brief');setStepsView('brief');
-  assert.deepEqual([stepsView(),seen],['brief',1]);
-  off();setStepsView('full');
+  assert.equal(stepsView(),'brief');
+  setStepsView('full');setStepsView('full');
   assert.deepEqual([stepsView(),seen],['full',1]);
+  off();setStepsView('brief');
+  assert.deepEqual([stepsView(),seen],['brief',1]);
 });
 
 test('parallel tasks finish independently, late events cannot revive stopped runs',()=>{

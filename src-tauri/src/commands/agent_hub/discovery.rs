@@ -10,7 +10,7 @@ use std::time::Instant;
 const MAX_RESULTS: usize = 20;
 const MAX_FOLDERS: usize = 6000;
 
-fn normal(p: &Path) -> String {
+pub(super) fn normal(p: &Path) -> String {
     p.to_string_lossy().trim_start_matches(r"\\?\").to_string()
 }
 fn regular(p: &Path) -> bool {

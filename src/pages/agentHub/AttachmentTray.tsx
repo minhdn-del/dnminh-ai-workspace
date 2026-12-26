@@ -4,7 +4,7 @@ import {FileText,X,ZoomIn,ZoomOut} from 'lucide-react';
 import {fileLabel,imagePath,isClip,readPastedImages,type DraftFiles,type Pasted} from './attachments';
 import './attachment.css';
 
-function Preview({src,label,close}:{src:string;label:string;close:()=>void}){
+export function Preview({src,label,close}:{src:string;label:string;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   const [zoom,toggle]=useState(false);
   useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[]);

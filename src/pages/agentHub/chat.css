@@ -1,0 +1,87 @@
+/* The conversation and everything that rests on the message box. One column, 760px wide. */
+.dh {--chat:760px}
+.dh .dh-chat {flex:1;min-height:0;overflow:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--l-track) transparent;overscroll-behavior:contain}
+.dh .dh-flow {display:flex;flex-direction:column;gap:30px;width:100%;max-width:var(--chat);min-height:100%;margin:0 auto}
+.dh .dh-flow>:first-child:not(.dh-empty) {margin-top:auto}
+.dh .dh-grid.one .dh-chat {padding:24px 20px 34px;scrollbar-gutter:stable both-edges;mask:linear-gradient(transparent,#000 18px,#000 calc(100% - 22px),transparent)}
+.dh-msg {width:100%;min-width:0;font-size:15px;line-height:25px;overflow-wrap:anywhere}
+.dh-msg:not(.reply) {white-space:pre-wrap}
+.dh .dh-msg.you {position:relative;align-self:flex-end;width:fit-content;max-width:min(78%,560px);padding:10px 16px;border-radius:18px 18px 6px 18px;background:var(--l-tint);color:var(--l-text);line-height:23px}
+.dh .dh-msg.error {width:fit-content;max-width:100%;padding:10px 16px;border-radius:14px;background:var(--l-danger-tint);color:var(--l-danger);font-size:14px;line-height:22px}
+.dh .dh-msg.note {color:var(--l-muted);font-size:13px;line-height:20px}
+.dh .dh-msg[data-match=true] {outline:2px solid var(--l-on-tint);outline-offset:4px;scroll-margin:18px}
+/* The work of a turn belongs to the message that asked for it, and leads into the answer. */
+.dh .dh-flow>.dn-progress {margin-top:-14px}
+.dh .dh-flow>.dn-progress+.dh-msg.reply {margin-top:-18px}
+
+/* What can be done with a message. It uses the gap under it and takes no room of its own. */
+.dh .dh-msg.reply {position:relative}
+.dh .dh-msg>.dh-buttons {position:absolute;z-index:1;left:-9px;top:calc(100% + 1px);display:flex;flex-wrap:nowrap;gap:2px;opacity:0;transform:translateY(-3px);transition:opacity .16s,transform .2s var(--l-out)}
+.dh .dh-msg.you>.dh-mine {left:auto;right:-6px}
+.dh .dh-msg:is(:hover,:focus-within)>.dh-buttons, .dh .dh-msg[data-answer]>.dh-buttons {opacity:1;transform:none}
+.dh .dh-msg>.dh-buttons button {height:28px;min-width:32px;gap:6px;padding:0 9px;border:0;border-radius:9px;color:var(--l-muted);font:600 12.5px/18px var(--l-font)}
+.dh .dh-msg>.dh-buttons button:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+.dh .dh-msg>.dh-buttons svg {width:15px;height:15px}
+.dh .dh-msg.you:has(>.tm-prompt)>.dh-mine {top:calc(100% + 1px)}
+.dh .tm-prompt {margin-top:6px;max-height:148px;overflow:auto;color:var(--l-muted);font-size:12.5px;line-height:20px;white-space:pre-wrap}
+.dh .tm-prompt summary {cursor:pointer}
+.dh .dh-msg.tm-steering {opacity:.72}
+.dh .dh-msg.tm-steering small {display:block;margin-top:4px;color:var(--l-muted);font-size:12.5px}
+
+/* Down to the latest, floating on the lower edge of the conversation. */
+.dn-jump {position:relative;z-index:2;flex:none;height:0;display:grid;justify-items:center;pointer-events:none}
+.dh .dn-jump button {position:absolute;bottom:10px;width:38px;height:38px;padding:0;border:1px solid var(--l-line);border-radius:19px;background:var(--l-solid);color:var(--l-text);box-shadow:0 6px 20px rgba(0,0,0,.28);opacity:0;transform:translateY(10px) scale(.9);transition:opacity .16s,transform .3s var(--l-spring),background .16s}
+.dh .dn-jump[data-shown=true] button {opacity:1;transform:none;pointer-events:auto}
+.dn-jump svg {width:17px;height:17px}
+
+/* An empty conversation. */
+.dh .dh-empty {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:8px;color:var(--l-muted);text-align:center}
+.dh .dh-empty strong {color:var(--l-text);font:600 26px/34px var(--l-font-display);text-wrap:balance}
+.dh .dh-ideas {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+
+/* ── What rests on the message box: a permission, a question, the next step ── */
+.dh .dn-dock {position:relative;flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 12px 10px;padding:14px;border:1px solid var(--l-line);border-radius:20px;background:var(--l-raised);font-size:14px;line-height:21px;animation:dn-rise .42s var(--l-spring) backwards}
+.dh .dh-grid.one :is(.dn-dock,.dn-pin,.dh-composer,.dh-route) {width:min(var(--chat),100% - 40px);margin-inline:auto}
+.dh .dh-grid.one .dn-pin {width:min(var(--chat) - 44px,100% - 84px)}
+.dh .dn-ask-dock {border-color:color-mix(in srgb,var(--l-warn) 38%,transparent)}
+.dn-dock-head {display:flex;align-items:center;gap:12px}
+.dn-dock-head>i {flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--l-warn-tint);color:var(--l-warn);font-style:normal}
+.dn-dock-head svg {width:18px;height:18px}
+.dn-dock-head>div {flex:1;min-width:0}
+.dn-dock-head strong {display:block;font-weight:600;font-size:15px;line-height:22px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:min(28vh,220px);overflow:auto;scrollbar-width:thin}
+.dh .dn-dock-head small {display:block;color:var(--l-muted);font-size:13px;line-height:19px}
+.dh .dn-dock pre {max-height:min(26vh,190px);overflow:auto;padding:8px 12px;border-radius:12px;background:var(--l-tint);color:var(--l-text);font:12.5px/20px var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
+.dn-dock-acts {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.dn-dock-acts .l-button {max-width:100%;white-space:normal;height:auto;min-height:36px;padding-block:6px}
+.dh .dn-dock-acts input {flex:1 1 220px;height:36px;padding:0 12px;border:1px solid var(--l-line);border-radius:11px;background:var(--l-surface);color:var(--l-text);font:14px var(--l-font)}
+.dh .dn-dock-acts input:focus-visible {outline:2px solid var(--l-on-tint);outline-offset:1px}
+.dh .dh-options {display:grid;gap:2px;max-height:min(34vh,280px);overflow:auto;scrollbar-width:thin}
+.dh .dh-options button {display:flex;justify-content:flex-start;gap:12px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;color:var(--l-text);font:600 14px/20px var(--l-font);text-align:start;white-space:normal}
+.dh .dh-options button:hover:not(:disabled) {background:var(--l-tint);color:var(--l-text)}
+.dh .dh-options button>span {flex:1;min-width:0;overflow-wrap:anywhere}
+.dh .dh-options small {display:block;color:var(--l-muted);font-size:13px;font-weight:400}
+.dh .dh-options kbd {flex:none;min-width:24px;border-radius:8px;background:var(--l-raised);color:var(--l-muted);font:600 12px/22px var(--l-font);text-align:center}
+.dh .dh-options svg {width:15px;height:15px;flex:none;color:var(--l-faint);transition:transform .24s var(--l-spring)}
+.dh .dh-options button:hover svg {transform:translateX(3px)}
+.dh .dn-next {grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 12px 12px 18px}
+.dh .dn-next>p {padding-top:5px;color:var(--l-muted);line-height:21px;text-wrap:pretty}
+.dn-next>p:not(:has(~strong)) {color:var(--l-text);font-weight:600}
+.dn-next>.l-button {width:32px;height:32px}
+.dn-next>strong {grid-column:1;align-self:center;font-size:15px;font-weight:600;line-height:22px}
+.dn-next>.dn-dock-acts {grid-column:1/-1}
+
+/* ── Several sessions at once: everything a size smaller ── */
+.dh .dh-grid.many .dh-chat {padding:14px 14px 32px}
+.dh .dh-grid.many .dh-flow {gap:26px}
+.dh .dh-grid.many .dh-msg, .dh .dh-grid.many .dn-say {font-size:14px;line-height:22px}
+.dh .dh-grid.many .dh-empty strong {font-size:18px;line-height:25px}
+.dh .dh-grid.many .dn-dock {margin:0 9px 8px;padding:10px;border-radius:16px;gap:8px}
+.dh .dh-grid.many .dn-dock-head>i {display:none}
+.dh .dh-grid.many .dn-dock pre {max-height:64px}
+.dh .dh-grid.many .dh-options {max-height:148px}
+.dh .dh-grid.many .dn-pin {margin-inline:18px}
+@container (max-width:560px) {
+  .dh .dh-grid.one .dh-chat {padding:16px 12px 32px}
+  .dh .dh-grid.one :is(.dn-dock,.dh-composer,.dh-route) {width:calc(100% - 20px)}
+  .dh .dh-grid.one .dn-pin {width:calc(100% - 48px)}
+}

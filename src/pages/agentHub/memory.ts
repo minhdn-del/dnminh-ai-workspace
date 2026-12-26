@@ -1,5 +1,5 @@
 import {progressOf,startProgress,type Snapshot} from './activity';
-import type {Line} from './workspace';
+import {nextOf,type Line} from './workspace';
 
 // Conversations as they were shown, with what the AI did in each turn, kept on this computer
 // so they are still there after the app restarts. The CLI keeps its own record for the AI;
@@ -19,15 +19,18 @@ export function pack(id:string,log:Line[]):Kept{
     if(feed?.rows.length)turns.push([index,slim(feed)]);
   });
   return {id,at:Date.now(),turns:turns.slice(-TURNS),
-    log:log.map(({type,text,detail,turn})=>({type,text:text.slice(0,TEXT),...(detail?{detail:detail.slice(0,TEXT)}:{}),...(turn?{turn}:{})}))};
+    log:log.map(({type,text,detail,turn,next})=>({type,text:text.slice(0,TEXT),...(detail?{detail:detail.slice(0,TEXT)}:{}),...(turn?{turn}:{}),...(next?{next}:{})}))};
 }
 /** The saved conversation as rows the chat can show. Anything that is not a row is left out. */
 export function unpack(saved:unknown):Line[]{
   const record=saved as Partial<Kept>|undefined;
   if(!record||!Array.isArray(record.log))return [];
   const kinds=['you','reply','error','note'];
-  const log:(Line|undefined)[]=record.log.map(row=>row&&kinds.includes(row.type)&&typeof row.text==='string'
-    ?{type:row.type,text:row.text,...(typeof row.detail==='string'?{detail:row.detail}:{}),...(typeof row.turn==='string'?{turn:row.turn}:{})}:undefined);
+  const log:(Line|undefined)[]=record.log.map(row=>{
+    if(!row||!kinds.includes(row.type)||typeof row.text!=='string')return;
+    const next=nextOf(row.next);
+    return {type:row.type,text:row.text,...(typeof row.detail==='string'?{detail:row.detail}:{}),...(typeof row.turn==='string'?{turn:row.turn}:{}),...(next?{next}:{})};
+  });
   for(const turn of Array.isArray(record.turns)?record.turns:[]){
     const [index,feed]=Array.isArray(turn)?turn:[];
     const row=typeof index==='number'?log[index]:undefined;

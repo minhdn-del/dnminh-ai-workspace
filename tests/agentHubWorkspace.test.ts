@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   accessLabel, accountStatus, capAccess, contextBlock, contextKey, contextMark, fingerprint, grantOf, handoffText, leaving, low, nextReset, normalizeAccess,
-  parseDirectives, pickAccounts, pool, quotaError, resultsMessage, shortLeft, successor, signature, switchRequest, visibleText, workerBrief,
-} from '../src/pages/agentHub/workspace';
+  parseDirectives, pickAccounts, pool, quotaError, resultsMessage, shortLeft, successor, signature, switchRequest, visibleText, workerBrief, nextOf, silent} from '../src/pages/agentHub/workspace';
 import type {Identity} from '../src/pages/agentHub/hub';
 
 const account = (slot: string, used: number, more: Partial<Identity> = {}): Identity => ({
@@ -259,4 +258,16 @@ test('a hand-over carries the goal, the recent turns and the unfinished answer, 
   assert.equal(handoffText({from: 'TK1', reason: 'x', log: [], text: 'Câu hỏi mới'}), 'Câu hỏi mới');
   assert.equal(fingerprint('a'), fingerprint('a'));
   assert.notEqual(fingerprint('a'), fingerprint('b'));
+});
+
+test('an answer can end with a next step, which asks nothing more of the AI', () => {
+  const block = (value: unknown) => '```dnminh\n' + JSON.stringify(value) + '\n```';
+  const {text, directives, errors} = parseDirectives('Đã sửa xong.\n\n' + block({next: {summary: ' Đã sửa phí giao. ', ask: 'Chạy thử luôn nhé?', actions: ['Chạy thử', 'Để sau', 'Chạy thử', '', 7, 'Xem thay đổi', 'Thứ tư']}}));
+  assert.deepEqual([text, errors], ['Đã sửa xong.', []]);
+  assert.deepEqual(directives, [{kind: 'next', next: {summary: 'Đã sửa phí giao.', ask: 'Chạy thử luôn nhé?', actions: ['Chạy thử', 'Để sau', 'Xem thay đổi']}}]);
+  assert.ok(silent(directives[0]) && silent({kind: 'title', title: 'a'}) && !silent({kind: 'find', query: 'a'}));
+  // Nothing usable means no box, and never an error sent back to the AI.
+  for (const next of [null, 'x', {}, {actions: ['a']}]) assert.deepEqual(parseDirectives(block({next})), {text: '', directives: [], errors: []});
+  // Buttons need a question to answer.
+  assert.deepEqual(nextOf({summary: 'Xong.', actions: ['a']}), {summary: 'Xong.', actions: []});
 });

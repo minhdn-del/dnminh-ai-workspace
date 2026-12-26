@@ -25,7 +25,7 @@ pub(super) fn resources() -> (usize,Value) {
         "available":sys.available_memory(),"total":sys.total_memory()}))
 }
 
-async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+pub(super) async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let exe = ["ProgramFiles", "LOCALAPPDATA"]
         .iter()
         .filter_map(std::env::var_os)
@@ -75,11 +75,25 @@ pub(super) async fn files(req: &Value) -> Answer {
     if query.len() > 200 {
         return Ok(json!([]));
     }
-    let listed = match git(&dir, &["ls-files", "--cached", "--others", "--exclude-standard", "-z"]).await {
+    Ok(json!(ranked(&listed(&dir).await, &query, 40)))
+}
+/// Every file of the project, by its path inside the folder.
+async fn listed(dir: &Path) -> Vec<String> {
+    match git(dir, &["ls-files", "--cached", "--others", "--exclude-standard", "-z"]).await {
         Ok(raw) => raw.split('\0').filter(|p| !p.is_empty() && !p.contains('\u{fffd}')).take(200_000).map(str::to_owned).collect(),
-        Err(_) => tokio::task::spawn_blocking(move || walk(&dir)).await.unwrap_or_default(),
-    };
-    Ok(json!(ranked(&listed, &query, 40)))
+        Err(_) => {
+            let dir = dir.to_path_buf();
+            tokio::task::spawn_blocking(move || walk(&dir)).await.unwrap_or_default()
+        }
+    }
+}
+/// The project file whose path ends with `end`, in lower case. The shortest one when several do.
+pub(super) async fn ending(dir: &Path, end: &str) -> Option<String> {
+    let inner = format!("/{end}");
+    listed(dir).await.into_iter().filter(|path| {
+        let path = path.to_lowercase();
+        path == end || path.ends_with(&inner)
+    }).min_by_key(String::len)
 }
 /// Every file under `root`, without what is never the user's own work. Bounded in depth and number.
 fn walk(root: &Path) -> Vec<String> {

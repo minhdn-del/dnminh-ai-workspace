@@ -22,7 +22,11 @@ pub(in crate::commands) async fn preview(window: &tauri::WebviewWindow, req: &Va
     if !path.is_absolute() || !scope.is_allowed(&path) ||
         !matches!(path.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase().as_str(),
             "png"|"jpg"|"jpeg"|"webp"|"gif") { return Err(denied.into()); }
-    let meta = tokio::fs::symlink_metadata(&path).await.map_err(|_| denied)?;
+    picture(&path, denied).await
+}
+/// A picture file as something the window can show. What it is comes from its bytes, never its name.
+pub(super) async fn picture(path: &Path, denied: &str) -> Answer {
+    let meta = tokio::fs::symlink_metadata(path).await.map_err(|_| denied)?;
     if !meta.is_file() || meta.len() > MAX_IMAGE as u64 { return Err(denied.into()); }
     let mut bytes = Vec::new();
     use tokio::io::AsyncReadExt;

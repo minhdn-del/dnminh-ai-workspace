@@ -144,10 +144,10 @@ export function changed(detail:string|undefined){
   return {added,removed};
 }
 
-// Whether a turn shows everything the AI did or only a summary line. One choice for every session.
+// Whether every step is written out, or each stretch of work is one line that opens. One choice for every session.
 const VIEW='dnminh.agentHub.steps.v1';
 type StepsView='full'|'brief';
-let view:StepsView=(()=>{try{return localStorage.getItem(VIEW)==='brief'?'brief':'full'}catch{return 'full'}})();
+let view:StepsView=(()=>{try{return localStorage.getItem(VIEW)==='full'?'full':'brief'}catch{return 'brief'}})();
 const watchers=new Set<()=>void>();
 export const stepsView=()=>view;
 export function watchStepsView(notify:()=>void){

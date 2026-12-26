@@ -67,7 +67,23 @@
   if (startPage) localStorage.setItem('agtools.active_page', startPage);
 
   const repo = (root) => ({ group: root, name: root.split('/').pop(), branch: 'main', head: '0123456789abcdef', dirty: false, root, connections: null });
-  const agentHub = (req) => {
+  const finished = 'Phí giao nay tính theo từng quận, và đơn từ 500.000 đ được miễn phí.\n\n### Đã đổi gì\n\n- `src/phi-giao.ts:4` có thêm mức miễn phí.\n- `src/trang/dat-hoa.tsx` hiện phí ngay khi khách chọn quận.\n\n| Quận | Trước | Nay |\n| --- | --- | --- |\n| Quận 1 | 30.000 đ | 20.000 đ |\n| Thủ Đức | 30.000 đ | 35.000 đ |\n\n```ts\nif (tong >= 500_000) return 0;\nreturn khuVuc(quan).phi;\n```\n\n'
+    + '```dnminh\n' + JSON.stringify({ next: { summary: 'Phí giao đã tính theo quận và chạy thử đạt. Chưa có gì được đưa lên trang thật.', ask: 'Bạn muốn làm gì tiếp?', actions: ['Xem thử trên máy', 'Đưa lên trang thật'] } }) + '\n```';
+  /** A turn in the middle of its work: what it said, what it did, its checklist, and a command waiting for the person. */
+  const running = (channel) => {
+    let index = 0;
+    const tell = (message) => callbacks.get(channel.id)?.({ index: index++, message });
+    const did = (item, kind, text, detail = '') => { tell({ type: 'activity', state: 'started', kind, text, item }); tell({ type: 'activity', state: 'ended', kind, text: '', item, detail }); };
+    tell({ type: 'commentary', text: 'Mình đọc trang đặt hoa trước để biết phí giao đang được tính ở đâu.' });
+    did('1', 'read', 'Đọc src/trang/dat-hoa.tsx', 'export function DatHoa() {}'); did('2', 'read', 'Đọc src/phi-giao.ts', 'export const PHI = 30000;');
+    tell({ type: 'plan', text: 'Kế hoạch', steps: [{ text: 'Đọc trang đặt hoa', status: 'done' }, { text: 'Tính phí giao theo quận', status: 'done' }, { text: 'Chạy thử trang đặt hoa', status: 'doing' }, { text: 'Báo lại những gì đã đổi', status: 'todo' }] });
+    tell({ type: 'commentary', text: 'Phí đang ghi cứng 30.000 đ ở `src/phi-giao.ts`. Mình đổi sang tính theo quận.' });
+    did('3', 'edit', 'Sửa src/phi-giao.ts', 'update src/phi-giao.ts\n@@ -1 +1,4 @@\n-export const PHI = 30000;\n+import { khuVuc } from "./khu-vuc";\n+export function phiGiao(quan, tong) {\n+  return khuVuc(quan).phi;\n+}');
+    tell({ type: 'commentary', text: 'Giờ mình chạy thử để chắc là phí tính đúng.' });
+    tell({ type: 'activity', state: 'started', kind: 'command', text: '$ npm test dat-hoa', item: '4', detail: 'Tại C:/code/cua-hang' });
+    tell({ type: 'approval', ticket: 'mau', text: 'npm test dat-hoa', tool: 'Bash' });
+  };
+  const agentHub = (req, events) => {
     switch (req.action) {
       case 'list': return { parallel: 3, slots: ['tk1', 'tk2', 'tk3'], codex: true, claude: true, agy: true, claudeAccounts: claudeAccounts.slice(0, 2).map((a, i) => ({ id: a.id, email: a.email, plan: a.plan_type, current: i === 0 })) };
       case 'profile': {
@@ -86,7 +102,9 @@
       case 'desktopAccounts': return { codex: null, claude: null, accounts: [] };
       case 'connections': return req.op === 'list' ? { servers: { 'tra-cuu': true, 'lich-hop': false }, plugins: [] } : [];
       case 'threads': case 'files': case 'findRepos': return [];
-      case 'run': return new Promise(() => {});
+      case 'readFile': return { path: 'C:\\code\\cua-hang\\src\\phi-giao.ts', inside: 'src/phi-giao.ts', fresh: [[1, 1], [4, 6]], added: 4, removed: 1, new: false,
+        text: "import { khuVuc } from './khu-vuc';\n\nexport function phiGiao(quan: string, tong: number) {\n  // Đơn từ 500.000 đ được miễn phí giao.\n  if (tong >= 500_000) return 0;\n  return khuVuc(quan).phi;\n}\n" };
+      case 'run': return req.text.startsWith('Xem') ? Promise.resolve({ thread: 'mau', text: finished }) : new Promise(() => running(events));
       default: return null;
     }
   };
@@ -144,7 +162,7 @@
     unregisterCallback(id) { callbacks.delete(id); },
     async invoke(command, args = {}) {
       report.calls[command] = (report.calls[command] || 0) + 1;
-      if (command === 'agent_hub') return structuredClone(await agentHub(args.req));
+      if (command === 'agent_hub') return structuredClone(await agentHub(args.req, args.events));
       if (command === 'plugin:event|listen') return next++;
       if (command in answers) return structuredClone(await answers[command](args));
       if (!command.startsWith('plugin:')) report.unknown[command] = (report.unknown[command] || 0) + 1;

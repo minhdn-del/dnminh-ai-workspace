@@ -1,6 +1,9 @@
 import {ControlRoom} from './ControlRoom';
 import {matchingSessions} from './control';
-import {TurnDigest,TurnProgress} from './TurnProgress';
+import {PinnedPlan,TurnDigest,TurnProgress} from './TurnProgress';
+import {FileHost} from './files';
+import {NextStep} from './NextStep';
+import {useChatScroll} from './useChatScroll';
 import {plain} from './chatMarkdown';
 import {Prompt} from './Prompt';
 import {commandOf,commands} from './compose';
@@ -9,6 +12,7 @@ import { Fragment, memo, useCallback, useEffect, useRef, useState, useSyncExtern
 import {
   Download, CornerUpLeft, Undo2,
   Trash2, ChevronRight, Search, Quote, BookOpen, ChevronUp,
+  ArrowDown,
   ArrowUp,
   Check,
   ChevronDown,
@@ -59,11 +63,13 @@ import {
   alternative, loadHistory, setControl, separate, inspect, resumeWhenBack, compact, newConversation,
   rewind, exportChat, savedThreads, resumeThread, type Saved,
   zoom,
+  session as sessionOf,
   type Identity,
   type Session,
 } from './hub';
 import './hub.css';
-import {Button} from '../../ui';
+import './chat.css';
+import {Button,showToast} from '../../ui';
 import {HeadingActions} from '../../components/layout/HeadingActions';
 import {accessDetail,accessLabel,shortLeft,spent} from './workspace';
 import {effectiveAccess} from './control';
@@ -407,9 +413,9 @@ function Configure({ s, a, close, older }: { s: Session; a: Identity; close: () 
         <small>{accessDetail(effectiveAccess(s.access, activeControls()))} Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.</small>
         <label>
           Các bước AI làm trong khung chat
-          <select value={view} onChange={e=>setStepsView(e.target.value==='brief'?'brief':'full')}>
+          <select value={view} onChange={e=>setStepsView(e.target.value==='full'?'full':'brief')}>
+            <option value="brief">Gọn: từng chặng một dòng, bấm để mở</option>
             <option value="full">Đầy đủ: lệnh, kết quả, thay đổi tệp, suy luận</option>
-            <option value="brief">Gọn: chỉ dòng tóm tắt, bấm để mở</option>
           </select>
         </label>
         {a.kind!=='agy'&&<div className="tm-config">
@@ -660,22 +666,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   };
   const [options, set] = useState(false),
     [relay, pass] = useState('');
-  const bottom = useRef<HTMLDivElement>(null),
-    stick = useRef(true);
-  const [away,setAway]=useState(false);
-  const follow=useCallback(()=>{
-    const el=bottom.current;
-    if(stick.current&&el&&search===null)el.scrollTop=el.scrollHeight;
-  },[search]);
+  const {box:bottom,flow,away,follow,onScroll,begin,toEnd}=useChatScroll(search!==null,!!(s.running||s.job));
   useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,s.steering,focus]);
-  // A window or pane that changes size keeps the end of the conversation in view, as a terminal does.
-  useEffect(()=>{
-    const el=bottom.current;
-    if(!el||typeof ResizeObserver==='undefined')return;
-    const watch=new ResizeObserver(follow);
-    watch.observe(el);
-    return()=>watch.disconnect();
-  },[follow]);
   const title = s.title || nameOf(a.kind);
   const real = effectiveAccess(s.access, activeControls());
   const empty = !s.log.length;
@@ -693,8 +685,19 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     }
     if(text!==undefined)patch(s.id,{draft:text});
     else if(!word&&!can&&!waiting)return;
-    stick.current=true;
+    begin();
     sendChat(s,a);
+  };
+  const last=s.log[s.log.length-1];
+  const next=idle&&!s.ticket&&last?.type==='reply'?last.next:undefined;
+  const settle=(value:typeof next)=>patch(s.id,{log:s.log.map(row=>row===last?{...row,next:value}:row)},true);
+  const hideNext=()=>{
+    settle(undefined);
+    showToast({message:'Đã ẩn. Bạn vẫn nhắn tiếp như thường.',action:{label:'Hoàn tác',onAction:()=>{
+      // Only while that answer is still the last word: the box belongs to it.
+      const now=sessionOf(s.id),at=now?.log[now.log.length-1];
+      if(now&&at?.type==='reply'&&at.text===last?.text)patch(s.id,{log:[...now.log.slice(0,-1),{...at,next}]},true);
+    }}});
   };
   return (
     <article className={'dh-pane ' + (s.ticket ? 'ask' : s.running ? 'busy' : '')} data-lead={!!s.lead}
@@ -770,12 +773,9 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       <div
         className="dh-chat"
         ref={bottom}
-        onScroll={(e) => {
-          const t = e.currentTarget;
-          stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 48;
-          setAway(!stick.current);
-        }}
+        onScroll={onScroll}
       >
+        <FileHost folder={s.folder}><div className="dh-flow" ref={flow}>
         {empty && !s.job && (
           <div className="dh-empty">
             <Face mood={mood(s)}/>
@@ -814,7 +814,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         )}
         {s.log.map((row, i) => (
           <Fragment key={i}>
-          <div data-match={i===hit} className={'dh-msg ' + row.type}>
+          <div data-match={i===hit} className={'dh-msg ' + row.type} data-answer={row===last&&row.type==='reply'?'':undefined}>
             {s.lastFiles?.prompt===row&&<AttachmentTray media={s.lastFiles.media} read={previewImage}/>}
             {row.type === 'reply' ? <Message text={row.text}/> : <div>{row.text}</div>}
             {row.detail && <details className="tm-prompt"><summary>{row.type==='you'?'Xem nội dung đã gửi':row.type==='note'?'Xem nội dung Workspace gửi cho AI':'Xem lệnh AI gửi Workspace'}</summary>{row.detail}</details>}
@@ -852,17 +852,18 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
               </div>
             )}
           </div>
-          {(row.type==='you'||row.type==='note')&&<TurnProgress prompt={row} follow={follow}/>}
+          {(row.type==='you'||row.type==='note')&&<TurnProgress prompt={row} follow={follow} pinned/>}
           </Fragment>
         ))}
         {s.job && <TeamStatus s={s}/>}
-        {s.output && <div className="dh-msg reply"><Message text={s.output} follow={follow}/></div>}
+        {s.output && <div className="dh-msg reply" data-answer=""><Message text={s.output} follow={follow}/></div>}
         {s.steering?.map((text,i)=><div key={'steer'+i} className="dh-msg you tm-steering" title="AI nhận tin này ở bước kế tiếp của lượt đang chạy">
           <div>{text}</div><small>Đang đưa vào lượt đang chạy…</small></div>)}
+        </div></FileHost>
       </div>
-      {away&&search===null&&<button type="button" className="dn-jump" onClick={()=>{
-        stick.current=true;setAway(false);follow();
-      }}><ChevronDown/>Về mới nhất</button>}
+      <div className="dn-jump" data-shown={away&&search===null}>
+        <button type="button" tabIndex={away&&search===null?0:-1} title="Xuống cuối" aria-label="Xuống cuối" onClick={toEnd}><ArrowDown/></button>
+      </div>
       {suggestion&&<button className="tm-low" onClick={()=>alternative(s,suggestion)} title="Mở ngay một phiên riêng trên tài khoản này">
         {spent(a)?'Đã hết hạn mức':'Sắp hết hạn mức 5 giờ'} · {s.autoSwitch?'Sẽ tự chuyển sang':'Mở phiên riêng trên'} {labelOf(keyOf(suggestion))} còn {shortLeft(suggestion)??remaining(suggestion)}%{s.autoSwitch?' khi cần':''} <ChevronRight/>
       </button>}
@@ -876,7 +877,9 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {(s.dispatchError||s.distribution)&&<div className="dh-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
+      {(s.running||s.job)&&<PinnedPlan log={s.log} waiting={!!s.ticket} small={multiple&&!focus}/>}
       {s.ticket && <Approval key={s.ticket} s={s}/>}
+      {next&&<NextStep next={next} hide={hideNext} send={text=>{begin();void run(s.id,{text})}}/>}
       {!a.pending && !available(a) ? (
         <button className="outlined dh-sign" onClick={onAccounts}>
           Kiểm tra tài khoản

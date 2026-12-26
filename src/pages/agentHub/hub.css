@@ -47,14 +47,14 @@
 .dh-account {
   justify-content: space-between;
 }
-.dh button,
+.dh button:where(:not(.l-button)),
 .dh input,
 .dh select,
 .dh textarea {
   color: inherit;
   font: inherit;
 }
-.dh button {
+.dh button:where(:not(.l-button)) {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -84,7 +84,7 @@
   background: var(--bg-card);
   border-color: var(--border);
 }
-.dh button:hover:not(:disabled) {
+.dh button:where(:not(.l-button)):hover:not(:disabled) {
   background: var(--dh-tint);
   color: var(--primary);
 }
@@ -195,74 +195,9 @@
   width: 14px !important;
   height: 14px !important;
 }
-.dh-chat {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
-  padding: 15px 18px;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-}
-.dh-empty {
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  text-align: center;
-  justify-content: center;
-  flex: 1;
-  padding: 7px;
-  color: var(--text-secondary);
-}
-.dh-empty strong {
-  font-size: 16px;
-  letter-spacing: -0.25px;
-  color: var(--text-primary);
-  font-weight: 600;
-}
-.dh-empty > svg {
-  opacity: 0.7;
-}
-.dh-ideas {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
 .dh-ideas button {
   font-size: 12px;
   background: var(--bg-primary);
-}
-.dh-msg,.dh-dialog pre,.dh-approval pre{
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.62;
-}
-.dh-msg {
-  width: 100%;
-  max-width: 820px;
-  align-self: center;
-  font-size: 14px;
-}
-.dh-msg.you {
-  width: fit-content;
-  align-self: flex-end;
-  max-width: 92%;
-  background: var(--dh-tint);
-  padding: 9px 14px;
-  border-radius: 13px 13px 3px 13px;
-}
-.dh-msg.error {
-  color: var(--danger, var(--text-caution));
-  font-size: 13px;
-}
-.dh-msg button {
-  color: var(--text-secondary);
-  padding: 5px;
 }
 .dh-composer {
   background: var(--bg-primary);
@@ -409,24 +344,20 @@
   grid-template-columns: 1.5fr 1fr;
   gap: 12px;
 }
-.dh-dialog pre,
-.dh-approval pre {
+.dh-dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-height: 126px;
   overflow: auto;
   font:
     12px/1.55 Consolas,
     monospace;
 }
-.dh-note,
-.dh-approval {
+.dh-note {
   border-radius: 9px;
   padding: 9px;
   background: var(--dh-tint);
   font-size: 12px;
-}
-.dh-approval {
-  margin: 10px;
-  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
 }
 .dh-spin {
   animation: dh-spin 1s linear infinite;
@@ -466,8 +397,8 @@
   font:14px/1.5 var(--font-sans),sans-serif;
 }
 .dh ::selection {background:var(--primary-light)}
-.dh button {border-radius:8px}
-.dh button:hover:not(:disabled) {background:var(--bg-tertiary);color:var(--ws-text)}
+.dh button:where(:not(.l-button)) {border-radius:8px}
+.dh button:where(:not(.l-button)):hover:not(:disabled) {background:var(--bg-tertiary);color:var(--ws-text)}
 .dh button.primary {background:var(--ws-accent);color:var(--ws-accent-ink);font-weight:600}
 .dh button.primary:hover:not(:disabled) {background:var(--ws-accent-strong);color:var(--ws-accent-ink)}
 .dh .outlined {background:var(--ws-surface);border-color:var(--ws-line-strong)}
@@ -528,36 +459,6 @@
 .dh .dh-grid.many .dh-actions .dh-export span {display:none}
 .dh .dh-grid.one .dh-pane[data-lead=true] .dh-head {background:linear-gradient(96deg,var(--primary-light),transparent 55%)}
 
-/* ── The conversation ── */
-.dh .dh-chat {gap:16px;padding:16px;background:transparent;scrollbar-color:var(--border) transparent}
-.dh .dh-grid.one .dh-chat {padding-inline:max(20px,calc((100% - 820px) / 2));padding-block:26px 22px;gap:20px}
-.dh .dh-msg {max-width:820px;font-size:14px;line-height:1.65;min-width:0}
-.dh .dh-grid.one .dh-msg {font-size:15px;line-height:1.7}
-.dh .dh-msg.you {max-width:min(86%,700px);padding:10px 14px;border:1px solid var(--ws-line);border-radius:14px 14px 4px 14px;background:var(--ws-raised);color:var(--ws-text)}
-.dh .dh-msg.error {padding:10px 13px;border:1px solid color-mix(in srgb, var(--danger) 45%, transparent);border-radius:10px;background:var(--danger-tint);color:var(--text-negative);font-size:13.5px}
-.dh .dh-msg.note {display:flex;flex-direction:column;gap:3px;padding:7px 12px;border-left:2px solid var(--border-strong);border-radius:0 8px 8px 0;background:var(--primary-light);color:var(--text-secondary);font-size:12.5px}
-.dh .dh-msg.note>div:first-of-type::before {content:'Workspace · ';color:var(--primary);font-weight:600}
-.dh .dh-msg.reply>.tm-prompt summary {text-align:left}
-.dh .dh-msg button {color:var(--ws-text-3)}
-.dh .dh-chat .dh-msg.reply>.dh-buttons {opacity:0;margin-top:8px;gap:2px;transition:opacity .15s}
-.dh .dh-chat .dh-msg.reply:is(:hover,:focus-within,:last-of-type)>.dh-buttons {opacity:1}
-.dh .dh-chat .dh-msg.reply>.dh-buttons button {padding:5px 8px;font-weight:500}
-/* What can be done with a message the person sent: copy it, write it again, or take the conversation back to it. */
-.dh .dh-msg.you {position:relative}
-.dh .dh-chat .dh-msg.you>.dh-mine {position:absolute;right:6px;bottom:-15px;gap:1px;padding:2px;border:1px solid var(--ws-line-strong);border-radius:9px;background:var(--ws-sunken);box-shadow:0 6px 16px #0000004d;opacity:0;pointer-events:none;transition:opacity .12s}
-.dh .dh-chat .dh-msg.you:is(:hover,:focus-within)>.dh-mine {opacity:1;pointer-events:auto}
-.dh .dh-chat .dh-msg.you>.dh-mine button {width:26px;height:24px;padding:0;border-radius:6px;justify-content:center}
-.dh .dh-chat .dh-msg.you>.dh-mine button:hover {background:var(--ws-accent-soft);color:var(--ws-accent-strong)}
-.dh .dh-chat .dh-msg.you>.dh-mine svg {width:14px;height:14px}
-.dh .dh-empty {gap:14px}
-.dh .dh-empty .dh-older {gap:7px;padding:5px 10px;border-radius:8px;color:var(--ws-text-3);font-size:12.5px;font-weight:500}
-.dh .dh-empty .dh-older:hover {background:var(--ws-accent-soft);color:var(--ws-accent-strong)}
-.dh .dh-empty .dh-older svg {width:14px;height:14px}
-.dh .dh-empty strong {font-size:18px;font-weight:600;letter-spacing:-.3px}
-.dh .dh-empty .outlined {background:var(--ws-accent-soft);border-color:var(--border-strong);color:var(--ws-accent-strong)}
-.dh .dh-ideas {gap:8px}
-.dh .dh-ideas button {height:34px;padding:0 13px;border:1px solid var(--ws-line-strong);border-radius:17px;background:var(--ws-surface);color:var(--ws-text-2);font-size:12.5px;font-weight:500}
-.dh .dh-ideas button:hover:not(:disabled) {border-color:var(--ws-accent);color:var(--ws-text)}
 
 /* ── The composer, and under it the status line a CLI shows ── */
 .dh .dh-composer {margin:0 12px 6px;padding:10px 10px 8px;border:1px solid var(--ws-line-strong);border-radius:14px;background:var(--ws-raised);box-shadow:0 10px 28px #00000047;transition:border-color .15s,box-shadow .15s}
@@ -612,39 +513,13 @@
 .dh-limit progress::-webkit-progress-value {background:var(--ws-ok);border-radius:3px}
 .dh-limit.low progress::-webkit-progress-value {background:var(--ws-bad)}
 
-/* ── A request for permission, or a question, right above the composer ── */
-.dh .dh-approval {margin:0 12px 8px;padding:12px 14px;border:1px solid color-mix(in srgb, var(--warning) 45%, transparent);border-radius:12px;background:var(--warning-tint);font-size:13px}
-.dh .dh-grid.one .dh-approval {margin-inline:max(12px,calc((100% - 850px) / 2))}
-.dh .dh-approval b {display:block;margin-bottom:5px;color:var(--ws-warn);font-weight:600}
-.dh .dh-approval pre {max-height:150px;padding:8px 10px;border-radius:8px;background:var(--ws-sunken);font:12px/1.6 var(--ws-mono);color:var(--text-primary)}
-.dh .dh-approval button {margin:8px 6px 0 0;padding:6px 12px;border:1px solid var(--ws-line-strong);background:var(--ws-raised)}
-.dh .dh-approval>button:nth-of-type(2) {border-color:var(--ws-warn);background:var(--ws-warn);color:var(--on-status);font-weight:600}
-.dh .dh-approval>button:nth-of-type(2):hover:not(:disabled) {background:var(--warning-tint);color:var(--text-caution)}
-.dh .dh-question {border-color:var(--border-strong);background:var(--primary-light)}
-.dh .dh-question b {color:var(--ws-accent-strong)}
-.dh .dh-question pre {font:inherit;line-height:1.55;background:transparent;padding:0}
-.dh .dh-options {display:grid;gap:6px;margin-top:6px}
-.dh .dh-options button {display:grid;gap:2px;margin:0;justify-content:start;justify-items:start;text-align:left;border-color:var(--border-strong)}
-.dh .dh-options button:hover {background:var(--primary-light)}
-.dh .dh-options small {opacity:.72;white-space:normal}
-.dh .dh-question form {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-.dh .dh-question form button {margin:0}
-.dh .dh-question input {flex:1;min-width:150px;padding:6px 10px;border-radius:8px;border:1px solid var(--ws-line-strong);background:var(--ws-sunken);color:inherit;font:inherit}
-.dh .dh-grid.many .dh-options {max-height:132px;overflow:auto}
 
 /* ── Several panes at once: everything a size smaller ── */
 .dh .dh-grid.many .dh-head {min-height:40px;padding-block:3px}
-.dh .dh-grid.many .dh-chat {padding-block:10px;gap:10px}
-.dh .dh-grid.many .dh-chat .dh-msg {font-size:13px}
 .dh .dh-grid.many .dh-composer {margin:0 9px 5px;padding:6px 8px;box-shadow:none}
 .dh .dh-grid.many .dh-composer textarea {min-height:30px;max-height:84px;font-size:13px}
 .dh .dh-grid.many .ws-usage {margin:0 10px 5px}
-.dh .dh-grid.many .dh-approval {padding:7px 9px;margin:0 9px 6px}
-.dh .dh-grid.many .dh-approval pre {max-height:52px}
-.dh .dh-grid.many .dh-approval button {padding:4px 8px}
-.dh .dh-grid.many .dh-empty {gap:7px}
 .dh .dh-grid.many .dh-empty svg.ws-face {width:35px;height:29px}
-.dh .dh-grid.many .dh-empty strong {font-size:14px}
 .dh .dh-grid .dh-pane.ask {overflow-y:auto;scrollbar-width:thin}
 .dh .dh-grid .dh-pane.ask .dh-chat {min-height:44px}
 .dh .dh-grid .dh-pane.ask>:not(.dh-chat) {flex-shrink:0}
@@ -744,15 +619,12 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 }
 @container (max-width:560px) {
   .dh .dh-strip {border-left:0;margin-left:0;padding-left:0}
-  .dh .dh-chat {padding-inline:12px}
   .dh .ws-row {flex-wrap:wrap}
   .dh .dh-meter {width:100%}
   .dh .dh-account {flex-wrap:wrap}
   .dh-pane .dh-limit progress {display:none}
 }
 @container (max-width:390px) {
-  .dh .dh-grid.one .dh-chat {padding:12px}
-  .dh .dh-grid.one .dh-msg {font-size:14px}
   .dh .dh-tabs button {font-size:12px;padding:0 8px}
   .dh-pane .ws-usage>button {gap:6px;padding:4px}
   .dh-pane .dh-limit {gap:5px}

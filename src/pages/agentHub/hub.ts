@@ -17,7 +17,7 @@ import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
 import {groupOf,projectKey,setProjectLead,titleFrom} from './coordination';
 import {accountStatus,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
-  pickAccounts,pool,quotaError,resultsMessage,signature,successor,switchRequest,visibleText,workerBrief,
+  pickAccounts,pool,quotaError,resultsMessage,signature,silent,successor,switchRequest,visibleText,workerBrief,
   type Access,type Assignment,type Grant,type Line,type Parsed,type Report} from './workspace';
 import {activeControls,approve,approvedInputs,clean,editCard,flushed,initOps,ops,persist,projectNotes,ready,reserveTurn,signal,
   type Card,type Reminder} from './operations';
@@ -1148,10 +1148,12 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       }
       const parsed: Parsed = directs() ? parseDirectives(out.text) : {text: out.text, directives: [], errors: []};
       for (const d of parsed.directives) if (d.kind === 'title') patch(id, {title: d.title}, true);
-      const pending = parsed.errors.length > 0 || parsed.directives.some(d => d.kind !== 'title');
-      const shown = parsed.text || (pending ? '' : out.text.trim());
+      const pending = parsed.errors.length > 0 || parsed.directives.some(d => !silent(d));
+      // Only the answer that ends the turn can leave the person with something to decide.
+      const next = pending ? undefined : parsed.directives.flatMap(d => d.kind === 'next' ? [d.next] : []).pop();
+      const shown = parsed.text || (pending ? '' : next ? [next.summary, next.ask].filter(Boolean).join('\n\n') : out.text.trim());
       if (shown) {
-        say(id, [{type: 'reply', text: shown, ...(parsed.text !== out.text.trim() ? {detail: out.text} : {})}], {step: 'Đã trả lời', updated: Date.now()}, true);
+        say(id, [{type: 'reply', text: shown, ...(parsed.text !== out.text.trim() ? {detail: out.text} : {}), ...(next ? {next} : {})}], {step: 'Đã trả lời', updated: Date.now()}, true);
         final = shown;
       }
       if (!pending) { replied = true; break; }
@@ -1162,8 +1164,8 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
         replied = true; break;
       }
       if (state.stopped) break;
-      const next = await execute(id, parsed, state, opts.card);
-      anchor = next.row; message = next.message;
+      const handed = await execute(id, parsed, state, opts.card);
+      anchor = handed.row; message = handed.message;
     }
   } catch (e) {
     say(id, [{type: 'error', text: reason(e)}], {step: 'Đã dừng'}, true);

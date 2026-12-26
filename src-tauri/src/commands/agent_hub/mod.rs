@@ -29,6 +29,7 @@ mod other;
 mod projects;
 mod saved;
 mod discovery;
+mod files;
 mod connections;
 
 type Answer = Result<Value, String>;
@@ -318,6 +319,9 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "findRepos" => return discovery::find_repos(field(&req, "query")).await,
         "resources" => return Ok(projects::resources().1),
         "files" => return projects::files(&req).await,
+        "readFile" => return files::text(&req).await,
+        "readImage" => return files::image(&req).await,
+        "openEditor" => return files::edit(&req).await,
         "capacity" => return Ok(json!(projects::capacity())),
         "project" | "worktree" | "worktrees" | "selectWorktree" => return projects::inspect(&req).await,
         // Claude Code has one place to sign in: the app's own account page.

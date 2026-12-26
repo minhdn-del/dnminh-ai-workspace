@@ -1,122 +1,134 @@
-/* What the AI did in a turn, in the order it happened: what it said, what it ran,
-   what it changed, what it planned. It reads like the CLI's own transcript. */
-.dn-progress {
-  width:100%; max-width:820px; align-self:center; min-width:0;
-  color:var(--ws-text-2,var(--text-secondary)); font-size:13px; line-height:1.55;
-  --dn-mono:var(--ws-mono,'Cascadia Code',Consolas,monospace);
-}
+/* What the AI did in a turn. While it runs: each thing it said, and the work that followed.
+   Once it is done: one line that opens into the same view. */
+.dn-progress {width:100%;min-width:0;color:var(--l-muted);font-size:13.5px;line-height:21px}
 .dn-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* The line that sums the turn up. A click folds the steps away or brings them back. */
-.dh .dn-progress .dn-turn, .dn-progress .dn-turn {
-  display:inline-flex; align-items:center; gap:7px; margin-left:-7px; padding:4px 7px;
-  border:0; border-radius:7px; background:transparent; cursor:pointer;
-  color:var(--ws-text-3,var(--text-muted)); font:500 12px/1.5 inherit; font-family:inherit;
-}
-.dn-turn:hover {background:var(--bg-tertiary)}
-.dn-turn svg {width:14px;height:14px;flex:none}
-.dn-turn strong {font-weight:600;color:var(--ws-text-2,var(--text-secondary))}
-.dn-progress[data-state=active] .dn-turn strong, .dn-progress[data-state=active] .dn-turn>svg:first-child {color:var(--ws-accent,var(--primary))}
-.dn-progress[data-state=finished] .dn-turn>svg:first-child {color:var(--ws-ok,var(--text-positive))}
-.dn-progress[data-state=stopped] .dn-turn>svg:first-child {color:var(--ws-bad,var(--text-negative))}
-.dn-progress[data-state=paused] .dn-turn>svg:first-child {color:var(--ws-warn,var(--text-caution))}
-.dn-turn .dn-duration, .dn-turn .dn-count {font-variant-numeric:tabular-nums}
-.dn-turn .dn-duration::before, .dn-turn .dn-count::before, .dn-turn .dn-count+span::before {content:'·';margin-right:7px;opacity:.6}
-.dn-turn>span:last-of-type {opacity:0;transition:opacity .12s}
-.dn-turn:is(:hover,:focus-visible)>span:last-of-type, .dn-progress[data-view=brief] .dn-turn>span:last-of-type {opacity:1}
+/* The one line of the turn. */
+.dh .dn-turn {align-self:flex-start;display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;max-width:100%;min-height:32px;margin-left:-6px;padding:0 10px 0 6px;border:0;border-radius:10px;color:var(--l-muted);font:600 13px/20px var(--l-font)}
+.dh .dn-turn:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+.dn-turn>svg {width:15px;height:15px;flex:none}
+.dn-turn>svg:last-child, .dn-sum>svg:last-child {width:14px;height:14px;color:var(--l-faint);transition:transform .24s var(--l-spring)}
+.dn-turn[aria-expanded=true]>svg:last-child, .dn-sum[aria-expanded=true]>svg:last-child {transform:rotate(90deg)}
+.dn-duration {font-weight:400;font-variant-numeric:tabular-nums}
+.dn-progress[data-state=stopped] .dn-turn>svg:first-child {color:var(--l-danger)}
+.dn-progress[data-state=paused] .dn-turn>svg:first-child {color:var(--l-warn)}
+.dn-icons {display:flex}
+.dn-icons i {display:grid;place-items:center;width:22px;height:22px;margin-left:-7px;border-radius:11px;background:var(--l-solid);box-shadow:inset 0 0 0 11px var(--l-raised),0 0 0 2px var(--l-solid);color:var(--l-muted);transition:transform .3s var(--l-spring)}
+.dn-icons i:first-child {margin-left:0}
+.dn-icons svg {position:relative;width:12px;height:12px}
+.dn-turn:hover .dn-icons i:nth-child(2) {transform:translateX(2px)}
+.dn-turn:hover .dn-icons i:nth-child(3) {transform:translateX(4px)}
+.dn-turn:hover .dn-icons i:nth-child(4) {transform:translateX(6px)}
 
-.dn-progress ol {list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
-.dn-progress ol>li {display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:10px;align-items:start;padding:3px 0;min-width:0}
-.dn-mark {display:grid;place-items:center;width:20px;height:21px;color:var(--ws-text-3,var(--text-muted));font-style:normal}
-.dn-mark svg {width:14px;height:14px}
-.dn-who {display:inline-block;margin-right:7px;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft,var(--primary-light));color:var(--ws-accent-strong,var(--primary));font:600 12px/18px var(--font-sans);vertical-align:1px;font-variant-numeric:tabular-nums}
-.dn-progress em {font-style:normal;font-weight:600;color:var(--ws-bad,var(--text-negative))}
+.dn-progress ol {list-style:none;margin:0;padding:0}
+.dn-stages {display:grid;gap:14px;padding:8px 0 4px}
+.dn-stages>li {min-width:0;animation:dn-in .36s var(--l-out) backwards}
+@keyframes dn-in {from {opacity:0;transform:translateY(6px)}}
 
 /* What the AI said on the way. It is its own words, so it reads as a message. */
-.dn-progress li[data-kind=note] .dn-mark {color:var(--ws-accent,var(--primary))}
-.dn-progress li[data-kind=note] .dn-mark svg {width:9px;height:9px}
-.dn-say {min-width:0;color:var(--ws-text,var(--text-primary));font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.dn-stages>li[data-kind=note]+li[data-kind=work] {margin-top:-8px}
+.dn-say {min-width:0;color:var(--l-text);font-size:15px;line-height:25px;overflow-wrap:anywhere}
+.dh .dn-stages>li[data-kind=note]>.dn-mark {display:none}
 .dn-say>p {margin:0}
+.dn-who {display:inline-block;margin-right:7px;padding:0 7px;border-radius:7px;background:var(--l-tint);color:var(--l-on-tint);font:600 12px/20px var(--l-font);font-variant-numeric:tabular-nums}
+.dn-progress em {font-style:normal;font-weight:600;color:var(--l-danger)}
 
-/* Its reasoning: there to read, out of the way until asked for. */
-.dn-thought {min-width:0}
-.dh .dn-thought>button, .dn-thought>button {display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;color:var(--ws-text-3,var(--text-muted));font:italic 500 12.5px/21px inherit;font-family:inherit}
-.dn-thought>button:hover {color:var(--ws-text-2,var(--text-secondary));background:none}
-.dn-thought>button svg {width:13px;height:13px}
-.dn-thought .dn-clip {margin-top:2px;color:var(--ws-text-3,var(--text-muted));font-size:13px;font-style:italic;line-height:1.6;overflow-wrap:anywhere}
-.dn-thought[data-open=false] .dn-clip {max-height:3.2em;overflow:hidden;mask-image:linear-gradient(#000 45%,transparent)}
-.dn-thought .dn-clip * {color:inherit!important;font-size:inherit!important}
+/* The work that followed: a line while it is folded. */
+.dh .dn-sum {display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;max-width:100%;min-height:30px;margin-left:-6px;padding:4px 8px 4px 6px;border:0;border-radius:10px;color:var(--l-muted);font:400 13.5px/20px var(--l-font);text-align:start;white-space:normal}
+.dh .dn-sum:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+.dn-sum>svg:first-child {width:15px;height:15px;flex:none;color:var(--l-faint)}
+.dn-sum>svg:last-child {flex:none}
 
-/* The plan, as the checklist the CLI keeps. */
-.dn-plan {min-width:0;padding:9px 12px 10px;border:1px solid var(--ws-line,var(--border));border-radius:10px;background:var(--ws-surface,var(--bg-secondary))}
-.dn-progress li[data-kind=plan] .dn-mark {color:var(--ws-info,var(--primary));margin-top:9px}
-.dn-plan>strong {color:var(--ws-text,var(--text-primary));font-weight:600}
-.dn-plan>small {margin-left:8px;color:var(--ws-text-3,var(--text-muted));font-size:12px;font-variant-numeric:tabular-nums}
-.dn-plan ul {list-style:none;margin:7px 0 0;padding:0;display:grid;gap:5px}
-.dn-plan li {display:flex;align-items:flex-start;gap:8px;color:var(--ws-text-2,var(--text-secondary))}
-.dn-plan li svg {width:15px;height:15px;flex:none;margin-top:2.5px;color:var(--ws-text-3,var(--text-muted))}
-.dn-plan li[data-status=done] {color:var(--ws-text-3,var(--text-muted))}
-.dn-plan li[data-status=done] svg {color:var(--ws-ok,var(--text-positive))}
-.dn-plan li[data-status=done] span {text-decoration:line-through;text-decoration-color:var(--text-muted)}
-.dn-plan li[data-status=doing] {color:var(--ws-text,var(--text-primary));font-weight:550}
-.dn-plan li[data-status=doing] svg {color:var(--ws-accent,var(--primary))}
+/* The steps on one thread: the icon of each hangs from the line that joins them. */
+.dn-steps {display:grid;padding-top:4px!important}
+.dn-steps>li, .dn-stages>li:not([data-kind=work],[data-kind=note]), .dn-digest ol>li {position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:12px;align-items:start}
+.dn-steps>li {padding-bottom:12px;animation:dn-in .3s var(--l-out) backwards}
+.dn-steps>li:last-child {padding-bottom:4px}
+.dn-steps>li:not(:last-child)::before {content:'';position:absolute;left:10px;top:24px;bottom:2px;width:2px;border-radius:1px;background:var(--l-line)}
+.dn-steps>li:nth-last-child(2):has(+li[data-running])::before {background:linear-gradient(#7a4df0,#d65cc6,#ff8a70)}
+.dn-mark {display:grid;place-items:center;width:22px;height:22px;border-radius:11px;background:var(--l-raised);color:var(--l-text);font-style:normal}
+.dn-mark svg {width:13px;height:13px}
+.dn-spinner {width:16px;height:16px;border-radius:8px;background:conic-gradient(transparent 12%,#7a4df0,#d65cc6,#ff8a70);mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));animation:dh-spin .8s linear infinite}
+.dn-progress li[data-running] .dn-mark {background:none}
+.dn-progress li[data-running] .dn-head {color:var(--l-text);font-weight:600}
+.dn-progress li[data-kind=error] .dn-mark {background:var(--l-danger-tint);color:var(--l-danger)}
+.dn-progress li[data-kind=waiting] .dn-mark {background:var(--l-warn-tint);color:var(--l-warn)}
 
 /* One thing the AI ran, read or changed, with what came back. */
-.dn-tool {min-width:0}
-.dn-head {display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;min-height:21px}
-.dn-title {color:var(--ws-text,var(--text-primary));overflow-wrap:anywhere}
-.dn-cmd {color:var(--ws-text,var(--text-primary));font:12.5px/1.6 var(--dn-mono);overflow-wrap:anywhere}
-.dn-head small {color:var(--ws-text-3,var(--text-muted));font-size:12px;font-variant-numeric:tabular-nums}
-.dn-stat {font:600 12px var(--font-sans);font-variant-numeric:tabular-nums}
-.dn-stat ins {color:var(--ws-ok,var(--text-positive));text-decoration:none}
-.dn-stat del {color:var(--ws-bad,var(--text-negative));text-decoration:none;margin-left:6px}
-.dh .dn-peek, .dn-peek {display:inline-flex;align-items:center;gap:2px;padding:0 4px;border:0;border-radius:5px;background:none;cursor:pointer;color:var(--ws-text-3,var(--text-muted));font:500 12px/20px inherit;font-family:inherit}
-.dn-peek svg {width:12px;height:12px}
-.dn-progress li[data-running] .dn-mark {color:var(--ws-accent,var(--primary))}
-.dn-progress li[data-kind=error] .dn-mark {color:var(--ws-bad,var(--text-negative))}
-.dn-progress li[data-kind=done][data-tool=edit] .dn-mark {color:var(--ws-ok,var(--text-positive))}
-.dn-out {margin:5px 0 3px;border:1px solid var(--ws-line,var(--border));border-radius:8px;background:var(--ws-sunken,var(--bg-secondary));overflow:hidden}
-.dn-out pre {margin:0;padding:8px 11px;max-height:440px;overflow:auto;scrollbar-width:thin;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-primary);font:12px/1.6 var(--dn-mono);tab-size:2}
-.dn-progress li[data-kind=error] .dn-out {border-color:color-mix(in srgb, var(--danger) 45%, transparent)}
-.dn-progress li[data-kind=error] .dn-out pre {color:var(--text-negative)}
-.dn-line {display:block;margin-inline:-11px;padding-inline:11px}
-.dn-line.add {color:var(--text-positive);background:var(--success-tint);box-shadow:inset 3px 0 var(--success)}
-.dn-line.remove {color:var(--text-negative);background:var(--danger-tint);box-shadow:inset 3px 0 var(--danger)}
-.dn-line.meta {color:var(--primary)}
-.dh .dn-more, .dn-more {display:block;width:100%;padding:3px 11px;border:0;border-radius:0;background:var(--bg-tertiary);cursor:pointer;text-align:left;justify-content:flex-start;color:var(--ws-text-3,var(--text-muted));font:500 12px/1.7 inherit;font-family:inherit}
-.dn-more:hover {color:var(--ws-text,var(--text-primary));background:var(--bg-tertiary)}
+.dn-tool, .dn-thought, .dn-plan, .dn-ask, .dn-remark {min-width:0;overflow-wrap:anywhere}
+.dn-head {display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;min-height:22px}
+.dn-title {overflow-wrap:anywhere}
+.dh .dn-title .dn-file {height:22px;line-height:22px;font-weight:400}
+.dn-cmd {color:var(--l-text);font:400 12.5px/20px var(--font-mono);overflow-wrap:anywhere}
+.dn-head small {color:var(--l-muted);font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}
+.dn-stat {font:600 12.5px/20px var(--l-font);font-variant-numeric:tabular-nums}
+.dn-stat ins {color:var(--text-positive);text-decoration:none}
+.dn-stat del {color:var(--l-danger);text-decoration:none;margin-left:6px}
+.dh :is(.dn-peek,.dn-thought>button) {display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 5px;border:0;border-radius:7px;color:var(--l-muted);font:400 12.5px/20px var(--l-font)}
+.dh .dn-thought>button {margin-left:-5px;font-size:13.5px}
+.dh :is(.dn-peek,.dn-thought>button):hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+:is(.dn-peek,.dn-thought>button) svg {width:13px;height:13px;color:var(--l-faint)}
+.dn-thought .dn-clip {margin-top:2px;color:var(--l-muted);font-size:13.5px;line-height:21px}
+.dh .dn-thought .dn-clip .dh-response {color:inherit;font-size:inherit}
+.dn-out {margin-top:6px;border-radius:11px;background:var(--l-raised);overflow:hidden}
+.dh .dn-out pre {margin:0;padding:8px 12px;max-height:440px;overflow:auto;border-radius:0;background:none;scrollbar-width:thin;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--l-text);font:12.5px/20px var(--font-mono);tab-size:2}
+.dn-line {display:block;margin-inline:-12px;padding-inline:12px}
+.dn-line.add {background:var(--l-code-new)}
+.dn-line.remove {background:var(--l-danger-tint)}
+.dn-line.meta {color:var(--l-muted)}
+.dh .dn-more {display:block;width:100%;min-height:30px;padding:4px 12px;border:0;border-radius:0;text-align:start;color:var(--l-muted);font:400 12.5px/20px var(--l-font)}
+.dh .dn-more:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
 
-/* A question to the user, and the remarks of the Workspace itself. */
-.dn-progress li[data-kind=waiting] .dn-mark {color:var(--ws-warn,var(--text-caution))}
-.dn-ask {min-width:0}
-.dn-ask>strong {color:var(--ws-warn,var(--text-caution));font-weight:600}
-.dn-ask pre {margin:5px 0 3px;padding:8px 11px;border:1px solid color-mix(in srgb, var(--warning) 45%, transparent);border-radius:8px;background:var(--warning-tint);color:var(--text-caution);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--dn-mono);max-height:190px;overflow:auto}
-.dn-remark {min-width:0;overflow-wrap:anywhere;color:var(--ws-text-2,var(--text-secondary))}
-.dn-progress li[data-kind=done]:not([data-tool]) .dn-mark {color:var(--ws-ok,var(--text-positive))}
+/* A plan inside the transcript, a question, and the remarks of the Workspace itself. */
+.dn-plan>strong {color:var(--l-text);font-weight:600}
+.dn-plan>small {margin-left:8px;color:var(--l-muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.dn-plan ul {list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}
+.dn-plan li {display:flex;align-items:flex-start;gap:8px}
+.dn-plan li svg {width:15px;height:15px;flex:none;margin-top:3px;color:var(--l-faint)}
+.dn-plan li[data-status=done] svg {color:var(--l-text)}
+.dn-plan li[data-status=doing] {color:var(--l-text);font-weight:600}
+.dn-ask>strong {color:var(--l-warn);font-weight:600}
+.dh .dn-ask pre {margin-top:6px;padding:8px 12px;border-radius:11px;background:var(--l-raised);color:var(--l-text);white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/20px var(--font-mono);max-height:190px;overflow:auto}
 
 /* What is going on this moment. */
-.dn-now {display:flex;align-items:center;gap:9px;margin:8px 0 0 3px;color:var(--ws-accent,var(--primary));font-size:13px}
-.dn-now svg {width:14px;height:14px}
+.dh .dn-now {display:flex;align-items:center;gap:15px;min-height:28px;margin:6px 0 0 3px;color:var(--l-text);font-weight:600}
 
-/* Folded: one line an entry. */
-.dn-progress[data-view=brief] ol {gap:0}
-.dn-progress[data-view=brief] .dn-say>p, .dn-progress[data-view=brief] .dn-remark, .dn-progress[data-view=brief] .dn-head>span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-.dn-progress[data-view=brief] .dn-head {flex-wrap:nowrap}
-.dn-progress[data-view=brief] .dn-plan {padding:0;border:0;background:none}
-.dn-progress[data-view=brief] li[data-kind=plan] .dn-mark {margin-top:0}
+/* ── The checklist of the running turn, resting on the message box ── */
+.dn-pin {position:relative;z-index:0;flex:none;margin:0 22px;border:1px solid var(--l-line);border-bottom:0;border-radius:16px 16px 0 0;background:var(--l-raised);animation:dn-rise .4s var(--l-spring) backwards}
+@keyframes dn-rise {from {opacity:0;transform:translateY(28px) scale(.98)}}
+.dh .dn-pin>button {display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:38px;padding:4px 14px;border:0;border-radius:15px 15px 0 0;color:var(--l-text);font:600 13px/20px var(--l-font);text-align:start}
+.dh .dn-pin>button:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+.dn-pin>button strong {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dh .dn-pin>button small {color:var(--l-muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dn-pin>button svg {width:14px;height:14px;flex:none;color:var(--l-faint);transition:transform .24s var(--l-spring)}
+.dn-pin>button[aria-expanded=true] svg:last-child {transform:rotate(90deg)}
+.dn-pin>button svg:first-child {width:18px;height:18px;fill:none;transform:rotate(-90deg)}
+.dn-pin circle {stroke:var(--l-track);stroke-width:2.5}
+.dn-pin circle+circle {stroke:var(--l-accent);transition:stroke-dasharray .5s var(--l-out)}
+.dn-pin ol {list-style:none;margin:0;padding:0 14px 10px;display:grid;max-height:min(34vh,260px);overflow:auto;scrollbar-width:thin}
+.dn-pin li {display:flex;align-items:flex-start;gap:10px;padding:4px 0;font-size:13.5px;line-height:20px;color:var(--l-muted);transition:color .2s}
+.dn-pin li>span {flex:1;min-width:0;overflow-wrap:anywhere}
+.dn-pin li>i {flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:2px;border-radius:8px;font-style:normal}
+.dn-pin li[data-status=done]>i {background:var(--l-accent);color:var(--l-on-accent)}
+.dn-pin li>i svg {width:11px;height:11px;stroke-width:3}
+.dn-pin li[data-status=todo]>i {box-shadow:inset 0 0 0 1.5px var(--l-faint)}
+.dn-pin li[data-status=waiting]>i {box-shadow:inset 0 0 0 4.5px var(--l-warn)}
+.dn-pin li[aria-current] {color:var(--l-text);font-weight:600}
+.dn-pin em {font-style:normal;font-size:12.5px;font-weight:600;color:var(--l-warn)}
+/* Something else sits between the list and the message box: the list stands on its own. */
+.dn-pin:not(:has(+.dh-composer)) {margin-bottom:8px;border-bottom:1px solid var(--l-line);border-radius:14px}
 
 /* ── A turn in a few lines, on the activity page ── */
-.dn-digest {margin:0;padding:10px 12px;border:1px solid var(--ws-line,var(--border));border-radius:10px;background:var(--ws-sunken,var(--bg-secondary))}
-.dn-digest-head {display:flex;align-items:center;gap:7px;margin:0;color:var(--ws-text-3,var(--text-muted));font-size:12px}
-.dn-digest-head svg {width:14px;height:14px;flex:none}
-.dn-digest-head strong {font-weight:600;color:var(--ws-text-2,var(--text-secondary))}
-.dn-digest[data-state=active] .dn-digest-head :is(strong,svg) {color:var(--ws-accent,var(--primary))}
-.dn-digest[data-state=finished] .dn-digest-head svg {color:var(--ws-ok,var(--text-positive))}
-.dn-digest[data-state=stopped] .dn-digest-head svg {color:var(--ws-bad,var(--text-negative))}
-.dn-digest[data-state=paused] .dn-digest-head svg {color:var(--ws-warn,var(--text-caution))}
-.dn-digest-head :is(.dn-duration,.dn-count)::before {content:'·';margin-right:7px;opacity:.6}
+.dn-digest {margin:0;padding:10px 14px 12px;border-radius:14px;background:var(--l-raised)}
+.dh .dn-digest-head {display:flex;align-items:center;gap:7px;margin:0;color:var(--l-muted);font-size:12.5px}
+.dn-digest-head svg {width:15px;height:15px;flex:none}
+.dn-digest-head strong {font-weight:600;color:var(--l-text)}
+.dn-digest[data-state=stopped] .dn-digest-head svg {color:var(--l-danger)}
+.dn-digest[data-state=paused] .dn-digest-head svg {color:var(--l-warn)}
 .dn-digest-head :is(.dn-duration,.dn-count) {font-variant-numeric:tabular-nums}
-.dn-digest-head time {margin-left:auto;font:12px var(--font-sans);font-variant-numeric:tabular-nums}
-.dn-digest .dn-earlier {margin:7px 0 0 30px;color:var(--ws-text-3,var(--text-muted));font-size:12px}
-.dn-digest ol {margin-top:5px}
-.dn-digest .dn-now {margin-top:6px}
+.dn-digest-head time {margin-left:auto;font-variant-numeric:tabular-nums}
+.dh .dn-earlier {margin:7px 0 0 34px;color:var(--l-muted);font-size:12.5px}
+.dn-digest ol {display:grid;gap:6px;margin-top:8px}
+.dn-digest :is(.dn-say>p,.dn-remark,.dn-head>:is(.dn-title,.dn-cmd)) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-digest .dn-say {font-size:13.5px;line-height:21px}
+.dn-digest .dn-head {flex-wrap:nowrap}

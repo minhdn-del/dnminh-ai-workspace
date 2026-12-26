@@ -1,108 +1,65 @@
-.dh-response {
-  line-height: 1.7;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  user-select: text;
-}
-.dh-response :not(pre) > code {
-  font: .93em/1.5 'Cascadia Mono', Consolas, monospace;
-  color: var(--primary);
-  padding: 1px 5px 2px;
-  border-radius: 4px;
-  background: var(--bg-card);
-}
-.dh-response strong { color: var(--text-primary); font-weight: 600 }
-.dh .dh-snippet {
-  font: 13.5px/1.65 'Cascadia Mono', Consolas, monospace;
-  white-space: normal;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  margin: 12px 0;
-  overflow: hidden;
-  background: var(--bg-secondary);
-}
-.dh-snippet header {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  font: 500 12px/1.5 var(--font-sans);
-}
-.dh .dh-snippet header button { color: var(--text-secondary); font: inherit; padding: 5px 7px }
-.dh .dh-snippet header button:first-child { margin-right: auto; color: var(--text-primary) }
-.dh-snippet header button:first-child span { overflow: hidden; text-overflow: ellipsis }
-.dh .dh-snippet button:first-child svg:first-child { color: var(--primary); width: 17px }
-.dh .dh-snippet button[aria-expanded=false] svg:last-child { transform: rotate(-90deg) }
-.dh .dh-snippet button[aria-pressed=true] { background: var(--bg-card); color: var(--primary) }
-.dh .dh-snippet header svg { width: 14px; height: 14px }
-.dh .dh-response .dh-snippet pre {
-  tab-size: 2;
-  overflow: auto;
-  max-height: min(48vh, 530px);
-  margin: 0;
-  border-radius: 0;
-  padding: 11px 0;
-  white-space: pre;
-  color: var(--text-primary);
-  background: transparent;
-  font: inherit;
-  scrollbar-width: thin;
-  overscroll-behavior-inline: contain;
-}
-.dh .dh-response .dh-snippet pre:focus-visible { outline: 2px solid var(--border-strong); outline-offset: -2px }
-.dh .dh-response .dh-snippet pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere }
-.dh-snippet pre code { display: block; font: inherit; width: max-content; min-width: 100%; padding-inline: 14px }
-.dh-snippet pre code:has(.dh-code-row) { padding-inline: 0 }
-.dh-snippet pre.wrap code { width: 100% }
-.dh-code-row {
-  display: grid; grid-template-columns: 48px 1fr;
-  padding-right: 16px; min-height: 1.65em;
-}
-.dh-code-row::before {
-  content: attr(data-n); color: var(--text-muted); text-align: right; margin-right: 17px;
-  user-select: none; font-variant-numeric: tabular-nums;
-}
-.dh-code-row.add { color: var(--text-positive); background: var(--success-tint); box-shadow: inset 3px 0 var(--success) }
-.dh-code-row.remove { color: var(--text-negative); background: var(--danger-tint); box-shadow: inset 3px 0 var(--danger) }
-.dh-code-row.meta { color: var(--primary); background: var(--bg-card) }
-.dh-token-keyword { color: #cc9cff }
-.dh-token-string { color: #9be7c7 }
-.dh-token-comment { color: #919db8; font-style: italic }
-.dh-token-number { color: #ffc785 }
-.dh-token-fn { color: #82c5ff }
-.dh .ws-result .dh-response { margin-block: 14px; font-size: 14px }
-.dh .dh-msg {min-width:0}
-.dh .dn-rich {white-space:normal;line-height:1.68;max-width:100%;color:var(--text-primary)}
-.dh .dn-rich :where(p,ul,ol,blockquote) {margin:.66em 0}
-.dh .dn-rich :where(h1,h2,h3,h4,h5,h6) {margin:1.15em 0 .48em;line-height:1.35;letter-spacing:-.014em;font-weight:600;color:var(--text-primary)}
-.dn-rich h1 {font-size:1.47em}
-.dn-rich h2 {font-size:1.28em}
-.dn-rich h3 {font-size:1.12em}
-.dn-rich hr {margin:1.15em 0;border:0;border-top:1px solid var(--border)}
-.dn-rich :where(ul,ol) {padding-inline-start:1.6em}
+/* What an answer looks like: a readable measure, even gaps, code and tables in quiet frames. */
+.dh-response {color:var(--l-text);overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.dh .dn-rich {white-space:normal;max-width:68ch;text-wrap:pretty}
+.dh .dn-rich>* {margin:0}
+.dh .dn-rich>*+* {margin-top:12px}
+.dh .dn-rich :is(h1,h2,h3,h4,h5,h6) {margin:24px 0 0;font:600 16px/24px var(--l-font-display);letter-spacing:normal;color:var(--l-text)}
+.dh .dn-rich h1 {font-size:19px;line-height:27px}
+.dh .dn-rich h2 {font-size:17.5px;line-height:25px}
+.dh .dn-rich>:is(h1,h2,h3,h4,h5,h6)+* {margin-top:6px}
+.dh .dn-rich>:first-child {margin-top:0}
+.dn-rich strong {font-weight:600}
+.dn-rich hr {border:0;border-top:1px solid var(--l-line)}
+.dh .dn-rich :is(ul,ol) {padding-inline-start:22px;display:grid;gap:6px}
 .dn-rich ul {list-style:disc}
 .dn-rich ol {list-style:decimal}
-.dn-rich li {padding-left:.2em;margin:.32em 0}
-.dn-rich li :where(ul,ol) {margin:.28em 0}
+.dn-rich li::marker {color:var(--l-faint);font-variant-numeric:tabular-nums}
+.dh .dn-rich li>*+*, .dh .dn-rich li>:is(ul,ol) {margin-top:6px}
+.dn-rich li>* {margin-bottom:0}
 .dn-rich li.dn-task {list-style:none}
-.dn-rich .dn-task input {margin:0 .5em 0 -1.4em;accent-color:#b69aff}
-.dn-rich blockquote {border-inline-start:3px solid var(--border);padding-inline-start:1em;color:var(--text-secondary)}
-.dn-rich a {color:var(--primary);text-decoration:underline;text-decoration-color:var(--text-muted);text-underline-offset:.18em;cursor:pointer}
-.dn-rich a:hover {color:var(--text-primary)}
-.dn-rich > :first-child,.dn-rich li>p:first-child {margin-top:0}
-.dn-rich > :last-child,.dn-rich li>p:last-child {margin-bottom:0}
-.dn-rich .dn-table {margin:.65em 0 1em;max-width:100%;display:flex;flex-direction:column;gap:5px}
-.dh .dn-rich .dn-table>button {align-self:flex-end;font-size:12px;color:var(--text-secondary);padding:4px 7px;gap:5px}
-.dh .dn-rich .dn-table>button svg {width:14px;height:14px}
-.dn-table>div {max-width:100%;overflow:auto;scrollbar-width:thin;overscroll-behavior-inline:contain}
-.dn-table>div:focus-visible {outline:1px solid var(--border-strong);outline-offset:-2px}
-.dn-table table {width:100%;border-collapse:collapse;line-height:1.52;font-size:.96em;font-variant-numeric:tabular-nums}
-.dn-table :is(td,th) {vertical-align:top;padding:10px 14px 10px 0;min-width:5.75em;border-bottom:1px solid var(--border)}
-.dn-table :is(td,th):last-child {padding-right:0}
-.dn-table th {color:var(--text-primary);font-weight:600;border-color:var(--border)}
-.dn-table tr:hover td {background:var(--bg-tertiary)}
-.dn-table :is(td,th)[style*="center"] {vertical-align:middle}
-@container (max-width:470px){.dn-table table{font-size:13px}.dn-table :is(td,th){padding:8px 10px 8px 0}}
+.dn-rich .dn-task input {margin:0 .5em 0 -1.4em;accent-color:var(--l-accent)}
+.dn-rich blockquote {padding-inline-start:16px;border-inline-start:2px solid var(--l-line);color:var(--l-muted)}
+.dh .dn-rich blockquote>*+* {margin-top:8px}
+.dn-rich a {color:inherit;text-decoration:underline;text-decoration-color:var(--l-faint);text-underline-offset:3px;cursor:pointer}
+.dn-rich a:hover {text-decoration-color:currentColor}
+.dh-response :not(pre)>code {padding:1px 6px;border-radius:6px;background:var(--l-raised);font:.88em/1.5 var(--font-mono)}
+:root[data-theme="light"] .dh-response :not(pre)>code {background:var(--l-tint)}
+.dh-response .dn-file code {padding:0;background:none;font:inherit}
+
+/* Code: its language, one button to wrap the lines, one to copy. */
+.dh .dh-snippet {border:1px solid var(--l-line);border-radius:14px;overflow:hidden;background:var(--l-surface);font:12.5px/20px var(--font-mono);white-space:normal}
+.dh-snippet header {display:flex;align-items:center;gap:2px;padding:3px 4px}
+.dh .dh-snippet header button {height:32px;gap:6px;padding:0 10px;border:0;border-radius:10px;color:var(--l-muted);font:600 12.5px/18px var(--l-font)}
+.dh .dh-snippet header button:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+.dh .dh-snippet header button:first-child {margin-right:auto;min-width:0}
+.dh .dh-snippet header button[aria-pressed=true] {background:var(--l-tint);color:var(--l-on-tint)}
+.dh-snippet header button:first-child span {overflow:hidden;text-overflow:ellipsis}
+.dh .dh-snippet header svg {width:15px;height:15px;transition:transform .2s var(--l-out)}
+.dh .dh-snippet button[aria-expanded=false] svg:last-child {transform:rotate(-90deg)}
+.dh .dh-response .dh-snippet pre {margin:0;padding:4px 0 14px;max-height:min(56vh,560px);overflow:auto;border-radius:0;background:none;color:var(--l-text);font:inherit;white-space:pre;tab-size:2;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.dh .dh-response .dh-snippet pre:focus-visible {outline:2px solid var(--l-on-tint);outline-offset:-3px}
+.dh .dh-response .dh-snippet pre.wrap {white-space:pre-wrap;overflow-wrap:anywhere}
+.dh-snippet pre code {display:block;width:max-content;min-width:100%;padding-inline:14px;font:inherit}
+.dh-snippet pre.wrap code {width:100%}
+.dh-snippet pre code:has(.dh-code-row) {padding-inline:0}
+.dh-code-row {display:block;min-height:20px;padding-inline:14px}
+.dh-code-row.add {background:var(--l-code-new)}
+.dh-code-row.remove {background:var(--l-danger-tint)}
+.dh-code-row.meta {color:var(--l-muted)}
+
+/* A table scrolls inside its own frame; the button copies it for a spreadsheet. */
+.dn-table {position:relative;max-width:100%;border:1px solid var(--l-line);border-radius:14px;overflow:hidden;background:var(--l-surface)}
+.dh .dn-table>button {position:absolute;right:4px;top:3px;z-index:1;width:34px;height:34px;padding:0;border:0;border-radius:10px;color:var(--l-muted)}
+.dh .dn-table>button:hover:not(:disabled) {background:var(--l-raised);color:var(--l-text)}
+.dn-table>button svg {width:16px;height:16px}
+.dn-table>button span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dn-table>div {overflow-x:auto;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.dn-table>div:focus-visible {outline:2px solid var(--l-on-tint);outline-offset:-3px;border-radius:14px}
+.dn-table table {width:100%;border-collapse:collapse;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+.dn-table :is(td,th) {padding:10px 14px 10px 0;min-width:5.5em;vertical-align:top}
+.dn-table :is(td,th):first-child {padding-left:16px}
+.dn-table :is(td,th):last-child {padding-right:52px}
+.dn-table th {font-size:12.5px;font-weight:600;color:var(--l-muted)}
+.dn-table tbody tr {box-shadow:inset 0 1px 0 var(--l-line);transition:background .14s}
+.dn-table tbody tr:hover {background:var(--l-raised)}
+.dh .ws-result .dh-response {margin-block:14px;font-size:14px}
