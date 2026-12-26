@@ -1,12 +1,12 @@
-import { uiLocale } from "../../utils/locale";
 import { canShowCodexProviderBalance } from "../../utils/codexDeepSeekAccess";
 import { ModelProviderUsagePanel } from "../model-provider/ModelProviderUsagePanel";
 import { presentNewApiQuota, resolveNewApiQuotaSnapshot } from "../../services/modelProviderUsageService";
 import { OpenAIOfficialUsagePanel } from './OpenAIOfficialUsagePanel';
 import { currentOpenAIUsageState, isOpenAIOfficialUsageUrl } from '../../utils/openaiOfficialUsage';
 import { currentCustomProviderUsageState } from '../../utils/codexCustomProviderUsage';
+import { ActionMenu, Button, Card, showToast } from "../../ui";
 import { ModalErrorMessage } from "../ModalErrorMessage";
-import { ArrowDownWideNarrow, ArrowDown, ArrowUp, CircleAlert, ChevronDown, Copy, Clock, Database, ExternalLink, FileCode, GripVertical, Link2, LayoutGrid, Pencil, Plus, Rows3, Trash2, X, Search, Settings, Activity, RefreshCw, RotateCw, Play } from "lucide-react";
+import { Activity, AppWindow, ArrowDown, ArrowDownWideNarrow, ArrowUp, ChartColumn, Check, CircleAlert, Clock, Copy, ExternalLink, FileCode, GripVertical, KeyRound, Link2, Pencil, Plug, Plus, RefreshCw, RotateCw, Search, Settings, Trash2, User, X, Zap } from "lucide-react";
 import { MultiSelectFilterDropdown } from "../MultiSelectFilterDropdown";
 import { SingleSelectFilterDropdown } from "../SingleSelectFilterDropdown";
 import { SingleSelectDropdown } from "../SingleSelectDropdown";
@@ -58,7 +58,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     enablingProviderId,
     error,
     filteredProviderBatchTestRecords,
-    filteredProviderIds,
     filteredProviders,
     formatDateTime,
     formatDurationMs,
@@ -66,7 +65,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     getInstanceName,
     getProviderInstanceId,
     getSelectedProviderApiKey,
-    handleBatchDeleteProviders,
     handleDeleteBatchTestResults,
     handleDeleteProvider,
     handleEnableProvider,
@@ -80,10 +78,8 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     handleStartBatchProviderTest,
     instancePickerProviderId,
     isAllBatchTestProvidersSelected,
-    isAllProvidersSelected,
     isCurrentProviderActive,
     isInstanceReady,
-    isProviderCustomSortActive,
     loading,
     maskAccountText,
     maskApiKey,
@@ -101,8 +97,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     providerCustomSortDropTargetId,
     providerCustomSortProviders,
     providerDetailId,
-    providerFilterOptions,
-    providerNameFilter,
     providerOauthAccounts,
     providerOauthAvailableTags,
     providerOauthEligibleAccounts,
@@ -123,11 +117,9 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     providerReferenceMap,
     providers,
     providerSortBy,
-    providerSortDirection,
     providerUsageMap,
     relayBalanceDisabled,
     providerUsageRefreshingAll,
-    providerViewMode,
     refreshAllProviderUsage,
     refreshProviderUsage,
     requestBatchTestCancellation,
@@ -139,7 +131,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     resolveProviderWireApi,
     searchQuery,
     selectedProviderApiKeyMap,
-    selectedProviderIds,
     selectedProviderOauthAccount,
     selectFailedBatchTestResults,
     setApiKeyPickerProviderId,
@@ -152,7 +143,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     setNotice,
     setPickerSearchQuery,
     setProviderDetailId,
-    setProviderNameFilter,
     setProviderOauthFilterTypes,
     setProviderOauthPickerId,
     setProviderOauthSearchQuery,
@@ -160,8 +150,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     setProviderOauthSortBy,
     setProviderOauthSortDirection,
     setProviderOauthTagFilter,
-    setProviderSortDirection,
-    setProviderViewMode,
     setSearchQuery,
     setSelectedProviderApiKeyMap,
     setShowProviderCustomSortModal,
@@ -176,8 +164,6 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
     toggleBatchTestResultProvider,
     toggleProviderOAuthFilterTypeValue,
     toggleProviderOAuthTagFilterValue,
-    toggleProviderSelected,
-    toggleSelectAllProviders,
   } = props;
   return (
     <div className="codex-provider-manager-page">
@@ -199,173 +185,63 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         <CodexQuickConfigCard onClose={() => setShowQuickConfigModal(false)} />
       )}
 
-      <div className="toolbar">
-        <div className="toolbar-left">
-          <div className="search-box">
-            <Search className="search-icon" size={16} />
-            <input
-              type="text"
-              placeholder={t("common.search", "Tìm")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <div className="view-switcher">
-            <button
-              className={`view-btn ${providerViewMode === "compact" ? "active" : ""}`}
-              onClick={() => setProviderViewMode("compact")}
-              title={t("accounts.view.compact", "Chế độ thu gọn")}
-            >
-              <Rows3 size={16} />
-            </button>
-            <button
-              className={`view-btn ${providerViewMode === "grid" ? "active" : ""}`}
-              onClick={() => setProviderViewMode("grid")}
-              title={t("common.shared.view.grid", "Dạng thẻ")}
-            >
-              <LayoutGrid size={16} />
-            </button>
-          </div>
-          <MultiSelectFilterDropdown
-            options={providerFilterOptions}
-            selectedValues={providerNameFilter}
-            allLabel={t("common.shared.filter.all", {
-              count: providers.length,
-            })}
-            filterLabel={t("common.shared.filterLabel", "Bộ lọc")}
-            clearLabel={t("accounts.clearFilter", "Xóa bộ lọc")}
-            emptyLabel={t("common.none", "Không có")}
-            ariaLabel={t("common.shared.filterLabel", "Bộ lọc")}
-            onToggleValue={(value) =>
-              setProviderNameFilter((previous) =>
-                previous.includes(value)
-                  ? previous.filter((item) => item !== value)
-                  : [...previous, value],
-              )
-            }
-            onClear={() => setProviderNameFilter([])}
+      <p className="codex-provider-lead">{t("codex.modelProviders.lead")}</p>
+      <div className="codex-provider-bar">
+        <span className="codex-provider-find">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="text"
+            className="l-input"
+            placeholder={t("codex.modelProviders.searchSavedProviders")}
+            aria-label={t("codex.modelProviders.searchSavedProviders")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
-          <SingleSelectFilterDropdown
-            value={providerSortBy}
-            options={[
-              ...(providerSortBy === "test_result"
-                ? [{ value: "test_result", label: t("codex.modelProviders.batchTest.resultsTitle") }]
-                : []),
-              {
-                value: "name",
-                label: t("common.shared.sort.name"),
-              },
-              {
-                value: "created_at",
-                label: t("common.shared.sort.createdAt", "Thời gian tạo"),
-              },
-              {
-                value: "custom",
-                label: t("codex.modelProviders.sort.custom", "Thứ tự tùy chỉnh"),
-              },
-            ]}
-            ariaLabel={t("common.shared.sortLabel", "Sắp xếp")}
-            icon={<ArrowDownWideNarrow size={14} />}
-            onChange={handleProviderSortByChange}
-          />
-          {!isProviderCustomSortActive && providerSortBy !== "test_result" && (
-            <button
-              className="sort-direction-btn"
-              onClick={() =>
-                setProviderSortDirection((previous) =>
-                  previous === "asc" ? "desc" : "asc",
-                )
-              }
-              title={t("common.shared.sort.toggleDirection", "Đổi hướng sắp xếp")}
-            >
-              {providerSortDirection === "desc" ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
-            </button>
-          )}
-        </div>
-        <div className="toolbar-right">
-          <button
-            className="btn btn-secondary icon-only"
-            onClick={() => void refreshAllProviderUsage()}
-            disabled={
-              providerUsageRefreshingAll ||
-              providers.every((provider) => !getSelectedProviderApiKey(provider))
-            }
-            title={t("common.shared.refreshQuota", "Làm mới hạn mức")}
-          >
-            <RefreshCw
-              size={14}
-              className={providerUsageRefreshingAll ? "loading-spinner" : undefined}
-            />
-          </button>
-          <button
-            className="btn btn-primary icon-only"
-            onClick={openCreateModal}
-            title={t("codex.modelProviders.add", "Thêm nhà cung cấp")}
-          >
-            <Plus size={14} />
-          </button>
-          <button
-            className="btn btn-secondary icon-only"
-            onClick={() => setShowQuickConfigModal(true)}
-            title={t("codex.modelProviders.quickConfig.title", "Cấu hình Codex hiện tại")}
-          >
-            <Settings size={14} />
-          </button>
-          {selectedProviderIds.size > 0 && (
-            <button
-              className="btn btn-danger icon-only"
-              onClick={() => void handleBatchDeleteProviders()}
-              disabled={deletingProviders}
-              title={`${t("common.delete", "Xóa")} (${selectedProviderIds.size})`}
-            >
-              {deletingProviders ? <RefreshCw size={14} className="loading-spinner" /> : <Trash2 size={14} />}
-            </button>
-          )}
-        </div>
+        </span>
+        <span className="codex-provider-gap" />
+        <Button
+          variant="quiet"
+          onClick={() => openBatchTestModal()}
+          disabled={filteredProviders.every((provider) => !getSelectedProviderApiKey(provider))}
+          title={t("codex.modelProviders.batchTest.entryHint")}
+        >
+          <Zap size={16} aria-hidden="true" />{t("codex.modelProviders.batchTest.entry")}
+        </Button>
+        <Button
+          variant="quiet"
+          onClick={() => void refreshAllProviderUsage()}
+          disabled={providerUsageRefreshingAll || providers.every((provider) => !getSelectedProviderApiKey(provider))}
+        >
+          <RefreshCw size={16} className={providerUsageRefreshingAll ? "loading-spinner" : undefined} aria-hidden="true" />
+          {t("codex.modelProviders.refreshBalances")}
+        </Button>
+        <ActionMenu
+          label={t("codex.modelProviders.more")}
+          items={[
+            ...(["created_at", "name", "custom"] as const).map((sort) => ({
+              key: sort,
+              label: t(`codex.modelProviders.sort.${sort}`),
+              icon: providerSortBy === sort ? <Check size={16} /> : <ArrowDownWideNarrow size={16} />,
+              onSelect: () => handleProviderSortByChange(sort),
+            })),
+            {
+              key: "config",
+              label: t("codex.modelProviders.quickConfig.title"),
+              icon: <Settings size={16} />,
+              onSelect: () => setShowQuickConfigModal(true),
+              divided: true,
+            },
+          ]}
+        />
+        <Button variant="primary" onClick={openCreateModal}>
+          <Plus size={16} aria-hidden="true" />{t("codex.modelProviders.addShort")}
+        </Button>
       </div>
 
       {error && (
         <div className="add-status error">
           <CircleAlert size={16} />
           <span>{error}</span>
-        </div>
-      )}
-
-      {filteredProviderIds.length > 0 && (
-        <div className="codex-overview-selection-bar">
-          <div className="codex-overview-selection-left">
-            <label className="codex-overview-select-all">
-              <input
-                type="checkbox"
-                checked={isAllProvidersSelected}
-                onChange={() => toggleSelectAllProviders(filteredProviderIds)}
-              />
-              <span>{t("common.selectAll", "Chọn tất cả")}</span>
-            </label>
-            {selectedProviderIds.size > 0 && (
-              <span className="codex-overview-selected-count">
-                {t("codex.modelProviders.batchTest.selectedCount", {
-                  defaultValue: "Đã chọn {{count}}",
-                  count: selectedProviderIds.size,
-                })}
-              </span>
-            )}
-          </div>
-          <div className="codex-overview-selection-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => openBatchTestModal()}
-              disabled={filteredProviders.every((provider) => !getSelectedProviderApiKey(provider))}
-              title={t(
-                "codex.modelProviders.batchTest.entryHint",
-                "Kiểm tra hàng loạt năng lực chat thực của nhà cung cấp",
-              )}
-            >
-              <Activity size={14} />
-              {t("codex.modelProviders.batchTest.entry", "Kiểm tra tất cả")}
-            </button>
-          </div>
         </div>
       )}
 
@@ -388,7 +264,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
           <p>{t("common.shared.noMatch.desc", "Thử điều chỉnh tìm kiếm hoặc bộ lọc")}</p>
         </div>
       ) : (
-        <div className={`codex-provider-grid ${providerViewMode === "compact" ? "compact" : ""}`}>
+        <div className="codex-provider-grid">
           {filteredProviders.map((provider) => {
             const primaryApiKey = getSelectedProviderApiKey(provider);
             const enabling = enablingProviderId === provider.id;
@@ -404,406 +280,167 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     usageSummary.balance,
                 )
               : "-";
-            const usageRequestText =
-              usageSummary?.todayRequests != null
-                ? String(usageSummary.todayRequests)
-                : "-";
             const targetInstanceId = getProviderInstanceId(provider);
             const targetInstance = resolveInstanceById(targetInstanceId);
             const targetInstanceName = getInstanceName(targetInstance);
             const targetInstanceReady = isInstanceReady(targetInstance);
             const active = isCurrentProviderActive(provider, targetInstance);
-            const selectedApiKeyLine = primaryApiKey
-              ? resolveProviderApiKeyLabel(primaryApiKey, t("codex.addModal.token", "API Key"), "")
-              : `${t("codex.addModal.token", "API Key")}: ${t(
-                  "common.none",
-                  "Không có",
-                )}`;
-            const oauthBindingLine = `${t(
-              "codex.api.oauthBinding.label",
-              "Liên kết OAuth",
-            )}: ${
-              resolveBoundOAuthAccount(provider)?.account_name ||
-              resolveBoundOAuthAccount(provider)?.email ||
-              resolveBoundOAuthAccount(provider)?.id ||
-              t("codex.api.oauthBinding.unbound", "Chưa liên kết")
-            }`;
-            const providerLine = `${t("codex.api.provider.label", "Nhà cung cấp")}: ${
-              provider.name
-            }`;
-            const apiBaseUrlLine = `${t("codex.api.baseUrl", "Base URL")}: ${
-              provider.baseUrl
-            }`;
             const showBalance = canShowCodexProviderBalance(relayBalanceDisabled, provider.baseUrl, usageSummary?.mode);
-            const usageMode =
-              usageSummary?.mode === "new_api" ||
-              usageSummary?.mode === "sub2api" ||
-              usageSummary?.mode === "deepseek" ||
-              usageSummary?.mode === "token_plan"
-                ? usageSummary.mode
-                : provider.integrationType ?? null;
-            const deepSeekDetailValue = (key: string) => {
-              const item = usageSummary?.details?.find((detail) => detail.key === key);
-              return item ? formatUsageDetailValue(item, usageSummary?.unit) : "-";
-            };
-            const newApiQuota = presentNewApiQuota(
-              usageSummary,
-              t("codex.newApi.quota.unlimited", "Không giới hạn"),
-              t("dashboard.noData", "Không có dữ liệu"),
-            );
-            const tokenPlanResetDetail = usageSummary?.details?.find((detail) =>
-              ["intervalExpiresAt", "weeklyExpiresAt", "expiresAt"].includes(
-                detail.key,
-              ),
-            );
-            const tokenPlanResetText = tokenPlanResetDetail
-              ? formatUsageDetailValue(
-                  tokenPlanResetDetail,
-                  usageSummary?.unit,
-                )
-              : "-";
+            const balance = usageSummary?.mode === "new_api"
+              ? presentNewApiQuota(usageSummary, t("codex.newApi.quota.unlimited"), t("dashboard.noData")).text
+              : usagePrimaryText;
+            const boundAccount = resolveBoundOAuthAccount(provider);
+            const website = provider.website || provider.apiKeyUrl || provider.baseUrl;
+            const accountCount = providerReferenceMap.get(provider.id) ?? 0;
+            const about = [
+              t("codex.modelProviders.modelsCount", { count: provider.modelCatalog?.length ?? 0 }),
+              t("codex.modelProviders.apiKeysCount", { count: provider.apiKeys.length }),
+              accountCount ? t("codex.modelProviders.referencesCount", { count: accountCount }) : t("codex.modelProviders.noReferences"),
+            ].join(", ");
+            const protocol = resolveProviderWireApi(provider) === "chat_completions" ? "Chat Completions" : "Responses";
             return (
-              <div
-                className={`codex-account-card codex-provider-card ${active ? "current" : ""}`}
+              <Card
+                className="codex-provider-card"
                 key={provider.id}
+                padded
               >
-                <div className="card-top">
-                  <div className="card-select">
-                    <input
-                      type="checkbox"
-                      checked={selectedProviderIds.has(provider.id)}
-                      onChange={() => toggleProviderSelected(provider.id)}
-                    />
-                  </div>
-                  <span className="account-email" title={provider.name}>
-                    {provider.name}
+                <div className="codex-provider-card__head">
+                  <span className="l-row__leading" aria-hidden="true"><Plug size={18} /></span>
+                  <span className="codex-provider-card__name">
+                    <strong title={provider.name}>{provider.name}</strong>
+                    <small title={provider.baseUrl}>{provider.baseUrl}</small>
                   </span>
-                </div>
-                <div className="account-sub-line">
-                  {provider.apiKeys.length > 0 && primaryApiKey ? (
-                    <div className="codex-provider-inline-line codex-provider-api-key-line">
-                      <div
-                        className="codex-api-key-reveal-line codex-provider-api-key-trigger"
-                        title={selectedApiKeyLine}
-                      >
-                        <span className="codex-login-subline">
-                          {selectedApiKeyLine}
-                        </span>
-                        <button
-                          type="button"
-                          className="codex-provider-inline-icon-btn"
-                          onClick={() => {
+                    {active && <span className="account-card-current">{t("codex.modelProviders.inUse")}</span>}
+                    <ActionMenu
+                      label={t("codex.modelProviders.moreFor", { name: provider.name })}
+                      busy={deletingProviderIds.has(provider.id) || usageState?.loading}
+                      items={[
+                        {
+                          key: "usage",
+                          label: t("codex.modelProviders.usage.viewDetail"),
+                          hint: usageSummary ? balance : undefined,
+                          icon: <ChartColumn size={16} />,
+                          onSelect: () => setProviderDetailId(provider.id),
+                        },
+                        ...(showBalance ? [{
+                          key: "refresh",
+                          label: t("codex.modelProviders.refreshBalance"),
+                          icon: <RefreshCw size={16} />,
+                          onSelect: () => {
+                            if (primaryApiKey) void refreshProviderUsage(provider, primaryApiKey);
+                          },
+                          disabled: !primaryApiKey || usageState?.loading,
+                        }] : []),
+                        {
+                          key: "bind",
+                          label: t("codex.modelProviders.bindAccount"),
+                          hint: boundAccount
+                            ? boundAccount.account_name || maskAccountText(boundAccount.email) || boundAccount.id
+                            : t("codex.modelProviders.bindAccountHint"),
+                          icon: <User size={16} />,
+                          onSelect: () => {
+                            setPickerSearchQuery("");
+                            setProviderOauthPickerId(provider.id);
+                          },
+                        },
+                        ...(provider.apiKeys.length > 1 ? [{
+                          key: "key",
+                          label: t("codex.modelProviders.pickKey"),
+                          hint: primaryApiKey ? resolveProviderApiKeyLabel(primaryApiKey, t("codex.addModal.token"), "") : undefined,
+                          icon: <KeyRound size={16} />,
+                          onSelect: () => {
+                            setPickerSearchQuery("");
+                            setApiKeyPickerProviderId(provider.id);
+                          },
+                        }] : []),
+                        {
+                          key: "instance",
+                          label: t("codex.modelProviders.pickInstance"),
+                          hint: targetInstanceName,
+                          icon: <AppWindow size={16} />,
+                          onSelect: () => {
+                            setPickerSearchQuery("");
+                            setInstancePickerProviderId(provider.id);
+                          },
+                        },
+                        {
+                          key: "config",
+                          label: t("instances.form.codexQuickConfig.openConfig"),
+                          icon: <FileCode size={16} />,
+                          onSelect: () => void handleOpenInstanceConfig(targetInstanceId),
+                        },
+                        {
+                          key: "website",
+                          label: t("codex.modelProviders.website"),
+                          icon: <ExternalLink size={16} />,
+                          onSelect: () => window.open(website, "_blank", "noopener,noreferrer"),
+                          disabled: !website,
+                          divided: true,
+                        },
+                        {
+                          key: "copy-url",
+                          label: t("codex.modelProviders.copyUrl"),
+                          icon: <Copy size={16} />,
+                          onSelect: () => {
+                            void navigator.clipboard.writeText(provider.baseUrl);
+                            showToast({ message: t("common.copied") });
+                          },
+                        },
+                        {
+                          key: "copy-key",
+                          label: t("codex.modelProviders.copyKey"),
+                          icon: <Copy size={16} />,
+                          onSelect: () => {
+                            if (!primaryApiKey) return;
                             void navigator.clipboard.writeText(primaryApiKey.apiKey);
-                            setNotice({
-                              tone: "success",
-                              text: t("common.copied"),
-                            });
-                          }}
-                          title={t("common.copy", "Sao chép")}
-                        >
-                          <Copy size={12} />
-                        </button>
-                        {provider.apiKeys.length > 1 && (
-                          <button
-                            type="button"
-                            className="codex-provider-inline-dropdown-btn"
-                            onClick={() => {
-                              setPickerSearchQuery("");
-                              setApiKeyPickerProviderId(provider.id);
-                            }}
-                            title={t("codex.modelProviders.existingApiKeys", "API Key hiện có")}
-                          >
-                            <ChevronDown size={12} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <span
-                      className="codex-login-subline codex-provider-inline-text"
-                      title={selectedApiKeyLine}
-                    >
-                      {selectedApiKeyLine}
-                    </span>
-                  )}
-                </div>
-                <div className="account-sub-line codex-provider-inline-line codex-oauth-binding-line">
-                  <span
-                    className="codex-login-subline codex-provider-inline-text"
-                    title={oauthBindingLine}
-                  >
-                    {oauthBindingLine}
-                  </span>
-                  <button
-                    type="button"
-                    className="codex-provider-inline-switch codex-oauth-binding-action"
-                    onClick={() => {
-                      setPickerSearchQuery("");
-                      setProviderOauthPickerId(provider.id);
-                    }}
-                    title={t("codex.api.oauthBinding.action", "Liên kết OAuth")}
-                  >
-                    <Link2 size={11} />
-                    {resolveBoundOAuthAccount(provider)
-                      ? t("common.detail", "Chi tiết")
-                      : t("codex.api.oauthBinding.actionShort", "Liên kết")}
-                  </button>
-                </div>
-                <div className="account-sub-line codex-provider-inline-line">
-                  <span
-                    className="codex-login-subline codex-provider-inline-text"
-                    title={providerLine}
-                  >
-                    {providerLine}
-                  </span>
-                  <button
-                    type="button"
-                    className="codex-provider-inline-switch"
-                    onClick={() => setProviderDetailId(provider.id)}
-                    title={t("codex.quickSwitch.inlineAction", "Chuyển")}
-                  >
-                    {t("codex.quickSwitch.inlineAction", "Chuyển")}
-                  </button>
-                </div>
-                <div className="account-sub-line">
-                  <span className="codex-login-subline" title={apiBaseUrlLine}>
-                    {apiBaseUrlLine}
-                  </span>
-                </div>
-                {showBalance && <div className="codex-quota-section">
-                  {isOpenAIOfficialUsageUrl(provider.baseUrl) ? (
-                    <OpenAIOfficialUsagePanel provider={provider} apiKey={primaryApiKey?.apiKey ?? ""} sourceBinding={usageState?.sourceBinding} onRefresh={() => void refreshProviderUsage(provider, primaryApiKey)} summary={usageSummary} loading={usageState?.loading} error={usageState?.error} t={t} />
-                  ) : usageMode === "deepseek" ? (
-                    <div className="codex-api-key-usage-panel sub2api">
-                      <div className="codex-api-key-usage-grid">
-                        <div>
-                          <span>{t("codex.modelProviders.usage.fields.totalBalance", "Tổng số dư")}</span>
-                          <strong>{usagePrimaryText}</strong>
-                        </div>
-                        <div>
-                          <span>{t("codex.modelProviders.usage.fields.grantedBalance", "Số dư tặng")}</span>
-                          <strong>{deepSeekDetailValue("grantedBalance")}</strong>
-                        </div>
-                        <div>
-                          <span>{t("codex.modelProviders.usage.fields.toppedUpBalance", "Số dư nạp")}</span>
-                          <strong>{deepSeekDetailValue("toppedUpBalance")}</strong>
-                        </div>
-                      </div>
-                    </div>
-                  ) : usageMode === "token_plan" ? (
-                    <div className="codex-api-key-usage-panel token-plan">
-                      <div className="codex-api-key-usage-grid">
-                        <div>
-                          <span>
-                            {t(
-                              "codex.modelProviders.usage.fields.remaining",
-                              "Remaining",
-                            )}
-                          </span>
-                          <strong>{usagePrimaryText}</strong>
-                        </div>
-                        <div>
-                          <span>
-                            {t(
-                              "codex.modelProviders.usage.fields.planName",
-                              "Plan",
-                            )}
-                          </span>
-                          <strong>{usageSummary?.planName || "-"}</strong>
-                        </div>
-                        <div>
-                          <span>
-                            {t(
-                              "codex.modelProviders.usage.fields.expiresAt",
-                              "Next Reset",
-                            )}
-                          </span>
-                          <strong>{tokenPlanResetText}</strong>
-                        </div>
-                      </div>
-                    </div>
-                  ) : provider.customUsage || usageSummary?.mode === "custom" ? (
-                    <ModelProviderUsagePanel
-                      summary={usageSummary}
-                      loading={usageState?.loading}
-                      error={usageState?.error}
-                      unavailable={usageState?.unavailable}
-                      variant="card"
+                            showToast({ message: t("common.copied") });
+                          },
+                          disabled: !primaryApiKey,
+                        },
+                        {
+                          key: "delete",
+                          label: t("common.delete"),
+                          icon: <Trash2 size={16} />,
+                          onSelect: () => void handleDeleteProvider(provider),
+                          disabled: deletingProviders,
+                          danger: true,
+                          divided: true,
+                        },
+                      ]}
                     />
-                  ) : usageMode === "sub2api" ? (
-                    <div className="codex-api-key-usage-panel sub2api">
-                      <div className="codex-api-key-usage-grid">
-                        <div>
-                          <span>{t("codex.modelProviders.usage.accountBalance", "Số dư tài khoản")}</span>
-                          <strong>{usagePrimaryText}</strong>
-                        </div>
-                        <div>
-                          <span>{t("codex.modelProviders.usage.fields.todayRequests", "Yêu cầu hôm nay")}</span>
-                          <strong>{usageRequestText}</strong>
-                        </div>
-                        <div>
-                          <span>{t("codex.modelProviders.usage.fields.todayTokens", "Token hôm nay")}</span>
-                          <strong>
-                            {typeof usageSummary?.todayTotalTokens === "number"
-                              ? usageSummary.todayTotalTokens.toLocaleString("en-US")
-                              : "-"}
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
-                  ) : usageMode === "new_api" ? (
-                    <div className="codex-api-key-usage-panel">
-                      <div
-                        className="quota-item codex-api-key-quota-item new-api"
-                        title={`${t("codex.modelProviders.usage.balance", "Số dư")}: ${newApiQuota.text}`}
-                      >
-                        <div className="quota-header">
-                          <Database size={14} />
-                          <span className="quota-label">
-                            {t("codex.modelProviders.usage.balance", "Số dư")}
-                          </span>
-                          <span className="quota-pct high">
-                            {newApiQuota.text}
-                          </span>
-                        </div>
-                        {newApiQuota.percent != null && (
-                          <div className="quota-bar-track">
-                            <div className="quota-bar high" style={{ width: `${newApiQuota.percent}%` }} />
-                          </div>
-                        )}
-                        <span className="quota-reset">
-                          {newApiQuota.expiresAt != null && newApiQuota.expiresAt > 0
-                            ? `${t("codex.modelProviders.usage.fields.expiresAt", "Hết hạn")} ${new Date(newApiQuota.expiresAt * 1000).toLocaleDateString(uiLocale())}`
-                            : t("dashboard.noData", "Không có dữ liệu")}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="codex-api-key-usage-panel empty">
-                      {t("codex.modelProviders.usage.noKey", "Chưa có hạn mức để truy vấn")}
-                    </div>
-                  )}
-                </div>}
-                <div className="codex-card-bottom">
-                  <span className="card-date">
-                    {new Date(provider.updatedAt || provider.createdAt).toLocaleString(uiLocale())}
-                  </span>
-                  <button
-                    type="button"
-                    className="codex-speed-select codex-provider-instance-select codex-provider-instance-trigger"
-                    onClick={() => {
-                      setPickerSearchQuery("");
-                      setInstancePickerProviderId(provider.id);
-                    }}
-                    title={targetInstanceName}
-                  >
-                    <span>{targetInstanceName}</span>
-                    <ChevronDown size={12} />
-                  </button>
-                  <div className="card-footer">
-                    <div className="card-actions">
-                      <button
-                        type="button"
-                        className="card-action-btn"
-                        onClick={() => void handleOpenInstanceConfig(targetInstanceId)}
-                        title={`${t("instances.form.codexQuickConfig.openConfig")} · ${targetInstanceName}`}
-                        aria-label={`${t("instances.form.codexQuickConfig.openConfig")} · ${targetInstanceName}`}
-                      >
-                        <FileCode size={14} />
-                      </button>
-                      <button
-                        className="card-action-btn"
-                        onClick={() => setProviderDetailId(provider.id)}
-                        title={t("codex.modelProviders.usage.detailTitle", "Bảng dịch vụ")}
-                      >
-                        <Database size={14} />
-                      </button>
-                      {showBalance && <button
-                        className="card-action-btn"
-                        disabled={!primaryApiKey || usageState?.loading}
-                        onClick={() =>
-                          primaryApiKey &&
-                          void refreshProviderUsage(provider, primaryApiKey)
-                        }
-                        title={t("common.shared.refreshQuota", "Làm mới hạn mức")}
-                      >
-                        <RefreshCw
-                          size={14}
-                          className={usageState?.loading ? "loading-spinner" : undefined}
-                        />
-                      </button>}
-                      {!targetInstanceReady && targetInstance ? (
-                        <button type="button" className="btn btn-secondary btn-sm"
-                          disabled={openingInstanceId !== null}
-                          title={t("instances.initGuide.title")}
-                          onClick={() => void handleOpenUninitializedInstance(targetInstance)}>
-                          {openingInstanceId === targetInstance.id ? <RefreshCw size={14} className="loading-spinner" /> : <Play size={14} />}
-                          {t("common.open")}
-                        </button>
-                      ) : <button
-                        className="card-action-btn success"
-                        disabled={!primaryApiKey || enabling}
-                        title={t("codex.modelProviders.enableAndStart", "Chạy")}
-                        onClick={() =>
-                          primaryApiKey &&
-                          void handleEnableProvider(
-                            provider,
-                            primaryApiKey,
-                            targetInstanceId,
-                            targetInstanceName,
-                          )
-                        }
-                      >
-                        {enabling ? (
-                          <RefreshCw size={14} className="loading-spinner" />
-                        ) : (
-                          <Play size={14} />
-                        )}
-                      </button>}
-                      <button
-                        type="button"
-                        className="card-action-btn"
-                        disabled={!primaryApiKey}
-                        onClick={() => openBatchTestModal(provider)}
-                        title={t("codex.localAccess.testAction", "Kiểm tra")}
-                      >
-                        <Activity size={14} />
-                      </button>
-                      <button
-                        className="card-action-btn"
-                        onClick={() => openEditModal(
-                          provider, undefined, provider.apiKeys.length > 1 ? primaryApiKey?.id : undefined,
-                        )}
-                        title={t("instances.actions.edit", "Chỉnh sửa")}
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        className="card-action-btn"
-                        onClick={() => {
-                          const targetUrl = provider.website || provider.apiKeyUrl || provider.baseUrl;
-                          if (!targetUrl) return;
-                          window.open(targetUrl, "_blank", "noopener,noreferrer");
-                        }}
-                        title={t("codex.modelProviders.website", "Trang web")}
-                        disabled={!(provider.website || provider.apiKeyUrl || provider.baseUrl)}
-                      >
-                        <ExternalLink size={14} />
-                      </button>
-                      <button
-                        className="card-action-btn danger"
-                        onClick={() => void handleDeleteProvider(provider)}
-                        disabled={deletingProviders}
-                        title={t("common.delete", "Xóa")}
-                      >
-                        {deletingProviderIds.has(provider.id)
-                          ? <RefreshCw size={14} className="loading-spinner" />
-                          : <Trash2 size={14} />}
-                      </button>
-                    </div>
-                  </div>
                 </div>
-              </div>
+                <div className="codex-provider-card__body">
+                  <strong>
+                    {!showBalance
+                      ? t("codex.modelProviders.payAsYouGo")
+                      : usageSummary
+                        ? t("codex.modelProviders.balanceLeft", { value: balance })
+                        : t("codex.modelProviders.noBalance")}
+                  </strong>
+                  <span>{`${about}. ${protocol}${provider.supportsVision ? t("codex.modelProviders.seesImages") : ""}`}</span>
+                </div>
+                <div className="codex-provider-card__actions">
+                  <Button
+                    disabled={!targetInstanceReady && targetInstance ? openingInstanceId !== null : !primaryApiKey || enabling}
+                    onClick={() => {
+                      if (!targetInstanceReady && targetInstance) void handleOpenUninitializedInstance(targetInstance);
+                      else if (primaryApiKey) void handleEnableProvider(provider, primaryApiKey, targetInstanceId, targetInstanceName);
+                    }}
+                  >
+                    {(enabling || (targetInstance && openingInstanceId === targetInstance.id)) && <RefreshCw size={16} className="loading-spinner" aria-hidden="true" />}
+                    {t("codex.modelProviders.openCodex")}
+                  </Button>
+                  <Button variant="quiet" disabled={!primaryApiKey} onClick={() => openBatchTestModal(provider)}>
+                    {t("codex.modelProviders.try")}
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    onClick={() => openEditModal(provider, undefined, provider.apiKeys.length > 1 ? primaryApiKey?.id : undefined)}
+                  >
+                    {t("instances.actions.edit")}
+                  </Button>
+                </div>
+              </Card>
             );
           })}
         </div>

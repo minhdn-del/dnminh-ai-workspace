@@ -9,7 +9,7 @@ import { deferred } from '../../../tests/helpers/reactHookHarness';
 
 const source = readFileSync(new URL('./CodexModelProviderManager.tsx', import.meta.url), 'utf8');
 const sourceFile = ts.createSourceFile('manager.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const names = ['deleteProvidersAndAccounts', 'handleDeleteProvider', 'handleBatchDeleteProviders', 'handleDeleteBatchTestResults'];
+const names = ['deleteProvidersAndAccounts', 'handleDeleteProvider', 'handleDeleteBatchTestResults'];
 const handlers: string[] = [];
 function collect(node: ts.Node) {
   if (ts.isVariableDeclaration(node) && names.includes(node.name.getText(sourceFile))) {
@@ -48,7 +48,7 @@ function harness() {
     useCallback: (fn: unknown) => fn,
     accounts, providers, findCodexModelProviderAccountIds,
     providerDeletionRef: { current: false },
-    selectedProviderIds: new Set(['provider']), batchTestResultSelectedProviderIds: new Set(['provider']),
+    batchTestResultSelectedProviderIds: new Set(['provider']),
     batchTestDeleting: false, batchTestSession: { running: false },
     setDeletingProviderIds() {}, setSelectedProviderIds() {}, setBatchTestSelectedProviderIds() {},
     setBatchTestResultSelectedProviderIds() {}, setBatchTestSession() {}, setBatchTestDeleting() {},
@@ -95,13 +95,11 @@ test('providers without accounts remain deletable and cancel does not mutate any
   assert.equal(cancelled.accounts.length, 5);
 });
 
-test('both batch deletion entries cascade through the same local deletion flow', async () => {
-  for (const name of ['handleBatchDeleteProviders', 'handleDeleteBatchTestResults']) {
-    const h = harness();
-    await h.context[name]();
-    assert.deepEqual(h.calls, ['accounts:healthy,unhealthy,url-match', 'provider:provider', 'reload']);
-    assert.equal(h.prompts[0].accountCount, 3);
-  }
+test('deleting tested providers cascades through the same local deletion flow', async () => {
+  const h = harness();
+  await h.context.handleDeleteBatchTestResults();
+  assert.deepEqual(h.calls, ['accounts:healthy,unhealthy,url-match', 'provider:provider', 'reload']);
+  assert.equal(h.prompts[0].accountCount, 3);
 });
 
 test('duplicate deletion does not run twice while local storage is pending', async () => {

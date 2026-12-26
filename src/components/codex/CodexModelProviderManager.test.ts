@@ -103,7 +103,6 @@ test('testing from a provider card selects only that provider', () => {
   ).outputText + '\nglobalThis.open;', {
     useCallback: (fn: unknown) => fn,
     filteredProviders: [first, second],
-    selectedProviderIds: new Set([second.id]),
     getSelectedProviderApiKey: () => ({ id: 'key' }),
     batchTestSession: null,
     setBatchTestSelectedProviderIds: (ids: Set<string>) => { selected = [...ids]; },
@@ -114,7 +113,7 @@ test('testing from a provider card selects only that provider', () => {
   open(first);
   assert.deepEqual(selected, [first.id]);
   open();
-  assert.deepEqual(selected, [second.id]);
+  assert.deepEqual(selected, [first.id, second.id]);
 });
 
 test('opening a provider’s instance configuration forwards the chosen ID and surfaces opener errors', async () => {

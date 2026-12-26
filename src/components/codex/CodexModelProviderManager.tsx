@@ -606,16 +606,9 @@ export function useCodexModelProviderManagerController({
     "asc" | "desc"
   >("desc");
   const [oauthAccounts, setOauthAccounts] = useState<CodexAccount[]>([]);
-  const [selectedProviderIds, setSelectedProviderIds] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [providerViewMode, setProviderViewMode] = useState<"grid" | "compact">(
-    "grid",
-  );
   const [regularProviderSort, setRegularProviderSort] = useState<Exclude<ProviderSortBy, "custom">>("created_at");
   const customSortActive = useDurableUiSetting(CODEX_PROVIDER_CUSTOM_SORT_ACTIVE_KEY) === "1";
   const providerSortBy: ProviderSortBy = customSortActive ? "custom" : regularProviderSort;
-  const [providerSortDirection, setProviderSortDirection] = useState<"asc" | "desc">("asc");
   const [providerTestOrder, setProviderTestOrder] = useState<Map<string, number> | null>(null);
   const storedProviderOrder = useDurableUiSetting(CODEX_PROVIDER_CUSTOM_SORT_ORDER_KEY);
   const [dragOrder, setDragOrder] = useState<string[] | null>(null);
@@ -635,9 +628,6 @@ export function useCodexModelProviderManagerController({
     providerCustomSortDropTargetId,
     setProviderCustomSortDropTargetId,
   ] = useState<string | null>(null);
-  const [providerNameFilter, setProviderNameFilter] = useState<
-    string[]
-  >([]);
   const [batchTestModalOpen, setBatchTestModalOpen] = useState(false);
   const [batchTestStep, setBatchTestStep] = useState<"select" | "results">("select");
   const [batchTestSearchQuery, setBatchTestSearchQuery] = useState("");
@@ -684,12 +674,6 @@ export function useCodexModelProviderManagerController({
         .toLowerCase();
       return !query || haystack.includes(query);
     });
-    if (providerNameFilter.length > 0) {
-      const filterSet = new Set(providerNameFilter);
-      result = result.filter((provider) =>
-        filterSet.has(provider.name.trim().toLowerCase()),
-      );
-    }
     result = [...result].sort((a, b) => {
       if (providerTestOrder) {
         const testOrder = (providerTestOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER)
@@ -708,51 +692,20 @@ export function useCodexModelProviderManagerController({
         if (createdDiff !== 0) return createdDiff;
         return a.name.localeCompare(b.name);
       }
-      const direction = providerSortDirection === "asc" ? 1 : -1;
       if (providerSortBy === "created_at") {
-        return direction * ((a.createdAt || 0) - (b.createdAt || 0));
+        return (a.createdAt || 0) - (b.createdAt || 0);
       }
-      return direction * a.name.localeCompare(b.name);
+      return a.name.localeCompare(b.name);
     });
     return result;
   }, [
     providers,
-    providerNameFilter,
     providerCustomSortOrderIndex,
     providerSortBy,
-    providerSortDirection,
     providerTestOrder,
     searchQuery,
   ]);
 
-  const providerFilterOptions = useMemo<MultiSelectFilterOption[]>(
-    () => {
-      const counts = new Map<string, { label: string; count: number }>();
-      providers.forEach((provider) => {
-        const label = provider.name.trim() || t("common.unknown", "Chưa rõ");
-        const value = label.toLowerCase();
-        const previous = counts.get(value);
-        counts.set(value, {
-          label: previous?.label ?? label,
-          count: (previous?.count ?? 0) + 1,
-        });
-      });
-      return [...counts.entries()]
-        .map(([value, item]) => ({
-          value,
-          label: item.label,
-          count: item.count,
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-    },
-    [providers, t],
-  );
-
-  const filteredProviderIds = useMemo(
-    () => filteredProviders.map((item) => item.id),
-    [filteredProviders],
-  );
-  const isProviderCustomSortActive = providerSortBy === "custom";
   const providerCustomSortProviders = useMemo(() => {
     const providerMap = new Map(
       providers.map((provider) => [provider.id, provider]),
@@ -858,12 +811,6 @@ export function useCodexModelProviderManagerController({
       setShowProviderCustomSortModal(true);
     }
   }, [customSortActive]);
-  const isAllProvidersSelected = useMemo(
-    () =>
-      filteredProviderIds.length > 0 &&
-      filteredProviderIds.every((id) => selectedProviderIds.has(id)),
-    [filteredProviderIds, selectedProviderIds],
-  );
 
   const reloadProviders = useCallback(async (mergeAccounts = true) => {
     setLoading(true);
@@ -1271,9 +1218,7 @@ export function useCodexModelProviderManagerController({
       return;
     }
     const defaultSource =
-      provider ? [provider] : selectedProviderIds.size > 0
-        ? filteredProviders.filter((provider) => selectedProviderIds.has(provider.id))
-        : filteredProviders;
+      provider ? [provider] : filteredProviders;
     const initialIds = defaultSource
       .filter((provider) => !!getSelectedProviderApiKey(provider))
       .map((provider) => provider.id);
@@ -1288,7 +1233,7 @@ export function useCodexModelProviderManagerController({
     setBatchTestSession(null);
     setBatchTestStep("select");
     setBatchTestModalOpen(true);
-  }, [batchTestSession?.running, filteredProviders, getSelectedProviderApiKey, selectedProviderIds]);
+  }, [batchTestSession?.running, filteredProviders, getSelectedProviderApiKey]);
 
   const markBatchTestCancelled = useCallback((runId: string) => {
     setBatchTestSession((current) => {
@@ -1525,34 +1470,6 @@ export function useCodexModelProviderManagerController({
     });
     setSelectedPresetId(CODEX_API_PROVIDER_CUSTOM_ID);
     setShowModal(true);
-  }, []);
-
-  const toggleProviderSelected = useCallback((providerId: string) => {
-    setSelectedProviderIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(providerId)) {
-        next.delete(providerId);
-      } else {
-        next.add(providerId);
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleSelectAllProviders = useCallback((providerIds: string[]) => {
-    setSelectedProviderIds((previous) => {
-      const next = new Set(previous);
-      const allSelected =
-        providerIds.length > 0 && providerIds.every((id) => next.has(id));
-      providerIds.forEach((id) => {
-        if (allSelected) {
-          next.delete(id);
-        } else {
-          next.add(id);
-        }
-      });
-      return next;
-    });
   }, []);
 
   const openEditModal = useCallback((provider: CodexModelProvider, account?: CodexAccount, modelKeyId?: string) => {
@@ -2018,11 +1935,6 @@ export function useCodexModelProviderManagerController({
     setBatchTestError(null);
     try {
       if (!await deleteProvidersAndAccounts(targets, linkedAccountIds)) return;
-      setSelectedProviderIds((previous) => {
-        const next = new Set(previous);
-        providerIds.forEach((providerId) => next.delete(providerId));
-        return next;
-      });
       setBatchTestSelectedProviderIds((previous) => {
         const next = new Set(previous);
         providerIds.forEach((providerId) => next.delete(providerId));
@@ -2336,11 +2248,6 @@ export function useCodexModelProviderManagerController({
       setNotice(null);
       try {
         if (!await deleteProvidersAndAccounts([provider], linkedAccountIds)) return;
-        setSelectedProviderIds(previous => {
-          const next = new Set(previous);
-          next.delete(provider.id);
-          return next;
-        });
       } catch (err) {
         setNotice({
           tone: "error",
@@ -2516,45 +2423,6 @@ export function useCodexModelProviderManagerController({
     },
     [accounts, parseServiceError, reloadProviders, t],
   );
-
-  const handleBatchDeleteProviders = useCallback(async () => {
-    if (providerDeletionRef.current) return;
-    const ids = Array.from(selectedProviderIds);
-    if (ids.length === 0) return;
-    const targets = providers.filter(provider => selectedProviderIds.has(provider.id));
-    const linkedAccountIds = findCodexModelProviderAccountIds(targets, accounts);
-    const confirmed = await confirmDialog(
-      t("codex.modelProviders.batchTest.deleteConfirm", {
-        providerCount: targets.length,
-        accountCount: linkedAccountIds.length,
-      }),
-      {
-        title: t("common.delete", "Xóa"),
-        kind: "warning",
-      },
-    );
-    if (!confirmed) return;
-    setNotice(null);
-    try {
-      if (!await deleteProvidersAndAccounts(targets, linkedAccountIds)) return;
-      setSelectedProviderIds(new Set());
-      setNotice({
-        tone: "success",
-        text: t("codex.modelProviders.batchTest.deleteSuccess", {
-          providerCount: targets.length,
-          accountCount: linkedAccountIds.length,
-        }),
-      });
-    } catch (err) {
-      setNotice({
-        tone: "error",
-        text: t("codex.modelProviders.deleteFailed", {
-          defaultValue: "Không thể xóa nhà cung cấp: {{error}}",
-          error: parseServiceError(err),
-        }),
-      });
-    }
-  }, [accounts, providers, deleteProvidersAndAccounts, parseServiceError, selectedProviderIds, t]);
 
   const handleProviderInstanceChange = useCallback(
     async (provider: CodexModelProvider, instanceId: string) => {
@@ -3486,7 +3354,6 @@ export function useCodexModelProviderManagerController({
     error,
     existingApiKeySearchQuery,
     filteredProviderBatchTestRecords,
-    filteredProviderIds,
     filteredProviders,
     form,
     formatDateTime,
@@ -3499,7 +3366,6 @@ export function useCodexModelProviderManagerController({
     getInstanceName,
     getProviderInstanceId,
     getSelectedProviderApiKey,
-    handleBatchDeleteProviders,
     handleDeleteApiKey,
     handleDeleteBatchTestResults,
     handleDeleteProvider,
@@ -3519,10 +3385,8 @@ export function useCodexModelProviderManagerController({
     handleStartBatchProviderTest,
     instancePickerProviderId,
     isAllBatchTestProvidersSelected,
-    isAllProvidersSelected,
     isCurrentProviderActive,
     isInstanceReady,
-    isProviderCustomSortActive,
     loading,
     maskAccountText,
     maskApiKey,
@@ -3543,8 +3407,6 @@ export function useCodexModelProviderManagerController({
     providerCustomSortDropTargetId,
     providerCustomSortProviders,
     providerDetailId,
-    providerFilterOptions,
-    providerNameFilter,
     providerOauthAccounts,
     providerOauthAvailableTags,
     providerOauthEligibleAccounts,
@@ -3565,11 +3427,9 @@ export function useCodexModelProviderManagerController({
     providerReferenceMap,
     providers,
     providerSortBy: providerTestOrder ? "test_result" as const : providerSortBy,
-    providerSortDirection,
     providerUsageMap,
     relayBalanceDisabled,
     providerUsageRefreshingAll,
-    providerViewMode,
     refreshAllProviderUsage,
     refreshProviderUsage,
     requestBatchTestCancellation,
@@ -3585,7 +3445,6 @@ export function useCodexModelProviderManagerController({
     selectedPreset,
     selectedPresetId,
     selectedProviderApiKeyMap,
-    selectedProviderIds,
     selectedProviderOauthAccount,
     selectFailedBatchTestResults,
     setApiKeyPickerProviderId,
@@ -3600,7 +3459,6 @@ export function useCodexModelProviderManagerController({
     setNotice,
     setPickerSearchQuery,
     setProviderDetailId,
-    setProviderNameFilter,
     setProviderOauthFilterTypes,
     setProviderOauthPickerId,
     setProviderOauthSearchQuery,
@@ -3608,8 +3466,6 @@ export function useCodexModelProviderManagerController({
     setProviderOauthSortBy,
     setProviderOauthSortDirection,
     setProviderOauthTagFilter,
-    setProviderSortDirection,
-    setProviderViewMode,
     setSearchQuery,
     setSelectedProviderApiKeyMap,
     setShowProviderCustomSortModal,
@@ -3625,8 +3481,6 @@ export function useCodexModelProviderManagerController({
     toggleBatchTestResultProvider,
     toggleProviderOAuthFilterTypeValue,
     toggleProviderOAuthTagFilterValue,
-    toggleProviderSelected,
-    toggleSelectAllProviders,
   };
 }
 
