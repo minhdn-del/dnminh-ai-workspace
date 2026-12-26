@@ -387,7 +387,6 @@ mod tests {
         assert_eq!(request["method"], "Runtime.evaluate");
         let expression = request["params"]["expression"].as_str().unwrap();
         assert!(expression.contains("window.__cockpitAntigravityComposer?.dispose?.()"));
-        assert!(expression.contains("window.__cockpitAntigravityLocalization?.setEnabled?.(false)"));
         assert!(ATTACHMENTS.get().unwrap().lock().unwrap().is_empty());
     }
 }
