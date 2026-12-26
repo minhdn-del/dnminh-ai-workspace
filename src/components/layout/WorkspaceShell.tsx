@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Blocks, FileText, Globe2, ListChecks, MessageSquare, PanelLeft, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Blocks, Globe2, ListChecks, MessageSquare, PanelLeft, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { version } from '../../../package.json';
 import type { Page } from '../../types/navigation';
 import { changeView, openPanel, useBoard, zoom } from '../../pages/agentHub/hub';
@@ -121,7 +121,6 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
           <span className="ws-head__gap" />
           {elsewhere.length > 0 && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, elsewhere[0]))}>{asking.length} việc cần bạn</Button>}
           {section === 'sessions' && !listOpen && <Button onClick={() => openPanel('open')}><Plus size={17} />Phiên mới</Button>}
-          {section === 'settings' && <Button variant="quiet" onClick={onOpenLogViewer}><FileText size={17} />Nhật ký hệ thống</Button>}
           <div className="ws-head__actions" ref={setSlot} />
           <QuickSearch onGo={go} onOpenSession={openSession} onOpenLogViewer={onOpenLogViewer} />
         </header>

@@ -2,13 +2,14 @@ import { Fragment, memo, useDeferredValue, useLayoutEffect, useRef, useState, ty
 import type {MarkedToken,Token,Tokens} from 'marked';
 import {openUrl} from '@tauri-apps/plugin-opener';
 import {tableText,tokenize,webLink} from './chatMarkdown';
-import { Check, ChevronDown, CodeXml, Copy, WrapText } from 'lucide-react';
+import { Check, ChevronDown, CodeXml, Copy, Eye, WrapText } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { diffType } from './messageParts';
 import { tell } from './hub';
 import {AnswerImage,FileName,useFileHost} from './files';
 import {fileRef,isPicture} from './fileRef';
 import {paint,paintable} from './paint';
+import {CodePreview,previewKind} from './preview';
 import './message.css';
 
 const Source = memo(function Source({text, language}: {text: string; language: string}) {
@@ -27,8 +28,10 @@ function Snippet({language, text}: {language: string; text: string}) {
   const [folded, fold] = useState(false);
   const [wrap, setWrap] = useState(false);
   const [copied, setCopied] = useState(false);
+  const kind = previewKind(language);
+  const [seen, see] = useState(kind === 'mermaid');
   const name = /^(diff|patch)$/i.test(language) ? 'Thay đổi' : new Map([
-    ['ts', 'TypeScript'], ['js', 'JavaScript'], ['tsx', 'TSX'], ['jsx', 'JSX'], ['py', 'Python'], ['rs', 'Rust'], ['json','JSON'],
+    ['ts', 'TypeScript'], ['js', 'JavaScript'], ['tsx', 'TSX'], ['jsx', 'JSX'], ['py', 'Python'], ['rs', 'Rust'], ['json','JSON'], ['html','HTML'], ['svg','SVG'], ['mermaid','Sơ đồ'],
   ]).get(language.toLowerCase()) || language || 'Mã';
   async function copy() {
     try {
@@ -44,12 +47,13 @@ function Snippet({language, text}: {language: string; text: string}) {
       <button aria-expanded={!folded} onClick={() => fold(!folded)} title={folded ? 'Mở đoạn mã' : 'Thu gọn đoạn mã'}>
         <CodeXml/><span>{name}</span><ChevronDown/>
       </button>
+      {kind && !folded && <button onClick={() => see(!seen)} title={seen ? 'Xem mã' : 'Xem trước'}>{seen ? <CodeXml/> : <Eye/>}<span>{seen ? 'Mã' : 'Xem trước'}</span></button>}
       <button onClick={() => setWrap(!wrap)} title="Ngắt dòng" aria-label="Ngắt dòng" aria-pressed={wrap}><WrapText/></button>
       <button onClick={copy} aria-label="Sao chép mã" title="Sao chép mã">
         {copied ? <Check/> : <Copy/>}<span aria-live="polite">{copied ? 'Đã chép' : 'Chép'}</span>
       </button>
     </header>
-    {!folded && <pre tabIndex={0} aria-label={name} className={wrap ? 'wrap' : ''}>
+    {!folded && kind && seen ? <CodePreview kind={kind} text={text}/> : !folded && <pre tabIndex={0} aria-label={name} className={wrap ? 'wrap' : ''}>
       <Source text={text} language={language}/>
     </pre>}
   </section>;

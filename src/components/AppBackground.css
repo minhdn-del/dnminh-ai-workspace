@@ -6,3 +6,5 @@
 /* Quiets the picture so text stays readable. It must stay see-through in every color pack. */
 .app-background-shade { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg-primary) 12%, transparent); }
 [data-theme="dark"] .app-background-shade { background: color-mix(in srgb, var(--bg-primary) 70%, transparent); }
+[data-theme="dark"] .app-background-surface[data-deep] > .app-background-shade { background: none; }
+[data-theme="light"] .app-background-surface[data-deep] > .app-background-shade { background: color-mix(in srgb, var(--bg-primary) 84%, transparent); }

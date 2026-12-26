@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { useAppBackgroundStore } from '../stores/useAppBackgroundStore';
-import { appBackgroundStyle, type AppBackgroundSettings } from '../utils/appBackground';
+import { appBackgroundStyle, isDeepBackground, type AppBackgroundSettings } from '../utils/appBackground';
 import './AppBackground.css';
 
 export function BackgroundSurface({ settings, imageUrl }: { settings: AppBackgroundSettings; imageUrl: string | null }) {
-  return <div className="app-background-surface" aria-hidden="true">
+  return <div className="app-background-surface" data-deep={isDeepBackground(settings.preset) || undefined} aria-hidden="true">
     <div className="app-background-image" style={appBackgroundStyle(settings, imageUrl)} />
     <div className="app-background-shade" />
   </div>;

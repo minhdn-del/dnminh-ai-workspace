@@ -20,7 +20,7 @@ const PANELS = {
 /** The parts saved in the general config. They stay locked until that config has been read. */
 export function SettingsGeneralPanel(props: SettingsPageViewProps) {
   const { activeTab, generalLoaded, generalLoadFailed, loadGeneralConfig, t } = props;
-  if (activeTab === 'network' || activeTab === 'data' || activeTab === 'about') return null;
+  if (activeTab === 'network' || activeTab === 'data' || activeTab === 'logs' || activeTab === 'about') return null;
   const Panel = PANELS[activeTab];
   return (
     <>

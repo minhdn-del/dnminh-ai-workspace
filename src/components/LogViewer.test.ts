@@ -3,7 +3,8 @@ import test from 'node:test';
 import { loadHookModule, settlePromises } from '../../tests/helpers/reactHookHarness';
 import type { LogSnapshot } from '../services/logService';
 
-type Element = { type: unknown; props: { children?: unknown; onClick?: () => void } };
+type Element = { type: unknown; props: Record<string, unknown> & { onClick?: () => void } };
+const line = (text: string) => `2026-12-27T01:23:45.678+07:00  INFO ${text}\n`;
 
 function nodes(tree: unknown): Element[] {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
@@ -17,7 +18,7 @@ test('unchanged log polls preserve visible and cleared output, while refresh fet
     log_dir_path: '/logs',
     log_file_path: '/logs/app.log',
     log_file_name: 'app.log',
-    content: 'first line\n',
+    content: line('first line'),
     content_revision: 'first',
     line_limit: 200,
     file_size: 11,
@@ -26,10 +27,9 @@ test('unchanged log polls preserve visible and cleared output, while refresh fet
   };
   const revisions: Array<string | undefined> = [];
   let poll: (() => void) | undefined;
-  const h = loadHookModule(new URL('./LogViewerModal.tsx', import.meta.url), {
+  const h = loadHookModule(new URL('./LogViewer.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
-    './SingleSelectDropdown': { SingleSelectDropdown: 'select-dropdown' },
-    '../hooks/useEscClose': { useEscClose() {} },
+    '../ui': { Button: 'button', Card: 'section', Segmented: 'segmented', Select: 'select-box' },
     '../hooks/useLogContentFilter': {
       useLogContentFilter: (_open: boolean, { content }: { content: string }) => ({ content }),
     },
@@ -45,38 +45,38 @@ test('unchanged log polls preserve visible and cleared output, while refresh fet
       clearInterval() { poll = undefined; },
     },
   });
-  const displayed = () => nodes(h.flush()).find(({ type }) => type === 'pre')?.props.children;
+  const displayed = () => {
+    const rows = nodes(h.flush()).filter(({ props }) => props.className === 'log-line' && props['data-level']);
+    return rows.map((row) => nodes(row).find(({ type }) => type === 'span')?.props.children);
+  };
   const click = (label: string) => {
-    // The search field has its own clear button; the footer action comes last.
-    const button = nodes(h.flush()).reverse().find(({ type, props }) =>
-      type === 'button' && props.children === label);
+    const button = nodes(h.flush()).find(({ type, props }) =>
+      type === 'button' && [props.children].flat().includes(label));
     assert.ok(button?.props.onClick);
     button.props.onClick();
   };
 
-  let open = true;
-  h.render(() => h.exports.LogViewerModal({ open, onClose() {} }));
+  h.render(() => h.exports.LogViewer());
   await settlePromises();
-  assert.equal(displayed(), 'first line\n');
+  assert.deepEqual(displayed(), ['first line']);
   poll?.();
   await settlePromises();
-  assert.equal(displayed(), 'first line\n');
+  assert.deepEqual(displayed(), ['first line']);
 
-  click('common.clear');
+  click('logViewer.clear');
   poll?.();
   await settlePromises();
-  assert.equal(displayed(), undefined);
-  snapshot.content = 'first line\nsecond line\n';
+  assert.deepEqual(displayed(), []);
+  snapshot.content = line('first line') + line('second line');
   snapshot.content_revision = 'second';
   poll?.();
   await settlePromises();
-  assert.equal(displayed(), 'second line\n');
+  assert.deepEqual(displayed(), ['second line']);
 
   click('common.refresh');
   await settlePromises();
   assert.deepEqual(revisions, [undefined, 'first', 'first', 'first', undefined]);
-  open = false;
-  h.flush();
+  h.unmount();
   assert.equal(poll, undefined);
   h.unmount();
 });

@@ -2,7 +2,7 @@
 
 .settings-layout {
   display: grid;
-  grid-template-columns: 216px minmax(0, 820px);
+  grid-template-columns: 208px minmax(0, 820px);
   gap: 16px;
   align-items: start;
 }
@@ -10,7 +10,10 @@
 .settings-nav {
   position: sticky;
   top: 0;
-  padding: 10px;
+}
+
+.settings-nav .l-row--pick {
+  min-height: 44px;
 }
 
 .settings-nav nav {

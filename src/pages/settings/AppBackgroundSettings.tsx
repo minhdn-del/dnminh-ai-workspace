@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw, Undo2 } from 'lucide-react';
-import { BackgroundSurface } from '../../components/AppBackground';
 import { SingleSelectDropdown } from '../../components/SingleSelectDropdown';
 import { prepareBackgroundImage } from '../../services/appBackgroundService';
 import { useAppBackgroundStore } from '../../stores/useAppBackgroundStore';
-import { BACKGROUND_PRESETS, DEFAULT_APP_BACKGROUND, type AppBackgroundSettings, type BackgroundPosition } from '../../utils/appBackground';
+import { BUILT_IN_BACKGROUNDS, DEFAULT_APP_BACKGROUND, FORMER_BACKGROUNDS, isDeepBackground, presetPaint, type AppBackgroundSettings, type BackgroundPosition } from '../../utils/appBackground';
 import { BackgroundSkinLibrary } from './BackgroundSkinLibrary';
 import './AppBackgroundSettings.css';
 
 export function AppBackgroundSettings() {
   const { t } = useTranslation();
-  const { record, imageUrl, loaded, loading, saving, error: loadError, saveError, load, update, flush, retrySave,
+  const { record, loaded, loading, saving, error: loadError, saveError, load, update, flush, retrySave,
     addSkin, selectSkin, replaceSkin, renameSkin, deleteSkin } = useAppBackgroundStore();
   const { settings } = record;
   const [preparing, setPreparing] = useState(false);
@@ -57,55 +56,39 @@ export function AppBackgroundSettings() {
     }
   };
   const inactive = !loaded || preparing;
-  return <section className="settings-group background-settings" aria-labelledby="background-setting-title">
-    <div className="background-settings-heading">
-      <div>
-        <h3 id="background-setting-title">{t('settings.background.title')}</h3>
-        <p>{t('settings.background.description')}</p>
-      </div>
-    </div>
+  const former = FORMER_BACKGROUNDS.filter(preset => preset === settings.preset);
+  return <section className="l-card background-settings" aria-labelledby="background-setting-title">
+    <h3 id="background-setting-title">{t('settings.background.title')}</h3>
     {loading && <p role="status">{t('common.loading')}</p>}
     {loadError && <div className="background-settings-error" role="alert">
       <span>{t('settings.background.storage')}</span>
       <button type="button" className="btn btn-secondary" onClick={() => void load()}><RefreshCw size={14} />{t('common.retry')}</button>
     </div>}
     <fieldset disabled={inactive} className="background-settings-fields" aria-busy={preparing || loading}>
-      <div className="background-settings-grid">
-        <div className="background-settings-options">
-          <h4>{t('settings.background.builtInSkins')}</h4>
-          <div className="background-presets" role="group" aria-label={t('settings.background.presets')}>
-            {BACKGROUND_PRESETS.filter(preset => preset !== 'custom').map(preset => <button type="button" key={preset}
-              className={`background-preset ${settings.preset === preset ? 'selected' : ''}`}
-              disabled={inactive}
-              aria-pressed={settings.preset === preset} onClick={() => change({ preset })}>
-              <span className="background-preset-swatch">
-                <BackgroundSurface settings={{ ...DEFAULT_APP_BACKGROUND, preset, strength: 85 }} imageUrl={imageUrl} />
-              </span>
-              <span>{t(`settings.background.${preset}`)}</span>
-            </button>)}
-          </div>
-          <BackgroundSkinLibrary skins={record.skins ?? []} activeSkinId={record.activeSkinId ?? null} disabled={inactive}
+      <div className="background-choices" role="group" aria-label={t('settings.background.presets')}>
+        {[...BUILT_IN_BACKGROUNDS, ...former].map(preset => <button type="button" key={preset}
+          className={`background-choice ${settings.preset === preset ? 'selected' : ''}`}
+          disabled={inactive} style={{ background: presetPaint(preset) }}
+          aria-pressed={settings.preset === preset}
+          onClick={() => change(isDeepBackground(preset) && !isDeepBackground(settings.preset) ? { preset, strength: 100, blur: 0 } : { preset })}>
+          {t(`settings.background.${preset}`)}
+        </button>)}
+        <BackgroundSkinLibrary skins={record.skins ?? []} activeSkinId={record.activeSkinId ?? null} disabled={inactive}
             onAdd={() => openPicker()} onReplace={openPicker} onSelect={id => { setError(''); selectSkin(id); }}
             onRename={(id, name) => { setError(''); renameSkin(id, name); }} onDelete={id => { setError(''); deleteSkin(id); }} />
-          <p className="background-settings-hint">{t('settings.background.imageHint')}</p>
-          <input hidden ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
+      </div>
+      {settings.preset === 'custom' && <p className="background-settings-hint">{t('settings.background.imageHint')}</p>}
+      <input hidden ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => {
             const file = event.target.files?.[0]; event.target.value = ''; void selectImage(file);
           }} />
-        </div>
-        <div className="background-preview" role="img" aria-label={t('settings.background.preview')}>
-          <BackgroundSurface settings={settings} imageUrl={imageUrl} />
-          <div className="background-preview-chrome" aria-hidden="true"><i /><div><i /><i /><i /></div></div>
-          <span>{t('settings.background.preview')}</span>
-        </div>
-      </div>
-      <div className="background-adjustments">
+      {settings.preset !== 'default' && <div className="background-adjustments">
         <label className="background-range">
           <span>{t('settings.background.strength')}<output>{settings.strength}%</output></span>
-          <input type="range" min={0} max={100} step={1} value={settings.strength} disabled={inactive || settings.preset === 'default'} onChange={event => change({ strength: Number(event.target.value) }, true)} onBlur={() => void flush()} />
+          <input type="range" min={0} max={100} step={1} value={settings.strength} disabled={inactive} onChange={event => change({ strength: Number(event.target.value) }, true)} onBlur={() => void flush()} />
         </label>
         <label className="background-range">
           <span>{t('settings.background.blur')}<output>{t('settings.background.pixels', { count: settings.blur })}</output></span>
-          <input type="range" min={0} max={20} step={1} value={settings.blur} disabled={inactive || settings.preset === 'default'} onChange={event => change({ blur: Number(event.target.value) }, true)} onBlur={() => void flush()} />
+          <input type="range" min={0} max={20} step={1} value={settings.blur} disabled={inactive} onChange={event => change({ blur: Number(event.target.value) }, true)} onBlur={() => void flush()} />
         </label>
         <div className="background-position">
           <span>{t('settings.background.position')}</span>
@@ -114,11 +97,10 @@ export function AppBackgroundSettings() {
             options={(['center', 'top', 'bottom'] as const).map(value => ({ value, label: t(`settings.background.${value}`) }))}
             onChange={position => change({ position: position as BackgroundPosition })} />
         </div>
-      </div>
-      <p className="background-settings-hint">{t('settings.background.localHint')}</p>
+      </div>}
       <div className="background-settings-actions">
         {saving && <span className="background-settings-saving" role="status">{t('common.saving')}</span>}
-        <button type="button" className="btn btn-secondary" disabled={inactive} onClick={() => { setError(''); update(DEFAULT_APP_BACKGROUND, { image: null }); }}><Undo2 size={14} />{t('settings.background.restore')}</button>
+        <button type="button" className="l-button l-button--quiet" disabled={inactive} onClick={() => { setError(''); update(DEFAULT_APP_BACKGROUND, { image: null }); }}><Undo2 size={14} />{t('settings.background.restore')}</button>
       </div>
     </fieldset>
     {preparing && <p className="background-settings-hint" role="status">{t('common.processing')}</p>}

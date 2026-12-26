@@ -1,16 +1,18 @@
 import {createContext,useContext,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {Copy,FileText,FolderOpen,Maximize2} from 'lucide-react';
+import {Copy,Eye,FileText,FolderOpen,Maximize2,SquarePen} from 'lucide-react';
 import {revealItemInDir} from '@tauri-apps/plugin-opener';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
-import {Button,Dialog} from '../../ui';
+import {Button,Dialog,Popover,Row,Segmented} from '../../ui';
 import {Preview} from './AttachmentTray';
 import {baseName,isPicture,type FileRef} from './fileRef';
 import {hub,tell} from './hub';
 import {paint,paintable} from './paint';
+import {CodePreview,previewKind} from './preview';
 import './files.css';
 
 const Host=createContext<{folder:string;open:(file:FileRef)=>void}|null>(null);
 const said=(e:unknown)=>e instanceof Error?e.message:String(e);
+const act=(work:()=>Promise<unknown>,failed:string,done='')=>void work().then(()=>{if(done)tell(done)}).catch(e=>tell(failed+' '+said(e)));
 
 /** Lets the answers inside open the files and pictures they name, from the session's folder. */
 export function FileHost({folder,children}:{folder:string;children:ReactNode}){
@@ -25,9 +27,22 @@ export function FileHost({folder,children}:{folder:string;children:ReactNode}){
 /** The name of a file as a button that opens it. Outside a `FileHost` it is only text. */
 export function FileName({file,children}:{file:FileRef;children:ReactNode}){
   const host=useContext(Host);
+  const [menu,open]=useState(false);
+  const name=useRef<HTMLButtonElement>(null);
   if(!host)return <>{children}</>;
-  return <button type="button" className="dn-file" title={'Mở '+file.path+(file.line?', dòng '+file.line:'')} onClick={()=>host.open(file)}>
-    <FileText aria-hidden="true"/><span>{baseName(file.path)}</span>{file.line&&<small>dòng {file.line}</small>}</button>;
+  const {folder}=host;
+  // The answer names the file from the session's folder; only the Hub knows where that is.
+  const place=async()=>(await hub<Opened>({action:'readFile',folder,path:file.path})).path;
+  const pick=(run:()=>void)=>()=>{open(false);run()};
+  return <><button ref={name} type="button" className="dn-file" title={'Mở '+file.path+(file.line?', dòng '+file.line:'')+'\nChuột phải để xem thêm'} onClick={()=>host.open(file)}
+    onContextMenu={e=>{e.preventDefault();open(true)}}>
+    <FileText aria-hidden="true"/><span>{baseName(file.path)}</span>{file.line&&<small>dòng {file.line}</small>}</button>
+    <Popover open={menu} onClose={()=>open(false)} anchorRef={name} label={'Việc với '+baseName(file.path)} className="dn-menu">
+      <Row leading={<Eye size={16}/>} title="Xem tại đây" onPick={pick(()=>host.open(file))}/>
+      <Row leading={<SquarePen size={16}/>} title="Mở bằng app sửa mã" onPick={pick(()=>act(()=>hub({action:'openEditor',folder,path:file.path,line:file.line}),'Chưa mở được.'))}/>
+      <Row leading={<FolderOpen size={16}/>} title="Mở thư mục chứa tệp" onPick={pick(()=>act(async()=>revealItemInDir(await place()),'Không mở được thư mục.'))}/>
+      <Row leading={<Copy size={16}/>} title="Chép đường dẫn" onPick={pick(()=>act(async()=>writeText(await place()),'Không chép được.','Đã chép đường dẫn.'))}/>
+    </Popover></>;
 }
 
 function usePicture(folder:string,path:string){
@@ -85,7 +100,8 @@ function FileView({folder,file,open,close}:{folder:string;file:FileRef;open:bool
   const place=got?.inside?got.inside.split('/').slice(0,-1).join('/')||'Thư mục chính của dự án':got?.path.replace(/[\\/][^\\/]+$/,'');
   const change=!got||got.text===undefined?'':got.new?', tệp mới, chưa lưu vào Git':got.added||got.removed
     ?', so với bản đã lưu trong Git: thêm '+(got.added||0)+' dòng, bỏ '+(got.removed||0)+' dòng':'';
-  const act=(work:()=>Promise<unknown>,failed:string,done='')=>void work().then(()=>{if(done)tell(done)}).catch(e=>tell(failed+' '+said(e)));
+  const kind=previewKind(file.path.split('.').pop()||'');
+  const [seen,see]=useState(!!kind&&!file.line);
   return <Dialog open={open} onClose={close} closeLabel="Đóng" className="dn-view" title={baseName(file.path)} description={place?place+change:undefined}
     footer={<>
       <Button variant="quiet" disabled={!got} onClick={()=>act(()=>revealItemInDir(got!.path),'Không mở được thư mục.')}><FolderOpen size={16} aria-hidden="true"/>Mở thư mục</Button>
@@ -97,7 +113,8 @@ function FileView({folder,file,open,close}:{folder:string;file:FileRef;open:bool
       :error||got?.note?<p className="dn-view-note">{error||got?.note}</p>
       :!got?<p className="dn-view-note">Đang mở tệp…</p>
       :<>
-        <div className="dn-code" role="region" tabIndex={0} aria-label={'Nội dung '+baseName(file.path)}>
+        {kind&&<Segmented compact label="Cách xem tệp" className="dn-view-as" value={seen?'seen':'code'} options={[{value:'seen',label:'Xem trước'},{value:'code',label:'Mã'}]} onValueChange={value=>see(value==='seen')}/>}
+        {kind&&seen?<CodePreview kind={kind} text={got.text||''}/>:<><div className="dn-code" role="region" tabIndex={0} aria-label={'Nội dung '+baseName(file.path)}>
           {part.map((text,i)=>{
             const n=from+i+1;
             return <div key={n} ref={n===file.line?here:undefined} data-here={n===file.line||undefined} data-new={fresh.has(n)||undefined}>
@@ -105,7 +122,7 @@ function FileView({folder,file,open,close}:{folder:string;file:FileRef;open:bool
           })}
         </div>
         {part.length<lines.length&&<p className="dn-view-note">Tệp dài {lines.length.toLocaleString('vi-VN')} dòng, đang hiện dòng {(from+1).toLocaleString('vi-VN')} đến {(from+part.length).toLocaleString('vi-VN')}.</p>}
-        {fresh.size>0&&<p className="dn-view-note">Dòng nền xanh là dòng mới so với bản đã lưu trong Git.</p>}
+        {fresh.size>0&&<p className="dn-view-note">Dòng nền xanh là dòng mới so với bản đã lưu trong Git.</p>}</>}
       </>}
   </Dialog>;
 }

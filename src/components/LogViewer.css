@@ -1,0 +1,18 @@
+/* The log of the app, one row per event. */
+.log-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.log-tools .l-segmented { flex: none; }
+.log-find { position: relative; flex: 1; min-width: 200px; max-width: 260px; }
+.log-find svg { position: absolute; left: 12px; top: 10px; color: var(--l-muted); pointer-events: none; }
+.log-find .l-input { width: 100%; padding-inline-start: 36px; }
+.log-regex { display: inline-flex; align-items: center; gap: 9px; padding: 0 6px; color: var(--l-muted); font-size: 13px; cursor: pointer; }
+.log-regex input { width: 17px; height: 17px; margin: 0; accent-color: var(--l-accent); }
+.log-error { margin: 0; color: var(--l-danger); font-size: 13px; line-height: 20px; }
+.log-lines { max-height: calc(100vh - 210px); min-height: 120px; margin: 0; padding: 8px 0; overflow: auto; scrollbar-width: thin; }
+.log-line { display: flex; gap: 16px; padding: 7px 18px; font: 12.5px/19px var(--font-mono); content-visibility: auto; contain-intrinsic-size: auto 33px; }
+.log-line:hover { background: var(--l-tint); }
+.log-line > time, .log-line > b { flex: none; color: var(--l-faint); font-weight: 400; }
+.log-line > b { width: 76px; }
+.log-line > span { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-line[data-level='WARN'] > b { color: var(--l-warn); }
+.log-line[data-level='ERROR'] > b { color: var(--l-danger); }
+.log-foot { margin: 0; color: var(--l-faint); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }

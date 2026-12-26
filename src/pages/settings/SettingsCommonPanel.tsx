@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
-import { Segmented } from '../../ui';
+import { useState } from 'react';
+import { CloseConfirmDialog } from '../../components/CloseConfirmDialog';
+import { Button, Segmented } from '../../ui';
 import { useUiConfigStore } from '../../stores/useUiConfigStore';
 import type { SettingsPageViewProps } from '../SettingsPageView';
 import { PlatformLayoutSetting } from './PlatformLayoutSetting';
@@ -16,6 +18,7 @@ export function SettingsCommonPanel(props: SettingsPageViewProps) {
     startupPage, t, terminalOptions, tokenKeeperEnabled,
   } = props;
   const { timeDisplayMode, setTimeDisplayMode } = useUiConfigStore();
+  const [asking, setAsking] = useState(false);
 
   const scanLocalAccounts = async (scanSeq: number) => {
     const current = () => autoImportScanSeqRef.current === scanSeq;
@@ -92,6 +95,9 @@ export function SettingsCommonPanel(props: SettingsPageViewProps) {
             onValueChange={setCloseBehavior}
           />
         </SettingsRow>
+        <SettingsRow title={t('settings.general.closePreview')} hint={t('settings.general.closePreviewDesc')}>
+          <Button variant="quiet" onClick={() => setAsking(true)}>{t('settings.general.closePreviewShow')}</Button>
+        </SettingsRow>
         <SettingsSwitchRow
           title={t('settings.general.rememberMainWindowState')}
           checked={rememberMainWindowState}
@@ -143,6 +149,7 @@ export function SettingsCommonPanel(props: SettingsPageViewProps) {
         </SettingsRow>
         <PlatformLayoutSetting />
       </SettingsGroup>
+      {asking && <CloseConfirmDialog preview trayVisible={showTrayIcon} onClose={() => setAsking(false)} />}
     </div>
   );
 }

@@ -38,6 +38,7 @@
     "i18next": "^25.7.4",
     "lucide-react": "^0.562.0",
     "marked": "17.0.1",
+    "mermaid": "11.17.2",
     "otpauth": "^9.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

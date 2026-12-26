@@ -7,10 +7,12 @@ import './CloseConfirmDialog.css';
 
 interface CloseConfirmDialogProps {
   trayVisible: boolean;
+  /** Opened from the settings to look at: neither choice does anything. */
+  preview?: boolean;
   onClose: () => void;
 }
 
-export function CloseConfirmDialog({ trayVisible, onClose }: CloseConfirmDialogProps) {
+export function CloseConfirmDialog({ trayVisible, preview, onClose }: CloseConfirmDialogProps) {
   const { t } = useTranslation();
   const [rememberChoice, setRememberChoice] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -25,6 +27,7 @@ export function CloseConfirmDialog({ trayVisible, onClose }: CloseConfirmDialogP
   }, [error]);
 
   const handleAction = async (action: 'minimize' | 'quit') => {
+    if (preview) { onClose(); return; }
     setError('');
     setLoading(true);
     try {

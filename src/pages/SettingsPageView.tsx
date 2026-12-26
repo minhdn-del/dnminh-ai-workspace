@@ -3,6 +3,7 @@ import { SettingsAccountTransferSection } from '../components/SettingsAccountTra
 import { SettingsInstanceCleanupSection } from '../components/SettingsInstanceCleanupSection';
 import { DataDirectorySetting } from './settings/DataDirectorySetting';
 import { SettingsAboutPanel } from './settings/SettingsAboutPanel';
+import { LogViewer } from '../components/LogViewer';
 import { SettingsNav } from './settings/SettingsNav';
 import { SettingsNetworkPanel } from './settings/SettingsNetworkPanel';
 import { SettingsGroup } from './settings/SettingsRow';
@@ -41,6 +42,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
           )}
 
           {activeTab === 'network' && <SettingsNetworkPanel {...props} />}
+          {activeTab === 'logs' && <LogViewer />}
           {activeTab === 'about' && <SettingsAboutPanel {...props} />}
         </div>
       </div>

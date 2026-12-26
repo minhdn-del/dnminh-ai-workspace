@@ -1123,14 +1123,18 @@
       "themeColorCatppuccin": "Catppuccin",
       "themeColorGruvbox": "Gruvbox",
       "themeColorEverforest": "Everforest",
-      "themeColorOled": "OLED"
+      "themeColorOled": "OLED",
+      "closePreview": "Closing question",
+      "closePreviewDesc": "Shown on closing while Ask is chosen",
+      "closePreviewShow": "Preview"
     },
     "tabs": {
       "general": "General",
       "network": "Network",
       "data": "Data and backup",
       "about": "About",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "logs": "Logs"
     },
     "transfer": {
       "backup": {
@@ -1331,18 +1335,16 @@
     "saveSettings": "Save Settings",
     "background": {
       "title": "Background",
-      "description": "Change the app background. Account cards and controls keep their current appearance.",
       "presets": "Background presets",
-      "default": "Default",
+      "default": "Smoke",
       "mist": "Mist",
-      "forest": "Forest",
+      "forest": "Early forest",
       "dusk": "Dusk",
       "sand": "Sand",
       "custom": "Custom",
       "chooseImage": "Choose image",
       "replaceImage": "Replace image",
       "imageHint": "JPG, PNG or WebP, up to 10 MB. Large images are resized locally.",
-      "preview": "Preview",
       "strength": "Intensity",
       "blur": "Blur",
       "pixels": "{{count}} px",
@@ -1350,20 +1352,21 @@
       "center": "Center",
       "top": "Top",
       "bottom": "Bottom",
-      "localHint": "Changes apply immediately. Each skin’s image and settings are saved separately on this device; images are never uploaded. Restoring defaults keeps your skins.",
-      "restore": "Restore default",
+      "restore": "Back to default",
       "imageType": "Choose a JPG, PNG or WebP image.",
       "imageSize": "Choose an image smaller than 10 MB.",
       "imageRead": "Could not read this image. Try another file.",
       "storage": "Could not load or save the background. Retry; your saved background is preserved.",
       "saveFailed": "Changes are visible but could not be saved. Retry; your previously saved skins are preserved.",
-      "builtInSkins": "Built-in skins",
       "mySkins": "My skins",
-      "addSkin": "Add skin",
+      "addSkin": "Add my picture",
       "rename": "Rename",
       "skinName": "Skin name",
       "manageSkin": "Manage skin: {{name}}",
-      "deleteSkinConfirm": "Delete “{{name}}”? Deleting the active skin restores the default background."
+      "deleteSkinConfirm": "Delete “{{name}}”? Deleting the active skin restores the default background.",
+      "black": "Pure black",
+      "silk": "Silk",
+      "sea": "Night sea"
     },
     "groups": {
       "display": "Color, size and motion",
@@ -5893,8 +5896,8 @@
   "logViewer": {
     "fileLabel": "Log File",
     "levelLabel": "Level",
-    "noMatches": "No logs match the current filter",
-    "openFolder": "Open log folder",
+    "noMatches": "No line matches",
+    "openFolder": "Open folder",
     "levels": {
       "all": "All",
       "info": "INFO",
@@ -5903,13 +5906,19 @@
     },
     "search": {
       "placeholder": "Search log content",
-      "regex": "Regex",
+      "regex": "Use a pattern",
       "errors": {
         "invalidRegex": "Invalid regular expression. Please edit it.",
         "timeout": "Filter timed out. Simplify the expression or turn off regex.",
         "unavailable": "Unable to start the filter. Please retry."
       }
-    }
+    },
+    "lines": "Lines",
+    "lineCount": "{{value}} lines",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clear": "Clear view",
+    "updated": "last written {{time}}"
   },
   "claude": {
     "import": {

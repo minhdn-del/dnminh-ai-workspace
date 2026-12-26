@@ -21,6 +21,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen, X } from 'lucide-react';
 import { HeadingScope } from './components/layout/HeadingActions';
+import { requestSettingsSection } from './pages/settings/settingsSection';
 import { WorkspaceShell } from './components/layout/WorkspaceShell';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
@@ -108,9 +109,6 @@ const VersionJumpNotification = lazy(() =>
 );
 const CloseConfirmDialog = lazy(() =>
   import('./components/CloseConfirmDialog').then((module) => ({ default: module.CloseConfirmDialog })),
-);
-const LogViewerModal = lazy(() =>
-  import('./components/LogViewerModal').then((module) => ({ default: module.LogViewerModal })),
 );
 
 const ACTIVE_PAGE_STORAGE_KEY = 'agtools.active_page';
@@ -364,6 +362,7 @@ function MainApp() {
     if (preferred !== 'last') setCurrentPage(preferred);
   }, []);
   const setPage = useMainWindowNavigation(setCurrentPage, applyStartupPreference);
+  const openLogViewer = useCallback(() => { requestSettingsSection('logs'); setPage('settings'); }, [setPage]);
   const isCodexSuitePage = page === 'codex' || page === 'codex-api-service';
   const [codexSuiteKeepAlive, setCodexSuiteKeepAlive] = useState(isCodexSuitePage);
   const shouldMountCodexSuite = isCodexSuitePage || codexSuiteKeepAlive;
@@ -405,8 +404,6 @@ function MainApp() {
     void useCodexAccountStore.getState().restoreActiveTakeoverIfNeeded();
   }, []);
   const [closeDialogTrayVisible, setCloseDialogTrayVisible] = useState<boolean | null>(null);
-  const [showLogViewer, setShowLogViewer] = useState(false);
-  const openLogViewer = useCallback(() => setShowLogViewer(true), []);
   const [showPlatformLayoutModal, setShowPlatformLayoutModal] = useState(false);
   const [platformLayoutRequestedGroupId, setPlatformLayoutRequestedGroupId] = useState<string | null>(null);
   const [appPathMissing, setAppPathMissing] = useState<AppPathMissingDetail | null>(null);
@@ -1545,10 +1542,6 @@ function MainApp() {
             setShowPlatformLayoutModal(false);
             setPlatformLayoutRequestedGroupId(null);
           }}
-        />
-        <LogViewerModal
-          open={showLogViewer}
-          onClose={() => setShowLogViewer(false)}
         />
       </Suspense>
 

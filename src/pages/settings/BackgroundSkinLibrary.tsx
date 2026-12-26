@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, MoreHorizontal, Plus } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { BackgroundSurface } from '../../components/AppBackground';
 import type { BackgroundSkin } from '../../services/appBackgroundService';
 
@@ -38,12 +38,9 @@ export function BackgroundSkinCard({ skin, selected, disabled, onSelect, onRepla
   return <div className="background-skin-card" ref={root} onKeyDown={event => {
     if (event.key === 'Escape') { setMenu(false); trigger.current?.focus(); }
   }}>
-    <button type="button" className={`background-preset ${selected ? 'selected' : ''}`} disabled={disabled}
+    <button type="button" className={`background-choice ${selected ? 'selected' : ''}`} disabled={disabled}
       aria-pressed={selected} onClick={() => { setMenu(false); onSelect(skin.id); }}>
-      <span className="background-preset-swatch">
-        <BackgroundSurface settings={{ ...skin.settings, strength: 85, blur: 0 }} imageUrl={url} />
-        {selected && <Check className="background-skin-check" size={16} aria-hidden="true" />}
-      </span>
+      <span className="background-choice__picture"><BackgroundSurface settings={{ ...skin.settings, strength: 100, blur: 0 }} imageUrl={url} /></span>
       <span className="background-skin-name" title={label}>{label}</span>
     </button>
     <button type="button" className="btn btn-secondary background-skin-menu-trigger" ref={trigger} disabled={disabled} data-skin-manage={skin.id}
@@ -78,14 +75,12 @@ export function BackgroundSkinLibrary({ skins, activeSkinId, onAdd, ...actions }
   return <div className="background-skin-library" ref={root} onKeyDown={event => {
     if (event.key === 'Escape' && editing) { event.stopPropagation(); closeEditor(); }
   }}>
-    <h4>{t('settings.background.mySkins')}</h4>
     <div className="background-presets" role="group" aria-label={t('settings.background.mySkins')}>
       {skins.map(skin => <BackgroundSkinCard key={skin.id} skin={skin} selected={activeSkinId === skin.id} {...actions}
         onRename={(id, name) => { setName(name); setEditing({ kind: 'rename', id }); }}
         onDelete={id => setEditing({ kind: 'delete', id })} />)}
-      <button type="button" className="background-preset background-preset-upload" disabled={actions.disabled} onClick={() => { setEditing(null); onAdd(); }}>
-        <span className="background-preset-swatch"><Plus className="background-preset-add" size={24} aria-hidden="true" /></span>
-        <span>{t('settings.background.addSkin')}</span>
+      <button type="button" className="background-choice background-choice--add" disabled={actions.disabled} onClick={() => { setEditing(null); onAdd(); }}>
+        {t('settings.background.addSkin')}
       </button>
     </div>
     {editing && createPortal(<div className="modal-overlay background-skin-dialog-overlay">

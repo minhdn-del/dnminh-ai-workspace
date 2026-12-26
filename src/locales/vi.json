@@ -976,7 +976,8 @@
       "network": "Mạng",
       "about": "Giới thiệu",
       "data": "Dữ liệu và sao lưu",
-      "appearance": "Giao diện"
+      "appearance": "Giao diện",
+      "logs": "Nhật ký"
     },
     "general": {
       "accountLevelRefreshSummary": "Chưa tài khoản nào đặt riêng",
@@ -1130,7 +1131,10 @@
       "themeColorCatppuccin": "Catppuccin",
       "themeColorGruvbox": "Gruvbox",
       "themeColorEverforest": "Everforest",
-      "themeColorOled": "OLED"
+      "themeColorOled": "OLED",
+      "closePreview": "Hộp hỏi khi đóng",
+      "closePreviewDesc": "Hiện khi bấm nút đóng mà chọn Hỏi",
+      "closePreviewShow": "Xem thử"
     },
     "network": {
       "wsService": "Mở cổng WebSocket",
@@ -1331,18 +1335,16 @@
     },
     "background": {
       "title": "Hình nền",
-      "description": "Chỉ đổi phần nền phía sau, thẻ và nút giữ nguyên.",
       "presets": "Mẫu nền",
-      "default": "Mặc định",
+      "default": "Than khói",
       "mist": "Sương",
-      "forest": "Rừng",
+      "forest": "Rừng sớm",
       "dusk": "Hoàng hôn",
       "sand": "Cát",
       "custom": "Tùy chỉnh",
       "chooseImage": "Chọn ảnh",
       "replaceImage": "Đổi ảnh",
       "imageHint": "JPG, PNG hoặc WebP, tối đa 10 MB. Ảnh lớn được thu nhỏ ngay trên thiết bị.",
-      "preview": "Xem trước",
       "strength": "Độ đậm",
       "blur": "Độ mờ",
       "pixels": "{{count}} điểm ảnh",
@@ -1350,20 +1352,21 @@
       "center": "Giữa",
       "top": "Trên",
       "bottom": "Dưới",
-      "localHint": "Thay đổi có hiệu lực ngay. Ảnh và thiết lập của mỗi giao diện được lưu riêng trên thiết bị này; ảnh không được tải lên. Khôi phục mặc định vẫn giữ các giao diện của bạn.",
-      "restore": "Khôi phục",
+      "restore": "Về mặc định",
       "imageType": "Hãy chọn ảnh JPG, PNG hoặc WebP.",
       "imageSize": "Hãy chọn ảnh nhỏ hơn 10 MB.",
       "imageRead": "Không đọc được ảnh. Hãy thử tệp khác.",
       "storage": "Không tải hoặc lưu được nền. Hãy thử lại; nền đã lưu vẫn được giữ.",
       "saveFailed": "Thay đổi đang hiển thị nhưng chưa lưu được. Hãy thử lại; các giao diện đã lưu trước đó vẫn được giữ lại.",
-      "builtInSkins": "Có sẵn",
       "mySkins": "Ảnh của tôi",
-      "addSkin": "Thêm",
+      "addSkin": "Thêm ảnh của tôi",
       "rename": "Đổi tên",
       "skinName": "Tên giao diện",
       "manageSkin": "Quản lý giao diện: {{name}}",
-      "deleteSkinConfirm": "Xóa “{{name}}”? Xóa giao diện đang dùng sẽ khôi phục nền mặc định."
+      "deleteSkinConfirm": "Xóa “{{name}}”? Xóa giao diện đang dùng sẽ khôi phục nền mặc định.",
+      "black": "Đen hẳn",
+      "silk": "Dải lụa",
+      "sea": "Biển đêm"
     },
     "groups": {
       "display": "Màu, cỡ và chuyển động",
@@ -5893,8 +5896,8 @@
   "logViewer": {
     "fileLabel": "Tệp nhật ký",
     "levelLabel": "Mức",
-    "noMatches": "Không có nhật ký nào khớp với bộ lọc hiện tại",
-    "openFolder": "Mở thư mục nhật ký",
+    "noMatches": "Không có dòng nào khớp",
+    "openFolder": "Mở thư mục",
     "levels": {
       "all": "Tất cả",
       "info": "Thông tin",
@@ -5903,13 +5906,19 @@
     },
     "search": {
       "placeholder": "Tìm trong nhật ký",
-      "regex": "Biểu thức chính quy",
+      "regex": "Tìm theo mẫu",
       "errors": {
         "invalidRegex": "Biểu thức chính quy không hợp lệ. Hãy chỉnh sửa.",
         "timeout": "Lọc quá thời gian. Đơn giản hóa biểu thức hoặc tắt biểu thức chính quy.",
         "unavailable": "Không thể bắt đầu lọc. Hãy thử lại."
       }
-    }
+    },
+    "lines": "Số dòng",
+    "lineCount": "{{value}} dòng",
+    "copy": "Chép",
+    "copied": "Đã chép",
+    "clear": "Dọn màn hình",
+    "updated": "ghi lần cuối {{time}}"
   },
   "claude": {
     "import": {

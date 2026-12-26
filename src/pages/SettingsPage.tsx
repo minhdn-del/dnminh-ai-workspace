@@ -23,6 +23,7 @@ import {
 } from '../components/AutoSwitchAccountScopeSelector';
 import { AccountRefreshRow } from './settings/AccountRefreshRow';
 import type { SettingsSection } from './settings/SettingsNav';
+import { onSettingsSection, takeSettingsSection } from './settings/settingsSection';
 import { SettingsRefreshInterval, SettingsThreshold } from './settings/SettingsPresetDropdowns';
 import { SettingsRow, SettingsSwitchRow } from './settings/SettingsRow';
 import {
@@ -235,7 +236,8 @@ export function useSettingsPageController() {
     () => `${SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX}:${createRandomId()}`,
     [],
   );
-  const [activeTab, setActiveTab] = useState<SettingsSection>('general');
+  const [activeTab, setActiveTab] = useState<SettingsSection>(() => takeSettingsSection() ?? 'general');
+  useEffect(() => onSettingsSection(setActiveTab), []);
   const [availableTerminals, setAvailableTerminals] = useState<string[]>(['system']);
 
   useEffect(() => {
