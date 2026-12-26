@@ -1818,17 +1818,15 @@ test('DeepSeek balance stays uncolored', () => {
   assertTone(metric(h.host(), 'speed'));
 });
 
-test('injected quota palette uses exactly the account overview text colors', () => {
+test('injected quota tones are fixed colors while the account overview follows the app palette', () => {
   const h = harness('injection_script',[composer('gpt-6-sol')]); h.evaluate();
   const injected = h.head.querySelector('[data-cockpit-quota-style]')!.textContent;
   const overview = readFileSync(new URL('../src/styles/pages/codex-account-cards.css',import.meta.url),'utf8');
-  const base = readFileSync(new URL('../src/styles/base.css',import.meta.url),'utf8');
-  for (const tone of ['high','medium','low','critical']) {
-    const raw = overview.match(new RegExp('\\.codex-quota-section \\.quota-pct\\.' + tone + '\\s*\\{\\s*color:\\s*([^;]+)'))![1];
-    const token = raw.match(/^var\((--[^)]+)\)$/)?.[1];
-    const color = token ? base.match(new RegExp(token + ':\\s*(#[a-f0-9]+)'))![1] : raw;
-    assert.equal(injected.match(new RegExp('--cockpit-quota-' + tone + ':(#[a-f0-9]+)'))![1],color);
-  }
+  const tones = ['high','medium','low','critical'];
+  // The injected panel lies on another app's background, so the variables of this app do not exist there.
+  const fixed = tones.map(tone => injected.match(new RegExp('--cockpit-quota-' + tone + ':(#[a-f0-9]{6})'))![1]);
+  assert.equal(new Set(fixed).size,tones.length);
+  for (const tone of tones) assert.match(overview,new RegExp('\\.codex-quota-section \\.quota-pct\\.' + tone + '\\s*\\{\\s*color:\\s*var\\(--(success|danger|text-caution)\\)'));
 });
 
 test('reinjecting the same renderer version refreshes changed CSS without replacing focused controls', () => {

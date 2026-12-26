@@ -60,11 +60,11 @@
 }
 
 .tier-badge {
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  text-transform: uppercase;
+  text-transform: none;
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   border: 1px solid var(--border);
@@ -183,25 +183,6 @@
   margin-top: auto;
   padding-top: 16px;
   border-top: 1px solid var(--border-light);
-}
-
-.switch-btn {
-  width: 100%;
-  padding: 8px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.switch-btn:hover:not(:disabled) {
-  background: var(--text-primary);
-  color: var(--on-primary);
-  border-color: transparent;
 }
 
 .current-indicator {

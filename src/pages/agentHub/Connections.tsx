@@ -1,9 +1,9 @@
 import {useState,useEffect} from 'react';
 import {Worktrees} from './Worktrees';
 import {openUrl} from '@tauri-apps/plugin-opener';
-import {ArrowUpRight, Blocks, Check, ChevronLeft, CirclePlus, Globe2, KeyRound, LoaderCircle, Monitor, Plug, RefreshCw, Search, Terminal, Trash2} from 'lucide-react';
+import {ArrowUpRight, Blocks, Check, CirclePlus, Globe2, KeyRound, LoaderCircle, Monitor, Plug, RefreshCw, Search, Terminal, Trash2} from 'lucide-react';
 import {aiBrowserService} from '../../services/aiBrowserService';
-import {hub,connectionTarget,connectionFolder,connections,changeView,useBoard,keyOf,kindOfKey,connectDefault,available,nameOf,type Repo} from './hub';
+import {hub,connectionTarget,connectionFolder,connections,useBoard,keyOf,kindOfKey,connectDefault,available,nameOf,type Repo} from './hub';
 
 type Desktop={codex:{email:string;current:boolean;plan?:string}[];claude:{email:string;current:boolean}[];servers:string[];extensions:string[]};
 type List={plugins:Record<string,boolean>;servers:Record<string,boolean>;missing?:string[]};
@@ -93,7 +93,7 @@ export function Connections(){
  useEffect(()=>{void perform('list')},[target]);
  const disabled=running||!!busy;
  return <div className="ws-page cx-page">
-   <header><button onClick={()=>changeView('agents')}><ChevronLeft/>Về phiên</button><h2>Tiện ích và MCP</h2>
+   <header><h2>Tiện ích và MCP</h2><p>Mỗi phiên dùng đúng MCP, tiện ích và skill của công cụ như khi chạy trực tiếp.</p>
     <Worktrees path={(kind==='claude'?path:origin)||sessions.find(s=>s.folder)?.folder||''} disabled={!!busy} label="MCP theo worktree"
       apply={kind==='claude'?repo=>{pick(repo);say('')}:undefined} purpose="Chọn để kiểm tra Claude"/>
     <button disabled={!!busy} onClick={()=>void perform('list')}><RefreshCw className={busy?'dh-spin':''}/>Làm mới</button>

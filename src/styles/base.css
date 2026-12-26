@@ -18,6 +18,7 @@
   /* The Lụa palette (see src/ui/lua.css) under the names the older screens use.
      Dark is the default; the light values follow below. */
   color-scheme: dark;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 45%, transparent) transparent;
   /* The accent is close to the text color, so text on it always takes --on-primary. */
   --primary: #e8ecf4;
   --primary-hover: #ffffff;

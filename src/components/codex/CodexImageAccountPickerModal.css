@@ -52,7 +52,7 @@
   gap: 6px 10px;
   min-width: 0;
   color: var(--danger, var(--text-negative));
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .codex-image-account-picker-model-hint > span {
@@ -206,7 +206,7 @@
   margin-left: auto;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 10px;
+  font-size: 12px;
   padding: 4px 8px;
 }
 
@@ -235,7 +235,7 @@
 
 .codex-image-account-picker .codex-image-account-model-select .single-select-dropdown-value {
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -252,7 +252,7 @@
   display: block;
   margin-top: 4px;
   color: var(--danger, var(--text-negative));
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -283,11 +283,11 @@
   padding: 4px 8px;
   gap: 6px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .codex-image-account-model-menu .single-select-dropdown-item-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 560;
 }
 

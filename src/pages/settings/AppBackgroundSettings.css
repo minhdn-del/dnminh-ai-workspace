@@ -30,7 +30,7 @@
 .background-skin-name-input:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .background-skin-name-input:disabled { opacity: 0.45; cursor: not-allowed; }
 .background-preview { position: relative; min-height: 190px; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; }
-.background-preview > span { position: absolute; bottom: 10px; inset-inline-end: 10px; padding: 3px 8px; border-radius: 6px; background: var(--bg-card); color: var(--text-secondary); font-size: 11px; }
+.background-preview > span { position: absolute; bottom: 10px; inset-inline-end: 10px; padding: 3px 8px; border-radius: 6px; background: var(--bg-card); color: var(--text-secondary); font-size: 12px; }
 .background-preview-chrome { position: absolute; inset: 24px 24px 44px; display: flex; gap: 14px; }
 .background-preview-chrome > i { width: 22px; flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; }
 .background-preview-chrome > div { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding-top: 26px; }

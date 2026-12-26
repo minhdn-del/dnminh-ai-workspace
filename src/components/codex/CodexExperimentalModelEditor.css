@@ -36,7 +36,7 @@
 .codex-experimental-model-summary__manage {
   min-height: 30px;
   padding: 5px 12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .codex-experimental-model-summary__manage:hover:not(:disabled),
@@ -80,7 +80,7 @@
   padding: 0 10px 6px;
   border-bottom: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -128,20 +128,20 @@
   overflow: hidden;
   color: var(--text-primary);
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .codex-experimental-model-summary__row code,
 .codex-experimental-model-summary__context {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .codex-experimental-model-summary__default {
   justify-self: start;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .codex-experimental-model-summary__default.is-active {
@@ -164,11 +164,11 @@
   overflow: hidden;
   border-radius: 6px;
   padding: 0 9px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-  letter-spacing: 0.2px;
+  letter-spacing: normal;
   box-sizing: border-box;
   background: color-mix(in srgb, var(--primary) 12%, var(--bg-tertiary));
   color: var(--primary);
@@ -353,9 +353,9 @@
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: normal;
 }
 
 .codex-experimental-model-editor__table-head.has-source > span:nth-child(2),
@@ -389,7 +389,7 @@
 .codex-experimental-model-transfer-btn {
   min-height: 30px;
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -408,7 +408,7 @@
   box-shadow: none;
   gap: 4px;
 }
-.codex-experimental-model-effort-select .single-select-dropdown-value { font-size: 11px; }
+.codex-experimental-model-effort-select .single-select-dropdown-value { font-size: 12px; }
 .codex-experimental-model-effort-select .single-select-dropdown-arrow { width: 16px; height: 16px; background: transparent; }
 
 .codex-experimental-model-editor__list {
@@ -639,7 +639,7 @@
   border-radius: 4px;
   color: var(--primary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .codex-experimental-model-editor__reasoning-option.is-selected
@@ -663,7 +663,7 @@
 
 .codex-experimental-model-editor__error {
   color: var(--danger, var(--text-negative));
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -671,7 +671,7 @@
   flex: 0 0 auto;
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -691,7 +691,7 @@
 
 .codex-experimental-model-custom-context-modal__body label > span {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -790,7 +790,7 @@
   border-radius: 6px;
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-size: 11px;
+  font-size: 12px;
   outline: none;
 }
 
@@ -865,8 +865,8 @@
   height: 14px;
   border: 1px solid var(--border);
   border-radius: 3.5px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
   color: transparent;
   flex-shrink: 0;
   line-height: 1;
@@ -888,14 +888,14 @@
 
 .codex-experimental-model-editor__menu-model-id {
   font-family: var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .codex-experimental-model-editor__menu-status {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   flex-shrink: 0;
   transition: color 0.12s ease;
@@ -918,16 +918,16 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 8px;
-  font-size: 10px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .codex-experimental-model-editor__channel-ns {
   font-family: var(--font-mono, monospace);
   color: var(--primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .codex-experimental-model-editor__channel-name {
@@ -939,7 +939,7 @@
   border: none;
   background: transparent;
   color: var(--primary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   padding: 2px 5px;

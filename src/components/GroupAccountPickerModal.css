@@ -191,7 +191,7 @@
   flex-shrink: 0;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -208,7 +208,7 @@
 .group-account-badge.is-current-target {
   background: var(--primary-light);
   color: var(--primary, var(--primary));
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .group-account-tier-badge {

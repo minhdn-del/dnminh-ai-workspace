@@ -122,7 +122,7 @@
   padding: 2px 8px;
   background: var(--bg-tertiary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   border-radius: 4px;
   border: 1px solid var(--border-light);
@@ -214,7 +214,7 @@
 }
 
 .card-date {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   opacity: 0.7;
   padding: 0;
@@ -367,7 +367,7 @@
 .antigravity-account-note-count {
   align-self: flex-end;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -384,7 +384,7 @@
   border-radius: 999px;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -432,7 +432,7 @@
 /* Tech-Badge - Compact */
 .tier-badge {
   padding: 2px 6px;
-  font-size: 10px;
+  font-size: 12px;
   border-radius: 3px;
   position: relative;
   overflow: hidden;
@@ -692,7 +692,7 @@
 
 .ag-quota-cell.low,
 .ag-quota-cell.critical {
-  background: color-mix(in srgb, var(--danger, var(--danger)) 8%, var(--bg-tertiary));
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .ag-quota-cell-head {
@@ -704,7 +704,7 @@
 }
 
 .ag-quota-cell-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
   line-height: 1.25;
@@ -726,12 +726,12 @@
 }
 
 .ag-quota-cell-pct.medium {
-  color: var(--warning, var(--text-caution));
+  color: var(--text-caution);
 }
 
 .ag-quota-cell-pct.low,
 .ag-quota-cell-pct.critical {
-  color: var(--danger, var(--text-negative));
+  color: var(--text-negative);
 }
 
 .ag-quota-cell-pct.neutral {
@@ -767,8 +767,8 @@
 }
 
 .ag-quota-cell-reset {
-  font-size: 10.5px;
-  color: var(--text-muted, var(--text-secondary));
+  font-size: 12px;
+  color: var(--text-secondary);
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -886,7 +886,7 @@
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
@@ -931,7 +931,7 @@
 
 .codex-custom-sort-quota-empty {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .codex-custom-sort-row-actions {
@@ -954,7 +954,7 @@
   background: var(--bg-secondary);
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;

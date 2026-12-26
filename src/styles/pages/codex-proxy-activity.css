@@ -11,10 +11,10 @@
 .codex-proxy-activity-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px 16px; }
 .codex-proxy-activity-head h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 14px; }
 .codex-proxy-activity-head h3 svg { color: var(--primary); }
-.codex-proxy-activity-head p { margin: 5px 0 0; font-size: 11px; line-height: 1.5; color: var(--text-secondary); }
+.codex-proxy-activity-head p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
 .codex-proxy-activity-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .codex-proxy-activity-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
-.codex-proxy-activity-notice, .codex-proxy-activity-warning, .codex-proxy-activity-diagnostic { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
+.codex-proxy-activity-notice, .codex-proxy-activity-warning, .codex-proxy-activity-diagnostic { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
 .codex-proxy-activity-warning { display: flex; align-items: center; gap: 6px; border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); color: var(--danger); }
 .codex-proxy-activity-diagnostic small { margin-left: 6px; color: var(--text-secondary); }
 .codex-proxy-activity-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
@@ -29,7 +29,7 @@
 .codex-proxy-activity-filters input:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent); }
 .codex-proxy-activity-filters input:disabled { opacity: .5; cursor: not-allowed; }
 .codex-proxy-activity-list { display: flex; flex-direction: column; gap: 5px; min-height: 64px; max-height: 360px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-.codex-proxy-activity-list li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); font-size: 11px; }
+.codex-proxy-activity-list li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); font-size: 12px; }
 .codex-proxy-activity-list li.is-error { border-color: color-mix(in srgb, var(--danger) 30%, var(--border)); }
 .codex-proxy-activity-list time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .codex-proxy-activity-list strong { min-width: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 600; }

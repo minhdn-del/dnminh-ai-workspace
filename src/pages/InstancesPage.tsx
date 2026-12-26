@@ -134,7 +134,6 @@ export function InstancesPage({ onNavigate }: InstancesPageProps) {
       <OverviewTabsHeader
         active="instances"
         onNavigate={onNavigate}
-        subtitle={t('instances.subtitle')}
       />
       <AntigravityClientTabs selected={runtimeTarget} onSelect={setSelectedTarget} />
       <InstancesManager

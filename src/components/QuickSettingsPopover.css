@@ -79,7 +79,7 @@
 
 .qs-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   letter-spacing: -0.01em;
 }
@@ -145,10 +145,10 @@
   gap: 8px;
   padding: 6px 0 10px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .qs-section-header svg {
@@ -422,7 +422,7 @@
   border-radius: 6px;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -430,7 +430,7 @@
   margin-top: 5px;
   color: var(--text-secondary);
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   word-break: break-all;
 }
@@ -438,7 +438,7 @@
 .qs-claude-candidate-note {
   margin-top: 5px;
   color: var(--warning, var(--text-caution));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -541,7 +541,7 @@
 }
 
 .qs-codex-quick-field-error {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger, var(--text-negative));
 }
 
@@ -563,7 +563,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -577,7 +577,7 @@
 .qs-codex-quick-status {
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   border: 1px solid var(--border);
   background: var(--bg-tertiary);

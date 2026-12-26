@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PageTabs } from '../components/PageTabs';
 import { SettingsAccountTransferSection } from '../components/SettingsAccountTransferSection';
 import { SettingsInstanceCleanupSection } from '../components/SettingsInstanceCleanupSection';
 import { CodexProxyDirectHosts } from '../components/codex/CodexProxyDirectHosts';
@@ -49,35 +50,12 @@ export function SettingsPageView(props: SettingsPageViewProps) {
   }, [activeTab]);
   return (
     <main className="main-content">
-      <div className="page-tabs-row settings-page-tabs-row">
-        <div className="page-tabs-label">{t('settings.title')}</div>
-        <div className="page-tabs filter-tabs">
-          <button 
-            className={`filter-tab ${activeTab === 'general' ? 'active' : ''}`}
-            onClick={() => setActiveTab('general')}
-          >
-            {t('settings.tabs.general')}
-          </button>
-          <button 
-            className={`filter-tab ${activeTab === 'network' ? 'active' : ''}`}
-            onClick={() => setActiveTab('network')}
-          >
-            {t('settings.tabs.network')}
-          </button>
-          <button 
-            className={`filter-tab ${activeTab === 'data' ? 'active' : ''}`}
-            onClick={() => setActiveTab('data')}
-          >
-            {t('settings.tabs.data', 'Quản lý dữ liệu')}
-          </button>
-          <button 
-            className={`filter-tab ${activeTab === 'about' ? 'active' : ''}`}
-            onClick={() => setActiveTab('about')}
-          >
-            {t('settings.tabs.about')}
-          </button>
-        </div>
-      </div>
+      <PageTabs active={activeTab} onSelect={setActiveTab} label={t('settings.title')} tabs={[
+        { id: 'general', label: t('settings.tabs.general') },
+        { id: 'network', label: t('settings.tabs.network') },
+        { id: 'data', label: t('settings.tabs.data', 'Quản lý dữ liệu') },
+        { id: 'about', label: t('settings.tabs.about') },
+      ]} />
 
       {/* 2. Content Area */}
       <div className="settings-container">

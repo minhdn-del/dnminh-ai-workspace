@@ -173,7 +173,7 @@
 .dh-title em {
   display: inline-block;
   vertical-align: 1px;
-  font: 600 10px/1.6 'Segoe UI';
+  font: 600 12px/1.6 'Segoe UI';
   color: var(--primary);
   background: var(--dh-tint);
   padding: 0 5px;
@@ -187,7 +187,7 @@
 .dh-model {
   color: var(--text-secondary) !important;
   padding: 4px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
 }
 .dh-strip button:first-child {
   max-width: 60%;
@@ -238,7 +238,7 @@
   justify-content: center;
 }
 .dh-ideas button {
-  font-size: 11px;
+  font-size: 12px;
   background: var(--bg-primary);
 }
 .dh-msg,.dh-dialog pre,.dh-approval pre{
@@ -374,7 +374,7 @@
   align-items: center;
   grid-template-columns: 42px 1fr 34px;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   text-align: right;
 }
 .dh-meter progress {
@@ -472,7 +472,7 @@
 .dh ::selection {background:var(--primary-light)}
 .dh button {border-radius:8px}
 .dh button:hover:not(:disabled) {background:var(--bg-tertiary);color:var(--ws-text)}
-.dh button.primary {background:var(--ws-accent);color:var(--ws-accent-ink);font-weight:650}
+.dh button.primary {background:var(--ws-accent);color:var(--ws-accent-ink);font-weight:600}
 .dh button.primary:hover:not(:disabled) {background:var(--ws-accent-strong);color:var(--ws-accent-ink)}
 .dh .outlined {background:var(--ws-surface);border-color:var(--ws-line-strong)}
 
@@ -480,8 +480,8 @@
 .dh .dh-bar {flex:none;min-height:52px;padding:8px 14px 8px 12px;gap:12px;border-bottom:1px solid var(--ws-line)}
 .dh .dh-bar .dh-buttons {flex:none;gap:6px}
 .dh .dh-bar .dh-buttons>button {height:32px;color:var(--ws-text-2);font-weight:500}
-.dh .dh-bar .dh-buttons>button.primary {color:var(--ws-accent-ink);font-weight:650;padding-inline:13px}
-.dh .dh-bar .outlined span {font:600 11px var(--ws-mono);color:var(--ws-accent)}
+.dh .dh-bar .dh-buttons>button.primary {color:var(--ws-accent-ink);font-weight:600;padding-inline:13px}
+.dh .dh-bar .outlined span {font:600 12px var(--font-sans);color:var(--ws-accent);font-variant-numeric:tabular-nums}
 .dh .dh-bar .outlined span:empty {display:none}
 .dh button.dh-icon {width:32px;padding:0}
 @keyframes ws-beat {50%{opacity:.35;transform:scale(.8)}}
@@ -517,7 +517,7 @@
 .dh .dh-head button.dh-title {flex:0 1 auto;max-width:64%;justify-content:flex-start;gap:8px;padding:5px 7px;color:var(--ws-text);text-align:left}
 .dh .dh-title>svg, .dh .dh-title>img {width:20px!important;height:20px!important;flex:none}
 .dh .dh-title b {font-size:14px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dh .dh-title em {flex:none;font:600 10.5px/18px var(--ws-mono);font-style:normal;margin:0;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft);color:var(--ws-accent-strong)}
+.dh .dh-title em {flex:none;font:600 12px/18px var(--font-sans);font-style:normal;margin:0;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft);color:var(--ws-accent-strong);font-variant-numeric:tabular-nums}
 .dh .dh-title small {flex:0 20 auto;font-size:12px;font-weight:400;color:var(--ws-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dh .dh-strip {flex:1 1 0;justify-content:flex-start;gap:2px;padding:0 0 0 6px;border:0;border-left:1px solid var(--ws-line);margin-left:4px;overflow:hidden}
 .dh .dh-strip button {gap:6px;font-size:12px;max-width:100%}
@@ -535,7 +535,7 @@
 .dh .dh-actions {display:flex;align-items:center;flex:none;margin-left:auto}
 .dh .dh-actions .ws-mood {display:grid;place-items:center;width:34px}
 /* Says what the file will be: the conversation as Markdown. */
-.dh .dh-actions .dh-export {gap:3px;padding-inline:7px;font:600 11px/1 var(--ws-mono);letter-spacing:.02em}
+.dh .dh-actions .dh-export {gap:3px;padding-inline:7px;font:600 12px/1 var(--font-sans);letter-spacing:normal;font-variant-numeric:tabular-nums}
 .dh .dh-grid.many .dh-actions .dh-export span {display:none}
 .dh .dh-grid.one .dh-pane[data-lead=true] .dh-head {background:linear-gradient(96deg,var(--primary-light),transparent 55%)}
 
@@ -586,8 +586,8 @@
 .dh .dn-suggest>button[aria-selected=true] {background:var(--ws-accent-soft);color:var(--ws-text)}
 .dh .dn-suggest>button[aria-selected=true] :is(b,svg) {color:var(--ws-accent-strong)}
 .dh .dn-suggest>p {margin:0;padding:8px 10px;color:var(--ws-text-3);font-size:12.5px}
-.dh .dn-suggest>footer {position:sticky;bottom:-5px;flex:none;margin:4px -5px -5px;padding:6px 12px;border-top:1px solid var(--ws-line);background:var(--ws-sunken);color:var(--ws-text-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dh :is(.dn-suggest,.dn-keys) kbd {display:inline-block;min-width:18px;margin:0 2px;padding:0 5px;border:1px solid var(--ws-line-strong);border-bottom-width:2px;border-radius:5px;background:var(--ws-raised);color:var(--ws-text-2);font:600 11px/17px var(--ws-mono);text-align:center}
+.dh .dn-suggest>footer {position:sticky;bottom:-5px;flex:none;margin:4px -5px -5px;padding:6px 12px;border-top:1px solid var(--ws-line);background:var(--ws-sunken);color:var(--ws-text-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh :is(.dn-suggest,.dn-keys) kbd {display:inline-block;min-width:18px;margin:0 2px;padding:0 5px;border:1px solid var(--ws-line-strong);border-bottom-width:2px;border-radius:5px;background:var(--ws-raised);color:var(--ws-text-2);font:600 12px/17px var(--ws-mono);text-align:center}
 .dh .dh-grid.many .dn-suggest {max-height:200px}
 /* Saved conversations and the sheet of commands and keys. */
 .dh .dn-saved>div {display:flex;flex-direction:column;gap:4px;max-height:min(52vh,440px);overflow-y:auto;scrollbar-width:thin}
@@ -595,9 +595,9 @@
 .dh .dn-saved>div>button:hover:not(:disabled) {background:var(--ws-accent-soft);border-color:var(--border-strong)}
 .dh .dn-saved>div>button[aria-current] {border-color:var(--ws-line-strong);background:var(--ws-raised)}
 .dh .dn-saved>div>button b {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-text);font-size:13.5px;font-weight:500}
-.dh .dn-saved>div>button small {color:var(--ws-text-3);font-size:11.5px}
+.dh .dn-saved>div>button small {color:var(--ws-text-3);font-size:12px}
 .dh .dn-keys {display:flex;flex-direction:column;gap:8px;min-width:min(520px,80vw)}
-.dh .dn-keys h3 {margin:8px 0 0;color:var(--ws-text-3);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.dh .dn-keys h3 {margin:8px 0 0;color:var(--ws-text-3);font-size:12px;font-weight:600;letter-spacing:normal;text-transform:none}
 .dh .dn-keys dl {display:grid;gap:2px;margin:0}
 .dh .dn-keys dl>div {display:grid;grid-template-columns:132px minmax(0,1fr);align-items:baseline;gap:12px;padding:5px 2px;border-bottom:1px solid var(--ws-line)}
 .dh .dn-keys dt {white-space:nowrap}
@@ -610,9 +610,9 @@
 .dh button.dh-stop:hover:not(:disabled) {background:var(--danger-tint);color:var(--ws-bad)}
 .dh .ws-usage {display:flex;align-items:center;justify-content:space-between;gap:2px;flex:none;margin:0 14px 8px;padding:0}
 .dh .dh-grid.one .ws-usage {margin-inline:max(14px,calc((100% - 846px) / 2));margin-bottom:12px}
-.dh .ws-usage>button {gap:10px;padding:4px 6px;color:var(--ws-text-3);font-size:11.5px;font-weight:500}
+.dh .ws-usage>button {gap:10px;padding:4px 6px;color:var(--ws-text-3);font-size:12px;font-weight:500}
 .dh .ws-usage>button:first-child {margin-right:auto;flex-shrink:0}
-.dh .ws-usage>button b {color:var(--ws-ok);font:600 11px var(--ws-mono);margin:0}
+.dh .ws-usage>button b {color:var(--ws-ok);font:600 12px var(--font-sans);margin:0;font-variant-numeric:tabular-nums}
 .dh .ws-usage>button .low b {color:var(--ws-bad)}
 .dh .ws-usage>button.tm-context {margin-left:auto;color:var(--ws-text-3);white-space:nowrap}
 .dh .ws-usage>button.high {color:var(--ws-warn)}
@@ -626,10 +626,10 @@
 /* ── A request for permission, or a question, right above the composer ── */
 .dh .dh-approval {margin:0 12px 8px;padding:12px 14px;border:1px solid color-mix(in srgb, var(--warning) 45%, transparent);border-radius:12px;background:var(--warning-tint);font-size:13px}
 .dh .dh-grid.one .dh-approval {margin-inline:max(12px,calc((100% - 850px) / 2))}
-.dh .dh-approval b {display:block;margin-bottom:5px;color:var(--ws-warn);font-weight:650}
+.dh .dh-approval b {display:block;margin-bottom:5px;color:var(--ws-warn);font-weight:600}
 .dh .dh-approval pre {max-height:150px;padding:8px 10px;border-radius:8px;background:var(--ws-sunken);font:12px/1.6 var(--ws-mono);color:var(--text-primary)}
 .dh .dh-approval button {margin:8px 6px 0 0;padding:6px 12px;border:1px solid var(--ws-line-strong);background:var(--ws-raised)}
-.dh .dh-approval>button:nth-of-type(2) {border-color:var(--ws-warn);background:var(--ws-warn);color:var(--on-status);font-weight:650}
+.dh .dh-approval>button:nth-of-type(2) {border-color:var(--ws-warn);background:var(--ws-warn);color:var(--on-status);font-weight:600}
 .dh .dh-approval>button:nth-of-type(2):hover:not(:disabled) {background:var(--warning-tint);color:var(--text-caution)}
 .dh .dh-question {border-color:var(--border-strong);background:var(--primary-light)}
 .dh .dh-question b {color:var(--ws-accent-strong)}
@@ -676,8 +676,8 @@
 .ws-heading, .ws-row {display:flex;align-items:center;gap:12px}
 /* Every page starts the same way: its name, one line on what it is for, and what you can do on the right. */
 .ws-heading {margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
-.dh :is(.ws-heading,.cr header,.ops header) h2 {font-size:20px;font-weight:650;letter-spacing:-.4px;line-height:1.3;margin:0}
-.dh .ws-heading p {margin-top:3px;color:var(--ws-text-2);font-size:12.5px;line-height:1.5;max-width:110ch}
+.dh :is(.ws-heading,.cr header,.ops header) h2 {font-size:20px;font-weight:600;letter-spacing:-.4px;line-height:1.3;margin:0}
+.dh .ws-heading p {margin:0;color:var(--ws-text-2);font-size:13.5px;line-height:1.5;max-width:110ch}
 .ws-list {border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-surface);overflow:hidden}
 .ws-list>.ws-row {padding:15px 18px}
 .ws-list>.ws-row+.ws-row {border-top:1px solid var(--ws-line)}
@@ -685,7 +685,7 @@
 .dh .ws-filter {display:flex;gap:2px;padding:3px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface)}
 .dh .ws-filter button {height:28px;padding:0 10px;gap:7px;border:0;border-radius:7px;color:var(--ws-text-2);font-size:12.5px;font-weight:500}
 .dh .ws-filter button[aria-pressed=true] {background:var(--ws-accent-soft);color:var(--ws-text);font-weight:600}
-.dh .ws-filter small {min-width:16px;color:var(--ws-text-3);font:600 11px/1 var(--ws-mono);text-align:center}
+.dh .ws-filter small {min-width:16px;color:var(--ws-text-3);font:600 12px/1 var(--font-sans);text-align:center;font-variant-numeric:tabular-nums}
 .dh .ws-filter button[aria-pressed=true] small {color:var(--ws-accent)}
 /* A session on the activity page: where it stands, what was asked, what was done, how it ended. */
 .ws-feed {display:grid;gap:10px;padding:14px 18px 16px;border-left:2px solid var(--ws-line-strong)}
@@ -701,7 +701,7 @@
 .ws-chip[data-mood=done] {color:var(--ws-ok);background:var(--success-tint)}
 .ws-chip[data-mood=error] {color:var(--ws-bad);background:var(--danger-tint)}
 .dh .ws-said {display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:baseline;font-size:13.5px;line-height:1.6;color:var(--ws-text)}
-.ws-said b {color:var(--ws-text-3);font-size:11.5px;font-weight:600;letter-spacing:.2px;text-transform:uppercase}
+.ws-said b {color:var(--ws-text-3);font-size:12px;font-weight:600;letter-spacing:normal;text-transform:none}
 .ws-said span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .ws-said.bad span {color:var(--ws-bad)}
 .dh .ws-quiet {color:var(--ws-text-3);font-size:13px}
@@ -771,7 +771,7 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 @container (max-width:390px) {
   .dh .dh-grid.one .dh-chat {padding:12px}
   .dh .dh-grid.one .dh-msg {font-size:14px}
-  .dh .dh-tabs button {font-size:11px;padding:0 8px}
+  .dh .dh-tabs button {font-size:12px;padding:0 8px}
   .dh-pane .ws-usage>button {gap:6px;padding:4px}
   .dh-pane .dh-limit {gap:5px}
 }

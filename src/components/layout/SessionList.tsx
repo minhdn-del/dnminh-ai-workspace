@@ -18,8 +18,8 @@ const SessionRow = memo(function SessionRow({ id, label, provider, lead, leading
       <span>
         <strong>{label || account}</strong>
         <small className={'ws-phase ' + status}>
-          <i className={status} />{statusLabels[status]}
-          {leading ? <b className="ws-crown">· Điều phối</b> : lead && <>· <Pin size={12} />Chính</>}
+          <i className={status} /><span>{statusLabels[status]}</span>
+          {leading ? <b className="ws-crown">Điều phối</b> : lead && <><Pin size={12} />Chính</>}
         </small>
       </span>
     </button>
@@ -46,13 +46,13 @@ export function SessionList({ open }: { open: (id: string) => void }) {
   // The order follows what needs attention, but never moves a row from under the pointer or the focus.
   const hold = () => freeze((order) => order ?? railOrder(b.sessions).map((s) => s.id));
   return (
-    <aside className="ws-list" aria-label="Phiên theo dự án" onPointerEnter={(e) => { if (e.pointerType === 'mouse') hold(); }}
+    <aside className="ws-sessions" aria-label="Phiên theo dự án" onPointerEnter={(e) => { if (e.pointerType === 'mouse') hold(); }}
       onPointerLeave={(e) => { if (!e.currentTarget.querySelector(':focus-visible')) freeze(undefined); }}
       onFocus={(e) => { if (e.target.matches(':focus-visible')) hold(); }}
       onBlur={(e) => {
         if (!e.currentTarget.matches(':hover') && !e.currentTarget.contains(e.relatedTarget)) freeze(undefined);
       }}>
-      <div className="ws-list__head">
+      <div className="ws-sessions__head">
         <span>Dự án</span>
         <Button variant="quiet" iconOnly title="Chọn dự án cho phiên mới" aria-label="Chọn dự án cho phiên mới" onClick={() => folder()}><FolderPlus size={17} /></Button>
       </div>

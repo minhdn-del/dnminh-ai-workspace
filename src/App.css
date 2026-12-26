@@ -564,7 +564,7 @@
   border-radius: 6px;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -572,7 +572,7 @@
   margin-top: 5px;
   color: var(--text-secondary);
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   word-break: break-all;
 }
@@ -580,7 +580,7 @@
 .app-path-candidate-note {
   margin-top: 5px;
   color: var(--warning, var(--text-caution));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 

@@ -17,4 +17,11 @@ exports.screens = [
   { name: '15-cai-dat', page: 'settings' },
   { name: '16-tim-nhanh', page: 'agent-hub', steps: ['.ws-find|.ws-search button'] },
   { name: '17-codex-them', page: 'codex', steps: ['Thêm tài khoản|.codex-accounts-page .btn-primary'] },
+  { name: '18-codex-nhieu-ban', page: 'codex', steps: ['Nhiều phiên bản'] },
+  { name: '19-codex-nha-cung-cap', page: 'codex', steps: ['Nhà cung cấp mô hình'] },
+  { name: '20-cai-dat-mang', page: 'settings', steps: ['Dịch vụ mạng'] },
+  { name: '21-cai-dat-du-lieu', page: 'settings', steps: ['Quản lý dữ liệu'] },
+  { name: '22-gioi-thieu', page: 'settings', steps: ['Giới thiệu'] },
+  { name: '23-mo-phien', page: 'agent-hub', steps: ['Mở phiên'] },
+  { name: '24-claude-them', page: 'claude-cli', steps: ['Thêm tài khoản|.claude-accounts-page .btn-primary'] },
 ];

@@ -4,9 +4,9 @@
   --iris: var(--ws-accent);
   --quiet: var(--ws-text-2);
 }
-.dn-workspace .ws-brand b {font-family:var(--editor);font-weight:650;letter-spacing:-.4px}
-.dn-workspace .ws-brand b {letter-spacing:.3px}
-.dn-workspace .ws-brand small {display:block;font:400 10.5px var(--editor);margin-top:2px}
+.dn-workspace .ws-brand b {font-family:var(--font-sans);font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.dn-workspace .ws-brand b {letter-spacing:normal}
+.dn-workspace .ws-brand small {display:block;font:400 12px var(--font-sans);margin-top:2px;font-variant-numeric:tabular-nums}
 .ws-phase.accepted, .ws-phase.reply {color:var(--ws-text-2)}
 .ws-phase.paused {color:var(--ws-warn)}
 .ws-phase i.paused {background:var(--ws-warn)}
@@ -30,9 +30,9 @@
 .dh .tm-info small {display:block;margin-top:6px}
 .dh .tm-talk {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .dh .dh-msg.tm-steering {opacity:.72}
-.dh .dh-msg.tm-steering small {display:block;margin-top:4px;font-size:11px;color:var(--iris)}
+.dh .dh-msg.tm-steering small {display:block;margin-top:4px;font-size:12px;color:var(--iris)}
 .dh .tm-config {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.dh .tm-config small {width:100%;font-family:var(--editor);overflow-wrap:anywhere}
+.dh .tm-config small {width:100%;font-family:var(--font-sans);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .dh .tm-config button[aria-pressed=true],.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:var(--ws-ok-deep)}
 .dh .ws-result .outlined {margin-right:5px}
 .dh .dh-dialog:has(.tm-form) {width:min(670px,92vw);padding:23px;border-color:var(--ws-line-strong);background:var(--ws-surface);scrollbar-width:thin}
@@ -70,20 +70,20 @@
 .dh .dh-chat:has(.tm-status:only-child) {justify-content:safe center}
 .dh .dh-note {overflow-wrap:anywhere;flex-shrink:0}
 @container (max-width:460px) {
-  .dh .dh-pane .ws-usage>button {font-size:10.5px;padding:3px 2px;gap:6px}
+  .dh .dh-pane .ws-usage>button {font-size:12px;padding:3px 2px;gap:6px}
   .dh .dh-pane .dh-limit progress {display:none}
   .dh .dh-bar .dh-buttons {flex-wrap:wrap;gap:2px}
-  .dh .dh-bar .dh-buttons button {padding-inline:6px;font-size:11px}
+  .dh .dh-bar .dh-buttons button {padding-inline:6px;font-size:12px}
   .dh .dh-bar .outlined span {display:none}
-  .dh .dh-pane .tm-low {font-size:11px}
+  .dh .dh-pane .tm-low {font-size:12px}
 }
 
 .dh .tm-prompt {margin-top:5px;font-size:12px;color:var(--ws-text-2);max-height:148px;overflow:auto}
-.dh .tm-prompt summary {font-size:11px;cursor:pointer;text-align:right;color:var(--ws-text-2)}
+.dh .tm-prompt summary {font-size:12px;cursor:pointer;text-align:right;color:var(--ws-text-2)}
 .dh button.tm-pick {justify-content:flex-start;padding:12px;gap:10px}
 .dh .tm-pick span {flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden}
-.dh .tm-pick em {font-size:11px;font-style:normal;color:var(--mint)}
-.dh .tm-pick small {font:12px var(--editor)}
+.dh .tm-pick em {font-size:12px;font-style:normal;color:var(--mint)}
+.dh .tm-pick small {font:12px var(--font-sans);font-variant-numeric:tabular-nums}
 .tm-welcome {display:flex;flex-direction:column;align-items:center;text-align:center;gap:17px;margin:auto;padding:14px 16px 24px}
 .tm-welcome .tm-map {width:248px;height:102px;overflow:visible;color:var(--ws-accent);filter:drop-shadow(0 8px 24px rgba(8, 2, 34, 0.17))}
 .tm-welcome .tm-map .ws-face {width:54px;height:46px}
@@ -111,7 +111,7 @@
 @media(max-height:700px) { .tm-orbit .ws-face {width:36px;height:30px} }
 @media(max-height:562px){.tm-orbit{display:none}}
 
-.dh .tm-status .tm-assignment em{display:block;overflow:hidden;text-overflow:ellipsis;font:11px/1.7 var(--editor);color:var(--quiet)}
+.dh .tm-status .tm-assignment em{display:block;overflow:hidden;text-overflow:ellipsis;font:12px/1.7 var(--font-sans);color:var(--quiet);font-variant-numeric:tabular-nums}
 .dh .tm-status .tm-track{display:flex;gap:5px;margin:9px 9px 3px}
 .dh .tm-track i{height:3px;flex:1;border-radius:5px;background:var(--dh-mid)}
 .dh .tm-track .waiting{background:var(--ws-warn)}

@@ -6,4 +6,4 @@
 .codex-key-budget-editor input[aria-invalid="true"] { border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent)); }
 .codex-key-budget-error { color: var(--danger, var(--text-negative)); }
 .codex-key-budget-hint { grid-column: 1 / -1; margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
-.codex-key-budget-summary small { color: var(--text-secondary); font-size: 11px; }
+.codex-key-budget-summary small { color: var(--text-secondary); font-size: 12px; }

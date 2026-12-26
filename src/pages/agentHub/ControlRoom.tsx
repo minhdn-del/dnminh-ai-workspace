@@ -194,9 +194,8 @@ export function ControlRoom(){
   const [tab,select]=useState<typeof tabs[number][0]>('live');
   const op=useOps();
   return <div className="ws-page cr">
-    <header><h2>Điều hành</h2><SystemLoad/></header>
-    <nav aria-label="Điều hành">{tabs.map(([value,title,Icon])=>
-      <button key={value} aria-pressed={tab===value} onClick={()=>select(value)}><Icon/>{title}</button>)}</nav>
+    <header><h2>Điều hành</h2><nav aria-label="Điều hành">{tabs.map(([value,title,Icon])=>
+      <button key={value} aria-pressed={tab===value} onClick={()=>select(value)}><Icon/>{title}</button>)}</nav><SystemLoad/></header>
     {op.error&&<p role="alert">{op.error}</p>}
     {tab==='live'?<Live/>:tab==='policy'?<Policy/>:tab==='notes'?<Notes/>:<Business/>}
   </div>;

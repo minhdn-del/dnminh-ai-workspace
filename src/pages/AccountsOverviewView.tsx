@@ -246,7 +246,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
         <OverviewTabsHeader
           active="overview"
           onNavigate={onNavigate}
-          subtitle={t('overview.subtitle')}
         />
 
         <AntigravityTokenUsageSummary

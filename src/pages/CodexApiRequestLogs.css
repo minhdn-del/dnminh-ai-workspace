@@ -41,8 +41,8 @@
   border-radius: 999px;
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -136,7 +136,7 @@
   border-collapse: separate;
   border-spacing: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
@@ -251,7 +251,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-secondary) 84%, var(--bg-card));
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;

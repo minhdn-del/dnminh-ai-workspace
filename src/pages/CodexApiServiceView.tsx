@@ -29,9 +29,7 @@ import { CodexSessionIdentityMappingControl } from "../components/codex/CodexSes
 import { CodexSpeedControl } from "../components/codex/CodexSpeedControl";
 import { Activity, BadgeDollarSign, ChevronDown, Check, CircleAlert, Copy, Eye, EyeOff, FolderPlus, Gauge, Image, Pin, PinOff, Play, Plus, Power, RefreshCw, Route, ShieldCheck, SlidersHorizontal, Trash2, Undo2, Wrench, X } from "lucide-react";
 import { CodexIcon } from "../components/icons/CodexIcon";
-import { PlatformGroupSwitcher } from "../components/platform/PlatformGroupSwitcher";
-import { resolveGroupChildName } from "../stores/usePlatformLayoutStore";
-import { getPlatformLabel } from "../utils/platformMeta";
+import { PageTabs } from "../components/PageTabs";
 import { isCodexApiKeyScopeAccountActive, selectCodexApiKeyScopeAccounts } from "../utils/codexApiKeyAccountScope";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
@@ -106,8 +104,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
     compatibilityExamples,
     cooldownCount,
     copiedField,
-    currentGroup,
-    currentPlatformId,
     disableCoolingDraft,
     displayBaseUrl,
     error,
@@ -266,7 +262,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
     statsRangeError,
     statsTimeRange,
     summaryCards,
-    switchOptions,
     t,
     testChatInput,
     testChatMessages,
@@ -331,44 +326,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
   const keyRecoveryRequired = isCodexGatewayKeyRecoveryError(state?.lastError);
   return (
     <div className="codex-api-service-page">
-      <div className="page-top-strip">
-        <div className="page-top-strip-left">
-          <span className="page-top-strip-label">
-            {t("settings.general.accountManagement", "Account")}
-          </span>
-        </div>
-      </div>
-
-      <div className="page-tabs-row page-tabs-center page-tabs-row-with-leading">
-        <div className="page-tabs-leading">
-          <PlatformGroupSwitcher
-            currentPlatformId={currentPlatformId}
-            currentLabel={
-              currentGroup
-                ? resolveGroupChildName(
-                    currentGroup,
-                    currentPlatformId,
-                    getPlatformLabel(currentPlatformId, t),
-                  )
-                : getPlatformLabel(currentPlatformId, t)
-            }
-            options={switchOptions}
-            currentGroupId={currentGroup?.id ?? null}
-          />
-        </div>
-        <div className="page-tabs filter-tabs">
-          {serviceTabs.map((tab) => (
-            <button
-              key={tab.key}
-              className={`filter-tab${activeTab === tab.key ? " active" : ""}`}
-              onClick={() => setActiveTab(tab.key)}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageTabs tabs={serviceTabs} active={activeTab} onSelect={setActiveTab} label={t("codex.apiService.title", "Dịch vụ API Codex")} />
 
       <main className="codex-api-service-content">
         <section className="codex-api-service-hero">

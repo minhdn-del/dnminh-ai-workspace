@@ -8,7 +8,7 @@
 .codex-proxy-display-options > .btn.is-selected:disabled { opacity: 0.5; cursor: not-allowed; }
 .codex-proxy-display-control > p { margin: 8px 0; font-size: 12px; color: var(--text-secondary); }
 .codex-proxy-display-sample { width: 100%; max-width: 340px; }
-.codex-proxy-display-sample.is-compact { display: flex; align-items: center; gap: 6px; width: fit-content; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 11px; }
+.codex-proxy-display-sample.is-compact { display: flex; align-items: center; gap: 6px; width: fit-content; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 12px; }
 
 .codex-account-proxy-card {
   min-width: 0;
@@ -26,7 +26,7 @@
 :is(.btn, .codex-proxy-display-sample-card).codex-account-proxy-card-open {
   appearance: none;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 1.5;
   display: grid;
@@ -65,20 +65,20 @@
 }
 .codex-account-proxy-card-emblem > svg { width: 13px; height: 13px; }
 .codex-account-proxy-card-heading { display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: 6px; }
-.codex-account-proxy-card-mode { font-size: 11px; font-weight: 400; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.codex-account-proxy-card-heading > small { min-width: 0; max-width: 55%; color: var(--text-secondary); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.codex-account-proxy-card-mode { font-size: 12px; font-weight: 400; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.codex-account-proxy-card-heading > small { min-width: 0; max-width: 55%; color: var(--text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codex-account-proxy-card-chevron { color: var(--text-secondary); opacity: 0.55; }
 .codex-account-proxy-card-nodes { display: grid; grid-column: 1 / -1; gap: 4px; min-width: 0; }
 .codex-account-proxy-card-nodes:empty { display: none; }
-.codex-account-proxy-card-nodes > small { color: var(--text-secondary); font-size: 11px; }
+.codex-account-proxy-card-nodes > small { color: var(--text-secondary); font-size: 12px; }
 .codex-account-proxy-card-node { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; min-width: 0; }
 .codex-account-proxy-card-node-label { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
-.codex-account-proxy-card-node-label > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 11px; font-weight: 500; color: var(--text-primary); }
-.codex-account-proxy-card-node-label > small { flex-shrink: 0; max-width: 45%; color: var(--text-secondary); font-size: 10px; overflow-wrap: anywhere; }
-.codex-account-proxy-card-latency { display: inline-flex; align-items: center; justify-content: center; max-inline-size: 90px; padding: 0; color: var(--text-secondary); font-size: 10px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
+.codex-account-proxy-card-node-label > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.codex-account-proxy-card-node-label > small { flex-shrink: 0; max-width: 45%; color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.codex-account-proxy-card-latency { display: inline-flex; align-items: center; justify-content: center; max-inline-size: 90px; padding: 0; color: var(--text-secondary); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
 .codex-account-proxy-card-latency.is-measured { color: var(--proxy-card-accent); white-space: nowrap; }
 .codex-account-proxy-card-latency > svg { flex-shrink: 0; }
-.codex-account-proxy-card-node > small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 10px; overflow-wrap: anywhere; }
+.codex-account-proxy-card-node > small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
 .codex-account-proxy-card-checked { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; opacity: 0.8; }
 .codex-account-proxy-card-checked > svg { flex-shrink: 0; }
 .codex-account-proxy-card-checked > time { font-variant-numeric: tabular-nums; }
@@ -88,29 +88,29 @@
 .codex-account-proxy-card.is-summary .codex-account-proxy-card-emblem { grid-column: 1; grid-row: 1; }
 .codex-account-proxy-card.is-summary .codex-account-proxy-card-heading { grid-column: 2; grid-row: 1; }
 .codex-account-proxy-card.is-summary .codex-account-proxy-card-chevron { grid-column: 4; grid-row: 1; }
-.codex-account-proxy-card.is-summary .codex-account-proxy-card-mode { font-size: 10px; font-weight: 400; color: var(--text-secondary); }
+.codex-account-proxy-card.is-summary .codex-account-proxy-card-mode { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
 .codex-account-proxy-card.is-summary .codex-account-proxy-card-nodes { grid-column: 3; grid-row: 1; }
 
 .codex-account-proxy-card-details { display: grid; grid-column: 1 / -1; gap: 2px; min-width: 0; padding-top: 4px; border-top: 1px solid var(--border-light); }
 .codex-account-proxy-card-channel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
-.codex-account-proxy-card-channel > span { color: var(--text-secondary); font-size: 10px; overflow-wrap: anywhere; }
-.codex-account-proxy-card-channel > strong { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-weight: 500; font-size: 11px; min-width: 0; overflow-wrap: anywhere; }
+.codex-account-proxy-card-channel > span { color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.codex-account-proxy-card-channel > strong { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-weight: 500; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
 .codex-account-proxy-card-channel > strong > i { flex: 0 0 5px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .codex-account-proxy-card-channel > .is-running { color: var(--proxy-card-success); }
 .codex-account-proxy-card-channel > :is(.is-ready, .is-starting) { color: var(--primary); }
 .codex-account-proxy-card-channel > :is(.is-failed, .is-entry_failed, .is-missing) { color: var(--danger); }
 .codex-account-proxy-card-request { display: grid; grid-column: 1 / -1; gap: 1px; min-width: 0; }
-.codex-account-proxy-card-request-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; font-size: 10px; color: var(--text-secondary); }
+.codex-account-proxy-card-request-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; font-size: 12px; color: var(--text-secondary); }
 .codex-account-proxy-card-request-heading > span { display: inline-flex; align-items: center; gap: 4px; }
-.codex-account-proxy-card-request-heading > small { font-size: 10px; }
-.codex-account-proxy-card-result { font-size: 10px; font-weight: 500; }
+.codex-account-proxy-card-request-heading > small { font-size: 12px; }
+.codex-account-proxy-card-result { font-size: 12px; font-weight: 500; }
 .codex-account-proxy-card-result.is-success { color: var(--proxy-card-success); }
 .codex-account-proxy-card-result.is-failure { color: var(--danger); }
-.codex-account-proxy-card-request-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; min-width: 0; color: var(--text-secondary); font-size: 10px; }
+.codex-account-proxy-card-request-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
 .codex-account-proxy-card-request-meta > span { min-width: 0; flex: 1 1 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codex-account-proxy-card-request-meta > time { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.codex-account-proxy-card-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 5px; color: var(--danger); font-size: 11px; }
-.codex-account-proxy-card-error > .btn { padding: 3px 7px; font-size: 11px; }
+.codex-account-proxy-card-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 5px; color: var(--danger); font-size: 12px; }
+.codex-account-proxy-card-error > .btn { padding: 3px 7px; font-size: 12px; }
 .codex-account-proxy-card-error.is-busy { color: var(--text-secondary); }
 @media (prefers-reduced-motion: reduce) {
   .btn.codex-account-proxy-card-open { transition: none; }

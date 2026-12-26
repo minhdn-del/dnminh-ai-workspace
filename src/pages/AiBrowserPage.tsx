@@ -11,6 +11,12 @@ import './AiBrowserPage.css';
 
 const browserName = (kind: AiBrowserKind) => kind === 'chrome' ? 'Google Chrome' : 'Microsoft Edge';
 
+/** Black or white, whichever reads better on a profile colour. */
+function inkOn(color: string) {
+  const [r, g, b] = [1, 3, 5].map((at) => (parseInt(color.slice(at, at + 2), 16) / 255) ** 2.2);
+  return .2126 * r + .7152 * g + .0722 * b > .18 ? '#17141f' : '#fff';
+}
+
 export function AiBrowserPage() {
   const { t } = useTranslation();
   const state = useAiBrowserStore();
@@ -117,7 +123,7 @@ export function AiBrowserPage() {
 
   return <main className={`ai-browser-page${collapsed ? ' is-sidebar-collapsed' : ''}`}>
     <header className="ai-browser-header">
-      <div className="ai-browser-header-copy"><span className="ai-browser-eyebrow">DNMINH AI WORKSPACE</span>
+      <div className="ai-browser-header-copy">
         <h1>{t('aiBrowser.embedded.title')}</h1><p>{t('aiBrowser.embedded.subtitle')}</p></div>
       <button type="button" className="btn btn-primary" disabled={state.loading}
         onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}>
@@ -157,7 +163,7 @@ export function AiBrowserPage() {
                 if (selected?.id === profile.id && !profile.archived && !embedded.opening && embedded.supported) void embedded.activate();
                 else state.selectProfile(profile.id);
               }}>
-              <span className="ai-browser-avatar" style={{ '--profile-color': profile.color } as CSSProperties}>{[...profile.name][0]?.toLocaleUpperCase()}</span>
+              <span className="ai-browser-avatar" style={{ '--profile-color': profile.color, color: inkOn(profile.color) } as CSSProperties}>{[...profile.name][0]?.toLocaleUpperCase()}</span>
               <span className="ai-browser-profile-copy"><strong>{profile.name}</strong><span>{t(warm ? 'aiBrowser.embedded.warm' : 'aiBrowser.embedded.notOpened')}</span></span>
               {state.busyIds.includes(profile.id) ? <Loader2 size={14} className="ai-browser-spin" /> : warm ? <span className="ai-browser-warm-dot" aria-label={t('aiBrowser.embedded.warm')} /> : <ChevronRight size={13} />}
             </button>;

@@ -1,7 +1,7 @@
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { useDurableUiBooleanSetting, useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -55,7 +55,7 @@ import { ClaudeIcon } from '../components/icons/ClaudeIcon';
 import { ClaudeCliUserConfigAction } from '../components/claude/ClaudeCliUserConfigAction';
 import { ClaudeDesktopRuntimeManager } from '../components/claude/ClaudeDesktopRuntimeManager';
 import { ModelProviderUsagePanel } from '../components/model-provider/ModelProviderUsagePanel';
-import { PlatformGroupSwitcher } from '../components/platform/PlatformGroupSwitcher';
+import { PageTabs, type PageTab } from '../components/PageTabs';
 import { useEscClose } from '../hooks/useEscClose';
 import { useEnterConfirm } from '../hooks/useEnterConfirm';
 import { useExportJsonModal } from '../hooks/useExportJsonModal';
@@ -75,11 +75,6 @@ import { useClaudeAccountStore } from '../stores/useClaudeAccountStore';
 import { useAccountFormLoad } from '../hooks/useAccountFormLoad';
 import { AccountFormReadDialog } from '../components/AccountFormReadDialog';
 import { useClaudeInstanceStore } from '../stores/useClaudeInstanceStore';
-import {
-  findGroupByPlatform,
-  resolveGroupChildName,
-  usePlatformLayoutStore,
-} from '../stores/usePlatformLayoutStore';
 import type {
   ClaudeAccount,
   ClaudeDesktopGatewayConnectionMode,
@@ -88,7 +83,6 @@ import type {
   ClaudeDesktopLoginProgressPayload,
   ClaudeOAuthStartResponse,
 } from '../types/claude';
-import { isMenuVisiblePlatform, type PlatformId } from '../types/platform';
 import {
   formatClaudeResetTime,
   getClaudeAccountDisplayEmail,
@@ -121,7 +115,6 @@ import {
   getDefaultClaudeDesktopGatewayProviderPresetId,
   inferClaudeDesktopGatewayApiKeyField,
 } from '../utils/claudeDesktopProviderPresets';
-import { getPlatformLabel } from '../utils/platformMeta';
 import {
   applyClaudeApiProviderTemplateValue,
   getClaudeApiProviderTemplateInitialValues,
@@ -677,7 +670,6 @@ function isClaudeJsonExportableAccount(account: ClaudeAccount): boolean {
 
 export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPageProps) {
   const { t } = useTranslation();
-  const claudePlatformId: PlatformId = 'claude_manager';
   const routeInitialSection: ClaudePageSection = subPlatform === 'cli' ? 'cli' : 'desktop';
   const [activeSection, setActiveSection] = useState<ClaudePageSection>(routeInitialSection);
   const activeSubPlatform: ClaudeSubPlatform = activeSection === 'cli' ? 'cli' : 'desktop';
@@ -685,38 +677,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     useLaunchTerminalOptions(activeSubPlatform === 'cli');
   const store = useClaudeAccountStore();
   const claudeInstanceStore = useClaudeInstanceStore();
-  const { platformGroups } = usePlatformLayoutStore();
-  const currentPlatformGroup = useMemo(
-    () => findGroupByPlatform(platformGroups, claudePlatformId),
-    [platformGroups, claudePlatformId],
-  );
-  const claudePlatformLabel = t('nav.claude', 'Claude');
-  const switchablePlatforms = useMemo(() => {
-    const source = currentPlatformGroup ? currentPlatformGroup.platformIds : [claudePlatformId];
-    const visible = source.filter((platformId) =>
-      platformId === claudePlatformId || isMenuVisiblePlatform(platformId),
-    );
-    return visible.includes(claudePlatformId)
-      ? visible
-      : [claudePlatformId, ...visible];
-  }, [currentPlatformGroup, claudePlatformId]);
-  const platformSwitchOptions = useMemo(
-    () =>
-      switchablePlatforms.map((platformId) => ({
-        platformId,
-        label:
-          platformId === claudePlatformId
-            ? claudePlatformLabel
-            : currentPlatformGroup
-              ? resolveGroupChildName(
-                  currentPlatformGroup,
-                  platformId,
-                  getPlatformLabel(platformId, t),
-                )
-              : getPlatformLabel(platformId, t),
-      })),
-    [claudePlatformId, claudePlatformLabel, currentPlatformGroup, switchablePlatforms, t],
-  );
   const storedViewMode = useDurableUiSetting(CLAUDE_ACCOUNTS_VIEW_MODE_KEY);
   const viewMode: ViewMode = storedViewMode === 'list' || storedViewMode === 'compact' ? 'list' : 'grid';
   const setViewMode = (mode: ViewMode) => previewDurableUiSetting(CLAUDE_ACCOUNTS_VIEW_MODE_KEY, mode);
@@ -2646,26 +2606,9 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     desktopGatewayMappingsExpanded || desktopGatewayModelMappings.length === 0;
   const desktopGatewayMappingPreview = desktopGatewayModelMappings.slice(0, 3);
   const subPlatformAccountsCount = currentSubPlatformAccounts.length;
-  const claudeTopTabs: Array<{
-    key: ClaudePageSection;
-    label: string;
-    icon: ReactNode;
-  }> = [
-    {
-      key: 'desktop',
-      label: t('claude.subPlatform.desktop', 'Claude'),
-      icon: <ClaudeIcon className="tab-icon" />,
-    },
-    {
-      key: 'cli',
-      label: t('claude.subPlatform.cli', 'Claude CLI'),
-      icon: <Terminal className="tab-icon" />,
-    },
-    {
-      key: 'instances',
-      label: t('instances.title', 'Nhiều phiên bản'),
-      icon: <Layers className="tab-icon" />,
-    },
+  const pageTabs: PageTab<ClaudePageSection>[] = [
+    { id: routeInitialSection, label: t('overview.title'), icon: <ClaudeIcon /> },
+    { id: 'instances', label: t('instances.title', 'Nhiều phiên bản'), icon: <Layers /> },
   ];
 
   const addModalBusy =
@@ -2679,38 +2622,8 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
 
   return (
     <div className="codex-accounts-page claude-accounts-page">
-      <div className="page-top-strip">
-        <div className="page-top-strip-left">
-          <span className="page-top-strip-label">
-            {t('settings.general.accountManagement', 'Account')}
-          </span>
-        </div>
-        <div className="page-top-strip-right-placeholder" aria-hidden="true" />
-      </div>
-      <div className="page-tabs-row page-tabs-center page-tabs-row-with-leading">
-        <div className="page-tabs-leading">
-          <PlatformGroupSwitcher
-            currentPlatformId={claudePlatformId}
-            currentLabel={claudePlatformLabel}
-            options={platformSwitchOptions}
-            currentGroupId={currentPlatformGroup?.id ?? null}
-            activePlatformId={claudePlatformId}
-          />
-        </div>
-        <div className="page-tabs filter-tabs claude-page-tabs">
-          {claudeTopTabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              className={`filter-tab${activeSection === tab.key ? ' active' : ''}`}
-              onClick={() => setActiveSection(tab.key)}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageTabs tabs={pageTabs} active={activeSection} onSelect={setActiveSection}
+        label={isDesktopSubPlatform ? 'Claude Desktop' : 'Claude Code'} />
 
       <UnifiedUsagePanel />
 

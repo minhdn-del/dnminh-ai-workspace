@@ -121,8 +121,8 @@ async function main() {
     }
   };
 
-  // Each theme gets its own browser, so the two run side by side.
-  const capture = async (theme) => {
+  /** One browser works through every second screen of a theme. Four of them share the list. */
+  const capture = async ([theme, part]) => {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-screens-'));
     const port = await freePort();
     const browser = spawn(browserPath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
@@ -132,11 +132,12 @@ async function main() {
       for (let n = 0; n < 200; n++) {
         try { await fetch(`http://127.0.0.1:${port}/json/version`); break; } catch { await wait(150); }
       }
-      for (const screen of screens) {
+      for (const screen of screens.filter((_, index) => index % 2 === part)) {
         const entry = { name: screen.name, theme, missing: [] };
         report.push(entry);
         const started = Date.now();
-        try { await photograph(port, theme, screen, entry); } catch (error) { entry.failed = String(error.message || error); }
+        const limit = wait(25000).then(() => { throw new Error('This screen took too long'); });
+        try { await Promise.race([photograph(port, theme, screen, entry), limit]); } catch (error) { entry.failed = String(error.message || error); }
         console.log(`${entry.name} ${theme} ${Date.now() - started} ms${entry.failed ? ' FAILED ' + entry.failed : ''}`);
       }
     } finally {
@@ -145,8 +146,9 @@ async function main() {
       try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a temporary folder of this run */ }
     }
   };
-  const results = await Promise.allSettled(['dark', 'light'].map(capture));
+  const results = await Promise.allSettled([['dark', 0], ['dark', 1], ['light', 0], ['light', 1]].map(capture));
   server.close();
+  report.sort((a, b) => a.name.localeCompare(b.name) || a.theme.localeCompare(b.theme));
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
   for (const entry of report) console.log(`${entry.name} ${entry.theme}: ${entry.file ? 'ok' : 'FAILED'}, low contrast ${entry.contrast?.length ?? '?'}, errors ${(entry.errors?.length || 0) + (entry.exceptions?.length || 0)}${entry.missing.length ? ', missing ' + entry.missing.join(' / ') : ''}`);
   const failed = results.find((result) => result.status === 'rejected');

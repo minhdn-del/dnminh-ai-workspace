@@ -24,7 +24,7 @@
 .dh .wt .wt-entry span{min-width:0;flex:1;display:grid;gap:3px}
 .dh .wt-entry strong,.dh .wt-entry small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dh .wt-entry strong,.dh .wt-review strong{font:600 13px/1.45 'Cascadia Code',Consolas,monospace}
-.dh .wt-entry em{font-size:11px;font-style:normal;background:var(--ws-ok-deep);color:var(--ws-ok);padding:4px 7px;border-radius:6px}
+.dh .wt-entry em{font-size:12px;font-style:normal;background:var(--ws-ok-deep);color:var(--ws-ok);padding:4px 7px;border-radius:6px}
 .dh .wt-entry svg{color:var(--ws-text-3)}
 .dh .wt p,.dh .wt h3{margin:0;font-size:13px;line-height:1.5}
 .dh .wt-review{display:grid;gap:7px;background:var(--ws-surface);border:1px solid var(--ws-accent-deep);border-radius:12px;padding:17px;overflow-wrap:anywhere}

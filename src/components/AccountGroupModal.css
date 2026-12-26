@@ -145,7 +145,7 @@
 }
 
 .group-modal-item .group-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -275,7 +275,7 @@ html.light .group-modal-item-meta {
 }
 
 .group-quota-unit {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
 }

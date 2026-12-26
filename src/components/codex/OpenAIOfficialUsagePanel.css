@@ -2,7 +2,7 @@
   width: 100%;
   margin: 6px 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
   text-align: center;
@@ -12,9 +12,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.openai-official-usage-label { font-size: 11px; color: var(--text-secondary); }
+.openai-official-usage-label { font-size: 12px; color: var(--text-secondary); }
 .openai-usage-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.openai-usage-actions .btn { font-size: 11px; padding: 4px 8px; max-width: 100%; }
+.openai-usage-actions .btn { font-size: 12px; padding: 4px 8px; max-width: 100%; }
 .openai-usage-overlay { z-index: 10050; overflow-y: auto; align-items: safe center; }
 .modal.openai-usage-settings-modal {
   width: min(520px, calc(100vw - 32px));

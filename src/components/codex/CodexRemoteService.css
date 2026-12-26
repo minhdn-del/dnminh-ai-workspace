@@ -30,7 +30,7 @@
 }
 .codex-accounts-page .codex-card-skin-cockpit .account-email:not(input) {
   color: var(--cockpit-key-accent);
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -.02em;
 }
 .codex-remote-service-panel { min-width: 0; }
@@ -54,7 +54,7 @@
 .codex-remote-key-modal .modal-body { min-height: 0; overflow-y: auto; }
 .codex-remote-key-modal .modal-footer { flex-wrap: wrap; }
 .codex-remote-details { display: grid; gap: 14px; min-width: 0; }
-.codex-remote-details h3 { margin: 0; color: var(--text-primary); font-size: 14px; font-weight: 650; }
+.codex-remote-details h3 { margin: 0; color: var(--text-primary); font-size: 14px; font-weight: 600; }
 .codex-remote-details p { margin: 0; }
 .codex-remote-details code { overflow-wrap: anywhere; }
 .codex-remote-section.cockpit-api-panel-section { display: grid; grid-template-rows: none; gap: 16px; padding: 18px; border-radius: 12px; }

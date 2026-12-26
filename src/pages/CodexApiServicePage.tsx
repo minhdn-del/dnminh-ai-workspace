@@ -1,4 +1,5 @@
 import { parseModelAliasText, serializeModelAliases } from "../utils/codexServiceModelAliases";
+import type { PageTab } from "../components/PageTabs";
 import { useCodexLocalAccessPortRecovery } from "../components/codex/CodexLocalAccessPortRecovery";
 import { CODEX_REQUEST_LOGS_NAVIGATION, takeCodexRequestLogsNavigation } from "../utils/codexRequestLogsNavigation";
 import { useRefreshSafeDraft, useRefreshSafeRecordDraft } from "../hooks/useRefreshSafeDraft";
@@ -14,7 +15,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import {
   Activity,
@@ -27,12 +27,6 @@ import { subscribeCodexLocalAccessStateUpdates } from "../utils/codexLocalAccess
 import { confirm as confirmDialog } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import { CodexIcon } from "../components/icons/CodexIcon";
-import {
-  findGroupByPlatform,
-  resolveGroupChildName,
-  usePlatformLayoutStore,
-} from "../stores/usePlatformLayoutStore";
-import { getPlatformLabel } from "../utils/platformMeta";
 import { presentWindowsOperationError } from "../utils/windowsOperationDialog";
 import { isCodexLaunchUnconfirmed } from "../utils/codexLaunchConfirmation";
 import { useCodexAccountStore } from "../stores/useCodexAccountStore";
@@ -618,7 +612,6 @@ function resolveClientInstanceLabel(
 
 export function useCodexApiServicePageController() {
   const { t } = useTranslation();
-  const { platformGroups } = usePlatformLayoutStore();
   const {
     accounts,
     accountsLoaded,
@@ -1152,28 +1145,6 @@ export function useCodexApiServicePageController() {
   const availableAccountCount =
     state?.accountHealth.filter((item) => item.available).length ??
     memberAccounts.length;
-
-  const currentPlatformId = "codex_api_service" as const;
-  const currentGroup = useMemo(
-    () => findGroupByPlatform(platformGroups, currentPlatformId),
-    [platformGroups],
-  );
-  const switchOptions = useMemo(
-    () =>
-      (currentGroup ? currentGroup.platformIds : [currentPlatformId]).map(
-        (platformId) => ({
-          platformId,
-          label: currentGroup
-            ? resolveGroupChildName(
-                currentGroup,
-                platformId,
-                getPlatformLabel(platformId, t),
-              )
-            : getPlatformLabel(platformId, t),
-        }),
-      ),
-    [currentGroup, t],
-  );
 
   const reloadState = useCallback(async () => {
     const requestSeq = ++stateRequestSeqRef.current;
@@ -3499,35 +3470,31 @@ export function useCodexApiServicePageController() {
     }
     return options;
   }, [codexInstances, t]);
-  const serviceTabs: Array<{
-    key: ServiceTab;
-    label: string;
-    icon: ReactNode;
-  }> = [
+  const serviceTabs: PageTab<ServiceTab>[] = [
     {
-      key: "overview",
+      id: "overview",
       label: t("codex.apiService.tabs.overview", "Tổng quan dịch vụ"),
-      icon: <CodexIcon className="tab-icon" />,
+      icon: <CodexIcon />,
     },
     {
-      key: "keys",
+      id: "keys",
       label: t("codex.apiService.tabs.keys", "Khóa máy khách"),
-      icon: <KeyRound className="tab-icon" />,
+      icon: <KeyRound />,
     },
     {
-      key: "accounts",
+      id: "accounts",
       label: t("codex.apiService.tabs.accounts", "Nhóm tài khoản"),
-      icon: <Users className="tab-icon" />,
+      icon: <Users />,
     },
     {
-      key: "models",
+      id: "models",
       label: t("codex.apiService.tabs.models", "Mô hình và năng lực"),
-      icon: <Image className="tab-icon" />,
+      icon: <Image />,
     },
     {
-      key: "logs",
+      id: "logs",
       label: t("codex.apiService.tabs.logs", "Thống kê và nhật ký"),
-      icon: <Activity className="tab-icon" />,
+      icon: <Activity />,
     },
   ];
   const statsLogTabs: Array<{ key: StatsLogTab; label: string }> = [
@@ -3711,8 +3678,6 @@ export function useCodexApiServicePageController() {
     compatibilityExamples,
     cooldownCount,
     copiedField,
-    currentGroup,
-    currentPlatformId,
     disableCoolingDraft,
     baseUrl,
     displayBaseUrl,
@@ -3923,7 +3888,6 @@ export function useCodexApiServicePageController() {
     statsRangeError,
     statsTimeRange,
     summaryCards,
-    switchOptions,
     t,
     testChatInput,
     testChatMessages,

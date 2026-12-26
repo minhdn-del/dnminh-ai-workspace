@@ -53,9 +53,9 @@
 .account-recycle-bin-account { min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
 .account-recycle-bin-identity { display: flex; align-items: center; min-width: 0; gap: 6px; }
 .account-recycle-bin-account strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
-.account-recycle-bin-account small { display: block; margin-top: 5px; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.account-recycle-bin-account small { display: block; margin-top: 5px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 .account-recycle-bin-plan, .account-recycle-bin-identity .tier-badge { min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-recycle-bin-plan { padding: 1px 5px; border-radius: var(--radius-xs, var(--radius-sm)); background: var(--bg-secondary); font-size: 10px; color: var(--text-secondary); }
+.account-recycle-bin-plan { padding: 1px 5px; border-radius: var(--radius-xs, var(--radius-sm)); background: var(--bg-secondary); font-size: 12px; color: var(--text-secondary); }
 .account-recycle-bin-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .account-recycle-bin-empty { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; padding: 36px 0; color: var(--text-muted); font-size: 13px; }
 .account-recycle-bin-empty p { margin: 0; }
@@ -63,7 +63,7 @@
 .account-recycle-bin-confirm > svg { color: var(--danger); }
 .account-recycle-bin-confirm h3 { margin: 10px 0 8px; font-size: 14px; font-weight: 600; }
 .account-recycle-bin-confirm p { margin: 0; font-size: 13px; line-height: 1.65; }
-.account-recycle-bin-modal .account-recycle-bin-export-hint { margin: 12px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.65; }
+.account-recycle-bin-modal .account-recycle-bin-export-hint { margin: 12px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.65; }
 .account-recycle-bin-notice { display: flex; align-items: center; gap: 7px; padding: 9px 11px; margin: 0 0 12px; border-radius: var(--radius-sm); background: var(--primary-light); color: var(--primary); font-size: 12px; }
 .account-recycle-bin-progress { display: flex; align-items: center; gap: 6px; margin-inline-end: auto; color: var(--text-secondary); font-size: 12px; }
 @media (max-width: 600px) {

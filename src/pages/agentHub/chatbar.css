@@ -9,7 +9,7 @@
 .dh .cb-line{justify-content:flex-end;flex-wrap:wrap;gap:6px}
 .dh .cb-row{flex:1;min-width:0;flex-wrap:wrap;gap:4px}
 .dh .cb-opts{flex-wrap:wrap;gap:2px;flex:1;min-width:0}
-.dh .cb-line .cb-row button{padding:5px;gap:4px;min-height:28px;font:12px var(--editor);color:var(--ws-text-2);border:1px solid transparent;border-radius:7px}
+.dh .cb-line .cb-row button{padding:5px;gap:4px;min-height:28px;font:12px var(--font-sans);color:var(--ws-text-2);border:1px solid transparent;border-radius:7px;font-variant-numeric:tabular-nums}
 .dh .cb-row button svg{width:15px;height:15px;flex-shrink:0}
 .dh .cb-row button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dh .cb-row button.cb-model{max-width:170px;color:var(--ws-text);background:var(--ws-accent-deep);border-color:var(--ws-line-strong);padding:4px 8px}
@@ -17,10 +17,10 @@
 .dh .cb-row .cb-access svg:first-child,.dh .cb-row button.cb-queue{color:var(--mint)}
 .dh .cb-row .cb-speed svg:first-child,.dh .cb-row .cb-effort svg:first-child{color:var(--ws-accent)}
 .dh .cb-row .cb-send{margin-left:auto}
-.dh .cb-switch{display:flex;align-items:center;gap:5px;min-height:28px;padding:0 6px;font:12px var(--editor);color:var(--ws-text-2);white-space:nowrap;cursor:pointer}
+.dh .cb-switch{display:flex;align-items:center;gap:5px;min-height:28px;padding:0 6px;font:12px var(--font-sans);color:var(--ws-text-2);white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
 .dh .cb-switch input{width:14px;height:14px;margin:0;accent-color:var(--mint)}
 .dh .cb-switch:has(input:checked){color:var(--mint)}
-@container (max-width:670px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) svg:last-child:not(:only-child){display:none}.dh .cb-row button.cb-model{max-width:142px}.dh .cb-line .cb-row button{font-size:11px;padding:4px}}
+@container (max-width:670px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) svg:last-child:not(:only-child){display:none}.dh .cb-row button.cb-model{max-width:142px}.dh .cb-line .cb-row button{font-size:12px;padding:4px}}
 @container (max-width:530px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) span{display:none}.dh .cb-row button.cb-model{max-width:115px}.dh .cb-opts{flex:1 1 auto}}
 @container (max-width:290px){.dh .cb-opts{flex:1 1 100%}.dh .cb-row button.cb-model{max-width:116px}.dh .cb-line{align-items:flex-end}}
 .dh dialog.cb-popup{position:fixed;inset:auto;margin:0;border-radius:15px;padding:0;width:min(356px,94vw);max-height:min(560px,85vh);background:linear-gradient(152deg,var(--ws-raised),var(--ws-surface) 54%);color:var(--ws-text);border:1px solid var(--ws-line-strong);box-shadow:0 16px 50px #06041488;overflow:auto;scrollbar-width:thin;animation:ws-appear .14s ease-out}
@@ -46,11 +46,11 @@
 .cx-flex,.cx-row,.cx-page header{flex-wrap:wrap}
 .cx-tabs button{flex:1}
 .dh .cx-tabs button,.dh .cx-page aside button{border:1px solid transparent;border-radius:8px;padding:9px 12px}
-.dh .cb-kind,.dh .cx-page h3{display:flex;align-items:center;gap:8px;font:600 13px var(--editor);margin:16px 0 6px;color:var(--ws-accent-strong)}
+.dh .cb-kind,.dh .cx-page h3{display:flex;align-items:center;gap:8px;font:600 13px var(--font-sans);margin:16px 0 6px;color:var(--ws-accent-strong);font-variant-numeric:tabular-nums}
 .dh .cx-desktop section,.dh .cx-page aside,.dh .cx-page main{padding:18px;border:1px solid var(--ws-line-strong);border-radius:14px;background:var(--ws-surface);margin:12px 0;min-width:0}
 .cx-desktop p{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;margin:7px 0;color:var(--ws-text-2);font-size:13px}
-.cx-desktop em{color:var(--ws-ok);font-size:11px}
-.cx-page header h2{flex:1}
+.cx-desktop em{color:var(--ws-ok);font-size:12px}
+.cx-page>header{margin-bottom:14px}.cx-page>header>p{flex:1;margin:0;color:var(--ws-text-2);font-size:13px}
 .cx-layout{display:grid;grid-template-columns:minmax(200px,26%) 1fr;gap:18px;align-items:start}
 .dh .cx-page aside button{display:block;white-space:normal;text-align:left;width:100%;margin-top:4px}
 .cx-page h3:first-child{margin-top:0}
@@ -58,7 +58,7 @@
 .cx-page p{color:var(--ws-text-2);font-size:13px}
 .cx-row{padding:14px 4px;border-bottom:1px solid var(--ws-line-strong);font-size:13px}
 .cx-row span{flex:1;overflow-wrap:anywhere;min-width:100px}
-.cx-row span b{font:14px/1.55 var(--editor)}
+.cx-row span b{font:14px/1.55 var(--font-sans);font-variant-numeric:tabular-nums}
 .cx-editor{background:var(--ws-raised);padding:12px;border-radius:12px;margin:16px 0}
 .cx-editor small{margin-top:8px}
 .cx-message{display:flex;gap:6px;color:var(--ws-warn)!important}

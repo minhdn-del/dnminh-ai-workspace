@@ -103,7 +103,15 @@
     get_backup_usage: () => ({ total_bytes: 52428800, categories: [] }), get_data_directory_settings: () => ({ current_path: 'C:/Mau/du-lieu', default_path: 'C:/Mau/du-lieu', pending_path: null }),
     codex_list_instances: () => [{ id: '__default__', name: '', userDataDir: 'C:/Mau/codex', workingDir: null, extraArgs: '', bindAccountId: 'codex_sample_1', createdAt: now, lastLaunchedAt: now - hour, lastPid: null, running: false, initialized: true, isDefault: true, followLocalAccount: true, launchMode: 'app' }],
     codex_local_access_get_state: () => null, codex_get_cli_runtime_config: () => ({ codexCliPath: '', nodePath: '' }), load_codex_model_providers: () => '[]',
-    load_account_group_snapshot: () => ({ groups: [], members: [], initialized: true }),
+    load_account_group_snapshot: () => ({ data: '[]', revision: 1 }),
+    get_codex_quick_config: () => ({ context_window_1m: false, auto_compact_token_limit: 0, experimental_model_catalog_enabled: false, experimental_model_catalog_available: true,
+      experimental_model_catalog_models: [], experimental_model_catalog_reset_models: [], context_management_experimental_mode: false }),
+    get_codex_app_speed_config: () => ({ speed: 'standard', globalStatePath: 'C:/Mau/state.json' }),
+    get_codex_api_service_app_speed_config: () => ({ speed: 'standard', globalStatePath: 'C:/Mau/state.json' }),
+    // A sign-in that waits for the browser: the address is there, the answer never comes.
+    codex_oauth_login_start: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/codex' }), codex_oauth_login_completed: () => new Promise(() => {}),
+    claude_oauth_login_start: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/claude' }), claude_oauth_login_complete: () => new Promise(() => {}),
+    prepare_oauth_url: () => 'https://dang-nhap.example.test/antigravity', complete_oauth_login: () => new Promise(() => {}),
     ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
     ai_browser_detect_browsers: () => [{ kind: 'edge', name: 'Microsoft Edge', path: 'C:/Mau/msedge.exe' }],
     ai_browser_embedded_status: () => ({ supported: true, engine: 'webview2', lightsession_supported: true, active_profile_id: null, visible: false, sessions: [] }),
@@ -126,7 +134,8 @@
     async invoke(command, args = {}) {
       if (command === 'agent_hub') return structuredClone(await agentHub(args.req));
       if (command === 'plugin:event|listen') return next++;
-      if (command in answers) return structuredClone(answers[command](args));
+      if (command.startsWith('ai_browser_embedded_')) command = 'ai_browser_embedded_status';
+      if (command in answers) return structuredClone(await answers[command](args));
       if (!command.startsWith('plugin:')) report.unknown[command] = (report.unknown[command] || 0) + 1;
       return /(^|_)list(_|$)/.test(command) ? [] : null;
     },

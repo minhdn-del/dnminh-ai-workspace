@@ -28,12 +28,12 @@
   gap: 6px;
   color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .codex-session-usage-summary__status {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -59,7 +59,7 @@
 
 .codex-session-usage-summary__metric em {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 600;
 }
@@ -67,7 +67,7 @@
 .codex-session-usage-summary__metric strong {
   color: var(--text-primary);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -111,7 +111,7 @@
 .codex-session-usage__intro h3 {
   margin: 0 0 4px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .codex-session-usage__intro p,
@@ -166,7 +166,7 @@
 
 .codex-session-usage-amount {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -517,7 +517,7 @@
 }
 
 .codex-session-row__meta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -561,7 +561,7 @@
 }
 
 .codex-session-row__tokens {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-right: 8px;
   white-space: nowrap;
@@ -752,7 +752,7 @@
 
 .codex-session-manager.codex-session-manager .codex-session-row__title {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .codex-session-manager.codex-session-manager .codex-session-row__tokens {
@@ -985,7 +985,7 @@
   border-radius: 999px;
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .codex-session-import-modal .modal-body {
@@ -1608,8 +1608,8 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1713,7 +1713,7 @@
 .claude-desktop-runtime-manager__copy strong {
   color: var(--text-primary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .claude-desktop-runtime-manager__copy p {
@@ -1997,7 +1997,7 @@
   margin: 0;
   color: var(--text-primary);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .codex-session-usage__overview-header > span,
@@ -2045,7 +2045,7 @@
   min-width: 0;
   color: var(--text-primary);
   font-size: clamp(16px, 2.15cqi, 25px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -2256,7 +2256,7 @@
 .codex-session-usage__daily > summary {
   color: var(--text-primary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 

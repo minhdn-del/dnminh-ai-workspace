@@ -112,32 +112,6 @@
   box-shadow: 0 6px 14px rgba(8, 2, 34, 0.3);
 }
 
-.accounts-page .filter-tabs:not(.page-tabs) {
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  padding: 5px;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-  max-width: 520px;
-  overflow: hidden;
-  flex-wrap: nowrap;
-}
-
-.accounts-page .page-tabs.filter-tabs {
-  flex: 0 0 auto;
-  max-width: none;
-  width: fit-content;
-}
-
-.accounts-page .filter-tabs:not(.page-tabs) .filter-tab {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  border-radius: 10px;
-  flex-shrink: 0;
-}
-
 .accounts-page .tag-filter {
   position: relative;
   flex-shrink: 0;
@@ -336,7 +310,7 @@
 }
 
 .accounts-page .tag-group-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -379,19 +353,6 @@
 
 .accounts-page .sort-direction-btn:active {
   transform: scale(0.95);
-}
-
-
-.accounts-page .filter-tabs:not(.page-tabs) .filter-tab.active {
-  background: var(--gradient-primary);
-  color: var(--on-primary);
-  border-color: transparent;
-  box-shadow: 0 8px 16px rgba(8, 2, 34, 0.24);
-}
-
-.accounts-page .filter-tabs:not(.page-tabs) .filter-tab.active .count {
-  background: var(--bg-tertiary);
-  color: var(--on-primary);
 }
 
 .accounts-page .btn-secondary {
@@ -529,7 +490,7 @@
   padding: 2px 8px;
   background: var(--bg-tertiary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   border-radius: 4px;
   border: 1px solid var(--border-light);
@@ -545,7 +506,7 @@
   padding: 3px 10px;
   background: var(--success);
   color: var(--on-status);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   border-radius: var(--radius-full);
 }
@@ -554,9 +515,9 @@
 .accounts-page .verification-status-pill {
   padding: 2px 6px;
   border-radius: 999px;
-  font-size: 9px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
   border: 1px solid var(--border-strong);
   min-height: 18px;
   white-space: nowrap;
@@ -629,10 +590,10 @@
   gap: 3px;
   padding: 2px 6px;
   border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
   border: 1px solid transparent;
 }
 
@@ -697,7 +658,7 @@
 }
 
 .accounts-page .model-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -737,7 +698,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-secondary);
   font-family: var(--font-mono);
 }
@@ -786,9 +747,9 @@
 }
 
 .accounts-page .card-date {
-  font-size: 10px;
+  font-size: 12px;
   font-family: var(--font-mono);
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
   color: var(--text-secondary);
   background: var(--bg-tertiary);
   padding: 4px 8px;
@@ -1182,7 +1143,7 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   background: color-mix(in srgb, var(--text-muted, #94a3b8) 18%, transparent);
   color: var(--text-secondary, var(--text-muted));

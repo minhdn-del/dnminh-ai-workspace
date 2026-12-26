@@ -7,7 +7,7 @@
 .codex-proxy-unified-bar-copy > div { display: flex; align-items: baseline; gap: 14px; }
 .codex-proxy-unified-bar-copy h2 { flex: 0 0 auto; margin: 0; color: var(--text-secondary); font-size: 12px; font-weight: 500; }
 .codex-proxy-unified-bar-copy strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.codex-proxy-unified-bar-copy p { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 7px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.6; }
+.codex-proxy-unified-bar-copy p { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 7px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 .codex-proxy-unified-bar-copy p > span { color: var(--text-muted); }
 .codex-proxy-unified-bar-actions { display: flex; flex: 0 0 auto; gap: 8px; }
 .codex-proxy-unified-bar-actions .btn { white-space: nowrap; }
@@ -61,7 +61,7 @@
 .codex-proxy-unified-dialog .codex-proxy-unified-dialog-close { flex-shrink: 0; padding: 8px; }
 .codex-proxy-unified-dialog-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .codex-proxy-unified-dialog-heading > div { min-width: 0; }
-.codex-proxy-unified-dialog-heading h2 { margin: 0; font-size: 17px; font-weight: 650; color: var(--text-primary); }
+.codex-proxy-unified-dialog-heading h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); }
 .codex-proxy-unified-dialog-heading p { margin: 3px 0 0; color: var(--text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codex-proxy-unified-dialog-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-radius: 12px; background: var(--primary-light); color: var(--primary); }
 .codex-proxy-unified-dialog-message { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text-primary); overflow-wrap: anywhere; }

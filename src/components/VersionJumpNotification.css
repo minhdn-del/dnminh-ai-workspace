@@ -95,8 +95,8 @@
   font-weight: 600;
   color: var(--text-secondary);
   margin: 8px 0 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .release-notes-heading:first-child {
@@ -116,7 +116,7 @@
   position: absolute;
   left: 0;
   color: var(--primary);
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .release-notes-item strong {

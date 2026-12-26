@@ -29,7 +29,7 @@
 .dn-progress ol>li {display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:10px;align-items:start;padding:3px 0;min-width:0}
 .dn-mark {display:grid;place-items:center;width:20px;height:21px;color:var(--ws-text-3,var(--text-muted));font-style:normal}
 .dn-mark svg {width:14px;height:14px}
-.dn-who {display:inline-block;margin-right:7px;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft,var(--primary-light));color:var(--ws-accent-strong,var(--primary));font:600 10.5px/18px var(--dn-mono);vertical-align:1px}
+.dn-who {display:inline-block;margin-right:7px;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft,var(--primary-light));color:var(--ws-accent-strong,var(--primary));font:600 12px/18px var(--font-sans);vertical-align:1px;font-variant-numeric:tabular-nums}
 .dn-progress em {font-style:normal;font-weight:600;color:var(--ws-bad,var(--text-negative))}
 
 /* What the AI said on the way. It is its own words, so it reads as a message. */
@@ -66,11 +66,11 @@
 .dn-head {display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;min-height:21px}
 .dn-title {color:var(--ws-text,var(--text-primary));overflow-wrap:anywhere}
 .dn-cmd {color:var(--ws-text,var(--text-primary));font:12.5px/1.6 var(--dn-mono);overflow-wrap:anywhere}
-.dn-head small {color:var(--ws-text-3,var(--text-muted));font-size:11.5px;font-variant-numeric:tabular-nums}
-.dn-stat {font:600 11.5px var(--dn-mono)}
+.dn-head small {color:var(--ws-text-3,var(--text-muted));font-size:12px;font-variant-numeric:tabular-nums}
+.dn-stat {font:600 12px var(--font-sans);font-variant-numeric:tabular-nums}
 .dn-stat ins {color:var(--ws-ok,var(--text-positive));text-decoration:none}
 .dn-stat del {color:var(--ws-bad,var(--text-negative));text-decoration:none;margin-left:6px}
-.dh .dn-peek, .dn-peek {display:inline-flex;align-items:center;gap:2px;padding:0 4px;border:0;border-radius:5px;background:none;cursor:pointer;color:var(--ws-text-3,var(--text-muted));font:500 11.5px/20px inherit;font-family:inherit}
+.dh .dn-peek, .dn-peek {display:inline-flex;align-items:center;gap:2px;padding:0 4px;border:0;border-radius:5px;background:none;cursor:pointer;color:var(--ws-text-3,var(--text-muted));font:500 12px/20px inherit;font-family:inherit}
 .dn-peek svg {width:12px;height:12px}
 .dn-progress li[data-running] .dn-mark {color:var(--ws-accent,var(--primary))}
 .dn-progress li[data-kind=error] .dn-mark {color:var(--ws-bad,var(--text-negative))}
@@ -83,7 +83,7 @@
 .dn-line.add {color:var(--text-positive);background:var(--success-tint);box-shadow:inset 3px 0 var(--success)}
 .dn-line.remove {color:var(--text-negative);background:var(--danger-tint);box-shadow:inset 3px 0 var(--danger)}
 .dn-line.meta {color:var(--primary)}
-.dh .dn-more, .dn-more {display:block;width:100%;padding:3px 11px;border:0;border-radius:0;background:var(--bg-tertiary);cursor:pointer;text-align:left;justify-content:flex-start;color:var(--ws-text-3,var(--text-muted));font:500 11.5px/1.7 inherit;font-family:inherit}
+.dh .dn-more, .dn-more {display:block;width:100%;padding:3px 11px;border:0;border-radius:0;background:var(--bg-tertiary);cursor:pointer;text-align:left;justify-content:flex-start;color:var(--ws-text-3,var(--text-muted));font:500 12px/1.7 inherit;font-family:inherit}
 .dn-more:hover {color:var(--ws-text,var(--text-primary));background:var(--bg-tertiary)}
 
 /* A question to the user, and the remarks of the Workspace itself. */
@@ -116,7 +116,7 @@
 .dn-digest[data-state=paused] .dn-digest-head svg {color:var(--ws-warn,var(--text-caution))}
 .dn-digest-head :is(.dn-duration,.dn-count)::before {content:'·';margin-right:7px;opacity:.6}
 .dn-digest-head :is(.dn-duration,.dn-count) {font-variant-numeric:tabular-nums}
-.dn-digest-head time {margin-left:auto;font:11.5px var(--ws-mono,monospace)}
+.dn-digest-head time {margin-left:auto;font:12px var(--font-sans);font-variant-numeric:tabular-nums}
 .dn-digest .dn-earlier {margin:7px 0 0 30px;color:var(--ws-text-3,var(--text-muted));font-size:12px}
 .dn-digest ol {margin-top:5px}
 .dn-digest .dn-now {margin-top:6px}

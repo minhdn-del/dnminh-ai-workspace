@@ -3,7 +3,7 @@
 .codex-proxy-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
 .codex-proxy-manager-heading { display: flex; align-items: center; gap: 13px; min-width: 0; }
 .codex-proxy-manager-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border)); border-radius: 13px; background: color-mix(in srgb, var(--primary) 7%, var(--bg-card)); color: var(--primary); }
-.codex-proxy-manager-heading h1 { margin: 0; font-size: 21px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
+.codex-proxy-manager-heading h1 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
 .codex-proxy-manager-heading p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
 .codex-proxy-manager-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .codex-proxy-manager-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }

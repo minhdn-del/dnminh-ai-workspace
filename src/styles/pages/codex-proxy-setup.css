@@ -1,7 +1,7 @@
 .codex-proxy-setup { display: grid; gap: 10px; min-width: 0; margin-bottom: 14px; }
 .codex-proxy-setup.is-first-use { padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--primary) 2%, var(--bg-card)); }
 .codex-proxy-setup-heading { margin-bottom: 8px; }
-.codex-proxy-setup-heading h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.4; font-weight: 650; }
+.codex-proxy-setup-heading h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.4; font-weight: 600; }
 .codex-proxy-setup-heading p, .codex-proxy-setup-add p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.65; }
 .codex-proxy-setup-step { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
 .codex-proxy-setup-number { display: grid; place-items: center; flex: 0 0 25px; height: 25px; margin-top: 17px; border: 1px solid var(--border); border-radius: 50%; color: var(--text-secondary); font-size: 12px; font-weight: 600; background: var(--bg-card); }

@@ -1,5 +1,5 @@
 .codex-proxy-select { position: relative; flex: 1; min-width: 0; margin-top: 8px; }
-.codex-proxy-select-label { position: absolute; z-index: 1; top: 0; left: 11px; max-width: calc(100% - 28px); padding: 0 5px; transform: translateY(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--bg-surface, var(--bg-card)); color: var(--text-secondary); font-size: 11px; line-height: 1.3; }
+.codex-proxy-select-label { position: absolute; z-index: 1; top: 0; left: 11px; max-width: calc(100% - 28px); padding: 0 5px; transform: translateY(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--bg-surface, var(--bg-card)); color: var(--text-secondary); font-size: 12px; line-height: 1.3; }
 .codex-proxy-select[data-open] .codex-proxy-select-label { color: var(--primary); }
 .codex-proxy-select-trigger, .codex-proxy-select-option, .codex-proxy-select-tool, .codex-proxy-select-sort { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; font: inherit; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--text-primary); background: var(--bg-surface, var(--bg-card)); border: 1px solid var(--border); text-align: start; cursor: pointer; }
 .codex-proxy-select-trigger { gap: 10px; width: 100%; min-width: 0; min-height: 49px; padding: 11px 12px; border-radius: 7px; }
@@ -22,7 +22,7 @@
 .codex-proxy-select-tool:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--bg-hover); }
 .codex-proxy-select-tool:disabled { opacity: .45; cursor: not-allowed; color: var(--text-secondary); background: var(--bg-secondary); border-color: var(--border); }
 .codex-proxy-select-sorts { display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto; padding-bottom: 2px; }
-.codex-proxy-select-sort { justify-content: center; min-height: 28px; padding: 3px 10px; border-color: transparent; border-radius: 6px; font-size: 11px; color: var(--text-secondary); background: transparent; }
+.codex-proxy-select-sort { justify-content: center; min-height: 28px; padding: 3px 10px; border-color: transparent; border-radius: 6px; font-size: 12px; color: var(--text-secondary); background: transparent; }
 .codex-proxy-select-sort:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-hover); }
 .codex-proxy-select-sort[aria-pressed="true"] { color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--bg-surface)); border-color: color-mix(in srgb, var(--primary) 25%, var(--border)); }
 .codex-proxy-select-sort:disabled { opacity: .45; cursor: not-allowed; background: var(--bg-secondary); color: var(--text-secondary); border-color: var(--border); }
@@ -35,12 +35,12 @@
 .codex-proxy-select-name { flex: 1; min-width: 0; }
 .codex-proxy-select-name strong, .codex-proxy-select-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codex-proxy-select-name strong { font-weight: 500; }
-.codex-proxy-select-name small { margin-top: 2px; font-size: 10px; line-height: 1.4; color: var(--text-secondary); }
+.codex-proxy-select-name small { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
 .codex-proxy-select-check { display: flex; flex: 0 0 16px; width: 16px; color: var(--primary); }
 .codex-proxy-select-empty { margin: 12px 8px; color: var(--text-secondary); font-size: 12px; }
 .codex-proxy-select-footer { display: grid; flex: 0 0 auto; gap: 6px; padding-top: 7px; border-top: 1px solid var(--border); }
 .codex-proxy-select-footer .codex-resource-progress { margin: 0; }
-.codex-proxy-latency { display: inline-flex; justify-content: center; align-items: center; flex: 0 0 auto; min-width: 45px; max-width: 112px; min-height: 24px; padding: 2px 9px; border-radius: 999px; box-sizing: border-box; color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 10%, var(--bg-surface)); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.codex-proxy-latency { display: inline-flex; justify-content: center; align-items: center; flex: 0 0 auto; min-width: 45px; max-width: 112px; min-height: 24px; padding: 2px 9px; border-radius: 999px; box-sizing: border-box; color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 10%, var(--bg-surface)); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .codex-proxy-latency.is-good { background: var(--success); color: var(--on-status); }
 .codex-proxy-latency.is-medium { background: var(--primary); color: var(--on-primary); }
 .codex-proxy-latency.is-slow { background: var(--warning); color: var(--on-status); }
