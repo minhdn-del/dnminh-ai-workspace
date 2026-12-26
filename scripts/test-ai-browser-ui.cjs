@@ -118,9 +118,9 @@ async function run() {
   };
   const uiState = () => ev(`({
     selectedTitle: document.querySelector('#ai-browser-profile-title')?.textContent,
-    selectedProfile: document.querySelector('.ai-browser-profile.is-selected strong')?.textContent,
+    selectedProfile: document.querySelector('.ai-browser-profile[aria-current] .l-row__title')?.textContent,
     bookmarkFormOpen: !!document.querySelector('.ai-browser-bookmark-form'),
-    editorOpen: !!document.querySelector('.ai-browser-editor')?.open,
+    editorOpen: !!document.querySelector('.ai-browser-editor'),
     ready: document.readyState, protocol: location.protocol, scripts: document.scripts.length,
     nativeVisible: window.fixture?.native?.visible,
     nativeProfile: window.fixture?.native?.activeProfile,
@@ -186,12 +186,27 @@ async function run() {
   // Wait for both the selected title and the user-visible collapsed form before acting.
   const profileReady = (name) => until(`
     document.querySelector('#ai-browser-profile-title')?.textContent === ${JSON.stringify(name)} &&
-    document.querySelector('.ai-browser-profile.is-selected strong')?.textContent === ${JSON.stringify(name)} &&
-    !document.querySelector('.ai-browser-bookmark-form') &&
-    !!(${button('Ghim liên kết')})`, `profile ${name} selected with bookmark form collapsed`);
+    document.querySelector('.ai-browser-profile[aria-current] .l-row__title')?.textContent === ${JSON.stringify(name)} &&
+    !document.querySelector('.ai-browser-bookmark-form')`, `profile ${name} selected with the pinned pages closed`);
   const selectProfile = async (name) => {
-    await clickExpression(`[...document.querySelectorAll('.ai-browser-profile')].find(e => e.querySelector('strong')?.textContent === ${JSON.stringify(name)})`);
+    await clickExpression(`[...document.querySelectorAll('.ai-browser-profile')].find(e => e.querySelector('.l-row__title')?.textContent === ${JSON.stringify(name)})`);
     await profileReady(name);
+  };
+  // Menus and dialogs fade out: one that is closing no longer counts as open.
+  const editor = `document.querySelector('.l-scrim:not([data-closing]) .ai-browser-editor')`;
+  const confirm = `document.querySelector('.l-scrim:not([data-closing]) .ai-browser-confirm')`;
+  const pins = `document.querySelector('.ai-browser-pins:not([data-closing])')`;
+  const more = async (label) => {
+    await click('button[aria-label="Việc khác với hồ sơ"]');
+    await clickExpression(`[...document.querySelectorAll('.l-popover:not([data-closing]) .l-menu__item')].find((item) => item.textContent.includes(${JSON.stringify(label)}))`);
+    await until(`!document.querySelector('.l-menu')`, 'menu closed');
+  };
+  const openPins = async () => { await click('.ai-browser-pins-button'); await until(`!!${pins}`, 'pinned pages open'); };
+  const closePins = async () => { await press('Escape', 27); await until(`!document.querySelector('.ai-browser-pins')`, 'pinned pages closed'); };
+  const openOutside = async (browser = 'Chrome', repeat = 1) => {
+    await click('.ai-browser-open');
+    await until(`!!${confirm}`, 'opening outside asks first');
+    await clickExpression(button('Mở bằng ' + browser, confirm), repeat);
   };
 
   await send('Runtime.enable');
@@ -212,12 +227,12 @@ async function run() {
     }
     await wait(100);
   }
-  await until(`!!document.querySelector('.ai-browser-empty h2') && !document.querySelector('.ai-browser-header button').disabled`, 'initial empty state and browser detection');
+  await until(`!!document.querySelector('.ai-browser-empty h2') && !document.querySelector('.ai-browser-add').disabled`, 'initial empty state and browser detection');
   assert.equal(await commandCount('ai_browser_open_profile'), 0, 'mounting must never launch a browser');
   result.emptyState = true;
 
-  await clickText('Thêm hồ sơ');
-  await until(`document.querySelector('.ai-browser-editor')?.open`, 'new profile dialog');
+  await click('.ai-browser-add');
+  await until(`!!${editor}`, 'new profile dialog');
   await fill('.ai-browser-editor input[type="text"]', 'Công việc');
   await click('.ai-browser-colors label:nth-of-type(2)');
   await clickText('Tạo hồ sơ');
@@ -225,32 +240,34 @@ async function run() {
   assert.equal(await ev('window.fixture.profiles[0].browser'), 'chrome');
   assert.equal(await ev('window.fixture.profiles[0].color'), '#376bb1');
 
-  await click('.ai-browser-profile-heading button');
-  await until(`document.querySelector('.ai-browser-editor')?.open`, 'edit dialog');
-  assert.equal(await ev(`document.querySelector('.ai-browser-editor select') === null`), true, 'browser is fixed after creation');
+  await more('Sửa hồ sơ');
+  await until(`!!${editor}`, 'edit dialog');
+  assert.equal(await ev(`!!document.querySelector('.ai-browser-fixed-browser') && !document.querySelector('.ai-browser-editor [role="radio"]')`), true, 'browser is fixed after creation');
   await fill('.ai-browser-editor input[type="text"]', 'DNMINH · Công việc');
-  await clickText('Lưu thay đổi');
+  await clickText('Lưu', editor);
   await profileReady('DNMINH · Công việc');
   result.profileCreateEdit = true;
 
-  await clickText('Ghim liên kết');
+  await openPins();
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Kế hoạch website');
   await fill('.ai-browser-bookmark-form input[type="url"]', 'https://chatgpt.com/c/fixture-website');
-  await clickText('Lưu liên kết');
+  await clickText('Ghim', pins);
   await until(`document.querySelectorAll('.ai-browser-bookmarks li').length === 1`, 'bookmark created');
+  await closePins();
   const workId = await ev('window.fixture.profiles[0].id');
   result.bookmarkCreate = true;
 
   await ev('window.fixture.holdOpen()');
-  await click('.ai-browser-open', 2);
+  await openOutside('Chrome', 2);
   await until(`document.querySelector('.ai-browser-open').disabled`, 'launch busy state');
   assert.equal(await commandCount('ai_browser_open_profile'), 1, 'double click must launch only once');
   assert.deepEqual((await lastOpen()).args, { profileId: workId, url: null, mode: 'app' });
   await ev('window.fixture.releaseOpen()');
   await until(`!document.querySelector('.ai-browser-open').disabled && document.querySelector('.ai-browser-message.is-success')?.textContent.includes('Đang mở')`, 'launch completion');
-  await clickText('Mở với tab trình duyệt');
+  await more('Mở cửa sổ trình duyệt đầy đủ');
   await until(`document.querySelector('.ai-browser-message.is-success')?.textContent.includes('Đã chuyển')`, 'existing window focused');
   assert.equal((await lastOpen()).args.mode, 'browser');
+  await openPins();
   await click('.ai-browser-bookmark-link');
   await until(`window.fixture.native.visible && window.fixture.native.activeProfile === ${JSON.stringify(workId)}`, 'embedded bookmark open completion');
   assert.equal((await lastActivation()).args.url, 'https://chatgpt.com/c/fixture-website');
@@ -259,66 +276,64 @@ async function run() {
   result.launchModesAndDedup = true;
 
   await ev(`window.fixture.failNext('ai_browser_open_profile', 'AI_BROWSER_WINDOW_PENDING')`);
-  await click('.ai-browser-open');
+  await openOutside();
   await until(`document.querySelector('.ai-browser-message.is-error')?.textContent.includes('đang khởi chạy')`, 'native error displayed');
-  await click('.ai-browser-open');
+  await openOutside();
   await until(`!document.querySelector('.ai-browser-message.is-error') && !document.querySelector('.ai-browser-open').disabled`, 'launch retry recovered');
   result.launchRetry = true;
 
   const launchesBeforeArchive = await commandCount('ai_browser_open_profile');
-  await clickText('Lưu trữ', `document.querySelector('.ai-browser-profile-footer')`);
+  await more('Cất hồ sơ');
   await until(`document.querySelectorAll('.ai-browser-profile').length === 0`, 'archived profile removed from active list');
-  await click('.ai-browser-filters button:nth-child(2)');
+  await click('.ai-browser-filters button:nth-of-type(2)');
   await until(`!!document.querySelector('.ai-browser-archive-panel')`, 'archived profile visible');
   assert.equal(await ev('window.fixture.profiles[0].bookmarks.length'), 1);
-  await clickText('Khôi phục hồ sơ');
+  await clickText('Khôi phục');
   await until(`window.fixture.profiles[0].archived === false`, 'restore completed');
-  await click('.ai-browser-filters button:nth-child(1)');
+  await click('.ai-browser-filters button:nth-of-type(1)');
   await profileReady('DNMINH · Công việc');
+  await openPins();
   await until(`document.querySelectorAll('.ai-browser-bookmarks li').length === 1`, 'restored bookmark preserved');
+  await closePins();
   assert.equal(await commandCount('ai_browser_open_profile'), launchesBeforeArchive, 'archive and restore must not launch or close a browser');
   result.archiveRestore = true;
 
-  await clickText('Thêm hồ sơ');
-  await until(`document.querySelector('.ai-browser-editor')?.open`, 'second profile dialog');
+  await click('.ai-browser-add');
+  await until(`!!${editor}`, 'second profile dialog');
   await fill('.ai-browser-editor input[type="text"]', 'Cá nhân');
-  await click('.ai-browser-editor select');
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await click('.ai-browser-editor [role="radio"]:nth-of-type(2)');
   await clickText('Tạo hồ sơ');
   await profileReady('Cá nhân');
   assert.equal(await ev('window.fixture.profiles[1].browser'), 'edge');
-  await clickText('Ghim liên kết');
+  await openPins();
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Dự án cá nhân');
   await fill('.ai-browser-bookmark-form input[type="url"]', 'https://example.com/');
   const savesBeforeInvalid = await commandCount('ai_browser_save_bookmark');
-  await clickText('Lưu liên kết');
+  await clickText('Ghim', pins);
   await until(`!!document.querySelector('.ai-browser-bookmark-form [role="alert"]')`, 'invalid bookmark rejected in UI');
   assert.equal(await commandCount('ai_browser_save_bookmark'), savesBeforeInvalid);
   await fill('.ai-browser-bookmark-form input[type="url"]', 'https://chatgpt.com/g/fixture-personal/project');
-  await clickText('Lưu liên kết');
+  await clickText('Ghim', pins);
   await until(`document.querySelectorAll('.ai-browser-bookmarks li').length === 1`, 'corrected bookmark saved');
   result.invalidBookmarkRecovery = true;
 
   await selectProfile('DNMINH · Công việc');
-  await clickText('Ghim liên kết');
+  await openPins();
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Tài liệu sản phẩm');
   await fill('.ai-browser-bookmark-form input[type="url"]', 'https://chatgpt.com/g/fixture-product/project');
   await ev('window.fixture.holdBookmark()');
-  await clickText('Lưu liên kết');
+  await clickText('Ghim', pins);
   await until('window.fixture.bookmarkPending', 'bookmark request held');
   await selectProfile('Cá nhân');
-  await clickText('Ghim liên kết');
+  await openPins();
   await fill('.ai-browser-bookmark-form input[type="text"]', 'Bản nháp riêng');
   await ev('window.fixture.releaseBookmark()');
   await until('window.fixture.profiles[0].bookmarks.length === 2', 'background bookmark saved');
   assert.equal(await ev(`document.querySelector('.ai-browser-bookmark-form input[type="text"]').value`), 'Bản nháp riêng', 'background save must not clear another profile draft');
-  await clickText('Hủy', `document.querySelector('.ai-browser-section-heading')`);
   await click('.ai-browser-bookmark-remove');
   await until(`document.querySelectorAll('.ai-browser-bookmarks li').length === 0`, 'bookmark removed');
   assert.equal(await ev('window.fixture.profiles[0].bookmarks.length'), 2, 'removal must not affect another profile');
+  await closePins();
   result.profileIsolationAndDraftRace = true;
 
   await ev(`window.fixture.failNext('ai_browser_list_profiles', 'AI_BROWSER_STORAGE')`);
@@ -349,17 +364,17 @@ async function run() {
   assert.equal(Object.hasOwn((await lastActivation()).args, 'url'), false, 'warm switch must omit URL');
   result.embeddedWarmSwitchAndDraft = true;
 
-  for (const [label, action] of [['Tệp tải xuống', 'downloads'], ['Mở thư mục tải mặc định', 'downloadfolder']]) {
-    await click(`button[aria-label="${label}"]`);
+  for (const [action, start] of [['downloads', () => click('.ai-browser-downloads')], ['downloadfolder', () => more('Mở thư mục tải xuống')]]) {
+    await start();
     await until(`window.fixture.calls.some(c => c.command === 'ai_browser_embedded_action' && c.args.action === ${JSON.stringify(action)} && c.args.profileId === ${JSON.stringify(workId)})`, `${action} targets the selected profile`);
-    await until(`!document.querySelector('button[aria-label="${label}"]').disabled`, `${action} completed`);
+    await until(`!document.querySelector('.ai-browser-downloads').disabled`, `${action} completed`);
     assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'opening downloads must not navigate the conversation');
     assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên', 'opening downloads must keep the draft');
   }
   result.downloadControlsPreserveConversation = true;
 
   await ev(`window.fixture.failNext('ai_browser_embedded_action', 'AI_BROWSER_EMBEDDED_DOWNLOADS')`);
-  await click('button[aria-label="Tệp tải xuống"]');
+  await click('.ai-browser-downloads');
   await until(`!!document.querySelector('.ai-browser-native-error')`, 'download action failure explained');
   await clickText('Thử lại', `document.querySelector('.ai-browser-native-error')`);
   await until(`!document.querySelector('.ai-browser-native-error')`, 'download retry completed');
@@ -426,9 +441,9 @@ async function run() {
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
   result.browserWarningRetryPreservesConversation = true;
 
-  await click('.ai-browser-profile-heading button');
-  await until(`document.querySelector('.ai-browser-editor')?.open && !window.fixture.native.visible`, 'editor cannot be covered by native surface');
-  await clickText('Hủy', `document.querySelector('.ai-browser-editor footer')`);
+  await more('Sửa hồ sơ');
+  await until(`!!${editor} && !window.fixture.native.visible`, 'editor cannot be covered by native surface');
+  await clickText('Thôi', editor);
   await until('window.fixture.native.visible', 'native surface resumes after editor');
   await ev('window.fixture.showOverlay()');
   await until('!window.fixture.native.visible', 'global shell dialog hides native surface');
@@ -474,20 +489,20 @@ async function run() {
   result.nativeCommandPalette = true;
 
   await click('.ai-browser-release');
-  await until(`document.querySelector('.ai-browser-confirm')?.open && !window.fixture.native.visible`, 'release confirmation hides surface');
+  await until(`!!${confirm} && !window.fixture.native.visible`, 'release confirmation hides surface');
   const closeCount = await commandCount('ai_browser_embedded_close');
-  await clickText('Hủy', `document.querySelector('.ai-browser-confirm footer')`);
+  await clickText('Thôi', confirm);
   await until('window.fixture.native.visible', 'release cancellation restores surface');
   assert.equal(await commandCount('ai_browser_embedded_close'), closeCount, 'cancel must preserve the page');
   await selectProfile('Cá nhân');
   await until(`window.fixture.native.activeProfile === ${JSON.stringify(personalId)}`, 'select personal to release');
   await click('.ai-browser-release');
-  await until(`document.querySelector('.ai-browser-confirm')?.open`, 'release personal confirmation');
+  await until(`!!${confirm}`, 'release personal confirmation');
   await ev(`window.fixture.failNext('ai_browser_embedded_close', 'AI_BROWSER_EMBEDDED_NATIVE')`);
-  await clickText('Đóng trang, giữ đăng nhập');
-  await until(`document.querySelector('.ai-browser-confirm')?.open && !!document.querySelector('.ai-browser-confirm [role="alert"]')`, 'failed close keeps confirmation open with error');
+  await clickText('Giải phóng', confirm);
+  await until(`!!${confirm} && !!document.querySelector('.ai-browser-confirm [role="alert"]')`, 'failed close keeps confirmation open with error');
   assert.ok(await ev(nativeSession(personalId)), 'failed release must not claim session was closed');
-  await clickText('Đóng trang, giữ đăng nhập');
+  await clickText('Giải phóng', confirm);
   await until(`!${nativeSession(personalId)} && !document.querySelector('.ai-browser-confirm')`, 'explicit close removes only personal native page');
   assert.ok(await ev(nativeSession(workId)), 'releasing one profile preserves another');
   await clickText('Mở lại ChatGPT');
@@ -521,14 +536,14 @@ async function run() {
   result.moduleUnmountAndStaleOpen = true;
 
   await ev('window.fixture.externalLink()');
-  await until(`document.querySelector('.ai-browser-confirm')?.open && !window.fixture.native.visible`, 'external link requires confirmation');
+  await until(`!!${confirm} && !window.fixture.native.visible`, 'external link requires confirmation');
   assert.equal(await commandCount('ai_browser_embedded_open_external'), 0);
   assert.equal(await ev(`document.querySelector('.ai-browser-external-origin')?.textContent`), 'https://example.com');
-  await clickText('Hủy', `document.querySelector('.ai-browser-confirm footer')`);
+  await clickText('Thôi', confirm);
   await until('window.fixture.native.visible', 'cancel external restores native surface');
   assert.equal(await commandCount('ai_browser_embedded_discard_external'), 1);
   await ev('window.fixture.externalLink()');
-  await until(`document.querySelector('.ai-browser-confirm')?.open`, 'second external confirmation');
+  await until(`!!${confirm}`, 'second external confirmation');
   await clickText('Mở trong trình duyệt');
   await until(`window.fixture.native.visible && !document.querySelector('.ai-browser-confirm')`, 'external approval completed');
   assert.equal(await commandCount('ai_browser_embedded_open_external'), 1);
@@ -537,7 +552,7 @@ async function run() {
   await ev('window.fixture.setBrowsers([])');
   await click('.ai-browser-refresh');
   await until(`document.querySelector('.ai-browser-open').disabled && !!document.querySelector('.ai-browser-fallback-note')`, 'missing fallback browser is explained');
-  assert.equal(await ev(`document.querySelector('.ai-browser-header button').disabled`), false, 'embedded profiles do not require Chrome or Edge executable');
+  assert.equal(await ev(`document.querySelector('.ai-browser-add').disabled`), false, 'embedded profiles do not require Chrome or Edge executable');
   assert.equal(await ev('window.fixture.native.visible'), true, 'native session stays usable without external browser');
   await ev(`window.fixture.setBrowsers([{kind:'chrome',name:'Google Chrome',path:'C:/fixture/chrome.exe'},{kind:'edge',name:'Microsoft Edge',path:'C:/fixture/msedge.exe'}])`);
   await click('.ai-browser-refresh');
@@ -571,14 +586,17 @@ async function run() {
   // IDs; there is no OAuth/cookie conversion or automatic email matching.
   const linkKey = 'dnminh.chatgpt-profile-for-codex.fixture-codex-account';
   const linkButton = '.fixture-codex-links button[aria-label="Mở ChatGPT của tài khoản này"]';
-  const chooseLink = (value) => ev(`(() => { const select = document.querySelector('.ai-browser-editor select'); select.value = ${JSON.stringify(value)}; select.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+  const chooseLink = async (name) => {
+    await click('.ai-browser-editor [role="combobox"]');
+    await clickExpression(`[...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes(${JSON.stringify(name)}))`);
+  };
   const profileCountBeforeLink = await ev('window.fixture.profiles.length');
   await ev('window.fixture.setLinkPageVisible(true)');
   await until(`!!document.querySelector('.fixture-codex-links') && !window.fixture.native.visible`, 'Codex link card mounted');
   await click(linkButton);
-  await until(`document.querySelector('.ai-browser-editor')?.open`, 'first link chooser');
-  await chooseLink(personalId);
-  await clickText('Mở ChatGPT của tài khoản này', `document.querySelector('.ai-browser-editor footer')`);
+  await until(`!!${editor}`, 'first link chooser');
+  await chooseLink('Cá nhân');
+  await clickText('Mở ChatGPT của tài khoản này', editor);
   await profileReady('Cá nhân');
   assert.equal(await ev(`localStorage.getItem(${JSON.stringify(linkKey)})`), personalId);
   assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink, 'linking an existing profile must not create a duplicate');
@@ -586,23 +604,23 @@ async function run() {
   await until(`!!document.querySelector('.fixture-codex-links')`, 'Codex card remounted');
   await click(linkButton);
   await profileReady('Cá nhân');
-  assert.equal(await ev(`!!document.querySelector('.ai-browser-editor')?.open`), false, 'saved link opens directly');
+  assert.equal(await ev(`!!${editor}`), false, 'saved link opens directly');
   assert.equal(Object.hasOwn((await lastActivation()).args, 'url'), false, 'linked warm profile preserves its current page');
   result.codexLinkedProfileReuse = true;
 
   await ev(`localStorage.removeItem(${JSON.stringify(linkKey)}); window.fixture.setLinkPageVisible(true)`);
   await until(`!!document.querySelector('.fixture-codex-links')`, 'Codex card ready for a new profile');
   await click(linkButton);
-  await until(`document.querySelector('.ai-browser-editor')?.open`, 'new link chooser');
-  await chooseLink('new');
+  await until(`!!${editor}`, 'new link chooser');
+  await chooseLink('Tạo hồ sơ ChatGPT mới');
   await ev(`window.fixtureOriginalStorageWrite = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) { if (key === ${JSON.stringify(linkKey)}) throw new DOMException('Fixture storage full', 'QuotaExceededError'); return window.fixtureOriginalStorageWrite.call(this, key, value); };`);
-  await clickText('Mở ChatGPT của tài khoản này', `document.querySelector('.ai-browser-editor footer')`);
+  await clickText('Mở ChatGPT của tài khoản này', editor);
   await until(`!!document.querySelector('.ai-browser-editor [role="alert"]')`, 'link write failure explained');
-  const createdLinkProfile = await ev(`document.querySelector('.ai-browser-editor select').value`);
-  assert.notEqual(createdLinkProfile, 'new', 'retry must keep the profile already created');
+  const createdLinkProfile = await ev('window.fixture.profiles.find((profile) => profile.name === "codex-fixture@example.invalid").id');
+  assert.match(await ev(`document.querySelector('.ai-browser-editor [role="combobox"]').textContent`), /codex-fixture@example\.invalid/, 'retry must keep the profile already created');
   assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink + 1);
   await ev(`Storage.prototype.setItem = window.fixtureOriginalStorageWrite; delete window.fixtureOriginalStorageWrite;`);
-  await clickText('Mở ChatGPT của tài khoản này', `document.querySelector('.ai-browser-editor footer')`);
+  await clickText('Mở ChatGPT của tài khoản này', editor);
   await profileReady('codex-fixture@example.invalid');
   assert.equal(await ev(`localStorage.getItem(${JSON.stringify(linkKey)})`), createdLinkProfile);
   assert.equal(await ev('window.fixture.profiles.length'), profileCountBeforeLink + 1, 'saving again must not create another profile');

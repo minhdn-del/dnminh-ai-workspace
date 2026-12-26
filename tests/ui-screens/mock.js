@@ -142,7 +142,7 @@
     claude_oauth_login_start: () => ({ loginId: 'mau', verificationUri: 'https://dang-nhap.example.test/claude' }), claude_oauth_login_complete: () => new Promise(() => {}),
     claude_oauth_login_prepare: () => ({ loginId: 'mau', verificationUri: 'https://dang-nhap.example.test/claude' }), list_ssh_servers: () => ({ servers: [] }),
     prepare_oauth_url: () => 'https://dang-nhap.example.test/antigravity', complete_oauth_login: () => new Promise(() => {}),
-    ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
+    ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [{ id: 'ghim-1', title: 'Kế hoạch mùa hoa', url: 'https://chatgpt.com/c/mau-1' }, { id: 'ghim-2', title: 'Bảng giá', url: 'https://chatgpt.com/c/mau-2' }] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
     ai_browser_detect_browsers: () => [{ kind: 'edge', name: 'Microsoft Edge', path: 'C:/Mau/msedge.exe' }],
     ai_browser_embedded_status: () => ({ supported: true, engine: 'webview2', lightsession_supported: true, active_profile_id: webPages[0]?.profile_id ?? null, visible: webPages.length > 0, sessions: webPages }),
     ai_browser_embedded_activate: ({ profileId }) => {

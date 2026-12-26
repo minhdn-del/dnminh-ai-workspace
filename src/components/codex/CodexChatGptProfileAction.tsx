@@ -1,9 +1,10 @@
 import { Globe2, Link2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAiBrowserStore } from '../../stores/useAiBrowserStore';
 import { AI_BROWSER_COLORS, aiBrowserErrorKey, findLinkedAiBrowserProfile } from '../../utils/aiBrowser';
 import { readCodexBrowserProfileLink, writeCodexBrowserProfileLink } from '../../utils/codexBrowserProfileLink';
+import { Button, Dialog, Select } from '../../ui';
 import '../../pages/AiBrowserPage.css';
 
 /** What a menu needs to offer the same two actions; the dialog stays outside the menu. */
@@ -29,10 +30,8 @@ export function CodexChatGptProfileAction({ accountId, email, className, childre
   const [error, setError] = useState<unknown>(null);
   const profiles = useAiBrowserStore((state) => state.profiles);
   const loadError = useAiBrowserStore((state) => state.loadError);
-  const dialog = useRef<HTMLDialogElement>(null);
   const busyRef = useRef(false);
   const requestEpoch = useRef(0);
-  const titleId = useId();
 
   useEffect(() => {
     setLinkedId(readCodexBrowserProfileLink(accountId));
@@ -43,13 +42,6 @@ export function CodexChatGptProfileAction({ accountId, email, className, childre
     busyRef.current = false;
     return () => { requestEpoch.current++; busyRef.current = false; };
   }, [accountId]);
-
-  useEffect(() => {
-    if (!editing) return;
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, [editing]);
 
   function openProfile(id: string) {
     useAiBrowserStore.getState().selectProfile(id);
@@ -124,24 +116,17 @@ export function CodexChatGptProfileAction({ accountId, email, className, childre
     <button type="button" className={className} title={openLabel} aria-label={openLabel} disabled={busy} onClick={() => void start()}><Globe2 size={14} /></button>
     {linkedId && <button type="button" className={className} title={linkLabel} aria-label={linkLabel} disabled={busy} onClick={() => void start(true)}><Link2 size={14} /></button>}
     </>}
-    {editing && <dialog ref={dialog} className="ai-browser-editor" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); if (!busy) setEditing(false); }}>
-      <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <header><h2 id={titleId}>{linkLabel}</h2></header>
-        <p>{t('aiBrowser.codexLinkHelp', 'Choose the ChatGPT profile you use with this Codex account. A new profile needs its own first sign-in.')}</p>
-        <p>{t('aiBrowser.codexLinkedHelp', 'A linked profile reuses its saved web session. Check the account shown on ChatGPT before linking.')}</p>
-        <label>{t('aiBrowser.codexProfile', 'ChatGPT profile')}
-          <select autoFocus required disabled={busy || loadError != null} value={choice} onChange={(event) => setChoice(event.target.value)}>
-            <option value="" disabled>{t('aiBrowser.codexChoose', 'Choose a profile')}</option>
-            {profiles.filter((profile) => !profile.archived).map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-            <option value="new">{t('aiBrowser.codexCreateProfile', 'Create a new ChatGPT profile')}</option>
-          </select>
-        </label>
-        {error != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(error))}</p>}
-        <footer>
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setEditing(false)}>{t('aiBrowser.cancel', 'Cancel')}</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !choice || loadError != null}>{openLabel}</button>
-        </footer>
-      </form>
-    </dialog>}
+    <Dialog open={editing} className="ai-browser-editor" title={linkLabel} description={t('aiBrowser.codexLinkHelp', 'Choose the ChatGPT profile you use with this Codex account. A new profile needs its own first sign-in.')}
+      dismissible={!busy} onClose={() => setEditing(false)} footer={<>
+        <Button variant="quiet" disabled={busy} onClick={() => setEditing(false)}>{t('aiBrowser.cancel', 'Cancel')}</Button>
+        <Button variant="primary" disabled={busy || !choice || loadError != null} onClick={() => void save()}>{openLabel}</Button>
+      </>}>
+      <div className="l-field"><span>{t('aiBrowser.codexProfile', 'ChatGPT profile')}</span>
+        <Select label={t('aiBrowser.codexProfile', 'ChatGPT profile')} value={choice} disabled={busy || loadError != null} placeholder={t('aiBrowser.codexChoose', 'Choose a profile')} onValueChange={setChoice}
+          options={[...profiles.filter((profile) => !profile.archived).map((profile) => ({ value: profile.id, label: profile.name })),
+            { value: 'new', label: t('aiBrowser.codexCreateProfile', 'Create a new ChatGPT profile') }]} />
+        <small>{t('aiBrowser.codexLinkedHelp', 'A linked profile reuses its saved web session. Check the account shown on ChatGPT before linking.')}</small></div>
+      {error != null && <p className="ai-browser-form-error" role="alert">{t(aiBrowserErrorKey(error))}</p>}
+    </Dialog>
   </>;
 }

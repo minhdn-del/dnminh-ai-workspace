@@ -304,7 +304,7 @@ fn custom_script_renders_weekly_and_optional_five_hour_fields() {
     assert!(script.contains("const accountPoolLabel = \"Tài khoản\""));
     assert!(script.contains("const accountCount = 14"));
     assert!(script.contains("const weeklyLabel = \"Tuần\""));
-    assert!(script.contains("const fiveHourLabel = \"5h\""));
+    assert!(script.contains("const fiveHourLabel = \"5 giờ\""));
     assert!(script.contains("const balanceLines = []"));
     assert!(script.contains("data-cockpit-quota-footer"));
     // The badge goes into the real gap between permissions and model and does not change the input height.

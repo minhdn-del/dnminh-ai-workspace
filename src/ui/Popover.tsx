@@ -95,6 +95,7 @@ export function Popover({
       tabIndex={-1}
       inert={closing}
       data-l-layer=""
+      data-native-surface-overlay=""
       data-align={placement.endsWith('end') ? 'end' : 'start'}
       data-closing={closing || undefined}
       className={cx('l-layer', 'l-popover', className)}

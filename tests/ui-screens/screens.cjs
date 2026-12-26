@@ -47,5 +47,8 @@ exports.screens = [
   { name: '42-gioi-han-luot', page: 'agent-hub', steps: ['Việc', 'Hoạt động', 'Lượt AI hôm nay'] },
   { name: '43-hen-gio', page: 'agent-hub', steps: ['Việc', 'Lịch', 'Hẹn giờ'] },
   { name: '44-tien-ich-them', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP', 'Thêm'] },
+  { name: '46-trinh-duyet-ghim', page: 'ai-browser', steps: ['Trang đã ghim'] },
+  { name: '47-trinh-duyet-menu', page: 'ai-browser', steps: ['Việc khác với hồ sơ'] },
+  { name: '48-trinh-duyet-moi', page: 'ai-browser', steps: ['Hồ sơ mới'] },
   { name: '45-tien-ich-menu', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP', 'Việc khác với tra-cuu'] },
 ];
