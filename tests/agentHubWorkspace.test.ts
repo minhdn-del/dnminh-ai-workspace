@@ -47,7 +47,7 @@ test('the AI decides what to delegate, to whom and with which access', () => {
   const d = parsed.directives[0];
   assert.ok(d.kind === 'delegate');
   assert.deepEqual(d.tasks[0], {title: 'Kiểm thử', task: 'Chạy npm test và báo lỗi', account: 'tk2', access: 'read',
-    folder: undefined, model: undefined, effort: undefined});
+    folder: undefined, model: undefined, effort: undefined, files: undefined, done: undefined});
   assert.equal(d.tasks[1].title, 'Rà soát giao diện');
   assert.deepEqual([d.tasks[1].account, d.tasks[1].effort, d.tasks[1].model, d.tasks[1].folder], ['claude', 'high', 'opus', 'D:/other']);
   assert.deepEqual([d.tasks[2].task, d.tasks[2].account], ['Tóm tắt thay đổi', undefined]);

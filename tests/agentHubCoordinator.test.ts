@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {candidates,focusTarget,setProjectLead,railOrder,projectKey,remaining,titleFrom} from '../src/pages/agentHub/coordination';
 import {splitMessage,diffType} from '../src/pages/agentHub/messageParts';
 import type {Session,Identity} from '../src/pages/agentHub/hub';
-const base:Session={id:'one',folder:'D:\\work\\app',key:'tk1',title:'',auto:false,network:false,access:'full',model:'',effort:'',running:false,step:'',draft:'Do it',output:'',log:[]};
+const base:Session={id:'one',folder:'D:\\work\\app',key:'tk1',title:'',auto:false,network:false,access:'full',model:'',effort:'',running:false,step:'',draft:'Do it',log:[]};
 const acc:Identity={kind:'codex',slot:'tk1',email:'account@example.com',logged:true,installed:true,quota:[{minutes:300,used:40,reset:0},{minutes:10080,used:75,reset:0}]};
 test('pinned lead is a choice per project, independent of the last pin and grid position',()=>{
  const rows=[base,{...base,id:'two',folder:'d:/Work/App/'},{...base,id:'three',folder:'D:/other/app'}];
