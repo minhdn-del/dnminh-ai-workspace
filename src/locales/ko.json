@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "로컬 설정",
-      "localConfigDesc": "로컬 릴레이 설정, API Key 조회, 클라이언트 원클릭 설정을 관리합니다.",
-      "status": "설정 상태",
-      "enabledByConfig": "원격 설정으로 활성화됨",
-      "openLocalConfig": "로컬 설정 열기"
-    },
-    "summary": {
-      "label": "개요",
-      "title": "계정 스냅샷",
-      "desc": "Antigravity IDE와 Codex 상태를 한눈에 확인"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE 계정",
-      "codex": "Codex 계정",
-      "currentAntigravity": "현재 Antigravity IDE",
-      "currentCodex": "현재 Codex",
-      "providers": "서비스 제공자",
-      "totalAccounts": "전체 계정 수"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "플랜 분포",
-      "current": "현재 계정",
-      "recommended": "추천 계정",
-      "empty": "계정이 없습니다",
-      "emptyDesc": "계정을 추가해 상세를 확인하세요"
-    },
-    "quota": {
-      "remaining": "남은 할당량 {{value}}%",
-      "codex": "5시간 {{hourly}}% · 주간 {{weekly}}%"
-    },
-    "emptyAccount": "계정 없음",
-    "sections": {
-      "antigravity": "Antigravity IDE 계정",
-      "codex": "Codex 계정"
-    },
-    "actions": {
-      "refresh": "카드 새로고침",
-      "viewAll": "전체 계정"
-    },
-    "badges": {
-      "recommended": "추천"
-    },
-    "totalAccounts": "총 계정 수",
-    "current": "현재 계정",
-    "recommended": "추천 계정",
-    "noAccount": "계정 없음",
-    "switch": "전환",
-    "switchTo": "이 계정으로 전환",
-    "noRecommendation": "더 나은 추천 없음",
-    "noData": "데이터 없음",
-    "viewAllAccounts": "모든 계정 보기"
+    "noData": "데이터 없음"
   },
   "error": {
     "fileCorrupted": {

@@ -6169,60 +6169,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Local config",
-      "localConfigDesc": "Manage local relay settings, API key lookup, and one-click client setup.",
-      "status": "Config status",
-      "enabledByConfig": "Enabled by remote config",
-      "openLocalConfig": "Open local config"
-    },
-    "summary": {
-      "label": "Overview",
-      "title": "Account Snapshot",
-      "desc": "See Antigravity IDE and Codex at a glance"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE Accounts",
-      "codex": "Codex Accounts",
-      "currentAntigravity": "Current Antigravity IDE",
-      "currentCodex": "Current Codex",
-      "providers": "Providers",
-      "totalAccounts": "Total accounts"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE",
-      "codex": "Codex",
-      "planDistribution": "Plan distribution",
-      "current": "Current account",
-      "recommended": "Recommended account",
-      "empty": "No accounts yet",
-      "emptyDesc": "Add an account to see details"
-    },
-    "quota": {
-      "remaining": "Remaining quota {{value}}%",
-      "codex": "5-hour {{hourly}}% · Weekly {{weekly}}%"
-    },
-    "emptyAccount": "No account",
-    "sections": {
-      "antigravity": "Antigravity IDE Accounts",
-      "codex": "Codex Accounts"
-    },
-    "actions": {
-      "refresh": "Refresh cards",
-      "viewAll": "All accounts"
-    },
-    "badges": {
-      "recommended": "Recommended"
-    },
-    "totalAccounts": "Total accounts",
-    "current": "Current account",
-    "recommended": "Recommended account",
-    "noAccount": "No account",
-    "switch": "Switch",
-    "switchTo": "Switch to this account",
-    "noRecommendation": "No better recommendation",
-    "noData": "No data",
-    "viewAllAccounts": "View all accounts"
+    "noData": "No data"
   },
   "error": {
     "fileCorrupted": {

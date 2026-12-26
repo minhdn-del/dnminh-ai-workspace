@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "本機設定",
-      "localConfigDesc": "管理本機中轉站設定、API Key 查詢與一鍵寫入用戶端入口。",
-      "status": "設定狀態",
-      "enabledByConfig": "遠端設定已開啟",
-      "openLocalConfig": "開啟本機設定頁"
-    },
-    "summary": {
-      "label": "總覽",
-      "title": "帳號快照",
-      "desc": "同時查看 Antigravity IDE 與 Codex 帳號狀態"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE 帳號",
-      "codex": "Codex 帳號",
-      "currentAntigravity": "目前 Antigravity IDE",
-      "currentCodex": "目前 Codex",
-      "providers": "服務商",
-      "totalAccounts": "總帳戶數"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE",
-      "codex": "Codex",
-      "planDistribution": "方案分佈",
-      "current": "目前帳號",
-      "recommended": "推薦帳號",
-      "empty": "暫無帳號",
-      "emptyDesc": "新增帳號後查看詳情"
-    },
-    "quota": {
-      "remaining": "剩餘配額 {{value}}%",
-      "codex": "5小時 {{hourly}}% · 週 {{weekly}}%"
-    },
-    "emptyAccount": "暫無帳號",
-    "sections": {
-      "antigravity": "Antigravity IDE 帳號",
-      "codex": "Codex 帳號"
-    },
-    "actions": {
-      "refresh": "重新整理卡片",
-      "viewAll": "全部帳號"
-    },
-    "badges": {
-      "recommended": "推薦"
-    },
-    "totalAccounts": "帳號總數",
-    "current": "目前帳號",
-    "recommended": "推薦帳號",
-    "noAccount": "無帳號",
-    "switch": "切換",
-    "switchTo": "切換至此帳號",
-    "noRecommendation": "暫無更佳推薦",
-    "noData": "暫無資料",
-    "viewAllAccounts": "查看所有帳號"
+    "noData": "暫無資料"
   },
   "error": {
     "fileCorrupted": {

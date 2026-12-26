@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Локальная настройка",
-      "localConfigDesc": "Управляйте локальным relay, проверкой API Key и быстрой настройкой клиента.",
-      "status": "Статус настройки",
-      "enabledByConfig": "Включено удалённой конфигурацией",
-      "openLocalConfig": "Открыть локальную настройку"
-    },
-    "summary": {
-      "label": "Обзор",
-      "title": "Сводка аккаунтов",
-      "desc": "Antigravity IDE и Codex одним взглядом"
-    },
-    "stats": {
-      "antigravity": "Аккаунты Antigravity IDE",
-      "codex": "Аккаунты Codex",
-      "currentAntigravity": "Текущий Antigravity IDE",
-      "currentCodex": "Текущий Codex",
-      "providers": "Провайдеры",
-      "totalAccounts": "Всего аккаунтов"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Распределение планов",
-      "current": "Текущий аккаунт",
-      "recommended": "Рекомендуемый аккаунт",
-      "empty": "Аккаунтов нет",
-      "emptyDesc": "Добавьте аккаунт для просмотра деталей"
-    },
-    "quota": {
-      "remaining": "Остаток квоты {{value}}%",
-      "codex": "5 часов {{hourly}}% · Неделя {{weekly}}%"
-    },
-    "emptyAccount": "Нет аккаунта",
-    "sections": {
-      "antigravity": "Аккаунты Antigravity IDE",
-      "codex": "Аккаунты Codex"
-    },
-    "actions": {
-      "refresh": "Обновить карточки",
-      "viewAll": "Все аккаунты"
-    },
-    "badges": {
-      "recommended": "Рекомендуемый"
-    },
-    "totalAccounts": "Всего аккаунтов",
-    "current": "Текущий аккаунт",
-    "recommended": "Рекомендуемый аккаунт",
-    "noAccount": "Нет аккаунта",
-    "switch": "Переключить",
-    "switchTo": "Переключить на этот аккаунт",
-    "noRecommendation": "Нет более подходящей рекомендации",
-    "noData": "Нет данных",
-    "viewAllAccounts": "Все аккаунты"
+    "noData": "Нет данных"
   },
   "error": {
     "fileCorrupted": {

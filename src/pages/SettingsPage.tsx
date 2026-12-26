@@ -174,7 +174,6 @@ const CURRENT_ACCOUNT_REFRESH_PRESET_VALUES = ['1', '2', '5', '10', '15'];
 const THRESHOLD_PRESET_VALUES = ['0', '20', '40', '60'];
 const CREDITS_THRESHOLD_PRESET_VALUES = ['0', '5', '10', '20'];
 const ANTIGRAVITY_SEAMLESS_SWITCH_UNLOCK_REQUIRED_TAPS = 10;
-const UNLOCK_FIREWORKS_VISIBLE_MS = 6000;
 const AUTO_SWITCH_SCOPE_ALL_ACCOUNTS: AutoSwitchAccountScopeMode = 'all_accounts';
 const AUTO_SWITCH_SCOPE_SELECTED_ACCOUNTS: AutoSwitchAccountScopeMode = 'selected_accounts';
 const SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX = 'settings-page';
@@ -443,8 +442,6 @@ export function useSettingsPageController() {
     isAntigravitySeamlessSwitchFeatureUnlocked,
   );
   const [, setAboutAvatarTapCount] = useState(0);
-  const [showUnlockFireworks, setShowUnlockFireworks] = useState(false);
-  const unlockFireworksTimerRef = useRef<number | null>(null);
   const [generalLoaded, setGeneralLoaded] = useState(false);
   const [generalLoadFailed, setGeneralLoadFailed] = useState(false);
   const [generalConfigHydrationRevision, setGeneralConfigHydrationRevision] = useState(0);
@@ -568,13 +565,6 @@ export function useSettingsPageController() {
     };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (unlockFireworksTimerRef.current !== null) {
-        window.clearTimeout(unlockFireworksTimerRef.current);
-      }
-    };
-  }, []);
   
   // Network States
   const [wsEnabled, setWsEnabled] = useState(true);
@@ -1900,18 +1890,6 @@ export function useSettingsPageController() {
     );
   };
 
-  const triggerUnlockFireworks = () => {
-    if (unlockFireworksTimerRef.current !== null) {
-      window.clearTimeout(unlockFireworksTimerRef.current);
-      unlockFireworksTimerRef.current = null;
-    }
-    setShowUnlockFireworks(true);
-    unlockFireworksTimerRef.current = window.setTimeout(() => {
-      setShowUnlockFireworks(false);
-      unlockFireworksTimerRef.current = null;
-    }, UNLOCK_FIREWORKS_VISIBLE_MS);
-  };
-
   const handleAboutAvatarTap = () => {
     setAboutAvatarTapCount((prev) => {
       const next = prev + 1;
@@ -1920,7 +1898,6 @@ export function useSettingsPageController() {
           persistAntigravitySeamlessSwitchFeatureUnlocked(true);
           setAntigravitySeamlessSwitchUnlocked(true);
         }
-        triggerUnlockFireworks();
       }
       return next;
     });
@@ -2145,7 +2122,6 @@ export function useSettingsPageController() {
     setUiScale,
     setWsEnabled,
     setWsPort,
-    showUnlockFireworks,
     sideNavLayoutMode,
     startupMinimized,
     startupPage,

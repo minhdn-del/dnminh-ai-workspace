@@ -6123,60 +6123,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Cấu hình cục bộ",
-      "localConfigDesc": "Quản lý cấu hình relay cục bộ, tra cứu API Key và thiết lập nhanh ứng dụng khách.",
-      "status": "Trạng thái cấu hình",
-      "enabledByConfig": "Đã bật bởi cấu hình từ xa",
-      "openLocalConfig": "Mở cấu hình cục bộ"
-    },
-    "summary": {
-      "label": "Tổng quan",
-      "title": "Ảnh chụp tài khoản",
-      "desc": "Xem Antigravity IDE và Codex trong nháy mắt"
-    },
-    "stats": {
-      "antigravity": "Tài khoản Antigravity IDE",
-      "codex": "Tài khoản Codex",
-      "currentAntigravity": "Antigravity IDE hiện tại",
-      "currentCodex": "Codex hiện tại",
-      "providers": "Nhà cung cấp",
-      "totalAccounts": "Tổng tài khoản"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Phân bố gói",
-      "current": "Tài khoản hiện tại",
-      "recommended": "Tài khoản đề xuất",
-      "empty": "Chưa có tài khoản",
-      "emptyDesc": "Thêm tài khoản để xem chi tiết"
-    },
-    "quota": {
-      "remaining": "Hạn mức còn lại {{value}}%",
-      "codex": "5 giờ {{hourly}}% · Tuần {{weekly}}%"
-    },
-    "emptyAccount": "Chưa có tài khoản",
-    "sections": {
-      "antigravity": "Tài khoản Antigravity IDE",
-      "codex": "Tài khoản Codex"
-    },
-    "actions": {
-      "refresh": "Làm mới thẻ",
-      "viewAll": "Tất cả tài khoản"
-    },
-    "badges": {
-      "recommended": "Đề xuất"
-    },
-    "totalAccounts": "Tổng số tài khoản",
-    "current": "Tài khoản hiện tại",
-    "recommended": "Tài khoản đề xuất",
-    "noAccount": "Không có tài khoản",
-    "switch": "Chuyển",
-    "switchTo": "Chuyển sang tài khoản này",
-    "noRecommendation": "Không có đề xuất tốt hơn",
-    "noData": "Không có dữ liệu",
-    "viewAllAccounts": "Xem tất cả tài khoản"
+    "noData": "Không có dữ liệu"
   },
   "error": {
     "fileCorrupted": {

@@ -47,7 +47,6 @@ test('quota layout selector edits the draft and leaves confirmation to the dialo
   const Section = () => null;
   const Dropdown = () => null;
   const h = loadHookModule(new URL('./SettingsPageView.tsx', import.meta.url), {
-    '../components/UnlockFireworksOverlay': { UnlockFireworksOverlay: Section },
     '../components/SettingsAccountTransferSection': { SettingsAccountTransferSection: Section },
     '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: Dropdown },
@@ -103,7 +102,6 @@ test('quota layout selector edits the draft and leaves confirmation to the dialo
 test('data settings mount only on first visit and retain their component tree across tabs', () => {
   const Section = () => null;
   const h = loadHookModule(new URL('./SettingsPageView.tsx', import.meta.url), {
-    '../components/UnlockFireworksOverlay': { UnlockFireworksOverlay: Section },
     '../components/SettingsAccountTransferSection': { SettingsAccountTransferSection: Section },
     '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },

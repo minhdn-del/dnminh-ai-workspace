@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { UnlockFireworksOverlay } from '../components/UnlockFireworksOverlay';
 import { SettingsAccountTransferSection } from '../components/SettingsAccountTransferSection';
 import { SettingsInstanceCleanupSection } from '../components/SettingsInstanceCleanupSection';
 import { AntigravityMenuBarQuotaSelect } from '../components/AntigravityMenuBarQuotaSelect';
@@ -40,7 +39,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     needsRestart,
     networkSaving,
     openLink,
-    reducedMotionEnabled,
     releaseHistoryError,
     releaseHistoryItems,
     releaseHistoryLoading,
@@ -57,7 +55,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     setMenuBarQuotaDraftShowPrefix,
     setWsEnabled,
     setWsPort,
-    showUnlockFireworks,
     t,
     wsEnabled,
     wsPort,
@@ -273,7 +270,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
           <div className="about-container">
             <div className="about-logo-section">
               <div
-                className={`app-icon-squircle${showUnlockFireworks ? ' unlock-fireworks-active' : ''}`}
+                className="app-icon-squircle"
                 onClick={handleAboutAvatarTap}
                 onMouseDown={(event) => event.preventDefault()}
               >
@@ -571,9 +568,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
             </div>
           </div>
         </div>
-      )}
-      {showUnlockFireworks && !reducedMotionEnabled && (
-        <UnlockFireworksOverlay />
       )}
     </main>
   );

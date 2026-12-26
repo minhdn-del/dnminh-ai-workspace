@@ -5977,60 +5977,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "本地配置",
-      "localConfigDesc": "管理本地中转站配置、API Key 查询和一键写入客户端入口。",
-      "status": "配置状态",
-      "enabledByConfig": "远端配置已开启",
-      "openLocalConfig": "打开本地配置页"
-    },
-    "summary": {
-      "label": "概览",
-      "title": "账号快照",
-      "desc": "一览 Antigravity IDE 与 Codex"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE 账号",
-      "codex": "Codex 账号",
-      "currentAntigravity": "当前 Antigravity IDE",
-      "currentCodex": "当前 Codex",
-      "providers": "服务提供商",
-      "totalAccounts": "账号总数"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE",
-      "codex": "Codex",
-      "planDistribution": "订阅分布",
-      "current": "当前账号",
-      "recommended": "推荐账号",
-      "empty": "暂无账号",
-      "emptyDesc": "添加账号以查看详情"
-    },
-    "quota": {
-      "remaining": "剩余额度 {{value}}%",
-      "codex": "5小时 {{hourly}}% · 每周 {{weekly}}%"
-    },
-    "emptyAccount": "无账号",
-    "sections": {
-      "antigravity": "Antigravity IDE 账号",
-      "codex": "Codex 账号"
-    },
-    "actions": {
-      "refresh": "刷新卡片",
-      "viewAll": "全部账号"
-    },
-    "badges": {
-      "recommended": "推荐"
-    },
-    "totalAccounts": "账号总数",
-    "current": "当前账户",
-    "recommended": "推荐账号",
-    "noAccount": "无账号",
-    "switch": "切换",
-    "switchTo": "切换到此账号",
-    "noRecommendation": "暂无更好推荐",
-    "noData": "暂无数据",
-    "viewAllAccounts": "查看所有账号"
+    "noData": "暂无数据"
   },
   "error": {
     "fileCorrupted": {

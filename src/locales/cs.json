@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Místní konfigurace",
-      "localConfigDesc": "Spravujte místní nastavení relay, kontrolu API klíče a rychlé nastavení klienta.",
-      "status": "Stav konfigurace",
-      "enabledByConfig": "Povoleno vzdálenou konfigurací",
-      "openLocalConfig": "Otevřít místní konfiguraci"
-    },
-    "summary": {
-      "label": "Přehled",
-      "title": "Snímek účtů",
-      "desc": "Antigravity IDE a Codex na první pohled"
-    },
-    "stats": {
-      "antigravity": "Účty Antigravity IDE",
-      "codex": "Účty Codex",
-      "currentAntigravity": "Aktuální Antigravity IDE",
-      "currentCodex": "Aktuální Codex",
-      "providers": "Poskytovatelé",
-      "totalAccounts": "Celkem účtů"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Rozložení plánů",
-      "current": "Aktuální účet",
-      "recommended": "Doporučený účet",
-      "empty": "Žádné účty",
-      "emptyDesc": "Přidejte účet pro zobrazení detailů"
-    },
-    "quota": {
-      "remaining": "Zbývající kvóta {{value}}%",
-      "codex": "5 hodin {{hourly}}% · Týdně {{weekly}}%"
-    },
-    "emptyAccount": "Žádný účet",
-    "sections": {
-      "antigravity": "Antigravity IDE účty",
-      "codex": "Codex účty"
-    },
-    "actions": {
-      "refresh": "Obnovit karty",
-      "viewAll": "Všechny účty"
-    },
-    "badges": {
-      "recommended": "Doporučeno"
-    },
-    "totalAccounts": "Celkem účtů",
-    "current": "Aktuální účet",
-    "recommended": "Doporučený účet",
-    "noAccount": "Žádný účet",
-    "switch": "Přepnout",
-    "switchTo": "Přepnout na tento účet",
-    "noRecommendation": "Žádné lepší doporučení",
-    "noData": "Žádná data",
-    "viewAllAccounts": "Zobrazit všechny účty"
+    "noData": "Žádná data"
   },
   "error": {
     "fileCorrupted": {

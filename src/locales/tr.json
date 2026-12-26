@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Yerel yapılandırma",
-      "localConfigDesc": "Yerel relay ayarlarını, API Key sorgusunu ve tek tıkla istemci kurulumunu yönetin.",
-      "status": "Yapılandırma durumu",
-      "enabledByConfig": "Uzak yapılandırma ile etkin",
-      "openLocalConfig": "Yerel yapılandırmayı aç"
-    },
-    "summary": {
-      "label": "Genel Bakış",
-      "title": "Hesap Anlık Görüntüsü",
-      "desc": "Antigravity IDE ve Codex'i bir bakışta görün"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE Hesapları",
-      "codex": "Codex Hesapları",
-      "currentAntigravity": "Mevcut Antigravity IDE",
-      "currentCodex": "Mevcut Codex",
-      "providers": "Sağlayıcılar",
-      "totalAccounts": "Toplam hesap"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Plan dağılımı",
-      "current": "Mevcut hesap",
-      "recommended": "Önerilen hesap",
-      "empty": "Hesap yok",
-      "emptyDesc": "Ayrıntılar için hesap ekleyin"
-    },
-    "quota": {
-      "remaining": "Kalan kota {{value}}%",
-      "codex": "5 saat {{hourly}}% · Haftalık {{weekly}}%"
-    },
-    "emptyAccount": "Hesap yok",
-    "sections": {
-      "antigravity": "Antigravity IDE hesapları",
-      "codex": "Codex hesapları"
-    },
-    "actions": {
-      "refresh": "Kartları yenile",
-      "viewAll": "Tüm hesaplar"
-    },
-    "badges": {
-      "recommended": "Önerilen"
-    },
-    "totalAccounts": "Toplam hesap",
-    "current": "Mevcut hesap",
-    "recommended": "Önerilen hesap",
-    "noAccount": "Hesap yok",
-    "switch": "Değiştir",
-    "switchTo": "Bu hesaba geç",
-    "noRecommendation": "Daha iyi öneri yok",
-    "noData": "Veri yok",
-    "viewAllAccounts": "Tüm hesapları görüntüle"
+    "noData": "Veri yok"
   },
   "error": {
     "fileCorrupted": {

@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Configurazione locale",
-      "localConfigDesc": "Gestisci impostazioni relay locali, controllo API Key e configurazione rapida del client.",
-      "status": "Stato config",
-      "enabledByConfig": "Attivato dalla configurazione remota",
-      "openLocalConfig": "Apri configurazione locale"
-    },
-    "summary": {
-      "label": "Panoramica",
-      "title": "Istantanea account",
-      "desc": "Vedi Antigravity IDE e Codex a colpo d'occhio"
-    },
-    "stats": {
-      "antigravity": "Account Antigravity IDE",
-      "codex": "Account Codex",
-      "currentAntigravity": "Antigravity IDE attuale",
-      "currentCodex": "Codex attuale",
-      "providers": "Provider",
-      "totalAccounts": "Totale account"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Distribuzione piani",
-      "current": "Account attuale",
-      "recommended": "Account consigliato",
-      "empty": "Nessun account",
-      "emptyDesc": "Aggiungi un account per vedere i dettagli"
-    },
-    "quota": {
-      "remaining": "Quota residua {{value}}%",
-      "codex": "5 ore {{hourly}}% · Settimanale {{weekly}}%"
-    },
-    "emptyAccount": "Nessun account",
-    "sections": {
-      "antigravity": "Account Antigravity IDE",
-      "codex": "Account Codex"
-    },
-    "actions": {
-      "refresh": "Aggiorna schede",
-      "viewAll": "Tutti gli account"
-    },
-    "badges": {
-      "recommended": "Consigliato"
-    },
-    "totalAccounts": "Totale account",
-    "current": "Account attuale",
-    "recommended": "Account consigliato",
-    "noAccount": "Nessun account",
-    "switch": "Cambia",
-    "switchTo": "Passa a questo account",
-    "noRecommendation": "Nessun consiglio migliore",
-    "noData": "Nessun dato",
-    "viewAllAccounts": "Visualizza tutti gli account"
+    "noData": "Nessun dato"
   },
   "error": {
     "fileCorrupted": {

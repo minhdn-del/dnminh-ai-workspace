@@ -5948,60 +5948,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Konfigurasi lokal",
-      "localConfigDesc": "Kelola setelan relay lokal, pengecekan API Key, dan penyiapan klien sekali klik.",
-      "status": "Status konfigurasi",
-      "enabledByConfig": "Diaktifkan oleh konfigurasi remote",
-      "openLocalConfig": "Buka konfigurasi lokal"
-    },
-    "summary": {
-      "label": "Ringkasan",
-      "title": "Snapshot Akun",
-      "desc": "Lihat Antigravity IDE dan Codex sekilas"
-    },
-    "stats": {
-      "antigravity": "Akun Antigravity IDE",
-      "codex": "Akun Codex",
-      "currentAntigravity": "Antigravity IDE Saat Ini",
-      "currentCodex": "Codex Saat Ini",
-      "providers": "Penyedia",
-      "totalAccounts": "Total akun"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Distribusi paket",
-      "current": "Akun saat ini",
-      "recommended": "Akun yang direkomendasikan",
-      "empty": "Belum ada akun",
-      "emptyDesc": "Tambahkan akun untuk melihat detail"
-    },
-    "quota": {
-      "remaining": "Kuota tersisa {{value}}%",
-      "codex": "5 jam {{hourly}}% · Mingguan {{weekly}}%"
-    },
-    "emptyAccount": "Tidak ada akun",
-    "sections": {
-      "antigravity": "Akun Antigravity IDE",
-      "codex": "Akun Codex"
-    },
-    "actions": {
-      "refresh": "Segarkan kartu",
-      "viewAll": "Semua akun"
-    },
-    "badges": {
-      "recommended": "Recommended​"
-    },
-    "totalAccounts": "Total accounts​",
-    "current": "Current account​",
-    "recommended": "Recommended account​",
-    "noAccount": "No account​",
-    "switch": "Switch​",
-    "switchTo": "Switch to this account​",
-    "noRecommendation": "No better recommendation​",
-    "noData": "No data​",
-    "viewAllAccounts": "Lihat semua akun"
+    "noData": "No data​"
   },
   "error": {
     "fileCorrupted": {

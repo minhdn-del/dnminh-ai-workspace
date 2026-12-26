@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "Lokale Konfiguration",
-      "localConfigDesc": "Lokale Relay-Einstellungen, API-Key-Prüfung und Client-Schnelleinrichtung verwalten.",
-      "status": "Konfigurationsstatus",
-      "enabledByConfig": "Durch Remote-Konfiguration aktiviert",
-      "openLocalConfig": "Lokale Konfiguration öffnen"
-    },
-    "summary": {
-      "label": "Überblick",
-      "title": "Account-Snapshot",
-      "desc": "Antigravity IDE und Codex auf einen Blick"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE-Konten",
-      "codex": "Codex-Konten",
-      "currentAntigravity": "Aktuelles Antigravity IDE",
-      "currentCodex": "Aktuelles Codex",
-      "providers": "Anbieter",
-      "totalAccounts": "Gesamtanzahl"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "Planverteilung",
-      "current": "Aktuelles Konto",
-      "recommended": "Empfohlenes Konto",
-      "empty": "Keine Konten",
-      "emptyDesc": "Fügen Sie ein Konto hinzu, um Details zu sehen"
-    },
-    "quota": {
-      "remaining": "Verbleibendes Kontingent {{value}}%",
-      "codex": "5 Std. {{hourly}}% · Woche {{weekly}}%"
-    },
-    "emptyAccount": "Kein Konto",
-    "sections": {
-      "antigravity": "Antigravity IDE-Konten",
-      "codex": "Codex-Konten"
-    },
-    "actions": {
-      "refresh": "Karten aktualisieren",
-      "viewAll": "Alle Konten"
-    },
-    "badges": {
-      "recommended": "Empfohlen"
-    },
-    "totalAccounts": "Gesamtanzahl Konten",
-    "current": "Aktuelles Konto",
-    "recommended": "Empfohlenes Konto",
-    "noAccount": "Kein Konto",
-    "switch": "Wechseln",
-    "switchTo": "Zu diesem Konto wechseln",
-    "noRecommendation": "Keine bessere Empfehlung",
-    "noData": "Keine Daten",
-    "viewAllAccounts": "Alle Konten anzeigen"
+    "noData": "Keine Daten"
   },
   "error": {
     "fileCorrupted": {

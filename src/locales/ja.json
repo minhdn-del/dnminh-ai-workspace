@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "ローカル設定",
-      "localConfigDesc": "ローカルリレー設定、API Key 照会、クライアントのワンクリック設定を管理します。",
-      "status": "設定状態",
-      "enabledByConfig": "リモート設定で有効",
-      "openLocalConfig": "ローカル設定を開く"
-    },
-    "summary": {
-      "label": "概要",
-      "title": "アカウントスナップショット",
-      "desc": "Antigravity IDE と Codex の状況を一目で確認"
-    },
-    "stats": {
-      "antigravity": "Antigravity IDE アカウント",
-      "codex": "Codex アカウント",
-      "currentAntigravity": "現在の Antigravity IDE",
-      "currentCodex": "現在の Codex",
-      "providers": "プロバイダー",
-      "totalAccounts": "総アカウント数"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "プラン分布",
-      "current": "現在のアカウント",
-      "recommended": "おすすめアカウント",
-      "empty": "アカウントがありません",
-      "emptyDesc": "アカウントを追加して詳細を表示"
-    },
-    "quota": {
-      "remaining": "残りのクォータ {{value}}%",
-      "codex": "5時間 {{hourly}}% ・ 週間 {{weekly}}%"
-    },
-    "emptyAccount": "アカウントなし",
-    "sections": {
-      "antigravity": "Antigravity IDE アカウント",
-      "codex": "Codex アカウント"
-    },
-    "actions": {
-      "refresh": "カードを更新",
-      "viewAll": "全てのアカウント"
-    },
-    "badges": {
-      "recommended": "おすすめ"
-    },
-    "totalAccounts": "アカウント総数",
-    "current": "現在のアカウント",
-    "recommended": "おすすめアカウント",
-    "noAccount": "アカウントなし",
-    "switch": "切り替え",
-    "switchTo": "このアカウントに切り替え",
-    "noRecommendation": "より良いおすすめがありません",
-    "noData": "データなし",
-    "viewAllAccounts": "すべてのアカウントを見る"
+    "noData": "データなし"
   },
   "error": {
     "fileCorrupted": {

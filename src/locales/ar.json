@@ -5930,60 +5930,7 @@
     }
   },
   "dashboard": {
-    "apiRelay": {
-      "localConfig": "إعداد محلي",
-      "localConfigDesc": "إدارة إعدادات relay المحلية، وفحص API Key، وإعداد العميل بنقرة واحدة.",
-      "status": "حالة الإعداد",
-      "enabledByConfig": "مفعّل من الإعداد البعيد",
-      "openLocalConfig": "فتح الإعداد المحلي"
-    },
-    "summary": {
-      "label": "نظرة عامة",
-      "title": "لمحة عن الحسابات",
-      "desc": "عرض Antigravity IDE و Codex في لمحة"
-    },
-    "stats": {
-      "antigravity": "حسابات Antigravity IDE",
-      "codex": "حسابات Codex",
-      "currentAntigravity": "Antigravity IDE الحالي",
-      "currentCodex": "Codex الحالي",
-      "providers": "المزوّدون",
-      "totalAccounts": "إجمالي الحسابات"
-    },
-    "panels": {
-      "antigravity": "Antigravity IDE​",
-      "codex": "Codex​",
-      "planDistribution": "توزيع الخطط",
-      "current": "الحساب الحالي",
-      "recommended": "الحساب الموصى به",
-      "empty": "لا توجد حسابات",
-      "emptyDesc": "أضف حسابًا لرؤية التفاصيل"
-    },
-    "quota": {
-      "remaining": "الحصة المتبقية {{value}}%",
-      "codex": "٥ ساعات {{hourly}}% · أسبوعي {{weekly}}%"
-    },
-    "emptyAccount": "لا يوجد حساب",
-    "sections": {
-      "antigravity": "حسابات Antigravity IDE",
-      "codex": "حسابات Codex"
-    },
-    "actions": {
-      "refresh": "تحديث البطاقات",
-      "viewAll": "كل الحسابات"
-    },
-    "badges": {
-      "recommended": "موصى به"
-    },
-    "totalAccounts": "إجمالي الحسابات",
-    "current": "الحساب الحالي",
-    "recommended": "الحساب الموصى به",
-    "noAccount": "لا يوجد حساب",
-    "switch": "تبديل",
-    "switchTo": "التبديل إلى هذا الحساب",
-    "noRecommendation": "لا توجد توصية أفضل",
-    "noData": "لا توجد بيانات",
-    "viewAllAccounts": "عرض كل الحسابات"
+    "noData": "لا توجد بيانات"
   },
   "error": {
     "fileCorrupted": {
