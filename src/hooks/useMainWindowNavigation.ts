@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { readGeneralConfig } from '../utils/generalConfig';
 import { invoke } from '@tauri-apps/api/core';
 import { isMainWindowNavigablePage, type Page } from '../types/navigation';
 import { requestCodexRequestLogsNavigation } from '../utils/codexRequestLogsNavigation';
@@ -36,7 +37,7 @@ export function useMainWindowNavigation(
       if (target && !hasNavigated.current) navigateTarget(target);
     }).catch(() => { /* Older backends do not expose pending navigation. */ });
 
-    void invoke<{ startup_page?: string }>('get_general_config').then((config) => {
+    void readGeneralConfig<{ startup_page?: string }>().then((config) => {
       if (!disposed && !hasNavigated.current) applyStartupPreference(config.startup_page);
     }).catch((error) => {
       if (!disposed) console.warn('Failed to apply startup page preference:', error);

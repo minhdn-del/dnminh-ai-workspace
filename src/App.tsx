@@ -1,4 +1,5 @@
 import { CLI_PATH_LABELS, isCliPathApp, readCliLaunchPath, saveCliLaunchPath, type CliPathApp } from './utils/cliLaunchPath';
+import { readGeneralConfig } from './utils/generalConfig';
 import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, isLaunchPathApp, readMissingLaunchPathApp, type LaunchPathApp } from './utils/appLaunchPath';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
@@ -514,7 +515,7 @@ function MainApp() {
 
     const syncLanguageFromConfig = async () => {
       try {
-        const config = await invoke<GeneralConfigLanguage>('get_general_config');
+        const config = await readGeneralConfig<GeneralConfigLanguage>();
         const nextLanguage = await syncLanguage(config.language);
         if (disposed) {
           return;
@@ -567,7 +568,7 @@ function MainApp() {
 
     const loadCurrentScale = async () => {
       try {
-        const config = await invoke<{ ui_scale?: number }>('get_general_config');
+        const config = await readGeneralConfig<{ ui_scale?: number }>();
         if (disposed) return;
         currentScale = normalizeUiScale(config.ui_scale);
       } catch (error) {
@@ -701,7 +702,7 @@ function MainApp() {
 
     const syncVisualConfig = async () => {
       try {
-        const config = await invoke<GeneralConfigTheme>('get_general_config');
+        const config = await readGeneralConfig<GeneralConfigTheme>();
         if (disposed) {
           return;
         }
@@ -1044,7 +1045,7 @@ function MainApp() {
         const app = appPathMissing.app;
         const currentPath = isCliPathApp(app)
           ? await readCliLaunchPath(app)
-          : await invoke<GeneralConfig>('get_general_config').then((config) =>
+          : await readGeneralConfig<GeneralConfig>().then((config) =>
             config[app === 'antigravity'
               ? antigravityRecoveryApp === 'antigravity_legacy' ? 'antigravity_legacy_app_path' : 'antigravity_app_path'
               : `${app}_app_path` as const]);

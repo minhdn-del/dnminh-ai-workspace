@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { readGeneralConfig } from '../utils/generalConfig';
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -29,7 +30,7 @@ export function useLaunchTerminalOptions(enabled = true) {
 
     Promise.all([
       invoke<string[]>("get_available_terminals"),
-      invoke<GeneralConfig>("get_general_config"),
+      readGeneralConfig<GeneralConfig>(),
     ])
       .then(([terminals, config]) => {
         if (disposed) return;

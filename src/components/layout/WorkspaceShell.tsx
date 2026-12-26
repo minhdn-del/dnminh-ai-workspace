@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { readGeneralConfig } from '../../utils/generalConfig';
 import { Blocks, Globe2, ListChecks, MessageSquare, PanelLeft, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
-import { invoke } from '@tauri-apps/api/core';
 import { version } from '../../../package.json';
 import type { Page } from '../../types/navigation';
 import { changeView, openPanel, useBoard, zoom } from '../../pages/agentHub/hub';
@@ -34,7 +34,7 @@ function useApiTabShown() {
   const [shown, setShown] = useState(true);
   useEffect(() => {
     let current = true;
-    const read = () => void invoke<{ codex_local_access_entry_visible?: boolean }>('get_general_config')
+    const read = () => void readGeneralConfig<{ codex_local_access_entry_visible?: boolean }>()
       .then((config) => { if (current) setShown(config.codex_local_access_entry_visible !== false); }, () => {});
     read();
     window.addEventListener('config-updated', read);

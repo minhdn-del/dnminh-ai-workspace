@@ -1,4 +1,5 @@
 import { hydrateDurableUiSettings } from '../utils/durableUiSettings';
+import { readGeneralConfig } from '../utils/generalConfig';
 import { createCodexAutomaticQuotaRefreshPredicate } from '../utils/codexAutoRefreshPlanScope';
 import { listenSafely as listen, subscribeTauriEvent } from "../utils/tauriEventListener";
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
@@ -188,7 +189,7 @@ export function useAutoRefresh() {
 
         try {
           const configInvokeStartedAt = performance.now();
-          const config = await invoke<GeneralConfig>('get_general_config');
+          const config = await readGeneralConfig<GeneralConfig>();
           console.log(
             `[StartupPerf][AutoRefresh] get_general_config completed in ${(performance.now() - configInvokeStartedAt).toFixed(2)}ms`,
           );

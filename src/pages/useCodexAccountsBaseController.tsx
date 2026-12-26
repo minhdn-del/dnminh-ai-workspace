@@ -1,4 +1,5 @@
 import { useActiveGroupTab } from "../hooks/useActiveGroupTab";
+import { readGeneralConfig } from '../utils/generalConfig';
 import { useDurableUiBooleanSetting, useDurableUiSetting } from "../hooks/useDurableUiSetting";
 import { previewDurableUiSetting } from "../utils/durableUiSettings";
 import { useAccountsOverviewFilterState } from "../hooks/useAccountsOverviewFilterState";
@@ -1055,7 +1056,7 @@ export function useCodexAccountsBaseController() {
     const reloadLocalAccessEntryVisibility = useCallback(async () => {
       try {
         const config =
-          await invoke<CodexOverviewGeneralConfig>("get_general_config");
+          await readGeneralConfig<CodexOverviewGeneralConfig>();
         setLocalAccessEntryVisible(
           config.codex_local_access_entry_visible ?? true,
         );
@@ -1070,7 +1071,7 @@ export function useCodexAccountsBaseController() {
     const reloadHideRelayQuota = useCallback(async () => {
       try {
         const config =
-          await invoke<CodexOverviewGeneralConfig>("get_general_config");
+          await readGeneralConfig<CodexOverviewGeneralConfig>();
         let hide = config.codex_hide_relay_quota ?? false;
         // One-time migrate toolbar preference from localStorage into user config.
         try {
