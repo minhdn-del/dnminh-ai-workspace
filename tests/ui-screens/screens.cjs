@@ -1,0 +1,20 @@
+// The screens to photograph. `page` is the page the app opens on, `steps` are clicks after that.
+exports.screens = [
+  { name: '01-phien', page: 'agent-hub' },
+  { name: '02-phien-mot', page: 'agent-hub', steps: ['Trang đơn hàng tải chậm|.ws-session'] },
+  { name: '03-hoat-dong', page: 'agent-hub', steps: ['Việc|Hoạt động', 'Hoạt động'] },
+  { name: '04-ket-qua', page: 'agent-hub', steps: ['Việc|Kết quả', 'Kết quả'] },
+  { name: '05-bang-viec', page: 'agent-hub', steps: ['Việc|Bảng việc', 'Bảng việc'] },
+  { name: '06-dieu-hanh', page: 'agent-hub', steps: ['Việc|Điều hành', 'Điều hành'] },
+  { name: '07-han-muc', page: 'agent-hub', steps: ['Tài khoản|Hạn mức', 'Hạn mức'] },
+  { name: '08-codex', page: 'codex' },
+  { name: '09-codex-api', page: 'codex-api-service' },
+  { name: '10-claude-desktop', page: 'claude' },
+  { name: '11-claude-code', page: 'claude-cli' },
+  { name: '12-antigravity', page: 'overview' },
+  { name: '13-trinh-duyet', page: 'ai-browser' },
+  { name: '14-tien-ich', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP'] },
+  { name: '15-cai-dat', page: 'settings' },
+  { name: '16-tim-nhanh', page: 'agent-hub', steps: ['Tìm nhanh|Tìm nền tảng|.ws-search button'] },
+  { name: '17-codex-them', page: 'codex', steps: ['Thêm tài khoản|.codex-accounts-page .btn-primary'] },
+];

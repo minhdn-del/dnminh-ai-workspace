@@ -1,0 +1,136 @@
+// Sample data for the screenshots of the interface. Every account, project and number is invented.
+// Runs in the page before the app and stands in for the native side, so nothing real is read or started.
+(() => {
+  const params = new URLSearchParams(location.search);
+  const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+  const now = Math.floor(Date.now() / 1000);
+  const hour = 3600, day = 86400;
+
+  const token = { access_token: 'sample', refresh_token: 'sample', id_token: 'sample', expires_in: 3600, expiry_timestamp: now + hour, token_type: 'Bearer' };
+  const codex = (n, plan, h, w, more = {}) => ({
+    id: 'codex_sample_' + n, email: 'codex' + n + '@example.test', auth_mode: 'oauth', plan_type: plan, account_id: 'sample-' + n,
+    tokens: token, tags: [], created_at: now - 40 * day, last_used: now - n * hour, last_switched_at: now - n * day,
+    usage_updated_at: now - 180, quota: {
+      hourly_percentage: h, hourly_reset_time: now + 2 * hour, hourly_window_minutes: 300, hourly_window_present: true,
+      weekly_percentage: w, weekly_reset_time: now + 3 * day, weekly_window_minutes: 10080, weekly_window_present: true,
+    }, ...more,
+  });
+  const codexAccounts = [
+    codex(1, 'pro', 82, 64, { account_note: 'Tài khoản chính', tags: ['chính'] }),
+    codex(2, 'plus', 34, 71),
+    codex(3, 'team', 6, 22, { tags: ['nhóm'] }),
+    codex(4, 'plus', 0, 48, { requires_reauth: true, reauth_reason: 'refresh_token đã hết hạn' }),
+  ];
+  const claude = (n, mode, plan, f, s, more = {}) => ({
+    id: 'claude_sample_' + n, email: 'claude' + n + '@example.test', auth_mode: mode, plan_type: plan, organization_name: 'Ví dụ ' + n,
+    created_at: now - 30 * day, last_used: now - n * hour, last_switched_at: now - n * day, usage_updated_at: now - 240, tags: [],
+    quota: { five_hour_percentage: f, five_hour_reset_time: now + 3 * hour, seven_day_percentage: s, seven_day_reset_time: now + 4 * day }, ...more,
+  });
+  const claudeAccounts = [
+    claude(1, 'oauth', 'max', 28, 41), claude(2, 'oauth', 'pro', 76, 58),
+    claude(3, 'desktop_oauth', 'pro', 12, 30), claude(4, 'api_key', null, 0, 0, { quota: null, api_provider_name: 'OpenRouter', api_base_url: 'https://openrouter.ai/api' }),
+  ];
+  const reset = new Date((now + 2 * hour) * 1000).toISOString();
+  const agModel = (name, display_name, percentage) => ({ name, display_name, percentage, reset_time: reset });
+  const antigravity = (n, tier, a, b, c, more = {}) => ({
+    id: 'ag_sample_' + n, email: 'antigravity' + n + '@example.test', name: 'Mẫu ' + n, tags: [], token, created_at: now - 20 * day, last_used: now - n * hour,
+    last_switched_at: now - n * day, quota: { last_updated: now - 300, subscription_tier: tier, models: [
+      agModel('gemini-3-pro-high', 'Gemini 3 Pro', a), agModel('gemini-3-flash', 'Gemini 3 Flash', b), agModel('claude-sonnet-4-6', 'Claude Sonnet 4.6', c)] }, ...more,
+  });
+  const antigravityAccounts = [antigravity(1, 'PRO', 92, 100, 64), antigravity(2, 'ULTRA', 48, 80, 21), antigravity(3, 'FREE', 0, 35, 0)];
+
+  const general = {
+    ws_enabled: false, ws_port: 19528, language: 'vi', default_terminal: 'system', theme, theme_color: 'default', reduced_motion_enabled: params.get('motion') === 'off', ui_scale: 1,
+    auto_refresh_minutes: -1, codex_auto_refresh_minutes: -1, codex_auto_refresh_plan_types: [], claude_auto_refresh_minutes: -1, codex_sync_wsl: false,
+    codex_app_ui_injection_enabled: false, codex_wsl_config_dir: '', close_behavior: 'ask', show_tray_icon: true, startup_minimized: false, remember_main_window_state: true,
+    startup_page: 'last', app_auto_launch_enabled: false, token_keeper_enabled: false, auto_import_from_local_enabled: false, antigravity_app_path: 'C:\\Mau\\Antigravity.exe',
+    antigravity_legacy_app_path: '', codex_app_path: 'C:\\Mau\\ChatGPT.exe', claude_app_path: 'C:\\Mau\\Claude.exe', claude_app_scan_roots: '', claude_cli_path: '', antigravity_cli_path: '',
+    codex_specified_app_path: '', codex_launch_on_switch: true, codex_automatic_session_repair: { enabled: false }, codex_auto_restore_takeover_on_launch: false,
+    antigravity_launch_on_switch: true, codex_restart_specified_app_on_switch: false, codex_local_access_entry_visible: true, codex_hide_relay_quota: false, top_right_ad_visible: false,
+    antigravity_dual_switch_no_restart_enabled: false, auto_switch_enabled: false, auto_switch_threshold: 20, auto_switch_scope_mode: 'any_group', auto_switch_selected_group_ids: [],
+    auto_switch_account_scope_mode: 'all_accounts', auto_switch_selected_account_ids: [], codex_auto_switch_enabled: false, codex_auto_switch_primary_threshold: 20,
+    codex_auto_switch_secondary_threshold: 20, codex_auto_switch_account_scope_mode: 'all_accounts', codex_auto_switch_selected_account_ids: [], quota_alert_enabled: false,
+    quota_alert_threshold: 20, codex_quota_alert_enabled: false, codex_quota_alert_threshold: 20, codex_quota_alert_primary_threshold: 20, codex_quota_alert_secondary_threshold: 20,
+    claude_quota_alert_enabled: false, claude_quota_alert_threshold: 20, claude_quota_display_remaining: false, opencode_sync_on_switch: false,
+  };
+
+  const talk = [
+    { type: 'you', text: 'Trang đơn hàng tải chậm khi có nhiều dòng. Tìm nguyên nhân rồi sửa giúp mình.', turn: '0193bbbb-0000-7000-8000-000000000001' },
+    { type: 'reply', text: 'Bảng đang vẽ lại **toàn bộ** dòng mỗi lần gõ vào ô tìm.\n\n| Trước | Sau |\n| --- | --- |\n| 1.200 ms | 90 ms |\n\nEm đã sửa `OrdersTable.tsx`: chỉ vẽ các dòng đang thấy, và chờ 150 ms sau khi ngừng gõ mới tìm.\n\n```ts\nconst rows = useVisibleRows(orders, query);\n```\n\nKiểm thử: 12/12 đạt.' },
+  ];
+  const session = (n, key, title, folder, more = {}) => ({ id: '00000000-0000-4000-8000-00000000000' + n, key, title, folder, thread: '11111111-1111-4111-8111-11111111111' + n, restored: 'reply', access: 'agent', network: true, model: '', effort: '', updated: Date.now() - n * 600000, ...more });
+  if (!localStorage.getItem('dnminh.agentHub.layout.v1')) localStorage.setItem('dnminh.agentHub.layout.v1', JSON.stringify({ folder: 'C:/code/cua-hang', removed: [], sessions: [
+    session(1, 'tk1', 'Trang đơn hàng tải chậm', 'C:/code/cua-hang', { lead: true }), session(2, 'claude_sample_1', 'Viết hướng dẫn nhập kho', 'C:/code/cua-hang'),
+    session(3, 'tk2', 'Kiểm thử giỏ hàng', 'C:/code/cua-hang', { restored: 'error' }), session(4, 'claude_sample_2', 'Dựng trang giới thiệu', 'C:/code/trang-chu'),
+  ] }));
+  const startPage = params.get('page');
+  if (startPage) localStorage.setItem('agtools.active_page', startPage);
+
+  const repo = (root) => ({ group: root, name: root.split('/').pop(), branch: 'main', head: '0123456789abcdef', dirty: false, root, connections: null });
+  const agentHub = (req) => {
+    switch (req.action) {
+      case 'list': return { parallel: 3, slots: ['tk1', 'tk2', 'tk3'], codex: true, claude: true, agy: true, claudeAccounts: claudeAccounts.slice(0, 2).map((a, i) => ({ id: a.id, email: a.email, plan: a.plan_type, current: i === 0 })) };
+      case 'profile': {
+        const n = Number(String(req.slot).replace(/\D/g, '')) || 1;
+        return { logged: true, email: (req.kind === 'claude' ? 'claude' : req.kind === 'agy' ? 'antigravity' : 'codex') + n + '@example.test', space: 'Ví dụ', plan: 'pro',
+          quota: [{ used: 18 + n * 21, minutes: 300, reset: now + 2 * hour }, { used: 36 + n * 9, minutes: 10080, reset: now + 3 * day }],
+          models: [{ id: 'mau-lon', label: 'Mẫu lớn', efforts: ['low', 'medium', 'high'], base: true, defaultEffort: 'medium' }] };
+      }
+      case 'resources': return { parallel: 3, cpu: 23, available: 8589934592, total: 17179869184 };
+      case 'capacity': return 3;
+      case 'chatFolder': return 'C:/code/chat';
+      case 'project': return repo(req.folder || 'C:/code/cua-hang');
+      case 'worktrees': return [];
+      case 'history': return talk;
+      case 'checkFolder': return { exists: true, root: req.folder };
+      case 'desktopAccounts': return { codex: null, claude: null, accounts: [] };
+      case 'connections': return req.op === 'list' ? { servers: { 'tra-cuu': true, 'lich-hop': false }, plugins: [] } : [];
+      case 'threads': case 'files': case 'findRepos': return [];
+      case 'run': return new Promise(() => {});
+      default: return null;
+    }
+  };
+
+  const answers = {
+    get_general_config: () => general, patch_general_config: () => general, save_general_config: () => null,
+    get_network_config: () => ({ ws_enabled: false, ws_port: 19528, actual_port: null, default_port: 19528, report_enabled: false, report_port: 18081, report_token: '', global_proxy_enabled: false, global_proxy_url: '', global_proxy_no_proxy: '' }),
+    list_accounts: () => antigravityAccounts, get_current_account: () => antigravityAccounts[0], list_codex_accounts: () => codexAccounts, get_current_codex_account: () => codexAccounts[0],
+    list_claude_accounts: () => claudeAccounts, get_provider_current_account_id: (a) => (a.platform === 'claude' || a.provider === 'claude' ? 'claude_sample_3' : null),
+    get_local_timezone: () => 420, load_user_memory: () => ({ dismissed: {}, lists: {} }), load_ui_preferences: () => ({}),
+    get_available_terminals: () => ['system', 'Windows Terminal', 'PowerShell'], get_downloads_dir: () => 'C:/Mau/Downloads',
+    get_group_settings: () => ({ groupMappings: {}, groupNames: {}, groupOrder: [], updatedAt: 0, updatedBy: 'desktop' }),
+    get_auto_backup_settings: () => ({ enabled: true, include_accounts: true, include_config: true, retention_days: 15, last_backup_at: null, directory_path: 'C:/Mau/backups' }),
+    get_backup_usage: () => ({ total_bytes: 52428800, categories: [] }), get_data_directory_settings: () => ({ current_path: 'C:/Mau/du-lieu', default_path: 'C:/Mau/du-lieu', pending_path: null }),
+    codex_list_instances: () => [{ id: '__default__', name: '', userDataDir: 'C:/Mau/codex', workingDir: null, extraArgs: '', bindAccountId: 'codex_sample_1', createdAt: now, lastLaunchedAt: now - hour, lastPid: null, running: false, initialized: true, isDefault: true, followLocalAccount: true, launchMode: 'app' }],
+    codex_local_access_get_state: () => null, codex_get_cli_runtime_config: () => ({ codexCliPath: '', nodePath: '' }), load_codex_model_providers: () => '[]',
+    load_account_group_snapshot: () => ({ groups: [], members: [], initialized: true }),
+    ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
+    ai_browser_detect_browsers: () => [{ kind: 'edge', name: 'Microsoft Edge', path: 'C:/Mau/msedge.exe' }],
+    ai_browser_embedded_status: () => ({ supported: true, engine: 'webview2', lightsession_supported: true, active_profile_id: null, visible: false, sessions: [] }),
+    get_platform_launch_path: () => ({ path: 'C:/Mau/app.exe', exists: true }), logs_get_snapshot: () => ({ entries: [], lines: [], files: [], content: '' }),
+    codex_proxy_engine_status: () => ({ installed: false, state: 'missing' }), codex_proxy_catalog_list: () => ({ revision: 0, sources: [] }),
+    'plugin:app|version': () => '3.0.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
+  };
+  const report = { unknown: {}, errors: [] };
+  const callbacks = new Map();
+  let next = 1;
+  window.isTauri = true;
+  window.uiScreens = report;
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
+    plugins: { path: { sep: '\\', delimiter: ';' } },
+    convertFileSrc: (path) => path,
+    transformCallback(callback) { const id = next++; callbacks.set(id, callback); return id; },
+    unregisterCallback(id) { callbacks.delete(id); },
+    async invoke(command, args = {}) {
+      if (command === 'agent_hub') return structuredClone(await agentHub(args.req));
+      if (command === 'plugin:event|listen') return next++;
+      if (command in answers) return structuredClone(answers[command](args));
+      if (!command.startsWith('plugin:')) report.unknown[command] = (report.unknown[command] || 0) + 1;
+      return /(^|_)list(_|$)/.test(command) ? [] : null;
+    },
+  };
+  window.addEventListener('error', (event) => report.errors.push(String(event.message)));
+  window.addEventListener('unhandledrejection', (event) => report.errors.push('Promise: ' + String(event.reason?.message || event.reason)));
+})();

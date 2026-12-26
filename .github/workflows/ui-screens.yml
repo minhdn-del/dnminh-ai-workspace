@@ -1,0 +1,38 @@
+name: UI screens
+
+# Pictures of every screen with sample data, for the owner to approve.
+on:
+  push:
+    branches: ['claude/workspace-lua**']
+    paths: ['src/**', 'tests/ui-screens/**', 'scripts/capture-ui-screens.cjs', 'index.html', '.github/workflows/ui-screens.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npx vite build
+      - run: node scripts/capture-ui-screens.cjs test-results/ui-screens
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: ui-screens
+          path: test-results/ui-screens
+          retention-days: 14

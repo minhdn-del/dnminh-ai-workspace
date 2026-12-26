@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+// Opens the built interface (dist/) in an installed Chromium browser with sample data and
+// saves one picture per screen and theme, for the owner to approve before anything is merged.
+// No real account, project or network is touched. Usage: node scripts/capture-ui-screens.cjs <folder>
+const fs = require('node:fs');
+const http = require('node:http');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+const dist = path.join(root, 'dist');
+const out = path.resolve(process.argv[2] || path.join(root, 'test-results/ui-screens'));
+const mock = fs.readFileSync(path.join(root, 'tests/ui-screens/mock.js'), 'utf8');
+const { screens } = require('../tests/ui-screens/screens.cjs');
+const size = { width: 1360, height: 860 };
+const browserPath = [process.env.UI_SCREENS_BROWSER,
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium',
+].filter(Boolean).find((file) => fs.existsSync(file));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const freePort = () => new Promise((resolve, reject) => {
+  const server = net.createServer().on('error', reject);
+  server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)); });
+});
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json' };
+
+/** Text whose contrast with what is really behind it is too low, once per kind of element. */
+const lowContrast = `(() => {
+  const read = (value) => { const m = value.match(/[\\d.]+/g); if (!m) return null; let c = m.map(Number);
+    if (value.startsWith('color(srgb')) c = [c[0] * 255, c[1] * 255, c[2] * 255, c[3] ?? 1]; return [c[0], c[1], c[2], c[3] ?? 1]; };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const light = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const page = document.documentElement.dataset.theme === 'light' ? [236, 236, 242, 1] : [27, 29, 35, 1];
+  const behind = (el) => { const layers = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e);
+      if (/gradient|url/.test(s.backgroundImage) && e !== document.body && e.id !== 'root') { const stop = s.backgroundImage.match(/rgba?\\([^)]*\\)|color\\(srgb[^)]*\\)/); if (stop) layers.push(read(stop[0])); }
+      const c = read(s.backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] === 1) break; } }
+    let base = layers.length && layers.at(-1)[3] === 1 ? layers.pop() : page; while (layers.length) base = over(layers.pop(), base); return base; };
+  const found = new Map();
+  for (const el of document.querySelectorAll('body *')) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || el.closest('[disabled],[aria-disabled=true],svg,script,style')) continue;
+    const box = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!box.width || !box.height || box.bottom < 0 || box.top > innerHeight || s.visibility !== 'visible' || !el.checkVisibility?.({ opacityProperty: true })) continue;
+    if (s.webkitTextFillColor === 'rgba(0, 0, 0, 0)') continue;
+    const bg = behind(el), fg = over(read(s.color), bg), a = light(fg), b = light(bg), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700);
+    if (ratio >= (large ? 3 : 4.5)) continue;
+    const key = el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' < ' + [...(el.parentElement?.classList || [])].join('.');
+    if (!found.has(key)) found.set(key, { ratio: Math.round(ratio * 100) / 100, text: el.textContent.trim().slice(0, 40), color: s.color, behind: bg.slice(0, 3).map(Math.round).join(','), size: s.fontSize });
+  }
+  return [...found].map(([element, data]) => ({ element, ...data }));
+})()`;
+const smallText = `[...new Set([...document.querySelectorAll('body *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' ' + getComputedStyle(el).fontSize))].slice(0, 40)`;
+
+async function main() {
+  if (!browserPath) throw new Error('Set UI_SCREENS_BROWSER to an installed Edge or Chrome.');
+  fs.mkdirSync(out, { recursive: true });
+  const server = http.createServer((request, response) => {
+    const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+    const file = path.join(dist, name === '/' ? 'index.html' : name);
+    if (!file.startsWith(dist) || !fs.existsSync(file)) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(response);
+  });
+  const site = await freePort();
+  await new Promise((resolve) => server.listen(site, '127.0.0.1', resolve));
+
+  const report = [];
+  // Each theme gets its own browser, so the two run side by side.
+  const capture = async (theme) => {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-screens-'));
+    const port = await freePort();
+    const browser = spawn(browserPath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--window-size=${size.width},${size.height}`,
+      `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+    try {
+      let target;
+      for (let n = 0; n < 200 && !target; n++) {
+        try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page'); } catch { /* still starting */ }
+        if (!target) await wait(150);
+      }
+      if (!target) throw new Error('The browser did not start.');
+      const socket = new WebSocket(target.webSocketDebuggerUrl);
+      await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+      const pending = new Map();
+      let id = 0;
+      let consoleErrors = [];
+      socket.onmessage = ({ data }) => {
+        const message = JSON.parse(data);
+        if (message.method === 'Runtime.exceptionThrown') consoleErrors.push(String(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text).slice(0, 400));
+        const waiting = pending.get(message.id);
+        if (waiting) { pending.delete(message.id); message.error ? waiting.reject(new Error(message.error.message)) : waiting.resolve(message.result); }
+      };
+      const send = (method, params = {}) => new Promise((resolve, reject) => { pending.set(++id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
+      const run = async (expression) => {
+        const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+        if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+        return result.value;
+      };
+      await send('Page.enable'); await send('Runtime.enable');
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: mock });
+      await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
+      for (const { name, page, steps = [] } of screens) {
+        consoleErrors = [];
+        const entry = { name, theme, missing: [] };
+        report.push(entry);
+        await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=${theme}&page=${page}` });
+        for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper, .l-shell') && !document.querySelector('.loading-state')`).catch(() => false)); n++) await wait(100);
+        await wait(900);
+        for (const step of steps) {
+          // A step is a CSS selector, or the visible name of a button. "a|b" takes the first that exists.
+          const clicked = await run(`(() => { for (const want of ${JSON.stringify(step.split('|'))}) {
+            const all = [...document.querySelectorAll('button,[role=tab],[role=button],a,summary')].filter((e) => e.getClientRects().length);
+            const hit = /^[.#\\[]/.test(want) ? [...document.querySelectorAll(want)].find((e) => e.getClientRects().length)
+              : all.find((e) => e.textContent.trim() === want || e.getAttribute('aria-label') === want || e.title === want) || all.find((e) => e.textContent.trim().startsWith(want));
+            if (hit) { hit.click(); return true; } } return false; })()`);
+          if (!clicked) entry.missing.push(step);
+          await wait(450);
+        }
+        const file = `${name}-${theme}.png`;
+        const picture = await send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(out, file), Buffer.from(picture.data, 'base64'));
+        Object.assign(entry, {
+          file, contrast: await run(lowContrast), small: await run(smallText),
+          overflow: await run('document.documentElement.scrollWidth > innerWidth'),
+          ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: consoleErrors.slice(0, 5),
+        });
+      }
+      socket.close();
+    } finally {
+      browser.kill();
+      await wait(500);
+      try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a temporary folder of this run */ }
+    }
+  };
+  const results = await Promise.allSettled(['dark', 'light'].map(capture));
+  server.close();
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+  for (const entry of report) console.log(`${entry.name} ${entry.theme}: ${entry.file ? 'ok' : 'FAILED'}, low contrast ${entry.contrast?.length ?? '?'}, errors ${(entry.errors?.length || 0) + (entry.exceptions?.length || 0)}${entry.missing.length ? ', missing ' + entry.missing.join(' / ') : ''}`);
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+main().then(() => process.exit(0), (error) => { console.error(error); process.exit(1); });
