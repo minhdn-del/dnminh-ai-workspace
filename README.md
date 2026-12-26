@@ -64,7 +64,7 @@ Dữ liệu AI Browser nằm dưới thư mục local data của `com.dnminh.ai-
 
 ### Cấu hình Google OAuth của module kế thừa
 
-Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi sản phẩm độc lập. Những thao tác Google OAuth của Antigravity/T3 Code cần cấu hình client hợp lệ do người triển khai quản lý qua `DNMINH_GOOGLE_OAUTH_CLIENT_ID` và, nếu luồng đó yêu cầu, `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET`. Không đưa giá trị thật vào Git. Token được cấp cho client cũ có thể cần đăng nhập lại với client tương ứng; quyền dịch vụ còn phụ thuộc cấu hình và chính sách của nhà cung cấp.
+Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi sản phẩm độc lập. Những thao tác Google OAuth của Antigravity cần cấu hình client hợp lệ do người triển khai quản lý qua `DNMINH_GOOGLE_OAUTH_CLIENT_ID` và, nếu luồng đó yêu cầu, `DNMINH_GOOGLE_OAUTH_CLIENT_SECRET`. Không đưa giá trị thật vào Git. Token được cấp cho client cũ có thể cần đăng nhập lại với client tương ứng; quyền dịch vụ còn phụ thuộc cấu hình và chính sách của nhà cung cấp.
 
 Đăng nhập ChatGPT bằng Google trong mục **ChatGPT** diễn ra trên website chính thức và không cần các biến cấu hình này. Luồng đăng nhập Codex và GitHub được giữ riêng.
 

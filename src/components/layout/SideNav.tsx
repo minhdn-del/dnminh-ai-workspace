@@ -26,7 +26,7 @@ interface SideNavProps {
 
 const apps: [Page, string][] = [
   ['codex','Codex Desktop'],['claude','Claude Desktop'],['claude-cli','Claude Code'],
-  ['overview','Antigravity'],['codex-api-service','Dịch vụ API Codex'],['t3code','T3 Code'],
+  ['overview','Antigravity'],['codex-api-service','Dịch vụ API Codex'],
 ];
 
 const SessionRow = memo(function SessionRow({id, label, provider, lead, leading, status, selected, open}: {

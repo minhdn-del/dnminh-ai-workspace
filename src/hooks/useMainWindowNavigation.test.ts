@@ -101,14 +101,14 @@ test('effect reinitialization reuses the consumed target and cleans up listeners
   assert.deepEqual(h.defaults, []);
 });
 
-test('tray:navigate routes t3code to the T3 Code page', async () => {
+test('tray:navigate opens the page named by the tray', async () => {
   const h = fixture();
   h.mount();
-  h.tray('t3code');
+  h.tray('codex');
   h.pending.resolve(null);
   h.config.resolve({ startup_page: 'overview' });
   await settlePromises();
-  assert.deepEqual(h.targets, ['t3code']);
+  assert.deepEqual(h.targets, ['codex']);
   assert.deepEqual(h.defaults, []);
   h.hook.unmount();
 });

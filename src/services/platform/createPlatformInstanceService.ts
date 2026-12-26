@@ -23,8 +23,7 @@ type PlatformInstanceCommandPrefix =
   | "trae"
   | "workbuddy"
   | "minimax_code"
-  | "zcode"
-  | "t3code";
+  | "zcode";
 
 type InstancePayload = {
   name: string;

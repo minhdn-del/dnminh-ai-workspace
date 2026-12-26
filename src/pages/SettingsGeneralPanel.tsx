@@ -19,7 +19,6 @@ import { ThemeColorSetting } from './settings/ThemeColorSetting';
 import { AppBackgroundSettings } from './settings/AppBackgroundSettings';
 import { DataDirectorySetting } from './settings/DataDirectorySetting';
 import { SettingsCodexPlatformPanel } from "./SettingsCodexPlatformPanel";
-import { SettingsT3codePlatformPanel } from "./settings/SettingsT3codePlatformPanel";
 import { PlatformSettingsSection } from "./settings/PlatformSettingsSection";
 import {
   SettingsDropdown,
@@ -28,8 +27,6 @@ import {
 } from "./settings/SettingsPresetDropdowns";
 import { useUiConfigStore } from "../stores/useUiConfigStore";
 
-
-export type SettingsGeneralPanelProps = SettingsPageViewProps;
 
 /** 渲染 SettingsPageView 的 activeTab === 'general' 业务面板。 */
 export function SettingsGeneralPanel(props: SettingsPageViewProps) {
@@ -2499,8 +2496,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   </div>
                 </div>
               </PlatformSettingsSection>
-
-              <SettingsT3codePlatformPanel {...props} />
 
               <PlatformSettingsSection platformId={'trae'} order={platformSettingsOrder.trae}>
                 <div className="group-title">{t('quickSettings.trae.title', 'Trae 设置')}</div>

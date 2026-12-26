@@ -307,14 +307,6 @@
       "directLargeRequestTimeout": "{{target}}로 큰 요청({{size}})을 보내는 중 응답 전에 시간 초과되었습니다. 대화 기록이나 이미지 용량이 너무 클 수 있으니 대화를 압축하거나 새 대화를 시작한 뒤 다시 시도하세요."
     },
     "codexUsage": {
-      "fiveHourRemaining": "5시간 한도 잔여량",
-      "weeklyRemaining": "주간 한도 잔여량",
-      "sonnetWeeklyRemaining": "Sonnet 주간 잔여량",
-      "updatedAt": "업데이트: {{time}}",
-      "justNow": "방금",
-      "resetsSoon": "곧 초기화",
-      "apiServiceStopped": "Codex API 서비스가 중지됨",
-      "apiServiceSyncPending": "Codex API 서비스 동기화 대기 중",
       "responseSpeed": "본문 생성 속도",
       "overallSpeedWithThinking": "추론 포함 속도",
       "streamingSpeed": "스트리밍 속도",
@@ -324,7 +316,6 @@
       "available": "사용 가능",
       "issues": "오류",
       "cooling": "대기 중",
-      "speed": "출력 속도",
       "cache": "캐시 적중률",
       "cacheShort": "캐시",
       "speedHint": "현재 채팅의 유효한 요청에 대한 평균 출력 속도입니다. 첫 응답 대기 시간은 제외하며, 측정값이 없으면 —로 표시합니다.",
@@ -961,7 +952,6 @@
       "restartAll": "모두 재시작",
       "stopAll": "모두 정지",
       "start": "시작",
-      "restart": "재시작",
       "stop": "정지",
       "openFolder": "폴더 열기",
       "edit": "편집",
@@ -1319,7 +1309,6 @@
       "errorReporting": "진단 정보",
       "errorReportingDesc": "활성화하면 민감 정보 제거 처리 후 시작 및 화면 진단을 전송합니다. 비활성화하면 전송을 중단합니다.",
       "appearance": "디자인",
-      "language": "표시 언어",
       "languageDesc": "인터페이스 언어를 선택하십시오",
       "theme": "테마",
       "themeDesc": "다크 모드와 라이트 모드를 전환합니다",
@@ -1658,13 +1647,6 @@
       "menuBarQuotaLayoutPreview": "레이아웃 예시 (할당량은 예시 데이터)",
       "menuBarQuotaLayoutHorizontal": "가로 한 줄",
       "menuBarQuotaLayoutStacked": "간결한 두 줄",
-      "t3codeTitle": "T3 Code 설정",
-      "t3codeAppPath": "T3 Code 실행 경로",
-      "t3codeAppPathDesc": "비워 두면 기본 경로를 사용합니다",
-      "t3codeAutoRefresh": "T3 Code 할당량 자동 새로 고침",
-      "t3codeAutoRefreshDesc": "백그라운드 할당량 갱신 간격",
-      "t3codeAppUiInjection": "T3 Code 채팅 할당량 캡슐",
-      "t3codeAppUiInjectionDesc": "Cockpit에서 T3 Code를 시작하면 입력창 하단에 선택한 모델 계열과 남은 할당량이 표시됩니다. 클릭하면 계정 및 사용량 세부 정보를 볼 수 있습니다.",
       "qoderCnAppPath": "Qoder CN 실행 경로",
       "qoderCnAppPathDesc": "비워 두면 자동으로 감지합니다. 계정을 전환하면 데스크톱 클라이언트를 닫고 다시 시작합니다",
       "qoderCnAppPathPlaceholder": "기본 경로",
@@ -2017,7 +1999,6 @@
   "appPath": {
     "missing": {
       "pathLabel": "{{app}} 실행 경로",
-      "configurePath": "경로 설정",
       "configureHint": "실행 파일을 선택하거나 자동 감지를 사용하려면 입력란을 비워 두세요.",
       "autoDetect": "자동 감지",
       "noInstallation": "{{app}}을(를) 찾지 못했습니다.",
@@ -2092,9 +2073,6 @@
     "tier": {
       "pro": "PRO​",
       "ultra": "ULTRA​"
-    },
-    "credits": {
-      "label": "AI 크레딧"
     },
     "empty": {
       "title": "계정 없음",
@@ -2372,7 +2350,6 @@
     "refreshFailed": "새로고침 실패: {{error}}",
     "refreshSuccess": "새로고침 성공",
     "switchFailed": "전환 실패: {{error}}",
-    "switchSuccess": "전환 성공",
     "switched": "{{email}}으로 전환했습니다",
     "tagButton": "태그 수정",
     "tagUpdated": "태그가 업데이트되었습니다",
@@ -6761,10 +6738,6 @@
       "appPath": "TraeWork CN 경로",
       "title": "TraeWork CN 설정"
     },
-    "t3code": {
-      "title": "T3 Code 설정",
-      "appPath": "T3 Code 실행 경로"
-    },
     "validation": {
       "refreshIntervalInvalid": "새로고침 간격은 1~999 사이의 정수를 입력하거나 -1을 입력해 자동 새로고침을 끄세요.",
       "quotaAlertThresholdInvalid": "경고 임계값은 0~100 사이의 정수를 입력하세요."
@@ -9386,234 +9359,6 @@
       "fileOps": "파일 읽기/쓰기",
       "commands": "명령 실행",
       "subagents": "서브에이전트"
-    }
-  },
-  "t3code": {
-    "accountConfig": {
-      "title": "계정 설정",
-      "providers": "제공자 계정",
-      "codexCatalogPending": "모델 동기화를 기다리는 외부 키: {{count}}개"
-    },
-    "commonSettings": {
-      "language": "T3 Code 언어"
-    },
-    "platformOrder": {
-      "title": "플랫폼 순서",
-      "hint": "핸들을 끌어 계정 개요의 플랫폼 그룹 순서를 바꾸세요.",
-      "saveFailed": "플랫폼 순서를 저장하지 못했습니다. 다시 시도하세요. {{error}}"
-    },
-    "desktopPrivacy": {
-      "title": "T3 Code 개인정보 설정",
-      "enableAll": "모두 켜기",
-      "disableAll": "개인정보 보호 모드 켜기",
-      "statusOn": "켜짐",
-      "statusOff": "꺼짐",
-      "connection": "원격 분석을 꺼도 휴대폰을 페어링하고 컴퓨터와 실시간으로 통신할 수 있습니다.",
-      "launchScope": "원격 측정 설정은 Cockpit Tools에서 시작한 기본 인스턴스에 적용됩니다.",
-      "restartPending": "설정을 저장했습니다. T3 Code를 다시 시작하면 적용됩니다.",
-      "environmentBlocked": "환경 변수 {{variable}}로 꺼져 있습니다.",
-      "policyBlocked": "시스템 정책으로 꺼져 있습니다.",
-      "linked": "사용 분석을 끄면 연결 추적도 꺼집니다.",
-      "statusPending": "미적용",
-      "doNotTrack": {
-        "label": "추적 금지",
-        "description": "DO_NOT_TRACK은 사용 분석과 연결 추적을 일시 중지합니다. 설정은 그대로 저장됩니다."
-      },
-      "analytics": {
-        "label": "사용 분석",
-        "description": "앱 버전, 플랫폼, 사용 통계를 T3 Code로 보냅니다."
-      },
-      "tracing": {
-        "label": "데스크톱 연결 추적",
-        "description": "연결 시간과 오류 유형을 보냅니다. OpenTelemetry 내보내기도 함께 제어합니다."
-      },
-      "agentActivity": {
-        "label": "에이전트 활동 알림",
-        "description": "프로젝트 이름, 대화 제목, 모델 이름, 작업 상태를 T3 Connect로 보냅니다. 끄면 휴대폰의 실시간 현황과 오프라인 알림이 중지됩니다."
-      }
-    },
-    "nativeSettings": {
-      "defaultModel": "새 대화 모델",
-      "reasoning": "추론 강도",
-      "notifications": "알림",
-      "desktop": "데스크톱 알림",
-      "sound": "알림음",
-      "both": "알림 및 소리",
-      "clientDefault": "T3 Code 기본값",
-      "connectRequired": "사용 가능한 모델을 불러오려면 Cockpit에서 T3 Code를 시작하세요.",
-      "savedForLaunch": "다음 실행에 적용하도록 저장했습니다.",
-      "saveFailed": "T3 Code에서 이 설정을 저장하지 못했습니다.",
-      "invalidModel": "이 모델 또는 추론 옵션을 더 이상 사용할 수 없습니다.",
-      "sectionTitle": "클라이언트 설정"
-    },
-    "search": "T3 Code 계정 검색...",
-    "flowNotice": {
-      "title": "T3 Code 내부 제공자 계정 연동 안내 (클릭하여 펼치기/접기)",
-      "desc": "Cockpit에 저장된 계정 중에서 T3 Code의 기본 계정과 병렬 계정을 설정할 수 있습니다.",
-      "permission": "Cockpit은 T3 Code의 로컬 설정과 관리 대상 제공자 폴더를 업데이트합니다. 상태와 할당량 표시는 로컬 연결을 사용합니다.",
-      "network": "할당량은 선택한 제공자의 API 또는 로컬 게이트웨이를 통해 업데이트됩니다."
-    },
-    "empty": "T3 Code 호스트 계정 없음",
-    "addAccount": "T3 Code 계정 추가",
-    "oauth": {
-      "desc": "먼저 T3 Code 클라이언트에서 Clerk 로그인을 완료한 뒤 \"로컬 T3 Code에서 가져오기\"를 클릭하거나 Clerk 토큰을 붙여 넣으세요.",
-      "title": "T3 Code Clerk 로그인",
-      "item1": "~/.t3/userdata/clerk/clerk-tokens.json 로그인 세션 읽기 및 저장",
-      "item2": "T3 Code 다중 인스턴스별 독립 프로필 및 Provider 계정 바인딩",
-      "item3": "채팅 하단 Composer 바에 실시간 할당량 및 tok/s 속도 캡슐 주입",
-      "urlPlaceholder": "T3 Code 인증 URL",
-      "waiting": "T3 Code 로그인 대기 중...",
-      "openWindow": "브라우저에서 열기"
-    },
-    "token": {
-      "tab": "Token / JSON",
-      "desc": "T3 Code의 Clerk Session JWT 또는 clerk-tokens.json 내용을 붙여 넣으세요. 전환 시 대상 인스턴스의 clerk-tokens.json에 기록됩니다.",
-      "placeholder": "Clerk JWT (eyJ...) 또는 clerk-tokens.json 붙여 넣기...",
-      "add": "토큰 계정 저장"
-    },
-    "import": {
-      "localDesc": "먼저 T3 Code 좌측 하단에서 T3 Connect에 로그인한 뒤 아래 버튼으로 로컬 자격 증명을 가져오세요(T3 Code 실행 시 이메일과 터널 한도가 자동 동기화됩니다).",
-      "localClient": "로컬 T3 Code에서 가져오기"
-    },
-    "providerWorkspace": {
-      "switchCodexRequiresGpt": "이 Codex 연결에는 GPT 또는 Codex 대화 모델이 필요합니다.",
-      "viewAccounts": "계정 {{count}}개 모두 보기",
-      "accountInUse": "사용 중",
-      "accountRestartPending": "재시작 대기",
-      "switchAccount": "계정 전환",
-      "switchingAccount": "계정 전환 중…",
-      "switchAfterReply": "이 제공자의 현재 응답이 끝난 뒤 계정을 전환합니다.",
-      "switchActiveRunTimeout": "응답이 진행 중입니다. 완료 후 다시 전환하세요.",
-      "switchSaved": "연결이 저장되었습니다. T3 Code를 다시 시작하면 적용됩니다.",
-      "switchBusy": "이 T3 Code 인스턴스에서 제공자 변경이 진행 중입니다.",
-      "switchTargetChanged": "제공자 또는 계정이 바뀌었습니다. 다시 선택하세요.",
-      "defaultAccountUnavailable": "현재 기본 계정을 보존하려면 먼저 Cockpit으로 가져오세요.",
-      "defaultAccountSaved": "기본 계정을 업데이트했습니다.",
-      "defaultSelectionSaved": "기본 계정 선택을 저장했습니다.",
-      "defaultWaiting": "적용 대기",
-      "defaultApplyFailed": "기본 계정을 적용하지 못했습니다",
-      "accountRemoved": "T3 Code에서 계정을 제거했습니다.",
-      "removeSaved": "제거를 저장했습니다. T3 Code를 다시 시작하면 적용됩니다.",
-      "accountAlreadyAdded": "이 계정은 이미 이 T3 Code 환경에 연결되어 있습니다.",
-      "switchControlUnavailable": "T3 Code의 제공자 제어 기능에 연결할 수 없습니다.",
-      "switchControlRejected": "T3 Code에서 제공자 변경을 거부했습니다.",
-      "switchDetachTimeout": "이전 제공자 세션을 분리하는 중 시간이 초과되었습니다.",
-      "switchVerificationFailed": "T3 Code에서 새 계정을 확인할 수 없습니다.",
-      "switchRollbackFailed": "이전 구성을 복원할 수 없습니다. 제공자 설정을 확인하세요.",
-      "linkTab": "계정 연결",
-      "linkAccount": "T3 Code에 추가",
-      "addAccount": "계정 추가",
-      "unbound": "연결되지 않음",
-      "modelsReady": "사용 가능 모델 · {{count}}",
-      "authRequired": "인증 필요",
-      "runtimePending": "T3 Code 설정 중",
-      "runtimeNotFound": "{{app}} 없음",
-      "runtimeError": "런타임 사용 불가",
-      "runtimeExplicitPath": "T3 Code의 에이전트 제공자 설정에서 이 제공자의 사용자 지정 실행 경로를 확인하세요.",
-      "runtimeInstall": "관리형 런타임 설치",
-      "runtimeInstallStarted": "T3 Code가 백그라운드에서 설치를 시작했습니다.",
-      "platformAccount": "Cockpit 계정",
-      "replaceAccount": "계정 교체",
-      "noAccounts": "이 제공자에 사용할 계정이 없습니다",
-      "saved": "연결을 저장했습니다",
-      "currentAccount": "현재 연결",
-      "runtimeStatus": "실행 상태",
-      "linkMode": "연결 방식",
-      "providerInstance": "제공자 인스턴스",
-      "selectInstance": "인스턴스 선택",
-      "gatewayDisabled": "T3 Code에 연결하기 전에 Codex API 서비스를 활성화하세요.",
-      "claudeCodeOnly": "Claude Code 계정을 사용하세요. 이 계정은 Claude Desktop용입니다.",
-      "title": "T3 Code 내부 Provider 계정 바인딩 및 전환",
-      "desc": "순정 T3 Code settings.json에서 다중 플랫폼 제공자 인스턴스를 설정·전환하며 Cockpit 격리 자격 증명과 CLI 자체 로그인을 구분합니다.",
-      "defaultInstance": "기본 인스턴스 (~/.t3)",
-      "targetInstance": "대상 T3 Code 인스턴스",
-      "addProviderInstance": "새 Provider 인스턴스",
-      "isolatedHome": "격리 디렉터리",
-      "sharedHome": "기본 환경",
-      "selectAccountPlaceholder": "바인딩하고 전환할 계정 선택...",
-      "quotaLabel": "잔여 할당량",
-      "noQuotaData": "계정 바인딩 후 실시간 할당량 표시",
-      "cacheHit": "캐시 적중",
-      "modalTitle": "새 T3 Code 내부 Provider 인스턴스",
-      "driverKindLabel": "Provider 드라이버 유형",
-      "instanceNameLabel": "인스턴스 표시 이름",
-      "instanceNamePlaceholder": "예: Codex Pro #2 / Claude Work",
-      "initialAccountLabel": "초기 바인딩 계정 (선택)",
-      "errors": {
-        "nameRequired": "Provider 인스턴스 이름을 입력하세요"
-      },
-      "injectionConnected": "캡슐 연결됨",
-      "needsRestartNotice": "T3 Code가 실행 중입니다. 변경된 계정 설정을 적용하려면 재시작하세요.",
-      "addProviderBtn": "공급자 추가",
-      "builtinTag": "기본",
-      "customTag": "사용자 지정",
-      "sharedLegacyTag": "공유 설정 (재선택으로 격리 권장)",
-      "switchAndVerify": "연결 및 검증 중...",
-      "toggleEnabled": "활성 상태 전환",
-      "refreshAccountQuota": "계정 할당량 새로고침",
-      "renameInstance": "인스턴스 이름 변경",
-      "deleteConfirmTitle": "Provider 인스턴스 삭제",
-      "deleteConfirmDesc": "T3 Code에서 {{name}} 연결을 해제합니다. Cockpit 계정과 채팅 기록은 보존됩니다.",
-      "verifiedReady": "검증됨 · {{count}}개 모델",
-      "stagedReady": "준비됨 · {{count}}개 모델 (재시작 필요)",
-      "needsSyncVerify": "동기화 검증 필요",
-      "readyOnLaunch": "시작 시 로드",
-      "reverifyAccount": "인증 정보 재동기화 및 검증",
-      "accountPlatformsGroup": "Cockpit 계정 바인딩",
-      "cliPlatformsGroup": "CLI / ACP 자체 로그인",
-      "cliModeDesc": "순정 T3 Code 규격으로 {{platform}} 항목을 등록하며, 인증과 모델 목록은 해당 CLI 또는 ACP 에이전트가 직접 관리합니다.",
-      "cliOwnLogin": "CLI 자체 로그인",
-      "cliManagedQuota": "CLI에서 할당량 관리",
-      "cliReady": "CLI 준비됨"
-    },
-    "usageNormal": "정상",
-    "usageAbnormal": "오류",
-    "usageViewDetail": "상세 보기",
-    "usageDetailTitle": "사용량 상태 상세",
-    "usage": "사용량 상태",
-    "quota": {
-      "included": "T3 Connect 터널",
-      "models": "모델 할당량",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "갱신: {{time}}",
-      "expireAt": "만료: {{time}}"
-    },
-    "quotaQuery": {
-      "restartToApply": "T3 Code를 다시 시작해 적용",
-      "multipleModels": "여러 모델",
-      "failedRefreshCompact": "할당량 조회 실패",
-      "empty": "할당량 데이터 없음",
-      "sectionTitle": "할당량"
-    },
-    "instances": {
-      "unsupported": "T3 Code 다중 인스턴스는 macOS, Windows, Linux에서만 지원됩니다."
-    },
-    "planUnlinked": "연결 안 됨",
-    "usagePending": "동기화 대기",
-    "syncUnavailable": "터널 한도를 동기화하지 못했습니다. Cockpit Tools에서 T3 Code를 실행하고 이 계정으로 로그인하세요.",
-    "pendingSyncIdentity": "T3 Code 실행 시 동기화",
-    "overview": {
-      "setDefaultAccount": "기본으로 설정",
-      "removeAccount": "제거",
-      "actions": "작업",
-      "noLinkedAccounts": "연결된 계정 없음",
-      "defaultAffectsExisting": "기존 채팅은 같은 제공자를 유지하고 이후 요청에는 변경된 계정을 사용합니다.",
-      "accountMismatch": "계정 불일치",
-      "localGatewayBadge": "로컬 게이트웨이",
-      "bindAccountAction": "계정 연결",
-      "openPlatformPool": "{{platform}} 풀",
-      "searchProvidersPlaceholder": "인스턴스, 계정 또는 플랫폼 검색...",
-      "sortByDefault": "기본 순서",
-      "sortByQuota": "남은 할당량순",
-      "sortByName": "이름순",
-      "viewCandidateAccounts": "후보 계정 ({{count}})",
-      "viewMoreAccounts": "+{{count}} · 더 보기",
-      "platformAccountsTitle": "{{platform}} 계정",
-      "mountAsParallelInstance": "병렬 계정 추가",
-      "manageInSourcePlatform": "{{platform}} 열기",
-      "searchAccountsPlaceholder": "{{platform}} 계정 검색...",
-      "goAddSourceAccount": "{{platform}}에서 추가",
-      "emptyPoolDesc": "먼저 {{platform}} 페이지에서 계정을 추가한 뒤 T3 Code로 전환하세요."
     }
   },
   "antigravity": {

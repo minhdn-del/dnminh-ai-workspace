@@ -307,14 +307,6 @@
       "directLargeRequestTimeout": "انتهت مهلة إرسال هذا الطلب الكبير ({{size}}) إلى {{target}} قبل استلام الاستجابة. قد يتجاوز السجل الكبير أو الصور مهلة الرفع أو الخادم المصدر؛ قم بضغط المحادثة أو بدء محادثة جديدة ثم أعد المحاولة."
     },
     "codexUsage": {
-      "fiveHourRemaining": "المتبقي لـ٥ ساعات",
-      "weeklyRemaining": "المتبقي للأسبوع",
-      "sonnetWeeklyRemaining": "المتبقي أسبوعيًا لـ Sonnet",
-      "updatedAt": "آخر تحديث {{time}}",
-      "justNow": "الآن",
-      "resetsSoon": "يُعاد الضبط قريبًا",
-      "apiServiceStopped": "خدمة Codex API متوقفة",
-      "apiServiceSyncPending": "بانتظار مزامنة خدمة Codex API",
       "responseSpeed": "سرعة الرد",
       "overallSpeedWithThinking": "السرعة مع التفكير",
       "streamingSpeed": "سرعة البث",
@@ -324,7 +316,6 @@
       "available": "متاح",
       "issues": "أعطال",
       "cooling": "تهدئة",
-      "speed": "سرعة الإخراج",
       "cache": "نسبة إصابة الذاكرة المؤقتة",
       "cacheShort": "التخزين المؤقت",
       "speedHint": "متوسط سرعة الإخراج للطلبات الصالحة في هذه المحادثة، باستثناء انتظار الاستجابة الأولى. تظهر — عند غياب القياسات.",
@@ -1008,7 +999,6 @@
       "restartAll": "إعادة تشغيل الكل",
       "stopAll": "إيقاف الكل",
       "start": "تشغيل",
-      "restart": "إعادة التشغيل",
       "stop": "إيقاف",
       "openFolder": "فتح المجلد",
       "edit": "تعديل",
@@ -1366,7 +1356,6 @@
       "errorReporting": "التشخيص",
       "errorReportingDesc": "عند التفعيل، تُرسل بيانات تشخيص بدء التشغيل والواجهة بعد تنقيحها. يؤدي التعطيل إلى إيقاف الإرسال.",
       "appearance": "المظهر",
-      "language": "لغة العرض",
       "languageDesc": "اختر لغة عرض الواجهة",
       "theme": "سمة التطبيق",
       "themeDesc": "التبديل بين الوضع الداكن أو الفاتح",
@@ -1705,13 +1694,6 @@
       "menuBarQuotaLayoutPreview": "معاينة التخطيط مع حصص توضيحية",
       "menuBarQuotaLayoutHorizontal": "سطر أفقي واحد",
       "menuBarQuotaLayoutStacked": "سطران مدمجان",
-      "t3codeTitle": "إعدادات T3 Code",
-      "t3codeAppPath": "مسار تشغيل T3 Code",
-      "t3codeAppPathDesc": "اتركه فارغاً لاستخدام المسار الافتراضي",
-      "t3codeAutoRefresh": "تحديث حصة T3 Code تلقائياً",
-      "t3codeAutoRefreshDesc": "الفاصل الزمني لتحديث الحصة في الخلفية",
-      "t3codeAppUiInjection": "كبسولة الحصة في شريط محادثة T3 Code",
-      "t3codeAppUiInjectionDesc": "عند تشغيل T3 Code من Cockpit، يظهر نوع النموذج المحدد والحصة المتبقية أسفل مربع الكتابة. انقر لعرض تفاصيل الحساب والاستخدام.",
       "qoderCnAppPath": "مسار تشغيل Qoder CN",
       "qoderCnAppPathDesc": "اتركه فارغًا للكشف التلقائي. عند تبديل الحساب يتم إغلاق تطبيق سطح المكتب وإعادة تشغيله.",
       "qoderCnAppPathPlaceholder": "المسار الافتراضي",
@@ -2064,7 +2046,6 @@
   "appPath": {
     "missing": {
       "pathLabel": "مسار تشغيل {{app}}",
-      "configurePath": "تعيين المسار",
       "configureHint": "اختر ملفًا تنفيذيًا أو اترك الحقل فارغًا للكشف التلقائي.",
       "autoDetect": "اكتشاف تلقائي",
       "noInstallation": "لم يتم العثور على {{app}}.",
@@ -2139,9 +2120,6 @@
     "tier": {
       "pro": "PRO​",
       "ultra": "ULTRA​"
-    },
-    "credits": {
-      "label": "رصيد الذكاء الاصطناعي"
     },
     "empty": {
       "title": "لا توجد حسابات",
@@ -2419,7 +2397,6 @@
     "refreshFailed": "فشل التحديث: {{error}}",
     "refreshSuccess": "تم التحديث بنجاح",
     "switchFailed": "فشل التبديل: {{error}}",
-    "switchSuccess": "تم التبديل بنجاح",
     "switched": "تم التبديل إلى {{email}}",
     "tagButton": "تعديل الوسوم",
     "tagUpdated": "تم تحديث الوسم",
@@ -6808,10 +6785,6 @@
       "appPath": "مسار TraeWork CN",
       "title": "إعدادات TraeWork CN"
     },
-    "t3code": {
-      "title": "إعدادات T3 Code",
-      "appPath": "مسار تشغيل T3 Code"
-    },
     "validation": {
       "refreshIntervalInvalid": "أدخل عددًا صحيحًا بين 1 و999، أو -1 لتعطيل التحديث التلقائي.",
       "quotaAlertThresholdInvalid": "أدخل عددًا صحيحًا بين 0 و100."
@@ -9386,234 +9359,6 @@
       "fileOps": "ملفات ق/ك",
       "commands": "الأوامر",
       "subagents": "الوكلاء الفرعيون"
-    }
-  },
-  "t3code": {
-    "accountConfig": {
-      "title": "إعداد الحسابات",
-      "providers": "حسابات المزوّدين",
-      "codexCatalogPending": "مفاتيح الطرف الثالث بانتظار مزامنة النماذج: {{count}}"
-    },
-    "commonSettings": {
-      "language": "لغة T3 Code"
-    },
-    "platformOrder": {
-      "title": "ترتيب المنصات",
-      "hint": "اسحب المقابض لترتيب مجموعات المنصات في نظرة عامة على الحسابات.",
-      "saveFailed": "تعذّر حفظ ترتيب المنصات. حاول مجددًا. {{error}}"
-    },
-    "desktopPrivacy": {
-      "title": "خصوصية T3 Code",
-      "enableAll": "تشغيل الكل",
-      "disableAll": "تفعيل وضع الخصوصية",
-      "statusOn": "قيد التشغيل",
-      "statusOff": "متوقف",
-      "connection": "يمكن للهاتف الاقتران والتواصل الفوري مع الكمبيوتر بعد إيقاف بيانات القياس عن بُعد.",
-      "launchScope": "تسري إعدادات القياس عن بُعد على النسخة الافتراضية المشغّلة من Cockpit Tools.",
-      "restartPending": "حُفظت الإعدادات. أعد تشغيل T3 Code لتطبيقها.",
-      "environmentBlocked": "أوقفه متغير البيئة {{variable}}.",
-      "policyBlocked": "أوقفته سياسة النظام.",
-      "linked": "إيقاف تحليلات الاستخدام يوقف تتبّع الاتصال أيضًا.",
-      "statusPending": "غير مطبّق",
-      "doNotTrack": {
-        "label": "عدم التتبع",
-        "description": "يوقف DO_NOT_TRACK تحليلات الاستخدام وتتبع الاتصال مؤقتًا. تبقى اختياراتك محفوظة."
-      },
-      "analytics": {
-        "label": "تحليلات الاستخدام",
-        "description": "يرسل إصدار التطبيق والمنصة وإحصاءات الاستخدام إلى T3 Code."
-      },
-      "tracing": {
-        "label": "تتبّع اتصال سطح المكتب",
-        "description": "يرسل مدد الاتصال وأنواع الأخطاء. يتحكم هذا الخيار أيضًا في تصدير OpenTelemetry."
-      },
-      "agentActivity": {
-        "label": "إشعارات نشاط الوكيل",
-        "description": "يرسل أسماء المشاريع وعناوين المحادثات وأسماء النماذج وحالة المهام إلى T3 Connect. يوقف تعطيله الأنشطة المباشرة وإشعارات الهاتف في وضع عدم الاتصال."
-      }
-    },
-    "nativeSettings": {
-      "defaultModel": "نموذج المحادثة الجديدة",
-      "reasoning": "مستوى الاستدلال",
-      "notifications": "الإشعارات",
-      "desktop": "إشعارات سطح المكتب",
-      "sound": "الصوت",
-      "both": "الإشعارات والصوت",
-      "clientDefault": "إعداد T3 Code الافتراضي",
-      "connectRequired": "شغّل T3 Code عبر Cockpit لتحميل النماذج المتاحة.",
-      "savedForLaunch": "حُفظ للإطلاق التالي.",
-      "saveFailed": "تعذّر على T3 Code حفظ هذا الإعداد.",
-      "invalidModel": "هذا النموذج أو خيار الاستدلال لم يعد متاحًا.",
-      "sectionTitle": "إعدادات العميل"
-    },
-    "search": "البحث في حسابات T3 Code...",
-    "flowNotice": {
-      "title": "دليل ربط مزوّدي T3 Code الداخليين (انقر للطي أو التوسيع)",
-      "desc": "اختر من حسابات Cockpit المحفوظة لتعيين الحساب الافتراضي والحسابات المتوازية في T3 Code.",
-      "permission": "يحدّث Cockpit إعدادات T3 Code المحلية ومجلدات المزوّدين المُدارة، ويستخدم اتصالاً محليًا لمزامنة الحالة وإظهار شارة الحصة.",
-      "network": "يستخدم تحديث الحصة واجهة المزوّد المحدّد أو البوابة المحلية."
-    },
-    "empty": "لا توجد حسابات مضيفة لـ T3 Code",
-    "addAccount": "إضافة حساب T3 Code",
-    "oauth": {
-      "desc": "سجّل الدخول عبر Clerk داخل T3 Code أولاً، ثم استورد من العميل المحلي أو الصق رمز Clerk.",
-      "title": "تسجيل دخول Clerk في T3 Code",
-      "item1": "قراءة وحفظ جلسات ~/.t3/userdata/clerk/clerk-tokens.json",
-      "item2": "ربط ملفات تعريف مستقلة وحسابات مزودات بنسخ T3 Code المتعددة",
-      "item3": "حقن كبسولة الحصة وسرعة tok/s في شريط Composer السفلي",
-      "urlPlaceholder": "رابط تفويض T3 Code",
-      "waiting": "بانتظار تسجيل الدخول في T3 Code...",
-      "openWindow": "فتح في المتصفح"
-    },
-    "token": {
-      "tab": "Token / JSON",
-      "desc": "الصق رمز Clerk Session JWT أو محتوى clerk-tokens.json الخاص بـ T3 Code.",
-      "placeholder": "الصق Clerk JWT (eyJ...) أو clerk-tokens.json...",
-      "add": "حفظ حساب الرمز"
-    },
-    "import": {
-      "localDesc": "سجّل الدخول أولاً إلى T3 Connect أسفل يسار T3 Code ثم استورد بيانات الاعتماد المحلية أدناه (ستتزامن البريد وحصة الأنفاق عند تشغيل T3 Code).",
-      "localClient": "استيراد من T3 Code المحلي"
-    },
-    "providerWorkspace": {
-      "switchCodexRequiresGpt": "يتطلّب هذا الربط نموذج محادثة GPT أو Codex.",
-      "viewAccounts": "عرض كل الحسابات ({{count}})",
-      "accountInUse": "قيد الاستخدام",
-      "accountRestartPending": "بانتظار إعادة التشغيل",
-      "switchAccount": "تبديل الحساب",
-      "switchingAccount": "جارٍ تبديل الحساب…",
-      "switchAfterReply": "ينتظر التبديل حتى ينتهي المزوّد من الرد الحالي.",
-      "switchActiveRunTimeout": "لا يزال الرد جاريًا. جرّب التبديل بعد انتهائه.",
-      "switchSaved": "حُفظ الربط. أعد تشغيل T3 Code لتطبيقه.",
-      "switchBusy": "يجري تغيير مزوّد في مثيل T3 Code هذا.",
-      "switchTargetChanged": "تغيّر المزوّد أو الحساب. اختره مجددًا.",
-      "defaultAccountUnavailable": "استورد الحساب الافتراضي الحالي إلى Cockpit أولًا للاحتفاظ به.",
-      "defaultAccountSaved": "تم تحديث الحساب الافتراضي.",
-      "defaultSelectionSaved": "تم حفظ اختيار الحساب الافتراضي.",
-      "defaultWaiting": "بانتظار التطبيق",
-      "defaultApplyFailed": "تعذّر تطبيق الحساب الافتراضي",
-      "accountRemoved": "تمت إزالة الحساب من T3 Code.",
-      "removeSaved": "تم حفظ الإزالة. أعد تشغيل T3 Code لتطبيقها.",
-      "accountAlreadyAdded": "هذا الحساب متصل بالفعل ببيئة T3 Code هذه.",
-      "switchControlUnavailable": "تعذّر الاتصال بعناصر التحكم في مزوّدي T3 Code.",
-      "switchControlRejected": "رفض T3 Code تغيير المزوّد.",
-      "switchDetachTimeout": "انتهت مهلة فصل جلسة المزوّد السابقة.",
-      "switchVerificationFailed": "تعذّر على T3 Code التحقق من الحساب الجديد.",
-      "switchRollbackFailed": "تعذّرت استعادة إعدادات المزوّد السابقة. تحقّق من إعدادات المزوّد.",
-      "linkTab": "ربط الحسابات",
-      "linkAccount": "إضافة إلى T3 Code",
-      "addAccount": "إضافة حساب",
-      "unbound": "غير مرتبط",
-      "modelsReady": "النماذج المتاحة · {{count}}",
-      "authRequired": "يلزم التفويض",
-      "runtimePending": "جارٍ إعداد T3 Code",
-      "runtimeNotFound": "{{app}} غير موجود",
-      "runtimeError": "بيئة التشغيل غير متاحة",
-      "runtimeExplicitPath": "تحقق من مسار الملف التنفيذي المخصص لهذا المزوّد في إعدادات مزوّدي الوكلاء في T3 Code.",
-      "runtimeInstall": "تثبيت بيئة التشغيل المُدارة",
-      "runtimeInstallStarted": "بدأ T3 Code تثبيت بيئة التشغيل في الخلفية.",
-      "platformAccount": "حساب Cockpit",
-      "replaceAccount": "استبدال الحساب",
-      "noAccounts": "لا توجد حسابات متاحة لهذا المزوّد",
-      "saved": "تم حفظ الربط",
-      "currentAccount": "الربط الحالي",
-      "runtimeStatus": "حالة التشغيل",
-      "linkMode": "طريقة الربط",
-      "providerInstance": "مثيل المزوّد",
-      "selectInstance": "اختر مثيلًا",
-      "gatewayDisabled": "فعّل خدمة Codex API قبل ربطها بـ T3 Code.",
-      "claudeCodeOnly": "استخدم حساب Claude Code. هذا الحساب تابع لـ Claude Desktop.",
-      "title": "ربط وتبديل حسابات المزودات الداخلية في T3 Code",
-      "desc": "إعداد وتبديل مثيلات المزوّدين متعددي المنصات في ملف settings.json القياسي لـ T3 Code مع التمييز بين حسابات Cockpit وتسجيل دخول CLI المستقل.",
-      "defaultInstance": "النسخة الافتراضية (~/.t3)",
-      "targetInstance": "نسخة T3 Code المستهدفة",
-      "addProviderInstance": "نسخة مزود جديدة",
-      "isolatedHome": "مجلد معزول",
-      "sharedHome": "البيئة الافتراضية",
-      "selectAccountPlaceholder": "اختر حساباً للربط والتبديل...",
-      "quotaLabel": "المتبقي",
-      "noQuotaData": "اربط حساباً لعرض الحصة المباشرة",
-      "cacheHit": "إصابة التخزين المؤقت",
-      "modalTitle": "نسخة مزود داخلي جديدة في T3 Code",
-      "driverKindLabel": "نوع مشغل المزود",
-      "instanceNameLabel": "اسم عرض النسخة",
-      "instanceNamePlaceholder": "مثال: Codex Pro #2 / Claude Work",
-      "initialAccountLabel": "الحساب المربوط المبدئي (اختياري)",
-      "errors": {
-        "nameRequired": "يرجى إدخال اسم نسخة المزود"
-      },
-      "injectionConnected": "الكبسولة متصلة",
-      "needsRestartNotice": "برنامج T3 Code قيد التشغيل. أعد التشغيل لتطبيق إعدادات الحساب المحدّثة.",
-      "addProviderBtn": "إضافة موفّر",
-      "builtinTag": "افتراضي",
-      "customTag": "مخصّص",
-      "sharedLegacyTag": "إعداد مشترك (أعد التحديد للعزل)",
-      "switchAndVerify": "جارٍ الربط والتحقق...",
-      "toggleEnabled": "تبديل التفعيل",
-      "refreshAccountQuota": "تحديث حصة الحساب",
-      "renameInstance": "إعادة تسمية المثيل",
-      "deleteConfirmTitle": "حذف مثيل الموفّر",
-      "deleteConfirmDesc": "افصل «{{name}}» عن T3 Code. سيبقى حساب Cockpit وسجل المحادثات محفوظين.",
-      "verifiedReady": "تم التحقق · {{count}} نموذج",
-      "stagedReady": "جاهز · {{count}} نموذج (أعد التشغيل)",
-      "needsSyncVerify": "يتطلب التحقق",
-      "readyOnLaunch": "يُحمَّل عند البدء",
-      "reverifyAccount": "إعادة مزامنة بيانات الاعتماد والتحقق منها",
-      "accountPlatformsGroup": "ربط حساب Cockpit",
-      "cliPlatformsGroup": "تسجيل دخول CLI / ACP مستقل",
-      "cliModeDesc": "يُسجّل {{platform}} وفق إعدادات T3 Code القياسية؛ وتُدار المصادقة والنماذج بواسطة أداة CLI أو وكيل ACP نفسه.",
-      "cliOwnLogin": "دخول CLI مستقل",
-      "cliManagedQuota": "الحصة تُدار عبر CLI",
-      "cliReady": "CLI جاهز"
-    },
-    "usageNormal": "طبيعي",
-    "usageAbnormal": "خطأ",
-    "usageViewDetail": "عرض التفاصيل",
-    "usageDetailTitle": "تفاصيل الاستخدام",
-    "usage": "حالة الاستخدام",
-    "quota": {
-      "included": "أنفاق T3 Connect",
-      "models": "حصة النماذج",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "تم التحديث: {{time}}",
-      "expireAt": "ينتهي: {{time}}"
-    },
-    "quotaQuery": {
-      "restartToApply": "أعد تشغيل T3 Code للتطبيق",
-      "multipleModels": "نماذج متعددة",
-      "failedRefreshCompact": "فشل استعلام الحصة",
-      "empty": "لا توجد بيانات حصة",
-      "sectionTitle": "الحصة"
-    },
-    "instances": {
-      "unsupported": "تعدد النسخ لـ T3 Code متاح فقط على macOS وWindows وLinux."
-    },
-    "planUnlinked": "غير مرتبط",
-    "usagePending": "بانتظار المزامنة",
-    "syncUnavailable": "تعذّرت مزامنة حصة الأنفاق. شغّل T3 Code من Cockpit Tools وسجّل الدخول إلى هذا الحساب.",
-    "pendingSyncIdentity": "شغّل T3 Code للمزامنة",
-    "overview": {
-      "setDefaultAccount": "تعيين كافتراضي",
-      "removeAccount": "إزالة",
-      "actions": "الإجراءات",
-      "noLinkedAccounts": "لا توجد حسابات مرتبطة",
-      "defaultAffectsExisting": "تحتفظ المحادثات الحالية بالمزوّد نفسه وتستخدم حسابه المحدّث للطلبات اللاحقة.",
-      "accountMismatch": "عدم تطابق الحساب",
-      "localGatewayBadge": "بوابة محلية",
-      "bindAccountAction": "ربط حساب",
-      "openPlatformPool": "مجموعة {{platform}}",
-      "searchProvidersPlaceholder": "ابحث عن المثيلات أو الحسابات أو المنصات...",
-      "sortByDefault": "الترتيب الافتراضي",
-      "sortByQuota": "حسب الحصة المتبقية",
-      "sortByName": "حسب الاسم",
-      "viewCandidateAccounts": "الحسابات ({{count}})",
-      "viewMoreAccounts": "+{{count}} · عرض المزيد",
-      "platformAccountsTitle": "حسابات {{platform}}",
-      "mountAsParallelInstance": "إضافة حساب موازٍ",
-      "manageInSourcePlatform": "فتح {{platform}}",
-      "searchAccountsPlaceholder": "ابحث في حسابات {{platform}}...",
-      "goAddSourceAccount": "إضافة في {{platform}}",
-      "emptyPoolDesc": "أضف حسابًا متاحًا في صفحة {{platform}} أولاً ثم قم بتبديله إلى T3 Code."
     }
   },
   "antigravity": {

@@ -553,7 +553,6 @@
     fn platform_accent_hex(platform: PlatformId) -> &'static str {
         match platform {
             PlatformId::Antigravity => "#67c27b",
-            PlatformId::T3Code => "#0ea5e9",
             PlatformId::Codex => "#1976ff",
             PlatformId::Claude => "#d97745",
             PlatformId::GitHubCopilot => "#8b92a1",

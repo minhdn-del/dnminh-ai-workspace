@@ -33,10 +33,6 @@ pub(crate) fn is_cli_path(path: &Path, cn: bool) -> bool {
 }
 
 pub(crate) fn detect_cli(cn: bool) -> Option<PathBuf> {
-    find_named_cli(cn, false)
-}
-
-fn find_named_cli(cn: bool, direct: bool) -> Option<PathBuf> {
     let mut roots = super::cli_runtime::collect_runtime_search_dirs();
     if let Some(home) = dirs::home_dir() {
         roots.push(home.join(".local/bin"));
@@ -52,23 +48,7 @@ fn find_named_cli(cn: bool, direct: bool) -> Option<PathBuf> {
     roots
         .into_iter()
         .flat_map(|root| names.iter().map(move |name| root.join(name)))
-        .find(|path| executable_file(path) && (!direct || supports_direct_launch(path)))
-}
-
-fn supports_direct_launch(path: &Path) -> bool {
-    !cfg!(windows) || path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
-}
-
-pub(crate) fn resolve_t3_cli(cn: bool) -> Result<PathBuf, String> {
-    if !configured_cli(&config::get_user_config(), cn).trim().is_empty() {
-        let path = resolve_cli(cn)?;
-        if supports_direct_launch(&path) {
-            return Ok(path);
-        }
-        // ACP starts the executable directly. Prefer the installed executable
-        // when the configured CLI path is a Windows command wrapper.
-    }
-    find_named_cli(cn, true).ok_or_else(|| missing_cli(cn).into())
+        .find(|path| executable_file(path))
 }
 
 pub(crate) fn configured_cli(config: &config::UserConfig, cn: bool) -> &str {

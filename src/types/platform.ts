@@ -16,7 +16,6 @@ export type PlatformId =
   | 'qoder'
   | 'qoder_cn'
   | 'zcode'
-  | 't3code'
   | 'trae'
   | 'trae_solo'
   | 'trae_cn'
@@ -31,7 +30,6 @@ export const ALL_PLATFORM_IDS: PlatformId[] = [
   'codex_api_service',
   'antigravity',
   'antigravity_ide',
-  't3code',
   'github-copilot',
   'windsurf',
   'kiro',
@@ -59,7 +57,7 @@ export function isAccountPlatform(platformId: PlatformId): boolean {
 }
 
 /** Platforms deleted from the app. Older layouts, tray files and backups may still name them. */
-export const REMOVED_PLATFORM_IDS: readonly string[] = ['zed'];
+export const REMOVED_PLATFORM_IDS: readonly string[] = ['zed', 't3code'];
 
 export function isRemovedPlatform(id: string): boolean {
   return REMOVED_PLATFORM_IDS.includes(id.trim().toLowerCase());
@@ -115,7 +113,6 @@ export const PLATFORM_PAGE_MAP: Record<PlatformId, Page> = {
   qoder: 'qoder',
   qoder_cn: 'qoder-cn',
   zcode: 'zcode',
-  t3code: 't3code',
   trae: 'trae',
   trae_solo: 'trae-solo',
   trae_cn: 'trae-cn',

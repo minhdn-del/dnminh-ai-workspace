@@ -307,14 +307,6 @@
       "directLargeRequestTimeout": "O envio desta solicitação grande ({{size}}) para {{target}} atingiu o tempo limite antes da resposta. O histórico ou as imagens podem ter excedido o tempo limite de envio ou do upstream; compacte a conversa ou inicie uma nova e tente novamente."
     },
     "codexUsage": {
-      "fiveHourRemaining": "Saldo de 5 h",
-      "weeklyRemaining": "Saldo semanal",
-      "sonnetWeeklyRemaining": "Saldo semanal do Sonnet",
-      "updatedAt": "Atualizado: {{time}}",
-      "justNow": "Agora mesmo",
-      "resetsSoon": "Redefinição em breve",
-      "apiServiceStopped": "O serviço de API do Codex está parado",
-      "apiServiceSyncPending": "Aguardando sincronização com a API do Codex",
       "responseSpeed": "Velocidade da resposta",
       "overallSpeedWithThinking": "Velocidade com raciocínio",
       "streamingSpeed": "Velocidade de transmissão",
@@ -324,7 +316,6 @@
       "available": "Disponíveis",
       "issues": "Falhas",
       "cooling": "Em espera",
-      "speed": "Velocidade de saída",
       "cache": "Acertos de cache",
       "cacheShort": "Em cache",
       "speedHint": "Velocidade média de saída das solicitações válidas desta conversa, sem a espera pela primeira resposta. Sem medições: —.",
@@ -961,7 +952,6 @@
       "restartAll": "Reiniciar tudo",
       "stopAll": "Parar tudo",
       "start": "Iniciar",
-      "restart": "Reiniciar",
       "stop": "Parar",
       "openFolder": "Abrir pasta",
       "edit": "Editar",
@@ -1319,7 +1309,6 @@
       "errorReporting": "Diagnóstico",
       "errorReportingDesc": "Quando ativado, envia diagnósticos de inicialização e interface após a remoção de dados sensíveis. Desativar interrompe o envio.",
       "appearance": "Aparência",
-      "language": "Idioma",
       "languageDesc": "Selecione o idioma da interface",
       "theme": "Tema",
       "themeDesc": "Alternar entre modo claro e escuro",
@@ -1658,13 +1647,6 @@
       "menuBarQuotaLayoutPreview": "Prévia com cotas de exemplo",
       "menuBarQuotaLayoutHorizontal": "Linha única horizontal",
       "menuBarQuotaLayoutStacked": "Duas linhas compactas",
-      "t3codeTitle": "Configurações do T3 Code",
-      "t3codeAppPath": "Caminho de inicialização do T3 Code",
-      "t3codeAppPathDesc": "Deixe em branco para usar o caminho padrão",
-      "t3codeAutoRefresh": "Atualização automática do T3 Code",
-      "t3codeAutoRefreshDesc": "Intervalo de atualização de cota em segundo plano",
-      "t3codeAppUiInjection": "Cápsula de cota do chat do T3 Code",
-      "t3codeAppUiInjectionDesc": "Ao iniciar o T3 Code pelo Cockpit, o campo de mensagem mostra a família do modelo selecionado e a cota restante. Clique para ver os detalhes da conta e do uso.",
       "qoderCnAppPath": "Caminho de inicialização do Qoder CN",
       "qoderCnAppPathDesc": "Deixe vazio para detectar automaticamente. Ao trocar de conta, o cliente desktop é fechado e reiniciado.",
       "qoderCnAppPathPlaceholder": "Caminho padrão",
@@ -2017,7 +1999,6 @@
   "appPath": {
     "missing": {
       "pathLabel": "Caminho de inicialização de {{app}}",
-      "configurePath": "Configurar caminho",
       "configureHint": "Selecione um executável ou deixe o campo em branco para usar a detecção automática.",
       "autoDetect": "Detectar",
       "noInstallation": "{{app}} não foi detectado.",
@@ -2092,9 +2073,6 @@
     "tier": {
       "pro": "PRO​",
       "ultra": "ULTRA​"
-    },
-    "credits": {
-      "label": "Créditos IA"
     },
     "empty": {
       "title": "Sem Contas",
@@ -2372,7 +2350,6 @@
     "refreshFailed": "Falha ao atualizar: {{error}}",
     "refreshSuccess": "Atualizado com sucesso",
     "switchFailed": "Falha ao trocar: {{error}}",
-    "switchSuccess": "Troca bem-sucedida",
     "switched": "Alternado para {{email}}",
     "tagButton": "Editar tags",
     "tagUpdated": "Tag atualizado",
@@ -6761,10 +6738,6 @@
       "appPath": "Caminho do TraeWork CN",
       "title": "Configurações do TraeWork CN"
     },
-    "t3code": {
-      "title": "Configurações do T3 Code",
-      "appPath": "Caminho de inicialização do T3 Code"
-    },
     "validation": {
       "refreshIntervalInvalid": "Informe um número inteiro entre 1 e 999, ou -1 para desativar a atualização automática.",
       "quotaAlertThresholdInvalid": "Informe um número inteiro entre 0 e 100."
@@ -9386,234 +9359,6 @@
       "fileOps": "Arquivos L/G",
       "commands": "Comandos",
       "subagents": "Subagentes"
-    }
-  },
-  "t3code": {
-    "accountConfig": {
-      "title": "Configuração de contas",
-      "providers": "Contas de provedores",
-      "codexCatalogPending": "Chaves de terceiros aguardando sincronização dos modelos: {{count}}"
-    },
-    "commonSettings": {
-      "language": "Idioma do T3 Code"
-    },
-    "platformOrder": {
-      "title": "Ordem das plataformas",
-      "hint": "Arraste as alças para reordenar os grupos de plataformas na visão geral das contas.",
-      "saveFailed": "Não foi possível salvar a ordem das plataformas. Tente novamente. {{error}}"
-    },
-    "desktopPrivacy": {
-      "title": "Privacidade do T3 Code",
-      "enableAll": "Ativar tudo",
-      "disableAll": "Ativar modo de privacidade",
-      "statusOn": "Ativado",
-      "statusOff": "Desativado",
-      "connection": "Com a telemetria desativada, o celular ainda pode ser pareado e se comunicar com o computador em tempo real.",
-      "launchScope": "A telemetria se aplica à instância padrão iniciada pelo Cockpit Tools.",
-      "restartPending": "Configurações salvas. Reinicie o T3 Code para aplicar as mudanças de telemetria.",
-      "environmentBlocked": "Desativado pela variável de ambiente {{variable}}.",
-      "policyBlocked": "Desativado pela política do sistema.",
-      "linked": "Desativar a análise de uso também desativa o rastreamento de conexões.",
-      "statusPending": "Inativo",
-      "doNotTrack": {
-        "label": "Não rastrear",
-        "description": "DO_NOT_TRACK pausa a análise de uso e o rastreamento de conexões. Suas escolhas continuam salvas."
-      },
-      "analytics": {
-        "label": "Análise de uso",
-        "description": "Envia a versão do app, a plataforma e estatísticas de uso ao T3 Code."
-      },
-      "tracing": {
-        "label": "Rastreamento de conexões",
-        "description": "Envia tempos de conexão e tipos de erro. Também controla as exportações do OpenTelemetry."
-      },
-      "agentActivity": {
-        "label": "Notificações do agente",
-        "description": "Envia nomes de projetos e modelos, títulos de conversas e status de tarefas ao T3 Connect. Ao desativar, as Atividades ao Vivo e notificações offline no celular são interrompidas."
-      }
-    },
-    "nativeSettings": {
-      "defaultModel": "Modelo para novas conversas",
-      "reasoning": "Nível de raciocínio",
-      "notifications": "Notificações",
-      "desktop": "Notificações na área de trabalho",
-      "sound": "Som",
-      "both": "Notificações e som",
-      "clientDefault": "Padrão do T3 Code",
-      "connectRequired": "Inicie o T3 Code pelo Cockpit para carregar os modelos disponíveis.",
-      "savedForLaunch": "Salvo para a próxima inicialização.",
-      "saveFailed": "O T3 Code não conseguiu salvar esta configuração.",
-      "invalidModel": "O modelo ou a opção de raciocínio não está mais disponível.",
-      "sectionTitle": "Ajustes do cliente"
-    },
-    "search": "Pesquisar contas do T3 Code...",
-    "flowNotice": {
-      "title": "Guia de vinculação de provedores do T3 Code (clique para expandir/recolher)",
-      "desc": "Escolha entre as contas salvas no Cockpit para configurar a conta padrão e as contas paralelas no T3 Code.",
-      "permission": "O Cockpit atualiza as configurações locais do T3 Code e as pastas gerenciadas dos provedores. O estado e o indicador de cota usam uma conexão local.",
-      "network": "As cotas são atualizadas pela API do provedor selecionado ou pelo gateway local."
-    },
-    "empty": "Nenhuma conta host do T3 Code",
-    "addAccount": "Adicionar conta do T3 Code",
-    "oauth": {
-      "desc": "Faça login via Clerk no T3 Code primeiro e depois importe do cliente local ou cole o token Clerk.",
-      "title": "Login Clerk do T3 Code",
-      "item1": "Lê e salva sessões de ~/.t3/userdata/clerk/clerk-tokens.json",
-      "item2": "Vincula perfis independentes e contas Provider às instâncias do T3 Code",
-      "item3": "Injeta cápsula de cota e tok/s na barra inferior do Composer",
-      "urlPlaceholder": "URL de autorização do T3 Code",
-      "waiting": "Aguardando login no T3 Code...",
-      "openWindow": "Abrir no navegador"
-    },
-    "token": {
-      "tab": "Token / JSON",
-      "desc": "Cole o JWT de sessão do Clerk ou o conteúdo do clerk-tokens.json.",
-      "placeholder": "Colar Clerk JWT (eyJ...) ou clerk-tokens.json...",
-      "add": "Salvar conta de token"
-    },
-    "import": {
-      "localDesc": "Faça login no T3 Connect no canto inferior esquerdo do T3 Code primeiro e depois importe a credencial local abaixo (sincroniza ao iniciar o T3 Code).",
-      "localClient": "Importar do T3 Code local"
-    },
-    "providerWorkspace": {
-      "switchCodexRequiresGpt": "Esse vínculo exige um modelo de conversa GPT ou Codex.",
-      "viewAccounts": "Ver todas ({{count}})",
-      "accountInUse": "Em uso",
-      "accountRestartPending": "Aguardando reinício",
-      "switchAccount": "Trocar conta",
-      "switchingAccount": "Trocando de conta…",
-      "switchAfterReply": "A troca aguarda a conclusão da resposta atual deste provedor.",
-      "switchActiveRunTimeout": "A resposta ainda está em andamento. Tente trocar novamente quando ela terminar.",
-      "switchSaved": "Vínculo salvo. Reinicie o T3 Code para aplicá-lo.",
-      "switchBusy": "Já há uma alteração de provedor em andamento nesta instância do T3 Code.",
-      "switchTargetChanged": "O provedor ou a conta mudou. Selecione novamente.",
-      "defaultAccountUnavailable": "Importe primeiro a conta padrão atual para o Cockpit para preservá-la.",
-      "defaultAccountSaved": "Conta padrão atualizada.",
-      "defaultSelectionSaved": "A seleção da conta padrão foi salva.",
-      "defaultWaiting": "Alteração pendente",
-      "defaultApplyFailed": "Não foi possível aplicar a conta padrão",
-      "accountRemoved": "Conta removida do T3 Code.",
-      "removeSaved": "Remoção salva. Reinicie o T3 Code para aplicá-la.",
-      "accountAlreadyAdded": "Esta conta já está conectada a este ambiente do T3 Code.",
-      "switchControlUnavailable": "Não foi possível acessar os controles de provedores do T3 Code.",
-      "switchControlRejected": "O T3 Code rejeitou a alteração do provedor.",
-      "switchDetachTimeout": "O tempo para desconectar a sessão anterior do provedor expirou.",
-      "switchVerificationFailed": "O T3 Code não conseguiu verificar a nova conta.",
-      "switchRollbackFailed": "Não foi possível restaurar a configuração anterior. Verifique as configurações do provedor.",
-      "linkTab": "Vincular contas",
-      "linkAccount": "Adicionar ao T3 Code",
-      "addAccount": "Adicionar conta",
-      "unbound": "Sem vínculo",
-      "modelsReady": "Modelos disponíveis · {{count}}",
-      "authRequired": "Autorização necessária",
-      "runtimePending": "Configurando o T3 Code",
-      "runtimeNotFound": "Falta {{app}}",
-      "runtimeError": "Ambiente de execução indisponível",
-      "runtimeExplicitPath": "Verifique o caminho personalizado deste provedor nas configurações de provedores de agentes do T3 Code.",
-      "runtimeInstall": "Instalar ambiente gerenciado",
-      "runtimeInstallStarted": "O T3 Code iniciou a instalação em segundo plano.",
-      "platformAccount": "Conta do Cockpit",
-      "replaceAccount": "Substituir conta",
-      "noAccounts": "Nenhuma conta disponível para este provedor",
-      "saved": "Vínculo salvo",
-      "currentAccount": "Vínculo atual",
-      "runtimeStatus": "Estado de execução",
-      "linkMode": "Método de vínculo",
-      "providerInstance": "Instância do provedor",
-      "selectInstance": "Selecione uma instância",
-      "gatewayDisabled": "Ative o serviço de API do Codex antes de vinculá-lo ao T3 Code.",
-      "claudeCodeOnly": "Use uma conta do Claude Code. Esta conta pertence ao Claude Desktop.",
-      "title": "Vinculação e troca de Providers internos do T3 Code",
-      "desc": "Configure e alterne instâncias multiplataforma no settings.json original do T3 Code, separando credenciais isoladas do Cockpit e login próprio da CLI.",
-      "defaultInstance": "Instância padrão (~/.t3)",
-      "targetInstance": "Instância T3 Code de destino",
-      "addProviderInstance": "Nova instância de Provider",
-      "isolatedHome": "Diretório isolado",
-      "sharedHome": "Ambiente padrão",
-      "selectAccountPlaceholder": "Selecione a conta para vincular...",
-      "quotaLabel": "Restante",
-      "noQuotaData": "Vincule uma conta para ver a cota em tempo real",
-      "cacheHit": "Acerto de cache",
-      "modalTitle": "Nova instância de Provider interno do T3 Code",
-      "driverKindLabel": "Tipo de driver do Provider",
-      "instanceNameLabel": "Nome de exibição da instância",
-      "instanceNamePlaceholder": "ex.: Codex Pro #2 / Claude Work",
-      "initialAccountLabel": "Conta vinculada inicial (opcional)",
-      "errors": {
-        "nameRequired": "Insira um nome para a instância do Provider"
-      },
-      "injectionConnected": "Cápsula conectada",
-      "needsRestartNotice": "O T3 Code está em execução. Reinicie para aplicar a configuração de conta atualizada.",
-      "addProviderBtn": "Adicionar provedor",
-      "builtinTag": "Padrão",
-      "customTag": "Personalizado",
-      "sharedLegacyTag": "Config compartilhada (reselecione para isolar)",
-      "switchAndVerify": "Vinculando e verificando...",
-      "toggleEnabled": "Alternar ativação",
-      "refreshAccountQuota": "Atualizar cota da conta",
-      "renameInstance": "Renomear instância",
-      "deleteConfirmTitle": "Excluir instância do provedor",
-      "deleteConfirmDesc": "Desvincule {{name}} do T3 Code. A conta do Cockpit e o histórico de conversas serão mantidos.",
-      "verifiedReady": "Verificado · {{count}} modelos",
-      "stagedReady": "Pronto · {{count}} modelos (reiniciar)",
-      "needsSyncVerify": "Verificação pendente",
-      "readyOnLaunch": "Carrega ao iniciar",
-      "reverifyAccount": "Ressincronizar e verificar credenciais",
-      "accountPlatformsGroup": "Vínculo de conta Cockpit",
-      "cliPlatformsGroup": "Login próprio CLI / ACP",
-      "cliModeDesc": "Registra {{platform}} no padrão oficial do T3 Code; autenticação e modelos são gerenciados pela própria CLI ou agente ACP.",
-      "cliOwnLogin": "Login próprio da CLI",
-      "cliManagedQuota": "Cota gerida pela CLI",
-      "cliReady": "CLI pronta"
-    },
-    "usageNormal": "Regular",
-    "usageAbnormal": "Anormal",
-    "usageViewDetail": "Ver detalhes",
-    "usageDetailTitle": "Detalhes de uso",
-    "usage": "Status de uso",
-    "quota": {
-      "included": "Túneis T3 Connect",
-      "models": "Cota de modelos",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Atualizado: {{time}}",
-      "expireAt": "Expira: {{time}}"
-    },
-    "quotaQuery": {
-      "restartToApply": "Reinicie o T3 Code para aplicar",
-      "multipleModels": "Vários modelos",
-      "failedRefreshCompact": "Falha ao consultar cota",
-      "empty": "Sem dados de cota",
-      "sectionTitle": "Cota"
-    },
-    "instances": {
-      "unsupported": "Multi-instância do T3 Code está disponível apenas no macOS, Windows e Linux."
-    },
-    "planUnlinked": "Não vinculado",
-    "usagePending": "Aguardando sincronização",
-    "syncUnavailable": "Não foi possível sincronizar a cota de túneis. Abra o T3 Code pelo Cockpit Tools e entre nesta conta.",
-    "pendingSyncIdentity": "Abra o T3 Code p/ sinc.",
-    "overview": {
-      "setDefaultAccount": "Definir como padrão",
-      "removeAccount": "Remover",
-      "actions": "Ações",
-      "noLinkedAccounts": "Nenhuma conta vinculada",
-      "defaultAffectsExisting": "As conversas existentes mantêm o provedor e usam a conta atualizada nas próximas solicitações.",
-      "accountMismatch": "Conta divergente",
-      "localGatewayBadge": "Gateway local",
-      "bindAccountAction": "Vincular conta",
-      "openPlatformPool": "Pool {{platform}}",
-      "searchProvidersPlaceholder": "Buscar instâncias, contas ou plataformas...",
-      "sortByDefault": "Ordem padrão",
-      "sortByQuota": "Por cota restante",
-      "sortByName": "Por nome",
-      "viewCandidateAccounts": "Contas ({{count}})",
-      "viewMoreAccounts": "+{{count}} · Ver mais",
-      "platformAccountsTitle": "Contas do {{platform}}",
-      "mountAsParallelInstance": "Adicionar conta paralela",
-      "manageInSourcePlatform": "Abrir {{platform}}",
-      "searchAccountsPlaceholder": "Buscar contas {{platform}}...",
-      "goAddSourceAccount": "Adicionar no {{platform}}",
-      "emptyPoolDesc": "Adicione primeiro uma conta na página {{platform}} para vinculá-la ao T3 Code."
     }
   },
   "antigravity": {

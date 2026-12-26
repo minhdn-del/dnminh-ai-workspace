@@ -122,12 +122,6 @@ pub(crate) fn read_official_oauth_identity(base_dir: &Path) -> Option<CodexOffic
     load_local_oauth_snapshot_from_official_store(base_dir).map(local_oauth_identity)
 }
 
-pub(super) fn codex_auth_file_oauth_identity(
-    auth_file: CodexAuthFile,
-) -> Option<CodexOfficialOAuthIdentity> {
-    load_local_oauth_snapshot_from_auth_file(auth_file).map(local_oauth_identity)
-}
-
 fn local_oauth_identity(snapshot: LocalCodexOAuthSnapshot) -> CodexOfficialOAuthIdentity {
     CodexOfficialOAuthIdentity {
         email: snapshot.email,

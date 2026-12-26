@@ -33,8 +33,6 @@ enum ProviderIconRegistry {
         switch platformId {
         case "antigravity":
             return ProviderIconResource(name: "antigravity-menu", ext: "png", renderingMode: .original)
-        case "t3code":
-            return ProviderIconResource(name: "t3code", ext: "png", renderingMode: .original)
         case "codex":
             return ProviderIconResource(name: "codex", ext: "svg", renderingMode: .template)
         case "claude_manager":

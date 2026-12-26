@@ -42,10 +42,6 @@ export function toProviderAccountDisplayCache<T extends { id: string }>(account:
     cached.windsurf_auth_status_raw = selectScalars(cached.windsurf_auth_status_raw, ['email']);
   } else if (platform === 'claude_manager' && isClaudeDesktopOAuthAccount(account as T & ClaudeAccount)) {
     cached.auth_mode = 'desktop_oauth';
-  } else if (platform === 't3code') {
-    delete cached.clerk_jwt;
-    delete cached.clerk_tokens_raw;
-    delete cached.settings_snapshot_raw;
   } else if (platform === 'trae') {
     const trae = account as T & TraeAccount;
     cached.trae_auth_raw = { platformId: getTraeAccountPlatformId(trae) };

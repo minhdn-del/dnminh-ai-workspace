@@ -1142,7 +1142,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
   const handleInjectToVSCode = useMemo(() => {
     if (!dataService.injectToVSCode) return null;
     const injectFn = dataService.injectToVSCode;
-    const resolveCurrent = platformKey === 'grok' || platformKey === 't3code';
+    const resolveCurrent = platformKey === 'grok';
     return async (accountId: string) => {
       setMessage(null);
       setInjecting(accountId);
@@ -1165,9 +1165,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
           });
         }
         setMessage({
-          text: platformKey === 't3code' && resolvedCurrentAccountId !== accountId
-            ? t('t3code.pendingSyncIdentity')
-            : t('messages.switched', { email: maskAccountText(displayEmail) }),
+          text: t('messages.switched', { email: maskAccountText(displayEmail) }),
         });
         if (config.onInjectSuccess) {
           try {
@@ -1183,7 +1181,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         await fetchAccounts();
       } catch (e: unknown) {
         const missingApp = readMissingLaunchPathApp(e);
-        if (missingApp === 'workbuddy_ai' || missingApp === 'minimaxcode' || missingApp === 'zcode' || missingApp === 't3code' || missingApp === 'qoder') {
+        if (missingApp === 'workbuddy_ai' || missingApp === 'minimaxcode' || missingApp === 'zcode' || missingApp === 'qoder') {
           setInjecting(null);
           if (String(e).startsWith('APP_PATH_MISSING_AFTER_SWITCH:')) await fetchAccounts();
           return;
@@ -1205,9 +1203,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
             });
           }
           setMessage({
-            text: platformKey === 't3code' && resolvedCurrentAccountId !== accountId
-              ? t('t3code.pendingSyncIdentity')
-              : t('messages.switched', { email: maskAccountText(displayEmail) }),
+            text: t('messages.switched', { email: maskAccountText(displayEmail) }),
           });
           await Promise.resolve(config.onInjectSuccess?.({
             accountId,

@@ -9,7 +9,6 @@ use std::path::PathBuf;
 const TRAY_LAYOUT_FILE: &str = "tray_layout.json";
 
 pub const PLATFORM_ANTIGRAVITY: &str = "antigravity";
-pub const PLATFORM_T3CODE: &str = "t3code";
 pub const PLATFORM_CODEX: &str = "codex";
 pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
 pub const PLATFORM_GITHUB_COPILOT: &str = "github-copilot";
@@ -29,11 +28,10 @@ pub const PLATFORM_TRAE_SOLO_CN: &str = "trae_solo_cn";
 pub const PLATFORM_WORKBUDDY: &str = "workbuddy";
 pub const PLATFORM_MINIMAX_CODE: &str = "minimaxcode";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 20] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 19] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
-    PLATFORM_T3CODE,
     PLATFORM_GITHUB_COPILOT,
     PLATFORM_WINDSURF,
     PLATFORM_KIRO,
@@ -59,9 +57,8 @@ const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 4] = [
     PLATFORM_WINDSURF,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 16] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 15] = [
     PLATFORM_CLAUDE_MANAGER,
-    PLATFORM_T3CODE,
     PLATFORM_KIRO,
     PLATFORM_CURSOR,
     PLATFORM_GROK,
@@ -159,7 +156,6 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
     match id.trim() {
         PLATFORM_CLAUDE_MANAGER => Some(PLATFORM_CLAUDE_MANAGER),
         PLATFORM_ANTIGRAVITY => Some(PLATFORM_ANTIGRAVITY),
-        PLATFORM_T3CODE => Some(PLATFORM_T3CODE),
         PLATFORM_CODEX => Some(PLATFORM_CODEX),
         PLATFORM_GITHUB_COPILOT => Some(PLATFORM_GITHUB_COPILOT),
         PLATFORM_WINDSURF => Some(PLATFORM_WINDSURF),
@@ -729,57 +725,6 @@ mod tests {
         assert!(normalize_platform_id("minimax_code").is_none());
         let legacy = normalize_order(&["minimax_code".to_string()]);
         assert!(legacy.contains(&PLATFORM_MINIMAX_CODE.to_string()));
-    }
-
-    #[test]
-    fn t3code_tray_layout_persists_checked_and_unchecked_states() {
-        assert_eq!(normalize_platform_id("t3code"), Some(PLATFORM_T3CODE));
-
-        let defaults = TrayLayoutConfig::default();
-        assert!(defaults
-            .ordered_platform_ids
-            .contains(&PLATFORM_T3CODE.to_string()));
-        assert!(defaults
-            .tray_platform_ids
-            .contains(&PLATFORM_T3CODE.to_string()));
-        assert!(defaults
-            .ordered_entry_ids
-            .contains(&"platform:t3code".to_string()));
-
-        let checked = normalize_config(defaults.clone(), false);
-        assert!(checked
-            .tray_platform_ids
-            .contains(&PLATFORM_T3CODE.to_string()));
-
-        let mut unchecked_config = defaults.clone();
-        unchecked_config
-            .tray_platform_ids
-            .retain(|id| id != PLATFORM_T3CODE);
-        let saved_unchecked = normalize_config(unchecked_config, false);
-        assert!(!saved_unchecked
-            .tray_platform_ids
-            .contains(&PLATFORM_T3CODE.to_string()));
-
-        // Reloading an explicitly saved layout that already knows about `t3code`
-        // must keep `t3code` unchecked even when all 4 legacy core platforms are checked.
-        let reloaded_unchecked = normalize_config(saved_unchecked, true);
-        assert!(!reloaded_unchecked
-            .tray_platform_ids
-            .contains(&PLATFORM_T3CODE.to_string()));
-
-        // Upgrading a legacy layout that did not yet include `t3code` in orderedPlatformIds
-        // migrates `t3code` into trayPlatformIds automatically.
-        let mut legacy = defaults;
-        legacy
-            .ordered_platform_ids
-            .retain(|id| id != PLATFORM_T3CODE);
-        legacy
-            .tray_platform_ids
-            .retain(|id| id != PLATFORM_T3CODE);
-        let migrated = normalize_config(legacy, true);
-        assert!(migrated
-            .tray_platform_ids
-            .contains(&PLATFORM_T3CODE.to_string()));
     }
 
     #[test]

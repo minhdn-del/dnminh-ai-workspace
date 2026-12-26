@@ -2,7 +2,6 @@ import { CLI_PATH_LABELS, isCliPathApp, readCliLaunchPath, saveCliLaunchPath, ty
 import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, LAUNCH_ONLY_COMMANDS, isLaunchPathApp, readMissingLaunchPathApp, type LaunchPathApp } from './utils/appLaunchPath';
 import { useWorkbuddyAiAccountStore } from './stores/useWorkbuddyAiAccountStore';
 import { useZcodeAccountStore } from './stores/useZcodeAccountStore';
-import { useT3codeAccountStore } from './stores/useT3codeAccountStore';
 import { hydrateDurableUiSettings } from './utils/durableUiSettings';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
@@ -146,9 +145,6 @@ const CodexApiServicePage = lazy(() =>
 const ClaudeAccountsPage = lazy(() =>
   import('./pages/ClaudeAccountsPage').then((module) => ({ default: module.ClaudeAccountsPage })),
 );
-const T3codeAccountsPage = lazy(() =>
-  import('./pages/T3codeAccountsPage').then((module) => ({ default: module.T3codeAccountsPage })),
-);
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
@@ -204,7 +200,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'qoder',
   'qoder-cn',
   'zcode',
-  't3code',
   'trae',
   'trae-solo',
   'trae-cn',
@@ -276,7 +271,6 @@ interface GeneralConfig extends GeneralConfigTheme, GeneralConfigLanguage {
   minimax_code_app_path: string;
   workbuddy_ai_app_path: string;
   zcode_app_path: string;
-  t3code_app_path: string;
   minimax_code_auto_refresh_minutes: number;
   minimax_code_region: string;
   minimax_code_quota_alert_enabled: boolean;
@@ -2583,10 +2577,6 @@ function MainApp() {
         command: 'refresh_all_claude_quotas',
         errorMessage: 'Failed to refresh Claude quotas:',
       },
-      {
-        command: 'refresh_all_t3code_accounts',
-        errorMessage: 'Failed to refresh T3 Code:',
-      },
     ] as const;
 
     listen('tray:refresh_quota', async () => {
@@ -2769,7 +2759,6 @@ function MainApp() {
           : app === 'workbuddy_ai' ? useWorkbuddyAiAccountStore
           : app === 'minimaxcode' ? useMinimaxCodeAccountStore
           : app === 'zcode' ? useZcodeAccountStore
-          : app === 't3code' ? useT3codeAccountStore
           : app === 'qoder' ? useQoderAccountStore
           : app === 'claude' ? useClaudeAccountStore
           : undefined;
@@ -3345,9 +3334,6 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'claude-cli'}>
             <ClaudeAccountsPage subPlatform="cli" />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 't3code'}>
-            <T3codeAccountsPage onNavigate={setPage} />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'instances'}>
             <InstancesPage onNavigate={setPage} />

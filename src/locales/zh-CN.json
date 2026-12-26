@@ -307,14 +307,6 @@
       "directLargeRequestTimeout": "向 {{target}} 发送较大请求（{{size}}）超时，可能因历史对话或图片体积过大导致上传或上游处理超时，建议先压缩会话或新开对话后重试。"
     },
     "codexUsage": {
-      "fiveHourRemaining": "5 小时剩余额度",
-      "weeklyRemaining": "每周剩余额度",
-      "sonnetWeeklyRemaining": "Sonnet 每周剩余额度",
-      "updatedAt": "更新于 {{time}}",
-      "justNow": "刚刚",
-      "resetsSoon": "即将重置",
-      "apiServiceStopped": "Codex API 服务未运行",
-      "apiServiceSyncPending": "等待 Codex API 服务同步",
       "responseSpeed": "正文速度",
       "overallSpeedWithThinking": "含思考总速度",
       "streamingSpeed": "流式速度",
@@ -324,7 +316,6 @@
       "available": "可用",
       "issues": "异常",
       "cooling": "冷却",
-      "speed": "输出速度",
       "cache": "缓存命中率",
       "cacheShort": "缓存",
       "speedHint": "当前会话有效请求的平均输出速度，不含首响等待；缺少有效测量显示 —。",
@@ -1218,7 +1209,6 @@
       "restartAll": "全部重启",
       "stopAll": "全部关闭",
       "start": "启动",
-      "restart": "重启",
       "stop": "停止",
       "openFolder": "打开目录",
       "edit": "编辑",
@@ -1558,7 +1548,6 @@
       "errorReporting": "遥测诊断",
       "errorReportingDesc": "启用后提交经过脱敏的启动及界面诊断；关闭后停止提交。",
       "appearance": "界面外观",
-      "language": "显示语言",
       "languageDesc": "选择界面的显示语言",
       "theme": "应用主题",
       "themeDesc": "切换深色或浅色模式",
@@ -1797,13 +1786,6 @@
       "codebuddyCnSettingsTitle": "CodeBuddy CN 设置",
       "zcodeAppPath": "ZCode 启动路径",
       "zcodeAppPathDesc": "留空则使用默认路径",
-      "t3codeTitle": "T3 Code 设置",
-      "t3codeAppPath": "T3 Code 启动路径",
-      "t3codeAppPathDesc": "留空则使用默认路径",
-      "t3codeAutoRefresh": "T3 Code 配额自动刷新",
-      "t3codeAutoRefreshDesc": "后台配额刷新间隔",
-      "t3codeAppUiInjection": "T3 Code 聊天额度胶囊",
-      "t3codeAppUiInjectionDesc": "通过 Cockpit 启动 T3 Code 后，输入框底部显示当前模型系列和剩余额度。点开可查看账号与用量详情。",
       "qoderAppPath": "Qoder 启动路径",
       "qoderAppPathDesc": "留空则使用默认路径",
       "qoderAppPathPlaceholder": "默认路径",
@@ -2262,7 +2244,6 @@
   "appPath": {
     "missing": {
       "pathLabel": "{{app}} 启动路径",
-      "configurePath": "配置路径",
       "configureHint": "选择可执行文件，或留空使用自动检测。",
       "autoDetect": "自动检测",
       "noInstallation": "未检测到 {{app}}。",
@@ -2343,9 +2324,6 @@
     "tier": {
       "pro": "PRO",
       "ultra": "ULTRA"
-    },
-    "credits": {
-      "label": "AI 积分"
     },
     "empty": {
       "title": "暂无账号",
@@ -2623,7 +2601,6 @@
     "refreshFailed": "刷新失败：{{error}}",
     "refreshSuccess": "刷新成功",
     "switchFailed": "切换失败：{{error}}",
-    "switchSuccess": "切换成功",
     "switched": "已切换至 {{email}}",
     "tagButton": "编辑标签",
     "tagUpdated": "标签已更新",
@@ -7099,10 +7076,6 @@
       "title": "ZCode 设置",
       "appPath": "ZCode 路径"
     },
-    "t3code": {
-      "title": "T3 Code 设置",
-      "appPath": "T3 Code 启动路径"
-    },
     "trae": {
       "title": "Trae 设置",
       "appPath": "Trae 路径"
@@ -7803,234 +7776,6 @@
       "projectKey": "请通过 BigModel API Key 账号接入项目密钥。",
       "signIn": "请重新登录 ZCode 后重试。",
       "title": "仅在 Native Rust 网关中接入，不会复制 ZCode API Key 或 OAuth Token 到 Codex 配置"
-    }
-  },
-  "t3code": {
-    "accountConfig": {
-      "title": "账号配置",
-      "providers": "提供方账号",
-      "codexCatalogPending": "第三方 Key 待同步模型目录：{{count}} 个"
-    },
-    "commonSettings": {
-      "language": "T3 Code 语言"
-    },
-    "platformOrder": {
-      "title": "平台排序",
-      "hint": "拖动把手，调整账号总览中的平台分组顺序。",
-      "saveFailed": "无法保存平台顺序，请重试。{{error}}"
-    },
-    "desktopPrivacy": {
-      "title": "T3 Code 隐私设置",
-      "enableAll": "一键开启遥测",
-      "disableAll": "一键关闭遥测",
-      "statusOn": "已开启",
-      "statusOff": "已关闭",
-      "connection": "关闭遥测后，手机仍可配对并与电脑实时通信。",
-      "launchScope": "遥测设置适用于由 Cockpit Tools 启动的 T3 Code 默认实例。",
-      "restartPending": "设置已保存。重启 T3 Code 后，遥测设置生效。",
-      "environmentBlocked": "已由环境变量 {{variable}} 关闭。",
-      "policyBlocked": "已由系统策略关闭。",
-      "linked": "产品使用分析关闭时，连接追踪也会关闭。",
-      "statusPending": "暂未生效",
-      "doNotTrack": {
-        "label": "禁止追踪",
-        "description": "DO_NOT_TRACK 开启时暂停产品使用分析和桌面连接追踪。各项开关的选择会保留。"
-      },
-      "analytics": {
-        "label": "产品使用分析",
-        "description": "向 T3 Code 发送应用版本、平台和使用统计。"
-      },
-      "tracing": {
-        "label": "桌面连接追踪",
-        "description": "发送连接耗时和错误类型。此开关也控制 OpenTelemetry 导出。"
-      },
-      "agentActivity": {
-        "label": "Agent 活动推送",
-        "description": "向 T3 Connect 中继发送项目名、对话标题、模型名和任务状态。关闭后，手机锁屏动态和离线通知会停用。"
-      }
-    },
-    "nativeSettings": {
-      "defaultModel": "新对话默认模型",
-      "reasoning": "推理强度",
-      "notifications": "通知",
-      "desktop": "桌面通知",
-      "sound": "提示音",
-      "both": "通知和提示音",
-      "clientDefault": "T3 Code 默认",
-      "connectRequired": "通过 Cockpit 启动 T3 Code 后可读取可用模型。",
-      "savedForLaunch": "已保存，下次启动时读取。",
-      "saveFailed": "T3 Code 未能保存此设置。",
-      "invalidModel": "此模型或推理选项已不可用。",
-      "sectionTitle": "客户端设置"
-    },
-    "search": "搜索 T3 Code 账号...",
-    "flowNotice": {
-      "title": "T3 Code 内部提供方账号绑定说明（点击展开/收起）",
-      "desc": "从 Cockpit 已保存的账号中选择，配置 T3 Code 的默认账号和并行账号。",
-      "permission": "Cockpit 更新本机 T3 Code 设置和受管提供方目录。提供方状态和额度胶囊通过本机连接同步。",
-      "network": "刷新额度时会请求所选账号的提供方接口或本机网关。"
-    },
-    "empty": "暂无 T3 Code 宿主账号",
-    "addAccount": "添加 T3 Code 账号",
-    "oauth": {
-      "desc": "请先在 T3 Code 客户端完成 Clerk 登录，再点击「从本机 T3 Code 导入」或粘贴 Clerk Token。",
-      "title": "T3 Code Clerk 登录",
-      "item1": "支持读取并保存 ~/.t3/userdata/clerk/clerk-tokens.json 登录态",
-      "item2": "支持为不同 T3 Code 多开实例绑定独立配置与 Provider 账号",
-      "item3": "支持聊天底部 Composer 栏常驻额度与网关 tok/s 速率胶囊注入",
-      "urlPlaceholder": "T3 Code 授权地址",
-      "waiting": "等待 T3 Code 登录...",
-      "openWindow": "在浏览器中打开"
-    },
-    "token": {
-      "tab": "Token / JSON",
-      "desc": "粘贴 T3 Code 的 Clerk Session JWT 或 clerk-tokens.json 内容，切号时将真实写入目标 T3 Code 实例的 clerk-tokens.json。",
-      "placeholder": "粘贴 Clerk JWT (eyJ...) 或 clerk-tokens.json...",
-      "add": "保存 Token 账号"
-    },
-    "import": {
-      "localDesc": "请先在 T3 Code 左下角完成 T3 Connect 登录，再点击下方按钮导入当前本机凭据（启动 T3 Code 后将自动同步邮箱与隧道用量）。",
-      "localClient": "从本机 T3 Code 导入"
-    },
-    "providerWorkspace": {
-      "switchCodexRequiresGpt": "此 Codex 绑定需要支持 GPT 或 Codex 对话模型。",
-      "viewAccounts": "查看全部 {{count}} 个账号",
-      "accountInUse": "使用中",
-      "accountRestartPending": "待重启",
-      "switchAccount": "切换账号",
-      "switchingAccount": "正在切换账号…",
-      "switchAfterReply": "切换会等此提供方当前回复结束。",
-      "switchActiveRunTimeout": "当前回复仍在生成，请等回复结束后再切换。",
-      "switchSaved": "账号绑定已保存，重启 T3 Code 后生效。",
-      "switchBusy": "此 T3 Code 实例正在修改提供方，请稍后再试。",
-      "switchTargetChanged": "提供方或账号已变更，请重新选择。",
-      "defaultAccountUnavailable": "请先将原默认账号导入 Cockpit，以便保留它。",
-      "defaultAccountSaved": "默认账号已更新。",
-      "defaultSelectionSaved": "已保存默认账号选择。",
-      "defaultWaiting": "默认待生效",
-      "defaultApplyFailed": "默认账号应用失败",
-      "accountRemoved": "账号已从 T3 Code 移除。",
-      "removeSaved": "移除已保存，重启 T3 Code 后生效。",
-      "accountAlreadyAdded": "该账号已接入此 T3 Code 环境。",
-      "switchControlUnavailable": "暂时无法连接 T3 Code 的提供方控制接口。",
-      "switchControlRejected": "T3 Code 拒绝了提供方配置变更。",
-      "switchDetachTimeout": "等待旧提供方会话解绑超时。",
-      "switchVerificationFailed": "T3 Code 未能验证新账号。",
-      "switchRollbackFailed": "未能恢复原提供方配置，请检查提供方设置。",
-      "linkTab": "账号联动",
-      "linkAccount": "添加到 T3 Code",
-      "addAccount": "添加账号",
-      "unbound": "未绑定",
-      "modelsReady": "模型可用 · {{count}}",
-      "authRequired": "需要授权",
-      "runtimePending": "T3 Code 正在配置中",
-      "runtimeNotFound": "缺少 {{app}}",
-      "runtimeError": "运行时不可用",
-      "runtimeExplicitPath": "请在 T3 Code 的「智能体提供方」设置中检查该提供方的自定义路径。",
-      "runtimeInstall": "安装托管运行时",
-      "runtimeInstallStarted": "T3 Code 已开始在后台安装。",
-      "platformAccount": "Cockpit 账号",
-      "replaceAccount": "换绑账号",
-      "noAccounts": "此平台暂无可接入的账号",
-      "saved": "已保存账号绑定",
-      "currentAccount": "当前绑定",
-      "runtimeStatus": "运行状态",
-      "linkMode": "接入方式",
-      "providerInstance": "提供方实例",
-      "selectInstance": "选择目标实例",
-      "gatewayDisabled": "请先启用 Codex API 服务，再绑定到 T3 Code。",
-      "claudeCodeOnly": "请使用 Claude Code 账号。此账号属于 Claude Desktop。",
-      "title": "T3 Code 内部 Provider 账号绑定与切换",
-      "desc": "在原版 T3 Code settings.json 中配置并切换多平台提供方实例，区分 Cockpit 凭据隔离直绑与 CLI 自有登录，启动后同步运行状态与额度胶囊。",
-      "defaultInstance": "默认实例 (~/.t3)",
-      "targetInstance": "目标 T3 Code 实例",
-      "addProviderInstance": "新建 Provider 实例",
-      "isolatedHome": "独立目录",
-      "sharedHome": "默认环境",
-      "selectAccountPlaceholder": "选择要绑定并切入的账号...",
-      "quotaLabel": "剩余额度",
-      "noQuotaData": "绑定账号后显示实时配额",
-      "cacheHit": "缓存命中",
-      "modalTitle": "新建 T3 Code 内部 Provider 实例",
-      "driverKindLabel": "Provider 驱动类型",
-      "instanceNameLabel": "实例显示名称",
-      "instanceNamePlaceholder": "例如：Codex Pro #2 / Claude Work",
-      "initialAccountLabel": "初始绑定账号（可选）",
-      "errors": {
-        "nameRequired": "请输入 Provider 实例名称"
-      },
-      "injectionConnected": "注入已连接",
-      "needsRestartNotice": "T3 Code 正在运行中，新的账号配置将在重启后生效。",
-      "addProviderBtn": "添加提供方",
-      "builtinTag": "默认",
-      "customTag": "自定义",
-      "sharedLegacyTag": "共享配置（建议重选以隔离）",
-      "switchAndVerify": "绑定并验证...",
-      "toggleEnabled": "切换启用状态",
-      "refreshAccountQuota": "刷新账号配额",
-      "renameInstance": "重命名实例",
-      "deleteConfirmTitle": "删除 Provider 实例",
-      "deleteConfirmDesc": "将「{{name}}」从 T3 Code 解除绑定。Cockpit 中的账号和会话记录会保留。",
-      "verifiedReady": "已验证 · {{count}} 个模型",
-      "stagedReady": "已就绪 · {{count}} 个模型（待重启）",
-      "needsSyncVerify": "待同步验证",
-      "readyOnLaunch": "启动后加载",
-      "reverifyAccount": "重新同步并验证凭据",
-      "accountPlatformsGroup": "Cockpit 账号直绑",
-      "cliPlatformsGroup": "CLI / ACP 自有登录",
-      "cliModeDesc": "将按原版 T3 Code 规范注册 {{platform}} 入口，登录态与可用模型由对应 CLI 或 ACP 进程自身管理。",
-      "cliOwnLogin": "CLI 自有登录",
-      "cliManagedQuota": "配额由 CLI 自身管理",
-      "cliReady": "CLI 已就绪"
-    },
-    "usageNormal": "正常",
-    "usageAbnormal": "异常",
-    "usageViewDetail": "查看详情",
-    "usageDetailTitle": "用量状态详情",
-    "usage": "用量状态",
-    "quota": {
-      "included": "T3 Connect 隧道",
-      "models": "模型额度",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "更新：{{time}}",
-      "expireAt": "到期：{{time}}"
-    },
-    "quotaQuery": {
-      "restartToApply": "重启 T3 Code 生效",
-      "multipleModels": "多个模型",
-      "failedRefreshCompact": "配额查询失败",
-      "empty": "暂无配额数据",
-      "sectionTitle": "配额"
-    },
-    "instances": {
-      "unsupported": "T3 Code 多开实例仅支持 macOS、Windows 和 Linux 桌面端。"
-    },
-    "planUnlinked": "未关联",
-    "usagePending": "待同步",
-    "syncUnavailable": "无法同步隧道配额。请从 Cockpit Tools 启动 T3 Code 并登录此账号。",
-    "pendingSyncIdentity": "待启动同步身份",
-    "overview": {
-      "setDefaultAccount": "设为默认",
-      "removeAccount": "移除",
-      "actions": "操作",
-      "noLinkedAccounts": "暂无已接入账号",
-      "defaultAffectsExisting": "旧会话继续使用其原有提供方入口，该入口后续会使用新的账号。",
-      "accountMismatch": "账号不一致",
-      "localGatewayBadge": "本地网关",
-      "bindAccountAction": "绑定账号",
-      "openPlatformPool": "{{platform}} 账号池",
-      "searchProvidersPlaceholder": "搜索实例、账号或平台...",
-      "sortByDefault": "默认顺序",
-      "sortByQuota": "按剩余配额",
-      "sortByName": "按名称",
-      "viewCandidateAccounts": "备选账号 ({{count}})",
-      "viewMoreAccounts": "+{{count}} · 查看更多",
-      "platformAccountsTitle": "{{platform}} 账号",
-      "mountAsParallelInstance": "添加并行账号",
-      "manageInSourcePlatform": "前往 {{platform}}",
-      "searchAccountsPlaceholder": "搜索 {{platform}} 账号...",
-      "goAddSourceAccount": "去 {{platform}} 添加账号",
-      "emptyPoolDesc": "请先在 {{platform}} 页面添加可用账号，随后即可一键切入 T3 Code。"
     }
   },
   "trae": {

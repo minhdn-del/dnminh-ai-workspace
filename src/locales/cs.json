@@ -307,14 +307,6 @@
       "directLargeRequestTimeout": "Odeslání tohoto velkého požadavku ({{size}}) do {{target}} vypršelo před obdržením odpovědi. Příliš velká historie nebo obrázky mohly překročit limit odesílání nebo upstreamu; zkomprimujte konverzaci nebo začněte novou a zkuste to znovu."
     },
     "codexUsage": {
-      "fiveHourRemaining": "Zbývá za 5 h",
-      "weeklyRemaining": "Zbývá za týden",
-      "sonnetWeeklyRemaining": "Sonnet: zbývá za týden",
-      "updatedAt": "Aktualizováno {{time}}",
-      "justNow": "Právě teď",
-      "resetsSoon": "Brzy se obnoví",
-      "apiServiceStopped": "Služba Codex API neběží",
-      "apiServiceSyncPending": "Čeká se na synchronizaci Codex API",
       "responseSpeed": "Rychlost odpovědi",
       "overallSpeedWithThinking": "Rychlost včetně uvažování",
       "streamingSpeed": "Rychlost streamování",
@@ -324,7 +316,6 @@
       "available": "Dostupné",
       "issues": "Chyby",
       "cooling": "Prodleva",
-      "speed": "Rychlost výstupu",
       "cache": "Zásahy mezipaměti",
       "cacheShort": "Mezipaměť",
       "speedHint": "Průměrná rychlost výstupu platných požadavků v tomto chatu bez čekání na první odpověď. Chybějící měření: —.",
@@ -961,7 +952,6 @@
       "restartAll": "Restartovat vše",
       "stopAll": "Zastavit vše",
       "start": "Spustit",
-      "restart": "Restartovat",
       "stop": "Zastavit",
       "openFolder": "Otevřít složku",
       "edit": "Upravit",
@@ -1319,7 +1309,6 @@
       "errorReporting": "Diagnostika",
       "errorReportingDesc": "Po zapnutí se odesílají diagnostická data spuštění a rozhraní po odstranění citlivých údajů. Vypnutím se odesílání zastaví.",
       "appearance": "Vzhled",
-      "language": "Jazyk",
       "languageDesc": "Vyberte jazyk rozhraní",
       "theme": "Motiv",
       "themeDesc": "Přepněte mezi tmavým a světlým režimem",
@@ -1658,13 +1647,6 @@
       "menuBarQuotaLayoutPreview": "Náhledy rozložení s ukázkovými kvótami",
       "menuBarQuotaLayoutHorizontal": "Jeden vodorovný řádek",
       "menuBarQuotaLayoutStacked": "Dva kompaktní řádky",
-      "t3codeTitle": "Nastavení T3 Code",
-      "t3codeAppPath": "Spouštěcí cesta T3 Code",
-      "t3codeAppPathDesc": "Ponechte prázdné pro použití výchozí cesty",
-      "t3codeAutoRefresh": "Automatické obnovení kvóty T3 Code",
-      "t3codeAutoRefreshDesc": "Interval obnovení kvóty na pozadí",
-      "t3codeAppUiInjection": "Kapsle kvóty v chatu T3 Code",
-      "t3codeAppUiInjectionDesc": "Po spuštění T3 Code z Cockpitu se pod polem pro zprávu zobrazí řada vybraného modelu a zbývající kvóta. Kliknutím otevřete podrobnosti účtu a využití.",
       "qoderCnAppPath": "Cesta spuštění Qoder CN",
       "qoderCnAppPathDesc": "Ponechte prázdné pro automatické zjištění. Při přepnutí účtu se desktopový klient zavře a znovu spustí.",
       "qoderCnAppPathPlaceholder": "Výchozí cesta",
@@ -2017,7 +1999,6 @@
   "appPath": {
     "missing": {
       "pathLabel": "Cesta ke spuštění aplikace {{app}}",
-      "configurePath": "Nastavit cestu",
       "configureHint": "Vyberte spustitelný soubor nebo pole nechte prázdné pro automatické vyhledání.",
       "autoDetect": "Zjistit automaticky",
       "noInstallation": "Aplikace {{app}} nebyla nalezena.",
@@ -2092,9 +2073,6 @@
     "tier": {
       "pro": "PRO​",
       "ultra": "ULTRA​"
-    },
-    "credits": {
-      "label": "AI Kredity"
     },
     "empty": {
       "title": "Žádné účty",
@@ -2372,7 +2350,6 @@
     "refreshFailed": "Aktualizace selhala: {{error}}",
     "refreshSuccess": "Aktualizováno úspěšně",
     "switchFailed": "Přepnutí selhalo: {{error}}",
-    "switchSuccess": "Přepnuto úspěšně",
     "switched": "Přepnuto na {{email}}",
     "tagButton": "Upravit štítky",
     "tagUpdated": "Štítek byl aktualizován",
@@ -6761,10 +6738,6 @@
       "appPath": "Cesta TraeWork CN",
       "title": "Nastavení TraeWork CN"
     },
-    "t3code": {
-      "title": "Nastavení T3 Code",
-      "appPath": "Spouštěcí cesta T3 Code"
-    },
     "validation": {
       "refreshIntervalInvalid": "Zadejte celé číslo od 1 do 999 nebo -1 pro vypnutí automatické aktualizace.",
       "quotaAlertThresholdInvalid": "Zadejte celé číslo od 0 do 100."
@@ -9386,234 +9359,6 @@
       "fileOps": "Soubory Č/Z",
       "commands": "Příkazy",
       "subagents": "Podagenti"
-    }
-  },
-  "t3code": {
-    "accountConfig": {
-      "title": "Nastavení účtů",
-      "providers": "Účty poskytovatelů",
-      "codexCatalogPending": "Klíče třetích stran čekající na synchronizaci modelů: {{count}}"
-    },
-    "commonSettings": {
-      "language": "Jazyk T3 Code"
-    },
-    "platformOrder": {
-      "title": "Pořadí platforem",
-      "hint": "Tažením úchytů změníte pořadí skupin platforem v přehledu účtů.",
-      "saveFailed": "Pořadí platforem se nepodařilo uložit. Zkuste to znovu. {{error}}"
-    },
-    "desktopPrivacy": {
-      "title": "Soukromí T3 Code",
-      "enableAll": "Zapnout vše",
-      "disableAll": "Zapnout režim soukromí",
-      "statusOn": "Zapnuto",
-      "statusOff": "Vypnuto",
-      "connection": "Po vypnutí telemetrie se telefon může dál spárovat a komunikovat s počítačem v reálném čase.",
-      "launchScope": "Telemetrie platí pro výchozí instanci spuštěnou z Cockpit Tools.",
-      "restartPending": "Nastavení uloženo. Změny telemetrie se projeví po restartu T3 Code.",
-      "environmentBlocked": "Vypnuto proměnnou prostředí {{variable}}.",
-      "policyBlocked": "Vypnuto zásadami systému.",
-      "linked": "Vypnutí analýzy využití vypne i trasování připojení.",
-      "statusPending": "Zatím neaktivní",
-      "doNotTrack": {
-        "label": "Nesledovat",
-        "description": "DO_NOT_TRACK pozastaví analytiku používání a sledování připojení. Vaše volby zůstanou uložené."
-      },
-      "analytics": {
-        "label": "Analýza využití",
-        "description": "Odesílá verzi aplikace, platformu a statistiky využití do T3 Code."
-      },
-      "tracing": {
-        "label": "Trasování připojení",
-        "description": "Odesílá časy připojení a typy chyb. Přepínač řídí i export OpenTelemetry."
-      },
-      "agentActivity": {
-        "label": "Oznámení o aktivitě agenta",
-        "description": "Odesílá názvy projektů, konverzací a modelů a stav úloh do T3 Connect. Vypnutí zastaví živé aktivity a oznámení při odpojení telefonu."
-      }
-    },
-    "nativeSettings": {
-      "defaultModel": "Model pro nové chaty",
-      "reasoning": "Úroveň uvažování",
-      "notifications": "Oznámení",
-      "desktop": "Oznámení na ploše",
-      "sound": "Zvuk",
-      "both": "Oznámení a zvuk",
-      "clientDefault": "Výchozí v T3 Code",
-      "connectRequired": "Spusťte T3 Code přes Cockpit a načtěte dostupné modely.",
-      "savedForLaunch": "Uloženo pro příští spuštění.",
-      "saveFailed": "T3 Code nemohl toto nastavení uložit.",
-      "invalidModel": "Tento model nebo volba uvažování už nejsou dostupné.",
-      "sectionTitle": "Nastavení klienta"
-    },
-    "search": "Hledat účty T3 Code...",
-    "flowNotice": {
-      "title": "Propojení interních poskytovatelů T3 Code (kliknutím zobrazíte/skryjete)",
-      "desc": "Z účtů uložených v Cockpitu vyberte výchozí a paralelní účty pro T3 Code.",
-      "permission": "Cockpit upravuje místní nastavení T3 Code a spravované složky poskytovatelů. Stav a ukazatel kvóty používají místní připojení.",
-      "network": "Kvóty se aktualizují přes rozhraní zvoleného poskytovatele nebo místní bránu."
-    },
-    "empty": "Žádné hostitelské účty T3 Code",
-    "addAccount": "Přidat účet T3 Code",
-    "oauth": {
-      "desc": "Nejprve se přihlaste přes Clerk v T3 Code a poté importujte z místního klienta nebo vložte token Clerk.",
-      "title": "Přihlášení Clerk v T3 Code",
-      "item1": "Čte a ukládá relace z ~/.t3/userdata/clerk/clerk-tokens.json",
-      "item2": "Připojuje nezávislé profily a účty Providerů k instancím T3 Code",
-      "item3": "Vkládá kapsli kvóty a rychlosti tok/s do spodní lišty Composeru",
-      "urlPlaceholder": "Autorizační URL T3 Code",
-      "waiting": "Čekání na přihlášení v T3 Code...",
-      "openWindow": "Otevřít v prohlížeči"
-    },
-    "token": {
-      "tab": "Token / JSON",
-      "desc": "Vložte JWT relace Clerk nebo obsah souboru clerk-tokens.json.",
-      "placeholder": "Vložte Clerk JWT (eyJ...) nebo clerk-tokens.json...",
-      "add": "Uložit tokenový účet"
-    },
-    "import": {
-      "localDesc": "Nejprve se vlevo dole v T3 Code přihlaste k T3 Connect a poté níže naimportujte místní údaje (e-mail a tunely se synchronizují po spuštění).",
-      "localClient": "Importovat z místního T3 Code"
-    },
-    "providerWorkspace": {
-      "switchCodexRequiresGpt": "Toto propojení potřebuje konverzační model GPT nebo Codex.",
-      "viewAccounts": "Všechny účty ({{count}})",
-      "accountInUse": "Používá se",
-      "accountRestartPending": "Čeká na restart",
-      "switchAccount": "Přepnout účet",
-      "switchingAccount": "Přepínání účtu…",
-      "switchAfterReply": "Přepnutí počká na dokončení aktuální odpovědi poskytovatele.",
-      "switchActiveRunTimeout": "Odpověď stále probíhá. Zkuste přepnout po jejím dokončení.",
-      "switchSaved": "Propojení je uloženo. Použije se po restartu T3 Code.",
-      "switchBusy": "V této instanci T3 Code už probíhá změna poskytovatele.",
-      "switchTargetChanged": "Poskytovatel nebo účet se změnil. Vyberte ho znovu.",
-      "defaultAccountUnavailable": "Nejprve importujte aktuální výchozí účet do Cockpitu, aby zůstal zachován.",
-      "defaultAccountSaved": "Výchozí účet byl aktualizován.",
-      "defaultSelectionSaved": "Výběr výchozího účtu byl uložen.",
-      "defaultWaiting": "Čeká na použití",
-      "defaultApplyFailed": "Výchozí účet se nepodařilo použít",
-      "accountRemoved": "Účet byl odebrán z T3 Code.",
-      "removeSaved": "Odebrání bylo uloženo. Změna se projeví po restartu T3 Code.",
-      "accountAlreadyAdded": "Tento účet je již připojen k tomuto prostředí T3 Code.",
-      "switchControlUnavailable": "Nepodařilo se připojit k ovládání poskytovatelů v T3 Code.",
-      "switchControlRejected": "T3 Code změnu poskytovatele odmítl.",
-      "switchDetachTimeout": "Vypršel čas na odpojení předchozí relace poskytovatele.",
-      "switchVerificationFailed": "T3 Code nemohl ověřit nový účet.",
-      "switchRollbackFailed": "Předchozí konfiguraci se nepodařilo obnovit. Zkontrolujte nastavení poskytovatele.",
-      "linkTab": "Propojení účtů",
-      "linkAccount": "Přidat do T3 Code",
-      "addAccount": "Přidat účet",
-      "unbound": "Nepropojeno",
-      "modelsReady": "Dostupné modely · {{count}}",
-      "authRequired": "Vyžaduje autorizaci",
-      "runtimePending": "T3 Code se nastavuje",
-      "runtimeNotFound": "Chybí {{app}}",
-      "runtimeError": "Běhové prostředí není dostupné",
-      "runtimeExplicitPath": "Zkontrolujte vlastní cestu ke spustitelnému souboru tohoto poskytovatele v nastavení poskytovatelů agentů v T3 Code.",
-      "runtimeInstall": "Nainstalovat spravované prostředí",
-      "runtimeInstallStarted": "T3 Code zahájil instalaci běhového prostředí na pozadí.",
-      "platformAccount": "Účet Cockpit",
-      "replaceAccount": "Nahradit účet",
-      "noAccounts": "Pro tohoto poskytovatele nejsou dostupné účty",
-      "saved": "Propojení uloženo",
-      "currentAccount": "Aktuální propojení",
-      "runtimeStatus": "Stav běhu",
-      "linkMode": "Způsob propojení",
-      "providerInstance": "Instance poskytovatele",
-      "selectInstance": "Vyberte instanci",
-      "gatewayDisabled": "Před propojením s T3 Code zapněte službu Codex API.",
-      "claudeCodeOnly": "Použijte účet Claude Code. Tento účet patří ke Claude Desktop.",
-      "title": "Propojení a přepínání interních Providerů T3 Code",
-      "desc": "Nastavujte a přepínejte multiplatformní instance ve standardním settings.json T3 Code s rozlišením účtů Cockpit a vlastního přihlášení CLI.",
-      "defaultInstance": "Výchozí instance (~/.t3)",
-      "targetInstance": "Cílová instance T3 Code",
-      "addProviderInstance": "Nová instance Provideru",
-      "isolatedHome": "Izolovaná složka",
-      "sharedHome": "Výchozí prostředí",
-      "selectAccountPlaceholder": "Vyberte účet k propojení...",
-      "quotaLabel": "Zbývá",
-      "noQuotaData": "Pro zobrazení kvóty propojte účet",
-      "cacheHit": "Zásah cache",
-      "modalTitle": "Nová interní instance Provideru T3 Code",
-      "driverKindLabel": "Typ ovladače Provideru",
-      "instanceNameLabel": "Zobrazovaný název instance",
-      "instanceNamePlaceholder": "např. Codex Pro #2 / Claude Work",
-      "initialAccountLabel": "Počáteční propojený účet (volitelné)",
-      "errors": {
-        "nameRequired": "Zadejte název instance Provideru"
-      },
-      "injectionConnected": "Kapsle připojena",
-      "needsRestartNotice": "T3 Code běží. Restartujte jej pro použití aktualizované konfigurace účtu.",
-      "addProviderBtn": "Přidat poskytovatele",
-      "builtinTag": "Výchozí",
-      "customTag": "Vlastní",
-      "sharedLegacyTag": "Sdílená konfigurace (zvolte znovu pro izolaci)",
-      "switchAndVerify": "Propojování a ověřování...",
-      "toggleEnabled": "Přepnout aktivaci",
-      "refreshAccountQuota": "Obnovit kvótu účtu",
-      "renameInstance": "Přejmenovat instanci",
-      "deleteConfirmTitle": "Odstranit instanci poskytovatele",
-      "deleteConfirmDesc": "Odpojit účet {{name}} od T3 Code. Účet v Cockpitu a historie konverzací zůstanou zachovány.",
-      "verifiedReady": "Ověřeno · {{count}} modelů",
-      "stagedReady": "Připraveno · {{count}} modelů (restart)",
-      "needsSyncVerify": "Vyžaduje ověření",
-      "readyOnLaunch": "Načte se při spuštění",
-      "reverifyAccount": "Znovu synchronizovat a ověřit údaje",
-      "accountPlatformsGroup": "Propojení účtu Cockpit",
-      "cliPlatformsGroup": "Vlastní přihlášení CLI / ACP",
-      "cliModeDesc": "Zaregistruje {{platform}} podle standardu T3 Code; přihlášení a modely spravuje samotné CLI nebo agent ACP.",
-      "cliOwnLogin": "Vlastní přihlášení CLI",
-      "cliManagedQuota": "Kvóta řízená v CLI",
-      "cliReady": "CLI připraveno"
-    },
-    "usageNormal": "V pořádku",
-    "usageAbnormal": "Chyba",
-    "usageViewDetail": "Zobrazit podrobnosti",
-    "usageDetailTitle": "Podrobnosti využití",
-    "usage": "Stav využití",
-    "quota": {
-      "included": "Tunely T3 Connect",
-      "models": "Kvóta modelů",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Aktualizováno: {{time}}",
-      "expireAt": "Vyprší: {{time}}"
-    },
-    "quotaQuery": {
-      "restartToApply": "Změnu použijete restartováním T3 Code",
-      "multipleModels": "Více modelů",
-      "failedRefreshCompact": "Dotaz na kvótu selhal",
-      "empty": "Žádná data o kvótě",
-      "sectionTitle": "Kvóta"
-    },
-    "instances": {
-      "unsupported": "Více instancí T3 Code je podporováno pouze v systémech macOS, Windows a Linux."
-    },
-    "planUnlinked": "Nepropojeno",
-    "usagePending": "Čeká na synchronizaci",
-    "syncUnavailable": "Kvótu tunelů se nepodařilo synchronizovat. Spusťte T3 Code z Cockpit Tools a přihlaste se k tomuto účtu.",
-    "pendingSyncIdentity": "Spusťte T3 Code pro synch.",
-    "overview": {
-      "setDefaultAccount": "Nastavit jako výchozí",
-      "removeAccount": "Odebrat",
-      "actions": "Akce",
-      "noLinkedAccounts": "Žádné propojené účty",
-      "defaultAffectsExisting": "Stávající konverzace si ponechají svého poskytovatele a pro další požadavky použijí jeho nový účet.",
-      "accountMismatch": "Neshoda účtů",
-      "localGatewayBadge": "Místní brána",
-      "bindAccountAction": "Propojit účet",
-      "openPlatformPool": "Fond {{platform}}",
-      "searchProvidersPlaceholder": "Hledat instance, účty nebo platformy...",
-      "sortByDefault": "Výchozí pořadí",
-      "sortByQuota": "Podle zbývající kvóty",
-      "sortByName": "Podle názvu",
-      "viewCandidateAccounts": "Účty ({{count}})",
-      "viewMoreAccounts": "+{{count}} · Zobrazit další",
-      "platformAccountsTitle": "Účty platformy {{platform}}",
-      "mountAsParallelInstance": "Přidat souběžný účet",
-      "manageInSourcePlatform": "Otevřít {{platform}}",
-      "searchAccountsPlaceholder": "Hledat účty {{platform}}...",
-      "goAddSourceAccount": "Přidat v {{platform}}",
-      "emptyPoolDesc": "Nejprve přidejte účet na stránce {{platform}} a poté jej připojte do T3 Code."
     }
   },
   "antigravity": {

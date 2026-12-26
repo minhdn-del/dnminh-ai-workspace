@@ -220,12 +220,6 @@ pub mod ssh_server;
 mod ssh_server_desktop_state;
 mod ssh_server_identity;
 pub mod sync_settings;
-pub mod t3code_account;
-pub mod t3code_app_injection;
-pub mod t3code_native_settings;
-pub mod t3code_privacy;
-pub mod t3code_instance;
-pub mod t3code_provider_bindings;
 #[cfg(test)]
 pub mod test_support;
 pub mod trae_account;

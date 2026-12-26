@@ -307,14 +307,6 @@
       "directLargeRequestTimeout": "Отправка крупного запроса ({{size}}) к {{target}} превысила время ожидания ответа. Большая история или изображения могли превысить время отправки или обработки; сожмите диалог или начните новый и повторите попытку."
     },
     "codexUsage": {
-      "fiveHourRemaining": "Остаток за 5 ч",
-      "weeklyRemaining": "Остаток за неделю",
-      "sonnetWeeklyRemaining": "Недельный остаток Sonnet",
-      "updatedAt": "Обновлено: {{time}}",
-      "justNow": "Только что",
-      "resetsSoon": "Скоро сбросится",
-      "apiServiceStopped": "Служба API Codex остановлена",
-      "apiServiceSyncPending": "Ожидание синхронизации службы API Codex",
       "responseSpeed": "Скорость ответа",
       "overallSpeedWithThinking": "Скорость с рассуждением",
       "streamingSpeed": "Скорость потока",
@@ -324,7 +316,6 @@
       "available": "Доступно",
       "issues": "Ошибки",
       "cooling": "Пауза",
-      "speed": "Скорость вывода",
       "cache": "Попадания в кэш",
       "cacheShort": "Кэш",
       "speedHint": "Средняя скорость вывода для действительных запросов в этом чате без ожидания первого ответа. Нет измерений: —.",
@@ -961,7 +952,6 @@
       "restartAll": "Перезапустить все",
       "stopAll": "Остановить все",
       "start": "Запустить",
-      "restart": "Перезапустить",
       "stop": "Остановить",
       "openFolder": "Открыть папку",
       "edit": "Редактировать",
@@ -1319,7 +1309,6 @@
       "errorReporting": "Диагностика",
       "errorReportingDesc": "При включении отправляет диагностические данные запуска и интерфейса после очистки чувствительных данных. При выключении отправка прекращается.",
       "appearance": "Внешний вид",
-      "language": "Язык",
       "languageDesc": "Выберите язык интерфейса",
       "theme": "Тема",
       "themeDesc": "Переключение между темной и светлой темой",
@@ -1658,13 +1647,6 @@
       "menuBarQuotaLayoutPreview": "Примеры расположения с условными квотами",
       "menuBarQuotaLayoutHorizontal": "Одна горизонтальная строка",
       "menuBarQuotaLayoutStacked": "Две компактные строки",
-      "t3codeTitle": "Настройки T3 Code",
-      "t3codeAppPath": "Путь запуска T3 Code",
-      "t3codeAppPathDesc": "Оставьте пустым для использования пути по умолчанию",
-      "t3codeAutoRefresh": "Автообновление квоты T3 Code",
-      "t3codeAutoRefreshDesc": "Интервал фонового обновления квоты",
-      "t3codeAppUiInjection": "Капсула квоты в чате T3 Code",
-      "t3codeAppUiInjectionDesc": "При запуске T3 Code из Cockpit в поле ввода отображаются семейство выбранной модели и остаток квоты. Нажмите, чтобы посмотреть сведения об аккаунте и использовании.",
       "qoderCnAppPath": "Путь запуска Qoder CN",
       "qoderCnAppPathDesc": "Оставьте пустым для автоопределения. При смене аккаунта клиент закрывается и запускается заново.",
       "qoderCnAppPathPlaceholder": "Путь по умолчанию",
@@ -2017,7 +1999,6 @@
   "appPath": {
     "missing": {
       "pathLabel": "Путь запуска {{app}}",
-      "configurePath": "Настроить путь",
       "configureHint": "Выберите исполняемый файл или оставьте поле пустым для автоматического поиска.",
       "autoDetect": "Найти автоматически",
       "noInstallation": "{{app}} не обнаружен.",
@@ -2092,9 +2073,6 @@
     "tier": {
       "pro": "PRO​",
       "ultra": "ULTRA​"
-    },
-    "credits": {
-      "label": "Кредиты ИИ"
     },
     "empty": {
       "title": "Нет аккаунтов",
@@ -2372,7 +2350,6 @@
     "refreshFailed": "Ошибка обновления: {{error}}",
     "refreshSuccess": "Успешно обновлено",
     "switchFailed": "Ошибка переключения: {{error}}",
-    "switchSuccess": "Переключение выполнено",
     "switched": "Переключено на {{email}}",
     "tagButton": "Редактировать теги",
     "tagUpdated": "Тег обновлён",
@@ -6761,10 +6738,6 @@
       "appPath": "Путь TraeWork CN",
       "title": "Настройки TraeWork CN"
     },
-    "t3code": {
-      "title": "Настройки T3 Code",
-      "appPath": "Путь запуска T3 Code"
-    },
     "validation": {
       "refreshIntervalInvalid": "Введите целое число от 1 до 999 или -1, чтобы отключить автообновление.",
       "quotaAlertThresholdInvalid": "Введите целое число от 0 до 100."
@@ -9386,234 +9359,6 @@
       "fileOps": "Файлы Ч/З",
       "commands": "Команды",
       "subagents": "Субагенты"
-    }
-  },
-  "t3code": {
-    "accountConfig": {
-      "title": "Настройка аккаунтов",
-      "providers": "Аккаунты провайдеров",
-      "codexCatalogPending": "Сторонние ключи ожидают синхронизации моделей: {{count}}"
-    },
-    "commonSettings": {
-      "language": "Язык T3 Code"
-    },
-    "platformOrder": {
-      "title": "Порядок платформ",
-      "hint": "Перетаскивайте маркеры, чтобы изменить порядок групп платформ в обзоре аккаунтов.",
-      "saveFailed": "Не удалось сохранить порядок платформ. Попробуйте ещё раз. {{error}}"
-    },
-    "desktopPrivacy": {
-      "title": "Конфиденциальность T3 Code",
-      "enableAll": "Включить всё",
-      "disableAll": "Отключить телеметрию",
-      "statusOn": "Вкл.",
-      "statusOff": "Выкл.",
-      "connection": "При отключённой телеметрии телефон по-прежнему можно связать с компьютером для обмена данными в реальном времени.",
-      "launchScope": "Настройки телеметрии действуют для стандартного экземпляра, запущенного из Cockpit Tools.",
-      "restartPending": "Настройки сохранены. Перезапустите T3 Code, чтобы применить изменения телеметрии.",
-      "environmentBlocked": "Отключено переменной среды {{variable}}.",
-      "policyBlocked": "Отключено политикой системы.",
-      "linked": "Отключение аналитики также отключает трассировку подключений.",
-      "statusPending": "Не действует",
-      "doNotTrack": {
-        "label": "Не отслеживать",
-        "description": "DO_NOT_TRACK приостанавливает сбор статистики и трассировку подключений. Ваши настройки сохраняются."
-      },
-      "analytics": {
-        "label": "Аналитика использования",
-        "description": "Отправляет в T3 Code версию приложения, платформу и статистику использования."
-      },
-      "tracing": {
-        "label": "Трассировка подключений",
-        "description": "Отправляет время подключения и типы ошибок. Также управляет экспортом OpenTelemetry."
-      },
-      "agentActivity": {
-        "label": "Уведомления об активности агента",
-        "description": "Отправляет в T3 Connect названия проектов и моделей, заголовки разговоров и состояние задач. Отключение останавливает показ событий в реальном времени и уведомления при отключённом телефоне."
-      }
-    },
-    "nativeSettings": {
-      "defaultModel": "Модель для новых чатов",
-      "reasoning": "Уровень рассуждения",
-      "notifications": "Уведомления",
-      "desktop": "Уведомления на рабочем столе",
-      "sound": "Звук",
-      "both": "Уведомления и звук",
-      "clientDefault": "По умолчанию в T3 Code",
-      "connectRequired": "Запустите T3 Code через Cockpit, чтобы загрузить доступные модели.",
-      "savedForLaunch": "Сохранено для следующего запуска.",
-      "saveFailed": "T3 Code не удалось сохранить эту настройку.",
-      "invalidModel": "Модель или вариант рассуждения больше недоступны.",
-      "sectionTitle": "Настройки клиента"
-    },
-    "search": "Поиск аккаунтов T3 Code...",
-    "flowNotice": {
-      "title": "Привязка внутренних провайдеров T3 Code (нажмите, чтобы свернуть/развернуть)",
-      "desc": "Выберите сохранённые в Cockpit аккаунты, чтобы настроить основной и параллельные аккаунты в T3 Code.",
-      "permission": "Cockpit обновляет локальные настройки T3 Code и управляемые папки провайдеров. Статус и индикатор квоты используют локальное соединение.",
-      "network": "Квоты обновляются через API выбранного провайдера или локальный шлюз."
-    },
-    "empty": "Нет хост-аккаунтов T3 Code",
-    "addAccount": "Добавить аккаунт T3 Code",
-    "oauth": {
-      "desc": "Сначала войдите через Clerk в T3 Code, затем импортируйте локальный аккаунт или вставьте токен Clerk.",
-      "title": "Вход через Clerk в T3 Code",
-      "item1": "Чтение и сохранение сессий из ~/.t3/userdata/clerk/clerk-tokens.json",
-      "item2": "Привязка отдельных профилей и провайдеров к инстансам T3 Code",
-      "item3": "Инъекция капсулы квоты и скорости tok/s в нижнюю панель Composer",
-      "urlPlaceholder": "URL авторизации T3 Code",
-      "waiting": "Ожидание входа в T3 Code...",
-      "openWindow": "Открыть в браузере"
-    },
-    "token": {
-      "tab": "Token / JSON",
-      "desc": "Вставьте Clerk Session JWT или содержимое clerk-tokens.json.",
-      "placeholder": "Вставьте Clerk JWT (eyJ...) или clerk-tokens.json...",
-      "add": "Сохранить токен-аккаунт"
-    },
-    "import": {
-      "localDesc": "Сначала войдите в T3 Connect в левом нижнем углу T3 Code, затем импортируйте локальные данные ниже (почта и туннели синхронизируются при запуске).",
-      "localClient": "Импорт из локального T3 Code"
-    },
-    "providerWorkspace": {
-      "switchCodexRequiresGpt": "Для привязки Codex требуется диалоговая модель GPT или Codex.",
-      "viewAccounts": "Все аккаунты ({{count}})",
-      "accountInUse": "Используется",
-      "accountRestartPending": "Ожидает перезапуска",
-      "switchAccount": "Сменить аккаунт",
-      "switchingAccount": "Смена аккаунта…",
-      "switchAfterReply": "Смена аккаунта начнётся после завершения текущего ответа поставщика.",
-      "switchActiveRunTimeout": "Ответ ещё формируется. Повторите смену после его завершения.",
-      "switchSaved": "Привязка сохранена. Перезапустите T3 Code, чтобы применить её.",
-      "switchBusy": "В этом экземпляре T3 Code уже выполняется изменение поставщика.",
-      "switchTargetChanged": "Поставщик или аккаунт изменился. Выберите его снова.",
-      "defaultAccountUnavailable": "Сначала импортируйте текущий основной аккаунт в Cockpit, чтобы сохранить его.",
-      "defaultAccountSaved": "Основной аккаунт обновлён.",
-      "defaultSelectionSaved": "Выбор основного аккаунта сохранён.",
-      "defaultWaiting": "Ожидает применения",
-      "defaultApplyFailed": "Не удалось применить основной аккаунт",
-      "accountRemoved": "Аккаунт удалён из T3 Code.",
-      "removeSaved": "Удаление сохранено. Перезапустите T3 Code, чтобы применить изменения.",
-      "accountAlreadyAdded": "Этот аккаунт уже подключён к данной среде T3 Code.",
-      "switchControlUnavailable": "Не удалось подключиться к управлению поставщиками в T3 Code.",
-      "switchControlRejected": "T3 Code отклонил изменение поставщика.",
-      "switchDetachTimeout": "Истекло время ожидания отсоединения предыдущей сессии поставщика.",
-      "switchVerificationFailed": "T3 Code не удалось проверить новый аккаунт.",
-      "switchRollbackFailed": "Не удалось восстановить прежнюю конфигурацию. Проверьте настройки поставщика.",
-      "linkTab": "Привязка аккаунтов",
-      "linkAccount": "Добавить в T3 Code",
-      "addAccount": "Добавить аккаунт",
-      "unbound": "Не привязан",
-      "modelsReady": "Доступные модели · {{count}}",
-      "authRequired": "Нужна авторизация",
-      "runtimePending": "Настройка T3 Code",
-      "runtimeNotFound": "{{app}} отсутствует",
-      "runtimeError": "Среда выполнения недоступна",
-      "runtimeExplicitPath": "Проверьте путь к исполняемому файлу этого поставщика в настройках поставщиков агентов T3 Code.",
-      "runtimeInstall": "Установить управляемую среду",
-      "runtimeInstallStarted": "T3 Code начал установку среды в фоновом режиме.",
-      "platformAccount": "Аккаунт Cockpit",
-      "replaceAccount": "Заменить аккаунт",
-      "noAccounts": "Нет доступных аккаунтов для этого провайдера",
-      "saved": "Привязка сохранена",
-      "currentAccount": "Текущая привязка",
-      "runtimeStatus": "Состояние выполнения",
-      "linkMode": "Способ привязки",
-      "providerInstance": "Экземпляр провайдера",
-      "selectInstance": "Выберите экземпляр",
-      "gatewayDisabled": "Включите службу Codex API перед привязкой к T3 Code.",
-      "claudeCodeOnly": "Используйте аккаунт Claude Code. Этот аккаунт относится к Claude Desktop.",
-      "title": "Привязка и переключение внутренних провайдеров T3 Code",
-      "desc": "Настройка и переключение мультиплатформенных провайдеров в штатном settings.json T3 Code с разделением привязки Cockpit и собственного входа CLI.",
-      "defaultInstance": "Инстанс по умолчанию (~/.t3)",
-      "targetInstance": "Целевой инстанс T3 Code",
-      "addProviderInstance": "Новый инстанс провайдера",
-      "isolatedHome": "Изолированный каталог",
-      "sharedHome": "Среда по умолчанию",
-      "selectAccountPlaceholder": "Выберите аккаунт для привязки...",
-      "quotaLabel": "Остаток",
-      "noQuotaData": "Привяжите аккаунт для отображения квоты",
-      "cacheHit": "Попадание в кэш",
-      "modalTitle": "Новый внутренний провайдер T3 Code",
-      "driverKindLabel": "Тип драйвера провайдера",
-      "instanceNameLabel": "Отображаемое имя инстанса",
-      "instanceNamePlaceholder": "напр., Codex Pro #2 / Claude Work",
-      "initialAccountLabel": "Начальный аккаунт (необязательно)",
-      "errors": {
-        "nameRequired": "Введите имя инстанса провайдера"
-      },
-      "injectionConnected": "Капсула подключена",
-      "needsRestartNotice": "T3 Code запущен. Перезапустите его, чтобы применить обновлённую конфигурацию аккаунта.",
-      "addProviderBtn": "Добавить провайдера",
-      "builtinTag": "По умолчанию",
-      "customTag": "Свой",
-      "sharedLegacyTag": "Общий профиль (перевыберите для изоляции)",
-      "switchAndVerify": "Привязка и проверка...",
-      "toggleEnabled": "Переключить активность",
-      "refreshAccountQuota": "Обновить квоту аккаунта",
-      "renameInstance": "Переименовать экземпляр",
-      "deleteConfirmTitle": "Удалить экземпляр провайдера",
-      "deleteConfirmDesc": "Отвязать {{name}} от T3 Code. Аккаунт в Cockpit и история чатов сохранятся.",
-      "verifiedReady": "Проверено · {{count}} мод.",
-      "stagedReady": "Готово · {{count}} мод. (перезапуск)",
-      "needsSyncVerify": "Требуется проверка",
-      "readyOnLaunch": "Загрузится при старте",
-      "reverifyAccount": "Пересинхронизировать и проверить данные",
-      "accountPlatformsGroup": "Привязка аккаунта Cockpit",
-      "cliPlatformsGroup": "Собственный вход CLI / ACP",
-      "cliModeDesc": "Регистрирует {{platform}} по стандарту T3 Code; авторизация и список моделей управляются самим CLI или ACP-агентом.",
-      "cliOwnLogin": "Вход через CLI",
-      "cliManagedQuota": "Квота на стороне CLI",
-      "cliReady": "CLI готов"
-    },
-    "usageNormal": "Норма",
-    "usageAbnormal": "Ошибка",
-    "usageViewDetail": "Подробнее",
-    "usageDetailTitle": "Подробности использования",
-    "usage": "Статус использования",
-    "quota": {
-      "included": "Туннели T3 Connect",
-      "models": "Квота моделей",
-      "usedOfTotal": "{{used}} / {{total}}",
-      "updatedAt": "Обновлено: {{time}}",
-      "expireAt": "Истекает: {{time}}"
-    },
-    "quotaQuery": {
-      "restartToApply": "Перезапустите T3 Code для применения",
-      "multipleModels": "Несколько моделей",
-      "failedRefreshCompact": "Ошибка запроса квоты",
-      "empty": "Нет данных о квоте",
-      "sectionTitle": "Квота"
-    },
-    "instances": {
-      "unsupported": "Мульти-инстансы T3 Code поддерживаются только на macOS, Windows и Linux."
-    },
-    "planUnlinked": "Не привязан",
-    "usagePending": "Ожидание синхронизации",
-    "syncUnavailable": "Не удалось синхронизировать квоту туннелей. Запустите T3 Code из Cockpit Tools и войдите в этот аккаунт.",
-    "pendingSyncIdentity": "Запустите T3 Code для синхр.",
-    "overview": {
-      "setDefaultAccount": "Сделать основным",
-      "removeAccount": "Удалить",
-      "actions": "Действия",
-      "noLinkedAccounts": "Нет связанных аккаунтов",
-      "defaultAffectsExisting": "Текущие чаты сохранят своего провайдера и будут использовать его новый аккаунт для следующих запросов.",
-      "accountMismatch": "Аккаунты не совпадают",
-      "localGatewayBadge": "Локальный шлюз",
-      "bindAccountAction": "Привязать аккаунт",
-      "openPlatformPool": "Пул {{platform}}",
-      "searchProvidersPlaceholder": "Поиск экземпляров, аккаунтов или платформ...",
-      "sortByDefault": "По умолчанию",
-      "sortByQuota": "По остатку квоты",
-      "sortByName": "По имени",
-      "viewCandidateAccounts": "Аккаунты ({{count}})",
-      "viewMoreAccounts": "+{{count}} · Показать ещё",
-      "platformAccountsTitle": "Аккаунты {{platform}}",
-      "mountAsParallelInstance": "Добавить параллельный аккаунт",
-      "manageInSourcePlatform": "Открыть {{platform}}",
-      "searchAccountsPlaceholder": "Поиск аккаунтов {{platform}}...",
-      "goAddSourceAccount": "Добавить в {{platform}}",
-      "emptyPoolDesc": "Сначала добавьте аккаунт на странице {{platform}}, чтобы подключить его к T3 Code."
     }
   },
   "antigravity": {

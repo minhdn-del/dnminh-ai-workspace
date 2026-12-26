@@ -305,8 +305,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         qoder_auto_refresh_minutes: user_config.qoder_auto_refresh_minutes,
         qoder_cn_auto_refresh_minutes: user_config.qoder_cn_auto_refresh_minutes,
         zcode_auto_refresh_minutes: user_config.zcode_auto_refresh_minutes,
-        t3code_auto_refresh_minutes: user_config.t3code_auto_refresh_minutes,
-        t3code_app_ui_injection_enabled: user_config.t3code_app_ui_injection_enabled,
         trae_auto_refresh_minutes: user_config.trae_auto_refresh_minutes,
         trae_solo_auto_refresh_minutes: user_config.trae_solo_auto_refresh_minutes,
         trae_cn_auto_refresh_minutes: user_config.trae_cn_auto_refresh_minutes,
@@ -381,9 +379,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         ),
         zcode_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.zcode_app_path,
-        ),
-        t3code_app_path: modules::process::normalize_windows_user_facing_path(
-            &user_config.t3code_app_path,
         ),
         trae_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.trae_app_path,
@@ -558,7 +553,6 @@ pub fn patch_general_config(
     }
 
     let mut language_changed = false;
-    let mut t3code_injection_changed = false;
     let mut token_keeper_enabled_changed = false;
     let mut auto_import_from_local_enabled_changed = false;
     let mut floating_always_on_top_changed = false;
@@ -570,7 +564,6 @@ pub fn patch_general_config(
 
     let patch_result = config::patch_user_config(|current| {
         let previous_language = current.language.clone();
-        let previous_t3code_injection_enabled = current.t3code_app_ui_injection_enabled;
         let previous_token_keeper_enabled = current.token_keeper_enabled;
         let previous_auto_import_from_local_enabled = current.auto_import_from_local_enabled;
         let previous_floating_always_on_top = current.floating_card_always_on_top;
@@ -590,8 +583,6 @@ pub fn patch_general_config(
         apply_general_config_updates(current, &updates)?;
 
         language_changed = previous_language != current.language;
-        t3code_injection_changed =
-            previous_t3code_injection_enabled != current.t3code_app_ui_injection_enabled;
         token_keeper_enabled_changed =
             previous_token_keeper_enabled != current.token_keeper_enabled;
         auto_import_from_local_enabled_changed =
@@ -631,19 +622,6 @@ pub fn patch_general_config(
             return Err(error);
         }
     };
-
-    if t3code_injection_changed && new_config.t3code_app_ui_injection_enabled {
-        std::thread::spawn(|| {
-            if let Err(error) = modules::t3code_app_injection::restore_running_instances() {
-                modules::logger::log_warn(&format!(
-                    "[T3 Code Injection] 恢复运行实例失败: {error}"
-                ));
-            }
-        });
-    }
-    if t3code_injection_changed || language_changed {
-        modules::t3code_app_injection::notify_config_changed();
-    }
 
     if token_keeper_enabled_changed {
         modules::provider_token_keeper::notify_config_changed(

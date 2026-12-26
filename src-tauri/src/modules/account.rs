@@ -1084,32 +1084,6 @@ fn save_account_quota(mut account: Account, mut quota: QuotaData) -> Result<(), 
     Ok(())
 }
 
-pub(super) async fn refresh_account_quota_in_background(account_id: String) -> Result<(), String> {
-    let mut account = tokio::task::spawn_blocking(move || load_account(&account_id))
-        .await
-        .map_err(|error| error.to_string())??;
-    let quota = fetch_quota_with_fresh_token(&mut account, true)
-        .await
-        .map_err(|error| error.to_string())?;
-    tokio::task::spawn_blocking(move || save_background_quota(&account, quota))
-        .await
-        .map_err(|error| error.to_string())?
-}
-
-fn save_background_quota(queried: &Account, quota: QuotaData) -> Result<(), String> {
-    let _lock = lock_account_index()?;
-    let latest = load_account(&queried.id)?;
-    if latest.created_at != queried.created_at
-        || latest.storage_generation != queried.storage_generation
-        || !same_oauth_credentials(&latest.token, &queried.token)
-        || latest.token.project_id != queried.token.project_id
-        || latest.quota.as_ref().is_some_and(|stored| stored.last_updated > quota.last_updated)
-    {
-        return Ok(());
-    }
-    save_account_quota(latest, quota)
-}
-
 #[derive(Serialize)]
 pub struct RefreshStats {
     pub total: usize,
@@ -1169,7 +1143,7 @@ mod quota_refresh_cache_tests {
     }
 
     #[test]
-    fn background_quota_refresh_persists_reported_reset_and_preserves_newer_data() {
+    fn quota_refresh_ignores_a_result_for_an_account_that_was_imported_again() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|error| error.into_inner());
@@ -1186,33 +1160,18 @@ mod quota_refresh_cache_tests {
         }
         let _restore = Restore(std::env::var_os(KEY));
         std::env::set_var(KEY, dir.path());
-        let mut account = Account::new(
+        let previous = Account::new(
             "fixture".into(),
             "fixture@example.invalid".into(),
             TokenData::new("access".into(), "refresh".into(), 3600, None, None, None),
         );
-        save_new_account(&account).unwrap();
+        save_new_account(&previous).unwrap();
         let snapshot = |last_updated, reset: &str| {
             let mut quota = QuotaData::new();
             quota.last_updated = last_updated;
             quota.add_model("gemini-3-flash".into(), None, 80, reset.into());
             quota
         };
-        save_background_quota(&account, snapshot(2, "2026-11-12T05:00:00Z")).unwrap();
-        save_background_quota(&account, snapshot(1, "2026-11-12T04:00:00Z")).unwrap();
-        let current = load_account(&account.id).unwrap().quota.unwrap();
-        assert_eq!(current.last_updated, 2);
-        assert_eq!(current.models[0].reset_time, "2026-11-12T05:00:00Z");
-
-        let previous = account.clone();
-        account = load_account(&account.id).unwrap();
-        account.token.access_token = "reauthorized".into();
-        save_account(&account).unwrap();
-        save_background_quota(&previous, snapshot(3, "2026-11-12T06:00:00Z")).unwrap();
-        let current = load_account(&account.id).unwrap();
-        assert_eq!(current.token.access_token, "reauthorized");
-        assert_eq!(current.quota.unwrap().last_updated, 2);
-
         let mut reimported = previous.clone();
         reimported.created_at += 1;
         assert!(reimported.quota.is_none());
@@ -1224,7 +1183,6 @@ mod quota_refresh_cache_tests {
         let error = update_account_quota(&previous, snapshot(4, "2026-11-12T07:00:00Z"))
             .unwrap_err();
         assert!(error.contains("重新导入"));
-        save_background_quota(&previous, snapshot(4, "2026-11-12T07:00:00Z")).unwrap();
         assert!(load_account(&reimported.id).unwrap().quota.is_none());
         update_account_quota(&reimported, snapshot(5, "2026-11-12T08:00:00Z")).unwrap();
         assert_eq!(load_account(&reimported.id).unwrap().quota.unwrap().last_updated, 5);

@@ -169,7 +169,6 @@ final class NativeMenuStatusTitleTests: XCTestCase {
 
         let expectedByPlatformId: [(String, String, String)] = [
             ("antigravity", "antigravity-menu", "png"),
-            ("t3code", "t3code", "png"),
             ("codex", "codex", "svg"),
             ("claude_manager", "claude", "png"),
             ("github-copilot", "github-copilot", "svg"),

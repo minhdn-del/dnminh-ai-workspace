@@ -456,7 +456,6 @@ async fn update_sidecar_auth_result_health(event: &SidecarAuthResultEvent, pool_
 }
 
 pub(crate) fn emit_local_access_state_updated() {
-    crate::modules::t3code_app_injection::notify_gateway_state_changed();
     let Some(app) = crate::get_app_handle() else {
         return;
     };

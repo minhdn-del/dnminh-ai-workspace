@@ -109,34 +109,6 @@ impl NativeRegion {
     }
 }
 
-pub(crate) fn write_t3_cli_profile(
-    region: NativeRegion,
-    account_id: &str,
-    config_dir: &Path,
-) -> Result<String, String> {
-    let account = region.load_account(account_id)?;
-    if super::qoder_channel::credential_source(&account)? != region.channel()?.source() {
-        return Err("QODER_PLATFORM_MISMATCH".into());
-    }
-    let info = account.auth_user_info_raw.as_ref().ok_or("QODER_NATIVE_TOKEN_MISSING")?;
-    let profile = qoder_native_profile::for_client(info, false)?;
-    write_scoped_cli_profile(config_dir, &profile)?;
-    Ok(account.email)
-}
-
-fn write_scoped_cli_profile(config_dir: &Path, profile: &Value) -> Result<(), String> {
-    let root = config_dir.join(".auth");
-    initialize_cli_root(&root)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(config_dir, fs::Permissions::from_mode(0o700)).map_err(io_error)?;
-    }
-    let client = NativeClient::Cli;
-    let encrypted = encode(&root, client, profile)?;
-    atomic_write::write_bytes_atomic(&root.join(client.filename()), &encrypted)
-}
-
 fn initialize_cli_root(root: &Path) -> Result<(), String> {
     fs::create_dir_all(&root).map_err(io_error)?;
     #[cfg(unix)]
@@ -150,31 +122,6 @@ fn initialize_cli_root(root: &Path) -> Result<(), String> {
         atomic_write::write_bytes_atomic(&machine_id, uuid::Uuid::new_v4().to_string().as_bytes())?;
     }
     Ok(())
-}
-
-#[cfg(test)]
-#[test]
-fn qoder_cli_profiles_have_separate_credentials_and_stable_machine_ids() {
-    let state = tempfile::tempdir().unwrap();
-    let first = state.path().join("first");
-    let second = state.path().join("second");
-    let first_user = serde_json::json!({"userId": "first", "accessToken": "fixture-1"});
-    let second_user = serde_json::json!({"userId": "second", "accessToken": "fixture-2"});
-    write_scoped_cli_profile(&first, &first_user).unwrap();
-    write_scoped_cli_profile(&second, &second_user).unwrap();
-    let first_root = first.join(".auth");
-    let second_root = second.join(".auth");
-    let first_machine = fs::read(first_root.join("machine_id")).unwrap();
-    let second_machine = fs::read(second_root.join("machine_id")).unwrap();
-    assert_ne!(first_machine, second_machine);
-    for (root, user) in [(&first_root, &first_user), (&second_root, &second_user)] {
-        let client = NativeClient::Cli;
-        let bytes = fs::read(root.join(client.filename())).unwrap();
-        assert_eq!(&decode(root, client, &bytes).unwrap(), user);
-    }
-    write_scoped_cli_profile(&first, &first_user).unwrap();
-    assert_eq!(fs::read(first_root.join("machine_id")).unwrap(), first_machine);
-    assert_eq!(fs::read(second_root.join("machine_id")).unwrap(), second_machine);
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

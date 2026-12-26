@@ -23,9 +23,6 @@ use crate::modules::logger;
 mod tray_click;
 use tray_click::handle_tray_event;
 
-#[cfg(any(test, not(target_os = "macos")))]
-#[path = "tray_t3code.rs"]
-mod tray_t3code;
 
 /// 托盘菜单 ID
 pub const TRAY_ID: &str = "main-tray";
@@ -228,7 +225,6 @@ pub(crate) fn set_tray_visibility<R: Runtime>(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum PlatformId {
     Antigravity,
-    T3Code,
     Codex,
     Claude,
     GitHubCopilot,
@@ -251,12 +247,11 @@ pub(crate) enum PlatformId {
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 20] {
+    pub(crate) fn default_order() -> [Self; 19] {
         [
             Self::Claude,
             Self::Codex,
             Self::Antigravity,
-            Self::T3Code,
             Self::GitHubCopilot,
             Self::Windsurf,
             Self::Kiro,
@@ -279,7 +274,6 @@ impl PlatformId {
     pub(crate) fn from_str(value: &str) -> Option<Self> {
         match value {
             crate::modules::tray_layout::PLATFORM_ANTIGRAVITY => Some(Self::Antigravity),
-            crate::modules::tray_layout::PLATFORM_T3CODE => Some(Self::T3Code),
             crate::modules::tray_layout::PLATFORM_CODEX => Some(Self::Codex),
             crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER => Some(Self::Claude),
             crate::modules::tray_layout::PLATFORM_GITHUB_COPILOT => Some(Self::GitHubCopilot),
@@ -305,7 +299,6 @@ impl PlatformId {
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Antigravity => crate::modules::tray_layout::PLATFORM_ANTIGRAVITY,
-            Self::T3Code => crate::modules::tray_layout::PLATFORM_T3CODE,
             Self::Codex => crate::modules::tray_layout::PLATFORM_CODEX,
             Self::Claude => crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER,
             Self::GitHubCopilot => crate::modules::tray_layout::PLATFORM_GITHUB_COPILOT,
@@ -330,7 +323,6 @@ impl PlatformId {
     pub(crate) fn title(self) -> &'static str {
         match self {
             Self::Antigravity => "Antigravity IDE",
-            Self::T3Code => "T3 Code",
             Self::Codex => "Codex",
             Self::Claude => "Claude",
             Self::GitHubCopilot => "GitHub Copilot",
@@ -355,7 +347,6 @@ impl PlatformId {
     pub(crate) fn nav_target(self) -> &'static str {
         match self {
             Self::Antigravity => "overview",
-            Self::T3Code => "t3code",
             Self::Codex => "codex",
             Self::Claude => "claude",
             Self::GitHubCopilot => "github-copilot",
@@ -972,7 +963,6 @@ fn parse_group_entry_id(raw: &str) -> Option<String> {
 fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayInfo {
     match platform {
         PlatformId::Antigravity => build_antigravity_display_info(lang),
-        PlatformId::T3Code => tray_t3code::build_t3code_display_info(lang),
         PlatformId::Codex => build_codex_display_info(lang),
         PlatformId::Claude => build_claude_display_info(lang, true),
         PlatformId::GitHubCopilot => build_github_copilot_display_info(lang),

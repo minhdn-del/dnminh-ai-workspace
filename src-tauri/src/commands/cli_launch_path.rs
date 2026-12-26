@@ -419,7 +419,6 @@ pub(crate) async fn inspect_cli_launch_path(
 
 #[tauri::command]
 pub(crate) async fn save_cli_launch_path(app: String, path: String) -> Result<(), String> {
-    let platform = app.clone();
     tokio::task::spawn_blocking(move || {
         let path = process::normalize_windows_user_facing_path(path.trim());
         if !path.is_empty() && !valid_cli_path(&app, Path::new(&path)) {
@@ -439,7 +438,5 @@ pub(crate) async fn save_cli_launch_path(app: String, path: String) -> Result<()
         Ok(())
     })
     .await
-    .map_err(|error| error.to_string())??;
-    crate::modules::t3code_provider_bindings::launch_paths::sync_saved_cli_path(&platform);
-    Ok(())
+    .map_err(|error| error.to_string())?
 }

@@ -15,7 +15,7 @@ export interface CodexProviderPoolQuota {
   observedAt: number | null;
 }
 
-export type CodexProviderQuotaDisplay = Pick<CodexProviderPoolQuota, 'remaining' | 'total' | 'unit' | 'unlimited' | 'status'>;
+type CodexProviderQuotaDisplay = Pick<CodexProviderPoolQuota, 'remaining' | 'total' | 'unit' | 'unlimited' | 'status'>;
 
 const quotaNumberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 

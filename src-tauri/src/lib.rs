@@ -186,7 +186,6 @@ mod tests {
         config.qoder_auto_refresh_minutes = -1;
         config.qoder_cn_auto_refresh_minutes = -1;
         config.zcode_auto_refresh_minutes = -1;
-        config.t3code_auto_refresh_minutes = -1;
         config.trae_auto_refresh_minutes = -1;
         config.trae_solo_auto_refresh_minutes = -1;
         config.trae_cn_auto_refresh_minutes = -1;
@@ -308,7 +307,6 @@ fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) ->
         config.qoder_auto_refresh_minutes,
         config.qoder_cn_auto_refresh_minutes,
         config.zcode_auto_refresh_minutes,
-        config.t3code_auto_refresh_minutes,
         config.trae_auto_refresh_minutes,
         config.trae_solo_auto_refresh_minutes,
         config.trae_cn_auto_refresh_minutes,
@@ -658,15 +656,6 @@ pub fn run() {
                     }
                 });
             }
-
-            tauri::Listener::listen(app.handle(), "codex-local-access-usage-committed", |_| {
-                modules::t3code_app_injection::notify_gateway_usage_committed();
-            });
-            std::thread::spawn(|| {
-                if let Err(error) = modules::t3code_app_injection::restore_running_instances() {
-                    logger::log_warn(&format!("[T3 Code Injection] 启动恢复失败: {error}"));
-                }
-            });
 
             {
                 let app_handle = app.handle().clone();
@@ -1727,47 +1716,6 @@ pub fn run() {
             commands::zcode_instance::zcode_stop_instance,
             commands::zcode_instance::zcode_open_instance_window,
             commands::zcode_instance::zcode_close_all_instances,
-            // T3 Code Commands
-            commands::t3code::list_t3code_accounts,
-            commands::t3code::delete_t3code_account,
-            commands::t3code::delete_t3code_accounts,
-            commands::t3code::import_t3code_from_json,
-            commands::t3code::import_t3code_from_file,
-            commands::t3code::import_t3code_from_local,
-            commands::t3code::import_t3code_token,
-            commands::t3code::export_t3code_accounts,
-            commands::t3code::refresh_t3code_account,
-            commands::t3code::refresh_all_t3code_accounts,
-            commands::t3code::inject_t3code_account,
-            commands::t3code::t3code_launch_current,
-            commands::t3code::update_t3code_account_tags,
-            commands::t3code::get_t3code_current_account_id,
-            commands::t3code::get_t3code_accounts_index_path,
-            commands::t3code::get_t3code_native_settings,
-            commands::t3code::update_t3code_native_settings,
-            commands::t3code::get_t3code_privacy_settings,
-            commands::t3code::update_t3code_privacy_settings,
-            commands::t3code::get_t3code_provider_workspace,
-            commands::t3code::get_t3code_api_service_quota,
-            commands::t3code::t3code_sync_provider_launch_paths,
-            commands::t3code::t3code_install_antigravity_runtime,
-            commands::t3code::get_t3code_provider_runtime_status,
-            commands::t3code::bind_t3code_provider_instance_account,
-            commands::t3code::switch_t3code_provider_instance_account,
-            commands::t3code::promote_t3code_provider_account,
-            commands::t3code::upsert_t3code_provider_instance,
-            commands::t3code::remove_t3code_provider_instance,
-            commands::t3code::refresh_t3code_provider_account_quota,
-            // T3 Code Instance Commands
-            commands::t3code_instance::t3code_get_instance_defaults,
-            commands::t3code_instance::t3code_list_instances,
-            commands::t3code_instance::t3code_create_instance,
-            commands::t3code_instance::t3code_update_instance,
-            commands::t3code_instance::t3code_delete_instance,
-            commands::t3code_instance::t3code_start_instance,
-            commands::t3code_instance::t3code_stop_instance,
-            commands::t3code_instance::t3code_open_instance_window,
-            commands::t3code_instance::t3code_close_all_instances,
             // Qoder Instance Commands
             commands::qoder_instance::qoder_get_instance_defaults,
             commands::qoder_instance::qoder_list_instances,
@@ -2021,7 +1969,6 @@ pub fn run() {
                         commands::codex_instance::restore_mixed_model_profiles_for_app_exit();
                     }
                     modules::codex_app_injection::stop_all();
-                    modules::t3code_app_injection::stop_all();
                     modules::antigravity_composer_status::stop_all();
                     modules::codex_proxy_engine::shutdown_all();
                     let app_to_exit = app_handle.clone();
@@ -2050,7 +1997,6 @@ pub fn run() {
                     commands::codex_instance::restore_mixed_model_profiles_for_app_exit();
                 }
                 modules::codex_app_injection::stop_all();
-                modules::t3code_app_injection::stop_all();
                 modules::antigravity_composer_status::stop_all();
                 modules::codex_proxy_engine::shutdown_all();
                 tauri::async_runtime::spawn(async {
