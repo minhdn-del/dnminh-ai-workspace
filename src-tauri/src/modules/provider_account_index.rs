@@ -211,20 +211,11 @@ pub(crate) fn read_summary<T: serde::de::DeserializeOwned + Serialize>(
     to_summary(&row).map_err(|_| ReadError::Format)
 }
 
-provider_index!(
-    crate::models::codebuddy::CodebuddyAccountIndex,
-    crate::models::codebuddy::CodebuddyAccountSummary,
-    "codebuddy",
-    false,
-    None
-);
-
 pub(crate) use provider_index;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::codebuddy::CodebuddyAccountIndex;
     use serde::Deserialize;
     use serde_json::json;
     use std::fs;
@@ -358,31 +349,6 @@ mod tests {
         assert!(
             matches!(store.load().unwrap(), IndexRead::Active(index) if index.accounts.is_empty())
         );
-    }
-
-    #[test]
-    fn provider_index_keeps_codebuddy_editions_separate() {
-        let root = tempfile::tempdir().unwrap();
-        let global = root.path().join("codebuddy_accounts.json");
-        let china = root.path().join("codebuddy_cn_accounts.json");
-        for (path, id) in [(&global, "global"), (&china, "china")] {
-            fs::write(path, json!({
-                "version": "1.0",
-                "accounts": [{"id": id, "email": "test@example.test", "created_at": 1, "last_used": 1}]
-            }).to_string()).unwrap();
-            let store = store::<CodebuddyAccountIndex>(path).unwrap();
-            assert!(store.migrate_batch().unwrap());
-        }
-        assert_ne!(
-            storage_path::<CodebuddyAccountIndex>(&global).unwrap(),
-            storage_path::<CodebuddyAccountIndex>(&china).unwrap()
-        );
-        for (path, id) in [(&global, "global"), (&china, "china")] {
-            assert!(
-                matches!(store::<CodebuddyAccountIndex>(path).unwrap().load().unwrap(),
-                IndexRead::Active(index) if index.accounts[0].id == id)
-            );
-        }
     }
 }
 

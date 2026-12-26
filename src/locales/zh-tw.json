@@ -329,12 +329,6 @@
       "workspaceDesc": "切換帳號時複製並合併此裝置上 {{platform}} 帳號的 workspace 對話索引與還原狀態；不會修改加密的 Builder/Agent 對話資料庫，也不會上傳內容。"
     },
     "shared": {
-      "quotaCategories": {
-        "other": "其他",
-        "extra": "加量包",
-        "activity": "活動贈送包",
-        "base": "基礎體驗包"
-      },
       "webSession": {
         "openFailed": "無法開啟網頁工作階段：{{error}}",
         "opened": "已開啟網頁工作階段：{{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "點擊放大",
     "imageLoadFailed": "圖片載入失敗"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "套餐資訊未知",
-      "updatedAt": "最近查詢：{{time}}",
-      "expireAt": "到期時間：{{time}}",
-      "packageTitle": {
-        "base": "基礎體驗包",
-        "activity": "活動贈送包",
-        "pro": "Pro 版訂閱"
-      }
-    },
-    "extraCredit": {
-      "title": "加量包"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "方案內 Credits",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "已用 $ {{used}} / $ {{total}}",
       "payAsYouGoLabel": "超額自動扣費"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "無法偵測 CodeBuddy CLI。",
-      "accountMissing": "找不到已儲存的帳號。",
-      "accountUnreadable": "無法讀取已儲存的帳號。",
-      "credentialMissing": "此帳號沒有存取權杖，請在 CodeBuddy 或 CodeBuddy CN 重新授權。",
-      "workingDirInvalid": "請選擇現有的工作目錄。",
-      "nameRequired": "請輸入執行個體名稱。",
-      "instanceMissing": "找不到此執行個體。",
-      "storageError": "無法讀取或儲存 CLI 執行個體資料。",
-      "cliMissing": "找不到 CodeBuddy CLI，請依官方指南安裝。",
-      "launchFailed": "無法啟動 CodeBuddy CLI。",
-      "terminalFailed": "無法開啟終端機。",
-      "terminalUnsupported": "請在一般設定選擇支援的終端機。macOS 可用 Terminal、iTerm2 或 Ghostty。"
     }
   },
   "minimaxCode": {

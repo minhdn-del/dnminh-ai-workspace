@@ -261,8 +261,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         grok_auto_refresh_minutes: user_config.grok_auto_refresh_minutes,
         grok_sync_official_auth_on_switch: user_config.grok_sync_official_auth_on_switch,
         claude_auto_refresh_minutes: user_config.claude_auto_refresh_minutes,
-        codebuddy_auto_refresh_minutes: user_config.codebuddy_auto_refresh_minutes,
-        codebuddy_cn_auto_refresh_minutes: user_config.codebuddy_cn_auto_refresh_minutes,
         close_behavior: close_behavior_str.to_string(),
         minimize_behavior: minimize_behavior_str.to_string(),
         hide_dock_icon: user_config.hide_dock_icon,
@@ -297,14 +295,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         codex_specified_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.codex_specified_app_path,
         ),
-        codebuddy_app_path: modules::process::normalize_windows_user_facing_path(
-            &user_config.codebuddy_app_path,
-        ),
-        codebuddy_share_sessions_on_switch: user_config.codebuddy_share_sessions_on_switch,
-        codebuddy_cn_app_path: modules::process::normalize_windows_user_facing_path(
-            &user_config.codebuddy_cn_app_path,
-        ),
-        codebuddy_cn_share_sessions_on_switch: user_config.codebuddy_cn_share_sessions_on_switch,
         codex_launch_on_switch: user_config.codex_launch_on_switch,
         codex_automatic_session_repair: user_config.codex_automatic_session_repair,
         codex_cli_auto_refresh_on_switch: user_config.codex_cli_auto_refresh_on_switch,
@@ -347,19 +337,13 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         claude_quota_alert_enabled: user_config.claude_quota_alert_enabled,
         claude_quota_alert_threshold: user_config.claude_quota_alert_threshold,
         claude_quota_display_remaining: user_config.claude_quota_display_remaining,
-        codebuddy_quota_alert_enabled: user_config.codebuddy_quota_alert_enabled,
-        codebuddy_quota_alert_threshold: user_config.codebuddy_quota_alert_threshold,
-        codebuddy_cn_quota_alert_enabled: user_config.codebuddy_cn_quota_alert_enabled,
-        codebuddy_cn_quota_alert_threshold: user_config.codebuddy_cn_quota_alert_threshold,
     };
 
     modules::logger::log_info(&format!(
-        "[StartupPerf][SystemCommand] get_general_config completed in {}ms: auto_refresh={}, codex={}, codebuddy={}, codebuddy_cn={}, auto_switch={}",
+        "[StartupPerf][SystemCommand] get_general_config completed in {}ms: auto_refresh={}, codex={}, auto_switch={}",
         started.elapsed().as_millis(),
         result.auto_refresh_minutes,
         result.codex_auto_refresh_minutes,
-        result.codebuddy_auto_refresh_minutes,
-        result.codebuddy_cn_auto_refresh_minutes,
         result.auto_switch_enabled
     ));
 

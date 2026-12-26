@@ -1018,8 +1018,6 @@ mod tests {
     fn windows_launch_signatures_cover_provider_apps() {
         for app in [
             "antigravity_ide",
-            "codebuddy",
-            "codebuddy_cn",
             "codex",
             "claude",
         ] {

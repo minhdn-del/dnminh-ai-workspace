@@ -21,14 +21,14 @@ use aes::Aes128;
 #[cfg(target_os = "windows")]
 use aes_gcm::aead::generic_array::GenericArray;
 #[cfg(target_os = "windows")]
-use aes_gcm::aead::{Aead, AeadCore, OsRng};
+use aes_gcm::aead::Aead;
 #[cfg(target_os = "windows")]
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce};
 use base64::{engine::general_purpose, Engine as _};
 #[cfg(not(target_os = "windows"))]
 use cbc::cipher::block_padding::Pkcs7;
 #[cfg(not(target_os = "windows"))]
-use cbc::cipher::{BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use cbc::cipher::{BlockDecryptMut, KeyIvInit};
 #[cfg(not(target_os = "windows"))]
 use pbkdf2::pbkdf2_hmac;
 use rusqlite::Connection;
@@ -40,8 +40,6 @@ use windows::Win32::Foundation::{LocalFree, HLOCAL};
 #[cfg(target_os = "windows")]
 use windows::Win32::Security::Cryptography::{CryptUnprotectData, CRYPT_INTEGER_BLOB};
 
-#[cfg(not(target_os = "windows"))]
-type Aes128CbcEnc = cbc::Encryptor<Aes128>;
 #[cfg(not(target_os = "windows"))]
 type Aes128CbcDec = cbc::Decryptor<Aes128>;
 
@@ -56,8 +54,6 @@ const SALT: &[u8] = b"saltysalt";
 enum SafeStorageReadMode {
     Default,
     AntigravityOnly,
-    CodeBuddyOnly,
-    CodeBuddyCnOnly,
 }
 
 // PBKDF2-HMAC-SHA1(1 iteration, key = "peanuts", salt = "saltysalt")
@@ -215,21 +211,6 @@ fn decrypt_windows_gcm_v10(key: &[u8], encrypted: &[u8]) -> Result<Vec<u8>, Stri
         .map_err(|e| format!("AES-GCM decryption failed: {}", e))
 }
 
-#[cfg(target_os = "windows")]
-fn encrypt_windows_gcm_v10(key: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, String> {
-    let cipher = Aes256Gcm::new(GenericArray::from_slice(key));
-    let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
-    let ciphertext = cipher
-        .encrypt(&nonce, plaintext)
-        .map_err(|e| format!("AES-GCM encryption failed: {}", e))?;
-
-    let mut result = Vec::with_capacity(3 + 12 + ciphertext.len());
-    result.extend_from_slice(V10_PREFIX);
-    result.extend_from_slice(nonce.as_slice());
-    result.extend_from_slice(&ciphertext);
-    Ok(result)
-}
-
 #[cfg(not(target_os = "windows"))]
 fn decrypt_cbc_prefixed(
     encrypted: &[u8],
@@ -251,30 +232,6 @@ fn decrypt_cbc_prefixed(
         .map_err(|e| format!("AES-CBC decryption failed: {}", e))?
         .to_vec();
     Ok(plaintext)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn encrypt_cbc_prefixed(
-    prefix: &[u8],
-    key: &[u8; 16],
-    plaintext: &[u8],
-) -> Result<Vec<u8>, String> {
-    let cipher = Aes128CbcEnc::new_from_slices(key, &CBC_IV)
-        .map_err(|e| format!("Failed to init AES-CBC encryptor: {}", e))?;
-
-    let mut buf = plaintext.to_vec();
-    let msg_len = buf.len();
-    let pad_len = 16 - (msg_len % 16);
-    buf.resize(msg_len + pad_len, 0);
-    let ciphertext = cipher
-        .encrypt_padded_mut::<Pkcs7>(&mut buf, msg_len)
-        .map_err(|e| format!("AES-CBC encryption failed: {}", e))?
-        .to_vec();
-
-    let mut result = Vec::with_capacity(prefix.len() + ciphertext.len());
-    result.extend_from_slice(prefix);
-    result.extend_from_slice(&ciphertext);
-    Ok(result)
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -482,50 +439,6 @@ fn build_macos_safe_storage_candidates(
         ]);
     }
 
-    if matches!(mode, SafeStorageReadMode::CodeBuddyOnly) {
-        return deduplicate_candidates(vec![
-            (
-                "CodeBuddy Safe Storage".to_string(),
-                Some("CodeBuddy".to_string()),
-            ),
-            (
-                "CodeBuddy Safe Storage".to_string(),
-                Some("codebuddy".to_string()),
-            ),
-            (
-                "CodeBuddy Safe Storage".to_string(),
-                Some("CodeBuddy Key".to_string()),
-            ),
-            (
-                "CodeBuddy Safe Storage".to_string(),
-                Some("CodeBuddy Safe Storage".to_string()),
-            ),
-            ("CodeBuddy Safe Storage".to_string(), None),
-        ]);
-    }
-
-    if matches!(mode, SafeStorageReadMode::CodeBuddyCnOnly) {
-        return deduplicate_candidates(vec![
-            (
-                "CodeBuddy CN Safe Storage".to_string(),
-                Some("CodeBuddy CN".to_string()),
-            ),
-            (
-                "CodeBuddy CN Safe Storage".to_string(),
-                Some("codebuddy cn".to_string()),
-            ),
-            (
-                "CodeBuddy CN Safe Storage".to_string(),
-                Some("CodeBuddy CN Key".to_string()),
-            ),
-            (
-                "CodeBuddy CN Safe Storage".to_string(),
-                Some("CodeBuddy CN Safe Storage".to_string()),
-            ),
-            ("CodeBuddy CN Safe Storage".to_string(), None),
-        ]);
-    }
-
     let mut app_names: Vec<String> = Vec::new();
     if let Some(root) = data_root {
         if let Some(name) = root.file_name().and_then(|value| value.to_str()) {
@@ -699,18 +612,6 @@ fn get_macos_safe_storage_password_with_cooldown(
 }
 
 #[cfg(target_os = "macos")]
-fn get_macos_safe_storage_password(
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-) -> Result<String, String> {
-    get_macos_safe_storage_password_with_cooldown(
-        data_root,
-        mode,
-        MACOS_KEYCHAIN_INTERACTIVE_COOLDOWN,
-    )
-}
-
-#[cfg(target_os = "macos")]
 fn try_decrypt_with_fallback_macos_services(
     encrypted: &[u8],
     prefix: &[u8],
@@ -835,13 +736,6 @@ fn run_command_get_trimmed(program: &str, args: &[&str]) -> Option<String> {
 #[cfg(target_os = "linux")]
 fn get_linux_v11_key(mode: SafeStorageReadMode) -> Option<[u8; 16]> {
     let app_names: &[&str] = match mode {
-        SafeStorageReadMode::CodeBuddyOnly => &["CodeBuddy", "codebuddy"],
-        SafeStorageReadMode::CodeBuddyCnOnly => &[
-            "CodeBuddy CN",
-            "codebuddy cn",
-            "codebuddy-cn",
-            "codebuddycn",
-        ],
         _ => &[
             "code",
             "Code",
@@ -949,57 +843,6 @@ fn decrypt_secret_payload_with_mode_and_cooldown(
     {
         let _ = encrypted;
         let _ = (data_root, mode);
-        Err("Unsupported platform".to_string())
-    }
-}
-
-fn encrypt_secret_payload_with_mode(
-    plaintext: &[u8],
-    preferred_prefix: Option<&str>,
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-) -> Result<Vec<u8>, String> {
-    #[cfg(not(target_os = "linux"))]
-    let _ = preferred_prefix;
-
-    #[cfg(target_os = "windows")]
-    {
-        let _ = mode;
-        let key = get_windows_encryption_key(data_root)?;
-        return encrypt_windows_gcm_v10(&key, plaintext);
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let password = get_macos_safe_storage_password(data_root, mode)?;
-        let key = pbkdf2_sha1_key(&password, 1003);
-        return encrypt_cbc_prefixed(V10_PREFIX, &key, plaintext);
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let _ = data_root;
-        let target_prefix = if let Some(prefix) = preferred_prefix {
-            prefix
-        } else if get_linux_v11_key(mode).is_some() {
-            "v11"
-        } else {
-            "v10"
-        };
-
-        if target_prefix == "v11" {
-            let key = get_linux_v11_key(mode).ok_or(
-                "Cannot load Linux secret storage key for VS Code (v11 payload)".to_string(),
-            )?;
-            return encrypt_cbc_prefixed(V11_PREFIX, &key, plaintext);
-        }
-
-        return encrypt_cbc_prefixed(V10_PREFIX, &LINUX_V10_KEY, plaintext);
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        let _ = (plaintext, preferred_prefix, data_root, mode);
         Err("Unsupported platform".to_string())
     }
 }
@@ -1244,247 +1087,6 @@ pub fn read_antigravity_secret_storage_value(
     )
 }
 
-pub fn read_codebuddy_secret_storage_value(
-    extension_id: &str,
-    key: &str,
-    user_data_dir: Option<&str>,
-) -> Result<Option<String>, String> {
-    let data_root = resolve_vscode_data_root(user_data_dir)?;
-    read_secret_storage_value_with_data_root_and_mode(
-        &data_root,
-        extension_id,
-        key,
-        SafeStorageReadMode::CodeBuddyOnly,
-    )
-}
-
-pub fn read_codebuddy_cn_secret_storage_value(
-    extension_id: &str,
-    key: &str,
-    user_data_dir: Option<&str>,
-) -> Result<Option<String>, String> {
-    let data_root = resolve_vscode_data_root(user_data_dir)?;
-    read_secret_storage_value_with_data_root_and_mode(
-        &data_root,
-        extension_id,
-        key,
-        SafeStorageReadMode::CodeBuddyCnOnly,
-    )
-}
-
-fn resolve_data_root_from_state_db_path(db_path: &Path) -> Result<&Path, String> {
-    db_path
-        .parent()
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-        .ok_or_else(|| {
-            format!(
-                "Cannot determine data root from db path: {}",
-                db_path.display()
-            )
-        })
-}
-
-fn read_secret_storage_value_by_db_path_and_mode(
-    db_path: &Path,
-    db_key: &str,
-    mode: SafeStorageReadMode,
-) -> Result<Option<String>, String> {
-    if !db_path.exists() {
-        return Ok(None);
-    }
-
-    let data_root = resolve_data_root_from_state_db_path(db_path)?;
-    let conn = Connection::open(db_path).map_err(|e| {
-        format!(
-            "Failed to open VS Code database {}: {}",
-            db_path.display(),
-            e
-        )
-    })?;
-
-    let raw_value: Option<String> = match conn.query_row(
-        "SELECT value FROM ItemTable WHERE key = ?1",
-        [db_key],
-        |row| row.get(0),
-    ) {
-        Ok(value) => Some(value),
-        Err(rusqlite::Error::QueryReturnedNoRows) => None,
-        Err(err) => {
-            return Err(format!(
-                "Failed to query VS Code secret key '{}': {}",
-                db_key, err
-            ))
-        }
-    };
-
-    match raw_value {
-        Some(value) => {
-            decode_secret_storage_value_with_mode(&value, Some(data_root), mode).map(Some)
-        }
-        None => Ok(None),
-    }
-}
-
-pub fn inject_secret_to_state_db_for_codebuddy(
-    db_path: &std::path::Path,
-    db_key: &str,
-    plaintext: &str,
-) -> Result<(), String> {
-    inject_secret_to_state_db_with_mode(
-        db_path,
-        db_key,
-        plaintext,
-        SafeStorageReadMode::CodeBuddyOnly,
-    )
-}
-
-pub fn inject_secret_to_state_db_for_codebuddy_cn(
-    db_path: &std::path::Path,
-    db_key: &str,
-    plaintext: &str,
-) -> Result<(), String> {
-    inject_secret_to_state_db_with_mode(
-        db_path,
-        db_key,
-        plaintext,
-        SafeStorageReadMode::CodeBuddyCnOnly,
-    )
-}
-
-pub(crate) fn client_secret_storage_ready(platform: &str, root: &Path) -> Result<bool, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let mode = match platform {
-            "codebuddy" => SafeStorageReadMode::CodeBuddyOnly,
-            "codebuddy_cn" => SafeStorageReadMode::CodeBuddyCnOnly,
-            _ => SafeStorageReadMode::Default,
-        };
-        match get_macos_safe_storage_password(Some(root), mode) {
-            Ok(_) => Ok(true),
-            Err(error) if error == "Failed to read Safe Storage password from Keychain" => Ok(false),
-            Err(error) => Err(error),
-        }
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let _ = platform;
-        match get_windows_encryption_key(Some(root)) {
-            Ok(_) => Ok(true),
-            Err(error) if error.starts_with("VS Code Local State not found:")
-                || error == "Cannot find os_crypt.encrypted_key in Local State" => Ok(false),
-            Err(error) => Err(error),
-        }
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        let _ = (platform, root);
-        Ok(true)
-    }
-}
-
-fn inject_secret_to_state_db_with_mode(
-    db_path: &std::path::Path,
-    db_key: &str,
-    plaintext: &str,
-    mode: SafeStorageReadMode,
-) -> Result<(), String> {
-    inject_secret_batch_with_mode(db_path, &[(db_key, plaintext)], mode)
-}
-
-fn inject_secret_batch_with_mode(
-    db_path: &Path,
-    entries: &[(&str, &str)],
-    mode: SafeStorageReadMode,
-) -> Result<(), String> {
-    let data_root = db_path
-        .parent()
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-        .ok_or_else(|| {
-            format!(
-                "Cannot determine data root from db path: {}",
-                db_path.display()
-            )
-        })?;
-
-    if let Some(parent) = db_path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create state.vscdb parent dir: {}", e))?;
-    }
-    let mut conn = rusqlite::Connection::open(db_path)
-        .map_err(|e| format!("Failed to open state.vscdb: {}", e))?;
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT PRIMARY KEY, value TEXT)",
-        [],
-    )
-    .map_err(|e| format!("Failed to init ItemTable: {}", e))?;
-
-    let mut prepared = Vec::with_capacity(entries.len());
-    // Finish keychain/encryption work before taking the SQLite write transaction.
-    for &(db_key, plaintext) in entries {
-        let existing_prefix: Option<String> = match conn.query_row(
-            "SELECT value FROM ItemTable WHERE key = ?",
-            [db_key],
-            |row| row.get::<_, String>(0),
-        ) {
-            Ok(val) => {
-                if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&val) {
-                    if let Ok(bytes) = decode_buffer_data(&parsed) {
-                        detect_prefix(&bytes).map(|s| s.to_string())
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            }
-            Err(_) => None,
-        };
-
-        let encrypted = encrypt_secret_payload_with_mode(
-            plaintext.as_bytes(),
-            existing_prefix.as_deref(),
-            Some(data_root),
-            mode,
-        )?;
-
-        let buffer_json = serde_json::json!({
-            "type": "Buffer",
-            "data": encrypted
-        });
-        let buffer_str = serde_json::to_string(&buffer_json)
-            .map_err(|e| format!("Failed to serialize Buffer: {}", e))?;
-
-        prepared.push((db_key.to_string(), buffer_str));
-    }
-    write_secret_snapshot(&mut conn, &prepared)
-}
-
-fn write_secret_snapshot(
-    conn: &mut Connection,
-    entries: &[(String, String)],
-) -> Result<(), String> {
-    conn.busy_timeout(std::time::Duration::from_secs(3))
-        .map_err(|e| e.to_string())?;
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    for (key, value) in entries {
-        tx.execute(
-            "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?1, ?2)",
-            rusqlite::params![key, value],
-        )
-        .map_err(|e| e.to_string())?;
-    }
-    for (key, value) in entries {
-        let stored: String = tx.query_row("SELECT value FROM ItemTable WHERE key = ?1", [key], |row| row.get(0))
-            .map_err(|error| error.to_string())?;
-        if stored != *value {
-            return Err("SECRET_STORAGE_READBACK_FAILED".into());
-        }
-    }
-    tx.commit().map_err(|e| e.to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1562,20 +1164,5 @@ mod tests {
 
         assert!(try_decode_prefixed_hex_ciphertext("deadbeef").is_none());
         assert!(try_decode_prefixed_base64_ciphertext("eyJ0b2tlbiI6Inh5eiJ9").is_none());
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    #[test]
-    fn cbc_v10_round_trip_matches_chromium_safe_storage_parameters() {
-        let key = pbkdf2_sha1_key("sample-keychain-password==", 1003);
-        let plaintext = br#"{"token":"abc","email":"user@example.com"}"#;
-        let encrypted = encrypt_cbc_prefixed(V10_PREFIX, &key, plaintext).unwrap();
-        assert!(encrypted.starts_with(V10_PREFIX));
-        let decrypted = decrypt_cbc_prefixed(&encrypted, V10_PREFIX, &key).unwrap();
-        assert_eq!(decrypted, plaintext);
-    }
-
-    fn sessions_array(value: serde_json::Value) -> Vec<serde_json::Value> {
-        value.as_array().cloned().unwrap_or_default()
     }
 }

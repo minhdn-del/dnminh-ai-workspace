@@ -17,19 +17,6 @@ pub fn try_run_codex_package_launcher() -> Option<i32> {
     modules::process::codex_package_launcher::try_run()
 }
 
-pub fn try_run_codebuddy_cli() -> Option<i32> {
-    use modules::codebuddy_cli::{run_from_terminal, RUN_ARG};
-    let mut args = std::env::args_os().skip(1);
-    if args.next().as_deref() != Some(std::ffi::OsStr::new(RUN_ARG)) {
-        return None;
-    }
-    let result = match args.next().and_then(|arg| arg.into_string().ok()) {
-        Some(encoded) => run_from_terminal(&encoded),
-        None => Err("launchFailed".into()),
-    };
-    Some(result.unwrap_or_else(|error| modules::codebuddy_cli::report_terminal_error("en", &error)))
-}
-
 pub fn try_run_codex_cli_resume() -> Option<i32> {
     use commands::codex_instance::cli_resume::{run_from_terminal, RUN_ARG};
     let mut args = std::env::args_os().skip(1);
@@ -175,8 +162,6 @@ mod tests {
         config.codex_auto_refresh_minutes = -1;
         config.grok_auto_refresh_minutes = -1;
         config.claude_auto_refresh_minutes = -1;
-        config.codebuddy_auto_refresh_minutes = -1;
-        config.codebuddy_cn_auto_refresh_minutes = -1;
     }
 
     #[test]
@@ -283,8 +268,6 @@ fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) ->
         config.codex_auto_refresh_minutes,
         config.grok_auto_refresh_minutes,
         config.claude_auto_refresh_minutes,
-        config.codebuddy_auto_refresh_minutes,
-        config.codebuddy_cn_auto_refresh_minutes,
     ]
     .into_iter()
     .any(|minutes| minutes > 0)
@@ -1254,29 +1237,6 @@ pub fn run() {
             commands::codex::codex_local_access_test,
             commands::codex::codex_local_access_chat_test,
             commands::codex::codex_local_access_chat_test_stream,
-            // CodeBuddy Commands
-            commands::codebuddy::list_codebuddy_accounts,
-            commands::codebuddy::delete_codebuddy_account,
-            commands::codebuddy::delete_codebuddy_accounts,
-            commands::codebuddy::import_codebuddy_from_json,
-            commands::codebuddy::import_codebuddy_from_local,
-            commands::codebuddy::export_codebuddy_accounts,
-            commands::codebuddy::refresh_codebuddy_token,
-            commands::codebuddy::refresh_all_codebuddy_tokens,
-            commands::codebuddy::codebuddy_oauth_login_start,
-            commands::codebuddy::codebuddy_oauth_login_complete,
-            commands::codebuddy::codebuddy_oauth_login_cancel,
-            commands::codebuddy::add_codebuddy_account_with_token,
-            commands::codebuddy::update_codebuddy_account_tags,
-            commands::codebuddy::get_codebuddy_accounts_index_path,
-            commands::codebuddy::inject_codebuddy_to_vscode,
-            commands::codebuddy_cli::codebuddy_cli_available,
-            commands::codebuddy_cli::codebuddy_cli_working_dir,
-            commands::codebuddy_cli::codebuddy_cli_list_instances,
-            commands::codebuddy_cli::codebuddy_cli_save_instance,
-            commands::codebuddy_cli::codebuddy_cli_remove_instance,
-            commands::codebuddy_cli::codebuddy_cli_launch,
-            commands::codebuddy_cli::codebuddy_cli_launch_command,
             commands::ssh_server::list_ssh_servers,
             commands::ssh_server::upsert_ssh_server,
             commands::ssh_server::delete_ssh_server,
@@ -1284,44 +1244,6 @@ pub fn run() {
             commands::ssh_server::set_ssh_server_selected,
             commands::ssh_server::test_ssh_server_connection,
             commands::ssh_server::sync_current_codex_account_to_ssh_server,
-            // CodeBuddy CN Commands
-            commands::codebuddy_cn::list_codebuddy_cn_accounts,
-            commands::codebuddy_cn::delete_codebuddy_cn_account,
-            commands::codebuddy_cn::delete_codebuddy_cn_accounts,
-            commands::codebuddy_cn::import_codebuddy_cn_from_json,
-            commands::codebuddy_cn::import_codebuddy_cn_from_local,
-            commands::codebuddy_cn::export_codebuddy_cn_accounts,
-            commands::codebuddy_cn::refresh_codebuddy_cn_token,
-            commands::codebuddy_cn::refresh_all_codebuddy_cn_tokens,
-            commands::codebuddy_cn::codebuddy_cn_oauth_login_start,
-            commands::codebuddy_cn::codebuddy_cn_oauth_login_complete,
-            commands::codebuddy_cn::codebuddy_cn_oauth_login_cancel,
-            commands::codebuddy_cn::add_codebuddy_cn_account_with_token,
-            commands::codebuddy_cn::update_codebuddy_cn_account_tags,
-            commands::codebuddy_cn::get_codebuddy_cn_accounts_index_path,
-            commands::codebuddy_cn::inject_codebuddy_cn_to_vscode,
-            // CodeBuddy Instance Commands
-            commands::codebuddy_instance::codebuddy_get_instance_defaults,
-            commands::codebuddy_instance::codebuddy_list_instances,
-            commands::codebuddy_instance::codebuddy_create_instance,
-            commands::codebuddy_instance::codebuddy_update_instance,
-            commands::codebuddy_instance::codebuddy_delete_instance,
-            commands::codebuddy_instance::codebuddy_start_instance,
-            commands::codebuddy_instance::codebuddy_launch_current,
-            commands::codebuddy_instance::codebuddy_stop_instance,
-            commands::codebuddy_instance::codebuddy_open_instance_window,
-            commands::codebuddy_instance::codebuddy_close_all_instances,
-            // CodeBuddy CN Instance Commands
-            commands::codebuddy_cn_instance::codebuddy_cn_get_instance_defaults,
-            commands::codebuddy_cn_instance::codebuddy_cn_list_instances,
-            commands::codebuddy_cn_instance::codebuddy_cn_create_instance,
-            commands::codebuddy_cn_instance::codebuddy_cn_update_instance,
-            commands::codebuddy_cn_instance::codebuddy_cn_delete_instance,
-            commands::codebuddy_cn_instance::codebuddy_cn_start_instance,
-            commands::codebuddy_cn_instance::codebuddy_cn_launch_current,
-            commands::codebuddy_cn_instance::codebuddy_cn_stop_instance,
-            commands::codebuddy_cn_instance::codebuddy_cn_open_instance_window,
-            commands::codebuddy_cn_instance::codebuddy_cn_close_all_instances,
             // Grok Commands
             commands::grok::grok_get_cli_status,
             commands::grok::grok_execute_cli_install_command,

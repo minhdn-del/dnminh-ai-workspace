@@ -1,5 +1,32 @@
 // Process 模块：Managed process close/restart lifecycle and graceful shutdown。
 // 通过 include! 保持原 modules::process 作用域和平台分支行为。
+fn utf8_command_output_snippet(bytes: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(bytes).ok()?.trim();
+    if text.is_empty() {
+        None
+    } else {
+        Some(summarize_text_for_process_log(text, 240))
+    }
+}
+
+fn format_kill_command_failure(
+    pid: u32,
+    command: &str,
+    status: ExitStatus,
+    stderr: &[u8],
+    stdout: &[u8],
+) -> String {
+    let detail =
+        utf8_command_output_snippet(stderr).or_else(|| utf8_command_output_snippet(stdout));
+    match detail {
+        Some(detail) => format!(
+            "pid {}: {} failed with status {}: {}",
+            pid, command, status, detail
+        ),
+        None => format!("pid {}: {} failed with status {}", pid, command, status),
+    }
+}
+
 pub enum AntigravityCloseMode {
     Restart,
     Stop,
@@ -112,82 +139,6 @@ pub fn close_antigravity_legacy_instances(
         Some(log_antigravity_process_details_for_pids as fn(&[u32])),
         #[cfg(not(target_os = "windows"))]
         None,
-    )
-}
-
-fn close_user_data_dir_scoped_instances(
-    log_prefix: &str,
-    process_display_name: &str,
-    failure_message: &str,
-    user_data_dirs: &[String],
-    timeout_secs: u64,
-    default_dir: Option<String>,
-    collect_entries: fn() -> Vec<(u32, Option<String>)>,
-) -> Result<(), String> {
-    crate::modules::logger::log_info(&format!(
-        "[{}] default_dir={}",
-        log_prefix,
-        default_dir
-            .as_deref()
-            .map(|value| summarize_text_for_process_log(value, 96))
-            .unwrap_or_else(|| "-".to_string())
-    ));
-    close_managed_instances_common(
-        log_prefix,
-        &format!("Closing {} instances...", process_display_name),
-        &format!("No {} instance directories provided", process_display_name),
-        &format!("Managed {} instances are not running", process_display_name),
-        process_display_name,
-        failure_message,
-        user_data_dirs,
-        timeout_secs,
-        close_pids,
-        collect_entries,
-        |entries, target_dirs| {
-            select_main_pids_by_target_dirs(entries, target_dirs, default_dir.as_deref())
-        },
-        |target_dirs| {
-            filter_entries_by_target_dirs(collect_entries(), target_dirs, default_dir.as_deref())
-        },
-        None,
-        None,
-        None,
-    )
-}
-
-pub fn close_codebuddy_instances(
-    user_data_dirs: &[String],
-    timeout_secs: u64,
-) -> Result<(), String> {
-    let default_dir = get_default_codebuddy_user_data_dir_for_os()
-        .map(|value| normalize_path_for_compare(&value))
-        .filter(|value| !value.is_empty());
-    close_user_data_dir_scoped_instances(
-        "CodeBuddy Close",
-        "CodeBuddy",
-        "Unable to close managed CodeBuddy instances; please close them manually and retry",
-        user_data_dirs,
-        timeout_secs,
-        default_dir,
-        collect_codebuddy_process_entries,
-    )
-}
-
-pub fn close_codebuddy_cn_instances(
-    user_data_dirs: &[String],
-    timeout_secs: u64,
-) -> Result<(), String> {
-    let default_dir = get_default_codebuddy_cn_user_data_dir_for_os()
-        .map(|value| normalize_path_for_compare(&value))
-        .filter(|value| !value.is_empty());
-    close_user_data_dir_scoped_instances(
-        "CodeBuddy CN Close",
-        "CodeBuddy CN",
-        "Unable to close managed CodeBuddy CN instances; please close them manually and retry",
-        user_data_dirs,
-        timeout_secs,
-        default_dir,
-        collect_codebuddy_cn_process_entries,
     )
 }
 

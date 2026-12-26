@@ -228,19 +228,15 @@ pub(crate) enum PlatformId {
     Claude,
 
     Grok,
-    Codebuddy,
-    CodebuddyCn,
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 6] {
+    pub(crate) fn default_order() -> [Self; 4] {
         [
             Self::Claude,
             Self::Codex,
             Self::Antigravity,
             Self::Grok,
-            Self::Codebuddy,
-            Self::CodebuddyCn,
         ]
     }
 
@@ -250,8 +246,6 @@ impl PlatformId {
             crate::modules::tray_layout::PLATFORM_CODEX => Some(Self::Codex),
             crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER => Some(Self::Claude),
             crate::modules::tray_layout::PLATFORM_GROK => Some(Self::Grok),
-            crate::modules::tray_layout::PLATFORM_CODEBUDDY => Some(Self::Codebuddy),
-            crate::modules::tray_layout::PLATFORM_CODEBUDDY_CN => Some(Self::CodebuddyCn),
             _ => None,
         }
     }
@@ -262,8 +256,6 @@ impl PlatformId {
             Self::Codex => crate::modules::tray_layout::PLATFORM_CODEX,
             Self::Claude => crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER,
             Self::Grok => crate::modules::tray_layout::PLATFORM_GROK,
-            Self::Codebuddy => crate::modules::tray_layout::PLATFORM_CODEBUDDY,
-            Self::CodebuddyCn => crate::modules::tray_layout::PLATFORM_CODEBUDDY_CN,
         }
     }
 
@@ -273,8 +265,6 @@ impl PlatformId {
             Self::Codex => "Codex",
             Self::Claude => "Claude",
             Self::Grok => "Grok CLI",
-            Self::Codebuddy => "CodeBuddy",
-            Self::CodebuddyCn => "CodeBuddy CN",
         }
     }
 
@@ -284,8 +274,6 @@ impl PlatformId {
             Self::Codex => "codex",
             Self::Claude => "claude",
             Self::Grok => "grok",
-            Self::Codebuddy => "codebuddy",
-            Self::CodebuddyCn => "codebuddy-cn",
         }
     }
 }
@@ -851,8 +839,6 @@ fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayI
         PlatformId::Codex => build_codex_display_info(lang),
         PlatformId::Claude => build_claude_display_info(lang, true),
         PlatformId::Grok => build_grok_display_info(lang),
-        PlatformId::Codebuddy => build_codebuddy_display_info(lang),
-        PlatformId::CodebuddyCn => build_codebuddy_cn_display_info(lang),
     }
 }
 
@@ -1271,138 +1257,6 @@ fn build_grok_display_info(lang: &str) -> AccountDisplayInfo {
         account: format!("📧 {}", account.email),
         quota_lines,
     }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_codebuddy_display_info(lang: &str) -> AccountDisplayInfo {
-    let accounts = crate::modules::codebuddy_account::list_accounts();
-    build_codebuddy_family_display_info(lang, resolve_codebuddy_current_account(&accounts))
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_codebuddy_cn_display_info(lang: &str) -> AccountDisplayInfo {
-    let accounts = crate::modules::codebuddy_cn_account::list_accounts();
-    build_codebuddy_family_display_info(lang, resolve_codebuddy_cn_current_account(&accounts))
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_codebuddy_family_display_info(
-    lang: &str,
-    account: Option<crate::models::codebuddy::CodebuddyAccount>,
-) -> AccountDisplayInfo {
-    let Some(account) = account else {
-        return AccountDisplayInfo {
-            account: format!("📧 {}", get_text("not_logged_in", lang)),
-            quota_lines: vec!["—".to_string()],
-        };
-    };
-
-    let display_email = first_non_empty(&[
-        Some(account.email.as_str()),
-        account.nickname.as_deref(),
-        account.uid.as_deref(),
-        Some(account.id.as_str()),
-    ])
-    .unwrap_or("—");
-
-    AccountDisplayInfo {
-        account: format!("📧 {}", display_email),
-        quota_lines: vec![build_codebuddy_usage_status_line(lang, &account)],
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_codebuddy_usage_status_line(
-    lang: &str,
-    account: &crate::models::codebuddy::CodebuddyAccount,
-) -> String {
-    build_usage_status_line(
-        lang,
-        account.dosage_notify_code.as_deref(),
-        account.dosage_notify_zh.as_deref(),
-        account.dosage_notify_en.as_deref(),
-    )
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_usage_status_line(
-    lang: &str,
-    dosage_notify_code: Option<&str>,
-    dosage_notify_zh: Option<&str>,
-    dosage_notify_en: Option<&str>,
-) -> String {
-    let label = get_text("usage_status", lang);
-    let code = dosage_notify_code.unwrap_or("").trim();
-
-    if code.is_empty() {
-        return format!("{}: --", label);
-    }
-
-    if code == "0" || code.eq_ignore_ascii_case("USAGE_NORMAL") {
-        return format!("{}: {}", label, get_text("status_normal_short", lang));
-    }
-
-    let raw = if is_chinese_lang(lang) {
-        dosage_notify_zh.or(dosage_notify_en).unwrap_or(code)
-    } else {
-        dosage_notify_en.or(dosage_notify_zh).unwrap_or(code)
-    };
-
-    format!("{}: {}", label, strip_codebuddy_status_prefix(raw))
-}
-
-#[cfg(not(target_os = "macos"))]
-fn is_chinese_lang(lang: &str) -> bool {
-    lang.to_ascii_lowercase().starts_with("zh")
-}
-
-#[cfg(not(target_os = "macos"))]
-fn strip_codebuddy_status_prefix(raw: &str) -> String {
-    let trimmed = raw.trim();
-    for prefix in [
-        "用量状态：",
-        "用量状态:",
-        "用量狀態：",
-        "用量狀態:",
-        "状态：",
-        "状态:",
-        "狀態：",
-        "狀態:",
-        "Usage Status:",
-        "Usage:",
-        "Status:",
-    ] {
-        if let Some(rest) = trimmed.strip_prefix(prefix) {
-            return rest.trim().to_string();
-        }
-    }
-    trimmed.to_string()
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_codebuddy_current_account(
-    accounts: &[crate::models::codebuddy::CodebuddyAccount],
-) -> Option<crate::models::codebuddy::CodebuddyAccount> {
-    crate::modules::codebuddy_account::resolve_current_account_id(accounts).and_then(|account_id| {
-        accounts
-            .iter()
-            .find(|account| account.id == account_id)
-            .cloned()
-    })
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_codebuddy_cn_current_account(
-    accounts: &[crate::models::codebuddy::CodebuddyAccount],
-) -> Option<crate::models::codebuddy::CodebuddyAccount> {
-    crate::modules::codebuddy_cn_account::resolve_current_account_id(accounts).and_then(
-        |account_id| {
-            accounts
-                .iter()
-                .find(|account| account.id == account_id)
-                .cloned()
-        },
-    )
 }
 
 #[cfg(not(target_os = "macos"))]

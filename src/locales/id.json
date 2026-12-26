@@ -336,12 +336,6 @@
       "action": "Lihat detail"
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Lainnya",
-        "extra": "Paket tambahan",
-        "activity": "Paket promo",
-        "base": "Paket dasar"
-      },
       "webSession": {
         "openFailed": "Sesi web gagal dibuka: {{error}}",
         "opened": "Sesi web dibuka: {{email}}",
@@ -5898,24 +5892,6 @@
       "legacyReasonCheck": "Pemeriksaan latar"
     }
   },
-  "codebuddy": {
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Unknown package​",
-      "updatedAt": "Next refresh time: {{time}}​",
-      "expireAt": "Expires at: {{time}}​",
-      "packageTitle": {
-        "base": "Base Experience Package​",
-        "activity": "Activity Gift Package​",
-        "pro": "Langganan Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "Credit Package​"
-    }
-  },
   "githubCopilot": {
     "columns": {
       "premium": "Permintaan premium"
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "${{used}} / ${{total}}​",
       "payAsYouGoLabel": "Penggunaan On-Demand"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Tidak dapat memeriksa ketersediaan CodeBuddy CLI.",
-      "accountMissing": "Akun tersimpan tidak ditemukan.",
-      "accountUnreadable": "Akun tersimpan tidak dapat dibaca.",
-      "credentialMissing": "Akun ini tidak memiliki token akses. Otorisasi ulang di CodeBuddy atau CodeBuddy CN.",
-      "workingDirInvalid": "Pilih folder kerja yang sudah ada.",
-      "nameRequired": "Masukkan nama instans.",
-      "instanceMissing": "Instans tidak ditemukan.",
-      "storageError": "Data instans CLI tidak dapat dibaca atau disimpan.",
-      "cliMissing": "CodeBuddy CLI tidak ditemukan. Instal sesuai panduan resmi.",
-      "launchFailed": "CodeBuddy CLI gagal dijalankan.",
-      "terminalFailed": "Terminal tidak dapat dibuka.",
-      "terminalUnsupported": "Pilih terminal yang didukung di Pengaturan Umum. Di macOS gunakan Terminal, iTerm2, atau Ghostty."
     }
   },
   "minimaxCode": {

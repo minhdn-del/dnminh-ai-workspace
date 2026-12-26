@@ -28,8 +28,6 @@ fn normalize_platform(platform: &str) -> Result<&'static str, String> {
         "grok" => Ok("grok"),
         "claude_desktop_account" => Ok("claude_desktop_account"),
         "claude_code_account" => Ok("claude_code_account"),
-        "codebuddy" => Ok("codebuddy"),
-        "codebuddy_cn" | "codebuddy-cn" => Ok("codebuddy_cn"),
         other => Err(format!("不支持的平台: {}", other)),
     }
 }
@@ -482,17 +480,19 @@ mod tests {
     }
 
     #[test]
-    fn provider_current_state_normalizes_platform_aliases() {
+    fn provider_current_state_keeps_platforms_apart_and_rejects_unknown_ones() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .expect("lock env");
         let _guard = DataDirGuard::new("aliases");
 
-        set_current_account_id("codebuddy-cn", Some("cn-account")).expect("set cn alias");
+        set_current_account_id(" claude_code_account ", Some("claude-account"))
+            .expect("set claude current");
         assert_eq!(
-            get_current_account_id("codebuddy_cn").expect("get cn canonical"),
-            Some("cn-account".to_string())
+            get_current_account_id("claude_code_account").expect("get claude current"),
+            Some("claude-account".to_string())
         );
+        assert!(set_current_account_id("codebuddy", Some("old-account")).is_err());
 
         set_current_account_id("grok", Some("grok-account")).expect("set grok current");
         assert_eq!(
@@ -507,21 +507,21 @@ mod tests {
             .lock()
             .expect("lock env");
         let _guard = DataDirGuard::new("stale");
-        set_current_account_id("codebuddy", Some("stale-account")).expect("set stale account");
 
+        set_current_account_id("grok", Some("stale-account")).expect("set stale account");
         assert_eq!(
-            resolve_existing_current_account_id("codebuddy", ["other-account"].iter().copied()),
+            resolve_existing_current_account_id("grok", ["other-account"].iter().copied()),
             None
         );
         assert_eq!(
-            get_current_account_id("codebuddy").expect("get account after stale cleanup"),
+            get_current_account_id("grok").expect("get account after stale cleanup"),
             None
         );
 
-        set_current_account_id("codebuddy", Some("active-account")).expect("set active account");
+        set_current_account_id("grok", Some("active-account")).expect("set active account");
         assert_eq!(
             resolve_existing_current_account_id(
-                "codebuddy",
+                "grok",
                 ["other-account", "active-account"].iter().copied()
             ),
             Some("active-account".to_string())

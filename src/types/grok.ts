@@ -1,9 +1,3 @@
-import type {
-  CodebuddyUsage,
-  OfficialQuotaResource,
-  QuotaCategory,
-  QuotaCategoryGroup,
-} from "./codebuddy-suite";
 import { normalizeTimestamp } from "../utils/dataExtract";
 
 export interface GrokProductUsage {
@@ -95,11 +89,6 @@ export interface GrokQuotaSummaryItem {
   total?: number | null;
 }
 
-export interface GrokUsage extends CodebuddyUsage {
-  totalUsedPercent: number | null;
-  exhausted: boolean;
-}
-
 function finite(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
@@ -111,94 +100,6 @@ function clampPercent(value: number): number {
 function timestampMs(value: unknown): number | null {
   const seconds = normalizeTimestamp(value);
   return seconds == null ? null : seconds * 1000;
-}
-
-function quotaClass(remainPercent: number | null): string {
-  if (remainPercent == null) return "high";
-  if (remainPercent <= 10) return "critical";
-  if (remainPercent <= 30) return "low";
-  if (remainPercent <= 60) return "medium";
-  return "high";
-}
-
-function percentageResource(
-  code: string,
-  name: string,
-  usedPercent: number,
-  refreshAt: number | null,
-): OfficialQuotaResource {
-  const used = clampPercent(usedPercent);
-  const remain = 100 - used;
-  return {
-    packageCode: code,
-    packageName: name,
-    cycleStartTime: null,
-    cycleEndTime: null,
-    deductionEndTime: null,
-    expiredTime: null,
-    total: 100,
-    remain,
-    used,
-    usedPercent: used,
-    remainPercent: remain,
-    refreshAt,
-    expireAt: null,
-    isBasePackage: true,
-  };
-}
-
-function amountResource(
-  code: string,
-  name: string,
-  usedValue: number,
-  totalValue: number,
-  refreshAt: number | null,
-): OfficialQuotaResource {
-  const total = Math.max(0, totalValue);
-  const used = Math.max(0, usedValue);
-  const remain = Math.max(0, total - used);
-  const usedPercent = total > 0 ? clampPercent((used / total) * 100) : 0;
-  const remainPercent = total > 0 ? clampPercent((remain / total) * 100) : null;
-  return {
-    packageCode: code,
-    packageName: name,
-    cycleStartTime: null,
-    cycleEndTime: null,
-    deductionEndTime: null,
-    expiredTime: null,
-    total,
-    remain,
-    used,
-    usedPercent,
-    remainPercent,
-    refreshAt,
-    expireAt: null,
-    isBasePackage: false,
-  };
-}
-
-function group(
-  category: QuotaCategory,
-  label: string,
-  items: OfficialQuotaResource[],
-): QuotaCategoryGroup {
-  const total = items.reduce((sum, item) => sum + item.total, 0);
-  const used = items.reduce((sum, item) => sum + item.used, 0);
-  const remain = items.reduce((sum, item) => sum + item.remain, 0);
-  const usedPercent = total > 0 ? clampPercent((used / total) * 100) : 0;
-  const remainPercent = total > 0 ? clampPercent((remain / total) * 100) : null;
-  return {
-    key: category,
-    label,
-    used,
-    total,
-    remain,
-    usedPercent,
-    remainPercent,
-    quotaClass: quotaClass(remainPercent),
-    items,
-    visible: items.length > 0,
-  };
 }
 
 export function getGrokAccountDisplayEmail(account: GrokAccount): string {
@@ -235,96 +136,6 @@ export function getGrokPlanBadgeClass(planBadge: string, account: GrokAccount): 
 export function getGrokPlanBadge(account: GrokAccount): string {
   // Keep legacy, unified and future tiers exactly as the backend supplied them.
   return getGrokPlanRawValue(account) || "";
-}
-
-function grokLabelT(key: string, defaultValue?: string): string {
-  return defaultValue ?? key;
-}
-
-/**
- * Account health uses the same visible quota buckets as the overview cards
- * (weekly pool / products / tasks / on-demand). Most-constrained bucket wins.
- */
-export function getGrokUsage(account: GrokAccount): GrokUsage {
-  const usagePercents = getGrokQuotaSummaryItems(account, grokLabelT).map(
-    (item) => clampPercent(item.percentage),
-  );
-  // The most constrained bucket drives account health and recommendations.
-  const totalUsedPercent =
-    usagePercents.length > 0 ? Math.max(...usagePercents) : null;
-  const statusText = [
-    account.status,
-    account.status_reason,
-    account.quota_query_last_error,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const exhausted =
-    (totalUsedPercent != null && totalUsedPercent >= 100) ||
-    /exhausted|used[\s_-]*up|insufficient|limit[\s_-]*(?:reached|exceeded)/i.test(
-      statusText,
-    );
-  const isNormal =
-    !account.quota_query_last_error &&
-    !exhausted &&
-    !/error|invalid|expired|disabled|unauthorized|forbidden|reauth/i.test(
-      statusText,
-    );
-  const statusCode =
-    account.quota_query_last_error ||
-    account.status_reason ||
-    account.status ||
-    (account.quota ? "normal" : undefined);
-
-  return {
-    dosageNotifyCode: statusCode ?? undefined,
-    dosageNotifyZh: statusCode ?? undefined,
-    dosageNotifyEn: statusCode ?? undefined,
-    isNormal,
-    inlineSuggestionsUsedPercent: totalUsedPercent,
-    chatMessagesUsedPercent: totalUsedPercent,
-    allowanceResetAt: timestampMs(account.quota?.periodEnd),
-    totalUsedPercent,
-    exhausted,
-  };
-}
-
-/** Compatibility adapter for shared suite / presentation; single source is summary items. */
-export function getGrokQuotaGroups(
-  account: GrokAccount,
-  t: (key: string, defaultValue?: string) => string,
-): QuotaCategoryGroup[] {
-  const summaryItems = getGrokQuotaSummaryItems(account, t);
-  const baseItems: OfficialQuotaResource[] = summaryItems.map((item) => {
-    if (
-      item.used != null &&
-      item.total != null &&
-      Number.isFinite(item.used) &&
-      Number.isFinite(item.total) &&
-      item.total > 0
-    ) {
-      return amountResource(
-        item.key,
-        item.label,
-        item.used,
-        item.total,
-        item.resetAtMs,
-      );
-    }
-    return percentageResource(
-      item.key,
-      item.label,
-      item.percentage,
-      item.resetAtMs,
-    );
-  });
-  return [
-    group("base", t("grok.quota.included", "套餐用量"), baseItems),
-  ];
-}
-
-export function hasGrokQuotaData(account: GrokAccount): boolean {
-  return getGrokQuotaSummaryItems(account, grokLabelT).length > 0;
 }
 
 export function getGrokQuotaClass(

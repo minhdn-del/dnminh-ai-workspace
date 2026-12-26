@@ -336,12 +336,6 @@
       "action": "查看详情"
     },
     "shared": {
-      "quotaCategories": {
-        "other": "其他",
-        "extra": "加量包",
-        "activity": "活动赠送包",
-        "base": "基础体验包"
-      },
       "webSession": {
         "openFailed": "打开网页会话失败：{{error}}",
         "opened": "已打开网页会话：{{email}}",
@@ -5927,24 +5921,6 @@
       "legacyReasonCheck": "后台检查"
     }
   },
-  "codebuddy": {
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}"
-    },
-    "quotaQuery": {
-      "packageUnknown": "套餐信息未知",
-      "updatedAt": "下次刷新时间：{{time}}",
-      "expireAt": "到期时间：{{time}}",
-      "packageTitle": {
-        "base": "基础体验包",
-        "activity": "活动赠送包",
-        "pro": "专业版订阅"
-      }
-    },
-    "extraCredit": {
-      "title": "加量包"
-    }
-  },
   "githubCopilot": {
     "columns": {
       "premium": "Premium requests"
@@ -6175,22 +6151,6 @@
     "quota": {
       "usedOfTotal": "${{used}} / ${{total}}",
       "payAsYouGoLabel": "超额自动扣费"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "无法检测 CodeBuddy CLI。",
-      "accountMissing": "找不到已保存的账号。",
-      "accountUnreadable": "无法读取已保存的账号。",
-      "credentialMissing": "该账号缺少访问令牌，请在 CodeBuddy 或 CodeBuddy CN 中重新授权。",
-      "workingDirInvalid": "请选择已存在的工作目录。",
-      "nameRequired": "请输入实例名称。",
-      "instanceMissing": "找不到该实例。",
-      "storageError": "无法读取或保存 CLI 设置。",
-      "cliMissing": "未找到 CodeBuddy CLI，请按官方指南安装。",
-      "launchFailed": "CodeBuddy CLI 启动失败。",
-      "terminalFailed": "无法打开终端。",
-      "terminalUnsupported": "请在通用设置中选择受支持的终端。macOS 可用 Terminal、iTerm2 或 Ghostty。"
     }
   },
   "minimaxCode": {

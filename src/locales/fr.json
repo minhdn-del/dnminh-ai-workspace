@@ -329,12 +329,6 @@
       "workspaceDesc": "Copie et fusionne les index de sessions workspace et l’état de restauration entre les comptes {{platform}} de cet appareil. La base chiffrée des sessions Builder/Agent n’est pas modifiée et aucun contenu n’est téléversé."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Autres",
-        "extra": "Forfait complémentaire",
-        "activity": "Forfait promo",
-        "base": "Forfait de base"
-      },
       "webSession": {
         "openFailed": "Impossible d’ouvrir la session web : {{error}}",
         "opened": "Session web ouverte : {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "Cliquer pour agrandir",
     "imageLoadFailed": "Échec du chargement de l'image"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Forfait inconnu",
-      "updatedAt": "Derniere interrogation : {{time}}",
-      "expireAt": "Expire le : {{time}}",
-      "packageTitle": {
-        "base": "Pack d’expérience de base",
-        "activity": "Pack cadeau d’activité",
-        "pro": "Abonnement Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "Pack de credit"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Crédits inclus dans l'abonnement",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "Utilise $ {{used}} sur $ {{total}}",
       "payAsYouGoLabel": "Utilisation a la demande"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Impossible de vérifier la disponibilité de CodeBuddy CLI.",
-      "accountMissing": "Le compte enregistré est introuvable.",
-      "accountUnreadable": "Impossible de lire le compte enregistré.",
-      "credentialMissing": "Ce compte ne possède pas de jeton d’accès. Autorisez-le de nouveau dans CodeBuddy ou CodeBuddy CN.",
-      "workingDirInvalid": "Choisissez un dossier de travail existant.",
-      "nameRequired": "Saisissez un nom d’instance.",
-      "instanceMissing": "L’instance est introuvable.",
-      "storageError": "Impossible de lire ou d’enregistrer les données de l’instance CLI.",
-      "cliMissing": "CodeBuddy CLI est introuvable. Installez-la en suivant le guide officiel.",
-      "launchFailed": "Impossible de démarrer CodeBuddy CLI.",
-      "terminalFailed": "Impossible d’ouvrir le terminal.",
-      "terminalUnsupported": "Choisissez un terminal compatible dans les paramètres généraux. Sous macOS, utilisez Terminal, iTerm2 ou Ghostty."
     }
   },
   "minimaxCode": {

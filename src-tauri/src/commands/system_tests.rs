@@ -531,8 +531,6 @@
         assert!(!config.claude_share_code_sessions_on_switch);
         let updates = serde_json::json!({
             "claude_share_code_sessions_on_switch": true,
-            "codebuddy_share_sessions_on_switch": true,
-            "codebuddy_cn_share_sessions_on_switch": true,
         })
         .as_object()
         .expect("patch should be an object")
@@ -542,8 +540,6 @@
             .expect("session sharing patch should succeed");
 
         assert!(config.claude_share_code_sessions_on_switch);
-        assert!(config.codebuddy_share_sessions_on_switch);
-        assert!(config.codebuddy_cn_share_sessions_on_switch);
     }
 
     #[test]

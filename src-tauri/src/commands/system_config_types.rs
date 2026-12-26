@@ -90,10 +90,6 @@ pub struct GeneralConfig {
     pub grok_sync_official_auth_on_switch: bool,
     /// Claude 自动刷新间隔（分钟），-1 表示禁用
     pub claude_auto_refresh_minutes: i32,
-    /// CodeBuddy 自动刷新间隔（分钟），-1 表示禁用
-    pub codebuddy_auto_refresh_minutes: i32,
-    /// CodeBuddy CN 自动刷新间隔（分钟），-1 表示禁用
-    pub codebuddy_cn_auto_refresh_minutes: i32,
     /// 窗口关闭行为: "ask", "minimize", "quit"
     pub close_behavior: String,
     /// 窗口最小化行为（macOS）: "dock_and_tray", "tray_only"
@@ -138,14 +134,6 @@ pub struct GeneralConfig {
     pub claude_share_code_sessions_on_switch: bool,
     /// 切换 Codex 后需联动重启的指定应用路径
     pub codex_specified_app_path: String,
-    /// CodeBuddy 启动路径（为空则使用默认路径）
-    pub codebuddy_app_path: String,
-    /// 切换 CodeBuddy 账号时是否在本机账号间合并本地会话
-    pub codebuddy_share_sessions_on_switch: bool,
-    /// CodeBuddy CN 启动路径（为空则使用默认路径）
-    pub codebuddy_cn_app_path: String,
-    /// 切换 CodeBuddy CN 账号时是否在本机账号间合并本地会话
-    pub codebuddy_cn_share_sessions_on_switch: bool,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     pub codex_launch_on_switch: bool,
     pub codex_automatic_session_repair: config::CodexAutomaticSessionRepair,
@@ -221,14 +209,6 @@ pub struct GeneralConfig {
     pub claude_quota_alert_threshold: i32,
     /// Claude 额度 UI 是否显示「剩余%」（默认 false，保持历史「已用%」）
     pub claude_quota_display_remaining: bool,
-    /// 是否启用 CodeBuddy 配额预警通知
-    pub codebuddy_quota_alert_enabled: bool,
-    /// CodeBuddy 配额预警阈值（百分比）
-    pub codebuddy_quota_alert_threshold: i32,
-    /// 是否启用 CodeBuddy CN 配额预警通知
-    pub codebuddy_cn_quota_alert_enabled: bool,
-    /// CodeBuddy CN 配额预警阈值（百分比）
-    pub codebuddy_cn_quota_alert_threshold: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1104,8 +1084,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "grok_auto_refresh_minutes"
             | "grok_sync_official_auth_on_switch"
             | "claude_auto_refresh_minutes"
-            | "codebuddy_auto_refresh_minutes"
-            | "codebuddy_cn_auto_refresh_minutes"
             | "close_behavior"
             | "minimize_behavior"
             | "hide_dock_icon"
@@ -1131,10 +1109,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "claude_app_scan_roots"
             | "claude_share_code_sessions_on_switch"
             | "codex_specified_app_path"
-            | "codebuddy_app_path"
-            | "codebuddy_share_sessions_on_switch"
-            | "codebuddy_cn_app_path"
-            | "codebuddy_cn_share_sessions_on_switch"
             | "codex_launch_on_switch"
             | "codex_automatic_session_repair"
             | "codex_cli_auto_refresh_on_switch"
@@ -1176,10 +1150,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "claude_quota_alert_enabled"
             | "claude_quota_alert_threshold"
             | "claude_quota_display_remaining"
-            | "codebuddy_quota_alert_enabled"
-            | "codebuddy_quota_alert_threshold"
-            | "codebuddy_cn_quota_alert_enabled"
-            | "codebuddy_cn_quota_alert_threshold"
     )
 }
 
@@ -1269,8 +1239,6 @@ fn apply_general_config_updates(
     normalize_app_path_field!("claude_app_path", claude_app_path);
     trim_string_field!("claude_app_scan_roots", claude_app_scan_roots);
     normalize_app_path_field!("codex_specified_app_path", codex_specified_app_path);
-    normalize_app_path_field!("codebuddy_app_path", codebuddy_app_path);
-    normalize_app_path_field!("codebuddy_cn_app_path", codebuddy_cn_app_path);
 
     if updates.contains_key("auto_switch_scope_mode") {
         let normalized = next.auto_switch_scope_mode.trim();

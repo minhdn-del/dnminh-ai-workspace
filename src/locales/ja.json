@@ -329,12 +329,6 @@
       "workspaceDesc": "アカウント切替時に、この端末の {{platform}} アカウント間で workspace の会話インデックスと復元状態をコピーして統合します。暗号化された Builder/Agent 会話データベースは変更せず、内容もアップロードしません。"
     },
     "shared": {
-      "quotaCategories": {
-        "other": "その他",
-        "extra": "追加パック",
-        "activity": "特典パック",
-        "base": "基本パック"
-      },
       "webSession": {
         "openFailed": "ウェブセッションを開けませんでした：{{error}}",
         "opened": "ウェブセッションを開きました：{{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "クリックして拡大",
     "imageLoadFailed": "画像の読み込みに失敗しました"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "プラン情報不明",
-      "updatedAt": "最終照会：{{time}}",
-      "expireAt": "有効期限：{{time}}",
-      "packageTitle": {
-        "base": "基本体験パッケージ",
-        "activity": "アクティビティ特典パッケージ",
-        "pro": "Pro版サブスクリプション"
-      }
-    },
-    "extraCredit": {
-      "title": "追加クレジット"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "プラン内クレジット",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "使用済み $ {{used}} / $ {{total}}",
       "payAsYouGoLabel": "従量課金"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "CodeBuddy CLI の有無を確認できませんでした。",
-      "accountMissing": "保存済みのアカウントが見つかりません。",
-      "accountUnreadable": "保存済みのアカウントを読み込めません。",
-      "credentialMissing": "アクセストークンがありません。CodeBuddy または CodeBuddy CN で再認証してください。",
-      "workingDirInvalid": "既存の作業ディレクトリを選択してください。",
-      "nameRequired": "インスタンス名を入力してください。",
-      "instanceMissing": "インスタンスが見つかりません。",
-      "storageError": "CLI インスタンスのデータを読み書きできません。",
-      "cliMissing": "CodeBuddy CLI が見つかりません。公式ガイドに沿ってインストールしてください。",
-      "launchFailed": "CodeBuddy CLI を起動できません。",
-      "terminalFailed": "ターミナルを開けません。",
-      "terminalUnsupported": "一般設定で対応するターミナルを選択してください。macOS では Terminal、iTerm2、Ghostty が使えます。"
     }
   },
   "minimaxCode": {

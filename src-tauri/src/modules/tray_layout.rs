@@ -12,16 +12,12 @@ pub const PLATFORM_ANTIGRAVITY: &str = "antigravity";
 pub const PLATFORM_CODEX: &str = "codex";
 pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
 pub const PLATFORM_GROK: &str = "grok";
-pub const PLATFORM_CODEBUDDY: &str = "codebuddy";
-pub const PLATFORM_CODEBUDDY_CN: &str = "codebuddy_cn";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 6] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 4] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
     PLATFORM_GROK,
-    PLATFORM_CODEBUDDY,
-    PLATFORM_CODEBUDDY_CN,
 ];
 
 const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
@@ -29,15 +25,15 @@ const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
     PLATFORM_CODEX,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 4] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 2] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_GROK,
-    PLATFORM_CODEBUDDY,
-    PLATFORM_CODEBUDDY_CN,
 ];
 
 /// Deleted platforms that older layouts may still name.
-const REMOVED_PLATFORM_IDS: [&str; 14] = [
+const REMOVED_PLATFORM_IDS: [&str; 16] = [
+    "codebuddy",
+    "codebuddy_cn",
     "workbuddy",
     "zcode",
     "zed",
@@ -134,8 +130,6 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
         PLATFORM_ANTIGRAVITY => Some(PLATFORM_ANTIGRAVITY),
         PLATFORM_CODEX => Some(PLATFORM_CODEX),
         PLATFORM_GROK => Some(PLATFORM_GROK),
-        PLATFORM_CODEBUDDY => Some(PLATFORM_CODEBUDDY),
-        PLATFORM_CODEBUDDY_CN => Some(PLATFORM_CODEBUDDY_CN),
         _ => None,
     }
 }
@@ -423,10 +417,7 @@ fn normalize_config(
 
 // Keep the on-disk catalog intact for older profiles and backups.
 pub(crate) fn is_retired(id: &str) -> bool {
-    matches!(
-        id.trim().replace('-', "_").as_str(),
-        "grok" | "codebuddy" | "codebuddy_cn" 
-    )
+    id.trim() == "grok"
 }
 
 /// 平台是否在「平台布局」中被用户禁用。

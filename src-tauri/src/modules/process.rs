@@ -22,6 +22,5 @@ mod codex_probe_cache;
 include!("process_close_lifecycle.rs");
 include!("process_codex_runtime.rs");
 include!("process_codex_proxy_snapshot.rs");
-include!("process_editor_launch.rs");
 
 include!("process_tests.rs");

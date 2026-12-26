@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getGrokPlanBadge, getGrokQuotaSummaryItems, getGrokUsage, type GrokAccount } from './grok';
+import { getGrokPlanBadge, getGrokQuotaSummaryItems, type GrokAccount } from './grok';
 
 const account = (extra: Partial<GrokAccount> = {}): GrokAccount => ({
   id: 'test', email: 'test@example.com', access_token: '', created_at: 0, last_used: 0, ...extra,
@@ -27,8 +27,6 @@ test('unified allowance is one pool; product shares and old spending caps do not
   assert.equal(rows[0].label, '共享额度');
   assert.equal(rows[0].percentage, 20);
   assert.equal(rows[0].resetAtMs, Date.parse('2026-10-19T00:00:00Z'));
-  assert.equal(getGrokUsage(unified).exhausted, false);
-  assert.equal(getGrokUsage(unified).totalUsedPercent, 20);
 });
 
 test('legacy monthly and product/task allowances remain available; disabled on-demand is excluded', () => {

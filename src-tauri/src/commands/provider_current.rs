@@ -2,13 +2,8 @@ use tauri::AppHandle;
 
 fn resolve_provider_current_account_id(platform: &str) -> Result<Option<String>, String> {
     match platform {
-        "codebuddy" => {
-            let accounts = crate::modules::codebuddy_account::list_accounts();
-            Ok(crate::modules::codebuddy_account::resolve_current_account_id(&accounts))
-        }
-        "codebuddy_cn" | "codebuddy-cn" => {
-            let accounts = crate::modules::codebuddy_cn_account::list_accounts();
-            Ok(crate::modules::codebuddy_cn_account::resolve_current_account_id(&accounts))
+        "claude_desktop_account" | "claude_code_account" => {
+            crate::modules::provider_current_state::get_current_account_id(platform)
         }
         other => Err(format!("不支持的平台: {}", other)),
     }
@@ -70,17 +65,15 @@ mod tests {
             .expect("lock env");
         let _guard = DataDirGuard::new("supported-platforms");
 
-        for platform in [
-            "codebuddy",
-            "codebuddy_cn",
-            "codebuddy-cn",
-        ] {
-            let result = resolve_provider_current_account_id(platform)
-                .unwrap_or_else(|err| panic!("platform {platform} should be supported: {err}"));
-            assert_eq!(
-                result, None,
-                "empty data dir should have no current account"
-            );
+        for platform in ["claude_desktop_account", "claude_code_account"] {
+            let resolve = || {
+                resolve_provider_current_account_id(platform)
+                    .unwrap_or_else(|err| panic!("platform {platform} should be supported: {err}"))
+            };
+            assert_eq!(resolve(), None, "empty data dir has no current account");
+            crate::modules::provider_current_state::set_current_account_id(platform, Some("current"))
+                .expect("save current account");
+            assert_eq!(resolve().as_deref(), Some("current"));
         }
     }
 

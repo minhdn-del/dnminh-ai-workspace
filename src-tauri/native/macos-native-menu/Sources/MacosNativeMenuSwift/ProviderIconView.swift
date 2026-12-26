@@ -45,8 +45,6 @@ enum ProviderIconRegistry {
             return ProviderIconResource(name: "kiro-menu", ext: "png", renderingMode: .original)
         case "windsurf":
             return ProviderIconResource(name: "windsurf", ext: "svg", renderingMode: .original)
-        case "codebuddy", "codebuddy-cn", "codebuddy_cn":
-            return ProviderIconResource(name: "codebuddy", ext: "png", renderingMode: .original)
         case "qoder":
             return ProviderIconResource(name: "qoder", ext: "png", renderingMode: .original)
         case "qoder_cn", "qoder-cn":

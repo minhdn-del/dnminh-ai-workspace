@@ -1,7 +1,6 @@
 pub mod account;
 pub mod ai_browser;
 pub mod claude;
-pub mod codebuddy;
 pub mod codex;
 pub mod codex_local_access;
 pub mod grok;

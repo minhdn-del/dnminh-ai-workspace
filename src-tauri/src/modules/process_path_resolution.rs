@@ -492,8 +492,6 @@ fn resolve_macos_app_root_from_config(app: &str) -> Option<String> {
     let raw = match app {
         "antigravity" => current.antigravity_app_path,
         "codex" => current.codex_app_path,
-        "codebuddy" => current.codebuddy_app_path,
-        "codebuddy_cn" => current.codebuddy_cn_app_path,
         _ => String::new(),
     };
     let trimmed = raw.trim();
@@ -1129,242 +1127,6 @@ pub fn detect_antigravity_legacy_exec_path() -> Option<std::path::PathBuf> {
     None
 }
 
-fn detect_codebuddy_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let candidates = [
-            "/Applications/CodeBuddy.app/Contents/MacOS/CodeBuddy",
-            "/Applications/CodeBuddy.app/Contents/MacOS/Electron",
-            "/Applications/CodeBuddy.app",
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-            candidates.push(
-                std::path::PathBuf::from(&local_appdata)
-                    .join("Programs")
-                    .join("CodeBuddy")
-                    .join("CodeBuddy.exe"),
-            );
-        }
-        if let Ok(program_files) = std::env::var("PROGRAMFILES") {
-            candidates.push(
-                std::path::PathBuf::from(program_files)
-                    .join("CodeBuddy")
-                    .join("CodeBuddy.exe"),
-            );
-        }
-        for candidate in candidates {
-            if can_probe_passive_windows_path(&candidate.to_string_lossy()) && candidate.exists() {
-                return Some(candidate);
-            }
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates = [
-            "/usr/bin/codebuddy",
-            "/usr/local/bin/codebuddy",
-            "/opt/codebuddy/codebuddy",
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    None
-}
-
-fn detect_codebuddy_cn_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let candidates = [
-            "/Applications/CodeBuddy CN.app/Contents/MacOS/CodeBuddy CN",
-            "/Applications/CodeBuddy CN.app/Contents/MacOS/CodeBuddy",
-            "/Applications/CodeBuddy CN.app/Contents/MacOS/Electron",
-            "/Applications/CodeBuddy CN.app",
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-            candidates.push(
-                std::path::PathBuf::from(&local_appdata)
-                    .join("Programs")
-                    .join("CodeBuddy CN")
-                    .join("CodeBuddy CN.exe"),
-            );
-            candidates.push(
-                std::path::PathBuf::from(&local_appdata)
-                    .join("Programs")
-                    .join("CodeBuddy CN")
-                    .join("CodeBuddy.exe"),
-            );
-        }
-        if let Ok(program_files) = std::env::var("PROGRAMFILES") {
-            candidates.push(
-                std::path::PathBuf::from(&program_files)
-                    .join("CodeBuddy CN")
-                    .join("CodeBuddy CN.exe"),
-            );
-            candidates.push(
-                std::path::PathBuf::from(program_files)
-                    .join("CodeBuddy CN")
-                    .join("CodeBuddy.exe"),
-            );
-        }
-        for candidate in candidates {
-            if can_probe_passive_windows_path(&candidate.to_string_lossy()) && candidate.exists() {
-                return Some(candidate);
-            }
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates = [
-            "/usr/bin/codebuddy-cn",
-            "/usr/local/bin/codebuddy-cn",
-            "/opt/codebuddy-cn/codebuddy-cn",
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_codebuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let app_root_path = std::path::PathBuf::from(&app_root);
-        let macos_dir = app_root_path.join("Contents").join("MacOS");
-
-        for binary_name in ["CodeBuddy", "Electron"] {
-            let candidate = macos_dir.join(binary_name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-
-        if let Ok(entries) = std::fs::read_dir(&macos_dir) {
-            let mut fallback: Option<std::path::PathBuf> = None;
-            for entry in entries.flatten() {
-                let candidate = entry.path();
-                if !candidate.is_file() {
-                    continue;
-                }
-                let file_name = candidate
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if file_name.contains("crashpad") || file_name.contains("helper") {
-                    continue;
-                }
-                if file_name.contains("codebuddy") || file_name == "electron" {
-                    return Some(candidate);
-                }
-                if fallback.is_none() {
-                    fallback = Some(candidate);
-                }
-            }
-            if let Some(candidate) = fallback {
-                return Some(candidate);
-            }
-        }
-    }
-
-    if path.is_file() {
-        return Some(path);
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_codebuddy_cn_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let app_root_path = std::path::PathBuf::from(&app_root);
-        let macos_dir = app_root_path.join("Contents").join("MacOS");
-
-        for binary_name in ["CodeBuddy CN", "CodeBuddy", "Electron"] {
-            let candidate = macos_dir.join(binary_name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-
-        if let Ok(entries) = std::fs::read_dir(&macos_dir) {
-            let mut fallback: Option<std::path::PathBuf> = None;
-            for entry in entries.flatten() {
-                let candidate = entry.path();
-                if !candidate.is_file() {
-                    continue;
-                }
-                let file_name = candidate
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if file_name.contains("crashpad") || file_name.contains("helper") {
-                    continue;
-                }
-                if file_name.contains("codebuddy") || file_name == "electron" {
-                    return Some(candidate);
-                }
-                if fallback.is_none() {
-                    fallback = Some(candidate);
-                }
-            }
-            if let Some(candidate) = fallback {
-                return Some(candidate);
-            }
-        }
-    }
-
-    if path.is_file() {
-        return Some(path);
-    }
-    None
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_codebuddy_cn_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    resolve_macos_exec_path(path_str, "CodeBuddy CN")
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_codebuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    resolve_macos_exec_path(path_str, "CodeBuddy")
-}
-
 /// 商店版 Codex 桌面端在 `InstallLocation` 下的约定相对路径，取自 `AppxManifest.xml`
 /// 里 `Application Id="App"` 的 `Executable`。
 #[cfg(any(test, target_os = "windows"))]
@@ -1815,8 +1577,6 @@ pub(crate) fn detect_preview_desktop_path(app: &str) -> Option<std::path::PathBu
     match app {
         "antigravity" | "antigravity_ide" => detect_antigravity_exec_path(),
         "antigravity_legacy" => detect_antigravity_legacy_exec_path(),
-        "codebuddy" => detect_codebuddy_exec_path(),
-        "codebuddy_cn" => detect_codebuddy_cn_exec_path(),
         _ => None,
     }
 }
@@ -1826,13 +1586,9 @@ pub(crate) fn inspect_preview_desktop_path(app: &str) -> Option<DesktopLaunchPat
     let configured_path = normalize_custom_path(Some(match app {
         "antigravity" | "antigravity_ide" => &current.antigravity_app_path,
         "antigravity_legacy" => &current.antigravity_legacy_app_path,
-        "codebuddy" => &current.codebuddy_app_path,
-        "codebuddy_cn" => &current.codebuddy_cn_app_path,
         _ => return None,
     }));
     let configured_executable = configured_path.as_deref().and_then(|path| match app {
-        "codebuddy" => resolve_codebuddy_macos_exec_path(path),
-        "codebuddy_cn" => resolve_codebuddy_cn_macos_exec_path(path),
         _ => resolve_antigravity_configured_path(path, app == "antigravity_legacy"),
     });
     let uses_configured_path = configured_executable.is_some();
@@ -1928,69 +1684,6 @@ pub fn ensure_codex_launch_path_configured() -> Result<(), String> {
         }
         resolve_codex_launch_path().map(|_| ())
     }
-}
-
-pub fn ensure_codebuddy_launch_path_configured() -> Result<(), String> {
-    resolve_codebuddy_launch_path().map(|_| ())
-}
-
-pub fn ensure_codebuddy_cn_launch_path_configured() -> Result<(), String> {
-    resolve_codebuddy_cn_launch_path().map(|_| ())
-}
-
-fn resolve_codebuddy_launch_path() -> Result<std::path::PathBuf, String> {
-    if let Some(custom) = normalize_custom_path(Some(&config::get_user_config().codebuddy_app_path))
-    {
-        if let Some(exec) = resolve_codebuddy_macos_exec_path(&custom) {
-            return Ok(exec);
-        }
-        return Err(app_path_missing_error("codebuddy"));
-    }
-
-    if let Some(detected) = detect_codebuddy_exec_path() {
-        let detected_str = detected.to_string_lossy();
-        if let Some(exec) = resolve_codebuddy_macos_exec_path(&detected_str) {
-            return Ok(exec);
-        }
-        #[cfg(target_os = "macos")]
-        if detected.is_file() {
-            return Ok(detected);
-        }
-        #[cfg(not(target_os = "macos"))]
-        if detected.exists() {
-            return Ok(detected);
-        }
-    }
-
-    Err(app_path_missing_error("codebuddy"))
-}
-
-fn resolve_codebuddy_cn_launch_path() -> Result<std::path::PathBuf, String> {
-    if let Some(custom) =
-        normalize_custom_path(Some(&config::get_user_config().codebuddy_cn_app_path))
-    {
-        if let Some(exec) = resolve_codebuddy_cn_macos_exec_path(&custom) {
-            return Ok(exec);
-        }
-        return Err(app_path_missing_error("codebuddy_cn"));
-    }
-
-    if let Some(detected) = detect_codebuddy_cn_exec_path() {
-        let detected_str = detected.to_string_lossy();
-        if let Some(exec) = resolve_codebuddy_cn_macos_exec_path(&detected_str) {
-            return Ok(exec);
-        }
-        #[cfg(target_os = "macos")]
-        if detected.is_file() {
-            return Ok(detected);
-        }
-        #[cfg(not(target_os = "macos"))]
-        if detected.exists() {
-            return Ok(detected);
-        }
-    }
-
-    Err(app_path_missing_error("codebuddy_cn"))
 }
 
 #[cfg(target_os = "macos")]
@@ -2112,28 +1805,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
             if let Some(detected) = detect_codex_exec_path() {
                 update_app_path_in_config("codex", &detected, &current.codex_app_path);
                 return Some(config::get_user_config().codex_app_path);
-            }
-        }
-        "codebuddy" => {
-            if !force && !current.codebuddy_app_path.trim().is_empty() {
-                return Some(current.codebuddy_app_path);
-            }
-            if let Some(detected) = detect_codebuddy_exec_path() {
-                update_app_path_in_config("codebuddy", &detected, &current.codebuddy_app_path);
-                return Some(config::get_user_config().codebuddy_app_path);
-            }
-        }
-        "codebuddy_cn" => {
-            if !force && !current.codebuddy_cn_app_path.trim().is_empty() {
-                return Some(current.codebuddy_cn_app_path);
-            }
-            if let Some(detected) = detect_codebuddy_cn_exec_path() {
-                update_app_path_in_config(
-                    "codebuddy_cn",
-                    &detected,
-                    &current.codebuddy_cn_app_path,
-                );
-                return Some(config::get_user_config().codebuddy_cn_app_path);
             }
         }
         _ => {}

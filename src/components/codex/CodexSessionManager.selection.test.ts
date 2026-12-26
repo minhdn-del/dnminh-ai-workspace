@@ -123,7 +123,7 @@ test('selection toolbar overrides inherited fading transitions and reserves nume
     css.walkRules(selector, (rule) => { rule.walkDecls((decl) => { found[decl.prop] = decl.value; }); });
     return found;
   };
-  const scope = '.codex-session-manager:not(.codebuddy-session-manager) .is-selection .codex-session-manager__action-button';
+  const scope = '.codex-session-manager.codex-session-manager .is-selection .codex-session-manager__action-button';
   assert.equal(values(scope).transition, 'none');
   assert.equal(values(`${scope}:disabled`).opacity, '1');
   assert.equal(values(`${scope}:disabled`).color, 'var(--text-muted)');

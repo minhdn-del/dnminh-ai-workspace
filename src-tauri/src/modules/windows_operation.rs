@@ -121,8 +121,6 @@ fn supported_elevation_process_name(name: &str) -> bool {
             | "antigravity.exe"
             | "chatgpt.exe"
             | "claude.exe"
-            | "codebuddy.exe"
-            | "codebuddy cn.exe"
             | "code.exe"
             | "code - insiders.exe"
     )

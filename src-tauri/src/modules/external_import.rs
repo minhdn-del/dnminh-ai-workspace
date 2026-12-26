@@ -58,8 +58,6 @@ fn resolve_provider_and_page(value: &str) -> Option<(&'static str, &'static str)
         "antigravity" | "overview" | "accounts" => Some(("antigravity", "overview")),
         "codex" => Some(("codex", "codex")),
         "grok" => Some(("grok", "grok")),
-        "codebuddy" => Some(("codebuddy", "codebuddy")),
-        "codebuddy_cn" | "codebuddycn" => Some(("codebuddy_cn", "codebuddy-cn")),
         _ => None,
     }
 }
@@ -438,10 +436,10 @@ mod tests {
     #[test]
     fn parse_alias_and_boolean() {
         let raw =
-            "cockpit-tools://provider-import?platform=codebuddy-cn&payload=%7B%7D&auto_import=true";
+            "cockpit-tools://provider-import?platform=Accounts&payload=%7B%7D&auto_import=true";
         let payload = parse_external_import_url(raw).expect("payload");
-        assert_eq!(payload.provider_id, "codebuddy_cn");
-        assert_eq!(payload.page, "codebuddy-cn");
+        assert_eq!(payload.provider_id, "antigravity");
+        assert_eq!(payload.page, "overview");
         assert_eq!(payload.token, "{}");
         assert_eq!(payload.import_url, None);
         assert_eq!(payload.api_base_url, None);

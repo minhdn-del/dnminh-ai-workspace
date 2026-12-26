@@ -493,12 +493,6 @@
       "authorizationCancelled": "Đã hủy cấp quyền Windows. Thao tác không tiếp tục."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Khác",
-        "extra": "Gói bổ sung",
-        "activity": "Gói ưu đãi",
-        "base": "Gói cơ bản"
-      },
       "webSession": {
         "openFailed": "Không thể mở phiên web: {{error}}",
         "opened": "Đã mở phiên web: {{email}}",
@@ -6311,24 +6305,6 @@
     "clickToEnlarge": "Nhấn để phóng to",
     "imageLoadFailed": "Không thể tải hình ảnh"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Không rõ gói",
-      "updatedAt": "Lần truy vấn gần nhất: {{time}}",
-      "expireAt": "Hết hạn lúc: {{time}}",
-      "packageTitle": {
-        "base": "Gói trải nghiệm cơ bản",
-        "activity": "Gói quà tặng sự kiện",
-        "pro": "Đăng ký Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "Gói cộng thêm"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Credits trong gói",
@@ -6339,22 +6315,6 @@
     "quota": {
       "usedOfTotal": "Đã dùng $ {{used}} / $ {{total}}",
       "payAsYouGoLabel": "Thanh toán theo mức dùng"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Không thể kiểm tra xem có CodeBuddy CLI hay không.",
-      "accountMissing": "Không tìm thấy tài khoản đã lưu.",
-      "accountUnreadable": "Không đọc được tài khoản đã lưu.",
-      "credentialMissing": "Tài khoản này thiếu mã truy cập. Hãy cấp quyền lại trong CodeBuddy hoặc CodeBuddy CN.",
-      "workingDirInvalid": "Chọn một thư mục làm việc hiện có.",
-      "nameRequired": "Nhập tên phiên bản.",
-      "instanceMissing": "Không tìm thấy phiên bản.",
-      "storageError": "Không thể đọc hoặc lưu dữ liệu phiên bản CLI.",
-      "cliMissing": "Không tìm thấy CodeBuddy CLI. Hãy cài theo hướng dẫn chính thức.",
-      "launchFailed": "Không thể khởi động CodeBuddy CLI.",
-      "terminalFailed": "Không mở được cửa sổ dòng lệnh.",
-      "terminalUnsupported": "Chọn một ứng dụng dòng lệnh được hỗ trợ trong Cài đặt chung. Trên macOS, dùng Terminal, iTerm2 hoặc Ghostty."
     }
   },
   "minimaxCode": {

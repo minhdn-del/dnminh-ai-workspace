@@ -117,7 +117,6 @@ fn configured_cli_path(app: &str, config: &config::UserConfig) -> Option<String>
     let path = match app {
         "claude_cli" => &config.claude_cli_path,
         "antigravity_cli" => &config.antigravity_cli_path,
-        "codebuddy_cli" => &config.codebuddy_cli_path,
         _ => return None,
     };
     Some(process::normalize_windows_user_facing_path(path))
@@ -127,7 +126,6 @@ fn detect_cli_path(app: &str) -> Option<PathBuf> {
     match app {
         "claude_cli" => detect_claude_cli(),
         "antigravity_cli" => super::account::cli_launch::detect_cli(),
-        "codebuddy_cli" => crate::modules::codebuddy_cli::detect_cli(),
         _ => None,
     }
 }
@@ -182,12 +180,7 @@ fn path_for_display(path: PathBuf) -> String {
 fn matches_desktop_scan_target(app: &str, path: &str) -> bool {
     let normalized = path.to_ascii_lowercase().replace('\\', "/");
     let name = normalized.rsplit('/').next().unwrap_or_default();
-    let cn_install = normalized
-        .split('/')
-        .any(|part| matches!(part, "codebuddy cn" | "codebuddy-cn" | "codebuddy_cn"));
     match app {
-        "codebuddy" => name == "codebuddy.exe" && !cn_install,
-        "codebuddy_cn" => name == "codebuddy cn.exe" || (name == "codebuddy.exe" && cn_install),
         "antigravity" => matches!(name, "antigravity ide.exe" | "antigravity-ide.exe"),
         "antigravity_legacy" => {
             name == "antigravity.exe"
@@ -206,10 +199,7 @@ pub(crate) async fn scan_platform_launch_paths(app: String) -> Result<Vec<String
                 .into_iter()
                 .collect());
         }
-        if !matches!(
-            app.as_str(),
-            "antigravity" | "antigravity_legacy" | "codebuddy" | "codebuddy_cn"
-        ) {
+        if !matches!(app.as_str(), "antigravity" | "antigravity_legacy") {
             return Err("UNKNOWN_LAUNCH_TARGET".into());
         }
         let mut paths: Vec<String> = process::detect_preview_desktop_path(&app)
@@ -325,12 +315,12 @@ mod tests {
 
     #[test]
     fn desktop_scan_distinguishes_client_variants_and_ignores_cli_processes() {
-        let international = r"C:\Apps\CodeBuddy\CodeBuddy.exe";
-        let domestic = r"C:\Apps\CodeBuddy CN\CodeBuddy.exe";
-        assert!(matches_desktop_scan_target("codebuddy", international));
-        assert!(!matches_desktop_scan_target("codebuddy_cn", international));
-        assert!(matches_desktop_scan_target("codebuddy_cn", domestic));
-        assert!(!matches_desktop_scan_target("codebuddy", domestic));
+        let ide = r"C:\Apps\Antigravity IDE\Antigravity IDE.exe";
+        let legacy = r"C:\Apps\Antigravity\Antigravity.exe";
+        assert!(matches_desktop_scan_target("antigravity", ide));
+        assert!(!matches_desktop_scan_target("antigravity_legacy", ide));
+        assert!(matches_desktop_scan_target("antigravity_legacy", legacy));
+        assert!(!matches_desktop_scan_target("antigravity", legacy));
         assert!(!matches_desktop_scan_target(
             "antigravity_legacy",
             r"C:\Apps\Antigravity\agy.exe"
@@ -377,7 +367,6 @@ pub(crate) async fn save_cli_launch_path(app: String, path: String) -> Result<()
             match app.as_str() {
                 "claude_cli" => config.claude_cli_path = path,
                 "antigravity_cli" => config.antigravity_cli_path = path,
-                "codebuddy_cli" => config.codebuddy_cli_path = path,
                 _ => return Err("UNKNOWN_CLI_TARGET".into()),
             }
             Ok(())

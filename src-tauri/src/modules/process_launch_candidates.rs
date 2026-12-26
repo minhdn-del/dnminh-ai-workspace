@@ -761,27 +761,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             common_paths: &[r"Claude\Claude.exe", r"AnthropicClaude\Claude.exe"],
             supports_multi_instance: true,
         }),
-        "codebuddy" => Some(WindowsAppLaunchSignature {
-            label: "CodeBuddy",
-            exe_names: &["CodeBuddy.exe"],
-            command_names: &["codebuddy"],
-            protocol_names: &["codebuddy"],
-            display_keywords: &["codebuddy"],
-            common_paths: &["CodeBuddy\\CodeBuddy.exe"],
-            supports_multi_instance: true,
-        }),
-        "codebuddy_cn" => Some(WindowsAppLaunchSignature {
-            label: "CodeBuddy CN",
-            exe_names: &["CodeBuddy CN.exe", "CodeBuddy.exe"],
-            command_names: &["codebuddy-cn", "codebuddy"],
-            protocol_names: &["codebuddy-cn", "codebuddy"],
-            display_keywords: &["codebuddy cn", "codebuddy"],
-            common_paths: &[
-                "CodeBuddy CN\\CodeBuddy CN.exe",
-                "CodeBuddy CN\\CodeBuddy.exe",
-            ],
-            supports_multi_instance: true,
-        }),
         _ => None,
     }
 }
@@ -1840,8 +1819,6 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
             "antigravity" => &mut current.antigravity_app_path,
             "antigravity_legacy" => &mut current.antigravity_legacy_app_path,
             "codex" => &mut current.codex_app_path,
-            "codebuddy" => &mut current.codebuddy_app_path,
-            "codebuddy_cn" => &mut current.codebuddy_cn_app_path,
             _ => return Ok(()),
         };
         if app_path_matches_snapshot(configured_path, expected_current)

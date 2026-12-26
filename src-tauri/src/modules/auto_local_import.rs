@@ -5,17 +5,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
+#[cfg(not(target_os = "windows"))]
 use rusqlite::Connection;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Notify;
 
-use crate::models::codebuddy::CodebuddyOAuthCompletePayload;
-use crate::modules::{
-    claude_account, codebuddy_account, codebuddy_cn_account, codebuddy_cn_oauth, codebuddy_oauth,
-    codex_account, config, import,
-    logger,
-};
+use crate::modules::{claude_account, codex_account, config, import, logger};
 use serde::Serialize;
 
 const POLL_INTERVAL_SECONDS: u64 = 30;
@@ -123,6 +119,7 @@ fn identity_key(parts: &[Option<String>]) -> Option<String> {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn read_vscdb_string_item(conn: &Connection, key: &str) -> Option<String> {
     conn.query_row("SELECT value FROM ItemTable WHERE key = ?1", [key], |row| {
         row.get::<_, String>(0)
@@ -184,37 +181,6 @@ fn peek_codex_identity() -> Option<String> {
     identity_key(&[email, auth_mode, api_key])
 }
 
-fn token_prefix(token: &str) -> Option<String> {
-    let trimmed = token.trim();
-    if trimmed.is_empty() {
-        None
-    } else {
-        Some(trimmed.chars().take(16).collect())
-    }
-}
-
-fn peek_codebuddy_identity() -> Option<String> {
-    let payload = codebuddy_account::import_payload_from_local()
-        .ok()
-        .flatten()?;
-    identity_key(&[
-        Some(payload.email),
-        payload.uid,
-        token_prefix(&payload.access_token),
-    ])
-}
-
-fn peek_codebuddy_cn_identity() -> Option<String> {
-    let payload = codebuddy_cn_account::import_payload_from_local()
-        .ok()
-        .flatten()?;
-    identity_key(&[
-        Some(payload.email),
-        payload.uid,
-        token_prefix(&payload.access_token),
-    ])
-}
-
 fn peek_claude_identity() -> Option<String> {
     let config_dir = claude_account::get_default_claude_code_config_dir().ok()?;
     let cred_path = config_dir.join(".credentials.json");
@@ -238,51 +204,6 @@ fn peek_claude_identity() -> Option<String> {
     identity_key(&[email, access_token])
 }
 
-async fn enrich_codebuddy_payload(
-    local_payload: CodebuddyOAuthCompletePayload,
-    oauth_build: impl std::future::Future<Output = Result<CodebuddyOAuthCompletePayload, String>>,
-    log_prefix: &str,
-) -> CodebuddyOAuthCompletePayload {
-    match oauth_build.await {
-        Ok(mut payload) => {
-            if payload.uid.is_none() {
-                payload.uid = local_payload.uid.clone();
-            }
-            if payload.nickname.is_none() {
-                payload.nickname = local_payload.nickname.clone();
-            }
-            if payload.refresh_token.is_none() {
-                payload.refresh_token = local_payload.refresh_token.clone();
-            }
-            if payload.domain.is_none() {
-                payload.domain = local_payload.domain.clone();
-            }
-            if payload.token_type.is_none() {
-                payload.token_type = local_payload.token_type.clone();
-            }
-            if payload.expires_at.is_none() {
-                payload.expires_at = local_payload.expires_at;
-            }
-            if payload.auth_raw.is_none() {
-                payload.auth_raw = local_payload.auth_raw.clone();
-            }
-            if payload.profile_raw.is_none() {
-                payload.profile_raw = local_payload.profile_raw.clone();
-            }
-            if payload.email.trim().is_empty() || payload.email == "unknown" {
-                payload.email = local_payload.email.clone();
-            }
-            payload
-        }
-        Err(err) => {
-            logger::log_warn(&format!(
-                "{log_prefix} 拉取账号资料失败，将保留本地导入结果: {err}"
-            ));
-            local_payload
-        }
-    }
-}
-
 fn import_antigravity() -> ImportFuture {
     Box::pin(async {
         // The macOS watcher peeks at the database and must import that same
@@ -297,36 +218,6 @@ fn import_antigravity() -> ImportFuture {
 
 fn import_codex() -> ImportFuture {
     Box::pin(async { codex_account::import_from_local().map(|_| true) })
-}
-
-fn import_codebuddy() -> ImportFuture {
-    Box::pin(async {
-        let local_payload = codebuddy_account::import_payload_from_local()?
-            .ok_or_else(|| "未在本机 CodeBuddy 客户端中找到登录信息".to_string())?;
-        let access_token = local_payload.access_token.clone();
-        let payload = enrich_codebuddy_payload(
-            local_payload,
-            codebuddy_oauth::build_payload_from_token(&access_token),
-            "[AutoLocalImport][CodeBuddy]",
-        )
-        .await;
-        codebuddy_account::upsert_account(payload).map(|_| true)
-    })
-}
-
-fn import_codebuddy_cn() -> ImportFuture {
-    Box::pin(async {
-        let local_payload = codebuddy_cn_account::import_payload_from_local()?
-            .ok_or_else(|| "未在本机 CodeBuddy CN 客户端中找到登录信息".to_string())?;
-        let access_token = local_payload.access_token.clone();
-        let payload = enrich_codebuddy_payload(
-            local_payload,
-            codebuddy_cn_oauth::build_payload_from_token(&access_token),
-            "[AutoLocalImport][CodeBuddyCN]",
-        )
-        .await;
-        codebuddy_cn_account::upsert_account(payload).map(|_| true)
-    })
 }
 
 fn import_claude() -> ImportFuture {
@@ -344,16 +235,6 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             platform: "codex",
             peek_identity: peek_codex_identity,
             import_account: import_codex,
-        },
-        PlatformWatcher {
-            platform: "codebuddy",
-            peek_identity: peek_codebuddy_identity,
-            import_account: import_codebuddy,
-        },
-        PlatformWatcher {
-            platform: "codebuddy_cn",
-            peek_identity: peek_codebuddy_cn_identity,
-            import_account: import_codebuddy_cn,
         },
         PlatformWatcher {
             platform: "claude",

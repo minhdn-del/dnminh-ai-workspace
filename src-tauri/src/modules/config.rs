@@ -151,12 +151,6 @@ pub struct UserConfig {
     /// Claude 自动刷新间隔（分钟），-1 表示禁用
     #[serde(default = "default_claude_auto_refresh")]
     pub claude_auto_refresh_minutes: i32,
-    /// CodeBuddy 自动刷新间隔（分钟），-1 表示禁用
-    #[serde(default = "default_codebuddy_auto_refresh")]
-    pub codebuddy_auto_refresh_minutes: i32,
-    /// CodeBuddy CN 自动刷新间隔（分钟），-1 表示禁用
-    #[serde(default = "default_codebuddy_cn_auto_refresh")]
-    pub codebuddy_cn_auto_refresh_minutes: i32,
     /// 窗口关闭行为
     #[serde(default = "default_close_behavior", deserialize_with = "deserialize_enum_or_default")]
     pub close_behavior: CloseWindowBehavior,
@@ -254,8 +248,6 @@ pub struct UserConfig {
     pub claude_cli_path: String,
     #[serde(default)]
     pub antigravity_cli_path: String,
-    #[serde(default)]
-    pub codebuddy_cli_path: String,
     #[serde(default = "default_claude_app_scan_roots")]
     pub claude_app_scan_roots: String,
     #[serde(default)]
@@ -263,18 +255,6 @@ pub struct UserConfig {
     /// 切换 Codex 后需联动重启的指定应用路径
     #[serde(default = "default_codex_specified_app_path")]
     pub codex_specified_app_path: String,
-    /// CodeBuddy 启动路径（为空则使用默认路径）
-    #[serde(default = "default_codebuddy_app_path")]
-    pub codebuddy_app_path: String,
-    /// 切换 CodeBuddy 账号时是否在本机账号间合并本地会话
-    #[serde(default = "default_codebuddy_share_sessions_on_switch")]
-    pub codebuddy_share_sessions_on_switch: bool,
-    /// CodeBuddy CN 启动路径（为空则使用默认路径）
-    #[serde(default = "default_codebuddy_cn_app_path")]
-    pub codebuddy_cn_app_path: String,
-    /// 切换 CodeBuddy CN 账号时是否在本机账号间合并本地会话
-    #[serde(default = "default_codebuddy_cn_share_sessions_on_switch")]
-    pub codebuddy_cn_share_sessions_on_switch: bool,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     #[serde(default = "default_codex_launch_on_switch")]
     pub codex_launch_on_switch: bool,
@@ -392,18 +372,6 @@ pub struct UserConfig {
     /// Claude 额度 UI 是否显示「剩余%」（默认 false，保持历史「已用%」）
     #[serde(default = "default_claude_quota_display_remaining")]
     pub claude_quota_display_remaining: bool,
-    /// 是否启用 CodeBuddy 配额预警通知
-    #[serde(default = "default_codebuddy_quota_alert_enabled")]
-    pub codebuddy_quota_alert_enabled: bool,
-    /// CodeBuddy 配额预警阈值（百分比）
-    #[serde(default = "default_codebuddy_quota_alert_threshold")]
-    pub codebuddy_quota_alert_threshold: i32,
-    /// 是否启用 CodeBuddy CN 配额预警通知
-    #[serde(default = "default_codebuddy_cn_quota_alert_enabled")]
-    pub codebuddy_cn_quota_alert_enabled: bool,
-    /// CodeBuddy CN 配额预警阈值（百分比）
-    #[serde(default = "default_codebuddy_cn_quota_alert_threshold")]
-    pub codebuddy_cn_quota_alert_threshold: i32,
 }
 
 /// 窗口关闭行为
@@ -568,12 +536,6 @@ fn default_grok_auto_refresh() -> i32 {
 fn default_claude_auto_refresh() -> i32 {
     10
 }
-fn default_codebuddy_auto_refresh() -> i32 {
-    10
-}
-fn default_codebuddy_cn_auto_refresh() -> i32 {
-    10
-}
 fn default_close_behavior() -> CloseWindowBehavior {
     CloseWindowBehavior::Ask
 }
@@ -635,8 +597,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "claude-cli",
         "codex-api-service",
         "grok",
-        "codebuddy",
-        "codebuddy-cn",
         "instances",
         "settings",
     ];
@@ -700,18 +660,6 @@ fn default_claude_app_scan_roots() -> String {
 }
 fn default_codex_specified_app_path() -> String {
     String::new()
-}
-fn default_codebuddy_app_path() -> String {
-    String::new()
-}
-fn default_codebuddy_share_sessions_on_switch() -> bool {
-    false
-}
-fn default_codebuddy_cn_app_path() -> String {
-    String::new()
-}
-fn default_codebuddy_cn_share_sessions_on_switch() -> bool {
-    false
 }
 fn default_codex_launch_on_switch() -> bool {
     true
@@ -819,18 +767,6 @@ fn default_claude_quota_alert_enabled() -> bool {
 fn default_claude_quota_alert_threshold() -> i32 {
     20
 }
-fn default_codebuddy_quota_alert_enabled() -> bool {
-    false
-}
-fn default_codebuddy_quota_alert_threshold() -> i32 {
-    20
-}
-fn default_codebuddy_cn_quota_alert_enabled() -> bool {
-    false
-}
-fn default_codebuddy_cn_quota_alert_threshold() -> i32 {
-    20
-}
 
 impl Default for UserConfig {
     fn default() -> Self {
@@ -861,8 +797,6 @@ impl Default for UserConfig {
             grok_auto_refresh_minutes: default_grok_auto_refresh(),
             grok_sync_official_auth_on_switch: false,
             claude_auto_refresh_minutes: default_claude_auto_refresh(),
-            codebuddy_auto_refresh_minutes: default_codebuddy_auto_refresh(),
-            codebuddy_cn_auto_refresh_minutes: default_codebuddy_cn_auto_refresh(),
             close_behavior: default_close_behavior(),
             minimize_behavior: default_minimize_behavior(),
             hide_dock_icon: default_hide_dock_icon(),
@@ -897,14 +831,9 @@ impl Default for UserConfig {
             claude_app_path: default_claude_app_path(),
             claude_cli_path: String::new(),
             antigravity_cli_path: String::new(),
-            codebuddy_cli_path: String::new(),
             claude_app_scan_roots: default_claude_app_scan_roots(),
             claude_share_code_sessions_on_switch: false,
             codex_specified_app_path: default_codex_specified_app_path(),
-            codebuddy_app_path: default_codebuddy_app_path(),
-            codebuddy_share_sessions_on_switch: default_codebuddy_share_sessions_on_switch(),
-            codebuddy_cn_app_path: default_codebuddy_cn_app_path(),
-            codebuddy_cn_share_sessions_on_switch: default_codebuddy_cn_share_sessions_on_switch(),
             codex_launch_on_switch: default_codex_launch_on_switch(),
             codex_cli_auto_refresh_on_switch: false,
             codex_automatic_session_repair: CodexAutomaticSessionRepair::default(),
@@ -950,10 +879,6 @@ impl Default for UserConfig {
             claude_quota_alert_enabled: default_claude_quota_alert_enabled(),
             claude_quota_display_remaining: default_claude_quota_display_remaining(),
             claude_quota_alert_threshold: default_claude_quota_alert_threshold(),
-            codebuddy_quota_alert_enabled: default_codebuddy_quota_alert_enabled(),
-            codebuddy_quota_alert_threshold: default_codebuddy_quota_alert_threshold(),
-            codebuddy_cn_quota_alert_enabled: default_codebuddy_cn_quota_alert_enabled(),
-            codebuddy_cn_quota_alert_threshold: default_codebuddy_cn_quota_alert_threshold(),
         }
     }
 }
@@ -1196,18 +1121,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             obj.insert(
                 "codex_wsl_config_dir".to_string(),
                 json!(default_codex_wsl_config_dir()),
-            );
-        }
-
-        if !obj.contains_key("codebuddy_cn_auto_refresh_minutes") {
-            let inherited_refresh = obj
-                .get("codebuddy_auto_refresh_minutes")
-                .and_then(|v| v.as_i64())
-                .map(|v| v as i32)
-                .unwrap_or_else(default_codebuddy_cn_auto_refresh);
-            obj.insert(
-                "codebuddy_cn_auto_refresh_minutes".to_string(),
-                json!(inherited_refresh),
             );
         }
 
@@ -1519,30 +1432,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             obj.insert(
                 "claude_quota_display_remaining".to_string(),
                 json!(default_claude_quota_display_remaining()),
-            );
-        }
-        if !obj.contains_key("codebuddy_quota_alert_enabled") {
-            obj.insert(
-                "codebuddy_quota_alert_enabled".to_string(),
-                json!(legacy_enabled),
-            );
-        }
-        if !obj.contains_key("codebuddy_quota_alert_threshold") {
-            obj.insert(
-                "codebuddy_quota_alert_threshold".to_string(),
-                json!(legacy_threshold),
-            );
-        }
-        if !obj.contains_key("codebuddy_cn_quota_alert_enabled") {
-            obj.insert(
-                "codebuddy_cn_quota_alert_enabled".to_string(),
-                json!(legacy_enabled),
-            );
-        }
-        if !obj.contains_key("codebuddy_cn_quota_alert_threshold") {
-            obj.insert(
-                "codebuddy_cn_quota_alert_threshold".to_string(),
-                json!(legacy_threshold),
             );
         }
     }
@@ -2273,6 +2162,11 @@ mod tests {
             "workbuddy_quota_alert_enabled": true,
             "zcode_auto_refresh_minutes": 10,
             "zcode_app_path": "C:\\Apps\\ZCode\\ZCode.exe",
+            "codebuddy_auto_refresh_minutes": 10,
+            "codebuddy_cn_app_path": "C:\\Apps\\CodeBuddy CN\\CodeBuddy CN.exe",
+            "codebuddy_cli_path": "C:\\Apps\\codebuddy.cmd",
+            "codebuddy_share_sessions_on_switch": true,
+            "codebuddy_cn_quota_alert_enabled": true,
         });
         let mut old = removed.clone();
         old["language"] = "vi".into();
@@ -2289,7 +2183,7 @@ mod tests {
         for field in removed.as_object().unwrap().keys() {
             assert!(saved.get(field).is_none(), "{field}");
         }
-        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual", "workbuddy", "zcode"] {
+        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual", "workbuddy", "zcode", "codebuddy-cn"] {
             assert_eq!(super::normalize_startup_page(page), "last", "{page}");
         }
         fs::remove_dir_all(dir).expect("remove temporary configuration");

@@ -329,12 +329,6 @@
       "workspaceDesc": "При смене аккаунта копирует и объединяет индексы сеансов workspace и состояние восстановления между аккаунтами {{platform}} на этом устройстве. Зашифрованная база сеансов Builder/Agent не изменяется, содержимое не отправляется."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Прочее",
-        "extra": "Доп. пакет",
-        "activity": "Акционный пакет",
-        "base": "Базовый пакет"
-      },
       "webSession": {
         "openFailed": "Не удалось открыть веб-сеанс: {{error}}",
         "opened": "Веб-сеанс открыт: {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "Нажмите для увеличения",
     "imageLoadFailed": "Не удалось загрузить изображение"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Неизвестный пакет",
-      "updatedAt": "Последний запрос: {{time}}",
-      "expireAt": "Истекает: {{time}}",
-      "packageTitle": {
-        "base": "Базовый пакет опыта",
-        "activity": "Подарочный пакет активности",
-        "pro": "Подписка Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "Пакет кредитов"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Кредиты в рамках тарифа",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "Использовано $ {{used}} из $ {{total}}",
       "payAsYouGoLabel": "Использование по требованию"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Не удалось проверить наличие CodeBuddy CLI.",
-      "accountMissing": "Сохранённая учётная запись не найдена.",
-      "accountUnreadable": "Не удалось прочитать сохранённую учётную запись.",
-      "credentialMissing": "У учётной записи нет токена доступа. Авторизуйте её повторно в CodeBuddy или CodeBuddy CN.",
-      "workingDirInvalid": "Выберите существующую рабочую папку.",
-      "nameRequired": "Введите имя экземпляра.",
-      "instanceMissing": "Экземпляр не найден.",
-      "storageError": "Не удалось прочитать или сохранить данные экземпляра CLI.",
-      "cliMissing": "CodeBuddy CLI не найдена. Установите её по официальному руководству.",
-      "launchFailed": "Не удалось запустить CodeBuddy CLI.",
-      "terminalFailed": "Не удалось открыть терминал.",
-      "terminalUnsupported": "Выберите поддерживаемый терминал в общих настройках. В macOS доступны Terminal, iTerm2 и Ghostty."
     }
   },
   "minimaxCode": {

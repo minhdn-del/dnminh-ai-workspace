@@ -98,8 +98,6 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
                 "antigravity_legacy" => current.antigravity_legacy_app_path = normalized_path,
                 "codex" => current.codex_app_path = normalized_path,
                 "claude" => current.claude_app_path = normalized_path,
-                "codebuddy" => current.codebuddy_app_path = normalized_path,
-                "codebuddy_cn" => current.codebuddy_cn_app_path = normalized_path,
                 _ => return Err("未知应用类型".to_string()),
             }
             Ok(())
@@ -143,8 +141,7 @@ pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String
     let force = force.unwrap_or(false);
     match app.as_str() {
         "claude" => Ok(modules::claude_instance::detect_and_save_claude_launch_path(force)),
-        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "codebuddy"
-        | "codebuddy_cn" => {
+        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" => {
             Ok(modules::process::detect_and_save_app_path(app.as_str(), force))
         }
         _ => Err("未知应用类型".to_string()),
@@ -196,8 +193,7 @@ pub async fn scan_app_launch_targets(
     scan_roots: Option<String>,
 ) -> Result<Vec<modules::process::AppLaunchCandidate>, String> {
     match app.as_str() {
-        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude"
-        | "codebuddy" | "codebuddy_cn" => {}
+        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude" => {}
         _ => return Err("未知应用类型".to_string()),
     }
     let _ = scan_roots;

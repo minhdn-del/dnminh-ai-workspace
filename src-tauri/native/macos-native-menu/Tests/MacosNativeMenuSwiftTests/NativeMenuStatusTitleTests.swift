@@ -175,8 +175,6 @@ final class NativeMenuStatusTitleTests: XCTestCase {
             ("windsurf", "windsurf", "svg"),
             ("kiro", "kiro-menu", "png"),
             ("cursor", "cursor-menu", "png"),
-            ("codebuddy", "codebuddy", "png"),
-            ("codebuddy_cn", "codebuddy", "png"),
             ("qoder", "qoder", "png"),
             ("qoder_cn", "qoder-cn", "png"),
             ("zcode", "zcode", "png"),

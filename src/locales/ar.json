@@ -324,12 +324,6 @@
       "authorizationCancelled": "تم إلغاء تفويض Windows ولم تتابع العملية."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "أخرى",
-        "extra": "حصة إضافية",
-        "activity": "حصة ترويجية",
-        "base": "الحصة الأساسية"
-      },
       "webSession": {
         "openFailed": "تعذر فتح جلسة الويب: {{error}}",
         "opened": "فُتحت جلسة الويب: {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "انقر للتكبير",
     "imageLoadFailed": "فشل تحميل الصورة"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "باقة غير معروفة",
-      "updatedAt": "آخر استعلام: {{time}}",
-      "expireAt": "ينتهي في: {{time}}",
-      "packageTitle": {
-        "base": "حزمة التجربة الأساسية",
-        "activity": "حزمة هدية النشاط",
-        "pro": "اشتراك Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "باقة الرصيد"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "الأرصدة ضمن الخطة",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "المستخدم $ {{used}} من $ {{total}}",
       "payAsYouGoLabel": "الاستخدام حسب الطلب"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "تعذّر التحقّق من توفر CodeBuddy CLI.",
-      "accountMissing": "تعذّر العثور على الحساب المحفوظ.",
-      "accountUnreadable": "تعذّرت قراءة الحساب المحفوظ.",
-      "credentialMissing": "لا يحتوي هذا الحساب على رمز وصول. أعد تفويضه في CodeBuddy أو CodeBuddy CN.",
-      "workingDirInvalid": "اختر مجلد عمل موجودًا.",
-      "nameRequired": "أدخل اسمًا للمثيل.",
-      "instanceMissing": "تعذّر العثور على المثيل.",
-      "storageError": "تعذّرت قراءة بيانات مثيل CLI أو حفظها.",
-      "cliMissing": "لم يُعثر على CodeBuddy CLI. ثبّته باتباع الدليل الرسمي.",
-      "launchFailed": "تعذّر تشغيل CodeBuddy CLI.",
-      "terminalFailed": "تعذّر فتح الطرفية.",
-      "terminalUnsupported": "اختر طرفية مدعومة في الإعدادات العامة. على macOS استخدم Terminal أو iTerm2 أو Ghostty."
     }
   },
   "minimaxCode": {

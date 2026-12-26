@@ -1090,24 +1090,12 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
     if let Some(home) = dirs::home_dir() {
         #[cfg(target_os = "macos")]
         {
-            roots.push((
-                "codebuddy".to_string(),
-                home.join("Library/Application Support/CodeBuddyExtension/Backups/CockpitTools"),
-            ));
         }
         #[cfg(target_os = "windows")]
         {
-            roots.push((
-                "codebuddy".to_string(),
-                home.join("AppData/Local/CodeBuddyExtension/Backups/CockpitTools"),
-            ));
         }
         #[cfg(target_os = "linux")]
         {
-            roots.push((
-                "codebuddy".to_string(),
-                home.join(".local/share/CodeBuddyExtension/Backups/CockpitTools"),
-            ));
         }
     }
     roots

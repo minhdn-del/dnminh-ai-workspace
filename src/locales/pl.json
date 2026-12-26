@@ -324,12 +324,6 @@
       "authorizationCancelled": "Autoryzacja Windows została anulowana. Operacja nie była kontynuowana."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Inne",
-        "extra": "Pakiet dodatkowy",
-        "activity": "Pakiet promocyjny",
-        "base": "Pakiet podstawowy"
-      },
       "webSession": {
         "openFailed": "Nie udało się otworzyć sesji WWW: {{error}}",
         "opened": "Otwarto sesję WWW: {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "Kliknij, aby powiększyć",
     "imageLoadFailed": "Nie udało się załadować obrazu"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Nieznany pakiet",
-      "updatedAt": "Ostatnie zapytanie: {{time}}",
-      "expireAt": "Wygasa: {{time}}",
-      "packageTitle": {
-        "base": "Podstawowy pakiet doświadczenia",
-        "activity": "Pakiet prezentowy z wydarzeń",
-        "pro": "Subskrypcja Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "Pakiet kredytów"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Kredyty w ramach planu",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "Wykorzystano $ {{used}} z $ {{total}}",
       "payAsYouGoLabel": "Uzycie na zadanie"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Nie udało się sprawdzić dostępności CodeBuddy CLI.",
-      "accountMissing": "Nie znaleziono zapisanego konta.",
-      "accountUnreadable": "Nie udało się odczytać zapisanego konta.",
-      "credentialMissing": "Konto nie ma tokenu dostępu. Autoryzuj je ponownie w CodeBuddy lub CodeBuddy CN.",
-      "workingDirInvalid": "Wybierz istniejący folder roboczy.",
-      "nameRequired": "Podaj nazwę instancji.",
-      "instanceMissing": "Nie znaleziono instancji.",
-      "storageError": "Nie udało się odczytać lub zapisać danych instancji CLI.",
-      "cliMissing": "Nie znaleziono CodeBuddy CLI. Zainstaluj je zgodnie z oficjalną instrukcją.",
-      "launchFailed": "Nie udało się uruchomić CodeBuddy CLI.",
-      "terminalFailed": "Nie udało się otworzyć terminala.",
-      "terminalUnsupported": "Wybierz obsługiwany terminal w ustawieniach ogólnych. W macOS użyj Terminala, iTerm2 lub Ghostty."
     }
   },
   "minimaxCode": {

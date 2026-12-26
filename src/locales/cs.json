@@ -324,12 +324,6 @@
       "authorizationCancelled": "Autorizace Windows byla zrušena. Operace nepokračovala."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Ostatní",
-        "extra": "Přídavný balíček",
-        "activity": "Bonusový balíček",
-        "base": "Základní balíček"
-      },
       "webSession": {
         "openFailed": "Webovou relaci nelze otevřít: {{error}}",
         "opened": "Webová relace otevřena: {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "Klikněte pro zvětšení",
     "imageLoadFailed": "Obrázek se nepodařilo načíst"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Neznámý balíček",
-      "updatedAt": "Poslední dotaz: {{time}}",
-      "expireAt": "Vyprší: {{time}}",
-      "packageTitle": {
-        "base": "Základní balíček zkušeností",
-        "activity": "Balíček dárků z akcí",
-        "pro": "Pro předplatné"
-      }
-    },
-    "extraCredit": {
-      "title": "Kreditní balíček"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Kredity v rámci tarifu",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "Vyuzito $ {{used}} z $ {{total}}",
       "payAsYouGoLabel": "Pouziti na vyzadani"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Nepodařilo se ověřit dostupnost CodeBuddy CLI.",
-      "accountMissing": "Uložený účet nebyl nalezen.",
-      "accountUnreadable": "Uložený účet se nepodařilo načíst.",
-      "credentialMissing": "Účet nemá přístupový token. Znovu jej autorizujte v CodeBuddy nebo CodeBuddy CN.",
-      "workingDirInvalid": "Vyberte existující pracovní složku.",
-      "nameRequired": "Zadejte název instance.",
-      "instanceMissing": "Instance nebyla nalezena.",
-      "storageError": "Data instance CLI se nepodařilo načíst nebo uložit.",
-      "cliMissing": "CodeBuddy CLI nebylo nalezeno. Nainstalujte je podle oficiálního průvodce.",
-      "launchFailed": "CodeBuddy CLI se nepodařilo spustit.",
-      "terminalFailed": "Terminál se nepodařilo otevřít.",
-      "terminalUnsupported": "V obecných nastaveních vyberte podporovaný terminál. V macOS použijte Terminal, iTerm2 nebo Ghostty."
     }
   },
   "minimaxCode": {

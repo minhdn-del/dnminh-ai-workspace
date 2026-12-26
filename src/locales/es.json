@@ -329,12 +329,6 @@
       "workspaceDesc": "Copia y combina los índices de sesiones del workspace y el estado de restauración entre cuentas de {{platform}} de este dispositivo. No modifica la base cifrada de sesiones Builder/Agent ni sube contenido."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Otros",
-        "extra": "Paquete adicional",
-        "activity": "Paquete promocional",
-        "base": "Paquete base"
-      },
       "webSession": {
         "openFailed": "No se pudo abrir la sesión web: {{error}}",
         "opened": "Sesión web abierta: {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "Haz clic para ampliar",
     "imageLoadFailed": "Error al cargar la imagen"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Paquete desconocido",
-      "updatedAt": "Última consulta: {{time}}",
-      "expireAt": "Vence el: {{time}}",
-      "packageTitle": {
-        "base": "Paquete de experiencia básica",
-        "activity": "Paquete de regalo de actividad",
-        "pro": "Suscripción Pro"
-      }
-    },
-    "extraCredit": {
-      "title": "Paquete adicional"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Créditos incluidos en el plan",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "Usado $ {{used}} de $ {{total}}",
       "payAsYouGoLabel": "Uso bajo demanda"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "No se pudo comprobar si CodeBuddy CLI está disponible.",
-      "accountMissing": "No se encontró la cuenta guardada.",
-      "accountUnreadable": "No se pudo leer la cuenta guardada.",
-      "credentialMissing": "La cuenta no tiene token de acceso. Vuelve a autorizarla en CodeBuddy o CodeBuddy CN.",
-      "workingDirInvalid": "Elige una carpeta de trabajo existente.",
-      "nameRequired": "Introduce un nombre para la instancia.",
-      "instanceMissing": "No se encontró la instancia.",
-      "storageError": "No se pudieron leer o guardar los datos de la instancia de la CLI.",
-      "cliMissing": "No se encontró CodeBuddy CLI. Instálala siguiendo la guía oficial.",
-      "launchFailed": "No se pudo iniciar CodeBuddy CLI.",
-      "terminalFailed": "No se pudo abrir el terminal.",
-      "terminalUnsupported": "Elige un terminal compatible en Ajustes generales. En macOS puedes usar Terminal, iTerm2 o Ghostty."
     }
   },
   "minimaxCode": {

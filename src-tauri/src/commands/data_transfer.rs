@@ -29,8 +29,6 @@ fn load_instance_store_by_platform(platform: &str) -> Result<InstanceStore, Stri
         "antigravity" => modules::instance::load_instance_store(),
         "codex" => modules::codex_instance::load_instance_store(),
         "grok" => modules::grok_instance::load_instance_store(),
-        "codebuddy" => modules::codebuddy_instance::load_instance_store(),
-        "codebuddy_cn" => modules::codebuddy_cn_instance::load_instance_store(),
         _ => Err("不支持的实例平台".to_string()),
     }
 }
@@ -41,8 +39,6 @@ fn save_instance_store_by_platform(platform: &str, store: &InstanceStore) -> Res
         "antigravity" => ("instances.json", modules::instance::save_instance_store),
         "codex" => ("codex_instances.json", modules::codex_instance::save_instance_store),
         "grok" => ("grok_instances.json", modules::grok_instance::save_instance_store),
-        "codebuddy" => ("codebuddy_instances.json", modules::codebuddy_instance::save_instance_store),
-        "codebuddy_cn" => ("codebuddy_cn_instances.json", modules::codebuddy_cn_instance::save_instance_store),
         _ => return Err("不支持的实例平台".to_string()),
     };
     let path = modules::account::get_data_dir()?.join(filename);

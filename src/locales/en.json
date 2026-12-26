@@ -505,12 +505,6 @@
       "action": "View details"
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Other",
-        "extra": "Add-on pack",
-        "activity": "Promo pack",
-        "base": "Base pack"
-      },
       "webSession": {
         "openFailed": "Could not open the web session: {{error}}",
         "opened": "Web session opened: {{email}}",
@@ -6119,24 +6113,6 @@
       "focusFailed": "Could not focus the running Codex window. The current session is unchanged; open that window manually and retry."
     }
   },
-  "codebuddy": {
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Unknown package",
-      "updatedAt": "Next refresh time: {{time}}",
-      "expireAt": "Expires at: {{time}}",
-      "packageTitle": {
-        "base": "Base Experience Package",
-        "activity": "Activity Gift Package",
-        "pro": "Pro Subscription"
-      }
-    },
-    "extraCredit": {
-      "title": "Credit Package"
-    }
-  },
   "githubCopilot": {
     "columns": {
       "premium": "Premium requests"
@@ -6367,22 +6343,6 @@
     "quota": {
       "usedOfTotal": "${{used}} / ${{total}}",
       "payAsYouGoLabel": "On-Demand Usage"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "Could not check whether CodeBuddy CLI is available.",
-      "accountMissing": "The saved account could not be found.",
-      "accountUnreadable": "The saved account could not be read.",
-      "credentialMissing": "This account has no access token. Reauthorize it in CodeBuddy or CodeBuddy CN.",
-      "workingDirInvalid": "Choose an existing working directory.",
-      "nameRequired": "Enter a name for the instance.",
-      "instanceMissing": "The instance could not be found.",
-      "storageError": "Could not read or save CLI settings.",
-      "cliMissing": "CodeBuddy CLI was not found. Install it using the official guide.",
-      "launchFailed": "CodeBuddy CLI failed to start.",
-      "terminalFailed": "Could not open the terminal.",
-      "terminalUnsupported": "Choose a supported terminal in General Settings. On macOS use Terminal, iTerm2, or Ghostty."
     }
   },
   "minimaxCode": {

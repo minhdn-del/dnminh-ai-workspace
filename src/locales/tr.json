@@ -324,12 +324,6 @@
       "authorizationCancelled": "Windows yetkilendirmesi iptal edildi. İşlem devam etmedi."
     },
     "shared": {
-      "quotaCategories": {
-        "other": "Diğer",
-        "extra": "Ek paket",
-        "activity": "Promosyon paketi",
-        "base": "Temel paket"
-      },
       "webSession": {
         "openFailed": "Web oturumu açılamadı: {{error}}",
         "opened": "Web oturumu açıldı: {{email}}",
@@ -6118,24 +6112,6 @@
     "clickToEnlarge": "Büyütmek için tıkla",
     "imageLoadFailed": "Resim yüklenemedi"
   },
-  "codebuddy": {
-    "quotaQuery": {
-      "packageUnknown": "Bilinmeyen paket",
-      "updatedAt": "Son sorgu: {{time}}",
-      "expireAt": "Bitiş: {{time}}",
-      "packageTitle": {
-        "base": "Temel deneyim paketi",
-        "activity": "Etkinlik hediye paketi",
-        "pro": "Pro Aboneliği"
-      }
-    },
-    "extraCredit": {
-      "title": "Kredi Paketi"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    }
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Plana dahil krediler",
@@ -6146,22 +6122,6 @@
     "quota": {
       "usedOfTotal": "Kullanilan $ {{used}} / $ {{total}}",
       "payAsYouGoLabel": "Istege bagli kullanim"
-    }
-  },
-  "codebuddyCli": {
-    "errors": {
-      "cliCheckFailed": "CodeBuddy CLI kullanılabilirliği denetlenemedi.",
-      "accountMissing": "Kayıtlı hesap bulunamadı.",
-      "accountUnreadable": "Kayıtlı hesap okunamadı.",
-      "credentialMissing": "Bu hesabın erişim belirteci yok. CodeBuddy veya CodeBuddy CN’de yeniden yetkilendirin.",
-      "workingDirInvalid": "Var olan bir çalışma klasörü seçin.",
-      "nameRequired": "Örnek için bir ad girin.",
-      "instanceMissing": "Örnek bulunamadı.",
-      "storageError": "CLI örneği verileri okunamadı veya kaydedilemedi.",
-      "cliMissing": "CodeBuddy CLI bulunamadı. Resmî kılavuzu izleyerek kurun.",
-      "launchFailed": "CodeBuddy CLI başlatılamadı.",
-      "terminalFailed": "Terminal açılamadı.",
-      "terminalUnsupported": "Genel Ayarlar’dan desteklenen bir terminal seçin. macOS’ta Terminal, iTerm2 veya Ghostty kullanın."
     }
   },
   "minimaxCode": {
