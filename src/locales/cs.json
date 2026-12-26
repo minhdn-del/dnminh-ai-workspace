@@ -955,9 +955,6 @@
       "openRootDir": "Otvřít složku",
       "selectPath": "Vybrat cestu",
       "openWindow": "Otevřít okno",
-      "showFloatingCard": "Zobrazit plovoucí kartu",
-      "showFloatingCardDisabled": "Před zobrazením plovoucí karty nejdřív připojte účet",
-      "showFloatingCardMissing": "Vázaný účet už neexistuje, proto nelze plovoucí kartu zobrazit",
       "syncThreads": "Synchronizovat vlákna",
       "syncThreadsDisabled": "Pro synchronizaci vláken jsou potřeba alespoň dvě instance"
     },
@@ -1351,13 +1348,6 @@
       "menuBarLeftClick": "Kliknutí levým tlačítkem v řádku nabídek",
       "menuBarLeftClickMenu": "Otevřít nabídku kvót",
       "menuBarLeftClickWindow": "Otevřít hlavní okno",
-      "floatingCardStartup": "Zobrazit plovoucí kartu při spuštění",
-      "floatingCardStartupDesc": "Po spuštění aplikace automaticky zobrazit plovoucí kartu účtu",
-      "floatingCardAlwaysOnTop": "Držet plovoucí kartu vždy navrchu",
-      "floatingCardAlwaysOnTopDesc": "Nově otevřená okna plovoucí karty zůstanou navrchu",
-      "floatingCardShowNow": "Zobrazit plovoucí kartu nyní",
-      "floatingCardShowNowDesc": "Po zavření ji můžete znovu otevřít zde nebo z nabídky v tray",
-      "floatingCardShowNowAction": "Zobrazit plovoucí kartu",
       "dataDir": "Datový adresář",
       "dataDirDesc": "Umístění pro uložení účtů a konfiguračních souborů.",
       "dataDirPending": "Po restartu načte Cockpit Tools data z {{path}}.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Zapnout",
       "codexHideRelayQuota": "Zůstatek",
       "codexHideRelayQuotaDesc": "Vypnutím skryjete zůstatek zprostředkovatelů v Codexu a zastavíte automatické i ruční dotazy.",
-      "floatingCardStyle": "Plovoucí vzhled",
-      "floatingCardStyleDesc": "Platí pro všechna plovoucí okna. Lze změnit i přímo v okně.",
-      "floatingCardFull": "Celá karta",
-      "floatingCardMinimal": "Jen kvóty",
-      "floatingCardOpacity": "Síla pozadí",
-      "floatingCardOpacityDesc": "100% zachová současné pozadí, 0% ho skryje. Text kvót zůstane čitelný.",
-      "floatingCardOpacityValue": "Pozadí: {{value}}%",
       "themeColorOled": "OLED černobílé",
       "codexAutoRestoreTakeoverOnLaunch": "Obnovit Codex při spuštění",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Při spuštění obnoví aktivní nastavení modelů a spravovaná připojení API. Ručně změněná připojení zachová.",
@@ -8090,53 +8073,6 @@
       "signIn": "Přihlaste se znovu k ZCode a zkuste to znovu.",
       "title": "Připojí se přes bránu Native Rust bez kopírování klíče ZCode API ani tokenu OAuth do konfigurace Codex"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Přepnout platformu",
-    "currentAccount": "Aktuální",
-    "recommendedAccount": "Doporučený účet",
-    "accountPreview": "Náhled účtu",
-    "plan": "Tarif",
-    "cycle": "Cyklus",
-    "status": "Stav",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Doporučeno"
-    },
-    "actions": {
-      "pin": "Připnout",
-      "unpin": "Odepnout",
-      "close": "Zavřít",
-      "previousAccount": "Předchozí účet",
-      "nextAccount": "Další účet",
-      "viewRecommended": "Zobrazit doporučený účet",
-      "backToCurrent": "Zpět",
-      "switchToThisAccount": "Přepnout",
-      "openDetails": "Otevřít detail",
-      "openCockpitTools": "Otevřít Cockpit Tools"
-    },
-    "empty": {
-      "title": "Žádné účty",
-      "loading": "Načítají se informace o účtu pro aktuální platformu",
-      "desc": "Na této platformě zatím nejsou žádné účty k zobrazení"
-    },
-    "errors": {
-      "refreshFailed": "Obnovení selhalo: {{error}}",
-      "switchFailed": "Přepnutí selhalo: {{error}}",
-      "stopInstanceBeforeSwitch": "Před přepnutím účtu zastavte instanci",
-      "pinFailed": "Nepodařilo se změnit stav připnutí: {{error}}",
-      "closeFailed": "Zavření se nezdařilo: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Plovoucí karta byla zavřena",
-      "body": "Znovu ji otevřete z nabídky tray nebo ji upravte v „Nastavení > Obecné“."
-    },
-    "closeConfirm": {
-      "title": "Zavřít plovoucí kartu?",
-      "message": "Po zavření ji můžete znovu otevřít v „{{path}}“.",
-      "dontAskAgain": "Příště se neptat"
-    },
-    "lockedPlatform": "Platforma je uzamčena instancí"
   },
   "logViewer": {
     "fileLabel": "Soubor logu",

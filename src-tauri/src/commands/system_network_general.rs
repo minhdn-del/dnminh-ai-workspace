@@ -320,17 +320,12 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         menu_bar_show_account_prefix: user_config.menu_bar_show_account_prefix,
         menu_bar_quota_platform: user_config.menu_bar_quota_platform,
         menu_bar_antigravity_metric: user_config.menu_bar_antigravity_metric,
-        floating_card_show_on_startup: user_config.floating_card_show_on_startup,
         startup_minimized: user_config.startup_minimized,
         remember_main_window_state: user_config.remember_main_window_state,
         startup_page: config::normalize_startup_page(&user_config.startup_page),
-        floating_card_always_on_top: user_config.floating_card_always_on_top,
-        floating_card_minimal: user_config.floating_card_minimal,
-        floating_card_background_opacity: config::normalize_floating_card_background_opacity(user_config.floating_card_background_opacity),
         app_auto_launch_enabled,
         token_keeper_enabled: user_config.token_keeper_enabled,
         auto_import_from_local_enabled: user_config.auto_import_from_local_enabled,
-        floating_card_confirm_on_close: user_config.floating_card_confirm_on_close,
         opencode_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.opencode_app_path,
         ),
@@ -555,7 +550,6 @@ pub fn patch_general_config(
     let mut language_changed = false;
     let mut token_keeper_enabled_changed = false;
     let mut auto_import_from_local_enabled_changed = false;
-    let mut floating_always_on_top_changed = false;
     let mut tray_visibility_changed = false;
     #[cfg(target_os = "macos")]
     let mut tray_icon_style_changed = false;
@@ -566,7 +560,6 @@ pub fn patch_general_config(
         let previous_language = current.language.clone();
         let previous_token_keeper_enabled = current.token_keeper_enabled;
         let previous_auto_import_from_local_enabled = current.auto_import_from_local_enabled;
-        let previous_floating_always_on_top = current.floating_card_always_on_top;
         let previous_show_tray_icon = current.show_tray_icon;
         #[cfg(target_os = "macos")]
         let previous_tray_icon_style = current.tray_icon_style;
@@ -587,8 +580,6 @@ pub fn patch_general_config(
             previous_token_keeper_enabled != current.token_keeper_enabled;
         auto_import_from_local_enabled_changed =
             previous_auto_import_from_local_enabled != current.auto_import_from_local_enabled;
-        floating_always_on_top_changed =
-            previous_floating_always_on_top != current.floating_card_always_on_top;
         tray_visibility_changed = previous_show_tray_icon != current.show_tray_icon;
         #[cfg(target_os = "macos")]
         {
@@ -636,15 +627,6 @@ pub fn patch_general_config(
         );
     }
 
-    if floating_always_on_top_changed {
-        if let Err(err) = modules::floating_card_window::apply_floating_card_always_on_top(&app) {
-            modules::logger::log_warn(&format!(
-                "[FloatingCard] 保存通用设置后应用置顶状态失败: {}",
-                err
-            ));
-        }
-    }
-
     #[cfg(target_os = "macos")]
     modules::app_presence::apply_configured_policy(&app);
 
@@ -666,14 +648,6 @@ pub fn patch_general_config(
         use tauri::Emitter;
         if let Err(err) = app.emit("codex:relay-balance-changed", new_config.codex_hide_relay_quota) {
             modules::logger::log_warn(&format!("[Codex] 余额开关通知失败: {}", err));
-        }
-    }
-
-    if updates.contains_key("floating_card_minimal") || updates.contains_key("floating_card_background_opacity") {
-        use tauri::Emitter;
-        if let Err(err) = app.emit(modules::floating_card_window::FLOATING_CARD_APPEARANCE_CHANGED_EVENT,
-            modules::floating_card_window::FloatingCardAppearance::from(&new_config)) {
-            modules::logger::log_warn(&format!("[FloatingCard] 通用设置外观通知失败: {}", err));
         }
     }
 

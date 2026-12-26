@@ -11,15 +11,15 @@ fn config_readers_keep_cached_values_during_slow_persistence() {
     let writer = std::thread::spawn(move || super::patch_runtime_state(
         &writer_state, |cached| Ok((cached.clone(), ())),
         |_| { started_tx.send(()).unwrap(); release_rx.recv_timeout(Duration::from_secs(3)).unwrap(); Ok(()) },
-        |_| {}, |config| { config.floating_card_minimal = true; Ok(()) },
+        |_| {}, |config| { config.startup_minimized = true; Ok(()) },
     ));
     started_rx.recv_timeout(Duration::from_secs(3)).unwrap();
     let cached = state.try_read().expect("slow disk must not hold the reader lock");
-    assert!(!cached.user_config.floating_card_minimal);
+    assert!(!cached.user_config.startup_minimized);
     drop(cached);
     release_tx.send(()).unwrap();
-    assert!(writer.join().unwrap().unwrap().floating_card_minimal);
-    assert!(state.read().unwrap().user_config.floating_card_minimal);
+    assert!(writer.join().unwrap().unwrap().startup_minimized);
+    assert!(state.read().unwrap().user_config.startup_minimized);
 }
 
 #[test]
@@ -29,9 +29,9 @@ fn config_failed_persistence_keeps_last_committed_appearance() {
     });
     let result = super::patch_runtime_state(&state, |cached| Ok((cached.clone(), ())),
         |_| Err("disk unavailable".into()), |_| panic!("failed save must not commit"),
-        |config| { config.floating_card_minimal = true; Ok(()) });
+        |config| { config.startup_minimized = true; Ok(()) });
     assert!(result.is_err());
-    assert!(!state.read().unwrap().user_config.floating_card_minimal);
+    assert!(!state.read().unwrap().user_config.startup_minimized);
 }
 
 #[test]

@@ -820,53 +820,6 @@
       "removed": "Akun lokal dihapus"
     }
   },
-  "floatingCard": {
-    "selectPlatform": "Ganti platform",
-    "lockedPlatform": "Platform dikunci oleh instansi",
-    "currentAccount": "Saat Ini",
-    "recommendedAccount": "Akun yang direkomendasikan",
-    "accountPreview": "Pratinjau akun",
-    "plan": "Paket",
-    "cycle": "Siklus",
-    "status": "Status​",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Direkomendasikan"
-    },
-    "actions": {
-      "pin": "Sematkan",
-      "unpin": "Lepas Sematan",
-      "close": "Tutup",
-      "previousAccount": "Akun sebelumnya",
-      "nextAccount": "Akun berikutnya",
-      "viewRecommended": "Lihat akun yang direkomendasikan",
-      "backToCurrent": "Kembali",
-      "switchToThisAccount": "Ganti",
-      "openDetails": "Buka detail",
-      "openCockpitTools": "Buka Cockpit Tools"
-    },
-    "empty": {
-      "title": "Belum ada akun",
-      "loading": "Memuat informasi akun untuk platform saat ini",
-      "desc": "Belum ada akun yang dapat ditampilkan pada platform ini"
-    },
-    "errors": {
-      "refreshFailed": "Penyegaran gagal: {{error}}",
-      "switchFailed": "Penggantian gagal: {{error}}",
-      "stopInstanceBeforeSwitch": "Hentikan instansi sebelum mengganti akun",
-      "pinFailed": "Gagal memperbarui status sematan: {{error}}",
-      "closeFailed": "Penutupan gagal: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Kartu mengambang ditutup",
-      "body": "Buka kembali dari \"Tray > Tampilkan Kartu Mengambang\", atau atur di \"Pengaturan > Umum\"."
-    },
-    "closeConfirm": {
-      "title": "Tutup kartu mengambang?",
-      "message": "Setelah ditutup, Anda dapat membukanya kembali dari \"{{path}}\".",
-      "dontAskAgain": "Jangan tanyakan lagi"
-    }
-  },
   "nav": {
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
@@ -1014,9 +967,6 @@
       "openRootDir": "Buka Folder",
       "selectPath": "Pilih Folder",
       "openWindow": "Buka Jendela",
-      "showFloatingCard": "Tampilkan kartu mengambang",
-      "showFloatingCardDisabled": "Tautkan akun terlebih dahulu sebelum menampilkan kartu mengambang",
-      "showFloatingCardMissing": "Akun yang ditautkan sudah tidak ada, sehingga kartu mengambang tidak dapat ditampilkan",
       "syncThreads": "Sinkronkan Thread",
       "syncThreadsDisabled": "Diperlukan setidaknya dua instansi untuk menyinkronkan thread"
     },
@@ -1404,15 +1354,8 @@
       "menuBarLeftClick": "Klik kiri di bar menu",
       "menuBarLeftClickMenu": "Buka menu kuota",
       "menuBarLeftClickWindow": "Buka jendela utama",
-      "floatingCardStartup": "Tampilkan kartu mengambang saat mulai",
-      "floatingCardStartupDesc": "Tampilkan kartu akun mengambang secara otomatis setelah aplikasi diluncurkan",
-      "floatingCardAlwaysOnTop": "Kartu mengambang selalu di atas secara bawaan",
-      "floatingCardAlwaysOnTopDesc": "Jendela kartu mengambang baru tetap di atas saat dibuka",
       "appAutoLaunch": "Jalankan Cockpit Tools saat login",
       "appAutoLaunchDesc": "Mulai setelah login. Jika Windows menampilkan error PowerShell saat boot, matikan.",
-      "floatingCardShowNow": "Tampilkan kartu mengambang sekarang",
-      "floatingCardShowNowDesc": "Setelah ditutup, buka kembali di sini atau dari menu tray",
-      "floatingCardShowNowAction": "Tampilkan kartu mengambang",
       "dataDir": "Direktori Data",
       "dataDirDesc": "Lokasi penyimpanan akun dan berkas konfigurasi.",
       "dataDirPending": "Setelah dimulai ulang, Cockpit Tools akan membaca data dari {{path}}.",
@@ -1665,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Aktifkan",
       "codexHideRelayQuota": "Saldo",
       "codexHideRelayQuotaDesc": "Nonaktifkan untuk menyembunyikan saldo penyedia perantara di Codex dan menghentikan pengecekan otomatis maupun manual.",
-      "floatingCardStyle": "Gaya mengambang",
-      "floatingCardStyleDesc": "Berlaku untuk semua jendela mengambang. Bisa diubah juga dari jendela.",
-      "floatingCardFull": "Kartu lengkap",
-      "floatingCardMinimal": "Kuota saja",
-      "floatingCardOpacity": "Kepekatan latar",
-      "floatingCardOpacityDesc": "100% mempertahankan latar saat ini; 0% menyembunyikannya. Teks kuota tetap jelas.",
-      "floatingCardOpacityValue": "Latar: {{value}}%",
       "themeColorOled": "OLED hitam putih",
       "codexAutoRestoreTakeoverOnLaunch": "Pulihkan Codex saat mulai",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Pulihkan pengaturan model aktif dan koneksi API yang masih dikelola Cockpit saat mulai. Pertahankan koneksi yang diubah manual.",

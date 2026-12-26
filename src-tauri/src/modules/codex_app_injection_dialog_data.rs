@@ -159,7 +159,7 @@ fn open_request_logs(query: &DialogQuery) -> Result<(), String> {
     let (send, receive) = std::sync::mpsc::sync_channel(1);
     let main_app = app.clone();
     app.run_on_main_thread(move || {
-        let result = crate::modules::floating_card_window::show_main_window_and_navigate(
+        let result = crate::modules::main_window::show_main_window_and_navigate(
             &main_app, &target,
         );
         let _ = send.send(result);

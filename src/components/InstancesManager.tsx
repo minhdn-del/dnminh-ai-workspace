@@ -48,7 +48,6 @@ import {
   InstanceLaunchMode,
   InstanceProfile,
 } from "../types/instance";
-import type { PlatformId } from "../types/platform";
 import {
   areCodexModelRoutingsEqual,
   buildCodexModelRoutingValue,
@@ -80,7 +79,6 @@ import {
   toggleRouteModelInRoutes,
 } from "./codex/CodexModelRoutingFields";
 import type { InstanceStoreState } from "../stores/createInstanceStore";
-import { showInstanceFloatingCardWindow } from "../services/floatingCardService";
 import {
   isPrivacyModeEnabledByDefault,
   maskSensitiveValue,
@@ -605,21 +603,6 @@ const joinPath = (root: string, name: string) => {
   return `${root}${sep}${name}`;
 };
 
-const resolveFloatingCardPlatformId = (
-  appType: NonNullable<InstancesManagerProps<AccountLike>["appType"]>,
-): PlatformId => {
-  switch (appType) {
-    case "vscode":
-      return "github-copilot";
-    case "claude":
-      return "claude_manager";
-    case "minimax_code":
-      return "minimaxcode";
-    default:
-      return appType;
-  }
-};
-
 export function InstancesManager<TAccount extends AccountLike>({
   instanceStore,
   accounts,
@@ -812,10 +795,6 @@ export function InstancesManager<TAccount extends AccountLike>({
   const hidePathFieldInEditModal = isCliOnlyApp && Boolean(editing?.isDefault);
   const showWorkingDirField =
     isCliOnlyApp || (supportsLaunchModeSelect && formLaunchMode === "cli");
-  const floatingCardPlatformId = useMemo(
-    () => resolveFloatingCardPlatformId(appType),
-    [appType],
-  );
   const resolveApiServiceLabel = useCallback(
     () => t("codex.localAccess.title", "API 服务"),
     [t],
@@ -1951,25 +1930,6 @@ export function InstancesManager<TAccount extends AccountLike>({
     }
   };
 
-  const handleShowFloatingCard = async (instance: InstanceProfile) => {
-    const { accountId, missing } = resolveAccount(instance);
-    if (!instance.bindAccountId || !accountId || missing) {
-      return;
-    }
-    try {
-      await showInstanceFloatingCardWindow({
-        platformId: floatingCardPlatformId,
-        instanceId: instance.id,
-        instanceName: instance.isDefault
-          ? t("instances.defaultName", "默认实例")
-          : instance.name || t("instances.defaultName", "默认实例"),
-        boundAccountId: accountId,
-      });
-    } catch (e) {
-      setMessage({ text: String(e), tone: "error" });
-    }
-  };
-
   const handleForceRestart = async () => {
     if (!runningNoticeInstance) return;
     const target = runningNoticeInstance;
@@ -2698,7 +2658,6 @@ export function InstancesManager<TAccount extends AccountLike>({
           {filteredInstances.map((instance) => {
             const {
               missing: accountMissing,
-              isApiService: accountIsApiService,
             } = resolveAccount(instance);
             const isInstanceStarting = startingInstanceIdSet.has(instance.id);
             const isInstanceStopping = stoppingInstanceIdSet.has(instance.id);
@@ -2726,21 +2685,6 @@ export function InstancesManager<TAccount extends AccountLike>({
                   : isTerminalLaunchInstance && instance.lastLaunchedAt
                     ? t("instances.status.ready", "已准备")
                     : t("instances.status.stopped", "未运行");
-            const canShowFloatingCard =
-              Boolean(instance.bindAccountId) &&
-              !accountMissing &&
-              !accountIsApiService;
-            const floatingCardActionTitle = canShowFloatingCard
-              ? t("instances.actions.showFloatingCard", "显示悬浮框")
-              : accountMissing
-                ? t(
-                    "instances.actions.showFloatingCardMissing",
-                    "绑定账号不存在，无法显示悬浮框",
-                  )
-                : t(
-                    "instances.actions.showFloatingCardDisabled",
-                    "请先绑定账号后再显示悬浮框",
-                  );
             return (
               <div
                 className={`instance-item ${openInlineMenuId === instance.id ? "dropdown-open" : ""}`}
@@ -2858,19 +2802,6 @@ export function InstancesManager<TAccount extends AccountLike>({
                 </div>
 
                 <div className="instance-actions">
-                  <button
-                    className="icon-button"
-                    title={floatingCardActionTitle}
-                    onClick={() => void handleShowFloatingCard(instance)}
-                    disabled={
-                      !canShowFloatingCard ||
-                      isInstanceBusy ||
-                      restartingAll ||
-                      bulkActionLoading
-                    }
-                  >
-                    <Eye size={16} />
-                  </button>
                   <button
                     className="icon-button"
                     title={t("instances.actions.start", "启动")}

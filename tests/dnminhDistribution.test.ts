@@ -28,7 +28,7 @@ test('native privileges are scoped to trusted shell webviews rather than every c
   const capability = JSON.parse(source('src-tauri/capabilities/default.json'));
   assert.equal(capability.windows, undefined);
   assert.equal(capability.remote, undefined);
-  assert.deepEqual(capability.webviews, ['main', 'floating-card', 'instance-floating-card-*']);
+  assert.deepEqual(capability.webviews, ['main']);
   const linux = JSON.parse(source('src-tauri/capabilities/linux-main-window.json'));
   assert.equal(linux.windows, undefined);
   assert.deepEqual(linux.webviews, ['main']);

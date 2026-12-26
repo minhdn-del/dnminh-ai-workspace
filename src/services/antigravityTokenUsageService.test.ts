@@ -5,7 +5,6 @@ import {
   normalizeAntigravityUsageRange,
 } from './antigravityTokenUsageService';
 import { isMainWindowNavigablePage } from '../types/navigation';
-import { resolvePlatformIdFromPage } from '../utils/accountSyncEvents';
 
 test('normalizeAntigravityUsageRange preserves valid presets and falls back to 30d', () => {
   assert.equal(normalizeAntigravityUsageRange('today'), 'today');
@@ -18,8 +17,7 @@ test('normalizeAntigravityUsageRange preserves valid presets and falls back to 3
   assert.equal(normalizeAntigravityUsageRange(undefined), '30d');
 });
 
-test('antigravity-usage is navigable and preserves floating card platform target', () => {
+test('antigravity-usage is navigable', () => {
   assert.equal(isMainWindowNavigablePage('antigravity-usage'), true);
-  assert.equal(resolvePlatformIdFromPage('antigravity-usage'), null);
   assert.equal(Number.isInteger(currentTzOffsetMinutes()), true);
 });

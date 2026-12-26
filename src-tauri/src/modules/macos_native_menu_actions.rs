@@ -476,13 +476,13 @@ fn spawn_switch_account(platform: PlatformId, account_id: String) {
 
 fn open_main_window_page(page: &str) {
     if let Some(app) = crate::get_app_handle() {
-        let _ = modules::floating_card_window::show_main_window_and_navigate(app, page);
+        let _ = modules::main_window::show_main_window_and_navigate(app, page);
     }
 }
 
 fn open_main_window() {
     if let Some(app) = crate::get_app_handle() {
-        let _ = modules::floating_card_window::show_main_window(app);
+        let _ = modules::main_window::show_main_window(app);
     }
 }
 

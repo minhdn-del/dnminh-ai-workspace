@@ -455,7 +455,7 @@ pub fn run() {
             if handled {
                 return;
             }
-            if let Err(err) = modules::floating_card_window::show_main_window(app) {
+            if let Err(err) = modules::main_window::show_main_window(app) {
                 logger::log_warn(&format!("[Window] 单实例唤起恢复主窗口失败: {}", err));
             }
         }))
@@ -767,12 +767,6 @@ pub fn run() {
                 }
             }
 
-            if let Err(err) =
-                modules::floating_card_window::show_floating_card_window_on_startup(&app.handle())
-            {
-                logger::log_warn(&format!("[FloatingCard] 启动时显示悬浮卡片失败: {}", err));
-            }
-
             let startup_args: Vec<String> = std::env::args().collect();
             logger::log_info(&format!("[Startup] 启动参数数量: {}", startup_args.len()));
             let startup_external_import_handled =
@@ -839,7 +833,7 @@ pub fn run() {
                                     err
                                 ));
                                 if let Err(destroy_err) =
-                                    modules::floating_card_window::destroy_main_window_to_tray(
+                                    modules::main_window::destroy_main_window_to_tray(
                                         window,
                                     )
                                 {
@@ -859,7 +853,7 @@ pub fn run() {
                                 }
                             }
                         } else if let Err(err) =
-                            modules::floating_card_window::destroy_main_window_to_tray(window)
+                            modules::main_window::destroy_main_window_to_tray(window)
                         {
                             // Full #686 behavior: destroy main WebView, keep tray process alive.
                             modules::logger::log_warn(&format!(
@@ -873,7 +867,7 @@ pub fn run() {
                         }
                     }
                     CloseWindowBehavior::Quit => {
-                        modules::floating_card_window::request_app_exit();
+                        modules::main_window::request_app_exit();
                         info!("[Window] 用户选择退出应用");
                         window.app_handle().exit(0);
                     }
@@ -1097,19 +1091,7 @@ pub fn run() {
             commands::system::get_antigravity_installed_version_info,
             commands::system::handle_window_close,
             commands::system::main_window_take_pending_navigation,
-            commands::system::show_floating_card_window,
-            commands::system::show_instance_floating_card_window,
-            commands::system::get_floating_card_context,
             commands::system::get_local_timezone,
-            commands::system::hide_floating_card_window,
-            commands::system::hide_current_floating_card_window,
-            commands::system::set_floating_card_always_on_top,
-            commands::system::update_floating_card_appearance,
-            commands::system::resize_current_floating_card_window,
-            commands::system::set_current_floating_card_window_always_on_top,
-            commands::system::set_floating_card_confirm_on_close,
-            commands::system::save_floating_card_position,
-            commands::system::show_main_window_and_navigate,
             commands::system::external_import_take_pending,
             commands::system::external_import_fetch_import_url,
             commands::system::open_folder,
@@ -1919,10 +1901,10 @@ pub fn run() {
                 ..
             } if label == "main" => {
                 modules::ai_browser_embedded::on_main_destroyed(app_handle);
-                modules::floating_card_window::resume_requested_main_window_restore(app_handle);
+                modules::main_window::resume_requested_main_window_restore(app_handle);
             }
             RunEvent::ExitRequested { api, .. } => {
-                if modules::floating_card_window::should_keep_alive_after_main_window_destroyed()
+                if modules::main_window::should_keep_alive_after_main_window_destroyed()
                     && !modules::app_lifecycle::is_shutdown_started()
                 {
                     api.prevent_exit();
@@ -1996,7 +1978,7 @@ pub fn run() {
         {
             match event {
                 RunEvent::Reopen { .. } => {
-                    if let Err(err) = modules::floating_card_window::show_main_window(app_handle) {
+                    if let Err(err) = modules::main_window::show_main_window(app_handle) {
                         logger::log_warn(&format!("[Window] Dock 重新打开主窗口失败: {}", err));
                     }
                 }

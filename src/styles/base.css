@@ -245,7 +245,7 @@ html[data-theme="dark"] body {
 }
 
 @layer simplified-visuals {
-  html[data-reduced-motion="true"] body:not(.floating-card-overlay-root) {
+  html[data-reduced-motion="true"] body {
     background: var(--bg-primary) !important;
   }
 
@@ -253,7 +253,7 @@ html[data-theme="dark"] body {
   html[data-reduced-motion="true"],
   html[data-reduced-motion="true"]::before,
   html[data-reduced-motion="true"]::after,
-  html[data-reduced-motion="true"] *:not(:is(.loading-spinner, .spin, .spin svg, .icon-spin, .floating-card-spin, .animate-spin, .chatgpt-plan-spin, .codex-official-spin, .official-auth-spin, .pelican-spinner, .codex-proxy-latency-spinner)),
+  html[data-reduced-motion="true"] *:not(:is(.loading-spinner, .spin, .spin svg, .icon-spin, .animate-spin, .chatgpt-plan-spin, .codex-official-spin, .official-auth-spin, .pelican-spinner, .codex-proxy-latency-spinner)),
   html[data-reduced-motion="true"] *::before,
   html[data-reduced-motion="true"] *::after {
     animation: none !important;

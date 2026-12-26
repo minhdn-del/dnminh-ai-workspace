@@ -955,9 +955,6 @@
       "openRootDir": "Ordner öffnen",
       "selectPath": "Pfad auswählen",
       "openWindow": "Fenster öffnen",
-      "showFloatingCard": "Schwebekarte anzeigen",
-      "showFloatingCardDisabled": "Vor dem Anzeigen der Schwebekarte zuerst ein Konto binden",
-      "showFloatingCardMissing": "Das gebundene Konto existiert nicht mehr, daher kann die Schwebekarte nicht angezeigt werden",
       "syncThreads": "Threads synchronisieren",
       "syncThreadsDisabled": "Mindestens zwei Instanzen sind erforderlich, um Threads zu synchronisieren"
     },
@@ -1355,13 +1352,6 @@
       "menuBarLeftClick": "Linksklick in der Menüleiste",
       "menuBarLeftClickMenu": "Kontingentmenü öffnen",
       "menuBarLeftClickWindow": "Hauptfenster öffnen",
-      "floatingCardStartup": "Schwebende Karte beim Start anzeigen",
-      "floatingCardStartupDesc": "Die schwebende Kontokarte nach dem Start der App automatisch anzeigen",
-      "floatingCardAlwaysOnTop": "Schwebende Karte standardmäßig im Vordergrund halten",
-      "floatingCardAlwaysOnTopDesc": "Neu geöffnete Fenster der schwebenden Karte bleiben im Vordergrund",
-      "floatingCardShowNow": "Schwebende Karte jetzt anzeigen",
-      "floatingCardShowNowDesc": "Nach dem Schließen können Sie sie hier oder über das Tray-Menü erneut öffnen",
-      "floatingCardShowNowAction": "Schwebende Karte anzeigen",
       "dataDir": "Datenverzeichnis",
       "dataDirDesc": "Speicherort für Konten und Konfigurationsdateien.",
       "dataDirPending": "Nach dem Neustart liest Cockpit Tools die Daten aus {{path}}.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Aktivieren",
       "codexHideRelayQuota": "Guthaben",
       "codexHideRelayQuotaDesc": "Ausblenden des Guthabens von Relay-Anbietern in Codex und Stoppen automatischer und manueller Abfragen beim Ausschalten.",
-      "floatingCardStyle": "Schwebefenster",
-      "floatingCardStyleDesc": "Gilt für alle Schwebefenster und kann auch dort geändert werden.",
-      "floatingCardFull": "Volle Karte",
-      "floatingCardMinimal": "Nur Kontingent",
-      "floatingCardOpacity": "Hintergrundstärke",
-      "floatingCardOpacityDesc": "100% behält den bisherigen Hintergrund, 0% blendet ihn aus. Der Kontingenttext bleibt klar.",
-      "floatingCardOpacityValue": "Hintergrund: {{value}}%",
       "themeColorOled": "OLED Schwarzweiß",
       "codexAutoRestoreTakeoverOnLaunch": "Codex beim Start herstellen",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Beim Start aktive Modelleinstellungen und weiterhin verwaltete API-Verbindungen wiederherstellen. Manuell geänderte Verbindungen bleiben erhalten.",
@@ -8090,53 +8073,6 @@
       "signIn": "Melden Sie sich erneut bei ZCode an und versuchen Sie es noch einmal.",
       "title": "Verbindet über das Native-Rust-Gateway, ohne den ZCode-API-Schlüssel oder das OAuth-Token in die Codex-Konfiguration zu kopieren"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Plattform wechseln",
-    "currentAccount": "Aktuell",
-    "recommendedAccount": "Empfohlenes Konto",
-    "accountPreview": "Kontovorschau",
-    "plan": "Tarif",
-    "cycle": "Zyklus",
-    "status": "Zustand",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Empfohlen"
-    },
-    "actions": {
-      "pin": "Anheften",
-      "unpin": "Lösen",
-      "close": "Schließen",
-      "previousAccount": "Vorheriges Konto",
-      "nextAccount": "Nächstes Konto",
-      "viewRecommended": "Empfohlenes Konto anzeigen",
-      "backToCurrent": "Zurück",
-      "switchToThisAccount": "Wechseln",
-      "openDetails": "Details öffnen",
-      "openCockpitTools": "Cockpit Tools öffnen"
-    },
-    "empty": {
-      "title": "Keine Konten",
-      "loading": "Kontoinformationen für die aktuelle Plattform werden geladen",
-      "desc": "Für diese Plattform sind noch keine Konten verfügbar"
-    },
-    "errors": {
-      "refreshFailed": "Aktualisierung fehlgeschlagen: {{error}}",
-      "switchFailed": "Wechsel fehlgeschlagen: {{error}}",
-      "stopInstanceBeforeSwitch": "Instanz vor dem Kontowechsel stoppen",
-      "pinFailed": "Anheftungsstatus konnte nicht aktualisiert werden: {{error}}",
-      "closeFailed": "Schließen fehlgeschlagen: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Schwebende Karte geschlossen",
-      "body": "Öffnen Sie sie erneut über das Tray-Menü oder passen Sie sie unter „Einstellungen > Allgemein“ an."
-    },
-    "closeConfirm": {
-      "title": "Floating Card schließen?",
-      "message": "Nach dem Schließen kannst du sie über „{{path}}“ wieder öffnen.",
-      "dontAskAgain": "Nicht mehr fragen"
-    },
-    "lockedPlatform": "Plattform ist durch die Instanz gesperrt"
   },
   "logViewer": {
     "fileLabel": "Logdatei",

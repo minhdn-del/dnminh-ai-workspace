@@ -955,9 +955,6 @@
       "openRootDir": "フォルダーを開く",
       "selectPath": "フォルダーを選択",
       "openWindow": "ウィンドウを開く",
-      "showFloatingCard": "フローティングカードを表示",
-      "showFloatingCardDisabled": "フローティングカードを表示する前にアカウントを紐付けてください",
-      "showFloatingCardMissing": "紐付け済みアカウントが存在しないため、フローティングカードを表示できません",
       "syncThreads": "スレッドを同期",
       "syncThreadsDisabled": "スレッドを同期するには少なくとも2つのインスタンスが必要です"
     },
@@ -1355,13 +1352,6 @@
       "menuBarLeftClick": "メニューバーの左クリック",
       "menuBarLeftClickMenu": "使用枠メニューを開く",
       "menuBarLeftClickWindow": "メインウインドウを開く",
-      "floatingCardStartup": "起動時にフローティングカードを表示",
-      "floatingCardStartupDesc": "アプリ起動後にアカウントのフローティングカードを自動表示します",
-      "floatingCardAlwaysOnTop": "フローティングカードを常に最前面にする",
-      "floatingCardAlwaysOnTopDesc": "新しく開いたフローティングカードを最前面で表示します",
-      "floatingCardShowNow": "今すぐフローティングカードを表示",
-      "floatingCardShowNowDesc": "閉じた後もここ、またはトレイメニューから再表示できます",
-      "floatingCardShowNowAction": "フローティングカードを表示",
       "dataDir": "データディレクトリ",
       "dataDirDesc": "アカウントと設定ファイルの保存場所。",
       "dataDirPending": "再起動後、Cockpit Tools は {{path}} からデータを読み込みます。",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "有効にする",
       "codexHideRelayQuota": "残高表示",
       "codexHideRelayQuotaDesc": "オフにすると、Codex の中継サービスの残高が非表示になり、自動・手動での残高照会が停止します。",
-      "floatingCardStyle": "フロート表示",
-      "floatingCardStyleDesc": "すべてのフロートウィンドウに適用されます。ウィンドウ内でも切り替えられます。",
-      "floatingCardFull": "全項目",
-      "floatingCardMinimal": "割当のみ",
-      "floatingCardOpacity": "背景の濃さ",
-      "floatingCardOpacityDesc": "100% は現在の背景、0% は背景なしです。割当の文字は鮮明なままです。",
-      "floatingCardOpacityValue": "背景：{{value}}%",
       "themeColorOled": "OLED 白黒",
       "codexAutoRestoreTakeoverOnLaunch": "起動時に Codex 設定を復元",
       "codexAutoRestoreTakeoverOnLaunchDesc": "起動時に有効なモデル設定と管理中の API 接続を復元します。手動で変更した接続は上書きしません。",
@@ -8090,53 +8073,6 @@
       "signIn": "ZCode に再ログインしてから再試行してください。",
       "title": "ZCode の API キーや OAuth トークンを Codex の設定にコピーせずに、Native Rust ゲートウェイ経由で接続します"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "プラットフォームを切り替え",
-    "currentAccount": "現在",
-    "recommendedAccount": "おすすめアカウント",
-    "accountPreview": "アカウントプレビュー",
-    "plan": "プラン",
-    "cycle": "周期",
-    "status": "状態",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "おすすめ"
-    },
-    "actions": {
-      "pin": "固定",
-      "unpin": "固定解除",
-      "close": "閉じる",
-      "previousAccount": "前のアカウント",
-      "nextAccount": "次のアカウント",
-      "viewRecommended": "おすすめアカウントを表示",
-      "backToCurrent": "戻る",
-      "switchToThisAccount": "切替",
-      "openDetails": "詳細を開く",
-      "openCockpitTools": "Cockpit Tools を開く"
-    },
-    "empty": {
-      "title": "アカウントがありません",
-      "loading": "現在のプラットフォームのアカウント情報を読み込み中です",
-      "desc": "このプラットフォームにはまだ表示できるアカウントがありません"
-    },
-    "errors": {
-      "refreshFailed": "更新に失敗しました: {{error}}",
-      "switchFailed": "切り替えに失敗しました: {{error}}",
-      "stopInstanceBeforeSwitch": "アカウントを切り替える前にインスタンスを停止してください",
-      "pinFailed": "固定状態の更新に失敗しました: {{error}}",
-      "closeFailed": "閉じる操作に失敗しました: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "フローティングカードを閉じました",
-      "body": "トレイメニューから再度開くか、「設定 > 一般」で調整できます。"
-    },
-    "closeConfirm": {
-      "title": "フローティングカードを閉じますか？",
-      "message": "閉じた後でも「{{path}}」から再度表示できます。",
-      "dontAskAgain": "今後は確認しない"
-    },
-    "lockedPlatform": "インスタンスによりプラットフォームが固定されています"
   },
   "logViewer": {
     "fileLabel": "ログファイル",

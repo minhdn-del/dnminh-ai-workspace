@@ -3,7 +3,7 @@ use tauri::{
     Runtime,
 };
 
-use crate::modules::{floating_card_window, logger};
+use crate::modules::{logger, main_window};
 
 #[cfg(any(test, target_os = "macos"))]
 #[derive(Debug, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub(super) fn handle_tray_event<R: Runtime>(tray: &TrayIcon<R>, event: TrayIconE
         && crate::modules::config::menu_bar_left_click_opens_main_window();
     match macos_tray_click_action(button, button_state, left_click_opens_main_window) {
         Some(MacosTrayClickAction::OpenMainWindow) => {
-            if let Err(error) = floating_card_window::show_main_window(tray.app_handle()) {
+            if let Err(error) = main_window::show_main_window(tray.app_handle()) {
                 logger::log_warn(&format!("[Tray] 左键恢复主窗口失败: {error}"));
             }
         }
@@ -73,7 +73,7 @@ pub(super) fn handle_tray_event<R: Runtime>(tray: &TrayIcon<R>, event: TrayIconE
         } => "双击",
         _ => return,
     };
-    if let Err(error) = floating_card_window::show_main_window(tray.app_handle()) {
+    if let Err(error) = main_window::show_main_window(tray.app_handle()) {
         logger::log_warn(&format!("[Tray] {click}恢复主窗口失败: {error}"));
     }
 }

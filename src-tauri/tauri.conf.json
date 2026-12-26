@@ -24,22 +24,6 @@
         "hiddenTitle": true,
         "transparent": false,
         "resizable": true
-      },
-      {
-        "label": "floating-card",
-        "title": "DNMINH AI Workspace",
-        "create": false,
-        "width": 250,
-        "height": 290,
-        "minWidth": 250,
-        "minHeight": 290,
-        "decorations": false,
-        "transparent": true,
-        "shadow": false,
-        "resizable": false,
-        "skipTaskbar": true,
-        "alwaysOnTop": false,
-        "visible": false
       }
     ],
     "security": {

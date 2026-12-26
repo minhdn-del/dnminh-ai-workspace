@@ -1,5 +1,4 @@
 import { invoke } from '@tauri-apps/api/core';
-import { ALL_PLATFORM_IDS, type PlatformId } from '../types/platform';
 import {
   CODEX_API_STATS_RANGE_STORAGE_KEY,
   CODEX_LOCAL_ACCESS_STATS_RANGE_STORAGE_KEY,
@@ -13,7 +12,6 @@ interface Snapshot {
 }
 
 const bool = (value: string) => value === '0' || value === '1';
-export const FLOATING_CARD_PLATFORM_STORAGE_KEY = 'agtools.floating_card.platform';
 export const ANTIGRAVITY_LAUNCH_CLIENT_STORAGE_KEY = 'agtools.antigravity.launch_client.v1';
 export const CODEBUDDY_CN_LAUNCH_MODE_STORAGE_KEY = 'agtools.codebuddy_cn.launch_mode.v1';
 const topLayout = (value: string) => {
@@ -50,10 +48,6 @@ type SettingSpec = {
 };
 
 const settings = {
-  [FLOATING_CARD_PLATFORM_STORAGE_KEY]: {
-    valid: (value: string) => ALL_PLATFORM_IDS.includes(value as PlatformId),
-    portable: false,
-  },
   'agtools.privacy_mode_enabled': {
     valid: bool, event: 'agtools:privacy-mode-changed', detail: (value: string | null) => value === '1',
   },

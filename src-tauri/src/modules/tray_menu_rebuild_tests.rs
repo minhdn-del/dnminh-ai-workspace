@@ -5,7 +5,6 @@ fn sample_menu_snapshot() -> TrayMenuSnapshot {
     TrayMenuSnapshot {
         lang: "en".into(),
         show_window: "Show".into(),
-        show_floating_card: "Quota".into(),
         refresh_quota: "Refresh".into(),
         settings: "Settings".into(),
         quit: "Quit".into(),

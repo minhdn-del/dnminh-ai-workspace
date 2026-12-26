@@ -252,9 +252,6 @@ pub struct UserConfig {
     /// Antigravity 模型或配额窗口；空值沿用最低剩余额度。
     #[serde(default)]
     pub menu_bar_antigravity_metric: String,
-    /// 是否在启动后自动显示悬浮卡片
-    #[serde(default = "default_floating_card_show_on_startup")]
-    pub floating_card_show_on_startup: bool,
     /// 是否在启动后自动最小化主窗口
     #[serde(default = "default_startup_minimized")]
     pub startup_minimized: bool,
@@ -267,13 +264,6 @@ pub struct UserConfig {
     /// 启动默认页面：`last` 表示恢复上次页面，其它为页面 id（如 dashboard、codex）
     #[serde(default = "default_startup_page")]
     pub startup_page: String,
-    /// 悬浮卡片是否默认置顶
-    #[serde(default = "default_floating_card_always_on_top")]
-    pub floating_card_always_on_top: bool,
-    #[serde(default)]
-    pub floating_card_minimal: bool,
-    #[serde(default = "default_floating_card_background_opacity")]
-    pub floating_card_background_opacity: f64,
     /// 是否启用应用开机自启动
     #[serde(default = "default_app_auto_launch_enabled")]
     pub app_auto_launch_enabled: bool,
@@ -283,9 +273,6 @@ pub struct UserConfig {
     /// 是否启用本机账号变更后自动导入
     #[serde(default = "default_auto_import_from_local_enabled")]
     pub auto_import_from_local_enabled: bool,
-    /// 关闭悬浮卡片前是否显示确认弹框
-    #[serde(default = "default_floating_card_confirm_on_close")]
-    pub floating_card_confirm_on_close: bool,
     /// 是否启用定期自动备份
     #[serde(default = "default_auto_backup_enabled")]
     pub auto_backup_enabled: bool,
@@ -337,12 +324,6 @@ pub struct UserConfig {
     /// 最近一次 WebDAV 下载文件名
     #[serde(default)]
     pub webdav_sync_last_download_file_name: Option<String>,
-    /// 悬浮卡片保存的横向位置（物理像素）
-    #[serde(default)]
-    pub floating_card_position_x: Option<i32>,
-    /// 悬浮卡片保存的纵向位置（物理像素）
-    #[serde(default)]
-    pub floating_card_position_y: Option<i32>,
     /// OpenCode 启动路径（为空则使用默认路径）
     #[serde(default = "default_opencode_app_path")]
     pub opencode_app_path: String,
@@ -918,9 +899,6 @@ pub(crate) const MENU_BAR_QUOTA_CLAUDE_CLI: &str = "claude_cli";
 fn default_menu_bar_quota_platform() -> String {
     "codex".to_string()
 }
-fn default_floating_card_show_on_startup() -> bool {
-    false
-}
 fn default_startup_minimized() -> bool {
     false
 }
@@ -985,14 +963,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "last".to_string()
     }
 }
-fn default_floating_card_always_on_top() -> bool {
-    false
-}
-fn default_floating_card_background_opacity() -> f64 { 1.0 }
-
-pub fn normalize_floating_card_background_opacity(value: f64) -> f64 {
-    if value.is_finite() { value.clamp(0.0, 1.0) } else { 1.0 }
-}
 fn default_app_auto_launch_enabled() -> bool {
     false
 }
@@ -1001,9 +971,6 @@ fn default_token_keeper_enabled() -> bool {
 }
 fn default_auto_import_from_local_enabled() -> bool {
     false
-}
-fn default_floating_card_confirm_on_close() -> bool {
-    true
 }
 pub fn default_auto_backup_enabled() -> bool {
     true
@@ -1392,19 +1359,14 @@ impl Default for UserConfig {
             menu_bar_show_account_prefix: default_menu_bar_show_account_prefix(),
             menu_bar_quota_platform: default_menu_bar_quota_platform(),
             menu_bar_antigravity_metric: String::new(),
-            floating_card_show_on_startup: default_floating_card_show_on_startup(),
             startup_minimized: default_startup_minimized(),
             startup_minimized_default_off_migrated:
                 default_startup_minimized_default_off_migrated(),
             remember_main_window_state: default_remember_main_window_state(),
             startup_page: default_startup_page(),
-            floating_card_always_on_top: default_floating_card_always_on_top(),
-            floating_card_minimal: false,
-            floating_card_background_opacity: default_floating_card_background_opacity(),
             app_auto_launch_enabled: default_app_auto_launch_enabled(),
             token_keeper_enabled: default_token_keeper_enabled(),
             auto_import_from_local_enabled: default_auto_import_from_local_enabled(),
-            floating_card_confirm_on_close: default_floating_card_confirm_on_close(),
             auto_backup_enabled: default_auto_backup_enabled(),
             auto_backup_include_accounts: default_auto_backup_include_accounts(),
             auto_backup_include_config: default_auto_backup_include_config(),
@@ -1422,8 +1384,6 @@ impl Default for UserConfig {
             webdav_sync_last_upload_file_name: None,
             webdav_sync_last_download_at: None,
             webdav_sync_last_download_file_name: None,
-            floating_card_position_x: None,
-            floating_card_position_y: None,
             opencode_app_path: default_opencode_app_path(),
             antigravity_app_path: default_antigravity_app_path(),
             antigravity_legacy_app_path: String::new(),
@@ -1938,12 +1898,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             );
         }
 
-        if !obj.contains_key("floating_card_show_on_startup") {
-            obj.insert(
-                "floating_card_show_on_startup".to_string(),
-                json!(default_floating_card_show_on_startup()),
-            );
-        }
 
         if !obj.contains_key("startup_minimized") {
             obj.insert(
@@ -1973,12 +1927,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             obj.insert("startup_page".to_string(), json!(normalized));
         }
 
-        if !obj.contains_key("floating_card_always_on_top") {
-            obj.insert(
-                "floating_card_always_on_top".to_string(),
-                json!(default_floating_card_always_on_top()),
-            );
-        }
 
         if !obj.contains_key("app_auto_launch_enabled") {
             obj.insert(
@@ -2021,12 +1969,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             );
         }
 
-        if !obj.contains_key("floating_card_confirm_on_close") {
-            obj.insert(
-                "floating_card_confirm_on_close".to_string(),
-                json!(default_floating_card_confirm_on_close()),
-            );
-        }
         if !obj.contains_key("auto_backup_enabled") {
             obj.insert(
                 "auto_backup_enabled".to_string(),
@@ -3396,7 +3338,7 @@ mod tests {
     }
 
     #[test]
-    fn three_way_patch_merges_account_scope_webdav_and_floating_position() {
+    fn three_way_patch_merges_account_scope_webdav_and_startup_page() {
         let dir = make_temp_dir("config_three_way_patch");
         let path = Arc::new(dir.join("config.json"));
         let state = Arc::new(make_runtime_state());
@@ -3443,7 +3385,7 @@ mod tests {
                 .expect("patch webdav timestamp");
             })
         };
-        let floating_position_thread = {
+        let startup_page_thread = {
             let path = Arc::clone(&path);
             let state = Arc::clone(&state);
             let barrier = Arc::clone(&barrier);
@@ -3455,12 +3397,11 @@ mod tests {
                     |config| persist_test_config(path.as_path(), config),
                     |_| {},
                     |config| {
-                        config.floating_card_position_x = Some(320);
-                        config.floating_card_position_y = Some(180);
+                        config.startup_page = "codex".to_string();
                         Ok(())
                     },
                 )
-                .expect("patch floating position");
+                .expect("patch startup page");
             })
         };
 
@@ -3469,9 +3410,9 @@ mod tests {
             .join()
             .expect("join account scope patch");
         webdav_thread.join().expect("join webdav patch");
-        floating_position_thread
+        startup_page_thread
             .join()
-            .expect("join floating position patch");
+            .expect("join startup page patch");
 
         let memory = state
             .read()
@@ -3488,8 +3429,7 @@ mod tests {
             memory.webdav_sync_last_upload_at.as_deref(),
             Some("2026-07-12T08:00:00Z")
         );
-        assert_eq!(memory.floating_card_position_x, Some(320));
-        assert_eq!(memory.floating_card_position_y, Some(180));
+        assert_eq!(memory.startup_page, "codex");
         assert_eq!(
             disk.auto_switch_account_scope_mode,
             memory.auto_switch_account_scope_mode
@@ -3502,14 +3442,7 @@ mod tests {
             disk.webdav_sync_last_upload_at,
             memory.webdav_sync_last_upload_at
         );
-        assert_eq!(
-            disk.floating_card_position_x,
-            memory.floating_card_position_x
-        );
-        assert_eq!(
-            disk.floating_card_position_y,
-            memory.floating_card_position_y
-        );
+        assert_eq!(disk.startup_page, memory.startup_page);
         assert_eq!(disk.ws_port, super::DEFAULT_WS_PORT);
 
         fs::remove_dir_all(dir).expect("remove temp dir");

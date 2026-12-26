@@ -955,9 +955,6 @@
       "openRootDir": "打開目錄",
       "selectPath": "選擇路徑",
       "openWindow": "定位視窗",
-      "showFloatingCard": "顯示懸浮框",
-      "showFloatingCardDisabled": "請先綁定帳號後再顯示懸浮框",
-      "showFloatingCardMissing": "綁定帳號不存在，無法顯示懸浮框",
       "syncThreads": "同步執行緒",
       "syncThreadsDisabled": "至少需要兩個實例才能同步執行緒"
     },
@@ -1351,13 +1348,6 @@
       "menuBarLeftClick": "選單列左鍵操作",
       "menuBarLeftClickMenu": "開啟原生額度選單",
       "menuBarLeftClickWindow": "直接開啟主視窗",
-      "floatingCardStartup": "啟動時顯示懸浮卡片",
-      "floatingCardStartupDesc": "應用啟動後預設顯示懸浮帳號卡片",
-      "floatingCardAlwaysOnTop": "懸浮卡片預設置頂",
-      "floatingCardAlwaysOnTopDesc": "新開啟的懸浮卡片視窗預設保持置頂",
-      "floatingCardShowNow": "立即顯示懸浮卡片",
-      "floatingCardShowNowDesc": "關閉後可在這裡或托盤選單中重新打開",
-      "floatingCardShowNowAction": "顯示懸浮卡片",
       "dataDir": "資料目錄",
       "dataDirDesc": "帳號與設定檔的儲存位置。",
       "dataDirPending": "重新啟動後，Cockpit Tools 將讀取 {{path}} 中的資料。",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "啟用",
       "codexHideRelayQuota": "餘額開關",
       "codexHideRelayQuotaDesc": "關閉後，隱藏 Codex 中轉站餘額，並停止自動與手動查詢餘額。",
-      "floatingCardStyle": "懸浮窗樣式",
-      "floatingCardStyleDesc": "所有懸浮窗共用此設定，可在懸浮窗內切換。",
-      "floatingCardFull": "完整卡片",
-      "floatingCardMinimal": "極簡額度",
-      "floatingCardOpacity": "背景強度",
-      "floatingCardOpacityDesc": "100% 保留現有背景，0% 隱藏背景。額度文字保持清晰。",
-      "floatingCardOpacityValue": "背景：{{value}}%",
       "themeColorOled": "OLED 黑白",
       "codexAutoRestoreTakeoverOnLaunch": "啟動時還原 Codex 設定",
       "codexAutoRestoreTakeoverOnLaunchDesc": "啟動時還原已啟用的模型設定與仍由工具管理的 API 接管，不覆寫手動修改的連線。",
@@ -8090,53 +8073,6 @@
       "signIn": "請重新登入 ZCode 後再試。",
       "title": "僅透過 Native Rust 閘道接入，不會複製 ZCode API Key 或 OAuth Token 到 Codex 設定"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "切換平台",
-    "currentAccount": "目前",
-    "recommendedAccount": "推薦帳號",
-    "accountPreview": "帳號預覽",
-    "plan": "方案",
-    "cycle": "週期",
-    "status": "狀態",
-    "pager": "{{current}} / {{total}}",
-    "badges": {
-      "recommended": "推薦"
-    },
-    "actions": {
-      "pin": "置頂",
-      "unpin": "取消置頂",
-      "close": "關閉",
-      "previousAccount": "上一個帳號",
-      "nextAccount": "下一個帳號",
-      "viewRecommended": "查看推薦帳號",
-      "backToCurrent": "返回",
-      "switchToThisAccount": "切換",
-      "openDetails": "打開詳情頁",
-      "openCockpitTools": "打開 Cockpit Tools"
-    },
-    "empty": {
-      "title": "暫無帳號",
-      "loading": "正在讀取目前平台帳號資訊",
-      "desc": "目前平台還沒有可顯示的帳號"
-    },
-    "errors": {
-      "refreshFailed": "重新整理失敗：{{error}}",
-      "switchFailed": "切換失敗：{{error}}",
-      "stopInstanceBeforeSwitch": "請先停止實例再切換帳號",
-      "pinFailed": "置頂設定失敗：{{error}}",
-      "closeFailed": "關閉失敗：{{error}}"
-    },
-    "hiddenNotification": {
-      "title": "懸浮卡片已關閉",
-      "body": "可在托盤選單重新打開，也可在「設定 > 通用」中調整顯示方式。"
-    },
-    "closeConfirm": {
-      "title": "關閉懸浮卡片？",
-      "message": "關閉後可在「{{path}}」中重新開啟。",
-      "dontAskAgain": "不再提示"
-    },
-    "lockedPlatform": "實例已鎖定平台"
   },
   "logViewer": {
     "fileLabel": "日誌檔案",

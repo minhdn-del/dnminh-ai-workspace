@@ -1,6 +1,6 @@
 /* Shared by overview cards and instance dropdowns, including portaled menus. */
 .tier-badge.codex-account-plan-badge.codex-cockpit,
-.codex-cockpit:is(.tier-badge, .instance-plan-badge, .floating-card-plan, .group-account-tier-badge),
+.codex-cockpit:is(.tier-badge, .instance-plan-badge, .group-account-tier-badge),
 .instances-page .instance-plan-badge.codex-cockpit,
 .codex-accounts-page .account-table .tier-badge.codex-cockpit {
   display: inline-flex;
@@ -18,7 +18,7 @@
 
 /* Official API keeps the shared capsule dimensions, with a graphite/silver-blue finish. */
 .tier-badge.codex-account-plan-badge.codex-official-api,
-.codex-official-api:is(.tier-badge, .instance-plan-badge, .floating-card-plan, .group-account-tier-badge),
+.codex-official-api:is(.tier-badge, .instance-plan-badge, .group-account-tier-badge),
 .codex-accounts-page .account-table .tier-badge.codex-official-api {
   display: inline-flex;
   align-items: center;
@@ -35,7 +35,7 @@
 }
 
 .tier-badge.codex-account-plan-badge.codex-official-api.plan-badge-style-outline,
-.codex-official-api.plan-badge-style-outline:is(.tier-badge, .instance-plan-badge, .floating-card-plan, .group-account-tier-badge),
+.codex-official-api.plan-badge-style-outline:is(.tier-badge, .instance-plan-badge, .group-account-tier-badge),
 .codex-accounts-page .account-table .tier-badge.codex-official-api.plan-badge-style-outline {
   color: var(--text-primary);
   text-shadow: none;
@@ -47,7 +47,6 @@
 .codex-accounts-page .account-table .tier-badge.pro.codex-pro-500,
 .account-mini-card .tier-badge.pro.codex-pro-500,
 .instances-page .instance-plan-badge.pro.codex-pro-500,
-.floating-card-plan.codex-pro-500,
 .group-account-tier-badge.pro.codex-pro-500 {
   display: inline-flex;
   align-items: center;
@@ -70,7 +69,6 @@
 .codex-accounts-page .account-table .tier-badge.pro.codex-pro-500::before,
 .account-mini-card .tier-badge.pro.codex-pro-500::before,
 .instances-page .instance-plan-badge.pro.codex-pro-500::before,
-.floating-card-plan.codex-pro-500::before,
 .group-account-tier-badge.pro.codex-pro-500::before {
   content: '';
   display: block;
@@ -86,7 +84,7 @@
   pointer-events: none;
 }
 
-.codex-pro-500:is(.tier-badge, .instance-plan-badge, .floating-card-plan, .group-account-tier-badge)::after {
+.codex-pro-500:is(.tier-badge, .instance-plan-badge, .group-account-tier-badge)::after {
   content: '';
   position: absolute;
   top: 1px;
@@ -120,7 +118,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .codex-pro-500:is(.tier-badge, .instance-plan-badge, .floating-card-plan, .group-account-tier-badge) {
+  .codex-pro-500:is(.tier-badge, .instance-plan-badge, .group-account-tier-badge) {
     --codex-pro-500-sheen-animation: none;
     --codex-pro-500-sparkle-animation: none;
   }

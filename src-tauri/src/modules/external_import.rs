@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Runtime};
 use url::Url;
 
-use crate::modules::{floating_card_window, logger};
+use crate::modules::{logger, main_window};
 
 pub const EXTERNAL_PROVIDER_IMPORT_EVENT: &str = "external:provider-import";
 
@@ -364,7 +364,7 @@ pub fn handle_external_import_args<R: Runtime>(
 
         set_pending(payload.clone());
 
-        if let Err(err) = floating_card_window::show_main_window_and_navigate(app, &payload.page) {
+        if let Err(err) = main_window::show_main_window_and_navigate(app, &payload.page) {
             logger::log_warn(&format!("[ExternalImport] 唤醒主窗口并导航失败: {}", err));
         }
         emit_external_import_payload(app, &payload);

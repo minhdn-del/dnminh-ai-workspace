@@ -74,7 +74,6 @@ import {
   parseUpdaterReleaseNotes, resolveUpdaterDownloadUrl,
 } from './utils/updaterReleaseNotes';
 import { savePendingUpdateNotes } from './services/localUpdateNotes';
-import { FloatingCardWindow } from './pages/FloatingCardWindow';
 import {
   createUpdaterCanceledError,
   isRetryableUpdaterError,
@@ -118,9 +117,7 @@ import {
 } from './utils/uiScale';
 import {
   emitAccountsChanged,
-  emitActivePlatformFocus,
   isAntigravityDeletionRefresh,
-  resolvePlatformIdFromPage,
 } from './utils/accountSyncEvents';
 
 // Load the navigation target before the first WebView2 activation.
@@ -658,18 +655,6 @@ function MainApp() {
     void useCodexAccountStore.getState().restoreActiveTakeoverIfNeeded();
   }, []);
 
-  // 主窗口切到某平台页（如 Grok）时，同步悬浮窗/菜单栏当前平台，避免一直停在默认 antigravity
-  useEffect(() => {
-    const platformId = resolvePlatformIdFromPage(page);
-    if (!platformId) {
-      return;
-    }
-    void emitActivePlatformFocus({
-      platformId,
-      page,
-      reason: 'main-window-page',
-    });
-  }, [page]);
   const [showUpdateNotification, setShowUpdateNotification] = useState(false);
   const [updateNotificationKey, setUpdateNotificationKey] = useState(0);
   const [closeDialogTrayVisible, setCloseDialogTrayVisible] = useState<boolean | null>(null);
@@ -3339,10 +3324,8 @@ function MainApp() {
 }
 
 function App() {
-  const windowLabel = getCurrentWindow().label;
-  const floating = windowLabel === 'floating-card' || windowLabel.startsWith('instance-floating-card-');
   return <>
-    {floating ? <FloatingCardWindow /> : <MainApp />}
+    <MainApp />
     <CodexPathRecoveryDialog />
   </>;
 }

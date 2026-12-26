@@ -162,12 +162,10 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   menu_bar_show_account_prefix?: boolean;
   menu_bar_quota_platform?: MenuBarQuotaPlatform;
   menu_bar_antigravity_metric?: string;
-  floating_card_show_on_startup?: boolean;
   startup_minimized?: boolean;
   remember_main_window_state?: boolean;
   /** `last` = restore previous page; otherwise a page id like `dashboard` / `codex` */
   startup_page?: string;
-  floating_card_always_on_top?: boolean;
   app_auto_launch_enabled?: boolean;
   token_keeper_enabled?: boolean;
   auto_import_from_local_enabled?: boolean;
@@ -551,11 +549,9 @@ export function useSettingsPageController() {
   const [menuBarQuotaDraftPlatform, setMenuBarQuotaDraftPlatform] =
     useState<MenuBarQuotaPlatform>('codex');
   const [menuBarQuotaDraftShowPrefix, setMenuBarQuotaDraftShowPrefix] = useState(true);
-  const [floatingCardShowOnStartup, setFloatingCardShowOnStartup] = useState(false);
   const [startupMinimized, setStartupMinimized] = useState(false);
   const [rememberMainWindowState, setRememberMainWindowState] = useState(false);
   const [startupPage, setStartupPage] = useState('last');
-  const [floatingCardAlwaysOnTop, setFloatingCardAlwaysOnTop] = useState(false);
   const [appAutoLaunchEnabled, setAppAutoLaunchEnabled] = useState(false);
   const [tokenKeeperEnabled, setTokenKeeperEnabled] = useState(true);
   const [autoImportFromLocalEnabled, setAutoImportFromLocalEnabled] = useState(false);
@@ -1127,11 +1123,9 @@ export function useSettingsPageController() {
       menu_bar_show_account_prefix: isMacOS ? menuBarShowAccountPrefix : undefined,
       menu_bar_quota_platform: isMacOS ? menuBarQuotaPlatform : undefined,
       menu_bar_antigravity_metric: isMacOS ? menuBarAntigravityMetric : undefined,
-      floating_card_show_on_startup: floatingCardShowOnStartup,
       startup_minimized: startupMinimized,
       remember_main_window_state: rememberMainWindowState,
       startup_page: startupPage || 'last',
-      floating_card_always_on_top: floatingCardAlwaysOnTop,
       app_auto_launch_enabled: appAutoLaunchEnabled,
       token_keeper_enabled: tokenKeeperEnabled,
       auto_import_from_local_enabled: autoImportFromLocalEnabled,
@@ -1373,11 +1367,9 @@ export function useSettingsPageController() {
     menuBarQuotaPlatform,
     menuBarAntigravityMetric,
     isMacOS,
-    floatingCardShowOnStartup,
     startupMinimized,
     rememberMainWindowState,
     startupPage,
-    floatingCardAlwaysOnTop,
     appAutoLaunchEnabled,
     tokenKeeperEnabled,
     autoImportFromLocalEnabled,
@@ -1687,11 +1679,9 @@ export function useSettingsPageController() {
       setMenuBarShowAccountPrefix(config.menu_bar_show_account_prefix ?? true);
       setMenuBarQuotaPlatform(config.menu_bar_quota_platform ?? 'codex');
       setMenuBarAntigravityMetric(config.menu_bar_antigravity_metric ?? '');
-      setFloatingCardShowOnStartup(config.floating_card_show_on_startup ?? false);
       setStartupMinimized(config.startup_minimized ?? false);
       setRememberMainWindowState(config.remember_main_window_state ?? false);
       setStartupPage((config.startup_page || 'last').trim() || 'last');
-      setFloatingCardAlwaysOnTop(config.floating_card_always_on_top ?? false);
       setAppAutoLaunchEnabled(config.app_auto_launch_enabled ?? false);
       setTokenKeeperEnabled(config.token_keeper_enabled ?? true);
       setAutoImportFromLocalEnabled(config.auto_import_from_local_enabled ?? false);
@@ -3252,8 +3242,6 @@ export function useSettingsPageController() {
     defaultPort,
     defaultTerminal,
     externalNetworkEnabled,
-    floatingCardAlwaysOnTop,
-    floatingCardShowOnStartup,
     generalLoaded,
     generalLoadFailed,
     generateReportToken,
@@ -3455,8 +3443,6 @@ export function useSettingsPageController() {
     setCursorQuotaAlertThresholdCustomMode,
     setDefaultTerminal,
     setExternalNetworkEnabled,
-    setFloatingCardAlwaysOnTop,
-    setFloatingCardShowOnStartup,
     setGhcpAutoRefresh,
     setGhcpAutoRefreshCustomMode,
     setGhcpQuotaAlertEnabled,

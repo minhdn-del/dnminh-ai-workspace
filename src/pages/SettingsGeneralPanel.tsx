@@ -13,7 +13,6 @@ import { SettingsAccountTransferSection } from '../components/SettingsAccountTra
 import './settings/Settings.css';
 import { Save, AlertCircle, RefreshCw } from 'lucide-react';
 import type { SettingsPageViewProps } from "./SettingsPageView";
-import { FloatingCardSettings, FloatingCardShowSetting } from "./settings/FloatingCardSettings";
 import { StartupPageSetting } from "./settings/StartupPageSetting";
 import { ThemeColorSetting } from './settings/ThemeColorSetting';
 import { AppBackgroundSettings } from './settings/AppBackgroundSettings';
@@ -98,8 +97,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     cursorQuotaAlertThresholdIsPreset,
     defaultTerminal,
     externalNetworkEnabled,
-    floatingCardAlwaysOnTop,
-    floatingCardShowOnStartup,
     generalLoaded,
     generalLoadFailed,
     getResetLabelByTarget,
@@ -223,8 +220,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setCursorQuotaAlertThresholdCustomMode,
     setDefaultTerminal,
     setExternalNetworkEnabled,
-    setFloatingCardAlwaysOnTop,
-    setFloatingCardShowOnStartup,
     setGhcpAutoRefresh,
     setGhcpAutoRefreshCustomMode,
     setGhcpQuotaAlertEnabled,
@@ -759,11 +754,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                 </>
               )}
 
-              <FloatingCardSettings
-                startup={floatingCardShowOnStartup} onTop={floatingCardAlwaysOnTop}
-                onStartupChange={setFloatingCardShowOnStartup} onTopChange={setFloatingCardAlwaysOnTop}
-              />
-
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">{t('settings.general.appAutoLaunch')}</div>
@@ -922,8 +912,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   </label>
                 </div>
               </div>
-
-              <FloatingCardShowSetting />
 
               <DataDirectorySetting />
 

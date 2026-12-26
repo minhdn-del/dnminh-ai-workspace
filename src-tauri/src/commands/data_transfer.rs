@@ -150,10 +150,6 @@ pub fn data_transfer_apply_user_config(
         }
     };
 
-    if let Err(err) = modules::floating_card_window::apply_floating_card_always_on_top(&app) {
-        modules::logger::log_warn(&format!("[DataTransfer] 应用悬浮卡片置顶状态失败: {}", err));
-    }
-
     #[cfg(target_os = "macos")]
     modules::app_presence::apply_configured_policy(&app);
 

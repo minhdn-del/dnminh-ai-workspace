@@ -157,26 +157,18 @@ pub struct GeneralConfig {
     /// 菜单栏额度监控平台
     pub menu_bar_quota_platform: String,
     pub menu_bar_antigravity_metric: String,
-    /// 是否在启动时显示悬浮卡片
-    pub floating_card_show_on_startup: bool,
     /// 是否在启动后自动最小化主窗口
     pub startup_minimized: bool,
     /// 是否记住主窗口尺寸和位置
     pub remember_main_window_state: bool,
     /// 启动默认页面：`last` 或具体页面 id
     pub startup_page: String,
-    /// 悬浮卡片是否默认置顶
-    pub floating_card_always_on_top: bool,
-    pub floating_card_minimal: bool,
-    pub floating_card_background_opacity: f64,
     /// 是否启用应用开机自启动
     pub app_auto_launch_enabled: bool,
     /// 是否启用后台账号授权保活
     pub token_keeper_enabled: bool,
     /// 是否启用本机账号变更后自动导入
     pub auto_import_from_local_enabled: bool,
-    /// 关闭悬浮卡片前是否显示确认弹框
-    pub floating_card_confirm_on_close: bool,
     /// OpenCode 启动路径（为空则使用默认路径）
     pub opencode_app_path: String,
     /// Antigravity IDE 启动路径（为空则使用默认路径）
@@ -1308,17 +1300,12 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "menu_bar_show_account_prefix"
             | "menu_bar_quota_platform"
             | "menu_bar_antigravity_metric"
-            | "floating_card_show_on_startup"
             | "startup_minimized"
             | "remember_main_window_state"
             | "startup_page"
-            | "floating_card_always_on_top"
-            | "floating_card_minimal"
-            | "floating_card_background_opacity"
             | "app_auto_launch_enabled"
             | "token_keeper_enabled"
             | "auto_import_from_local_enabled"
-            | "floating_card_confirm_on_close"
             | "opencode_app_path"
             | "antigravity_app_path"
             | "antigravity_legacy_app_path"
@@ -1478,9 +1465,6 @@ fn apply_general_config_updates(
     }
     if updates.contains_key("minimax_code_region") {
         next.minimax_code_region = config::normalize_minimax_code_region(&next.minimax_code_region);
-    }
-    if updates.contains_key("floating_card_background_opacity") {
-        next.floating_card_background_opacity = config::normalize_floating_card_background_opacity(next.floating_card_background_opacity);
     }
     if updates.contains_key("theme_color") {
         next.theme_color = config::normalize_theme_color(&next.theme_color);

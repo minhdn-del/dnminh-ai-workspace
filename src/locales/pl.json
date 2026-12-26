@@ -955,9 +955,6 @@
       "openRootDir": "Otwórz folder",
       "selectPath": "Wybierz ścieżkę",
       "openWindow": "Otwórz okno",
-      "showFloatingCard": "Pokaż pływającą kartę",
-      "showFloatingCardDisabled": "Przed wyświetleniem pływającej karty najpierw przypisz konto",
-      "showFloatingCardMissing": "Powiązane konto już nie istnieje, więc nie można wyświetlić pływającej karty",
       "syncThreads": "Synchronizuj wątki",
       "syncThreadsDisabled": "Do synchronizacji wątków wymagane są co najmniej dwie instancje"
     },
@@ -1355,13 +1352,6 @@
       "menuBarLeftClick": "Lewy przycisk na pasku menu",
       "menuBarLeftClickMenu": "Otwórz menu limitów",
       "menuBarLeftClickWindow": "Otwórz główne okno",
-      "floatingCardStartup": "Pokaż kartę pływającą przy starcie",
-      "floatingCardStartupDesc": "Automatycznie pokazuj pływającą kartę konta po uruchomieniu aplikacji",
-      "floatingCardAlwaysOnTop": "Domyślnie utrzymuj kartę pływającą na wierzchu",
-      "floatingCardAlwaysOnTopDesc": "Nowo otwarte okna karty pływającej pozostają na wierzchu",
-      "floatingCardShowNow": "Pokaż kartę pływającą teraz",
-      "floatingCardShowNowDesc": "Po zamknięciu możesz otworzyć ją ponownie tutaj lub z menu zasobnika",
-      "floatingCardShowNowAction": "Pokaż kartę pływającą",
       "dataDir": "Katalog danych",
       "dataDirDesc": "Lokalizacja przechowywania kont i plików konfiguracji.",
       "dataDirPending": "Po ponownym uruchomieniu Cockpit Tools odczyta dane z {{path}}.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Włącz",
       "codexHideRelayQuota": "Saldo",
       "codexHideRelayQuotaDesc": "Wyłącz, aby ukryć saldo usług pośredniczących w Codexie i zatrzymać automatyczne oraz ręczne sprawdzanie salda.",
-      "floatingCardStyle": "Styl pływający",
-      "floatingCardStyleDesc": "Wspólny dla wszystkich pływających okien. Można go też zmienić w oknie.",
-      "floatingCardFull": "Pełna karta",
-      "floatingCardMinimal": "Tylko limity",
-      "floatingCardOpacity": "Intensywność tła",
-      "floatingCardOpacityDesc": "100% zachowuje obecne tło, 0% je ukrywa. Tekst limitów pozostaje wyraźny.",
-      "floatingCardOpacityValue": "Tło: {{value}}%",
       "themeColorOled": "OLED czarno-białe",
       "codexAutoRestoreTakeoverOnLaunch": "Przywracaj Codex przy starcie",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Przy starcie przywracaj aktywne ustawienia modeli i zarządzane połączenia API. Zachowaj połączenia zmienione ręcznie.",
@@ -8090,53 +8073,6 @@
       "signIn": "Zaloguj się ponownie do ZCode i spróbuj jeszcze raz.",
       "title": "Łączy przez bramę Native Rust bez kopiowania klucza API ZCode ani tokenu OAuth do konfiguracji Codex"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Przełącz platformę",
-    "currentAccount": "Bieżące",
-    "recommendedAccount": "Polecane konto",
-    "accountPreview": "Podgląd konta",
-    "plan": "Pakiet",
-    "cycle": "Cykl",
-    "status": "Stan",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Polecane"
-    },
-    "actions": {
-      "pin": "Przypnij",
-      "unpin": "Odepnij",
-      "close": "Zamknij",
-      "previousAccount": "Poprzednie konto",
-      "nextAccount": "Następne konto",
-      "viewRecommended": "Pokaż polecane konto",
-      "backToCurrent": "Wróć",
-      "switchToThisAccount": "Przełącz",
-      "openDetails": "Otwórz szczegóły",
-      "openCockpitTools": "Otwórz Cockpit Tools"
-    },
-    "empty": {
-      "title": "Brak kont",
-      "loading": "Ładowanie informacji o koncie dla bieżącej platformy",
-      "desc": "Na tej platformie nie ma jeszcze kont do wyświetlenia"
-    },
-    "errors": {
-      "refreshFailed": "Odświeżanie nie powiodło się: {{error}}",
-      "switchFailed": "Przełączenie nie powiodło się: {{error}}",
-      "stopInstanceBeforeSwitch": "Zatrzymaj instancję przed zmianą konta",
-      "pinFailed": "Nie udało się zaktualizować stanu przypięcia: {{error}}",
-      "closeFailed": "Nie udało się zamknąć: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Karta pływająca została zamknięta",
-      "body": "Otwórz ją ponownie z menu zasobnika lub dostosuj w „Ustawienia > Ogólne”."
-    },
-    "closeConfirm": {
-      "title": "Zamknąć pływającą kartę?",
-      "message": "Po zamknięciu możesz otworzyć ją ponownie z poziomu „{{path}}”.",
-      "dontAskAgain": "Nie pytaj ponownie"
-    },
-    "lockedPlatform": "Platforma zablokowana przez instancję"
   },
   "logViewer": {
     "fileLabel": "Plik logu",

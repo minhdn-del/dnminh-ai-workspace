@@ -955,9 +955,6 @@
       "openRootDir": "Abrir pasta",
       "selectPath": "Selecionar caminho",
       "openWindow": "Abrir janela",
-      "showFloatingCard": "Mostrar cartão flutuante",
-      "showFloatingCardDisabled": "Vincule uma conta antes de mostrar o cartão flutuante",
-      "showFloatingCardMissing": "A conta vinculada não existe mais, então o cartão flutuante não pode ser exibido",
       "syncThreads": "Sincronizar threads",
       "syncThreadsDisabled": "Pelo menos duas instâncias são necessárias para sincronizar threads"
     },
@@ -1355,13 +1352,6 @@
       "menuBarLeftClick": "Clique esquerdo na barra de menus",
       "menuBarLeftClickMenu": "Abrir menu de cotas",
       "menuBarLeftClickWindow": "Abrir janela principal",
-      "floatingCardStartup": "Mostrar cartão flutuante ao iniciar",
-      "floatingCardStartupDesc": "Exibir automaticamente o cartão flutuante da conta após iniciar o aplicativo",
-      "floatingCardAlwaysOnTop": "Manter o cartão flutuante sempre no topo por padrão",
-      "floatingCardAlwaysOnTopDesc": "Novas janelas do cartão flutuante permanecem no topo ao serem abertas",
-      "floatingCardShowNow": "Mostrar cartão flutuante agora",
-      "floatingCardShowNowDesc": "Depois de fechá-lo, você pode reabri-lo aqui ou pelo menu da bandeja",
-      "floatingCardShowNowAction": "Mostrar cartão flutuante",
       "dataDir": "Diretório de dados",
       "dataDirDesc": "Local de armazenamento de contas e arquivos de configuração.",
       "dataDirPending": "Após reiniciar, o Cockpit Tools lerá os dados de {{path}}.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Ativar",
       "codexHideRelayQuota": "Saldo",
       "codexHideRelayQuotaDesc": "Desative para ocultar o saldo dos intermediários no Codex e interromper as consultas automáticas e manuais.",
-      "floatingCardStyle": "Estilo flutuante",
-      "floatingCardStyleDesc": "Compartilhado por todas as janelas flutuantes. Também pode ser alterado na janela.",
-      "floatingCardFull": "Cartão completo",
-      "floatingCardMinimal": "Só cota",
-      "floatingCardOpacity": "Intensidade do fundo",
-      "floatingCardOpacityDesc": "100% mantém o fundo atual; 0% o oculta. O texto da cota permanece nítido.",
-      "floatingCardOpacityValue": "Fundo: {{value}}%",
       "themeColorOled": "OLED preto e branco",
       "codexAutoRestoreTakeoverOnLaunch": "Restaurar Codex ao iniciar",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Restaurar modelos ativos e conexões API ainda gerenciadas pelo Cockpit ao iniciar. Preservar conexões editadas manualmente.",
@@ -8090,53 +8073,6 @@
       "signIn": "Entre novamente no ZCode e tente de novo.",
       "title": "Conecta pela gateway Native Rust sem copiar a chave de API ou o token OAuth do ZCode para a configuração do Codex"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Trocar plataforma",
-    "currentAccount": "Atual",
-    "recommendedAccount": "Conta recomendada",
-    "accountPreview": "Prévia da conta",
-    "plan": "Plano",
-    "cycle": "Ciclo",
-    "status": "Situação",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Recomendada"
-    },
-    "actions": {
-      "pin": "Fixar",
-      "unpin": "Desafixar",
-      "close": "Fechar",
-      "previousAccount": "Conta anterior",
-      "nextAccount": "Próxima conta",
-      "viewRecommended": "Ver conta recomendada",
-      "backToCurrent": "Voltar",
-      "switchToThisAccount": "Alternar",
-      "openDetails": "Abrir detalhes",
-      "openCockpitTools": "Abrir Cockpit Tools"
-    },
-    "empty": {
-      "title": "Nenhuma conta",
-      "loading": "Carregando informações da conta para a plataforma atual",
-      "desc": "Ainda não há contas para exibir nesta plataforma"
-    },
-    "errors": {
-      "refreshFailed": "Falha ao atualizar: {{error}}",
-      "switchFailed": "Falha ao alternar: {{error}}",
-      "stopInstanceBeforeSwitch": "Pare a instância antes de trocar de conta",
-      "pinFailed": "Não foi possível atualizar o estado de fixação: {{error}}",
-      "closeFailed": "Falha ao fechar: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Cartão flutuante fechado",
-      "body": "Reabra-o pelo menu da bandeja ou ajuste em \"Configurações > Geral\"."
-    },
-    "closeConfirm": {
-      "title": "Fechar o cartão flutuante?",
-      "message": "Depois de fechar, você pode reabri-lo em \"{{path}}\".",
-      "dontAskAgain": "Não perguntar novamente"
-    },
-    "lockedPlatform": "Plataforma bloqueada pela instância"
   },
   "logViewer": {
     "fileLabel": "Arquivo de log",

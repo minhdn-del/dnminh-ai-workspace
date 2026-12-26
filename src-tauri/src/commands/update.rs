@@ -235,7 +235,7 @@ pub fn relaunch_after_update(app: tauri::AppHandle) -> Result<(), String> {
             *pipe = child.stdin.take();
             drop(spawn_guard);
             drop(pipe);
-            crate::modules::floating_card_window::request_app_exit();
+            crate::modules::main_window::request_app_exit();
             app.exit(0);
             return Ok(());
         }

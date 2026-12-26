@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capabilities for trusted local shell webviews only; remote ChatGPT has no bridge",
-  "webviews": ["main", "floating-card", "instance-floating-card-*"],
+  "webviews": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

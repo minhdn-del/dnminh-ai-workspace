@@ -372,7 +372,7 @@ pub fn handle_window_close(
             if !config::get_user_config().show_tray_icon {
                 return window.minimize().map_err(|err| err.to_string());
             }
-            if let Err(err) = modules::floating_card_window::destroy_main_window_to_tray(&window) {
+            if let Err(err) = modules::main_window::destroy_main_window_to_tray(&window) {
                 modules::logger::log_warn(&format!("[Window] 销毁主窗口失败，回退隐藏: {}", err));
                 let _ = window.hide();
                 modules::process_memory::trim_idle_process_memory();
@@ -380,7 +380,7 @@ pub fn handle_window_close(
             modules::logger::log_info("[Window] 窗口已关闭到托盘");
         }
         "quit" => {
-            modules::floating_card_window::request_app_exit();
+            modules::main_window::request_app_exit();
             window.app_handle().exit(0);
         }
         _ => {
@@ -393,128 +393,7 @@ pub fn handle_window_close(
 
 #[tauri::command]
 pub fn main_window_take_pending_navigation() -> Result<Option<String>, String> {
-    modules::floating_card_window::take_pending_main_window_navigation()
-}
-
-#[tauri::command]
-pub fn show_floating_card_window(app: tauri::AppHandle) -> Result<(), String> {
-    modules::floating_card_window::show_floating_card_window(&app, true)
-}
-
-#[tauri::command]
-pub fn show_instance_floating_card_window(
-    app: tauri::AppHandle,
-    context: modules::floating_card_window::FloatingCardInstanceContext,
-) -> Result<(), String> {
-    modules::floating_card_window::show_instance_floating_card_window(&app, context, true)
-}
-
-#[tauri::command]
-pub fn get_floating_card_context(
-    window_label: String,
-) -> Result<Option<modules::floating_card_window::FloatingCardInstanceContext>, String> {
-    modules::floating_card_window::get_floating_card_context(&window_label)
-}
-
-#[tauri::command]
-pub fn hide_floating_card_window(app: tauri::AppHandle) -> Result<(), String> {
-    modules::floating_card_window::hide_floating_card_window(&app, false)
-}
-
-#[tauri::command]
-pub fn hide_current_floating_card_window(window: tauri::Window) -> Result<(), String> {
-    window.hide().map_err(|err| err.to_string())
-}
-
-#[tauri::command]
-pub fn set_floating_card_always_on_top(
-    app: tauri::AppHandle,
-    always_on_top: bool,
-) -> Result<(), String> {
-    config::patch_user_config(|current| {
-        current.floating_card_always_on_top = always_on_top;
-        Ok(())
-    })?;
-    modules::floating_card_window::apply_floating_card_always_on_top(&app)
-}
-
-#[tauri::command]
-pub fn set_current_floating_card_window_always_on_top(
-    window: tauri::Window,
-    always_on_top: bool,
-) -> Result<(), String> {
-    window
-        .set_always_on_top(always_on_top)
-        .map_err(|err| err.to_string())
-}
-
-#[tauri::command]
-pub fn set_floating_card_confirm_on_close(confirm_on_close: bool) -> Result<(), String> {
-    config::patch_user_config(|current| {
-        current.floating_card_confirm_on_close = confirm_on_close;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn update_floating_card_appearance(
-    app: tauri::AppHandle,
-    minimal: Option<bool>,
-    background_opacity: Option<f64>,
-) -> Result<modules::floating_card_window::FloatingCardAppearance, String> {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static SAVING: AtomicBool = AtomicBool::new(false);
-    if SAVING.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
-        return Err("common.configSaveTimeout".into());
-    }
-    struct SaveGuard;
-    impl Drop for SaveGuard { fn drop(&mut self) { SAVING.store(false, Ordering::Release); } }
-    let task = tauri::async_runtime::spawn_blocking(move || {
-        let _save_guard = SaveGuard;
-        let updated = config::patch_user_config(|current| {
-            if let Some(value) = minimal { current.floating_card_minimal = value; }
-            if let Some(value) = background_opacity {
-                current.floating_card_background_opacity = config::normalize_floating_card_background_opacity(value);
-            }
-            Ok(())
-        })?;
-        let appearance = modules::floating_card_window::FloatingCardAppearance::from(&updated);
-        use tauri::Emitter;
-        // Notify even if a slow disk completes after the caller's timeout.
-        if let Err(err) = app.emit(modules::floating_card_window::FLOATING_CARD_APPEARANCE_CHANGED_EVENT, &appearance) {
-            modules::logger::log_warn(&format!("[FloatingCard] 外观更新通知失败: {}", err));
-        }
-        Ok::<_, String>(appearance)
-    });
-    tokio::time::timeout(std::time::Duration::from_secs(5), task).await
-        .map_err(|_| "common.configSaveTimeout".to_string())?
-        .map_err(|err| err.to_string())?
-}
-
-#[tauri::command]
-pub fn resize_current_floating_card_window(window: tauri::Window, height: f64) -> Result<(), String> {
-    modules::floating_card_window::resize_floating_card_window(&window, height)
-}
-
-#[tauri::command]
-pub fn save_floating_card_position(x: i32, y: i32) -> Result<(), String> {
-    config::patch_user_config(|current| {
-        current.floating_card_position_x = Some(x);
-        current.floating_card_position_y = Some(y);
-        Ok(())
-    })?;
-    Ok(())
-}
-
-/// Must run window recreate on the UI/main thread. Sync invoke handlers run on a
-/// worker pool; building a WebView there hangs on Windows after tray destroy.
-#[tauri::command]
-pub async fn show_main_window_and_navigate(
-    app: tauri::AppHandle,
-    page: String,
-) -> Result<(), String> {
-    modules::floating_card_window::show_main_window_and_navigate_async(app, page).await
+    modules::main_window::take_pending_main_window_navigation()
 }
 
 #[tauri::command]

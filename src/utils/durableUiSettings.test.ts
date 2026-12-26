@@ -138,15 +138,18 @@ test('Antigravity legacy sorting seeds missing fields while the native custom mo
   assert.equal(reopened.exports.readDurableUiSetting(field), '"custom"');
 });
 
-test('settings of a removed platform are ignored and device preferences are not exported', async () => {
+test('settings of removed features are ignored and device preferences are not exported', async () => {
+  const device = 'agtools.codex.accounts.custom_sort_active.v1';
   const floating = 'agtools.floating_card.platform';
   const removed = 'agtools.t3code.accounts_view_mode';
-  const h = harness({ [floating]: 'codex' }, { values: { [removed]: 'grid' }, revisions: { [removed]: 1 } });
+  const h = harness({ [device]: '1' }, {
+    values: { [removed]: 'grid', [floating]: 'codex' }, revisions: { [removed]: 1, [floating]: 1 },
+  });
   await h.exports.hydrateDurableUiSettings();
-  assert.equal(h.native.values[floating], 'codex');
+  assert.equal(h.native.values[device], '1');
   const backup = await h.exports.exportDurableUiSettings();
-  for (const key of [floating, removed]) assert.equal(backup[key], undefined);
-  await h.exports.importDurableUiSettings({ [removed]: 'grid', [BADGE]: 'soft' });
+  for (const key of [device, floating, removed]) assert.equal(backup[key], undefined);
+  await h.exports.importDurableUiSettings({ [removed]: 'grid', [floating]: 'codex', [BADGE]: 'soft' });
   assert.equal(h.native.values[BADGE], 'soft');
 });
 

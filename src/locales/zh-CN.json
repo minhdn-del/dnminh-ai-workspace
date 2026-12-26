@@ -820,53 +820,6 @@
       "removed": "已移除的本地账号"
     }
   },
-  "floatingCard": {
-    "selectPlatform": "切换平台",
-    "lockedPlatform": "实例已锁定平台",
-    "currentAccount": "当前",
-    "recommendedAccount": "推荐账号",
-    "accountPreview": "账号预览",
-    "plan": "套餐",
-    "cycle": "周期",
-    "status": "状态",
-    "pager": "{{current}} / {{total}}",
-    "badges": {
-      "recommended": "推荐"
-    },
-    "actions": {
-      "pin": "置顶",
-      "unpin": "取消置顶",
-      "close": "关闭",
-      "previousAccount": "上一个账号",
-      "nextAccount": "下一个账号",
-      "viewRecommended": "查看推荐账号",
-      "backToCurrent": "返回",
-      "switchToThisAccount": "切换",
-      "openDetails": "打开详情页",
-      "openCockpitTools": "打开 Cockpit Tools"
-    },
-    "empty": {
-      "title": "暂无账号",
-      "loading": "正在读取当前平台账号信息",
-      "desc": "当前平台还没有可展示的账号"
-    },
-    "errors": {
-      "refreshFailed": "刷新失败：{{error}}",
-      "switchFailed": "切换失败：{{error}}",
-      "stopInstanceBeforeSwitch": "请先停止实例再切换账号",
-      "pinFailed": "置顶设置失败：{{error}}",
-      "closeFailed": "关闭失败：{{error}}"
-    },
-    "hiddenNotification": {
-      "title": "悬浮卡片已关闭",
-      "body": "可在“托盘 > 显示悬浮卡片”重新打开，也可在“设置 > 通用”中调整显示方式。"
-    },
-    "closeConfirm": {
-      "title": "关闭悬浮卡片？",
-      "message": "关闭后可在“{{path}}”中重新打开。",
-      "dontAskAgain": "不再提示"
-    }
-  },
   "nav": {
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE",
@@ -1048,9 +1001,6 @@
       "openRootDir": "打开目录",
       "selectPath": "选择目录",
       "openWindow": "定位窗口",
-      "showFloatingCard": "显示悬浮框",
-      "showFloatingCardDisabled": "请先绑定账号后再显示悬浮框",
-      "showFloatingCardMissing": "绑定账号不存在，无法显示悬浮框",
       "syncThreads": "同步线程",
       "syncThreadsDisabled": "至少需要两个实例才能同步线程"
     },
@@ -1439,15 +1389,8 @@
       "menuBarLeftClick": "菜单栏左键操作",
       "menuBarLeftClickMenu": "打开原生额度菜单",
       "menuBarLeftClickWindow": "直接打开主窗口",
-      "floatingCardStartup": "启动时显示悬浮卡片",
-      "floatingCardStartupDesc": "应用启动后默认展示悬浮账号卡片",
-      "floatingCardAlwaysOnTop": "悬浮卡片默认置顶",
-      "floatingCardAlwaysOnTopDesc": "新打开的悬浮卡片窗口默认保持置顶",
       "appAutoLaunch": "开机自启动 Cockpit Tools",
       "appAutoLaunchDesc": "系统登录后自动启动应用。若 Windows 开机时出现 PowerShell 报错，请先关闭此选项。",
-      "floatingCardShowNow": "立即显示悬浮卡片",
-      "floatingCardShowNowDesc": "关闭后可在这里或托盘菜单中重新打开",
-      "floatingCardShowNowAction": "显示悬浮卡片",
       "dataDir": "数据目录",
       "dataDirDesc": "账号与配置文件的存储位置。",
       "dataDirPending": "重启后，Cockpit Tools 将读取 {{path}} 中的数据。",
@@ -1695,13 +1638,6 @@
       "menuBarQuotaConfirmEnable": "启用",
       "codexHideRelayQuota": "余额开关",
       "codexHideRelayQuotaDesc": "关闭后，隐藏 Codex 中转站余额，并停止自动和手动余额查询。",
-      "floatingCardStyle": "悬浮窗样式",
-      "floatingCardStyleDesc": "所有悬浮窗共用此设置，可在悬浮窗内切换。",
-      "floatingCardFull": "完整卡片",
-      "floatingCardMinimal": "极简额度",
-      "floatingCardOpacity": "背景强度",
-      "floatingCardOpacityDesc": "100% 保留现有背景，0% 隐藏背景。额度文字保持清晰。",
-      "floatingCardOpacityValue": "背景：{{value}}%",
       "themeColorOled": "OLED 黑白",
       "codexAutoRestoreTakeoverOnLaunch": "启动时恢复 Codex 配置",
       "codexAutoRestoreTakeoverOnLaunchDesc": "启动时恢复已启用的模型配置与仍由工具管理的 API 接管，不覆盖手动修改的连接。",

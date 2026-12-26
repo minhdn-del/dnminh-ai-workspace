@@ -955,9 +955,6 @@
       "openRootDir": "Apri cartella",
       "selectPath": "Seleziona percorso",
       "openWindow": "Apri finestra",
-      "showFloatingCard": "Mostra scheda flottante",
-      "showFloatingCardDisabled": "Collega un account prima di mostrare la scheda flottante",
-      "showFloatingCardMissing": "L'account collegato non esiste più, quindi la scheda flottante non può essere mostrata",
       "syncThreads": "Sincronizza thread",
       "syncThreadsDisabled": "Sono necessarie almeno due istanze per sincronizzare i thread"
     },
@@ -1351,13 +1348,6 @@
       "menuBarLeftClick": "Clic sinistro nella barra dei menu",
       "menuBarLeftClickMenu": "Apri il menu delle quote",
       "menuBarLeftClickWindow": "Apri la finestra principale",
-      "floatingCardStartup": "Mostra la scheda flottante all'avvio",
-      "floatingCardStartupDesc": "Mostra automaticamente la scheda account flottante dopo l'avvio dell'app",
-      "floatingCardAlwaysOnTop": "Mantieni la scheda flottante sempre in primo piano per impostazione predefinita",
-      "floatingCardAlwaysOnTopDesc": "Le nuove finestre della scheda flottante restano in primo piano quando vengono aperte",
-      "floatingCardShowNow": "Mostra ora la scheda flottante",
-      "floatingCardShowNowDesc": "Dopo averla chiusa, puoi riaprirla qui o dal menu della tray",
-      "floatingCardShowNowAction": "Mostra la scheda flottante",
       "dataDir": "Directory dati",
       "dataDirDesc": "Posizione di archiviazione per account e file di configurazione.",
       "dataDirPending": "Dopo il riavvio, Cockpit Tools leggerà i dati da {{path}}.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Attiva",
       "codexHideRelayQuota": "Saldo",
       "codexHideRelayQuotaDesc": "Disattiva per nascondere il saldo dei provider intermediari in Codex e interrompere le verifiche automatiche e manuali.",
-      "floatingCardStyle": "Stile flottante",
-      "floatingCardStyleDesc": "Vale per tutte le finestre flottanti. Modificabile anche dalla finestra.",
-      "floatingCardFull": "Scheda completa",
-      "floatingCardMinimal": "Solo quota",
-      "floatingCardOpacity": "Intensità sfondo",
-      "floatingCardOpacityDesc": "100% mantiene lo sfondo attuale; 0% lo nasconde. Il testo della quota resta chiaro.",
-      "floatingCardOpacityValue": "Sfondo: {{value}}%",
       "themeColorOled": "OLED bianco e nero",
       "codexAutoRestoreTakeoverOnLaunch": "Ripristina Codex all’avvio",
       "codexAutoRestoreTakeoverOnLaunchDesc": "All’avvio ripristina i modelli attivi e le connessioni API ancora gestite da Cockpit. Mantiene le connessioni modificate manualmente.",
@@ -8090,53 +8073,6 @@
       "signIn": "Accedi di nuovo a ZCode e riprova.",
       "title": "Si collega tramite il gateway Native Rust senza copiare la chiave API ZCode o il token OAuth nella configurazione di Codex"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Cambia piattaforma",
-    "currentAccount": "Attuale",
-    "recommendedAccount": "Account consigliato",
-    "accountPreview": "Anteprima account",
-    "plan": "Piano",
-    "cycle": "Ciclo",
-    "status": "Stato",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Consigliato"
-    },
-    "actions": {
-      "pin": "Fissa",
-      "unpin": "Rimuovi fissaggio",
-      "close": "Chiudi",
-      "previousAccount": "Account precedente",
-      "nextAccount": "Account successivo",
-      "viewRecommended": "Visualizza account consigliato",
-      "backToCurrent": "Indietro",
-      "switchToThisAccount": "Passa",
-      "openDetails": "Apri dettagli",
-      "openCockpitTools": "Apri Cockpit Tools"
-    },
-    "empty": {
-      "title": "Nessun account",
-      "loading": "Caricamento delle informazioni dell'account per la piattaforma corrente",
-      "desc": "Non ci sono ancora account da mostrare per questa piattaforma"
-    },
-    "errors": {
-      "refreshFailed": "Aggiornamento non riuscito: {{error}}",
-      "switchFailed": "Cambio non riuscito: {{error}}",
-      "stopInstanceBeforeSwitch": "Arresta l'istanza prima di cambiare account",
-      "pinFailed": "Impossibile aggiornare lo stato di fissaggio: {{error}}",
-      "closeFailed": "Chiusura non riuscita: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Scheda flottante chiusa",
-      "body": "Riaprila dal menu della tray oppure regolala in \"Impostazioni > Generale\"."
-    },
-    "closeConfirm": {
-      "title": "Chiudere la scheda flottante?",
-      "message": "Dopo la chiusura potrai riaprirla da \"{{path}}\".",
-      "dontAskAgain": "Non chiedere più"
-    },
-    "lockedPlatform": "Piattaforma bloccata dall'istanza"
   },
   "logViewer": {
     "fileLabel": "File di log",

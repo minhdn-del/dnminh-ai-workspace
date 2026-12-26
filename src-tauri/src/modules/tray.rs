@@ -372,7 +372,6 @@ impl PlatformId {
 /// 菜单项 ID
 pub mod menu_ids {
     pub const SHOW_WINDOW: &str = "show_window";
-    pub const SHOW_FLOATING_CARD: &str = "show_floating_card";
     pub const REFRESH_QUOTA: &str = "refresh_quota";
     pub const SETTINGS: &str = "settings";
     pub const QUIT: &str = "quit";
@@ -422,7 +421,6 @@ enum TrayMenuSnapshotEntry {
 struct TrayMenuSnapshot {
     lang: String,
     show_window: String,
-    show_floating_card: String,
     refresh_quota: String,
     settings: String,
     quit: String,
@@ -482,14 +480,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         None::<&str>,
     )?;
     #[cfg(not(target_os = "macos"))]
-    let show_floating_card = MenuItem::with_id(
-        app,
-        menu_ids::SHOW_FLOATING_CARD,
-        get_text("show_floating_card", &lang),
-        true,
-        None::<&str>,
-    )?;
-    #[cfg(not(target_os = "macos"))]
     let settings = MenuItem::with_id(
         app,
         menu_ids::SETTINGS,
@@ -518,7 +508,6 @@ pub fn create_tray_skeleton<R: Runtime>(
     let menu = {
         let menu = Menu::new(app)?;
         menu.append(&show_window)?;
-        menu.append(&show_floating_card)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
         menu.append(&loading)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
@@ -597,7 +586,6 @@ fn collect_tray_menu_snapshot() -> TrayMenuSnapshot {
 
     TrayMenuSnapshot {
         show_window: get_text("show_window", &lang),
-        show_floating_card: get_text("show_floating_card", &lang),
         refresh_quota: get_text("refresh_quota", &lang),
         settings: get_text("settings", &lang),
         quit: get_text("quit", &lang),
@@ -695,13 +683,6 @@ fn build_tray_menu_from_snapshot<R: Runtime>(
         true,
         None::<&str>,
     )?;
-    let show_floating_card = MenuItem::with_id(
-        app,
-        menu_ids::SHOW_FLOATING_CARD,
-        &snapshot.show_floating_card,
-        true,
-        None::<&str>,
-    )?;
     let settings = MenuItem::with_id(
         app,
         menu_ids::SETTINGS,
@@ -751,7 +732,6 @@ fn build_tray_menu_from_snapshot<R: Runtime>(
 
     let menu = Menu::with_id(app, "tray_menu")?;
     menu.append(&show_window)?;
-    menu.append(&show_floating_card)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
 
     if let Some(item) = &no_platform_item {
@@ -3710,32 +3690,29 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
 
     match id {
         menu_ids::SHOW_WINDOW => {
-            if let Err(err) = crate::modules::floating_card_window::show_main_window(app) {
+            if let Err(err) = crate::modules::main_window::show_main_window(app) {
                 logger::log_warn(&format!("[Tray] 显示主窗口失败: {}", err));
             }
         }
         menu_ids::REFRESH_QUOTA => {
             let _ = app.emit("tray:refresh_quota", ());
         }
-        menu_ids::SHOW_FLOATING_CARD => {
-            let _ = crate::modules::floating_card_window::show_floating_card_window(app, true);
-        }
         menu_ids::SETTINGS => {
             if let Err(err) =
-                crate::modules::floating_card_window::show_main_window_and_navigate(app, "settings")
+                crate::modules::main_window::show_main_window_and_navigate(app, "settings")
             {
                 logger::log_warn(&format!("[Tray] 打开设置页失败: {}", err));
             }
         }
         menu_ids::QUIT => {
             info!("[Tray] 用户选择退出应用");
-            crate::modules::floating_card_window::request_app_exit();
+            crate::modules::main_window::request_app_exit();
             app.exit(0);
         }
         _ => {
             if let Some(platform) = parse_platform_from_menu_id(id) {
                 if let Err(err) =
-                    crate::modules::floating_card_window::show_main_window_and_navigate(
+                    crate::modules::main_window::show_main_window_and_navigate(
                         app,
                         platform.nav_target(),
                     )
@@ -3748,7 +3725,7 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
                 }
             } else if id.starts_with("ag_") {
                 if let Err(err) =
-                    crate::modules::floating_card_window::show_main_window_and_navigate(
+                    crate::modules::main_window::show_main_window_and_navigate(
                         app, "overview",
                     )
                 {
@@ -3756,7 +3733,7 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
                 }
             } else if id.starts_with("codex_") {
                 if let Err(err) =
-                    crate::modules::floating_card_window::show_main_window_and_navigate(
+                    crate::modules::main_window::show_main_window_and_navigate(
                         app, "codex",
                     )
                 {

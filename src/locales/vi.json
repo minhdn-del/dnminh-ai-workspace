@@ -1129,9 +1129,6 @@
       "openRootDir": "Mở thư mục",
       "selectPath": "Chọn đường dẫn",
       "openWindow": "Mở cửa sổ",
-      "showFloatingCard": "Hiện thẻ nổi",
-      "showFloatingCardDisabled": "Hãy liên kết tài khoản trước khi hiển thị thẻ nổi",
-      "showFloatingCardMissing": "Tài khoản đã liên kết không còn tồn tại nên không thể hiển thị thẻ nổi",
       "syncThreads": "Đồng bộ luồng",
       "syncThreadsDisabled": "Cần ít nhất hai phiên bản để đồng bộ luồng"
     },
@@ -1530,13 +1527,6 @@
       "menuBarLeftClick": "Nhấp trái trên thanh menu",
       "menuBarLeftClickMenu": "Mở menu hạn mức",
       "menuBarLeftClickWindow": "Mở cửa sổ chính",
-      "floatingCardStartup": "Hiển thị thẻ nổi khi khởi động",
-      "floatingCardStartupDesc": "Tự động hiển thị thẻ tài khoản nổi sau khi ứng dụng khởi động",
-      "floatingCardAlwaysOnTop": "Giữ thẻ nổi luôn ở trên cùng theo mặc định",
-      "floatingCardAlwaysOnTopDesc": "Các cửa sổ thẻ nổi mới mở sẽ luôn nằm trên cùng",
-      "floatingCardShowNow": "Hiển thị thẻ nổi ngay",
-      "floatingCardShowNowDesc": "Sau khi đóng, bạn có thể mở lại tại đây hoặc từ menu khay hệ thống",
-      "floatingCardShowNowAction": "Hiển thị thẻ nổi",
       "dataDir": "Thư mục dữ liệu",
       "dataDirDesc": "Vị trí lưu trữ tài khoản và cấu hình.",
       "dataDirPending": "Sau khi khởi động lại, DNMINH AI Workspace sẽ đọc dữ liệu từ {{path}}.",
@@ -1793,13 +1783,6 @@
       "menuBarQuotaConfirmEnable": "Bật",
       "codexHideRelayQuota": "Số dư",
       "codexHideRelayQuotaDesc": "Tắt để ẩn số dư dịch vụ trung gian trong Codex và dừng kiểm tra số dư tự động lẫn thủ công.",
-      "floatingCardStyle": "Kiểu cửa sổ nổi",
-      "floatingCardStyleDesc": "Áp dụng cho mọi cửa sổ nổi. Có thể đổi ngay trong cửa sổ.",
-      "floatingCardFull": "Thẻ đầy đủ",
-      "floatingCardMinimal": "Chỉ hạn mức",
-      "floatingCardOpacity": "Độ đậm nền",
-      "floatingCardOpacityDesc": "100% giữ nền hiện tại; 0% ẩn nền. Chữ hạn mức vẫn rõ nét.",
-      "floatingCardOpacityValue": "Nền: {{value}}%",
       "themeColorOled": "OLED đen trắng",
       "codexAutoRestoreTakeoverOnLaunch": "Khôi phục Codex khi mở",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Khôi phục cấu hình mô hình đang bật và kết nối API còn do Cockpit quản lý khi mở. Giữ kết nối đã sửa thủ công.",
@@ -8283,53 +8266,6 @@
       "signIn": "Đăng nhập lại vào ZCode rồi thử lại.",
       "title": "Kết nối qua cổng Native Rust mà không sao chép khóa API hoặc token OAuth của ZCode vào cấu hình Codex"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Chuyển nền tảng",
-    "currentAccount": "Hiện tại",
-    "recommendedAccount": "Tài khoản đề xuất",
-    "accountPreview": "Xem trước tài khoản",
-    "plan": "Gói",
-    "cycle": "Chu kỳ",
-    "status": "Trạng thái",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Đề xuất"
-    },
-    "actions": {
-      "pin": "Ghim",
-      "unpin": "Bỏ ghim",
-      "close": "Đóng",
-      "previousAccount": "Tài khoản trước",
-      "nextAccount": "Tài khoản tiếp theo",
-      "viewRecommended": "Xem tài khoản đề xuất",
-      "backToCurrent": "Quay lại",
-      "switchToThisAccount": "Chuyển",
-      "openDetails": "Mở chi tiết",
-      "openCockpitTools": "Mở DNMINH AI Workspace"
-    },
-    "empty": {
-      "title": "Không có tài khoản",
-      "loading": "Đang tải thông tin tài khoản cho nền tảng hiện tại",
-      "desc": "Hiện chưa có tài khoản nào để hiển thị trên nền tảng này"
-    },
-    "errors": {
-      "refreshFailed": "Làm mới thất bại: {{error}}",
-      "switchFailed": "Chuyển đổi thất bại: {{error}}",
-      "stopInstanceBeforeSwitch": "Dừng phiên bản trước khi chuyển tài khoản",
-      "pinFailed": "Không thể cập nhật trạng thái ghim: {{error}}",
-      "closeFailed": "Đóng thất bại: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Đã đóng thẻ nổi",
-      "body": "Mở lại từ menu khay hệ thống hoặc điều chỉnh trong \"Cài đặt > Chung\"."
-    },
-    "closeConfirm": {
-      "title": "Đóng thẻ nổi?",
-      "message": "Sau khi đóng, bạn vẫn có thể mở lại từ \"{{path}}\".",
-      "dontAskAgain": "Đừng hỏi lại"
-    },
-    "lockedPlatform": "Nền tảng đã bị khóa theo instance"
   },
   "logViewer": {
     "fileLabel": "Tệp nhật ký",

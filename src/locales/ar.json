@@ -820,53 +820,6 @@
       "removed": "حساب محلي محذوف"
     }
   },
-  "floatingCard": {
-    "selectPlatform": "تبديل المنصة",
-    "currentAccount": "الحالي",
-    "recommendedAccount": "الحساب الموصى به",
-    "accountPreview": "معاينة الحساب",
-    "plan": "الخطة",
-    "cycle": "الدورة",
-    "status": "الحالة",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "موصى به"
-    },
-    "actions": {
-      "pin": "تثبيت",
-      "unpin": "إلغاء التثبيت",
-      "close": "إغلاق",
-      "previousAccount": "الحساب السابق",
-      "nextAccount": "الحساب التالي",
-      "viewRecommended": "عرض الحساب الموصى به",
-      "backToCurrent": "رجوع",
-      "switchToThisAccount": "تبديل",
-      "openDetails": "فتح التفاصيل",
-      "openCockpitTools": "فتح Cockpit Tools"
-    },
-    "empty": {
-      "title": "لا توجد حسابات",
-      "loading": "جارٍ تحميل معلومات الحساب للمنصة الحالية",
-      "desc": "لا توجد حسابات لعرضها على هذه المنصة حالياً"
-    },
-    "errors": {
-      "refreshFailed": "فشل التحديث: {{error}}",
-      "switchFailed": "فشل التبديل: {{error}}",
-      "stopInstanceBeforeSwitch": "أوقف المثيل قبل تبديل الحساب",
-      "pinFailed": "فشل تحديث حالة التثبيت: {{error}}",
-      "closeFailed": "فشل الإغلاق: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "تم إغلاق البطاقة العائمة",
-      "body": "يمكنك إعادة فتحها من قائمة الشريط، أو تعديلها من \"الإعدادات > عام\"."
-    },
-    "closeConfirm": {
-      "title": "إغلاق البطاقة العائمة؟",
-      "message": "بعد الإغلاق، يمكنك فتحها مجددًا من \"{{path}}\".",
-      "dontAskAgain": "عدم السؤال مرة أخرى"
-    },
-    "lockedPlatform": "المنصة مقفلة بواسطة المثيل"
-  },
   "nav": {
     "workbuddyAi": "WorkBuddy AI",
     "overview": "Antigravity IDE​",
@@ -1002,9 +955,6 @@
       "openRootDir": "فتح المجلد",
       "selectPath": "اختيار المجلد",
       "openWindow": "فتح النافذة",
-      "showFloatingCard": "إظهار البطاقة العائمة",
-      "showFloatingCardDisabled": "يجب ربط حساب قبل إظهار البطاقة العائمة",
-      "showFloatingCardMissing": "الحساب المرتبط غير موجود، لذلك لا يمكن إظهار البطاقة العائمة",
       "syncThreads": "مزامنة السلاسل",
       "syncThreadsDisabled": "يلزم وجود مثيلين على الأقل لمزامنة السلاسل"
     },
@@ -1398,13 +1348,6 @@
       "menuBarLeftClick": "النقر بالزر الأيسر في شريط القوائم",
       "menuBarLeftClickMenu": "فتح قائمة الحصص",
       "menuBarLeftClickWindow": "فتح النافذة الرئيسية",
-      "floatingCardStartup": "إظهار البطاقة العائمة عند التشغيل",
-      "floatingCardStartupDesc": "عرض بطاقة الحساب العائمة تلقائياً بعد تشغيل التطبيق",
-      "floatingCardAlwaysOnTop": "إبقاء البطاقة العائمة في الأعلى افتراضياً",
-      "floatingCardAlwaysOnTopDesc": "تبقى نوافذ البطاقة العائمة الجديدة في الأعلى عند فتحها",
-      "floatingCardShowNow": "إظهار البطاقة العائمة الآن",
-      "floatingCardShowNowDesc": "بعد إغلاقها، يمكنك إعادة فتحها من هنا أو من قائمة الشريط",
-      "floatingCardShowNowAction": "إظهار البطاقة العائمة",
       "dataDir": "مجلد البيانات",
       "dataDirDesc": "موقع تخزين الحسابات وملفات التكوين.",
       "dataDirPending": "بعد إعادة التشغيل، سيقرأ Cockpit Tools البيانات من {{path}}.",
@@ -1665,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "تفعيل",
       "codexHideRelayQuota": "عرض الرصيد",
       "codexHideRelayQuotaDesc": "عند الإيقاف، يُخفى رصيد الوسطاء في Codex وتتوقف الاستعلامات التلقائية واليدوية عنه.",
-      "floatingCardStyle": "نمط النافذة العائمة",
-      "floatingCardStyleDesc": "يُطبّق على جميع النوافذ العائمة، ويمكن تغييره من داخل النافذة أيضًا.",
-      "floatingCardFull": "بطاقة كاملة",
-      "floatingCardMinimal": "الحصة فقط",
-      "floatingCardOpacity": "كثافة الخلفية",
-      "floatingCardOpacityDesc": "100% تُبقي الخلفية الحالية و0% تُخفيها. يبقى نص الحصة واضحًا.",
-      "floatingCardOpacityValue": "الخلفية: {{value}}%",
       "themeColorOled": "OLED أبيض وأسود",
       "codexAutoRestoreTakeoverOnLaunch": "استعادة Codex عند البدء",
       "codexAutoRestoreTakeoverOnLaunchDesc": "استعادة إعدادات النماذج المفعلة واتصالات API التي لا تزال تحت إدارة Cockpit عند البدء، مع إبقاء الاتصالات المعدلة يدوياً.",

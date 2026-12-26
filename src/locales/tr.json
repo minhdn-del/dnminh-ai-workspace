@@ -955,9 +955,6 @@
       "openRootDir": "Klasörü aç",
       "selectPath": "Yol seç",
       "openWindow": "Pencereyi aç",
-      "showFloatingCard": "Yüzen kartı göster",
-      "showFloatingCardDisabled": "Yüzen kartı göstermeden önce bir hesap bağlayın",
-      "showFloatingCardMissing": "Bağlı hesap artık mevcut değil, bu yüzden yüzen kart gösterilemiyor",
       "syncThreads": "İş parçacıklarını eşitle",
       "syncThreadsDisabled": "İş parçacıklarını eşitlemek için en az iki örnek gerekir"
     },
@@ -1355,13 +1352,6 @@
       "menuBarLeftClick": "Menü çubuğunda sol tıklama",
       "menuBarLeftClickMenu": "Kota menüsünü aç",
       "menuBarLeftClickWindow": "Ana pencereyi aç",
-      "floatingCardStartup": "Başlangıçta yüzen kartı göster",
-      "floatingCardStartupDesc": "Uygulama açıldıktan sonra hesap yüzen kartını otomatik olarak göster",
-      "floatingCardAlwaysOnTop": "Yüzen kartı varsayılan olarak her zaman üstte tut",
-      "floatingCardAlwaysOnTopDesc": "Yeni açılan yüzen kart pencereleri üstte kalır",
-      "floatingCardShowNow": "Yüzen kartı şimdi göster",
-      "floatingCardShowNowDesc": "Kapattıktan sonra buradan veya tepsi menüsünden tekrar açabilirsiniz",
-      "floatingCardShowNowAction": "Yüzen kartı göster",
       "dataDir": "Veri dizini",
       "dataDirDesc": "Hesaplar ve yapılandırma dosyaları için depolama konumu.",
       "dataDirPending": "Yeniden başlatıldıktan sonra Cockpit Tools verileri {{path}} konumundan okuyacak.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Etkinleştir",
       "codexHideRelayQuota": "Bakiye",
       "codexHideRelayQuotaDesc": "Kapatıldığında Codex aracı sağlayıcı bakiyelerini gizler ve otomatik veya manuel bakiye sorgularını durdurur.",
-      "floatingCardStyle": "Yüzen görünüm",
-      "floatingCardStyleDesc": "Tüm yüzen pencerelerde ortak kullanılır. Pencereden de değiştirilebilir.",
-      "floatingCardFull": "Tam kart",
-      "floatingCardMinimal": "Yalnız kota",
-      "floatingCardOpacity": "Arka plan yoğunluğu",
-      "floatingCardOpacityDesc": "100% mevcut arka planı korur; 0% gizler. Kota metni net kalır.",
-      "floatingCardOpacityValue": "Arka plan: {{value}}%",
       "themeColorOled": "OLED siyah beyaz",
       "codexAutoRestoreTakeoverOnLaunch": "Başlangıçta Codex’i geri yükle",
       "codexAutoRestoreTakeoverOnLaunchDesc": "Başlangıçta etkin model ayarlarını ve Cockpit’in yönettiği API bağlantılarını geri yükler. Elle değiştirilen bağlantıları korur.",
@@ -8090,53 +8073,6 @@
       "signIn": "ZCode hesabınıza yeniden giriş yapıp tekrar deneyin.",
       "title": "ZCode API anahtarını veya OAuth belirtecini Codex yapılandırmasına kopyalamadan Native Rust ağ geçidi üzerinden bağlanır"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Platform değiştir",
-    "currentAccount": "Güncel",
-    "recommendedAccount": "Önerilen hesap",
-    "accountPreview": "Hesap önizlemesi",
-    "plan": "Paket",
-    "cycle": "Döngü",
-    "status": "Durum",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Önerilen"
-    },
-    "actions": {
-      "pin": "Sabitle",
-      "unpin": "Sabitlemeyi kaldır",
-      "close": "Kapat",
-      "previousAccount": "Önceki hesap",
-      "nextAccount": "Sonraki hesap",
-      "viewRecommended": "Önerilen hesabı görüntüle",
-      "backToCurrent": "Geri",
-      "switchToThisAccount": "Geç",
-      "openDetails": "Ayrıntıları aç",
-      "openCockpitTools": "Cockpit Tools'u aç"
-    },
-    "empty": {
-      "title": "Hesap yok",
-      "loading": "Geçerli platform için hesap bilgileri yükleniyor",
-      "desc": "Bu platformda henüz gösterilecek hesap yok"
-    },
-    "errors": {
-      "refreshFailed": "Yenileme başarısız: {{error}}",
-      "switchFailed": "Geçiş başarısız: {{error}}",
-      "stopInstanceBeforeSwitch": "Hesap değiştirmeden önce oturumu durdurun",
-      "pinFailed": "Sabitleme durumu güncellenemedi: {{error}}",
-      "closeFailed": "Kapatma başarısız oldu: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Yüzen kart kapatıldı",
-      "body": "Tepsi menüsünden yeniden açabilir veya \"Ayarlar > Genel\" bölümünden düzenleyebilirsiniz."
-    },
-    "closeConfirm": {
-      "title": "Yüzen kart kapatılsın mı?",
-      "message": "Kapattıktan sonra \"{{path}}\" üzerinden yeniden açabilirsiniz.",
-      "dontAskAgain": "Bir daha sorma"
-    },
-    "lockedPlatform": "Platform örnek tarafından kilitlendi"
   },
   "logViewer": {
     "fileLabel": "Günlük dosyası",

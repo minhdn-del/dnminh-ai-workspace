@@ -955,9 +955,6 @@
       "openRootDir": "Открыть папку",
       "selectPath": "Выбрать путь",
       "openWindow": "Открыть окно",
-      "showFloatingCard": "Показать плавающую карточку",
-      "showFloatingCardDisabled": "Сначала привяжите аккаунт, прежде чем показывать плавающую карточку",
-      "showFloatingCardMissing": "Привязанный аккаунт больше не существует, поэтому плавающую карточку нельзя показать",
       "syncThreads": "Синхронизировать треды",
       "syncThreadsDisabled": "Для синхронизации тредов требуется как минимум два экземпляра"
     },
@@ -1355,13 +1352,6 @@
       "menuBarLeftClick": "Левый клик в строке меню",
       "menuBarLeftClickMenu": "Открыть меню квот",
       "menuBarLeftClickWindow": "Открыть главное окно",
-      "floatingCardStartup": "Показывать плавающую карточку при запуске",
-      "floatingCardStartupDesc": "Автоматически показывать плавающую карточку аккаунта после запуска приложения",
-      "floatingCardAlwaysOnTop": "Держать плавающую карточку поверх остальных по умолчанию",
-      "floatingCardAlwaysOnTopDesc": "Новые окна плавающей карточки будут открываться поверх остальных",
-      "floatingCardShowNow": "Показать плавающую карточку сейчас",
-      "floatingCardShowNowDesc": "После закрытия её можно снова открыть здесь или из меню трея",
-      "floatingCardShowNowAction": "Показать плавающую карточку",
       "dataDir": "Каталог данных",
       "dataDirDesc": "Место хранения аккаунтов и конфигурационных файлов.",
       "dataDirPending": "После перезапуска Cockpit Tools прочитает данные из {{path}}.",
@@ -1618,13 +1608,6 @@
       "menuBarQuotaConfirmEnable": "Включить",
       "codexHideRelayQuota": "Баланс",
       "codexHideRelayQuotaDesc": "При отключении баланс посредников в Codex скрывается, а автоматические и ручные проверки прекращаются.",
-      "floatingCardStyle": "Вид окна",
-      "floatingCardStyleDesc": "Общий для всех плавающих окон. Его можно изменить и в самом окне.",
-      "floatingCardFull": "Полная карточка",
-      "floatingCardMinimal": "Только квоты",
-      "floatingCardOpacity": "Плотность фона",
-      "floatingCardOpacityDesc": "100% сохраняет текущий фон, 0% скрывает его. Текст квот остаётся чётким.",
-      "floatingCardOpacityValue": "Фон: {{value}}%",
       "themeColorOled": "OLED чёрно-белый",
       "codexAutoRestoreTakeoverOnLaunch": "Восстанавливать Codex при запуске",
       "codexAutoRestoreTakeoverOnLaunchDesc": "При запуске восстанавливать активные настройки моделей и управляемые API-подключения. Сохранять подключения, изменённые вручную.",
@@ -8090,53 +8073,6 @@
       "signIn": "Снова войдите в ZCode и повторите попытку.",
       "title": "Подключается через шлюз Native Rust без копирования ключа API ZCode или токена OAuth в конфигурацию Codex"
     }
-  },
-  "floatingCard": {
-    "selectPlatform": "Переключить платформу",
-    "currentAccount": "Текущий",
-    "recommendedAccount": "Рекомендуемый аккаунт",
-    "accountPreview": "Предпросмотр аккаунта",
-    "plan": "План",
-    "cycle": "Период",
-    "status": "Статус",
-    "pager": "{{current}} / {{total}}​",
-    "badges": {
-      "recommended": "Рекомендуется"
-    },
-    "actions": {
-      "pin": "Закрепить",
-      "unpin": "Открепить",
-      "close": "Закрыть",
-      "previousAccount": "Предыдущий аккаунт",
-      "nextAccount": "Следующий аккаунт",
-      "viewRecommended": "Показать рекомендуемый аккаунт",
-      "backToCurrent": "Назад",
-      "switchToThisAccount": "Сменить",
-      "openDetails": "Открыть подробности",
-      "openCockpitTools": "Открыть Cockpit Tools"
-    },
-    "empty": {
-      "title": "Нет аккаунтов",
-      "loading": "Загрузка информации об аккаунте для текущей платформы",
-      "desc": "Для этой платформы пока нет аккаунтов для отображения"
-    },
-    "errors": {
-      "refreshFailed": "Не удалось обновить: {{error}}",
-      "switchFailed": "Не удалось переключить: {{error}}",
-      "stopInstanceBeforeSwitch": "Остановите инстанс перед сменой аккаунта",
-      "pinFailed": "Не удалось обновить состояние закрепления: {{error}}",
-      "closeFailed": "Не удалось закрыть: {{error}}"
-    },
-    "hiddenNotification": {
-      "title": "Плавающая карточка закрыта",
-      "body": "Снова откройте её из меню трея или настройте в разделе «Настройки > Общие»."
-    },
-    "closeConfirm": {
-      "title": "Закрыть плавающую карточку?",
-      "message": "После закрытия ее можно снова открыть через «{{path}}».",
-      "dontAskAgain": "Больше не спрашивать"
-    },
-    "lockedPlatform": "Платформа заблокирована экземпляром"
   },
   "logViewer": {
     "fileLabel": "Файл журнала",

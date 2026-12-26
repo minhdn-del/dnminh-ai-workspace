@@ -3,7 +3,6 @@
 fn get_text(key: &str, lang: &str) -> String {
     match (key, lang) {
         ("show_window", "vi") => "Mở cửa sổ".to_string(),
-        ("show_floating_card", "vi") => "Hiện thẻ nổi".to_string(),
         ("refresh_quota", "vi") => "Cập nhật hạn mức".to_string(),
         ("settings", "vi") => "Cài đặt".to_string(),
         ("quit", "vi") => "Thoát".to_string(),
@@ -38,7 +37,6 @@ fn get_text(key: &str, lang: &str) -> String {
         ("no_platform_selected", "vi") => "Chưa chọn nền tảng".to_string(),
         // 简体中文
         ("show_window", "zh-cn") => "显示主窗口".to_string(),
-        ("show_floating_card", "zh-cn") => "显示悬浮卡片".to_string(),
         ("refresh_quota", "zh-cn") => "🔄 刷新配额".to_string(),
         ("settings", "zh-cn") => "⚙️ 设置...".to_string(),
         ("quit", "zh-cn") => "❌ 退出".to_string(),
@@ -74,7 +72,6 @@ fn get_text(key: &str, lang: &str) -> String {
 
         // 繁体中文
         ("show_window", "zh-tw") => "顯示主視窗".to_string(),
-        ("show_floating_card", "zh-tw") => "顯示懸浮卡片".to_string(),
         ("refresh_quota", "zh-tw") => "🔄 重新整理配額".to_string(),
         ("settings", "zh-tw") => "⚙️ 設定...".to_string(),
         ("quit", "zh-tw") => "❌ 結束".to_string(),
@@ -110,7 +107,6 @@ fn get_text(key: &str, lang: &str) -> String {
 
         // 英文
         ("show_window", "en") => "Show Window".to_string(),
-        ("show_floating_card", "en") => "Show Floating Card".to_string(),
         ("refresh_quota", "en") => "🔄 Refresh Quota".to_string(),
         ("settings", "en") => "⚙️ Settings...".to_string(),
         ("quit", "en") => "❌ Quit".to_string(),
@@ -146,7 +142,6 @@ fn get_text(key: &str, lang: &str) -> String {
 
         // 日语
         ("show_window", "ja") => "ウィンドウを表示".to_string(),
-        ("show_floating_card", "ja") => "フローティングカードを表示".to_string(),
         ("refresh_quota", "ja") => "🔄 クォータを更新".to_string(),
         ("settings", "ja") => "⚙️ 設定...".to_string(),
         ("quit", "ja") => "❌ 終了".to_string(),
@@ -184,7 +179,6 @@ fn get_text(key: &str, lang: &str) -> String {
 
         // 俄语
         ("show_window", "ru") => "Показать окно".to_string(),
-        ("show_floating_card", "ru") => "Показать плавающую карточку".to_string(),
         ("refresh_quota", "ru") => "🔄 Обновить квоту".to_string(),
         ("settings", "ru") => "⚙️ Настройки...".to_string(),
         ("quit", "ru") => "❌ Выход".to_string(),
@@ -220,7 +214,6 @@ fn get_text(key: &str, lang: &str) -> String {
 
         // 默认英文
         ("show_window", _) => "Show Window".to_string(),
-        ("show_floating_card", _) => "Show Floating Card".to_string(),
         ("refresh_quota", _) => "🔄 Refresh Quota".to_string(),
         ("settings", _) => "⚙️ Settings...".to_string(),
         ("quit", _) => "❌ Quit".to_string(),

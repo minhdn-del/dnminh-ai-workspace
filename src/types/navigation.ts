@@ -31,7 +31,7 @@ export type Page =
   | 'accounts'
   | 'settings';
 
-/** Pages that tray / floating-card restore may navigate to after main-window recreate. */
+/** Pages the tray may navigate to after the main window is recreated. */
 export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'dashboard',
   'agent-hub',
