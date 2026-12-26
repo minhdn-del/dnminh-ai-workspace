@@ -8,7 +8,8 @@
 :root {
   --l-font: 'Segoe UI Variable Text', 'Segoe UI', Inter, sans-serif;
   --l-font-display: 'Segoe UI Variable Display', 'Segoe UI', Inter, sans-serif;
-  --l-spring: cubic-bezier(0.2, 0.88, 0.24, 1);
+  /* A settled spring with a 1.5% overshoot. */
+  --l-spring: linear(0, 0.042, 0.1417, 0.2684, 0.4016, 0.5284, 0.6415, 0.7376, 0.8159, 0.8775, 0.9241, 0.9582, 0.982, 0.9977, 1.0074, 1.0127, 1.0149, 1.015, 1.014, 1.0123, 1.0103, 1.0083, 1.0064, 1.0048, 1.0035, 1.0024, 1);
   --l-out: cubic-bezier(0.16, 1, 0.3, 1);
   --l-silk: linear-gradient(90deg, #7a4df0, #d65cc6 55%, #ff8a70);
   --l-scrim: rgba(4, 8, 8, 0.42);
@@ -63,6 +64,8 @@
 /* ---------- Shared ---------- */
 
 .l-button,
+.l-select,
+.l-steps,
 .l-segmented,
 .l-card,
 .l-row,
@@ -77,6 +80,8 @@
 }
 
 .l-button,
+.l-select,
+.l-select__option,
 .l-switch,
 .l-segmented__item,
 .l-rail__item,
@@ -87,7 +92,7 @@
   cursor: pointer;
 }
 
-:is(.l-button, .l-switch, .l-segmented__item):disabled {
+:is(.l-button, .l-select, .l-select__option, .l-switch, .l-segmented__item):disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -162,6 +167,234 @@
   color: var(--l-text);
 }
 
+/* ---------- Select ---------- */
+
+.l-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--l-line);
+  border-radius: 11px;
+  background: var(--l-raised);
+  text-align: start;
+  white-space: nowrap;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.l-select:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  border-color: var(--l-faint);
+}
+
+.l-select--quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--l-muted);
+  font-weight: 600;
+}
+
+.l-select--quiet:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  border-color: transparent;
+  background: var(--l-raised);
+  color: var(--l-text);
+}
+
+.l-select > svg,
+.l-select__option > svg {
+  flex: none;
+}
+
+.l-select__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.l-select__value[data-empty] {
+  color: var(--l-faint);
+}
+
+.l-select__arrow {
+  color: var(--l-muted);
+  transition: transform 0.3s var(--l-spring);
+}
+
+.l-select[aria-expanded="true"] > .l-select__arrow {
+  transform: rotate(180deg);
+}
+
+.l-popover.l-select__list {
+  max-width: min(420px, calc(100vw - 16px));
+  max-height: min(340px, calc(100dvh - 16px));
+  padding: 6px;
+  border-radius: 16px;
+  scrollbar-width: thin;
+}
+
+.l-select__group {
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--l-faint);
+}
+
+.l-select__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  font: inherit;
+  color: var(--l-muted);
+  text-align: start;
+}
+
+.l-select__option:is(:hover, :focus):not(:disabled) {
+  outline: none;
+  background: var(--l-tint);
+  color: var(--l-text);
+}
+
+.l-select__option[aria-selected="true"] {
+  color: var(--l-text);
+  font-weight: 600;
+}
+
+.l-select__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.l-select__hint {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 17px;
+  color: var(--l-muted);
+}
+
+.l-select__check {
+  opacity: 0;
+}
+
+.l-select__option[aria-selected="true"] > .l-select__check {
+  opacity: 1;
+}
+
+/* ---------- StepSlider ---------- */
+
+.l-steps {
+  display: grid;
+  gap: 4px;
+}
+
+.l-steps[data-disabled] {
+  opacity: 0.5;
+}
+
+.l-steps__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.l-steps__value {
+  font-weight: 600;
+}
+
+/* Stops sit on the content box, so the knob's half width is the side margin. */
+.l-steps__track {
+  position: relative;
+  height: 36px;
+  margin: 0 11px;
+}
+
+.l-steps__track::before,
+.l-steps__fill {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 15px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.l-steps__track::before {
+  content: '';
+  background: var(--l-track);
+}
+
+.l-steps__fill {
+  background: var(--l-accent);
+  transform: scaleX(calc(var(--l-at) * 0.94 + 0.03));
+  transform-origin: left;
+  transition: transform 0.36s var(--l-out);
+}
+
+.l-steps__stop {
+  position: absolute;
+  top: 16px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--l-faint);
+}
+
+.l-steps__stop[data-passed] {
+  background: var(--l-on-accent);
+  opacity: 0.55;
+}
+
+.l-steps__knob {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--l-at) * 100%));
+  transition: transform 0.36s var(--l-spring);
+}
+
+.l-steps__knob::after {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--l-accent);
+  box-shadow: 0 0 0 4px var(--l-solid), 0 2px 8px rgba(8, 2, 34, 0.35);
+}
+
+.l-steps__track > .l-steps__input {
+  position: absolute;
+  inset: 0 -11px;
+  width: calc(100% + 22px);
+  height: 36px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.l-steps__track > .l-steps__input:disabled {
+  cursor: default;
+}
+
+.l-steps__track:has(.l-steps__input:focus-visible) > .l-steps__knob::after {
+  outline: 2px solid var(--l-on-tint);
+  outline-offset: 5px;
+}
+
+.l-steps__hint {
+  min-height: 20px;
+  color: var(--l-muted);
+}
+
 /* ---------- Switch ---------- */
 
 /* The button is taller than the 22px track to give a 36px target. */
@@ -220,6 +453,10 @@
   padding: 3px;
   border-radius: 12px;
   background: var(--l-raised);
+}
+
+.l-segmented--compact {
+  grid-template-columns: repeat(var(--l-count), minmax(0, 1fr));
 }
 
 .l-segmented__marker {
@@ -340,8 +577,9 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: var(--l-raised);
-  color: var(--l-muted);
+  /* Visible on white cards too, where the raised colour is white. */
+  background: var(--l-tint);
+  color: var(--l-on-tint);
   font-size: 12px;
   font-weight: 600;
 }
