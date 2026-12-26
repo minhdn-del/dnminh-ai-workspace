@@ -1707,51 +1707,6 @@ pub async fn clear_local_access_stats() -> Result<CodexLocalAccessState, String>
     snapshot_state().await
 }
 
-#[derive(Default)]
-struct UpdateGatewayRecovery {
-    main: bool,
-    instance_keys: HashSet<String>,
-}
-
-static UPDATE_GATEWAY_RECOVERY: std::sync::LazyLock<TokioMutex<UpdateGatewayRecovery>> =
-    std::sync::LazyLock::new(|| TokioMutex::new(UpdateGatewayRecovery::default()));
-
-pub async fn prepare_local_access_gateway_for_restart() -> Result<CodexLocalAccessState, String> {
-    let mut recovery = UPDATE_GATEWAY_RECOVERY.lock().await;
-    ensure_runtime_loaded_without_start().await?;
-    stop_all_sidecar_processes_for_app_shutdown(Some(&mut recovery)).await?;
-
-    let runtime = gateway_runtime().lock().await;
-    Ok(build_state_snapshot(&runtime))
-}
-
-pub async fn resume_local_access_after_failed_update() -> Result<(), String> {
-    let mut pending = UPDATE_GATEWAY_RECOVERY.lock().await;
-    let recovery = std::mem::take(&mut *pending);
-    let mut errors = Vec::new();
-    if recovery.main {
-        if let Err(error) = ensure_gateway_matches_runtime().await {
-            errors.push(format!("恢复 API 服务失败: {error}"));
-        }
-    }
-    if !recovery.instance_keys.is_empty() {
-        let processes = process::collect_codex_process_entries();
-        if let Err(error) =
-            restore_instance_gateways_after_failed_update(&recovery.instance_keys, &processes).await
-        {
-            errors.push(error);
-        }
-    }
-    if recovery.main || !recovery.instance_keys.is_empty() {
-        emit_local_access_state_updated();
-    }
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors.join("\n"))
-    }
-}
-
 /// 仅重启当前 API 服务 Sidecar，保留账号集合、API Key 和持久化配置。
 /// Sidecar 进程内的连接、会话和调度临时状态会随进程退出而清理。
 pub async fn restart_local_access_sidecar() -> Result<CodexLocalAccessState, String> {
@@ -2044,30 +1999,20 @@ fn close_installed_sidecar_processes_by_path(timeout_secs: u64) -> Result<usize,
     Ok(closed)
 }
 
-async fn stop_all_sidecar_processes_for_app_shutdown(
-    mut update_recovery: Option<&mut UpdateGatewayRecovery>,
-) -> Result<(), String> {
+async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
     let mut errors = Vec::new();
     #[cfg(target_os = "windows")]
     let preserve_running_mixed_gateway = has_running_persisted_mixed_model_gateway();
 
-    if let Some(recovery) = update_recovery.as_deref_mut() {
-        recovery.main |= GATEWAY_PREPARING.load(Ordering::SeqCst);
-    }
     let stopped_endpoint = stop_gateway().await;
     if let Some(endpoint) = stopped_endpoint {
-        if let Some(recovery) = update_recovery.as_deref_mut() {
-            recovery.main = true;
-        }
         if let Err(error) = wait_for_gateway_port_release(&endpoint.bind_host, endpoint.port).await
         {
             errors.push(format!("等待 API 服务 sidecar 释放端口失败: {}", error));
         }
     }
 
-    let provider_endpoints = stop_all_provider_gateways_for_app_shutdown(
-        update_recovery.map(|recovery| &mut recovery.instance_keys),
-    ).await;
+    let provider_endpoints = stop_all_provider_gateways_for_app_shutdown().await;
     for endpoint in provider_endpoints {
         if let Err(error) = wait_for_gateway_port_release(&endpoint.bind_host, endpoint.port).await
         {
@@ -2095,7 +2040,7 @@ async fn stop_all_sidecar_processes_for_app_shutdown(
 }
 
 pub async fn shutdown_local_access_gateway_for_app_exit() {
-    if let Err(error) = stop_all_sidecar_processes_for_app_shutdown(None).await {
+    if let Err(error) = stop_all_sidecar_processes_for_app_shutdown().await {
         logger::log_codex_api_warn(&format!(
             "[CodexLocalAccess] 应用退出时关闭 sidecar 失败: {}",
             error

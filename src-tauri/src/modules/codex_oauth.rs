@@ -749,15 +749,22 @@ fn build_auth_url(redirect_uri: &str, code_challenge: &str, state: &str) -> Stri
     hosted_auth_url(&url.to_string())
 }
 
+/// Shown as the placeholder in Settings too; keep src/utils/codexOAuthClientVersion.ts equal.
+const DEFAULT_CLIENT_VERSION: &str = "26.820.60940";
+
+fn normalize_client_version(value: &str) -> Option<String> {
+    let value = value.trim();
+    let valid = !value.is_empty()
+        && value.len() <= 64
+        && value.is_ascii()
+        && !value.chars().any(|character| character.is_ascii_whitespace());
+    valid.then(|| value.to_string())
+}
+
 /// A locally configured client version takes precedence over the bundled default.
 pub(crate) fn official_client_version() -> String {
     let configured = crate::modules::config::get_user_config().codex_oauth_app_version;
-    if let Some(version) =
-        crate::modules::remote_config::normalize_codex_oauth_app_version(&configured)
-    {
-        return version;
-    }
-    crate::modules::remote_config::DEFAULT_CODEX_OAUTH_APP_VERSION.to_string()
+    normalize_client_version(&configured).unwrap_or_else(|| DEFAULT_CLIENT_VERSION.to_string())
 }
 
 /// 为两个 stable ID 提供同一个持久化值；它们用于官方登录包装的客户端关联标识。

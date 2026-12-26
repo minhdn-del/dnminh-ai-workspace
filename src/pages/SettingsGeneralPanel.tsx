@@ -70,7 +70,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setClaudeShareCodeSessionsOnSwitch,
     closeBehavior,
     defaultTerminal,
-    externalNetworkEnabled,
     generalLoaded,
     generalLoadFailed,
     getPathResetLabel,
@@ -81,7 +80,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     isAppPathResetDetecting,
     isMacOS,
     loadGeneralConfig,
-    loadUpdateSettings,
     menuBarQuotaEnabled,
     menuBarLeftClickOpensMainWindow,
     setMenuBarLeftClickOpensMainWindow,
@@ -130,7 +128,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setClaudeQuotaDisplayRemaining,
     setCloseBehavior,
     setDefaultTerminal,
-    setExternalNetworkEnabled,
     setHideDockIcon,
     setShowTrayIcon,
     setMenuBarQuotaEnabled,
@@ -156,24 +153,20 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     trayIconStyle,
     showTrayIcon,
     uiScale,
-    updateSettingsLoadFailed,
   } = props;
 
   const { timeDisplayMode, setTimeDisplayMode } = useUiConfigStore();
 
   return (
           <>
-          {(generalLoadFailed || updateSettingsLoadFailed) && (
+          {generalLoadFailed && (
             <div className="settings-load-error" role="alert">
               <AlertCircle size={16} />
               <span>{t('common.failed')}</span>
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => {
-                  if (generalLoadFailed) void loadGeneralConfig();
-                  if (updateSettingsLoadFailed) void loadUpdateSettings();
-                }}
+                onClick={() => void loadGeneralConfig()}
               >
                 <RefreshCw size={14} />
                 {t('common.refresh')}
@@ -669,29 +662,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <ThemeColorSetting value={themeColor} onChange={setThemeColor} />
                 </div>
               </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">
-                    {t('settings.general.externalNetwork', '允许外连')}
-                  </div>
-                  <div className="row-desc">
-                    {t(
-                      'settings.general.externalNetworkDesc',
-                      '关闭后阻断 OpenRouter 用量刷新（不影响应用更新等其他网络）'
-                    )}
-                  </div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={externalNetworkEnabled}
-                      onChange={(e) => setExternalNetworkEnabled(e.target.checked)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>

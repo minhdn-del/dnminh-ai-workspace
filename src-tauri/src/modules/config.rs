@@ -109,9 +109,6 @@ pub struct UserConfig {
     /// 主题色套件：default / nord / tokyo-night / catppuccin / gruvbox / everforest
     #[serde(default = "default_theme_color")]
     pub theme_color: String,
-    /// 是否允许受控外连：当前闸 OpenRouter 用量刷新（非全局网络 kill switch）
-    #[serde(default = "default_external_network_enabled")]
-    pub external_network_enabled: bool,
     /// 是否减少界面动画
     #[serde(default = "default_reduced_motion_enabled")]
     pub reduced_motion_enabled: bool,
@@ -533,9 +530,6 @@ fn default_theme() -> String {
 fn default_theme_color() -> String {
     "default".to_string()
 }
-fn default_external_network_enabled() -> bool {
-    true
-}
 
 /// Normalize theme color pack id.
 pub fn normalize_theme_color(raw: &str) -> String {
@@ -904,7 +898,6 @@ impl Default for UserConfig {
             default_terminal: default_default_terminal(),
             theme: default_theme(),
             theme_color: default_theme_color(),
-            external_network_enabled: default_external_network_enabled(),
             reduced_motion_enabled: default_reduced_motion_enabled(),
             ui_scale: default_ui_scale(),
             auto_refresh_minutes: default_auto_refresh(),

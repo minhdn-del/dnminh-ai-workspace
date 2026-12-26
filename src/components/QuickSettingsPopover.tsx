@@ -74,7 +74,7 @@ import type {
   CodexQuickConfig,
 } from '../types/codex';
 import { getDisplayGroups, type DisplayGroup } from '../services/groupService';
-import { useRemoteConfigStore } from '../stores/useRemoteConfigStore';
+import { DEFAULT_CODEX_OAUTH_APP_VERSION } from '../utils/codexOAuthClientVersion';
 import { usePlatformRuntimeSupport } from '../hooks/usePlatformRuntimeSupport';
 import { AntigravityMenuBarQuotaSelect } from './AntigravityMenuBarQuotaSelect';
 import {
@@ -232,9 +232,6 @@ export function QuickSettingsPopover({
   const { t } = useTranslation();
   const isWindows = usePlatformRuntimeSupport('windows-only');
   const isMacOS = usePlatformRuntimeSupport('macos-only');
-  const remoteCodexOAuthAppVersion = useRemoteConfigStore(
-    (state) => state.state.codexOAuthAppVersion,
-  );
   const overviewFilterScope = useMemo(
     () => resolveAccountsOverviewScopeFromQuickSettingsType(type),
     [type],
@@ -1474,7 +1471,7 @@ export function QuickSettingsPopover({
                       value={config.codex_oauth_app_version || ''}
                       placeholder={t('settings.general.codexOAuthAppVersionPlaceholder', {
                         defaultValue: '留空使用 {{version}}',
-                        version: remoteCodexOAuthAppVersion || '26.820.60940',
+                        version: DEFAULT_CODEX_OAUTH_APP_VERSION,
                       })}
                       onChange={(event) =>
                         saveConfig({ codex_oauth_app_version: event.target.value })
@@ -1484,8 +1481,8 @@ export function QuickSettingsPopover({
                 </div>
                 <div className="qs-hint">
                   {t('settings.general.codexOAuthAppVersionDesc', {
-                    defaultValue: '留空跟随远端默认值 {{version}}；填写后仅覆盖 OAuth 授权链接中的版本字段。',
-                    version: remoteCodexOAuthAppVersion || '26.820.60940',
+                    defaultValue: '留空使用默认值 {{version}}；填写后仅覆盖 OAuth 授权链接中的版本字段。',
+                    version: DEFAULT_CODEX_OAUTH_APP_VERSION,
                   })}
                 </div>
                 <div className="qs-codex-experimental-model">

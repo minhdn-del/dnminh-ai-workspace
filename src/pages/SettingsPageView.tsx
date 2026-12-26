@@ -59,7 +59,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     setWsPort,
     showUnlockFireworks,
     t,
-    updateCheckMessage,
     wsEnabled,
     wsPort,
   } = props;
@@ -310,14 +309,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                 <p style={{ marginTop: '12px', color: 'var(--text-secondary)', fontSize: '12px', lineHeight: 1.7 }}>
                   {t('settings.about.manualWorkspaceUpdates', 'This unsigned build uses manual updates. Download new installers from this project’s Windows builds; automatic installation is disabled.')}
                 </p>
-                {updateCheckMessage && (
-                  <div
-                    className={`action-message${updateCheckMessage.tone ? ` ${updateCheckMessage.tone}` : ''}`}
-                    style={{ marginTop: '10px', marginBottom: 0 }}
-                  >
-                    <span className="action-message-text">{updateCheckMessage.text}</span>
-                  </div>
-                )}
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
                 {t('settings.about.slogan')}

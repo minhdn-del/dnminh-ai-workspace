@@ -3069,9 +3069,7 @@ pub fn has_running_persisted_mixed_model_gateway() -> bool {
         })
 }
 
-async fn stop_all_provider_gateways_for_app_shutdown(
-    mut update_recovery: Option<&mut HashSet<String>>,
-) -> Vec<GatewayBindEndpoint> {
+async fn stop_all_provider_gateways_for_app_shutdown() -> Vec<GatewayBindEndpoint> {
     let _guard = provider_gateway_lifecycle_lock().lock().await;
     let mut preserve_mixed_profiles = HashSet::new();
     let mut configured_profiles = HashMap::new();
@@ -3150,9 +3148,6 @@ async fn stop_all_provider_gateways_for_app_shutdown(
         if let Some(endpoint) =
             stop_provider_gateway_runtime_for_reason(&runtime_key, "app_shutdown").await
         {
-            if let Some(keys) = update_recovery.as_deref_mut() {
-                keys.insert(runtime_key);
-            }
             endpoints.push(endpoint);
         }
     }

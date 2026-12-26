@@ -1,61 +1,19 @@
 use crate::modules::logger;
 use serde::{Deserialize, Serialize};
-use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
-const DEFAULT_CHECK_INTERVAL_HOURS: u64 = 1;
-const LEGACY_DEFAULT_CHECK_INTERVAL_HOURS: u64 = 24;
-const LEGACY_PREVIOUS_DEFAULT_CHECK_INTERVAL_HOURS: u64 = 6;
 #[path = "update_checker_local.rs"]
 mod local;
-pub use local::{
-    get_bundled_release_notes, get_local_release_history, get_pending_release_notes,
-    save_pending_update_notes, ReleaseNotes,
-};
+pub use local::{get_bundled_release_notes, get_local_release_history, ReleaseNotes};
 
-static UPDATE_SETTINGS_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-
-fn update_settings_lock() -> &'static Mutex<()> {
-    UPDATE_SETTINGS_LOCK.get_or_init(|| Mutex::new(()))
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UpdateSettings {
-    pub auto_check: bool,
-    pub last_check_time: u64,
-    #[serde(default = "default_check_interval")]
-    pub check_interval_hours: u64,
+/// Only the last version that ran is used. Every other key an earlier build wrote
+/// stays in the file, so going back to that build keeps its settings.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct UpdateSettings {
     #[serde(default)]
-    pub auto_install: bool,
-    #[serde(default)]
-    pub last_run_version: String,
-    #[serde(default = "default_remind_on_update")]
-    pub remind_on_update: bool,
-    #[serde(default)]
-    pub skipped_version: String,
-}
-
-fn default_check_interval() -> u64 {
-    DEFAULT_CHECK_INTERVAL_HOURS
-}
-
-fn default_remind_on_update() -> bool {
-    false
-}
-
-impl Default for UpdateSettings {
-    fn default() -> Self {
-        Self {
-            auto_check: false,
-            last_check_time: 0,
-            check_interval_hours: DEFAULT_CHECK_INTERVAL_HOURS,
-            auto_install: false,
-            last_run_version: String::new(),
-            remind_on_update: false,
-            skipped_version: String::new(),
-        }
-    }
+    last_run_version: String,
+    #[serde(flatten)]
+    other: serde_json::Map<String, serde_json::Value>,
 }
 
 /// Version jump info returned when app was updated since last run
@@ -107,26 +65,6 @@ fn compare_versions(latest: &str, current: &str) -> bool {
     }
 
     false
-}
-
-/// Check if enough time has passed since last check
-pub fn should_check_for_updates(settings: &UpdateSettings) -> bool {
-    if !settings.auto_check {
-        return false;
-    }
-
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-
-    let elapsed_hours = now.saturating_sub(settings.last_check_time) / 3600;
-    let interval = if settings.check_interval_hours > 0 {
-        settings.check_interval_hours
-    } else {
-        DEFAULT_CHECK_INTERVAL_HOURS
-    };
-    elapsed_hours >= interval
 }
 
 /// Get data directory for storing update settings
@@ -244,8 +182,7 @@ fn parse_release_history_markdown(markdown: &str, limit: usize) -> Vec<ReleaseHi
     releases
 }
 
-/// Load update settings from config file
-fn load_update_settings_unlocked() -> Result<UpdateSettings, String> {
+fn load_update_settings() -> Result<UpdateSettings, String> {
     let data_dir = get_data_dir()?;
     let settings_path = data_dir.join("update_settings.json");
 
@@ -255,7 +192,7 @@ fn load_update_settings_unlocked() -> Result<UpdateSettings, String> {
 
     let content = std::fs::read_to_string(&settings_path)
         .map_err(|e| format!("Failed to read settings file: {}", e))?;
-    let mut settings: UpdateSettings = match serde_json::from_str(&content) {
+    let settings: UpdateSettings = match serde_json::from_str(&content) {
         Ok(settings) => settings,
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&settings_path, "invalid-json") {
@@ -281,31 +218,10 @@ fn load_update_settings_unlocked() -> Result<UpdateSettings, String> {
         }
     };
 
-    let mut should_persist = false;
-    if settings.check_interval_hours == 0
-        || settings.check_interval_hours == LEGACY_DEFAULT_CHECK_INTERVAL_HOURS
-        || settings.check_interval_hours == LEGACY_PREVIOUS_DEFAULT_CHECK_INTERVAL_HOURS
-    {
-        settings.check_interval_hours = DEFAULT_CHECK_INTERVAL_HOURS;
-        should_persist = true;
-    }
-
-    if should_persist {
-        let _ = save_update_settings_unlocked(&settings);
-    }
-
     Ok(settings)
 }
 
-pub fn load_update_settings() -> Result<UpdateSettings, String> {
-    let _guard = update_settings_lock()
-        .lock()
-        .map_err(|_| "Update settings lock poisoned".to_string())?;
-    load_update_settings_unlocked()
-}
-
-/// Save update settings to config file
-fn save_update_settings_unlocked(settings: &UpdateSettings) -> Result<(), String> {
+fn save_update_settings(settings: &UpdateSettings) -> Result<(), String> {
     let data_dir = ensure_data_dir()?;
 
     let settings_path = data_dir.join("update_settings.json");
@@ -317,43 +233,17 @@ fn save_update_settings_unlocked(settings: &UpdateSettings) -> Result<(), String
         .map_err(|e| format!("Failed to write settings file: {}", e))
 }
 
-pub fn patch_update_settings<F>(patch: F) -> Result<UpdateSettings, String>
-where
-    F: FnOnce(&mut UpdateSettings),
-{
-    let _guard = update_settings_lock()
-        .lock()
-        .map_err(|_| "Update settings lock poisoned".to_string())?;
-    let mut settings = load_update_settings_unlocked()?;
-    patch(&mut settings);
-    save_update_settings_unlocked(&settings)?;
-    Ok(settings)
-}
-
-/// Update last check time
-pub fn update_last_check_time() -> Result<(), String> {
-    let last_check_time = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-    patch_update_settings(|settings| settings.last_check_time = last_check_time)?;
-    Ok(())
-}
-
 /// Check if a version jump occurred (app was updated since last run)
 /// Returns Some(VersionJumpInfo) if the current version is higher than the last recorded version
 pub fn check_version_jump() -> Result<Option<VersionJumpInfo>, String> {
-    let _guard = update_settings_lock()
-        .lock()
-        .map_err(|_| "Update settings lock poisoned".to_string())?;
-    let mut settings = load_update_settings_unlocked()?;
+    let mut settings = load_update_settings()?;
     let current = CURRENT_VERSION.to_string();
 
     // First run or same version – just record and return
     if settings.last_run_version.is_empty() || settings.last_run_version == current {
         if settings.last_run_version != current {
             settings.last_run_version = current;
-            save_update_settings_unlocked(&settings)?;
+            save_update_settings(&settings)?;
         }
         return Ok(None);
     }
@@ -363,13 +253,13 @@ pub fn check_version_jump() -> Result<Option<VersionJumpInfo>, String> {
     // Only trigger if current > previous (upgrade, not downgrade)
     if !compare_versions(&current, &previous) {
         settings.last_run_version = current;
-        save_update_settings_unlocked(&settings)?;
+        save_update_settings(&settings)?;
         return Ok(None);
     }
 
     // Update the stored version
     settings.last_run_version = current.clone();
-    save_update_settings_unlocked(&settings)?;
+    save_update_settings(&settings)?;
 
     logger::log_info(&format!("检测到版本跳跃: {} -> {}", previous, current));
 
@@ -388,9 +278,19 @@ mod tests {
         assert!(get_data_dir().unwrap().ends_with(
             std::path::Path::new("com.dnminh.ai-workspace").join("updates"),
         ));
-        assert!(!UpdateSettings::default().auto_check);
-        assert!(!UpdateSettings::default().auto_install);
-        assert!(!UpdateSettings::default().remind_on_update);
+    }
+
+    #[test]
+    fn settings_written_by_earlier_builds_are_read_and_kept() {
+        let earlier = r#"{"auto_check":false,"last_check_time":7,"last_run_version":"2.0.0"}"#;
+        let mut settings: UpdateSettings = serde_json::from_str(earlier).unwrap();
+        assert_eq!(settings.last_run_version, "2.0.0");
+        settings.last_run_version = "2.1.0".into();
+        let saved = serde_json::to_value(&settings).unwrap();
+        assert_eq!(
+            saved,
+            serde_json::json!({"auto_check":false,"last_check_time":7,"last_run_version":"2.1.0"})
+        );
     }
 
     #[test]
@@ -400,24 +300,6 @@ mod tests {
         assert!(compare_versions("0.1.1", "0.1.0"));
         assert!(!compare_versions("0.1.0", "0.1.0"));
         assert!(!compare_versions("0.1.0", "0.2.0"));
-    }
-
-    #[test]
-    fn test_should_check_for_updates() {
-        let mut settings = UpdateSettings::default();
-        // Unsigned Workspace distributions are updated manually.
-        assert!(!should_check_for_updates(&settings));
-        settings.auto_check = true;
-        assert!(should_check_for_updates(&settings));
-
-        settings.last_check_time = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_secs();
-        assert!(!should_check_for_updates(&settings));
-
-        settings.auto_check = false;
-        assert!(!should_check_for_updates(&settings));
     }
 
     #[test]

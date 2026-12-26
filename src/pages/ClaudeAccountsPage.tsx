@@ -80,7 +80,6 @@ import {
   resolveGroupChildName,
   usePlatformLayoutStore,
 } from '../stores/usePlatformLayoutStore';
-import { useRemoteConfigStore } from '../stores/useRemoteConfigStore';
 import type {
   ClaudeAccount,
   ClaudeDesktopGatewayConnectionMode,
@@ -687,11 +686,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   const store = useClaudeAccountStore();
   const claudeInstanceStore = useClaudeInstanceStore();
   const { platformGroups } = usePlatformLayoutStore();
-  const remoteHiddenPlatformIds = useRemoteConfigStore((state) => state.hiddenPlatformIds);
-  const remoteHiddenPlatformSet = useMemo(
-    () => new Set(remoteHiddenPlatformIds),
-    [remoteHiddenPlatformIds],
-  );
   const currentPlatformGroup = useMemo(
     () => findGroupByPlatform(platformGroups, claudePlatformId),
     [platformGroups, claudePlatformId],
@@ -700,13 +694,12 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   const switchablePlatforms = useMemo(() => {
     const source = currentPlatformGroup ? currentPlatformGroup.platformIds : [claudePlatformId];
     const visible = source.filter((platformId) =>
-      platformId === claudePlatformId ||
-      (isMenuVisiblePlatform(platformId) && !remoteHiddenPlatformSet.has(platformId)),
+      platformId === claudePlatformId || isMenuVisiblePlatform(platformId),
     );
     return visible.includes(claudePlatformId)
       ? visible
       : [claudePlatformId, ...visible];
-  }, [currentPlatformGroup, claudePlatformId, remoteHiddenPlatformSet]);
+  }, [currentPlatformGroup, claudePlatformId]);
   const platformSwitchOptions = useMemo(
     () =>
       switchablePlatforms.map((platformId) => ({

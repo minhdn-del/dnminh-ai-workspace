@@ -567,22 +567,8 @@ async fn project_switch_responses_gateway_repairs_receipts_for_legacy_provider_w
         let status = result.status();
         let body = result.text().await.unwrap();
 
-        Box::pin(super::prepare_local_access_gateway_for_restart()).await.unwrap();
-        let recovery = std::mem::take(&mut *super::UPDATE_GATEWAY_RECOVERY.lock().await);
-        assert!(recovery.instance_keys.contains(&key));
+        super::shutdown_local_access_gateway_for_app_exit().await;
         assert!(!super::provider_gateway_runtime_store().lock().await.contains_key(&key));
-        Box::pin(super::restore_instance_gateways_after_failed_update(
-            &recovery.instance_keys, &[],
-        )).await.unwrap();
-        assert!(!super::provider_gateway_runtime_store().lock().await.contains_key(&key));
-
-        // The fixture runs in the test process. Supply its scoped profile the
-        // same way the production process scan supplies a running Codex app.
-        let processes = [(std::process::id(), Some(profile.to_string_lossy().into_owned()))];
-        Box::pin(super::restore_instance_gateways_after_failed_update(
-            &recovery.instance_keys, &processes,
-        )).await.unwrap();
-        assert!(super::instance_gateway_runtime_is_healthy(&profile, &account.id).await);
 
         super::stop_provider_gateways_for_profile(&profile).await;
         upstream.abort();
@@ -668,51 +654,6 @@ async fn project_switch_official_binding_survives_service_startup_and_listener_r
 
         assert_eq!(fs::read_to_string(config_path).unwrap(), official_config);
         assert_eq!(fs::read_to_string(auth_path).unwrap(), official_auth);
-    }).await;
-}
-
-#[tokio::test]
-async fn update_failure_resumes_the_prepared_listener_without_changing_its_settings() {
-    let _lock = crate::modules::test_support::env_lock()
-        .lock().unwrap_or_else(|error| error.into_inner());
-    let _env = LocalAccessTestDataGuard::new("update-failure-listener-recovery");
-    super::with_chatgpt_plan_test_runtime(|| async {
-        let mut collection = test_local_access_collection(Vec::new());
-        collection.gateway_mode = crate::models::codex_local_access::CodexLocalAccessGatewayMode::Native;
-        let port = super::allocate_random_local_port("127.0.0.1").unwrap();
-        collection.port = port;
-        super::save_collection_to_disk(&collection).unwrap();
-        Box::pin(super::ensure_runtime_loaded_for_app_startup()).await.unwrap();
-        assert!(tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok());
-
-        let prepared = Box::pin(super::prepare_local_access_gateway_for_restart()).await.unwrap();
-        assert!(!prepared.running);
-        assert!(prepared.collection.unwrap().enabled);
-        assert!(!super::get_local_access_state().await.unwrap().running);
-        assert!(tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_err());
-
-        Box::pin(super::resume_local_access_after_failed_update()).await.unwrap();
-        let resume = super::get_local_access_state().await.unwrap();
-        assert!(resume.running);
-        let restored = resume.collection.unwrap();
-        assert!(restored.enabled);
-        assert_eq!(restored.port, port);
-        assert_eq!(restored.api_key, collection.api_key);
-        assert!(tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok());
-
-        super::stop_gateway().await;
-        Box::pin(super::prepare_local_access_gateway_for_restart()).await.unwrap();
-        Box::pin(super::resume_local_access_after_failed_update()).await.unwrap();
-        assert!(!super::get_local_access_state().await.unwrap().running);
-        assert!(tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_err());
-
-        Box::pin(super::ensure_gateway_matches_runtime()).await.unwrap();
-        Box::pin(super::prepare_local_access_gateway_for_restart()).await.unwrap();
-        super::gateway_runtime().lock().await.collection.as_mut().unwrap().enabled = false;
-        Box::pin(super::resume_local_access_after_failed_update()).await.unwrap();
-        let disabled = super::get_local_access_state().await.unwrap();
-        assert!(!disabled.running);
-        assert!(!disabled.collection.unwrap().enabled);
     }).await;
 }
 

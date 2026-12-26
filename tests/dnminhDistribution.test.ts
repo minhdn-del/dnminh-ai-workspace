@@ -13,6 +13,8 @@ test('the Windows distribution cannot check for or install Cockpit Tools release
   assert.doesNotMatch(source('src-tauri/src/lib.rs'), /tauri_plugin_updater::|commands::update::install_linux_update/);
   const capability = JSON.parse(source('src-tauri/capabilities/default.json'));
   assert.ok(!capability.permissions.includes('updater:default'));
+  assert.doesNotMatch(source('src-tauri/Cargo.toml'), /tauri-plugin-updater/);
+  assert.doesNotMatch(source('package.json'), /plugin-updater/);
 });
 
 test('installers register only the Workspace protocol and keep an independent identity', () => {
@@ -72,8 +74,6 @@ test('startup diagnostics log locally and the app cannot sync sponsor routes', (
   assert.doesNotMatch(source('src-tauri/src/modules/codex_account_provider.rs'), /migrate_apikey_fun_base_url/);
 });
 
-test('remote announcements and remote OAuth configuration are unavailable', () => {
-  const backend = source('src-tauri/src/lib.rs');
-  assert.doesNotMatch(backend, /commands::announcement::|commands::remote_config::remote_config_force_refresh/);
-  assert.doesNotMatch(source('src-tauri/src/modules/remote_config.rs'), /https?:\/\/|load_cache\(/);
+test('remote announcements and remote configuration are unavailable', () => {
+  assert.doesNotMatch(source('src-tauri/src/lib.rs'), /commands::announcement::|commands::remote_config::/);
 });

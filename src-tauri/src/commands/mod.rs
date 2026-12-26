@@ -39,7 +39,6 @@ pub mod instance_storage_cleanup;
 pub mod logs;
 pub mod oauth;
 pub mod provider_current;
-pub mod remote_config;
 pub mod ssh_server;
 pub mod system;
 pub mod update;

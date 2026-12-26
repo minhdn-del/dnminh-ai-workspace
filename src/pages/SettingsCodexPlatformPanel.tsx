@@ -10,7 +10,7 @@ import './settings/Settings.css';
 import { RefreshCw } from 'lucide-react';
 import type { CodexAutomaticSessionRepair } from '../types/codex';
 import type { SettingsPageViewProps } from "./SettingsPageView";
-import { useRemoteConfigStore } from '../stores/useRemoteConfigStore';
+import { DEFAULT_CODEX_OAUTH_APP_VERSION } from '../utils/codexOAuthClientVersion';
 import { PlatformSettingsSection } from "./settings/PlatformSettingsSection";
 
 /** 渲染 SettingsGeneralPanel 的 jsx:platformSettingsOrder.codex 业务面板。 */
@@ -81,9 +81,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     setCodexWslConfigDir,
     t,
   } = props;
-  const remoteCodexOAuthAppVersion = useRemoteConfigStore(
-    (state) => state.state.codexOAuthAppVersion,
-  );
   return <PlatformSettingsSection platformId={'codex'} order={platformSettingsOrder.codex}>
                 <div className="group-title">{t('settings.general.codexSettingsTitle', 'Codex 设置')}</div>
                 <div className="settings-group">
@@ -186,8 +183,8 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                   </div>
                   <div className="row-desc">
                     {t('settings.general.codexOAuthAppVersionDesc', {
-                      defaultValue: '留空跟随远端默认值 {{version}}；填写后仅覆盖 OAuth 授权链接中的版本字段。',
-                      version: remoteCodexOAuthAppVersion || '26.820.60940',
+                      defaultValue: '留空使用默认值 {{version}}；填写后仅覆盖 OAuth 授权链接中的版本字段。',
+                      version: DEFAULT_CODEX_OAUTH_APP_VERSION,
                     })}
                   </div>
                 </div>
@@ -198,7 +195,7 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                     value={codexOAuthAppVersion}
                     placeholder={t('settings.general.codexOAuthAppVersionPlaceholder', {
                       defaultValue: '留空使用 {{version}}',
-                      version: remoteCodexOAuthAppVersion || '26.820.60940',
+                      version: DEFAULT_CODEX_OAUTH_APP_VERSION,
                     })}
                     onChange={(event) => setCodexOAuthAppVersion(event.target.value)}
                   />

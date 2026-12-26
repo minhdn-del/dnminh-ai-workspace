@@ -32,9 +32,6 @@ import {
   buildAccountTierCounts,
   buildAccountTierFilterOptions,
 } from '../utils/accountFilters';
-import {
-  getUpdaterReleaseHighlightLines,
-} from '../utils/updaterReleaseNotes';
 import { applyReducedMotion } from '../utils/reducedMotion';
 import {
   setClaudeQuotaDisplayRemainingEnabled,
@@ -89,7 +86,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   default_terminal: string;
   theme: string;
   theme_color?: string;
-  external_network_enabled?: boolean;
   reduced_motion_enabled: boolean;
   ui_scale: number;
   auto_refresh_minutes: number;
@@ -193,14 +189,6 @@ const FALLBACK_PLATFORM_SETTINGS_ORDER: Record<PlatformId, number> = {
 };
 type ConfigUpdatedEventDetail = {
   source?: string;
-};
-type UpdateCheckSource = 'auto' | 'manual';
-type UpdateCheckFinishedDetail = {
-  source: UpdateCheckSource;
-  status: 'has_update' | 'up_to_date' | 'failed';
-  currentVersion?: string;
-  latestVersion?: string;
-  error?: string;
 };
 
 type ReleaseHistorySectionKey = 'highlights' | 'added' | 'changed' | 'fixed' | 'removed';
@@ -348,7 +336,6 @@ export function useSettingsPageController() {
   const [defaultTerminal, setDefaultTerminal] = useState('system');
   const [theme, setTheme] = useState('system');
   const [themeColor, setThemeColor] = useState('default');
-  const [externalNetworkEnabled, setExternalNetworkEnabled] = useState(true);
   const [reducedMotionEnabled, setReducedMotionEnabled] = useState(false);
   const [uiScale, setUiScale] = useState('1');
   const [autoRefresh, setAutoRefresh] = useState('5');
@@ -473,24 +460,10 @@ export function useSettingsPageController() {
   const persistedGeneralPayloadRef = useRef<Record<string, unknown> | null>(null);
   
   const [appVersion, setAppVersion] = useState('');
-  const [, setUpdateChecking] = useState(false);
-  const [updateCheckMessage, setUpdateCheckMessage] = useState<{
-    text: string;
-    tone?: 'error' | 'success';
-  } | null>(null);
   const [releaseHistoryOpen, setReleaseHistoryOpen] = useState(false);
   const [releaseHistoryLoading, setReleaseHistoryLoading] = useState(false);
   const [releaseHistoryError, setReleaseHistoryError] = useState('');
   const [releaseHistoryItems, setReleaseHistoryItems] = useState<ReleaseHistoryItem[]>([]);
-  const [autoInstall, setAutoInstall] = useState(false);
-  const [autoInstallLoaded, setAutoInstallLoaded] = useState(false);
-  const autoInstallTouchedRef = useRef(false);
-  const [updateRemindersEnabled, setUpdateRemindersEnabled] = useState(true);
-  const [updateRemindersLoaded, setUpdateRemindersLoaded] = useState(false);
-  const [updateSettingsLoadFailed, setUpdateSettingsLoadFailed] = useState(false);
-  const updateRemindersTouchedRef = useRef(false);
-  const updateSettingsSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const updateSettingsSaveVersionRef = useRef(0);
   const [antigravityAccounts, setAntigravityAccounts] = useState<Account[]>([]);
   const [antigravityAccountGroups, setAntigravityAccountGroups] = useState<AccountGroup[]>([]);
   const [codexAccounts, setCodexAccounts] = useState<CodexAccount[]>([]);
@@ -569,88 +542,13 @@ export function useSettingsPageController() {
     };
   }, [activeTab]);
 
-  const loadUpdateSettings = async () => {
-    setUpdateSettingsLoadFailed(false);
-    try {
-      const settings = await invoke<{
-        auto_check: boolean;
-        last_check_time: number;
-        check_interval_hours: number;
-        auto_install?: boolean;
-        last_run_version?: string;
-        remind_on_update?: boolean;
-        skipped_version?: string;
-      }>('get_update_settings');
-      if (!autoInstallTouchedRef.current) {
-        setAutoInstall(Boolean(settings?.auto_install));
-      }
-      if (!updateRemindersTouchedRef.current) {
-        setUpdateRemindersEnabled(settings?.remind_on_update ?? true);
-      }
-      setAutoInstallLoaded(true);
-      setUpdateRemindersLoaded(true);
-    } catch (err) {
-      console.error('加载自动更新设置失败:', err);
-      setUpdateSettingsLoadFailed(true);
-    }
-  };
-
   useEffect(() => {
     // Vite injects the commit at build time; tools that load this file without
     // Vite's `define` still get a readable label instead of a ReferenceError.
     const sourceCommit =
       typeof __DNMINH_SOURCE_COMMIT__ === 'string' ? __DNMINH_SOURCE_COMMIT__ : 'khong-ro';
     getVersion().then(ver => setAppVersion(`v${ver} · ${sourceCommit}`));
-    // Load updater preferences before enabling their controls.
-    void loadUpdateSettings();
   }, []);
-
-  useEffect(() => {
-    const handleStarted = (event: Event) => {
-      const detail = (event as CustomEvent<{ source?: UpdateCheckSource }>).detail;
-      if (detail?.source !== 'manual') {
-        return;
-      }
-      setUpdateChecking(true);
-      setUpdateCheckMessage(null);
-    };
-
-    const handleFinished = (event: Event) => {
-      const detail = (event as CustomEvent<UpdateCheckFinishedDetail>).detail;
-      if (!detail || detail.source !== 'manual') {
-        return;
-      }
-
-      setUpdateChecking(false);
-
-      if (detail.status === 'up_to_date') {
-        const version = detail.latestVersion || detail.currentVersion;
-        const upToDateText = t('settings.about.upToDate');
-        setUpdateCheckMessage({
-          text: version ? `${upToDateText} v${version}` : upToDateText,
-          tone: 'success',
-        });
-        return;
-      }
-
-      if (detail.status === 'failed') {
-        setUpdateCheckMessage({
-          text: t('settings.about.checkFailed'),
-          tone: 'error',
-        });
-        return;
-      }
-
-      setUpdateCheckMessage(null);
-    };
-
-    window.addEventListener('update-check-started', handleStarted as EventListener);
-    window.addEventListener('update-check-finished', handleFinished as EventListener);
-    return () => {
-      window.removeEventListener('update-check-started', handleStarted as EventListener);
-      window.removeEventListener('update-check-finished', handleFinished as EventListener);
-    };
-  }, [t]);
 
   useEffect(() => {
     const handleFeatureUnlockChanged = (event: Event) => {
@@ -753,7 +651,6 @@ export function useSettingsPageController() {
       default_terminal: defaultTerminal,
       theme,
       theme_color: themeColor || 'default',
-      external_network_enabled: externalNetworkEnabled,
       reduced_motion_enabled: reducedMotionEnabled,
       ui_scale: normalizedUiScale,
       auto_refresh_minutes: autoRefreshNum,
@@ -923,7 +820,6 @@ export function useSettingsPageController() {
     defaultTerminal,
     theme,
     themeColor,
-    externalNetworkEnabled,
     reducedMotionEnabled,
     uiScale,
     antigravityAppPath,
@@ -1020,48 +916,6 @@ export function useSettingsPageController() {
     };
   }, [configUpdateSource]);
 
-  // Serialize updater preference saves so the two toggles cannot overwrite each other.
-  useEffect(() => {
-    if (!autoInstallLoaded || !updateRemindersLoaded) {
-      return;
-    }
-
-    const saveVersion = updateSettingsSaveVersionRef.current + 1;
-    updateSettingsSaveVersionRef.current = saveVersion;
-    const operation = updateSettingsSaveQueueRef.current.then(async () => {
-      await invoke('patch_update_settings', {
-        autoInstall,
-        remindOnUpdate: updateRemindersEnabled,
-      });
-      window.dispatchEvent(
-        new CustomEvent('update-reminder-changed', {
-          detail: { enabled: updateRemindersEnabled },
-        }),
-      );
-    }).catch(async (error: unknown) => {
-      console.error('Failed to save update settings:', error);
-      if (saveVersion !== updateSettingsSaveVersionRef.current) {
-        return;
-      }
-      try {
-        const settings = await invoke<{
-          auto_install?: boolean;
-          remind_on_update?: boolean;
-        }>('get_update_settings');
-        setAutoInstall(Boolean(settings.auto_install));
-        setUpdateRemindersEnabled(settings.remind_on_update ?? true);
-      } catch (reloadError) {
-        console.error('Failed to reload update settings:', reloadError);
-      }
-    });
-    updateSettingsSaveQueueRef.current = operation;
-  }, [
-    autoInstall,
-    autoInstallLoaded,
-    updateRemindersEnabled,
-    updateRemindersLoaded,
-  ]);
-
   const applyTheme = (newTheme: string) => {
     if (newTheme === 'system') {
       const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1134,7 +988,6 @@ export function useSettingsPageController() {
       );
       setTheme(config.theme);
       setThemeColor((config.theme_color || 'default').trim() || 'default');
-      setExternalNetworkEnabled(config.external_network_enabled ?? true);
       setReducedMotionEnabled(Boolean(config.reduced_motion_enabled ?? false));
       setUiScale(String(config.ui_scale ?? 1));
       setAutoRefresh(String(config.auto_refresh_minutes));
@@ -1989,14 +1842,7 @@ export function useSettingsPageController() {
         locale: language,
         limit: 30,
       });
-      setReleaseHistoryItems(
-        Array.isArray(items)
-          ? items.map((item) => ({
-              ...item,
-              highlights: getUpdaterReleaseHighlightLines(item.version, language),
-            }))
-          : [],
-      );
+      setReleaseHistoryItems(Array.isArray(items) ? items : []);
     } catch (error) {
       console.error('加载更新记录失败:', error);
       setReleaseHistoryItems([]);
@@ -2098,9 +1944,6 @@ export function useSettingsPageController() {
     autoImportScanBusy,
     autoImportScanSeqRef,
     autoImportScanStatus,
-    autoInstall,
-    autoInstallLoaded,
-    autoInstallTouchedRef,
     autoRefresh,
     autoRefreshCustomMode,
     autoRefreshIsPreset,
@@ -2160,7 +2003,6 @@ export function useSettingsPageController() {
     codexWslConfigDir,
     defaultPort,
     defaultTerminal,
-    externalNetworkEnabled,
     generalLoaded,
     generalLoadFailed,
     getPathResetLabel,
@@ -2185,7 +2027,6 @@ export function useSettingsPageController() {
     language,
     languageOptions,
     loadGeneralConfig,
-    loadUpdateSettings,
     menuBarQuotaDraftLayout,
     menuBarQuotaDraftPlatform,
     menuBarAntigravityAccounts: antigravityAccounts,
@@ -2278,7 +2119,6 @@ export function useSettingsPageController() {
     setCodexSyncWsl,
     setCodexWslConfigDir,
     setDefaultTerminal,
-    setExternalNetworkEnabled,
     setGlobalProxyEnabled,
     setGlobalProxyNoProxy,
     setGlobalProxyUrl,
@@ -2303,7 +2143,6 @@ export function useSettingsPageController() {
     setTokenKeeperEnabled,
     setTrayIconStyle,
     setUiScale,
-    setUpdateRemindersEnabled,
     setWsEnabled,
     setWsPort,
     showUnlockFireworks,
@@ -2319,11 +2158,6 @@ export function useSettingsPageController() {
     trayIconStyle,
     showTrayIcon,
     uiScale,
-    updateCheckMessage,
-    updateRemindersEnabled,
-    updateRemindersLoaded,
-    updateRemindersTouchedRef,
-    updateSettingsLoadFailed,
     wsEnabled,
     wsPort,
   };

@@ -1,4 +1,4 @@
-//! Exercise the host and updater HTTP dependency graphs against local TLS only.
+//! Exercise the app's HTTP client against local TLS only.
 //! No application state, system trust changes, credentials or external requests.
 use std::{net::Ipv4Addr, sync::Arc, time::Duration};
 use tokio::{
@@ -113,70 +113,36 @@ async fn proxy_fixture(socks: bool, target_port: u16) -> (String, JoinHandle<()>
 }
 
 async fn request(
-    updater: bool,
     port: u16,
     trust: Option<&[u8]>,
     proxy: Option<&str>,
 ) -> Result<String, String> {
     let url = format!("https://127.0.0.1:{port}/fixture");
-    if updater {
-        // This alias is the exact reqwest 0.13 graph used by tauri-plugin-updater.
-        let roots = trust
-            .map(reqwest_updater_socks::Certificate::from_der)
-            .transpose()
-            .unwrap();
-        let mut builder = reqwest_updater_socks::Client::builder()
-            .no_proxy()
-            .timeout(DEADLINE)
-            .tls_certs_only(roots);
-        if let Some(proxy) = proxy {
-            builder = builder.proxy(reqwest_updater_socks::Proxy::all(proxy).unwrap());
-        }
-        builder
-            .build()
-            .unwrap()
-            .get(url)
-            .send()
-            .await
-            .map_err(|e| format!("{e:?}"))?
-            .text()
-            .await
-            .map_err(|e| format!("{e:?}"))
-    } else {
-        // Keep the host client's configured default TLS backend, including native TLS.
-        let mut builder = reqwest::Client::builder()
-            .no_proxy()
-            .timeout(DEADLINE)
-            .tls_built_in_root_certs(false);
-        if let Some(trust) = trust {
-            builder = builder.add_root_certificate(reqwest::Certificate::from_der(trust).unwrap());
-        }
-        if let Some(proxy) = proxy {
-            builder = builder.proxy(reqwest::Proxy::all(proxy).unwrap());
-        }
-        builder
-            .build()
-            .unwrap()
-            .get(url)
-            .send()
-            .await
-            .map_err(|e| format!("{e:?}"))?
-            .text()
-            .await
-            .map_err(|e| format!("{e:?}"))
+    // Keep the host client's configured default TLS backend, including native TLS.
+    let mut builder = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(DEADLINE)
+        .tls_built_in_root_certs(false);
+    if let Some(trust) = trust {
+        builder = builder.add_root_certificate(reqwest::Certificate::from_der(trust).unwrap());
     }
+    if let Some(proxy) = proxy {
+        builder = builder.proxy(reqwest::Proxy::all(proxy).unwrap());
+    }
+    builder
+        .build()
+        .unwrap()
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| format!("{e:?}"))?
+        .text()
+        .await
+        .map_err(|e| format!("{e:?}"))
 }
 
-async fn trusted_routes(updater: bool) {
-    // native-tls uses Secure Transport on Apple; that unchanged backend supports
-    // TLS 1.2, while the updater's rustls backend also supports TLS 1.3.
-    let versions: &[&rustls::SupportedProtocolVersion] =
-        if !updater && cfg!(target_vendor = "apple") {
-            &[&rustls::version::TLS12]
-        } else {
-            &[&rustls::version::TLS12, &rustls::version::TLS13]
-        };
-    for version in versions {
+async fn trusted_routes() {
+    for version in [&rustls::version::TLS12, &rustls::version::TLS13] {
         for route in ["direct", "http", "socks5"] {
             let (port, certificate, server) = tls_fixture("127.0.0.1", version).await;
             let proxy = if route == "direct" {
@@ -185,7 +151,6 @@ async fn trusted_routes(updater: bool) {
                 Some(proxy_fixture(route == "socks5", port).await)
             };
             let result = request(
-                updater,
                 port,
                 Some(&certificate),
                 proxy.as_ref().map(|p| p.0.as_str()),
@@ -194,7 +159,7 @@ async fn trusted_routes(updater: bool) {
             assert_eq!(
                 result,
                 Ok("ok".to_string()),
-                "updater={updater}, route={route}, version={version:?}"
+                "route={route}, version={version:?}"
             );
             assert!(server.await.unwrap());
             if let Some((_, proxy)) = proxy {
@@ -204,7 +169,7 @@ async fn trusted_routes(updater: bool) {
     }
 }
 
-async fn rejects_invalid_certificates(updater: bool) {
+async fn rejects_invalid_certificates() {
     for wrong_name in [false, true] {
         let name = if wrong_name {
             "wrong.invalid"
@@ -213,7 +178,7 @@ async fn rejects_invalid_certificates(updater: bool) {
         };
         let (port, certificate, server) = tls_fixture(name, &rustls::version::TLS12).await;
         let trust = wrong_name.then_some(certificate.as_slice());
-        assert!(request(updater, port, trust, None).await.is_err());
+        assert!(request(port, trust, None).await.is_err());
         assert!(
             !server.await.unwrap(),
             "invalid certificate reached an HTTP request"
@@ -223,20 +188,10 @@ async fn rejects_invalid_certificates(updater: bool) {
 
 #[tokio::test]
 async fn host_supported_tls_direct_http_and_socks_proxy() {
-    trusted_routes(false).await;
-}
-
-#[tokio::test]
-async fn updater_tls12_tls13_direct_http_and_socks_proxy() {
-    trusted_routes(true).await;
+    trusted_routes().await;
 }
 
 #[tokio::test]
 async fn host_rejects_unknown_root_and_wrong_hostname() {
-    rejects_invalid_certificates(false).await;
-}
-
-#[tokio::test]
-async fn updater_rejects_unknown_root_and_wrong_hostname() {
-    rejects_invalid_certificates(true).await;
+    rejects_invalid_certificates().await;
 }

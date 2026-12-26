@@ -57,9 +57,7 @@ export default defineConfig(async () => ({
           }
 
           if (
-            id.includes("/src/components/UpdateNotification") ||
-            id.includes("/src/components/VersionJumpNotification") ||
-            id.includes("/src/utils/updater")
+            id.includes("/src/components/VersionJumpNotification")
           ) {
             return "update-flow";
           }

@@ -2,7 +2,7 @@ import {version as workspaceVersion} from '../../../package.json';
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Blocks, ChevronDown, FileText, FolderClosed, FolderPlus, Globe2, LayoutGrid,
-  PanelLeft, Settings2, ArrowUpCircle, PanelsTopLeft,
+  PanelLeft, Settings2, PanelsTopLeft,
   Pin, ChevronRight, Crown,
 } from 'lucide-react';
 import type { Page } from '../../types/navigation';
@@ -16,10 +16,6 @@ interface SideNavProps {
   page: Page;
   setPage: (page: Page) => void;
   onOpenPlatformLayout: () => void;
-  updateActionState: 'hidden' | 'available' | 'downloading' | 'installing' | 'ready';
-  updateProgress: number;
-  onUpdateActionClick: () => void;
-  updateRemindersEnabled: boolean;
   onOpenLogViewer: () => void;
 }
 
@@ -105,7 +101,7 @@ function ProjectTree({open}: {open:(id:string)=>void}) {
   </div>;
 }
 
-export function SideNav({page,setPage,onOpenLogViewer,updateActionState,onUpdateActionClick,updateRemindersEnabled}:SideNavProps) {
+export function SideNav({page,setPage,onOpenLogViewer}:SideNavProps) {
   const [compact,toggle]=useState(()=>window.innerWidth <= 580 || localStorage.getItem('dnminh.workspace.compact')==='1');
   const [showTools,tools]=useState(false);
   useEffect(()=>{
@@ -151,7 +147,6 @@ export function SideNav({page,setPage,onOpenLogViewer,updateActionState,onUpdate
       </div>
     </div>
     <div className="ws-nav ws-foot">
-      {updateRemindersEnabled && updateActionState!=='hidden' && <button title="Cập nhật" onClick={onUpdateActionClick}><ArrowUpCircle/><span>Cập nhật</span></button>}
       <button title="Nhật ký hệ thống" aria-label="Nhật ký hệ thống" onClick={onOpenLogViewer}><FileText/><span>Nhật ký hệ thống</span></button>
       {link('settings','Cài đặt',<Settings2/>)}
     </div>

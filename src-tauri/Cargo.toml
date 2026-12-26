@@ -55,16 +55,12 @@ reqwest = { version = "0.12", features = ["json", "gzip", "brotli", "deflate", "
 # Classify subscription TLS failures by type; macOS error Display may omit SSL/TLS.
 native-tls = "0.2"
 quick-xml = "0.40"
-# 为 tauri-plugin-updater 所依赖的 reqwest 0.13 合并 socks 特性，
-# 使 updater 链路在全局代理配置为 socks5:// 时可正常发起请求。
-reqwest_updater_socks = { package = "reqwest", version = "0.13", default-features = false, features = ["socks"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "time"] }
 tracing-appender = "0.2"
 tracing-log = "0.2"
 rusqlite = { version = "0.32", features = ["bundled", "backup", "hooks"] }
 base64 = "0.22"
-minisign-verify = "0.2"
 tokio = { version = "1", features = ["full"] }
 tokio-rustls = "0.26"
 rustls = "0.23"
@@ -130,7 +126,3 @@ objc2-app-kit = "0.3.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3.6", features = ["async-secret-service", "async-io", "crypto-rust"] }
-
-[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
-tauri-plugin-process = "2.3.1"
-tauri-plugin-updater = "2.10.0"

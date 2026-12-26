@@ -520,10 +520,9 @@ pub fn run() {
                 }
             });
 
-            // Desktop process and autostart plugins
+            // Desktop autostart plugin
             #[cfg(desktop)]
             {
-                app.handle().plugin(tauri_plugin_process::init())?;
                 app.handle().plugin(tauri_plugin_autostart::init(
                     tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                     None::<Vec<&'static str>>,
@@ -1039,21 +1038,10 @@ pub fn run() {
             // Logs Commands
             commands::logs::logs_get_snapshot,
             commands::logs::logs_open_log_directory,
-            // Update Commands
-            commands::update::should_check_updates,
-            commands::update::update_last_check_time,
-            commands::update::get_update_settings,
-            commands::update::patch_update_settings,
+            // Bundled release notes
             commands::update::check_version_jump,
             commands::update::get_release_history,
             commands::update::get_bundled_release_notes,
-            commands::update::get_pending_release_notes,
-            commands::update::save_pending_update_notes,
-            commands::update::update_log,
-            commands::update::get_update_runtime_info,
-            commands::update::relaunch_after_update,
-            // Announcement Commands
-            commands::remote_config::remote_config_get_state,
             // Group Commands
             commands::group::get_group_settings,
             commands::group::save_group_settings,
@@ -1276,8 +1264,6 @@ pub fn run() {
             commands::codex::codex_local_access_query_account_window_stats,
             commands::codex::codex_local_access_query_request_logs,
             commands::codex::codex_account_proxy_recent_requests,
-            commands::codex::codex_local_access_prepare_restart,
-            commands::codex::codex_local_access_resume_after_failed_update,
             commands::codex::codex_local_access_restart_sidecar,
             commands::codex::codex_local_access_kill_port,
             commands::codex::codex_local_access_change_random_port,

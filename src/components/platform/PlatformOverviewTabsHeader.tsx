@@ -11,7 +11,6 @@ import {
 } from '../../stores/usePlatformLayoutStore';
 import { getPlatformLabel } from '../../utils/platformMeta';
 import { PlatformGroupSwitcher } from './PlatformGroupSwitcher';
-import { useRemoteConfigStore } from '../../stores/useRemoteConfigStore';
 
 export type PlatformOverviewTab =
   | 'overview'
@@ -68,26 +67,15 @@ export function PlatformOverviewTabsHeader<T extends string = PlatformOverviewTa
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement | null>(null);
   const { platformGroups } = usePlatformLayoutStore();
-  const remoteHiddenPlatformIds = useRemoteConfigStore((state) => state.hiddenPlatformIds);
   const config = CONFIGS[platform];
   const currentPlatformId = platform as PlatformId;
-  const remoteHiddenPlatformSet = useMemo(
-    () => new Set(remoteHiddenPlatformIds),
-    [remoteHiddenPlatformIds],
-  );
   const currentGroup = useMemo(
     () => findGroupByPlatform(platformGroups, currentPlatformId),
     [platformGroups, currentPlatformId],
   );
   const switchablePlatforms = useMemo(
-    () => {
-      const source = currentGroup ? currentGroup.platformIds : [currentPlatformId];
-      const visible = source.filter((platformId) =>
-        platformId === currentPlatformId || !remoteHiddenPlatformSet.has(platformId),
-      );
-      return visible.length > 0 ? visible : [currentPlatformId];
-    },
-    [currentGroup, currentPlatformId, remoteHiddenPlatformSet],
+    () => currentGroup?.platformIds.length ? currentGroup.platformIds : [currentPlatformId],
+    [currentGroup, currentPlatformId],
   );
   const currentPlatformLabel = getPlatformLabel(currentPlatformId, t);
   const currentDisplayName = useMemo(

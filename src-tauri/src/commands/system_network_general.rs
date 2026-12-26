@@ -247,7 +247,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         default_terminal: user_config.default_terminal,
         theme: user_config.theme,
         theme_color: config::normalize_theme_color(&user_config.theme_color),
-        external_network_enabled: user_config.external_network_enabled,
         reduced_motion_enabled: user_config.reduced_motion_enabled,
         ui_scale: user_config.ui_scale,
         auto_refresh_minutes: user_config.auto_refresh_minutes,

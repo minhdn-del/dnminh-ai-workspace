@@ -67,8 +67,6 @@ pub struct GeneralConfig {
     pub theme: String,
     /// 主题色套件 id
     pub theme_color: String,
-    /// 是否允许外连
-    pub external_network_enabled: bool,
     /// 是否减少界面动画
     pub reduced_motion_enabled: bool,
     /// 界面缩放比例（WebView Zoom）
@@ -1110,7 +1108,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "default_terminal"
             | "theme"
             | "theme_color"
-            | "external_network_enabled"
             | "reduced_motion_enabled"
             | "ui_scale"
             | "auto_refresh_minutes"

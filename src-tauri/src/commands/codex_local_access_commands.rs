@@ -254,16 +254,6 @@ pub async fn codex_local_access_query_account_window_stats(
 }
 
 #[tauri::command]
-pub async fn codex_local_access_prepare_restart() -> Result<CodexLocalAccessState, String> {
-    Box::pin(codex_local_access::prepare_local_access_gateway_for_restart()).await
-}
-
-#[tauri::command]
-pub async fn codex_local_access_resume_after_failed_update() -> Result<(), String> {
-    Box::pin(codex_local_access::resume_local_access_after_failed_update()).await
-}
-
-#[tauri::command]
 pub async fn codex_local_access_restart_sidecar() -> Result<CodexLocalAccessState, String> {
     codex_local_access::restart_local_access_sidecar().await
 }

@@ -18,7 +18,6 @@ function loadSettingsPanel() {
     '../components/codex/CodexContextManagementControl': { CodexContextManagementControl: 'Context' },
     '../components/codex/CodexSshSyncSettingsControl': { CodexSshSyncSettingsControl: 'SshSync' },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: 'SingleSelectDropdown' },
-    '../stores/useRemoteConfigStore': { useRemoteConfigStore: () => '' },
   });
   const props = new Proxy({
     t: (key: string) => key,

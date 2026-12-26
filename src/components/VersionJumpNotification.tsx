@@ -4,8 +4,7 @@ import type { VersionJumpInfo } from '../types/updater';
 import { X, Sparkles, PartyPopper } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useEscClose } from '../hooks/useEscClose';
-import { prependUpdaterReleaseHighlights } from '../utils/updaterReleaseNotes';
-import './UpdateNotification.css';
+import './VersionJumpNotification.css';
 
 interface Notes { release_notes: string; release_notes_zh: string; release_notes_vi?: string }
 
@@ -20,54 +19,25 @@ export const VersionJumpNotification: React.FC<VersionJumpNotificationProps> = (
 }) => {
   const { t, i18n } = useTranslation();
   const [localNotes, setLocalNotes] = useState<Notes | null>(null);
-  const [pendingNotes, setPendingNotes] = useState<Notes | null>(null);
 
   useEffect(() => {
     let active = true;
-    setPendingNotes(null);
     setLocalNotes(null);
     void invoke<Notes>('get_bundled_release_notes', { version: info.current_version })
       .then((notes) => { if (active) setLocalNotes(notes); })
       .catch((error) => { console.error('Failed to read bundled release notes:', error); });
-    void invoke<Notes | null>('get_pending_release_notes', { version: info.current_version })
-      .then((notes) => { if (active) setPendingNotes(notes); })
-      .catch((error) => { console.error('Failed to read pending release notes:', error); });
     return () => { active = false; };
   }, [info.current_version]);
 
   useEscClose(true, onClose);
 
-  useEffect(() => {
-    const perfWindow = window as Window & {
-      __agtoolsVersionJumpModalRequestedAt?: number;
-    };
-    const requestedAt = perfWindow.__agtoolsVersionJumpModalRequestedAt;
-    if (typeof requestedAt === 'number') {
-      console.log(
-        `[StartupPerf][VersionJumpModal] mounted ${(performance.now() - requestedAt).toFixed(2)}ms after setVersionJumpInfo`,
-      );
-      delete perfWindow.__agtoolsVersionJumpModalRequestedAt;
-      return;
-    }
-
-    console.log('[StartupPerf][VersionJumpModal] mounted without request timestamp');
-  }, []);
-
   const releaseNotes = useMemo(() => {
-    const isZh = i18n.language.startsWith('zh');
-    const source = pendingNotes ?? localNotes;
-    const notes = i18n.language.startsWith('vi')
-      ? localNotes?.release_notes_vi || ''
-      : (isZh && source?.release_notes_zh) || source?.release_notes || '';
-    return prependUpdaterReleaseHighlights(
-      info.current_version,
-      notes,
-      i18n.language,
-    );
-  }, [info.current_version, localNotes, pendingNotes, i18n.language]);
+    if (!localNotes) return '';
+    if (i18n.language.startsWith('vi')) return localNotes.release_notes_vi || '';
+    return (i18n.language.startsWith('zh') && localNotes.release_notes_zh) || localNotes.release_notes;
+  }, [localNotes, i18n.language]);
 
   const formattedNotes = useMemo(() => {
-    const formatStartedAt = performance.now();
     if (!releaseNotes) return null;
 
     const lines = releaseNotes.split('\n');
@@ -99,9 +69,6 @@ export const VersionJumpNotification: React.FC<VersionJumpNotificationProps> = (
       }
     }
 
-    console.log(
-      `[StartupPerf][VersionJumpModal] formatted ${elements.length} release note nodes in ${(performance.now() - formatStartedAt).toFixed(2)}ms`,
-    );
     return elements.length > 0 ? (
       <ul className="release-notes-list">{elements}</ul>
     ) : null;

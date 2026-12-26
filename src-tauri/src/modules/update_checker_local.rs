@@ -10,70 +10,6 @@ pub struct ReleaseNotes {
     pub release_notes_vi: String,
 }
 
-#[derive(Serialize, Deserialize)]
-struct PendingUpdateNotes {
-    version: String,
-    #[serde(default)]
-    release_notes: String,
-    #[serde(default)]
-    release_notes_zh: String,
-}
-
-fn pending_notes_path() -> Result<std::path::PathBuf, String> {
-    Ok(super::get_data_dir()?.join("pending_update_notes.json"))
-}
-
-pub fn save_pending_update_notes(
-    version: String,
-    release_notes: String,
-    release_notes_zh: String,
-) -> Result<(), String> {
-    if version.trim().is_empty() {
-        return Err("Version cannot be empty".into());
-    }
-    let path = super::ensure_data_dir()?.join("pending_update_notes.json");
-    let pending = PendingUpdateNotes {
-        version,
-        release_notes,
-        release_notes_zh,
-    };
-    let content = serde_json::to_string_pretty(&pending).map_err(|error| error.to_string())?;
-    crate::modules::atomic_write::write_string_atomic(&path, &content)
-        .map_err(|error| error.to_string())
-}
-
-fn read_pending(path: &std::path::Path, version: &str) -> Option<ReleaseNotes> {
-    let contents = match std::fs::read_to_string(path) {
-        Ok(contents) => contents,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
-        Err(error) => {
-            super::logger::log_warn(&format!(
-                "[UpdateChecker] Cannot read local update notes: {error}"
-            ));
-            return None;
-        }
-    };
-    let pending: PendingUpdateNotes = match serde_json::from_str(&contents) {
-        Ok(pending) => pending,
-        Err(error) => {
-            super::logger::log_warn(&format!(
-                "[UpdateChecker] Cannot parse local update notes: {error}"
-            ));
-            return None;
-        }
-    };
-    if pending.version.trim().trim_start_matches('v') != version
-        || (pending.release_notes.is_empty() && pending.release_notes_zh.is_empty())
-    {
-        return None;
-    }
-    Some(ReleaseNotes {
-        release_notes: pending.release_notes,
-        release_notes_zh: pending.release_notes_zh,
-        release_notes_vi: String::new(),
-    })
-}
-
 const VI: &str = include_str!("../../../CHANGELOG.vi.md");
 const EN: &str = include_str!("../../../CHANGELOG.md");
 const ZH: &str = include_str!("../../../CHANGELOG.zh-CN.md");
@@ -92,13 +28,6 @@ fn version_notes(markdown: &str, version: &str) -> String {
         }
     }
     lines.join("\n").trim().to_string()
-}
-
-pub fn get_pending_release_notes(version: &str) -> Option<ReleaseNotes> {
-    let version = version.trim().trim_start_matches('v');
-    pending_notes_path()
-        .ok()
-        .and_then(|path| read_pending(&path, version))
 }
 
 pub fn get_bundled_release_notes(version: &str) -> ReleaseNotes {
@@ -168,28 +97,6 @@ mod tests {
             ),
             "### Added\n- One"
         );
-    }
-
-    #[test]
-    fn pending_notes_are_version_scoped_and_invalid_files_do_not_hide_bundled_notes() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("pending_update_notes.json");
-        std::fs::write(
-            &path,
-            r#"{"version":"1.3.76","release_notes":"English","release_notes_zh":"中文"}"#,
-        )
-        .unwrap();
-        let pending = read_pending(&path, "1.3.76").unwrap();
-        assert_eq!(pending.release_notes_zh, "中文");
-        assert!(read_pending(&path, "1.3.75").is_none());
-        std::fs::write(
-            &path,
-            r#"{"version":"1.3.76","release_notes":"","release_notes_zh":""}"#,
-        )
-        .unwrap();
-        assert!(read_pending(&path, "1.3.76").is_none());
-        std::fs::write(&path, "not json").unwrap();
-        assert!(read_pending(&path, "1.3.76").is_none());
     }
 
     #[test]

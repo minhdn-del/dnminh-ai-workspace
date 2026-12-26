@@ -236,10 +236,6 @@ export async function queryCodexLocalAccessAccountWindowStats(
   });
 }
 
-export async function prepareCodexLocalAccessForRestart(): Promise<CodexLocalAccessState> {
-  return await invoke("codex_local_access_prepare_restart");
-}
-
 export async function restartCodexLocalAccessSidecar(): Promise<CodexLocalAccessState> {
   const state = await invoke<CodexLocalAccessState>("codex_local_access_restart_sidecar");
   return state;
