@@ -57,7 +57,7 @@ impl MigrationFixture {
         let scheduled = PathBuf::from("cockpit_auto_backup.json");
         let content = serde_json::to_vec(&serde_json::json!({
             "schema": "qa-isolated-backup",
-            "accounts": (0..1500).map(|id| serde_json::json!({"id": id, "email": format!("qa-{id}@example.invalid"), "notes": "thử🙂".repeat(30)})).collect::<Vec<_>>()
+            "accounts": (0..1500).map(|id| serde_json::json!({"id": id, "email": format!("qa-{id}@example.invalid"), "notes": "thử🙂".repeat(34)})).collect::<Vec<_>>()
         })).unwrap();
         assert!(content.len() > 512 * 1024);
         fs::write(self.source.join(&scheduled), &content).unwrap();
