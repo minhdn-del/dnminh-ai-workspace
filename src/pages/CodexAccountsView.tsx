@@ -82,8 +82,6 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
     externalImportStepIndex,
     externalImportSteps,
     externalImportSyncError,
-    fetchAccounts,
-    fetchCurrentAccount,
     handleBatchImportCheckQuotaChange,
     handleCancelBatchImport,
     handleChooseCodexCliWorkingDir,
