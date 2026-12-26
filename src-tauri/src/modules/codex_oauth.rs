@@ -2668,7 +2668,7 @@ mod tests {
     async fn refresh_rejects_empty_credentials_before_network_io() {
         for token in ["", " \t\n"] {
             let error = super::refresh_access_token(token).await.unwrap_err();
-            assert!(error.contains("thiếu refresh_token") && error.contains("Hãy đăng nhập lại"), "{error}");
+            assert!(error.contains("thiếu refresh_token") && error.contains("hãy đăng nhập lại"), "{error}");
         }
     }
 

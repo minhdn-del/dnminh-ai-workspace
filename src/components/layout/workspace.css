@@ -97,11 +97,6 @@
 .ws-fold span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .ws-branch.alert > .ws-fold small { color: var(--l-warn); font-weight: 600 }
 
-/* The tab in the heading already names the page. The name stays for a screen reader. */
-.dn-workspace .cx-page > header > h2 {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-
 /* The list already names the open sessions, so the strip of session tabs is only for when it is hidden. */
 .ws-body--list .dh .dh-tabs { display: none }
 

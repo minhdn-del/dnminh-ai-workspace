@@ -46,4 +46,6 @@ exports.screens = [
   { name: '41-hieu-suat', page: 'agent-hub', steps: ['Việc', 'Bảng việc', 'Việc khác với bảng', 'Hiệu suất'] },
   { name: '42-gioi-han-luot', page: 'agent-hub', steps: ['Việc', 'Hoạt động', 'Lượt AI hôm nay'] },
   { name: '43-hen-gio', page: 'agent-hub', steps: ['Việc', 'Lịch', 'Hẹn giờ'] },
+  { name: '44-tien-ich-them', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP', 'Thêm'] },
+  { name: '45-tien-ich-menu', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP', 'Việc khác với tra-cuu'] },
 ];

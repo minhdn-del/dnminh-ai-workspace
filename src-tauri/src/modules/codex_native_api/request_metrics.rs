@@ -291,7 +291,7 @@ mod tests {
     #[test]
     fn input_text_characters_follow_each_client_protocol() {
         let responses = serde_json::json!({
-            "instructions":"quy tắc", "previous_response_id":"hidden-response-id",
+            "instructions":"mẹo", "previous_response_id":"hidden-response-id",
             "input":[
                 {"type":"message","role":"user","content":[
                     {"type":"input_text","text":"ế🙂"},

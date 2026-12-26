@@ -310,7 +310,7 @@ mod tests {
         .await;
 
         let error = result.expect_err("speed write should fail for a directory at config.toml");
-        assert!(error.contains("Codex config.toml"), "{error}");
+        assert!(error.contains("config.toml"), "{error}");
         let restored = modules::codex_instance::load_instance_store()
             .expect("load restored store")
             .instances

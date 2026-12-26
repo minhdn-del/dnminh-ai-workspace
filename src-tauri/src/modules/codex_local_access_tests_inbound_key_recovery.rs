@@ -112,7 +112,7 @@ fn sidecar_preparation_refuses_to_persist_empty_api_keys() {
     .expect_err("a config without resolvable client keys must not be persisted");
 
     assert!(
-        error.contains("API Key"),
+        error.contains("API key"),
         "error should explain the missing inbound keys: {error}"
     );
     assert!(
@@ -191,7 +191,7 @@ fn unresolved_public_key_preserves_last_good_files_even_with_internal_key() {
         None,
     )
     .expect_err("unresolved public key must fail before any writes or cleanup");
-    assert!(error.contains("API Key"));
+    assert!(error.contains("API key"));
     assert_eq!(
         fs::read(&config_path).unwrap(),
         b"last good synthetic config"

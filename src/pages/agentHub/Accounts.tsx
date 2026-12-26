@@ -5,7 +5,7 @@ import {
   available, create, keyOf, kindOfKey, labelOf, listed, login, nameOf, openClaudeAccounts, reconnect, refresh, removeAccount, same, slotLabel, useBoard,
   type Identity,
 } from './hub';
-import { BrowserAccounts, DesktopAccounts } from './Connections';
+import { BrowserAccounts, DesktopAccounts } from './OtherAccounts';
 import { logo, Quota, state } from './identity';
 import { Pop } from './Pop';
 
@@ -43,7 +43,8 @@ export function Accounts({ close }: { close: () => void }) {
         <Segmented compact label="Loại tài khoản" value={tab} onValueChange={select}
           options={[{ value: 'cli', label: 'Trong phiên' }, { value: 'desktop', label: 'App máy tính' }, { value: 'web', label: 'Trình duyệt' }]} />
         {notice && <p className="dn-note">{notice}</p>}
-        {tab !== 'cli' && <div className="dh dh-in">{tab === 'desktop' ? <DesktopAccounts close={close} /> : <BrowserAccounts close={close} />}</div>}
+        {tab === 'desktop' && <DesktopAccounts close={close} />}
+        {tab === 'web' && <BrowserAccounts close={close} />}
         {tab === 'cli' && kinds.map(([kind, name]) => shown.some((a) => a.kind === kind) && <section key={kind} className="dn-form">
           <h3>{name}</h3>
           <div className="l-card">

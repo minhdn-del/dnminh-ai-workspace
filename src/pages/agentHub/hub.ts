@@ -1495,17 +1495,17 @@ async function fire(){
   }
 }
 /** What the last pause stopped, to bring it back in one go. Forgotten when the app closes. */
-let halted:{armed:string;alarms:string[]}|undefined;
-export const haltedWork=()=>halted;
+let lastHalt:{armed:string;alarms:string[]}|undefined;
+export const haltedWork=()=>lastHalt;
 export function resumeAutomation(){
-  const was=halted;halted=undefined;
+  const was=lastHalt;lastHalt=undefined;
   if(!was)return;
   for(const id of was.alarms)changeReminder(id,true);
   if(was.armed)armQueue(was.armed);
 }
 export function pauseAutomation(){
   const alarms=(ops().alarms||[]).filter(x=>x.active).map(x=>x.id);
-  if(ops().armed||alarms.length)halted={armed:ops().armed,alarms};
+  if(ops().armed||alarms.length)lastHalt={armed:ops().armed,alarms};
   pauseQueue('Đã dừng nhận việc và lịch mới. Các lượt đang làm vẫn tiếp tục.');
   persist({alarms:ops().alarms?.map(pauseReminder)});
   schedule();

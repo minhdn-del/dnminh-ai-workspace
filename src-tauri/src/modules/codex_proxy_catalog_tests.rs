@@ -1426,7 +1426,7 @@ fn subscription_titles_decode_official_metadata_and_reject_paths() {
     headers.remove("profile-title");
     headers.insert(
         reqwest::header::CONTENT_DISPOSITION,
-        "attachment; filename*=UTF-8''%E7%A4%BA%E4%BE%8B.yaml"
+        "attachment; filename*=UTF-8''M%E1%BA%ABu.yaml"
             .parse()
             .unwrap(),
     );
