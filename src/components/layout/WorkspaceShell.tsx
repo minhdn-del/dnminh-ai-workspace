@@ -8,7 +8,7 @@ import { BoardBadge } from '../../pages/agentHub/BoardBadge';
 import { Button, Rail, SilkStrip, type RailItem } from '../../ui';
 import { isReducedMotionEnabled } from '../../utils/reducedMotion';
 import { claudePage, entryFrom, placeOf, placesIn, rememberClaudePage, sectionLabels, type Place, type Section } from './places';
-import { HeadingSlot } from './HeadingActions';
+import { HeadingNoteSlot, HeadingSlot } from './HeadingActions';
 import { QuickSearch } from './QuickSearch';
 import { SessionList } from './SessionList';
 import { SilkBackdrop } from './SilkBackdrop';
@@ -36,6 +36,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
   const tabs = placesIn(section);
   const [listOpen, setListOpen] = useState(() => window.innerWidth > 820 && localStorage.getItem(listKey) !== '1');
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [noteSlot, setNoteSlot] = useState<HTMLElement | null>(null);
   // Each section reopens on the tab it was left on.
   const lastTab = useRef<Partial<Record<Section, Place>>>({});
   lastTab.current[section] = place;
@@ -118,6 +119,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
             </nav>
           )}
           {section === 'sessions' && <span className="ws-running">{running ? running + ' phiên đang chạy' : 'Không có phiên nào đang chạy'}</span>}
+          <span className="ws-running ws-head__note" ref={setNoteSlot} />
           <span className="ws-head__gap" />
           {elsewhere.length > 0 && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, elsewhere[0]))}>{asking.length} việc cần bạn</Button>}
           {section === 'sessions' && !listOpen && <Button onClick={() => openPanel('open')}><Plus size={17} />Phiên mới</Button>}
@@ -127,7 +129,9 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
         <SilkStrip active={running > 0} label={running + ' phiên đang chạy'} className="ws-silk" />
         <div className={'ws-body' + (showList ? ' ws-body--list' : '')} style={{ '--ws-x': entry.current.from[0] + 'px', '--ws-y': entry.current.from[1] + 'px' } as CSSProperties}>
           {showList && <SessionList open={openSession} hide={toggleList} />}
-          <HeadingSlot.Provider value={slot}>{children}</HeadingSlot.Provider>
+          <HeadingSlot.Provider value={slot}>
+            <HeadingNoteSlot.Provider value={noteSlot}>{children}</HeadingNoteSlot.Provider>
+          </HeadingSlot.Provider>
         </div>
       </div>
     </>

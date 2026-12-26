@@ -30,8 +30,6 @@
 /* Traffic: speeds and a ten-minute curve kept only in memory. */
 
 .codex-proxy-connections-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.codex-proxy-connections-scope { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-.codex-proxy-connections-hint { margin: 5px 0 0; max-width: 720px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 .codex-proxy-connections-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 .codex-proxy-connections-warning {
@@ -47,10 +45,6 @@
   min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card);
 }
 .codex-proxy-connections-table-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
-.codex-proxy-connections-paused {
-  flex: 0 0 auto; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px;
-  background: var(--bg-secondary); color: var(--text-secondary); font-size: 12px;
-}
 
 .codex-proxy-connections-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .codex-proxy-connections-toolbar .codex-proxy-search { flex: 1 1 220px; min-width: 0; }

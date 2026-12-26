@@ -16,7 +16,7 @@ import type { CodexInstanceGatewayView, CodexLocalAccessAccountPool, CodexLocalA
 import { CODEX_LOCAL_ACCESS_STATUS_KEYS, resolveCodexLocalAccessRuntimeStatus } from "../utils/codexLocalAccessStatus";
 import { appendClaudeCodeModelAliases } from "../utils/codexServiceModelAliases";
 import { uiLocale } from "../utils/locale";
-import { Button, Card, confirmAction, Meter, RollingText, Row, Segmented, Select, Switch } from "../ui";
+import { Button, Card, confirmAction, Dialog, Meter, RollingText, Row, Segmented, Select, Switch } from "../ui";
 import type { CodexApiServiceViewProps } from "./CodexApiServiceView";
 import "./token-usage.css";
 import "./api-service.css";
@@ -30,7 +30,10 @@ export function useAmount() {
       : value >= 1e4 ? t("tokenUsage.thousand", { value: short.format(Math.round(value / 1e3)) }) : short.format(value);
 }
 
-const money = (value: number) => value > 0 && value < 0.01 ? "<$0.01" : `$${value.toFixed(2)}`;
+const money = (value: number) => {
+  const text = new Intl.NumberFormat(uiLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value > 0 && value < 0.01 ? `< ${text.format(0.01)} USD` : `${text.format(value)} USD`;
+};
 const rate = (part: number, whole: number) => whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–";
 
 /** A part of a card that stays closed until it is asked for. */
@@ -372,6 +375,7 @@ export function ServiceModels({ props }: { props: CodexApiServiceViewProps }) {
     setError, setExcludedModelsText, setModelAliasesText, setNotice, setState, t,
   } = props;
   const [search, setSearch] = useState("");
+  const [asking, setAsking] = useState<"images" | "claude" | null>(null);
   const priced = new Map(modelPricingRows.map((row) => [row.modelId.toLowerCase(), row]));
   const known = new Set(modelIds.map((id) => id.toLowerCase()));
   const wanted = search.trim().toLowerCase();
@@ -414,28 +418,11 @@ export function ServiceModels({ props }: { props: CodexApiServiceViewProps }) {
       </Card>
 
       <div className="api-two">
-        <Card title={t("codex.apiService.models.images")} subtitle={t("codex.apiService.models.imagesHint")}>
-          {collection && <div className="api-pad">
-            <CodexImageModelSelect
-              model={collection.imageGenerationModel}
-              models={collection.imageGenerationModels}
-              deletedModels={collection.imageGenerationDeletedModels}
-              catalogUpdatedAt={collection.updatedAt}
-              mainModel={collection.imageGenerationMainModel}
-              disabled={busy}
-              onSave={(model) => codexLocalAccessService.updateCodexLocalAccessImageGenerationModel(model).then(setState)}
-              onSaveMainModel={(model) => codexLocalAccessService.updateCodexLocalAccessImageGenerationMainModel(model).then(setState)}
-            />
-            <CodexImageForwardConfig
-              accounts={accounts}
-              accountIds={collection.imageGenerationAccountIds}
-              imageGenerationModel={collection.imageGenerationModel}
-              accountModels={collection.imageGenerationAccountModels}
-              disabled={busy}
-              maskAccountText={maskAccountText}
-              onSave={(ids, models) => codexLocalAccessService.updateCodexLocalAccessImageGenerationAccounts(ids, models).then(setState)}
-            />
-          </div>}
+        <Card>
+          <Row title={t("codex.apiService.models.images")} subtitle={t("codex.apiService.models.imagesHint")}
+            trailing={<Button variant="quiet" disabled={!collection} onClick={() => setAsking("images")}>{t("codex.apiService.models.pick")}</Button>} />
+          <Row title={t("codex.apiService.models.claudeCode")} subtitle={t("codex.apiService.models.claudeCodeHint")}
+            trailing={<Button variant="quiet" disabled={!collection} onClick={() => setAsking("claude")}>{t("codex.apiService.models.setUp")}</Button>} />
         </Card>
         <Card>
           <Row title={t("codex.apiService.models.mapTitle")} subtitle={t("codex.apiService.models.accounts", { count: mapped })}
@@ -444,8 +431,6 @@ export function ServiceModels({ props }: { props: CodexApiServiceViewProps }) {
           <Row title={t("codex.apiService.models.blockTitle")} subtitle={t("codex.apiService.models.blocked", { count: accountModelRuleCount })}
             trailing={<Button variant="quiet" disabled={busy || !collection || memberAccounts.length === 0}
               onClick={handleOpenAccountModelRules}>{t("codex.apiService.keys.rowEdit")}</Button>} />
-          <Row title={t("codex.apiService.models.claudeCode")} subtitle={t("codex.apiService.models.claudeCodeHint")} />
-          <div className="api-pad"><CodexClaudeCodeSettings collection={collection} /></div>
         </Card>
       </div>
 
@@ -468,6 +453,33 @@ export function ServiceModels({ props }: { props: CodexApiServiceViewProps }) {
           </Button>
         </div>
       </Card>
+
+      <Dialog open={asking === "images" && Boolean(collection)} onClose={() => setAsking(null)} title={t("codex.apiService.models.images")}>
+        {collection && <div className="api-pad">
+            <CodexImageModelSelect
+              model={collection.imageGenerationModel}
+              models={collection.imageGenerationModels}
+              deletedModels={collection.imageGenerationDeletedModels}
+              catalogUpdatedAt={collection.updatedAt}
+              mainModel={collection.imageGenerationMainModel}
+              disabled={busy}
+              onSave={(model) => codexLocalAccessService.updateCodexLocalAccessImageGenerationModel(model).then(setState)}
+              onSaveMainModel={(model) => codexLocalAccessService.updateCodexLocalAccessImageGenerationMainModel(model).then(setState)}
+            />
+            <CodexImageForwardConfig
+              accounts={accounts}
+              accountIds={collection.imageGenerationAccountIds}
+              imageGenerationModel={collection.imageGenerationModel}
+              accountModels={collection.imageGenerationAccountModels}
+              disabled={busy}
+              maskAccountText={maskAccountText}
+              onSave={(ids, models) => codexLocalAccessService.updateCodexLocalAccessImageGenerationAccounts(ids, models).then(setState)}
+            />
+        </div>}
+      </Dialog>
+      <Dialog open={asking === "claude"} onClose={() => setAsking(null)} title={t("codex.apiService.models.claudeCode")}>
+        <div className="api-pad"><p className="api-note">{t("codex.apiService.models.claudeCodeHint")}</p><CodexClaudeCodeSettings collection={collection} /></div>
+      </Dialog>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { canUseCodexAccountProxy } from '../../utils/codexAccountProxy';
 import { apiServiceProxyAccount } from '../../services/codexProxyTargetService';
 import { useCodexProxyTargets } from './useCodexProxyTargets';
 
-export type CodexProxySectionId = 'overview' | 'accounts' | 'resources' | 'connections' | 'rules' | 'logs' | 'tests' | 'settings';
+export type CodexProxySectionId = 'resources' | 'accounts' | 'watch' | 'settings';
 
 export type { CodexProxyTraffic, CodexProxyTrafficSample } from '../../utils/codexProxyTraffic';
 
@@ -60,7 +60,7 @@ export function CodexProxyWorkspaceProvider({ accounts: sourceAccounts, accountI
   // Async callbacks read the latest translator without re-running disk reads on language change.
   const translate = useRef(t);
   translate.current = t;
-  const traffic = useCodexProxyTraffic(eligible.length > 0 && ['connections', 'logs'].includes(section));
+  const traffic = useCodexProxyTraffic(eligible.length > 0);
 
   /** The host may open the workspace for a specific account. */
   useEffect(() => {
@@ -111,7 +111,7 @@ export function CodexProxyWorkspaceProvider({ accounts: sourceAccounts, accountI
     previousSection.current = section;
     if (!last || last === section) return;
     if (last === 'resources') setCatalogRevision((value) => value + 1);
-    if (section === 'accounts') setUnifiedRevision((value) => value + 1);
+    if (section === 'resources') setUnifiedRevision((value) => value + 1);
   }, [section]);
 
   const selectAccount = useCallback((id: string) => {
@@ -129,7 +129,7 @@ export function CodexProxyWorkspaceProvider({ accounts: sourceAccounts, accountI
     setUnified(view);
     setUnifiedErrorKey('');
   }, []);
-  const goSection = useCallback((id: CodexProxySectionId) => setSection(id === 'overview' ? 'resources' : id === 'rules' ? 'accounts' : id), []);
+  const goSection = useCallback((id: CodexProxySectionId) => setSection(id), []);
   const value = useMemo<CodexProxyWorkspaceValue>(() => ({
     accounts,
     entryAccountId: accountId,

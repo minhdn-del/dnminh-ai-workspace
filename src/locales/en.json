@@ -88,7 +88,7 @@
       "openExternal": "Open in an outside browser",
       "externalHelp": "The outside browser does not share this profile's sign-in, so you may need to sign in again.",
       "warm": "Open",
-      "warmCount": "{{count}} open profiles",
+      "warmCount": "{{count}} profiles open",
       "notOpened": "Not opened",
       "opening": "Opening ChatGPT…",
       "loading": "Loading page…",
@@ -1131,7 +1131,8 @@
       "themeColorOled": "OLED",
       "closePreview": "Closing question",
       "closePreviewDesc": "Shown on closing while Ask is chosen",
-      "closePreviewShow": "Preview"
+      "closePreviewShow": "Preview",
+      "arrangeCodex": "Codex tabs"
     },
     "tabs": {
       "general": "General",
@@ -4196,7 +4197,9 @@
         "aliasHint": "One pair per line. Add + to keep the original name too",
         "excludedHint": "One model per line",
         "claudeCode": "Use for Claude Code",
-        "claudeCodeHint": "Writes the service address and key into Claude Code settings on this machine"
+        "claudeCodeHint": "Writes the service address and key into Claude Code settings on this machine",
+        "pick": "Choose",
+        "setUp": "Set up"
       },
       "accountPools": {
         "title": "Account groups",
@@ -4363,33 +4366,33 @@
       },
       "logs": {
         "allKinds": "All Types",
-        "allStatuses": "All Statuses",
+        "allStatuses": "Every result",
         "allGatewayModes": "All Modes",
-        "allInstances": "All Instances",
-        "allSources": "All Sources",
-        "connectionSource": "Connection source",
-        "peerIp": "Peer IP",
-        "sourceLocal": "This device",
-        "sourceLan": "LAN",
+        "allInstances": "Every copy",
+        "allSources": "Everywhere",
+        "connectionSource": "Caller",
+        "peerIp": "Caller address",
+        "sourceLocal": "This computer",
+        "sourceLan": "Home network",
         "sourceRemote": "Remote",
-        "instanceFilter": "Instance",
-        "instanceUnknown": "Instance -",
-        "sessionFilter": "Session",
-        "sessionPlaceholder": "Session ID",
+        "instanceFilter": "Codex copy",
+        "instanceUnknown": "Unknown copy",
+        "sessionFilter": "Session ID",
+        "sessionPlaceholder": "Any",
         "modelFilter": "Model",
-        "modelPlaceholder": "Model ID",
+        "modelPlaceholder": "Find a model",
         "accountFilter": "Account",
         "accountPlaceholder": "Name, email, or ID",
         "apiKeyFilter": "API Key",
         "apiKeyPlaceholder": "Name or ID",
         "kindFilter": "Type",
-        "statusFilter": "Status",
+        "statusFilter": "Result",
         "gatewayModeFilter": "Mode",
-        "errorFilter": "Error",
-        "errorPlaceholder": "Error category",
+        "errorFilter": "Error group",
+        "errorPlaceholder": "Any",
         "requestIdShort": "ID {{id}}",
         "httpStatus": "HTTP {{status}}",
-        "clearFilters": "Clear Filters",
+        "clearFilters": "Clear filters",
         "loading": "Loading request logs",
         "gatewayModeUnknown": "Unknown Mode",
         "reasoningEffort": "Reasoning",
@@ -4407,12 +4410,12 @@
           "time": "Time",
           "model": "Model ID",
           "result": "Result",
-          "source": "Source",
+          "source": "Caller",
           "account": "Account",
           "tokens": "Token usage",
-          "cost": "Est. value",
-          "performance": "Performance",
-          "proxy": "Proxy route",
+          "cost": "Estimated cost",
+          "performance": "Speed",
+          "proxy": "Path",
           "requestId": "Request ID",
           "actions": "Actions"
         },
@@ -4425,13 +4428,16 @@
         "inputTextCharactersHint": "Unicode character count of message and instruction text submitted with this request, including any text history sent by the client.",
         "highTokenRequests": "High-token requests",
         "highTokenBadge": "High tokens",
-        "tokenThreshold": "Token threshold",
+        "tokenThreshold": "Mark above (tokens)",
         "highTokenHint": "Recorded requests using at least {{threshold}} tokens",
         "speedAdjusted": "{{tier}} → Standard",
         "officialDefaultSpeed": "Official subscription access does not support speed overrides. This attempt used the default speed.",
         "sentTier": "Sent: {{tier}}",
         "originalTier": "Original tier: {{tier}}",
-        "moreFilters": "More filters"
+        "moreFilters": "More filters",
+        "listTitle": "Every request",
+        "listHint": "Choose \"Details\" to look closer at a request",
+        "listSpeed": "This page averages {{value}} tokens a second"
       },
       "recovery": {
         "progress": "Recovering account configuration ({{attempt}}/{{total}})",
@@ -4807,8 +4813,8 @@
         "noMatch": "No matching connections",
         "noMatchHint": "Adjust the channel filter or search terms and try again.",
         "resetFilters": "Clear filters",
-        "off": "Capture is off",
-        "offHint": "Turn it on to capture new connections; the list is not shown while capture is off.",
+        "off": "Nothing recorded yet",
+        "offHint": "Turn on the switch above to find out why a connection drops.",
         "failed": "Could not read connections",
         "failedHint": "No result was read for this attempt; retry when ready. Account exits are unaffected.",
         "unsupportedHint": "Connection records exist only while this account uses the built-in proxy core.",
@@ -4843,9 +4849,9 @@
         "loadFailedHint": "Reading local proxy resources failed; retry when ready. Independent account bindings keep working."
       },
       "resources": {
-        "usageLine": "Used {{used}} / {{total}}",
+        "usageLine": "used {{used}} / {{total}}",
         "usageUnknown": "unknown total",
-        "expireLine": "Expires {{date}}"
+        "expireLine": "until {{date}}"
       },
       "tests": {
         "egressHint": "Probe the selected account's effective exit once and show the exit IP and latency.",
@@ -4871,16 +4877,16 @@
         "paused": "Display is paused; capture continues in the background."
       },
       "unified": {
-        "title": "Unified proxy egress",
+        "title": "Shared by every account",
         "hint": "Eligible accounts without their own proxy share this egress; new accounts follow automatically. Accounts explicitly set to No proxy are excluded.",
         "offState": "Off: account bindings apply; otherwise the default egress applies. Accounts explicitly set to No proxy are excluded.",
         "enable": "Enable unified proxy",
         "disable": "Turn off",
         "change": "Change egress",
         "active": "Enabled",
-        "eligible": "Accounts using it: {{count}}",
-        "overridden": "Own proxy takes priority: {{count}}",
-        "unsupported": "Not applicable: {{count}}",
+        "eligible": "{{count}} accounts share it",
+        "overridden": "{{count}} accounts have their own path",
+        "unsupported": "{{count}} accounts cannot use it",
         "pick": "Select a proxy egress",
         "emptyCatalog": "No proxy resources yet. Import a subscription or node first.",
         "goResources": "Open resources",
@@ -5017,14 +5023,14 @@
       "activityTitle": "Activity",
       "modeIndependent": "Independent proxy",
       "modeUnified": "Unified proxy",
-      "modeDefault": "Default exit",
+      "modeDefault": "The computer's network",
       "modeStale": "Unavailable",
       "modeUnifiedHint": "This account has no independent binding, so new connections use the unified exit.",
       "modeDefaultHint": "This account uses no proxy and keeps its previous default exit.",
       "modeStaleHint": "The bound source or node is no longer available. Choose it again.",
       "management": "Proxy management",
       "managementHint": "API Key account proxies apply to both desktop clients and API Service upstream requests. The API Service card proxy applies only to desktop clients. System proxy settings are unchanged.",
-      "emptyTitle": "A dedicated route for your account",
+      "emptyTitle": "No account can use a path yet",
       "emptyDescription": "No eligible account cards are available. Add an OAuth or API account, or enable the API service card, then choose a proxy here.",
       "search": "Search accounts",
       "filter": "Binding status",
@@ -5214,7 +5220,7 @@
         "reasonUnknown": "This configuration is unavailable. Choose another node.",
         "reasonBuiltin": "This is a direct or blocking rule, not an account proxy node.",
         "reasonMissing": "This member was not found in the subscription. Refresh the source and retry.",
-        "availabilityCount": "{{available}} of {{count}} nodes selectable",
+        "availabilityCount": "{{available}}/{{count}} nodes usable",
         "reasonTlsInsecure": "Subscription requests unverified TLS. Select this node to allow it individually.",
         "reasonTransport": "This node uses a transport that is not supported yet.",
         "reasonEch": "This node uses an ECH configuration that is not supported yet.",
@@ -5332,21 +5338,25 @@
       },
       "manager": {
         "proxies": "Proxies",
-        "accounts": "Account setup",
-        "subtitle": "Add proxies, share one across accounts or assign them individually.",
+        "accounts": "Accounts",
+        "subtitle": "Send Codex through a proxy when your network is blocked. The rest of the computer is not touched.",
         "tools": "Tools & settings",
         "assign": "Assign proxy",
         "specific": "Selected accounts",
         "shared": "Shared proxy",
         "sharedHint": "Accounts without an individual proxy inherit this proxy, including new accounts. Individual proxies and No proxy take priority. API Key accounts use it for desktop and API requests; the API Service card uses it only for desktop.",
-        "apply": "Assign"
+        "apply": "Assign",
+        "traffic": "This session sent {{up}}, received {{down}}",
+        "resources": "Paths",
+        "watch": "Watch",
+        "settings": "Tools"
       },
       "managerResources": {
         "title": "Proxies",
         "search": "Search proxies or nodes",
         "createGroup": "New group",
         "editGroup": "Edit group",
-        "add": "Add proxy",
+        "add": "Add",
         "emptyTitle": "Add a proxy to get started",
         "emptyHint": "Enter a proxy address or import a subscription, then assign it as the shared proxy or to specific accounts.",
         "count": "{{count}} proxies",
@@ -5354,7 +5364,14 @@
         "manual": "Manual proxy",
         "assign": "Assign",
         "more": "More actions",
-        "pickNode": "Choose a node to use"
+        "pickNode": "Choose a node to use",
+        "paths": "Paths",
+        "pathsHint": "Add one with a subscription, a node link or a proxy address",
+        "groups": "Node groups",
+        "groupsHint": "Join several nodes into one that switches when a node fails",
+        "moreFor": "More for {{name}}",
+        "pathsEmpty": "No path matches.",
+        "groupsEmpty": "No node groups yet."
       },
       "managerAccounts": {
         "mode": "Mode",
@@ -5366,12 +5383,16 @@
         "followHint": "Use the shared proxy, or the client’s default network when it is off.",
         "independentHint": "Override the shared proxy for this account only.",
         "scope": "OAuth, API accounts and API service",
-        "followConfirm": "Remove individual proxies from {{count}} accounts. They will use the shared proxy when enabled, or the client’s default network otherwise."
+        "followConfirm": "Remove individual proxies from {{count}} accounts. They will use the shared proxy when enabled, or the client’s default network otherwise.",
+        "title": "Path of each account",
+        "sharedBy": "Shared, {{name}}"
       },
       "managerUnified": {
-        "off": "Off",
+        "off": "Off, accounts use the computer's network",
         "choose": "Set proxy",
-        "hint": "Accounts without an individual proxy use this one. Accounts explicitly set to No proxy are excluded."
+        "hint": "Accounts without an individual proxy use this one. Accounts explicitly set to No proxy are excluded.",
+        "on": "Going through {{name}}",
+        "change": "Change node"
       },
       "setup": {
         "title": "Set up your proxies",
@@ -5467,6 +5488,11 @@
         "saveFailed": "Could not save ENV settings.",
         "changed": "These settings changed elsewhere. Read again before saving.",
         "invalid": "Enter only HTTP_PROXY, HTTPS_PROXY, ALL_PROXY or NO_PROXY assignments with literal values. Proxy URLs must use http, https, socks5 or socks5h. Do not duplicate names."
+      },
+      "watch": {
+        "record": "Record connections",
+        "recordHint": "Kept in memory only and gone when the app closes. Chat content is never recorded",
+        "connections": "Open connections"
       }
     },
     "more": {
@@ -5980,8 +6006,8 @@
       "desktopNetwork": "Network scope: the Claude sign-in window opens claude.ai; account refresh may request Claude Web endpoints.",
       "cliNetwork": "Network scope: OAuth authorization reaches Claude official authorization and token/profile/usage endpoints; API Key import itself is offline, and Claude CLI contacts the selected provider after launch."
     },
-    "searchDesktop": "Search Claude accounts...",
-    "searchCli": "Search Claude CLI accounts...",
+    "searchDesktop": "Search name, email, label",
+    "searchCli": "Search name, email, label",
     "noDesktopAccounts": "No Claude accounts yet",
     "noCliAccounts": "No Claude CLI accounts yet",
     "addAccount": {
@@ -6178,7 +6204,8 @@
       "profileMissing": "Claude profile folder not found. Open Claude once and try again.",
       "cookieSnapshotTooLarge": "The cookie database is too large to read safely."
     },
-    "useIn": "Switch accounts for"
+    "useIn": "Switch accounts for",
+    "apiKeyNoLimit": "Pay per use, with no hourly limit"
   },
   "chatgptPlan": {
     "callbackReceived": "Authorization callback received. Return to Workspace to view the result.",

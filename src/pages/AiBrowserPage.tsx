@@ -2,6 +2,7 @@ import { Archive, ArrowLeft, ArrowRight, Bookmark, Check, ChevronDown, Download,
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AiBrowserKind, AiBrowserOpenMode, AiBrowserProfile } from '../types/aiBrowser';
+import { HeadingNote } from '../components/layout/HeadingActions';
 import { ActionMenu, Button, Dialog, Field, foldText, Popover, Row, Segmented, SilkStrip, Switch } from '../ui';
 import { useAiBrowserStore } from '../stores/useAiBrowserStore';
 import { useEmbeddedBrowser } from '../hooks/useEmbeddedBrowser';
@@ -126,7 +127,8 @@ export function AiBrowserPage() {
     aria-label={label} title={label} disabled={disabled} onClick={onClick}>{picture}</Button>;
 
   return <section className="ai-browser-page" data-collapsed={collapsed || undefined}>
-    <aside className="l-card ai-browser-sidebar" aria-label={t('aiBrowser.profiles')}>
+    <HeadingNote>{t('aiBrowser.embedded.warmCount', { count: embedded.sessions.length })}</HeadingNote>
+    <aside className="ai-browser-sidebar" aria-label={t('aiBrowser.profiles')}>
       {collapsed ? <>
         {icon(t('aiBrowser.embedded.expandSidebar'), <PanelLeftOpen size={18} />, () => setCollapsed(false), false)}
         <nav className="ai-browser-profile-list" aria-label={t('aiBrowser.profiles')}>{visibleProfiles.map((profile) => <Button key={profile.id} variant="quiet" iconOnly
@@ -148,7 +150,6 @@ export function AiBrowserPage() {
         </nav>
         {selected && !selectedAvailable && !state.detecting && <p className="ai-browser-muted ai-browser-fallback-note">{t('aiBrowser.browserMissing', { browser: browserName(selected.browser) })}</p>}
         {state.detectionError != null && <p className="ai-browser-form-error" role="status">{t(aiBrowserErrorKey(state.detectionError))}</p>}
-        <p className="ai-browser-muted">{t('aiBrowser.embedded.warmCount', { count: embedded.sessions.length })}</p>
         <p className="ai-browser-muted">{t('aiBrowser.embedded.localSessions')}</p>
       </>}
     </aside>

@@ -2503,37 +2503,6 @@ html[data-reduced-motion="true"] .l-acct-grid .l-acct[data-codex-dragging] {
   color: var(--text-primary);
 }
 
-.codex-accounts-page .codex-provider-inline-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: nowrap;
-}
-
-.codex-accounts-page .codex-provider-inline-text {
-  flex: 1;
-}
-
-.codex-accounts-page .codex-provider-inline-switch {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-tertiary);
-  color: var(--primary);
-  font-size: 12px;
-  line-height: 1;
-  padding: 4px 8px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.codex-accounts-page .codex-provider-inline-switch:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
 .codex-accounts-page .codex-oauth-binding-action {
   display: inline-flex;
   align-items: center;
@@ -2543,12 +2512,6 @@ html[data-reduced-motion="true"] .l-acct-grid .l-acct[data-codex-dragging] {
 .codex-accounts-page .codex-local-access-oauth-line {
   width: 100%;
   min-height: 28px;
-}
-
-.codex-accounts-page .codex-provider-inline-switch:hover:not(:disabled) {
-  color: var(--on-primary);
-  border-color: transparent;
-  background: var(--gradient-primary);
 }
 
 .codex-accounts-page .sort-direction-btn {

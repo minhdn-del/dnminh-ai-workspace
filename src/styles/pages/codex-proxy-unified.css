@@ -1,16 +1,5 @@
 /* The shared proxy is one compact assignment, with configuration available on demand. */
 .codex-proxy-unified { min-width: 0; padding: 17px 18px; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border)); border-radius: 12px; background: color-mix(in srgb, var(--primary) 3%, var(--bg-card)); }
-.codex-proxy-unified-bar { display: flex; align-items: center; gap: 14px; }
-.codex-proxy-unified-bar-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 12px; background: var(--bg-secondary); color: var(--text-muted); }
-.codex-proxy-unified-bar-icon.active { background: var(--primary-light); color: var(--primary); }
-.codex-proxy-unified-bar-copy { flex: 1 1 auto; min-width: 0; }
-.codex-proxy-unified-bar-copy > div { display: flex; align-items: baseline; gap: 14px; }
-.codex-proxy-unified-bar-copy h2 { flex: 0 0 auto; margin: 0; color: var(--text-secondary); font-size: 12px; font-weight: 500; }
-.codex-proxy-unified-bar-copy strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.codex-proxy-unified-bar-copy p { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 7px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
-.codex-proxy-unified-bar-copy p > span { color: var(--text-muted); }
-.codex-proxy-unified-bar-actions { display: flex; flex: 0 0 auto; gap: 8px; }
-.codex-proxy-unified-bar-actions .btn { white-space: nowrap; }
 .codex-proxy-unified-warning { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--warning) 7%, var(--bg-card)); }
 .codex-proxy-unified-warning svg { flex: 0 0 auto; color: var(--text-caution); }
 .codex-proxy-unified-warning p { margin: 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -66,7 +55,6 @@
 .codex-proxy-unified-dialog-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-radius: 12px; background: var(--primary-light); color: var(--primary); }
 .codex-proxy-unified-dialog-message { margin: 0; font-size: 13px; line-height: 1.7; color: var(--text-primary); overflow-wrap: anywhere; }
 
-
 /* The picker shares the confirmation dialog's controls, with its own semantic size. */
 .modal.codex-proxy-unified-editor {
   --bg-card: var(--bg-surface);
@@ -87,9 +75,3 @@
 .codex-proxy-unified-editor .btn-primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
 .codex-proxy-unified-editor .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, #000); }
 .codex-proxy-unified-editor .btn-primary:disabled { background: var(--primary); color: var(--on-primary); opacity: .45; }
-@container (max-width: 700px) {
-  .codex-proxy-unified-bar { flex-wrap: wrap; gap: 10px; }
-  .codex-proxy-unified-bar-copy { flex-basis: calc(100% - 56px); }
-  .codex-proxy-unified-bar-copy > div { flex-wrap: wrap; gap: 4px 10px; }
-  .codex-proxy-unified-bar-actions { padding-left: 56px; }
-}

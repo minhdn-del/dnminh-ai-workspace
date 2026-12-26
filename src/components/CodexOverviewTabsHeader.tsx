@@ -27,11 +27,12 @@ export function CodexOverviewTabsHeader({ active, onTabChange, tabs, tabPlacemen
     return () => window.removeEventListener(CODEX_SUITE_ENSURE_MOUNTED_EVENT, showSharedAccountModal);
   }, [onTabChange]);
 
+  // The order is changed from Settings, so its page never takes a place in the row.
   const pages = tabs.flatMap((tab) => pageRegistry.filter((page) => page.id === tab));
   return (
     <PageTabs
-      tabs={pages.filter((page) => tabPlacement?.[page.id] !== 'more')}
-      more={pages.filter((page) => tabPlacement?.[page.id] === 'more')}
+      tabs={pages.filter((page) => tabPlacement?.[page.id] !== 'more' && page.id !== 'top-layout')}
+      more={pages.filter((page) => tabPlacement?.[page.id] === 'more' && page.id !== 'top-layout')}
       active={active}
       onSelect={onTabChange}
       label="Codex"

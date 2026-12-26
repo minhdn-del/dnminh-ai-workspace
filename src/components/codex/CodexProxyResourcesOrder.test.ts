@@ -34,6 +34,7 @@ function harness(initialSources = ['a', 'b', 'c'].map(source), initialReadiness:
     './useProxyResourceOrder': { useProxyResourceOrder(sources: ProxyCatalogSource[], disabled: boolean, callback: typeof commit) {
       commit = callback; return { orderedSources: sources, draggingId: null, begin() {}, hover() {}, finish() {}, moveBy() {}, disabled };
     } },
+    '../../ui': { ActionMenu: 'menu', Button: 'button', Card: 'section' },
     './CodexProxyPicker': { CodexProxyPicker: 'picker' },
     './CodexProxyResourceForm': { CodexProxyResourceForm: 'form' },
     './CodexProxyStrategyPanel': { StrategyEditorDialog: 'editor', StrategyDeleteDialog: 'delete' },
@@ -116,7 +117,7 @@ test('assignment opens immediately for subscriptions, strategies and single node
   const saved = { ...subscription, id: 'saved', default: { itemId: 'two', groupId: null, selections: {} } };
   const h = harness([subscription, strategy, manual, saved]); await settlePromises();
   for (const row of nodes(h.h.flush()).filter((node) => node.type === 'article')) {
-    const assign = nodes(row).find((node) => node.type === 'button' && Array.isArray(node.props.children) && node.props.children.includes('codex.proxy.managerResources.assign'))!;
+    const assign = nodes(row).find((node) => node.type === 'button' && [node.props.children].flat().includes('codex.proxy.managerResources.assign'))!;
     assign.props.onClick();
   }
   assert.deepEqual(h.assignments.map((args) => [args[0], args[1], args[3]]), [
@@ -135,7 +136,7 @@ test('an incomplete explicit group is passed to the dialog instead of falling ba
   const h = harness([entry]); await settlePromises();
   nodes(h.h.flush()).find((node) => node.props.className === 'codex-resource-entry-main')!.props.onClick();
   nodes(h.h.flush()).find((node) => node.type === 'picker')!.props.choose('select', 'select');
-  nodes(h.h.flush()).find((node) => node.type === 'button' && Array.isArray(node.props.children) && node.props.children.includes('codex.proxy.managerResources.assign'))!.props.onClick();
+  nodes(h.h.flush()).find((node) => node.type === 'button' && [node.props.children].flat().includes('codex.proxy.managerResources.assign'))!.props.onClick();
   assert.equal(h.assignments[0][1], 'select');
   assert.equal(h.assignments[0][3], 'select');
   assert.deepEqual(Object.keys(h.assignments[0][2]), []);

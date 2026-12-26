@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const entrypoints = [
-  'CodexProxyLogsSection.tsx',
-  'CodexProxySettingsSection.tsx',
+  'CodexProxyWatchSection.tsx',
+  'CodexProxyAccountsSection.tsx',
   'CodexProxyTestsSection.tsx',
   'CodexProxyResources.tsx',
   'CodexProxyStrategyPanel.tsx',

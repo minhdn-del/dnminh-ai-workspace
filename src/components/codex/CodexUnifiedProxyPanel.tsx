@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Activity, ArrowRight, Check, RefreshCw, Server, ShieldCheck, TriangleAlert, X } from 'lucide-react';
+import { Activity, Check, RefreshCw, Server, ShieldCheck, TriangleAlert, X } from 'lucide-react';
 import { proxyErrorKey, type CodexProxyProbeResult } from '../../services/codexAccountProxyService';
 import { cancelProxyCatalog, probeProxyCatalog, type ProxyCatalog, type ProxyCatalogSelections } from '../../services/codexProxyCatalogService';
 import {
@@ -13,6 +13,7 @@ import { proxySourceInspectable } from '../../utils/codexProxyPickerModel';
 import { useEscCloseTopmost } from '../../hooks/useEscClose';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { Button, Card, Row, Switch } from '../../ui';
 import { ModalErrorMessage } from '../ModalErrorMessage';
 import { SingleSelectDropdown } from '../SingleSelectDropdown';
 import { CodexProxyPicker } from './CodexProxyPicker';
@@ -28,7 +29,6 @@ interface Props {
   onCatalogChange?: (catalog: ProxyCatalog) => void;
   view: CodexUnifiedProxyView | null;
   onViewChange: (view: CodexUnifiedProxyView) => void;
-  onGoResources: () => void;
 }
 
 const dialogCopy: Record<UnifiedDialogKind, { title: string; message: string; confirm: string }> = {
@@ -134,7 +134,7 @@ export function CodexUnifiedProxyDialog({ kind, sourceId, itemId, groupId, selec
  * One shared exit for every eligible account. The binding stays a catalog reference on the
  * backend, so accounts added later follow it without any per-account write.
  */
-export function CodexUnifiedProxyPanel({ totalAccounts, catalog, view, onViewChange, onGoResources, onCatalogChange }: Props) {
+export function CodexUnifiedProxyPanel({ totalAccounts, catalog, view, onViewChange, onCatalogChange }: Props) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<{ sourceId: string; itemId: string; groupId: string; selections: ProxyCatalogSelections } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -221,6 +221,12 @@ export function CodexUnifiedProxyPanel({ totalAccounts, catalog, view, onViewCha
   useModalScrollLock(editing);
   useModalFocusTrap(editorDialog, editing && !dialog);
 
+  const openEditor = () => {
+    setError(''); setNotice('');
+    if (!source && availableSources.length) chooseSource(availableSources[0].id);
+    setEditing(true);
+  };
+
   if (view === null) return <section className="codex-proxy-unified" aria-busy="true">
     <p className="codex-proxy-page-note" role="status">{t('common.loading')}</p>
   </section>;
@@ -239,27 +245,20 @@ export function CodexUnifiedProxyPanel({ totalAccounts, catalog, view, onViewCha
   const measuring = testing || catalogPending;
   const changeReady = selectionReady && !emptyCatalog && !measuring;
 
-  return <section className="codex-proxy-unified" aria-labelledby="codex-proxy-unified-title">
-    <div className="codex-proxy-unified-bar">
-      <span className={`codex-proxy-unified-bar-icon${active ? ' active' : ''}`}><ShieldCheck size={22} /></span>
-      <div className="codex-proxy-unified-bar-copy"><div><h2 id="codex-proxy-unified-title">{t('codex.proxy.unified.title')}</h2>
-        <strong title={currentLabel}>{active ? currentLabel : t('codex.proxy.managerUnified.off')}</strong></div>
-        <p>{t('codex.proxy.managerUnified.hint')}
-          {active && <span>{t('codex.proxy.unified.eligible', { count: following })}</span>}
-          {Boolean(view.disabledAccountIds?.length) && <span>{t('codex.proxy.modeDisabled')} · {view.disabledAccountIds?.length}</span>}
-          {independent > 0 && <span>{t('codex.proxy.unified.overridden', { count: independent })}</span>}
-          {unsupported > 0 && <span>{t('codex.proxy.unified.unsupported', { count: unsupported })}</span>}</p>
-      </div>
-      <div className="codex-proxy-unified-bar-actions">
-        {active && <button type="button" className="btn btn-secondary compact" onClick={() => openDialog('disable')}>{t('codex.proxy.unified.disable')}</button>}
-        <button type="button" className="btn btn-primary compact" onClick={() => {
-          setError(''); setNotice('');
-          if (emptyCatalog) { onGoResources(); return; }
-          if (!source) chooseSource(availableSources[0].id);
-          setEditing(true);
-        }}>{t(active ? 'codex.proxy.managerAccounts.change' : 'codex.proxy.managerUnified.choose')}</button>
-      </div>
-    </div>
+  return <section className="codex-proxy-unified" aria-label={t('codex.proxy.unified.title')}>
+    <Card>
+      <Row title={t('codex.proxy.unified.title')}
+        subtitle={<span title={currentLabel}>{[
+          active ? t('codex.proxy.managerUnified.on', { name: currentLabel }) : t('codex.proxy.managerUnified.off'),
+          active && independent > 0 ? t('codex.proxy.unified.overridden', { count: independent }) : '',
+          active ? t('codex.proxy.unified.eligible', { count: following }) : '',
+          active && unsupported > 0 ? t('codex.proxy.unified.unsupported', { count: unsupported }) : '',
+        ].filter(Boolean).join('. ')}</span>}
+        trailing={<>
+          {active && <Button variant="quiet" onClick={openEditor}>{t('codex.proxy.managerUnified.change')}</Button>}
+          <Switch label={t('codex.proxy.unified.title')} checked={active} onCheckedChange={(on) => on ? openEditor() : openDialog('disable')} />
+        </>} />
+    </Card>
     {view.staleError && <div className={`codex-proxy-unified-warning${view.staleError === 'CATALOG_NOT_FOUND' ? ' is-removed' : ''}`} role="alert">
       <TriangleAlert size={17} /><p>{t(view.staleError === 'CATALOG_NOT_FOUND' ? 'codex.proxy.unified.removedWarning' : 'codex.proxy.unified.staleWarning')}</p>
     </div>}
@@ -270,8 +269,7 @@ export function CodexUnifiedProxyPanel({ totalAccounts, catalog, view, onViewCha
           <p>{t('codex.proxy.managerUnified.hint')}</p></div>
           <button type="button" className="btn btn-secondary compact" onClick={closeEditor} aria-label={t('common.close')}><X size={18} /></button></header>
         <div className="modal-body"><ModalErrorMessage message={error} />
-          {emptyCatalog ? <div className="codex-proxy-account-guide"><Server size={24} /><p>{t('codex.proxy.unified.emptyCatalog')}</p>
-            <button type="button" className="btn btn-primary" onClick={() => { closeEditor(); onGoResources(); }}>{t('codex.proxy.manager.proxies')}<ArrowRight size={15} /></button></div>
+          {emptyCatalog ? <div className="codex-proxy-account-guide"><Server size={24} /><p>{t('codex.proxy.unified.emptyCatalog')}</p></div>
             : <div className="codex-proxy-account-choice">
               <label className="codex-proxy-field"><span>{t('codex.proxy.catalog.sources')}</span>
                 <SingleSelectDropdown value={sourceId} disabled={measuring} ariaLabel={t('codex.proxy.catalog.sources')}

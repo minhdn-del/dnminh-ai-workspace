@@ -19,11 +19,6 @@
   padding: 11px 16px;
   border-bottom: 1px solid var(--border);
 }
-.codex-proxy-logs-scope {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
 .codex-proxy-logs-actions {
   display: flex;
   flex-wrap: wrap;

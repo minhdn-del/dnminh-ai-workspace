@@ -20,7 +20,6 @@ exports.screens = [
   { name: '15d-cai-dat-codex', page: 'settings', steps: ['Codex'] },
   { name: '15e-cai-dat-antigravity', page: 'settings', steps: ['Antigravity'] },
   { name: '16-tim-nhanh', page: 'agent-hub', steps: ['.ws-find|.ws-search button'] },
-  { name: '17-codex-them', page: 'codex', steps: ['Thêm'] },
   { name: '18-codex-nhieu-ban', page: 'codex', steps: ['Nhiều bản chạy'] },
   { name: '19-codex-nha-cung-cap', page: 'codex', steps: ['Nhà cung cấp'] },
   { name: '20-cai-dat-mang', page: 'settings', steps: ['Mạng'] },

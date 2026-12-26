@@ -6,7 +6,6 @@ import { writeTextFile } from '@tauri-apps/plugin-fs';
 import { SingleSelectDropdown } from '../SingleSelectDropdown';
 import { useCodexProxyWorkspace } from './CodexProxyWorkspaceContext';
 import { useCodexProxyActivity } from './useCodexProxyActivity';
-import { useCodexProxyAccountName } from './useCodexProxyExitEditor';
 import { proxyErrorKey } from '../../services/codexAccountProxyService';
 import type { ProxyActivityChannel, ProxyActivityLog } from '../../services/codexProxyActivityService';
 import { formatProxyClock } from '../../utils/codexProxyFormat';
@@ -16,15 +15,12 @@ import '../../styles/pages/codex-proxy-activity.css';
 /** Logs page: the selected account's in-memory routing log with filters, pause and a masked export. */
 export function CodexProxyLogsSection() {
   const { t } = useTranslation();
-  const { accounts, selectedId } = useCodexProxyWorkspace();
+  const { selectedId } = useCodexProxyWorkspace();
   const activity = useCodexProxyActivity(selectedId);
   const [level, setLevel] = useState<'all' | ProxyActivityLog['level']>('all');
   const [channel, setChannel] = useState<'all' | ProxyActivityChannel>('all');
   const [search, setSearch] = useState('');
   const [exportError, setExportError] = useState(false);
-  const account = accounts.find((entry) => entry.id === selectedId);
-  const resolveName = useCodexProxyAccountName();
-  const name = resolveName(account);
   const snapshot = activity.snapshot;
   const logs = useMemo(() => (snapshot?.logs ?? []).filter((entry) =>
     (channel === 'all' || entry.channel === channel)
@@ -51,15 +47,7 @@ export function CodexProxyLogsSection() {
 
   return <section className="codex-proxy-logs" aria-label={t('codex.proxy.workspace.logs')}>
     <header className="codex-proxy-logs-head">
-      <div>
-        <p className="codex-proxy-logs-scope">{name ? t('codex.proxy.overview.intro', { name }) : t('codex.proxy.logs.noAccount')}</p>
-        <p className="codex-proxy-page-note">{t('codex.proxy.logs.retention')}</p>
-      </div>
       <div className="codex-proxy-logs-actions">
-        <button type="button" className="btn btn-secondary compact" disabled={activity.busy || !snapshot?.supported}
-          onClick={() => void activity.changeEnabled(!snapshot?.enabled)}>
-          {snapshot?.enabled ? <Pause size={14} /> : <Play size={14} />}
-          {t(snapshot?.enabled ? 'codex.proxy.activity.stop' : 'codex.proxy.activity.start')}</button>
         <button type="button" className="btn btn-secondary compact" disabled={!snapshot?.enabled}
           onClick={() => activity.setPaused(!activity.paused)}>
           {activity.paused ? <Play size={14} /> : <Pause size={14} />}

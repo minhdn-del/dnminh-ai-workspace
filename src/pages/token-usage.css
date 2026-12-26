@@ -1,4 +1,4 @@
-.tku-page { display: grid; gap: 14px; width: min(1120px, 100%); margin: 0 auto; padding: 0 0 28px; color: var(--l-text); }
+.tku-page { display: grid; gap: 14px; width: min(1080px, 100%); margin: 0 auto; padding: 0 0 28px; color: var(--l-text); }
 .tku-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .tku-gap { flex: 1; }
 .tku-note, .tku-foot { color: var(--l-muted); font-size: 13px; line-height: 20px; }
@@ -23,10 +23,12 @@
 .tku-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tku-head { min-height: 34px; color: var(--l-muted); font-size: 12.5px; font-weight: 600; }
 .tku-place { font-weight: 600; }
+.tku-name { display: flex; align-items: center; gap: 10px; }
+.tku-name > svg { flex: none; width: 18px; height: 18px; }
 .tku-place > .tku-note { font-weight: 400; }
 .tku-model { color: var(--l-muted); }
 .tku-model > :first-child { color: var(--l-text); }
-[role='group'] > .tku-model > :first-child { padding-inline-start: 22px; }
+[role='group'] > .tku-model > :first-child { padding-inline-start: 28px; }
 button.tku-row:enabled { cursor: pointer; }
 button.tku-row:enabled:hover { background: var(--l-raised); }
 button.tku-row:focus-visible { outline: 2px solid var(--l-accent); outline-offset: -2px; }

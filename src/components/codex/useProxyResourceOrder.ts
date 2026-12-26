@@ -60,7 +60,7 @@ export function useProxyResourceOrder<T extends { id: string }>(
     const next = move(current.order, current.order.indexOf(current.id), current.order.indexOf(id));
     current.order = next; setDraft(next);
   };
-  const moveBy = (id: string, offset: -1 | 1) => {
+  const moveBy = (id: string, offset: number) => {
     if (latest.current.disabled || session.current) return;
     const ids = latest.current.sources.map((source) => source.id);
     const from = ids.indexOf(id), next = move(ids, from, from + offset);

@@ -6,12 +6,11 @@ interface Props {
   accounts: CodexAccount[];
   accountId?: string | null;
   resolveDisplayName: (account: CodexAccount) => string;
-  onBack: () => void;
 }
 
 /** Resources remain accessible before the first eligible account is added. */
-export function CodexEgressProxyPage({ accounts, accountId, onBack }: Props) {
+export function CodexEgressProxyPage({ accounts, accountId }: Props) {
   return <CodexProxyWorkspaceProvider accounts={accounts} accountId={accountId}>
-    <CodexProxyWorkspace onBack={onBack} />
+    <CodexProxyWorkspace />
   </CodexProxyWorkspaceProvider>;
 }

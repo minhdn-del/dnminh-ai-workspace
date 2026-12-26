@@ -1,13 +1,11 @@
 /* Proxy resources, tests and settings inside the workbench. Cards reuse the page card language. */
 .codex-proxy-resources-page,
-.codex-proxy-tests,
-.codex-proxy-settings {
+.codex-proxy-tests{
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.codex-proxy-tests-card,
-.codex-proxy-settings-card {
+.codex-proxy-tests-card{
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -16,8 +14,7 @@
   border-radius: 12px;
   background: var(--bg-secondary);
 }
-.codex-proxy-tests-card > header,
-.codex-proxy-settings-card > header {
+.codex-proxy-tests-card > header{
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -27,8 +24,7 @@
   padding: 11px 16px;
   border-bottom: 1px solid var(--border);
 }
-.codex-proxy-tests-card > header h3,
-.codex-proxy-settings-card > header h3 {
+.codex-proxy-tests-card > header h3{
   display: flex;
   align-items: center;
   gap: 12px;
@@ -37,8 +33,7 @@
   font-weight: 600;
 }
 /* Same icon block as the home page: 38×38 rounded square with 12% of the primary color. */
-.codex-proxy-tests-card > header h3 > svg,
-.codex-proxy-settings-card > header h3 > svg {
+.codex-proxy-tests-card > header h3 > svg{
   box-sizing: border-box;
   flex: 0 0 38px;
   width: 38px;
@@ -49,16 +44,13 @@
   color: var(--primary);
 }
 .codex-proxy-tests-card > header p,
-.codex-proxy-settings-card > header p,
-.codex-proxy-tests-scope,
-.codex-proxy-settings-card > p {
+.codex-proxy-tests-scope{
   margin: 0;
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--text-secondary);
 }
-.codex-proxy-tests-actions,
-.codex-proxy-settings-actions {
+.codex-proxy-tests-actions{
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

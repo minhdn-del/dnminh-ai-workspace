@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { openCodexPage } from '../../components/codex/openCodexPage';
 import { Button } from '../../ui';
 import { SettingsRow } from './SettingsRow';
 
@@ -11,6 +12,15 @@ export function PlatformLayoutSetting() {
         onClick={() => window.dispatchEvent(new CustomEvent('app-open-platform-layout'))}
       >
         {t('settings.general.arrangeOpen')}
+      </Button>
+      <Button
+        variant="quiet"
+        onClick={() => {
+          openCodexPage('top-layout');
+          window.dispatchEvent(new CustomEvent('app-request-navigate', { detail: 'codex' }));
+        }}
+      >
+        {t('settings.general.arrangeCodex')}
       </Button>
     </SettingsRow>
   );

@@ -1219,12 +1219,7 @@
     align-items: flex-start;
   }
 
-  .codex-session-folder__children {
-    margin-left: 20px;
-  }
-
-  .codex-session-folder__row,
-  .codex-session-row {
+  .codex-session-folder__row{
     align-items: flex-start;
   }
 

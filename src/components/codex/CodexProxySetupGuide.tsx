@@ -16,14 +16,15 @@ export function CodexProxySetupGuide({ empty, hasUsableProxies, onAdd, addDisabl
   const engine = useCodexProxyEngine();
   const stage = proxySetupStage(engine.readiness, hasUsableProxies);
   const missing = !empty && hasUsableProxies !== null && ['missing', 'failed'].includes(engine.readiness);
+  if (!empty && engine.readiness === 'ready' && stage !== 'assign') return null;
   return <div className={`codex-proxy-setup${empty ? ' is-first-use' : ''}`}>
     {empty && <header className="codex-proxy-setup-heading"><h2>{t('codex.proxy.setup.title')}</h2><p>{t('codex.proxy.setup.intro')}</p></header>}
     {missing && <p className="codex-proxy-setup-notice" role="status">{t('codex.proxy.setup.missing')}</p>}
-    <div className="codex-proxy-setup-step">
+    {(empty || engine.readiness !== 'ready') && <div className="codex-proxy-setup-step">
       {empty && <span className={`codex-proxy-setup-number${engine.readiness === 'ready' ? ' is-done' : ''}`} aria-hidden="true">{engine.readiness === 'ready' ? <Check size={16} /> : '1'}</span>}
       <CodexProxyEnginePanel engine={engine} compactWhenReady
         title={empty ? t('codex.proxy.setup.engineStep') : undefined} description={t('codex.proxy.setup.engineHint')} />
-    </div>
+    </div>}
     {empty && <div className="codex-proxy-setup-step">
       <span className="codex-proxy-setup-number" aria-hidden="true">2</span>
       <div className="codex-proxy-setup-add"><Link2 size={22} aria-hidden="true" /><div><h3>{t('codex.proxy.managerResources.add')}</h3><p>{t('codex.proxy.setup.addHint')}</p></div>

@@ -1,13 +1,13 @@
 /* The ChatGPT page keeps its own look: these rules only draw what stands around it. */
 .main-wrapper:has(> .ai-browser-page) { padding: 0 14px 14px 0; overflow: hidden; gap: 0; }
-.ai-browser-page { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 14px; width: 100%; height: 100%; min-height: 0; font: 400 14px/20px var(--l-font); color: var(--l-text); }
+.ai-browser-page { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; width: 100%; height: 100%; min-height: 0; font: 400 14px/20px var(--l-font); color: var(--l-text); }
 .ai-browser-page[data-collapsed] { grid-template-columns: 64px minmax(0, 1fr); }
 .ai-browser-page p, .ai-browser-page h2 { margin: 0; }
 .ai-browser-line { display: flex; align-items: center; gap: 4px; }
 .ai-browser-muted { color: var(--l-muted); font-size: 12.5px; line-height: 18px; }
 .ai-browser-form-error { margin: 0; color: var(--l-danger); font-size: 13px; line-height: 19px; }
 
-.l-card.ai-browser-sidebar { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; }
+.ai-browser-sidebar { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 2px 2px 8px 8px; }
 .ai-browser-add { flex: 1; }
 .ai-browser-search { position: relative; display: block; }
 .ai-browser-search svg { position: absolute; left: 11px; top: 10px; color: var(--l-faint); pointer-events: none; }

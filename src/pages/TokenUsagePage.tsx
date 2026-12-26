@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, RefreshCw, X } from 'lucide-react';
 import { Button, Card, confirmAction, Drawer, RollingText, Row, Segmented, Select, showToast, SilkStrip } from '../ui';
+import { AntigravityIcon } from '../components/icons/AntigravityIcon';
+import { ClaudeIcon } from '../components/icons/ClaudeIcon';
+import { CodexIcon } from '../components/icons/CodexIcon';
 import { openCodexPage } from '../components/codex/openCodexPage';
 import { useUsageSources, type SourceState } from '../components/usage/useUsageSources';
 import {
@@ -18,6 +21,11 @@ const CHANNELS: UsageChannel[] = ['codex', 'claude-code', 'antigravity', 'chatgp
 const RANGES: UsageRange[] = ['today', '7d', '30d', 'month', 'all'];
 const plain = new Intl.NumberFormat('vi-VN');
 const short = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const dollars = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const logos: Record<UsageChannel, ReactNode> = {
+  codex: <CodexIcon size={18} />, 'claude-code': <ClaudeIcon size={18} />, antigravity: <AntigravityIcon className="" />,
+  'chatgpt-web': <CodexIcon size={18} />, 'claude-web': <ClaudeIcon size={18} />,
+};
 const idOf = (row: ModelUsage) => `${row.channel}:${row.model}`;
 
 export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => void }) {
@@ -41,7 +49,7 @@ export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => vo
   const amount = (value: number) => value >= 1e9 ? t('tokenUsage.billion', { value: short.format(value / 1e9) })
     : value >= 1e6 ? t('tokenUsage.million', { value: short.format(value / 1e6) })
       : value >= 1e4 ? t('tokenUsage.thousand', { value: plain.format(Math.round(value / 1e3)) }) : plain.format(value);
-  const money = (value: number | null) => value === null ? '–' : `$${value.toFixed(2)}`;
+  const money = (value: number | null) => value === null ? '–' : `${dollars.format(value)} USD`;
   const names: Record<UsageChannel, string> = {
     codex: 'Codex', 'claude-code': 'Claude Code', antigravity: 'Antigravity',
     'chatgpt-web': t('tokenUsage.chatgptWeb'), 'claude-web': t('tokenUsage.claudeWeb'),
@@ -156,7 +164,7 @@ export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => vo
     const own = rowsOf(key);
     return <div key={key} role="group" aria-label={names[key]} data-usage-channel={key}>
       <button type="button" className="tku-row tku-place" title={t('tokenUsage.details', { place: names[key] })} onClick={() => setDetail(key)}>
-        <span className="tku-cut">{names[key]}</span><span className="tku-note">{status(key)}</span>{cells(own.length ? sumModels(own) : null)}
+        <span className="tku-name">{logos[key]}<span className="tku-cut">{names[key]}</span></span><span className="tku-note">{status(key)}</span>{cells(own.length ? sumModels(own) : null)}
       </button>
       {own.filter((row) => row.model).map((row) => modelRow(row, false))}
     </div>;

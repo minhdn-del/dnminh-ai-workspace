@@ -5,7 +5,6 @@ import { SingleSelectDropdown } from '../SingleSelectDropdown';
 import type { ProxyActiveConnection, ProxyActivityChannel } from '../../services/codexProxyActivityService';
 import { formatProxyBytes, formatProxyClock, formatProxyDuration, PROXY_UNKNOWN, proxyTimeMs } from '../../utils/codexProxyFormat';
 import { useCodexProxyActivity } from './useCodexProxyActivity';
-import { useCodexProxyAccountName } from './useCodexProxyExitEditor';
 import { useCodexProxyWorkspace } from './CodexProxyWorkspaceContext';
 import '../../styles/pages/codex-proxy-overview.css';
 
@@ -40,8 +39,7 @@ function CodexProxyConnectionsState({ icon, title, hint, children }: {
  */
 export function CodexProxyConnectionsSection() {
   const { t } = useTranslation();
-  const { accounts, selectedId } = useCodexProxyWorkspace();
-  const resolveName = useCodexProxyAccountName();
+  const { selectedId } = useCodexProxyWorkspace();
   const activity = useCodexProxyActivity(selectedId);
   const snapshot = activity.snapshot;
   const [channel, setChannel] = useState<'all' | ProxyActivityChannel>('all');
@@ -49,7 +47,6 @@ export function CodexProxyConnectionsSection() {
   const [sortKey, setSortKey] = useState<ProxyConnectionSortKey | ''>('');
   const [direction, setDirection] = useState<SortDirection>('desc');
   const [now, setNow] = useState(() => Date.now());
-  const account = accounts.find((entry) => entry.id === selectedId);
 
   // "Now" advances with each snapshot, so durations freeze while the refresh is paused.
   useEffect(() => { setNow(Date.now()); }, [snapshot]);
@@ -154,17 +151,7 @@ export function CodexProxyConnectionsSection() {
 
   return <section className="codex-proxy-connections" aria-label={t('codex.proxy.activity.connections')}>
     <header className="codex-proxy-connections-head">
-      <div>
-        <p className="codex-proxy-connections-scope">
-          {t('codex.proxy.connections.scope', { name: account ? resolveName(account) : PROXY_UNKNOWN })}</p>
-        <p className="codex-proxy-connections-hint">{t('codex.proxy.connections.hint')}</p>
-      </div>
       <div className="codex-proxy-connections-actions">
-        <button type="button" className="btn btn-secondary compact" disabled={activity.busy || !snapshot?.supported}
-          onClick={() => void activity.changeEnabled(!snapshot?.enabled)}>
-          {activity.busy ? <RefreshCw size={14} className="loading-spinner" aria-hidden="true" />
-            : snapshot?.enabled ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-          {t(snapshot?.enabled ? 'codex.proxy.activity.stop' : 'codex.proxy.activity.start')}</button>
         <button type="button" className="btn btn-secondary compact" disabled={!snapshot?.enabled}
           onClick={() => activity.setPaused(!activity.paused)}>
           {activity.paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
@@ -185,10 +172,6 @@ export function CodexProxyConnectionsSection() {
       <TriangleAlert size={14} aria-hidden="true" />{t('codex.proxy.activity.actionFailed')}
       <button type="button" className="btn btn-secondary compact" onClick={() => activity.refresh()}>{t('common.retry')}</button></p>}
     <section className="codex-proxy-connections-table-card" aria-labelledby="codex-proxy-connections-table-title">
-      <div className="codex-proxy-page-section-heading">
-        <h3 id="codex-proxy-connections-table-title">{t('codex.proxy.activity.connections')}</h3>
-        {activity.paused && <span className="codex-proxy-connections-paused" role="status">{t('codex.proxy.activity.pause')}</span>}
-      </div>
       {table ?? (activity.loading && !snapshot
         ? <p className="codex-proxy-page-note" role="status">{t('common.loading')}</p>
         : !snapshot

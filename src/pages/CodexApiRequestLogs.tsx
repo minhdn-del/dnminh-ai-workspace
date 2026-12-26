@@ -5,8 +5,9 @@ import { useDurableUiSetting } from "../hooks/useDurableUiSetting";
 import { previewDurableUiSetting, readDurableUiSetting } from "../utils/durableUiSettings";
 import { CodexOutputSpeed } from "../components/codex/CodexOutputSpeed";
 import { aggregateOutputSpeed, formatOutputSpeed } from "../utils/codexOutputSpeed";
-import { Check, CircleAlert, Columns3, Route, SlidersHorizontal, X, Zap } from "lucide-react";
+import { Check, CircleAlert, Columns3, Route, Search, SlidersHorizontal, X, Zap } from "lucide-react";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
+import { Button, Card, Select } from "../ui";
 import { PaginationControls } from "../components/PaginationControls";
 import { CodexRequestProxyLabel } from "../components/codex/CodexRequestProxyLabel";
 import { CodexRequestDetailModal } from "../components/codex/CodexRequestDetailModal";
@@ -219,91 +220,66 @@ export function CodexApiRequestLogs(props: Props) {
   const initialLoading = requestLogLoading && !requestLogLoaded;
   return (
               <>
-                <div className="codex-api-service-log-filters-shell">
-                  <div className="codex-api-service-log-filters codex-api-service-log-filters-primary">
-                    <label>
-                      <span>
-                        {t("codex.apiService.logs.modelFilter", "Mô hình")}
-                      </span>
-                      <input
-                        value={requestLogModelQuery}
-                        onChange={(event) =>
-                          setRequestLogModelQuery(event.target.value)
-                        }
-                        placeholder={t(
-                          "codex.apiService.logs.modelPlaceholder",
-                          "Model ID",
-                        )}
-                      />
-                    </label>
-                    <label>
-                      <span>
-                        {t("codex.apiService.logs.accountFilter", "Account")}
-                      </span>
-                      <input
-                        value={requestLogAccountQuery}
-                        onChange={(event) =>
-                          setRequestLogAccountQuery(event.target.value)
-                        }
-                        placeholder={t("codex.apiService.logs.accountPlaceholder")}
-                      />
-                    </label>
-                    <label>
-                      <span>{t("codex.apiService.logs.kindFilter", "Type")}</span>
-                      <SingleSelectDropdown
-                        value={requestLogKindFilter}
-                        options={requestLogKindOptions}
-                        onChange={(value) =>
-                          setRequestLogKindFilter(value as RequestLogKindFilter)
-                        }
-                        ariaLabel={t("codex.apiService.logs.kindFilter", "Type")}
-                      />
-                    </label>
-                    <label>
-                      <span>
-                        {t("codex.apiService.logs.statusFilter", "Status")}
-                      </span>
-                      <SingleSelectDropdown
-                        value={requestLogStatusFilter}
-                        options={requestLogStatusOptions}
-                        onChange={(value) =>
-                          setRequestLogStatusFilter(
-                            value as RequestLogStatusFilter,
-                          )
-                        }
-                        ariaLabel={t(
-                          "codex.apiService.logs.statusFilter",
-                          "Status",
-                        )}
-                      />
-                    </label>
-                    <div className="codex-request-log-filter-actions">
-                      <button
+                <div className="api-tools">
+                  <span className="api-find"><Search size={16} aria-hidden="true" />
+                    <input className="l-input" value={requestLogModelQuery} onChange={(event) => setRequestLogModelQuery(event.target.value)}
+                      placeholder={t("codex.apiService.logs.modelPlaceholder")} aria-label={t("codex.apiService.logs.modelPlaceholder")} /></span>
+                  <Select label={t("codex.apiService.logs.statusFilter")} value={requestLogStatusFilter} options={requestLogStatusOptions}
+                    onValueChange={(value) => setRequestLogStatusFilter(value as RequestLogStatusFilter)} />
+                  <Select label={t("codex.apiService.logs.kindFilter")} value={requestLogKindFilter} options={requestLogKindOptions}
+                    onValueChange={(value) => setRequestLogKindFilter(value as RequestLogKindFilter)} />
+                  <Button variant={advancedFiltersOpen ? "soft" : "quiet"} aria-expanded={advancedFiltersOpen} onClick={() => setAdvancedFiltersOpen((open) => !open)}>
+                    <SlidersHorizontal size={16} aria-hidden="true" />{t("codex.apiService.logs.moreFilters")}
+                    {activeAdvancedFilterCount > 0 && <span className="codex-request-log-filter-badge">{activeAdvancedFilterCount}</span>}
+                  </Button>
+                  {hasRequestLogFilters && <Button variant="quiet" onClick={clearRequestLogFilters}>{t("codex.apiService.logs.clearFilters")}</Button>}
+                  {requestLogAccountScope && (
+                    <Button title={t("codex.apiService.logs.clearFilters")} onClick={() => setRequestLogAccountScope(null)}>
+                      {maskAccountText(requestLogAccountScope.name)} <X size={14} aria-hidden="true" />
+                    </Button>
+                  )}
+                  <span className="tku-gap" />
+                  <div
+                    className="codex-request-log-column-picker"
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setColumnSettingsOpen(false);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        setColumnSettingsOpen(false);
+                        event.currentTarget.querySelector<HTMLButtonElement>("button")?.focus();
+                      }
+                    }}
+                  >
+                    <Button variant="quiet" aria-expanded={columnSettingsOpen} aria-haspopup="true" onClick={() => setColumnSettingsOpen((open) => !open)}>
+                      <Columns3 size={16} aria-hidden="true" />{t("codex.apiService.logs.columnSettings")}
+                    </Button>
+                    {columnSettingsOpen && <div className="codex-request-log-column-options" role="group" aria-label={t("codex.apiService.logs.columnSettings")}>
+                      {LOG_COLUMNS.map(({ id }) => <button
                         type="button"
-                        className={`btn btn-secondary btn-sm${advancedFiltersOpen ? " is-active" : ""}`}
-                        onClick={() => setAdvancedFiltersOpen((open) => !open)}
-                        aria-expanded={advancedFiltersOpen}
+                        key={id}
+                        className="codex-request-log-column-option"
+                        aria-pressed={columnVisible(id)}
+                        disabled={columnRequired(id)}
+                        onClick={() => toggleColumn(id)}
                       >
-                        <SlidersHorizontal size={13} />
-                        {t("codex.apiService.logs.moreFilters", "Bộ lọc khác")}
-                        {activeAdvancedFilterCount > 0 && (
-                          <span className="codex-request-log-filter-badge">
-                            {activeAdvancedFilterCount}
-                          </span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={clearRequestLogFilters}
-                        disabled={!hasRequestLogFilters}
-                      >
-                        {t("codex.apiService.logs.clearFilters", "Clear Filters")}
-                      </button>
-                    </div>
+                        <span className={`codex-request-log-column-check ${columnVisible(id) ? "checked" : ""}`} aria-hidden="true">{columnVisible(id) && <Check size={12} />}</span>
+                        {t(`codex.apiService.logs.columns.${id}`)}
+                      </button>)}
+                    </div>}
                   </div>
-                  {advancedFiltersOpen && (
-                    <div className="codex-api-service-log-filters codex-api-service-log-filters-secondary">
+                </div>
+                {advancedFiltersOpen && (
+                  <Card padded>
+                    <div className="codex-api-service-log-filters">
+                      <label>
+                        <span>{t("codex.apiService.logs.accountFilter")}</span>
+                        <input
+                          value={requestLogAccountQuery}
+                          onChange={(event) => setRequestLogAccountQuery(event.target.value)}
+                          placeholder={t("codex.apiService.logs.accountPlaceholder")}
+                        />
+                      </label>
                       <label>
                         <span>{t("codex.apiService.logs.sessionFilter")}</span>
                         <input
@@ -394,56 +370,14 @@ export function CodexApiRequestLogs(props: Props) {
                         </button>
                       </form>
                     </div>
-                  )}
-                </div>
-                <div className="codex-request-log-toolbar">
-                  {requestLogAccountScope && (
-                    <button type="button" className="btn btn-secondary btn-sm"
-                      title={t("codex.apiService.logs.clearFilters")}
-                      onClick={() => setRequestLogAccountScope(null)}>
-                      {maskAccountText(requestLogAccountScope.name)} <X size={13} aria-hidden="true" />
-                    </button>
-                  )}
-                  <button type="button" className="btn btn-secondary btn-sm codex-request-log-high-filter"
-                    title={thresholdHint} aria-pressed={requestLogHighTokensOnly}
-                    onClick={() => setRequestLogHighTokensOnly(!requestLogHighTokensOnly)}>
-                    <Zap size={13} aria-hidden="true" />
-                    {t("codex.apiService.logs.highTokenRequests")}
-                  </button>
-                  {requestLogEvents.length > 0 && <div className="codex-output-speed-summary" title={t("common.outputSpeed.pageHint")}>
-                    <span>{t("common.outputSpeed.pageAverage")} {pageSpeedValue == null ? "—" : t("common.outputSpeed.value", { value: pageSpeedValue })}</span>
-                    <span>{t("common.outputSpeed.pageSamples", { count: pageSpeed.samples })}</span>
-                  </div>}
-                  <div
-                    className="codex-request-log-column-picker"
-                    onBlur={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setColumnSettingsOpen(false);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setColumnSettingsOpen(false);
-                        event.currentTarget.querySelector<HTMLButtonElement>("button")?.focus();
-                      }
-                    }}
-                  >
-                    <button type="button" className="btn btn-secondary btn-sm" aria-expanded={columnSettingsOpen} aria-haspopup="true" onClick={() => setColumnSettingsOpen((open) => !open)}>
-                      <Columns3 size={14} />{t("codex.apiService.logs.columnSettings")}
-                    </button>
-                    {columnSettingsOpen && <div className="codex-request-log-column-options" role="group" aria-label={t("codex.apiService.logs.columnSettings")}>
-                      {LOG_COLUMNS.map(({ id }) => <button
-                        type="button"
-                        key={id}
-                        className="codex-request-log-column-option"
-                        aria-pressed={columnVisible(id)}
-                        disabled={columnRequired(id)}
-                        onClick={() => toggleColumn(id)}
-                      >
-                        <span className={`codex-request-log-column-check ${columnVisible(id) ? "checked" : ""}`} aria-hidden="true">{columnVisible(id) && <Check size={12} />}</span>
-                        {t(`codex.apiService.logs.columns.${id}`)}
-                      </button>)}
-                    </div>}
-                  </div>
-                </div>
+                    <Button variant={requestLogHighTokensOnly ? "soft" : "quiet"} title={thresholdHint} aria-pressed={requestLogHighTokensOnly}
+                      onClick={() => setRequestLogHighTokensOnly(!requestLogHighTokensOnly)}>
+                      <Zap size={16} aria-hidden="true" />{t("codex.apiService.logs.highTokenRequests")}
+                    </Button>
+                  </Card>
+                )}
+                <Card title={t("codex.apiService.logs.listTitle")} subtitle={requestLogEvents.length > 0 && pageSpeedValue != null
+                  ? <span title={t("common.outputSpeed.pageHint")}>{t("codex.apiService.logs.listSpeed", { value: pageSpeedValue })}</span> : t("codex.apiService.logs.listHint")}>
                 <div className="codex-api-service-log-list">
                   {requestLogError && (
                     <div className="codex-api-service-message error">
@@ -585,6 +519,7 @@ export function CodexApiRequestLogs(props: Props) {
                     )
                   }
                 />
+                </Card>
                 {selectedRequest && <CodexRequestDetailModal onOpenTimeoutSettings={(field) => { setSelectedRequest(null); props.openTimeoutSettings(field); }} accountDisplayNames={accountDisplayNames} event={selectedRequest} maskAccountText={maskAccountText} onClose={() => setSelectedRequest(null)} />}
               </>
   );

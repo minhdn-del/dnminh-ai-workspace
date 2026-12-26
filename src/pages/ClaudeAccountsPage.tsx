@@ -2484,6 +2484,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         loading={usageState?.loading === true}
         error={usageState?.error}
         unavailable={usageState?.unavailable === true}
+        idleText={t('claude.apiKeyNoLimit')}
         className="claude-api-key-stats-panel"
       />
     );

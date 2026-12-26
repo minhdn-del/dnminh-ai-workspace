@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { open as chooseDirectory } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
-import { Activity, ArrowDown, ArrowUp, ArrowRight, ChevronDown, Download, GripVertical, Layers, Link2, MoreHorizontal, Plus, RefreshCw, Search, ShieldCheck, Star, Trash2, TriangleAlert, Pencil, X } from 'lucide-react';
+import { Activity, ArrowDown, ArrowRight, ArrowUp, ChevronDown, FolderOpen, GripVertical, Pencil, Plus, RefreshCw, Search, ShieldCheck, Star, Trash2, TriangleAlert, X } from 'lucide-react';
+import { ActionMenu, Button, Card } from '../../ui';
 import { useEscCloseTopmost } from '../../hooks/useEscClose';
 import { CodexProxyPicker } from './CodexProxyPicker';
 import { useProxyLatency } from './useProxyLatency';
@@ -47,7 +48,6 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
   const [sourceId, setSourceId] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
-  const [menuId, setMenuId] = useState('');
   const [strategyEditing, setStrategyEditing] = useState('');
   const [strategyDeleting, setStrategyDeleting] = useState('');
   const [advanced, setAdvanced] = useState(false);
@@ -84,7 +84,6 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
   const locked = !!busy || !!defaultPending || catalogPending;
   const orderDisabled = locked || loading || adding || renaming || !!strategyEditing || !!strategyDeleting || !!deleting || !!query.trim();
   const ordering = useProxyResourceOrder(catalog.sources, orderDisabled, (ids) => {
-    setMenuId('');
     void run('reorder', async () => {
       const previous = catalog;
       const entries = new Map(previous.sources.map((entry) => [entry.id, entry]));
@@ -141,16 +140,6 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
   useModalFocusTrap(deleteDialog, !!deleting);
   useModalScrollLock(!!deleting);
   useEffect(() => { if (deleting) cancelDeleteButton.current?.focus(); }, [deleting]);
-  useEffect(() => {
-    if (!menuId) return;
-    const outside = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('.codex-resource-more')) setMenuId('');
-    };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuId(''); };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
-  }, [menuId]);
   useEffect(() => {
     if (deleteError) {
       deleteErrorElement.current?.scrollIntoView({ block: 'nearest' });
@@ -219,7 +208,7 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
     const draft = nextSource ? sourceDefaultDraft(nextSource) : null;
     const automatic = nextSource?.kind === 'strategy' ? nextSource.groups[0] : nextSource?.nodes.length === 1 && !nextSource.groups.length ? nextSource.nodes[0] : undefined;
     setSourceId(id); setItemId(draft?.itemId ?? automatic?.id ?? ''); setGroupId(draft?.groupId ?? (nextSource?.kind === 'strategy' ? automatic?.id ?? '' : '')); setSelectedChoices(draft?.selections ?? {});
-    setExpanded(true); setAdvanced(false); setMenuId(''); setResult(null); setError(''); setDeleting(null); setDeleteError(''); setRenaming(false); setRenameError('');
+    setExpanded(true); setAdvanced(false); setResult(null); setError(''); setDeleting(null); setDeleteError(''); setRenaming(false); setRenameError('');
     setDefaultError(''); setDefaultRetry('');
   };
   const choose = (id: string, nextGroup: string) => { setItemId(id); setGroupId(nextGroup); setSelectedChoices({}); setResult(null); setError(''); };
@@ -277,7 +266,6 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
     const choices = single ? defaultProxySelections(entry, single.id) : null;
     const draft = remembered ?? (single && choices ? { itemId: single.id, groupId: entry.kind === 'strategy' ? single.id : '', selections: choices } : null);
     // Opening the dialog is local; engine checks belong to testing or applying a choice.
-    setMenuId('');
     onAssign(entry.id, draft?.itemId ?? '', draft?.selections ?? {}, draft?.groupId ?? '', catalog);
   };
   const editSource = (entry: ProxyCatalogSource) => {
@@ -286,29 +274,28 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
   const cancelImport = () => {
     if (request.current) void cancelProxyCatalog(request.current).catch((caught) => setFormError(t(catalogErrorKey(caught))));
   };
+  const refreshSource = (entry: ProxyCatalogSource, pickFolder = false) => run('refresh', async (id) => {
+    const directory = pickFolder ? await chooseDirectory({ directory: true, multiple: false }) : undefined;
+    if (!mounted.current || (pickFolder && typeof directory !== 'string')) return;
+    const next = typeof directory === 'string' ? await refreshProxyCatalog(id, entry.id, directory) : await refreshProxyCatalog(id, entry.id);
+    if (mounted.current) { apply(next); setResult(null); }
+  }, true);
   const openAdd = () => void run('prepare-add', async () => {
     await preflightCodexProxyEngine();
-    if (mounted.current) { setAdding(true); setFormError(''); setMenuId(''); }
+    if (mounted.current) { setAdding(true); setFormError(''); }
   });
   const openStrategy = (id: string) => void run('prepare-strategy', async () => {
     await preflightCodexProxyEngine();
-    if (mounted.current) { setStrategyEditing(id); setMenuId(''); }
+    if (mounted.current) { setStrategyEditing(id); }
   });
 
   return <section ref={section} className="codex-proxy-resources" aria-label={t('codex.proxy.managerResources.title')}>
     <CodexProxySetupGuide empty={emptyCatalog} hasUsableProxies={hasUsableProxies} addDisabled={locked || adding}
       onAdd={openAdd} />
-    {!emptyCatalog && <div className="codex-resource-toolbar">
-      <label className="codex-proxy-search codex-resource-catalog-search"><Search size={17} aria-hidden="true" />
-        <input value={query} aria-label={t('codex.proxy.managerResources.search')} placeholder={t('codex.proxy.managerResources.search')} onChange={(event) => setQuery(event.target.value)} />
-        {query && <button type="button" className="btn btn-secondary compact" aria-label={t('common.close')} onClick={() => setQuery('')}><X size={14} /></button>}
-      </label>
-      <div className="codex-resource-toolbar-actions">
-        <button type="button" className="btn btn-secondary" disabled={locked || !hasCandidates} title={!hasCandidates ? t('codex.proxy.catalog.strategyNoCandidates') : undefined}
-          onClick={() => openStrategy('new')}><Layers size={16} />{t('codex.proxy.managerResources.createGroup')}</button>
-        <button type="button" className="btn btn-primary" disabled={locked || adding} onClick={openAdd}><Plus size={16} />{t('codex.proxy.managerResources.add')}</button>
-      </div>
-    </div>}
+    {catalog.sources.length > 6 && <label className="codex-proxy-search codex-resource-catalog-search"><Search size={17} aria-hidden="true" />
+      <input value={query} aria-label={t('codex.proxy.managerResources.search')} placeholder={t('codex.proxy.managerResources.search')} onChange={(event) => setQuery(event.target.value)} />
+      {query && <button type="button" className="btn btn-secondary compact" aria-label={t('common.close')} onClick={() => setQuery('')}><X size={14} /></button>}
+    </label>}
     {adding && <CodexProxyResourceForm busy={busy === 'import'} error={formError} onEdit={() => setFormError('')} onSubmit={submit} onCancel={cancelImport} onClose={() => { setAdding(false); setFormError(''); }} />}
     {busy && busy !== 'import' && busy !== 'network' && <div className="codex-resource-progress" role="status"><RefreshCw size={15} className="loading-spinner" /><span>{t('common.processing')}</span>
       {request.current && <button type="button" className="btn btn-secondary compact" onClick={() => void cancelProxyCatalog(request.current!).catch((caught) => setError(t(catalogErrorKey(caught))))}>{t('common.cancel')}</button>}</div>}
@@ -316,56 +303,65 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
       {!source && <button type="button" className="btn btn-secondary compact" disabled={!!busy} onClick={() => void run('load', async () => { const next = await getProxyCatalog(); if (mounted.current) apply(next); })}>{t('common.retry')}</button>}</div>}
     {latency.running && (!expanded || !visibleSources.some((entry) => entry.id === sourceId)) && <div className="codex-resource-progress"><button type="button" className="btn btn-secondary compact" onClick={latency.cancel}>{t('codex.proxy.cancelCheck')}</button></div>}
     {loading && !catalogKnown ? <p className="codex-proxy-page-note" role="status">{t('common.loading')}</p> : catalog.sources.length === 0 ? null : <>
-      <div className="codex-resource-list-caption"><span>{t('codex.proxy.managerResources.count', { count: catalog.sources.length })}</span><span>{t('codex.proxy.managerResources.listHint')}</span></div>
-      {catalog.sources.length > 1 && <p className="codex-resource-sort-hint">{t(query.trim() ? 'common.dragSortFilteredHint' : 'common.dragSortHint')}</p>}
-      <div className={'codex-resource-list' + (ordering.draggingId ? ' is-sorting' : '')} onMouseLeave={ordering.finish}>{visibleSources.map((entry, index) => {
+      {(['paths', 'groups'] as const).map((part) => {
+        const entries = visibleSources.filter((entry) => (entry.kind === 'strategy') === (part === 'groups'));
+        return <Card key={part} title={t(`codex.proxy.managerResources.${part}`)} subtitle={t(`codex.proxy.managerResources.${part}Hint`)}
+          action={part === 'paths'
+            ? <Button variant="primary" disabled={locked || adding} onClick={openAdd}><Plus size={16} aria-hidden="true" />{t('codex.proxy.managerResources.add')}</Button>
+            : <Button variant="quiet" disabled={locked || !hasCandidates} title={!hasCandidates ? t('codex.proxy.catalog.strategyNoCandidates') : undefined}
+              onClick={() => openStrategy('new')}><Plus size={16} aria-hidden="true" />{t('codex.proxy.managerResources.createGroup')}</Button>}>
+      <div className={'codex-resource-list' + (ordering.draggingId ? ' is-sorting' : '')} onMouseLeave={ordering.finish}>{entries.map((entry) => {
+        const index = visibleSources.indexOf(entry);
         const sourceError = proxySourceDisplayError(entry.error, readiness);
         const open = expanded && sourceId === entry.id;
         const strategy = entry.kind === 'strategy';
         const firstNode = entry.nodes.length === 1 ? entry.nodes[0] : null;
         const measured = firstNode && entry.id === sourceId ? latency.results[firstNode.id] : null;
-        const typeLabel = strategy ? t(strategyKindKey(strategyKindOf(entry) ?? '')) : t(entry.kind === 'subscription' ? 'codex.proxy.catalog.input_subscription' : 'codex.proxy.managerResources.manual');
+        const typeLabel = strategy ? t(strategyKindKey(strategyKindOf(entry) ?? ''))
+          : entry.kind === 'subscription' ? t('codex.proxy.catalog.input_subscription') : firstNode?.protocol.toUpperCase() ?? t('codex.proxy.managerResources.manual');
+        const about = [
+          typeLabel,
+          strategy ? t('codex.proxy.catalog.strategyMemberCount', { count: entry.nodes.length })
+            : t('codex.proxy.catalog.availabilityCount', { count: entry.nodes.length, available: entry.nodes.filter((node) => node.supported).length }),
+          entry.usage ? t('codex.proxy.resources.usageLine', { used: formatProxyBytes(entry.usage.upload + entry.usage.download),
+            total: entry.usage.total > 0 ? formatProxyBytes(entry.usage.total) : t('codex.proxy.resources.usageUnknown') }) : '',
+          entry.usage?.expireAt ? t('codex.proxy.resources.expireLine', { date: formatProxyDateTime(entry.usage.expireAt) }) : '',
+        ].filter(Boolean).join(', ');
         return <article key={entry.id} className={'codex-resource-entry' + (open ? ' is-expanded' : '') + (ordering.draggingId === entry.id ? ' is-dragging' : '')}
           onMouseEnter={(event) => ordering.hover(entry.id, event.buttons)}>
           <div className="codex-resource-entry-row">
             <button type="button" className="btn btn-secondary compact icon-only codex-resource-drag" disabled={orderDisabled || catalog.sources.length < 2}
               aria-label={`${t('platformLayout.dragHandleLabel')} · ${entry.name}`} title={t('platformLayout.dragHandleLabel')} aria-keyshortcuts="ArrowUp ArrowDown"
-              onMouseDown={(event) => { if (event.button === 0) { event.preventDefault(); setMenuId(''); ordering.begin(entry.id, event.button); } }}
+              onMouseDown={(event) => { if (event.button === 0) { event.preventDefault(); ordering.begin(entry.id, event.button); } }}
               onKeyDown={(event) => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); ordering.moveBy(entry.id, event.key === 'ArrowUp' ? -1 : 1); } }}><GripVertical size={16} /></button>
             <button type="button" className="codex-resource-entry-main" aria-expanded={open} aria-controls={`proxy-resource-${entry.id}`} disabled={!!busy}
               onClick={() => { if (sourceId === entry.id) { if (open) latency.cancel(); setExpanded(!open); } else changeSource(entry.id); }}>
-              <span className={'codex-resource-entry-icon ' + entry.kind}>{strategy ? <Layers size={19} /> : entry.kind === 'subscription' ? <Download size={19} /> : <Link2 size={19} />}</span>
-              <span className="codex-resource-entry-name"><strong title={entry.name}>{entry.name}</strong><small>{typeLabel}{firstNode && !strategy ? ` · ${firstNode.protocol.toUpperCase()}` : ` · ${t('codex.proxy.catalog.strategyMemberCount', { count: entry.nodes.length })}`}</small></span>
+              <span className="codex-resource-entry-name"><strong title={entry.name}>{entry.name}</strong><small title={t('codex.proxy.catalog.updatedAt', { time: formatProxyDateTime(entry.updatedAt) })}>{about}</small></span>
               <ChevronDown size={16} className="codex-resource-entry-chevron" aria-hidden="true" />
             </button>
-            <div className="codex-resource-entry-status">
-              {entry.defaultInvalidated || sourceError ? <span className="codex-resource-entry-warning"><TriangleAlert size={13} />{t(entry.defaultInvalidated ? 'codex.proxy.catalog.defaultUnavailable' : catalogErrorKey(sourceError))}</span>
-                : entry.kind === 'subscription' && entry.usage ? <span>{t('codex.proxy.resources.usageLine', { used: formatProxyBytes(entry.usage.upload + entry.usage.download), total: entry.usage.total > 0 ? formatProxyBytes(entry.usage.total) : t('codex.proxy.resources.usageUnknown') })}</span>
-                  : measured?.status === 'success' ? <CodexProxyLatencyBadge result={measured} /> : <span>{t('codex.proxy.catalog.availabilityCount', { count: entry.nodes.length, available: entry.nodes.filter((node) => node.supported).length })}</span>}
-              {entry.kind === 'subscription' && entry.usage?.expireAt ? <small>{t('codex.proxy.resources.expireLine', { date: formatProxyDateTime(entry.usage.expireAt) })}</small>
-                : <small>{t('codex.proxy.catalog.updatedAt', { time: formatProxyDateTime(entry.updatedAt) })}</small>}
-            </div>
+            {entry.defaultInvalidated || sourceError ? <span className="codex-resource-entry-warning"><TriangleAlert size={13} />{t(entry.defaultInvalidated ? 'codex.proxy.catalog.defaultUnavailable' : catalogErrorKey(sourceError))}</span>
+              : measured?.status === 'success' ? <CodexProxyLatencyBadge result={measured} /> : null}
             <div className="codex-resource-entry-actions">
-              <button type="button" className="btn btn-primary compact" disabled={locked || (!entry.nodes.some((node) => node.supported) && !entry.groups.some((group) => group.supported))} onClick={() => assign(entry)}>{t('codex.proxy.managerResources.assign')}<ArrowRight size={14} /></button>
-              <div className="codex-resource-more">
-                <button type="button" className="btn btn-secondary compact codex-resource-more-trigger" disabled={locked} aria-expanded={menuId === entry.id} aria-label={t('codex.proxy.managerResources.more')}
-                  onClick={() => setMenuId(menuId === entry.id ? '' : entry.id)}><MoreHorizontal size={18} /></button>
-                {menuId === entry.id && <div className="codex-resource-more-menu" role="group" aria-label={t('codex.proxy.managerResources.more')}>
-                  <button type="button" className="btn btn-secondary" disabled={orderDisabled || index === 0} onClick={() => ordering.moveBy(entry.id, -1)}><ArrowUp size={14} />{t('codex.more.moveUp')}</button>
-                  <button type="button" className="btn btn-secondary" disabled={orderDisabled || index === visibleSources.length - 1} onClick={() => ordering.moveBy(entry.id, 1)}><ArrowDown size={14} />{t('codex.more.moveDown')}</button>
-                  {strategy ? <button type="button" className="btn btn-secondary" onClick={() => openStrategy(entry.id)}><Pencil size={14} />{t('codex.proxy.catalog.strategyEdit')}</button>
-                    : <button type="button" className="btn btn-secondary" onClick={() => editSource(entry)}><Pencil size={14} />{t('codex.proxy.catalog.rename')}</button>}
-                  {(entry.kind === 'subscription' || entry.nativeProfile) && <button type="button" className="btn btn-secondary" onClick={() => { setMenuId(''); void run('refresh', async (id) => { const next = await refreshProxyCatalog(id, entry.id); if (mounted.current) { apply(next); setResult(null); } }, true); }}><RefreshCw size={14} />{t('common.refresh')}</button>}
-                  {(entry.kind === 'subscription' || entry.nativeProfile) && <button type="button" className="btn btn-secondary" onClick={() => { setMenuId(''); void run('refresh', async (id) => {
-                    const directory = await chooseDirectory({ directory: true, multiple: false });
-                    if (typeof directory !== 'string' || !mounted.current) return;
-                    const next = await refreshProxyCatalog(id, entry.id, directory);
-                    if (mounted.current) { apply(next); setResult(null); }
-                  }, true); }}>{t('codex.proxy.catalog.resourceDirectory')}</button>}
-                  <button type="button" className="btn btn-secondary" onClick={() => { if (sourceId !== entry.id) changeSource(entry.id); setExpanded(true); setAdvanced(true); setMenuId(''); }}><Star size={14} />{t('common.advancedSettings')}</button>
-                  <button type="button" className="btn btn-secondary codex-resource-delete-action" onClick={(event) => { deleteButton.current = event.currentTarget.closest('.codex-resource-more')?.querySelector<HTMLButtonElement>('.codex-resource-more-trigger') ?? null; setMenuId(''); if (strategy) setStrategyDeleting(entry.id); else { setDeleting({ id: entry.id, name: entry.name }); setDeleteError(''); } }}><Trash2 size={14} />{t('common.delete')}</button>
-                </div>}
-              </div>
+              <Button disabled={locked || (!entry.nodes.some((node) => node.supported) && !entry.groups.some((group) => group.supported))} onClick={() => assign(entry)}>{t('codex.proxy.managerResources.assign')}</Button>
+              <span data-resource-menu={entry.id}><ActionMenu label={t('codex.proxy.managerResources.moreFor', { name: entry.name })} items={[
+                strategy
+                  ? { key: 'edit', label: t('codex.proxy.catalog.strategyEdit'), icon: <Pencil size={16} />, onSelect: () => openStrategy(entry.id) }
+                  : { key: 'edit', label: t('codex.proxy.catalog.rename'), icon: <Pencil size={16} />, onSelect: () => editSource(entry) },
+                ...(entry.kind === 'subscription' || entry.nativeProfile ? [
+                  { key: 'refresh', label: t('common.refresh', 'Làm mới'), icon: <RefreshCw size={16} />, onSelect: () => void refreshSource(entry) },
+                  { key: 'folder', label: t('codex.proxy.catalog.resourceDirectory'), icon: <FolderOpen size={16} />, onSelect: () => void refreshSource(entry, true) },
+                ] : []),
+                { key: 'advanced', label: t('common.advancedSettings'), icon: <Star size={16} />,
+                  onSelect: () => { if (sourceId !== entry.id) changeSource(entry.id); setExpanded(true); setAdvanced(true); } },
+                { key: 'up', label: t('codex.more.moveUp'), icon: <ArrowUp size={16} />, disabled: orderDisabled || entries[0] === entry,
+                  onSelect: () => ordering.moveBy(entry.id, visibleSources.indexOf(entries[entries.indexOf(entry) - 1]) - index), divided: true },
+                { key: 'down', label: t('codex.more.moveDown'), icon: <ArrowDown size={16} />, disabled: orderDisabled || entries[entries.length - 1] === entry,
+                  onSelect: () => ordering.moveBy(entry.id, visibleSources.indexOf(entries[entries.indexOf(entry) + 1]) - index) },
+                { key: 'delete', label: t('common.delete'), icon: <Trash2 size={16} />, danger: true, divided: true, onSelect: () => {
+                  deleteButton.current = section.current?.querySelector<HTMLButtonElement>(`[data-resource-menu="${entry.id}"] button`) ?? null;
+                  if (strategy) setStrategyDeleting(entry.id); else { setDeleting({ id: entry.id, name: entry.name }); setDeleteError(''); }
+                } },
+              ]} /></span>
             </div>
           </div>
           {open && source && <div className="codex-resource-expanded" id={`proxy-resource-${entry.id}`}>
@@ -400,7 +396,10 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
             </details>
           </div>}
         </article>;
-      })}</div>
+      })}
+        {!entries.length && <p className="codex-proxy-none">{t(`codex.proxy.managerResources.${part}Empty`)}</p>}
+      </div></Card>;
+      })}
       {!visibleSources.length && <div className="codex-resource-no-results">{t('codex.proxy.catalog.noResults')}</div>}
     </>}
     {strategyEditing && <StrategyEditorDialog source={catalog.sources.find((entry) => entry.id === strategyEditing) ?? null} sources={catalog.sources} busy={locked} onClose={() => setStrategyEditing('')}

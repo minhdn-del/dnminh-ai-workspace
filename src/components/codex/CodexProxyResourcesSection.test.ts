@@ -8,7 +8,10 @@ function sectionHarness(refresh: () => Promise<void>) {
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
     './CodexProxyResources': { CodexProxyResources: () => null },
     './CodexProxyAssignDialog': { CodexProxyAssignDialog: () => null },
+    './CodexUnifiedProxyPanel': { CodexUnifiedProxyPanel: () => null },
+    '../../ui': { Button: 'button' },
     './CodexProxyWorkspaceContext': { useCodexProxyWorkspace: () => ({
+      accounts: [], catalog: { sources: [] }, unified: null, unifiedErrorKey: '',
       reloadCatalog: () => { events.push('catalog'); },
       reloadUnified: () => { events.push('unified'); },
     }) },
@@ -18,7 +21,7 @@ function sectionHarness(refresh: () => Promise<void>) {
     } },
   });
   const section = h.render(() => h.exports.CodexProxyResourcesSection());
-  return { events, changed: section.props.children[0].props.onBindingsChanged as () => Promise<void> };
+  return { events, changed: [section.props.children].flat().find((child: { props?: { onBindingsChanged?: unknown } }) => child?.props?.onBindingsChanged)!.props.onBindingsChanged as () => Promise<void> };
 }
 
 test('source deletion wiring waits for account snapshots before reloading workspace data', async () => {

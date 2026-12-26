@@ -63,7 +63,8 @@ function harness(preferences: ReturnType<typeof storage>) {
     },
     '../components/codex/CodexOutputSpeed': { CodexOutputSpeed: 'CodexOutputSpeed' },
     '../utils/codexOutputSpeed': { aggregateOutputSpeed: () => ({ tokensPerSecond: null, samples: 0 }), formatOutputSpeed: () => null },
-    'lucide-react': { Check: 'Check', CircleAlert: 'CircleAlert', Columns3: 'Columns3', Route: 'Route', X: 'X', Zap: 'Zap' },
+    'lucide-react': { Check: 'Check', CircleAlert: 'CircleAlert', Columns3: 'Columns3', Route: 'Route', Search: 'Search', SlidersHorizontal: 'SlidersHorizontal', X: 'X', Zap: 'Zap' },
+    '../ui': { Button: 'button', Card: 'section', Select: 'select-box' },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: 'SingleSelectDropdown' },
     '../components/PaginationControls': { PaginationControls: 'PaginationControls' },
     '../components/codex/CodexRequestProxyLabel': { CodexRequestProxyLabel: 'CodexRequestProxyLabel' },
@@ -349,6 +350,7 @@ test('high token marking uses the recorded total and allows an adjustable minimu
   const all = () => nodes(hook.flush());
   const badges = () => all().filter((node) => node.props.className === 'codex-request-log-high-token');
   assert.equal(badges().length, 1);
+  all().find((node) => node.type === 'button' && text(node.props.children).includes('moreFilters'))!.props.onClick();
   all().find((node) => node.type === 'button' && text(node.props.children).includes('highTokenRequests'))!.props.onClick();
   assert.deepEqual(toggled, [true]);
   const accountChip = all().find((node) => node.type === 'button' && text(node.props.children).includes('*******@***********'));
@@ -357,7 +359,6 @@ test('high token marking uses the recorded total and allows an adjustable minimu
   accountChip.props.onClick();
   assert.deepEqual(clearedScopes, [null]);
 
-  all().find((node) => node.type === 'button' && text(node.props.children).includes('moreFilters'))!.props.onClick();
   all().find((node) => node.type === 'input' && node.props.inputMode === 'numeric')!.props.onChange({ target: { value: '10001' } });
   all().find((node) => node.type === 'form' && node.props.className === 'codex-request-log-threshold')!.props.onSubmit({ preventDefault() {} });
   assert.deepEqual(thresholds, [10_001]);

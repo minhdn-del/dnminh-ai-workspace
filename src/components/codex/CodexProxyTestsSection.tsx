@@ -109,12 +109,12 @@ export function CodexProxyTestsSection() {
         <p>{t('codex.proxy.tests.nodesHint')}</p>
       </header>
       {catalogError && <div className="codex-proxy-page-error" role="alert">{catalogError}
-        <button type="button" className="btn btn-secondary compact" onClick={() => goSection('resources')}>{t('codex.proxy.manager.proxies')}</button></div>}
+        <button type="button" className="btn btn-secondary compact" onClick={() => goSection('resources')}>{t('codex.proxy.manager.resources')}</button></div>}
       {catalogLoading && <p className="codex-proxy-page-note" role="status">{t('common.loading')}</p>}
       {!catalogLoading && targets.length === 0 && <div className="codex-proxy-tests-empty">
         <p>{t('codex.proxy.tests.empty')}</p>
         <p className="codex-proxy-page-note">{t('codex.proxy.tests.emptyHint')}</p>
-        <button type="button" className="btn btn-secondary compact" onClick={() => goSection('resources')}>{t('codex.proxy.manager.proxies')}</button>
+        <button type="button" className="btn btn-secondary compact" onClick={() => goSection('resources')}>{t('codex.proxy.manager.resources')}</button>
       </div>}
       {targets.length > 0 && <ul className="codex-proxy-tests-list">
         {targets.map(({ source, id, name, kind }) => {

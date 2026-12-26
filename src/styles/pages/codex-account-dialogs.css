@@ -2503,13 +2503,6 @@
   }
 }
 
-@media (max-width: 420px) {
-  .codex-provider-instance-select {
-    width: 100%;
-    justify-self: stretch;
-  }
-}
-
 .codex-add-modal .oauth-url-box button {
   padding: 10px 14px;
   background: var(--bg-secondary);

@@ -14,6 +14,8 @@ interface ModelProviderUsagePanelProps {
   unavailable?: boolean;
   className?: string;
   variant?: 'card' | 'table';
+  /** What to say while there is nothing to report. */
+  idleText?: string;
 }
 
 export function ModelProviderUsagePanel({
@@ -23,6 +25,7 @@ export function ModelProviderUsagePanel({
   unavailable = false,
   className,
   variant,
+  idleText,
 }: ModelProviderUsagePanelProps) {
   const { t } = useTranslation();
   const usageMode = resolveModelProviderUsageMode(summary ?? undefined);
@@ -46,7 +49,7 @@ export function ModelProviderUsagePanel({
         ? error
         : unavailable
           ? t('codex.modelProviders.usage.noKey', 'Chưa có hạn mức để truy vấn')
-          : t('codex.modelProviders.usage.pending', 'Đang chờ truy vấn hạn mức');
+          : idleText ?? t('codex.modelProviders.usage.pending', 'Đang chờ truy vấn hạn mức');
     return (
       <div className={`${classNames} empty`}>
         <div className="codex-api-key-usage-empty" title={emptyText}>
