@@ -19,7 +19,7 @@
 .ws-project i.accepted {background:var(--mint)}
 .ws-project i.queued {background:var(--ws-warn)}
 .dh .dh-pane {isolation:isolate}
-.dh .dh-title em,.dh .dh-model span,.dh .ws-usage>button b,.dh .tm-context,.ws-project-name small,
+.dh .dh-title em,.dh .dh-model span,.dh .ws-usage>button b,.dh .tm-context,.ws-project-name small {font-variant-numeric:tabular-nums}
 .dh .dh-snippet,.dh .dh-response>code,.dh .dh-form pre {font-family:var(--editor);font-variant-numeric:tabular-nums}
 .dh .dh-strip button.tm-overview {color:var(--ws-ok)!important}
 .dh .dh-msg .dh-buttons {gap:10px}
