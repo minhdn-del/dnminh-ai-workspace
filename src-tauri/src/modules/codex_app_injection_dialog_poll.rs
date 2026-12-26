@@ -34,13 +34,6 @@ pub(super) struct InjectionDialogPoller {
 }
 
 impl InjectionDialogPoller {
-    pub(super) fn new(profile_dir: &Path) -> Self {
-        Self::with_reader(
-            profile_dir,
-            std::sync::Arc::new(dialog_data::read_dialog_data),
-        )
-    }
-
     fn with_reader(profile_dir: &Path, reader: InjectionDialogReader) -> Self {
         Self {
             profile_dir: profile_dir.to_path_buf(),

@@ -286,8 +286,6 @@ fn custom_script_renders_weekly_and_optional_five_hour_fields() {
             remote: None,
             weekly_remaining_percent: Some(1387),
             five_hour_remaining_percent: Some(100),
-            weekly_capacity_percent: Some(1400),
-            five_hour_capacity_percent: Some(100),
             account_count: Some(14),
             available_account_count: Some(12),
             abnormal_account_count: Some(2),
@@ -738,8 +736,6 @@ fn empty_pool_response_clears_zero_placeholders_and_preserves_real_exhaustion() 
     assert_eq!(quota.account_count, Some(0));
     assert_eq!(quota.five_hour_remaining_percent, None);
     assert_eq!(quota.weekly_remaining_percent, None);
-    assert_eq!(quota.five_hour_capacity_percent, None);
-    assert_eq!(quota.weekly_capacity_percent, None);
     let exhausted: QuotaResponse = serde_json::from_value(json!({
         "accountCount": 1, "fiveHourRemainingPercent": 0, "weeklyRemainingPercent": 0,
     })).unwrap();
@@ -761,8 +757,6 @@ fn quota_capacity_fields_remain_optional_but_do_not_drive_display_colors() {
         "fiveHourRemainingPercent": 295, "accountCount": 4, "plans": [],
     }))
     .unwrap();
-    assert_eq!(legacy.five_hour_capacity_percent, None);
-    assert_eq!(legacy.weekly_capacity_percent, None);
     let legacy_script = api_service_script(&legacy, &[], &[], InjectionBadgeKind::CodexQuota, None);
     assert!(legacy_script.contains("const fiveHourPercent = 295"));
     assert!(!legacy_script.contains("quotaRatio"));
@@ -772,8 +766,6 @@ fn quota_capacity_fields_remain_optional_but_do_not_drive_display_colors() {
         "accountCount": 4, "plans": [],
     }))
     .unwrap();
-    assert_eq!(current.five_hour_capacity_percent, Some(300));
-    assert_eq!(current.weekly_capacity_percent, Some(300));
     let current_script =
         api_service_script(&current, &[], &[], InjectionBadgeKind::CodexQuota, None);
     assert!(current_script.contains("const fiveHourPercent = 295"));

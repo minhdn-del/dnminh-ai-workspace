@@ -16,7 +16,6 @@ pub(super) struct CdpTarget {
     #[serde(rename = "type")]
     pub(super) target_type: Option<String>,
     pub(super) url: Option<String>,
-    pub(super) title: Option<String>,
     #[serde(rename = "webSocketDebuggerUrl")]
     websocket_url: Option<String>,
 }

@@ -949,6 +949,7 @@ fn conversation_sidecar_account_ids(collection: &CodexLocalAccessCollection) -> 
 }
 
 /// 池内某一类额度窗口的汇总（按真实窗口时长归类，避免把周窗误标成 5h）。
+#[cfg(any(target_os = "macos", test))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ApiServicePoolWindowSum {
     /// 稳定 key：如 "5h" / "weekly" / "2d"
@@ -960,6 +961,7 @@ pub(crate) struct ApiServicePoolWindowSum {
 }
 
 /// 菜单栏 / 托盘菜单：API 服务账号池额度摘要。
+#[cfg(target_os = "macos")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ApiServiceMenuBarQuota {
     /// 各窗口合计中的较小值；用于菜单栏单数字展示与配色。
@@ -970,6 +972,7 @@ pub(crate) struct ApiServiceMenuBarQuota {
     pub account_count: usize,
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn api_service_window_bucket(window_minutes: Option<i64>, fallback: &str) -> (String, String, i64) {
     const HOUR_MINUTES: i64 = 60;
     const DAY_MINUTES: i64 = 24 * HOUR_MINUTES;
@@ -1008,6 +1011,7 @@ fn api_service_window_bucket(window_minutes: Option<i64>, fallback: &str) -> (St
 /// 周窗剩余为 0 时，5h 剩余按 0 计入池合计：周窗耗尽的账号实际已不可用，
 /// 其 5h 剩余属于虚假可用容量。与前端 getCodexEffectiveQuotaPercentages
 /// 的 weeklyBlocksHourly 折算保持同一口径，菜单栏/托盘此前漏了这一步。
+#[cfg(any(target_os = "macos", test))]
 pub(crate) fn effective_pool_hourly_percentage(
     weekly_present: bool,
     weekly_percentage: i32,
@@ -1020,6 +1024,7 @@ pub(crate) fn effective_pool_hourly_percentage(
     }
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn add_api_service_window_sum(
     windows: &mut Vec<ApiServicePoolWindowSum>,
     window_minutes: Option<i64>,
@@ -1042,6 +1047,7 @@ fn add_api_service_window_sum(
 }
 
 /// 读取本地 API 服务集合，按真实窗口时长汇总池内 OAuth 账号剩余百分比。
+#[cfg(target_os = "macos")]
 pub(crate) fn menu_bar_api_service_quota() -> ApiServiceMenuBarQuota {
     let Ok(Some(collection)) = load_collection_from_disk() else {
         return ApiServiceMenuBarQuota {
