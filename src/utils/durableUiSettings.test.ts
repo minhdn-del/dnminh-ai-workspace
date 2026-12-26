@@ -344,7 +344,7 @@ test('a list with the same content is not an edit, so a page that rebuilds its f
   render()[1]([]);
   render();
   await settlePromises();
-  assert.deepEqual(h.writes, []);
+  assert.equal(h.writes.length, 0);
   render()[1](['work']);
   render();
   await settlePromises();
