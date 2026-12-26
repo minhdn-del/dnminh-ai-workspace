@@ -745,7 +745,6 @@
     }
 
     use base64::{engine::general_purpose, Engine as _};
-    use ed25519_dalek::{pkcs8::EncodePrivateKey, SigningKey};
 
     use super::{
         account_model_rule_blocks_model, account_requires_bound_oauth_local_gateway,
@@ -808,7 +807,6 @@
         resolve_supported_model_alias, resolve_upstream_target,
         restore_config_toml_from_takeover_backup, sanitize_collection_with_accounts,
         scutil_proxy_map, selected_account_ids_have_image_generation_capacity,
-        send_agent_identity_wakeup_request_with_base_urls,
         should_retry_single_account_upstream_status, should_treat_response_as_stream,
         should_try_next_account, sidecar_account_manifest_value,
         sidecar_account_needs_background_refresh, sidecar_api_key_account_scope_values,
@@ -872,7 +870,6 @@
         DefaultInstanceSettings, InstanceLaunchMode, InstanceProfile, InstanceStore,
     };
     use futures_util::{SinkExt, StreamExt};
-    use rand::rngs::OsRng;
     use reqwest::StatusCode;
     use rusqlite::Connection;
     use serde_json::{json, Value};
@@ -908,215 +905,6 @@
         .expect_err("request should be rejected");
 
         assert_eq!(err, "请求体过大");
-    }
-
-    fn agent_identity_wakeup_test_account() -> CodexAccount {
-        let signing_key = SigningKey::generate(&mut OsRng);
-        let private_key = signing_key.to_pkcs8_der().expect("encode PKCS#8");
-        let mut account = CodexAccount::new(
-            format!("agent-wakeup-{}", uuid::Uuid::new_v4()),
-            "agent-wakeup@example.com".to_string(),
-            CodexTokens {
-                id_token: String::new(),
-                access_token: String::new(),
-                refresh_token: None,
-            },
-        );
-        account.account_id = Some("team-wakeup".to_string());
-        account.agent_identity = Some(CodexAgentIdentity {
-            agent_runtime_id: "runtime-wakeup".to_string(),
-            agent_private_key: general_purpose::STANDARD.encode(private_key.as_bytes()),
-            task_id: Some("task-old".to_string()),
-            account_id: "team-wakeup".to_string(),
-            chatgpt_user_id: "user-wakeup".to_string(),
-            email: Some(account.email.clone()),
-            plan_type: Some("k12".to_string()),
-            chatgpt_account_is_fedramp: true,
-        });
-        account
-    }
-
-    fn wakeup_assertion_task_id(request: &str) -> Option<String> {
-        let authorization = request.lines().find_map(|line| {
-            let (name, value) = line.split_once(':')?;
-            name.eq_ignore_ascii_case("authorization")
-                .then(|| value.trim())
-        })?;
-        let encoded = authorization.strip_prefix("AgentAssertion ")?;
-        let payload = general_purpose::URL_SAFE_NO_PAD.decode(encoded).ok()?;
-        serde_json::from_slice::<Value>(&payload)
-            .ok()?
-            .get("task_id")?
-            .as_str()
-            .map(str::to_string)
-    }
-
-    async fn read_wakeup_test_http_request(stream: &mut TcpStream) -> String {
-        let mut bytes = Vec::new();
-        let mut chunk = [0u8; 2048];
-        let header_end = loop {
-            let read = stream.read(&mut chunk).await.expect("read request");
-            assert!(read > 0, "connection closed before request headers");
-            bytes.extend_from_slice(&chunk[..read]);
-            if let Some(index) = bytes.windows(4).position(|window| window == b"\r\n\r\n") {
-                break index + 4;
-            }
-        };
-        let headers = String::from_utf8_lossy(&bytes[..header_end]);
-        let content_length = headers
-            .lines()
-            .find_map(|line| {
-                let (name, value) = line.split_once(':')?;
-                name.eq_ignore_ascii_case("content-length")
-                    .then(|| value.trim().parse::<usize>().ok())
-                    .flatten()
-            })
-            .unwrap_or(0);
-        while bytes.len() < header_end + content_length {
-            let read = stream.read(&mut chunk).await.expect("read request body");
-            assert!(read > 0, "connection closed before request body");
-            bytes.extend_from_slice(&chunk[..read]);
-        }
-        String::from_utf8_lossy(&bytes).into_owned()
-    }
-
-    #[tokio::test]
-    async fn official_wakeup_agent_identity_recovers_invalid_task_once() {
-        const ISOLATED_MOCK: &str = "COCKPIT_TEST_AGENT_WAKEUP_ISOLATED";
-        if std::env::var_os(ISOLATED_MOCK).is_none() {
-            // This mock must use its loopback server even when the developer
-            // has an application, environment or system proxy configured.
-            let data_dir = make_temp_dir("agent-wakeup-isolated");
-            let mut command = std::process::Command::new(std::env::current_exe().unwrap());
-            #[cfg(target_os = "windows")]
-            {
-                use std::os::windows::process::CommandExt;
-                command.creation_flags(0x08000000);
-            }
-            for key in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"] {
-                command.env_remove(key);
-            }
-            for key in ["COCKPIT_TOOLS_TEST_DATA_DIR", "COCKPIT_TOOLS_DATA_DIR", "COCKPIT_TEST_DATA_DIR"] {
-                command.env(key, &data_dir);
-            }
-            let output = command
-                .env(ISOLATED_MOCK, "1")
-                .env("NO_PROXY", "*")
-                .env("no_proxy", "*")
-                .args(["--exact", "modules::codex_local_access::tests::official_wakeup_agent_identity_recovers_invalid_task_once", "--nocapture", "--test-threads=1"])
-                .output()
-                .expect("run wakeup mock in isolated proxy environment");
-            fs::remove_dir_all(data_dir).expect("remove wakeup mock data");
-            assert!(output.status.success(), "isolated wakeup mock failed: {}{}",
-                String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-            assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"), "wakeup assertion test must execute");
-            return;
-        }
-        let account = agent_identity_wakeup_test_account();
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("bind mock upstream");
-        let base_url = format!("http://{}", listener.local_addr().expect("local address"));
-        let server = tokio::spawn(async move {
-            let mut requests = Vec::new();
-            let mut wakeup_calls = 0;
-            for _ in 0..3 {
-                let (mut stream, _) = listener.accept().await.expect("accept request");
-                let request = read_wakeup_test_http_request(&mut stream).await;
-                let request_line = request.lines().next().unwrap_or_default().to_string();
-                let (status, content_type, body) = if request_line.contains("/task/register") {
-                    ("200 OK", "application/json", r#"{"task_id":"task-new"}"#)
-                } else if wakeup_calls == 0 {
-                    wakeup_calls += 1;
-                    (
-                        "401 Unauthorized",
-                        "application/json",
-                        r#"{"error":{"code":"invalid_task_id"}}"#,
-                    )
-                } else {
-                    wakeup_calls += 1;
-                    (
-                        "200 OK",
-                        "text/event-stream",
-                        "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"awake\"}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_wakeup\",\"status\":\"completed\"}}\n\n",
-                    )
-                };
-                requests.push(request);
-                let response = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                stream
-                    .write_all(response.as_bytes())
-                    .await
-                    .expect("write response");
-            }
-            requests
-        });
-
-        let mut headers = HashMap::new();
-        headers.insert("accept".to_string(), "text/event-stream".to_string());
-        headers.insert("content-type".to_string(), "application/json".to_string());
-        headers.insert("x-openai-fedramp".to_string(), "true".to_string());
-        let response = send_agent_identity_wakeup_request_with_base_urls(
-            &account,
-            "/responses",
-            &headers,
-            br#"{"model":"gpt-5.4-mini","stream":true}"#,
-            None,
-            Duration::from_secs(2),
-            &CodexLocalAccessTimeouts::default(),
-            &base_url,
-            &base_url,
-        )
-        .await
-        .expect("recover Agent Identity task and retry wakeup");
-
-        assert!(response.status.is_success());
-        assert_eq!(
-            response
-                .account
-                .agent_identity
-                .as_ref()
-                .and_then(|identity| identity.task_id.as_deref()),
-            Some("task-new")
-        );
-        let parsed = parse_responses_payload_from_upstream(response.body.as_bytes())
-            .expect("parse wakeup SSE response");
-        assert_eq!(
-            parsed
-                .get("response")
-                .and_then(|value| value.get("output_text"))
-                .and_then(Value::as_str),
-            Some("awake")
-        );
-
-        let requests = server.await.expect("mock server");
-        let wakeup_requests = requests
-            .iter()
-            .filter(|request| {
-                request
-                    .lines()
-                    .next()
-                    .is_some_and(|line| line.contains("/responses"))
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(wakeup_requests.len(), 2);
-        assert_eq!(
-            wakeup_assertion_task_id(wakeup_requests[0]),
-            Some("task-old".to_string())
-        );
-        assert_eq!(
-            wakeup_assertion_task_id(wakeup_requests[1]),
-            Some("task-new".to_string())
-        );
-        assert!(wakeup_requests.iter().all(|request| {
-            let lower = request.to_ascii_lowercase();
-            lower.contains("originator: codex-tui")
-                && lower.contains("chatgpt-account-id: team-wakeup")
-                && lower.contains("x-openai-fedramp: true")
-                && !lower.contains("authorization: bearer ")
-        }));
     }
 
     fn test_local_access_collection(account_ids: Vec<String>) -> CodexLocalAccessCollection {

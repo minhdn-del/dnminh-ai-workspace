@@ -9,8 +9,7 @@
 @import "./pages/accounts.css";
 @import "./pages/accounts-aurora.css";
 @import "./pages/antigravity-token-usage.css";
-@import "./pages/wakeup.css";
-@import "./pages/wakeup-verification.css";
+@import "./pages/accounts-shared.css";
 @import "./pages/codex.css";
 @import "./pages/github-copilot.css";
 @import "./pages/codebuddy.css";

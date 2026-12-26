@@ -537,7 +537,7 @@ export function QuickSettingsPopover({
   const thresholdPresets = ['0', '20', '40', '60'];
   const creditsThresholdPresets = ['0', '5', '10', '20'];
   const antigravityScopeTypeOptions = useMemo(
-    () => buildAccountTierFilterOptions(t, buildAccountTierCounts(antigravityAccounts, {})),
+    () => buildAccountTierFilterOptions(t, buildAccountTierCounts(antigravityAccounts)),
     [antigravityAccounts, t],
   );
   const antigravityScopeAccounts = useMemo<AutoSwitchScopeAccount[]>(

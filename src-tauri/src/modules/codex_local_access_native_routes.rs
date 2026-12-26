@@ -38,8 +38,8 @@ impl NativeRouteCodexCatalog {
     }
 
     fn lists(&self, model: &str) -> bool {
-        // Routable IDs read the saved wakeup presets. Share this snapshot
-        // across all candidates and policy checks within the request.
+        // Share one catalog snapshot across all candidates and policy checks
+        // within the request.
         self.routable.get_or_init(|| {
             let mut models = api_service_routable_codex_model_ids();
             models.extend(api_service_supported_codex_model_ids());

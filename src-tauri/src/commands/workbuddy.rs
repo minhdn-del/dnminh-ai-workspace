@@ -537,7 +537,7 @@ pub async fn stage_workbuddy_auto_checkin_legacy_logs(snapshot: String) -> Resul
 pub async fn get_workbuddy_auto_checkin_logs(
     retry: Option<bool>,
 ) -> Result<
-    crate::modules::wakeup_history_store::HistoryRead<
+    crate::modules::history_store::HistoryRead<
         crate::modules::workbuddy_auto_checkin::WorkbuddyAutoCheckinLogRecord,
     >,
     String,

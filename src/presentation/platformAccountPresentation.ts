@@ -516,11 +516,8 @@ export function getAntigravityGroupResetTimestamp(
   }
   return earliest;
 }
-export function isAccountNeedsReauth(
-  account: Account,
-  verificationStatusMap?: Record<string, string>,
-): boolean {
-  const reason = account.disabled_reason || (verificationStatusMap ? verificationStatusMap[account.id] : undefined);
+export function isAccountNeedsReauth(account: Account): boolean {
+  const reason = account.disabled_reason;
   if (reason === 'verification_required' || reason?.startsWith('invalid_grant')) {
     return true;
   }

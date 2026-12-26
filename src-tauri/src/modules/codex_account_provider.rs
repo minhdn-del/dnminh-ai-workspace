@@ -2507,7 +2507,7 @@ fn parse_account_profile_from_check_response(
         let remote_plan = crate::modules::codex_quota::account_check_record_plan_type(selected);
         let effective_plan = remote_plan.as_deref().or(account.plan_type.as_deref());
         let requires_workspace_name =
-            !is_personal_structure && crate::modules::codex_wakeup::is_team_like_plan(effective_plan);
+            !is_personal_structure && crate::modules::cli_runtime::is_team_like_plan(effective_plan);
         if requires_workspace_name {
             return Err("官方账号检查响应缺少 Team/Business 工作区名称".to_string());
         }

@@ -276,33 +276,12 @@ function isAllowedEnglishReuse(key, value) {
     return true;
   }
 
-  // 唤醒日志格式字段，保留结构化英文标记
-  if (/^wakeup\.format\.(durationMs|traceId|tokens|crontab)$/.test(key)) {
-    return true;
-  }
-  if (/^wakeup\.triggerSource\.crontab$/.test(key)) {
-    return true;
-  }
-  if (/^wakeup\.form\.modeCrontab$/.test(key)) {
-    return true;
-  }
-  if (/^Crontab:\s*\{\{expr\}\}$/.test(normalized)) {
-    return true;
-  }
-  if (/^traceId=\{\{traceId\}\}$/.test(normalized)) {
-    return true;
-  }
-  if (/^tokens=\{\{prompt\}\}\+\{\{completion\}\}=\{\{total\}\}$/.test(normalized)) {
-    return true;
-  }
-
   // 少量在多语言里普遍沿用的单词/缩写，避免误报
   const allowedKeys = new Set([
     'accounts.status.normal',
     'codex.columns.plan',
     // 西语 / 意大利语等语言里 "No" 本身就是正确译法
     'codex.launchPreview.imageGenSwitchNo',
-    'codex.wakeup.runtimeCardTitle',
     'common.shared.columns.plan',
     // Token 是专有词；Model（捷/印尼/波/土）和 Total（西/法/葡）为合法同形短标签。
     'common.codexUsage.token',
@@ -313,7 +292,6 @@ function isAllowedEnglishReuse(key, value) {
     'settings.about.sponsor',
     'twoFactorAuth.pageTitle',
     'instances.labels.quota',
-    'wakeup.form.intervalStart',
     'windsurf.credits.title',
     'settings.general.minutes',
     'settings.webdav.retentionTitle',

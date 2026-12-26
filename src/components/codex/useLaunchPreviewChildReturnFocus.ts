@@ -18,7 +18,7 @@ export function useLaunchPreviewChildReturnFocus(dialog: RefObject<HTMLElement |
         (target as HTMLButtonElement).disabled) return;
     const active = document.activeElement;
     const foreground = active instanceof HTMLElement ? active.closest('[aria-modal="true"]') : null;
-    // A separate foreground dialog (for example a queued wakeup confirmation) keeps ownership.
+    // A separate foreground dialog keeps ownership.
     if (foreground?.isConnected && foreground !== dialog.current) return;
     target.focus({ preventScroll: true });
   }, [childOpen, dialog]);

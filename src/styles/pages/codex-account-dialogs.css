@@ -713,7 +713,6 @@
   margin-bottom: 12px;
 }
 
-
 .codex-account-note-mfa-picker {
   display: flex;
   flex-direction: column;
@@ -2244,9 +2243,6 @@
   .codex-oauth-binding-modal .api-key-edit-actions {
     gap: 8px;
   }
-}
-
-@media (max-width: 420px) {
 }
 
 .codex-add-modal .api-provider-endpoint-list,
@@ -4026,8 +4022,7 @@
 [data-theme="dark"] .codex-account-card .tier-badge.sponsor-api,
 [data-theme="dark"] .codex-accounts-page .account-table .tier-badge.sponsor-api,
 [data-theme="dark"] .codex-oauth-binding-row .tier-badge.sponsor-api,
-[data-theme="dark"] .codex-accounts-page .folder-preview-item .tier-badge.sponsor-api,
-[data-theme="dark"] .codex-wakeup-account-chip .tier-badge.sponsor-api {
+[data-theme="dark"] .codex-accounts-page .folder-preview-item .tier-badge.sponsor-api {
   background: linear-gradient(135deg, rgba(120, 53, 15, 0.36) 0%, rgba(180, 116, 11, 0.46) 58%, rgba(251, 191, 36, 0.34) 100%);
   color: #fde68a;
   border-color: rgba(251, 191, 36, 0.34);
@@ -4040,8 +4035,7 @@
 [data-theme="dark"] .codex-account-card .tier-badge.pending-auth,
 [data-theme="dark"] .codex-accounts-page .account-table .tier-badge.pending-auth,
 [data-theme="dark"] .codex-oauth-binding-row .tier-badge.pending-auth,
-[data-theme="dark"] .codex-accounts-page .folder-preview-item .tier-badge.pending-auth,
-[data-theme="dark"] .codex-wakeup-account-chip .tier-badge.pending-auth {
+[data-theme="dark"] .codex-accounts-page .folder-preview-item .tier-badge.pending-auth {
   background: rgba(37, 99, 235, 0.16);
   color: #93c5fd;
   border-color: rgba(96, 165, 250, 0.34);

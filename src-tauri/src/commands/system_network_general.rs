@@ -332,14 +332,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         app_auto_launch_enabled,
         token_keeper_enabled: user_config.token_keeper_enabled,
         auto_import_from_local_enabled: user_config.auto_import_from_local_enabled,
-        antigravity_startup_wakeup_enabled: user_config.antigravity_startup_wakeup_enabled,
-        antigravity_startup_wakeup_delay_seconds: sanitize_startup_wakeup_delay_seconds(
-            user_config.antigravity_startup_wakeup_delay_seconds,
-        ),
-        codex_startup_wakeup_enabled: user_config.codex_startup_wakeup_enabled,
-        codex_startup_wakeup_delay_seconds: sanitize_startup_wakeup_delay_seconds(
-            user_config.codex_startup_wakeup_delay_seconds,
-        ),
         floating_card_confirm_on_close: user_config.floating_card_confirm_on_close,
         opencode_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.opencode_app_path,

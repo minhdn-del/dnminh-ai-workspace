@@ -44,10 +44,6 @@ pub enum WsMessage {
     #[serde(rename = "event.switch_error")]
     SwitchError { message: String },
 
-    /// 唤醒功能互斥开关
-    #[serde(rename = "event.wakeup_override")]
-    WakeupOverride { enabled: bool },
-
     /// 触发扩展执行无感切号
     #[serde(rename = "event.plugin_switch_account")]
     PluginSwitchAccountEvent {
@@ -420,13 +416,6 @@ pub fn broadcast_account_switched(account_id: &str, email: &str) {
         email: email.to_string(),
     });
     crate::modules::logger::log_info("[WS] 广播账号切换");
-}
-
-/// 广播唤醒互斥开关
-pub fn broadcast_wakeup_override(enabled: bool) {
-    let server = get_server();
-    server.broadcast(WsMessage::WakeupOverride { enabled });
-    crate::modules::logger::log_info(&format!("[WS] 广播唤醒互斥: enabled={}", enabled));
 }
 
 pub async fn connected_client_count() -> usize {

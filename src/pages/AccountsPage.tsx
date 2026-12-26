@@ -1,5 +1,5 @@
 import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
-import { useLocalHistory, type LocalHistoryRead } from '../hooks/useLocalHistory';
+import { useLocalHistory } from '../hooks/useLocalHistory';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState'
 import { useAccountFormLoad } from '../hooks/useAccountFormLoad'
 import { isWindowsRuntime } from '../utils/windowsOperationError'
@@ -43,7 +43,6 @@ import {
 } from '../utils/account'
 import { formatGoogleValidationUrl } from '../utils/googleValidationUrl'
 import { listen, UnlistenFn } from '@tauri-apps/api/event'
-import { invoke } from '@tauri-apps/api/core'
 import { open as openFileDialog } from '@tauri-apps/plugin-dialog'
 import { useModalErrorState } from '../components/ModalErrorMessage'
 import { useEscClose } from '../hooks/useEscClose'
@@ -107,7 +106,6 @@ import {
   normalizeAccountTag,
   type AccountFilterType,
 } from '../utils/accountFilters'
-import { formatWakeupRuntimeError } from '../utils/wakeupRuntimeError'
 import {
   buildValidAccountsFilterOption,
   splitValidityFilterValues,
@@ -154,7 +152,6 @@ import {
   EMPTY_ANTIGRAVITY_ACCOUNT_NOTE_FORM,
   buildAntigravityAccountNoteForm,
   buildAntigravityAccountNoteUpdate,
-  buildVerificationHistoryMaps,
   formatAntigravityMailPreviewTime,
   formatMfaRecordOption,
   getAntigravityAccountNoteTitle,
@@ -169,7 +166,6 @@ import {
   type AntigravityAccountNoteFormState,
   type AntigravityAccountNoteMailPreviewState,
   type ExtensionImportProgressPayload,
-  type VerificationHistoryBatch,
   type ViewMode,
 } from './antigravityAccountOverviewModel';
 
@@ -180,9 +176,6 @@ interface AccountsPageProps {
 
 
 export type { AccountsFilterType } from './antigravityAccountOverviewModel';
-
-const readVerificationHistory = (retry: boolean): Promise<LocalHistoryRead<VerificationHistoryBatch>> =>
-  invoke('wakeup_verification_load_history', { retry })
 
 export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const { t, i18n } = useTranslation()
@@ -209,39 +202,29 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   // ─── 验证状态标记 ────────────────────────────────────────────────────
   // 优先读 disabled_reason（新版后端写入），没有则回退到验证历史（向后兼容）
-  const { records: verificationBatches, refresh: loadVerificationHistory } = useLocalHistory(readVerificationHistory)
-  const { statusMap: verificationStatusMap, detailMap: verificationDetailMap } = useMemo(
-    () => buildVerificationHistoryMaps(verificationBatches), [verificationBatches],
-  )
-
   const getVerificationBadge = useCallback((account: Account) => {
     // 优先从 disabled_reason 读（新版），回退到验证历史（旧数据兼容）
-    const reason = account.disabled_reason || verificationStatusMap[account.id]
+    const reason = account.disabled_reason
     if (reason === 'tos_violation') {
       return { label: t('wakeup.errorUi.tosViolationTitle', 'TOS'), className: 'is-tos-violation' }
     }
-    if (reason === 'verification_required' || isAccountNeedsReauth(account, verificationStatusMap)) {
+    if (reason === 'verification_required' || isAccountNeedsReauth(account)) {
       return { label: t('accounts.status.needsReauth', '需网页验证'), className: 'is-warning' }
     }
     return null
-  }, [verificationStatusMap, t])
+  }, [t])
 
   const resolveValidationUrl = useCallback((account: Account) => {
     let rawUrl: string | null = null
     if (account.quota_error?.validation_url) {
       rawUrl = account.quota_error.validation_url
-    } else {
-      const vDetail = verificationDetailMap[account.id]
-      if (vDetail?.validationUrl) {
-        rawUrl = vDetail.validationUrl
-      } else if (account.quota_error?.message) {
-        const match = account.quota_error.message.match(/https?:\/\/[^\s"'\)]+/)
-        if (match) rawUrl = match[0]
-      }
+    } else if (account.quota_error?.message) {
+      const match = account.quota_error.message.match(/https?:\/\/[^\s"'\)]+/)
+      if (match) rawUrl = match[0]
     }
     if (!rawUrl) return null
     return formatGoogleValidationUrl(rawUrl, account.email)
-  }, [verificationDetailMap])
+  }, [])
 
   const [copiedValidationUrlAccountId, setCopiedValidationUrlAccountId] = useState<string | null>(null)
   const copiedValidationUrlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -382,7 +365,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const [addTab, setAddTab] = useState<'oauth' | 'token' | 'import'>('oauth')
   const [refreshing, setRefreshing] = useState<Set<string>>(new Set())
   const [refreshingAll, setRefreshingAll] = useState(false)
-  const [wakeupRunning, setWakeupRunning] = useState(false)
   const [switching, setSwitching] = useState<string | null>(null)
   const [launchAccountId, setLaunchAccountId] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
@@ -1086,13 +1068,13 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       const isDisabled = account.disabled
       const isForbidden = Boolean(account.quota?.is_forbidden)
       const hasWarning = Boolean(refreshWarnings[account.email])
-      const verificationReason = account.disabled_reason || verificationStatusMap[account.id]
+      const verificationReason = account.disabled_reason
       const hasVerificationIssue =
         verificationReason === 'verification_required' || verificationReason === 'tos_violation'
-      const needsReauth = isAccountNeedsReauth(account, verificationStatusMap)
+      const needsReauth = isAccountNeedsReauth(account)
       return isDisabled || isForbidden || hasWarning || hasVerificationIssue || needsReauth
     },
-    [refreshWarnings, verificationStatusMap]
+    [refreshWarnings]
   )
 
   const validAccountCount = useMemo(
@@ -1125,8 +1107,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         result = result.filter((acc) =>
           accountMatchesTypeFilters(
             acc,
-            selectedTypes as Set<AccountFilterType>,
-            verificationStatusMap
+            selectedTypes as Set<AccountFilterType>
           )
         )
       }
@@ -1145,7 +1126,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     filterTypes,
     tagFilter,
     accountSortComparator,
-    verificationStatusMap,
     isAbnormalAccount,
     grouping.activeGroupId,
     grouping.filterAccountsByGroup,
@@ -1204,8 +1184,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   // 统计数量
   const tierCounts = useMemo(
-    () => buildAccountTierCounts(accounts, verificationStatusMap),
-    [accounts, verificationStatusMap]
+    () => buildAccountTierCounts(accounts),
+    [accounts]
   )
 
   const tierFilterOptions = useMemo<MultiSelectFilterOption[]>(
@@ -1367,7 +1347,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         )
         await fetchAccounts()
       }
-      loadVerificationHistory()
     }).then((fn) => {
       unlisten = fn
     })
@@ -1375,7 +1354,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     return () => {
       if (unlisten) unlisten()
     }
-  }, [fetchAccounts, fetchCurrentAccount, grouping.reloadGroups, loadVerificationHistory, refreshQuota])
+  }, [fetchAccounts, fetchCurrentAccount, grouping.reloadGroups, refreshQuota])
 
   // Click outside to close color picker
   useEffect(() => {
@@ -1485,7 +1464,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       setRefreshResult((prev) => ({ ...prev, [accountId]: 'error' }))
       setTimeout(() => setRefreshResult((prev) => { const next = { ...prev }; delete next[accountId]; return next }), 2000)
     } finally {
-      loadVerificationHistory()
       setRefreshing((prev) => { const next = new Set(prev); next.delete(accountId); return next })
     }
   }
@@ -1507,57 +1485,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     } catch (e) {
       console.error(e)
     } finally {
-      loadVerificationHistory()
       setRefreshingAll(false)
-    }
-  }
-
-  const handleWakeupSelected = async () => {
-    if (selected.size === 0 || wakeupRunning) return
-    setWakeupRunning(true)
-    setMessage(null)
-    const selectedIdSet = new Set(selected)
-    const selectedAccounts = accounts.filter((account) => selectedIdSet.has(account.id))
-    try {
-      await invoke('wakeup_ensure_runtime_ready')
-      const models = await invoke<Array<{ id: string }>>('fetch_available_models')
-      const model = models.find((item) => item.id)?.id
-      if (!model) {
-        throw new Error(t('wakeup.notice.testMissingModel'))
-      }
-      const results = await Promise.allSettled(
-        selectedAccounts.map((account) =>
-          invoke('trigger_wakeup', {
-            accountId: account.id,
-            model,
-            prompt: undefined,
-            maxOutputTokens: 0,
-            cancelScopeId: undefined,
-          }),
-        ),
-      )
-      const failed = results.filter((result) => result.status === 'rejected').length
-      const success = results.length - failed
-      setMessage({
-        text:
-          failed > 0
-            ? t('messages.actionFailed', {
-                action: t('wakeup.runTest'),
-                error: `${success}/${results.length}`,
-              })
-            : t('messages.actionSuccess', { action: t('wakeup.runTest') }),
-        tone: failed > 0 ? 'error' : undefined,
-      })
-    } catch (error) {
-      setMessage({
-        text: t('messages.actionFailed', {
-          action: t('wakeup.runTest'),
-          error: formatWakeupRuntimeError(String(error).replace(/^Error:\s*/, ''), t),
-        }),
-        tone: 'error',
-      })
-    } finally {
-      setWakeupRunning(false)
     }
   }
 
@@ -2690,7 +2618,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       items={getQuotaDisplayItems(account)}
       modelItems={isList ? getAntigravityModelQuotaDisplayItems(account) : undefined}
       isList={isList}
-      isNeedsReauth={isAccountNeedsReauth(account, verificationStatusMap)}
+      isNeedsReauth={isAccountNeedsReauth(account)}
       t={t}
     />
   );
@@ -2738,7 +2666,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       const disabledTitle = isDisabled
         ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
         : ''
-      const rawVerificationReason = account.disabled_reason || verificationStatusMap[account.id]
+      const rawVerificationReason = account.disabled_reason
       const verificationReason =
         rawVerificationReason === 'subscription_required' && hasValidModels
           ? undefined
@@ -2782,7 +2710,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                 {warningLabel}
               </span>
             )}
-            {isDisabled && !isAccountNeedsReauth(account, verificationStatusMap) && (
+            {isDisabled && !isAccountNeedsReauth(account) && (
               <span className="status-pill disabled" title={disabledTitle}>
                 <CircleAlert size={12} />
                 {t('accounts.status.disabled')}
@@ -2818,7 +2746,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                 {t('codex.pendingAuth.authorizeAction', '授权添加')}
               </button>
             )}
-            {!isPendingAntigravityAccount(account) && isAccountNeedsReauth(account, verificationStatusMap) && (() => {
+            {!isPendingAntigravityAccount(account) && isAccountNeedsReauth(account) && (() => {
               const validationUrl = resolveValidationUrl(account)
               const isCopied = copiedValidationUrlAccountId === account.id
               return (
@@ -2890,7 +2818,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
               </div>
             ) : (
               <>
-                {hasQuotaError && !isAccountNeedsReauth(account, verificationStatusMap) && (
+                {hasQuotaError && !isAccountNeedsReauth(account) && (
                   <div className="quota-empty" title={quotaError?.message}>
                     {t('common.shared.quota.queryFailed', '配额查询失败')}
                   </div>
@@ -2920,11 +2848,11 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                   <Globe size={14} />
                 </button>
               )}
-              {(hasQuotaError || hasVerificationIssue || isAccountNeedsReauth(account, verificationStatusMap)) && (
+              {(hasQuotaError || hasVerificationIssue || isAccountNeedsReauth(account)) && (
                 <button
                   className="card-action-btn is-danger"
                   onClick={() =>
-                    (hasVerificationIssue || isAccountNeedsReauth(account, verificationStatusMap))
+                    (hasVerificationIssue || isAccountNeedsReauth(account))
                       ? setShowVerificationErrorModal(account.id)
                       : setShowErrorModal(account.id)
                   }
@@ -3386,7 +3314,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       const disabledTitle = account.disabled
         ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
         : ''
-      const rawVerificationReason = account.disabled_reason || verificationStatusMap[account.id]
+      const rawVerificationReason = account.disabled_reason
       const verificationReason =
         rawVerificationReason === 'subscription_required' && hasValidModels
           ? undefined
@@ -3427,7 +3355,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                     {t('codex.pendingAuth.authorizeAction', '授权添加')}
                   </button>
                 )}
-                {!isPendingAntigravityAccount(account) && isAccountNeedsReauth(account, verificationStatusMap) && (() => {
+                {!isPendingAntigravityAccount(account) && isAccountNeedsReauth(account) && (() => {
                   const validationUrl = resolveValidationUrl(account)
                   const isCopied = copiedValidationUrlAccountId === account.id
                   return (
@@ -3512,7 +3440,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                     {warningLabel}
                   </span>
                 )}
-                {account.disabled && !isAccountNeedsReauth(account, verificationStatusMap) && (
+                {account.disabled && !isAccountNeedsReauth(account) && (
                   <span className="status-pill disabled" title={disabledTitle}>
                     <CircleAlert size={12} />
                     {t('accounts.status.disabled')}
@@ -3536,7 +3464,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                 </div>
               ) : (
                 <>
-                  {hasQuotaError && !isAccountNeedsReauth(account, verificationStatusMap) && (
+                  {hasQuotaError && !isAccountNeedsReauth(account) && (
                     <div className="quota-empty" title={quotaError?.message}>
                       {t('common.shared.quota.queryFailed', '配额查询失败')}
                     </div>
@@ -3563,11 +3491,11 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                   <Globe size={16} />
                 </button>
               )}
-              {(hasQuotaError || hasVerificationIssue || isAccountNeedsReauth(account, verificationStatusMap)) && (
+              {(hasQuotaError || hasVerificationIssue || isAccountNeedsReauth(account)) && (
                 <button
                   className="action-btn is-danger"
                   onClick={() =>
-                    (hasVerificationIssue || isAccountNeedsReauth(account, verificationStatusMap))
+                    (hasVerificationIssue || isAccountNeedsReauth(account))
                       ? setShowVerificationErrorModal(account.id)
                       : setShowErrorModal(account.id)
                   }
@@ -3795,7 +3723,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     handleSubmitOauthCallbackUrl,
     handleTokenImport,
     handleViewModeChange,
-    handleWakeupSelected,
     hasAntigravityAccountNoteFormDetails,
     hasVisibleAccountGroups,
     importing,
@@ -3907,10 +3834,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     toggleTagFilterValue,
     tokenInput,
     updateEditingAccountNoteForm,
-    verificationDetailMap,
-    verificationStatusMap,
     viewMode,
-    wakeupRunning,
   };
 }
 

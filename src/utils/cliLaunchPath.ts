@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
 import i18n from '../i18n';
-import { getCodexWakeupCliStatus, updateCodexWakeupRuntimeConfig } from '../services/codexWakeupService';
 
 export const CLI_PATH_LABELS = {
   antigravity_cli: 'Antigravity CLI (agy)',
@@ -12,6 +11,11 @@ export const CLI_PATH_LABELS = {
   qoder_cli: 'Qoder CLI',
 } as const;
 
+interface CodexCliRuntimeConfig {
+  codexCliPath?: string;
+  nodePath?: string;
+}
+
 export type CliPathApp = keyof typeof CLI_PATH_LABELS;
 
 export function isCliPathApp(app: string): app is CliPathApp {
@@ -20,8 +24,9 @@ export function isCliPathApp(app: string): app is CliPathApp {
 
 export async function readCliLaunchPath(app: CliPathApp, detect = false): Promise<string | null> {
   if (app === 'codex_cli') {
-    const status = await getCodexWakeupCliStatus();
-    return (detect ? status.binary_path : status.configured_codex_cli_path ?? status.binary_path) ?? null;
+    const { codexCliPath } = await invoke<CodexCliRuntimeConfig>('codex_get_cli_runtime_config');
+    if (!detect && codexCliPath) return codexCliPath;
+    return invoke<string | null>('codex_resolve_cli_path');
   }
   if (app === 'grok_cli') {
     const status = await invoke<{ configuredPath?: string; binaryPath?: string }>('grok_get_cli_status');
@@ -32,9 +37,9 @@ export async function readCliLaunchPath(app: CliPathApp, detect = false): Promis
 
 export async function saveCliLaunchPath(app: CliPathApp, path: string) {
   if (app === 'codex_cli') {
-    const status = await getCodexWakeupCliStatus();
-    const updated = await updateCodexWakeupRuntimeConfig(path, status.configured_node_path ?? undefined);
-    if (!updated.available) throw new Error(updated.message || `CLI_PATH_NOT_FOUND:${app}`);
+    const { nodePath } = await invoke<CodexCliRuntimeConfig>('codex_get_cli_runtime_config');
+    await invoke('codex_save_cli_runtime_config', { codexCliPath: path || null, nodePath: nodePath ?? null });
+    if (!await invoke<string | null>('codex_resolve_cli_path')) throw new Error(`CLI_PATH_NOT_FOUND:${app}`);
   } else if (app === 'grok_cli') {
     const updated = await invoke<{ available: boolean }>('grok_update_cli_runtime_config', { grokCliPath: path || null });
     if (!updated.available) throw new Error(`CLI_PATH_NOT_FOUND:${app}`);

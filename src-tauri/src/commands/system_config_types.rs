@@ -179,14 +179,6 @@ pub struct GeneralConfig {
     pub token_keeper_enabled: bool,
     /// 是否启用本机账号变更后自动导入
     pub auto_import_from_local_enabled: bool,
-    /// 是否在应用启动后触发 Antigravity IDE 唤醒
-    pub antigravity_startup_wakeup_enabled: bool,
-    /// Antigravity IDE 启动后唤醒延时（秒）
-    pub antigravity_startup_wakeup_delay_seconds: i32,
-    /// 是否在应用启动后触发 Codex 唤醒
-    pub codex_startup_wakeup_enabled: bool,
-    /// Codex 启动后唤醒延时（秒）
-    pub codex_startup_wakeup_delay_seconds: i32,
     /// 关闭悬浮卡片前是否显示确认弹框
     pub floating_card_confirm_on_close: bool,
     /// OpenCode 启动路径（为空则使用默认路径）
@@ -485,7 +477,6 @@ pub struct WebdavSyncSettings {
 const DEFAULT_UI_SCALE: f64 = 1.0;
 const MIN_UI_SCALE: f64 = 0.3;
 const MAX_UI_SCALE: f64 = 2.0;
-const MAX_STARTUP_WAKEUP_DELAY_SECONDS: i32 = 24 * 60 * 60;
 const ANTIGRAVITY_VERSION_BADGE_TIMEOUT_MS: u64 = 1200;
 const ANTIGRAVITY_VERSION_FULL_SCAN_TIMEOUT_MS: u64 = 30_000;
 const AUTO_SWITCH_ACCOUNT_SCOPE_ALL: &str = "all_accounts";
@@ -1232,10 +1223,6 @@ fn resolve_antigravity_installed_version_info_quick_for_target(
     )
 }
 
-fn sanitize_startup_wakeup_delay_seconds(raw: i32) -> i32 {
-    raw.clamp(0, MAX_STARTUP_WAKEUP_DELAY_SECONDS)
-}
-
 fn normalize_auto_switch_account_scope_mode(raw: &str) -> String {
     if raw.trim().to_lowercase() == AUTO_SWITCH_ACCOUNT_SCOPE_SELECTED {
         AUTO_SWITCH_ACCOUNT_SCOPE_SELECTED.to_string()
@@ -1339,10 +1326,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "app_auto_launch_enabled"
             | "token_keeper_enabled"
             | "auto_import_from_local_enabled"
-            | "antigravity_startup_wakeup_enabled"
-            | "antigravity_startup_wakeup_delay_seconds"
-            | "codex_startup_wakeup_enabled"
-            | "codex_startup_wakeup_delay_seconds"
             | "floating_card_confirm_on_close"
             | "opencode_app_path"
             | "antigravity_app_path"
@@ -1498,14 +1481,6 @@ fn apply_general_config_updates(
     }
     if updates.contains_key("ui_scale") {
         next.ui_scale = sanitize_ui_scale(next.ui_scale);
-    }
-    if updates.contains_key("antigravity_startup_wakeup_delay_seconds") {
-        next.antigravity_startup_wakeup_delay_seconds =
-            sanitize_startup_wakeup_delay_seconds(next.antigravity_startup_wakeup_delay_seconds);
-    }
-    if updates.contains_key("codex_startup_wakeup_delay_seconds") {
-        next.codex_startup_wakeup_delay_seconds =
-            sanitize_startup_wakeup_delay_seconds(next.codex_startup_wakeup_delay_seconds);
     }
     if updates.contains_key("startup_page") {
         next.startup_page = config::normalize_startup_page(&next.startup_page);

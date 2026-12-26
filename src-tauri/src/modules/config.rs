@@ -289,18 +289,6 @@ pub struct UserConfig {
     /// 是否启用本机账号变更后自动导入
     #[serde(default = "default_auto_import_from_local_enabled")]
     pub auto_import_from_local_enabled: bool,
-    /// 是否在应用启动后触发 Antigravity IDE 唤醒
-    #[serde(default = "default_antigravity_startup_wakeup_enabled")]
-    pub antigravity_startup_wakeup_enabled: bool,
-    /// Antigravity IDE 启动后唤醒延时（秒），0 表示立即
-    #[serde(default = "default_antigravity_startup_wakeup_delay_seconds")]
-    pub antigravity_startup_wakeup_delay_seconds: i32,
-    /// 是否在应用启动后触发 Codex 唤醒
-    #[serde(default = "default_codex_startup_wakeup_enabled")]
-    pub codex_startup_wakeup_enabled: bool,
-    /// Codex 启动后唤醒延时（秒），0 表示立即
-    #[serde(default = "default_codex_startup_wakeup_delay_seconds")]
-    pub codex_startup_wakeup_delay_seconds: i32,
     /// 关闭悬浮卡片前是否显示确认弹框
     #[serde(default = "default_floating_card_confirm_on_close")]
     pub floating_card_confirm_on_close: bool,
@@ -1005,8 +993,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "workbuddy",
         "minimaxcode",
         "instances",
-        "wakeup",
-        "verification",
         "2fa",
         "manual",
         "settings",
@@ -1033,18 +1019,6 @@ fn default_token_keeper_enabled() -> bool {
 }
 fn default_auto_import_from_local_enabled() -> bool {
     false
-}
-fn default_antigravity_startup_wakeup_enabled() -> bool {
-    false
-}
-fn default_antigravity_startup_wakeup_delay_seconds() -> i32 {
-    0
-}
-fn default_codex_startup_wakeup_enabled() -> bool {
-    false
-}
-fn default_codex_startup_wakeup_delay_seconds() -> i32 {
-    0
 }
 fn default_floating_card_confirm_on_close() -> bool {
     true
@@ -1453,11 +1427,6 @@ impl Default for UserConfig {
             app_auto_launch_enabled: default_app_auto_launch_enabled(),
             token_keeper_enabled: default_token_keeper_enabled(),
             auto_import_from_local_enabled: default_auto_import_from_local_enabled(),
-            antigravity_startup_wakeup_enabled: default_antigravity_startup_wakeup_enabled(),
-            antigravity_startup_wakeup_delay_seconds:
-                default_antigravity_startup_wakeup_delay_seconds(),
-            codex_startup_wakeup_enabled: default_codex_startup_wakeup_enabled(),
-            codex_startup_wakeup_delay_seconds: default_codex_startup_wakeup_delay_seconds(),
             floating_card_confirm_on_close: default_floating_card_confirm_on_close(),
             auto_backup_enabled: default_auto_backup_enabled(),
             auto_backup_include_accounts: default_auto_backup_include_accounts(),
@@ -2039,34 +2008,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             obj.insert(
                 "app_auto_launch_enabled".to_string(),
                 json!(default_app_auto_launch_enabled()),
-            );
-        }
-
-        if !obj.contains_key("antigravity_startup_wakeup_enabled") {
-            obj.insert(
-                "antigravity_startup_wakeup_enabled".to_string(),
-                json!(default_antigravity_startup_wakeup_enabled()),
-            );
-        }
-
-        if !obj.contains_key("antigravity_startup_wakeup_delay_seconds") {
-            obj.insert(
-                "antigravity_startup_wakeup_delay_seconds".to_string(),
-                json!(default_antigravity_startup_wakeup_delay_seconds()),
-            );
-        }
-
-        if !obj.contains_key("codex_startup_wakeup_enabled") {
-            obj.insert(
-                "codex_startup_wakeup_enabled".to_string(),
-                json!(default_codex_startup_wakeup_enabled()),
-            );
-        }
-
-        if !obj.contains_key("codex_startup_wakeup_delay_seconds") {
-            obj.insert(
-                "codex_startup_wakeup_delay_seconds".to_string(),
-                json!(default_codex_startup_wakeup_delay_seconds()),
             );
         }
 
@@ -3279,6 +3220,10 @@ mod tests {
             "zed_app_path": "C:\\Apps\\Zed\\Zed.exe",
             "zed_quota_alert_enabled": true,
             "zed_quota_alert_threshold": 20,
+            "antigravity_startup_wakeup_enabled": true,
+            "antigravity_startup_wakeup_delay_seconds": 30,
+            "codex_startup_wakeup_enabled": true,
+            "codex_startup_wakeup_delay_seconds": 30,
         });
         let mut old = removed.clone();
         old["language"] = "vi".into();
@@ -3295,7 +3240,7 @@ mod tests {
         for field in removed.as_object().unwrap().keys() {
             assert!(saved.get(field).is_none(), "{field}");
         }
-        for page in ["zed"] {
+        for page in ["zed", "wakeup", "verification"] {
             assert_eq!(super::normalize_startup_page(page), "last", "{page}");
         }
         fs::remove_dir_all(dir).expect("remove temporary configuration");

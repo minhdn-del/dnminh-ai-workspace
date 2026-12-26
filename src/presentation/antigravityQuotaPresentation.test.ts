@@ -38,7 +38,7 @@ test('missing Antigravity plans use the neutral badge and remain filterable', ()
     const presentation = buildAntigravityAccountPresentation(fixture, [], t);
     assert.equal(presentation.planLabel, '—');
     assert.equal(presentation.planClass, 'unknown');
-    const counts = buildAccountTierCounts([fixture], {});
+    const counts = buildAccountTierCounts([fixture]);
     assert.equal(counts.UNKNOWN, 1);
     assert.equal(counts.FREE, 0);
     const filter = buildAccountTierFilterOptions((key) => key === 'common.unknown' ? '未知' : key, counts)

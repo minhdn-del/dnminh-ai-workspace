@@ -3,9 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCodexAccountStore } from '../../../stores/useCodexAccountStore';
 import { useCodexPelicanStore } from '../../../stores/useCodexPelicanStore';
-import { getCodexWakeupState } from '../../../services/codexWakeupService';
 import { isCodexApiKeyAccount, isCodexWebSessionAccount } from '../../../types/codex';
-import type { CodexWakeupModelPreset } from '../../../types/codexWakeup';
 import { CODEX_PELICAN_MAX_CONCURRENCY } from '../../../types/codexPelican';
 import { SingleSelectDropdown } from '../../SingleSelectDropdown';
 import { ModalErrorMessage, useModalErrorState } from '../../ModalErrorMessage';
@@ -34,7 +32,6 @@ export function PelicanSetup({ mask }: { mask: (value: string) => string }) {
   const [concurrency, setConcurrency] = useState(() => String(providerMode ? draft.concurrency : defaultPelicanConcurrency(initialIds.length)));
   const concurrencyManuallyEdited = useRef(false);
   const [search, setSearch] = useState('');
-  const [presets, setPresets] = useState<CodexWakeupModelPreset[]>([]);
   const [localBusy, setBusy] = useState(false);
   const busy = localBusy || starting;
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -56,16 +53,6 @@ export function PelicanSetup({ mask }: { mask: (value: string) => string }) {
       setConcurrency(String(defaultPelicanConcurrency(selectedIds.length)));
     }
   }, [selectedIds.length, providerMode]);
-
-  useEffect(() => {
-    let disposed = false;
-    void getCodexWakeupState().then((state) => {
-      if (disposed) return;
-      setPresets(state.model_presets);
-      // Presets are optional choices; loading them must not override the default or user input.
-    }).catch((cause) => { if (!disposed) error.set(pelicanError(cause, t)); });
-    return () => { disposed = true; };
-  }, [error.set, t]);
 
   const fieldChanged = () => { setFieldError(null); error.clear(); };
   const failField = (field: string) => {
@@ -111,9 +98,6 @@ export function PelicanSetup({ mask }: { mask: (value: string) => string }) {
       {!providerMode && <label>{t('pelican.model')}
         <input data-field="model" value={model} maxLength={128} disabled={busy} aria-invalid={fieldError === 'model'} onChange={(event) => { setModel(event.target.value); fieldChanged(); }} />
         {fieldError === 'model' && <span className="pelican-field-error" role="alert">{t('pelican.required')}</span>}
-        {presets.length > 0 && <SingleSelectDropdown value={presets.find((preset) => preset.model === model)?.id ?? ''}
-          options={presets.map((preset) => ({ value: preset.id, label: preset.name }))} placeholder={t('pelican.model')} ariaLabel={t('pelican.model')} disabled={busy}
-          onChange={(id) => { const preset = presets.find((entry) => entry.id === id); if (preset) { setModel(preset.model); setEffort(preset.default_reasoning_effort); fieldChanged(); } }} />}
       </label>}
       <label>{t('pelican.effort')}<SingleSelectDropdown value={effort} ariaLabel={t('pelican.effort')} disabled={busy}
         options={['low', 'medium', 'high', 'xhigh', 'max', 'ultra'].map((value) => ({ value, label: t(`codex.wakeup.reasoningEfforts.${value}`) }))} onChange={(value) => { setEffort(value); fieldChanged(); }} /></label>

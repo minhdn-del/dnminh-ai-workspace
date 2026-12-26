@@ -9,7 +9,7 @@ interface RecoveryEvent {
   cancel: () => void;
 }
 
-function captureRecovery() {
+function captureRecovery(invoke: (command: string, args?: unknown) => Promise<unknown> = async () => undefined) {
   class TestCustomEvent<T> extends Event {
     readonly detail: T;
     constructor(type: string, init: EventInit & { detail: T }) {
@@ -24,12 +24,13 @@ function captureRecovery() {
     event.preventDefault();
   });
   const { exports } = loadHookModule(new URL('./cliLaunchPath.ts', import.meta.url), {
-    '@tauri-apps/api/core': { invoke: async () => undefined },
+    '@tauri-apps/api/core': { invoke },
     '../i18n': { default: { t: (key: string) => key } },
-    '../services/codexWakeupService': {},
   }, { window: target, CustomEvent: TestCustomEvent });
   return {
     requests,
+    readCliLaunchPath: exports.readCliLaunchPath as (app: string, detect?: boolean) => Promise<string | null>,
+    saveCliLaunchPath: exports.saveCliLaunchPath as (app: string, path: string) => Promise<void>,
     withCliLaunchPath: exports.withCliLaunchPath as
       <T>(app: string, action: () => Promise<T>) => Promise<T>,
   };
@@ -85,4 +86,22 @@ test('WorkBuddy desktop recovery preserves the Windows path and ignores unrelate
   const path = String.raw`C:\Program Files\WorkBuddy\resources\node.exe`;
   assert.equal(readInvalidWorkbuddyPath(new Error(`WORKBUDDY_NODE_APP_PATH:${path}`)), path);
   assert.equal(readInvalidWorkbuddyPath('APP_PATH_NOT_FOUND:workbuddy'), undefined);
+});
+
+test('Codex CLI path keeps the saved Node path, falls back to detection and reports an unusable path', async () => {
+  let config: { codexCliPath?: string | null; nodePath?: string | null } = { nodePath: 'C:/node/node.exe' };
+  let resolved: string | null = 'C:/detected/codex.exe';
+  const harness = captureRecovery(async (command, args) => {
+    if (command === 'codex_get_cli_runtime_config') return { ...config };
+    if (command === 'codex_resolve_cli_path') return resolved;
+    if (command === 'codex_save_cli_runtime_config') { config = args as typeof config; return undefined; }
+    throw new Error(`unexpected command ${command}`);
+  });
+  assert.equal(await harness.readCliLaunchPath('codex_cli'), 'C:/detected/codex.exe');
+  await harness.saveCliLaunchPath('codex_cli', 'C:/chosen/codex.exe');
+  assert.deepEqual({ ...config }, { codexCliPath: 'C:/chosen/codex.exe', nodePath: 'C:/node/node.exe' });
+  assert.equal(await harness.readCliLaunchPath('codex_cli'), 'C:/chosen/codex.exe');
+  assert.equal(await harness.readCliLaunchPath('codex_cli', true), 'C:/detected/codex.exe');
+  resolved = null;
+  await assert.rejects(harness.saveCliLaunchPath('codex_cli', 'C:/missing/codex.exe'), /CLI_PATH_NOT_FOUND:codex_cli/);
 });

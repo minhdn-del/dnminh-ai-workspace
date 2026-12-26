@@ -42,7 +42,6 @@ interface SettingsRefreshPresetDropdownProps {
   isPreset: boolean;
   setValue: (value: string) => void;
   setCustomMode: (enabled: boolean) => void;
-  disabledNonPreset?: boolean;
   ariaLabel?: string;
 }
 
@@ -52,19 +51,18 @@ export function SettingsRefreshPresetDropdown({
   isPreset,
   setValue,
   setCustomMode,
-  disabledNonPreset = false,
   ariaLabel,
 }: SettingsRefreshPresetDropdownProps) {
   const { t } = useTranslation();
   const minutesLabel = t('settings.general.minutes');
   const options: SingleSelectOption[] = [
     ...(!isPreset ? [{ value, label: `${value} ${minutesLabel}` }] : []),
-    { value: '-1', label: t('settings.general.autoRefreshDisabled'), disabled: disabledNonPreset },
+    { value: '-1', label: t('settings.general.autoRefreshDisabled') },
     { value: '2', label: `2 ${minutesLabel}` },
-    { value: '5', label: `5 ${minutesLabel}`, disabled: disabledNonPreset },
-    { value: '10', label: `10 ${minutesLabel}`, disabled: disabledNonPreset },
-    { value: '15', label: `15 ${minutesLabel}`, disabled: disabledNonPreset },
-    { value: 'custom', label: t('settings.general.autoRefreshCustom'), disabled: disabledNonPreset },
+    { value: '5', label: `5 ${minutesLabel}` },
+    { value: '10', label: `10 ${minutesLabel}` },
+    { value: '15', label: `15 ${minutesLabel}` },
+    { value: 'custom', label: t('settings.general.autoRefreshCustom') },
   ];
 
   return (

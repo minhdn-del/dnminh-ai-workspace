@@ -1,10 +1,10 @@
 import type { CodexProviderWireApi } from './codexProviderGateway';
 
-// Shared by wakeup defaults and provider test previews.
-export const DEFAULT_WAKEUP_MODEL = 'gpt-5.6-luna';
+/** Preferred model for provider test previews. */
+export const DEFAULT_TEST_MODEL = 'gpt-5.6-luna';
 
 const RESPONSES_NATIVE_CHAT_TEST_MODEL_PRIORITY = [
-  DEFAULT_WAKEUP_MODEL,
+  DEFAULT_TEST_MODEL,
   'gpt-6.2-sol',
   'gpt-6.2-astra',
   'gpt-6.1-sol',

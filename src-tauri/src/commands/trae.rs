@@ -560,7 +560,7 @@ pub async fn save_trae_auto_checkin_config(
 pub async fn get_trae_auto_checkin_logs(
     retry: Option<bool>,
 ) -> Result<
-    crate::modules::wakeup_history_store::HistoryRead<
+    crate::modules::history_store::HistoryRead<
         crate::modules::trae_auto_checkin::TraeAutoCheckinLogRecord,
     >,
     String,

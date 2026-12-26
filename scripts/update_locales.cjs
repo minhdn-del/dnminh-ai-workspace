@@ -8,7 +8,6 @@ const localesDir = path.join(__dirname, '..', 'src', 'locales');
 const translations = {
   ar: {
     nav_instances: "مثيلات متعددة",
-    wakeup_subtitle: "إدارة مهام الإيقاظ مع تحكم فردي ومفتاح عام.",
     codex_subtitle: "مراقبة حالة حصص النماذج لجميع حسابات Codex في الوقت الفعلي.",
     codex_instances_subtitle: "تكوين مستقل لكل مثيل، تشغيل متوازٍ بحسابات متعددة.",
     codex_instances_comingSoon: "ميزة المثيلات المتعددة قادمة قريبًا",
@@ -26,7 +25,6 @@ const translations = {
   },
   cs: {
     nav_instances: "Více instancí",
-    wakeup_subtitle: "Správa úloh buzení s individuálním ovládáním a globálním přepínačem.",
     codex_subtitle: "Sledování stavu kvót modelů všech účtů Codex v reálném čase.",
     codex_instances_subtitle: "Nezávislá konfigurace pro každou instanci, paralelní provoz s více účty.",
     codex_instances_comingSoon: "Funkce více instancí již brzy",
@@ -44,7 +42,6 @@ const translations = {
   },
   de: {
     nav_instances: "Multi-Instanz",
-    wakeup_subtitle: "Weckaufgaben verwalten mit Einzelsteuerung und globalem Schalter.",
     codex_subtitle: "Echtzeit-Überwachung aller Codex-Kontenkontingente.",
     codex_instances_subtitle: "Unabhängige Konfiguration pro Instanz, paralleler Betrieb mit mehreren Konten.",
     codex_instances_comingSoon: "Multi-Instanz kommt bald",
@@ -62,7 +59,6 @@ const translations = {
   },
   "en-US": {
     nav_instances: "Multi-Instance",
-    wakeup_subtitle: "Manage wakeup tasks with per-task control and a global switch.",
     codex_subtitle: "Real-time monitoring of all Codex account model quotas.",
     codex_instances_subtitle: "Independent configuration per instance, parallel operation with multiple accounts.",
     codex_instances_comingSoon: "Multi-Instance Coming Soon",
@@ -85,7 +81,6 @@ const translations = {
   },
   es: {
     nav_instances: "Multi-Instancia",
-    wakeup_subtitle: "Administrar tareas de activación con control individual e interruptor global.",
     codex_subtitle: "Monitoreo en tiempo real de las cuotas de modelos de todas las cuentas Codex.",
     codex_instances_subtitle: "Configuración independiente por instancia, operación paralela con múltiples cuentas.",
     codex_instances_comingSoon: "Multi-Instancia Próximamente",
@@ -103,7 +98,6 @@ const translations = {
   },
   fr: {
     nav_instances: "Multi-Instance",
-    wakeup_subtitle: "Gérer les tâches de réveil avec un contrôle individuel et un interrupteur global.",
     codex_subtitle: "Surveillance en temps réel des quotas de modèles de tous les comptes Codex.",
     codex_instances_subtitle: "Configuration indépendante par instance, fonctionnement parallèle avec plusieurs comptes.",
     codex_instances_comingSoon: "Multi-Instance Bientôt Disponible",
@@ -121,7 +115,6 @@ const translations = {
   },
   it: {
     nav_instances: "Multi-Istanza",
-    wakeup_subtitle: "Gestisci le attività di risveglio con controllo individuale e interruttore globale.",
     codex_subtitle: "Monitoraggio in tempo reale delle quote modello di tutti gli account Codex.",
     codex_instances_subtitle: "Configurazione indipendente per istanza, operazione parallela con più account.",
     codex_instances_comingSoon: "Multi-Istanza In Arrivo",
@@ -139,7 +132,6 @@ const translations = {
   },
   ja: {
     nav_instances: "マルチインスタンス",
-    wakeup_subtitle: "個別制御とグローバルスイッチでウェイクアップタスクを管理します。",
     codex_subtitle: "すべてのCodexアカウントのモデルクォータをリアルタイムで監視します。",
     codex_instances_subtitle: "インスタンスごとの独立設定、複数アカウントでの並列運用。",
     codex_instances_comingSoon: "マルチインスタンス機能は近日公開",
@@ -157,7 +149,6 @@ const translations = {
   },
   ko: {
     nav_instances: "멀티 인스턴스",
-    wakeup_subtitle: "개별 제어 및 글로벌 스위치로 깨우기 작업을 관리합니다.",
     codex_subtitle: "모든 Codex 계정의 모델 할당량을 실시간으로 모니터링합니다.",
     codex_instances_subtitle: "인스턴스별 독립 구성, 여러 계정으로 병렬 운영.",
     codex_instances_comingSoon: "멀티 인스턴스 곧 출시",
@@ -175,7 +166,6 @@ const translations = {
   },
   pl: {
     nav_instances: "Multi-Instancja",
-    wakeup_subtitle: "Zarządzaj zadaniami budzenia z indywidualną kontrolą i globalnym przełącznikiem.",
     codex_subtitle: "Monitorowanie w czasie rzeczywistym limitów modeli wszystkich kont Codex.",
     codex_instances_subtitle: "Niezależna konfiguracja dla każdej instancji, równoległa praca z wieloma kontami.",
     codex_instances_comingSoon: "Multi-Instancja Wkrótce",
@@ -193,7 +183,6 @@ const translations = {
   },
   "pt-br": {
     nav_instances: "Multi-Instância",
-    wakeup_subtitle: "Gerencie tarefas de despertar com controle individual e interruptor global.",
     codex_subtitle: "Monitoramento em tempo real das cotas de modelo de todas as contas Codex.",
     codex_instances_subtitle: "Configuração independente por instância, operação paralela com múltiplas contas.",
     codex_instances_comingSoon: "Multi-Instância Em Breve",
@@ -211,7 +200,6 @@ const translations = {
   },
   ru: {
     nav_instances: "Мульти-инстанс",
-    wakeup_subtitle: "Управление задачами пробуждения с индивидуальным контролем и глобальным переключателем.",
     codex_subtitle: "Мониторинг квот моделей всех аккаунтов Codex в реальном времени.",
     codex_instances_subtitle: "Независимая конфигурация для каждого экземпляра, параллельная работа с несколькими аккаунтами.",
     codex_instances_comingSoon: "Мульти-инстанс скоро",
@@ -229,7 +217,6 @@ const translations = {
   },
   tr: {
     nav_instances: "Çoklu Örnek",
-    wakeup_subtitle: "Bireysel kontrol ve genel anahtar ile uyandırma görevlerini yönetin.",
     codex_subtitle: "Tüm Codex hesaplarının model kotalarını gerçek zamanlı izleyin.",
     codex_instances_subtitle: "Örnek başına bağımsız yapılandırma, birden fazla hesapla paralel çalışma.",
     codex_instances_comingSoon: "Çoklu Örnek Yakında",
@@ -247,7 +234,6 @@ const translations = {
   },
   vi: {
     nav_instances: "Đa Phiên Bản",
-    wakeup_subtitle: "Quản lý tác vụ đánh thức với điều khiển riêng và công tắc tổng.",
     codex_subtitle: "Theo dõi thời gian thực hạn ngạch mô hình của tất cả tài khoản Codex.",
     codex_instances_subtitle: "Cấu hình độc lập cho mỗi phiên bản, vận hành song song với nhiều tài khoản.",
     codex_instances_comingSoon: "Đa Phiên Bản Sắp Ra Mắt",
@@ -265,7 +251,6 @@ const translations = {
   },
   "zh-tw": {
     nav_instances: "應用多開",
-    wakeup_subtitle: "管理喚醒任務，支援獨立啟停與統一開關。",
     codex_subtitle: "即時監控所有Codex帳號的模型配額狀態。",
     codex_instances_subtitle: "多實例獨立配置，多帳號並行運行。",
     codex_instances_comingSoon: "應用多開功能即將上線",
@@ -413,7 +398,6 @@ function updateFile(fileName) {
 
     // New keys from zh-CN.json sync
     if(setKey(content, 'nav.instances', actualTrans.nav_instances)) modified = true;
-    if(setKeyIfEnglish(content, 'wakeup.subtitle', actualTrans.wakeup_subtitle, enTrans.wakeup_subtitle)) modified = true;
     if(setKeyIfEnglish(content, 'codex.subtitle', actualTrans.codex_subtitle, enTrans.codex_subtitle)) modified = true;
     if(setKey(content, 'codex.instances.subtitle', actualTrans.codex_instances_subtitle)) modified = true;
     if(setKey(content, 'codex.instances.comingSoon', actualTrans.codex_instances_comingSoon)) modified = true;

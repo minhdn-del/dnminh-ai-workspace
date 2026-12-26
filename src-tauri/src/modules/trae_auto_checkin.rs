@@ -2,7 +2,7 @@ use super::checkin_state_store::{validate_config, CheckinStore};
 pub use super::checkin_state_store::{
     AccountSchedule as TraeAccountScheduleState, CheckinConfig as TraeAutoCheckinConfig,
 };
-use super::wakeup_history_store::{self, checkin_timestamp, HistoryRow, HistoryStore};
+use super::history_store::{self, checkin_timestamp, HistoryRow, HistoryStore};
 // Trae CN 自动签到：后台调度器、每账号随机分散调度与持久化。
 // 结构对齐 workbuddy_auto_checkin.rs，差异点：CN 平台过滤、user_id 签到去重、
 // 签到 device_id 管理、签到 API 走 trae_account（api.trae.cn checkin_credits）。
@@ -138,7 +138,7 @@ fn history_store() -> HistoryStore {
 }
 
 pub(crate) fn history_store_at(path: PathBuf) -> HistoryStore {
-    wakeup_history_store::daily_checkin(path, "trae-cn")
+    history_store::daily_checkin(path, "trae-cn")
 }
 
 pub fn schedule_log_migration() {
@@ -147,8 +147,8 @@ pub fn schedule_log_migration() {
 
 pub fn get_logs_checked(
     retry: bool,
-) -> Result<wakeup_history_store::HistoryRead<TraeAutoCheckinLogRecord>, String> {
-    wakeup_history_store::read_available(history_store(), retry)
+) -> Result<history_store::HistoryRead<TraeAutoCheckinLogRecord>, String> {
+    history_store::read_available(history_store(), retry)
 }
 
 pub fn clear_logs() -> Result<(), String> {

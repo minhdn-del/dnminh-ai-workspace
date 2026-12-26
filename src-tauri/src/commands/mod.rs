@@ -57,7 +57,6 @@ pub mod t3code_instance;
 pub mod trae;
 pub mod trae_instance;
 pub mod update;
-pub mod wakeup;
 pub mod windsurf;
 pub mod windsurf_instance;
 pub mod workbuddy;

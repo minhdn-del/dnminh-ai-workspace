@@ -15,13 +15,7 @@ pub struct HistoryRead<T> {
     migration_error: Option<String>,
 }
 
-impl<T> HistoryRead<T> {
-    pub(crate) fn is_complete(&self) -> bool {
-        !self.migration_pending && self.migration_error.is_none()
-    }
-}
-
-pub(super) fn schedule_tracked(
+fn schedule_tracked(
     key: String,
     mut migrate: impl FnMut() -> Result<bool, String> + Send + 'static,
 ) {
@@ -59,7 +53,7 @@ pub(crate) fn read_available<T: HistoryRow>(
     ))
 }
 
-pub(super) fn track_read<T>(
+fn track_read<T>(
     records: Vec<T>,
     migration_pending: bool,
     key: &str,
@@ -88,14 +82,6 @@ pub(super) fn track_read<T>(
     }
     schedule();
     result
-}
-
-pub(crate) fn wakeup(
-    source: std::path::PathBuf,
-    scope: &'static str,
-    limit: usize,
-) -> HistoryStore {
-    HistoryStore::new(source, scope, limit).with_scheduler(schedule)
 }
 
 pub(crate) fn daily_checkin(source: std::path::PathBuf, scope: &'static str) -> HistoryStore {

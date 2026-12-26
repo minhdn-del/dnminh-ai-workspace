@@ -254,7 +254,7 @@ pub async fn save_minimax_code_auto_checkin_config(
 pub async fn get_minimax_code_auto_checkin_logs(
     retry: Option<bool>,
 ) -> Result<
-    crate::modules::wakeup_history_store::HistoryRead<
+    crate::modules::history_store::HistoryRead<
         crate::modules::minimax_code_auto_checkin::MinimaxCodeAutoCheckinLogRecord,
     >,
     String,

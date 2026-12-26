@@ -214,39 +214,6 @@ export function ManualPage({ onNavigate, onOpenPlatformLayout }: ManualPageProps
         ],
       },
       {
-        id: 'wakeup',
-        icon: <Rocket size={18} />,
-        title: t('manual.wakeup.title', '唤醒任务与验证'),
-        summary: t(
-          'manual.wakeup.summary',
-          '用于定时运行唤醒任务和批量验证结果，帮助你持续跟踪账号可用性与状态。',
-        ),
-        outcomes: [
-          t('manual.wakeup.outcomes.0', '创建周期任务并记录历史执行结果。'),
-          t('manual.wakeup.outcomes.1', '用验证页批量跑检查并查看失败原因。'),
-        ],
-        steps: [
-          t('manual.wakeup.steps.0', '在“唤醒任务”新建任务，设置模型和触发方式。'),
-          t('manual.wakeup.steps.1', '先手动运行一次，确认任务参数可用。'),
-          t('manual.wakeup.steps.2', '在“验证”页面做批量巡检和历史复盘。'),
-        ],
-        cautions: [
-          t('manual.wakeup.cautions.0', '首次配置建议只选少量账号，确认稳定后再扩大范围。'),
-          t('manual.wakeup.cautions.1', '验证结果异常时优先看详情里的错误与验证链接。'),
-        ],
-        keywords: [
-          t('manual.wakeup.keywords.0', '唤醒'),
-          t('manual.wakeup.keywords.1', '任务'),
-          t('manual.wakeup.keywords.2', '验证'),
-          t('manual.wakeup.keywords.3', '定时'),
-          t('manual.wakeup.keywords.4', 'history'),
-        ],
-        actions: [
-          { id: 'go-wakeup', kind: 'navigate', page: 'wakeup', label: t('manual.actions.goWakeup', '前往唤醒任务'), primary: true },
-          { id: 'go-verification', kind: 'navigate', page: 'verification', label: t('manual.actions.goVerification', '前往唤醒验证') },
-        ],
-      },
-      {
         id: 'settings',
         icon: <Settings size={18} />,
         title: t('manual.settings.title', '设置与系统能力'),
@@ -400,7 +367,7 @@ export function ManualPage({ onNavigate, onOpenPlatformLayout }: ManualPageProps
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('manual.searchPlaceholder', '搜索功能、场景或关键词（如：多开、注入、唤醒）')}
+            placeholder={t('manual.searchPlaceholder', '搜索功能、场景或关键词（如：多开、注入）')}
             aria-label={t('manual.searchAria', '搜索手册')}
           />
         </div>

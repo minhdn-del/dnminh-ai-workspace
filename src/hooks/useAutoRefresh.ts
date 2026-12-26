@@ -1,9 +1,4 @@
 import { hydrateDurableUiSettings } from '../utils/durableUiSettings';
-import {
-  hasActiveWakeupQuotaReset,
-  loadAntigravityWakeupState,
-  WAKEUP_TASKS_UPDATED,
-} from '../services/antigravityWakeupStateService';
 import { createCodexAutomaticQuotaRefreshPredicate } from '../utils/codexAutoRefreshPlanScope';
 import { listenSafely as listen, subscribeTauriEvent } from "../utils/tauriEventListener";
 import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
@@ -349,16 +344,6 @@ export function useAutoRefresh() {
           if (destroyedRef.current) {
             console.log('[StartupPerf][AutoRefresh] setupAutoRefresh aborted after config load: destroyed flag set');
             return;
-          }
-
-          try {
-            const wakeup = await loadAntigravityWakeupState();
-            if (hasActiveWakeupQuotaReset(wakeup) && (config.auto_refresh_minutes === -1 || config.auto_refresh_minutes > 2)) {
-              await invoke('save_refresh_interval_config', { autoRefreshMinutes: 2 });
-              config.auto_refresh_minutes = 2;
-            }
-          } catch (error) {
-            console.error('[AutoRefresh] 读取唤醒配置或更新刷新间隔失败:', error);
           }
 
           await hydrateDurableUiSettings().catch(error => {
@@ -962,7 +947,6 @@ export function useAutoRefresh() {
 
     window.addEventListener('config-updated', handleConfigUpdate);
     window.addEventListener(CURRENT_ACCOUNT_REFRESH_PREFERENCES_CHANGED_EVENT, handleConfigUpdate);
-    window.addEventListener(WAKEUP_TASKS_UPDATED, handleConfigUpdate);
     void listen(CURRENT_ACCOUNT_CHANGED_EVENT, handleConfigUpdate).then((unlisten) => {
       if (disposed) {
         unlisten();
@@ -982,7 +966,6 @@ export function useAutoRefresh() {
       unlistenCurrentAccount?.();
       window.removeEventListener('config-updated', handleConfigUpdate);
       window.removeEventListener(CURRENT_ACCOUNT_REFRESH_PREFERENCES_CHANGED_EVENT, handleConfigUpdate);
-      window.removeEventListener(WAKEUP_TASKS_UPDATED, handleConfigUpdate);
     };
   }, [setupAutoRefresh, stopScheduler]);
 }

@@ -2623,7 +2623,7 @@ supports_websockets = false
             .iter()
             .all(|price| {
                 price.model_id != "gpt-5.5"
-                    && !crate::modules::codex_wakeup::is_codex_model_before_5_5(&price.model_id)
+                    && !crate::modules::cli_runtime::is_codex_model_before_5_5(&price.model_id)
             }));
         let legacy = price_book_entry_to_model_pricing(
             HISTORICAL_CODEX_MODEL_PRICE_BOOK

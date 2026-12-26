@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use tokio::sync::{Mutex, OnceCell};
 
 use super::{
-    atomic_write, codex_account::is_retired_gpt55_model, codex_wakeup::is_codex_model_before_5_5,
+    atomic_write, cli_runtime::is_codex_model_before_5_5, codex_account::is_retired_gpt55_model,
     codex_model_prices::{self, PriceBook}, config, logger,
 };
 

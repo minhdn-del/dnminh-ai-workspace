@@ -126,7 +126,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     handleSubmitOauthCallbackUrl,
     handleTokenImport,
     handleViewModeChange,
-    handleWakeupSelected,
     hasAntigravityAccountNoteFormDetails,
     hasVisibleAccountGroups,
     importing,
@@ -229,10 +228,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     toggleTagFilterValue,
     tokenInput,
     updateEditingAccountNoteForm,
-    verificationDetailMap,
-    verificationStatusMap,
     viewMode,
-    wakeupRunning,
   } = props;
   const [recycleBinOpen, setRecycleBinOpen] = useState(false);
   const recycleBinButton = (
@@ -492,19 +488,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
             alwaysActions={recycleBinButton}
             actions={(
               <>
-                <button
-                  className="btn btn-secondary icon-only"
-                  onClick={() => void handleWakeupSelected()}
-                  disabled={wakeupRunning || selected.size === 0}
-                  title={`${t('wakeup.runTest')} (${selected.size})`}
-                  aria-label={`${t('wakeup.runTest')} (${selected.size})`}
-                >
-                  {wakeupRunning ? (
-                    <RefreshCw size={14} className="loading-spinner" />
-                  ) : (
-                    <Rocket size={14} />
-                  )}
-                </button>
                 <button
                   className="btn btn-danger icon-only"
                   onClick={handleBatchDelete}
@@ -1625,16 +1608,14 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
         (() => {
           const account = accounts.find((a) => a.id === showVerificationErrorModal)
           if (!account) return null
-          const vReason = account.disabled_reason || verificationStatusMap[account.id]
-          const vDetail = verificationDetailMap[account.id]
-          const isTos = vReason === 'tos_violation'
+          const isTos = account.disabled_reason === 'tos_violation'
           const title = isTos
             ? t('wakeup.errorUi.tosViolationTitle', 'TOS 违规')
             : t('wakeup.errorUi.verificationRequiredTitle', '需要验证')
 
           const validationUrl = resolveValidationUrl(account)
-          const lastMessage = vDetail?.lastMessage || account.quota_error?.message
-          const lastErrorCode = vDetail?.lastErrorCode || account.quota_error?.code
+          const lastMessage = account.quota_error?.message
+          const lastErrorCode = account.quota_error?.code
 
           const openLink = async (url: string) => {
             try {
@@ -1702,26 +1683,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                         {copiedValidationUrlAccountId === account.id
                           ? t('common.copied', '已复制')
                           : t('wakeup.errorUi.copyValidationUrl', '复制验证地址')}
-                      </button>
-                    </>
-                  )}
-                  {isTos && vDetail?.appealUrl && (
-                    <>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => openLink(vDetail.appealUrl!)}
-                      >
-                        <ExternalLink size={14} />
-                        {t('wakeup.errorUi.submitAppeal', '立即提交保证书')}
-                      </button>
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() => handleCopyValidationUrl(account.id, vDetail.appealUrl!)}
-                      >
-                        {copiedValidationUrlAccountId === account.id ? <Check size={14} /> : <Copy size={14} />}
-                        {copiedValidationUrlAccountId === account.id
-                          ? t('common.copied', '已复制')
-                          : t('wakeup.errorUi.copyAppealUrl', '复制链接')}
                       </button>
                     </>
                   )}

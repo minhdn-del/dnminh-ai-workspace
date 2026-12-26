@@ -37,7 +37,7 @@ pub(crate) fn detect_cli(cn: bool) -> Option<PathBuf> {
 }
 
 fn find_named_cli(cn: bool, direct: bool) -> Option<PathBuf> {
-    let mut roots = super::codex_wakeup::collect_runtime_search_dirs();
+    let mut roots = super::cli_runtime::collect_runtime_search_dirs();
     if let Some(home) = dirs::home_dir() {
         roots.push(home.join(".local/bin"));
         let install = home.join(if cn { ".qoder-cn" } else { ".qoder" });

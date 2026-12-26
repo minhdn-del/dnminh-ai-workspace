@@ -758,7 +758,7 @@ pub async fn switch_account(
 pub async fn load_antigravity_switch_history(
     retry: Option<bool>,
 ) -> Result<
-    modules::wakeup_history_store::HistoryRead<
+    modules::history_store::HistoryRead<
         modules::antigravity_switch_history::AntigravitySwitchHistoryItem,
     >,
     String,

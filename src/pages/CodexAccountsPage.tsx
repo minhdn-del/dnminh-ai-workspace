@@ -110,7 +110,6 @@ export function useCodexAccountsPageController() {
     formattedExportPathCopied,
     formattedExportSavedPath,
     formattedSavingExportJson,
-    fullQuotaWakeupOpenRequest,
     getResetCreditStatusLabel,
     getResetCreditStatusTone,
     groupByTag,
@@ -213,7 +212,6 @@ export function useCodexAccountsPageController() {
     setSortDirection,
     setTagDeleteConfirm,
     setTokenInput,
-    setWakeupPresetManagerSignal,
     shouldShowPendingOAuthDraftForm,
     showAddModal,
     showAddToCodexGroupModal,
@@ -244,7 +242,6 @@ export function useCodexAccountsPageController() {
     tokenInput,
     updateActiveAccountNoteForm,
     viewMode,
-    wakeupPresetManagerSignal,
   } = baseController;
 
   // ─── Codex-specific: OAuth via Tauri events ──────────────────────────
@@ -528,12 +525,10 @@ export function useCodexAccountsPageController() {
     handleSortByChange,
     handleToggleSelectAllPaginated,
     hasActiveOverviewFilters,
-    hasDetectableFullQuotaWakeupAccounts,
     isAllFilteredSelectionActive,
     isAllPaginatedSelected,
     isCustomSortActive,
     moveCustomSortAccount,
-    openFullQuotaWakeupTestModal,
     overviewCurrentAccountId,
     overviewFilterChips,
     overviewTotalCount,
@@ -721,7 +716,6 @@ export function useCodexAccountsPageController() {
     formattedExportPathCopied,
     formattedExportSavedPath,
     formattedSavingExportJson,
-    fullQuotaWakeupOpenRequest,
     getResetCreditStatusLabel,
     getResetCreditStatusTone,
     groupByTag,
@@ -825,7 +819,6 @@ export function useCodexAccountsPageController() {
     handleUpdateLocalAccessUpstreamProxyConfig,
     handleViewExternalImportAccounts,
     hasActiveOverviewFilters,
-    hasDetectableFullQuotaWakeupAccounts,
     hasGroupEntryCards,
     importing,
     includeExportSensitiveNotes,
@@ -923,7 +916,6 @@ export function useCodexAccountsPageController() {
     openCodexAddModal,
     openCodexApiServicePage,
     openFormattedExportSavedDirectory,
-    openFullQuotaWakeupTestModal,
     openLocalAccessOAuthBindingModal,
     openOAuthBindingModal,
     openOAuthBindingQuotaReserveEditor,
@@ -1047,7 +1039,6 @@ export function useCodexAccountsPageController() {
     setSortDirection,
     setTagDeleteConfirm,
     setTokenInput,
-    setWakeupPresetManagerSignal,
     shouldShowPendingOAuthDraftForm,
     showAddModal,
     showAddToCodexGroupModal,
@@ -1091,7 +1082,6 @@ export function useCodexAccountsPageController() {
     updateCodexCliWorkingDir,
     validateOAuthBindingQuotaReserveField,
     viewMode,
-    wakeupPresetManagerSignal,
   };
 }
 

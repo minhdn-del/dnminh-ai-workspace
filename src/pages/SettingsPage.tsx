@@ -1,9 +1,4 @@
 import { readAntigravityDesktopSettings, type AntigravityDesktopSettings } from '../components/antigravity/AntigravityDesktopSettings';
-import {
-  hasActiveWakeupQuotaReset,
-  loadAntigravityWakeupState,
-  WAKEUP_TASKS_UPDATED,
-} from '../services/antigravityWakeupStateService';
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import { ALL_CODEX_AUTO_REFRESH_PLAN_KEYS, sanitizeCodexAutoRefreshPlanKeys } from '../utils/codexAutoRefreshPlanScope';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -789,7 +784,7 @@ export function useSettingsPageController() {
   const [codexGroups, setCodexGroups] = useState<CodexAccountGroup[]>([]);
 
   const antigravityScopeTypeOptions = useMemo(
-    () => buildAccountTierFilterOptions(t, buildAccountTierCounts(antigravityAccounts, {})),
+    () => buildAccountTierFilterOptions(t, buildAccountTierCounts(antigravityAccounts)),
     [antigravityAccounts, t],
   );
   const antigravityScopeAccounts = useMemo<AutoSwitchScopeAccount[]>(
@@ -992,7 +987,6 @@ export function useSettingsPageController() {
   const [networkSaving, setNetworkSaving] = useState(false);
   
   // 检测配额重置任务状态
-  const [hasActiveResetTasks, setHasActiveResetTasks] = useState(false);
   
   // 加载配置
   useEffect(() => {
@@ -1610,21 +1604,6 @@ export function useSettingsPageController() {
     updateRemindersEnabled,
     updateRemindersLoaded,
   ]);
-
-  useEffect(() => {
-    let disposed = false;
-    const checkResetTasks = () => {
-      void loadAntigravityWakeupState().then((state) => {
-        if (!disposed) setHasActiveResetTasks(hasActiveWakeupQuotaReset(state));
-      }).catch((error) => console.error('检测配额重置任务失败:', error));
-    };
-    checkResetTasks();
-    window.addEventListener(WAKEUP_TASKS_UPDATED, checkResetTasks);
-    return () => {
-      disposed = true;
-      window.removeEventListener(WAKEUP_TASKS_UPDATED, checkResetTasks);
-    };
-  }, []);
 
   const applyTheme = (newTheme: string) => {
     if (newTheme === 'system') {
@@ -3344,7 +3323,6 @@ export function useSettingsPageController() {
     handleSelectClaudeLaunchCandidate,
     handleSelectCodexLaunchCandidate,
     handleSelectTraeLaunchCandidate,
-    hasActiveResetTasks,
     hermesAuthOverwriteOnSwitch,
     hideDockIcon,
     isAppPathResetDetecting,

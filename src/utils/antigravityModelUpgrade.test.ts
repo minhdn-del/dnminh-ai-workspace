@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { filterAntigravityModelOptions, getAntigravityModelDisplayName, getPreferredAntigravityWakeupModelId } from './antigravityModels.ts';
+import { filterAntigravityModelOptions, getAntigravityModelDisplayName } from './antigravityModels.ts';
 
 test('new and old model versions remain separate selectable upstream IDs', () => {
   const ids = ['gemini-3-flash', 'gemini-3.8-flash-high', 'gemini-4-hydrogen-medium', 'gemini-4-hydrogen-xhigh', 'gemini-4-carbon-medium', 'gemini-4-carbon-high', 'gemini-4-argon-medium', 'gemini-4-argon-high', 'claude-sonnet-4-6', 'claude-sonnet-5-5-medium'];
@@ -34,17 +34,12 @@ test('all official model effort tiers have matching IDs, constants and names', (
   }
 });
 
-test('wakeup follows the official picker and defaults to 3.8 Flash High regardless of list order', () => {
+test('the recommended filter follows the official picker', () => {
   const options = filterAntigravityModelOptions(Object.entries(officialModels.models).map(([id, meta]) => ({
     id, displayName: meta.displayName || '', modelConstant: meta.model,
     recommended: selectableIds.includes(id),
   })), { includeNonRecommended: false });
   assert.deepEqual(options.map((model) => model.id), selectableIds);
-  assert.equal(getPreferredAntigravityWakeupModelId(options), 'gemini-3.8-flash-high');
-  assert.equal(getPreferredAntigravityWakeupModelId([...options].reverse()), 'gemini-3.8-flash-high');
-  assert.equal(getPreferredAntigravityWakeupModelId([{ id: 'gemini-3-flash', displayName: '' }]), 'gemini-3-flash');
-  assert.equal(getPreferredAntigravityWakeupModelId([options[0]]), options[0].id);
-  assert.equal(getPreferredAntigravityWakeupModelId([]), '');
 });
 
 test('recommended upstream IDs survive catalog aliases and future model additions', () => {

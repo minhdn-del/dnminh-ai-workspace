@@ -2,7 +2,7 @@ use super::checkin_state_store::{validate_config, CheckinStore};
 pub use super::checkin_state_store::{
     AccountSchedule as WorkbuddyAccountScheduleState, CheckinConfig as WorkbuddyAutoCheckinConfig,
 };
-use super::wakeup_history_store::{self, checkin_timestamp, HistoryRow, HistoryStore};
+use super::history_store::{self, checkin_timestamp, HistoryRow, HistoryStore};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{
@@ -138,7 +138,7 @@ fn history_store() -> HistoryStore {
 
 pub(crate) fn history_store_at(path: PathBuf) -> HistoryStore {
     let fallback = path.with_extension("webview.json");
-    wakeup_history_store::daily_checkin(path, "workbuddy")
+    history_store::daily_checkin(path, "workbuddy")
         .with_fallback(fallback, "workbuddy-webview", history_cutoff)
 }
 
@@ -167,8 +167,8 @@ pub fn schedule_log_migration() {
 
 pub fn get_logs_checked(
     retry: bool,
-) -> Result<wakeup_history_store::HistoryRead<WorkbuddyAutoCheckinLogRecord>, String> {
-    wakeup_history_store::read_available(history_store(), retry)
+) -> Result<history_store::HistoryRead<WorkbuddyAutoCheckinLogRecord>, String> {
+    history_store::read_available(history_store(), retry)
 }
 
 pub fn clear_logs() -> Result<(), String> {

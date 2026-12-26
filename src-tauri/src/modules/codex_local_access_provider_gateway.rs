@@ -2242,7 +2242,7 @@ fn model_provider_test_uses_provider_gateway(
 }
 
 fn model_provider_direct_test_client_model() -> String {
-    crate::modules::codex_wakeup::DEFAULT_WAKEUP_MODEL.to_string()
+    crate::modules::cli_runtime::DEFAULT_TEST_MODEL.to_string()
 }
 
 fn build_model_provider_gateway_test_collection(

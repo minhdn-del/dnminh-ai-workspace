@@ -1,4 +1,4 @@
-//! Account-scoped wakeup/benchmark requests prefer a bound independent grant.
+//! Account-scoped benchmark requests prefer a bound independent grant.
 //! Missing bindings retain the original transport; invalid bindings never fall
 //! back. Every upstream and client profile is an isolated, synthetic fixture.
 use super::*;
@@ -256,21 +256,7 @@ impl OriginalLoopback {
     }
 }
 
-async fn run_original_pair(source: &CodexAccount, original: &OriginalLoopback) {
-    let wakeup = access::run_official_wakeup_chat(
-        &source.id,
-        Some("test-model"),
-        Some("high"),
-        "original wakeup",
-    )
-    .await
-    .unwrap();
-    assert_eq!(wakeup.account.id, source.id);
-    assert_eq!(
-        serde_json::to_value(wakeup.account.tokens).unwrap(),
-        serde_json::to_value(&source.tokens).unwrap()
-    );
-    assert_eq!(wakeup.reply, "ORIGINAL");
+async fn run_original_benchmark(source: &CodexAccount, original: &OriginalLoopback) {
     let (_cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
     let deltas = Arc::new(Mutex::new(Vec::new()));
     let observed = deltas.clone();
@@ -299,11 +285,10 @@ async fn run_original_pair(source: &CodexAccount, original: &OriginalLoopback) {
     assert_eq!(quota.used_percent, 25.0);
     assert_eq!(quota.remaining_percent, 75);
     assert_eq!(quota.window_minutes, Some(300));
-    assert_original_requests(original, source, &["original wakeup", "original benchmark"]);
+    assert_original_requests(original, source, &["original benchmark"]);
     let requests = original.requests.lock().unwrap();
-    assert_eq!(requests[0].1["instructions"], "");
     assert_eq!(
-        requests[1].1["instructions"],
+        requests[0].1["instructions"],
         access::PELICAN_DELIVERY_INSTRUCTIONS
     );
 }
@@ -354,27 +339,12 @@ fn grant_activity(fixture: &Fixture) -> (usize, usize, usize, usize, usize, usiz
     )
 }
 
-async fn run_official_pair(
+async fn run_official_benchmark(
     source: &CodexAccount,
     fixture: &Fixture,
     original: &OriginalLoopback,
     token: &str,
 ) {
-    let wakeup = access::run_official_wakeup_chat(
-        &source.id,
-        Some("test-model"),
-        Some("high"),
-        "official wakeup",
-    )
-    .await
-    .unwrap();
-    assert_eq!(wakeup.account.id, source.id);
-    assert_eq!(
-        serde_json::to_value(wakeup.account.tokens).unwrap(),
-        serde_json::to_value(&source.tokens).unwrap()
-    );
-    assert_eq!(wakeup.reply, "OK");
-    assert_eq!(wakeup.http_status, 200);
     let (_cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
     let deltas = Arc::new(Mutex::new(Vec::new()));
     let observed = deltas.clone();
@@ -399,11 +369,10 @@ async fn run_official_pair(
         "never copy the original account quota into an official reply"
     );
     assert!(original.requests.lock().unwrap().is_empty());
-    assert_official_requests(fixture, token, &["official wakeup", "official benchmark"]);
+    assert_official_requests(fixture, token, &["official benchmark"]);
     let state = fixture.state.lock().unwrap();
-    assert_eq!(state.response_requests[0].1["instructions"], "");
     assert_eq!(
-        state.response_requests[1].1["instructions"],
+        state.response_requests[0].1["instructions"],
         access::PELICAN_DELIVERY_INSTRUCTIONS
     );
 }
@@ -420,8 +389,8 @@ fn bound_background_calls_prefer_official_grant_without_service() {
         assert_original_unchanged(&source);
         let untouched = UntouchedState::capture(&fixture, &registration.id).await;
         assert_no_service_started().await;
-        run_official_pair(&source, &fixture, &original, "synthetic-access-0").await;
-        assert_eq!(grant_activity(&fixture), (2, 2, 0, 0, 0, 0));
+        run_official_benchmark(&source, &fixture, &original, "synthetic-access-0").await;
+        assert_eq!(grant_activity(&fixture), (1, 1, 0, 0, 0, 0));
         untouched.assert_unchanged(&source).await;
         assert_no_service_started().await;
     });
@@ -438,8 +407,8 @@ fn expired_official_grant_refreshes_independently_of_expired_original_tokens() {
         expire(&registration.id).await;
         let before = storage::read(&registration.id).await.unwrap();
         let untouched = UntouchedState::capture(&fixture, &registration.id).await;
-        run_official_pair(&source, &fixture, &original, "synthetic-access-1").await;
-        assert_eq!(grant_activity(&fixture), (2, 2, 1, 1, 0, 0));
+        run_official_benchmark(&source, &fixture, &original, "synthetic-access-1").await;
+        assert_eq!(grant_activity(&fixture), (1, 1, 1, 1, 0, 0));
         let after = storage::read(&registration.id).await.unwrap();
         let credentials = after.credentials().unwrap();
         assert_eq!(credentials.access_token, "synthetic-access-1");
@@ -468,24 +437,14 @@ fn expired_original_credentials_do_not_block_a_valid_bound_grant() {
         let registration = fixture.login().await;
         bind_account(&registration.id, &source.id).await.unwrap();
         let untouched = UntouchedState::capture(&fixture, &registration.id).await;
-        run_official_pair(&source, &fixture, &original, "synthetic-access-0").await;
-        assert_eq!(grant_activity(&fixture), (2, 2, 0, 0, 0, 0));
+        run_official_benchmark(&source, &fixture, &original, "synthetic-access-0").await;
+        assert_eq!(grant_activity(&fixture), (1, 1, 0, 0, 0, 0));
         untouched.assert_unchanged(&source).await;
         assert_no_service_started().await;
     });
 }
 
 async fn assert_background_errors(source: &CodexAccount, expected: &str) {
-    let error = access::run_official_wakeup_chat(
-        &source.id,
-        Some("test-model"),
-        Some("high"),
-        "failed wakeup",
-    )
-    .await
-    .err()
-    .expect("official failure must be reported");
-    assert_eq!(error, expected);
     let (_cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
     let error = access::run_pelican_chat(
         &source.id,
@@ -515,9 +474,9 @@ fn official_background_http_failure_never_retries_or_falls_back_to_original() {
         assert_official_requests(
             &fixture,
             "synthetic-access-0",
-            &["failed wakeup", "failed benchmark"],
+            &["failed benchmark"],
         );
-        assert_eq!(grant_activity(&fixture), (2, 2, 0, 0, 0, 0));
+        assert_eq!(grant_activity(&fixture), (1, 1, 0, 0, 0, 0));
         assert!(original.requests.lock().unwrap().is_empty());
         untouched.assert_unchanged(&source).await;
         assert_no_service_started().await;
@@ -572,7 +531,7 @@ fn original_account_without_binding_still_uses_original_loopback_transport() {
         // An unbound grant must never be selected merely by matching email.
         let registration = fixture.login().await;
         let untouched = UntouchedState::capture(&fixture, &registration.id).await;
-        run_original_pair(&source, &original).await;
+        run_original_benchmark(&source, &original).await;
         assert_grant_unused(&fixture);
         untouched.assert_unchanged(&source).await;
         assert_no_service_started().await;
@@ -617,8 +576,8 @@ fn api_service_connection_mode_does_not_override_bound_background_authorization(
             let models = usize::from(mode == "official");
             assert_eq!(grant_activity(&fixture), (0, 0, 0, 0, models, 0));
             let untouched = UntouchedState::capture(&fixture, &registration.id).await;
-            run_official_pair(&source, &fixture, &original, "synthetic-access-0").await;
-            assert_eq!(grant_activity(&fixture), (2, 2, 0, 0, models, 0));
+            run_official_benchmark(&source, &fixture, &original, "synthetic-access-0").await;
+            assert_eq!(grant_activity(&fixture), (1, 1, 0, 0, models, 0));
             untouched.assert_unchanged(&source).await;
         });
     }
@@ -801,63 +760,50 @@ fn bound_benchmark_live_stream_cancellation_closes_official_connection_without_r
 #[test]
 fn source_identity_change_during_grant_refresh_prevents_generation() {
     background_case(|| async {
-        for purpose in ["wakeup", "pelican"] {
-            let fixture = Fixture::new().await;
-            let original = OriginalLoopback::new(200, false).await;
-            let mut source = source_account(&format!("background-race-{purpose}"), true);
-            let registration = fixture.login().await;
-            bind_account(&registration.id, &source.id).await.unwrap();
-            expire(&registration.id).await;
-            let release = Arc::new(tokio::sync::Notify::new());
-            fixture.state.lock().unwrap().refresh_release = Some(release.clone());
-            let untouched = UntouchedState::capture(&fixture, &registration.id).await;
-            let source_id = source.id.clone();
-            let pending = tokio::spawn(async move {
-                if purpose == "wakeup" {
-                    access::run_official_wakeup_chat(
-                        &source_id,
-                        Some("test-model"),
-                        Some("high"),
-                        "identity race",
-                    )
-                    .await
-                    .map(|_| ())
-                } else {
-                    let (_tx, rx) = tokio::sync::watch::channel(false);
-                    access::run_pelican_chat(
-                        &source_id,
-                        "test-model",
-                        "high",
-                        "identity race",
-                        rx,
-                        |_| panic!("replaced identity must not receive output"),
-                    )
-                    .await
-                    .map(|_| ())
-                }
-            });
-            tokio::time::timeout(std::time::Duration::from_secs(5), async {
-                while fixture.state.lock().unwrap().refresh_started == 0 {
-                    tokio::task::yield_now().await;
-                }
-            })
+        let fixture = Fixture::new().await;
+        let original = OriginalLoopback::new(200, false).await;
+        let mut source = source_account("background-race-source", true);
+        let registration = fixture.login().await;
+        bind_account(&registration.id, &source.id).await.unwrap();
+        expire(&registration.id).await;
+        let release = Arc::new(tokio::sync::Notify::new());
+        fixture.state.lock().unwrap().refresh_release = Some(release.clone());
+        let untouched = UntouchedState::capture(&fixture, &registration.id).await;
+        let source_id = source.id.clone();
+        let pending = tokio::spawn(async move {
+            let (_tx, rx) = tokio::sync::watch::channel(false);
+            access::run_pelican_chat(
+                &source_id,
+                "test-model",
+                "high",
+                "identity race",
+                rx,
+                |_| panic!("replaced identity must not receive output"),
+            )
             .await
-            .expect("grant refresh must reach the loopback barrier");
-            source.user_id = Some("replacement-during-refresh".into());
-            codex_account::save_account(&source).unwrap();
-            release.notify_one();
-            let error = tokio::time::timeout(std::time::Duration::from_secs(5), pending)
-                .await
-                .unwrap()
-                .unwrap()
-                .unwrap_err();
-            assert_eq!(error, "CHATGPT_PLAN_SOURCE_CHANGED");
-            assert_eq!(grant_activity(&fixture), (0, 0, 1, 1, 0, 0));
-            assert!(original.requests.lock().unwrap().is_empty());
-            untouched
-                .assert_original_and_service_unchanged(&source)
-                .await;
-            assert_no_service_started().await;
-        }
+            .map(|_| ())
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while fixture.state.lock().unwrap().refresh_started == 0 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("grant refresh must reach the loopback barrier");
+        source.user_id = Some("replacement-during-refresh".into());
+        codex_account::save_account(&source).unwrap();
+        release.notify_one();
+        let error = tokio::time::timeout(std::time::Duration::from_secs(5), pending)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(error, "CHATGPT_PLAN_SOURCE_CHANGED");
+        assert_eq!(grant_activity(&fixture), (0, 0, 1, 1, 0, 0));
+        assert!(original.requests.lock().unwrap().is_empty());
+        untouched
+            .assert_original_and_service_unchanged(&source)
+            .await;
+        assert_no_service_started().await;
     });
 }

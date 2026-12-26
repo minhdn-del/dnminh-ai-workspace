@@ -436,13 +436,6 @@ export function SettingsAccountTransferSection({
         );
       }
 
-      if ((result.config_result?.disabled_task_count ?? 0) > 0) {
-        parts.push(
-          t('settings.transfer.feedback.disabledTasks', {
-            count: result.config_result?.disabled_task_count ?? 0,
-          }),
-        );
-      }
 
       if (result.config_result?.needs_restart) {
         parts.push(t('settings.transfer.feedback.restartRequired'));

@@ -7,7 +7,7 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useCodexTagGroupLayout } from "../hooks/useCodexTagGroupLayout";
 import { useModalFocusTrap } from "../hooks/useModalFocusTrap";
 import "./CodexAccountDialogs.css";
-import { Plus, RefreshCw, Upload, Trash2, X, Globe, Power, Copy, Check, Play, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
+import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, Play, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { TagEditModal } from "../components/TagEditModal";
 import { ExportJsonModal } from "../components/ExportJsonModal";
@@ -181,7 +181,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     handleUpdateLocalAccessRoutingStrategy,
     handleUpdateLocalAccessUpstreamProxyConfig,
     hasActiveOverviewFilters,
-    hasDetectableFullQuotaWakeupAccounts,
     hasGroupEntryCards,
     instanceGateways,
     instanceGatewaysError,
@@ -220,7 +219,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     openCodexAddModal,
     openCodexApiServicePage,
     openFormattedExportSavedDirectory,
-    openFullQuotaWakeupTestModal,
     overviewAccounts,
     planOverview,
     overviewCurrentAccountId,
@@ -733,22 +731,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                   <Play size={14} /><span>{t('pelican.title')}</span>
                 </button>
                 {recycleBinButton}
-                {hasDetectableFullQuotaWakeupAccounts && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary codex-overview-full-quota-wakeup-btn"
-                    onClick={openFullQuotaWakeupTestModal}
-                    title={t(
-                      "codex.wakeup.fullQuotaActionTitle",
-                      "打开账号唤醒测试，账号默认按 5h 额度从高到低排序。",
-                    )}
-                  >
-                    <Power size={14} />
-                    <span>
-                      {t("codex.wakeup.fullQuotaAction", "唤醒账号")}
-                    </span>
-                  </button>
-                )}
                 {errorAccountIds.length > 0 && (
                   <button
                     className="btn btn-danger icon-only codex-overview-clear-error-btn"

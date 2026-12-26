@@ -2630,7 +2630,7 @@ mod tests {
         for model in models {
             let slug = model["slug"].as_str().unwrap();
             assert!(
-                !crate::modules::codex_wakeup::is_codex_model_before_5_5(slug)
+                !crate::modules::cli_runtime::is_codex_model_before_5_5(slug)
                     && !crate::modules::codex_account::is_retired_gpt55_model(slug),
                 "retired template {slug}"
             );

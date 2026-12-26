@@ -13,7 +13,6 @@ import { CodexRemoteServiceDetails } from '../components/codex/CodexRemoteServic
 import { currentOpenAIUsageState, isOpenAIOfficialUsageAccount, resolveAccountUsageBaseUrl } from '../utils/openaiOfficialUsage';
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useCodexCardReorder } from "../hooks/useCodexCardReorder";
-import { codexWakeupResultLabel, useCodexAccountWakeupResults } from "../hooks/useCodexAccountWakeupResults";
 import { mergeCodexCardOrder } from "../utils/codexCardOrder";
 import { writeCodexCustomSortActive, writeCodexCustomSortOrder } from "../utils/codexAccountOverview";
 import { RefreshCw, Upload, Trash2, X, Power, Database, Copy, Check, Play, RotateCw, CircleAlert, Info, Calendar, Tag, Eye, EyeOff, FileText, ExternalLink, Pencil, FolderPlus, ChevronRight, Wrench, Terminal, Link2, Waypoints } from "lucide-react";
@@ -419,13 +418,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       ? apiKeyUsageMap[account.id]?.loading === true
       : refreshing === account.id);
 
-  const wakeupResults = useCodexAccountWakeupResults(activeTab === "overview");
-  const renderWakeupResult = (accountId: string) => {
-    const result = wakeupResults.get(accountId);
-    if (!result) return null;
-    const label = codexWakeupResultLabel(result, t);
-    return <div className="codex-account-wakeup-result" title={`${label} · ${formatDate(result.timestamp)}`}>{label}</div>;
-  };
   const orderedCardIds = useMemo(
     () => [...overviewAccounts].sort(compareAccountsBySort).map((account) => account.id),
     [overviewAccounts, compareAccountsBySort],
@@ -515,7 +507,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
             </div>
             <CodexAccountOfficialBadge account={account} grants={planOverview.accounts} memberIds={localAccessAccountIdSet} />
             <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} />
-            {renderWakeupResult(account.id)}
             <div className="codex-compact-quotas">
               {codexWorkbuddySourceId(account) ? renderWorkbuddyCredits(account, true) : isApiKeyAccount ? (
                 (!hideRelayQuota || apiKeyUsageMap[account.id]?.summary?.cockpit || shouldShowCodexApiKeyUsagePanel(account, hideRelayQuota)) &&
@@ -1034,7 +1025,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
             <div className="codex-card-bottom">
               <CodexAccountProxyCard account={account} placement="detailed" />
               <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} />
-              {renderWakeupResult(account.id)}
               <CodexSpeedControl scope="account" account={account} disabled={!!switching}
                 onError={(text) => setMessage(text ? { text, tone: "error" } : null)} />
               {renderAccountRefreshFeedback(account.id)}
@@ -2021,7 +2011,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                   )}
                 </div>
                 {renderAccountRefreshFeedback(account.id)}
-                {renderWakeupResult(account.id)}
                 {(meta.accountContextText ||
                   isInLocalAccess ||
                   (!isApiKeyAccount && hasCodexAccountNoteDetails(account)) ||

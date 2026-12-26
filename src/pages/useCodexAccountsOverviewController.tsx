@@ -55,7 +55,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   | "filterTypes"
   | "formatApiKeyUsageMoney"
   | "formatDate"
-  | "fullQuotaWakeupOpenSignalRef"
   | "getResetCreditDetails"
   | "getResetCreditsAvailable"
   | "getScopedSelectedCount"
@@ -122,7 +121,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   | "setCustomSortOrder"
   | "setDeleteConfirm"
   | "setDraggedCustomSortAccountId"
-  | "setFullQuotaWakeupOpenRequest"
   | "setGroupDeleteConfirm"
   | "setGroupDeleteError"
   | "setIsAllFilteredSelected"
@@ -170,7 +168,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     filterTypes,
     formatApiKeyUsageMoney,
     formatDate,
-    fullQuotaWakeupOpenSignalRef,
     getResetCreditDetails,
     getResetCreditsAvailable,
     getScopedSelectedCount,
@@ -237,7 +234,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     setCustomSortOrder,
     setDeleteConfirm,
     setDraggedCustomSortAccountId,
-    setFullQuotaWakeupOpenRequest,
     setGroupDeleteConfirm,
     setGroupDeleteError,
     setIsAllFilteredSelected,
@@ -1132,15 +1128,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
         codexOverviewMutableAccountIds(filteredAccounts.filter(isAbnormalAccount)),
       [filteredAccounts, isAbnormalAccount],
     );
-    const hasDetectableFullQuotaWakeupAccounts = useMemo(
-      () =>
-        filteredAccounts.some(
-          (account) =>
-            !isCodexApiKeyAccount(account) &&
-            Boolean(account.tokens.refresh_token?.trim()),
-        ),
-      [filteredAccounts],
-    );
     const handleClearErrorAccounts = useCallback(() => {
       if (errorAccountIds.length === 0) return;
       setDeleteConfirm({
@@ -1151,25 +1138,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
         }),
       });
     }, [errorAccountIds, setDeleteConfirm, t]);
-    const openFullQuotaWakeupTestModal = useCallback(() => {
-      if (!hasDetectableFullQuotaWakeupAccounts) {
-        setMessage({
-          text: t(
-            "codex.wakeup.fullQuotaNoAccounts",
-            "当前列表没有可唤醒的 OAuth 账号。",
-          ),
-          tone: "error",
-        });
-        return;
-      }
-      fullQuotaWakeupOpenSignalRef.current += 1;
-      setFullQuotaWakeupOpenRequest({
-        signal: fullQuotaWakeupOpenSignalRef.current,
-        variant: "fullQuota",
-        defaultSortBy: "hourly",
-        defaultSortDirection: "desc",
-      });
-    }, [hasDetectableFullQuotaWakeupAccounts, setMessage, t]);
     const exportSelectionCount = getScopedSelectedCount(filteredIds);
     const pagination = usePagination({
       items: filteredAccounts,
@@ -1755,12 +1723,10 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     handleToggleOverviewAccount,
     handleToggleSelectAllPaginated,
     hasActiveOverviewFilters,
-    hasDetectableFullQuotaWakeupAccounts,
     isAllFilteredSelectionActive,
     isAllPaginatedSelected,
     isCustomSortActive,
     moveCustomSortAccount,
-    openFullQuotaWakeupTestModal,
     overviewCurrentAccountId,
     overviewFilterChips,
     overviewTotalCount,

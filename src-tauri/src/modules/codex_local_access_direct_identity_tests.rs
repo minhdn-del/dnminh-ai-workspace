@@ -58,7 +58,7 @@ fn independent_direct_runs_have_fresh_sessions_and_preserve_history_verbatim() {
 }
 
 #[test]
-fn direct_wakeup_and_pelican_use_the_account_store_and_separate_connection_pools() {
+fn direct_requests_use_the_account_store_and_separate_connection_pools() {
     const CHILD: &str = "COCKPIT_TEST_DIRECT_IDENTITY";
     if std::env::var_os(CHILD).is_some() {
         tokio::runtime::Builder::new_current_thread()
@@ -79,7 +79,7 @@ fn direct_wakeup_and_pelican_use_the_account_store_and_separate_connection_pools
     let status = command.env_clear().env(CHILD,"1")
         .env("COCKPIT_TOOLS_DATA_DIR",dir.path())
         .env("COCKPIT_TEST_DIRECT_RESULT",dir.path().join("verified"))
-        .args(["--exact","modules::codex_local_access::direct_identity_tests::direct_wakeup_and_pelican_use_the_account_store_and_separate_connection_pools","--test-threads=1"])
+        .args(["--exact","modules::codex_local_access::direct_identity_tests::direct_requests_use_the_account_store_and_separate_connection_pools","--test-threads=1"])
         .status().unwrap();
     assert!(status.success());
     assert_eq!(
@@ -169,11 +169,11 @@ async fn direct_wire_case() {
     assert_ne!(records[0]["peer"], records[2]["peer"]);
     assert_ne!(records[0]["session"], records[1]["session"]);
     assert!(!NATIVE_API_RUNNING.load(Ordering::Acquire));
-    wakeup_global_proxy_path(addr).await;
+    direct_global_proxy_path(addr).await;
     task.abort();
 }
 
-async fn wakeup_global_proxy_path(origin: std::net::SocketAddr) {
+async fn direct_global_proxy_path(origin: std::net::SocketAddr) {
     use axum::{extract::Request, routing::post, Json, Router};
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

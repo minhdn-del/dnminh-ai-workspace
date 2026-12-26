@@ -1,6 +1,6 @@
 import { ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, BarChart3, Layers, ShieldCheck } from 'lucide-react';
+import { BarChart3, Layers } from 'lucide-react';
 import { Page } from '../types/navigation';
 import { ManualHelpIconButton } from './ManualHelpIconButton';
 import { AntigravityInstalledVersionBadge } from './AntigravityInstalledVersionBadge';
@@ -78,16 +78,6 @@ export function OverviewTabsHeader({
       key: 'instances',
       label: t('instances.title', '应用多开'),
       icon: <Layers className="tab-icon" />,
-    },
-    {
-      key: 'wakeup',
-      label: t('wakeup.title'),
-      icon: <AlarmClock className="tab-icon" />,
-    },
-    {
-      key: 'verification',
-      label: t('wakeup.verification.title'),
-      icon: <ShieldCheck className="tab-icon" />,
     },
   ];
 

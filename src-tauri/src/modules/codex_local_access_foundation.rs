@@ -33,7 +33,7 @@ use crate::modules::atomic_write::{
 };
 use crate::modules::{
     account, codex_account, codex_agent_identity, codex_oauth, codex_protocol, codex_quota,
-    codex_wakeup, logger, process,
+    logger, process,
 };
 use base64::{engine::general_purpose, Engine as _};
 use chrono::{
@@ -124,7 +124,7 @@ fn local_access_gateway_should_run(collection: &CodexLocalAccessCollection) -> b
 }
 
 /// All host-triggered Codex requests share this scheduler. The account permit
-/// prevents a wakeup and a Pelican run from concurrently refreshing/consuming
+/// prevents two background runs from concurrently refreshing/consuming
 /// the same account while the global permit bounds total background pressure.
 pub(crate) async fn acquire_internal_request_permit(
     account_id: &str,
@@ -2257,237 +2257,6 @@ fn trigger_sidecar_account_refresh_in_background(collection: CodexLocalAccessCol
     });
 }
 
-struct CodexOfficialWakeupHttpResponse {
-    account: CodexAccount,
-    status: StatusCode,
-    body: String,
-}
-
-async fn send_agent_identity_wakeup_request_with_base_urls(
-    account: &CodexAccount,
-    target: &str,
-    headers: &HashMap<String, String>,
-    body: &[u8],
-    upstream_proxy_url: Option<&str>,
-    connect_timeout: Duration,
-    timeouts: &CodexLocalAccessTimeouts,
-    upstream_base_url: &str,
-    agent_auth_base_url: &str,
-) -> Result<CodexOfficialWakeupHttpResponse, String> {
-    let upstream_url = format!("{}{}", upstream_base_url.trim_end_matches('/'), target);
-    Url::parse(&upstream_url).map_err(|e| format!("Codex 上游 URL 无效: {}", e))?;
-    let mut current = account.clone();
-    let mut expected_task_id: Option<String> = None;
-
-    for attempt in 0..=1 {
-        let (updated, auth_headers, assertion_task_id) =
-            codex_agent_identity::build_authentication_headers_with_base_url(
-                &current,
-                expected_task_id.as_deref(),
-                agent_auth_base_url,
-            )
-            .await?;
-        current = updated;
-        let authorization = auth_headers
-            .get(AUTHORIZATION)
-            .and_then(|value| value.to_str().ok())
-            .ok_or_else(|| "Agent Identity 未生成有效 Authorization 头".to_string())?;
-        let response = send_upstream_request_with_authorization_url(
-            "POST",
-            &upstream_url,
-            target,
-            headers,
-            body,
-            &current,
-            authorization,
-            upstream_proxy_url,
-            connect_timeout,
-            timeouts,
-            CodexLocalAccessImageGenerationMode::Disabled,
-            CodexLocalAccessRequestKind::Text,
-        )
-        .await?;
-        let status = response.status();
-        let raw_body = response
-            .text()
-            .await
-            .map_err(|e| format!("读取官方直连唤醒响应失败: {}", e))?;
-
-        if attempt == 0 && codex_agent_identity::is_task_invalid_response(status, &raw_body) {
-            expected_task_id = Some(assertion_task_id);
-            continue;
-        }
-
-        let body = if status.is_success() {
-            raw_body
-        } else {
-            codex_agent_identity::redact_sensitive_body(&current, &raw_body)
-        };
-        return Ok(CodexOfficialWakeupHttpResponse {
-            account: current,
-            status,
-            body,
-        });
-    }
-
-    Err("Agent Identity task 恢复后官方直连唤醒仍失败".to_string())
-}
-
-pub struct CodexOfficialWakeupChatResult {
-    pub account: CodexAccount,
-    pub reply: String,
-    pub duration_ms: u64,
-    pub http_status: u16,
-}
-
-/// API 直连唤醒：优先使用所选账号绑定的独立官方授权，未绑定时使用原 Codex 凭据。
-/// 不需要 Codex CLI，也不经过本地 API 服务进程。
-pub async fn run_official_wakeup_chat(
-    account_id: &str,
-    model: Option<&str>,
-    reasoning_effort: Option<&str>,
-    prompt: &str,
-) -> Result<CodexOfficialWakeupChatResult, String> {
-    let prompt = prompt.trim();
-    if prompt.is_empty() {
-        return Err("唤醒提示词不能为空".to_string());
-    }
-    if let Some(authorization) = prepare_official_background_authorization(account_id).await? {
-        return run_bound_official_wakeup(authorization, model, reasoning_effort, prompt).await;
-    }
-    let account = prepare_direct_codex_account(account_id).await?;
-    if account.is_api_key_auth() {
-        return Err("Codex API 直连唤醒仅支持 OAuth / Agent Identity 账号。".to_string());
-    }
-
-    let model = model
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(crate::modules::codex_wakeup::DEFAULT_WAKEUP_MODEL);
-    let reasoning_effort = reasoning_effort
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or("medium");
-    let request_body = json!({
-        "model": model,
-        "input": [
-            {
-                "type": "message",
-                "role": "user",
-                "content": [
-                    {
-                        "type": "input_text",
-                        "text": prompt,
-                    }
-                ],
-            }
-        ],
-        "instructions": "",
-        "reasoning": {
-            "effort": reasoning_effort,
-            "summary": "auto",
-        },
-        "include": ["reasoning.encrypted_content"],
-        "parallel_tool_calls": true,
-        "store": false,
-        "stream": true,
-    });
-    let (body, mut headers) = direct_codex_request(request_body)?;
-    for header in CODEX_OFFICIAL_EMPTY_HEADERS {
-        headers
-            .entry((*header).to_string())
-            .or_insert_with(String::new);
-    }
-    if account
-        .agent_identity
-        .as_ref()
-        .is_some_and(|identity| identity.chatgpt_account_is_fedramp)
-    {
-        headers.insert("x-openai-fedramp".to_string(), "true".to_string());
-    }
-
-    // Use the selected account's proxy or the global/system proxy; API Service
-    // collection settings and runtime state do not control wakeup requests.
-    let timeouts = CodexLocalAccessTimeouts::default();
-    let upstream_connect_timeout = duration_from_millis(
-        timeouts.legacy_upstream_connect_timeout_ms,
-        DEFAULT_UPSTREAM_CONNECT_TIMEOUT,
-    );
-    let upstream_target = resolve_upstream_target(RESPONSES_PATH)?;
-    let started_at = Instant::now();
-    let format_transport_error = |err: String| {
-        let detail = err
-            .split_once("技术细节:")
-            .map(|(_, detail)| detail.trim())
-            .filter(|detail| !detail.is_empty())
-            .unwrap_or(err.as_str());
-        format!(
-            "Codex API 直连暂时不可用，未能连接到所选账号的官方对话服务。请检查网络和代理配置。技术细节: {}",
-            detail
-        )
-    };
-    let (account, status, body_text) = if account.is_agent_identity_auth() {
-        let response = send_agent_identity_wakeup_request_with_base_urls(
-            &account,
-            &upstream_target,
-            &headers,
-            &body,
-            None,
-            upstream_connect_timeout,
-            &timeouts,
-            UPSTREAM_CODEX_BASE_URL,
-            codex_agent_identity::AGENT_IDENTITY_AUTH_API_BASE_URL,
-        )
-        .await
-        .map_err(format_transport_error)?;
-        (response.account, response.status, response.body)
-    } else {
-        let response = send_upstream_request(
-            "POST",
-            &upstream_target,
-            &headers,
-            &body,
-            &account,
-            None,
-            upstream_connect_timeout,
-            &timeouts,
-            CodexLocalAccessImageGenerationMode::Disabled,
-            CodexLocalAccessRequestKind::Text,
-        )
-        .await
-        .map_err(format_transport_error)?;
-        let status = response.status();
-        let body_text = response
-            .text()
-            .await
-            .map_err(|e| format!("读取 API 直连唤醒响应失败: {}", e))?;
-        (account, status, body_text)
-    };
-
-    if !status.is_success() {
-        let message = extract_upstream_error_message(&body_text)
-            .unwrap_or_else(|| truncate_diagnostic_text(body_text.trim(), 4000));
-        return Err(format!(
-            "API 直连唤醒失败({}): {}",
-            status.as_u16(),
-            message
-        ));
-    }
-
-    let response_body = parse_responses_payload_from_upstream(body_text.as_bytes())
-        .map_err(|e| format!("解析 API 直连唤醒响应失败: {}", e))?;
-    let reply = extract_output_text_from_response(&response_body);
-    if reply.trim().is_empty() {
-        return Err("API 直连唤醒未返回可读回复。".to_string());
-    }
-    Ok(CodexOfficialWakeupChatResult {
-        account,
-        reply,
-        duration_ms: started_at.elapsed().as_millis() as u64,
-        http_status: status.as_u16(),
-    })
-}
-
 async fn schedule_stats_flush_if_needed() {
     let should_spawn = {
         let mut runtime = gateway_runtime().lock().await;
@@ -2577,14 +2346,6 @@ pub(crate) fn supported_codex_model_ids() -> Vec<String> {
         .iter()
         .map(|model| model.to_ascii_lowercase())
         .collect();
-    if let Ok(state) = codex_wakeup::load_state_for_scheduler() {
-        for preset in state.model_presets {
-            let model = preset.model.trim();
-            if !model.is_empty() && seen_model_ids.insert(model.to_ascii_lowercase()) {
-                model_ids.push(model.to_string());
-            }
-        }
-    }
     if seen_model_ids.insert(CODEX_IMAGE_MODEL_ID.to_string()) {
         model_ids.push(CODEX_IMAGE_MODEL_ID.to_string());
     }

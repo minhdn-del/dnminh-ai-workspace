@@ -1,4 +1,4 @@
-use super::wakeup_history_store::{self, HistoryRow, HistoryStore};
+use super::history_store::{self, HistoryRow, HistoryStore};
 use crate::modules;
 use serde::{Deserialize, Serialize};
 
@@ -90,8 +90,8 @@ pub fn schedule_migration() -> Result<(), String> {
 
 pub fn load_history(
     retry: bool,
-) -> Result<wakeup_history_store::HistoryRead<AntigravitySwitchHistoryItem>, String> {
-    wakeup_history_store::read_available(store()?, retry)
+) -> Result<history_store::HistoryRead<AntigravitySwitchHistoryItem>, String> {
+    history_store::read_available(store()?, retry)
 }
 
 pub fn add_history_item(item: AntigravitySwitchHistoryItem) -> Result<(), String> {
@@ -107,5 +107,5 @@ fn store() -> Result<HistoryStore, String> {
 }
 
 pub(crate) fn history_store_at(path: std::path::PathBuf) -> HistoryStore {
-    wakeup_history_store::switches(path, "antigravity", MAX_HISTORY_ITEMS)
+    history_store::switches(path, "antigravity", MAX_HISTORY_ITEMS)
 }

@@ -340,13 +340,6 @@ pub async fn get_antigravity_installed_version_info(
     }
 }
 
-/// 通知插件关闭/开启唤醒功能（互斥）
-#[tauri::command]
-pub fn set_wakeup_override(enabled: bool) -> Result<(), String> {
-    websocket::broadcast_wakeup_override(enabled);
-    Ok(())
-}
-
 /// 执行窗口关闭操作
 /// action: "minimize" | "quit"
 /// remember: 是否记住选择

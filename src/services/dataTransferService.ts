@@ -42,18 +42,6 @@ import {
   listCodexModelProviders,
 } from './codexModelProviderService';
 import {
-  getCodexWakeupCliStatus,
-  getCodexWakeupState,
-  saveCodexWakeupState,
-  updateCodexWakeupRuntimeConfig,
-} from './codexWakeupService';
-import { CodexWakeupModelPreset, CodexWakeupTask } from '../types/codexWakeup';
-import {
-  loadAntigravityWakeupState,
-  WAKEUP_TASKS_UPDATED,
-  type AntigravityWakeupState,
-} from './antigravityWakeupStateService';
-import {
   CURRENT_ACCOUNT_REFRESH_STORAGE_KEY,
   CurrentAccountRefreshMinutesMap,
   loadCurrentAccountRefreshMinutesMap,
@@ -187,25 +175,11 @@ interface ExportedInstanceStore {
 }
 
 type GenericRecord = Record<string, unknown>;
-type WakeupTaskRecord = GenericRecord & { enabled?: boolean; schedule?: GenericRecord };
 
-interface ExportedAntigravityWakeupState {
-  enabled: boolean;
-  tasks: WakeupTaskRecord[];
-}
-
-interface ExportedCodexWakeupTask extends Omit<CodexWakeupTask, 'account_ids'> {
-  account_refs: DataTransferAccountRef[];
-}
-
-interface ExportedCodexWakeupState {
-  enabled: boolean;
-  tasks: ExportedCodexWakeupTask[];
-  model_presets: CodexWakeupModelPreset[];
-  runtime: {
-    codex_cli_path?: string;
-    node_path?: string;
-  };
+/** Codex CLI and Node paths chosen by the user. */
+interface ExportedCodexCliRuntime {
+  codex_cli_path?: string;
+  node_path?: string;
 }
 
 interface ExportedAccountGroup extends Omit<AccountGroup, 'accountIds'> {
@@ -251,8 +225,7 @@ export interface DataTransferConfigBundle {
   platform_account_groups?: Record<string, ExportedAccountGroup[]>;
   codex_model_providers: CodexModelProvider[];
   instance_stores: Partial<Record<InstancePlatform, ExportedInstanceStore>>;
-  antigravity_wakeup: ExportedAntigravityWakeupState;
-  codex_wakeup: ExportedCodexWakeupState;
+  codex_cli_runtime?: ExportedCodexCliRuntime;
   current_account_refresh_minutes: CurrentAccountRefreshMinutesMap;
   verification_records?: unknown;
   verification_history?: unknown;
@@ -282,7 +255,6 @@ export interface DataTransferBundle {
 export interface DataTransferConfigImportResult {
   applied: boolean;
   unresolved_account_ref_count: number;
-  disabled_task_count: number;
   needs_restart: boolean;
 }
 
@@ -896,129 +868,12 @@ function importInstanceStore(
   };
 }
 
-function exportAntigravityWakeupState(
-  rawState: AntigravityWakeupState,
-  registry: AccountRegistry,
-): ExportedAntigravityWakeupState {
-  return {
-    enabled: rawState.enabled,
-    tasks: rawState.tasks.map(({ executionMode, confirmTimeoutMinutes, ...task }) => {
-      const rawSchedule: GenericRecord = { ...task.schedule };
-      const nextTask: WakeupTaskRecord = {
-        ...task,
-        schedule: rawSchedule,
-        execution_mode: executionMode ?? task.execution_mode,
-        confirm_timeout_minutes: confirmTimeoutMinutes ?? task.confirm_timeout_minutes,
-      };
-      const refs = mapAccountIdsToRefs(
-        'antigravity',
-        Array.isArray(rawSchedule.selectedAccounts)
-          ? (rawSchedule.selectedAccounts as string[])
-          : undefined,
-        registry,
-      );
-      delete rawSchedule.selectedAccounts;
-      rawSchedule.selectedAccountRefs = refs;
-      nextTask.schedule = rawSchedule;
-      return nextTask;
-    }),
-  };
-}
-
-function importAntigravityWakeupState(
-  state: ExportedAntigravityWakeupState,
-  registry: AccountRegistry,
-): { state: ExportedAntigravityWakeupState; unresolved: number; disabledTasks: number } {
-  let unresolved = 0;
-  let disabledTasks = 0;
-
-  const tasks = state.tasks.map((task) => {
-    const nextTask: WakeupTaskRecord = { ...task };
-    const rawSchedule = isRecord(task.schedule) ? { ...task.schedule } : {};
-    const resolved = resolveAccountRefsToIds(
-      Array.isArray(rawSchedule.selectedAccountRefs)
-        ? (rawSchedule.selectedAccountRefs as DataTransferAccountRef[])
-        : undefined,
-      registry,
-    );
-    unresolved += resolved.unresolved;
-    delete rawSchedule.selectedAccountRefs;
-    rawSchedule.selectedAccounts = resolved.ids;
-    nextTask.schedule = rawSchedule;
-    if (resolved.ids.length === 0 && normalizeBoolean(task.enabled) === true) {
-      nextTask.enabled = false;
-      disabledTasks += 1;
-    }
-    return nextTask;
-  });
-
-  return {
-    state: {
-      enabled: state.enabled,
-      tasks,
-    },
-    unresolved,
-    disabledTasks,
-  };
-}
-
-function exportCodexWakeupState(
-  state: Awaited<ReturnType<typeof getCodexWakeupState>>,
-  registry: AccountRegistry,
-  runtime: { codex_cli_path?: string; node_path?: string },
-): ExportedCodexWakeupState {
-  return {
-    enabled: state.enabled,
-    model_presets: state.model_presets,
-    runtime,
-    tasks: state.tasks.map((task) => ({
-      ...task,
-      account_refs: mapAccountIdsToRefs('codex', task.account_ids, registry),
-    })),
-  };
-}
-
-function importCodexWakeupState(
-  state: ExportedCodexWakeupState,
-  registry: AccountRegistry,
-): {
-  state: {
-    enabled: boolean;
-    tasks: CodexWakeupTask[];
-    model_presets: CodexWakeupModelPreset[];
-    runtime: { codex_cli_path?: string; node_path?: string };
-  };
-  unresolved: number;
-  disabledTasks: number;
-} {
-  let unresolved = 0;
-  let disabledTasks = 0;
-
-  const tasks = state.tasks.map((task) => {
-    const resolved = resolveAccountRefsToIds(task.account_refs, registry);
-    unresolved += resolved.unresolved;
-    const restoredTask: CodexWakeupTask = {
-      ...task,
-      account_ids: resolved.ids,
-    };
-    delete (restoredTask as unknown as Record<string, unknown>).account_refs;
-    if (resolved.ids.length === 0 && !restoredTask.use_api_service_pool && restoredTask.enabled) {
-      restoredTask.enabled = false;
-      disabledTasks += 1;
-    }
-    return restoredTask;
-  });
-
-  return {
-    state: {
-      enabled: state.enabled,
-      tasks,
-      model_presets: state.model_presets,
-      runtime: state.runtime ?? {},
-    },
-    unresolved,
-    disabledTasks,
-  };
+/** Backups made before 2.2 kept these paths inside the removed task scheduler section. */
+function readBackupCodexCliRuntime(bundle: DataTransferConfigBundle): GenericRecord | undefined {
+  const current: unknown = bundle.codex_cli_runtime;
+  if (isRecord(current)) return current;
+  const scheduler: unknown = Reflect.get(bundle, 'codex_wakeup');
+  return isRecord(scheduler) && isRecord(scheduler.runtime) ? scheduler.runtime : undefined;
 }
 
 async function exportMfaRecords(read: typeof readSavedMfaRecordsForBackup) {
@@ -1047,9 +902,7 @@ async function exportConfigBundle(registry: AccountRegistry): Promise<DataTransf
     codexAccountGroups,
     platformAccountGroups,
     codexModelProviders,
-    antigravityWakeupState,
-    codexWakeupState,
-    codexWakeupCliStatus,
+    codexCliRuntime,
     instanceStoreEntries,
     platformLayout,
   ] = await Promise.all([
@@ -1079,9 +932,7 @@ async function exportConfigBundle(registry: AccountRegistry): Promise<DataTransf
       return Object.fromEntries(entries);
     })(),
     listCodexModelProviders(),
-    loadAntigravityWakeupState(),
-    getCodexWakeupState(),
-    getCodexWakeupCliStatus(),
+    invoke<{ codexCliPath?: string; nodePath?: string }>('codex_get_cli_runtime_config'),
     (async () => {
       const entries: Array<readonly [InstancePlatform, ExportedInstanceStore]> = [];
       for (const platform of INSTANCE_PLATFORMS) {
@@ -1103,15 +954,10 @@ async function exportConfigBundle(registry: AccountRegistry): Promise<DataTransf
     instance_stores: Object.fromEntries(instanceStoreEntries) as Partial<
       Record<InstancePlatform, ExportedInstanceStore>
     >,
-    antigravity_wakeup: exportAntigravityWakeupState(antigravityWakeupState, registry),
-    codex_wakeup: exportCodexWakeupState(
-      codexWakeupState,
-      registry,
-      {
-        codex_cli_path: normalizeString(codexWakeupCliStatus.configured_codex_cli_path) ?? undefined,
-        node_path: normalizeString(codexWakeupCliStatus.configured_node_path) ?? undefined,
-      },
-    ),
+    codex_cli_runtime: {
+      codex_cli_path: normalizeString(codexCliRuntime.codexCliPath) ?? undefined,
+      node_path: normalizeString(codexCliRuntime.nodePath) ?? undefined,
+    },
     current_account_refresh_minutes: loadCurrentAccountRefreshMinutesMap(),
     verification_records: await exportMfaRecords(readSavedMfaRecordsForBackup),
     verification_history: await exportMfaRecords(readMfaHistoryRecordsForBackup),
@@ -1202,7 +1048,6 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
   const verificationHistory = validateMfaBackupRecords(rawVerificationHistory, 'mfa_history_invalid');
   const registry = await loadAccountRegistry();
   let unresolvedAccountRefs = 0;
-  let disabledTaskCount = 0;
 
   const userConfigImport = importUserConfig(bundle.user_config, registry);
   if (userConfigImport.config.language === undefined && typeof bundle.app_language === 'string') {
@@ -1271,27 +1116,13 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
     });
   }
 
-  const antigravityWakeupImport = importAntigravityWakeupState(bundle.antigravity_wakeup, registry);
-  unresolvedAccountRefs += antigravityWakeupImport.unresolved;
-  disabledTaskCount += antigravityWakeupImport.disabledTasks;
-  await invoke('wakeup_sync_state', {
-    enabled: antigravityWakeupImport.state.enabled,
-    tasks: antigravityWakeupImport.state.tasks,
-    runStartupTasks: false,
-  });
-
-  const codexWakeupImport = importCodexWakeupState(bundle.codex_wakeup, registry);
-  unresolvedAccountRefs += codexWakeupImport.unresolved;
-  disabledTaskCount += codexWakeupImport.disabledTasks;
-  await saveCodexWakeupState(
-    codexWakeupImport.state.enabled,
-    codexWakeupImport.state.tasks,
-    codexWakeupImport.state.model_presets,
-  );
-  await updateCodexWakeupRuntimeConfig(
-    normalizeString(codexWakeupImport.state.runtime.codex_cli_path) ?? undefined,
-    normalizeString(codexWakeupImport.state.runtime.node_path) ?? undefined,
-  );
+  const codexCliRuntime = readBackupCodexCliRuntime(bundle);
+  if (codexCliRuntime) {
+    await invoke('codex_save_cli_runtime_config', {
+      codexCliPath: normalizeString(codexCliRuntime.codex_cli_path),
+      nodePath: normalizeString(codexCliRuntime.node_path),
+    });
+  }
 
   if (verificationRecords !== undefined) await replaceSavedMfaRecords(verificationRecords);
   if (verificationHistory !== undefined) await replaceMfaHistoryRecords(verificationHistory);
@@ -1308,7 +1139,6 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
   if (bundle.compact_hidden_groups !== undefined) await saveDurableUiSetting('compactHiddenGroups', JSON.stringify(bundle.compact_hidden_groups));
   await persistCurrentAccountRefreshMinutesMap(bundle.current_account_refresh_minutes);
   window.dispatchEvent(new Event('config-updated'));
-  window.dispatchEvent(new Event(WAKEUP_TASKS_UPDATED));
   if (bundle.ui_preferences !== undefined) {
     await importDurableUiSettings(bundle.ui_preferences);
   }
@@ -1334,7 +1164,6 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
   return {
     applied: true,
     unresolved_account_ref_count: unresolvedAccountRefs,
-    disabled_task_count: disabledTaskCount,
     needs_restart: needsRestart,
   };
 }

@@ -21,7 +21,6 @@ test('dropping a grid card saves its order and makes custom sorting the restart 
         return { cardProps: () => ({}) };
       },
     },
-    '../hooks/useCodexAccountWakeupResults': { useCodexAccountWakeupResults: () => new Map() },
     '../hooks/useCodexWorkbuddyCredits': { useCodexWorkbuddyCredits: () => ({ sources: [], loaded: true, readFailed: false }) },
     '../utils/codexAccountOverview': {
       writeCodexCustomSortOrder: (ids: string[]) => { savedOrder = Array.from(ids); },
@@ -69,7 +68,6 @@ test('compact WorkBuddy rows resolve source credits even when relay balances are
     '../utils/codexWorkbuddyCredits': workbuddyCredits,
     '../components/codex/CodexWorkbuddyCredits': { CodexWorkbuddyCredits: Credits },
     '../hooks/useCodexWorkbuddyCredits': { useCodexWorkbuddyCredits: () => ({ sources: [source], loaded: true, readFailed: false }) },
-    '../hooks/useCodexAccountWakeupResults': { useCodexAccountWakeupResults: () => new Map() },
     '../hooks/useCodexCardReorder': { useCodexCardReorder: () => ({ cardProps: () => ({}) }) },
     '../utils/codexSwitchAuthFailure': {
       isCodexServerRevokedReauth: () => false, isCodexRefreshTokenReusedAccount: () => false,

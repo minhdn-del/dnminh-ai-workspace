@@ -1,5 +1,5 @@
 // Account-scoped background inference. Service membership, engine selection and
-// collection routing must not affect a benchmark or wakeup for a chosen account.
+// collection routing must not affect a benchmark for a chosen account.
 struct OfficialBackgroundAuthorization {
     account: CodexAccount,
     registration_id: String,
@@ -188,33 +188,4 @@ async fn run_official_background_chat(
     })
     .await
     .map_err(|_| "CHATGPT_PLAN_TIMEOUT".to_string())?
-}
-
-async fn run_bound_official_wakeup(
-    authorization: OfficialBackgroundAuthorization,
-    model: Option<&str>,
-    effort: Option<&str>,
-    prompt: &str,
-) -> Result<CodexOfficialWakeupChatResult, String> {
-    let model = model
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(crate::modules::codex_wakeup::DEFAULT_WAKEUP_MODEL);
-    let effort = effort
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or("medium");
-    let started_at = Instant::now();
-    let (output, http_status) =
-        run_official_background_chat(&authorization, model, effort, prompt, "", "wakeup", |_| {})
-            .await?;
-    if output.reply.trim().is_empty() {
-        return Err("CHATGPT_PLAN_STREAM_INCOMPLETE".into());
-    }
-    Ok(CodexOfficialWakeupChatResult {
-        account: authorization.account,
-        reply: output.reply,
-        duration_ms: started_at.elapsed().as_millis() as u64,
-        http_status,
-    })
 }

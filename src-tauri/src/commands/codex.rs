@@ -15,8 +15,8 @@ use crate::models::codex_local_access::{
     CodexInstanceGatewayView,
 };
 use crate::modules::{
-    account, codex_account, codex_local_access, codex_oauth, codex_quota, codex_session_visibility,
-    codex_speed, codex_wakeup, codex_wakeup_scheduler, config, grok_account, hermes_auth, logger,
+    account, cli_runtime, codex_account, codex_local_access, codex_oauth, codex_quota,
+    codex_session_visibility, codex_speed, config, grok_account, hermes_auth, logger,
     openclaw_auth, opencode_auth, process,
 };
 use serde::{Deserialize, Serialize};

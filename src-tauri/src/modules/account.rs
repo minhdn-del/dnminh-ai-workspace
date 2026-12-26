@@ -832,7 +832,7 @@ pub fn upsert_account(
                 .map(|s| s.id.clone())
         });
 
-    // Existing IDs are referenced by instances, wakeup tasks and groups. Reimport
+    // Existing IDs are referenced by instances and groups. Reimport
     // updates credentials in place; deterministic IDs apply only to new accounts.
     let mut is_new = false;
     let mut account = if let Some(account_id) = existing_account_id {
@@ -1091,12 +1091,12 @@ pub(super) async fn refresh_account_quota_in_background(account_id: String) -> R
     let quota = fetch_quota_with_fresh_token(&mut account, true)
         .await
         .map_err(|error| error.to_string())?;
-    tokio::task::spawn_blocking(move || save_quota_after_wakeup(&account, quota))
+    tokio::task::spawn_blocking(move || save_background_quota(&account, quota))
         .await
         .map_err(|error| error.to_string())?
 }
 
-fn save_quota_after_wakeup(queried: &Account, quota: QuotaData) -> Result<(), String> {
+fn save_background_quota(queried: &Account, quota: QuotaData) -> Result<(), String> {
     let _lock = lock_account_index()?;
     let latest = load_account(&queried.id)?;
     if latest.created_at != queried.created_at
@@ -1169,7 +1169,7 @@ mod quota_refresh_cache_tests {
     }
 
     #[test]
-    fn wakeup_quota_refresh_persists_reported_reset_and_preserves_newer_data() {
+    fn background_quota_refresh_persists_reported_reset_and_preserves_newer_data() {
         let _lock = crate::modules::test_support::env_lock()
             .lock()
             .unwrap_or_else(|error| error.into_inner());
@@ -1198,8 +1198,8 @@ mod quota_refresh_cache_tests {
             quota.add_model("gemini-3-flash".into(), None, 80, reset.into());
             quota
         };
-        save_quota_after_wakeup(&account, snapshot(2, "2026-11-12T05:00:00Z")).unwrap();
-        save_quota_after_wakeup(&account, snapshot(1, "2026-11-12T04:00:00Z")).unwrap();
+        save_background_quota(&account, snapshot(2, "2026-11-12T05:00:00Z")).unwrap();
+        save_background_quota(&account, snapshot(1, "2026-11-12T04:00:00Z")).unwrap();
         let current = load_account(&account.id).unwrap().quota.unwrap();
         assert_eq!(current.last_updated, 2);
         assert_eq!(current.models[0].reset_time, "2026-11-12T05:00:00Z");
@@ -1208,7 +1208,7 @@ mod quota_refresh_cache_tests {
         account = load_account(&account.id).unwrap();
         account.token.access_token = "reauthorized".into();
         save_account(&account).unwrap();
-        save_quota_after_wakeup(&previous, snapshot(3, "2026-11-12T06:00:00Z")).unwrap();
+        save_background_quota(&previous, snapshot(3, "2026-11-12T06:00:00Z")).unwrap();
         let current = load_account(&account.id).unwrap();
         assert_eq!(current.token.access_token, "reauthorized");
         assert_eq!(current.quota.unwrap().last_updated, 2);
@@ -1224,7 +1224,7 @@ mod quota_refresh_cache_tests {
         let error = update_account_quota(&previous, snapshot(4, "2026-11-12T07:00:00Z"))
             .unwrap_err();
         assert!(error.contains("重新导入"));
-        save_quota_after_wakeup(&previous, snapshot(4, "2026-11-12T07:00:00Z")).unwrap();
+        save_background_quota(&previous, snapshot(4, "2026-11-12T07:00:00Z")).unwrap();
         assert!(load_account(&reimported.id).unwrap().quota.is_none());
         update_account_quota(&reimported, snapshot(5, "2026-11-12T08:00:00Z")).unwrap();
         assert_eq!(load_account(&reimported.id).unwrap().quota.unwrap().last_updated, 5);

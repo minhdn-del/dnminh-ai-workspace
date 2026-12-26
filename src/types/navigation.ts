@@ -31,8 +31,6 @@ export type Page =
   | 'codex-instances'
   | 'instances'
   | 'accounts'
-  | 'wakeup'
-  | 'verification'
   | '2fa'
   | 'settings';
 

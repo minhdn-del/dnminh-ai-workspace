@@ -14,48 +14,6 @@ import {
 export type AccountsFilterType = AccountFilterType | typeof VALID_ACCOUNTS_FILTER_VALUE;
 export type ViewMode = 'grid' | 'list' | 'compact';
 
-export interface VerificationDetailRecord {
-  status: string;
-  lastMessage?: string | null;
-  lastErrorCode?: number | null;
-  validationUrl?: string | null;
-  appealUrl?: string | null;
-}
-
-export interface VerificationHistoryRecord extends VerificationDetailRecord {
-  accountId: string;
-}
-
-export interface VerificationHistoryBatch {
-  batchId: string;
-  verifiedAt: number;
-  records?: VerificationHistoryRecord[];
-}
-
-/** 将验证历史归并为账号级最新状态，供总览快速渲染和错误详情展示。 */
-export function buildVerificationHistoryMaps(batches: VerificationHistoryBatch[] = []) {
-  const sorted = [...batches].sort((a, b) => b.verifiedAt - a.verifiedAt);
-  const statusMap: Record<string, string> = {};
-  const detailMap: Record<string, VerificationDetailRecord> = {};
-
-  for (const batch of sorted) {
-    for (const record of batch.records || []) {
-      if (!(record.accountId in statusMap)) {
-        statusMap[record.accountId] = record.status;
-        detailMap[record.accountId] = {
-          status: record.status,
-          lastMessage: record.lastMessage,
-          lastErrorCode: record.lastErrorCode,
-          validationUrl: record.validationUrl,
-          appealUrl: record.appealUrl,
-        };
-      }
-    }
-  }
-
-  return { statusMap, detailMap };
-}
-
 export interface ExtensionImportProgressPayload {
   phase?: string;
   current?: number;

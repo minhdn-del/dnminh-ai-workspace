@@ -1081,7 +1081,7 @@ fn build_launch_command(
 ) -> Result<String, String> {
     let profile_dir = Path::new(&context.user_data_dir);
     sanitize_codex_config_before_launch(profile_dir)?;
-    let runtime = modules::codex_wakeup::resolve_cli_runtime()?;
+    let runtime = modules::cli_runtime::resolve_cli_runtime()?;
     if prepare_api_service_catalog {
         if let Err(error) = modules::codex_model_catalog_capabilities::prepare_dynamic_api_service_catalog(
             profile_dir,

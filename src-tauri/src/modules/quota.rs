@@ -156,7 +156,7 @@ fn schedule_installed_version_probe() {
 
 fn official_antigravity_version_for_cloud_code() -> String {
     resolve_cloud_code_version(
-        &crate::modules::wakeup_gateway::official_antigravity_app_version(),
+        &crate::modules::antigravity_app_version::official_antigravity_app_version(),
         || {
             let cached =
                 crate::commands::system::get_cached_antigravity_installed_version_info_for_target(
@@ -199,7 +199,7 @@ fn read_json_version_field(path: &std::path::Path) -> Option<String> {
 }
 
 fn google_api_nodejs_client_version_for_load_code_assist() -> String {
-    if let Some(root) = crate::modules::wakeup_gateway::official_antigravity_root_for_version() {
+    if let Some(root) = crate::modules::antigravity_app_version::official_antigravity_root_for_version() {
         let candidates = [
             root.join("Contents")
                 .join("Resources")
@@ -1919,7 +1919,7 @@ mod tests {
     }
 
     #[test]
-    fn cloud_code_version_uses_installed_metadata_when_wakeup_metadata_is_missing() {
+    fn cloud_code_version_uses_installed_metadata_when_configured_metadata_is_missing() {
         assert_eq!(
             resolve_cloud_code_version("", || Some("2.26.0".to_string())),
             "2.26.0"
@@ -1930,7 +1930,7 @@ mod tests {
     fn cloud_code_version_preserves_explicit_or_legacy_metadata_without_scanning() {
         assert_eq!(
             resolve_cloud_code_version(" 2.26.0\n", || {
-                panic!("installed metadata must not override the wakeup version")
+                panic!("installed metadata must not override the configured version")
             }),
             "2.26.0"
         );

@@ -172,14 +172,6 @@ export const filterAntigravityModelOptions = (
   return result;
 };
 
-export const DEFAULT_ANTIGRAVITY_WAKEUP_MODEL_ID = 'gemini-3.8-flash-high';
-
-export const getPreferredAntigravityWakeupModelId = (models: AntigravityModelOption[]): string =>
-  models.find((model) => model.id === DEFAULT_ANTIGRAVITY_WAKEUP_MODEL_ID)?.id
-  || models.find((model) => /flash/i.test(model.displayName || model.id))?.id
-  || models[0]?.id
-  || '';
-
 export const collectAntigravityQuotaModelKeys = (accounts: Account[]): string[] => {
   const keys: string[] = [];
   const seen = new Set<string>();

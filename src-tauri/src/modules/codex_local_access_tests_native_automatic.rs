@@ -115,62 +115,6 @@ async fn chat_instance_profile_prevents_hosted_search_from_blocking_normal_turns
 }
 
 #[tokio::test]
-async fn pool_wakeup_uses_current_active_accounts_in_saved_order_and_cancels_without_sending() {
-    use crate::models::codex::{CodexAccountIndex, CodexAccountSummary};
-    use crate::modules::codex_wakeup;
-
-    let _lock = crate::modules::test_support::env_lock()
-        .lock().unwrap_or_else(|error| error.into_inner());
-    let _data = super::native_capability_integration_tests::NativeInstallationTestData::new();
-    let mut index = CodexAccountIndex::new();
-    for id in ["first", "second", "added"] {
-        let mut account = native_test_account();
-        account.id = id.into();
-        codex_account::save_account(&account).unwrap();
-        index.accounts.push(CodexAccountSummary {
-            id: account.id, email: account.email, plan_type: account.plan_type,
-            subscription_active_until: None, created_at: account.created_at, last_used: account.last_used,
-        });
-    }
-    codex_account::save_account_index(&index).unwrap();
-    codex_account::save_account(&native_automatic_fixture()).unwrap();
-    let mut collection = native_test_collection();
-    collection.account_ids = ["second", "pool-a", "first", "second", "missing"].map(str::to_owned).to_vec();
-    let path = local_access_file_path().unwrap();
-    fs::write(&path, serde_json::to_vec(&collection).unwrap()).unwrap();
-    assert_eq!(codex_wakeup::resolve_pool_wakeup_account_ids().unwrap(), ["second", "first"]);
-    let task_state: codex_wakeup::CodexWakeupState = serde_json::from_value(json!({
-        "enabled":true,"tasks":[{"id":"pool","name":"Fixture pool","enabled":true,
-        "useApiServicePool":true,"accountIds":[],"schedule":{"kind":"startup"},
-        "createdAt":1,"updatedAt":1}]
-    })).unwrap();
-    codex_wakeup::save_state(&task_state).unwrap();
-
-    collection.paused_account_ids.push("second".into());
-    collection.account_ids.insert(0, "added".into());
-    fs::write(&path, serde_json::to_vec(&collection).unwrap()).unwrap();
-    let ids = codex_wakeup::resolve_pool_wakeup_account_ids().unwrap();
-    assert_eq!(ids, ["added", "first"]);
-    let restored = codex_wakeup::load_state().unwrap();
-    assert!(restored.tasks[0].use_api_service_pool);
-    assert!(restored.tasks[0].account_ids.is_empty());
-
-    let scope = "fixture-pool-wakeup-cancelled";
-    codex_wakeup::cancel_wakeup_scope(scope).unwrap();
-    let result = codex_wakeup::run_batch(
-        None, ids, None,
-        codex_wakeup::CodexWakeupExecutionConfig { model: None, model_display_name: None, model_reasoning_effort: None },
-        codex_wakeup::TaskRunContext { trigger_type: "startup".into(), task_id: Some("pool".into()), task_name: Some("Fixture pool".into()) },
-        None, Some(scope),
-    ).await;
-    codex_wakeup::release_wakeup_scope(scope).unwrap();
-    let batch = result.unwrap();
-    assert_eq!(batch.records.iter().map(|record| record.account_id.as_str()).collect::<Vec<_>>(), ["added", "first"]);
-    assert_eq!(batch.success_count, 0);
-    assert!(batch.records.iter().all(|record| record.error.as_deref().is_some_and(|error| error.contains("已取消"))));
-}
-
-#[tokio::test]
 async fn text_only_responses_pool_handles_both_endpoints_and_service_probe() {
     use axum::{http::StatusCode, response::IntoResponse, routing::post, Json, Router};
 
@@ -863,22 +807,27 @@ fn native_automatic_empty_responses_pool_does_not_claim_undeclared_provider_mode
 
 #[test]
 fn native_automatic_pool_uses_one_catalog_per_request_and_sees_next_edit() {
-    use crate::modules::codex_wakeup;
-
     let _lock = crate::modules::test_support::env_lock()
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     let _data = super::native_capability_integration_tests::NativeInstallationTestData::new();
     let model = "gpt-fixture-pool-preset";
-    let mut wakeup = codex_wakeup::load_state_for_scheduler().unwrap();
-    wakeup.model_presets.push(codex_wakeup::CodexWakeupModelPreset {
-        id: "pool-fixture".into(),
-        name: "Fixture".into(),
-        model: model.into(),
-        allowed_reasoning_efforts: vec![],
-        default_reasoning_effort: "medium".into(),
-    });
-    codex_wakeup::save_state(&wakeup).unwrap();
+    fn publish_catalog(models: Option<Vec<String>>) -> Option<Vec<String>> {
+        std::mem::replace(
+            &mut *API_SERVICE_EXPERIMENTAL_MODEL_CATALOG
+                .get_or_init(|| Mutex::new(None))
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            models,
+        )
+    }
+    struct CatalogRestore(Option<Vec<String>>);
+    impl Drop for CatalogRestore {
+        fn drop(&mut self) {
+            publish_catalog(self.0.take());
+        }
+    }
+    let _catalog = CatalogRestore(publish_catalog(Some(vec![model.into()])));
 
     let collection = native_test_collection();
     let plan = native_model_route_plan(&collection, None, model).unwrap();
@@ -886,8 +835,7 @@ fn native_automatic_pool_uses_one_catalog_per_request_and_sees_next_edit() {
     account.id = "pool-a".into();
     assert_eq!(native_plan_account_model(&plan, &account).as_deref(), Some(model));
 
-    wakeup.model_presets.retain(|preset| preset.id != "pool-fixture");
-    codex_wakeup::save_state(&wakeup).unwrap();
+    publish_catalog(Some(Vec::new()));
     account.id = "pool-b".into();
     assert_eq!(native_plan_account_model(&plan, &account).as_deref(), Some(model));
     let next = native_model_route_plan(&collection, None, model).unwrap();

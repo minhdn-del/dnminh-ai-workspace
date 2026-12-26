@@ -338,7 +338,7 @@ fn emit_model_provider_chat_test_progress(
 }
 
 const RESPONSES_NATIVE_CHAT_TEST_MODEL_PRIORITY: &[&str] = &[
-    crate::modules::codex_wakeup::DEFAULT_WAKEUP_MODEL,
+    crate::modules::cli_runtime::DEFAULT_TEST_MODEL,
     crate::modules::codex_model_catalog::GPT_6_2_SOL_MODEL_ID,
     crate::modules::codex_model_catalog::GPT_6_2_ASTRA_MODEL_ID,
     "gpt-6.1-sol",
@@ -1578,7 +1578,7 @@ pub async fn codex_model_provider_chat_test_batch(
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .unwrap_or(codex_wakeup::DEFAULT_PROMPT)
+        .unwrap_or(cli_runtime::DEFAULT_TEST_PROMPT)
         .to_string();
     let model = model
         .as_deref()

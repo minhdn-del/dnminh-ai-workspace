@@ -6,7 +6,7 @@ pub(crate) fn is_retired_gpt55_model(model: &str) -> bool {
 }
 
 fn is_retired_builtin_codex_model(model: &str) -> bool {
-    is_retired_gpt55_model(model) || crate::modules::codex_wakeup::is_codex_model_before_5_5(model)
+    is_retired_gpt55_model(model) || crate::modules::cli_runtime::is_codex_model_before_5_5(model)
 }
 
 fn without_retired_gpt55_models(

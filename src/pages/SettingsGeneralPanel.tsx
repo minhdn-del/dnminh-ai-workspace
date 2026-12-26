@@ -127,7 +127,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     handleResetAppPath,
     handleSelectClaudeLaunchCandidate,
     handleSelectTraeLaunchCandidate,
-    hasActiveResetTasks,
     hideDockIcon,
     isAppPathResetDetecting,
     isMacOS,
@@ -1040,29 +1039,10 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                         isPreset={autoRefreshIsPreset}
                         setValue={setAutoRefresh}
                         setCustomMode={setAutoRefreshCustomMode}
-                        disabledNonPreset={hasActiveResetTasks}
                         ariaLabel={t('settings.general.autoRefresh')}
                       />
                     )}
                   </div>
-                  
-                  {hasActiveResetTasks && (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                      padding: '12px',
-                      marginTop: '8px',
-                      background: 'rgba(59, 130, 246, 0.1)',
-                      borderRadius: '8px',
-                      fontSize: '13px',
-                      color: 'var(--accent)',
-                      lineHeight: '1.5'
-                    }}>
-                      <AlertCircle size={16} style={{ marginTop: '2px', flexShrink: 0 }} />
-                      <span>{t('settings.general.refreshIntervalLimited')}</span>
-                    </div>
-                  )}
                 </div>
               </div>
 

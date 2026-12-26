@@ -19,7 +19,6 @@ import { CodexLaunchPreviewModal } from "../components/codex/CodexLaunchPreviewM
 import { AccountFormReadDialog } from "../components/AccountFormReadDialog";
 import { CodexSessionManager } from "../components/codex/CodexSessionManager";
 import { CodexCliLaunchDialog } from "../components/codex/CodexCliLaunchDialog";
-import { CodexWakeupContent } from "../components/codex/CodexWakeupContent";
 import { CodexModelProviderManager } from "../components/codex/CodexModelProviderManager";
 import { getCodexQuotaWindowLabel, isCodexApiKeyAccount, type CodexAccount } from "../types/codex";
 import type { useCodexAccountsPageController } from "./CodexAccountsPage";
@@ -85,7 +84,6 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
     externalImportSyncError,
     fetchAccounts,
     fetchCurrentAccount,
-    fullQuotaWakeupOpenRequest,
     handleBatchImportCheckQuotaChange,
     handleCancelBatchImport,
     handleChooseCodexCliWorkingDir,
@@ -128,14 +126,12 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
     setManagedProviders,
     managedProviders, editingApiKeyCredentialsId, closeApiKeyCredentialsModal, apiKeyEditorRead, apiKeyEditorReadError,
     setSelectedTerminal,
-    setWakeupPresetManagerSignal,
     sortedAccountsForInstances,
     syncImportedToApiService,
     t,
     terminalOptions,
     toggleBatchImportItem,
     updateCodexCliWorkingDir,
-    wakeupPresetManagerSignal,
   } = props;
   const { layout: savedTopLayout, changeLayout: setTopLayout, storageError, retry } = useCodexTopLayoutPreference();
   const pageRegistry = useMemo(() => codexPageRegistry(t), [t]);
@@ -1090,39 +1086,12 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
           editingAccountId={editingApiKeyCredentialsId}
           onAccountEditorClose={closeApiKeyCredentialsModal}
           onProvidersChanged={setManagedProviders}
-          onManageModelPresets={() => {
-            setActiveTab("wakeup");
-            setWakeupPresetManagerSignal((value) => value + 1);
-          }}
           resolveLaunchPreviewSummary={buildAccountLaunchPreviewSummary}
           resolveLaunchPreviewActions={buildAccountLaunchPreviewActions}
           resolveBoundOAuthAccount={resolveBoundOAuthAccount}
           onBindOAuth={handlePreviewBindOAuth}
           onReauthorizeOAuth={handlePreviewReauthorizeOAuth}
         />}
-
-      {activeTab === "wakeup" && (
-        <CodexWakeupContent
-          accounts={accounts}
-          openPresetManagerSignal={wakeupPresetManagerSignal}
-          onRefreshAccounts={async () => {
-            await fetchAccounts();
-            await fetchCurrentAccount();
-          }}
-        />
-      )}
-
-      {activeTab !== "wakeup" && fullQuotaWakeupOpenRequest && (
-        <CodexWakeupContent
-          accounts={accounts}
-          openTestRequest={fullQuotaWakeupOpenRequest}
-          modalOnly
-          onRefreshAccounts={async () => {
-            await fetchAccounts();
-            await fetchCurrentAccount();
-          }}
-        />
-      )}
 
       {proxyPreviewAccount && (
         <CodexAccountProxyPreview

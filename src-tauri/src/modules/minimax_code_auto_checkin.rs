@@ -3,7 +3,7 @@ pub use super::checkin_state_store::{
     AccountSchedule as MinimaxCodeAccountScheduleState,
     CheckinConfig as MinimaxCodeAutoCheckinConfig,
 };
-use super::wakeup_history_store::{self, checkin_timestamp, HistoryRow, HistoryStore};
+use super::history_store::{self, checkin_timestamp, HistoryRow, HistoryStore};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{
@@ -138,7 +138,7 @@ fn history_store() -> HistoryStore {
 }
 
 pub(crate) fn history_store_at(path: PathBuf) -> HistoryStore {
-    wakeup_history_store::daily_checkin(path, "minimaxcode")
+    history_store::daily_checkin(path, "minimaxcode")
 }
 
 pub fn schedule_log_migration() {
@@ -147,8 +147,8 @@ pub fn schedule_log_migration() {
 
 pub fn get_logs_checked(
     retry: bool,
-) -> Result<wakeup_history_store::HistoryRead<MinimaxCodeAutoCheckinLogRecord>, String> {
-    wakeup_history_store::read_available(history_store(), retry)
+) -> Result<history_store::HistoryRead<MinimaxCodeAutoCheckinLogRecord>, String> {
+    history_store::read_available(history_store(), retry)
 }
 
 pub fn clear_logs() -> Result<(), String> {

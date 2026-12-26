@@ -15,7 +15,6 @@ export const CODEX_TOP_TAB_LIMIT = 5;
 export const CODEX_TOP_LAYOUT_TABS: CodexTab[] = [
   'overview',
   'providers',
-  'wakeup',
   'instances',
   'sessions',
   'proxy',

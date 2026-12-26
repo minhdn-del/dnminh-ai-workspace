@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock3, FolderOpen, Globe2, Layers, MoreHorizontal, PanelTop, Server } from 'lucide-react';
+import { FolderOpen, Globe2, Layers, MoreHorizontal, PanelTop, Server } from 'lucide-react';
 import { CopilotIcon } from '../icons/CopilotIcon';
 import { CodexIcon } from '../icons/CodexIcon';
 import { ClaudeIcon } from '../icons/ClaudeIcon';
@@ -28,7 +28,6 @@ import { useRemoteConfigStore } from '../../stores/useRemoteConfigStore';
 
 export type PlatformOverviewTab =
   | 'overview'
-  | 'wakeup'
   | 'instances'
   | 'sessions'
   | 'providers'
@@ -221,14 +220,6 @@ export function PlatformOverviewTabsHeader<T extends string = PlatformOverviewTa
       key: 'overview',
       label: t('overview.title', '账号总览'),
       icon: config.overviewIcon,
-    },
-    wakeup: {
-      key: 'wakeup',
-      label:
-        platform === 'codex'
-          ? t('codex.wakeup.tab', '唤醒任务')
-          : t('wakeup.title', '唤醒任务'),
-      icon: <Clock3 className="tab-icon" />,
     },
     instances: {
       key: 'instances',

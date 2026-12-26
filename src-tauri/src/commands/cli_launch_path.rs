@@ -88,7 +88,7 @@ fn claude_cli_search_candidates() -> Vec<PathBuf> {
     if let Some(home) = dirs::home_dir() {
         folders.push(home.join(".local/bin"));
     }
-    folders.extend(crate::modules::codex_wakeup::collect_runtime_search_dirs());
+    folders.extend(crate::modules::cli_runtime::collect_runtime_search_dirs());
     folders
         .into_iter()
         .flat_map(|dir| names.iter().map(move |name| dir.join(name)))

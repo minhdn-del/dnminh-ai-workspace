@@ -2,9 +2,9 @@ use super::{
     resolve_instance_launch_context, sanitize_codex_config_before_launch, CodexLaunchContext,
 };
 use crate::modules::{
+    cli_runtime::{self, CodexCliResolvedRuntime},
     codex_account, codex_protocol,
     codex_session_resume::{self as store, ResumeSettings, ResumeTarget},
-    codex_wakeup::{self, CodexCliResolvedRuntime},
     logger,
 };
 use serde_json::{json, Value};
@@ -95,7 +95,7 @@ async fn start(
 ) -> Result<Option<ResumeAttempt>, String> {
     settings.validate()?;
     let home = Path::new(&context.user_data_dir);
-    let cli = tokio::task::spawn_blocking(codex_wakeup::resolve_cli_runtime)
+    let cli = tokio::task::spawn_blocking(cli_runtime::resolve_cli_runtime)
         .await
         .map_err(|error| error.to_string())??;
     let configured = [PathBuf::from(&cli.binary_path)];
@@ -263,7 +263,7 @@ pub(crate) async fn cli_allows_auto_switch(home: PathBuf) -> bool {
 }
 
 fn configured_cli_owners(home: &Path) -> Result<Vec<CliOwner>, String> {
-    let runtime = codex_wakeup::load_runtime_config()?;
+    let runtime = cli_runtime::load_runtime_config()?;
     let configured: Vec<_> = runtime
         .codex_cli_path
         .map(PathBuf::from)

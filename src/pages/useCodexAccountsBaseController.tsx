@@ -32,7 +32,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import type { CodexTab } from "../components/CodexOverviewTabsHeader";
-import { type CodexWakeupTestOpenRequest } from "../components/codex/CodexWakeupContent";
 import { useProviderAccountsPage } from "../hooks/useProviderAccountsPage";
 import { setActiveGroupTab } from "../services/platformGroupService";
 import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
@@ -61,10 +60,6 @@ export function useCodexAccountsBaseController() {
     const sponsorModule = useSponsorStore((state) => state.state.sponsorModule);
     const fetchSponsorState = useSponsorStore((state) => state.fetchState);
     const [activeTab, setActiveTab] = useState<CodexTab>("overview");
-    const [wakeupPresetManagerSignal, setWakeupPresetManagerSignal] = useState(0);
-    const [fullQuotaWakeupOpenRequest, setFullQuotaWakeupOpenRequest] =
-      useState<CodexWakeupTestOpenRequest | null>(null);
-    const fullQuotaWakeupOpenSignalRef = useRef(0);
     const untaggedKey = "__untagged__";
     const [filterTypes, setFilterTypes] = useAccountsOverviewFilterState<string[]>(CODEX_FILTER_PERSISTENCE_SCOPE, FILTER_TYPES_FIELD, () =>
       readAccountsOverviewFilterPersistenceEnabled(CODEX_FILTER_PERSISTENCE_SCOPE)
@@ -2652,8 +2647,6 @@ export function useCodexAccountsBaseController() {
     formattedExportPathCopied,
     formattedExportSavedPath,
     formattedSavingExportJson,
-    fullQuotaWakeupOpenRequest,
-    fullQuotaWakeupOpenSignalRef,
     getResetCreditDetails,
     getResetCreditsAvailable,
     getResetCreditStatusLabel,
@@ -2796,7 +2789,6 @@ export function useCodexAccountsBaseController() {
     setDeletingGroup,
     setExportFormat,
     setExternalImportSyncError,
-    setFullQuotaWakeupOpenRequest,
     setGroupByTag,
     setGroupDeleteConfirm,
     setGroupDeleteError,
@@ -2846,7 +2838,6 @@ export function useCodexAccountsBaseController() {
     setTagDeleteConfirm,
     setTokenImportProgress,
     setTokenInput,
-    setWakeupPresetManagerSignal,
     shouldShowPendingOAuthDraftForm,
     showAddModal,
     showAddToCodexGroupModal,
@@ -2888,6 +2879,5 @@ export function useCodexAccountsBaseController() {
     updateApiKeyCredentials,
     validateApiKeyCredentialInputs,
     viewMode,
-    wakeupPresetManagerSignal,
   };
 }

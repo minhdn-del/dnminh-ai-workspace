@@ -29,7 +29,6 @@ export function StartupPageSetting({ value, onChange }: {
                 ? t('settings.general.startupPageCodexApi') : getPlatformLabel(platform, t),
             })),
             { value: 'instances', label: t('nav.instances') },
-            { value: 'wakeup', label: t('nav.wakeup') },
             { value: '2fa', label: t('nav.2faManager') },
             { value: 'api-relay', label: t('nav.apiRelay') },
             { value: 'manual', label: t('nav.manual') },

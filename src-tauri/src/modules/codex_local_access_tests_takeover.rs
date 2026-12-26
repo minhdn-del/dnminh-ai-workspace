@@ -1003,7 +1003,7 @@ experimental_bearer_token = "agt_codex_test"
         )
         .expect("direct collection should build");
 
-        let default_model = crate::modules::codex_wakeup::DEFAULT_WAKEUP_MODEL;
+        let default_model = crate::modules::cli_runtime::DEFAULT_TEST_MODEL;
         assert_eq!(direct_collection.model_aliases.len(), 1);
         assert_eq!(direct_collection.model_aliases[0].alias, default_model);
         assert_eq!(

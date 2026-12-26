@@ -438,7 +438,7 @@ pub(crate) fn detect_cli() -> Option<PathBuf> {
     #[cfg(not(target_os = "windows"))]
     let names = ["codebuddy", "codebuddy-code", "cbc"];
 
-    let mut dirs = super::codex_wakeup::collect_runtime_search_dirs();
+    let mut dirs = super::cli_runtime::collect_runtime_search_dirs();
     if let Some(home) = dirs::home_dir() {
         dirs.push(home.join(".local").join("bin"));
         dirs.push(home.join(".codebuddy").join("bin"));

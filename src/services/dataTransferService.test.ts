@@ -6,7 +6,6 @@ import ts from 'typescript';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness';
 import { MFA_STORAGE_KEY_SAVED } from '../utils/mfaVault';
 import { ALL_PLATFORM_IDS } from '../types/platform';
-import type { CodexWakeupState } from '../types/codexWakeup';
 import { CODEX_TOP_LAYOUT_STORAGE_KEY, createDefaultCodexTopLayout, normalizeCodexTopLayout } from '../utils/codexTopLayoutPreferences';
 
 type Account = { id: string; email?: string; user_id?: string; account_id?: string; api_key?: string };
@@ -30,8 +29,7 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
   let platformLayoutRevision = 0;
   let savedOrder = [...diskOrder];
   let hasSavedOrder = diskOrder.length > 0;
-  let wakeupState = { enabled: false, tasks: [] as Array<Record<string, unknown>>, rulesRevision: 0 };
-  let codexWakeupState: CodexWakeupState = { enabled: false, tasks: [], model_presets: [], model_preset_migrations: [] };
+  let codexCliRuntime: { codexCliPath?: string | null; nodePath?: string | null } = {};
   const antigravityAccounts: Account[] = [];
   const localStorage = {
     getItem: (key: string) => items.get(key) ?? null,
@@ -85,8 +83,6 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
   const source = ts.createSourceFile('service.ts', readFileSync(moduleUrl, 'utf8'), ts.ScriptTarget.ES2022);
   const fallback = new Proxy({}, { get: (_target, key) => {
     if (key === 'getGroupSettings') return async () => ({ groupMappings: {}, groupNames: {}, groupOrder: [] });
-    if (key === 'getCodexWakeupState') return async () => ({ enabled: false, tasks: [], model_presets: [] });
-    if (key === 'getCodexWakeupCliStatus') return async () => ({});
     if (key === 'loadCurrentAccountRefreshMinutesMap') return () => ({});
     return async () => [];
   } });
@@ -98,20 +94,7 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
     return imports;
   };
   const imports = stubImports(source);
-  imports['./antigravityWakeupStateService'] = {
-    loadAntigravityWakeupState: async () => wakeupState,
-    WAKEUP_TASKS_UPDATED: 'wakeup-tasks-updated',
-  };
   imports['./accountService'] = { listAccounts: async () => antigravityAccounts };
-  imports['./codexWakeupService'] = {
-    getCodexWakeupState: async () => codexWakeupState,
-    getCodexWakeupCliStatus: async () => ({}),
-    updateCodexWakeupRuntimeConfig: async () => {},
-    saveCodexWakeupState: async (enabled: boolean, tasks: CodexWakeupState['tasks'], model_presets: CodexWakeupState['model_presets']) => {
-      codexWakeupState = { ...codexWakeupState, enabled, tasks, model_presets };
-      return codexWakeupState;
-    },
-  };
   imports['../types/platform'] = { ALL_PLATFORM_IDS };
   imports['../utils/codexTopLayoutPreferences'] = preferences;
   imports['../utils/durableUiSettings'] = durableSettings;
@@ -139,7 +122,7 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
   } });
   imports['@tauri-apps/api/core'] = { invoke: async (
     command: string,
-    args?: { items?: string[]; enabled?: boolean; tasks?: Array<Record<string, unknown>>;
+    args?: { items?: string[]; codexCliPath?: string | null; nodePath?: string | null;
       legacy?: { lists?: Record<string, string[]> };
       config?: { language?: string };
       key?: string; value?: string; expectedRevision?: number },
@@ -174,13 +157,10 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
       nativeLanguage = args?.config?.language;
       return false;
     }
-    if (command === 'wakeup_sync_state') {
-      wakeupState = {
-        enabled: args?.enabled ?? false,
-        tasks: args?.tasks ?? [],
-        rulesRevision: wakeupState.rulesRevision + 1,
-      };
-      return wakeupState;
+    if (command === 'codex_get_cli_runtime_config') return { ...codexCliRuntime };
+    if (command === 'codex_save_cli_runtime_config') {
+      codexCliRuntime = { codexCliPath: args?.codexCliPath, nodePath: args?.nodePath };
+      return;
     }
     return [];
   } };
@@ -208,8 +188,8 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
     set mfaHistory(records: unknown) { nativeMfaHistory = records; },
     get nativeLanguage() { return nativeLanguage; },
     set nativeLanguage(value: string | undefined) { nativeLanguage = value; },
-    get wakeupState() { return wakeupState; },
-    get codexWakeupState() { return codexWakeupState; },
+    get codexCliRuntime() { return codexCliRuntime; },
+    set codexCliRuntime(value: typeof codexCliRuntime) { codexCliRuntime = value; },
     get savedOrder() { return savedOrder; },
     failSortWrites() { failSortSave = true; },
     failActiveWrites() { failActiveWrite = true; },
@@ -258,85 +238,37 @@ test('configuration backup restores platform layout to Rust and preserves the le
   assert.deepEqual(JSON.parse(h.nativePreferences.get(PLATFORM_LAYOUT_KEY)!).orderedEntryIds, layout.orderedEntryIds);
 });
 
-test('Antigravity wakeup export reads native rules and restores through native storage', async () => {
+test('Codex CLI paths travel with the backup without the removed task scheduler', async () => {
   const source = harness();
-  source.items.set('agtools.wakeup.tasks', JSON.stringify([{ id: 'stale-webview' }]));
-  source.wakeupState.enabled = true;
-  source.wakeupState.tasks.push({
-    id: 'native-task',
-    enabled: true,
-    createdAt: 40,
-    lastRunAt: 45,
-    executionMode: 'confirm',
-    confirmTimeoutMinutes: 7,
-    schedule: { repeatMode: 'daily', selectedModels: ['model'], selectedAccounts: [], transportMode: 'clientless' },
-  });
+  source.codexCliRuntime = { codexCliPath: 'C:/tools/codex.exe', nodePath: 'C:/tools/node.exe' };
   const bundle = await source.bundle();
-  assert.equal(bundle.config.antigravity_wakeup.enabled, true);
-  assert.equal('official_ls_version_mode' in bundle.config.antigravity_wakeup, false);
-  const [exported] = bundle.config.antigravity_wakeup.tasks;
-  assert.equal(exported.id, 'native-task');
-  assert.equal(exported.execution_mode, 'confirm');
-  assert.equal(exported.confirm_timeout_minutes, 7);
-  assert.equal(exported.lastRunAt, 45);
-  assert.equal(exported.executionMode, undefined);
-
+  assert.equal(bundle.config.codex_cli_runtime.codex_cli_path, 'C:/tools/codex.exe');
+  assert.equal(bundle.config.codex_cli_runtime.node_path, 'C:/tools/node.exe');
+  assert.equal('codex_wakeup' in bundle.config, false);
+  assert.equal('antigravity_wakeup' in bundle.config, false);
   const target = harness();
-  target.items.set('agtools.wakeup.tasks', '[]');
-  Object.assign(bundle.config.antigravity_wakeup, { official_ls_version_mode: 'lt_1_21_6' });
   await target.import(bundle);
-  assert.equal(target.wakeupState.tasks[0].id, 'native-task');
-  assert.equal((target.wakeupState.tasks[0].schedule as { transportMode: string }).transportMode, 'clientless');
-  assert.equal(target.items.get('agtools.wakeup.tasks'), '[]');
-  assert.ok(target.events.includes('wakeup-tasks-updated'));
+  assert.deepEqual({ ...target.codexCliRuntime }, source.codexCliRuntime);
 });
 
-test('wakeup backup restores selected account identities and keeps dynamic Codex tasks enabled', async () => {
-  const codexEmail = 'codex@example.invalid';
-  const antigravityEmail = 'antigravity@example.invalid';
-  const source = harness([{ id: 'codex-old', email: codexEmail }]);
-  source.antigravityAccounts.push({ id: 'antigravity-old', email: antigravityEmail });
-  source.wakeupState.enabled = true;
-  source.wakeupState.tasks.push({
-    id: 'antigravity-task', enabled: true,
-    schedule: { repeatMode: 'daily', selectedModels: ['model'], selectedAccounts: ['antigravity-old'] },
+test('backups that still contain scheduled tasks import cleanly and keep only the CLI paths', async () => {
+  const bundle = await harness().bundle();
+  delete bundle.config.codex_cli_runtime;
+  Object.assign(bundle.config, {
+    antigravity_wakeup: { enabled: true, tasks: [{ id: 'old-task', enabled: true, schedule: {} }] },
+    codex_wakeup: { enabled: true, tasks: [{ id: 'old-task' }], model_presets: [], runtime: { codex_cli_path: 'C:/old/codex.exe' } },
   });
-  source.codexWakeupState.enabled = true;
-  source.codexWakeupState.tasks.push({
-    id: 'selected', name: 'Selected account', enabled: true, account_ids: ['codex-old'],
-    schedule: { kind: 'quota_reset', weekly_days: [], quota_reset_delay_minutes: 5 },
-    created_at: 1, updated_at: 1,
-  }, {
-    id: 'pool', name: 'Dynamic pool', enabled: true, account_ids: [], use_api_service_pool: true,
-    schedule: { kind: 'quota_reset', weekly_days: [], quota_reset_delay_minutes: 10 },
-    created_at: 1, updated_at: 1,
-  });
-
-  const bundle = await source.bundle();
-  assert.equal(bundle.config.antigravity_wakeup.tasks[0].schedule.selectedAccountRefs[0].email, antigravityEmail);
-  assert.equal(bundle.config.codex_wakeup.tasks[0].account_refs[0].email, codexEmail);
-  const target = harness([{ id: 'codex-new', email: codexEmail }]);
-  target.antigravityAccounts.push({ id: 'antigravity-new', email: antigravityEmail });
+  const target = harness();
   const result = await target.import(bundle);
-  assert.equal(result.config_result.disabled_task_count, 0);
-  const antigravityTask = target.wakeupState.tasks[0];
-  assert.equal(antigravityTask.enabled, true);
-  assert.deepEqual(Array.from((antigravityTask.schedule as { selectedAccounts: string[] }).selectedAccounts), ['antigravity-new']);
-  const [selected, pool] = target.codexWakeupState.tasks;
-  assert.equal(selected.enabled, true);
-  assert.deepEqual(Array.from(selected.account_ids), ['codex-new']);
-  assert.equal(selected.schedule.quota_reset_delay_minutes, 5);
-  assert.equal(pool.enabled, true);
-  assert.equal(pool.use_api_service_pool, true);
-  assert.equal(pool.account_ids.length, 0);
-  assert.equal(pool.schedule.quota_reset_delay_minutes, 10);
+  assert.equal(result.config_result.applied, true);
+  assert.deepEqual({ ...target.codexCliRuntime }, { codexCliPath: 'C:/old/codex.exe', nodePath: null });
+  assert.ok(!target.calls.some((command) => command.includes('wakeup')));
 
-  const emptyTarget = harness();
-  const missing = await emptyTarget.import(bundle);
-  assert.equal(missing.config_result.disabled_task_count, 2);
-  assert.equal(emptyTarget.wakeupState.tasks[0].enabled, false);
-  assert.equal(emptyTarget.codexWakeupState.tasks[0].enabled, false);
-  assert.equal(emptyTarget.codexWakeupState.tasks[1].enabled, true);
+  delete bundle.config.codex_wakeup;
+  const untouched = harness();
+  untouched.codexCliRuntime = { codexCliPath: 'C:/mine/codex.exe' };
+  await untouched.import(bundle);
+  assert.equal(untouched.codexCliRuntime.codexCliPath, 'C:/mine/codex.exe');
 });
 
 test('config export includes normalized top order and import restores it with a same-window notification', async () => {
@@ -448,7 +380,7 @@ test('config export refuses a corrupt saved layout instead of silently backing u
   const h = harness(); h.items.set(CODEX_TOP_LAYOUT_STORAGE_KEY, '{broken');
   await assert.rejects(h.bundle(), /codex_top_layout_read_failed/);
   assert.equal(h.items.get(CODEX_TOP_LAYOUT_STORAGE_KEY), '{broken');
-  assert.deepEqual(createDefaultCodexTopLayout().order.slice(0, 5), ['overview', 'providers', 'wakeup', 'instances', 'sessions']);
+  assert.deepEqual(createDefaultCodexTopLayout().order.slice(0, 5), ['overview', 'providers', 'instances', 'sessions', 'proxy']);
 });
 
 const sourceAccounts: Account[] = [

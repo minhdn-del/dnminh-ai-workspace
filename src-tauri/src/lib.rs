@@ -494,7 +494,6 @@ pub fn run() {
                 modules::trae_auto_checkin::schedule_log_migration();
                 modules::minimax_code_auto_checkin::schedule_log_migration();
                 for result in [
-                    modules::wakeup_history::schedule_migration(),
                     modules::account_groups_store::schedule_legacy_groups(),
                     modules::account::schedule_index_migration(),
                     modules::codex_account::schedule_codex_index_migration(),
@@ -502,8 +501,6 @@ pub fn run() {
                     modules::provider_index_maintenance::schedule_all(),
                     modules::cursor_account::schedule_index_migration(),
                     modules::provider_current_state::schedule_migration(),
-                    modules::wakeup_verification::schedule_migration(),
-                    modules::codex_wakeup::schedule_history_migration(),
                     modules::antigravity_switch_history::schedule_migration(),
                 ] {
                     if let Err(error) = result {
@@ -688,21 +685,11 @@ pub fn run() {
             modules::codex_temp_login::ensure_cleanup_loop_started();
             modules::codex_quota_sync::ensure_started();
 
-            // Wakeup restore/start and Deep Link registration/read can hit disk or OS
-            // APIs — never block setup (window + skeleton tray first).
-            {
-                let app_handle = app.handle().clone();
-                std::thread::spawn(move || {
-                    modules::wakeup_scheduler::restore_state_from_disk();
-                    modules::wakeup_scheduler::ensure_started(app_handle.clone());
-                    modules::codex_wakeup_scheduler::ensure_started(app_handle.clone());
-                    modules::codex_wakeup_scheduler::trigger_startup_tasks_if_needed(app_handle);
-                });
-            }
-
             #[cfg(target_os = "macos")]
             modules::app_presence::apply_configured_policy(&app.handle());
 
+            // Deep Link registration can hit disk or OS APIs — never block setup
+            // (window + skeleton tray first).
             #[cfg(any(windows, target_os = "linux"))]
             {
                 let app_handle = app.handle().clone();
@@ -1133,7 +1120,6 @@ pub fn run() {
             commands::system::scan_claude_desktop_launch_targets,
             commands::system::scan_app_launch_targets,
             commands::system::get_antigravity_installed_version_info,
-            commands::system::set_wakeup_override,
             commands::system::handle_window_close,
             commands::system::main_window_take_pending_navigation,
             commands::system::show_floating_card_window,
@@ -1163,26 +1149,6 @@ pub fn run() {
             // Logs Commands
             commands::logs::logs_get_snapshot,
             commands::logs::logs_open_log_directory,
-            // Wakeup Commands
-            commands::wakeup::wakeup_get_default_transport_mode,
-            commands::wakeup::wakeup_ensure_runtime_ready,
-            commands::wakeup::trigger_wakeup,
-            commands::wakeup::fetch_available_models,
-            commands::wakeup::wakeup_validate_crontab,
-            commands::wakeup::wakeup_sync_state,
-            commands::wakeup::wakeup_load_state,
-            commands::wakeup::wakeup_initialize_state,
-            commands::wakeup::wakeup_run_enabled_tasks,
-            commands::wakeup::wakeup_load_history,
-            commands::wakeup::wakeup_add_history,
-            commands::wakeup::wakeup_clear_history,
-            commands::wakeup::wakeup_verification_load_state,
-            commands::wakeup::wakeup_verification_load_history,
-            commands::wakeup::wakeup_verification_delete_history,
-            commands::wakeup::wakeup_verification_run_batch,
-            commands::wakeup::confirm_wakeup_task,
-            commands::wakeup::cancel_wakeup_task,
-            commands::wakeup::check_wakeup_timeouts,
             // Update Commands
             commands::update::should_check_updates,
             commands::update::update_last_check_time,
@@ -1373,23 +1339,11 @@ pub fn run() {
             commands::codex::update_codex_account_instance_access,
             commands::codex::create_pending_codex_oauth_account,
             commands::codex::fetch_codex_account_note_mail_url,
-            commands::codex::codex_wakeup_get_cli_status,
+            commands::codex::codex_get_cli_runtime_config,
             #[cfg(any(unix, windows))]
             modules::codex_cli_daemon::codex_restart_cli_daemon,
-            commands::codex::codex_wakeup_update_runtime_config,
-            commands::codex::codex_wakeup_get_overview,
-            commands::codex::codex_wakeup_get_state,
-            commands::codex::codex_wakeup_get_pool_accounts,
-            commands::codex::codex_wakeup_save_state,
-            commands::codex::codex_wakeup_load_history,
-            commands::codex::codex_wakeup_clear_history,
-            commands::codex::codex_wakeup_cancel_scope,
-            commands::codex::codex_wakeup_release_scope,
-            commands::codex::codex_wakeup_test,
-            commands::codex::codex_wakeup_pending_confirmations,
-            commands::codex::codex_wakeup_respond_confirmation,
-            commands::codex::codex_wakeup_run_task,
-            commands::codex::codex_wakeup_run_enabled_tasks,
+            commands::codex::codex_save_cli_runtime_config,
+            commands::codex::codex_resolve_cli_path,
             commands::codex::load_codex_account_groups,
             commands::codex::save_codex_account_groups,
             commands::codex::load_codex_model_providers,

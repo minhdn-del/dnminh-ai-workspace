@@ -504,19 +504,6 @@ async fn run_codex_batch_delete_job(job_id: String) {
         .map_err(|error| format!("批量删除后台任务失败: {}", error))
         .and_then(|result| result);
 
-        if result.is_ok() && !antigravity {
-            let account_id = next_account_id.clone();
-            if let Err(error) =
-                codex_wakeup::remove_deleted_accounts_from_tasks(std::slice::from_ref(&account_id))
-                    .await
-            {
-                logger::log_warn(&format!(
-                    "[Codex Batch Delete] 清理唤醒任务账号引用失败: job_id={}, account_id={}, error={}",
-                    job_id, account_id, error
-                ));
-            }
-        }
-
         {
             let mut jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
             let Some(job) = jobs.get_mut(&job_id) else {
@@ -2033,14 +2020,6 @@ pub async fn delete_codex_account(account_id: String) -> Result<(), String> {
     let delete_id = account_id.clone();
     tauri::async_runtime::spawn_blocking(move || codex_account::remove_account(&delete_id))
         .await.map_err(|error| error.to_string())??;
-    if let Err(error) =
-        codex_wakeup::remove_deleted_accounts_from_tasks(std::slice::from_ref(&account_id)).await
-    {
-        logger::log_warn(&format!(
-            "[Codex] 清理唤醒任务账号引用失败: account_id={}, error={}",
-            account_id, error
-        ));
-    }
     // 本地删除成功后立即返回；API 服务账号池持久化与网关重载在后台完成，
     // 避免外部进程延迟让用户误以为账号没有删除。
     spawn_accounts_cleanup_from_api_service("single_delete".to_string(), vec![account_id]);
@@ -2070,13 +2049,6 @@ pub async fn delete_codex_accounts(account_ids: Vec<String>) -> Result<(), Strin
         tokio::task::yield_now().await;
     }
     if !deleted_ids.is_empty() {
-        if let Err(error) = codex_wakeup::remove_deleted_accounts_from_tasks(&deleted_ids).await {
-            logger::log_warn(&format!(
-                "[Codex] 批量清理唤醒任务账号引用失败: count={}, error={}",
-                deleted_ids.len(),
-                error
-            ));
-        }
         // Also clean up successful records when a later record failed.
         spawn_accounts_cleanup_from_api_service("multi_delete".to_string(), deleted_ids);
     }
@@ -3115,141 +3087,34 @@ pub fn close_codex_oauth_port() -> Result<u32, String> {
     Ok(killed as u32)
 }
 
+/// Codex CLI and Node paths chosen by the user.
 #[tauri::command]
-pub fn codex_wakeup_get_cli_status() -> Result<codex_wakeup::CodexCliStatus, String> {
-    Ok(codex_wakeup::wakeup_runtime_status())
+pub fn codex_get_cli_runtime_config() -> Result<cli_runtime::CodexCliRuntimeConfig, String> {
+    cli_runtime::load_runtime_config()
 }
 
 #[tauri::command]
-pub fn codex_wakeup_update_runtime_config(
+pub fn codex_save_cli_runtime_config(
     codex_cli_path: Option<String>,
     node_path: Option<String>,
-) -> Result<codex_wakeup::CodexCliStatus, String> {
-    codex_wakeup::save_runtime_config(&codex_wakeup::CodexWakeupRuntimeConfig {
+) -> Result<(), String> {
+    cli_runtime::save_runtime_config(&cli_runtime::CodexCliRuntimeConfig {
         codex_cli_path,
         node_path,
-    })?;
-    Ok(codex_wakeup::wakeup_runtime_status())
+    })
+    .map(|_| ())
 }
 
+/// The Codex CLI that would run now, or `None` when no candidate starts.
 #[tauri::command]
-pub async fn codex_wakeup_get_overview() -> Result<codex_wakeup::CodexWakeupOverview, String> {
-    codex_wakeup::run_state_task(codex_wakeup::load_overview).await
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_get_state() -> Result<codex_wakeup::CodexWakeupState, String> {
-    codex_wakeup::run_state_task(codex_wakeup::load_state).await
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_get_pool_accounts() -> Result<Vec<String>, String> {
-    codex_wakeup::run_state_task(codex_wakeup::resolve_pool_wakeup_account_ids).await
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_save_state(
-    enabled: bool,
-    tasks: Vec<codex_wakeup::CodexWakeupTask>,
-    model_presets: Vec<codex_wakeup::CodexWakeupModelPreset>,
-    model_preset_migrations: Vec<String>,
-) -> Result<codex_wakeup::CodexWakeupState, String> {
-    codex_wakeup::run_state_task(move || {
-        codex_wakeup::save_state(&codex_wakeup::CodexWakeupState {
-            enabled,
-            tasks,
-            model_presets,
-            model_preset_migrations,
-        })
-    }).await
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_load_history(
-    retry: Option<bool>,
-) -> Result<
-    crate::modules::wakeup_history_store::HistoryRead<codex_wakeup::CodexWakeupHistoryItem>,
-    String,
-> {
-    tauri::async_runtime::spawn_blocking(move || codex_wakeup::load_history(retry.unwrap_or(false)))
-        .await
-        .map_err(|error| format!("Codex 唤醒历史任务失败: {error}"))?
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_clear_history() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(codex_wakeup::clear_history)
-        .await
-        .map_err(|error| format!("Codex 唤醒历史任务失败: {error}"))?
-}
-
-#[tauri::command]
-pub fn codex_wakeup_cancel_scope(cancel_scope_id: String) -> Result<(), String> {
-    codex_wakeup::cancel_wakeup_scope(&cancel_scope_id)
-}
-
-#[tauri::command]
-pub fn codex_wakeup_release_scope(cancel_scope_id: String) -> Result<(), String> {
-    codex_wakeup::release_wakeup_scope(&cancel_scope_id)
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_test(
-    app: AppHandle,
-    account_ids: Vec<String>,
-    prompt: Option<String>,
-    model: Option<String>,
-    model_display_name: Option<String>,
-    model_reasoning_effort: Option<String>,
-    run_id: Option<String>,
-    cancel_scope_id: Option<String>,
-) -> Result<codex_wakeup::CodexWakeupBatchResult, String> {
-    codex_wakeup::run_batch(
-        Some(&app),
-        account_ids,
-        prompt,
-        codex_wakeup::CodexWakeupExecutionConfig {
-            model,
-            model_display_name,
-            model_reasoning_effort,
-        },
-        codex_wakeup::TaskRunContext {
-            trigger_type: "test".to_string(),
-            task_id: None,
-            task_name: None,
-        },
-        run_id,
-        cancel_scope_id.as_deref(),
-    )
+pub async fn codex_resolve_cli_path() -> Result<Option<String>, String> {
+    tokio::task::spawn_blocking(|| {
+        cli_runtime::resolve_cli_runtime()
+            .ok()
+            .map(|runtime| runtime.binary_path)
+    })
     .await
-}
-
-#[tauri::command]
-pub fn codex_wakeup_pending_confirmations() -> Result<Vec<crate::modules::codex_wakeup_confirmation::ConfirmationRequest>, String> {
-    crate::modules::codex_wakeup_confirmation::list_pending()
-}
-
-#[tauri::command]
-pub fn codex_wakeup_respond_confirmation(request_id: String, approved: bool) -> Result<(), String> {
-    crate::modules::codex_wakeup_confirmation::respond(&request_id, approved)
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_run_task(
-    app: AppHandle,
-    task_id: String,
-    run_id: Option<String>,
-) -> Result<codex_wakeup::CodexWakeupBatchResult, String> {
-    codex_wakeup_scheduler::run_task_now(Some(&app), &task_id, "manual_task", run_id).await
-}
-
-#[tauri::command]
-pub async fn codex_wakeup_run_enabled_tasks(
-    app: AppHandle,
-    trigger_type: Option<String>,
-) -> Result<u32, String> {
-    let trigger = trigger_type.unwrap_or_else(|| "startup".to_string());
-    codex_wakeup_scheduler::run_enabled_tasks_now(Some(&app), &trigger).await
+    .map_err(|error| error.to_string())
 }
 
 /// 启动时根据配置自动恢复可见模型目录与代理接管状态

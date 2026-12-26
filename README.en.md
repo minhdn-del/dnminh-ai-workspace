@@ -72,12 +72,8 @@ A brand new visual dashboard providing a one-stop status overview:
 - **One account list**: Open the launch dialog from an account and choose Antigravity, Antigravity IDE, or the official CLI (`agy`). Switch accounts on its own or launch after switching. The CLI supports a working directory.
 - **Shared sign-in**: Starting with IDE 2.6, the default IDE, the App in system credential mode, and `agy` using Google sign-in can share credentials. Older IDE versions use a separate local sign-in.
 - **Multiple Import Methods**: OAuth, Refresh Token, Plugin Sync
-- **Wake-up Tasks**: Schedule AI model wake-ups to trigger quota reset cycles in advance
 
 > ![Antigravity IDE Accounts](docs/images/antigravity_list.png)
->
-> *(Wakeup Tasks)*
-> ![Wakeup Tasks](docs/images/wakeup_detail.png)
 
 #### 2.1 Antigravity Multi-Instance
 

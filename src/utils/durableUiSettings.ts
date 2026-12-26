@@ -119,7 +119,6 @@ const settings = {
   'codex.proxyImportProtocol': {
     valid: (value: string) => ['http', 'https', 'socks5', 'socks5h'].includes(value),
   },
-  'agtools.codex.wakeup.model_selection': { valid: jsonObject },
   'agtools.codex.modelProviders.custom_sort_active.v1': { valid: bool },
   'agtools.codex.modelProviders.custom_sort_order.v1': {
     valid: (value: string) => value !== 'null' && jsonArrayOrNull(value),

@@ -38,12 +38,8 @@ export function collectAvailableAccountTags(accounts: Account[]): string[] {
   return Array.from(values).sort((left, right) => left.localeCompare(right))
 }
 
-export function isAccountVerificationRequired(
-  account: Account,
-  verificationStatusMap: Record<string, string>
-): boolean {
-  const verificationStatus = account.disabled_reason || verificationStatusMap[account.id]
-  if (verificationStatus === 'verification_required') return true
+export function isAccountVerificationRequired(account: Account): boolean {
+  if (account.disabled_reason === 'verification_required') return true
   const qErr = account.quota_error
   if (qErr?.reason === 'VALIDATION_REQUIRED' || Boolean(qErr?.validation_url)) return true
   if (qErr?.message && (qErr.message.includes('Verify your account') || qErr.message.includes('VALIDATION_REQUIRED'))) {
@@ -54,22 +50,20 @@ export function isAccountVerificationRequired(
 
 export function accountMatchesTypeFilters(
   account: Account,
-  selectedTypes: Set<AccountFilterType>,
-  verificationStatusMap: Record<string, string>
+  selectedTypes: Set<AccountFilterType>
 ): boolean {
   if (selectedTypes.size === 0) return true
 
-  const verificationStatus = account.disabled_reason || verificationStatusMap[account.id]
   const tier = getSubscriptionTier(account.quota) as AccountFilterType
 
   if (
     selectedTypes.has('VERIFICATION_REQUIRED') &&
-    isAccountVerificationRequired(account, verificationStatusMap)
+    isAccountVerificationRequired(account)
   ) {
     return true
   }
 
-  if (selectedTypes.has('TOS_VIOLATION') && verificationStatus === 'tos_violation') {
+  if (selectedTypes.has('TOS_VIOLATION') && account.disabled_reason === 'tos_violation') {
     return true
   }
 
@@ -85,10 +79,7 @@ export function accountMatchesTagFilters(
   return tags.some((tag) => selectedTags.has(tag))
 }
 
-export function buildAccountTierCounts(
-  accounts: Account[],
-  verificationStatusMap: Record<string, string>
-): TierCounts {
+export function buildAccountTierCounts(accounts: Account[]): TierCounts {
   const counts: TierCounts = {
     all: accounts.length,
     PRO: 0,
@@ -106,9 +97,8 @@ export function buildAccountTierCounts(
     else if (tier === 'FREE') counts.FREE++
     else counts.UNKNOWN++
 
-    const verificationStatus = account.disabled_reason || verificationStatusMap[account.id]
-    if (isAccountVerificationRequired(account, verificationStatusMap)) counts.VERIFICATION_REQUIRED++
-    else if (verificationStatus === 'tos_violation') counts.TOS_VIOLATION++
+    if (isAccountVerificationRequired(account)) counts.VERIFICATION_REQUIRED++
+    else if (account.disabled_reason === 'tos_violation') counts.TOS_VIOLATION++
   }
 
   return counts

@@ -76,8 +76,6 @@ import {
 } from './utils/updaterReleaseNotes';
 import { savePendingUpdateNotes } from './services/localUpdateNotes';
 import { FloatingCardWindow } from './pages/FloatingCardWindow';
-import { CodexWakeupConfirmation } from './components/CodexWakeupConfirmation';
-import { initWakeupNotificationListener } from './utils/wakeupNotificationListener';
 import {
   createUpdaterCanceledError,
   isRetryableUpdaterError,
@@ -87,7 +85,6 @@ import {
   UPDATE_CHECK_RETRY_DELAYS_MS,
   UPDATE_DOWNLOAD_RETRY_DELAYS_MS,
 } from './utils/updaterRetry';
-import { initializeAntigravityWakeupState } from './services/antigravityWakeupStateService';
 import { UpdatePromptPolicy } from './utils/updatePromptPolicy';
 import { createUpdaterDownloadProgress } from './utils/updaterDownloadProgress';
 import {
@@ -121,8 +118,6 @@ import {
   UI_SCALE_DEFAULT,
 } from './utils/uiScale';
 import {
-  ACCOUNTS_CHANGED_EVENT,
-  type AccountSyncEventPayload,
   emitAccountsChanged,
   emitActivePlatformFocus,
   isAntigravityDeletionRefresh,
@@ -153,14 +148,6 @@ const ClaudeAccountsPage = lazy(() =>
 );
 const T3codeAccountsPage = lazy(() =>
   import('./pages/T3codeAccountsPage').then((module) => ({ default: module.T3codeAccountsPage })),
-);
-const WakeupTasksPage = lazy(() =>
-  import('./pages/WakeupTasksPage').then((module) => ({ default: module.WakeupTasksPage })),
-);
-const WakeupVerificationPage = lazy(() =>
-  import('./pages/WakeupVerificationPage').then((module) => ({
-    default: module.WakeupVerificationPage,
-  })),
 );
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
@@ -226,8 +213,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'workbuddy_ai',
   'minimaxcode',
   'instances',
-  'wakeup',
-  'verification',
   '2fa',
   'manual',
   'settings',
@@ -348,26 +333,6 @@ function getTraeAppPath(config: GeneralConfig, app: TraePlatformApp): string {
 }
 
 const EXTERNAL_IMPORT_DEDUPE_WINDOW_MS = 30 * 1000;
-
-type WakeupHistoryRecord = {
-  id: string;
-  timestamp: number;
-  triggerType: string;
-  triggerSource: string;
-  taskName?: string;
-  accountEmail: string;
-  modelId: string;
-  prompt?: string;
-  success: boolean;
-  message?: string;
-  duration?: number;
-};
-
-type WakeupTaskResultPayload = {
-  taskId: string;
-  lastRunAt: number;
-  records: WakeupHistoryRecord[];
-};
 
 type QuotaAlertPayload = {
   platform?: string;
@@ -864,11 +829,6 @@ function MainApp() {
   // 启用自动刷新 hook
   useAutoRefresh();
   useCodexQuotaSync();
-
-  // 初始化唤醒通知监听器
-  useEffect(() => {
-    initWakeupNotificationListener();
-  }, []);
 
   useEffect(() => {
     let disposed = false;
@@ -1930,12 +1890,6 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    void initializeAntigravityWakeupState().catch((error) => {
-      console.error('唤醒任务状态初始化失败:', error);
-    });
-  }, []);
-
-  useEffect(() => {
     const AUTO_BACKUP_STARTUP_DELAY_MS = 5 * 60 * 1000;
     const AUTO_BACKUP_POLL_INTERVAL_MS = 60 * 60 * 1000;
     let startupTimerId: number | undefined;
@@ -2531,28 +2485,6 @@ function MainApp() {
   }, [closeModal, openQuickSettingsForPlatform, showModal, t]);
 
   useEffect(() => {
-    let unlisten: UnlistenFn | undefined;
-
-    const handleWakeupResult = (payload: WakeupTaskResultPayload) => {
-      if (!payload || typeof payload.taskId !== 'string') return;
-
-      window.dispatchEvent(new CustomEvent('wakeup-task-result', { detail: payload }));
-    };
-
-    listen<WakeupTaskResultPayload>('wakeup://task-result', (event) => {
-      handleWakeupResult(event.payload);
-    }).then((fn) => {
-      unlisten = fn;
-    });
-
-    return () => {
-      if (unlisten) {
-        unlisten();
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (!updateRuntimeInfoLoaded) return;
     const checkUpdate = () => void runModalUpdateCheck('manual');
     window.addEventListener('update-check-requested', checkUpdate);
@@ -2993,11 +2925,6 @@ function MainApp() {
   useEffect(() => subscribeTauriEvent('cursor:index-recovered', () => {
     void useCursorAccountStore.getState().fetchAccounts();
   }), []);
-  useEffect(() => subscribeTauriEvent<AccountSyncEventPayload>(ACCOUNTS_CHANGED_EVENT, ({ payload }) => {
-    if (payload?.platformId === 'antigravity' && payload.reason === 'wakeup-quota-refresh') {
-      void useAccountStore.getState().fetchAccounts({ background: true });
-    }
-  }), []);
 
   useEffect(() => {
     let unlisten: UnlistenFn | undefined;
@@ -3140,7 +3067,6 @@ function MainApp() {
       <GlobalModal />
       <CodexSwitchProgressModal />
       <CodexCliDaemonNotice />
-      <CodexWakeupConfirmation />
       <CodexInstanceLaunchProgressModal />
       <CodexPelicanHost />
       <WindowsOperationDialog />
@@ -3425,12 +3351,6 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'instances'}>
             <InstancesPage onNavigate={setPage} />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'wakeup'}>
-            <WakeupTasksPage onNavigate={setPage} />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'verification'}>
-            <WakeupVerificationPage onNavigate={setPage} />
           </VisibleBootPage>
           <VisibleBootPage when={page === '2fa'}>
             <TwoFactorAuthPage />

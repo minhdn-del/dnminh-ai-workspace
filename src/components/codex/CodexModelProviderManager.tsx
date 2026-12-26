@@ -160,7 +160,6 @@ interface CodexModelProviderManagerProps {
   editingAccountId?: string | null;
   onAccountEditorClose?: () => void;
   onProvidersChanged?: (providers: CodexModelProvider[]) => void;
-  onManageModelPresets?: () => void;
   /** 与账号总览共用同一套启动预览信息（供应商、模型列表、用量等）。 */
   resolveLaunchPreviewSummary?: (
     account: CodexAccount,

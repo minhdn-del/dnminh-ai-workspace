@@ -3464,7 +3464,7 @@ data: {"error":{"code":"server_error","type":"upstream","message":"stream aborte
 
         assert_eq!(
             client_model,
-            crate::modules::codex_wakeup::DEFAULT_WAKEUP_MODEL
+            crate::modules::cli_runtime::DEFAULT_TEST_MODEL
         );
 
         assert!(
@@ -3478,7 +3478,7 @@ data: {"error":{"code":"server_error","type":"upstream","message":"stream aborte
     #[test]
     fn supported_codex_models_include_current_official_models() {
         let models = supported_codex_model_ids();
-        assert!(models.iter().all(|model| !crate::modules::codex_wakeup::is_codex_model_before_5_5(model)));
+        assert!(models.iter().all(|model| !crate::modules::cli_runtime::is_codex_model_before_5_5(model)));
 
         for model_id in [
             "gpt-5.6-sol",
