@@ -691,7 +691,9 @@ Object.assign(window, {showTurnProgress(){
       document.querySelector<HTMLButtonElement>('.dn-session-menu')!.click();
       await waitUntil(()=>!!document.querySelector('.dh-export'),'the menu of the session');
       document.querySelector<HTMLButtonElement>('.dh-export')!.click();
-      await waitUntil(()=>did('export').length===2&&did('export')[1].text===file.text,'export from the button');
+      // The third line says when it was written, to the second.
+      const written=(text:string)=>text.split('\n').filter((_,at)=>at!==2).join('\n');
+      await waitUntil(()=>did('export').length===2&&written(did('export')[1].text)===written(file.text),'export from the button');
 
       // /rewind takes the last turn out of the AI's memory and gives the message back to be changed.
       write('/rewind');key('Enter');
