@@ -1,3 +1,4 @@
+import { quotaWindowText } from "../utils/locale";
 import { requestCodexOfficialAuthorizationManagement } from "../utils/codexAccountServiceNavigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { CodexResetHistory } from '../components/codex/CodexResetHistory';
@@ -1410,7 +1411,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                                       className="codex-custom-sort-quota"
                                       title={item.hintText}
                                     >
-                                      <span>{item.label}</span>
+                                      <span>{quotaWindowText(item.label)}</span>
                                       <strong className={item.quotaClass}>
                                         {item.valueText}
                                       </strong>

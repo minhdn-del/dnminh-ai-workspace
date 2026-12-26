@@ -14,6 +14,6 @@ export function withCodexRemotePresentation<T extends { displayName: string; pla
   gatewayName: string,
 ): T {
   return isCodexRemoteGateway(account, summary)
-    ? { ...presentation, displayName: gatewayName, planLabel: 'Cockpit', planClass: 'codex-cockpit' }
+    ? { ...presentation, displayName: gatewayName, planLabel: 'Workspace', planClass: 'codex-cockpit' }
     : presentation;
 }

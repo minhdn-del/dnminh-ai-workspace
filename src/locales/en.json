@@ -5713,7 +5713,7 @@
   "kiro": {
     "account": {
       "signedInWith": "Signed in with {{provider}}",
-      "providerUnknown": "Unknown",
+      "signedIn": "Signed in",
       "userId": "User ID"
     }
   },

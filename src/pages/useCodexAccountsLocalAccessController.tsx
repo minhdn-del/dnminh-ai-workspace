@@ -608,15 +608,15 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
           : !structure && !isTeamLikePlan
             ? t("codex.account.personal", "Tài khoản cá nhân")
             : accountName || workspaceTitle || "";
-        const loginProvider =
-          formatCodexLoginProvider(metadata.authProvider) ||
-          t("kiro.account.providerUnknown", "Unknown");
+        const loginProvider = formatCodexLoginProvider(metadata.authProvider);
         const userId =
           (metadata.userId || account.user_id || "").trim() || noneText;
-        const signedInWithText = t("kiro.account.signedInWith", {
-          provider: loginProvider,
-          defaultValue: "Signed in with {{provider}}",
-        });
+        const signedInWithText = loginProvider
+          ? t("kiro.account.signedInWith", {
+              provider: loginProvider,
+              defaultValue: "Signed in with {{provider}}",
+            })
+          : t("kiro.account.signedIn", "Đã đăng nhập");
         map.set(account.id, {
           chatgptAccountId:
             (metadata.chatgptAccountId || account.account_id || "").trim() ||
@@ -634,10 +634,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       (account: CodexAccount) =>
         accountMetaMap.get(account.id) ?? {
           chatgptAccountId: t("common.none", "Không có"),
-          signedInWithText: t("kiro.account.signedInWith", {
-            provider: t("kiro.account.providerUnknown", "Unknown"),
-            defaultValue: "Signed in with {{provider}}",
-          }),
+          signedInWithText: t("kiro.account.signedIn", "Đã đăng nhập"),
           userId: t("common.none", "Không có"),
           accountContextText: "",
         },

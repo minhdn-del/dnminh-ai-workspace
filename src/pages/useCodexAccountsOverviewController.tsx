@@ -1,3 +1,4 @@
+import { quotaWindowText } from "../utils/locale";
 import { formatModelProviderUsageInteger, formatModelProviderUsageTokenCount } from "../services/modelProviderUsageService";
 import { formatOpenAIUsageMoney, currentOpenAIUsageState, isOpenAIOfficialUsageAccount } from "../utils/openaiOfficialUsage";
 import { codexOverviewMutableAccountIds } from "../utils/chatgptPlanOverview";
@@ -656,7 +657,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
           label: t("common.shared.refreshQuota", "Làm mới hạn mức"),
           description: presentation.quotaItems
             .slice(0, 2)
-            .map((item) => `${item.label} ${item.valueText}`)
+            .map((item) => `${quotaWindowText(item.label)} ${item.valueText}`)
             .join(" · "),
           actionLabel: t("common.refresh", "Làm mới"),
           disabled: canRefreshUsage

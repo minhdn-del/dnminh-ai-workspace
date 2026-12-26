@@ -1,4 +1,4 @@
-import { uiLocale } from "../utils/locale";
+import { quotaWindowText, uiLocale } from "../utils/locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleAlert, Copy, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
@@ -260,7 +260,7 @@ export function CodexAccountPoolHealthModal({
           .slice(0, 3)
           .map((item) => ({
             key: item.key,
-            label: item.label,
+            label: quotaWindowText(item.label),
             valueText: item.valueText,
             quotaClass: item.quotaClass,
           })),

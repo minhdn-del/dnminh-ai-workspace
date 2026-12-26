@@ -10,13 +10,13 @@ const summary = { cockpit: { product: 'cockpit-tools' }, sourceBinding: codexRem
 const original = { displayName: '192.168.10.7', planLabel: 'API', planClass: 'api', quotaItems: [] };
 
 test('gateway identity is shared across cards, instance options and selected account badges', () => {
-  const presentation = withCodexRemotePresentation(account, original, summary, 'Cổng Cockpit');
-  assert.equal(presentation.displayName, 'Cổng Cockpit');
-  assert.equal(presentation.planLabel, 'Cockpit');
+  const presentation = withCodexRemotePresentation(account, original, summary, 'Cổng Workspace');
+  assert.equal(presentation.displayName, 'Cổng Workspace');
+  assert.equal(presentation.planLabel, 'Workspace');
   assert.equal(presentation.planClass, 'codex-cockpit');
   assert.equal(presentation.quotaItems, original.quotaItems);
   assert.equal(original.displayName, '192.168.10.7');
-  assert.equal(withCodexRemotePresentation(account, original, summary, 'Cockpit Gateway').displayName, 'Cockpit Gateway');
+  assert.equal(withCodexRemotePresentation(account, original, summary, 'Workspace Gateway').displayName, 'Workspace Gateway');
 });
 
 test('offline cache retains identity but changed credentials, endpoints or account type do not', () => {
@@ -27,7 +27,7 @@ test('offline cache retains identity but changed credentials, endpoints or accou
     { ...account, auth_mode: 'oauth' as const },
   ]) {
     assert.equal(isCodexRemoteGateway(changed, summary), false);
-    assert.equal(withCodexRemotePresentation(changed, original, summary, 'Cổng Cockpit'), original);
+    assert.equal(withCodexRemotePresentation(changed, original, summary, 'Cổng Workspace'), original);
   }
   assert.equal(isCodexRemoteGateway(account, undefined), false);
   assert.equal(isCodexRemoteGateway(account, { ...summary, sourceBinding: undefined }), false);

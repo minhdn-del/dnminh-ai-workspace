@@ -123,6 +123,7 @@ function render(
           return clear(id, timestamp);
         },
       };
+      if (name === "../utils/locale") return { uiLocale: () => "en", quotaWindowText: (label: string) => label };
       if (name === "../utils/codexQuotaError") return { isBlockingCodexAccountQuotaError };
       if (name === "../utils/codexAccountDisplayName") return { resolveCodexHealthIssueDisplayName };
       if (name === "./ModalErrorMessage") return {

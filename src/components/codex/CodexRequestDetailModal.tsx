@@ -117,7 +117,7 @@ export function CodexRequestDetailModal({ event, accountDisplayNames = new Map()
     || event.inputUsdPerMillion > 0 || event.outputUsdPerMillion > 0);
   const pricingTier = hasRecordedRates
     ? tierLabel(event.serviceTier && event.serviceTier !== 'auto' ? event.serviceTier : 'standard') : '—';
-  const priceFormat = new Intl.NumberFormat(uiLocale(), { style: 'currency', currency: 'USD', maximumFractionDigits: 10 });
+  const priceFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 10 });
   return createPortal(<div className="modal-overlay codex-request-detail-overlay">
     <div className="modal codex-request-detail-modal" ref={dialog} role="dialog" aria-modal="true" aria-labelledby="codex-request-detail-title" tabIndex={-1}>
       <div className="modal-header">

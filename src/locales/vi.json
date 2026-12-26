@@ -5713,7 +5713,7 @@
   "kiro": {
     "account": {
       "signedInWith": "Đã đăng nhập bằng {{provider}}",
-      "providerUnknown": "Không xác định",
+      "signedIn": "Đã đăng nhập",
       "userId": "ID người dùng"
     }
   },
