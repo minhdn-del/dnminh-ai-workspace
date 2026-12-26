@@ -81,8 +81,7 @@
 .ws-session { gap: 11px; min-height: 52px; padding: 7px 12px }
 .ws-session:hover, .ws-fold:hover { background: var(--l-raised) }
 .ws-session[aria-current] { background: var(--l-tint); color: var(--l-on-tint) }
-.ws-session > :is(svg, img) { flex: none; width: 18px; height: 18px }
-.ws-session > span { min-width: 0; flex: 1 }
+.ws-session > span:last-child { min-width: 0; flex: 1 }
 .ws-session strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
 .ws-phase { display: flex; align-items: center; gap: 6px; color: var(--l-muted); font: 400 12.5px/18px var(--l-font) }
 .ws-phase.waiting { color: var(--l-warn) }

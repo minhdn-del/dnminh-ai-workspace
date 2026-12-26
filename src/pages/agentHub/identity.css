@@ -1,18 +1,18 @@
 /* The app a session runs on, and the quota an account has left. */
-.dn-mark {position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;isolation:isolate}
-.dn-mark>span {grid-area:1/1;display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;background:var(--l-raised);color:var(--l-text);transition:transform .3s var(--l-spring)}
-.dn-mark :is(svg,img) {width:18px;height:18px}
-.dn-mark[data-busy] {overflow:hidden}
-.dn-mark[data-busy]::before, .dn-mark[data-busy]::after {content:"";position:absolute}
-.dn-mark[data-busy]::before {inset:-30%;z-index:-2;background:conic-gradient(#7a4df0,#d65cc6,#ff8a70,transparent 78%);animation:dn-turn 1.5s linear infinite}
-.dn-mark[data-busy]::after {inset:2px;z-index:-1;border-radius:9px;background:var(--l-solid)}
-.dn-mark[data-busy]>span {transform:scale(.88)}
-.dn-mark>i {position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:5px;background:var(--l-warn);box-shadow:0 0 0 2.5px var(--l-solid)}
-.dn-mark>i[data-tone=error] {background:var(--l-danger)}
+.dn-app {position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;isolation:isolate}
+.dn-app>span {grid-area:1/1;display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;background:var(--l-raised);color:var(--l-text);transition:transform .3s var(--l-spring)}
+.dn-app :is(svg,img) {width:18px;height:18px}
+.dn-app[data-busy] {overflow:hidden}
+.dn-app[data-busy]::before, .dn-app[data-busy]::after {content:"";position:absolute}
+.dn-app[data-busy]::before {inset:-30%;z-index:-2;background:conic-gradient(#7a4df0,#d65cc6,#ff8a70,transparent 78%);animation:dn-turn 1.5s linear infinite}
+.dn-app[data-busy]::after {inset:2px;z-index:-1;border-radius:9px;background:var(--l-solid)}
+.dn-app[data-busy]>span {transform:scale(.88)}
+.dn-app>i {position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:5px;background:var(--l-warn);box-shadow:0 0 0 2.5px var(--l-solid)}
+.dn-app>i[data-tone=error] {background:var(--l-danger)}
 @keyframes dn-turn {to{transform:rotate(360deg)}}
 
 .dn-quota {display:grid;gap:4px;width:210px;max-width:100%;font-size:12.5px;line-height:18px;color:var(--l-muted);font-variant-numeric:tabular-nums}
 .dn-quota>div {display:grid;grid-template-columns:44px minmax(40px,1fr) 38px;align-items:center;gap:8px}
 .dn-quota b {font-weight:600;color:var(--l-text);text-align:end}
 .dn-quota .l-meter {height:4px}
-@media (prefers-reduced-motion:reduce) {.dn-mark[data-busy]::before {animation:none}}
+@media (prefers-reduced-motion:reduce) {.dn-app[data-busy]::before {animation:none}}

@@ -20,7 +20,7 @@ export const clock = (at: number) => new Date(at).toLocaleTimeString('vi-VN', { 
 /** The app a session runs on. Silk runs around it while the AI works; a dot says it needs you. */
 export function SessionMark({ kind, busy, alert }: { kind: Identity['kind']; busy?: boolean; alert?: 'ask' | 'error' }) {
   return (
-    <span className="dn-mark" data-busy={busy || undefined} aria-hidden="true">
+    <span className="dn-app" data-busy={busy || undefined} aria-hidden="true">
       <span>{logo({ kind }, 18)}</span>{alert && <i data-tone={alert} />}
     </span>
   );

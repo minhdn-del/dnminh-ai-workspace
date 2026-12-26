@@ -147,6 +147,13 @@ async function main() {
           await wait(200);
           continue;
         }
+        // One of several alike, such as a session in the list: { in: '.ws-session', named: 'Its title' }.
+        if (step.in) {
+          const found = await run(`(() => { const hit = [...document.querySelectorAll(${JSON.stringify(step.in)})].find((e) => e.textContent.includes(${JSON.stringify(step.named)})); hit?.click(); return !!hit; })()`);
+          if (!found) for (const entry of entries) entry.missing.push(step.named);
+          await wait(450);
+          continue;
+        }
         // A step is a CSS selector, or the visible name of a button. "a|b" takes the first that exists.
         const clicked = await run(`(() => { for (const want of ${JSON.stringify(step.split('|'))}) {
           const all = [...document.querySelectorAll('button,[role=tab],[role=button],a,summary')].filter((e) => e.getClientRects().length);

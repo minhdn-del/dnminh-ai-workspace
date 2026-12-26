@@ -52,7 +52,7 @@ export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
     <div className="dn-bar">
       {!agy && <>
         <Button variant="quiet" iconOnly aria-label="Đính kèm tệp" title="Đính kèm tệp. Dán ảnh bằng Ctrl+V hoặc kéo thả cũng được" disabled={!canAttach(s)} onClick={() => void attach(s.id)}><Paperclip size={18} /></Button>
-        <Button ref={more} variant="quiet" iconOnly className="dn-more" data-on={allowsSwitch(s) || alarms.length > 0 || undefined} aria-expanded={menu === 'more'}
+        <Button ref={more} variant="quiet" iconOnly className="dn-plus" data-on={allowsSwitch(s) || alarms.length > 0 || undefined} aria-expanded={menu === 'more'}
           aria-label="Tiện ích, hẹn giờ, tự đổi tài khoản"
           title={'Tiện ích, hẹn giờ, tự đổi tài khoản' + (allowsSwitch(s) ? '\nĐang tự đổi tài khoản khi hết hạn mức' : '') + (alarms.length ? '\nĐã hẹn ' + alarms.length + ' tin' : '')}
           onClick={() => toggle('more')}><Plus size={19} /></Button>

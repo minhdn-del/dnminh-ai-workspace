@@ -109,9 +109,9 @@
 
 /* ── The head of a session: its mark, its name, where it works ── */
 .dh .dh-head {position:relative;z-index:2;display:flex;align-items:center;gap:2px;flex:none;padding:12px 12px 10px 18px}
-.dh-head>.dn-mark {margin-right:10px}
+.dh-head>.dn-app {margin-right:10px}
 .dh-head>.dn-tag {margin:0 6px}
-.dn-who {flex:1;min-width:0}
+.dn-name {flex:1;min-width:0}
 .dh .dh-head button.dh-title {display:block;max-width:100%;padding:0;border:0;overflow:hidden;text-align:start;text-overflow:ellipsis;white-space:nowrap;color:var(--l-text);font:600 15px/20px var(--l-font-display)}
 .dh .dh-head button.dh-title:hover {background:none}
 .dn-where {display:flex;align-items:center;gap:14px;color:var(--l-muted);font-size:12.5px;line-height:18px;white-space:nowrap}

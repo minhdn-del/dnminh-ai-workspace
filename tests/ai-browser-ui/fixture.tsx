@@ -456,12 +456,12 @@ Object.assign(window, {showTurnProgress(){
       // Moving between accounts is off until the user ticks it. Everything below that uses tk2 needs the tick.
       const switching=()=>document.querySelector<HTMLButtonElement>('.dn-menu [role="switch"]');
       const switched=()=>switching()?.getAttribute('aria-checked')==='true';
-      (document.querySelector('.dn-more') as HTMLButtonElement).click();
+      (document.querySelector('.dn-plus') as HTMLButtonElement).click();
       await waitUntil(()=>!!switching(),'the switch under the message box');
       if(switched()||session(id)!.autoSwitch)throw Error('Switching accounts must start off');
       switching()!.click();
       await waitUntil(()=>switched()&&session(id)?.autoSwitch===true,'the tick turns switching on');
-      (document.querySelector('.dn-more') as HTMLButtonElement).click();
+      (document.querySelector('.dn-plus') as HTMLButtonElement).click();
       await waitUntil(()=>!document.querySelector('.dn-menu'),'the menu closes');
       const start=requests.length,rows=stored().length;
       const job=run(id);

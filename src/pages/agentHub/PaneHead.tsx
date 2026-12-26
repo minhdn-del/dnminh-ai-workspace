@@ -35,7 +35,7 @@ export function PaneHead({ s, a, title, small, multiple, focus, searching, searc
   return (
     <header className="dh-head">
       <SessionMark kind={a.kind} busy={!!(s.running || s.job) && !s.ticket} alert={s.ticket ? 'ask' : last?.type === 'error' ? 'error' : undefined} />
-      <div className="dn-who">
+      <div className="dn-name">
         <button type="button" className="dh-title" title="Thiết lập phiên" onClick={settings}>{title}</button>
         <div className="dn-where">
           {small ? <span>{[nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ')}{s.folder && ', ' + short(s.folder)}</span> : <>

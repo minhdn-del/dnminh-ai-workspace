@@ -8,8 +8,8 @@
 .dn-pick>.dn-about {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .dn-pick>:is(svg,img):first-child {width:17px;height:17px}
 .dn-bar .cb-access[data-warn] {color:var(--l-warn)}
-.dn-more {position:relative}
-.dn-more[data-on]::after {content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:4px;background:var(--l-silk)}
+.dn-plus {position:relative}
+.dn-plus[data-on]::after {content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:4px;background:var(--l-silk)}
 .dh button.dn-go {
   position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;margin-left:4px;padding:0;border:0;border-radius:20px;
   background:var(--l-accent);color:var(--l-on-accent);transition:transform .24s var(--l-spring),background .2s,color .2s;
