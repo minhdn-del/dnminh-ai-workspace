@@ -88,6 +88,7 @@
       "openExternal": "Open in an outside browser",
       "externalHelp": "The outside browser does not share this profile's sign-in, so you may need to sign in again.",
       "warm": "Open",
+      "warmCount": "{{count}} open profiles",
       "notOpened": "Not opened",
       "opening": "Opening ChatGPT…",
       "loading": "Loading page…",

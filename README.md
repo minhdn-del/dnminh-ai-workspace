@@ -48,17 +48,17 @@ Mục **ChatGPT** (AI Browser) mở **website ChatGPT thật trong một WebView
 ## Bắt đầu sử dụng
 
 1. Cài bộ NSIS `.exe` hoặc MSI `.msi` từ workflow thành công của repo này. Windows cần Microsoft Edge WebView2 Runtime; trình cài Tauri xử lý runtime theo cấu hình bundle.
-2. Vào **ChatGPT** trên thanh điều hướng, chọn **Thêm hồ sơ**, đặt tên dễ nhận biết. Chrome/Edge được chọn trong hồ sơ là trình duyệt dự phòng; phần nhúng dùng WebView2.
+2. Vào **ChatGPT** trên thanh điều hướng, bấm **Hồ sơ mới**, đặt tên dễ nhận biết. Chrome/Edge được chọn trong hồ sơ là trình duyệt dự phòng; phần nhúng dùng WebView2.
 3. Chọn hồ sơ. ChatGPT mở trong app; đăng nhập trực tiếp trên website chính thức bằng phương thức được dịch vụ cho phép.
 4. Tạo hồ sơ thứ hai và chọn qua lại. Chỉ những hồ sơ đã mở mới tiêu thụ tài nguyên browser. Nhận diện email/workspace trong chính ChatGPT trước khi gửi dữ liệu.
-5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, bấm biểu tượng **X trên thanh công cụ ChatGPT**, cạnh nút zoom, có tooltip **Giải phóng bộ nhớ của hồ sơ này**; đọc cảnh báo rồi chọn **Đóng trang, giữ đăng nhập** sau khi đã xử lý bản nháp, voice hoặc upload.
-6. Nếu phương thức đăng nhập hoặc tính năng web không hoạt động trong WebView2, chọn **Mở ngoài** và tiếp tục bằng Chrome/Edge.
+5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, bấm **Giải phóng bộ nhớ** ở cuối trang; đọc cảnh báo rồi chọn **Giải phóng** sau khi đã xử lý bản nháp, voice hoặc upload.
+6. Nếu phương thức đăng nhập hoặc tính năng web không hoạt động trong WebView2, bấm **Mở bằng trình duyệt ngoài** và tiếp tục bằng Chrome/Edge.
 
 Để thoát hoàn toàn, xử lý công việc chưa lưu. Với cài đặt mặc định, bấm **X cửa sổ** rồi chọn **Thoát ứng dụng** trong hộp thoại; cũng có thể nhấp chuột phải biểu tượng DNMINH ở khay hệ thống và chọn **Quit** (Thoát). Nút X của cửa sổ có thể chỉ ẩn ứng dụng về khay, giữ các phiên đang mở. Khi kiểm tra khả năng giữ đăng nhập sau restart, ghi PID của ứng dụng trong Task Manager và xác nhận tiến trình đó đã kết thúc trước khi mở lại; xem [quy trình restart đầy đủ](docs/WINDOWS_ACCEPTANCE.md#kiểm-tra-restart-thật).
 
 **Phiên nhúng và Chrome/Edge là hai kho dữ liệu khác nhau.** Đăng nhập bên ngoài không tự đăng nhập bên trong. Google hoặc SSO có thể từ chối browser nhúng; app không giả danh Chrome, không vượt CAPTCHA và không chuyển cookie giữa hai chế độ. Tài khoản Codex/API trong app cũng không tự trở thành phiên ChatGPT web.
 
-Dữ liệu AI Browser nằm dưới thư mục local data của `com.dnminh.ai-workspace`, với registry `ai-browser/profiles.json` và kho riêng `ai-browser/profiles/<UUID>/webview2/`. Các thư mục Chrome/Edge cũ được giữ nguyên. Lưu trữ hồ sơ chỉ đổi metadata, không xóa cookie. Các module AI kế thừa giữ quy tắc dữ liệu tương thích hiện có; tránh thay đổi cùng một tài khoản bằng hai ứng dụng cùng lúc.
+Dữ liệu AI Browser nằm dưới thư mục local data của `com.dnminh.ai-workspace`, với registry `ai-browser/profiles.json` và kho riêng `ai-browser/profiles/<UUID>/webview2/`. Các thư mục Chrome/Edge cũ được giữ nguyên. Cất hồ sơ chỉ đổi metadata, không xóa cookie. Các module AI kế thừa giữ quy tắc dữ liệu tương thích hiện có; tránh thay đổi cùng một tài khoản bằng hai ứng dụng cùng lúc.
 
 ### Cấu hình Google OAuth của module kế thừa
 

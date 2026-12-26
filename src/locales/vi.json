@@ -88,6 +88,7 @@
       "openExternal": "Mở bằng trình duyệt ngoài",
       "externalHelp": "Trình duyệt ngoài không dùng chung đăng nhập với hồ sơ này, có thể bạn phải đăng nhập lại.",
       "warm": "Đang mở",
+      "warmCount": "{{count}} hồ sơ đang mở",
       "notOpened": "Chưa mở",
       "opening": "Đang mở ChatGPT…",
       "loading": "Đang tải trang…",
@@ -116,13 +117,13 @@
       "externalConfirm": "Mở trong trình duyệt",
       "errors": {
         "unsupported": "Chế độ ChatGPT trong app hiện hỗ trợ Windows với Microsoft Edge WebView2. Bạn có thể dùng Chrome/Edge riêng trên Windows khi cần.",
-        "runtime": "Không khởi tạo được WebView2. Hãy thử lại, cập nhật Microsoft Edge WebView2 Runtime hoặc chọn Mở ngoài.",
+        "runtime": "Không khởi tạo được WebView2. Hãy thử lại, cập nhật Microsoft Edge WebView2 Runtime hoặc mở bằng trình duyệt ngoài.",
         "closed": "Trang của hồ sơ đã đóng. Chọn mở lại để tiếp tục.",
         "bounds": "Vùng ChatGPT chưa sẵn sàng. Thử phóng lớn cửa sổ rồi mở lại.",
         "blocked": "Liên kết không được phép mở trong vùng ChatGPT. Hãy dùng liên kết HTTPS trên chatgpt.com.",
         "limit": "Đã đạt giới hạn phiên đang mở. Đóng trang của hồ sơ không còn dùng rồi thử lại.",
         "archived": "Khôi phục hồ sơ trước khi mở ChatGPT.",
-        "unknown": "Không hoàn tất được thao tác với trang ChatGPT. Hãy thử lại hoặc mở ngoài.",
+        "unknown": "Không hoàn tất được thao tác với trang ChatGPT. Hãy thử lại hoặc mở bằng trình duyệt ngoài.",
         "external": "Liên kết đã hết hạn hoặc không mở được. Đóng hộp này và bấm lại liên kết trong ChatGPT.",
         "popup": "Không mở được cửa sổ yêu cầu từ trang. Hãy thử lại thao tác hoặc dùng Chrome/Edge bên ngoài nếu luồng đăng nhập không tương thích.",
         "downloads": "Không mở được danh sách hoặc thư mục tải xuống. Hãy cập nhật Microsoft Edge WebView2 Runtime rồi thử lại."

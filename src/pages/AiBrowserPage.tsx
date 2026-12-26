@@ -141,13 +141,14 @@ export function AiBrowserPage() {
         <Segmented className="ai-browser-filters" label={t('aiBrowser.profileFilter')} value={showArchived ? 'archived' : 'active'} onValueChange={(value) => setShowArchived(value === 'archived')}
           options={[{ value: 'active', label: `${t('aiBrowser.active')} ${activeCount}` }, { value: 'archived', label: `${t('aiBrowser.archived')} ${archivedCount}` }]} />
         <nav className="ai-browser-profile-list" aria-label={t('aiBrowser.profiles')}>
-          {visibleProfiles.map((profile) => <Row key={profile.id} className="ai-browser-profile" title={profile.name} leading={<Avatar profile={profile} />}
+          {visibleProfiles.map((profile) => <Row key={profile.id} className="ai-browser-profile" aria-label={profile.name} title={profile.name} leading={<Avatar profile={profile} />}
             subtitle={t(warm(profile) ? 'aiBrowser.embedded.warm' : 'aiBrowser.embedded.notOpened')} tone={warm(profile) ? 'active' : 'muted'}
             current={selected?.id === profile.id} onPick={() => pick(profile)} trailing={state.busyIds.includes(profile.id) && <Loader2 size={15} className="l-spin" />} />)}
           {!visibleProfiles.length && <p className="ai-browser-muted ai-browser-list-empty">{t(query.trim() ? 'aiBrowser.noSearchResults' : showArchived ? 'aiBrowser.archiveEmptyTitle' : 'aiBrowser.embedded.noProfiles')}</p>}
         </nav>
         {selected && !selectedAvailable && !state.detecting && <p className="ai-browser-muted ai-browser-fallback-note">{t('aiBrowser.browserMissing', { browser: browserName(selected.browser) })}</p>}
         {state.detectionError != null && <p className="ai-browser-form-error" role="status">{t(aiBrowserErrorKey(state.detectionError))}</p>}
+        <p className="ai-browser-muted">{t('aiBrowser.embedded.warmCount', { count: embedded.sessions.length })}</p>
         <p className="ai-browser-muted">{t('aiBrowser.embedded.localSessions')}</p>
       </>}
     </aside>

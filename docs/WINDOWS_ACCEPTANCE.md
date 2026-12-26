@@ -12,11 +12,11 @@
 
 ## Mở ChatGPT và quản lý phiên
 
-Vào **ChatGPT** trên thanh điều hướng, chọn **Thêm hồ sơ**, đặt tên rồi chọn hồ sơ ở sidebar. Hồ sơ mới mở website ChatGPT trong vùng nội dung của app; người dùng tự đăng nhập trên website đó. Cấu hình Chrome/Edge của hồ sơ dành cho **Mở ngoài** và sử dụng kho đăng nhập riêng.
+Vào **ChatGPT** trên thanh điều hướng, bấm **Hồ sơ mới**, đặt tên rồi chọn hồ sơ ở sidebar. Hồ sơ mới mở website ChatGPT trong vùng nội dung của app; người dùng tự đăng nhập trên website đó. Cấu hình Chrome/Edge của hồ sơ dành cho **Mở bằng trình duyệt ngoài** và sử dụng kho đăng nhập riêng.
 
-Ứng dụng giữ tối đa **12 phiên đang mở** để chuyển nhanh, không giới hạn tổng số hồ sơ đã lưu ở con số này. Khi đủ 12 phiên, phải chủ động đóng trang của một hồ sơ trước khi mở thêm. Chuyển hồ sơ, chuyển module hoặc lưu trữ hồ sơ không tự giải phóng renderer; những phiên còn mở ở nền vẫn có thể dùng RAM.
+Ứng dụng giữ tối đa **12 phiên đang mở** để chuyển nhanh, không giới hạn tổng số hồ sơ đã lưu ở con số này. Khi đủ 12 phiên, phải chủ động đóng trang của một hồ sơ trước khi mở thêm. Chuyển hồ sơ, chuyển module hoặc cất hồ sơ không tự giải phóng renderer; những phiên còn mở ở nền vẫn có thể dùng RAM.
 
-Để giải phóng một phiên, chọn hồ sơ rồi bấm biểu tượng **X trên thanh công cụ ChatGPT**, cạnh nút zoom. Tooltip của nút là **Giải phóng bộ nhớ của hồ sơ này**. Đọc cảnh báo và chọn **Đóng trang, giữ đăng nhập** khi đã xử lý công việc chưa lưu. Thao tác này giữ dữ liệu đăng nhập trên máy nhưng có thể làm mất bản nháp, vị trí cuộn hoặc gián đoạn streaming, upload và voice. Nút này khác với X đóng cửa sổ ứng dụng.
+Để giải phóng một phiên, chọn hồ sơ rồi bấm **Giải phóng bộ nhớ** ở cuối trang. Đọc cảnh báo và chọn **Giải phóng** khi đã xử lý công việc chưa lưu. Thao tác này giữ dữ liệu đăng nhập trên máy nhưng có thể làm mất bản nháp, vị trí cuộn hoặc gián đoạn streaming, upload và voice.
 
 ### Kiểm tra restart thật
 
@@ -35,7 +35,7 @@ Ghi **Đạt / Không đạt / Chưa thử / Không có quyền tài khoản**, 
 | Trong app | Vào ChatGPT, chọn hồ sơ A | Trang ChatGPT thật xuất hiện trong vùng chat của cửa sổ DNMINH; không mở Chrome/Edge trong luồng mặc định |
 | Hai tài khoản | Tạo A và B, tự đăng nhập hai tài khoản khác nhau | Email/workspace trong chính ChatGPT đúng với từng hồ sơ; lịch sử không bị lẫn |
 | Email | Đăng nhập bằng phương thức email mà tài khoản cho phép | Hoàn tất trên website chính thức; không có form mật khẩu của DNMINH |
-| Google/Microsoft/SSO | Thử đúng phương thức tài khoản đang dùng | Ghi phương thức thực sự thành công. Nếu dịch vụ từ chối embedded browser, dùng Mở ngoài; không đánh dấu nhúng đạt |
+| Google/Microsoft/SSO | Thử đúng phương thức tài khoản đang dùng | Ghi phương thức thực sự thành công. Nếu dịch vụ từ chối embedded browser, dùng Mở bằng trình duyệt ngoài; không đánh dấu nhúng đạt |
 | 2FA/passkey | Hoàn thành bước xác thực trên Windows nếu tài khoản yêu cầu | Prompt hợp lệ, đúng origin. Nếu chưa có thiết bị/tài khoản phù hợp, ghi Chưa thử |
 | Restart | Thực hiện quy trình restart thật ở trên: Thoát ứng dụng hoặc Quit ở khay, xác nhận PID đã kết thúc, mở lại A/B; thử riêng sau restart Windows | Đã kết thúc process trước khi mở lại; đúng hồ sơ và phiên còn hạn được giữ, dịch vụ vẫn có thể yêu cầu xác thực lại |
 | Đổi tên/màu | Đổi tên và màu A rồi mở lại | Vẫn đúng phiên A, không phát sinh kho dữ liệu mới |

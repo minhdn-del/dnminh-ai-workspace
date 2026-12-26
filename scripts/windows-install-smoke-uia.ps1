@@ -172,19 +172,19 @@ try {
         return Find-Control $shell $Names ([System.Windows.Automation.ControlType]::Button) $TimeoutSeconds
     }
     function Wait-WarmCount([int]$Count) {
-        $null = Find-Control $shell @("$Count phiên đang giữ", "$Count open sessions") ([System.Windows.Automation.ControlType]::Text) 15
+        $null = Find-Control $shell @("$Count hồ sơ đang mở", "$Count open profiles") ([System.Windows.Automation.ControlType]::Text) 15
     }
     function Wait-SessionReady([int]$TimeoutSeconds = 40) {
         # This control is disabled until the real native open/action promise
         # completes. A stuck production dispatcher leaves it disabled.
-        $names = @('Giải phóng bộ nhớ của hồ sơ này', 'Release memory for this profile')
+        $names = @('Giải phóng bộ nhớ', 'Release memory')
         $null = Find-ShellButton $names $TimeoutSeconds
         Start-Sleep -Milliseconds 200
         $null = Find-ShellButton $names 3
     }
     function New-SmokeProfile([string]$Name, [int]$ExpectedCount) {
-        Invoke-Control (Find-ShellButton @('Thêm hồ sơ', 'Add profile'))
-        $nameField = Find-Control $shell @('Tên hồ sơ', 'Profile name') ([System.Windows.Automation.ControlType]::Edit)
+        Invoke-Control (Find-ShellButton @('Hồ sơ mới', 'New profile'))
+        $nameField = Find-Control $shell @('Tên', 'Name') ([System.Windows.Automation.ControlType]::Edit)
         $pattern = $null
         if (-not $nameField.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { throw 'Profile name input unavailable' }
         ([System.Windows.Automation.ValuePattern]$pattern).SetValue($Name)
@@ -226,9 +226,9 @@ try {
         $stage = 'wait_for_browser_page'
         # Do not use an accessible document captured before navigation.
         # Wait on the original, trusted shell HWND. There are no website HWNDs yet.
-        $null = Find-Control $shellNativeRoot @('Thêm hồ sơ', 'Add profile') ([System.Windows.Automation.ControlType]::Button) 15
+        $null = Find-Control $shellNativeRoot @('Hồ sơ mới', 'New profile') ([System.Windows.Automation.ControlType]::Button) 15
         $shell = Get-ShellDocument (Find-BrowserNav)
-        $null = Find-ShellButton @('Thêm hồ sơ', 'Add profile')
+        $null = Find-ShellButton @('Hồ sơ mới', 'New profile')
         $result.navigationReady = $true
         $stage = 'create_profile_a'
         New-SmokeProfile 'Windows smoke A' 1
@@ -245,17 +245,17 @@ try {
         }
         $result.nativeVisibilityVerified = $true
         $stage = 'modal_round_trip'
-        Invoke-Control (Find-ShellButton @('Thêm hồ sơ', 'Add profile'))
-        $null = Find-Control $shell @('Tên hồ sơ', 'Profile name') ([System.Windows.Automation.ControlType]::Edit)
+        Invoke-Control (Find-ShellButton @('Hồ sơ mới', 'New profile'))
+        $null = Find-Control $shell @('Tên', 'Name') ([System.Windows.Automation.ControlType]::Edit)
         Wait-NativeVisible 0
-        Invoke-Control (Find-ShellButton @('Hủy', 'Cancel'))
+        Invoke-Control (Find-ShellButton @('Thôi', 'Cancel'))
         Wait-SessionReady 8
         Wait-WarmCount 2
         Wait-NativeVisible 1 $profileWindows['Windows smoke B']
         $result.modalRoundTripVerified = $true
         $stage = 'release_profile_b'
-        Invoke-Control (Find-ShellButton @('Giải phóng bộ nhớ của hồ sơ này', 'Release memory for this profile'))
-        Invoke-Control (Find-ShellButton @('Đóng trang, giữ đăng nhập', 'Close page, keep sign-in'))
+        Invoke-Control (Find-ShellButton @('Giải phóng bộ nhớ', 'Release memory'))
+        Invoke-Control (Find-ShellButton @('Giải phóng', 'Release'))
         $reopen = Find-ShellButton @('Mở lại ChatGPT', 'Reopen ChatGPT') 20
         Wait-WarmCount 1
         $remaining = @(Get-ProfileWindows $false)
