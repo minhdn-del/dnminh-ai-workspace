@@ -94,7 +94,7 @@
   const preferences = { values: {}, revisions: {} };
   const webPages = [];
   const answers = {
-    load_ui_preferences: () => preferences,
+    codex_proxy_direct_hosts_get: () => [], load_ui_preferences: () => preferences,
     codex_local_access_get_request_payload_logging: () => false, codex_local_access_get_request_payload_logging_status: () => ({ pending: false, error: null }),
     migrate_ui_preference_values: ({ legacy }) => { for (const key of Object.keys(legacy)) { preferences.values[key] ??= legacy[key]; preferences.revisions[key] ??= 1; } return preferences; },
     update_ui_preference: ({ key, value }) => { preferences.values[key] = value; preferences.revisions[key] = (preferences.revisions[key] || 0) + 1; return { values: { [key]: value }, revisions: { [key]: preferences.revisions[key] } }; },
