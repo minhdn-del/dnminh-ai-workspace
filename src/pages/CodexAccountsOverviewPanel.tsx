@@ -7,7 +7,7 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useCodexTagGroupLayout } from "../hooks/useCodexTagGroupLayout";
 import { useModalFocusTrap } from "../hooks/useModalFocusTrap";
 import "./CodexAccountDialogs.css";
-import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
+import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { TagEditModal } from "../components/TagEditModal";
 import { ExportJsonModal } from "../components/ExportJsonModal";
@@ -790,19 +790,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                   {t("common.shared.addAccount", "添加账号")}
                 </button>
                 {recycleBinButton}
-                <button
-                  className="btn btn-secondary"
-                  onClick={() =>
-                    window.dispatchEvent(
-                      new CustomEvent("app-request-navigate", {
-                        detail: "manual",
-                      }),
-                    )
-                  }
-                >
-                  <BookOpen size={16} />
-                  {t("manual.navTitle", "功能使用手册")}
-                </button>
               </div>
             </div>
           ) : filteredAccounts.length === 0 && !hasGroupEntryCards ? (

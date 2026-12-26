@@ -650,7 +650,6 @@
     "dashboard": "Panel",
     "morePlatforms": "Más plataformas",
     "instances": "Multi-Instancia",
-    "manual": "Manual de uso",
     "quickUpdate": {
       "update": "Actualizar",
       "restart": "Reiniciar",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Panel de cuentas",
     "apiRelay": {
       "localConfig": "Configuración local",
       "localConfigDesc": "Gestiona ajustes locales del relay, consulta de API Key y configuración rápida del cliente.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Haz clic para ampliar",
     "imageLoadFailed": "Error al cargar la imagen"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Contraer todo",
-      "expandAll": "Expandir todo",
-      "goAntigravity": "Ir a Antigravity IDE",
-      "goDashboard": "Ir al panel",
-      "goInstances": "Ir a múltiples instancias",
-      "goSettings": "Ir a ajustes",
-      "openLayout": "Abrir diseño de plataformas"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Haz copia de seguridad antes de acciones riesgosas o masivas en Gestión de cuentas de Antigravity IDE."
-      },
-      "keywords": {
-        "0": "Gestión de cuentas de Antigravity IDE",
-        "1": "guía",
-        "2": "flujo",
-        "3": "cuenta"
-      },
-      "outcomes": {
-        "0": "Entiende qué puede resolver Gestión de cuentas de Antigravity IDE.",
-        "1": "Usa el flujo recomendado en Gestión de cuentas de Antigravity IDE para reducir errores."
-      },
-      "steps": {
-        "0": "Abre la página de Gestión de cuentas de Antigravity IDE.",
-        "1": "Completa la configuración base y los enlaces requeridos en Gestión de cuentas de Antigravity IDE.",
-        "2": "Ejecuta una operación manual en Gestión de cuentas de Antigravity IDE para verificar el resultado."
-      },
-      "summary": "Esta sección explica cómo usar Gestión de cuentas de Antigravity IDE en el flujo diario.",
-      "title": "Gestión de cuentas de Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Errores comunes / notas",
-      "outcomes": "Para qué sirve esta función",
-      "steps": "Pasos recomendados"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Haz copia de seguridad antes de acciones riesgosas o masivas en Panel."
-      },
-      "keywords": {
-        "0": "Panel",
-        "1": "guía",
-        "2": "flujo",
-        "3": "cuenta"
-      },
-      "outcomes": {
-        "0": "Entiende qué puede resolver Panel.",
-        "1": "Usa el flujo recomendado en Panel para reducir errores."
-      },
-      "steps": {
-        "0": "Abre la página de Panel.",
-        "1": "Completa la configuración base y los enlaces requeridos en Panel.",
-        "2": "Ejecuta una operación manual en Panel para verificar el resultado."
-      },
-      "summary": "Esta sección explica cómo usar Panel en el flujo diario.",
-      "title": "Panel"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Haz copia de seguridad antes de acciones riesgosas o masivas en Importar/Exportar, privacidad y diagnóstico.",
-        "1": "Verifica filtros y objetivo antes de ejecutar en Importar/Exportar, privacidad y diagnóstico.",
-        "2": "Elimina datos sensibles antes de compartir logs (token, cookie, correo)."
-      },
-      "keywords": {
-        "0": "Importar/Exportar, privacidad y diagnóstico",
-        "1": "guía",
-        "2": "flujo",
-        "3": "cuenta",
-        "4": "ajustes",
-        "5": "diagnóstico",
-        "6": "registros",
-        "7": "datos"
-      },
-      "outcomes": {
-        "0": "Entiende qué puede resolver Importar/Exportar, privacidad y diagnóstico.",
-        "1": "Usa el flujo recomendado en Importar/Exportar, privacidad y diagnóstico para reducir errores.",
-        "2": "Valida una ejecución exitosa en Importar/Exportar, privacidad y diagnóstico antes de escalar.",
-        "3": "Si hay un problema en Importar/Exportar, privacidad y diagnóstico, revisa logs y reúne evidencia primero."
-      },
-      "steps": {
-        "0": "Abre la página de Importar/Exportar, privacidad y diagnóstico.",
-        "1": "Completa la configuración base y los enlaces requeridos en Importar/Exportar, privacidad y diagnóstico.",
-        "2": "Ejecuta una operación manual en Importar/Exportar, privacidad y diagnóstico para verificar el resultado.",
-        "3": "Para diagnóstico: Ajustes -> Directorio de datos -> Abrir, luego entra a logs.",
-        "4": "Primero revisa el archivo más reciente app.log o app.log.*.",
-        "5": "Al reportar, incluye hora, plataforma, pasos de reproducción y logs anonimizados."
-      },
-      "summary": "Esta sección explica cómo usar Importar/Exportar, privacidad y diagnóstico en el flujo diario.",
-      "title": "Importar/Exportar, privacidad y diagnóstico"
-    },
-    "empty": {
-      "desc": "Prueba palabras como instancia, cambio, ajustes, exportar.",
-      "title": "No hay contenido coincidente"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Haz copia de seguridad antes de acciones riesgosas o masivas en Múltiples instancias (clave).",
-        "1": "Verifica filtros y objetivo antes de ejecutar en Múltiples instancias (clave)."
-      },
-      "keywords": {
-        "0": "Múltiples instancias (clave)",
-        "1": "guía",
-        "2": "flujo",
-        "3": "cuenta",
-        "4": "ajustes"
-      },
-      "outcomes": {
-        "0": "Entiende qué puede resolver Múltiples instancias (clave).",
-        "1": "Usa el flujo recomendado en Múltiples instancias (clave) para reducir errores.",
-        "2": "Valida una ejecución exitosa en Múltiples instancias (clave) antes de escalar."
-      },
-      "steps": {
-        "0": "Abre la página de Múltiples instancias (clave).",
-        "1": "Completa la configuración base y los enlaces requeridos en Múltiples instancias (clave).",
-        "2": "Ejecuta una operación manual en Múltiples instancias (clave) para verificar el resultado."
-      },
-      "summary": "Esta sección explica cómo usar Múltiples instancias (clave) en el flujo diario.",
-      "title": "Múltiples instancias (clave)"
-    },
-    "navTitle": "Manual de uso",
-    "quickStart": {
-      "cautions": {
-        "0": "Haz copia de seguridad antes de acciones riesgosas o masivas en Inicio rápido (5 minutos).",
-        "1": "Verifica filtros y objetivo antes de ejecutar en Inicio rápido (5 minutos)."
-      },
-      "keywords": {
-        "0": "Inicio rápido (5 minutos)",
-        "1": "guía",
-        "2": "flujo",
-        "3": "cuenta"
-      },
-      "outcomes": {
-        "0": "Entiende qué puede resolver Inicio rápido (5 minutos).",
-        "1": "Usa el flujo recomendado en Inicio rápido (5 minutos) para reducir errores.",
-        "2": "Valida una ejecución exitosa en Inicio rápido (5 minutos) antes de escalar."
-      },
-      "steps": {
-        "0": "Abre la página de Inicio rápido (5 minutos).",
-        "1": "Completa la configuración base y los enlaces requeridos en Inicio rápido (5 minutos).",
-        "2": "Ejecuta una operación manual en Inicio rápido (5 minutos) para verificar el resultado.",
-        "3": "Para diagnóstico: Ajustes -> Directorio de datos -> Abrir, luego entra a logs."
-      },
-      "summary": "Esta sección explica cómo usar Inicio rápido (5 minutos) en el flujo diario.",
-      "title": "Inicio rápido (5 minutos)"
-    },
-    "resultCount": "{{count}} secciones en total",
-    "searchAria": "Buscar en el manual",
-    "searchPlaceholder": "Buscar funciones, escenarios o palabras clave (ej.: instancia, inyección, huella)",
-    "settings": {
-      "cautions": {
-        "0": "Haz copia de seguridad antes de acciones riesgosas o masivas en Ajustes y capacidades del sistema.",
-        "1": "Verifica filtros y objetivo antes de ejecutar en Ajustes y capacidades del sistema."
-      },
-      "keywords": {
-        "0": "Ajustes y capacidades del sistema",
-        "1": "guía",
-        "2": "flujo",
-        "3": "cuenta",
-        "4": "ajustes",
-        "5": "diagnóstico"
-      },
-      "outcomes": {
-        "0": "Entiende qué puede resolver Ajustes y capacidades del sistema.",
-        "1": "Usa el flujo recomendado en Ajustes y capacidades del sistema para reducir errores.",
-        "2": "Valida una ejecución exitosa en Ajustes y capacidades del sistema antes de escalar."
-      },
-      "steps": {
-        "0": "Abre la página de Ajustes y capacidades del sistema.",
-        "1": "Completa la configuración base y los enlaces requeridos en Ajustes y capacidades del sistema.",
-        "2": "Ejecuta una operación manual en Ajustes y capacidades del sistema para verificar el resultado."
-      },
-      "summary": "Esta sección explica cómo usar Ajustes y capacidades del sistema en el flujo diario.",
-      "title": "Ajustes y capacidades del sistema"
-    },
-    "subtitle": "Guía por escenarios de trabajo. Primero entiende el objetivo y luego sigue el flujo recomendado.",
-    "title": "Manual de uso"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Paquete desconocido",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Archivo de registro",
     "levelLabel": "Nivel",
     "noMatches": "No hay registros que coincidan con el filtro actual",
+    "openFolder": "Abrir carpeta de registros",
     "levels": {
       "all": "Todo",
       "info": "Info",

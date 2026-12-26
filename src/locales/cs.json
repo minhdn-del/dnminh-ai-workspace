@@ -650,7 +650,6 @@
     "dashboard": "Dashboard​",
     "morePlatforms": "Další platformy",
     "instances": "Více instancí",
-    "manual": "Uživatelská příručka",
     "quickUpdate": {
       "update": "Aktualizovat",
       "restart": "Restartovat",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Přehled účtů",
     "apiRelay": {
       "localConfig": "Místní konfigurace",
       "localConfigDesc": "Spravujte místní nastavení relay, kontrolu API klíče a rychlé nastavení klienta.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Klikněte pro zvětšení",
     "imageLoadFailed": "Obrázek se nepodařilo načíst"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Sbalit vše",
-      "expandAll": "Rozbalit vše",
-      "goAntigravity": "Přejít na Antigravity IDE",
-      "goDashboard": "Přejít na Dashboard",
-      "goInstances": "Přejít na více instancí",
-      "goSettings": "Přejít do nastavení",
-      "openLayout": "Otevřít rozložení platforem"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Správa účtů Antigravity IDE zálohujte data."
-      },
-      "keywords": {
-        "0": "Správa účtů Antigravity IDE",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Správa účtů Antigravity IDE přináší.",
-        "1": "Použijte doporučený postup v Správa účtů Antigravity IDE a snižte chyby."
-      },
-      "steps": {
-        "0": "Otevřete stránku Správa účtů Antigravity IDE.",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Správa účtů Antigravity IDE.",
-        "2": "Proveďte jednu ruční operaci v Správa účtů Antigravity IDE a ověřte výsledek."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Správa účtů Antigravity IDE v běžném workflow.",
-      "title": "Správa účtů Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Časté chyby / upozornění",
-      "outcomes": "S čím tato funkce pomůže",
-      "steps": "Doporučené kroky"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Dashboard zálohujte data."
-      },
-      "keywords": {
-        "0": "Přehled",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Dashboard přináší.",
-        "1": "Použijte doporučený postup v Dashboard a snižte chyby."
-      },
-      "steps": {
-        "0": "Otevřete stránku Dashboard.",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Dashboard.",
-        "2": "Proveďte jednu ruční operaci v Dashboard a ověřte výsledek."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Dashboard v běžném workflow.",
-      "title": "Přehled"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Import/Export, soukromí a řešení problémů zálohujte data.",
-        "1": "Před spuštěním v Import/Export, soukromí a řešení problémů zkontrolujte filtry a cíle.",
-        "2": "Před sdílením logů odstraňte citlivá data (token, cookie, e-mail)."
-      },
-      "keywords": {
-        "0": "Import/Export, soukromí a řešení problémů",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet",
-        "4": "nastavení",
-        "5": "řešení problémů",
-        "6": "logy",
-        "7": "data"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Import/Export, soukromí a řešení problémů přináší.",
-        "1": "Použijte doporučený postup v Import/Export, soukromí a řešení problémů a snižte chyby.",
-        "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Import/Export, soukromí a řešení problémů.",
-        "3": "Při problému v Import/Export, soukromí a řešení problémů nejdříve zkontrolujte logy a důkazy."
-      },
-      "steps": {
-        "0": "Otevřete stránku Import/Export, soukromí a řešení problémů.",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Import/Export, soukromí a řešení problémů.",
-        "2": "Proveďte jednu ruční operaci v Import/Export, soukromí a řešení problémů a ověřte výsledek.",
-        "3": "Pro troubleshooting: Nastavení -> Datový adresář -> Otevřít, pak logs.",
-        "4": "Nejprve zkontrolujte nejnovější app.log nebo app.log.*.",
-        "5": "Při hlášení přiložte čas, platformu, kroky reprodukce a anonymizované logy."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Import/Export, soukromí a řešení problémů v běžném workflow.",
-      "title": "Import/Export, soukromí a řešení problémů"
-    },
-    "empty": {
-      "desc": "Zkuste klíčová slova: instance, přepnutí, nastavení, export.",
-      "title": "Žádný odpovídající obsah"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Více instancí (klíčové) zálohujte data.",
-        "1": "Před spuštěním v Více instancí (klíčové) zkontrolujte filtry a cíle."
-      },
-      "keywords": {
-        "0": "Více instancí (klíčové)",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet",
-        "4": "nastavení"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Více instancí (klíčové) přináší.",
-        "1": "Použijte doporučený postup v Více instancí (klíčové) a snižte chyby.",
-        "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Více instancí (klíčové)."
-      },
-      "steps": {
-        "0": "Otevřete stránku Více instancí (klíčové).",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Více instancí (klíčové).",
-        "2": "Proveďte jednu ruční operaci v Více instancí (klíčové) a ověřte výsledek."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Více instancí (klíčové) v běžném workflow.",
-      "title": "Více instancí (klíčové)"
-    },
-    "navTitle": "Uživatelská příručka",
-    "quickStart": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Rychlý start (5 minut) zálohujte data.",
-        "1": "Před spuštěním v Rychlý start (5 minut) zkontrolujte filtry a cíle."
-      },
-      "keywords": {
-        "0": "Rychlý start (5 minut)",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Rychlý start (5 minut) přináší.",
-        "1": "Použijte doporučený postup v Rychlý start (5 minut) a snižte chyby.",
-        "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Rychlý start (5 minut)."
-      },
-      "steps": {
-        "0": "Otevřete stránku Rychlý start (5 minut).",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Rychlý start (5 minut).",
-        "2": "Proveďte jednu ruční operaci v Rychlý start (5 minut) a ověřte výsledek.",
-        "3": "Pro troubleshooting: Nastavení -> Datový adresář -> Otevřít, pak logs."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Rychlý start (5 minut) v běžném workflow.",
-      "title": "Rychlý start (5 minut)"
-    },
-    "resultCount": "Celkem {{count}} sekcí",
-    "searchAria": "Hledat v příručce",
-    "searchPlaceholder": "Hledat funkce, scénáře nebo klíčová slova (např. instance, inject)",
-    "settings": {
-      "cautions": {
-        "0": "Před rizikovými nebo hromadnými akcemi v Nastavení a systémové možnosti zálohujte data.",
-        "1": "Před spuštěním v Nastavení a systémové možnosti zkontrolujte filtry a cíle."
-      },
-      "keywords": {
-        "0": "Nastavení a systémové možnosti",
-        "1": "návod",
-        "2": "postup",
-        "3": "účet",
-        "4": "nastavení",
-        "5": "řešení problémů"
-      },
-      "outcomes": {
-        "0": "Pochopte, co vám Nastavení a systémové možnosti přináší.",
-        "1": "Použijte doporučený postup v Nastavení a systémové možnosti a snižte chyby.",
-        "2": "Než půjdete do hromadných akcí, ověřte jeden úspěšný běh v Nastavení a systémové možnosti."
-      },
-      "steps": {
-        "0": "Otevřete stránku Nastavení a systémové možnosti.",
-        "1": "Dokončete základní nastavení a potřebné vazby pro Nastavení a systémové možnosti.",
-        "2": "Proveďte jednu ruční operaci v Nastavení a systémové možnosti a ověřte výsledek."
-      },
-      "summary": "Tato sekce vysvětluje, jak používat Nastavení a systémové možnosti v běžném workflow.",
-      "title": "Nastavení a systémové možnosti"
-    },
-    "subtitle": "Návod podle pracovních scénářů. Nejprve cíl, potom doporučený postup.",
-    "title": "Uživatelská příručka"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Neznámý balíček",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Soubor logu",
     "levelLabel": "Úroveň",
     "noMatches": "Žádné záznamy neodpovídají aktuálnímu filtru",
+    "openFolder": "Otevřít složku protokolů",
     "levels": {
       "all": "Vše",
       "info": "Info",

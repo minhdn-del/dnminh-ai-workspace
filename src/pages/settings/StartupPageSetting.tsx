@@ -29,7 +29,6 @@ export function StartupPageSetting({ value, onChange }: {
                 ? t('settings.general.startupPageCodexApi') : getPlatformLabel(platform, t),
             })),
             { value: 'instances', label: t('nav.instances') },
-            { value: 'manual', label: t('nav.manual') },
             { value: 'settings', label: t('nav.settings') },
           ]}
         />

@@ -650,7 +650,6 @@
     "dashboard": "Panel",
     "morePlatforms": "Więcej platform",
     "instances": "Multi-Instancja",
-    "manual": "Instrukcja obsługi",
     "quickUpdate": {
       "update": "Aktualizuj",
       "restart": "Uruchom ponownie",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Panel kont",
     "apiRelay": {
       "localConfig": "Konfiguracja lokalna",
       "localConfigDesc": "Zarządzaj lokalnym relay, sprawdzaniem API Key i szybką konfiguracją klienta.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Kliknij, aby powiększyć",
     "imageLoadFailed": "Nie udało się załadować obrazu"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Zwiń wszystko",
-      "expandAll": "Rozwiń wszystko",
-      "goAntigravity": "Przejdź do Antigravity IDE",
-      "goDashboard": "Przejdź do pulpitu",
-      "goInstances": "Przejdź do wielu instancji",
-      "goSettings": "Przejdź do ustawień",
-      "openLayout": "Otwórz układ platform"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Przed ryzykownymi lub masowymi akcjami w Zarządzanie kontami Antigravity IDE wykonaj kopię zapasową."
-      },
-      "keywords": {
-        "0": "Zarządzanie kontami Antigravity IDE",
-        "1": "przewodnik",
-        "2": "przepływ",
-        "3": "konto"
-      },
-      "outcomes": {
-        "0": "Zrozum, co daje Zarządzanie kontami Antigravity IDE.",
-        "1": "Stosuj zalecany przepływ w Zarządzanie kontami Antigravity IDE, aby ograniczyć błędy."
-      },
-      "steps": {
-        "0": "Otwórz stronę Zarządzanie kontami Antigravity IDE.",
-        "1": "Ukończ podstawową konfigurację i wymagane powiązania w Zarządzanie kontami Antigravity IDE.",
-        "2": "Wykonaj jedną ręczną operację w Zarządzanie kontami Antigravity IDE, aby zweryfikować wynik."
-      },
-      "summary": "Ta sekcja wyjaśnia użycie Zarządzanie kontami Antigravity IDE w codziennym workflow.",
-      "title": "Zarządzanie kontami Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Typowe pułapki / uwagi",
-      "outcomes": "W czym pomaga ta funkcja",
-      "steps": "Zalecane kroki"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Przed ryzykownymi lub masowymi akcjami w Pulpit wykonaj kopię zapasową."
-      },
-      "keywords": {
-        "0": "Pulpit",
-        "1": "przewodnik",
-        "2": "przepływ",
-        "3": "konto"
-      },
-      "outcomes": {
-        "0": "Zrozum, co daje Pulpit.",
-        "1": "Stosuj zalecany przepływ w Pulpit, aby ograniczyć błędy."
-      },
-      "steps": {
-        "0": "Otwórz stronę Pulpit.",
-        "1": "Ukończ podstawową konfigurację i wymagane powiązania w Pulpit.",
-        "2": "Wykonaj jedną ręczną operację w Pulpit, aby zweryfikować wynik."
-      },
-      "summary": "Ta sekcja wyjaśnia użycie Pulpit w codziennym workflow.",
-      "title": "Pulpit"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Przed ryzykownymi lub masowymi akcjami w Import/Eksport, prywatność i troubleshooting wykonaj kopię zapasową.",
-        "1": "Przed uruchomieniem w Import/Eksport, prywatność i troubleshooting sprawdź filtry i zakres celu.",
-        "2": "Usuń dane wrażliwe przed udostępnieniem logów (token, cookie, e-mail)."
-      },
-      "keywords": {
-        "0": "Import/Eksport, prywatność i troubleshooting",
-        "1": "przewodnik",
-        "2": "przepływ",
-        "3": "konto",
-        "4": "ustawienia",
-        "5": "diagnoza",
-        "6": "logi",
-        "7": "dane"
-      },
-      "outcomes": {
-        "0": "Zrozum, co daje Import/Eksport, prywatność i troubleshooting.",
-        "1": "Stosuj zalecany przepływ w Import/Eksport, prywatność i troubleshooting, aby ograniczyć błędy.",
-        "2": "Przed skalowaniem potwierdź jedno udane wykonanie w Import/Eksport, prywatność i troubleshooting.",
-        "3": "Gdy pojawi się problem w Import/Eksport, prywatność i troubleshooting, najpierw sprawdź logi i dowody."
-      },
-      "steps": {
-        "0": "Otwórz stronę Import/Eksport, prywatność i troubleshooting.",
-        "1": "Ukończ podstawową konfigurację i wymagane powiązania w Import/Eksport, prywatność i troubleshooting.",
-        "2": "Wykonaj jedną ręczną operację w Import/Eksport, prywatność i troubleshooting, aby zweryfikować wynik.",
-        "3": "Troubleshooting: Ustawienia -> Katalog danych -> Otwórz, potem logs.",
-        "4": "Najpierw sprawdź najnowszy app.log lub app.log.*.",
-        "5": "W zgłoszeniu podaj czas, platformę, kroki reprodukcji i zanonimizowane logi."
-      },
-      "summary": "Ta sekcja wyjaśnia użycie Import/Eksport, prywatność i troubleshooting w codziennym workflow.",
-      "title": "Import/Eksport, prywatność i troubleshooting"
-    },
-    "empty": {
-      "desc": "Spróbuj słów: instancja, przełączanie, ustawienia, eksport.",
-      "title": "Brak pasującej treści"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Przed ryzykownymi lub masowymi akcjami w Wiele instancji (kluczowe) wykonaj kopię zapasową.",
-        "1": "Przed uruchomieniem w Wiele instancji (kluczowe) sprawdź filtry i zakres celu."
-      },
-      "keywords": {
-        "0": "Wiele instancji (kluczowe)",
-        "1": "przewodnik",
-        "2": "przepływ",
-        "3": "konto",
-        "4": "ustawienia"
-      },
-      "outcomes": {
-        "0": "Zrozum, co daje Wiele instancji (kluczowe).",
-        "1": "Stosuj zalecany przepływ w Wiele instancji (kluczowe), aby ograniczyć błędy.",
-        "2": "Przed skalowaniem potwierdź jedno udane wykonanie w Wiele instancji (kluczowe)."
-      },
-      "steps": {
-        "0": "Otwórz stronę Wiele instancji (kluczowe).",
-        "1": "Ukończ podstawową konfigurację i wymagane powiązania w Wiele instancji (kluczowe).",
-        "2": "Wykonaj jedną ręczną operację w Wiele instancji (kluczowe), aby zweryfikować wynik."
-      },
-      "summary": "Ta sekcja wyjaśnia użycie Wiele instancji (kluczowe) w codziennym workflow.",
-      "title": "Wiele instancji (kluczowe)"
-    },
-    "navTitle": "Podręcznik użytkownika",
-    "quickStart": {
-      "cautions": {
-        "0": "Przed ryzykownymi lub masowymi akcjami w Szybki start (5 minut) wykonaj kopię zapasową.",
-        "1": "Przed uruchomieniem w Szybki start (5 minut) sprawdź filtry i zakres celu."
-      },
-      "keywords": {
-        "0": "Szybki start (5 minut)",
-        "1": "przewodnik",
-        "2": "przepływ",
-        "3": "konto"
-      },
-      "outcomes": {
-        "0": "Zrozum, co daje Szybki start (5 minut).",
-        "1": "Stosuj zalecany przepływ w Szybki start (5 minut), aby ograniczyć błędy.",
-        "2": "Przed skalowaniem potwierdź jedno udane wykonanie w Szybki start (5 minut)."
-      },
-      "steps": {
-        "0": "Otwórz stronę Szybki start (5 minut).",
-        "1": "Ukończ podstawową konfigurację i wymagane powiązania w Szybki start (5 minut).",
-        "2": "Wykonaj jedną ręczną operację w Szybki start (5 minut), aby zweryfikować wynik.",
-        "3": "Troubleshooting: Ustawienia -> Katalog danych -> Otwórz, potem logs."
-      },
-      "summary": "Ta sekcja wyjaśnia użycie Szybki start (5 minut) w codziennym workflow.",
-      "title": "Szybki start (5 minut)"
-    },
-    "resultCount": "Łącznie {{count}} sekcji",
-    "searchAria": "Szukaj w podręczniku",
-    "searchPlaceholder": "Szukaj funkcji, scenariusza lub słowa kluczowego (np. instancja, inject)",
-    "settings": {
-      "cautions": {
-        "0": "Przed ryzykownymi lub masowymi akcjami w Ustawienia i możliwości systemu wykonaj kopię zapasową.",
-        "1": "Przed uruchomieniem w Ustawienia i możliwości systemu sprawdź filtry i zakres celu."
-      },
-      "keywords": {
-        "0": "Ustawienia i możliwości systemu",
-        "1": "przewodnik",
-        "2": "przepływ",
-        "3": "konto",
-        "4": "ustawienia",
-        "5": "diagnoza"
-      },
-      "outcomes": {
-        "0": "Zrozum, co daje Ustawienia i możliwości systemu.",
-        "1": "Stosuj zalecany przepływ w Ustawienia i możliwości systemu, aby ograniczyć błędy.",
-        "2": "Przed skalowaniem potwierdź jedno udane wykonanie w Ustawienia i możliwości systemu."
-      },
-      "steps": {
-        "0": "Otwórz stronę Ustawienia i możliwości systemu.",
-        "1": "Ukończ podstawową konfigurację i wymagane powiązania w Ustawienia i możliwości systemu.",
-        "2": "Wykonaj jedną ręczną operację w Ustawienia i możliwości systemu, aby zweryfikować wynik."
-      },
-      "summary": "Ta sekcja wyjaśnia użycie Ustawienia i możliwości systemu w codziennym workflow.",
-      "title": "Ustawienia i możliwości systemu"
-    },
-    "subtitle": "Instrukcje według scenariuszy pracy. Najpierw cel, potem zalecany przepływ.",
-    "title": "Podręcznik użytkownika"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Nieznany pakiet",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Plik logu",
     "levelLabel": "Poziom",
     "noMatches": "Brak logów pasujących do bieżącego filtra",
+    "openFolder": "Otwórz folder dzienników",
     "levels": {
       "all": "Wszystkie",
       "info": "Info",

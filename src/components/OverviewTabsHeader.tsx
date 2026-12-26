@@ -2,7 +2,6 @@ import { ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Layers } from 'lucide-react';
 import { Page } from '../types/navigation';
-import { ManualHelpIconButton } from './ManualHelpIconButton';
 import { AntigravityInstalledVersionBadge } from './AntigravityInstalledVersionBadge';
 import { PlatformId } from '../types/platform';
 import {
@@ -18,7 +17,6 @@ interface OverviewTabsHeaderProps {
   onNavigate?: (page: Page) => void;
   subtitle: string;
   title?: string;
-  onOpenManual?: () => void;
 }
 
 interface TabSpec {
@@ -32,7 +30,6 @@ export function OverviewTabsHeader({
   onNavigate,
   subtitle,
   title,
-  onOpenManual,
 }: OverviewTabsHeaderProps) {
   void subtitle;
   const { t } = useTranslation();
@@ -88,7 +85,6 @@ export function OverviewTabsHeader({
           <span className="page-top-strip-label">
             {t('settings.general.accountManagement', 'Account')}
           </span>
-          <ManualHelpIconButton className="platform-header-help" onClick={onOpenManual} />
         </div>
         <div className="page-top-strip-right">
           <AntigravityInstalledVersionBadge />

@@ -5,7 +5,7 @@ import { useAccountStore } from '../stores/useAccountStore';
 import { emitAccountsChanged } from '../utils/accountSyncEvents';
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
-import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, BookOpen, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
+import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
 import * as accountService from '../services/accountService';
 import { getAntigravityTierBadge, getQuotaClass, formatResetTimeDisplay } from '../utils/account';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -246,7 +246,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
         <OverviewTabsHeader
           active="overview"
           onNavigate={onNavigate}
-          onOpenManual={() => onNavigate?.('manual')}
           subtitle={t('overview.subtitle')}
         />
 
@@ -544,13 +543,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                 {t('accounts.empty.btn')}
               </button>
               {recycleBinButton}
-              <button
-                className="btn btn-secondary"
-                onClick={() => onNavigate?.('manual')}
-              >
-                <BookOpen size={18} />
-                {t('manual.navTitle', '查阅接入手册')}
-              </button>
             </div>
           </div>
         ) : filteredAccounts.length === 0 && !hasVisibleAccountGroups ? (

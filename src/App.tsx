@@ -122,9 +122,6 @@ const ClaudeAccountsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
-const ManualPage = lazy(() =>
-  import('./pages/ManualPage').then((module) => ({ default: module.ManualPage })),
-);
 const InstancesPage = lazy(() =>
   import('./pages/InstancesPage').then((module) => ({ default: module.InstancesPage })),
 );
@@ -158,7 +155,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'claude-cli',
   'codex-api-service',
   'instances',
-  'manual',
   'settings',
 ];
 const RENDERABLE_PAGE_SET = new Set<string>(RENDERABLE_PAGE_VALUES);
@@ -3036,12 +3032,6 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'instances'}>
             <InstancesPage onNavigate={setPage} />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'manual'}>
-            <ManualPage
-              onNavigate={setPage}
-              onOpenPlatformLayout={openPlatformLayoutModal}
-            />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'settings'}>
             <SettingsPage />

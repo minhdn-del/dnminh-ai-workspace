@@ -655,7 +655,6 @@
     "sponsors": "Sponsor",
     "sponsorAppreciation": "Dukung",
     "instances": "Multi-Instansi",
-    "manual": "Panduan Pengguna",
     "quickUpdate": {
       "update": "Perbarui",
       "restart": "Mulai Ulang",
@@ -6071,7 +6070,6 @@
     }
   },
   "dashboard": {
-    "title": "Dasbor Akun",
     "apiRelay": {
       "localConfig": "Konfigurasi lokal",
       "localConfigDesc": "Kelola setelan relay lokal, pengecekan API Key, dan penyiapan klien sekali klik.",
@@ -6328,185 +6326,6 @@
     "clickToEnlarge": "Click to enlarge​",
     "imageLoadFailed": "Image failed to load​"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Collapse all​",
-      "expandAll": "Expand all​",
-      "goAntigravity": "Go to Antigravity IDE​",
-      "goDashboard": "Go to Dashboard​",
-      "goInstances": "Go to Multi-Instance​",
-      "goSettings": "Go to Settings​",
-      "openLayout": "Open Platform Layout​"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "If you see abnormal statuses (for example 403/refresh failed), refresh first, then decide whether to remove and re-login.​"
-      },
-      "keywords": {
-        "0": "antigravity​",
-        "1": "Account​",
-        "2": "quota​",
-        "3": "tags​"
-      },
-      "outcomes": {
-        "0": "Mendukung OAuth, impor, ekspor, dan operasi massal.",
-        "1": "Mendukung filter tag, pengurutan, dan tampilan terkelompok."
-      },
-      "steps": {
-        "0": "Klik \"Tambah Akun\" untuk menyelesaikan otorisasi atau impor.",
-        "1": "Gunakan \"Segarkan Semua\" untuk menyinkronkan satu putaran penuh status kuota terlebih dahulu.",
-        "2": "Urutkan berdasarkan kuota/waktu reset dan pilih akun yang ingin Anda gunakan sekarang."
-      },
-      "summary": "Kelola siklus hidup akun Antigravity IDE: tambah, segarkan kuota, ganti, kelompokkan, dan beri tag.",
-      "title": "Akun Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Kesalahan umum / catatan",
-      "outcomes": "Apa yang dibantu fitur ini",
-      "steps": "Langkah yang direkomendasikan"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Dasbor untuk gambaran besar. Untuk operasi terperinci, buka halaman platform spesifik."
-      },
-      "keywords": {
-        "0": "dashboard​",
-        "1": "overview​",
-        "2": "recommended switch​",
-        "3": "dashboard​"
-      },
-      "outcomes": {
-        "0": "Lihat \"akun saat ini / akun yang direkomendasikan / ringkasan kuota\" multi-platform di satu halaman.",
-        "1": "Gunakan tombol penggantian cepat untuk mengurangi biaya perpindahan halaman."
-      },
-      "steps": {
-        "0": "Pertama periksa apakah setiap kartu platform memiliki data akun dan kuota.",
-        "1": "Jika status abnormal, klik segarkan atau masuk ke halaman platform yang sesuai untuk menanganinya.",
-        "2": "Jika Anda perlu mengubah urutan tampilan platform, buka manajemen \"Tata Letak Platform\"."
-      },
-      "summary": "Untuk ringkasan global: cepat periksa status akun di setiap platform, gunakan penggantian yang direkomendasikan, dan lompat ke halaman fitur.",
-      "title": "Dasbor"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Sebelum mengimpor JSON dari sumber yang tidak tepercaya, validasi terlebih dahulu di lingkungan tes.",
-        "1": "Sebelum penghapusan dan operasi massal, konfirmasi filter terlebih dahulu untuk menghindari penghapusan yang tidak disengaja.",
-        "2": "Sebelum berbagi log, redaksi data sensitif. Jangan tempel token lengkap, cookie, email, dll."
-      },
-      "keywords": {
-        "0": "import​",
-        "1": "export​",
-        "2": "privacy​",
-        "3": "email masking​",
-        "4": "troubleshooting​",
-        "5": "logs​",
-        "6": "log directory​",
-        "7": "app.log​"
-      },
-      "outcomes": {
-        "0": "Impor akun secara massal untuk migrasi lingkungan yang cepat.",
-        "1": "Ekspor JSON untuk cadangan atau migrasi lintas perangkat.",
-        "2": "Temukan masalah melalui petunjuk kesalahan dan panduan perbaikan berkas.",
-        "3": "Temukan masalah runtime dengan cepat melalui app.log* di Direktori Data/logs."
-      },
-      "steps": {
-        "0": "Sebelum operasi massal, ekspor data saat ini sekali sebagai snapshot.",
-        "1": "Di halaman daftar, ganti tampilan privasi melalui \"Tampilkan/Sembunyikan Email\".",
-        "2": "Saat prompt kerusakan berkas muncul, ikuti dialog dan buka direktori untuk memperbaiki.",
-        "3": "Untuk pemecahan masalah, buka \"Pengaturan -> Direktori Data -> Buka\", lalu masuk ke folder logs.",
-        "4": "Periksa app.log atau app.log.* terbaru terlebih dahulu (berkas log yang dirotasi berdasarkan tanggal).",
-        "5": "Saat mengirimkan umpan balik, sertakan: waktu kejadian, platform, langkah reproduksi, log kesalahan kunci (20 baris sebelum/sesudah)."
-      },
-      "summary": "Mencakup pemeliharaan harian: impor/ekspor JSON, tampilan email yang disamarkan, penanganan pengecualian dan alur pemulihan.",
-      "title": "Impor/Ekspor, Privasi & Pemecahan Masalah"
-    },
-    "empty": {
-      "desc": "Coba kata kunci yang berbeda, misalnya \"instansi\", \"ganti\", \"pengaturan\", \"ekspor\".",
-      "title": "Tidak ada konten yang cocok"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Sebelum menyalin dari instansi sumber, tutup sumber terlebih dahulu untuk menghindari inkonsistensi data.",
-        "1": "Anda tidak dapat mengikat akun sebelum instansi kosong diinisialisasi. Ini adalah perilaku yang diharapkan."
-      },
-      "keywords": {
-        "0": "multi-instance​",
-        "1": "instance​",
-        "2": "isolation​",
-        "3": "parallel​",
-        "4": "initialization​"
-      },
-      "outcomes": {
-        "0": "Isolasi lingkungan akun kerja/pribadi.",
-        "1": "Jalankan beberapa akun secara paralel untuk mengurangi penggantian login berulang.",
-        "2": "Validasi konfigurasi baru di instansi tes terlebih dahulu, lalu kembali ke instansi utama."
-      },
-      "steps": {
-        "0": "Saat membuat instansi baru, lebih baik \"Salin Instansi Sumber\" untuk kegunaan yang lebih cepat.",
-        "1": "Jika Anda memilih \"Instansi Kosong\", mulai sekali untuk inisialisasi, lalu ikat akun.",
-        "2": "Setelah mengikat akun, kelola siklus hidup melalui \"Mulai / Temukan Jendela / Hentikan\"."
-      },
-      "summary": "Digunakan untuk isolasi akun dan menjalankan paralel. Setiap instansi memiliki direktori dan status independen untuk menghindari kontaminasi silang.",
-      "title": "Multi-Instansi (Kunci)"
-    },
-    "navTitle": "Panduan Pengguna",
-    "quickStart": {
-      "cautions": {
-        "0": "Untuk penggunaan pertama kali, operasikan satu platform saja. Selesaikan satu alur penuh sebelum impor massal.",
-        "1": "Jika jalur startup platform hilang, isi jalur di pengaturan sebelum melanjutkan."
-      },
-      "keywords": {
-        "0": "quick start​",
-        "1": "beginner​",
-        "2": "first run​",
-        "3": "onboarding​"
-      },
-      "outcomes": {
-        "0": "Pertama periksa status global di Dasbor, lalu operasikan di halaman platform spesifik.",
-        "1": "Selesaikan satu loop tertutup penuh di satu platform terlebih dahulu, lalu skala ke yang lain.",
-        "2": "Pahami bahwa \"Akun\" dan \"multi-instansi\" adalah dua alur kerja yang berbeda."
-      },
-      "steps": {
-        "0": "Buka \"Dasbor\" dan konfirmasi platform yang Anda butuhkan terlihat.",
-        "1": "Buka halaman platform target (misalnya Codex), lalu tambahkan 1 akun terlebih dahulu.",
-        "2": "Gunakan tombol \"Ganti/Injeksi\" untuk memverifikasi penggantian akun berlaku.",
-        "3": "Kemudian buka \"Multi-Instansi\" dan buat 1 instansi untuk memverifikasi isolasi dan menjalankan paralel."
-      },
-      "summary": "Ikuti urutan pertama kali: \"Periksa status -> Tambah akun -> Ganti akun -> Buat multi-instansi\" untuk menghindari tersesat.",
-      "title": "Mulai Cepat (5 menit)"
-    },
-    "resultCount": "{{count}} bagian total",
-    "searchAria": "Cari panduan",
-    "searchPlaceholder": "Cari fitur, skenario, atau kata kunci (misalnya: multi-instansi, injeksi, sidik jari)",
-    "settings": {
-      "cautions": {
-        "0": "Saat deteksi jalur gagal, memilih jalur executable secara manual adalah opsi paling aman.",
-        "1": "Ambang batas terlalu rendah memicu peringatan yang sering. Mulai sekitar 20%."
-      },
-      "keywords": {
-        "0": "settings​",
-        "1": "path​",
-        "2": "refresh​",
-        "3": "threshold​",
-        "4": "language​",
-        "5": "theme​"
-      },
-      "outcomes": {
-        "0": "Configure auto-refresh and quota alerts across platforms in one place.​",
-        "1": "Set startup paths for each client and fix \"missing path\" issues.​",
-        "2": "Adjust window behavior, language, and theme to fit your habits.​"
-      },
-      "steps": {
-        "0": "Di tab \"Umum\", selesaikan pengaturan bahasa/tema/jalur dasar terlebih dahulu.",
-        "1": "Kemudian sesuaikan penyegaran otomatis dan ambang peringatan per platform.",
-        "2": "Setelah perubahan port layanan jaringan, mulai ulang sesuai petunjuk untuk menerapkan."
-      },
-      "summary": "Manajemen terpusat untuk bahasa, tema, penyegaran otomatis, ambang peringatan, jalur aplikasi, dan pengaturan layanan jaringan.",
-      "title": "Settings & System Capabilities​"
-    },
-    "subtitle": "Built-in instructions organized by task scenarios: know \"why to use\" first, then follow steps to \"use immediately\".​",
-    "title": "User Manual​"
-  },
   "qoder": {
     "usageOverview": {
       "includedCredits": "Kredit Termasuk",
@@ -6582,6 +6401,7 @@
     "fileLabel": "File log",
     "levelLabel": "Tingkat",
     "noMatches": "Tidak ada log yang cocok dengan filter saat ini",
+    "openFolder": "Buka folder log",
     "levels": {
       "all": "Semua",
       "info": "Info",

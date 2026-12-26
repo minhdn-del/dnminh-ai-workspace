@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { FolderOpen, Globe2, Layers, MoreHorizontal, PanelTop, Server } from 'lucide-react';
 import { CodexIcon } from '../icons/CodexIcon';
 import { ClaudeIcon } from '../icons/ClaudeIcon';
-import { ManualHelpIconButton } from '../ManualHelpIconButton';
 import { PlatformId } from '../../types/platform';
 import {
   findGroupByPlatform,
@@ -183,7 +182,6 @@ export function PlatformOverviewTabsHeader<T extends string = PlatformOverviewTa
           <span className="page-top-strip-label">
             {t('settings.general.accountManagement', 'Account')}
           </span>
-          <ManualHelpIconButton className="platform-header-help" />
         </div>
         <div className="page-top-strip-right-placeholder" aria-hidden="true" />
       </div>

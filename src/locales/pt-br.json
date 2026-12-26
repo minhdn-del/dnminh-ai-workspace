@@ -650,7 +650,6 @@
     "dashboard": "Painel",
     "morePlatforms": "Mais plataformas",
     "instances": "Multi-Instância",
-    "manual": "Manual do usuário",
     "quickUpdate": {
       "update": "Atualizar",
       "restart": "Reiniciar",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Painel de contas",
     "apiRelay": {
       "localConfig": "Configuração local",
       "localConfigDesc": "Gerencie ajustes locais do relay, consulta de API Key e configuração rápida do cliente.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Clique para ampliar",
     "imageLoadFailed": "Erro ao carregar a imagem"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Recolher tudo",
-      "expandAll": "Expandir tudo",
-      "goAntigravity": "Ir para Antigravity IDE",
-      "goDashboard": "Ir para o painel",
-      "goInstances": "Ir para múltiplas instâncias",
-      "goSettings": "Ir para configurações",
-      "openLayout": "Abrir layout de plataformas"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Gerenciamento de contas Antigravity IDE."
-      },
-      "keywords": {
-        "0": "Gerenciamento de contas Antigravity IDE",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta"
-      },
-      "outcomes": {
-        "0": "Entenda o que Gerenciamento de contas Antigravity IDE ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Gerenciamento de contas Antigravity IDE para reduzir erros."
-      },
-      "steps": {
-        "0": "Abra a página de Gerenciamento de contas Antigravity IDE.",
-        "1": "Conclua configuração básica e vínculos necessários em Gerenciamento de contas Antigravity IDE.",
-        "2": "Execute uma operação manual em Gerenciamento de contas Antigravity IDE para verificar o resultado."
-      },
-      "summary": "Esta seção explica como usar Gerenciamento de contas Antigravity IDE no fluxo diário.",
-      "title": "Gerenciamento de contas Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Erros comuns / atenção",
-      "outcomes": "Como este recurso ajuda",
-      "steps": "Etapas recomendadas"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Painel."
-      },
-      "keywords": {
-        "0": "Painel",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta"
-      },
-      "outcomes": {
-        "0": "Entenda o que Painel ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Painel para reduzir erros."
-      },
-      "steps": {
-        "0": "Abra a página de Painel.",
-        "1": "Conclua configuração básica e vínculos necessários em Painel.",
-        "2": "Execute uma operação manual em Painel para verificar o resultado."
-      },
-      "summary": "Esta seção explica como usar Painel no fluxo diário.",
-      "title": "Painel"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Importar/Exportar, privacidade e troubleshooting.",
-        "1": "Confira filtros e alvo antes de executar em Importar/Exportar, privacidade e troubleshooting.",
-        "2": "Remova dados sensíveis antes de compartilhar logs (token, cookie, e-mail)."
-      },
-      "keywords": {
-        "0": "Importar/Exportar, privacidade e troubleshooting",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta",
-        "4": "configurações",
-        "5": "diagnóstico",
-        "6": "registros",
-        "7": "dados"
-      },
-      "outcomes": {
-        "0": "Entenda o que Importar/Exportar, privacidade e troubleshooting ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Importar/Exportar, privacidade e troubleshooting para reduzir erros.",
-        "2": "Valide uma execução bem-sucedida em Importar/Exportar, privacidade e troubleshooting antes de escalar.",
-        "3": "Se houver problema em Importar/Exportar, privacidade e troubleshooting, verifique logs e reúna evidências primeiro."
-      },
-      "steps": {
-        "0": "Abra a página de Importar/Exportar, privacidade e troubleshooting.",
-        "1": "Conclua configuração básica e vínculos necessários em Importar/Exportar, privacidade e troubleshooting.",
-        "2": "Execute uma operação manual em Importar/Exportar, privacidade e troubleshooting para verificar o resultado.",
-        "3": "Para troubleshooting: Configurações -> Diretório de dados -> Abrir, depois logs.",
-        "4": "Verifique primeiro o app.log mais recente ou app.log.*.",
-        "5": "Ao reportar, inclua horário, plataforma, passos e logs com dados sensíveis removidos."
-      },
-      "summary": "Esta seção explica como usar Importar/Exportar, privacidade e troubleshooting no fluxo diário.",
-      "title": "Importar/Exportar, privacidade e troubleshooting"
-    },
-    "empty": {
-      "desc": "Tente palavras como instância, troca, configurações, exportar.",
-      "title": "Nenhum conteúdo correspondente"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Múltiplas instâncias (principal).",
-        "1": "Confira filtros e alvo antes de executar em Múltiplas instâncias (principal)."
-      },
-      "keywords": {
-        "0": "Múltiplas instâncias (principal)",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta",
-        "4": "configurações"
-      },
-      "outcomes": {
-        "0": "Entenda o que Múltiplas instâncias (principal) ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Múltiplas instâncias (principal) para reduzir erros.",
-        "2": "Valide uma execução bem-sucedida em Múltiplas instâncias (principal) antes de escalar."
-      },
-      "steps": {
-        "0": "Abra a página de Múltiplas instâncias (principal).",
-        "1": "Conclua configuração básica e vínculos necessários em Múltiplas instâncias (principal).",
-        "2": "Execute uma operação manual em Múltiplas instâncias (principal) para verificar o resultado."
-      },
-      "summary": "Esta seção explica como usar Múltiplas instâncias (principal) no fluxo diário.",
-      "title": "Múltiplas instâncias (principal)"
-    },
-    "navTitle": "Manual de uso",
-    "quickStart": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Início rápido (5 minutos).",
-        "1": "Confira filtros e alvo antes de executar em Início rápido (5 minutos)."
-      },
-      "keywords": {
-        "0": "Início rápido (5 minutos)",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta"
-      },
-      "outcomes": {
-        "0": "Entenda o que Início rápido (5 minutos) ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Início rápido (5 minutos) para reduzir erros.",
-        "2": "Valide uma execução bem-sucedida em Início rápido (5 minutos) antes de escalar."
-      },
-      "steps": {
-        "0": "Abra a página de Início rápido (5 minutos).",
-        "1": "Conclua configuração básica e vínculos necessários em Início rápido (5 minutos).",
-        "2": "Execute uma operação manual em Início rápido (5 minutos) para verificar o resultado.",
-        "3": "Para troubleshooting: Configurações -> Diretório de dados -> Abrir, depois logs."
-      },
-      "summary": "Esta seção explica como usar Início rápido (5 minutos) no fluxo diário.",
-      "title": "Início rápido (5 minutos)"
-    },
-    "resultCount": "{{count}} seções no total",
-    "searchAria": "Pesquisar manual",
-    "searchPlaceholder": "Pesquisar recursos, cenários ou palavras-chave (ex.: instância, injeção, impressão)",
-    "settings": {
-      "cautions": {
-        "0": "Faça backup antes de ações arriscadas ou em lote em Configurações e capacidades do sistema.",
-        "1": "Confira filtros e alvo antes de executar em Configurações e capacidades do sistema."
-      },
-      "keywords": {
-        "0": "Configurações e capacidades do sistema",
-        "1": "guia",
-        "2": "fluxo",
-        "3": "conta",
-        "4": "configurações",
-        "5": "diagnóstico"
-      },
-      "outcomes": {
-        "0": "Entenda o que Configurações e capacidades do sistema ajuda a resolver.",
-        "1": "Use o fluxo recomendado em Configurações e capacidades do sistema para reduzir erros.",
-        "2": "Valide uma execução bem-sucedida em Configurações e capacidades do sistema antes de escalar."
-      },
-      "steps": {
-        "0": "Abra a página de Configurações e capacidades do sistema.",
-        "1": "Conclua configuração básica e vínculos necessários em Configurações e capacidades do sistema.",
-        "2": "Execute uma operação manual em Configurações e capacidades do sistema para verificar o resultado."
-      },
-      "summary": "Esta seção explica como usar Configurações e capacidades do sistema no fluxo diário.",
-      "title": "Configurações e capacidades do sistema"
-    },
-    "subtitle": "Guia por cenários de trabalho. Entenda o objetivo primeiro e siga o fluxo recomendado.",
-    "title": "Manual de uso"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Pacote desconhecido",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Arquivo de log",
     "levelLabel": "Nível",
     "noMatches": "Nenhum log corresponde ao filtro atual",
+    "openFolder": "Abrir pasta de registros",
     "levels": {
       "all": "Todos",
       "info": "Info",

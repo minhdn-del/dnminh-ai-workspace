@@ -650,7 +650,6 @@
     "dashboard": "Gösterge Paneli",
     "morePlatforms": "Daha Fazla Platform",
     "instances": "Çoklu Örnek",
-    "manual": "Kullanım kılavuzu",
     "quickUpdate": {
       "update": "Güncelle",
       "restart": "Yeniden başlat",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Hesap Gösterge Paneli",
     "apiRelay": {
       "localConfig": "Yerel yapılandırma",
       "localConfigDesc": "Yerel relay ayarlarını, API Key sorgusunu ve tek tıkla istemci kurulumunu yönetin.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Büyütmek için tıkla",
     "imageLoadFailed": "Resim yüklenemedi"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Tümünü daralt",
-      "expandAll": "Tümünü genişlet",
-      "goAntigravity": "Antigravity IDE sayfasına git",
-      "goDashboard": "Gösterge paneline git",
-      "goInstances": "Çoklu instance sayfasına git",
-      "goSettings": "Ayarlara git",
-      "openLayout": "Platform düzenini aç"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Antigravity IDE hesap yönetimi içinde riskli veya toplu işlemden önce veri yedeği alın."
-      },
-      "keywords": {
-        "0": "Antigravity IDE hesap yönetimi",
-        "1": "rehber",
-        "2": "akış",
-        "3": "hesap"
-      },
-      "outcomes": {
-        "0": "Antigravity IDE hesap yönetimi ile nelerin çözüldüğünü anlayın.",
-        "1": "Antigravity IDE hesap yönetimi içinde önerilen akışı kullanarak hataları azaltın."
-      },
-      "steps": {
-        "0": "Antigravity IDE hesap yönetimi sayfasını açın.",
-        "1": "Antigravity IDE hesap yönetimi için temel kurulum ve gerekli bağları tamamlayın.",
-        "2": "Beklenen sonucu doğrulamak için Antigravity IDE hesap yönetimi içinde bir manuel işlem çalıştırın."
-      },
-      "summary": "Bu bölüm, günlük akışta Antigravity IDE hesap yönetimi kullanımını açıklar.",
-      "title": "Antigravity IDE hesap yönetimi"
-    },
-    "blocks": {
-      "cautions": "Yaygın hatalar / notlar",
-      "outcomes": "Bu özellik ne sağlar",
-      "steps": "Önerilen adımlar"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Gösterge paneli içinde riskli veya toplu işlemden önce veri yedeği alın."
-      },
-      "keywords": {
-        "0": "Gösterge paneli",
-        "1": "rehber",
-        "2": "akış",
-        "3": "hesap"
-      },
-      "outcomes": {
-        "0": "Gösterge paneli ile nelerin çözüldüğünü anlayın.",
-        "1": "Gösterge paneli içinde önerilen akışı kullanarak hataları azaltın."
-      },
-      "steps": {
-        "0": "Gösterge paneli sayfasını açın.",
-        "1": "Gösterge paneli için temel kurulum ve gerekli bağları tamamlayın.",
-        "2": "Beklenen sonucu doğrulamak için Gösterge paneli içinde bir manuel işlem çalıştırın."
-      },
-      "summary": "Bu bölüm, günlük akışta Gösterge paneli kullanımını açıklar.",
-      "title": "Gösterge paneli"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "İçe/Dışa aktarma, gizlilik ve troubleshooting içinde riskli veya toplu işlemden önce veri yedeği alın.",
-        "1": "İçe/Dışa aktarma, gizlilik ve troubleshooting çalıştırmadan önce filtre ve hedef kapsamını doğrulayın.",
-        "2": "Log paylaşmadan önce hassas verileri kaldırın (token, cookie, e-posta)."
-      },
-      "keywords": {
-        "0": "İçe/Dışa aktarma, gizlilik ve troubleshooting",
-        "1": "rehber",
-        "2": "akış",
-        "3": "hesap",
-        "4": "ayarlar",
-        "5": "sorun giderme",
-        "6": "loglar",
-        "7": "veri"
-      },
-      "outcomes": {
-        "0": "İçe/Dışa aktarma, gizlilik ve troubleshooting ile nelerin çözüldüğünü anlayın.",
-        "1": "İçe/Dışa aktarma, gizlilik ve troubleshooting içinde önerilen akışı kullanarak hataları azaltın.",
-        "2": "Ölçeklemeden önce İçe/Dışa aktarma, gizlilik ve troubleshooting içinde bir başarılı çalıştırma doğrulayın.",
-        "3": "İçe/Dışa aktarma, gizlilik ve troubleshooting içinde sorun olursa önce logs kontrol edin ve kanıt toplayın."
-      },
-      "steps": {
-        "0": "İçe/Dışa aktarma, gizlilik ve troubleshooting sayfasını açın.",
-        "1": "İçe/Dışa aktarma, gizlilik ve troubleshooting için temel kurulum ve gerekli bağları tamamlayın.",
-        "2": "Beklenen sonucu doğrulamak için İçe/Dışa aktarma, gizlilik ve troubleshooting içinde bir manuel işlem çalıştırın.",
-        "3": "Troubleshooting için: Ayarlar -> Veri Dizini -> Aç, sonra logs klasörü.",
-        "4": "Önce en yeni app.log veya app.log.* dosyasını kontrol edin.",
-        "5": "Raporlarken zaman, platform, yeniden üretim adımları ve maskelenmiş logları ekleyin."
-      },
-      "summary": "Bu bölüm, günlük akışta İçe/Dışa aktarma, gizlilik ve troubleshooting kullanımını açıklar.",
-      "title": "İçe/Dışa aktarma, gizlilik ve troubleshooting"
-    },
-    "empty": {
-      "desc": "instance, switch, ayarlar, export gibi kelimeleri deneyin.",
-      "title": "Eşleşen içerik yok"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Çoklu instance (kritik) içinde riskli veya toplu işlemden önce veri yedeği alın.",
-        "1": "Çoklu instance (kritik) çalıştırmadan önce filtre ve hedef kapsamını doğrulayın."
-      },
-      "keywords": {
-        "0": "Çoklu instance (kritik)",
-        "1": "rehber",
-        "2": "akış",
-        "3": "hesap",
-        "4": "ayarlar"
-      },
-      "outcomes": {
-        "0": "Çoklu instance (kritik) ile nelerin çözüldüğünü anlayın.",
-        "1": "Çoklu instance (kritik) içinde önerilen akışı kullanarak hataları azaltın.",
-        "2": "Ölçeklemeden önce Çoklu instance (kritik) içinde bir başarılı çalıştırma doğrulayın."
-      },
-      "steps": {
-        "0": "Çoklu instance (kritik) sayfasını açın.",
-        "1": "Çoklu instance (kritik) için temel kurulum ve gerekli bağları tamamlayın.",
-        "2": "Beklenen sonucu doğrulamak için Çoklu instance (kritik) içinde bir manuel işlem çalıştırın."
-      },
-      "summary": "Bu bölüm, günlük akışta Çoklu instance (kritik) kullanımını açıklar.",
-      "title": "Çoklu instance (kritik)"
-    },
-    "navTitle": "Kullanım Kılavuzu",
-    "quickStart": {
-      "cautions": {
-        "0": "Hızlı başlangıç (5 dakika) içinde riskli veya toplu işlemden önce veri yedeği alın.",
-        "1": "Hızlı başlangıç (5 dakika) çalıştırmadan önce filtre ve hedef kapsamını doğrulayın."
-      },
-      "keywords": {
-        "0": "Hızlı başlangıç (5 dakika)",
-        "1": "rehber",
-        "2": "akış",
-        "3": "hesap"
-      },
-      "outcomes": {
-        "0": "Hızlı başlangıç (5 dakika) ile nelerin çözüldüğünü anlayın.",
-        "1": "Hızlı başlangıç (5 dakika) içinde önerilen akışı kullanarak hataları azaltın.",
-        "2": "Ölçeklemeden önce Hızlı başlangıç (5 dakika) içinde bir başarılı çalıştırma doğrulayın."
-      },
-      "steps": {
-        "0": "Hızlı başlangıç (5 dakika) sayfasını açın.",
-        "1": "Hızlı başlangıç (5 dakika) için temel kurulum ve gerekli bağları tamamlayın.",
-        "2": "Beklenen sonucu doğrulamak için Hızlı başlangıç (5 dakika) içinde bir manuel işlem çalıştırın.",
-        "3": "Troubleshooting için: Ayarlar -> Veri Dizini -> Aç, sonra logs klasörü."
-      },
-      "summary": "Bu bölüm, günlük akışta Hızlı başlangıç (5 dakika) kullanımını açıklar.",
-      "title": "Hızlı başlangıç (5 dakika)"
-    },
-    "resultCount": "Toplam {{count}} bölüm",
-    "searchAria": "Kılavuzda ara",
-    "searchPlaceholder": "Özellik, senaryo veya anahtar kelime ara (örn: instance, inject)",
-    "settings": {
-      "cautions": {
-        "0": "Ayarlar ve sistem yetenekleri içinde riskli veya toplu işlemden önce veri yedeği alın.",
-        "1": "Ayarlar ve sistem yetenekleri çalıştırmadan önce filtre ve hedef kapsamını doğrulayın."
-      },
-      "keywords": {
-        "0": "Ayarlar ve sistem yetenekleri",
-        "1": "rehber",
-        "2": "akış",
-        "3": "hesap",
-        "4": "ayarlar",
-        "5": "sorun giderme"
-      },
-      "outcomes": {
-        "0": "Ayarlar ve sistem yetenekleri ile nelerin çözüldüğünü anlayın.",
-        "1": "Ayarlar ve sistem yetenekleri içinde önerilen akışı kullanarak hataları azaltın.",
-        "2": "Ölçeklemeden önce Ayarlar ve sistem yetenekleri içinde bir başarılı çalıştırma doğrulayın."
-      },
-      "steps": {
-        "0": "Ayarlar ve sistem yetenekleri sayfasını açın.",
-        "1": "Ayarlar ve sistem yetenekleri için temel kurulum ve gerekli bağları tamamlayın.",
-        "2": "Beklenen sonucu doğrulamak için Ayarlar ve sistem yetenekleri içinde bir manuel işlem çalıştırın."
-      },
-      "summary": "Bu bölüm, günlük akışta Ayarlar ve sistem yetenekleri kullanımını açıklar.",
-      "title": "Ayarlar ve sistem yetenekleri"
-    },
-    "subtitle": "Görev senaryolarına göre düzenlenmiş rehber. Önce hedefi anlayın, sonra önerilen akışı izleyin.",
-    "title": "Kullanım Kılavuzu"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Bilinmeyen paket",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Günlük dosyası",
     "levelLabel": "Seviye",
     "noMatches": "Geçerli filtreyle eşleşen günlük yok",
+    "openFolder": "Günlük klasörünü aç",
     "levels": {
       "all": "Tümü",
       "info": "Bilgi",

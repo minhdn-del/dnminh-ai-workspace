@@ -29,7 +29,6 @@ import { CodexSessionIdentityMappingControl } from "../components/codex/CodexSes
 import { CodexSpeedControl } from "../components/codex/CodexSpeedControl";
 import { Activity, BadgeDollarSign, ChevronDown, Check, CircleAlert, Copy, Eye, EyeOff, FolderPlus, Gauge, Image, Pin, PinOff, Play, Plus, Power, RefreshCw, Route, ShieldCheck, SlidersHorizontal, Trash2, Undo2, Wrench, X } from "lucide-react";
 import { CodexIcon } from "../components/icons/CodexIcon";
-import { ManualHelpIconButton } from "../components/ManualHelpIconButton";
 import { PlatformGroupSwitcher } from "../components/platform/PlatformGroupSwitcher";
 import { resolveGroupChildName } from "../stores/usePlatformLayoutStore";
 import { getPlatformLabel } from "../utils/platformMeta";
@@ -338,7 +337,6 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
           <span className="page-top-strip-label">
             {t("settings.general.accountManagement", "Account")}
           </span>
-          <ManualHelpIconButton className="platform-header-help" />
         </div>
       </div>
 

@@ -824,7 +824,6 @@
     "dashboard": "Bảng điều khiển",
     "morePlatforms": "Thêm nền tảng",
     "instances": "Đa Phiên Bản",
-    "manual": "Hướng dẫn sử dụng",
     "quickUpdate": {
       "update": "Cập nhật",
       "restart": "Khởi động lại",
@@ -6246,7 +6245,6 @@
     }
   },
   "dashboard": {
-    "title": "Bảng điều khiển tài khoản",
     "apiRelay": {
       "localConfig": "Cấu hình cục bộ",
       "localConfigDesc": "Quản lý cấu hình relay cục bộ, tra cứu API Key và thiết lập nhanh ứng dụng khách.",
@@ -6503,185 +6501,6 @@
     "clickToEnlarge": "Nhấn để phóng to",
     "imageLoadFailed": "Không thể tải hình ảnh"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Thu gọn tất cả",
-      "expandAll": "Mở rộng tất cả",
-      "goAntigravity": "Đi tới Antigravity IDE",
-      "goDashboard": "Đi tới bảng điều khiển",
-      "goInstances": "Đi tới đa instance",
-      "goSettings": "Đi tới cài đặt",
-      "openLayout": "Mở bố cục nền tảng"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Quản lý tài khoản Antigravity IDE."
-      },
-      "keywords": {
-        "0": "Quản lý tài khoản Antigravity IDE",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản"
-      },
-      "outcomes": {
-        "0": "Hiểu Quản lý tài khoản Antigravity IDE giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Quản lý tài khoản Antigravity IDE để giảm lỗi thao tác."
-      },
-      "steps": {
-        "0": "Mở trang Quản lý tài khoản Antigravity IDE.",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Quản lý tài khoản Antigravity IDE.",
-        "2": "Chạy một thao tác thủ công trong Quản lý tài khoản Antigravity IDE để xác minh kết quả."
-      },
-      "summary": "Mục này giải thích cách dùng Quản lý tài khoản Antigravity IDE trong quy trình hàng ngày.",
-      "title": "Quản lý tài khoản Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Lưu ý / lỗi thường gặp",
-      "outcomes": "Tính năng này giúp gì",
-      "steps": "Các bước đề xuất"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Bảng điều khiển."
-      },
-      "keywords": {
-        "0": "Bảng điều khiển",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản"
-      },
-      "outcomes": {
-        "0": "Hiểu Bảng điều khiển giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Bảng điều khiển để giảm lỗi thao tác."
-      },
-      "steps": {
-        "0": "Mở trang Bảng điều khiển.",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Bảng điều khiển.",
-        "2": "Chạy một thao tác thủ công trong Bảng điều khiển để xác minh kết quả."
-      },
-      "summary": "Mục này giải thích cách dùng Bảng điều khiển trong quy trình hàng ngày.",
-      "title": "Bảng điều khiển"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Nhập/Xuất, riêng tư và troubleshooting.",
-        "1": "Kiểm tra bộ lọc và phạm vi mục tiêu trước khi chạy trong Nhập/Xuất, riêng tư và troubleshooting.",
-        "2": "Xóa thông tin nhạy cảm trước khi chia sẻ logs (token, cookie, email)."
-      },
-      "keywords": {
-        "0": "Nhập/Xuất, riêng tư và troubleshooting",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản",
-        "4": "cài đặt",
-        "5": "khắc phục lỗi",
-        "6": "nhật ký",
-        "7": "dữ liệu"
-      },
-      "outcomes": {
-        "0": "Hiểu Nhập/Xuất, riêng tư và troubleshooting giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Nhập/Xuất, riêng tư và troubleshooting để giảm lỗi thao tác.",
-        "2": "Xác nhận một lần chạy thành công trong Nhập/Xuất, riêng tư và troubleshooting trước khi mở rộng.",
-        "3": "Nếu có sự cố ở Nhập/Xuất, riêng tư và troubleshooting, hãy kiểm tra logs và thu thập bằng chứng trước."
-      },
-      "steps": {
-        "0": "Mở trang Nhập/Xuất, riêng tư và troubleshooting.",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Nhập/Xuất, riêng tư và troubleshooting.",
-        "2": "Chạy một thao tác thủ công trong Nhập/Xuất, riêng tư và troubleshooting để xác minh kết quả.",
-        "3": "Khi troubleshooting: Cài đặt -> Thư mục dữ liệu -> Mở, rồi vào logs.",
-        "4": "Ưu tiên kiểm tra app.log hoặc app.log.* mới nhất.",
-        "5": "Khi phản hồi, kèm thời gian, nền tảng, bước tái hiện và logs đã ẩn dữ liệu nhạy cảm."
-      },
-      "summary": "Mục này giải thích cách dùng Nhập/Xuất, riêng tư và troubleshooting trong quy trình hàng ngày.",
-      "title": "Nhập/Xuất, riêng tư và troubleshooting"
-    },
-    "empty": {
-      "desc": "Thử từ khóa: instance, chuyển đổi, cài đặt, xuất dữ liệu.",
-      "title": "Không có nội dung phù hợp"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Đa instance (trọng tâm).",
-        "1": "Kiểm tra bộ lọc và phạm vi mục tiêu trước khi chạy trong Đa instance (trọng tâm)."
-      },
-      "keywords": {
-        "0": "Đa instance (trọng tâm)",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản",
-        "4": "cài đặt"
-      },
-      "outcomes": {
-        "0": "Hiểu Đa instance (trọng tâm) giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Đa instance (trọng tâm) để giảm lỗi thao tác.",
-        "2": "Xác nhận một lần chạy thành công trong Đa instance (trọng tâm) trước khi mở rộng."
-      },
-      "steps": {
-        "0": "Mở trang Đa instance (trọng tâm).",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Đa instance (trọng tâm).",
-        "2": "Chạy một thao tác thủ công trong Đa instance (trọng tâm) để xác minh kết quả."
-      },
-      "summary": "Mục này giải thích cách dùng Đa instance (trọng tâm) trong quy trình hàng ngày.",
-      "title": "Đa instance (trọng tâm)"
-    },
-    "navTitle": "Sổ tay sử dụng",
-    "quickStart": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Bắt đầu nhanh (5 phút).",
-        "1": "Kiểm tra bộ lọc và phạm vi mục tiêu trước khi chạy trong Bắt đầu nhanh (5 phút)."
-      },
-      "keywords": {
-        "0": "Bắt đầu nhanh (5 phút)",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản"
-      },
-      "outcomes": {
-        "0": "Hiểu Bắt đầu nhanh (5 phút) giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Bắt đầu nhanh (5 phút) để giảm lỗi thao tác.",
-        "2": "Xác nhận một lần chạy thành công trong Bắt đầu nhanh (5 phút) trước khi mở rộng."
-      },
-      "steps": {
-        "0": "Mở trang Bắt đầu nhanh (5 phút).",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Bắt đầu nhanh (5 phút).",
-        "2": "Chạy một thao tác thủ công trong Bắt đầu nhanh (5 phút) để xác minh kết quả.",
-        "3": "Khi troubleshooting: Cài đặt -> Thư mục dữ liệu -> Mở, rồi vào logs."
-      },
-      "summary": "Mục này giải thích cách dùng Bắt đầu nhanh (5 phút) trong quy trình hàng ngày.",
-      "title": "Bắt đầu nhanh (5 phút)"
-    },
-    "resultCount": "Tổng {{count}} mục",
-    "searchAria": "Tìm trong sổ tay",
-    "searchPlaceholder": "Tìm tính năng, kịch bản hoặc từ khóa (vd: instance, inject)",
-    "settings": {
-      "cautions": {
-        "0": "Sao lưu dữ liệu trước thao tác rủi ro hoặc hàng loạt trong Cài đặt và năng lực hệ thống.",
-        "1": "Kiểm tra bộ lọc và phạm vi mục tiêu trước khi chạy trong Cài đặt và năng lực hệ thống."
-      },
-      "keywords": {
-        "0": "Cài đặt và năng lực hệ thống",
-        "1": "hướng dẫn",
-        "2": "quy trình",
-        "3": "tài khoản",
-        "4": "cài đặt",
-        "5": "khắc phục lỗi"
-      },
-      "outcomes": {
-        "0": "Hiểu Cài đặt và năng lực hệ thống giúp giải quyết điều gì.",
-        "1": "Dùng quy trình đề xuất trong Cài đặt và năng lực hệ thống để giảm lỗi thao tác.",
-        "2": "Xác nhận một lần chạy thành công trong Cài đặt và năng lực hệ thống trước khi mở rộng."
-      },
-      "steps": {
-        "0": "Mở trang Cài đặt và năng lực hệ thống.",
-        "1": "Hoàn tất cấu hình cơ bản và liên kết bắt buộc cho Cài đặt và năng lực hệ thống.",
-        "2": "Chạy một thao tác thủ công trong Cài đặt và năng lực hệ thống để xác minh kết quả."
-      },
-      "summary": "Mục này giải thích cách dùng Cài đặt và năng lực hệ thống trong quy trình hàng ngày.",
-      "title": "Cài đặt và năng lực hệ thống"
-    },
-    "subtitle": "Hướng dẫn theo kịch bản công việc. Hiểu mục tiêu trước, sau đó làm theo quy trình đề xuất.",
-    "title": "Sổ tay sử dụng"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Không rõ gói",
@@ -6775,6 +6594,7 @@
     "fileLabel": "Tệp nhật ký",
     "levelLabel": "Mức",
     "noMatches": "Không có nhật ký nào khớp với bộ lọc hiện tại",
+    "openFolder": "Mở thư mục nhật ký",
     "levels": {
       "all": "Tất cả",
       "info": "Thông tin",

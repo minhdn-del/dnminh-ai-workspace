@@ -539,7 +539,6 @@ export function AntigravityTokenUsagePage({
       <OverviewTabsHeader
         active="antigravity-usage"
         onNavigate={onNavigate}
-        onOpenManual={() => onNavigate?.('manual')}
         subtitle={t(
           'antigravityTokenUsage.subtitle',
           'Local token usage from Antigravity sessions',

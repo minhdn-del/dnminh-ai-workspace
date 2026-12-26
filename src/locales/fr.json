@@ -650,7 +650,6 @@
     "dashboard": "Tableau de bord",
     "morePlatforms": "Plus de plateformes",
     "instances": "Multi-Instance​",
-    "manual": "Guide d'utilisation",
     "quickUpdate": {
       "update": "Mettre à jour",
       "restart": "Redémarrer",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Tableau de bord des comptes",
     "apiRelay": {
       "localConfig": "Configuration locale",
       "localConfigDesc": "Gérez les réglages locaux du relais, la vérification API Key et la configuration rapide du client.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Cliquer pour agrandir",
     "imageLoadFailed": "Échec du chargement de l'image"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Tout réduire",
-      "expandAll": "Tout développer",
-      "goAntigravity": "Aller à Antigravity IDE",
-      "goDashboard": "Aller au tableau de bord",
-      "goInstances": "Aller aux multi-instances",
-      "goSettings": "Aller aux paramètres",
-      "openLayout": "Ouvrir la disposition des plateformes"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Sauvegardez les données avant les actions risquées ou en lot dans Gestion des comptes Antigravity IDE."
-      },
-      "keywords": {
-        "0": "Gestion des comptes Antigravity IDE",
-        "1": "guide",
-        "2": "flux",
-        "3": "compte"
-      },
-      "outcomes": {
-        "0": "Comprendre ce que Gestion des comptes Antigravity IDE vous apporte.",
-        "1": "Utiliser le flux recommandé dans Gestion des comptes Antigravity IDE pour limiter les erreurs."
-      },
-      "steps": {
-        "0": "Ouvrez la page de Gestion des comptes Antigravity IDE.",
-        "1": "Terminez la configuration de base et les liaisons nécessaires dans Gestion des comptes Antigravity IDE.",
-        "2": "Exécutez une action manuelle dans Gestion des comptes Antigravity IDE pour vérifier le résultat."
-      },
-      "summary": "Cette section explique comment utiliser Gestion des comptes Antigravity IDE dans le flux quotidien.",
-      "title": "Gestion des comptes Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Pièges fréquents / points d’attention",
-      "outcomes": "Ce que cette fonction permet",
-      "steps": "Étapes recommandées"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Sauvegardez les données avant les actions risquées ou en lot dans Tableau de bord."
-      },
-      "keywords": {
-        "0": "Tableau de bord",
-        "1": "guide",
-        "2": "flux",
-        "3": "compte"
-      },
-      "outcomes": {
-        "0": "Comprendre ce que Tableau de bord vous apporte.",
-        "1": "Utiliser le flux recommandé dans Tableau de bord pour limiter les erreurs."
-      },
-      "steps": {
-        "0": "Ouvrez la page de Tableau de bord.",
-        "1": "Terminez la configuration de base et les liaisons nécessaires dans Tableau de bord.",
-        "2": "Exécutez une action manuelle dans Tableau de bord pour vérifier le résultat."
-      },
-      "summary": "Cette section explique comment utiliser Tableau de bord dans le flux quotidien.",
-      "title": "Tableau de bord"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Sauvegardez les données avant les actions risquées ou en lot dans Import/Export, confidentialité et dépannage.",
-        "1": "Vérifiez filtres et cible avant exécution dans Import/Export, confidentialité et dépannage.",
-        "2": "Retirez les données sensibles avant partage des logs (token, cookie, e-mail)."
-      },
-      "keywords": {
-        "0": "Import/Export, confidentialité et dépannage",
-        "1": "guide",
-        "2": "flux",
-        "3": "compte",
-        "4": "paramètres",
-        "5": "dépannage",
-        "6": "journaux",
-        "7": "données"
-      },
-      "outcomes": {
-        "0": "Comprendre ce que Import/Export, confidentialité et dépannage vous apporte.",
-        "1": "Utiliser le flux recommandé dans Import/Export, confidentialité et dépannage pour limiter les erreurs.",
-        "2": "Valider une exécution réussie dans Import/Export, confidentialité et dépannage avant de passer au lot.",
-        "3": "En cas de problème dans Import/Export, confidentialité et dépannage, vérifier d’abord les logs et les preuves."
-      },
-      "steps": {
-        "0": "Ouvrez la page de Import/Export, confidentialité et dépannage.",
-        "1": "Terminez la configuration de base et les liaisons nécessaires dans Import/Export, confidentialité et dépannage.",
-        "2": "Exécutez une action manuelle dans Import/Export, confidentialité et dépannage pour vérifier le résultat.",
-        "3": "Pour le dépannage: Paramètres -> Dossier de données -> Ouvrir, puis logs.",
-        "4": "Consultez d’abord le dernier app.log ou app.log.*.",
-        "5": "Lors du signalement, joignez heure, plateforme, étapes et logs anonymisés."
-      },
-      "summary": "Cette section explique comment utiliser Import/Export, confidentialité et dépannage dans le flux quotidien.",
-      "title": "Import/Export, confidentialité et dépannage"
-    },
-    "empty": {
-      "desc": "Essayez des mots-clés: instance, bascule, paramètres, export.",
-      "title": "Aucun contenu correspondant"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Sauvegardez les données avant les actions risquées ou en lot dans Multi-instances (important).",
-        "1": "Vérifiez filtres et cible avant exécution dans Multi-instances (important)."
-      },
-      "keywords": {
-        "0": "Multi-instances (important)",
-        "1": "guide",
-        "2": "flux",
-        "3": "compte",
-        "4": "paramètres"
-      },
-      "outcomes": {
-        "0": "Comprendre ce que Multi-instances (important) vous apporte.",
-        "1": "Utiliser le flux recommandé dans Multi-instances (important) pour limiter les erreurs.",
-        "2": "Valider une exécution réussie dans Multi-instances (important) avant de passer au lot."
-      },
-      "steps": {
-        "0": "Ouvrez la page de Multi-instances (important).",
-        "1": "Terminez la configuration de base et les liaisons nécessaires dans Multi-instances (important).",
-        "2": "Exécutez une action manuelle dans Multi-instances (important) pour vérifier le résultat."
-      },
-      "summary": "Cette section explique comment utiliser Multi-instances (important) dans le flux quotidien.",
-      "title": "Multi-instances (important)"
-    },
-    "navTitle": "Manuel d’utilisation",
-    "quickStart": {
-      "cautions": {
-        "0": "Sauvegardez les données avant les actions risquées ou en lot dans Démarrage rapide (5 min).",
-        "1": "Vérifiez filtres et cible avant exécution dans Démarrage rapide (5 min)."
-      },
-      "keywords": {
-        "0": "Démarrage rapide (5 min)",
-        "1": "guide",
-        "2": "flux",
-        "3": "compte"
-      },
-      "outcomes": {
-        "0": "Comprendre ce que Démarrage rapide (5 min) vous apporte.",
-        "1": "Utiliser le flux recommandé dans Démarrage rapide (5 min) pour limiter les erreurs.",
-        "2": "Valider une exécution réussie dans Démarrage rapide (5 min) avant de passer au lot."
-      },
-      "steps": {
-        "0": "Ouvrez la page de Démarrage rapide (5 min).",
-        "1": "Terminez la configuration de base et les liaisons nécessaires dans Démarrage rapide (5 min).",
-        "2": "Exécutez une action manuelle dans Démarrage rapide (5 min) pour vérifier le résultat.",
-        "3": "Pour le dépannage: Paramètres -> Dossier de données -> Ouvrir, puis logs."
-      },
-      "summary": "Cette section explique comment utiliser Démarrage rapide (5 min) dans le flux quotidien.",
-      "title": "Démarrage rapide (5 min)"
-    },
-    "resultCount": "{{count}} sections au total",
-    "searchAria": "Rechercher dans le manuel",
-    "searchPlaceholder": "Rechercher une fonction, un scénario ou un mot-clé (ex: instance, injection, empreinte)",
-    "settings": {
-      "cautions": {
-        "0": "Sauvegardez les données avant les actions risquées ou en lot dans Paramètres et capacités système.",
-        "1": "Vérifiez filtres et cible avant exécution dans Paramètres et capacités système."
-      },
-      "keywords": {
-        "0": "Paramètres et capacités système",
-        "1": "guide",
-        "2": "flux",
-        "3": "compte",
-        "4": "paramètres",
-        "5": "dépannage"
-      },
-      "outcomes": {
-        "0": "Comprendre ce que Paramètres et capacités système vous apporte.",
-        "1": "Utiliser le flux recommandé dans Paramètres et capacités système pour limiter les erreurs.",
-        "2": "Valider une exécution réussie dans Paramètres et capacités système avant de passer au lot."
-      },
-      "steps": {
-        "0": "Ouvrez la page de Paramètres et capacités système.",
-        "1": "Terminez la configuration de base et les liaisons nécessaires dans Paramètres et capacités système.",
-        "2": "Exécutez une action manuelle dans Paramètres et capacités système pour vérifier le résultat."
-      },
-      "summary": "Cette section explique comment utiliser Paramètres et capacités système dans le flux quotidien.",
-      "title": "Paramètres et capacités système"
-    },
-    "subtitle": "Guide organisé par scénarios. Comprendre l’objectif puis suivre le flux recommandé.",
-    "title": "Manuel d’utilisation"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Forfait inconnu",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Fichier journal",
     "levelLabel": "Niveau",
     "noMatches": "Aucun journal ne correspond au filtre actuel",
+    "openFolder": "Ouvrir le dossier des journaux",
     "levels": {
       "all": "Tous",
       "info": "Info",

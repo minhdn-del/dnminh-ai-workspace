@@ -650,7 +650,6 @@
     "dashboard": "Armaturenbrett",
     "morePlatforms": "Weitere Plattformen",
     "instances": "Multi-Instanz",
-    "manual": "Benutzerhandbuch",
     "quickUpdate": {
       "update": "Aktualisieren",
       "restart": "Neustart",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Account-Dashboard",
     "apiRelay": {
       "localConfig": "Lokale Konfiguration",
       "localConfigDesc": "Lokale Relay-Einstellungen, API-Key-Prüfung und Client-Schnelleinrichtung verwalten.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Klicken zum Vergrößern",
     "imageLoadFailed": "Bild konnte nicht geladen werden"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Alle einklappen",
-      "expandAll": "Alle ausklappen",
-      "goAntigravity": "Zu Antigravity IDE",
-      "goDashboard": "Zum Dashboard",
-      "goInstances": "Zu Mehrfachinstanzen",
-      "goSettings": "Zu Einstellungen",
-      "openLayout": "Plattformlayout öffnen"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Vor riskanten oder Batch-Aktionen in Antigravity IDE-Kontoverwaltung Daten sichern."
-      },
-      "keywords": {
-        "0": "Antigravity IDE-Kontoverwaltung",
-        "1": "Leitfaden",
-        "2": "Workflow",
-        "3": "Konto"
-      },
-      "outcomes": {
-        "0": "Verstehe, was dir Antigravity IDE-Kontoverwaltung bringt.",
-        "1": "Nutze den empfohlenen Ablauf in Antigravity IDE-Kontoverwaltung, um Fehler zu vermeiden."
-      },
-      "steps": {
-        "0": "Öffne die Seite für Antigravity IDE-Kontoverwaltung.",
-        "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Antigravity IDE-Kontoverwaltung ab.",
-        "2": "Führe eine manuelle Aktion in Antigravity IDE-Kontoverwaltung aus und prüfe das Ergebnis."
-      },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Antigravity IDE-Kontoverwaltung im täglichen Workflow.",
-      "title": "Antigravity IDE-Kontoverwaltung"
-    },
-    "blocks": {
-      "cautions": "Häufige Fallstricke / Hinweise",
-      "outcomes": "Wobei diese Funktion hilft",
-      "steps": "Empfohlene Schritte"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Vor riskanten oder Batch-Aktionen in Dashboard Daten sichern."
-      },
-      "keywords": {
-        "0": "Übersicht",
-        "1": "Leitfaden",
-        "2": "Workflow",
-        "3": "Konto"
-      },
-      "outcomes": {
-        "0": "Verstehe, was dir Dashboard bringt.",
-        "1": "Nutze den empfohlenen Ablauf in Dashboard, um Fehler zu vermeiden."
-      },
-      "steps": {
-        "0": "Öffne die Seite für Dashboard.",
-        "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Dashboard ab.",
-        "2": "Führe eine manuelle Aktion in Dashboard aus und prüfe das Ergebnis."
-      },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Dashboard im täglichen Workflow.",
-      "title": "Übersicht"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Vor riskanten oder Batch-Aktionen in Import/Export, Datenschutz und Troubleshooting Daten sichern.",
-        "1": "Vor Ausführung in Import/Export, Datenschutz und Troubleshooting Filter und Zielbereich prüfen.",
-        "2": "Vor dem Teilen von Logs sensible Daten entfernen (token, cookie, E-Mail)."
-      },
-      "keywords": {
-        "0": "Import/Export, Datenschutz und Troubleshooting",
-        "1": "Leitfaden",
-        "2": "Workflow",
-        "3": "Konto",
-        "4": "Einstellungen",
-        "5": "Fehleranalyse",
-        "6": "Logs",
-        "7": "Daten"
-      },
-      "outcomes": {
-        "0": "Verstehe, was dir Import/Export, Datenschutz und Troubleshooting bringt.",
-        "1": "Nutze den empfohlenen Ablauf in Import/Export, Datenschutz und Troubleshooting, um Fehler zu vermeiden.",
-        "2": "Bestätige erst einen erfolgreichen Lauf in Import/Export, Datenschutz und Troubleshooting, bevor du skalierst.",
-        "3": "Bei Problemen in Import/Export, Datenschutz und Troubleshooting zuerst Logs prüfen und Belege sammeln."
-      },
-      "steps": {
-        "0": "Öffne die Seite für Import/Export, Datenschutz und Troubleshooting.",
-        "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Import/Export, Datenschutz und Troubleshooting ab.",
-        "2": "Führe eine manuelle Aktion in Import/Export, Datenschutz und Troubleshooting aus und prüfe das Ergebnis.",
-        "3": "Für Troubleshooting: Einstellungen -> Datenverzeichnis -> Öffnen, dann logs.",
-        "4": "Prüfe zuerst die neueste app.log oder app.log.*.",
-        "5": "Beim Melden bitte Zeit, Plattform, Reproduktionsschritte und bereinigte Logs angeben."
-      },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Import/Export, Datenschutz und Troubleshooting im täglichen Workflow.",
-      "title": "Import/Export, Datenschutz und Troubleshooting"
-    },
-    "empty": {
-      "desc": "Versuche Stichwörter wie Instanz, Wechsel, Einstellungen, Export.",
-      "title": "Keine passenden Inhalte"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Vor riskanten oder Batch-Aktionen in Mehrfachinstanzen (wichtig) Daten sichern.",
-        "1": "Vor Ausführung in Mehrfachinstanzen (wichtig) Filter und Zielbereich prüfen."
-      },
-      "keywords": {
-        "0": "Mehrfachinstanzen (wichtig)",
-        "1": "Leitfaden",
-        "2": "Workflow",
-        "3": "Konto",
-        "4": "Einstellungen"
-      },
-      "outcomes": {
-        "0": "Verstehe, was dir Mehrfachinstanzen (wichtig) bringt.",
-        "1": "Nutze den empfohlenen Ablauf in Mehrfachinstanzen (wichtig), um Fehler zu vermeiden.",
-        "2": "Bestätige erst einen erfolgreichen Lauf in Mehrfachinstanzen (wichtig), bevor du skalierst."
-      },
-      "steps": {
-        "0": "Öffne die Seite für Mehrfachinstanzen (wichtig).",
-        "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Mehrfachinstanzen (wichtig) ab.",
-        "2": "Führe eine manuelle Aktion in Mehrfachinstanzen (wichtig) aus und prüfe das Ergebnis."
-      },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Mehrfachinstanzen (wichtig) im täglichen Workflow.",
-      "title": "Mehrfachinstanzen (wichtig)"
-    },
-    "navTitle": "Benutzerhandbuch",
-    "quickStart": {
-      "cautions": {
-        "0": "Vor riskanten oder Batch-Aktionen in Schnellstart (5 Minuten) Daten sichern.",
-        "1": "Vor Ausführung in Schnellstart (5 Minuten) Filter und Zielbereich prüfen."
-      },
-      "keywords": {
-        "0": "Schnellstart (5 Minuten)",
-        "1": "Leitfaden",
-        "2": "Workflow",
-        "3": "Konto"
-      },
-      "outcomes": {
-        "0": "Verstehe, was dir Schnellstart (5 Minuten) bringt.",
-        "1": "Nutze den empfohlenen Ablauf in Schnellstart (5 Minuten), um Fehler zu vermeiden.",
-        "2": "Bestätige erst einen erfolgreichen Lauf in Schnellstart (5 Minuten), bevor du skalierst."
-      },
-      "steps": {
-        "0": "Öffne die Seite für Schnellstart (5 Minuten).",
-        "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Schnellstart (5 Minuten) ab.",
-        "2": "Führe eine manuelle Aktion in Schnellstart (5 Minuten) aus und prüfe das Ergebnis.",
-        "3": "Für Troubleshooting: Einstellungen -> Datenverzeichnis -> Öffnen, dann logs."
-      },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Schnellstart (5 Minuten) im täglichen Workflow.",
-      "title": "Schnellstart (5 Minuten)"
-    },
-    "resultCount": "Insgesamt {{count}} Abschnitte",
-    "searchAria": "Handbuch durchsuchen",
-    "searchPlaceholder": "Funktionen, Szenarien oder Stichwörter suchen (z. B. Instanz, Inject, Fingerprint)",
-    "settings": {
-      "cautions": {
-        "0": "Vor riskanten oder Batch-Aktionen in Einstellungen und Systemfunktionen Daten sichern.",
-        "1": "Vor Ausführung in Einstellungen und Systemfunktionen Filter und Zielbereich prüfen."
-      },
-      "keywords": {
-        "0": "Einstellungen und Systemfunktionen",
-        "1": "Leitfaden",
-        "2": "Workflow",
-        "3": "Konto",
-        "4": "Einstellungen",
-        "5": "Fehleranalyse"
-      },
-      "outcomes": {
-        "0": "Verstehe, was dir Einstellungen und Systemfunktionen bringt.",
-        "1": "Nutze den empfohlenen Ablauf in Einstellungen und Systemfunktionen, um Fehler zu vermeiden.",
-        "2": "Bestätige erst einen erfolgreichen Lauf in Einstellungen und Systemfunktionen, bevor du skalierst."
-      },
-      "steps": {
-        "0": "Öffne die Seite für Einstellungen und Systemfunktionen.",
-        "1": "Schließe Grundkonfiguration und erforderliche Bindungen für Einstellungen und Systemfunktionen ab.",
-        "2": "Führe eine manuelle Aktion in Einstellungen und Systemfunktionen aus und prüfe das Ergebnis."
-      },
-      "summary": "Dieser Abschnitt erklärt die Nutzung von Einstellungen und Systemfunktionen im täglichen Workflow.",
-      "title": "Einstellungen und Systemfunktionen"
-    },
-    "subtitle": "Leitfaden nach Arbeitsszenarien. Erst Ziel verstehen, dann dem empfohlenen Ablauf folgen.",
-    "title": "Benutzerhandbuch"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Unbekanntes Paket",
@@ -6582,6 +6401,7 @@
     "fileLabel": "Logdatei",
     "levelLabel": "Stufe",
     "noMatches": "Keine Protokolle entsprechen dem aktuellen Filter",
+    "openFolder": "Protokollordner öffnen",
     "levels": {
       "all": "Alle",
       "info": "Info",

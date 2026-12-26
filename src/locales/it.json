@@ -650,7 +650,6 @@
     "dashboard": "Pannello di controllo",
     "morePlatforms": "Altre piattaforme",
     "instances": "Multi-Istanza",
-    "manual": "Manuale utente",
     "quickUpdate": {
       "update": "Aggiorna",
       "restart": "Riavvia",
@@ -6053,7 +6052,6 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard account",
     "apiRelay": {
       "localConfig": "Configurazione locale",
       "localConfigDesc": "Gestisci impostazioni relay locali, controllo API Key e configurazione rapida del client.",
@@ -6310,185 +6308,6 @@
     "clickToEnlarge": "Clicca per ingrandire",
     "imageLoadFailed": "Caricamento immagine fallito"
   },
-  "manual": {
-    "actions": {
-      "collapseAll": "Comprimi tutto",
-      "expandAll": "Espandi tutto",
-      "goAntigravity": "Vai ad Antigravity IDE",
-      "goDashboard": "Vai alla dashboard",
-      "goInstances": "Vai a multi-istanza",
-      "goSettings": "Vai alle impostazioni",
-      "openLayout": "Apri layout piattaforme"
-    },
-    "antigravity": {
-      "cautions": {
-        "0": "Esegui backup dati prima di azioni rischiose o massive in Gestione account Antigravity IDE."
-      },
-      "keywords": {
-        "0": "Gestione account Antigravity IDE",
-        "1": "guida",
-        "2": "flusso",
-        "3": "account"
-      },
-      "outcomes": {
-        "0": "Capisci cosa può fare Gestione account Antigravity IDE per te.",
-        "1": "Usa il flusso consigliato in Gestione account Antigravity IDE per ridurre errori."
-      },
-      "steps": {
-        "0": "Apri la pagina di Gestione account Antigravity IDE.",
-        "1": "Completa setup base e collegamenti richiesti in Gestione account Antigravity IDE.",
-        "2": "Esegui un’operazione manuale in Gestione account Antigravity IDE per verificare il risultato."
-      },
-      "summary": "Questa sezione spiega come usare Gestione account Antigravity IDE nel flusso quotidiano.",
-      "title": "Gestione account Antigravity IDE"
-    },
-    "blocks": {
-      "cautions": "Errori comuni / note",
-      "outcomes": "A cosa serve questa funzione",
-      "steps": "Passaggi consigliati"
-    },
-    "dashboard": {
-      "cautions": {
-        "0": "Esegui backup dati prima di azioni rischiose o massive in Dashboard."
-      },
-      "keywords": {
-        "0": "Panoramica",
-        "1": "guida",
-        "2": "flusso",
-        "3": "account"
-      },
-      "outcomes": {
-        "0": "Capisci cosa può fare Dashboard per te.",
-        "1": "Usa il flusso consigliato in Dashboard per ridurre errori."
-      },
-      "steps": {
-        "0": "Apri la pagina di Dashboard.",
-        "1": "Completa setup base e collegamenti richiesti in Dashboard.",
-        "2": "Esegui un’operazione manuale in Dashboard per verificare il risultato."
-      },
-      "summary": "Questa sezione spiega come usare Dashboard nel flusso quotidiano.",
-      "title": "Panoramica"
-    },
-    "dataPrivacy": {
-      "cautions": {
-        "0": "Esegui backup dati prima di azioni rischiose o massive in Import/Export, privacy e troubleshooting.",
-        "1": "Verifica filtri e target prima di eseguire in Import/Export, privacy e troubleshooting.",
-        "2": "Rimuovi dati sensibili prima di condividere i log (token, cookie, email)."
-      },
-      "keywords": {
-        "0": "Import/Export, privacy e troubleshooting",
-        "1": "guida",
-        "2": "flusso",
-        "3": "account",
-        "4": "impostazioni",
-        "5": "diagnosi",
-        "6": "log",
-        "7": "dati"
-      },
-      "outcomes": {
-        "0": "Capisci cosa può fare Import/Export, privacy e troubleshooting per te.",
-        "1": "Usa il flusso consigliato in Import/Export, privacy e troubleshooting per ridurre errori.",
-        "2": "Conferma un’esecuzione riuscita in Import/Export, privacy e troubleshooting prima di scalare.",
-        "3": "Se c’è un problema in Import/Export, privacy e troubleshooting, controlla prima i log e raccogli evidenze."
-      },
-      "steps": {
-        "0": "Apri la pagina di Import/Export, privacy e troubleshooting.",
-        "1": "Completa setup base e collegamenti richiesti in Import/Export, privacy e troubleshooting.",
-        "2": "Esegui un’operazione manuale in Import/Export, privacy e troubleshooting per verificare il risultato.",
-        "3": "Per troubleshooting: Impostazioni -> Directory dati -> Apri, poi logs.",
-        "4": "Controlla prima il file più recente app.log o app.log.*.",
-        "5": "Nel report includi ora, piattaforma, passi di riproduzione e log anonimizzati."
-      },
-      "summary": "Questa sezione spiega come usare Import/Export, privacy e troubleshooting nel flusso quotidiano.",
-      "title": "Import/Export, privacy e troubleshooting"
-    },
-    "empty": {
-      "desc": "Prova parole chiave come istanza, switch, impostazioni, esporta.",
-      "title": "Nessun contenuto corrispondente"
-    },
-    "instances": {
-      "cautions": {
-        "0": "Esegui backup dati prima di azioni rischiose o massive in Multi-istanza (chiave).",
-        "1": "Verifica filtri e target prima di eseguire in Multi-istanza (chiave)."
-      },
-      "keywords": {
-        "0": "Multi-istanza (chiave)",
-        "1": "guida",
-        "2": "flusso",
-        "3": "account",
-        "4": "impostazioni"
-      },
-      "outcomes": {
-        "0": "Capisci cosa può fare Multi-istanza (chiave) per te.",
-        "1": "Usa il flusso consigliato in Multi-istanza (chiave) per ridurre errori.",
-        "2": "Conferma un’esecuzione riuscita in Multi-istanza (chiave) prima di scalare."
-      },
-      "steps": {
-        "0": "Apri la pagina di Multi-istanza (chiave).",
-        "1": "Completa setup base e collegamenti richiesti in Multi-istanza (chiave).",
-        "2": "Esegui un’operazione manuale in Multi-istanza (chiave) per verificare il risultato."
-      },
-      "summary": "Questa sezione spiega come usare Multi-istanza (chiave) nel flusso quotidiano.",
-      "title": "Multi-istanza (chiave)"
-    },
-    "navTitle": "Manuale utente",
-    "quickStart": {
-      "cautions": {
-        "0": "Esegui backup dati prima di azioni rischiose o massive in Avvio rapido (5 minuti).",
-        "1": "Verifica filtri e target prima di eseguire in Avvio rapido (5 minuti)."
-      },
-      "keywords": {
-        "0": "Avvio rapido (5 minuti)",
-        "1": "guida",
-        "2": "flusso",
-        "3": "account"
-      },
-      "outcomes": {
-        "0": "Capisci cosa può fare Avvio rapido (5 minuti) per te.",
-        "1": "Usa il flusso consigliato in Avvio rapido (5 minuti) per ridurre errori.",
-        "2": "Conferma un’esecuzione riuscita in Avvio rapido (5 minuti) prima di scalare."
-      },
-      "steps": {
-        "0": "Apri la pagina di Avvio rapido (5 minuti).",
-        "1": "Completa setup base e collegamenti richiesti in Avvio rapido (5 minuti).",
-        "2": "Esegui un’operazione manuale in Avvio rapido (5 minuti) per verificare il risultato.",
-        "3": "Per troubleshooting: Impostazioni -> Directory dati -> Apri, poi logs."
-      },
-      "summary": "Questa sezione spiega come usare Avvio rapido (5 minuti) nel flusso quotidiano.",
-      "title": "Avvio rapido (5 minuti)"
-    },
-    "resultCount": "{{count}} sezioni totali",
-    "searchAria": "Cerca nel manuale",
-    "searchPlaceholder": "Cerca funzioni, scenari o parole chiave (es: istanza, inject, impronta)",
-    "settings": {
-      "cautions": {
-        "0": "Esegui backup dati prima di azioni rischiose o massive in Impostazioni e capacità di sistema.",
-        "1": "Verifica filtri e target prima di eseguire in Impostazioni e capacità di sistema."
-      },
-      "keywords": {
-        "0": "Impostazioni e capacità di sistema",
-        "1": "guida",
-        "2": "flusso",
-        "3": "account",
-        "4": "impostazioni",
-        "5": "diagnosi"
-      },
-      "outcomes": {
-        "0": "Capisci cosa può fare Impostazioni e capacità di sistema per te.",
-        "1": "Usa il flusso consigliato in Impostazioni e capacità di sistema per ridurre errori.",
-        "2": "Conferma un’esecuzione riuscita in Impostazioni e capacità di sistema prima di scalare."
-      },
-      "steps": {
-        "0": "Apri la pagina di Impostazioni e capacità di sistema.",
-        "1": "Completa setup base e collegamenti richiesti in Impostazioni e capacità di sistema.",
-        "2": "Esegui un’operazione manuale in Impostazioni e capacità di sistema per verificare il risultato."
-      },
-      "summary": "Questa sezione spiega come usare Impostazioni e capacità di sistema nel flusso quotidiano.",
-      "title": "Impostazioni e capacità di sistema"
-    },
-    "subtitle": "Guida per scenari operativi. Prima capisci l’obiettivo, poi segui il flusso consigliato.",
-    "title": "Manuale utente"
-  },
   "codebuddy": {
     "quotaQuery": {
       "packageUnknown": "Pacchetto sconosciuto",
@@ -6582,6 +6401,7 @@
     "fileLabel": "File di log",
     "levelLabel": "Livello",
     "noMatches": "Nessun log corrisponde al filtro corrente",
+    "openFolder": "Apri cartella registri",
     "levels": {
       "all": "Tutti",
       "info": "Info",

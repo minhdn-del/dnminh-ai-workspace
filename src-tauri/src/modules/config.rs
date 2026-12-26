@@ -698,7 +698,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "zcode",
         "workbuddy",
         "instances",
-        "manual",
         "settings",
     ];
     if ALLOWED.contains(&normalized.as_str()) {
@@ -2459,7 +2458,7 @@ mod tests {
         for field in removed.as_object().unwrap().keys() {
             assert!(saved.get(field).is_none(), "{field}");
         }
-        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa"] {
+        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual"] {
             assert_eq!(super::normalize_startup_page(page), "last", "{page}");
         }
         fs::remove_dir_all(dir).expect("remove temporary configuration");

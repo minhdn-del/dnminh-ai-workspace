@@ -29,8 +29,7 @@ function clampLineLimit(value: number): number {
 export function LogViewerModal({ open, onClose }: LogViewerModalProps) {
   const { t } = useTranslation();
   useEscClose(open, onClose);
-  const logsLabel = t('manual.dataPrivacy.keywords.5', '日志');
-  const logDirLabel = t('manual.dataPrivacy.keywords.6', '日志目录');
+  const logsLabel = t('nav.logs', '日志');
   const levelOptions: Array<{ value: LogLevelFilter; label: string }> = useMemo(
     () => [
       { value: 'ALL', label: t('logViewer.levels.all', '全部') },
@@ -341,7 +340,7 @@ export function LogViewerModal({ open, onClose }: LogViewerModalProps) {
             {t('common.clear', '清空')}
           </button>
           <button className="btn btn-secondary" onClick={handleOpenDir}>
-            {t('common.open', '打开')} {logDirLabel}
+            {t('logViewer.openFolder', '打开日志目录')}
           </button>
           <button className="btn btn-secondary" onClick={() => void handleCopyPath()}>
             {pathCopied
