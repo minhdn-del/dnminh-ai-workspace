@@ -1,0 +1,68 @@
+name: Quick check
+
+# Types, TypeScript tests and a Rust compile for work branches. The full
+# workflow (Rust tests, installers, install smoke test) is still run by hand
+# before anything is installed.
+on:
+  push:
+    branches: ['claude/workspace-**']
+    paths-ignore: ['docs/**', '**/*.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_BUILD_JOBS: 4
+  CARGO_PROFILE_DEV_DEBUG: 0
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  typescript:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Production build
+        run: npm run build
+
+  rust:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: quick-check
+          cache-on-failure: true
+      - run: npm ci --no-audit --no-fund
+      - name: Frontend for the build script
+        run: npm run build
+      # --tests also compiles the test modules, where removed code is easy to miss.
+      - name: Compile
+        run: cargo check --locked -p cockpit-tools --lib --bins --tests
