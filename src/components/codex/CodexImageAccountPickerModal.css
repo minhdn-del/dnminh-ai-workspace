@@ -1,5 +1,5 @@
-/* 选择生图账号：沿用「绑定 OAuth 账号」弹框样式，选项改为多选复选框。
-   尺寸与其它账号弹框对齐，并用三段式(头/滚动正文/底)保证内容再长也能操作。 */
+/* Choose image accounts: like the OAuth binding dialog, but with checkboxes.
+   Header, scrolling body and footer, so it works with any number of accounts. */
 .modal-content.codex-oauth-binding-modal.codex-image-account-picker {
   width: min(760px, calc(100vw - 32px));
   max-width: 760px;
@@ -21,7 +21,7 @@
   overflow: visible;
 }
 
-/* 正文自身滚动，账号列表不再单独滚动，避免出现两层滚动条。 */
+/* Only the body scrolls, not the account list, to avoid two scroll bars. */
 .modal-content.codex-oauth-binding-modal.codex-image-account-picker
   .codex-oauth-binding-list {
   flex: 0 0 auto;
@@ -30,7 +30,7 @@
   gap: 4px;
 }
 
-/* 底部操作区固定在弹框底部：正文滚动时取消/保存始终可见。 */
+/* The footer stays at the bottom, so cancel and save are always visible. */
 .modal-content.codex-oauth-binding-modal.codex-image-account-picker
   .codex-image-account-picker-actions {
   flex-wrap: wrap;
@@ -163,7 +163,7 @@
   border-color: rgba(148, 163, 184, 0.6);
 }
 
-/* 独立两列布局；覆盖 OAuth 行主区域的继承 grid，型号控件始终在 label 外。 */
+/* Own two-column layout instead of the inherited OAuth row grid; the model control stays outside the label. */
 .codex-image-account-picker .codex-oauth-binding-row.codex-image-account-row {
   flex: 0 0 auto;
   display: grid;
@@ -272,7 +272,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* 菜单通过 portal 挂载，单独命名避免继承共享大号菜单的尺寸。 */
+/* The menu is mounted through a portal and has its own name, so it does not take the size of the large shared menu. */
 .single-select-dropdown-menu.codex-image-account-model-menu {
   padding: 5px;
   border-radius: 9px;

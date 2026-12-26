@@ -1,9 +1,3 @@
-// Codex 本地 API 服务命令实现。
-//
-// 本片段由 `commands/codex.rs` 通过 `include!` 纳入 `commands::codex` 模块，负责本地网关、
-// API Key、账号池、路由策略及服务启停命令。对外调用仍使用
-// `commands::codex::<command>`，确保 Tauri command 和内部 Rust 调用路径保持兼容。
-
 #[tauri::command]
 pub async fn codex_local_access_get_state() -> Result<CodexLocalAccessState, String> {
     codex_local_access::get_local_access_state().await
@@ -73,19 +67,18 @@ pub async fn codex_local_access_clear_request_payloads() -> Result<u64, String> 
     codex_local_access::clear_local_access_request_payloads().await
 }
 
-/// 列出实例级本地网关（provider gateway / 混合模型路由 / 绑定 OAuth 本地网关）的只读快照。
+/// Read-only list of the per-instance gateways (provider gateway, mixed routing, bound OAuth gateway).
 #[tauri::command]
 pub async fn codex_list_instance_gateways() -> Result<Vec<CodexInstanceGatewayView>, String> {
     codex_local_access::snapshot_instance_gateways().await
 }
 
-/// 停止某个实例网关；混合模型路由网关会同时关闭该实例的路由（渠道配置保留）。
+/// Stops an instance gateway; a mixed routing gateway also turns the routing off and keeps the channel settings.
 #[tauri::command]
 pub async fn codex_stop_instance_gateway(instance_id: String, kind: String) -> Result<(), String> {
     codex_local_access::stop_instance_gateway_for(&instance_id, &kind).await
 }
 
-/// 重新启动某个实例网关。
 #[tauri::command]
 pub async fn codex_restart_instance_gateway(
     instance_id: String,
@@ -433,7 +426,7 @@ pub async fn codex_local_access_update_image_generation_model_catalog(
     .await
 }
 
-/// 更新 API 服务的生图转发账号池（生图请求交给所选 OAuth 账号执行）。
+/// Update the pool of OAuth accounts that run image requests for the API service.
 #[tauri::command]
 pub async fn codex_local_access_update_image_generation_accounts(
     account_ids: Vec<String>,
@@ -582,7 +575,7 @@ async fn codex_local_access_activate_internal(
     let _profile_lease =
         codex_account::try_acquire_profile_mutation_lease(&codex_home, "api-service-activate")?;
     let previous_provider = codex_session_visibility::read_target_provider(&codex_home).ok();
-    // 先停止目标 profile 的官方客户端，再写入 API Service 凭据。
+    // Stop the official client of the target profile before writing the API service credentials.
     if launch_target.is_default {
         let selected = crate::modules::codex_app_injection::capture_before_desktop_stop(
             &target_instance_id,
@@ -692,8 +685,7 @@ async fn codex_local_access_activate_internal(
 
     if launch_after_switch {
         let launch_started = Instant::now();
-        // 默认与非默认目标均继续进入 `codex_start_instance_internal`，使用与账号总览、
-        // 多开实例一致的 profile 准备和客户端启动事务。
+        // Both kinds of target go through `codex_start_instance_internal`, like the account overview and the instances page.
         let launch_error = match if launch_target.is_default {
             crate::commands::codex_instance::codex_start_default_with_prepared_profile(
                 app.clone(),

@@ -10,9 +10,9 @@ interface CodexSshSyncModalProps {
 }
 
 /**
- * Codex 切号 SSH 同步配置弹框。
- * 通过 portal 挂到 body，避免被快捷设置/设置页祖先 transform 限制宽度。
- * 仅可通过关闭按钮 / Esc 关闭（不点遮罩关闭）。
+ * SSH sync settings for a Codex switch.
+ * Mounted on body, so a transform of the settings page cannot limit its width.
+ * Closes only through the button or Esc, not by clicking outside.
  */
 export function CodexSshSyncModal({ open, onClose }: CodexSshSyncModalProps) {
   const { t } = useTranslation();

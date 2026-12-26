@@ -7,16 +7,16 @@ interface CodexModelContextWindowTableProps {
   models: string[];
   drafts: Record<string, string>;
   onChange: (model: string, value: string) => void;
-  /** 逐模型上下文预设；不传或 false 则不渲染该列（统一走启动预览的实例级上下文管理）。 */
+  /** Context presets per model; without them the column is hidden and the instance-wide context applies. */
   showContextWindow?: boolean;
-  /** 逐模型识图开关；不传则不渲染该列。 */
+  /** Vision switch per model; the column is hidden when omitted. */
   visionStates?: Record<string, boolean>;
   visionDefault?: boolean;
   onVisionChange?: (model: string, value: boolean) => void;
   disabled?: boolean;
 }
 
-/** 与 Codex「上下文与压缩阈值」保持一致的上下文预设。 */
+/** Same presets as in the Codex context and threshold settings. */
 const CONTEXT_PRESETS = {
   preset_516k: "516000",
   preset_1m: "1000000",
@@ -41,7 +41,7 @@ export function CodexModelContextWindowTable({
   disabled = false,
 }: CodexModelContextWindowTableProps) {
   const { t } = useTranslation();
-  // 「自定义」是显式选择：空值时无法从值本身推断，需要单独记一份，否则会立刻回落到「跟随官方」。
+  // "Custom" is an explicit choice. An empty value cannot tell it from "follow the official value", so store it.
   const [customModels, setCustomModels] = useState<Record<string, boolean>>({});
   if (models.length === 0) return null;
   const showContext = showContextWindow;

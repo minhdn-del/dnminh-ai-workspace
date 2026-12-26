@@ -1,5 +1,3 @@
-// Codex Local Access：Image handling and Chat Completions/Responses request transformation。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn remove_image_generation_capabilities_from_object(object: &mut Map<String, Value>) -> bool {
     let mut changed = false;
     if let Some(Value::Array(tools)) = object.get_mut("tools") {

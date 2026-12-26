@@ -19,7 +19,7 @@ const MAX_CONNECTIONS: usize = 100;
 const MAX_RESPONSE_BYTES: usize = 512 * 1024;
 const MAX_LOG_LINE: usize = 8192;
 const SUMMARY_ACCOUNT_TIMEOUT: Duration = Duration::from_secs(8);
-/// 汇总每 3 秒轮询一次，读连接数时限制并发，避免同时压住多台内核。
+/// The summary is polled every 3 s, so limit how many cores are read at once.
 static SUMMARY_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 
 #[derive(Clone, Serialize)]
@@ -61,7 +61,7 @@ pub struct ProxyActivitySnapshot {
     pub connections: Vec<ProxyConnection>,
 }
 
-/// 只含计数与字节数的汇总；不携带 target、chains、rule、日志或任何凭据。
+/// Counts and bytes only, without targets, chains, rules, logs or credentials.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProxyActivitySummaryEntry {
@@ -480,7 +480,7 @@ pub async fn snapshot(account_id: String) -> Result<ProxyActivitySnapshot, Strin
     })
 }
 
-/// 汇总只保留计数与字节数，连接目标、链路、规则在聚合阶段就被丢弃。
+/// Targets, chains and rules are dropped while summing up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct ConnectionTotals {
     count: u64,
@@ -515,7 +515,7 @@ fn aggregate_connections(value: &Value) -> ConnectionTotals {
         .unwrap_or_default()
 }
 
-/// `None` 表示该内核读取失败。单个内核失败不清空其他内核的字节数，只标记为不可观测。
+/// `None`: this core could not be read. The bytes of the others stay; it is only marked as not observable.
 fn merge_connection_responses(responses: &[Option<Value>]) -> (bool, ConnectionTotals) {
     let mut readable = true;
     let mut totals = ConnectionTotals::default();
@@ -552,7 +552,7 @@ fn capture_enabled(account_id: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// 账号列表要读磁盘，统一放到阻塞线程池并设置超时，不占用异步运行时线程。
+/// Reading the accounts hits the disk, so use the blocking pool with a timeout.
 async fn proxy_accounts() -> Result<Vec<CodexAccount>, String> {
     let accounts = tokio::time::timeout(
         SUMMARY_ACCOUNT_TIMEOUT,
@@ -567,7 +567,7 @@ async fn proxy_accounts() -> Result<Vec<CodexAccount>, String> {
         .collect())
 }
 
-/// 单个账号的任何失败都退化为「0 计数 + supported=false」，绝不中断整份汇总。
+/// Any failure of one account becomes "0 with supported=false" and never stops the summary.
 async fn account_summary(account: CodexAccount) -> ProxyActivitySummaryEntry {
     let enabled = capture_enabled(&account.id);
     if codex_proxy_runtime::ensure_account_proxy_state(&account).await.is_err()
@@ -648,7 +648,7 @@ mod tests {
         assert!(!exported.contains("secret"));
     }
 
-    /// 未运行、不支持或读取失败的账号只返回零计数，不抛出错误、不影响其他账号。
+    /// Accounts that are not running, not supported or unreadable report zeros and raise no error.
     #[test]
     fn unsupported_or_idle_accounts_report_zero_without_errors() {
         let (readable, totals) = merge_connection_responses(&[]);
@@ -672,7 +672,7 @@ mod tests {
         assert_eq!(failed.upload, 0);
     }
 
-    /// 多内核、多连接的字节数与连接数按内核分别读取后求和，并做饱和累加。
+    /// Sums bytes and connections over all cores with saturating addition.
     #[test]
     fn summary_aggregates_bytes_and_connection_counts() {
         let account_engine = serde_json::json!({"connections": [
@@ -697,7 +697,7 @@ mod tests {
         assert_eq!(totals.download, u64::MAX);
     }
 
-    /// 汇总结果只有计数字段，target、chains、rule 与来源地址都不会出现在命令返回值里。
+    /// The result has only counters; target, chains, rule and source address never appear in it.
     #[test]
     fn summary_never_exposes_connection_targets() {
         let payload = serde_json::json!({"connections": [{

@@ -50,10 +50,7 @@ import {
   maskSensitiveValue,
 } from "../utils/privacy";
 
-/**
- * Codex 应用多开内容组件（不包含 header）
- * 用于嵌入到 CodexAccountsPage 中
- */
+/** Codex instances without a header, for use inside CodexAccountsPage */
 interface CodexInstancesContentProps {
   accountsForSelect?: CodexAccount[];
   resolveLaunchPreviewSummary?: (

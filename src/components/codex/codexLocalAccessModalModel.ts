@@ -272,8 +272,8 @@ export function summarizeAccountPoolHealth(
     (state?.accountHealth ?? []).map((health) => [health.accountId, health]),
   );
   const paused = new Set(state?.collection?.pausedAccountIds ?? []);
-  // 手动恢复后仍在抑制窗口内的账号：与账号状态弹框保持一致，
-  // 不再计入异常，也暂不参与“可用/异常”统计。
+  // Accounts in the quiet period after a manual restore count neither as failed nor as available,
+  // as in the account state dialog.
   const suppressedAccountIds = new Set(
     (state?.recoverySuppressedAccountIds ?? [])
       .map((accountId) => accountId.trim())

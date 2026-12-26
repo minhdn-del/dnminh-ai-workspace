@@ -21,7 +21,6 @@
   overflow-y: auto;
 }
 
-/* 创建分组 */
 .group-create-row {
   display: flex;
   gap: 8px;
@@ -54,7 +53,6 @@
   flex-shrink: 0;
 }
 
-/* 分组列表 */
 .group-modal-list {
   display: flex;
   flex-direction: column;
@@ -151,7 +149,7 @@
   color: var(--text-muted);
 }
 
-/* 第二行：额度策略，与主信息分层，避免挤在一行 */
+/* Second row: quota policy, kept apart from the main details */
 .group-modal-item-meta {
   display: flex;
   align-items: center;
@@ -345,7 +343,6 @@ body.theme-light .group-modal-item-meta {
   color: var(--primary);
 }
 
-/* 重命名编辑 */
 .group-rename-input {
   flex: 1;
   height: 28px;
@@ -360,7 +357,6 @@ body.theme-light .group-modal-item-meta {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
-/* 空状态 */
 .group-modal-empty {
   text-align: center;
   padding: 24px 16px;
@@ -374,7 +370,6 @@ body.theme-light .group-modal-item-meta {
   opacity: 0.4;
 }
 
-/* 添加到分组弹窗 */
 .modal.add-to-group-modal {
   max-width: 380px;
   width: min(380px, calc(100vw - 32px));
@@ -443,7 +438,6 @@ body.theme-light .group-modal-item-meta {
   flex-shrink: 0;
 }
 
-/* 弹窗内错误提示 */
 .group-modal-error {
   flex-shrink: 0;
   overflow-wrap: anywhere;
@@ -474,7 +468,6 @@ body.theme-light .group-modal-item-meta {
   }
 }
 
-/* 分组筛选复选框 */
 .group-filter-checkbox {
   width: 16px;
   height: 16px;
@@ -483,7 +476,6 @@ body.theme-light .group-modal-item-meta {
   accent-color: var(--primary);
 }
 
-/* 分组筛选选中高亮 */
 .group-modal-item.group-filter-active {
   border-color: rgba(59, 130, 246, 0.45);
   box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.12);
@@ -493,7 +485,6 @@ body.theme-light .group-modal-item-meta {
   background: rgba(59, 130, 246, 0.04);
 }
 
-/* 筛选提示条 */
 .group-filter-hint {
   display: flex;
   align-items: center;
@@ -520,7 +511,6 @@ body.theme-light .group-modal-item-meta {
   opacity: 0.8;
 }
 
-/* 工具栏按钮 - 筛选激活高亮 */
 .btn-filter-active {
   border-color: var(--primary) !important;
   color: var(--primary) !important;

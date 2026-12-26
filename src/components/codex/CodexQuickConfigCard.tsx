@@ -43,7 +43,7 @@ export function CodexQuickConfigCard({ onClose }: { onClose?: () => void }) {
         config.detected_auto_compact_token_limit !== undefined,
     );
     setContextWindow(config.detected_model_context_window?.toString() ?? '');
-    // 存量配置里压缩阈值缺失、等于或超过上下文时按 90% 归一，避免带出非法配对。
+    // A saved threshold that is missing or not below the context becomes 90%.
     setCompactLimit(
       resolveStoredCompactLimitInput(
         config.detected_model_context_window,

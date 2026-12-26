@@ -71,7 +71,6 @@ pub(crate) fn oauth_client_config(
     product_config::GoogleOAuthClient::from_environment()?.into_config(preferred)
 }
 
-/// 生成 OAuth 授权 URL
 pub fn get_auth_url(redirect_uri: &str, state: Option<&str>) -> Result<String, String> {
     let (client_id, _, _) = oauth_client_config(None)?;
     auth_url_for_client(&client_id, redirect_uri, state)
@@ -115,7 +114,6 @@ fn auth_url_for_client(
     Ok(url.to_string())
 }
 
-/// 使用 Authorization Code 交换 Token
 pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenResponse, String> {
     crate::modules::logger::log_info(&format!("Bắt đầu đổi token, redirect_uri: {}", redirect_uri));
     let (client_id, client_secret, client_key) = oauth_client_config(None)?;
@@ -171,12 +169,10 @@ pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenRespon
     }
 }
 
-/// 使用 refresh_token 刷新 access_token
 pub async fn refresh_access_token(refresh_token: &str) -> Result<TokenResponse, String> {
     refresh_access_token_with_client(refresh_token, None).await
 }
 
-/// 使用指定 OAuth client 刷新 access_token。
 pub async fn refresh_access_token_with_client(
     refresh_token: &str,
     oauth_client_key: Option<&str>,
@@ -184,7 +180,6 @@ pub async fn refresh_access_token_with_client(
     refresh_access_token_with_client_and_proxy(refresh_token, oauth_client_key, None).await
 }
 
-/// 使用指定 OAuth client 与可选账号独立代理刷新 access_token。
 pub async fn refresh_access_token_with_client_and_proxy(
     refresh_token: &str,
     oauth_client_key: Option<&str>,
@@ -284,7 +279,6 @@ async fn refresh_access_token_with_config(
     unreachable!("OAuth refresh attempts are bounded")
 }
 
-/// 获取用户信息
 pub async fn get_user_info(access_token: &str) -> Result<UserInfo, String> {
     let client = crate::utils::http::create_client(15);
 
@@ -306,14 +300,13 @@ pub async fn get_user_info(access_token: &str) -> Result<UserInfo, String> {
     }
 }
 
-/// 检查并在需要时刷新 Token
 pub async fn ensure_fresh_token(
     current_token: &crate::models::TokenData,
 ) -> Result<crate::models::TokenData, String> {
     ensure_fresh_token_with_proxy(current_token, None).await
 }
 
-/// 检查并在需要时通过可选账号独立代理刷新 Token
+/// Refresh the token when needed, through the account's own proxy if given
 pub async fn ensure_fresh_token_with_proxy(
     current_token: &crate::models::TokenData,
     egress_proxy_url: Option<&str>,

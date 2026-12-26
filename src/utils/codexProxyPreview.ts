@@ -49,8 +49,8 @@ export function proxyPreviewBinding(saved: CodexAccount['egress_proxy'], status:
 }
 
 export function proxyRuntimeRows(status: CodexProxyRuntimeStatus | null, desktopOnly = false): ProxyRuntimeRow[] {
-  // 账号通道与 API 服务通道展示内容一致时合并成一行：既包括「共用同一个代理」，也包括
-  // 「两者都未绑定 / 都未启动」这类等价状态——未配置代理时不该出现两行完全相同的内容。
+  // Merges the account and API service lanes when they show the same, whether they share a proxy
+  // or both are unbound or not running.
   const shared = !!status
     && status.account === status.sidecar
     && (status.accountPort ?? null) === (status.sidecarPort ?? null)

@@ -181,7 +181,7 @@ fn decode_account_storage_snapshot(content: &str) -> Result<(Account, bool), Str
             content,
         );
     }
-    // 兼容历史明文详情与仅 token 加密的详情；读取成功后后台迁移为整文件密文。
+    // Read plain-text and token-only encrypted files of older versions, then move them to fully encrypted ones in the background.
     modules::account_file_crypto::restore_legacy_antigravity_token(&get_data_dir()?, &mut value)?;
 
     let account =
@@ -189,7 +189,6 @@ fn decode_account_storage_snapshot(content: &str) -> Result<(Account, bool), Str
     Ok((account, true))
 }
 
-/// 获取数据目录路径
 pub fn is_dev_profile() -> bool {
     modules::data_paths::is_dev_profile()
 }
@@ -239,7 +238,6 @@ pub fn get_data_dir() -> Result<PathBuf, String> {
     Ok(data_dir)
 }
 
-/// 获取账号目录路径
 pub fn get_accounts_dir() -> Result<PathBuf, String> {
     let data_dir = get_data_dir()?;
     let accounts_dir = data_dir.join(ACCOUNTS_DIR);
@@ -372,7 +370,6 @@ pub fn schedule_index_migration() -> Result<(), String> {
     Ok(())
 }
 
-/// 加载账号数据
 pub fn load_account(account_id: &str) -> Result<Account, String> {
     load_account_if_present(account_id)?.ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))
 }
@@ -396,7 +393,7 @@ fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> 
             q.project_id = None;
         }
     }
-    // 若账号没有真实 project_id，清洗掉历史残留的 is_gcp_tos 假标记
+    // Without a real project_id, clear a stale is_gcp_tos flag
     if account.token.project_id.is_none() {
         account.token.is_gcp_tos = None;
     }
@@ -405,7 +402,7 @@ fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> 
             q.is_gcp_tos = None;
         }
     }
-    // 若账号已有可用模型配额，但残留了由 retrieveUserQuotaSummary 产生的假性 SUBSCRIPTION_REQUIRED 错误，自动修复
+    // Models are available, so a SUBSCRIPTION_REQUIRED error left by retrieveUserQuotaSummary is false: clear it
     if let Some(ref q) = account.quota {
         if !q.models.is_empty() {
             let is_spurious = account
@@ -428,7 +425,7 @@ fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> 
             }
         }
     }
-    // 同步：若 quota_error 明确要求网页验证，确保 disabled_reason 同步为 verification_required
+    // When quota_error asks for web verification, disabled_reason must be verification_required too
     if account.disabled_reason.is_none() {
         if let Some(ref err) = account.quota_error {
             if err.reason.as_deref() == Some("VALIDATION_REQUIRED")
@@ -442,7 +439,6 @@ fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> 
     Ok(Some(account))
 }
 
-/// 保存账号数据
 pub fn save_account(account: &Account) -> Result<(), String> {
     let accounts_dir = get_accounts_dir()?;
     let account_path = accounts_dir.join(format!("{}.json", account.id));
@@ -499,7 +495,6 @@ fn normalize_tags(tags: Vec<String>) -> Result<Vec<String>, String> {
     Ok(result)
 }
 
-/// 更新账号标签
 pub fn update_account_tags(account_id: &str, tags: Vec<String>) -> Result<Account, String> {
     let mut account = load_account(account_id)?;
     let normalized = normalize_tags(tags)?;
@@ -567,7 +562,7 @@ pub fn update_account_notes(account_id: &str, notes: String) -> Result<Account, 
     )
 }
 
-/// OAuth 完成后将授权前填写的备注组一次性写入刚保存的账号。
+/// After OAuth, write the notes typed before the sign-in to the saved account in one step.
 pub fn apply_account_note_after_oauth(
     account: &mut Account,
     update: AccountNoteUpdate,
@@ -576,7 +571,6 @@ pub fn apply_account_note_after_oauth(
     save_account(account)
 }
 
-/// 列出所有账号
 pub fn list_accounts() -> Result<Vec<Account>, String> {
     if let Some(accounts) = read_list_accounts_cache() {
         return Ok(accounts);
@@ -646,7 +640,7 @@ fn is_strict_account_identity_match(existing: &Account, email: &str, token: &Tok
     false
 }
 
-/// 生成基于邮箱的确定性账号存储 ID（与 Codex 等平台对齐）
+/// Fixed storage id derived from the email, as for Codex
 pub fn build_account_storage_id(email: &str) -> String {
     let seed = email.trim().to_lowercase();
     format!("antigravity_{:x}", md5::compute(seed.as_bytes()))
@@ -717,7 +711,7 @@ fn find_matching_account_id(
     Ok(None)
 }
 
-/// 添加账号（若已存在同邮箱老账号则执行更新覆盖）
+/// Add an account, or update the existing one with the same email
 pub fn add_account(
     email: String,
     name: Option<String>,
@@ -808,7 +802,6 @@ pub(super) fn create_pending_oauth_account_with_tags(
     Ok(account)
 }
 
-/// 添加或更新账号
 pub fn upsert_account(
     email: String,
     name: Option<String>,
@@ -907,12 +900,12 @@ pub fn upsert_account(
     Ok(account)
 }
 
-/// 删除账号，先将账号详情移入回收站。
+/// Delete an account after moving its details to the trash.
 pub fn delete_account(account_id: &str) -> Result<(), String> {
     recycle_bin::move_account(account_id, true)
 }
 
-/// 批量移入回收站；每条记录独立提交，避免长时间占用账号索引。
+/// Move accounts to the trash. Each record is committed on its own so the index is not locked for long.
 pub fn delete_accounts(account_ids: &[String]) -> Result<(), String> {
     let mut first_error = None;
     for account_id in account_ids {
@@ -923,7 +916,6 @@ pub fn delete_accounts(account_ids: &[String]) -> Result<(), String> {
     first_error.map_or(Ok(()), Err)
 }
 
-/// 重新排序账号列表
 pub fn reorder_accounts(account_ids: &[String]) -> Result<(), String> {
     let _lock = lock_account_index()?;
     let mut index = load_account_index_locked()?;
@@ -952,7 +944,6 @@ pub fn reorder_accounts(account_ids: &[String]) -> Result<(), String> {
     save_account_index_locked(&index)
 }
 
-/// 获取当前账号 ID
 pub fn get_current_account_id() -> Result<Option<String>, String> {
     if let Some(current) = index_store()?.active_current()? {
         return Ok(current);
@@ -960,7 +951,6 @@ pub fn get_current_account_id() -> Result<Option<String>, String> {
     Ok(load_account_index()?.current_account_id)
 }
 
-/// 获取当前激活账号
 pub fn get_current_account() -> Result<Option<Account>, String> {
     if let Some(id) = get_current_account_id()? {
         let mut account = load_account(&id)?;
@@ -971,7 +961,6 @@ pub fn get_current_account() -> Result<Option<Account>, String> {
     }
 }
 
-/// 设置当前激活账号 ID
 pub fn set_current_account_id(account_id: &str) -> Result<(), String> {
     let _lock = lock_account_index()?;
     if index_store()?.set_active_current(account_id)? {
@@ -985,7 +974,7 @@ pub fn set_current_account_id(account_id: &str) -> Result<(), String> {
         save_account_index_locked(&index)?;
     }
 
-    // 同时写入 current_account.json 供扩展读取
+    // Also write current_account.json for the extension
     if let Ok(account) = load_account(account_id) {
         let _ = save_current_account_file(&account.email);
     }
@@ -993,7 +982,7 @@ pub fn set_current_account_id(account_id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// 保存当前账号信息到共享文件（供扩展启动时读取）
+/// Save the current account to the shared file the extension reads at startup
 fn save_current_account_file(email: &str) -> Result<(), String> {
     use std::fs;
     use std::io::Write;
@@ -1018,7 +1007,6 @@ fn save_current_account_file(email: &str) -> Result<(), String> {
 
 const QUOTA_REFRESH_ACCOUNT_REIMPORTED: &str = "Tài khoản vừa được nhập lại trong lúc làm mới, hãy thử lại";
 
-/// 更新账号配额
 pub fn update_account_quota(queried: &Account, quota: QuotaData) -> Result<(), String> {
     let _lock = lock_account_index()?;
     let account = load_account(&queried.id)?;
@@ -1037,7 +1025,7 @@ fn save_account_quota(mut account: Account, mut quota: QuotaData) -> Result<(), 
     let observed_at = quota.last_updated.saturating_mul(1000);
     modules::quota::preserve_failed_quota_summary(&mut quota, account.quota.as_ref());
 
-    // 容错：如果新获取的 models 为空，但之前有数据，保留原来的 models
+    // Keep the old models when a refresh returns none
     if quota.models.is_empty() && quota.quota_summary_updated_at.is_none() {
         if let Some(ref existing_quota) = account.quota {
             if !existing_quota.models.is_empty()
@@ -1050,7 +1038,7 @@ fn save_account_quota(mut account: Account, mut quota: QuotaData) -> Result<(), 
                     "⚠️ Hạn mức mới không có mô hình nào, giữ dữ liệu {} mô hình cũ",
                     existing_quota.models.len()
                 ));
-                // 只更新非 models 字段（subscription_tier, is_forbidden 等）
+                // Update only the non-model fields (subscription_tier, is_forbidden, …)
                 let mut merged_quota = existing_quota.clone();
                 merged_quota.subscription_tier = quota.subscription_tier.clone();
                 merged_quota.is_forbidden = quota.is_forbidden;
@@ -1269,7 +1257,7 @@ struct AutoSwitchGroupDefinition {
 struct AutoSwitchGroupQuota {
     id: String,
     name: String,
-    /// 综合值：min(5h, 周, 模型平均)，未启用分窗口阈值时使用
+    /// min(5-hour, weekly, model average), used when separate window thresholds are off
     percentage: i32,
     five_hour: Option<i32>,
     weekly: Option<i32>,
@@ -1277,7 +1265,7 @@ struct AutoSwitchGroupQuota {
     model_average: Option<i32>,
 }
 
-/// 分窗口阈值（类似 Codex 的 5h / 周 双阈值）；None 表示沿用单一阈值逻辑
+/// Separate 5-hour and weekly thresholds as in Codex; None keeps the single threshold
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct AutoSwitchWindowThresholds {
     five_hour: i32,
@@ -1311,7 +1299,7 @@ fn resolve_auto_switch_window_thresholds(
         })
 }
 
-/// 返回命中阈值的最低百分比；未命中返回 None
+/// Lowest percent that hit its threshold, or None
 fn group_hit_percentage(
     group: &AutoSwitchGroupQuota,
     threshold: i32,
@@ -2300,7 +2288,6 @@ mod auto_switch_guard_tests {
     }
 }
 
-/// 批量刷新所有账号配额
 pub async fn refresh_all_quotas_logic(
     trigger: QuotaRefreshTrigger,
 ) -> Result<RefreshStats, String> {
@@ -2308,10 +2295,9 @@ pub async fn refresh_all_quotas_logic(
     use std::sync::Arc;
     use tokio::sync::Semaphore;
 
-    // 自动刷新与手动单账号刷新保持相同的请求节奏，避免多个账号同时触发
-    // loadCodeAssist/fetchAvailableModels/retrieveUserQuotaSummary，导致服务端
-    // 短时限流或网络连接争用。手动批量刷新仍保留较高并发，避免改变用户主动
-    // 操作的响应速度。
+    // Automatic and single refreshes keep the same pace, so several accounts do not call loadCodeAssist,
+    // fetchAvailableModels and retrieveUserQuotaSummary at once and get rate limited. A refresh of all accounts
+    // started by the user keeps its higher concurrency.
     const MANUAL_MAX_CONCURRENT: usize = 5;
     const AUTO_MAX_CONCURRENT: usize = 1;
     let start = std::time::Instant::now();
@@ -2474,8 +2460,8 @@ fn merge_quota_refresh_state_blocking(
     Ok(())
 }
 
-/// 配额查询，并在查询前确保 Token 有效
-/// skip_cache: 是否跳过缓存，单个账号刷新应传 true
+/// Query the quota after making sure the token is valid.
+/// skip_cache: pass true when refreshing a single account
 pub async fn fetch_quota_with_fresh_token(
     account: &mut Account,
     skip_cache: bool,
@@ -2525,8 +2511,8 @@ pub async fn fetch_quota_with_fresh_token(
     apply_project_metadata(&mut account.token, &metadata);
     match result {
         Ok(payload) => {
-            // 配额获取成功，Token 有效
-            // 只解除 invalid_grant 类禁用，其他（verification_required / tos_violation / unknown）不解除
+            // The quota query worked, so the token is valid.
+            // Lift only an invalid_grant block, not verification_required, tos_violation or unknown
             if account.is_invalid_grant_disabled()
                 && !payload.quota.is_forbidden
                 && (payload.error.is_none() || !payload.quota.models.is_empty())
@@ -2566,7 +2552,7 @@ pub async fn fetch_quota_with_fresh_token(
                 }
             } else if !is_stale {
                 account.quota_error = None;
-                // 配额获取成功且无部分错误，且非历史缓存兜底，如果之前是 verification_required / subscription_required，自动解除
+                // A complete, uncached answer lifts verification_required and subscription_required
                 if account.disabled_reason.as_deref() == Some("verification_required")
                     || account.disabled_reason.as_deref() == Some("subscription_required")
                 {
@@ -2607,8 +2593,8 @@ pub async fn fetch_quota_with_fresh_token(
     }
 }
 
-/// 内部切换账号函数（供 WebSocket 调用）
-/// 完整流程：Token刷新 + 关闭程序 + 注入 + 重启
+/// Switch used by the WebSocket.
+/// Refresh the token, close the app, inject, restart
 pub async fn switch_account_internal(account_id: &str) -> Result<Account, String> {
     modules::logger::log_info("[Switch] Bắt đầu đổi tài khoản");
 
@@ -2955,7 +2941,7 @@ mod antigravity_proxy_switch_tests {
     }
 }
 
-/// 本地切号（不关闭/不重启 Antigravity IDE）
+/// Switch locally without closing or restarting the Antigravity IDE
 pub async fn switch_account_local_no_restart(account_id: &str) -> Result<Account, String> {
     switch_account_ide(account_id, false)
         .await
@@ -3121,7 +3107,7 @@ pub(crate) fn commit_switched_account(account_id: &str) -> Result<Account, Strin
     Ok(account)
 }
 
-/// 准备账号注入：确保 Token 新鲜并补齐必要元数据后落盘
+/// Before injecting: refresh the token, fill in missing metadata and save
 pub async fn prepare_account_for_injection(account_id: &str) -> Result<Account, String> {
     let account_id = account_id.to_owned();
     let mut account = {
@@ -3145,7 +3131,7 @@ pub async fn prepare_account_for_injection(account_id: &str) -> Result<Account, 
     }
     let mut token_changed = refreshed;
 
-    // 全链路确保 is_gcp_tos 与 project_id 已被探测和沉淀
+    // Make sure is_gcp_tos and project_id have been probed and saved
     let needs_probe = account.token.is_gcp_tos.is_none()
         || (account.token.is_gcp_tos == Some(true) && account.token.project_id.is_none());
     if needs_probe {
@@ -3447,7 +3433,7 @@ mod note_tests {
         .expect("first add");
         assert_eq!(load_account_index().unwrap().accounts.len(), 1);
 
-        // 重新导入同一邮箱：新 refresh_token，无 project_id，无 session_id，邮箱大小写不同
+        // Import the same email again: new refresh_token, no project_id or session_id, different letter case
         let token2 = TokenData::new(
             "access-token-2".to_string(),
             "refresh-token-2".to_string(),
@@ -3459,16 +3445,16 @@ mod note_tests {
         let second =
             upsert_account("User@Example.com".to_string(), None, token2).expect("second upsert");
 
-        // 验证：ID 必须保持一致，卡片数量不能增加
+        // The id must stay the same and no second card may appear
         assert_eq!(second.id, first.id);
         let index = load_account_index().unwrap();
         assert_eq!(index.accounts.len(), 1);
 
-        // 验证：token 已被更新，老授权被覆盖
+        // The token was updated and the old grant replaced
         let loaded = load_account(&first.id).expect("load updated account");
         assert_eq!(loaded.token.refresh_token, "refresh-token-2");
         assert_eq!(loaded.token.access_token, "access-token-2");
-        // 验证：老账号原有的 project_id 和 session_id 被继承保留，原有名称保留
+        // The old project_id, session_id and name are kept
         assert_eq!(loaded.token.project_id.as_deref(), Some("proj-1"));
         assert_eq!(loaded.token.session_id.as_deref(), Some("session-1"));
         assert_eq!(loaded.name.as_deref(), Some("Original Name"));
@@ -3571,20 +3557,20 @@ mod new_antigravity_model_tests {
         let split = Some(AutoSwitchWindowThresholds { five_hour: 30, weekly: 5 });
         let scope = AUTO_SWITCH_SCOPE_SELECTED_GROUPS;
 
-        // 5h 低于 5h 阈值即触发，即使周额度充足
+        // A 5-hour quota below its threshold triggers even with a full weekly quota
         let low_5h = account("current", &[("gemini-5h", 25), ("gemini-weekly", 90)]);
         let trigger = evaluate_auto_switch_trigger(&low_5h, 0, scope, &groups, false, 0, split).unwrap();
         assert_eq!(trigger.hit_groups[0].percentage, 25);
-        // 单阈值模式（threshold=10）下同一账号不触发
+        // The same account does not trigger with a single threshold of 10
         assert!(evaluate_auto_switch_trigger(&low_5h, 10, scope, &groups, false, 0, None).is_none());
 
-        // 周额度 8% 高于周阈值 5%，5h 充足：不触发
+        // Weekly 8% is above its 5% threshold and the 5-hour quota is full: no trigger
         let ok = account("current", &[("gemini-5h", 80), ("gemini-weekly", 8)]);
         assert!(evaluate_auto_switch_trigger(&ok, 0, scope, &groups, false, 0, split).is_none());
         let low_weekly = account("current", &[("gemini-5h", 80), ("gemini-weekly", 4)]);
         assert!(evaluate_auto_switch_trigger(&low_weekly, 0, scope, &groups, false, 0, split).is_some());
 
-        // 候选账号需各窗口都满足各自阈值
+        // A candidate must satisfy the threshold of every window
         assert!(can_be_auto_switch_candidate(&ok, "x", 0, &groups, false, 0, split));
         assert!(!can_be_auto_switch_candidate(&low_5h, "x", 0, &groups, false, 0, split));
         let exhausted_weekly = account("c", &[("gemini-5h", 100), ("gemini-weekly", 0)]);

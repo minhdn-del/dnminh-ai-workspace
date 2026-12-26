@@ -1,8 +1,7 @@
 /**
- * 全平台通用账号分组服务
- * - 支持任意平台（Antigravity、Codex、Claude）
- * - 按平台事务持久化存储
- * - 本地 activeGroupTab 独立记忆（不纳入备份同步）
+ * Account groups for every platform (Antigravity, Codex, Claude)
+ * - saved per platform in one transaction
+ * - the active tab is remembered locally and not part of backups
  */
 
 import { invoke } from '@tauri-apps/api/core';
@@ -13,8 +12,6 @@ import { previewDurableUiSetting, type ActiveGroupSettingKey } from '../utils/du
 
 export type { AccountGroup };
 
-// ─── 平台标识规范化 ──────────────────────────────────────────
-
 export function normalizePlatform(platform: string): string {
   const trimmed = platform.trim().toLowerCase();
   if (trimmed === 'gemini' || trimmed === 'antigravity_ide') return 'antigravity';
@@ -22,8 +19,6 @@ export function normalizePlatform(platform: string): string {
   if (trimmed === 'claude') return 'claude_manager';
   return trimmed;
 }
-
-// ─── 内存缓存与任务串行队列 ─────────────────────────────────
 
 const cacheByPlatform = new Map<string, AccountGroup[]>();
 const revisionByPlatform = new Map<string, number>();
@@ -56,8 +51,6 @@ function cloneGroups(groups: AccountGroup[]): AccountGroup[] {
 function generateId(): string {
   return `grp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
-
-// ─── 磁盘 I/O ───────────────────────────────────────────────
 
 async function loadFromDisk(platform: string): Promise<{ groups: AccountGroup[]; revision: number }> {
   try {
@@ -103,7 +96,6 @@ async function saveGroupsInternal(platform: string, groups: AccountGroup[]): Pro
 }
 
 // Existing platforms share their original cache, queue and platform-specific fields.
-// ─── 公开 API ────────────────────────────────────────────────
 
 export function getPlatformGroups(platform: string): Promise<AccountGroup[]> {
   const key = normalizePlatform(platform);
@@ -283,7 +275,7 @@ export function invalidatePlatformGroupCache(platform?: string): void {
   }
 }
 
-// ─── 本地 Active Tab 记忆持久化（不纳入云端同步与备份） ─────────
+// The active tab is remembered locally, not in backups
 
 export function activeGroupTabSettingKey(platform: string): ActiveGroupSettingKey {
   return `agtools.group_tab_active.${normalizePlatform(platform)}`;

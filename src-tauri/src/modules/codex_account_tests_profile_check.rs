@@ -1,5 +1,4 @@
-// Codex 账号测试：accounts/check 工作区资料解析、目标工作区匹配与持久化回归。
-// 使用脱敏占位样例验证嵌套解析、多工作区匹配、缺失不误填及扁平兼容行为。
+// Parsing and matching of accounts/check workspaces, with made-up sample data.
 
 #[test]
 fn profile_check_extracts_nested_workspace_name_and_structure() {

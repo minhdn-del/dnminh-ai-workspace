@@ -1,5 +1,3 @@
-// Codex Local Access：Collection persistence, timeout normalization and gateway lifecycle coordination。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn request_ordered_account_ids(
     collection: &CodexLocalAccessCollection,
     scoped_account_ids: &[String],
@@ -1110,14 +1108,14 @@ async fn wait_for_gateway_port_release(bind_host: &str, port: u16) -> Result<(),
     }
 }
 
-/// 判断端口是否落在保留区间列表内（闭区间）。
+/// Whether a port lies in one of the reserved ranges (both ends included).
 pub fn port_in_reserved_ranges(port: u16, ranges: &[(u16, u16)]) -> bool {
     ranges
         .iter()
         .any(|(start, end)| port >= *start.min(end) && port <= *start.max(end))
 }
 
-/// 组装网关绑定失败文案；若命中保留端口区间则追加 Windows 保留端口提示。
+/// Text for a failed gateway bind; adds a hint when the port is reserved by Windows.
 pub fn format_gateway_bind_error_message(
     bind_host: &str,
     port: u16,
@@ -1140,7 +1138,7 @@ pub fn format_gateway_bind_error_message(
     format!("Không khởi động được dịch vụ trên máy: {}", error)
 }
 
-/// 解析 `netsh ... excludedportrange` 文本中的起止端口。
+/// Parses the port ranges printed by `netsh ... excludedportrange`.
 pub fn parse_windows_excluded_port_ranges(output: &str) -> Vec<(u16, u16)> {
     let mut ranges = Vec::new();
     for line in output.lines() {
@@ -1181,7 +1179,7 @@ fn local_access_ineligible_reason(account: &CodexAccount) -> Option<&'static str
     {
         return Some("pending_oauth");
     }
-    // ChatGPT Web Session 仅支持查额，禁止加入 API 服务。
+    // A ChatGPT web session only supports quota lookup and must stay out of the API service.
     if account.is_web_session_auth() {
         return Some("web_session_quota_only");
     }
@@ -1512,10 +1510,9 @@ fn sanitize_collection_structure(
     // Keep the legacy fallback for unpersisted compatibility/profile snapshots.
     changed |= migrate_legacy_gateway_mode(collection);
 
-    // v1.3.4 起已移除集合级 image_generation 禁用 UI。
-    // 遗留 Disabled / ImagesOnly 会继续从 sidecar manifest 过滤 gpt-image-2，
-    // 但静态 Codex catalog 仍包含该模型，造成 Codex 可点生图、网关却 model_not_available。
-    // 请求级控制仍保留：Responses Lite 头与 x-agtools-disable-image-generation。
+    // The collection-wide image_generation switch is gone since v1.3.4. A leftover Disabled / ImagesOnly still removes
+    // gpt-image-2 from the sidecar manifest while the Codex catalog lists it, which ends in model_not_available.
+    // The per-request controls stay: the Responses Lite header and x-agtools-disable-image-generation.
     if collection.image_generation_mode != CodexLocalAccessImageGenerationMode::Enabled {
         collection.image_generation_mode = CodexLocalAccessImageGenerationMode::Enabled;
         changed = true;
@@ -1780,7 +1777,7 @@ fn sanitize_collection_with_accounts(
         changed = true;
     }
 
-    // 生图转发账号池接受 OAuth 和匹配当前图片模型的 API Key。
+    // The image pool takes OAuth accounts and API keys that match the current image model.
     let before_image_accounts = collection.image_generation_account_ids.clone();
     let mut deduped_image_accounts: Vec<String> = Vec::new();
     for account_id in &collection.image_generation_account_ids {
@@ -1808,7 +1805,7 @@ fn sanitize_collection_with_accounts(
         .retain(|id, _| collection.image_generation_account_ids.contains(id));
     changed |= collection.image_generation_account_models != before_image_models;
 
-    // 清理对话池与显式图片池都已移除的策略，保留实例 self 生图来源的 Enabled。
+    // Remove policies of accounts that left both pools, but keep Enabled for an instance that is its own image source.
     let before_image_policies = collection.image_generation_account_policies.clone();
     let pool_account_ids: HashSet<&str> = collection
         .account_ids

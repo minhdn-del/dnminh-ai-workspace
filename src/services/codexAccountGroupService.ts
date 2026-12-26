@@ -1,10 +1,8 @@
 /**
- * Codex 账号分组服务
- * 分组与成员通过 Tauri 命令持久化到本地数据库
- * 内存中维护一份缓存避免频繁 IO
+ * Codex account groups, saved in the local database through Tauri commands.
+ * A copy in memory avoids frequent reads.
  *
- * 结构与 accountGroupService 相同，但使用独立的后端存储，
- * 因为 Codex 账号与 Antigravity IDE 账号是两套不同的账号体系。
+ * Same structure as accountGroupService but its own storage, since these are different accounts.
  */
 
 import { invoke } from '@tauri-apps/api/core'
@@ -15,17 +13,17 @@ function generateId(): string {
   return `cgrp_${Date.now()}_${++idCounter}`;
 }
 
-/** 与设置页配额自动刷新预设一致（不含 inherit） */
+/** Same presets as on the settings page, without inherit */
 export const CODEX_GROUP_QUOTA_REFRESH_PRESETS = ['-1', '2', '5', '10', '15'] as const;
 
 export const CODEX_GROUP_QUOTA_REFRESH_MIN = 1;
 export const CODEX_GROUP_QUOTA_REFRESH_MAX = 999;
 
 /**
- * 分组额度自动刷新策略（最高优先级）
- * - null: 继承平台 `codex_auto_refresh_minutes`
- * - -1: 不刷新（自动/全量跳过）
- * - 1..999: 自定义间隔（分钟）
+ * Quota refresh policy of a group (highest priority)
+ * - null: follow the platform's `codex_auto_refresh_minutes`
+ * - -1: no refresh
+ * - 1..999: own interval in minutes
  */
 export type CodexGroupQuotaAutoRefreshMinutes = number | null;
 
@@ -36,14 +34,14 @@ export interface CodexAccountGroup {
   accountIds: string[];
   createdAt: number;
   /**
-   * 分组额度自动刷新。
-   * null = 继承平台；-1 = 不刷新；正整数 = 自定义分钟。
-   * 兼容旧字段 `quotaRefreshEnabled: false` → -1。
+   * Quota refresh of the group.
+   * null = follow the platform; -1 = no refresh; positive = minutes.
+   * The old `quotaRefreshEnabled: false` becomes -1.
    */
   quotaAutoRefreshMinutes: CodexGroupQuotaAutoRefreshMinutes;
 }
 
-/** 规范化分钟：null 继承；-1 关闭；1..999 自定义 */
+/** null follows the platform; -1 is off; 1..999 is custom */
 export function normalizeCodexGroupQuotaAutoRefreshMinutes(
   value: unknown,
 ): CodexGroupQuotaAutoRefreshMinutes {
@@ -68,8 +66,8 @@ export function normalizeCodexGroupQuotaAutoRefreshMinutes(
 }
 
 /**
- * 从原始分组对象解析策略（兼容旧 boolean 字段）。
- * 优先级：quotaAutoRefreshMinutes > quotaRefreshEnabled(false→-1) > 继承
+ * Policy of a raw group object.
+ * Order: quotaAutoRefreshMinutes > quotaRefreshEnabled (false → -1) > follow the platform
  */
 export function resolveCodexGroupQuotaAutoRefreshMinutes(
   raw: {
@@ -84,14 +82,14 @@ export function resolveCodexGroupQuotaAutoRefreshMinutes(
   ) {
     return normalizeCodexGroupQuotaAutoRefreshMinutes(raw.quotaAutoRefreshMinutes);
   }
-  // 旧版开关：false = 不刷新；true/缺省 = 继承
+  // Old switch: false = no refresh; true or missing = follow the platform
   if (raw.quotaRefreshEnabled === false) {
     return -1;
   }
   return null;
 }
 
-/** 分组是否允许参与自动/全量类额度刷新（-1 为否；继承/自定义为是） */
+/** Whether the group takes part in automatic and full refreshes (not with -1) */
 export function isCodexGroupQuotaRefreshEnabled(
   group:
     | Pick<CodexAccountGroup, 'quotaAutoRefreshMinutes'>
@@ -103,7 +101,6 @@ export function isCodexGroupQuotaRefreshEnabled(
   return minutes !== -1;
 }
 
-/** 是否为「继承平台」 */
 export function isCodexGroupQuotaRefreshInherit(
   group: Pick<CodexAccountGroup, 'quotaAutoRefreshMinutes'> | null | undefined,
 ): boolean {
@@ -111,9 +108,9 @@ export function isCodexGroupQuotaRefreshInherit(
 }
 
 /**
- * 解析账号在自动刷新中的有效间隔（分钟）。
- * 分组策略最高优先级；无分组则使用平台间隔。
- * 返回 <=0 表示不自动刷新。
+ * Refresh interval of an account in minutes.
+ * The group policy wins; without a group the platform interval applies.
+ * A result <= 0 means no automatic refresh.
  */
 export function resolveCodexAccountAutoRefreshMinutes(
   accountId: string,
@@ -154,7 +151,6 @@ function normalizeCodexGroup(
   };
 }
 
-// ─── 内存缓存 ───────────────────────────────────────
 let cachedGroups: CodexAccountGroup[] | null = null;
 let cachedRevision: number | undefined;
 
@@ -193,7 +189,7 @@ async function loadGroupsFromDisk(): Promise<CodexAccountGroup[]> {
 
 async function saveGroupsToDisk(groups: CodexAccountGroup[]): Promise<void> {
   try {
-    // 落盘只写新字段；不再写旧 boolean，避免语义分叉
+    // Save only the new field, so the two can never disagree
     const payload = groups.map((group) => {
       const { quotaRefreshEnabled: _legacy, ...retained } = group as CodexAccountGroup & {
         quotaRefreshEnabled?: unknown;
@@ -222,8 +218,6 @@ async function saveGroups(groups: CodexAccountGroup[]): Promise<void> {
   await saveGroupsToDisk(nextGroups);
   cachedGroups = nextGroups;
 }
-
-// ─── 公开 API ───────────────────────────────────────
 
 export async function getCodexAccountGroups(): Promise<CodexAccountGroup[]> {
   return enqueue(async () => {
@@ -279,7 +273,7 @@ export async function updateCodexGroupSortOrder(groupId: string, sortOrder: numb
   });
 }
 
-/** 设置分组额度自动刷新策略（null=继承，-1=不刷新，>0=自定义分钟） */
+/** Set the refresh policy of a group (null = follow, -1 = off, >0 = minutes) */
 export async function setCodexGroupQuotaAutoRefreshMinutes(
   groupId: string,
   minutes: CodexGroupQuotaAutoRefreshMinutes,
@@ -290,7 +284,7 @@ export async function setCodexGroupQuotaAutoRefreshMinutes(
     if (!group) return null;
     group.quotaAutoRefreshMinutes = normalizeCodexGroupQuotaAutoRefreshMinutes(minutes);
     await saveGroups(groups);
-    // 触发自动刷新调度重建（与设置页变更一致）
+    // Rebuild the refresh schedule, as after a change on the settings page
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('config-updated'));
     }
@@ -299,8 +293,8 @@ export async function setCodexGroupQuotaAutoRefreshMinutes(
 }
 
 /**
- * @deprecated 使用 setCodexGroupQuotaAutoRefreshMinutes
- * 保留兼容：enabled=false → -1，true → 继承
+ * @deprecated Use setCodexGroupQuotaAutoRefreshMinutes.
+ * Kept for old callers: enabled=false → -1, true → follow the platform
  */
 export async function setCodexGroupQuotaRefreshEnabled(
   groupId: string,
@@ -310,8 +304,8 @@ export async function setCodexGroupQuotaRefreshEnabled(
 }
 
 /**
- * 返回「所属分组关闭了额度刷新」的账号 ID 集合。
- * 未分组账号不在集合中（允许刷新）。
+ * Accounts whose group turned the quota refresh off.
+ * Ungrouped accounts are not included.
  */
 export async function getCodexQuotaRefreshDisabledAccountIds(): Promise<Set<string>> {
   return enqueue(async () => {
@@ -328,8 +322,8 @@ export async function getCodexQuotaRefreshDisabledAccountIds(): Promise<Set<stri
 }
 
 /**
- * 按自定义间隔聚合账号（仅 >0 的自定义分钟）。
- * key = 分钟，value = 账号 ID 列表。
+ * Accounts by their own interval (only >0).
+ * Key = minutes, value = account ids.
  */
 export async function getCodexCustomQuotaRefreshAccountIdsByMinutes(): Promise<
   Map<number, string[]>
@@ -352,7 +346,7 @@ export async function getCodexCustomQuotaRefreshAccountIdsByMinutes(): Promise<
   });
 }
 
-/** 继承平台策略的账号 ID（含未分组） */
+/** Accounts that follow the platform setting, ungrouped ones included */
 export async function getCodexInheritPlatformQuotaRefreshAccountIds(
   allAccountIds: string[],
 ): Promise<string[]> {
@@ -393,7 +387,6 @@ export async function assignAccountsToCodexGroup(groupId: string, accountIds: st
     const group = groups.find((g) => g.id === groupId);
     if (!group) return null;
 
-    // 添加到目标分组
     const existing = new Set(group.accountIds);
     for (const id of accountIds) {
       if (!existing.has(id)) {
@@ -418,7 +411,7 @@ export async function removeAccountsFromCodexGroup(groupId: string, accountIds: 
   });
 }
 
-/** 只移除明确已删除的账号，禁止用空列表把整组清掉。 */
+/** Remove only accounts known to be deleted; an empty list must never clear a group. */
 export async function removeAccountIdsFromAllCodexGroups(
   accountIds: string[],
 ): Promise<void> {
@@ -438,7 +431,7 @@ export async function removeAccountIdsFromAllCodexGroups(
   });
 }
 
-/** 清理不存在的账号ID（仅在确认当前列表完整时使用） */
+/** Remove unknown account ids (only with a complete account list) */
 export async function cleanupDeletedCodexAccounts(existingAccountIds: Set<string>): Promise<void> {
   return enqueue(async () => {
     if (existingAccountIds.size === 0) return;
@@ -453,7 +446,6 @@ export async function cleanupDeletedCodexAccounts(existingAccountIds: Set<string
   });
 }
 
-/** 将账号从一个分组移动到另一个分组 */
 export async function moveAccountsBetweenCodexGroups(
   fromGroupId: string,
   toGroupId: string,
@@ -477,7 +469,6 @@ export async function moveAccountsBetweenCodexGroups(
   });
 }
 
-/** 手动重排分组顺序并持久化 */
 export async function reorderCodexGroups(orderedGroupIds: string[]): Promise<CodexAccountGroup[]> {
   return enqueue(async () => {
     const groups = await loadGroups();
@@ -499,7 +490,7 @@ export async function reorderCodexGroups(orderedGroupIds: string[]): Promise<Cod
   });
 }
 
-/** 使缓存失效，下次 getCodexAccountGroups 时重新从磁盘读取 */
+/** The next getCodexAccountGroups reads from disk again */
 export function invalidateCodexGroupCache(): void {
   cachedGroups = null;
 }

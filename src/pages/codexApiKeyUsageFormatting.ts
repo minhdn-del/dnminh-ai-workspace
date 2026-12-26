@@ -10,10 +10,7 @@ import {
 } from "../services/modelProviderUsageService";
 import type { CodexModelProviderUsageSummary } from "../services/codexModelProviderService";
 
-/**
- * API Key / 模型供应商额度的展示格式化。
- * 从 useCodexAccountsAccessController 拆出，保持原有行为与调用签名不变。
- */
+/** Formats the quota of API key and provider accounts. */
 export function useCodexApiKeyUsageFormatting(
   t: TFunction,
   formatDate: (timestamp: number) => string,

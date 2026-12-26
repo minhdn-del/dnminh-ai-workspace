@@ -45,7 +45,7 @@ function readLogColumns(raw: string | null): LogColumn[] {
       return selected.some((id) => id === "model" || id === "result") ? selected : ["model", ...selected];
     }
   } catch {
-    // 偏好损坏或存储不可用时，列表仍按默认列展示。
+    // If the preference is damaged or storage is unavailable, show the default columns.
   }
   return DEFAULT_LOG_COLUMNS;
 }
@@ -479,7 +479,7 @@ export function CodexApiRequestLogs(props: Props) {
                         const speed = ["priority", "fast"].includes(requestedTier) ? "fast"
                           : requestedTier === "ultrafast" ? "ultrafast"
                           : ["standard", "default"].includes(requestedTier) ? "standard" : null;
-                        // 与请求模型相同时也保留实际上游模型；旧记录缺失时不推断。
+                        // Show the upstream model even if it equals the requested one; never guess it for old records.
                         const { requestedModel, upstreamModel } = resolveCodexApiServiceLogModelPair(event);
                         const apiKeyLabel = event.apiKeyId === INTERNAL_API_KEY_ID
                           ? t("codex.localAccess.internalSchedulerLabel", "Internal scheduler")

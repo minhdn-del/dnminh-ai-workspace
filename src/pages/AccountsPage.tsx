@@ -193,10 +193,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   useEffect(() => { void useAntigravityProxyStore.getState().reload() }, [proxyAccountIds])
   const currentAccount = currentAccountsByTarget[antigravityRuntimeTarget] ?? null
 
-  // ─── 验证状态标记 ────────────────────────────────────────────────────
-  // 优先读 disabled_reason（新版后端写入），没有则回退到验证历史（向后兼容）
+  // Verification marks.
+  // disabled_reason first (new backend), then the verification history (old data)
   const getVerificationBadge = useCallback((account: Account) => {
-    // 优先从 disabled_reason 读（新版），回退到验证历史（旧数据兼容）
+    // disabled_reason first, then the verification history of old data
     const reason = account.disabled_reason
     if (reason === 'tos_violation') {
       return { label: t('wakeup.errorUi.tosViolationTitle', 'TOS'), className: 'is-tos-violation' }
@@ -245,10 +245,9 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     }
   }, [])
 
-  // 文件损坏错误状态
   const [fileCorruptedError, setFileCorruptedError] = useState<FileCorruptedError | null>(null)
 
-  // 监听 store 的 error 变化，检测文件损坏
+  // Watch the store error for a corrupted file
   useEffect(() => {
     if (storeError) {
       const corrupted = parseFileCorruptedError(storeError)
@@ -294,7 +293,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     [privacyModeEnabled]
   )
 
-  // 筛选
   const [searchQuery, setSearchQuery] = useState('')
   const [filterTypes, setFilterTypes] = useAccountsOverviewFilterState<AccountsFilterType[]>(ANTIGRAVITY_FILTER_PERSISTENCE_SCOPE, ANTIGRAVITY_FILTER_FIELD_FILTER_TYPES, () => {
     if (initialFilterPersistenceEnabled) {
@@ -452,10 +450,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const [showErrorModal, setShowErrorModal] = useState<string | null>(null)
   const [showVerificationErrorModal, setShowVerificationErrorModal] = useState<string | null>(null)
 
-  // 标签编辑弹窗
   const [showTagModal, setShowTagModal] = useState<string | null>(null)
 
-  // 账号备注弹窗
   const [editingAccountNoteId, setEditingAccountNoteId] = useState<string | null>(null)
   const [oauthAccountNoteMode, setOauthAccountNoteMode] = useState(false)
   const [pendingOAuthAccount, setPendingOAuthAccount] = useState<Account | null>(null)
@@ -567,7 +563,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const [displayGroups, setDisplayGroups] = useState<DisplayGroup[]>([])
   const [displayGroupsLoaded, setDisplayGroupsLoaded] = useState(false)
 
-  // ─── 账号分组 ──────────────────────────────────────────
   const grouping = usePlatformAccountGroups('antigravity', () => setSelected(new Set()))
   const reportRecycleJobError = useCallback((error: unknown) => {
     setMessage({ text: t('common.recycleBin.moveFailed', { error: String(error) }), tone: 'error' })
@@ -719,7 +714,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     }
   }, [antigravitySeamlessSwitchUnlocked, showSwitchHistoryModal, switchHistoryClearConfirmOpen])
 
-  // 获取账号的配额数据 (modelId -> percentage)
+  // modelId -> percentage
   const getAccountQuotas = (account: Account): Record<string, number> => {
     const quotas: Record<string, number> = {}
     if (account.quota?.models) {
@@ -1072,22 +1067,18 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     [accounts, isAbnormalAccount]
   )
 
-  // 筛选后的账号
   const filteredAccounts = useMemo(() => {
     let result = [...accounts]
 
-    // 分组过滤
     if (grouping.activeGroupId) {
       result = grouping.filterAccountsByGroup(result)
     }
 
-    // 搜索过滤
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       result = result.filter((acc) => acc.email.toLowerCase().includes(query))
     }
 
-    // 类型过滤（多选）
     if (filterTypes.length > 0) {
       const { requireValidAccounts, selectedTypes } = splitValidityFilterValues(filterTypes)
       if (requireValidAccounts) {
@@ -1103,7 +1094,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       }
     }
 
-    // 标签过滤
     if (tagFilter.length > 0) {
       const selectedTags = new Set(tagFilter.map(normalizeAccountTag))
       result = result.filter((acc) => accountMatchesTagFilters(acc, selectedTags))
@@ -1172,7 +1162,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const hasVisibleAccountGroups = false
 
-  // 统计数量
   const tierCounts = useMemo(
     () => buildAccountTierCounts(accounts),
     [accounts]
@@ -1230,7 +1219,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     return () => window.removeEventListener('agtools:compact-groups-changed', reload)
   }, [displayGroups])
 
-  // 获取按紧凑模式排序后的分组
   const getOrderedDisplayGroups = () => {
     if (compactGroupOrder.length === 0) return displayGroups
     return compactGroupOrder
@@ -1238,7 +1226,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       .filter((g): g is DisplayGroup => g !== undefined)
   }
 
-  // 获取模型颜色索引
   const getGroupColorIndex = (groupId: string, fallbackIndex: number) => {
     return groupColors[groupId] ?? fallbackIndex
   }
@@ -1462,7 +1449,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setRefreshingAll(true)
     try {
       if (grouping.activeGroup) {
-        // 分组内刷新：只刷新该组的账号
+        // Refresh only the accounts of this group
         const groupAccountIds = new Set(grouping.activeGroup.accountIds)
         const groupAccounts = accounts.filter((acc) => groupAccountIds.has(acc.id))
         await Promise.allSettled(
@@ -1954,7 +1941,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         setAddStatus('error')
         setAddMessage(t('modals.import.noAccountsFound'))
       } else if (failed.length > 0) {
-        // 有失败的，显示失败列表，不自动关闭弹窗
+        // Show the failures and keep the dialog open
         const failedList = failed.map((f) => f.email).join(', ')
         setAddStatus(imported.length > 0 ? 'success' : 'error')
         setAddMessage(
@@ -2213,13 +2200,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     })
   }
 
-  // 从当前分组中移除选中账号
   const handleRemoveFromGroup = async () => {
     if (!grouping.activeGroupId || selected.size === 0) return
     await grouping.handleRemoveFromGroup(Array.from(selected))
   }
-
-  // 渲染分组文件夹卡片
 
   const toggleTagFilterValue = (tag: string) => {
     setTagFilter((prev) => {
@@ -2473,8 +2457,8 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   };
 
   const formatDate = (timestamp: number) => {
-    // 用系统真实时区偏移把 UTC 时间戳平移到本地墙上时间，再以 UTC 渲染，
-    // 绕开 WebView 默认/ICU 时区库回退 UTC 的问题（#时区）。
+    // Shift the UTC time by the real system offset and render it as UTC,
+    // so webviews that fall back to UTC still show local time.
     const offsetMin = getLocalOffsetMinutes()
     const d = new Date(timestamp * 1000 + offsetMin * 60000)
     return (
@@ -2903,10 +2887,9 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       )
     })
 
-  // 渲染文件夹卡片（已改为顶部 Tab，不再嵌入 accounts-grid）
+  // Folder cards are tabs at the top now, not part of accounts-grid
   const renderInlineFolderCards = () => null
 
-  // 渲染卡片视图
   const renderGridView = () => {
     return (
       <div className="grid-view-container">
@@ -2946,14 +2929,11 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     await exportModal.startExport([account.id], baseName)
   }
 
-  // 渲染紧凑视图 - 只显示邮箱和配额百分比
+  // Compact view: email and quota percent only
 	  const renderCompactView = () => {
-    // 获取排序后的分组
     const orderedGroups = getOrderedDisplayGroups()
-    // 过滤隐藏的分组用于显示配额
     const visibleGroups = orderedGroups.filter((g) => !hiddenGroups.has(g.id))
 
-    // 构建分组配置用于计算综合配额
     const groupSettings: GroupSettings = {
       groupMappings: {},
       groupNames: {},
@@ -2995,7 +2975,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
         if (isForbidden) statusHints.push(forbiddenTitle)
         const statusTitle = statusHints.join(' / ')
 
-        // 获取可见分组的配额（按排序后的顺序，排除隐藏的和无配额数据的）
+        // Quotas of the visible groups in order, without hidden or empty ones
         const groupQuotas = visibleGroups
           .map((group) => {
             const colorIdx = getGroupColorIndex(
@@ -3126,7 +3106,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 	    return (
 	      <>
 	        <div className={styles.container}>
-          {/* 图例 - 支持拖拽排序、颜色选择、显示/隐藏 */}
+          {/* Legend: drag to sort, choose colors, show or hide */}
           {orderedGroups.length > 0 && (
             <div
               className={styles.legend}
@@ -3144,14 +3124,13 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                     className={`${styles.legendItem} ${draggedGroupId === group.id ? styles.legendItemDragging : ''} ${draggedGroupId && draggedGroupId !== group.id ? styles.legendItemDropTarget : ''} ${isHidden ? styles.legendItemHidden : ''}`}
                     onMouseEnter={() => handleDragMove(group.id)}
                   >
-                    {/* 拖拽手柄 - 只有这里触发拖拽 */}
+                    {/* Only the handle starts a drag */}
                     <GripVertical
                       size={12}
                       className={styles.gripIcon}
                       onMouseDown={(e) => handleDragStart(e, group.id)}
                     />
 
-                    {/* 颜色点 - 点击打开颜色选择器 */}
                     <span
                       className={styles.legendDotWrapper}
                       onClick={(e) => openColorPicker(e, group.id, isPickerOpen)}
@@ -3167,7 +3146,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
                     <span className={styles.legendName}>{group.name}</span>
 
-                    {/* 显示/隐藏切换 */}
                     <button
                       className={styles.visibilityBtn}
                       onClick={(e) => {
@@ -3188,7 +3166,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
             </div>
           )}
 
-	          {/* 账号列表 */}
 	          {groupByTag ? (
 	            <div className="tag-group-list">
 	              {paginatedGroupedAccounts.map(({ groupKey, items, totalCount }) => (
@@ -3546,7 +3523,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       )
     })
 
-  // 渲染列表视图
   const renderListView = () => (
     <div className={`account-table-container${groupByTag ? ' grouped' : ''}`}>
       <table className="account-table">
@@ -3800,7 +3776,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   };
 }
 
-/** 组合业务 Controller 与独立 View，保持原组件公开调用入口不变。 */
+/** Joins the controller with its view, so callers keep using the same component. */
 export function AccountsPage(props: AccountsPageProps) {
   const { launchAccount, closeLaunchDialog, confirmLaunchSwitch, ...controller } = useAccountsPageController(props);
   const tier = launchAccount && getAntigravityTierBadge(launchAccount.quota);

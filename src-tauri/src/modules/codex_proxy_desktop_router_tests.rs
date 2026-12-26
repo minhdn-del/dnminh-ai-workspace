@@ -37,7 +37,7 @@ impl Drop for TempDir {
     }
 }
 
-/// 构造一个通过 `codex_account_proxy::eligible`、但没有绑定任何代理的账号。
+/// An account that passes `codex_account_proxy::eligible` but has no proxy.
 fn eligible_account(id: &str) -> CodexAccount {
     CodexAccount::new(
         id.to_string(),
@@ -154,7 +154,7 @@ fn candidate_ports_are_deterministic_and_prefer_the_record() {
             .collect::<Vec<_>>(),
         vec![last, PORT_RANGE_START]
     );
-    // 越界记录（例如被外部进程改坏）被忽略，退回确定性起点。
+    // A record out of range (damaged from outside) is ignored and the fixed start is used.
     assert_eq!(
         candidate_ports("entry-order", Some(1234)).next(),
         Some(base)
@@ -177,7 +177,7 @@ async fn recorded_port_is_persisted_and_reused_after_host_restart() {
     assert!(text.contains(account_id));
     assert_eq!(read_registry(&path).recorded(account_id), Some(port));
 
-    // 模拟宿主重启：内存路由丢失，但记录文件仍在。
+    // As after a restart: the routes in memory are gone, the record file is still there.
     let (listener, again) = install(account_id, Some(&path))
         .await
         .expect("install after restart");
@@ -195,7 +195,7 @@ async fn occupied_recorded_port_falls_back_and_rewrites_the_record() {
         .await
         .expect("first install");
     drop(listener);
-    // 其他进程占住记录端口。
+    // Another process holds the recorded port.
     let blocker = TcpListener::bind((Ipv4Addr::LOCALHOST, recorded))
         .await
         .expect("occupy recorded port");
@@ -223,7 +223,7 @@ async fn eligible_account_without_binding_keeps_the_original_launch_path() {
     let account = eligible_account(account_id);
     assert!(codex_account_proxy::eligible(&account));
     assert!(account.egress_proxy_url.is_none());
-    // 未绑定且没有统一代理：不安装入口，保留应用全局代理/PAC/系统代理等原有出口行为。
+    // No binding and no unified proxy: install nothing and keep the global proxy, PAC or system proxy.
     assert!(!codex_account_proxy::has_effective_proxy(&account, false));
     assert!(ensure_for_account(account_id, &account, false, Some(&path))
         .await
@@ -233,7 +233,7 @@ async fn eligible_account_without_binding_keeps_the_original_launch_path() {
     assert!(!path.exists());
 }
 
-/// 统一代理属于生效出口：即使账号没有独立绑定，也要能安装入口并热切换。
+/// The unified proxy counts: an account without its own binding gets the endpoint and follows changes.
 #[tokio::test]
 async fn unified_proxy_installs_an_entry_for_an_account_without_its_own_binding() {
     let temp = TempDir::new("unified");

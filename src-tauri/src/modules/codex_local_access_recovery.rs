@@ -1,6 +1,3 @@
-// Codex Local Access：共享 WebSocket 传输与回归验证辅助。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
-
 fn is_websocket_upgrade_request(request: &ParsedRequest) -> bool {
     let upgrade = header_value(&request.headers, "upgrade")
         .map(|value| value.eq_ignore_ascii_case("websocket"))

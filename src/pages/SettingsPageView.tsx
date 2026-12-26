@@ -10,7 +10,7 @@ import { SettingsGeneralPanel } from "./SettingsGeneralPanel";
 
 export type SettingsPageViewProps = ReturnType<typeof useSettingsPageController>;
 
-/** 渲染 SettingsPage 的界面；业务状态与动作统一由 Controller 提供。 */
+/** View of SettingsPage; state and actions come from the controller. */
 export function SettingsPageView(props: SettingsPageViewProps) {
   const {
     activeTab,

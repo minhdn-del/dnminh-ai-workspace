@@ -1,9 +1,7 @@
-// Codex 账号模块：Auth projection, bundle writing and managed sidecar persistence。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 #[path = "codex_external_bridge.rs"]
 mod external_bridge;
 
-/// 获取当前激活的账号（基于 Tools 显式 current_account_id）
+/// The active account is the explicit current_account_id of the app
 pub fn get_current_account() -> Option<CodexAccount> {
     let base_dir = get_codex_home();
     get_current_account_from_loaded(
@@ -162,14 +160,14 @@ fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, St
     if account.tokens.id_token.trim().is_empty()
         && normalize_optional_ref(account.tokens.refresh_token.as_deref()).is_none()
     {
-        // 官方 personal access token 形态：只写凭据字段，不写 auth_mode（兼容旧版 Codex 反序列化）。
+        // Official personal access token form: credentials only, no auth_mode (old Codex versions cannot read it).
         return Ok(serde_json::json!({
             "OPENAI_API_KEY": null,
             "personal_access_token": account.tokens.access_token,
         }));
     }
 
-    // 与官方 codex `AuthDotJson` 一致：last_refresh 由 chrono 默认序列化（纳秒为 0 时不带小数位）。
+    // Like the official `AuthDotJson`: last_refresh uses the default chrono format, without decimals when nanoseconds are 0.
     let last_refresh = account
         .token_updated_at
         .and_then(|timestamp| chrono::DateTime::<chrono::Utc>::from_timestamp(timestamp, 0))
@@ -202,18 +200,16 @@ fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, St
     Ok(value)
 }
 
-/// 判断指定 profile 是否已有官方安全存储凭据。
+/// Whether the profile already has official secure credentials.
 ///
-/// macOS 只查询条目是否存在，不读取密钥。Windows 检查加密文件或直接凭据条目，
-/// 不解密加密文件；仅用于失败后的凭据保留判断。
+/// Only checks for the encrypted file or the direct entry, nothing is decrypted. Used to decide what to keep after a failure.
 pub(crate) fn codex_keychain_entry_exists_for_dir(base_dir: &Path) -> bool {
     windows_auth_store::credentials_present(base_dir)
 }
 
-/// 删除指定 profile 目录对应的官方钥匙串条目（macOS）。
+/// Deletes the official keychain entry of a profile folder.
 ///
-/// 返回值表示「本次确实删除了一条」：条目不存在时按“无需删除”处理，
-/// 供临时登录结束后清理使用，避免登录凭据残留在钥匙串里。
+/// Returns true only if an entry was really deleted, so a temporary sign-in leaves nothing behind.
 pub(crate) fn delete_codex_keychain_entry_for_dir(base_dir: &Path) -> Result<bool, String> {
     windows_auth_store::delete(base_dir)
 }
@@ -653,8 +649,8 @@ fn write_auth_file_to_dir_with_after_commit_and_bridge(
         provider_config
     };
 
-    // auth.json 与官方 forced_login_method 必须同为本次账号的登录方式，否则客户端会把
-    // 有效凭据判定成未登录（切号直接不可用）。键值一致时不重复落盘。
+    // auth.json and forced_login_method must agree on the login method, or the client treats valid credentials as
+    // signed out. A matching value is not written again.
     let login_method_aligned = apply_forced_login_method_to_config_toml(base_dir, account)?;
 
     logger::log_info(&format!(
@@ -822,7 +818,7 @@ fn write_api_key_provider_override_to_config_toml(
     Ok(provider_config)
 }
 
-/// 按账号当前模型目录刷新 profile 上的 provider 生图 header（有则写、无则清）。
+/// Update the provider image header of the profile from the account's current catalog.
 fn refresh_api_key_provider_projection_in_dir(
     base_dir: &Path,
     account: &CodexAccount,
@@ -887,7 +883,7 @@ pub(crate) fn write_api_key_account_bundle_with_oauth_to_dir(
             write_prepared_account_bundle(base_dir, oauth_account, credentials_changed)?;
             let provider_config =
                 write_api_key_provider_override_to_config_toml(base_dir, api_key_account)?;
-            // Provider 归 API Key 账号，凭据及其刷新链归绑定的 OAuth 账号。
+            // The provider belongs to the API key account, the credentials and their refresh chain to the bound OAuth account.
             write_managed_projection_with_credential_owner_to_dir(
                 base_dir,
                 api_key_account,
@@ -1149,12 +1145,11 @@ fn managed_projection_dirs_for_account(account_id: &str) -> Vec<PathBuf> {
     dirs
 }
 
-/// 返回可能持有该 OAuth 账号最新轮换凭据的所有受管目录。
+/// All managed folders that may hold the newest rotated credentials of this OAuth account.
 ///
-/// `managed_projection_dirs_for_account` 只描述当前绑定关系，适合 Token 写穿；这里还会
-/// 读取投影中持久化的凭据所有者，使 API Key 解绑或实例改绑后，原组合实例产生的新 RT
-/// 仍能在 OAuth 账号下次启动前被接回。v1 组合投影没有凭据所有者字段，只在 Token 身份
-/// 确认匹配时兼容接回，避免把其它账号的投影误归属。
+/// `managed_projection_dirs_for_account` only knows the current bindings. This one also reads the credential owner saved
+/// in each projection, so a token rotated by a former combination is still collected. v1 projections have no owner
+/// and count only when the token identity matches.
 fn authority_projection_dirs_for_account(account: &CodexAccount) -> Vec<PathBuf> {
     let process_entries = crate::modules::process::collect_codex_process_entries();
     authority_projection_dirs_for_account_with_entries(account, &process_entries)
@@ -1295,9 +1290,8 @@ fn sync_managed_account_sidecar_checked(account: &CodexAccount) -> Result<(), St
     })
 }
 
-/// OAuth 重新授权后只更新 Cockpit 账号库关联的 API Service sidecar 认证。
-/// 官方 profile 不做后台写穿；默认实例、多开实例和 API Key 绑定会在下次显式
-/// 启动/切换时从账号库投影最新凭据，避免后台任务覆盖正在使用的 profile。
+/// After signing in again, only the API service sidecar gets the new credentials. Official profiles are updated at the
+/// next explicit launch or switch, so a background task never overwrites a profile in use.
 pub async fn sync_bound_oauth_consumers_after_reauth(account_id: &str) -> Result<(), String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {

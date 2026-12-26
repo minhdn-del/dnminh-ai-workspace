@@ -12,7 +12,7 @@ interface SettingsDropdownProps {
   menuMaxHeight?: number;
 }
 
-/** 统一设置页使用的自定义单选下拉控件。 */
+/** Dropdown used on the settings pages. */
 export function SettingsDropdown({
   value,
   options,
@@ -45,7 +45,7 @@ interface SettingsRefreshPresetDropdownProps {
   ariaLabel?: string;
 }
 
-/** 各平台自动刷新间隔的预设/自定义下拉控件。 */
+/** Preset or custom refresh interval of a platform. */
 export function SettingsRefreshPresetDropdown({
   value,
   isPreset,
@@ -94,7 +94,7 @@ interface SettingsThresholdPresetDropdownProps {
   ariaLabel?: string;
 }
 
-/** 配额预警/自动切号阈值的预设/自定义下拉控件。 */
+/** Preset or custom threshold for quota alerts and automatic switching. */
 export function SettingsThresholdPresetDropdown({
   value,
   isPreset,

@@ -1,7 +1,6 @@
 /**
- * 账号分组服务
- * 分组与成员通过 Tauri 命令持久化到本地数据库
- * 内存中维护一份缓存避免频繁 IO
+ * Account groups, saved in the local database through Tauri commands.
+ * A copy in memory avoids frequent reads
  */
 
 import { invoke } from '@tauri-apps/api/core'
@@ -20,7 +19,6 @@ export interface AccountGroup {
   createdAt: number;
 }
 
-// ─── 内存缓存 ───────────────────────────────────────
 let cachedGroups: AccountGroup[] | null = null;
 let cachedRevision: number | undefined;
 let legacyChecked = false;
@@ -134,7 +132,7 @@ async function saveGroupsToDisk(groups: AccountGroup[]): Promise<void> {
   }
 }
 
-/** 旧 WebView 副本只允许填补不存在的原生分组。 */
+/** An old WebView copy may only fill in when no native groups exist. */
 async function migrateLegacyData(): Promise<void> {
   if (legacyChecked) return;
   try {
@@ -151,7 +149,7 @@ async function migrateLegacyData(): Promise<void> {
 async function loadGroups(): Promise<AccountGroup[]> {
   if (cachedGroups !== null) return cloneGroups(cachedGroups);
 
-  // 首次加载时尝试迁移 localStorage 数据
+  // Move the localStorage data over on the first load
   await migrateLegacyData();
 
   cachedGroups = await loadGroupsFromDisk();
@@ -163,8 +161,6 @@ async function saveGroups(groups: AccountGroup[]): Promise<void> {
   await saveGroupsToDisk(nextGroups);
   cachedGroups = nextGroups;
 }
-
-// ─── 公开 API（全部改为 async） ───────────────────────
 
 export function getAccountGroups(): Promise<AccountGroup[]> {
   return enqueue(() => loadGroups());
@@ -250,7 +246,7 @@ export function removeAccountsFromGroup(groupId: string, accountIds: string[]): 
   });
 }
 
-/** 只移除明确已删除的账号，禁止用空列表把整组清掉。 */
+/** Remove only accounts known to be deleted; an empty list must never clear a group. */
 export function removeAccountIdsFromAllGroups(accountIds: string[]): Promise<void> {
   return enqueue(async () => {
     const toRemove = new Set(accountIds.map((id) => id.trim()).filter(Boolean));
@@ -268,7 +264,7 @@ export function removeAccountIdsFromAllGroups(accountIds: string[]): Promise<voi
   });
 }
 
-/** 清理不存在的账号ID（仅在确认当前列表完整时使用） */
+/** Remove unknown account ids (only with a complete account list) */
 export function cleanupDeletedAccounts(existingAccountIds: Set<string>): Promise<void> {
   return enqueue(async () => {
     if (existingAccountIds.size === 0) return;
@@ -283,7 +279,6 @@ export function cleanupDeletedAccounts(existingAccountIds: Set<string>): Promise
   });
 }
 
-/** 将账号从一个分组移动到另一个分组 */
 export function moveAccountsBetweenGroups(
   fromGroupId: string,
   toGroupId: string,
@@ -295,7 +290,6 @@ export function moveAccountsBetweenGroups(
   });
 }
 
-/** 手动重排分组顺序并持久化 */
 export function reorderGroups(orderedGroupIds: string[]): Promise<AccountGroup[]> {
   return enqueue(async () => {
     const groups = await loadGroups();
@@ -316,7 +310,7 @@ export function reorderGroups(orderedGroupIds: string[]): Promise<AccountGroup[]
   });
 }
 
-/** 使缓存失效，下次 getAccountGroups 时重新从磁盘读取 */
+/** The next getAccountGroups reads from disk again */
 export function invalidateCache(): void {
   cachedGroups = null;
 }

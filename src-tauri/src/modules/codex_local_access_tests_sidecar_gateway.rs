@@ -1,5 +1,3 @@
-// Codex Local Access 测试：Sidecar scheduler, account pool and provider gateway behavior。
-// 测试与生产实现共享 super 作用域，验证真实网关、持久化和请求协议行为。
     const CODEX_TEST_MODEL_ID: &str = "custom-model";
 
     #[test]
@@ -474,7 +472,7 @@
         assert_eq!(window("gpt-6.1-sol"), Some(272000));
         assert_eq!(window("gpt-5.6-sol"), Some(900_000));
         assert_eq!(window("gpt-5.5"), Some(1048576));
-        // 统一口径：显式写窗口时必须同时写 90% 的压缩阈值。
+        // A context window is written together with its 90% threshold.
         let compact = |slug: &str| {
             parsed["models"]
                 .as_array()
@@ -484,7 +482,7 @@
                 .and_then(|model| model["auto_compact_token_limit"].as_i64())
         };
         assert_eq!(compact("gpt-5.6-sol"), Some(810_000));
-        // 官方 DeepSeek 壳位模型保留目录原值，不会被兜底窗口覆盖。
+        // Official DeepSeek slots keep the catalog values; the fallback window does not replace them.
         assert_eq!(compact("gpt-5.5"), None);
     }
 
@@ -513,7 +511,7 @@
         };
         assert_eq!(window("gpt-5.4"), official_window);
         assert_eq!(window("gpt-5.6-sol"), Some(900_000));
-        // 统一口径：显式覆盖窗口时同步写入 90% 压缩阈值。
+        // An explicit context window also writes the 90% threshold.
         let compact = |slug: &str| {
             decorated["models"]
                 .as_array()
@@ -987,7 +985,7 @@
             alias: "gpt-5.5".to_string(),
             fork: false,
         }];
-        // 实例供应商网关会标记该字段：别名只用于对话改写，不能写进 OAuth 通道。
+        // The instance provider gateway sets this flag: the alias is for chat only and must not reach the OAuth channel.
         collection.suppress_oauth_model_alias = true;
 
         super::prepare_sidecar_launch_config_in_dir_sync(
@@ -1246,7 +1244,7 @@
             .collect::<Vec<_>>();
         assert_eq!(image_account_ids, vec!["gpt-image-account"]);
 
-        // 生图账号不参与对话路由，但必须进入 sidecar 账号清单以写入凭据。
+        // The image account takes no part in chat routing but must be in the sidecar list to get its credentials.
         assert!(super::effective_sidecar_account_ids(&collection)
             .iter()
             .any(|account_id| account_id == "gpt-image-account"));
@@ -1642,7 +1640,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         collection.enabled = true;
         collection.api_keys = vec![key.clone()];
 
-        // 非 GPT 账号池与 DeepSeek 账号池都不再写已移除的压缩开关。
+        // Neither pool writes the removed compaction switch any more.
         key.provider_gateway = Some(CodexLocalAccessProviderGateway {
         auth_scheme: None,
             base_url: "https://token-plan-cn.xiaomimimo.com/v1".to_string(),
@@ -1679,7 +1677,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         assert!(!applied.contains("remote_compaction_v2"));
         assert!(!applied.contains("token_budget"));
         assert!(applied.contains("js_repl = false"));
-        // 官方账号的 service_tier 必须保留。
+        // The service_tier of an official account must be kept.
         assert!(applied.contains("service_tier = \"priority\""));
 
         fs::remove_dir_all(&profile_dir).expect("cleanup temp dir");
@@ -1715,7 +1713,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         assert!(!applied.contains("token_budget"));
         assert!(applied.contains("js_repl = false"));
 
-        // 其它供应商的网关 profile 不做任何改写。
+        // Gateway profiles of other providers are not rewritten.
         let other_dir = make_temp_dir("codex-generic-gateway-compaction");
         let other_config_path = profile_config_path(&other_dir);
         let original = "model = \"gpt-5.6-sol\"\n\n[features]\njs_repl = false\n";

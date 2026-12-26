@@ -10,7 +10,7 @@ export type CodexAddAccountTab =
   | 'import'
   | 'tempLogin';
 
-/** OAuth 重新授权成功后，继续完成原绑定目标所需的上下文。 */
+/** What is needed to finish the binding after a repeated sign-in. */
 export type CodexOAuthBindingRetryDetail = {
   targetKind: 'local_access' | 'api_key_account';
   targetAccountId?: string;

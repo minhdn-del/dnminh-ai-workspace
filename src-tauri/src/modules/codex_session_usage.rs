@@ -1,10 +1,9 @@
-//! 从 Codex 会话 JSONL（rollout）汇总真实 Token 用量。
+//! Sums the real token usage from Codex session logs.
 //!
-//! 算法对齐 cc-switch：优先 `last_token_usage`，按完整快照签名去重，
-//! 缺 last 时回退 `total_token_usage` 高水位差；分叉会话跳过父 rollout
-//! 在 fork 时刻之前的重放前缀。
+//! Same method as cc-switch: use `last_token_usage`, drop identical snapshots, and without it take the growth of
+//! `total_token_usage`. Forked sessions skip the replayed part of the parent.
 //!
-//! 数据与官方配额、API 服务 `request_logs` 完全隔离，打开用量面板时才扫描。
+//! Separate from the official quota and from `request_logs`; scanned only when the usage panel opens.
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};

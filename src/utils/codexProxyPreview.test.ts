@@ -74,11 +74,11 @@ test('shared account/API channel merges when state, port and node agree, includi
   for (const difference of [{ sidecarPort: 1234 }, { sidecar: 'stopped' as const }, { sidecarNode: 'other' }, { sidecar: undefined }]) {
     assert.equal(proxyRuntimeRows({ ...shared, ...difference }).length, 3);
   }
-  // 未配置账号代理时账号与 API 服务通道内容完全一致，必须合并；只有通道不同才拆开展示。
+  // Without an account proxy the account and API service lanes are the same and must be merged.
   const unbound: CodexProxyRuntimeStatus = { account: 'unbound', desktop: 'unbound', sidecar: 'unbound', accountPort: null, desktopPort: null, sidecarPort: null, accountNode: null, desktopNode: null, sidecarNode: null };
   assert.deepEqual(proxyRuntimeRows(unbound).map((row) => row.kind), ['combined', 'desktop']);
   assert.deepEqual(proxyRuntimeChanges({ ...unbound, sidecar: 'running', sidecarPort: 1234 }, unbound).map((row) => row.kind), ['account', 'sidecar']);
-  // 尚未读到状态时仍按三条通道展示，避免把「未知」当成「共用通道」。
+  // Until the state is known show all three lanes, so "unknown" does not look like "shared".
   assert.equal(proxyRuntimeRows(null).length, 3);
   assert.equal(proxyRuntimeChanges(shared).length, 2);
   assert.deepEqual(proxyRuntimeChanges(shared, shared), []);

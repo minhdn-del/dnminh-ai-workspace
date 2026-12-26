@@ -1,6 +1,6 @@
 /**
- * 为 Google 验证/登录链接注入目标账号标识（authuser / login_hint / Email），
- * 强制锁定目标账号，避免浏览器中已登录的其他 Google 账号（如默认账号）自动跳过验证或串号。
+ * Adds the target account to a Google link (authuser / login_hint / Email),
+ * so another account signed in to the browser is not used by mistake.
  */
 export function formatGoogleValidationUrl(url: string, email?: string | null): string {
   if (!url || !email) return url
@@ -19,7 +19,7 @@ export function formatGoogleValidationUrl(url: string, email?: string | null): s
       return url
     }
 
-    // 若 authuser 为空串、不存在或为数字索引（如 0），设置为目标账号 email
+    // Without authuser, or with an index such as 0, use the target email
     const existingAuthUser = u.searchParams.get('authuser')
     if (!existingAuthUser || existingAuthUser.trim() === '' || /^\d+$/.test(existingAuthUser.trim())) {
       u.searchParams.set('authuser', trimmedEmail)

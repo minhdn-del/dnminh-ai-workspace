@@ -6,12 +6,12 @@ const UI_CONFIG_STORAGE_KEY = "agtools.ui_config.v1";
 export type TimeDisplayMode = "switch" | "refresh";
 
 export interface UiConfigState {
-  /** 账号卡片时间区域显示内容：'switch' 切换时间（默认），'refresh' 刷新时间 */
+  /** Time shown on the card: 'switch' (default) or 'refresh' */
   timeDisplayMode: TimeDisplayMode;
   setTimeDisplayMode: (value: TimeDisplayMode) => void;
   /**
-   * 单卡片临时覆盖：仅记录与全局模式不同的账号，规模 = 账号数。
-   * 不持久化（瞬态 UI 状态），切回全局模式时自动清除该账号条目。
+   * Cards that differ from the general mode.
+   * Not saved; returning to the general mode removes the entry.
    */
   cardTimeModes: Map<string, TimeDisplayMode>;
   setCardTimeMode: (id: string, mode: TimeDisplayMode) => void;
@@ -19,7 +19,7 @@ export interface UiConfigState {
 
 interface PersistedUiConfig {
   timeDisplayMode?: TimeDisplayMode;
-  // ponytail: 旧版曾用 showSwitchTime/showRefreshTime 两个布尔，已合并为单一切换模式
+  // ponytail: the old showSwitchTime/showRefreshTime pair is now one mode
   showSwitchTime?: boolean;
   showRefreshTime?: boolean;
 }
@@ -35,7 +35,7 @@ function loadUiConfig(): { timeDisplayMode: TimeDisplayMode } {
     if (parsed.timeDisplayMode === "switch") {
       return { timeDisplayMode: "switch" };
     }
-    // ponytail: 默认"原来的时间"=切换时间（last_used）
+    // The default time shown is the switch time (last_used)
     return { timeDisplayMode: "switch" };
   } catch {
     return { timeDisplayMode: "switch" };
@@ -60,7 +60,7 @@ export const useUiConfigStore = create<UiConfigState>((set, get) => ({
     set((s) => {
       const next = new Map(s.cardTimeModes);
       if (mode === globalMode) {
-        next.delete(id); // 与全局一致时清除覆盖
+        next.delete(id); // same as the general mode: no override needed
       } else {
         next.set(id, mode);
       }

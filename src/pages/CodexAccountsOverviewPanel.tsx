@@ -34,7 +34,6 @@ import { emitAccountsChanged } from "../utils/accountSyncEvents";
 import { filterCodexSavedProviders } from "./codexAccountsControllerModel";
 
 
-/** 渲染 CodexAccountsView 的 activeTab === "overview" 业务面板。 */
 export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
   const { message: hideEntryError, scrollKey: hideEntryErrorScrollKey, set: setHideEntryError } =
     useModalErrorState();
@@ -2954,7 +2953,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
             onClose={closeInstanceGateways}
           />
 
-          {/* Codex 分组管理弹窗 */}
           <AccountGroupModal
             isOpen={showCodexGroupModal}
             onClose={() => setShowCodexGroupModal(false)}
@@ -2966,7 +2964,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
             }}
           />
 
-          {/* Codex 添加到分组弹窗 */}
           <AddToGroupModal
             isOpen={showAddToCodexGroupModal}
             onClose={() => setShowAddToCodexGroupModal(false)}

@@ -46,7 +46,6 @@ import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseContr
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
 import type { useCodexAccountsAccessController } from "./useCodexAccountsAccessController";
 
-/** 封装 useCodexAccountsPageController 的 useCodexAccountsLocalAccessController 业务域状态与动作。 */
 export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<typeof useCodexAccountsBaseController> & ReturnType<typeof useCodexAccountsOAuthController> & ReturnType<typeof useCodexAccountsAccessController>,
   | "accounts"
   | "apiKeyUsageMap"
@@ -809,7 +808,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       void refreshInstanceGateways();
     }, [refreshInstanceGateways]);
 
-    /** 关闭单个实例网关；混合模型路由网关会同时关闭该实例的路由（渠道配置保留）。 */
+    /** Stops one instance gateway; a mixed routing gateway also turns the routing off (channel settings stay). */
     const stopInstanceGateway = useCallback(
       async (gateway: CodexInstanceGatewayView): Promise<boolean> => {
         const confirmed = await confirmDialog(
@@ -849,7 +848,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       [refreshInstanceGateways, t],
     );
 
-    /** 重启单个实例网关（按当前绑定账号 / 混合路由配置重建）。 */
+    /** Restarts one instance gateway from the current account and routing settings. */
     const restartInstanceGateway = useCallback(
       async (gateway: CodexInstanceGatewayView): Promise<boolean> => {
         setInstanceGatewaysError("");
@@ -877,7 +876,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       setInstanceGatewaysOpen(false);
     }, []);
 
-    // 卡片入口需要先拿到概览状态，才能在打开弹框前显示数量与异常提示。
+    // The card needs the overview first, to show the count and errors before the dialog opens.
     useEffect(() => {
       void refreshInstanceGateways();
     }, [refreshInstanceGateways]);
@@ -1867,7 +1866,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
   
     const handleQuickRefreshLocalAccessQuota = useCallback(async () => {
       if (!localAccessCollection) return;
-      // 与分组/全量刷新一致：OAuth 可刷，API Key 跳过
+      // Like the group and full refresh: OAuth accounts only, API keys are skipped
       const targetIds = localAccessCollection.accountIds.filter((accountId) => {
         const account = accounts.find((item) => item.id === accountId);
         return Boolean(account && !isCodexApiKeyAccount(account));
@@ -1885,7 +1884,7 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
   
       setLocalAccessRefreshing(true);
       try {
-        // 后端限流并发（MAX=5），避免 N 路全开 + 每号 fetchAccounts thrash
+        // The backend limits concurrency (MAX=5) instead of refreshing and refetching every account at once
         const successCount =
           await codexService.refreshCodexQuotasBatch(targetIds);
   

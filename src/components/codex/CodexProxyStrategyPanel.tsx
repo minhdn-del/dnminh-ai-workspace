@@ -120,7 +120,7 @@ export function StrategyEditorDialog({ source, sources, busy, onClose, onSaved, 
     return {
       name: source?.name ?? '',
       kind: ((source ? strategyKindOf(source) : null) ?? 'fallback') as ProxyStrategyKind,
-      // 原来源已删除的成员仍靠策略内的副本工作：原样进入编辑列表，保存后继续沿用副本。
+      // Members whose source was deleted live on as copies: put them into the list unchanged.
       members: editor.members,
       kept: editor.kept,
       unmatched: editor.unmatched,
@@ -150,7 +150,7 @@ export function StrategyEditorDialog({ source, sources, busy, onClose, onSaved, 
       .filter((entry) => !selected.has(strategyMemberId(entry)));
   }, [candidates, query, candidateSource, selected]);
   const membersInvalid = submitted && !members.length;
-  /** 内核按名称区分成员：同名成员只能保留一个，弹框内先行拦截（规则 15-17）。 */
+  /** The core tells members apart by name, so the dialog refuses a second member of the same name (rules 15-17). */
   const duplicateNames = useMemo(() => {
     const seen = new Set<string>();
     const duplicates = new Set<string>();

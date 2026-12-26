@@ -1,7 +1,6 @@
-/* Codex 样式分片：添加/导入/编辑弹框、表格和暗色适配。按原顺序由 codex.css 聚合。 */
-/* 通用 modal-content 样式 */
-/* 基类用 :where() 降到零优先级：组件自己的弹框类永远能覆盖这里的默认值，
-   不再依赖打包后的 CSS 加载顺序。 */
+/* Codex styles: add, import and edit dialogs, tables and dark mode. Imported in order by codex.css. */
+/* The base class uses :where() for zero specificity, so a dialog's own class always wins,
+   whatever the load order of the bundled CSS. */
 :where(.modal-content) {
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
@@ -350,7 +349,6 @@
   }
 }
 
-/* 添加弹窗 */
 .codex-add-modal {
   max-width: 480px;
   width: 100%;
@@ -406,7 +404,7 @@
   background: color-mix(in srgb, var(--primary) 5%, var(--bg-secondary));
 }
 
-/* 重新授权上下文（目标账号 + 备注）：在官方登录等所有页签下都展示。 */
+/* Account and note of a repeated sign-in, shown on every tab. */
 .codex-reauth-target-summary {
   display: flex;
   flex-direction: column;
@@ -1140,13 +1138,13 @@
   font-size: 12px;
 }
 
-/* 模型列表的逐模型识图开关：与供应商弹框的开关保持同一套视觉语言。 */
+/* Vision switch per model, looking like the one in the provider dialog. */
 .api-model-context-window-panel.with-vision .api-model-context-window-head,
 .api-model-context-window-panel.with-vision .api-model-context-window-row {
   grid-template-columns: minmax(0, 1fr) minmax(108px, 140px) 46px;
 }
 
-/* 只保留逐模型识图列时（上下文统一走启动预览的实例级管理）。 */
+/* With only the vision column (the context is managed per instance in the launch preview). */
 .api-model-context-window-panel.no-context .api-model-context-window-head,
 .api-model-context-window-panel.no-context .api-model-context-window-row {
   grid-template-columns: minmax(0, 1fr) 46px;
@@ -2641,7 +2639,7 @@
   max-width: 720px;
 }
 
-/* 全选行与供应商卡片之间保留间距（#1164） */
+/* Keep a gap between the select-all row and the provider cards (#1164) */
 .codex-provider-manager-page .codex-overview-selection-bar {
   margin-bottom: 4px;
 }
@@ -3686,7 +3684,6 @@
   color: #fca5a5;
 }
 
-/* 确认弹窗 */
 .confirm-modal {
   max-width: 400px;
 }

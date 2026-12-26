@@ -286,9 +286,8 @@ fn assign_imported_threads_to_projects(
     }
 }
 
-/// 通过官方 app-server 的 `thread/delete` 删除会话线程（与官方客户端一致），
-/// 返回成功删除的条数。官方删除会同时清理 state DB、会话目录与 rollout 文件，
-/// 因此客户端不需要重启或重新扫描即可同步。
+/// Deletes threads through `thread/delete` of the official app-server and returns how many were deleted. It also removes
+/// the state DB, session folder and rollout file, so the client needs no restart.
 ///
 /// A rejected or unconfirmed deletion returns its official error. Callers must
 /// preserve remaining history and never bypass fork dependency checks.
@@ -542,10 +541,9 @@ fn send_request(stdin: &mut impl Write, request: JsonValue) -> Result<(), String
         .map_err(|error| format!("Không gửi được yêu cầu tới app-server chính thức: {}", error))
 }
 
-/// 官方 app-server 响应等待失败：区分「整体无响应」和「单条请求返回错误」。
+/// Tells a dead app-server from an error of one request.
 ///
-/// 批量删除需要据此决定是否继续发送后续请求：app-server 超时说明它已经不可用，
-/// 继续逐条等待只会让整个删除流程长时间卡住，此时应立刻回退到文件方式删除。
+/// After a timeout it is of no use to wait for every further request; delete the files instead.
 enum AppServerWaitFailure {
     Timeout(String),
     Response(String),

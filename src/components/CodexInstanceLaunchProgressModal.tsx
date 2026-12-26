@@ -705,8 +705,8 @@ export function CodexInstanceLaunchProgressModal() {
     setActionError(null);
     try {
       if (state.operation === "switch-and-start" && state.accountId) {
-        // 用户确认取消后立即结束页面卡片的 loading；后端命令继续负责在事务的
-        // 安全检查点停止，避免 UI 必须等待慢任务完全返回才恢复可操作状态。
+        // End the loading state as soon as the user confirms the cancel; the backend stops at its next safe point
+        // and the UI need not wait for it.
         window.dispatchEvent(
           new CustomEvent("codex-switch-progress", {
             detail: {

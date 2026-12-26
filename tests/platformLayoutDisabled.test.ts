@@ -10,7 +10,7 @@ import {
   usePlatformLayoutStore,
 } from "../src/stores/usePlatformLayoutStore.ts";
 
-// 应用设置中拥有独立配置分区的平台（与 PlatformSettingsSection 的调用点一致）
+// Platforms with their own section in the settings, matching the uses of PlatformSettingsSection
 const SETTINGS_PLATFORM_IDS: PlatformId[] = ["antigravity", "claude_manager", "codex"];
 
 function resetState() {
@@ -23,11 +23,11 @@ function resetState() {
 test("hidden and disabled are independent", () => {
   resetState();
 
-  // 只隐藏：不停止自动活动
+  // Hidden only: automatic activity goes on
   usePlatformLayoutStore.getState().setHiddenPlatform("codex", true);
   assert.equal(isPlatformDisabled("codex"), false, "hiding must not mean disabling");
 
-  // 再禁用：此时才停止自动活动
+  // Disabled: automatic activity stops
   usePlatformLayoutStore.getState().setDisabledPlatform("codex", true);
   assert.equal(isPlatformDisabled("codex"), true);
 });
@@ -78,8 +78,7 @@ test("re-enabling a disabled platform only clears that platform", () => {
   assert.equal(isPlatformDisabled("claude_manager"), true);
 });
 
-// 应用设置中的平台分区需在禁用时隐藏：这里验证驱动该行为的订阅谓词，
-// 避免 store 语义变动后分区静默重新出现。
+// A disabled platform's section must be hidden; this tests the store predicate behind it.
 test("disabled set reflects every platform having an App Settings section", () => {
   resetState();
 
@@ -94,8 +93,8 @@ test("disabled set reflects every platform having an App Settings section", () =
   }
 });
 
-// 回归：平台可能以「独立条目」或「分组子级」两种形态出现。
-// 开关必须两种形态都能覆盖，否则分组内的平台会没有入口可点。
+// A platform can be a single entry or the child of a group.
+// The switch must work for both, or platforms in a group could not be reached.
 test("only supported platforms resolve to reachable layout entries", () => {
   resetState();
 
@@ -110,8 +109,8 @@ test("only supported platforms resolve to reachable layout entries", () => {
   );
 });
 
-// 回归：布局弹窗里 entry.id 是 `platform:xxx`，而 store 存裸平台 ID。
-// 直接把 entry.id 传进去会被静默丢弃，表现为开关点了没反应。
+// In the layout dialog entry.id is `platform:xxx`, while the store holds bare ids.
+// Passing entry.id unchanged is silently ignored and the switch seems dead.
 test("disabling via a prefixed entry id takes effect", () => {
   resetState();
 
@@ -125,7 +124,7 @@ test("disabling via a prefixed entry id takes effect", () => {
   assert.deepEqual(usePlatformLayoutStore.getState().disabledPlatformIds, ["claude_manager"]);
   assert.equal(isPlatformDisabled("claude_manager"), true);
 
-  // UI 用 entry id 形态回显勾选状态，必须能对上
+  // The UI shows the state by entry id, so both must match
   const rendered = new Set(
     usePlatformLayoutStore.getState().disabledPlatformIds.map(makePlatformEntryId),
   );
@@ -138,14 +137,14 @@ test("a raw entry id is rejected instead of silently dropped", () => {
   const before = [...usePlatformLayoutStore.getState().disabledPlatformIds];
   usePlatformLayoutStore.getState().setDisabledPlatform("platform:claude_manager" as PlatformId, true);
 
-  // 这是曾经导致开关失效的写法：断言它确实无效，提醒调用方必须先 parse
+  // The former mistake: it must have no effect, so callers know they have to parse first
   const after = usePlatformLayoutStore.getState().disabledPlatformIds;
   assert.deepEqual(after, before);
   assert.equal(parsePlatformEntryId("group:codex-suite"), null);
 });
 
-// 回归：分组行的「启用」开关控制整组。组内平台全部启用 → 勾选；
-// 组内任一平台被单独禁用 → 分组开关取消勾选。
+// The switch of a group row controls all of it: ticked when every platform is on,
+// unticked when one is off.
 test("group-level enable reflects every member platform", () => {
   resetState();
 
@@ -153,13 +152,13 @@ test("group-level enable reflects every member platform", () => {
   usePlatformLayoutStore.setState({ platformGroups: [codexGroup] });
   assert.ok(codexGroup, "Cần có nhóm Codex");
 
-  // 全部启用 → 分组勾选
+  // All enabled: the group is ticked
   assert.equal(
     codexGroup!.platformIds.every((id) => !isPlatformDisabled(id)),
     true,
   );
 
-  // 禁用其中一个成员 → 分组取消勾选
+  // One member disabled: the group is unticked
   usePlatformLayoutStore.getState().setDisabledPlatform(codexGroup!.platformIds[0], true);
   assert.equal(
     codexGroup!.platformIds.every((id) => !isPlatformDisabled(id)),

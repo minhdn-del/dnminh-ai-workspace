@@ -1,5 +1,3 @@
-// Codex Local Access：Gateway state types, request parsing and shared protocol helpers。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 use crate::models::codex::{
     CodexAccount, CodexApiProviderMode, CodexAppSpeed, CodexAuthMode, CodexQuota,
 };
@@ -115,10 +113,9 @@ fn internal_api_service_required() -> bool {
     !internal_api_account_ids().is_empty()
 }
 
-/// API 服务 sidecar 的运行条件：对外入口被启用，或者宿主内部调度仍需要它。
+/// When the API service sidecar must run: the public entry is on, or internal requests still need it.
 ///
-/// 用户停用 API 服务只关闭对外入口，唤醒与鹈鹕测试等内部请求依然复用同一进程，
-/// 因此生命周期判断必须同时考虑这两个条件。
+/// Turning the API service off closes only the public entry, so check both.
 fn local_access_gateway_should_run(collection: &CodexLocalAccessCollection) -> bool {
     collection.enabled || internal_api_service_required()
 }
@@ -150,12 +147,10 @@ pub(crate) async fn acquire_internal_request_permit(
     Ok((global, account))
 }
 
-/// 宿主内部请求打到 API 服务 sidecar 时使用的路径。
+/// Path of internal requests to the sidecar.
 ///
-/// 内部请求的输入仍是客户端路径形态（`/v1/*` 或 `/backend-api/codex/*`），但必须还原成
-/// sidecar 的对外路由路径：sidecar 只注册了 `/v1/*`（例如 `/v1/responses`），
-/// 直接拿上游路径 `/responses` 去请求只会命中 404 `endpoint not supported`，
-/// 唤醒与鹈鹕测试都会因此不可用。
+/// They arrive as client paths (`/v1/*` or `/backend-api/codex/*`), but the sidecar only serves `/v1/*`;
+/// `/responses` would end in 404 `endpoint not supported`.
 fn resolve_internal_api_service_target(target: &str) -> Result<String, String> {
     let upstream_path = resolve_upstream_target(target)?;
     Ok(match upstream_path.as_str() {
@@ -225,12 +220,11 @@ const CODEX_LOCAL_ACCESS_API_PORT_ENV: &str = "COCKPIT_TOOLS_API_PORT";
 const CODEX_LOCAL_ACCESS_DEV_DEFAULT_PORT: u16 = 1456;
 const CODEX_LOCAL_ACCESS_TAKEOVER_BACKUP_VERSION: u32 = 1;
 const CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID: &str = "codex_local_access";
-/// 托管 profile 写入的 provider 显示名。
+/// Provider display name written to managed profiles.
 ///
-/// 客户端按 provider 能力选择压缩路径；当前 `ModelProviderInfo::is_openai()` 要求名字
-/// 恰好等于 `OpenAI`，远端 V2 使用 `/responses` 与 `compaction_trigger`，并非旧 V1 的
-/// `/responses/compact`。非 OpenAI provider 采用客户端摘要流程。本地 API 服务可能转发
-/// 到没有服务端压缩的上游，因此保留既有非 `OpenAI` 名称；不依赖已移除的 feature 开关。
+/// The client picks its compaction by provider: `ModelProviderInfo::is_openai()` needs the exact name `OpenAI`, and remote V2
+/// uses `/responses` with `compaction_trigger`. Others summarise in the client. The local service may forward to upstreams
+/// without server compaction, so the name stays different from `OpenAI`.
 const CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_NAME: &str = "Codex API Service";
 const CODEX_LOCAL_ACCESS_RUNTIME_ACCOUNT_ID: &str = "codex_local_access_runtime";
 const CODEX_IMAGEGEN_ACTOR_HEADER: &str = "x-openai-actor-authorization";
@@ -391,13 +385,12 @@ static GATEWAY_ACCOUNT_REFRESH_TOTAL: AtomicUsize = AtomicUsize::new(0);
 static GATEWAY_ACCOUNT_REFRESH_COMPLETED: AtomicUsize = AtomicUsize::new(0);
 static MODEL_PRICING_REPRICE_WORKER: OnceLock<TokioMutex<ModelPricingRepriceWorkerState>> =
     OnceLock::new();
-// ponytail: 单进程 SQLite 写队列；只有写入吞吐成为瓶颈时再换专用 DB writer task。
+// ponytail: one SQLite write queue per process; use a dedicated writer task only if writes become the bottleneck.
 static LOCAL_ACCESS_LOGS_DB_WRITE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static PROVIDER_GATEWAY_RUNTIMES: OnceLock<TokioMutex<HashMap<String, ProviderGatewayRuntime>>> =
     OnceLock::new();
 static PROVIDER_GATEWAY_LIFECYCLE_LOCK: OnceLock<TokioMutex<()>> = OnceLock::new();
-/// 手动恢复账号状态的后台单飞锁：多次点击时按顺序执行，避免“移出再加回”的
-/// 成员保存互相穿插导致集合状态错乱。
+/// Restoring accounts runs one at a time, so repeated clicks cannot mix the "remove, then add back" saves.
 static LOCAL_ACCESS_RECOVERY_LOCK: OnceLock<TokioMutex<()>> = OnceLock::new();
 static BOUND_OAUTH_QUOTA_REFRESH_FAILURES: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 static BOUND_OAUTH_QUOTA_REFRESH_CONTROL: OnceLock<TokioMutex<BoundOauthQuotaRefreshControl>> =
@@ -559,7 +552,7 @@ struct GatewayRuntime {
     account_pool_request_watermarks: HashMap<String, (i64, String)>,
     /// Monotonic diagnostic timestamp, retained across individual dismissals.
     account_pool_failure_clock: i64,
-    /// 手动恢复的“先清显示、后干活”抑制窗口：account_id -> 抑制截止时间（毫秒）。
+    /// Quiet period after a manual restore: account_id -> end time in milliseconds.
     recovery_suppressed_accounts: HashMap<String, i64>,
     prepared_accounts: HashMap<String, CachedPreparedAccount>,
     running: bool,
@@ -1731,18 +1724,18 @@ fn sidecar_account_needs_background_refresh(account: &CodexAccount) -> bool {
         && codex_account::managed_account_tokens_need_refresh(account)
 }
 
-/// 返回需要维护 sidecar OAuth 文件的完整账号范围。
+/// All accounts whose sidecar OAuth files need upkeep.
 ///
-/// 绑定 OAuth 可能只存在于 API Key 或 collection 的绑定字段中，并不一定
-/// 出现在普通账号池 `account_ids` 里；这些账号仍必须接收重新授权后的新 Token。
+/// A bound OAuth account may appear only in an API key or collection and not in `account_ids`,
+/// but it must still receive new tokens.
 fn sidecar_auth_account_ids(collection: &CodexLocalAccessCollection) -> Vec<String> {
-    // 宿主内部调度（唤醒、鹈鹕测试）的账号同样会写入 API 服务 sidecar 清单，
-    // 凭据同步与后台刷新范围必须和 sidecar 实际持有的账号保持一致。
+    // Accounts for internal requests are in the sidecar manifest too, so credential sync and background refresh
+    // must cover the same accounts as the sidecar.
     let mut scoped_account_ids = effective_sidecar_account_ids_with_internal(collection, true);
     let mut seen = scoped_account_ids.iter().cloned().collect::<HashSet<_>>();
 
-    // API Key 账号自身不持有 OAuth refresh_token；如果它绑定了 OAuth，
-    // sidecar 的后台刷新范围也必须包含绑定主体，否则会等到首次请求才发现授权已失效。
+    // An API key account has no refresh_token. If it is bound to OAuth, the background refresh must cover that account,
+    // or an expired sign-in shows up only at the first request.
     for account_id in scoped_account_ids.clone() {
         let Some(account) = codex_account::load_account(&account_id) else {
             continue;
@@ -2009,7 +2002,7 @@ fn api_service_experimental_model_catalog() -> Option<Vec<String>> {
         .clone()
 }
 
-/// 客户端模型选择器里展示的 GPT 模型 ID（官方推荐集）。
+/// GPT model ids shown in the client's picker (the official set).
 fn local_gateway_visible_gpt_model_ids() -> Vec<String> {
     local_gateway_visible_gpt_model_definitions()
         .into_iter()
@@ -2017,14 +2010,14 @@ fn local_gateway_visible_gpt_model_ids() -> Vec<String> {
         .collect()
 }
 
-/// 客户端模型目录（profile `model_catalog_json`）里的 GPT 条目：模型 ID + 官方显示名。
+/// GPT entries of the client catalog (`model_catalog_json`): id and official display name.
 fn local_gateway_visible_gpt_model_definitions() -> Vec<(String, String)> {
     crate::modules::codex_model_catalog::recommended_models()
 }
 
-/// API 服务对外展示的模型清单：官方推荐 GPT 集 + 客户端内部需要的隐藏模型。
+/// Models the API service lists: the official GPT set and the hidden ones the client needs.
 ///
-/// 退役型号不再由内置清单自动加入；显式配置的供应商模型仍按其目录处理。
+/// Retired models are no longer added; provider models follow their catalog.
 fn api_service_supported_codex_model_ids() -> Vec<String> {
     if let Some(experimental) = api_service_experimental_model_catalog() {
         return experimental;
@@ -2041,7 +2034,7 @@ fn api_service_supported_codex_model_ids() -> Vec<String> {
     model_ids
 }
 
-/// 请求可路由的内置模型集合，退役型号不再自动加入。
+/// Built-in models a request may use; retired ones are no longer added.
 fn api_service_routable_codex_model_ids() -> Vec<String> {
     supported_codex_model_ids()
 }

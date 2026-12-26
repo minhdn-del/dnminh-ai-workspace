@@ -21,7 +21,7 @@ export function resolveProviderModelVisionState(
     (providerDefault || providerModelDefaultsToVisionInput(modelId));
 }
 
-/** 根据模型目录生成完整的最终能力表；显式模型值优先于供应商默认值和模型默认值。 */
+/** Complete ability table from the catalog; explicit model values win over provider and model defaults. */
 export function buildProviderModelVisionCapabilities(
   modelText: string,
   states: Record<string, boolean>,
@@ -51,10 +51,9 @@ export function buildProviderModelVisionCapabilities(
 }
 
 /**
- * 模型识图默认规则（与 Rust 侧 `codex_account::model_defaults_to_vision_input` 同一口径）：
- * 在内置 Codex 与供应商目录按完整模型 ID 查找，输入类型包含 image 时默认支持图片。
- * 未找到模型或缺少图片输入声明时默认 false。
- * 允许 `openai/gpt-5.6-sol` 这类命名空间前缀；逐模型设置与供应商默认值仍优先。
+ * Default vision support, the same rule as `codex_account::model_defaults_to_vision_input` in Rust:
+ * the full model id is looked up in the built-in Codex and provider catalogs; it needs an image input type.
+ * Unknown models default to false. A prefix such as `openai/gpt-5.6-sol` is allowed; explicit settings win.
  */
 export function providerModelDefaultsToVisionInput(modelId: string): boolean {
   const normalized = (modelId ?? "").trim().toLowerCase();
@@ -71,12 +70,11 @@ export function providerModelDefaultsToVisionInput(modelId: string): boolean {
 }
 
 /**
- * v1.3.49 之前识图开关挂在供应商上，之后收敛为逐模型能力。
- * 升级后旧供应商可能只有 `supportsVision`，逐模型表为空，Provider Gateway 会把
- * 支持图片的模型当成 text-only 并静默删除 `input_image`（issue #2535）。
+ * Before v1.3.49 the vision switch belonged to the provider, now it is set per model. An old provider may only have
+ * `supportsVision`, and the gateway would drop `input_image` (issue #2535).
  *
- * 这里把旧的供应商级开关展开到模型目录，返回是否发生变化；调用方负责持久化。
- * 官方 DeepSeek 走自己的逐模型默认值，不参与该迁移。
+ * Expands the old switch to the models and returns whether anything changed; the caller saves it.
+ * Official DeepSeek has its own defaults and is left out.
  */
 export function expandLegacyProviderVisionCapabilities(
   provider: CodexModelProviderVisionInput,
@@ -103,7 +101,7 @@ export function expandLegacyProviderVisionCapabilities(
   return true;
 }
 
-/** 将非 DeepSeek provider 的模型目录和默认规则展开并持久化为完整能力表。 */
+/** Expands catalog and defaults of other providers into a complete, saved ability table. */
 export function materializeProviderModelVisionCapabilities(
   provider: CodexModelProviderVisionInput,
 ): boolean {

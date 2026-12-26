@@ -439,7 +439,7 @@ const InlineAccountSelect = <TAccount extends AccountLike>({
         setOpen(false);
       }
     };
-    // 使用 setTimeout 延迟添加监听器，避免与打开菜单的点击事件冲突
+    // Add the listener later, or the click that opened the menu would trigger it
     const timer = setTimeout(() => {
       document.addEventListener("click", handleClick);
     }, 0);
@@ -1351,8 +1351,8 @@ export function InstancesManager<TAccount extends AccountLike>({
         isApiServiceBindId(formBindAccountId) ||
         Boolean(parseProviderGatewayBindAccountId(formBindAccountId))
       ) {
-        // 绑定账号不是可直接登录的 OAuth 订阅账号：路由自动关闭（渠道配置保留），
-        // 不能用路由拦住这次保存或后续启动。
+        // The bound account is not an OAuth subscription account that can sign in directly: turn routing off, keep the
+        // channel settings, and do not block this save or later launches.
         setMessage({
           text: t("instances.form.modelRouting.oauthRequired"),
         });
@@ -1360,7 +1360,7 @@ export function InstancesManager<TAccount extends AccountLike>({
         routingEnabledForSave = false;
       }
       if (routingEnabledForSave) {
-      // 仍然启用路由时才校验路由配置；绑定账号不支持路由时只保存关闭状态。
+      // Check the routing settings only while routing stays on; otherwise just save that it is off.
       if (formModelRoutes.length === 0) {
         setFormError(
           t("instances.form.modelRouting.routeRequired"),
@@ -2405,8 +2405,8 @@ export function InstancesManager<TAccount extends AccountLike>({
     />
   );
 
-  // 注意：不要把带 useState 的下拉组件定义在 render 内部（否则父级重渲染会重置 open）。
-  // 复制来源实例使用模块级 SingleSelectDropdown（portal + 稳定类型）。
+  // Do not define a dropdown with useState inside render, or every parent render resets it.
+  // The source instance uses the module-level SingleSelectDropdown.
   const copySourceOptions = useMemo(
     () =>
       availableCopySourceInstances.map((instance) => ({
@@ -2421,9 +2421,8 @@ export function InstancesManager<TAccount extends AccountLike>({
   const handleFormAccountChange = (nextId: string | null) => {
     setFormBindAccountId(resolveBindAccountValue(nextId) ?? "");
     if (!isCodexApp || !formModelRoutingEnabled) return;
-    // 混合模型路由只在绑定可直接登录的 OAuth 订阅账号时生效。
-    // 换成普通账号 / API Key 账号 / API 服务时自动关闭路由（渠道配置保留），
-    // 不能因为路由拦住普通的账号切换与实例启动。
+    // Mixed routing needs an OAuth subscription account that can sign in directly.
+    // For any other account it turns off by itself (channel settings stay) and never blocks a switch or launch.
     const nextAccount = nextId
       ? accounts.find((item) => item.id === nextId) ?? null
       : null;

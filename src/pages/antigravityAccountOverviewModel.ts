@@ -61,7 +61,7 @@ export const EMPTY_ANTIGRAVITY_ACCOUNT_NOTE_FORM: AntigravityAccountNoteFormStat
   mailUrl: '',
 };
 
-/** 建立账号备注编辑草稿，避免 UI 直接修改账号缓存对象。 */
+/** Draft of the account notes, so the UI does not change the cached account itself. */
 export function buildAntigravityAccountNoteForm(
   account?: Account | null,
 ): AntigravityAccountNoteFormState {
@@ -96,7 +96,7 @@ export function hasAntigravityAccountNoteFormDetails(
   );
 }
 
-/** 把页面草稿转换为后端更新命令使用的字段结构。 */
+/** Turns the draft into the fields of the backend command. */
 export function buildAntigravityAccountNoteUpdate(form: AntigravityAccountNoteFormState) {
   return {
     note: form.note,

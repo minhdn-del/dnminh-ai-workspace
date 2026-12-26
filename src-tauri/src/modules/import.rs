@@ -5,8 +5,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use tauri::Emitter;
 
-// ==================== 辅助结构体和函数 ====================
-
 #[derive(Debug, Deserialize)]
 pub struct OldToolAccount {
     pub email: String,
@@ -137,7 +135,7 @@ fn load_extension_credentials_from_secret_storage(
 ) -> Result<HashMap<String, ExtensionCredential>, String> {
     for (user_data_dir, source_label) in extension_secret_storage_sources() {
         for extension_id in EXTENSION_SECRET_STORAGE_EXTENSION_IDS {
-            // 优先读取多账号 key；只有该 key 不存在时才回退 legacy key
+            // Use the legacy key only when the multi-account key does not exist
             let mut try_keys: Vec<&str> = Vec::new();
             let multi_key = EXTENSION_SECRET_STORAGE_KEYS[0];
             match modules::vscode_inject::read_antigravity_secret_storage_value(
@@ -209,9 +207,6 @@ fn load_extension_credentials_from_secret_storage(
     Ok(HashMap::new())
 }
 
-// ==================== 导入命令逻辑 ====================
-
-/// 从旧版 ~/.antigravity_tools/ 导入账号
 pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, String> {
     use std::fs;
 
@@ -231,7 +226,6 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
 
     let mut imported = Vec::new();
 
-    // 读取旧版索引
     let old_index_path = old_dir.join("accounts.json");
     if old_index_path.exists() {
         let content =
@@ -247,7 +241,7 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
                     Ok(account_content) => {
                         match serde_json::from_str::<OldToolAccount>(&account_content) {
                             Ok(old_account) => {
-                                // 使用 upsert 导入（避免重复）
+                                // Upsert avoids duplicates
                                 match modules::upsert_account(
                                     old_account.email.clone(),
                                     old_account.name.clone(),
@@ -289,7 +283,6 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
 
     modules::logger::log_info(&format!("Đã nhập xong, tất cả {} tài khoản", imported.len()));
 
-    // 广播数据变更通知
     if !imported.is_empty() {
         modules::websocket::broadcast_data_changed("import_from_old_tools");
     }
@@ -316,7 +309,6 @@ pub async fn import_from_desktop_logic() -> Result<models::Account, String> {
     import_from_refresh_token(refresh_token, "ứng dụng Antigravity").await
 }
 
-/// 从本地 Antigravity IDE 客户端导入当前账号
 pub async fn import_from_local_logic() -> Result<models::Account, String> {
     let credential = tokio::task::spawn_blocking(|| {
         modules::antigravity_credential::read_antigravity_system_credential()?
@@ -345,14 +337,11 @@ async fn import_from_refresh_token(
         refresh_token.len()
     ));
 
-    // 使用 refresh_token 获取新的 access_token
     let token_response = modules::oauth::refresh_access_token(&refresh_token).await?;
 
-    // 获取用户信息
     let user_info = modules::oauth::get_user_info(&token_response.access_token).await?;
     let email = user_info.email.clone();
 
-    // 构建 TokenData
     let token = models::TokenData::new(
         token_response.access_token,
         token_response.refresh_token.unwrap_or(refresh_token),
@@ -364,12 +353,10 @@ async fn import_from_refresh_token(
     .with_oauth_metadata(token_response.oauth_client_key, token_response.id_token)
     .with_granted_scopes(token_response.scope);
 
-    // 添加或更新账号
     let account = modules::upsert_account(email.clone(), user_info.get_display_name(), token)?;
 
     modules::logger::log_info(&format!("Đã nhập tài khoản trên máy: {}", email));
 
-    // 广播数据变更通知
     modules::websocket::broadcast_data_changed("import_from_local");
 
     Ok(account)
@@ -402,12 +389,10 @@ fn read_state_db_refresh_token(path: &std::path::Path, client: &str) -> Result<S
         .map_err(|error| format!("Không đọc được trạng thái đăng nhập của {client}: {error}"))?
         .ok_or_else(|| format!("Không thấy đăng nhập, hãy đăng nhập trong {client} trước"))?;
 
-    // Base64 解码
     let blob = general_purpose::STANDARD
         .decode(&state_data)
         .map_err(|e| format!("Không giải mã được Base64: {}", e))?;
 
-    // 解析 protobuf 获取 refresh_token
     let refresh_token = utils::protobuf::extract_refresh_token_from_unified_oauth_token(&blob)
         .ok_or("Không đọc được refresh_token từ dữ liệu trên máy")?;
 
@@ -553,7 +538,6 @@ async fn import_delimited_account_line(
     import_account_profile_only(parsed.email, parsed.note_update)
 }
 
-/// 从 JSON 导入账号
 pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::Account>, String> {
     modules::logger::log_info("Bắt đầu nhập tài khoản từ JSON...");
 
@@ -577,7 +561,7 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
         return Ok(imported);
     }
 
-    // 简化格式: [{"email": "xxx", "refresh_token": "..."}]
+    // Short form: [{"email": "xxx", "refresh_token": "..."}]
     #[derive(Debug, serde::Deserialize)]
     struct SimpleAccount {
         #[serde(default)]
@@ -634,10 +618,8 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
         aux_email: Option<String>,
     }
 
-    // 尝试解析为简化格式数组
     let simple_accounts: Result<Vec<SimpleAccount>, _> = serde_json::from_str(&json_content)
         .or_else(|_| {
-            // 单个简化账号
             serde_json::from_str::<SimpleAccount>(&json_content).map(|a| vec![a])
         });
 
@@ -691,7 +673,6 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
                 continue;
             }
             let refresh_token = simple.refresh_token.clone().unwrap_or_default();
-            // 使用 refresh_token 获取 access_token
             match modules::oauth::refresh_access_token(&refresh_token).await {
                 Ok(token_response) => {
                     let email = match simple
@@ -713,7 +694,6 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
                             }
                         },
                     };
-                    // 构建 TokenData
                     let token = models::TokenData::new(
                         token_response.access_token,
                         token_response.refresh_token.unwrap_or(refresh_token),
@@ -781,7 +761,7 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
         return Ok(imported);
     }
 
-    // 尝试解析为完整账号格式（向后兼容）
+    // Full account form, for older exports
     let accounts: Vec<models::Account> = serde_json::from_str(&json_content)
         .or_else(|_| serde_json::from_str::<models::Account>(&json_content).map(|a| vec![a]))
         .map_err(|e| format!("JSON sai định dạng: {}", e))?;
@@ -833,7 +813,6 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
 
     modules::logger::log_info(&format!("Đã nhập xong JSON, tất cả {} tài khoản", imported.len()));
 
-    // 广播数据变更通知
     if !imported.is_empty() {
         modules::websocket::broadcast_data_changed("import_from_json");
     }
@@ -853,7 +832,6 @@ pub struct FileImportFailure {
     pub error: String,
 }
 
-/// 从本地文件导入账号（支持多种 JSON 格式）
 pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImportResult, String> {
     use std::fs;
     use std::path::Path;
@@ -864,7 +842,6 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
 
     modules::logger::log_info(&format!("Bắt đầu nhập tài khoản từ {} tệp...", file_paths.len()));
 
-    // 收集所有候选条目
     let mut candidates: Vec<ImportEntry> = Vec::new();
 
     for file_path in &file_paths {
@@ -882,14 +859,12 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
             continue;
         }
 
-        // 从文件名推断 email
         let filename_email = path
             .file_stem()
             .and_then(|s| s.to_str())
             .map(|s| s.replace("_at_", "@").replace("_AT_", "@"))
             .filter(|s| s.contains('@'));
 
-        // 尝试解析为 JSON
         let parsed: serde_json::Value = match serde_json::from_str(trimmed) {
             Ok(v) => v,
             Err(e) => {
@@ -900,7 +875,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
 
         match parsed {
             serde_json::Value::Array(arr) => {
-                // Format B: JSON 数组
+                // Format B: JSON array
                 for item in arr {
                     if let Some(entry) = extract_import_entry(&item, &filename_email) {
                         candidates.push(entry);
@@ -908,7 +883,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
                 }
             }
             serde_json::Value::Object(_) => {
-                // Format A / D: 单个对象
+                // Format A / D: single object
                 if let Some(entry) = extract_import_entry(&parsed, &filename_email) {
                     candidates.push(entry);
                 }
@@ -933,7 +908,6 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
     let total = candidates.len();
 
     for (index, entry) in candidates.into_iter().enumerate() {
-        // 发送进度事件
         if let Some(app_handle) = crate::get_app_handle() {
             let _ = app_handle.emit(
                 "accounts:file-import-progress",
@@ -961,10 +935,9 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
             continue;
         };
 
-        // 使用 refresh_token 获取 access_token
         match modules::oauth::refresh_access_token(&refresh_token).await {
             Ok(token_response) => {
-                // 尝试获取用户信息以确定 email
+                // The user info tells the email
                 let email = if let Some(ref e) = entry.email {
                     e.clone()
                 } else {
@@ -1054,7 +1027,6 @@ struct ImportEntry {
     note_update: modules::account::AccountNoteUpdate,
 }
 
-/// 从 JSON 值中提取 ImportEntry
 fn extract_import_entry(
     value: &serde_json::Value,
     fallback_email: &Option<String>,
@@ -1067,7 +1039,7 @@ fn extract_import_entry(
         .and_then(|value| value.as_bool())
         .unwrap_or(false);
 
-    // 提取 refresh_token：顶层 或 token.refresh_token
+    // refresh_token at the top level or in token.refresh_token
     let refresh_token = obj
         .get("refresh_token")
         .and_then(|v| v.as_str())
@@ -1084,7 +1056,6 @@ fn extract_import_entry(
         Some(refresh_token?)
     };
 
-    // 提取 email：顶层
     let email = obj
         .get("email")
         .and_then(|v| v.as_str())
@@ -1155,7 +1126,6 @@ fn extract_import_entry(
     })
 }
 
-/// 从 VS Code SecretStorage 导入插件账号
 pub async fn import_from_extension_credentials(
     app: Option<&tauri::AppHandle>,
 ) -> Result<usize, String> {
@@ -1165,7 +1135,7 @@ pub async fn import_from_extension_credentials(
         return Ok(0);
     }
 
-    // 现有账号邮箱，用于“仅新增”导入（已存在账号一律跳过，不覆盖）
+    // Existing emails, for imports that only add new accounts
     let existing_accounts = modules::list_accounts()?;
     let mut existing_emails = HashSet::new();
     for acc in existing_accounts {

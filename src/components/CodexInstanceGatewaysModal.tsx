@@ -36,7 +36,7 @@ const STATUS_TONE: Record<CodexInstanceGatewayStatus, string> = {
   notStarted: "muted",
 };
 
-/** 实例级本地网关总览弹框（只读展示运行态）。 */
+/** Overview of the instance gateways, read-only. */
 export function CodexInstanceGatewaysModal({
   isOpen,
   gateways,

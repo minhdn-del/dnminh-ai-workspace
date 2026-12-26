@@ -30,11 +30,10 @@ use tauri::AppHandle;
 use tauri::Emitter;
 use tauri_plugin_opener::OpenerExt;
 
-// Codex 命令按职责拆分为以下三个源码片段；这些文件通过 include! 保持原有模块作用域和命令调用路径不变。
-// - codex_account_commands.rs：账号、授权、切号、导入导出与配额命令。
-// - codex_model_provider_commands.rs：模型供应商配置、连接测试和用量查询命令。
-// - codex_local_access_commands.rs：本地 API 服务、API Key 与网关管理命令。
-// 各片段中的公开命令仍由本模块统一导出，调用方无需改变。
+// The Codex commands are split into source fragments that are pulled in through include!, so module scope and command paths stay the same.
+// - codex_account_commands.rs: accounts, sign-in, switching, import/export and quota.
+// - codex_model_provider_commands.rs: provider settings, connection tests and usage.
+// - codex_local_access_commands.rs: local API service, API keys and gateways.
 include!("codex_account_commands.rs");
 include!("codex_reset_automation_commands.rs");
 include!("codex_path_recovery_commands.rs");

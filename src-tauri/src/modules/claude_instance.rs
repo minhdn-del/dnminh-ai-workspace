@@ -1419,14 +1419,11 @@ pub fn close_claude(user_data_dirs: &[String], timeout_secs: u64) -> Result<(), 
     Ok(())
 }
 
-/// 结束仍占用 Claude profile 的 Store / MSIX 版 Claude Desktop 进程（含 Electron 子进程）。
+/// Ends Store / MSIX processes of Claude Desktop that still use the profile, Electron children included.
 ///
-/// `collect_claude_process_entries` 只按用户配置的启动路径匹配、并过滤命令行含 `--type=`
-/// 的子进程，而真正持有 `Network\Cookies` 独占锁的正是 network utility 子进程；MSIX 安装还会
-/// 把 user-data 虚拟化到 `Packages\Claude_*\LocalCache`，路径匹配更容易漏。这里只按包路径兜底，
-/// 并显式排除 Claude Code CLI，既不动用户配置的执行路径，也不会误伤用户自建的 Claude 实例。
-///
-/// 进程判定拆成 `is_store_claude_desktop_process`，便于在非 Windows 平台做静态覆盖。
+/// `collect_claude_process_entries` matches the configured path and skips `--type=` children, but the network utility
+/// child holds `Network\Cookies`, and MSIX moves the user data to `Packages\Claude_*\LocalCache`. This fallback matches
+/// the package path only and leaves out the Claude Code CLI and the user's own instances.
 fn is_store_claude_desktop_process(name: &str, exe_path: &str, args_line: &str) -> bool {
     if name != "claude.exe" {
         return false;
@@ -1521,10 +1518,10 @@ mod store_claude_process_match_tests {
 
     #[test]
     fn store_claude_desktop_processes_are_matched_including_children() {
-        // exe 路径按 normalize_path_for_compare 的 Windows 形态（小写 + 反斜杠）断言。
+        // Compare exe paths in the Windows form of normalize_path_for_compare (lowercase, backslashes).
         let store_exe = r"c:\program files\windowsapps\claude_1.40609.0.0_x64__pzs8sxrjxfjjc\app\claude.exe";
         assert!(is_store_claude_desktop_process("claude.exe", store_exe, ""));
-        // Electron 子进程（真正持有 Network\Cookies 的是 network service）也必须命中。
+        // Electron child processes must match too: the network service owns Network\Cookies.
         assert!(is_store_claude_desktop_process(
             "claude.exe",
             store_exe,
@@ -1539,19 +1536,19 @@ mod store_claude_process_match_tests {
 
     #[test]
     fn store_claude_process_match_ignores_cli_and_other_packages() {
-        // Claude Code CLI 不是 Claude Desktop，结束它会影响用户在用的命令行会话。
+        // Claude Code CLI is not Claude Desktop; ending it would kill the user's terminal session.
         assert!(!is_store_claude_desktop_process(
             "claude.exe",
             r"c:\users\me\appdata\roaming\claude\claude-code\2.1.177\claude.exe",
             ""
         ));
-        // 其它应用的 WindowsApps 包不能被误伤。
+        // WindowsApps packages of other apps must not match.
         assert!(!is_store_claude_desktop_process(
             "claude.exe",
             r"c:\program files\windowsapps\codex_1.0.0.0_x64__abc\app\claude.exe",
             ""
         ));
-        // 非 claude.exe 进程名。
+        // The process name is not claude.exe.
         assert!(!is_store_claude_desktop_process(
             "code.exe",
             r"c:\program files\windowsapps\claude_1.0.0.0\app\claude.exe",

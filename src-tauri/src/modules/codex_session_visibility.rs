@@ -1,6 +1,4 @@
-// Codex Session Visibility 统一入口。
-// 按修复 API、实例发现、目录/时间戳、SQLite 修复和备份恢复职责拆分，
-// 通过 include! 保持原模块作用域和调用路径。
+// The session visibility module is split by duty and pulled in through include!, so module scope stays the same.
 include!("codex_session_visibility_repair_api.rs");
 include!("codex_session_visibility_history_repair.rs");
 #[path = "codex_local_project_recovery/mod.rs"]

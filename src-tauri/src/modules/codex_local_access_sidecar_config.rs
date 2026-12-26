@@ -1,5 +1,3 @@
-// Codex Local Access：Sidecar paths, auth manifests, API-key scopes and upstream resolution。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn build_lan_base_url(port: u16) -> Option<String> {
     resolve_primary_lan_ipv4().map(|addr| format!("http://{addr}:{port}/v1"))
 }
@@ -22,7 +20,7 @@ fn sidecar_config_fingerprint_with_account_proxies(
     hasher.update(b"\n--manifest--\n");
     hasher.update(stable_manifest_content.as_bytes());
     hasher.update(b"\n--account-proxies--\n");
-    // 账号池顺序变化不应导致网关重启：按摘要排序后参与哈希。
+    // A new order of the pool must not restart the gateway, so sort before hashing.
     let mut ordered = account_proxies.iter().collect::<Vec<_>>();
     ordered.sort();
     for entry in ordered {
@@ -32,7 +30,7 @@ fn sidecar_config_fingerprint_with_account_proxies(
     format!("{:x}", hasher.finalize())
 }
 
-/// 只取摘要，不保留原文：本地代理地址带有回环专用凭据，不能落到 manifest 或日志里。
+/// Keep only a digest: the local proxy address holds loopback credentials that must not reach the manifest or log.
 fn account_proxy_fingerprint(proxy_url: Option<&str>) -> String {
     let Some(proxy_url) = proxy_url.map(str::trim).filter(|value| !value.is_empty()) else {
         return String::new();
@@ -166,11 +164,11 @@ struct SidecarUsageEvent {
     model: String,
     #[serde(default)]
     alias: String,
-    /// 客户端原始请求模型（宿主请求上下文透传，含路由命名空间）。
+    /// Model the client asked for, passed through by the host with its routing prefix.
     #[serde(default)]
     #[serde(alias = "requested_model")]
     requested_model: String,
-    /// 实际发送给上游的模型。
+    /// Model actually sent upstream.
     #[serde(default)]
     #[serde(alias = "upstream_model")]
     upstream_model: String,
@@ -843,7 +841,7 @@ fn effective_sidecar_account_ids_with_internal(
             }
         }
     }
-    // 生图转发账号不参与对话路由，但必须进入 sidecar 账号清单才能拿到凭据。
+    // Image accounts take no part in chat routing but must be in the sidecar list to get their credentials.
     for account_id in &collection.image_generation_account_ids {
         if seen.insert(account_id.clone()) {
             account_ids.push(account_id.clone());
@@ -866,15 +864,13 @@ fn effective_sidecar_account_ids_with_internal(
     account_ids
 }
 
-/// 参与对话路由的账号范围（`effective_sidecar_account_ids` 去掉纯生图转发账号）。
+/// Accounts used for chat routing: `effective_sidecar_account_ids` without the image-only ones.
 ///
-/// `image_generation_account_ids` 只承接生图 / 图片编辑请求（见 sidecar 的
-/// `filterAuthsForAPIKeyScope`：图片请求才切换到生图账号池），对话请求永远只走
-/// `account_ids` 与各 API Key 自己的账号范围。因此判断「账号池能否承接官方 GPT /
-/// Codex 对话模型」时必须排除仅用于生图转发的 OAuth 账号，否则只加了 DeepSeek
-/// 的账号池会因为「绑定 OAuth 生图账号」而错误地展示整套官方 GPT 模型。
+/// `image_generation_account_ids` only serves image requests (`filterAuthsForAPIKeyScope` in the sidecar); chat uses
+/// `account_ids` and the scope of each API key. Leave image-only OAuth accounts out when asking whether the pool can serve
+/// official GPT / Codex models, or a DeepSeek-only pool would list all of them.
 ///
-/// 同一账号既在对话池、又在生图池时，仍按对话账号参与判断。
+/// An account in both pools counts as a chat account.
 fn conversation_sidecar_account_ids(collection: &CodexLocalAccessCollection) -> Vec<String> {
     let mut account_ids = collection.account_ids.clone();
     let mut seen: HashSet<String> = account_ids.iter().cloned().collect();
@@ -1220,8 +1216,8 @@ fn sidecar_auth_json_for_account_with_metered_feature_patterns(
         "type": "codex",
         "id_token": account.tokens.id_token.clone(),
         "access_token": account.tokens.access_token.clone(),
-        // sidecar 只消费 Token Authority 下发的 bearer token，禁止自行轮换 RT。
-        // 否则它会与官方 ChatGPT/Codex app-server 竞争一次性 refresh_token。
+        // The sidecar only uses tokens issued by the token authority and never rotates refresh tokens,
+        // or it would compete with the official app-server for a one-time refresh_token.
         "refresh_token": "",
         "refresh_owner": "cockpit_token_authority",
         "last_refresh": sidecar_account_last_refresh(account),
@@ -2037,7 +2033,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     let conversation_account_ids: HashSet<String> = conversation_sidecar_account_ids(collection)
         .into_iter()
         .collect();
-    // 账号级本地代理摘要，用于让隧道换端口后触发 sidecar 重建。
+    // Digest of the account's local proxy; a new tunnel port makes the sidecar restart.
     let mut account_proxy_fingerprints = Vec::new();
     let metered_feature_patterns =
         metered_feature_model_patterns_for_pool(collection, &account_overrides);
@@ -2119,8 +2115,8 @@ fn prepare_sidecar_launch_config_in_dir_sync(
         routing_accounts.insert(account.id.clone(), account.clone());
 
         if account.is_api_key_auth() {
-            // 图片专用 API 无需支持 Responses/Chat 或任意对话模型，也不注册伪造的
-            // Codex auth。图片 relay 从这份显式 manifest 直接调用上游 Images API。
+            // An image-only API needs no Responses/Chat support or chat model, and no fake Codex auth is registered.
+            // The image relay calls the upstream Images API from this manifest.
             if collection
                 .image_generation_account_ids
                 .contains(&account.id)
@@ -2138,8 +2134,8 @@ fn prepare_sidecar_launch_config_in_dir_sync(
                 manifest_accounts.push(value);
                 continue;
             }
-            // 与自动混合路由使用同一判定：Chat Completions 做协议转换；
-            // Responses 只有在存在可用的图片转模型目标时才走 provider 路由。
+            // Same rule as automatic mixed routing: Chat Completions is converted, Responses uses provider routing only
+            // when an image model is available to route to.
             let candidate_route_models = automatic_api_service_route_models(
                 collection,
                 &account,
@@ -2430,7 +2426,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     );
     config.insert("ws-auth".to_string(), json!(true));
     config.insert("disable-auth-auto-refresh".to_string(), json!(true));
-    // 不写 disable-image-generation：默认允许生图（绑定 OAuth 与改前一致；纯 API Key 也靠正常注入/上游能力）。
+    // Do not write disable-image-generation: images are allowed by default.
     config.insert(
         "request-retry".to_string(),
         json!(MAX_REQUEST_RETRY_ATTEMPTS as i32),

@@ -1,4 +1,4 @@
-// Codex 账号测试：按 models.json 的完整模型 ID 和图片输入声明判断默认图片能力。
+// Default vision support from the full model id and input types in models.json.
 
 #[test]
 fn parses_gpt_model_versions_with_prefix_and_suffix() {

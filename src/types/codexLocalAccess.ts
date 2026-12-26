@@ -194,7 +194,7 @@ export interface CodexLocalAccessCollection {
     string,
     CodexLocalAccessImageGenerationPolicy
   >;
-  /** 生图转发账号池：生图与图片编辑请求交给这些 OAuth 或图片 API 来源执行。 */
+  /** OAuth or image API accounts that run image requests. */
   imageGenerationAccountIds?: string[];
   imageGenerationAccountModels?: Record<string, string>;
   gatewayMode: CodexLocalAccessGatewayMode;
@@ -360,16 +360,16 @@ export interface CodexLocalAccessUsageEvent {
   requestId: string;
   accountId: string;
   email: string;
-  /** 请求执行时记录的代理快照；旧日志不按当前账号绑定回填。 */
+  /** Proxy recorded when the request ran; old logs are not filled in from the current binding. */
   proxyRoute?: CodexLocalAccessProxyRoute | null;
   apiKeyId: string;
   apiKeyLabel: string;
-  /** 多开实例目录 ID（x-cockpit-instance-id） */
+  /** Instance folder id (x-cockpit-instance-id) */
   clientInstanceId?: string;
   modelId: string;
-  /** 客户端请求的模型（保留路由命名空间前缀）。 */
+  /** Model the client asked for, with its routing prefix. */
   requestedModel?: string;
-  /** 实际发送给上游的模型；与请求模型相同时前端只展示一行。 */
+  /** Model sent upstream; when both are equal the UI shows one line. */
   upstreamModel?: string;
   gatewayMode?: CodexLocalAccessGatewayMode | null;
   requestKind: CodexLocalAccessRequestKind;
@@ -617,7 +617,7 @@ export interface CodexLocalAccessAccountPoolHealth {
   quotaReservedAuths: number;
   imagePolicyBlockedAuths: number;
   accountStatuses: CodexLocalAccessAccountPoolMemberHealth[];
-  /** 账号范围/候选筛选诊断；不表示账号凭据或健康状态异常。 */
+  /** Result of the scope and candidate filter; says nothing about credentials or health. */
   scopeDiagnostics?: CodexLocalAccessAccountPoolScopeDiagnostic[];
   lastFailureAt: number;
 }
@@ -695,7 +695,7 @@ export interface CodexLocalAccessState {
   stats: CodexLocalAccessStats;
   accountHealth: CodexLocalAccessAccountHealth[];
   accountPoolHealth: CodexLocalAccessAccountPoolHealth[];
-  /** 手动恢复后仍在抑制窗口内的账号：异常列表里临时隐藏这些账号的行。 */
+  /** Accounts in the quiet period after a manual restore; their error rows are hidden. */
   recoverySuppressedAccountIds?: string[];
   quotaReserveStatus: CodexLocalAccessQuotaReserveStatus | null;
 }
@@ -783,7 +783,7 @@ export type CodexInstanceGatewayStatus =
   | "stopped"
   | "notStarted";
 
-/** 实例级本地网关的运行态快照，仅用于只读展示。 */
+/** Runtime snapshot of an instance gateway, read-only. */
 export interface CodexInstanceGatewayView {
   id: string;
   kind: CodexInstanceGatewayKind;

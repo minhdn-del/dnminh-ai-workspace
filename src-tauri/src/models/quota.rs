@@ -4,20 +4,19 @@ use serde::{Deserialize, Serialize};
 mod antigravity_quota_summary;
 pub use antigravity_quota_summary::{QuotaSummaryGroup, QuotaSummaryWindow};
 
-/// 模型配额信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelQuota {
     pub name: String,
     #[serde(default)]
     pub display_name: Option<String>,
-    pub percentage: i32, // 剩余百分比 0-100
+    pub percentage: i32, // percent left, 0-100
     pub reset_time: String,
     /// Exact exhaustion from the quota summary, before integer rounding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary_exhausted: Option<bool>,
 }
 
-/// AI 积分信息（来自 loadCodeAssist paidTier.availableCredits）
+/// AI credits from loadCodeAssist paidTier.availableCredits
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreditInfo {
     pub credit_type: String,
@@ -27,7 +26,6 @@ pub struct CreditInfo {
     pub minimum_credit_amount_for_usage: Option<String>,
 }
 
-/// 配额数据结构
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct QuotaData {
     pub models: Vec<ModelQuota>,
@@ -41,19 +39,17 @@ pub struct QuotaData {
     pub quota_summary_groups: Option<Vec<QuotaSummaryGroup>>,
     #[serde(default)]
     pub is_forbidden: bool,
-    /// 订阅等级 (FREE/PRO/ULTRA)
     #[serde(default)]
     pub subscription_tier: Option<String>,
-    /// AI 积分列表（仅付费账号可能有）
+    /// AI credits, usually only on paid accounts
     #[serde(default)]
     pub credits: Vec<CreditInfo>,
-    /// 账号层级 ID（如 free-tier、g1-pro-tier）
+    /// Tier id such as free-tier or g1-pro-tier
     #[serde(default)]
     pub tier_id: Option<String>,
-    /// 是否使用 GCP ToS
+    /// Whether the account uses the GCP terms of service
     #[serde(default)]
     pub is_gcp_tos: Option<bool>,
-    /// GCP / Enterprise 项目 ID
     #[serde(default)]
     pub project_id: Option<String>,
 }

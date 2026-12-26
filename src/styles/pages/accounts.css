@@ -39,7 +39,7 @@
 /* Accounts Grid - Compact Futurist Card View */
 .accounts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* 缩小宽度以支持一排3-4个 */
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* fits 3-4 cards in a row */
   gap: 16px;
   padding-bottom: 40px;
   animation: fadeUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -48,8 +48,8 @@
 .account-card {
   position: relative;
   background: #ffffff;
-  border-radius: 12px; /* 稍微减小圆角 */
-  padding: 14px; /* 减小内边距 */
+  border-radius: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -58,7 +58,7 @@
     0 1px 2px rgba(0, 0, 0, 0.02), 
     0 4px 16px rgba(0, 0, 0, 0.02);
   border: 1px solid rgba(0, 0, 0, 0.04);
-  overflow: visible; /* 允许悬停效果稍微溢出 */
+  overflow: visible; /* lets the hover effect overflow a little */
 }
 
 /* Hover Effect */
@@ -73,12 +73,12 @@
 /* Current Account */
 .account-card.current {
   background: #ffffff;
-  border: 1px solid var(--primary); /* 简化选中样式，用细边框 */
+  border: 1px solid var(--primary);
   box-shadow: 0 4px 12px rgba(29, 78, 216, 0.08);
 }
 
 .account-card.current::before {
-  display: none; /* 移除原来的左侧粗线条，太占空间 */
+  display: none;
 }
 
 /* Card Top Row */
@@ -92,8 +92,8 @@
 .account-card .account-email {
   font-size: 13px;
   padding: 2px 6px;
-  background: transparent; /* 移除背景让视觉更轻 */
-  margin-left: -4px; /* 微调对齐 */
+  background: transparent;
+  margin-left: -4px;
 }
 
 .accounts-page .card-notes {
@@ -167,7 +167,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px 12px;
-  background: #f8fafc; /* 非常淡的背景 */
+  background: #f8fafc;
   border-radius: 8px;
   padding: 10px;
   border: 1px solid rgba(0,0,0,0.03);
@@ -197,7 +197,7 @@
 
 /* Neon Glow Progress Bars */
 .quota-compact-bar-track {
-  height: 5px; /* 稍微变细 */
+  height: 5px;
 }
 
 /* Card Footer - Compact & Clean */
@@ -305,7 +305,7 @@
   display: flex;
   align-items: center;
   gap: 1px;
-  background: transparent; /* 移除背景 */
+  background: transparent;
   padding: 0;
   border: none;
   box-shadow: none;
@@ -315,15 +315,15 @@
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  color: var(--text-muted); /* 默认灰色 */
+  color: var(--text-muted);
   transition: all 0.2s;
   background: transparent;
 }
 
 .card-action-btn:hover:not(:disabled) {
-  background: rgba(0,0,0,0.04); /* 只有悬停时才有淡淡的背景 */
+  background: rgba(0,0,0,0.04); /* background only on hover */
   color: var(--text-primary);
-  transform: none; /* 移除放大效果，保持稳重 */
+  transform: none;
   box-shadow: none;
 }
 
@@ -602,7 +602,6 @@
   margin-left: auto;
 }
 
-/* 列表视图中的文件夹行 */
 .folder-table-row {
   background: var(--bg-card, #f7f7f8);
   transition: background 0.15s;

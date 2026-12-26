@@ -155,14 +155,14 @@ export interface CodexLaunchPreviewAction {
   description: string;
   actionLabel?: string;
   control?: ReactNode;
-  /** 行内左侧补充信息（如已选账号标签），与 DeepSeek 工具行保持同一布局。 */
+  /** Extra details on the left, such as account labels, in the layout of the DeepSeek row. */
   meta?: ReactNode;
   disabled?: boolean;
   tone?: "default" | "danger";
   onAction?: (launchOptions?: CodexLaunchPreviewLaunchOptions) => void | Promise<void>;
 }
 
-/** 启动预览里选好的启动配置，确认时交给调用方落盘。 */
+/** Launch settings chosen in the preview, saved by the caller on confirm. */
 export interface CodexLaunchPreviewLaunchOptions {
   /** A changed draft/config requires a guarded restart, even for the same account. */
   reuseRunningInstance?: boolean;
@@ -171,11 +171,11 @@ export interface CodexLaunchPreviewLaunchOptions {
   imageGenerationAccountModels?: Record<string, string>;
 }
 
-/** 启动预览里的 OAuth 绑定状态（仅 API Key 账号展示）。 */
+/** OAuth binding shown in the launch preview, for API key accounts only. */
 export interface CodexLaunchPreviewOAuthBinding {
-  /** 已绑定的 OAuth 账号展示名；未绑定时为 null。 */
+  /** Bound OAuth account name, or null. */
   boundAccountLabel?: string | null;
-  /** 绑定的 OAuth 账号需要重新授权。 */
+  /** The bound OAuth account must sign in again. */
   needsReauth?: boolean;
   reauthDescription?: string | null;
 }
@@ -345,11 +345,11 @@ export function CodexLaunchPreviewModal({
     setImageGenEnabled(initialImageGenerationAccountIds.length > 0);
     setImageGenAccountIds(initialImageGenerationAccountIds);
     setImageGenAccountModels(account?.api_image_generation_account_models ?? {});
-    // 只在切换账号时重置草稿，避免账号列表刷新覆盖用户正在编辑的内容。
+    // Reset the draft only when the account changes, or a list refresh would overwrite what the user is editing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId]);
 
-  // 只有网关模式支持生图；切到直连 / CDP 时自动取消勾选并清空账号。
+  // Only the gateway mode supports images; direct and CDP turn it off and clear the accounts.
   const deepSeekImageGenAvailable =
     providerAccessMode === DEEPSEEK_ACCESS_MODE_GATEWAY;
   useEffect(() => {
@@ -453,8 +453,8 @@ export function CodexLaunchPreviewModal({
   const configBusy = busy || checkingConfig || contextConfigReloading || !configReady;
   const imageModelConfig = useCodexImageModelConfig(configBusy, imageGenPickerOpen || imageGenEnabled);
   const requestClose = useCallback(() => {
-    // 只把本弹框自己的子弹框（codex-launch-preview-* 系列）视为“还叠着一层”：
-    // 启动进度弹框、Windows 操作提示等全局弹框不是它的子级，不应该让「关闭」失效。
+    // Only this dialog's own children (codex-launch-preview-*) count as "still open on top".
+    // Global dialogs such as the launch progress must not disable the close button.
     const hasStackedModal = Array.from(
       document.querySelectorAll<HTMLElement>(".modal-overlay"),
     ).some((element) =>
@@ -500,7 +500,7 @@ export function CodexLaunchPreviewModal({
       contextWindow !== undefined || compactLimit !== undefined,
     );
     setContextWindowInput(contextWindow?.toString() ?? "");
-    // 存量配置里压缩阈值缺失、等于或超过上下文时按 90% 归一，避免带出非法配对。
+    // A saved threshold that is missing or not below the context becomes 90%.
     setCompactLimitInput(resolveStoredCompactLimitInput(contextWindow, compactLimit));
     setModelsError(null);
   }, []);
@@ -632,9 +632,8 @@ export function CodexLaunchPreviewModal({
     [accounts, routingRoutes],
   );
   const effectiveLaunchAccount = account ?? currentAccount;
-  // 混合模型路由只在实例绑定「可直接登录的 OAuth 订阅账号」时生效。
-  // 预览/切换到一个普通账号（API Key、API 服务等）时，路由必须自动让位：
-  // 不再把实例绑定改回 OAuth 底座账号，也不能用路由校验拦住这次切换。
+  // Mixed routing needs an instance bound to an OAuth subscription account that can sign in directly.
+  // For any other account it steps aside: the instance is not bound back to the OAuth account and the switch is not blocked.
   const launchSubjectIsOAuthAccount = Boolean(
     account
       ? isStandardCodexOAuthAccount(account)
@@ -643,8 +642,8 @@ export function CodexLaunchPreviewModal({
         : currentAccount && isStandardCodexOAuthAccount(currentAccount),
   );
   const routingEnabledForSave = routingEnabled && launchSubjectIsOAuthAccount;
-  // 后端保存路由配置时校验的是「目标实例当前生效的绑定账号」，不是正在预览的账号，
-  // 所以必须按实例当前绑定判断是否需要一并下发路由底座账号（与实例表单行为一致）。
+  // The backend checks the routing against the account currently bound to the instance, not the previewed one,
+  // so decide by the current binding whether to send the base account too, as in the instance form.
   const instanceEffectiveBindAccountId = useMemo(
     () =>
       resolveInstanceEffectiveBindAccountId({
@@ -765,7 +764,7 @@ export function CodexLaunchPreviewModal({
           modelSave?.reportError(t("codex.launchPreview.configChanged"));
           return false;
         }
-        // 启动/切号以当前配置为准：放弃过期草稿，不回写旧配置，也不要求手动重载。
+        // Launch and switch use the current settings: drop an outdated draft, without writing it back or asking for a reload.
         rememberCodexLaunchPreviewConfig(instanceId, latest);
         applyLoadedConfig(latest);
         setLoadedInstanceKey(currentInstance ? codexLaunchPreviewInstanceConfigKey(currentInstance) : null);
@@ -809,11 +808,11 @@ export function CodexLaunchPreviewModal({
         reportError(t("codex.experimentalModelCatalog.models.validation.autoCompactRange"));
         return false;
       }
-      // 只有本次保存/启动仍然启用路由时才校验路由底座；
-      // 目标是普通账号（API Key / API 服务）时路由会在保存时自动关闭，不能再拦住启动。
+      // Check the base account only if routing stays on. For an API key or API service account
+      // it is turned off on save and must not block the launch.
       if (routingEnabledForSave) {
-        // 与实例表单一致：没有可直接登录的 OAuth 订阅账号时直接给出可读提示，
-        // 不要等后端用实例旧绑定校验失败后再抛出难懂的报错。
+        // As in the instance form: without a suitable OAuth account give a clear hint now,
+        // not a cryptic backend error later.
         if (!mixedRoutingOAuthAccount) {
           reportError(
             t("instances.form.modelRouting.oauthRequired"),
@@ -1017,7 +1016,7 @@ export function CodexLaunchPreviewModal({
               ? { providerAccessMode }
               : undefined;
         if (cliAction?.onAction) {
-          // CLI 入口复用配置校验与保存，随后直接进入 CLI 弹框。
+          // The CLI entry checks and saves the same settings, then opens the CLI dialog.
           await cliAction.onAction(launchOptions ?? {});
           onClose();
         } else {
@@ -1035,7 +1034,7 @@ export function CodexLaunchPreviewModal({
         setError(launchErrorKey ? t(launchErrorKey, codexCountryErrorValues(executeError))
           : message.startsWith("codex.localAccess.") ? t(message) : message);
       } finally {
-        // 启动事务超时或长期不返回时，按钮不能永久停在“加载中”状态。
+        // If the launch times out or never returns, the button must not stay in its loading state.
         setExecuting(null);
       }
     },
@@ -1073,9 +1072,9 @@ export function CodexLaunchPreviewModal({
     t("codex.experimentalModelCatalog.models.followOfficial", "Theo chính thức");
 
   const isApiKeySubject = Boolean(account && isCodexApiKeyAccount(account));
-  // DeepSeek 走自己的模型目录与 API Key 鉴权：不显示 Token 刷新与官方模型管理。
+  // DeepSeek has its own catalog and API key, so token refresh and official model management are hidden.
   const isDeepSeekSubject = Boolean(account && isDeepSeekAccount(account));
-  /** API 服务固定走网关模式，接入方式只读展示。 */
+  /** The API service always uses the gateway mode; the access mode is read-only. */
   const providerRowsVisible = isDeepSeekSubject || mode === "apiService";
   const providerAccessModeReadOnly = mode === "apiService";
   const providerAccessModes = account && isApiKeySubject ? codexProviderAccessModes(account) : [];
@@ -1256,7 +1255,7 @@ export function CodexLaunchPreviewModal({
     accountPresentation?.planLabel ||
     (mode === "apiService" ? "API Key" : "Codex");
   const displayContextText = summary?.contextText || fallbackContextText;
-  // API 服务的「启用生图」：在预览正文里单独成行，与 DeepSeek 启动预览保持一致。
+  // "Enable images" of the API service has its own row, as in the DeepSeek preview.
   const imageForwardAction = displayActions.find(
     (action) => action.id === "image-forward",
   );
@@ -1451,8 +1450,10 @@ export function CodexLaunchPreviewModal({
     }
   }, [applyLoadedConfig, busy, checkingConfig, contextConfigSaving, instanceId, loading, mode, previewTargetKey, setError, t]);
 
-  /** 「应用上下文」直接落盘：立即写入 model_context_window / 自动压缩阈值，
-   *  失败时保留弹框并在弹框内提示，避免用户以为已保存但 config.toml 没有变化。 */
+  /**
+   * "Apply context" saves at once: it writes model_context_window and the compaction threshold.
+   * On failure the dialog stays open and shows the error.
+   */
   const applyContextConfig = useCallback(async () => {
     if (configBusy || contextConfigSaving) return;
     const contextWindow = Number.parseInt(contextWindowInput, 10);
@@ -1494,8 +1495,8 @@ export function CodexLaunchPreviewModal({
     configWritePending.current = true;
     setCheckingConfig(true);
     try {
-      // 与「保存」一致：写入前重读一次配置，外部已改动时拒绝应用，
-      // 避免「应用上下文」绕过校验、静默覆盖别处的修改。
+      // Like saving: read the settings again first and refuse if they changed elsewhere,
+      // so nothing is overwritten silently.
       const latest = await loadCodexLaunchPreviewConfig(
         instanceId,
         mode === "apiService",
@@ -2003,7 +2004,7 @@ export function CodexLaunchPreviewModal({
                 </section>
               )}
 
-              {/* API 服务的生图转发由下面的可操作行承接，这里只渲染供应商账号的只读/可编辑行。 */}
+              {/* The API service has its own image row below; only provider accounts are shown here. */}
               {providerRowsVisible && !providerAccessModeReadOnly && (
                 <section className="codex-launch-preview-tool-row">
                   <div className="codex-launch-preview-tool-icon">

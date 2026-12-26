@@ -128,8 +128,8 @@ export function CodexContextOverrideEditor({
               onChange={(event) => {
                 setCustomEditing(true);
                 const nextContextWindow = event.target.value;
-                // 自定义模式不允许压缩阈值留空：只填上下文时按 90% 派生，
-                // 用户显式填过的值（不等于旧派生值）保持不变。
+                // Custom mode always needs a threshold: with only a context size it is 90%,
+                // and a value typed by the user stays.
                 const nextCompactLimit =
                   compactLimit.trim() === "" ||
                   compactLimit ===
@@ -158,7 +158,7 @@ export function CodexContextOverrideEditor({
               placeholder={t("codex.contextOverride.automatic", "Tự động")}
               onChange={(event) => {
                 setCustomEditing(true);
-                // 留空时回落到 90% 派生值，避免向下游透传空压缩阈值。
+                // An empty field falls back to 90% so no empty threshold is passed on.
                 const rawCompactLimit = event.target.value;
                 onChange({
                   enabled: true,

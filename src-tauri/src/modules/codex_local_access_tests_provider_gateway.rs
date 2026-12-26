@@ -1914,7 +1914,7 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         ));
     }
 
-    /// 混合路由的可见模型清单由路由配置推导，因此不依赖用户是否开启「模型管理」。
+    /// The visible models of mixed routing come from its settings and do not depend on model management.
     #[test]
     fn mixed_model_catalog_definitions_include_official_models_without_routes() {
         let routing = crate::models::CodexInstanceModelRouting {
@@ -1938,7 +1938,7 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         );
     }
 
-    /// 只加了 DeepSeek 等第三方账号时，客户端目录里不能出现 GPT-5.6 Reserve。
+    /// With only third-party accounts such as DeepSeek the client catalog must not list GPT-5.6 Reserve.
     #[test]
     fn profile_catalog_only_offers_reserve_when_official_gpt_models_are_present() {
         let third_party_only = serde_json::json!({
@@ -1956,12 +1956,12 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         });
         assert!(super::profile_catalog_allows_reserve(&with_official));
 
-        // 用户显式列出 gpt-reserve 时保持原样，不做二次隐藏。
+        // A gpt-reserve listed by the user stays.
         let explicit_reserve = serde_json::json!({"models": [{"slug": "gpt-reserve"}]});
         assert!(super::profile_catalog_allows_reserve(&explicit_reserve));
     }
 
-    /// 模型管理目录必须等于客户端实际会渲染的模型：无 GPT 能力时去掉官方 GPT，并补入账号池 extras。
+    /// The managed catalog must equal what the client shows: without GPT accounts drop official GPT and add the pool's models.
     #[tokio::test]
     async fn experimental_catalog_overlays_pool_models_and_hides_gpt_without_capability() {
         let _lock = crate::modules::test_support::env_lock()

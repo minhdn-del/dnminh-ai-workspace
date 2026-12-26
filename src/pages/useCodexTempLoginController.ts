@@ -24,8 +24,8 @@ type CodexTempLoginControllerContext = Pick<
 >;
 
 /**
- * 「官方登录」业务域：打开官方客户端在一个一次性空白 profile 里完成登录，
- * 后端先关闭客户端，再读取最终登录信息；导入成功后清理临时 profile。
+ * Official sign-in: opens the client on a one-time empty profile.
+ * The backend closes the client, reads the credentials, imports them and removes the profile.
  */
 export function useCodexTempLoginController(
   context: CodexTempLoginControllerContext,
@@ -88,8 +88,8 @@ export function useCodexTempLoginController(
   }, []);
 
   /**
-   * 商店版 Codex 无法启动（直启 / PowerShell / 包身份都被系统拒绝）时，后端回传的是
-   * 内部错误串，直接展示对用户不可读，这里换成可操作的说明并保留原始原因。
+   * When Windows refuses every way to start the Store app, the backend returns an internal message.
+   * Show a useful explanation and keep the original reason.
    */
   const describeTempLoginFailure = useCallback(
     (message: string): string => {
@@ -138,7 +138,7 @@ export function useCodexTempLoginController(
       );
       try {
         await fetchAccounts();
-        // 事件自带账号快照；缺失时（旧事件格式）再回退到账号列表。
+        // The event carries the account; older events need the account list.
         const imported =
           account ??
           (accountId
@@ -163,7 +163,7 @@ export function useCodexTempLoginController(
           }
         }
       } catch (error) {
-        // 账号已经在后端落盘，读取列表失败只影响当前界面刷新。
+        // The account is saved already; a failed list refresh only affects this view.
         console.warn("[Codex Temp Login] Không làm mới được danh sách tài khoản:", error);
       }
       setTimeout(() => {
@@ -255,7 +255,7 @@ export function useCodexTempLoginController(
     };
   }, [handleTempLoginCompleted, page, phaseMessage, reportTempLoginFailure, resetTempLoginState, t]);
 
-  /** 添加账号弹框关闭时，终止仍在进行的官方登录，避免留下无人接管的临时 profile。 */
+  /** Closing the add dialog ends a running official sign-in, so no temporary profile is left behind. */
   useEffect(() => {
     if (showAddModal || !sessionIdRef.current) return;
     const sessionId = sessionIdRef.current;

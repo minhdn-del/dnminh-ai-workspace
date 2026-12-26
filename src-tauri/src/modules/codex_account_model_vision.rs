@@ -1,14 +1,13 @@
-// Codex 账号：模型识图默认规则。
+// Default vision support per model.
 //
-// 未显式配置时，按内置 Codex 和供应商目录查找完整模型 ID，输入类型包含 image 时支持图片。
-// 允许 `vendor/gpt-5.6-sol` 这类命名空间前缀，未找到模型或缺少图片输入声明时默认 false；
-// 账号与供应商的显式配置仍优先。
-// 与前端 codexModelProviderVision.ts 读取同一份目录，避免默认能力规则分歧。
+// Without an explicit setting the full model id is looked up in the built-in Codex and provider catalogs. A vendor prefix
+// such as `vendor/gpt-5.6-sol` is allowed; unknown models default to false. Explicit settings win.
+// codexModelProviderVision.ts reads the same catalog.
 
-/// 解析 `gpt-<major>.<minor>` 版本号；无法识别时返回 None。
+/// Parses `gpt-<major>.<minor>`; returns None for anything else.
 pub(crate) fn parse_gpt_model_version(model_id: &str) -> Option<(u32, u32)> {
     let normalized = model_id.trim().to_ascii_lowercase();
-    // `openai/gpt-5.6-sol` 取最后一段，避免命名空间前缀影响解析。
+    // Use the last part of `openai/gpt-5.6-sol`, so a vendor prefix does not matter.
     let name = normalized.rsplit('/').next().unwrap_or(normalized.as_str());
     let rest = name.strip_prefix("gpt-")?;
     let head = rest.split(|c: char| !c.is_ascii_digit() && c != '.').next()?;
@@ -21,7 +20,7 @@ pub(crate) fn parse_gpt_model_version(model_id: &str) -> Option<(u32, u32)> {
     Some((major, minor))
 }
 
-/// 按 models.json 的完整模型 ID 和图片输入声明判断默认图片能力。
+/// Default vision support from the full model id and input types in models.json.
 pub(crate) fn model_defaults_to_vision_input(model_id: &str) -> bool {
     let normalized = model_id.trim().to_ascii_lowercase();
     let name = normalized.rsplit('/').next().unwrap_or(normalized.as_str());

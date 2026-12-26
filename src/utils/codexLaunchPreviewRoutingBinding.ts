@@ -2,10 +2,10 @@ import type { CodexAccount } from "../types/codex";
 import { isStandardCodexOAuthAccount } from "../types/codex";
 
 /**
- * 「第三方 API 路由」（混合模型路由）需要的底座账号。
+ * Base account for third-party API routing (mixed routing).
  *
- * 优先级：预览账号本身 → 实例当前绑定（已经是可用的 OAuth 底座时不要改动它）→ 账号列表里
- * 任意一个直接登录的 OAuth 订阅账号；都没有时返回 null（调用方需要给出明确提示）。
+ * Order: the previewed account → the account bound to the instance, if usable → any OAuth subscription account that can
+ * sign in directly. Returns null if there is none, and the caller must tell the user.
  */
 export function resolveLaunchPreviewRoutingBaseAccount(
   accounts: CodexAccount[],
@@ -26,9 +26,9 @@ export function resolveLaunchPreviewRoutingBaseAccount(
 }
 
 /**
- * 目标实例当前生效的绑定账号。
+ * Account currently bound to the target instance.
  *
- * 默认实例开启「跟随本地账号」时，实例绑定会被本地当前账号覆盖，校验与保存看到的都是它。
+ * If the default instance follows the local account, that one replaces the saved binding.
  */
 export function resolveInstanceEffectiveBindAccountId(options: {
   isDefaultInstance: boolean;
@@ -43,11 +43,10 @@ export function resolveInstanceEffectiveBindAccountId(options: {
 }
 
 /**
- * 需要随路由配置一起写入实例的绑定账号。
+ * Account to save with the routing settings.
  *
- * 后端保存路由配置时会用「实例当前生效的绑定账号」校验路由底座，所以只要实例当前绑定不是
- * 这个 OAuth 账号就必须一起下发；否则会出现「明明要切到这个 OAuth 账号，却提示必须先绑定
- * OAuth 订阅账号」。与实例表单一致：绑定值没变化时不下发。
+ * The backend checks the routing against the account currently bound to the instance, so send this OAuth account
+ * unless it is bound already. As in the instance form, an unchanged binding is not sent.
  */
 export function resolveLaunchPreviewRoutingBindAccountId(options: {
   routingEnabled: boolean;

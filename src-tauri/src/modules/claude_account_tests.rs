@@ -1,5 +1,3 @@
-// Claude 账号测试：OAuth、桌面 profile、cookie 和账号合并行为。
-// 测试内容作为原 tests 模块的内部实现，super 引用和 cfg 条件保持不变。
 use super::*;
 
 #[test]
@@ -997,7 +995,7 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
 
     #[test]
     fn desktop_profile_lock_sensitive_paths_follow_profile_items() {
-        // 敏感文件名必须落在快照会复制的顶层项里，避免写错路径导致探测永远不触发。
+        // These files must be among the items the snapshot copies, or the probe would never trigger.
         for relative in CLAUDE_DESKTOP_LOCK_SENSITIVE_PATHS {
             let top_level = relative.split('/').next().unwrap_or_default();
             assert!(

@@ -289,8 +289,7 @@ export const useCodexAccountStore = create<CodexAccountState>((set, get) => ({
     if (!account?.id) return;
     account = reconcileAccountUpdates(account);
 
-    // 授权/切号返回的账号是后端刚落盘的权威快照，先写入内存和 localStorage，
-    // 同时使旧的异步回读失效，避免旧结果把刚更新的状态覆盖回去。
+    // The returned account was just saved, so show it at once and drop older reads still on their way.
     invalidateCodexFetchRequests();
     set((state) => {
       const nextAccounts = mergeCodexAccountIntoList(state.accounts, account);
@@ -379,9 +378,8 @@ export const useCodexAccountStore = create<CodexAccountState>((set, get) => ({
       });
       account = reconcileAccountUpdates(account);
     } catch (error) {
-      // 失败既可能发生在凭据预检，也可能发生在已切号后的启动阶段。
-      // 后台回读账号库与真实 current，不能凭错误猜测是否已完成落盘，
-      // 也不能让回读阻塞当前错误提示。
+      // The failure may have come before or after the switch. Read the accounts and the current one again in the background
+      // instead of guessing, without holding up the error message.
       void Promise.allSettled([get().fetchAccounts(), get().fetchCurrentAccount()]);
       throw error;
     }

@@ -1,6 +1,3 @@
-// Codex 账号测试：Cockpit Tools 导出格式附带的标签/备注名/分组元数据。
-// 测试与生产实现共享 super 作用域，验证元数据读取、落盘与分组归类行为。
-
 #[tokio::test(flavor = "current_thread")]
 async fn cockpit_tools_import_restores_exported_tags_and_group() {
     let _lock = crate::modules::test_support::env_lock()
@@ -41,7 +38,7 @@ async fn cockpit_tools_import_restores_exported_tags_and_group() {
     assert_eq!(accounts[0].account_name.as_deref(), Some("Portable Name"));
     assert_eq!(accounts[0].account_structure.as_deref(), Some("workspace"));
 
-    // 元数据必须真正落盘，而不只是内存里的导入结果。
+    // The metadata must reach the disk, not only the import result in memory.
     let reloaded = super::load_account(&accounts[0].id).expect("reload imported account");
     assert_eq!(reloaded.tags, expected_tags);
     assert_eq!(reloaded.account_name.as_deref(), Some("Portable Name"));

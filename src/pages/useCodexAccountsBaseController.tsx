@@ -48,7 +48,6 @@ import { findFirstMailVerificationCode } from "../utils/mailVerificationCode";
 import { buildCodexAccountNoteForm, buildExportFileName, CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, CODEX_FILTER_PERSISTENCE_SCOPE, CODEX_HIDE_RELAY_QUOTA_LEGACY_KEY, CODEX_LOCAL_ACCESS_ADDRESS_KIND_KEY, CODEX_LOCAL_ACCESS_EXPANDED_KEY, CODEX_OVERVIEW_LAYOUT_MODE_KEY, EMPTY_CODEX_ACCOUNT_NOTE_FORM, FILTER_TYPES_FIELD, getCodexAccountNoteTitle, getDirectoryPath, GROUP_FILTER_FIELD, hasCodexAccountNoteDetails, hasCodexAccountNoteFormDetails, isHttpLikeUrl, joinFilePath, normalizeCodexOverviewLayoutMode, normalizeHttpBaseUrl, normalizeLocalAccessAddressKind, persistLocalAccessAddressKind, SEARCH_QUERY_FIELD, shouldAutoHideBatchDeleteJob, type CodexAccountNoteFieldErrors, type CodexAccountNoteFormState, type CodexAccountNoteMailPreviewSnapshot, type CodexAccountNoteMailPreviewState, type CodexBatchImportFilter, type CodexCliLaunchModalState, type CodexOverviewGeneralConfig, type CodexOverviewLayoutMode } from "./codexAccountsControllerModel";
 import { matchesCodexBatchImportQuota } from "../utils/codexBatchImportQueue";
 
-/** 封装 useCodexAccountsPageController 的 useCodexAccountsBaseController 业务域状态与动作。 */
 export function useCodexAccountsBaseController() {
     const [activeTab, setActiveTab] = useState<CodexTab>("overview");
     const untaggedKey = "__untagged__";
@@ -90,7 +89,6 @@ export function useCodexAccountsBaseController() {
       clear: clearExportModalError,
     } = useModalErrorState();
 
-    // ─── Codex 账号分组 ────────────────────────────────────────────
     const [codexGroups, setCodexGroups] = useState<CodexAccountGroup[]>([]);
     const [groupFilter, setGroupFilter] = useAccountsOverviewFilterState<string[]>(CODEX_FILTER_PERSISTENCE_SCOPE, GROUP_FILTER_FIELD, () =>
       readAccountsOverviewFilterPersistenceEnabled(CODEX_FILTER_PERSISTENCE_SCOPE)
@@ -229,13 +227,13 @@ export function useCodexAccountsBaseController() {
     );
 
     const reloadCodexGroups = useCallback(async () => {
-      // 分组文件也可能被导入流程直接改写，这里始终以磁盘为准。
+      // An import may rewrite the group file, so always read it from disk.
       invalidateCodexGroupCache();
       setCodexGroups(await getCodexAccountGroups());
       setCodexGroupsReady(true);
     }, []);
 
-    // 导出 Cockpit Tools 格式时把分组（文件夹）名称一并写入，导入端据此恢复归类（#2213）。
+    // Exports in Cockpit Tools format include the group name, so an import can restore it (#2213).
     const codexExportAccountGroupNames = useMemo(() => {
       const names: Record<string, string> = {};
       for (const group of codexGroups) {
@@ -406,7 +404,7 @@ export function useCodexAccountsBaseController() {
       platformKey: "Codex",
       oauthLogPrefix: "CodexOAuth",
       exportFilePrefix: "codex_accounts",
-      // 官方登录优先：打开「添加账号」默认落在官方登录页签。
+      // The add dialog opens on the official sign-in tab.
       defaultAddTab: "tempLogin",
       store: {
         accounts: store.accounts,
@@ -425,7 +423,7 @@ export function useCodexAccountsBaseController() {
         updateAccountTags: store.updateAccountTags,
       },
       dataService: {
-        // 导入文件可能带有分组（文件夹）归类，导入后刷新分组缓存，避免弹框里看不到新分组。
+        // The file may have groups, so refresh the group cache after an import.
         importFromJson: async (content: string) => {
           const imported = await codexService.importCodexFromJson(content);
           await reloadCodexGroups();
@@ -790,7 +788,7 @@ export function useCodexAccountsBaseController() {
           const preview =
             await codexService.getCodexBatchImportPreview(savedSessionId);
           if (disposed) return;
-          // 无可导入项时丢弃残留任务，避免黄色任务条一直挂着（#1445）
+          // Nothing to import: drop the task so its yellow bar does not stay (#1445)
           const selectableCount = (preview.items ?? []).filter(
             (item) => item.selectable && item.status !== "invalid",
           ).length;

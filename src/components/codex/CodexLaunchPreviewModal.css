@@ -1225,7 +1225,6 @@
   }
 }
 
-/* 启动方式 / 启用 GPT 生图 行 */
 .codex-launch-preview-tool-controls {
   display: flex;
   flex: 0 0 auto;

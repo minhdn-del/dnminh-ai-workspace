@@ -133,16 +133,15 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   border-bottom: 1px solid var(--border);
-  gap: 12px; /* 基础间距，保证 Checkbox 和 实例 靠近 */
+  gap: 12px; /* keeps the checkbox close to the instance */
 }
 
-/* 表头各列自适应布局 */
 .instances-list-header > div {
   min-width: 0;
 }
 .instances-list-header > div:nth-child(1) {
   display: none;
-} /* checkbox - 隐藏 */
+} /* hidden checkbox */
 .instances-list-header > div:nth-child(2),
 .instances-list-header > div:nth-child(3),
 .instances-list-header > div:nth-child(4),
@@ -150,8 +149,6 @@
 .instances-list-header > div:nth-child(6) {
   text-align: left;
 }
-
-/* 列分隔竖线 - 移除，改用间距分隔 */
 
 .instance-item {
   display: grid;
@@ -165,16 +162,15 @@
   transition: background 0.15s ease;
   position: relative;
   z-index: 0;
-  gap: 12px; /* 基础间距 */
+  gap: 12px;
 }
 
-/* 列表项各列布局 */
 .instance-item > div {
   min-width: 0;
 }
 .instance-item > div:nth-child(1) {
   display: none;
-} /* checkbox - 隐藏 */
+} /* hidden checkbox */
 
 /* Sticky action column (match accounts page behavior) */
 .instances-list-header > div:nth-child(6) {

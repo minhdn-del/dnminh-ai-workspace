@@ -1,9 +1,8 @@
-//! Codex 官方客户端临时登录（Official desktop login）。
+//! Temporary sign-in through the official desktop client.
 //!
-//! 复用多开实例里「空白实例」的启动方式：为一台一次性的临时 profile 打开官方 Codex
-//! 客户端，由官方客户端完成真实登录。关闭临时客户端后读取最终凭据，导入成功才清理。
-//! 临时目录固定在应用数据目录下（不注册为实例、不影响默认实例和多开实例）；
-//! 导入失败保留凭据供重试，明确取消则丢弃；清理失败由后台巡检重试。
+//! Opens the client on a one-time empty profile, lets the user sign in there and reads the credentials after it closes.
+//! The folder lies in the app's data folder and is not registered as an instance. A failed import keeps the credentials
+//! for a retry, an explicit cancel drops them, and a failed cleanup is retried in the background.
 
 use std::collections::HashMap;
 use std::fs;
@@ -18,24 +17,24 @@ use tauri::{AppHandle, Emitter};
 use crate::models::codex::CodexAccount;
 use crate::modules::{account, app_lifecycle, codex_account, codex_instance, logger, process};
 
-/// 临时登录 profile 的根目录（应用数据目录下），目录名固定便于巡检。
+/// Fixed parent folder of the temporary profiles, so leftovers can be found.
 const TEMP_LOGIN_ROOT_DIR_NAME: &str = "codex-temp-login";
-/// 会话标记文件：用于区分「我们创建的临时 profile」和其它误入目录。
+/// Mark file that tells our temporary profiles from other folders.
 const SESSION_MARKER_FILE_NAME: &str = ".cockpit-temp-login.json";
-/// 待清理清单：记录尚未完全清理的会话（含已解析的运行目录），供巡检重试。
+/// Sessions not fully cleaned yet, with their resolved runtime folder, for a retry.
 const PENDING_CLEANUP_FILE_NAME: &str = ".pending-cleanup.json";
 const PROGRESS_EVENT: &str = "codex:temp-login-progress";
-/// 凭据探测间隔：只做低成本检查（auth.json / 钥匙串条目是否存在）。
+/// How often to look for credentials; only checks that auth.json or the keychain entry exists.
 const CREDENTIAL_POLL_INTERVAL: Duration = Duration::from_secs(1);
-/// 等待用户在官方客户端完成登录的最长时间。
+/// Longest wait for the user to finish the sign-in.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(600);
-/// 关闭官方客户端的最长等待时间。
+/// Longest wait for the official client to close.
 const CLOSE_TIMEOUT_SECS: u64 = 20;
-/// 残留清理巡检周期与启动延迟（避免与启动高峰抢资源）。
+/// Interval and start delay of the cleanup, so it does not compete with the app start.
 const CLEANUP_SWEEP_INTERVAL: Duration = Duration::from_secs(600);
 const CLEANUP_STARTUP_DELAY: Duration = Duration::from_secs(8);
 
-/// 当前进程内的临时登录会话。
+/// Temporary sign-in sessions of this process.
 struct SessionRuntime {
     profile_dir: PathBuf,
     cancel: Arc<AtomicBool>,
@@ -46,7 +45,6 @@ static SESSIONS: LazyLock<Mutex<HashMap<String, SessionRuntime>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 static CLEANUP_LOOP_STARTED: AtomicBool = AtomicBool::new(false);
 
-/// 前端拿到的会话句柄。
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexTempLoginSession {
@@ -54,7 +52,7 @@ pub struct CodexTempLoginSession {
     pub profile_dir: String,
 }
 
-/// 单条清理失败记录（保留原因，便于排查与下次重试）。
+/// One failed cleanup with its reason.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexTempLoginCleanupFailure {
@@ -80,12 +78,11 @@ fn lock_sessions() -> std::sync::MutexGuard<'static, HashMap<String, SessionRunt
     SESSIONS.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-/// 临时登录 profile 根目录。
 pub fn temp_login_root_dir() -> Result<PathBuf, String> {
     Ok(account::get_data_dir()?.join(TEMP_LOGIN_ROOT_DIR_NAME))
 }
 
-/// 是否存在未结束的会话（同一时间只处理一个账号）。
+/// Whether a session is still open; one account at a time.
 fn has_unfinished_session() -> bool {
     lock_sessions().values().any(|session| !session.finished)
 }
@@ -118,7 +115,7 @@ fn is_active_session_dir(dir: &Path) -> bool {
         .any(|session| !session.finished && session.profile_dir == dir)
 }
 
-/// 待清理记录：即使 profile 目录已被删除，也能继续清理它对应的运行目录与钥匙串条目。
+/// Lets the runtime folder and keychain entry be cleaned even after the profile folder is gone.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PendingCleanupEntry {
@@ -197,7 +194,7 @@ fn emit_progress(
         "progress": progress,
         "accountId": account.map(|item| item.id.clone()),
         "email": account.map(|item| item.email.clone()),
-        // 完成后直接回传账号快照，前端无需在刷新列表后再等待列表状态同步。
+        // Return the account itself so the frontend need not wait for the list to refresh.
         "account": account,
         "error": error,
     });
@@ -209,7 +206,7 @@ fn emit_progress(
     }
 }
 
-/// 开始一次官方登录：创建空白临时 profile 并打开官方客户端。
+/// Starts the sign-in: create an empty temporary profile and open the official client.
 pub fn start(app: AppHandle) -> Result<CodexTempLoginSession, String> {
     if has_unfinished_session() {
         return Err("Đang có một lượt đăng nhập chính thức, hãy hoàn tất hoặc huỷ lượt đó trước.".to_string());
@@ -234,7 +231,7 @@ pub fn start(app: AppHandle) -> Result<CodexTempLoginSession, String> {
         },
     );
     drop(sessions);
-    // 先登记待清理记录：即使运行过程中进程被杀，也能按记录清理运行目录与钥匙串条目。
+    // Record the session first, so it can be cleaned even if the process is killed.
     register_pending_cleanup(PendingCleanupEntry {
         session_id: session_id.clone(),
         profile_dir: profile_dir.to_string_lossy().to_string(),
@@ -243,7 +240,7 @@ pub fn start(app: AppHandle) -> Result<CodexTempLoginSession, String> {
             .map(|dir| dir.to_string_lossy().to_string()),
     });
 
-    // 上次运行如果没能清理干净，这里顺手补一次（与当前会话并行，不阻塞启动）。
+    // Also clean what the last run left, in parallel and without blocking.
     tauri::async_runtime::spawn_blocking(|| {
         log_cleanup_report(cleanup_stale_sessions());
     });
@@ -265,7 +262,7 @@ pub fn start(app: AppHandle) -> Result<CodexTempLoginSession, String> {
     })
 }
 
-/// 取消本次官方登录：关闭官方客户端并清理临时 profile。
+/// Cancels the sign-in: close the client and remove the temporary profile.
 pub fn cancel(session_id: &str) -> Result<(), String> {
     let sessions = lock_sessions();
     let session = sessions
@@ -436,7 +433,7 @@ async fn run_session(app: AppHandle, session_id: String, recover: bool) {
                 "[Codex đăng nhập tạm] Đã nhập tài khoản: session_id={}, account_id={}, email={}",
                 session_id, account.id, account.email
             ));
-            // 额度/资料刷新放在后台，不阻塞登录结果回传。
+            // Refresh quota and profile in the background so the result is not delayed.
             crate::commands::codex::schedule_imported_codex_quota_refresh(
                 &app,
                 std::slice::from_ref(&account),
@@ -564,7 +561,7 @@ async fn run_session_flow(app: &AppHandle, session_id: &str) -> SessionOutcome {
     }
 }
 
-/// 以空白实例的方式准备临时 profile：目录必须为空，避免把其它登录状态带进来。
+/// The temporary profile must start empty so no other sign-in is carried in.
 fn prepare_blank_profile_dir(profile_dir: &Path) -> Result<(), String> {
     if profile_dir.exists() {
         let has_entries = fs::read_dir(profile_dir)
@@ -608,12 +605,11 @@ fn write_session_marker(profile_dir: &Path, session_id: &str) -> Result<(), Stri
     .map_err(|error| format!("Không ghi được dấu đăng nhập tạm: {}", error))
 }
 
-/// 注入脚本与采集文件固定放在临时 profile 内，随会话一起硬删除。
-/// 处理一条采集记录：把官方授权地址（或注入失败原因）回传前端。
-/// 官方客户端是否已经把登录信息落到这个临时 profile。
+/// Script and capture file live in the temporary profile and are deleted with it.
+/// Handles one captured record: sends the authorization URL or the injection error to the frontend.
+/// Whether the client has saved a sign-in to this profile.
 ///
-/// 探测只使用低成本信号：`auth.json` 已出现凭据字段，或 macOS 钥匙串里已有该目录
-/// 对应的条目（只查条目是否存在，不读取密钥，因此不会弹授权框）。
+/// Cheap signs only: `auth.json` has credential fields, or the keychain has an entry for the folder (nothing is read).
 fn official_credentials_present(profile_dir: &Path) -> bool {
     profile_dir.join("secrets/codex_auth.age").is_file()
         || auth_file_has_credentials(profile_dir)
@@ -646,7 +642,7 @@ fn auth_file_has_credentials(profile_dir: &Path) -> bool {
         return false;
     };
     let Ok(value) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        // 官方客户端可能正在写入，解析失败时继续等待。
+        // The client may be writing right now; if parsing fails, keep waiting.
         return false;
     };
     let Some(object) = value.as_object() else {
@@ -676,18 +672,17 @@ async fn close_temp_login_client(profile_dir: &Path) -> Option<String> {
     }
 }
 
-/// 销毁临时 profile 的全部痕迹：Electron 运行目录、钥匙串条目、配置目录。
+/// Removes every trace of the temporary profile: Electron folder, keychain entry and config folder.
 ///
-/// 这里必须硬删除（不能走「移到回收站」），否则登录凭据会以副本形式留在本机。
+/// Delete for good, not to the recycle bin, or a copy of the credentials would stay on this machine.
 fn cleanup_profile_artifacts(profile_dir: &Path) -> Vec<String> {
     let app_user_data_dir = app_user_data_dir_for_profile(profile_dir).ok();
     cleanup_profile_artifacts_with_runtime_dir(profile_dir, app_user_data_dir.as_deref())
 }
 
-/// 与 [`cleanup_profile_artifacts`] 相同，但运行目录由调用方给出。
+/// Like [`cleanup_profile_artifacts`], with the runtime folder given by the caller.
 ///
-/// 待清理记录里保存的是注册时解析好的运行目录：profile 目录被删除后
-/// `canonicalize` 会失败，重新推导可能得到不同的路径，因此必须按记录删除。
+/// Once the profile folder is gone, `canonicalize` fails and a new lookup could give another path, so use the recorded one.
 fn cleanup_profile_artifacts_with_runtime_dir(
     profile_dir: &Path,
     app_user_data_dir: Option<&Path>,
@@ -729,10 +724,10 @@ fn app_user_data_dir_for_profile(profile_dir: &Path) -> Result<PathBuf, String> 
     codex_instance::get_windows_app_user_data_dir(profile_dir)
 }
 
-/// 清理所有残留的临时登录 profile（含本次进程之外的遗留目录）。
+/// Cleans all leftover temporary profiles, also those of earlier processes.
 ///
-/// 先按 CODEX_HOME 关闭仍在使用该 profile 的官方客户端，再删除目录与钥匙串条目；
-/// 关闭失败时不删除目录，避免留下半份数据，等下次巡检重试。
+/// First close clients still using the profile, then delete the folder and keychain entry. If closing fails,
+/// keep the folder and try again later.
 pub fn cleanup_stale_sessions() -> CodexTempLoginCleanupReport {
     let mut report = CodexTempLoginCleanupReport::default();
     let root = match temp_login_root_dir() {
@@ -755,7 +750,7 @@ pub fn cleanup_stale_sessions() -> CodexTempLoginCleanupReport {
             .file_name()
             .is_some_and(|name| name == PENDING_CLEANUP_FILE_NAME)
         {
-            // 待清理清单属于巡检自身的状态文件，不能当作残留物删除。
+            // The pending list belongs to the cleanup itself and is not a leftover.
             continue;
         }
         let is_dir = entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false);
@@ -797,7 +792,7 @@ pub fn cleanup_stale_sessions() -> CodexTempLoginCleanupReport {
     report
 }
 
-/// 按待清理记录重试：覆盖「profile 目录已删除但运行目录/钥匙串条目还在」的情况。
+/// Retry by record: the profile folder is gone but the runtime folder or keychain entry is not.
 fn retry_pending_cleanup(report: &mut CodexTempLoginCleanupReport) {
     let mut pending = read_pending_cleanup_entries();
     if pending.is_empty() {
@@ -819,7 +814,7 @@ fn retry_pending_cleanup(report: &mut CodexTempLoginCleanupReport) {
         let app_user_data_dir = entry.app_user_data_dir.as_deref().map(PathBuf::from);
         let app_user_data_exists = app_user_data_dir.as_ref().is_some_and(|dir| dir.exists());
         if !profile_dir.exists() && !app_user_data_exists {
-            // 已经没有残留物，直接撤销记录。
+            // Nothing is left on disk, so drop the record.
             continue;
         }
 
@@ -879,7 +874,7 @@ fn log_cleanup_report(report: CodexTempLoginCleanupReport) {
     }
 }
 
-/// 启动定期巡检：清理历史遗留的临时登录 profile。
+/// Starts the periodic cleanup of temporary profiles.
 pub fn ensure_cleanup_loop_started() {
     if CLEANUP_LOOP_STARTED.swap(true, Ordering::SeqCst) {
         return;
@@ -977,7 +972,7 @@ mod tests {
         assert!(credentials_need_recovery(&dir));
     }
 
-    /// 隔离测试数据目录与 HOME，避免测试写入真实应用数据。
+    /// Separate data folder and HOME, so tests never touch real data.
     struct TestEnvGuard {
         root: PathBuf,
         previous_data_dir: Option<String>,
@@ -1029,7 +1024,7 @@ mod tests {
         prepare_blank_profile_dir(&profile_dir).expect("create blank profile");
         assert!(profile_dir.is_dir());
 
-        // 与多开实例的空白实例一致：已有内容必须在开始前清空，避免带进旧登录状态。
+        // Like an empty instance: old content must be removed first.
         fs::write(profile_dir.join("auth.json"), "{\"tokens\":{}}").expect("write stale auth");
         prepare_blank_profile_dir(&profile_dir).expect("reset blank profile");
         assert!(!profile_dir.join("auth.json").exists());
@@ -1044,7 +1039,7 @@ mod tests {
 
         assert!(!official_credentials_present(&profile_dir));
 
-        // 官方客户端写入中的半截文件不能被当成登录完成。
+        // A half-written file must not count as a finished sign-in.
         fs::write(profile_dir.join("auth.json"), "{\"tokens\":").expect("write partial file");
         assert!(!official_credentials_present(&profile_dir));
 
@@ -1119,7 +1114,7 @@ mod tests {
         let profile_dir = root.join("partial-session");
         prepare_blank_profile_dir(&profile_dir).expect("create profile");
 
-        // 模拟「profile 目录删除成功、运行目录删除失败」的半清理状态。
+        // Half-cleaned state: profile folder deleted, runtime folder not.
         let runtime_dir = env
             .root
             .join("instances")

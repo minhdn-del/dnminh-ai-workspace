@@ -221,9 +221,8 @@ pub async fn get_antigravity_installed_version_info(
     }
 }
 
-/// 执行窗口关闭操作
 /// action: "minimize" | "quit"
-/// remember: 是否记住选择
+/// remember: keep this choice
 #[tauri::command]
 pub fn handle_window_close(
     window: tauri::Window,
@@ -235,7 +234,6 @@ pub fn handle_window_close(
         action, remember
     ));
 
-    // 如果需要记住选择，更新配置
     if remember {
         let close_behavior = match action.as_str() {
             "minimize" => CloseWindowBehavior::Minimize,
@@ -249,7 +247,6 @@ pub fn handle_window_close(
         modules::logger::log_info(&format!("[Window] Đã lưu cách xử lý khi đóng cửa sổ: {}", action));
     }
 
-    // 执行操作
     match action.as_str() {
         "minimize" => {
             if !config::get_user_config().show_tray_icon {
@@ -325,12 +322,10 @@ pub async fn external_import_fetch_import_url(import_url: String) -> Result<Stri
     String::from_utf8(bytes.to_vec()).map_err(|_| "Gói nhập không phải văn bản UTF-8 hợp lệ".to_string())
 }
 
-/// 打开指定文件夹（如不存在则创建）
 #[tauri::command]
 pub async fn open_folder(path: String) -> Result<(), String> {
     let folder_path = std::path::Path::new(&path);
 
-    // 如果目录不存在则创建
     if !folder_path.exists() {
         std::fs::create_dir_all(folder_path).map_err(|e| format!("Không tạo được thư mục: {}", e))?;
     }
@@ -344,21 +339,18 @@ pub async fn open_folder(path: String) -> Result<(), String> {
     Ok(())
 }
 
-/// 删除损坏的文件（会先备份）
+/// Delete a corrupted file after backing it up
 #[tauri::command]
 pub async fn delete_corrupted_file(path: String) -> Result<(), String> {
     let file_path = std::path::Path::new(&path);
 
     if !file_path.exists() {
-        // 文件不存在，直接返回成功
         return Ok(());
     }
 
-    // 创建备份文件名
     let timestamp = chrono::Utc::now().timestamp();
     let backup_name = format!("{}.corrupted.{}", path, timestamp);
 
-    // 备份文件
     std::fs::rename(&path, &backup_name).map_err(|e| format!("Không sao lưu được tệp hỏng: {}", e))?;
 
     modules::logger::log_info(&format!(
@@ -395,14 +387,11 @@ pub async fn save_user_memory_list(
         .map_err(|error| error.to_string())?
 }
 
-/// 返回操作系统真实时区相对 UTC 的偏移（分钟），如 `+08:00` -> `480`。
+/// Real UTC offset of the operating system in minutes, e.g. `+08:00` -> `480`.
 ///
-/// WebView 的 `Intl` 默认时区在部分环境会解析成 `UTC`，且部分 webview 的 ICU
-/// 时区库无法解析 IANA 名称（如 `Asia/Shanghai`）而再次静默回退 UTC，导致时间
-/// 偏移 N 小时。因此直接由 Rust 侧用 `chrono::Local` 读取 OS 真实偏移（与日志
-/// 本地时间一致），前端以 `UTC + offset` 方式渲染，彻底绕开 webview 时区库。
-/// ponytail: 仅在启动时取一次并缓存到前端，单一事实源；DST 边界的极旧时间戳
-/// 可能偏差 1 小时（用“当前”偏移近似），对“最近切换时间”无影响。
+/// In some webviews `Intl` falls back to UTC or cannot resolve IANA names, which shifts every time shown.
+/// Read the offset with `chrono::Local`, as the logs do, and let the frontend render `UTC + offset`.
+/// It is read once at startup, so very old timestamps across a DST change may be one hour off.
 #[tauri::command]
 pub fn get_local_timezone() -> i64 {
     chrono::Local::now().offset().local_minus_utc() as i64 / 60

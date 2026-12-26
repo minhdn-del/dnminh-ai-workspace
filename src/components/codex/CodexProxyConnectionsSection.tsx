@@ -34,9 +34,9 @@ function CodexProxyConnectionsState({ icon, title, hint, children }: {
 }
 
 /**
- * 连接页：只读展示当前账号的活跃连接。
- * 数据全部来自既有 useCodexProxyActivity；采集关闭时不显示任何旧行，
- * 空记录、未开启采集和读取失败各有独立文案与下一步动作。
+ * Connections page: active connections of the account, read-only.
+ * All data comes from useCodexProxyActivity. While recording is off no old rows are shown; "no records",
+ * "not recording" and "failed" each have their own text and next step.
  */
 export function CodexProxyConnectionsSection() {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ export function CodexProxyConnectionsSection() {
   const [now, setNow] = useState(() => Date.now());
   const account = accounts.find((entry) => entry.id === selectedId);
 
-  // 每次快照到达时刷新“当前时间”，暂停刷新时时长随之冻结，与暂停语义一致。
+  // "Now" advances with each snapshot, so durations freeze while the refresh is paused.
   useEffect(() => { setNow(Date.now()); }, [snapshot]);
 
   const visible = useMemo(() => (snapshot?.connections ?? []).filter((entry) =>
@@ -70,7 +70,7 @@ export function CodexProxyConnectionsSection() {
       ? row.durationMs
       : Number.isFinite(row.connection[sortKey]) ? row.connection[sortKey] : 0;
     const factor = direction === 'asc' ? 1 : -1;
-    // 未知时长永远排在最后；同值时按开始时间倒序，保证顺序稳定可预期。
+    // Unknown durations go last; equal ones are sorted by start time, newest first.
     return prepared.sort((left, right) => {
       const first = value(left);
       const second = value(right);
@@ -91,7 +91,7 @@ export function CodexProxyConnectionsSection() {
   };
   const resetFilters = () => { setChannel('all'); setSearch(''); };
   const filtered = channel !== 'all' || Boolean(search.trim());
-  // 提示描述“点击后会变成什么”，未排序的列点击后同样是降序。
+  // The tooltip says what a click will do; an unsorted column starts descending too.
   const sortTitle = (key: ProxyConnectionSortKey) => t('codex.proxy.connections.sortBy', {
     direction: t(sortKey === key && direction === 'desc' ? 'codex.proxy.connections.sortAsc' : 'codex.proxy.connections.sortDesc'),
   });

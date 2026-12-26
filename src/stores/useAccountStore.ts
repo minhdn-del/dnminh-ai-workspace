@@ -135,7 +135,7 @@ function accountCacheState(state: Partial<AccountState>) {
   };
 }
 
-// 防抖状态（在 store 外部维护，避免触发 re-render）
+// Debounce state kept outside the store so it causes no re-render
 let fetchAccountsPromise: Promise<void> | null = null;
 let fetchAccountsLastTime = 0;
 let fetchAccountsSeq = 0;
@@ -206,7 +206,7 @@ export const useAccountStore = create<AccountState>()(
       fetchAccounts: async ({ background = false, fresh = false, allowEmpty = false, throwOnError = false } = {}) => {
           const now = Date.now();
           
-          // 如果正在请求中，且距离上次请求不足 DEBOUNCE_MS，复用现有 Promise
+          // A request is running and the last one started less than DEBOUNCE_MS ago: reuse its promise
           if (!fresh && fetchAccountsPromise && now - fetchAccountsLastTime < DEBOUNCE_MS) {
               return fetchAccountsPromise;
           }
@@ -240,7 +240,7 @@ export const useAccountStore = create<AccountState>()(
                   if (requestId === fetchAccountsSeq) {
                       allowNextEmptyAccountList = false;
                   }
-                  // 请求完成后延迟清除 Promise，允许短时间内的后续调用也复用结果
+                  // Clear the promise a little later, so calls shortly after can share the result
                   setTimeout(() => {
                       if (requestId === fetchAccountsSeq) {
                           fetchAccountsPromise = null;
@@ -256,7 +256,7 @@ export const useAccountStore = create<AccountState>()(
           const target = resolveRuntimeTarget(runtimeTarget);
           const now = Date.now();
           
-          // 防抖：复用正在进行的请求
+          // Reuse a request that is still running
           if (
               !fresh && fetchCurrentPromises[target] &&
               now - (fetchCurrentLastTimes[target] ?? 0) < DEBOUNCE_MS
@@ -408,7 +408,7 @@ export const useAccountStore = create<AccountState>()(
         const target = resolveRuntimeTarget(runtimeTarget);
         try {
             const updatedAccount = await accountService.fetchAccountQuota(accountId);
-            // 成功：后端已更新该账号并返回最新状态（包含 quota_error），局部更新该账号，保持滚动位置不变
+            // Success: update only this account from the returned state, so the scroll position stays
             set((state) => ({
                 accounts: state.accounts.map((acc) =>
                     acc.id === accountId ? updatedAccount : acc
@@ -437,7 +437,7 @@ export const useAccountStore = create<AccountState>()(
                 };
             });
 
-            // 如果后端返回了配额错误信息，需要抛出异常让 UI 捕获并显示为失败（红叉）
+            // A quota error from the backend must be thrown, so the UI shows a failure
             if (updatedAccount.quota_error) {
                 throw new Error(updatedAccount.quota_error.message);
             }
@@ -445,8 +445,8 @@ export const useAccountStore = create<AccountState>()(
                 throw new Error("403 Forbidden");
             }
         } catch (e) {
-            // Token 级别失败（如 invalid_grant 会改变 disabled 状态）：全量刷新确保数据正确
-            // 如果是我们自己 throw 的配额错误，因为状态已经局部更新，不再需要全量刷新
+            // A token failure (invalid_grant changes `disabled`) needs a full refresh.
+            // A quota error thrown by ourselves does not, the account is already updated
             const isQuotaError = e instanceof Error && (
                 get().accounts.find(a => a.id === accountId)?.quota_error?.message === e.message ||
                 e.message === "403 Forbidden"

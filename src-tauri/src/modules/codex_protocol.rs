@@ -7,33 +7,30 @@ const REASONING_ENCRYPTED_CONTENT_INCLUDE: &str = "reasoning.encrypted_content";
 const CODEX_AUTO_REVIEW_MODEL_ID: &str = "codex-auto-review";
 const CODEX_RESERVE_MODEL_ID: &str = "gpt-reserve";
 const CODEX_RESERVE_TEMPLATE_MODEL_ID: &str = "gpt-5.6-luna";
-/// 额度兜底模型对客户端展示的名称（跟随官方 5.6 命名）。
+/// Name of the quota fallback model in the client, like the official 5.6 names.
 pub(crate) const CODEX_RESERVE_DISPLAY_NAME: &str = "GPT-5.6 Reserve";
 const CODEX_MODEL_CATALOG_TEMPLATE_SLUG: &str = "gpt-5.6-sol";
 const CODEX_INPUT_ITEM_ID_LIMIT: usize = 64;
-/// Codex 客户端模型目录统一的压缩格式哈希（comp_hash）。
+/// Compaction format hash (comp_hash) used for the whole Codex catalog.
 ///
-/// 各模型带不同 comp_hash 时，客户端在切换模型后会触发 PreTurn 自动压缩
-/// （`run_auto_compact{reason=CompHashChanged}`），与当前 token 用量无关；
-/// 统一为最新官方值即可避免混合模型目录内切换模型被强制重建上下文。
+/// If models differ in it, switching between them starts a compaction (`run_auto_compact{reason=CompHashChanged}`)
+/// no matter how few tokens are used. One official value for all avoids that.
 pub(crate) const CODEX_CLIENT_COMP_HASH: &str = "3000";
 const DEFAULT_CONTEXT_WINDOW: i64 = 272_000;
-/// 未知 / 自定义 Codex 模型的兜底上限。
+/// Limit for unknown or custom Codex models.
 ///
-/// 兜底不再声明 1M 上限：1M 级上下文属于具体模型的真实能力值，只能来自模型目录或
-/// 用户显式覆盖；兜底一律与 `DEFAULT_CONTEXT_WINDOW` 保持一致，避免客户端按 1M
-/// 上报所有第三方模型。
+/// A 1M context must come from the catalog or the user. The fallback equals `DEFAULT_CONTEXT_WINDOW`.
 const DEFAULT_MAX_CONTEXT_WINDOW: i64 = DEFAULT_CONTEXT_WINDOW;
 const LOCAL_PROXY_BYPASS_HOSTS: [&str; 5] =
     ["127.0.0.1", "127.0.0.0/8", "localhost", "::1", "::1/128"];
 
-/// Codex 客户端「上下文 / 压缩」统一口径：压缩阈值固定取上下文窗口的 90%。
+/// The compaction threshold in the Codex client is always 90% of the context window.
 pub(crate) const AUTO_COMPACT_RATIO_PERCENT: i64 = 90;
 
-/// 按统一口径派生自动压缩阈值：`context_window * 90 / 100`（整数除法，向下取整）。
+/// Derives the threshold: `context_window * 90 / 100`, rounded down.
 ///
-/// 例：`516000 -> 464400`、`1000000 -> 900000`、`272000 -> 244800`、`128000 -> 115200`。
-/// 非正输入返回 0，调用方据此判断「无法派生」。
+/// E.g. `516000 -> 464400`, `1000000 -> 900000`, `272000 -> 244800`, `128000 -> 115200`.
+/// Returns 0 for input that is not positive, which means "cannot be derived".
 pub(crate) fn derived_auto_compact_token_limit(context_window: i64) -> i64 {
     if context_window <= 0 {
         return 0;
@@ -41,8 +38,8 @@ pub(crate) fn derived_auto_compact_token_limit(context_window: i64) -> i64 {
     context_window.saturating_mul(AUTO_COMPACT_RATIO_PERCENT) / 100
 }
 
-/// 为单个模型条目补齐压缩阈值：声明了 `context_window` 但缺少、非正或大于等于窗口的
-/// 压缩阈值时，按统一口径派生写入；合法的显式阈值保持原样。
+/// Completes one entry: derive the threshold when it is missing, not positive or not below the window.
+/// A valid explicit value stays.
 fn ensure_model_auto_compact_limit(object: &mut Map<String, Value>) -> bool {
     let Some(context_window) = object
         .get("context_window")
@@ -55,7 +52,7 @@ fn ensure_model_auto_compact_limit(object: &mut Map<String, Value>) -> bool {
         .get("auto_compact_token_limit")
         .and_then(Value::as_i64)
         .filter(|value| *value > 0);
-    // 已声明的压缩阈值必须小于上下文窗口，否则视为无效并重新派生。
+    // A threshold must be smaller than the window; otherwise it is derived again.
     if existing.is_some_and(|value| value < context_window) {
         return false;
     }
@@ -66,10 +63,9 @@ fn ensure_model_auto_compact_limit(object: &mut Map<String, Value>) -> bool {
     true
 }
 
-/// 为整个 Codex 客户端模型目录补齐压缩阈值（统一口径的收口点）。
+/// Completes the whole client catalog.
 ///
-/// 只要条目声明了 `context_window > 0`，就必定带 `auto_compact_token_limit`；
-/// 内置模板、`gpt-reserve`、模板回落条目与外部覆盖都不再留空。
+/// Every entry with `context_window > 0` gets `auto_compact_token_limit`, whatever its source.
 pub(crate) fn ensure_client_model_auto_compact_limits(catalog: &mut Value) -> bool {
     let Some(models) = catalog.get_mut("models").and_then(Value::as_array_mut) else {
         return false;
@@ -178,8 +174,7 @@ pub fn apply_model_context_overrides(
         let Some(object) = model.as_object_mut() else {
             continue;
         };
-        // 上下文窗口与压缩阈值必须成对出现：只给了压缩阈值属于半边配置，直接忽略，
-        // 保持「跟随官方」语义（客户端继续使用官方目录值）。
+        // Window and threshold belong together. A threshold alone is ignored, so the client keeps the official values.
         let Some(context_window) = context_window.filter(|value| *value > 0) else {
             continue;
         };
@@ -780,9 +775,8 @@ fn build_codex_client_model(model_id: &str, index: usize) -> Value {
         );
         object.insert("service_tiers".to_string(), Value::Array(Vec::new()));
         inherit_routed_gpt_capabilities(object, model_id);
-        // Grok 模型由第三方供应商承接，官方模型目录没有对应条目。
-        // 缺少 multi_agent_version 时 Codex 客户端不会为这些模型注入子智能体
-        // 协作工具（spawn/send/wait 等），会话里就表现为「找不到协作工具」。
+        // Grok models come from third-party providers and are not in the official catalog. Without multi_agent_version the
+        // Codex client gives them no sub-agent tools (spawn/send/wait).
         if is_grok_codex_model(model_id) {
             object.insert(
                 "multi_agent_version".to_string(),
@@ -809,15 +803,14 @@ fn build_codex_client_model(model_id: &str, index: usize) -> Value {
         Value::String(CODEX_CLIENT_COMP_HASH.to_string()),
     );
     apply_deepseek_multi_agent_capability(&mut model);
-    // 统一口径收口：任何声明了上下文窗口的条目（内置模板、模板回落、外部覆盖）都必须
-    // 带自动压缩阈值，避免目录里出现「有窗口无阈值」的空档。
+    // Every entry with a context window must have a compaction threshold, whatever its source.
     if let Some(object) = model.as_object_mut() {
         ensure_model_auto_compact_limit(object);
     }
     model
 }
 
-/// 只为已适配的 DeepSeek 模型补协作声明；必须在模板覆盖之后调用。
+/// Adds the collaboration fields for known DeepSeek models only; call it after the template override.
 pub(crate) fn apply_deepseek_multi_agent_capability(model: &mut Value) {
     let slug = model
         .get("slug")
@@ -874,12 +867,12 @@ fn inherit_routed_gpt_capabilities(object: &mut Map<String, Value>, model_id: &s
     }
 }
 
-/// Grok 模型沿用的官方多智能体协议版本；与官方 DeepSeek 条目保持一致。
+/// Official multi-agent version used for Grok models, the same as in the official DeepSeek entries.
 const GROK_MULTI_AGENT_VERSION: &str = "v2";
-/// 声明 v2 协作能力所需的最低客户端版本，取官方同代模型的值。
+/// Oldest client version that supports v2 collaboration, taken from official models of the same generation.
 const GROK_MINIMAL_CLIENT_VERSION: &str = "0.144.0";
 
-/// 第三方供应商（例如 OpenRouter）按原名提供的 Grok 模型。
+/// Grok models offered under their own name by third parties such as OpenRouter.
 const GROK_CODEX_MODELS: &[&str] = &["grok-4.7", "grok-4.6", "grok-4.5", "grok-4.3"];
 
 fn is_grok_codex_model(model_id: &str) -> bool {
@@ -916,9 +909,8 @@ fn codex_client_model_template(model_id: &str) -> (Value, bool) {
         }
     }
 
-    // 未知型号借一个条目做能力模板。优先官方兜底型号，但它随时可能被上游下线，
-    // 因此退而取上下文窗口最小的可见条目：对未知模型而言这是最保守的假设，
-    // 不会让它虚报出远超实际的上下文。
+    // Unknown models borrow an entry as a template: the official fallback if it exists, otherwise the visible entry
+    // with the smallest context window, which is the most cautious guess.
     let default_model = models
         .iter()
         .find(|model| {
@@ -1571,7 +1563,7 @@ mod tests {
     #[test]
     fn startup_catalog_supplies_future_model_capabilities() {
         let mut catalog = codex_client_model_catalog().as_ref().clone();
-        // 模板来源不绑定具体型号：兜底型号会随上游退役和更替。
+        // The template is not tied to one model, because fallback models get retired.
         let models = catalog["models"].as_array().unwrap();
         let mut future = models
             .iter()
@@ -1648,7 +1640,7 @@ mod tests {
             assert_eq!(model["multi_agent_version"], json!("v2"), "{slug}");
             assert_eq!(model["minimal_client_version"], json!("0.144.0"), "{slug}");
         }
-        // 其它第三方模型仍保持模板默认值，避免误开协作能力。
+        // Other third-party models keep the template defaults so no collaboration is claimed by mistake.
         let unknown = models
             .iter()
             .find(|model| model["slug"] == json!("unknown-third-party"))
@@ -1754,7 +1746,7 @@ mod tests {
         expected["visibility"] = json!("list");
         expected["display_name"] = json!(CODEX_RESERVE_DISPLAY_NAME);
         assert_eq!(models.last(), Some(&expected));
-        // 统一口径：Reserve 沿用 Luna 模板的上下文窗口，压缩阈值必须同时存在且为 90%。
+        // Reserve uses the context window of the Luna template with a 90% threshold.
         let reserve_context = expected["context_window"].as_i64().expect("context window");
         assert_eq!(
             expected["auto_compact_token_limit"].as_i64(),
@@ -2731,7 +2723,7 @@ mod tests {
             model.get("max_context_window").and_then(Value::as_i64),
             Some(template["max_context_window"].as_i64().expect("template maximum context window"))
         );
-        // 上下文窗口和压缩阈值沿用模板中已声明的数值。
+        // Window and threshold keep the values of the template.
         assert_eq!(
             model.get("auto_compact_token_limit").and_then(Value::as_i64),
             Some(template["auto_compact_token_limit"].as_i64().expect("template compact limit"))
@@ -2871,7 +2863,7 @@ mod tests {
                 model.get("max_context_window").and_then(Value::as_i64),
                 Some(template["max_context_window"].as_i64().expect("template maximum context window"))
             );
-            // 上下文窗口和压缩阈值沿用模板中已声明的数值。
+            // Window and threshold keep the values of the template.
             assert_eq!(
                 model.get("auto_compact_token_limit").and_then(Value::as_i64),
                 Some(template["auto_compact_token_limit"].as_i64().expect("template compact limit")),
@@ -2956,7 +2948,7 @@ mod tests {
         assert_eq!(custom["description"], "Custom Model");
         assert_eq!(custom["context_window"], DEFAULT_CONTEXT_WINDOW);
         assert_eq!(custom["max_context_window"], DEFAULT_MAX_CONTEXT_WINDOW);
-        // 兜底不再声明 1M 上限；压缩阈值按统一口径派生为窗口的 90%。
+        // The fallback no longer claims 1M; the threshold is 90% of the window.
         assert_eq!(custom["max_context_window"], 272_000);
         assert_eq!(custom["auto_compact_token_limit"], 244_800);
         assert_eq!(
@@ -3036,9 +3028,9 @@ mod tests {
             .get("auto_compact_token_limit")
             .is_none());
         assert_eq!(catalog["models"][1]["auto_compact_token_limit"], 244_800);
-        // 显式给出的（小于窗口的）阈值保持原样。
+        // An explicit threshold below the window stays.
         assert_eq!(catalog["models"][2]["auto_compact_token_limit"], 460_000);
-        // 大于等于窗口的无效阈值会被 90% 派生值替换。
+        // A threshold at or above the window is replaced by 90%.
         assert_eq!(catalog["models"][3]["auto_compact_token_limit"], 90_000);
     }
 

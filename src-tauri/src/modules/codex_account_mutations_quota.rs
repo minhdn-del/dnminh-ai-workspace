@@ -1,8 +1,5 @@
-// Codex 账号模块：Account metadata mutations, OAuth binding and quota auto-switch alerts。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 include!("codex_account_api_key_edit.rs");
 
-/// 从本地文件导入 Codex 账号（支持多种 JSON 格式）
 pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImportResult, String> {
     use std::path::Path;
 
@@ -16,9 +13,9 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
         file_paths.len()
     ));
 
-    // 原有文件导入候选: (CodexTokens, account_id_hint, label, auth_file_plan_type)
+    // (CodexTokens, account_id_hint, label, auth_file_plan_type)
     let mut candidates: Vec<(CodexTokens, Option<String>, String, Option<String>)> = Vec::new();
-    // 旧规则未识别到账号时，才用 Token/JSON 粘贴框的解析逻辑处理整个文件内容。
+    // Parse the whole file like the token/JSON box only when the older rules found no account.
     let mut fallback_files: Vec<(String, String, Option<String>)> = Vec::new();
 
     for file_path in &file_paths {
@@ -31,7 +28,7 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
             }
         };
 
-        // 从文件名推断 email 作为 label
+        // Use the email in the file name as the label
         let filename_label = path
             .file_stem()
             .and_then(|s| s.to_str())
@@ -403,16 +400,15 @@ pub async fn update_api_key_bound_oauth_account(
         None
     };
     if let Some(bound_id) = bound_id {
-        // 绑定时必须把 OAuth 的 Token lock 持有到组合凭据写入完成，避免
-        // refresh 在 freshness 检查之后、auth.json 写入之前推进 generation，
-        // 导致旧快照短暂覆盖到官方目录。
+        // Hold the OAuth token lock until the combined credentials are written. Otherwise a refresh between the freshness check
+        // and the auth.json write would let an old snapshot reach the official folder.
         return update_api_key_bound_oauth_account_with_bound(account, bound_id).await;
     }
 
     let mut account = account;
     account.bound_oauth_account_id = bound_id.clone();
-    // 绑定 OAuth：不走本地网关生图兼容（与改前一致，保证绑定可展示、客户端能力正常）。
-    // 纯 API Key 生图仍走 gpt-image-2 + actor header，不依赖此标志。
+    // With bound OAuth the image compatibility of the local gateway stays off.
+    // Plain API keys draw through gpt-image-2 + actor header and do not need this flag.
     account.bound_oauth_use_local_gateway = false;
     save_account(&account)?;
 
@@ -440,11 +436,11 @@ async fn update_api_key_bound_oauth_account_with_bound(
     let _file_guard =
         acquire_codex_token_refresh_file_lock(&bound_account.id, "api-key-bind").await?;
 
-    // 与普通请求共用同一套 authority 同步和 refresh 逻辑，但不在这里再次
-    // 获取 Token lock；锁会一直覆盖到下面的账号关系及官方投影写入完成。
+    // Same authority sync and refresh as a normal request, but without taking the token lock again;
+    // it is held until the relation and the official projection are written.
     account.bound_oauth_account_id = Some(bound_id.clone());
-    // 绑定动作也执行客户端级 Token 预检，确保 access_token 不可用时先刷新，
-    // 并沿用统一的重新授权错误协议。
+    // Binding also checks the token like the client does: refresh an unusable access_token first and report
+    // a needed sign-in the usual way.
     let bound_oauth_account = match refresh_bound_oauth_account_for_api_key_locked(
         &account,
         "api-key-bind",
@@ -665,9 +661,9 @@ pub fn update_account_name(account_id: &str, name: String) -> Result<CodexAccoun
     Ok(account)
 }
 
-/// 更新账号级出口代理。
+/// Update the account's own proxy.
 ///
-/// 空值且 disabled=false 恢复跟随；disabled=true 清除独立绑定并明确跳过代理。
+/// Empty with disabled=false follows the global one; disabled=true removes the binding and uses no proxy.
 pub fn update_account_egress_proxy(
     account_id: &str,
     egress_proxy_url: Option<String>,
@@ -1022,7 +1018,7 @@ pub(crate) struct CodexAutoSwitchSelection {
 }
 
 pub(crate) fn pick_auto_switch_target_if_needed() -> Result<Option<CodexAutoSwitchSelection>, String> {
-    // 平台在「平台布局」中被禁用时不自动切号
+    // No automatic switch while the platform is disabled in the platform layout
     if !crate::modules::tray_layout::is_platform_enabled("codex") {
         return Ok(None);
     }

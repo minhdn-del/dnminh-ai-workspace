@@ -25,7 +25,7 @@ import { getCachedCodexLaunchPreviewConfig, rememberCodexLaunchPreviewConfig } f
 export interface CodexOAuthLoginStartResponse {
   loginId: string;
   authUrl: string;
-  /** 本次登录实际使用的出口；缺席表示走默认出口。 */
+  /** Proxy used by this sign-in; missing means the default route. */
   proxy?: CodexOAuthProxyUse;
 }
 
@@ -36,14 +36,12 @@ export interface CodexDeviceAuthStartResponse {
   pollIntervalSeconds: number;
 }
 
-/** 列出所有 Codex 账号 */
 export async function listCodexAccounts(): Promise<CodexAccount[]> {
   const accounts = await invoke<CodexAccount[]>('list_codex_accounts');
   discoverCodexRemoteServices(accounts);
   return accounts;
 }
 
-/** 获取当前激活的 Codex 账号 */
 export async function getCurrentCodexAccount(): Promise<CodexAccount | null> {
   return await invoke('get_current_codex_account');
 }
@@ -52,7 +50,6 @@ export async function getCodexProfileLifetimeTokens(accountId: string): Promise<
   return invoke('get_codex_profile_lifetime_tokens', { accountId });
 }
 
-/** 获取当前 Codex config.toml 路径 */
 export async function getCodexConfigTomlPath(): Promise<string> {
   return await invoke('get_codex_config_toml_path');
 }
@@ -67,12 +64,10 @@ export async function getCodexStoragePaths(): Promise<CodexStoragePaths> {
   return await invoke('get_codex_storage_paths');
 }
 
-/** 打开当前 Codex config.toml */
 export async function openCodexConfigToml(): Promise<void> {
   return await invoke('open_codex_config_toml');
 }
 
-/** 获取 Codex config.toml 快捷配置 */
 export async function getCodexQuickConfig(): Promise<CodexQuickConfig> {
   return await invoke('get_codex_quick_config');
 }
@@ -103,14 +98,13 @@ export function setCodexSubagentDefaults(defaults: CodexSubagentDefaults): Promi
   return invoke('set_codex_subagent_defaults', { defaults });
 }
 
-/** 保存官方 Codex 实验性上下文管理开关。 */
+/** Saves the official experimental context management switch of Codex. */
 export async function saveCodexContextManagement(
   experimentalMode: boolean,
 ): Promise<CodexQuickConfig> {
   return await invoke('save_codex_context_management', { experimentalMode });
 }
 
-/** 保存 Codex config.toml 快捷配置 */
 export async function saveCodexQuickConfig(
   modelContextWindow?: number,
   autoCompactTokenLimit?: number,
@@ -127,7 +121,7 @@ export async function saveCodexQuickConfig(
   });
 }
 
-/** 保存 Codex 可见模型，不修改当前上下文窗口配置。 */
+/** Saves the visible Codex models without changing the context window. */
 export async function saveCodexModelCatalog(
   experimentalModelCatalogEnabled: boolean,
   experimentalModelCatalogModels: CodexExperimentalModelDefinition[],
@@ -186,12 +180,10 @@ export async function exportCodexModelConfig(instanceId: string): Promise<string
   return await invoke('export_codex_model_config', { instanceId });
 }
 
-/** 获取 Codex 官方 App 速度配置 */
 export async function getCodexAppSpeedConfig(): Promise<CodexAppSpeedConfig> {
   return await invoke('get_codex_app_speed_config');
 }
 
-/** 保存 Codex 官方 App 速度配置 */
 export async function saveCodexAppSpeed(speed: CodexAppSpeed): Promise<CodexAppSpeedConfig> {
   return await invoke('save_codex_app_speed', { speed });
 }
@@ -213,17 +205,15 @@ export async function updateCodexAccountAppSpeed(
   return await invoke('update_codex_account_app_speed', { accountId, speed });
 }
 
-/** 刷新 Codex 账号资料（团队名/结构） */
 export async function refreshCodexAccountProfile(accountId: string): Promise<CodexAccount> {
   return await invoke('refresh_codex_account_profile', { accountId });
 }
 
-/** 使用 OAuth refresh_token 手动强制获取新的 access_token/id_token。 */
+/** Forces a new access_token/id_token with the OAuth refresh_token. */
 export async function forceRefreshCodexTokens(accountId: string): Promise<CodexAccount> {
   return await invoke<CodexAccount>('force_refresh_codex_tokens', { accountId });
 }
 
-/** 切换 Codex 账号 */
 export async function switchCodexAccount(
   accountId: string,
   options?: {
@@ -385,12 +375,10 @@ export async function switchCodexAccount(
   }
 }
 
-/** 删除 Codex 账号 */
 export async function deleteCodexAccount(accountId: string): Promise<void> {
   return await invoke('delete_codex_account', { accountId });
 }
 
-/** 批量删除 Codex 账号 */
 export async function deleteCodexAccounts(accountIds: string[]): Promise<void> {
   return await invoke('delete_codex_accounts', { accountIds });
 }
@@ -423,8 +411,7 @@ export async function clearCodexBatchDelete(jobId: string): Promise<void> {
   return await invoke('clear_codex_batch_delete', { jobId });
 }
 
-/** 从本地 auth.json 导入账号 */
-/** 导入 named Codex access token（personal access token / at-*）账号 */
+/** Import a named Codex access token (personal access token / at-*) account */
 export async function importCodexAccessTokenAccount(
   name: string,
   accessToken: string,
@@ -436,10 +423,9 @@ export async function importCodexAccessTokenAccount(
 }
 
 /**
- * 从官方 Codex 本机凭据存储导入账号。
+ * Imports the account from the official Codex credential store.
  *
- * `instanceId` 省略或为 `null` 时读取默认实例；传入多开实例 ID 时读取该实例的
- * profile 目录（官方客户端按 `CODEX_HOME` 分别落盘凭据）。
+ * Without `instanceId` the default instance is read, otherwise that instance's own profile.
  */
 export async function importCodexFromLocal(
   instanceId?: string | null,
@@ -447,12 +433,10 @@ export async function importCodexFromLocal(
   return await invoke('import_codex_from_local', { instanceId: instanceId ?? null });
 }
 
-/** 从 JSON 字符串导入账号 */
 export async function importCodexFromJson(jsonContent: string): Promise<CodexAccount[]> {
   return await invoke('import_codex_from_json', { jsonContent });
 }
 
-/** 导出 Codex 账号 */
 export async function exportCodexAccounts(accountIds: string[]): Promise<string> {
   return await invoke('export_codex_accounts', { accountIds });
 }
@@ -462,7 +446,6 @@ export interface CodexFileImportResult {
   failed: { email: string; error: string }[];
 }
 
-/** 从本地文件导入 Codex 账号 */
 export async function importCodexFromFiles(filePaths: string[]): Promise<CodexFileImportResult> {
   return await invoke('import_codex_from_files', { filePaths });
 }
@@ -553,46 +536,40 @@ export async function confirmCodexBatchImport(
   return await invoke('confirm_codex_batch_import', { sessionId, itemIds });
 }
 
-/** 刷新单个账号配额 */
 export async function refreshCodexQuota(accountId: string): Promise<CodexQuota> {
   return await invoke('refresh_codex_quota', { accountId });
 }
 
-/** 获取 Codex 主动重置次数明细 */
 export async function getCodexResetCredits(accountId: string): Promise<CodexResetCreditsSnapshot> {
   return await invoke('get_codex_reset_credits', { accountId });
 }
 
-/** 消耗一次 Codex 主动重置次数 */
 export async function consumeCodexResetCredit(accountId: string): Promise<void> {
   return await invoke('consume_codex_reset_credit', { accountId });
 }
 
-/** 强制刷新单个账号的订阅信息 */
 export async function refreshCodexSubscriptionInfo(accountId: string): Promise<CodexAccount> {
   return await invoke('refresh_codex_subscription_info', { accountId });
 }
 
-/** 刷新所有账号配额 */
 export async function refreshAllCodexQuotas(): Promise<number> {
   return await invoke('refresh_all_codex_quotas');
 }
 
-/** 按 ID 列表限流并发刷新配额（分组/本地访问批量）；后端统一限流并只做一次 tray 更新 */
+/** Refresh quotas for a list of ids; the backend limits concurrency and updates the tray once */
 export async function refreshCodexQuotasBatch(
   accountIds: string[],
   options?: { respectGroupQuotaRefresh?: boolean; background?: boolean },
 ): Promise<number> {
   return await invoke('refresh_codex_quotas_batch', {
     accountIds,
-    // 缺省 true：遵守分组「额度刷新」开关；显式刷新分组时传 false
+    // True by default: respect the group's refresh switch; an explicit group refresh passes false
     respectGroupQuotaRefresh: options?.respectGroupQuotaRefresh ?? true,
     background: options?.background ?? false,
   });
 }
 
-/** 新 OAuth 流程：开始登录 */
-/** `reauthAccountId` 仅在未显式提供 `proxyUrl` 时用于解析该账号的生效出口。 */
+/** `reauthAccountId` resolves the account's effective proxy only when `proxyUrl` is not given. */
 export async function startCodexOAuthLogin(
   proxyUrl?: string,
   reauthAccountId?: string,
@@ -603,22 +580,20 @@ export async function startCodexOAuthLogin(
   });
 }
 
-/** 官方 Codex device-auth 流程：返回设备码并在后端轮询授权结果 */
+/** Official Codex device flow: returns the code and polls in the backend */
 export async function startCodexDeviceAuth(): Promise<CodexDeviceAuthStartResponse> {
   return await invoke('codex_oauth_device_auth_start');
 }
 
-/** 在内置无痕 WebView 中打开当前 Codex OAuth 授权地址 */
 export async function openCodexOAuthIncognitoWindow(authUrl: string): Promise<void> {
   await invoke('codex_oauth_open_incognito_window', { authUrl });
 }
 
-/** 使用系统浏览器无痕模式打开 Codex OAuth 授权地址 */
+/** Open the Codex OAuth URL in a private window of the system browser */
 export async function openCodexOAuthIncognitoBrowser(authUrl: string): Promise<void> {
   await invoke('codex_oauth_open_incognito_browser', { authUrl });
 }
 
-/** 新 OAuth 流程：完成登录 */
 export async function completeCodexOAuthLogin(
   loginId: string,
   reauthAccountId?: string | null,
@@ -629,12 +604,10 @@ export async function completeCodexOAuthLogin(
   });
 }
 
-/** 新 OAuth 流程：取消登录 */
 export async function cancelCodexOAuthLogin(loginId?: string): Promise<void> {
   return await invoke('codex_oauth_login_cancel', { loginId: loginId ?? null });
 }
 
-/** 新 OAuth 流程：手动提交回调链接 */
 export async function submitCodexOAuthCallbackUrl(
   loginId: string,
   callbackUrl: string,
@@ -645,7 +618,6 @@ export async function submitCodexOAuthCallbackUrl(
   });
 }
 
-/** 通过 Token 添加账号 */
 export async function addCodexAccountWithToken(
   idToken: string,
   accessToken: string,
@@ -658,7 +630,6 @@ export async function addCodexAccountWithToken(
   });
 }
 
-/** 通过 API Key 添加账号 */
 export async function addCodexAccountWithApiKey(
   apiKey: string,
   apiBaseUrl?: string,
@@ -784,12 +755,10 @@ export async function updateCodexApiKeyBoundOAuthAccount(
   });
 }
 
-/** 检查 Codex OAuth 端口是否被占用 */
 export async function isCodexOAuthPortInUse(): Promise<boolean> {
   return await invoke('is_codex_oauth_port_in_use');
 }
 
-/** 关闭占用 Codex OAuth 端口的进程 */
 export async function closeCodexOAuthPort(): Promise<number> {
   return await invoke('close_codex_oauth_port');
 }

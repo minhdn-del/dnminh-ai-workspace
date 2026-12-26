@@ -178,7 +178,6 @@ pub async fn list_accounts() -> Result<Vec<models::Account>, String> {
         .map_err(|e| format!("Không liệt kê được tài khoản: {}", e))?
 }
 
-/// 从 VS Code SecretStorage 同步插件账号
 #[tauri::command]
 pub async fn sync_from_extension(app: tauri::AppHandle) -> Result<usize, String> {
     modules::import::import_from_extension_credentials(Some(&app)).await
@@ -210,7 +209,6 @@ pub async fn add_account(refresh_token: String) -> Result<models::Account, Strin
     .map_err(|error| error.to_string())??;
     modules::logger::log_info(&format!("Đã thêm tài khoản: {}", account.email));
 
-    // 广播通知
     modules::websocket::broadcast_data_changed("account_added");
 
     Ok(account)
@@ -440,7 +438,7 @@ pub async fn fetch_account_quota(account_id: String) -> AppResult<models::Accoun
     let mut account = modules::load_account(&account_id).map_err(AppError::Account)?;
     let quota = modules::fetch_quota_with_fresh_token(&mut account, true).await?;
     modules::update_account_quota(&account, quota).map_err(AppError::Account)?;
-    // 重载账号，包含写入的 quota_error 等最新信息
+    // Reload the account to pick up the saved quota_error and other fresh fields
     let updated_account = modules::load_account(&account_id).map_err(AppError::Account)?;
     Ok(updated_account)
 }
@@ -636,7 +634,7 @@ pub async fn sync_antigravity_standalone_acp(account_id: String) -> Result<(), S
         .map_err(|error| error.to_string())?
 }
 
-/// 切换账号（完整流程：Token刷新 + 关闭程序 + 注入 + 重启）
+/// Full switch: refresh the token, close the app, inject, restart
 #[tauri::command]
 pub async fn switch_account(
     app: AppHandle,
@@ -712,7 +710,7 @@ pub async fn switch_account(
                 "kind": "launchOnly", "runtimeTarget": runtime_target
             }));
         }
-        // 账号状态已经切换成功，仍广播账号切换事件，确保前端状态与本地落盘一致
+        // The switch itself succeeded, so still broadcast it to keep the frontend in line with the disk
         modules::websocket::broadcast_account_switched(&account.id, &account.email);
         if err.starts_with("APP_PATH_NOT_FOUND:") {
             return Err(err.replacen("APP_PATH_NOT_FOUND:", "APP_PATH_MISSING_AFTER_SWITCH:", 1));
@@ -722,7 +720,6 @@ pub async fn switch_account(
 
     modules::logger::log_info(&format!("Đã đổi xong tài khoản: {}", account.email));
 
-    // 广播切换完成通知
     modules::websocket::broadcast_account_switched(&account.id, &account.email);
 
     Ok(account)
@@ -793,7 +790,7 @@ pub async fn update_account_note(
     )
 }
 
-/// 更新 Antigravity 账号的自定义出口代理（None/空 = 清除，跟随全局代理）。
+/// Update the account's own proxy (None or empty clears it and follows the global proxy).
 #[tauri::command]
 pub async fn update_antigravity_account_egress_proxy(
     account_id: String,
@@ -818,14 +815,11 @@ pub async fn update_antigravity_account_egress_proxy(
     Ok(account)
 }
 
-/// 从本地客户端同步当前账号状态
-/// 当前实现已禁用“跟随本地客户端当前账号”，保留空结果以兼容旧调用。
+/// Following the local client's current account is disabled; the empty result stays for old callers.
 #[tauri::command]
 pub async fn sync_current_from_client(_app: tauri::AppHandle) -> Result<Option<String>, String> {
     Ok(None)
 }
-
-// ─── 账号分组持久化 ────────────────────────────────────────────
 
 use modules::account_groups_store::{self, GroupSnapshot};
 

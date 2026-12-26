@@ -244,7 +244,7 @@ export function CodexSessionUsageSummary({
         setLoadState('ready');
       } catch {
         if (cancelled) return;
-        // 列表页只展示已有汇总，扫描失败不挡会话列表。
+        // The list shows only existing totals; a failed scan does not hold up the sessions.
         setLoadState(trusted ? 'ready' : 'failed');
       }
     })();
@@ -457,7 +457,7 @@ export function CodexSessionUsagePanel({
     mounted.current = true;
     void runSync(false);
     return () => { mounted.current = false; };
-    // 仅在首次进入面板时增量扫描，切换筛选只读缓存。
+    // Scan only when the panel is opened first; filters use the cache.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

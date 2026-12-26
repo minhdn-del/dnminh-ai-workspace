@@ -580,7 +580,7 @@ function importCodexAccountGroups(
       name: group.name,
       sortOrder: group.sortOrder,
       createdAt: group.createdAt,
-      // 兼容旧导出里的 boolean；新字段优先
+      // Old exports hold a boolean; the new field wins
       quotaAutoRefreshMinutes:
         (group as { quotaAutoRefreshMinutes?: number | null }).quotaAutoRefreshMinutes !== undefined
           ? (group as { quotaAutoRefreshMinutes?: number | null }).quotaAutoRefreshMinutes ?? null

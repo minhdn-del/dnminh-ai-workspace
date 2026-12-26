@@ -1,6 +1,3 @@
-//! 配置服务模块
-//! 管理应用配置，包括 WebSocket 端口等
-
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::fs;
@@ -33,16 +30,14 @@ pub(crate) fn parse_persisted_enum<T: serde::de::DeserializeOwned>(value: String
     }
 }
 
-/// 默认 WebSocket 端口
 pub const DEFAULT_WS_PORT: u16 = 19528;
 
-/// 端口尝试范围（从配置端口开始，最多尝试 100 个）
+/// Try up to 100 ports from the configured one
 pub const PORT_RANGE: u16 = 100;
 
-/// 服务状态配置文件名（供外部客户端读取）
+/// Service state file, read by external clients
 const SERVER_STATUS_FILE: &str = "server.json";
 
-/// 用户配置文件名
 const USER_CONFIG_FILE: &str = "config.json";
 const USER_CONFIG_LOCK_FILE: &str = "config.json.lock";
 
@@ -55,155 +50,131 @@ pub enum CodexAutomaticSessionRepair {
     Quick,
 }
 
-/// 服务状态（写入共享文件供其他客户端读取）
+/// Service state shared with other clients through a file
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServerStatus {
-    /// WebSocket 服务端口（实际绑定的端口）
+    /// Port the service is bound to
     pub ws_port: u16,
-    /// 服务版本
     pub version: String,
-    /// 进程 ID（用于检测服务是否存活）
+    /// Tells whether the service is still alive
     pub pid: u32,
-    /// 启动时间戳
     pub started_at: i64,
-    /// 当前进程 WebSocket 会话鉴权 token（高危操作必填，#1104）
+    /// Session token of this process's WebSocket, required for risky actions (#1104)
     #[serde(default)]
     pub auth_token: String,
 }
 
-/// 用户配置（持久化存储）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserConfig {
-    /// WebSocket 服务是否启用
     #[serde(default = "default_ws_enabled")]
     pub ws_enabled: bool,
-    /// WebSocket 首选端口（用户配置的，实际可能不同）
+    /// Preferred WebSocket port; the bound port may differ
     #[serde(default = "default_ws_port")]
     pub ws_port: u16,
-    /// 全局代理开关（仅对受管启动链路生效）
+    /// Global proxy, applied only to managed launches
     #[serde(default = "default_global_proxy_enabled")]
     pub global_proxy_enabled: bool,
-    /// 全局代理地址（如 http://127.0.0.1:7890）
     #[serde(default = "default_global_proxy_url")]
     pub global_proxy_url: String,
-    /// NO_PROXY 白名单（逗号分隔）
+    /// NO_PROXY list, comma separated
     #[serde(default = "default_global_proxy_no_proxy")]
     pub global_proxy_no_proxy: String,
     #[serde(default)]
     pub codex_proxy_direct_hosts: Vec<String>,
-    /// 是否启用匿名错误诊断上报
     #[serde(default = "default_diagnostics_error_reporting_enabled")]
     pub diagnostics_error_reporting_enabled: bool,
-    /// 是否输出错误诊断上报调试日志
     #[serde(default = "default_diagnostics_error_reporting_debug")]
     pub diagnostics_error_reporting_debug: bool,
-    /// 界面语言
     #[serde(default = "default_language")]
     pub language: String,
-    /// 默认终端
     #[serde(default = "default_default_terminal")]
     pub default_terminal: String,
-    /// 应用主题
     #[serde(default = "default_theme")]
     pub theme: String,
-    /// 主题色套件：default / nord / tokyo-night / catppuccin / gruvbox / everforest
+    /// Color set: default / nord / tokyo-night / catppuccin / gruvbox / everforest
     #[serde(default = "default_theme_color")]
     pub theme_color: String,
-    /// 是否减少界面动画
     #[serde(default = "default_reduced_motion_enabled")]
     pub reduced_motion_enabled: bool,
-    /// 界面缩放比例
     #[serde(default = "default_ui_scale")]
     pub ui_scale: f64,
-    /// 自动刷新间隔（分钟），-1 表示禁用
+    /// Auto refresh interval in minutes, -1 turns it off
     #[serde(default = "default_auto_refresh")]
     pub auto_refresh_minutes: i32,
-    /// Codex 自动刷新间隔（分钟），-1 表示禁用
+    /// Codex auto refresh interval in minutes, -1 turns it off
     #[serde(default = "default_codex_auto_refresh")]
     pub codex_auto_refresh_minutes: i32,
-    /// OAuth 套餐范围；旧配置默认全部，显式空数组关闭套餐额度轮询。
+    /// Plans refreshed for OAuth accounts; old configs mean all, an explicit empty list turns it off.
     #[serde(default = "default_codex_auto_refresh_plan_types")]
     pub codex_auto_refresh_plan_types: Vec<String>,
-    /// Codex 切号时是否同步覆盖 WSL 配置 (Windows Only)
+    /// Also write the WSL config when switching Codex accounts (Windows only)
     #[serde(default = "default_codex_sync_wsl")]
     pub codex_sync_wsl: bool,
-    /// 是否启用 Codex 客户端中的 API 服务额度显示注入
+    /// Show the API service quota inside the Codex client
     #[serde(default = "default_codex_app_ui_injection_enabled")]
     pub codex_app_ui_injection_enabled: bool,
-    /// 官方客户端增强，仅在重启目标实例后应用。
+    /// Extras for the official client, applied when the instance restarts.
     #[serde(default = "default_codex_app_enhancements_enabled")]
     pub codex_app_api_quota_compat_enabled: bool,
-    /// 本地 API 模式下的原生下一步预测；额外消耗供应商额度，默认开启。
+    /// Native next-step prediction in local API mode; uses extra provider quota, on by default.
     #[serde(default = "default_codex_app_native_predictions_enabled")]
     pub codex_app_native_predictions_enabled: bool,
-    /// 旧配置首次升级后开启预测，之后保留用户偏好。
+    /// Turned on once for old configs, then the user decides.
     #[serde(default)]
     pub(crate) codex_app_native_predictions_default_on_migrated: bool,
-    /// Codex WSL 配置目录 (Windows Only)
     #[serde(default = "default_codex_wsl_config_dir")]
     pub codex_wsl_config_dir: String,
-    /// Claude 自动刷新间隔（分钟），-1 表示禁用
+    /// Claude auto refresh interval in minutes, -1 turns it off
     #[serde(default = "default_claude_auto_refresh")]
     pub claude_auto_refresh_minutes: i32,
-    /// 窗口关闭行为
     #[serde(default = "default_close_behavior", deserialize_with = "deserialize_enum_or_default")]
     pub close_behavior: CloseWindowBehavior,
     #[serde(default = "default_show_tray_icon")]
     pub show_tray_icon: bool,
-    /// 是否在启动后自动最小化主窗口
     #[serde(default = "default_startup_minimized")]
     pub startup_minimized: bool,
-    /// 是否已将「启动后自动最小化」一次性默认关闭
+    /// Whether "minimize after startup" has been turned off once
     #[serde(default = "default_startup_minimized_default_off_migrated")]
     pub startup_minimized_default_off_migrated: bool,
-    /// 是否记住主窗口尺寸和位置
     #[serde(default = "default_remember_main_window_state")]
     pub remember_main_window_state: bool,
-    /// 启动默认页面：`last` 表示恢复上次页面，其它为页面 id（如 dashboard、codex）
+    /// Start page: `last` or a page id such as dashboard or codex
     #[serde(default = "default_startup_page")]
     pub startup_page: String,
-    /// 是否启用应用开机自启动
     #[serde(default = "default_app_auto_launch_enabled")]
     pub app_auto_launch_enabled: bool,
-    /// 是否启用后台账号授权保活
     #[serde(default = "default_token_keeper_enabled")]
     pub token_keeper_enabled: bool,
-    /// 是否启用本机账号变更后自动导入
     #[serde(default = "default_auto_import_from_local_enabled")]
     pub auto_import_from_local_enabled: bool,
-    /// 是否启用定期自动备份
     #[serde(default = "default_auto_backup_enabled")]
     pub auto_backup_enabled: bool,
-    /// 自动备份是否包含账号数据
     #[serde(default = "default_auto_backup_include_accounts")]
     pub auto_backup_include_accounts: bool,
-    /// 自动备份是否包含配置数据
     #[serde(default = "default_auto_backup_include_config")]
     pub auto_backup_include_config: bool,
-    /// 自动备份保留天数
     #[serde(default = "default_auto_backup_retention_days")]
     pub auto_backup_retention_days: i32,
-    /// 自动备份保留天数是否已执行 v0.22.1 迁移（3 -> 15）
+    /// Whether the v0.22.1 retention migration (3 to 15 days) has run
     #[serde(default = "default_auto_backup_retention_days_migrated")]
     pub auto_backup_retention_days_migrated: bool,
-    /// 最近一次自动备份时间（ISO 8601）
     #[serde(default)]
     pub auto_backup_last_backup_at: Option<String>,
-    /// Cockpit 生成的本地备份根目录；为空时使用数据目录下的 backups
+    /// Root of the local backups; empty means `backups` in the data folder
     #[serde(default)]
     pub backup_directory: String,
-    /// Antigravity IDE 启动路径（为空则使用默认路径）
+    /// Antigravity IDE launch path, empty means the default
     #[serde(default = "default_antigravity_app_path")]
     pub antigravity_app_path: String,
     #[serde(default)]
     pub antigravity_legacy_app_path: String,
-    /// Codex 启动路径（为空则使用默认路径）
+    /// Codex launch path, empty means the default
     #[serde(default = "default_codex_app_path")]
     pub codex_app_path: String,
-    /// OAuth hosted login 使用的官方桌面版本（为空则跟随远端默认值）
+    /// Official desktop version used by the OAuth hosted login, empty follows the remote default
     #[serde(default)]
     pub codex_oauth_app_version: String,
-    /// Claude 桌面应用启动路径（为空则使用默认路径）
+    /// Claude desktop launch path, empty means the default
     #[serde(default = "default_claude_app_path")]
     pub claude_app_path: String,
     #[serde(default)]
@@ -212,18 +183,17 @@ pub struct UserConfig {
     pub antigravity_cli_path: String,
     #[serde(default = "default_claude_app_scan_roots")]
     pub claude_app_scan_roots: String,
-    /// 切换 Codex 后需联动重启的指定应用路径
+    /// App restarted together with a Codex account switch
     #[serde(default = "default_codex_specified_app_path")]
     pub codex_specified_app_path: String,
-    /// 切换 Codex 时是否自动启动/重启 Codex App
     #[serde(default = "default_codex_launch_on_switch")]
     pub codex_launch_on_switch: bool,
     #[serde(default, deserialize_with = "deserialize_enum_or_default")]
     pub codex_automatic_session_repair: CodexAutomaticSessionRepair,
-    /// 启动时是否自动恢复 Codex 代理接管状态
+    /// Restore the Codex proxy takeover at startup
     #[serde(default = "default_codex_auto_restore_takeover_on_launch")]
     pub codex_auto_restore_takeover_on_launch: bool,
-    /// 保留旧版 IDE 隐式切号偏好，账号弹框的显式选择优先。
+    /// Keeps the old IDE switch preference; an explicit choice in the account dialog wins.
     #[serde(default = "default_antigravity_launch_on_switch")]
     pub antigravity_launch_on_switch: bool,
     #[serde(default, deserialize_with = "deserialize_enum_or_default")]
@@ -232,107 +202,89 @@ pub struct UserConfig {
     pub antigravity_desktop_permission: AntigravityDesktopPermission,
     #[serde(default = "default_antigravity_desktop_quota_capsule_enabled")]
     pub antigravity_desktop_quota_capsule_enabled: bool,
-    /// 切换 Codex 时是否自动重启指定应用
     #[serde(default = "default_codex_restart_specified_app_on_switch")]
     pub codex_restart_specified_app_on_switch: bool,
-    /// 是否在 Codex 总览中显示 API 服务入口
     #[serde(default = "default_codex_local_access_entry_visible")]
     pub codex_local_access_entry_visible: bool,
-    /// 是否隐藏 Codex 总览中的中转站 / New API 类额度面板
+    /// Hide the relay / New API quota panel in the Codex overview
     #[serde(default = "default_codex_hide_relay_quota")]
     pub codex_hide_relay_quota: bool,
-    /// 是否显示顶部推广位
     #[serde(default = "default_top_right_ad_visible")]
     pub top_right_ad_visible: bool,
-    /// Antigravity 切号是否启用“本地落盘 + 扩展无感”且不重启
+    /// Switch Antigravity on disk and through the extension without a restart
     #[serde(default = "default_antigravity_dual_switch_no_restart_enabled")]
     pub antigravity_dual_switch_no_restart_enabled: bool,
-    /// 是否启用自动切号
     #[serde(default = "default_auto_switch_enabled")]
     pub auto_switch_enabled: bool,
-    /// 自动切号阈值（百分比），任意模型配额低于此值触发
+    /// Threshold in percent; any model below it triggers a switch
     #[serde(default = "default_auto_switch_threshold")]
     pub auto_switch_threshold: i32,
-    /// 是否启用 Credits 阈值自动切号
     #[serde(default = "default_auto_switch_credits_enabled")]
     pub auto_switch_credits_enabled: bool,
-    /// Credits 自动切号阈值（剩余值）
+    /// Remaining credits
     #[serde(default = "default_auto_switch_credits_threshold")]
     pub auto_switch_credits_threshold: i32,
-    /// 是否按 5h / 周 配额窗口分别设置切号阈值（类似 Codex）
+    /// Use separate thresholds for the 5-hour and the weekly window, as in Codex
     #[serde(default = "default_auto_switch_window_thresholds_enabled")]
     pub auto_switch_window_thresholds_enabled: bool,
-    /// 5h 配额窗口切号阈值（百分比）
+    /// 5-hour window threshold in percent
     #[serde(default = "default_auto_switch_window_threshold")]
     pub auto_switch_five_hour_threshold: i32,
-    /// 周配额窗口切号阈值（百分比）
+    /// Weekly window threshold in percent
     #[serde(default = "default_auto_switch_window_threshold")]
     pub auto_switch_weekly_threshold: i32,
-    /// 自动切号触发模式：any_group | selected_groups
+    /// any_group | selected_groups
     #[serde(default = "default_auto_switch_scope_mode")]
     pub auto_switch_scope_mode: String,
-    /// 自动切号指定模型分组（分组 ID）
     #[serde(default = "default_auto_switch_selected_group_ids")]
     pub auto_switch_selected_group_ids: Vec<String>,
-    /// 自动切号账号范围模式：all_accounts | selected_accounts
+    /// all_accounts | selected_accounts
     #[serde(default = "default_auto_switch_account_scope_mode")]
     pub auto_switch_account_scope_mode: String,
-    /// 自动切号指定账号（账号 ID）
     #[serde(default = "default_auto_switch_selected_account_ids")]
     pub auto_switch_selected_account_ids: Vec<String>,
-    /// 是否启用 Codex 自动切号
     #[serde(default = "default_codex_auto_switch_enabled")]
     pub codex_auto_switch_enabled: bool,
-    /// Codex 短周期自动切号阈值；缺少时长时用于 primary_window（百分比）
+    /// Short-window threshold in percent; applies to primary_window when its length is unknown
     #[serde(default = "default_codex_auto_switch_primary_threshold")]
     pub codex_auto_switch_primary_threshold: i32,
-    /// Codex 周额度自动切号阈值；缺少时长时用于 secondary_window（百分比）
+    /// Weekly threshold in percent; applies to secondary_window when its length is unknown
     #[serde(default = "default_codex_auto_switch_secondary_threshold")]
     pub codex_auto_switch_secondary_threshold: i32,
-    /// Codex 自动切号账号范围模式：all_accounts | selected_accounts
+    /// all_accounts | selected_accounts
     #[serde(default = "default_codex_auto_switch_account_scope_mode")]
     pub codex_auto_switch_account_scope_mode: String,
-    /// Codex 自动切号指定账号（账号 ID）
     #[serde(default = "default_codex_auto_switch_selected_account_ids")]
     pub codex_auto_switch_selected_account_ids: Vec<String>,
-    /// 是否启用配额预警通知
     #[serde(default = "default_quota_alert_enabled")]
     pub quota_alert_enabled: bool,
-    /// 配额预警阈值（百分比），任意模型配额低于此值触发
+    /// Alert threshold in percent; any model below it triggers an alert
     #[serde(default = "default_quota_alert_threshold")]
     pub quota_alert_threshold: i32,
-    /// 是否启用 Codex 配额预警通知
     #[serde(default = "default_codex_quota_alert_enabled")]
     pub codex_quota_alert_enabled: bool,
-    /// Codex 配额预警阈值（百分比）
     #[serde(default = "default_codex_quota_alert_threshold")]
     pub codex_quota_alert_threshold: i32,
-    /// Codex 短周期预警阈值；缺少时长时用于 primary_window（百分比）
+    /// Short-window alert threshold in percent; applies to primary_window when its length is unknown
     #[serde(default = "default_codex_quota_alert_primary_threshold")]
     pub codex_quota_alert_primary_threshold: i32,
-    /// Codex 周额度预警阈值；缺少时长时用于 secondary_window（百分比）
+    /// Weekly alert threshold in percent; applies to secondary_window when its length is unknown
     #[serde(default = "default_codex_quota_alert_secondary_threshold")]
     pub codex_quota_alert_secondary_threshold: i32,
-    /// 是否启用 Claude 配额预警通知
     #[serde(default = "default_claude_quota_alert_enabled")]
     pub claude_quota_alert_enabled: bool,
-    /// Claude 配额预警阈值（百分比）
     #[serde(default = "default_claude_quota_alert_threshold")]
     pub claude_quota_alert_threshold: i32,
-    /// Claude 额度 UI 是否显示「剩余%」（默认 false，保持历史「已用%」）
+    /// Show Claude quota as remaining percent; false keeps the used percent
     #[serde(default = "default_claude_quota_display_remaining")]
     pub claude_quota_display_remaining: bool,
 }
 
-/// 窗口关闭行为
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum CloseWindowBehavior {
-    /// 每次询问
     Ask,
-    /// 最小化到托盘
     Minimize,
-    /// 退出应用
     Quit,
 }
 
@@ -406,10 +358,10 @@ fn default_ui_scale() -> f64 {
 }
 fn default_auto_refresh() -> i32 {
     10
-} // 默认 10 分钟
+} // 10 minutes
 fn default_codex_auto_refresh() -> i32 {
     10
-} // 默认 10 分钟
+} // 10 minutes
 fn default_codex_auto_refresh_plan_types() -> Vec<String> {
     ["free", "go", "plus", "pro", "team", "business", "enterprise", "edu_k12", "unknown"]
         .into_iter().map(str::to_string).collect()
@@ -455,7 +407,7 @@ fn default_startup_page() -> String {
     "last".to_string()
 }
 
-/// 规范化启动页配置；非法值回退为 `last`。
+/// Unknown values fall back to `last`.
 pub fn normalize_startup_page(value: &str) -> String {
     let normalized = value.trim().to_ascii_lowercase();
     if normalized.is_empty() || normalized == "last" {
@@ -735,22 +687,18 @@ impl Default for UserConfig {
     }
 }
 
-/// 运行时状态
 struct RuntimeState {
-    /// 当前实际使用的端口
     actual_port: Option<u16>,
-    /// 用户配置
     user_config: UserConfig,
 }
 
-/// 全局运行时状态
 static RUNTIME_STATE: OnceLock<RwLock<RuntimeState>> = OnceLock::new();
 static INHERITED_PROXY_ENV: OnceLock<Vec<(&'static str, Option<String>)>> = OnceLock::new();
 
 fn get_runtime_state() -> &'static RwLock<RuntimeState> {
     RUNTIME_STATE.get_or_init(|| {
         let initial_config = load_user_config().unwrap_or_default();
-        // 让应用内 reqwest 客户端与用户全局代理设置保持一致。
+        // Keep the app's reqwest clients in line with the global proxy setting.
         sync_global_proxy_env(&initial_config);
         RwLock::new(RuntimeState {
             actual_port: None,
@@ -863,25 +811,22 @@ pub fn sync_global_proxy_env(config: &UserConfig) {
     ));
 }
 
-/// 获取数据目录路径
 pub fn get_data_dir() -> Result<PathBuf, String> {
     crate::modules::account::get_data_dir()
 }
 
-/// 获取共享目录路径（供其他模块使用）
-/// 与 get_data_dir 相同，但不返回 Result
+/// Shared folder for other modules.
+/// Like get_data_dir but without a Result
 pub fn get_shared_dir() -> PathBuf {
     crate::modules::account::resolve_data_dir()
         .unwrap_or_else(|_| crate::modules::data_paths::fallback_data_dir())
 }
 
-/// 获取服务状态文件路径
 pub fn get_server_status_path() -> Result<PathBuf, String> {
     let data_dir = get_data_dir()?;
     Ok(data_dir.join(SERVER_STATUS_FILE))
 }
 
-/// 获取用户配置文件路径
 pub fn get_user_config_path() -> Result<PathBuf, String> {
     let data_dir = get_data_dir()?;
     Ok(data_dir.join(USER_CONFIG_FILE))
@@ -905,7 +850,6 @@ fn split_legacy_antigravity_app_path(config: &mut serde_json::Map<String, serde_
     }
 }
 
-/// 加载用户配置
 pub fn load_user_config() -> Result<UserConfig, String> {
     let config_path = get_user_config_path()?;
 
@@ -942,7 +886,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         }
     };
 
-    // 兼容旧配置：平台独立预警字段不存在时，继承历史全局预警配置
+    // Old configs without alert fields per platform inherit the former global ones
     if let Some(obj) = value.as_object_mut() {
         split_legacy_antigravity_app_path(obj);
 
@@ -979,7 +923,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             );
         }
         if !obj.contains_key("startup_minimized_default_off_migrated") {
-            // 老配置没有该标记时，默认视为“尚未迁移”，以便执行一次默认关闭。
+            // Old configs without this mark have not been migrated, so turn the option off once.
             obj.insert(
                 "startup_minimized_default_off_migrated".to_string(),
                 json!(false),
@@ -1066,7 +1010,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             );
         }
         if !obj.contains_key("auto_backup_retention_days_migrated") {
-            // 老配置没有该标记时，默认视为“尚未迁移”，以便执行一次 3->15 升级。
+            // Old configs without this mark have not been migrated, so raise 3 to 15 once.
             obj.insert(
                 "auto_backup_retention_days_migrated".to_string(),
                 json!(false),
@@ -1292,7 +1236,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
     config.auto_backup_include_config = include_config;
     if !config.auto_backup_retention_days_migrated {
         if config.auto_backup_retention_days == 3 {
-            // 兼容迁移：历史默认值为 3 天，统一升级为 15 天。
+            // The former default of 3 days becomes 15.
             config.auto_backup_retention_days = 15;
         }
         config.auto_backup_retention_days_migrated = true;
@@ -1330,12 +1274,10 @@ fn apply_startup_minimized_default_off_migration(config: &mut UserConfig) -> boo
     true
 }
 
-/// 保存用户配置
 fn persist_user_config(config: &UserConfig) -> Result<(), String> {
     let config_path = get_user_config_path()?;
     let data_dir = get_data_dir()?;
 
-    // 确保目录存在
     if !data_dir.exists() {
         fs::create_dir_all(&data_dir).map_err(|e| format!("Không tạo được thư mục cấu hình: {}", e))?;
     }
@@ -1432,10 +1374,10 @@ fn finish_user_config_update(config: &UserConfig) {
     ));
 }
 
-/// 基于最新运行态原子修改并保存用户配置。
+/// Changes the current config atomically and saves it.
 ///
-/// patch 在写入事务内执行，磁盘操作不占用配置读取锁。调用方应只修改自己负责的字段，避免用读取到的旧快照覆盖
-/// 其他并发设置更新。
+/// The patch runs inside the write transaction and the disk write does not hold the read lock. Change only your own
+/// fields, so an old snapshot cannot overwrite other changes.
 pub fn patch_user_config<F>(patch: F) -> Result<UserConfig, String>
 where
     F: FnOnce(&mut UserConfig) -> Result<(), String>,
@@ -1461,7 +1403,6 @@ pub(crate) fn persist_codex_native_predictions_default() {
     }
 }
 
-/// 获取用户配置（从内存）
 pub fn get_user_config() -> UserConfig {
     get_runtime_state()
         .read()
@@ -1476,12 +1417,10 @@ pub(crate) fn get_codex_proxy_direct_hosts() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// 获取用户配置的首选端口
 pub fn get_preferred_port() -> u16 {
     get_user_config().ws_port
 }
 
-/// 获取当前实际使用的端口
 pub fn get_actual_port() -> Option<u16> {
     get_runtime_state()
         .read()
@@ -1489,17 +1428,14 @@ pub fn get_actual_port() -> Option<u16> {
         .and_then(|state| state.actual_port)
 }
 
-/// 保存服务状态到共享文件
 pub fn save_server_status(status: &ServerStatus) -> Result<(), String> {
     let status_path = get_server_status_path()?;
     let data_dir = get_data_dir()?;
 
-    // 确保目录存在
     if !data_dir.exists() {
         fs::create_dir_all(&data_dir).map_err(|e| format!("Không tạo được thư mục cấu hình: {}", e))?;
     }
 
-    // 写入状态文件
     let json =
         serde_json::to_string_pretty(status).map_err(|e| format!("Không chuyển được trạng thái sang JSON: {}", e))?;
 
@@ -1514,9 +1450,8 @@ pub fn save_server_status(status: &ServerStatus) -> Result<(), String> {
     Ok(())
 }
 
-/// 初始化服务状态（WebSocket 启动后调用）
+/// Called once the WebSocket is up
 pub fn init_server_status(actual_port: u16, auth_token: String) -> Result<(), String> {
-    // 更新运行时状态
     if let Ok(mut state) = get_runtime_state().write() {
         state.actual_port = Some(actual_port);
     }

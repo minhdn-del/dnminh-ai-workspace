@@ -1,5 +1,3 @@
-// Codex Local Access：Sidecar health, startup diagnostics, LAN discovery and profile preparation。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn parse_sidecar_request_kind(value: &str) -> CodexLocalAccessRequestKind {
     match value.trim() {
         "text" => CodexLocalAccessRequestKind::Text,
@@ -155,8 +153,8 @@ fn sidecar_usage_event_should_auto_restart(event: &SidecarUsageEvent) -> bool {
         || message.contains("stream idle")
         || message.contains("stream timeout");
     let timeout_status = matches!(event.status, Some(408 | 504));
-    // 本地回环代理被拒（例如账号隧道换端口后 sidecar 仍拨旧端口）必须重建，
-    // 否则会一直 502；远端地址被拒不属于本地通道问题，不在此列。
+    // A refused loopback proxy (the tunnel got a new port while the sidecar still dials the old one) needs a restart,
+    // or every request ends in 502. A refused remote address is another matter.
     let loopback_dial_refused = message.contains("connection refused")
         && (message.contains("127.0.0.1")
             || message.contains("localhost")
@@ -685,12 +683,12 @@ fn local_access_recovery_membership(
     ))
 }
 
-/// 手动恢复开始后的抑制窗口：这段时间内被恢复账号不再显示账号池异常行，
-/// 避免恢复过程中（账号被短暂移出集合）产生的失败状态立刻把行重新点亮。
+/// Quiet period after a manual restore: hide the error rows of these accounts, because the short removal
+/// from the collection may produce failures.
 const LOCAL_ACCESS_RECOVERY_SUPPRESS_WINDOW: Duration = Duration::from_secs(120);
-/// 后台恢复流程结束后的短暂抑制窗口，用于吸收仍在飞行的迟到失败事件。
+/// Short quiet period after the restore for failures of requests still in flight.
 const LOCAL_ACCESS_RECOVERY_SETTLE_WINDOW: Duration = Duration::from_secs(20);
-/// 后台恢复结果事件：界面据此提示“恢复失败，可重试”，避免只报“已提交”。
+/// Result of the background restore, so the UI can say it failed and offer a retry.
 const LOCAL_ACCESS_RECOVERY_RESULT_EVENT: &str = "codex-local-access-recovery-result";
 
 fn suppress_local_access_recovery_rows(
@@ -723,10 +721,10 @@ fn emit_local_access_recovery_result(account_ids: &[String], error: Option<&str>
     );
 }
 
-/// 手动恢复的后台部分：刷新凭据 → 移出集合 → 加回集合（两次网关重载）。
+/// Background part of a manual restore: refresh credentials → remove → add back (two gateway reloads).
 ///
-/// 这一段的耗时不可控（凭据刷新最长 15s/批，网关重载含 sidecar 重启），因此不再
-/// 阻塞界面：宿主先清掉异常状态并返回快照，这里在后台继续执行并回报结果。
+/// It may take long (up to 15 s per batch plus the sidecar restart), so the UI is not blocked: the error state is cleared
+/// first and the result follows as an event.
 #[allow(clippy::too_many_arguments)]
 async fn run_local_access_recovery_in_background(
     selected_account_ids: Vec<String>,
@@ -782,8 +780,8 @@ pub async fn recover_local_access_accounts(
     let (selected, remaining_account_ids, restored_account_ids) =
         local_access_recovery_membership(&collection.account_ids, &account_ids)?;
 
-    // 先清宿主侧状态并立即把快照返回给界面，让“恢复”点下去就能看到异常行消失；
-    // 凭据刷新与网关重载交给后台任务，失败会通过事件回报。
+    // Clear the state on our side and return the snapshot at once so the error row disappears.
+    // The refresh and the gateway reload run in the background; a failure is reported by an event.
     {
         let mut runtime = gateway_runtime().lock().await;
         let now = now_ms();
@@ -817,7 +815,7 @@ pub async fn recover_local_access_accounts(
         {
             let mut runtime = gateway_runtime().lock().await;
             if error.is_none() {
-                // 成功：再用一小段抑制窗口吸收仍在飞行的旧请求结果。
+                // Success: a short quiet period absorbs results of old requests.
                 let now = now_ms();
                 suppress_local_access_recovery_rows(
                     &mut runtime,
@@ -827,7 +825,7 @@ pub async fn recover_local_access_accounts(
                     ),
                 );
             } else {
-                // 失败：立即解除抑制，让真实的异常行可以重新出现并允许重试。
+                // Failure: end the quiet period at once so the real error row can come back.
                 for account_id in &background_account_ids {
                     runtime
                         .recovery_suppressed_accounts
@@ -848,11 +846,10 @@ pub async fn recover_local_access_accounts(
     snapshot_state_without_gateway_reload().await
 }
 
-/// 账号凭据更新（重新授权 / 本机导入）后立即让本地网关生效。
+/// Let the local gateway use new credentials at once.
 ///
-/// 重新授权只把新 Token 写进账号库；运行中的 sidecar 仍持有旧 Token，会继续 401，
-/// 界面也继续显示上一次的失败原因。这里立刻写穿 auth 文件，并在后台重置该账号在
-/// sidecar 调度器里的失败状态、清掉宿主缓存的错误信息。
+/// A new sign-in only updates the account library; the running sidecar still has the old token and keeps getting 401.
+/// Write the auth file now, then reset the account in the sidecar scheduler and clear the cached error.
 pub fn notify_account_credentials_updated(account: &CodexAccount) {
     if account.is_api_key_auth() {
         return;
@@ -915,17 +912,16 @@ async fn reset_scheduler_state_after_credentials_update(account_id: String) {
             )),
         }
     }
-    // 网关未运行或重置失败时，至少清掉宿主侧缓存的失败信息。
+    // If the gateway is not running or the reset failed, at least clear the cached error.
     let mut runtime = gateway_runtime().lock().await;
     clear_runtime_account_health(&mut runtime, std::slice::from_ref(&account_id), false);
     drop(runtime);
     emit_local_access_state_updated();
 }
 
-/// 上游 401（invalidated oauth token / auth_unavailable）时 access_token 往往还没过期，
-/// 仅重置调度状态后下一次请求仍会立刻 401，表现为「点了恢复没反应」。这里复用后台
-/// 刷新链路做一次强制刷新并同步 sidecar auth 文件；刷新失败时保持原状，由界面引导
-/// 用户重新授权。
+/// After an upstream 401 (invalidated oauth token / auth_unavailable) the access_token often has not expired, so a reset
+/// alone would fail again and "restore" would seem to do nothing. Force a refresh and sync the sidecar auth file;
+/// if that fails the UI asks for a new sign-in.
 async fn refresh_managed_accounts_before_recovery(account_ids: &[String]) {
     const RECOVERY_REFRESH_TIMEOUT: Duration = Duration::from_secs(15);
     stream::iter(account_ids.iter().cloned())
@@ -1062,8 +1058,8 @@ async fn record_sidecar_usage_event(event: SidecarUsageEvent) {
         .or_else(|| non_empty_sidecar_string(&event.alias))
         .unwrap_or_default();
     let upstream_model = resolve_recorded_usage_model_id(account_id.as_deref(), &reported_model);
-    // 客户端请求模型优先用 sidecar 新字段，旧事件回退到 alias/上游模型，
-    // 保证历史数据与不支持该字段的 sidecar 版本仍能正常入库。
+    // Prefer the sidecar's new field for the requested model and fall back to the alias or upstream model,
+    // so old events and older sidecars are still stored.
     let requested_model = non_empty_sidecar_string(&event.requested_model)
         .or_else(|| non_empty_sidecar_string(&event.alias))
         .or_else(|| upstream_model.clone());
@@ -1407,10 +1403,10 @@ fn profile_api_key_supports_websockets(
             .unwrap_or(true)
 }
 
-/// API 服务 profile 模型目录里的一个条目。
+/// One entry of the API service profile catalog.
 ///
-/// `template` 为该模型的官方模板（例如 DeepSeek 官方 models.json 条目）：存在时按模板补齐
-/// 上下文窗口、推理档位、识图声明等字段，与 DeepSeek 网关模式写出的目录保持一致。
+/// `template` is the official template of the model (such as models.json of DeepSeek). It fills in context window,
+/// efforts and vision, as in the DeepSeek gateway mode.
 #[derive(Debug, Clone)]
 struct ProfileModelDefinition {
     model_id: String,
@@ -1431,7 +1427,7 @@ impl ProfileModelDefinition {
         }
     }
 
-    /// 账号模型：命中官方模板时沿用模板字段，并保留「图片自动转识图模型」的可发送能力。
+    /// Account model: use the official template if there is one and keep the ability to send images to the vision model.
     fn with_account_model(
         model_id: &str,
         display_name: &str,
@@ -1445,7 +1441,7 @@ impl ProfileModelDefinition {
     }
 }
 
-/// 供应商模型模板：保留 DeepSeek 官方元数据与 Anthropic 网关的协议能力。
+/// Provider model template: keeps the official DeepSeek metadata and the abilities of an Anthropic gateway.
 fn provider_template_for_model(
     accounts: &[CodexAccount],
     model_id: &str,
@@ -1526,8 +1522,8 @@ fn build_local_access_profile_catalog(definitions:&[ProfileModelDefinition])->Va
     client_models
 }
 
-/// 客户端按 `priority` 升序展示模型，这里让 GPT 官方推荐集固定排在最前面，
-/// 其后是额度兜底模型，最后才是账号自带的第三方模型。
+/// The client sorts by `priority`: the official GPT set first, then the quota fallback,
+/// then third-party models of the accounts.
 fn apply_profile_model_ordering(client_models: &mut Value) {
     let Some(models) = client_models
         .get_mut("models")
@@ -1557,7 +1553,7 @@ fn apply_profile_model_ordering(client_models: &mut Value) {
         } else if slug.eq_ignore_ascii_case(CODEX_GPT_RESERVE_MODEL_ID) {
             reserve_priority
         } else if hidden {
-            // 隐藏模型不参与选择器展示，放在最后避免影响可见顺序。
+            // Hidden models go last so they do not affect the visible order.
             1000 + account_index
         } else {
             let priority = account_priority_base + account_index;
@@ -1570,7 +1566,7 @@ fn apply_profile_model_ordering(client_models: &mut Value) {
     }
 }
 
-/// 按账号模型的定义补齐目录字段：官方模板（上下文窗口/推理档位等）与识图可发送能力。
+/// Fill in catalog fields from the account model: official template and image support.
 fn apply_profile_model_definition_overrides(
     client_models: &mut Value,
     definitions: &[ProfileModelDefinition],
@@ -1598,8 +1594,7 @@ fn apply_profile_model_definition_overrides(
             model.as_object_mut(),
         ) {
             for (key, value) in template {
-                // slug / 展示字段由我们自己的定义决定，comp_hash 统一由目录生成器决定，
-                // 其余按官方模板补齐。
+                // Slug and display fields come from our definition, comp_hash from the catalog generator, the rest from the template.
                 if matches!(
                     key.as_str(),
                     "slug" | "display_name" | "description" | "visibility" | "comp_hash"
@@ -1619,7 +1614,7 @@ fn apply_profile_model_definition_overrides(
                 );
             }
         }
-        // DeepSeek 官方模板可能含 null，不能覆盖最终的协作声明。
+        // The DeepSeek template may hold null, which must not replace the final collaboration fields.
         codex_protocol::apply_deepseek_multi_agent_capability(model);
         if let Some(vision) = definition.image_capable {
             apply_provider_catalog_image_input(model, vision);
@@ -1627,12 +1622,12 @@ fn apply_profile_model_definition_overrides(
     }
 }
 
-/// API 服务 profile 的客户端模型目录清单。
+/// Client catalog of an API service profile.
 ///
-/// 基线沿用「模型管理」清单（已开启时）或官方模型清单，再补入当前 API Key 可路由的
-/// 账号模型（例如 DeepSeek 等 Chat / 第三方账号），这样客户端模型选择器才能显示并切换它们。
+/// Starts from the managed list (if model management is on) or the official one and adds the account models this API key
+/// can route to, so the client's picker can show them.
 ///
-/// 客户端内部需要的隐藏模型（自动评审、生图）保留元数据，但不显示在选择器里。
+/// Hidden models the client needs (auto review, images) keep their metadata but are not listed.
 fn local_access_profile_hidden_model_definitions() -> Vec<(String, String)> {
     codex_protocol::build_codex_client_models_response(&supported_codex_model_ids())
         .get("models")
@@ -1662,7 +1657,7 @@ fn local_access_profile_hidden_model_definitions() -> Vec<(String, String)> {
         .collect()
 }
 
-/// API 服务启动预览：即使实例 profile 还没被接管，也按账号池算出本次会渲染的模型清单。
+/// Launch preview of the API service: the models that will appear, even before the profile is taken over.
 pub(crate) fn api_service_preview_model_definitions(
     profile_dir: &Path,
 ) -> Option<Vec<crate::models::codex::CodexExperimentalModelDefinition>> {
@@ -1670,7 +1665,7 @@ pub(crate) fn api_service_preview_model_definitions(
     let definitions =
         local_access_profile_model_definitions(profile_dir, &collection, &collection.api_key, true)
             .ok()?;
-    // 客户端内部隐藏条目（生图、自动审查等）只服务于请求链路，不进入启动预览列表。
+    // Hidden internal entries (images, auto review) only serve requests and stay out of the preview.
     let hidden: HashSet<String> = local_access_profile_hidden_model_definitions()
         .into_iter()
         .map(|(model_id, _)| model_id.to_ascii_lowercase())
@@ -1709,10 +1704,8 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
     let experimental_model_catalog_enabled =
         codex_account::read_quick_config_from_config_toml(profile_dir)?
             .experimental_model_catalog_enabled;
-    // 该 profile 能承接的账号池里没有 GPT / Codex 能力时，客户端选择器只展示账号池自己的模型
-    // （例如只加了 DeepSeek 账号就只显示 DeepSeek 模型），不再无条件塞入官方推荐 GPT 集。
-    // 这里必须只看对话账号：仅用于生图转发的 OAuth 账号不承接对话模型，否则「绑定 OAuth
-    // 生图账号」会让只加了 DeepSeek 的池也展示整套官方 GPT 模型。
+    // Without GPT / Codex accounts in the pool the picker shows only the pool's own models instead of the official GPT set.
+    // Look at chat accounts only: an image-only OAuth account must not bring the whole GPT list back.
     let pool_accounts: Vec<CodexAccount> = conversation_sidecar_account_ids(collection)
         .into_iter()
         .filter_map(|account_id| accounts.iter().find(|account|account.id==account_id).cloned())
@@ -1726,7 +1719,7 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
     let mut definitions: Vec<ProfileModelDefinition> = if experimental_model_catalog_enabled {
         let saved_definitions = codex_account::read_experimental_model_definitions(profile_dir);
         let models = if user_took_over_catalog {
-            // 用户已接管模型清单：完全以用户定义为准，不再叠加账号池模型或按池过滤。
+            // The user took over the list: use it as it is, without adding or filtering by pool.
             saved_definitions
         } else {
             overlay_rendered_pool_models_on_experimental_catalog(profile_dir, saved_definitions)
@@ -1742,7 +1735,7 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
             .map(|model| ProfileModelDefinition::plain(&model.model_id, &model.display_name))
             .collect()
     } else {
-        // 只暴露官方推荐集里的 GPT 模型（显示名与官方客户端一致），外加客户端内部需要的隐藏条目。
+        // Offer only GPT models of the official set, plus the hidden entries the client needs.
         let mut definitions = if include_official_gpt_models {
             local_gateway_visible_gpt_model_definitions()
                 .into_iter()
@@ -1762,8 +1755,8 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
         );
         definitions
     };
-    // GPT 官方推荐集的显示名始终跟随官方客户端（带 `GPT-` 前缀），
-    // 即使用户在「模型管理」里用了别的名字，API 服务 profile 也保持官方命名。
+    // The official GPT set always uses the official names (with the `GPT-` prefix),
+    // even if the user chose other names in model management.
     for definition in definitions.iter_mut() {
         if let Some((_, official_name)) = local_gateway_visible_gpt_model_definitions()
             .iter()
@@ -1810,10 +1803,10 @@ fn local_access_profile_model_definitions_with_accounts(profile_dir:&Path,collec
     Ok(definitions)
 }
 
-/// 写入 profile 的 Codex 模型目录。
+/// Writes the Codex model catalog of a profile.
 ///
-/// `definitions` 为 `Some` 时按给定清单（受管模型目录 / 混合路由临时目录）生成，
-/// 为 `None` 时使用官方模型清单。该写入只作用于当前 profile，不代表用户开启了模型管理。
+/// `Some` uses the given list (managed catalog or temporary mixed routing list), `None` the official one.
+/// It affects this profile only and does not mean that model management is on.
 fn write_local_access_profile_model_catalog_with_definitions(
     profile_dir: &Path,
     supports_websockets: bool,
@@ -1833,9 +1826,8 @@ fn write_local_access_profile_client_models(
     supports_websockets: bool,
     mut client_models: Value,
 ) -> Result<(), String> {
-    // 只有目录里已经有官方 GPT / Codex 模型（或用户显式列出 gpt-reserve）时才追加额度兜底
-    // 条目。账号池没有能承接官方模型的账号时（例如只加了 DeepSeek 账号），客户端
-    // 选择器里不应再出现 GPT-5.6 Reserve。
+    // Add the quota fallback only when the catalog has official GPT / Codex models or the user listed gpt-reserve.
+    // Without such accounts the picker must not show GPT-5.6 Reserve.
     if profile_catalog_allows_reserve(&client_models) {
         codex_protocol::ensure_codex_reserve_fallback(&mut client_models);
     }
@@ -1891,11 +1883,10 @@ fn write_local_access_profile_client_models(
     Ok(())
 }
 
-/// 客户端模型目录里是否已有官方 GPT / Codex 模型（或用户显式列出的 `gpt-reserve`）。
+/// Whether the catalog has official GPT / Codex models or a `gpt-reserve` listed by the user.
 ///
-/// `ensure_codex_reserve_fallback` 会强制把兜底条目设为可见，因此只在目录本身就有官方
-/// GPT 模型、或用户自己就列了 `gpt-reserve` 时调用；否则（例如账号池只有 DeepSeek /
-/// Qwen）会把没有任何账号可承接的 `GPT-5.6 Reserve` 塞进选择器。
+/// `ensure_codex_reserve_fallback` always makes the fallback visible, so call it only in this case. Otherwise
+/// `GPT-5.6 Reserve` would appear although no account can serve it.
 fn profile_catalog_allows_reserve(client_models: &Value) -> bool {
     let Some(models) = client_models.get("models").and_then(Value::as_array) else {
         return false;
@@ -2161,23 +2152,22 @@ async fn write_local_access_profile_takeover_with_provider_name(
             &[],
         )
         .await?;
-        // API 服务接管：客户端「可用推理强度」默认不含 max，而账号模型（例如 DeepSeek）
-        // 只声明 low/high/max；这里补齐最高档，保证选择器里的档位与 DeepSeek 网关模式一致。
+        // API service takeover: the client's efforts do not include max by default, but models such as DeepSeek use
+        // low/high/max. Add it so the picker matches the DeepSeek gateway mode.
         ensure_profile_max_reasoning_effort(profile_dir)?;
         remember_takeover_ownership(profile_dir)?;
     }
     Ok(())
 }
 
-/// 确保 profile 的客户端「可用推理强度」包含 `max`。
+/// Makes sure the client's efforts of the profile include `max`.
 ///
-/// 只做增量补充：已有档位与其顺序保持不变，仅在配置缺失时以客户端默认集合为底，
-/// 避免缩小用户已经开放的推理档位。
+/// Only adds: existing efforts and their order stay, and the client defaults are used only when nothing is set.
 pub(crate) fn ensure_profile_max_reasoning_effort(profile_dir: &Path) -> Result<(), String> {
     const DESKTOP_TABLE: &str = "desktop";
     const EFFORT_KEY: &str = "enabled-reasoning-efforts";
     const MAX_EFFORT: &str = "max";
-    /// Codex 桌面端「可用推理强度」的内置默认值，仅在配置缺失时作为兜底写入。
+    /// Built-in default efforts of the Codex desktop app, written only when the setting is missing.
     const CLIENT_DEFAULT_EFFORTS: [&str; 6] =
         ["low", "medium", "high", "xhigh", "ultra", "persistent"];
 
@@ -2190,14 +2180,14 @@ pub(crate) fn ensure_profile_max_reasoning_effort(profile_dir: &Path) -> Result<
         doc[DESKTOP_TABLE] = toml_edit::table();
     }
     let Some(desktop) = doc[DESKTOP_TABLE].as_table_mut() else {
-        // `desktop` 不是表结构说明是用户自定义内容，保持原样，不做覆盖。
+        // `desktop` is not a table, so it is the user's own content: leave it.
         return Ok(());
     };
     let mut changed = false;
     match desktop.get_mut(EFFORT_KEY) {
         Some(item) => {
             let Some(efforts) = item.as_array_mut() else {
-                // 配置项不是数组时说明不是客户端写入的结构，保持原样。
+                // Not an array, so the client did not write it: leave it.
                 return Ok(());
             };
             let has_max = efforts.iter().any(|effort| {

@@ -1,5 +1,3 @@
-// Codex 账号模块：Codex home paths, storage migration and mutation/refresh locks。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 pub(crate) fn client_instance_id_for_profile_dir(base_dir: &Path) -> String {
     base_dir
         .file_name()
@@ -10,14 +8,13 @@ pub(crate) fn client_instance_id_for_profile_dir(base_dir: &Path) -> String {
         .to_string()
 }
 
-/// 旧版数据目录（~/Library/Application Support/com.antigravity.cockpit-tools/）
 fn get_old_codex_data_dir() -> PathBuf {
     dirs::data_local_dir()
         .unwrap_or_else(|| dirs::home_dir().expect("Không lấy được thư mục người dùng"))
         .join("com.antigravity.cockpit-tools")
 }
 
-/// 将旧目录中的 codex 数据迁移到新目录（一次性，迁移成功后删除旧文件）
+/// Move the old codex data to the new folder once and delete the old files afterwards
 fn migrate_codex_data_if_needed(new_data_dir: &PathBuf) {
     use crate::modules::data_paths;
     if data_paths::environment_data_dir().is_none()
@@ -37,7 +34,6 @@ fn migrate_codex_data_if_needed(new_data_dir: &PathBuf) {
         return;
     }
 
-    // 迁移 codex_accounts/ 目录
     let old_accounts_dir = old_dir.join("codex_accounts");
     let new_accounts_dir = new_data_dir.join("codex_accounts");
     if old_accounts_dir.exists() && old_accounts_dir.is_dir() {
@@ -50,7 +46,7 @@ fn migrate_codex_data_if_needed(new_data_dir: &PathBuf) {
                 if let Some(fname) = old_path.file_name() {
                     let new_path = new_accounts_dir.join(fname);
                     if new_path.exists() {
-                        // 新目录已有同名文件，跳过（不覆盖）
+                        // Never overwrite a file that already exists in the new folder
                         continue;
                     }
                     match fs::copy(&old_path, &new_path) {
@@ -70,7 +66,6 @@ fn migrate_codex_data_if_needed(new_data_dir: &PathBuf) {
                     }
                 }
             }
-            // 如果旧目录已空，尝试删除它
             if fs::read_dir(&old_accounts_dir)
                 .map(|mut d| d.next().is_none())
                 .unwrap_or(false)
@@ -81,7 +76,7 @@ fn migrate_codex_data_if_needed(new_data_dir: &PathBuf) {
     }
 }
 
-/// 获取我们的多账号存储路径（使用公共数据目录入口 ~/.cockpit_tools/，兼容旧目录）
+/// Path of our account index in the shared data folder ~/.cockpit_tools/ (the old folder still works)
 fn get_accounts_storage_path() -> PathBuf {
     let data_dir = account::get_data_dir().unwrap_or_else(|_| {
         crate::modules::data_paths::fallback_data_dir()
@@ -101,7 +96,7 @@ fn codex_accounts_dir_in(data_dir: &Path) -> PathBuf {
     accounts_dir
 }
 
-/// 获取账号详情存储目录（使用公共数据目录入口 ~/.cockpit_tools/，兼容旧目录；账号文件位于 codex_accounts/）
+/// Folder of the account files, codex_accounts/ in the shared data folder ~/.cockpit_tools/
 fn get_accounts_dir() -> PathBuf {
     codex_accounts_dir_in(&resolve_codex_account_data_dir())
 }
@@ -256,7 +251,6 @@ fn write_account_tombstone(
         .map_err(|error| format!("Không ghi được dấu xoá tài khoản: {}", error))
 }
 
-/// 解析 JWT Token 的 payload
 pub fn decode_jwt_payload(token: &str) -> Result<CodexJwtPayload, String> {
     let parts: Vec<&str> = token.split('.').collect();
     if parts.len() < 2 {
@@ -355,11 +349,10 @@ impl Drop for CodexTokenRefreshFileLock {
     }
 }
 
-/// 跨 dev/正式版进程协调官方 Codex profile 的写入租约。
+/// Write lease of an official Codex profile across the dev and release apps.
 ///
-/// 两个 Cockpit 安装共享默认 `~/.codex`，但各自的账号库和进程内锁彼此不可见。
-/// 所有会改变默认 profile 凭据的完整事务都必须持有这把锁，避免“检查通过后被另一进程
-/// 在启动前覆盖”的竞态。
+/// Both share `~/.codex` but cannot see each other's library or locks. Every change of the default profile must
+/// hold this lease, or the other process could overwrite it between check and launch.
 pub(crate) struct CodexProfileMutationLease {
     path: PathBuf,
 }
@@ -393,10 +386,9 @@ fn codex_account_lock_name(account_id: &str) -> String {
 }
 
 fn codex_token_refresh_file_lock_path(account_id: &str) -> PathBuf {
-    // dev 与正式版使用独立账号库，因此也必须使用独立的 refresh_token 锁。
-    // 这样两个环境可以分别复现各自的 RT 轮换行为，不会互相改变测试状态。
-    // 优先使用服务端 ChatGPT account_id，让不同安装里可能不同的本地存储 ID
-    // 仍映射到同一把锁；旧账号缺少该字段时再回退邮箱或本地 ID。
+    // Dev and release have separate libraries and therefore separate refresh_token locks.
+    // The server-side ChatGPT account_id maps different local ids to one lock; old accounts without it
+    // use the email or the local id.
     let lock_name = codex_account_lock_name(account_id);
     let data_root = account::resolve_data_dir().unwrap_or_else(|_| {
         crate::modules::data_paths::fallback_data_dir()
@@ -476,8 +468,8 @@ fn prepare_codex_profile_lock_directory(path: PathBuf) -> Result<PathBuf, String
     }
 }
 
-/// 用户主动触发的 profile 变更不能排队到另一环境操作完成后再执行。
-/// 否则后到的环境会立即关闭前一个环境刚启动的官方客户端，造成“切进去又退出”。
+/// A change started by the user must not wait for the other app to finish.
+/// It would then close the client the other app has just opened.
 pub(crate) fn try_acquire_profile_mutation_lease(
     profile_dir: &Path,
     reason: &str,

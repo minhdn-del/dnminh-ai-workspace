@@ -1,4 +1,4 @@
-// 自动混合路由测试：同模型多候选、映射 fork、账号级排除、显式路由保留。
+// Automatic mixed routing: several candidates per model, mapping forks, excluded accounts, explicit routes.
 fn automatic_routing_account(id: &str, wire_api: &str, models: &[&str]) -> CodexAccount {
     let mut account = CodexAccount::new_api_key(
         id.to_string(),
@@ -91,7 +91,7 @@ fn automatic_routing_uses_responses_gateway_for_explicit_vision_target() {
 #[test]
 fn automatic_routing_preserves_mapping_fork_and_model_exclusions() {
     let mut collection = automatic_routing_collection();
-    // 账号模型列表是唯一可见来源，映射只决定该模型发给上游的名字。
+    // The account's list alone decides what is visible; the mapping only gives the upstream name.
     let mut account = automatic_routing_account("chat", "chat_completions", &["shared"]);
     account.api_model_mappings = vec![crate::models::codex::CodexApiModelMapping {
         client_model: "shared".into(),
@@ -150,7 +150,7 @@ fn automatic_routing_is_runtime_only_and_preserves_explicit_instance_routes() {
     assert_eq!(values[0]["modelRouting"]["automatic"], json!(true));
     assert_eq!(values[0]["modelRouting"]["nativeModels"], json!([]));
     assert_eq!(values[1], explicit);
-    // 内部 Key 固定落到指定账号：保留原生路由，不产生任何 provider 候选。
+    // An internal key goes to one account: native routing only, no provider candidates.
     assert_eq!(values[2]["modelRouting"]["routes"], json!([]));
     assert_eq!(values[2]["modelRouting"]["automatic"], json!(true));
     assert_eq!(values[2]["internal"], json!(true));
@@ -160,10 +160,10 @@ fn automatic_routing_is_runtime_only_and_preserves_explicit_instance_routes() {
     );
 }
 
-/// 选择器只展示官方推荐集里的 GPT 模型，历史模型仍然可路由。
+/// The picker shows only GPT models of the official set; older ones can still be routed.
 #[test]
 fn automatic_routing_excludes_retired_builtin_models() {
-    // 只断言纯函数：清单不依赖全局实验目录（其它用例可能开启「模型管理」）。
+    // Tests the pure function only: another test may have turned model management on.
     let trimmed = super::automatic_api_service_visible_model_ids_with_explicit_catalog(vec![
         "gpt-6-astra".into(),
         "gpt-6.1-terra".into(),
@@ -331,8 +331,8 @@ fn deepseek_future_relay_models_keep_reasoning_in_mixed_catalog() {
     assert_eq!(efforts, ["low", "high", "max"]);
 }
 
-/// DeepSeek 账号与「DeepSeek 网关模式」保持一致：只展示账号模型列表里的模型，
-/// 并把带图片的请求自动转到识图模型。
+/// A DeepSeek account behaves as in the DeepSeek gateway mode: only its own models are listed,
+/// and requests with images go to the vision model.
 #[test]
 fn automatic_routing_matches_deepseek_gateway_rules() {
     let collection = automatic_routing_collection();
@@ -349,7 +349,7 @@ fn automatic_routing_matches_deepseek_gateway_rules() {
         &accounts,
     );
 
-    // 只保留账号模型列表里的两个模型，映射表里的 shell 别名不再单独展示。
+    // Only the two models of the account's list stay; shell aliases of the mapping are not listed.
     assert_eq!(routing["nativeModels"], json!([]));
     let routes = routing["routes"].as_array().expect("routes");
     assert_eq!(routes.len(), 1, "accounts with vision must use the provider route: {routing}");
@@ -380,7 +380,7 @@ fn automatic_routing_matches_deepseek_gateway_rules() {
             },
         ])
     );
-    // 官方模型名与官方显示名保持一致。
+    // Keeps the official display name.
     assert_eq!(
         super::codex_account::provider_model_display_name("deepseek-flash"),
         "DeepSeek-V4.1-Flash"
@@ -393,7 +393,7 @@ fn automatic_routing_matches_deepseek_gateway_rules() {
         super::codex_account::provider_model_display_name("deepseek-v4-flash-vision-exp"),
         "DeepSeek-V4-Flash-Vision-Exp"
     );
-    // 与 DeepSeek 网关模式一致：文本模型上的图片会自动转到识图模型。
+    // As in the DeepSeek gateway mode, images for a text model go to the vision model.
     assert_eq!(
         routes[0]["providerGateway"]["visionRoutingModel"],
         json!("deepseek-flash")
@@ -404,7 +404,7 @@ fn automatic_routing_matches_deepseek_gateway_rules() {
     );
 }
 
-/// 客户端目录里，DeepSeek 的文本模型也要声明可发送图片（图片会由网关转到识图模型）。
+/// In the client catalog the DeepSeek text model must accept images too, since the gateway reroutes them.
 #[test]
 fn automatic_routing_marks_deepseek_models_image_capable() {
     let collection = automatic_routing_collection();
@@ -460,11 +460,11 @@ fn automatic_routing_pool_catalog_is_union_without_phantom_oauth_models() {
 
     let models = super::automatic_api_service_pool_model_ids(&accounts, vec!["gpt-only".into()]);
 
-    // 客户端可见清单只包含客户端模型名；上游名（vendor/real）不参与展示。
+    // Only client names are visible; upstream names (vendor/real) are not.
     assert_eq!(models, vec!["shared", "deepseek-chat", "custom", "mapped-model"]);
 }
 
-/// 账号池里没有能承接官方 GPT 模型的账号时，官方推荐集与额度兜底条目都不应展示。
+/// Without an account for official GPT models neither the official set nor the quota fallback is shown.
 #[test]
 fn automatic_routing_hides_official_gpt_and_reserve_without_gpt_capability() {
     let fallback = vec![
@@ -475,7 +475,7 @@ fn automatic_routing_hides_official_gpt_and_reserve_without_gpt_capability() {
         "codex-auto-review".to_string(),
     ];
 
-    // 空账号池：官方推荐集与 gpt-reserve 都不展示，图片/内部条目保留。
+    // Empty pool: no official set and no gpt-reserve; image and internal entries stay.
     let empty_pool = super::automatic_api_service_pool_model_ids(&[], fallback.clone());
     assert!(
         !empty_pool
@@ -499,9 +499,9 @@ fn automatic_routing_hides_official_gpt_and_reserve_without_gpt_capability() {
 
 #[test]
 fn gpt_pool_capability_ignores_other_vendor_api_key_accounts() {
-    // 普通 API Key（DeepSeek）不算官方 GPT 能力。
+    // A plain API key (DeepSeek) does not provide official GPT.
     let deepseek = automatic_routing_account("deepseek", "responses", &["deepseek-flash"]);
-    // 其它厂商的 API Key 账号同样不算。
+    // Neither do API key accounts of other providers.
     let qwen = automatic_routing_account("qwen", "responses", &["qwen-max"]);
 
     assert!(
@@ -509,7 +509,7 @@ fn gpt_pool_capability_ignores_other_vendor_api_key_accounts() {
         "a pool with only DeepSeek and Qwen must not count as having official GPT"
     );
 
-    // 官方 OAuth 账号仍然提供官方 GPT 能力。
+    // An official OAuth account still provides official GPT.
     let official = CodexAccount::new(
         "official".to_string(),
         "official@example.com".to_string(),
@@ -522,8 +522,8 @@ fn gpt_pool_capability_ignores_other_vendor_api_key_accounts() {
     assert!(super::pool_provides_gpt_models(&[official]));
 }
 
-/// 生图转发账号不承接对话模型：只加 DeepSeek / Qwen 的池即使绑定了 OAuth 生图账号，
-/// 也不能判定为具备官方 GPT 能力。
+/// Image accounts serve no chat models: a pool of DeepSeek / Qwen with an OAuth image account
+/// must not count as able to serve official GPT.
 #[test]
 fn conversation_pool_excludes_image_generation_only_accounts() {
     let mut collection = automatic_routing_collection();
@@ -535,7 +535,7 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
         vec!["deepseek", "qwen"],
         "image accounts must stay out of the chat account scope"
     );
-    // sidecar 账号清单仍需包含生图账号，否则拿不到转发凭据。
+    // The sidecar list still needs the image accounts, or they get no credentials.
     assert!(
         super::effective_sidecar_account_ids(&collection)
             .iter()
@@ -543,7 +543,7 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
         "image accounts must stay in the sidecar account list"
     );
 
-    // 每个 API Key 自己的账号范围属于对话账号。
+    // The account scope of each API key belongs to the chat accounts.
     let mut scoped_key = build_local_access_api_key(Some("Scoped"));
     scoped_key.inherit_account_pool = Some(false);
     scoped_key.account_ids = vec!["key-only".to_string()];
@@ -555,7 +555,7 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
         "a custom API key pool belongs to the chat account scope"
     );
 
-    // 同一账号同时出现在对话池与生图池时，仍按对话账号参与判断。
+    // An account in both pools counts as a chat account.
     collection.account_ids.push("gpt-image".to_string());
     assert!(
         super::conversation_sidecar_account_ids(&collection)
@@ -565,8 +565,8 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
     );
 }
 
-/// 第三方 GPT 中转向账号（客户端名与上游名都是 GPT 家族）要按官方 GPT 能力处理，
-/// 官方 DeepSeek 的目录壳位（客户端名是 GPT、上游是 deepseek-*）不能。
+/// A GPT relay account (client and upstream name both GPT) counts as official GPT;
+/// a DeepSeek slot (client GPT, upstream deepseek-*) does not.
 #[test]
 fn gpt_relay_api_key_accounts_provide_gpt_models() {
     let relay = automatic_routing_account(
@@ -579,15 +579,15 @@ fn gpt_relay_api_key_accounts_provide_gpt_models() {
         "a third-party GPT relay account provides official GPT"
     );
 
-    // 带命名空间前缀的上游名同样按 GPT 家族识别。
+    // Upstream names with a vendor prefix count as GPT too.
     let namespaced = automatic_routing_account("namespaced", "chat_completions", &["openai/gpt-5.5"]);
     assert!(super::pool_provides_gpt_models(std::slice::from_ref(&namespaced)));
 
-    // 目录为空 + Responses 直通：仍按官方名称透传。
+    // Empty catalog with Responses passthrough keeps the official names.
     let passthrough = automatic_routing_account("passthrough", "responses", &[]);
     assert!(super::pool_provides_gpt_models(std::slice::from_ref(&passthrough)));
 
-    // DeepSeek 壳位：客户端名是 gpt-5.5、上游是 deepseek-flash，不算 GPT 能力。
+    // DeepSeek shell: the client sees gpt-5.5 while upstream is deepseek-flash, so it is not GPT.
     let mut shell = automatic_routing_account("deepseek-shell", "responses", &["gpt-5.5"]);
     shell.api_model_mappings = vec![crate::models::codex::CodexApiModelMapping {
         client_model: "gpt-5.5".into(),
@@ -599,7 +599,7 @@ fn gpt_relay_api_key_accounts_provide_gpt_models() {
     );
 }
 
-/// 账号自己的 GPT 模型清单要追加进 profile 目录，壳位别名仍然不展示。
+/// GPT models of the account's own list are added to the profile catalog; slot aliases stay hidden.
 #[test]
 fn profile_extra_models_include_account_owned_gpt_models() {
     let mut collection = automatic_routing_collection();

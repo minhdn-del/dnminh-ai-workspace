@@ -1,7 +1,6 @@
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
 
-/** useCodexAccountsAccessController 只读依赖 contract。 */
 export type CodexAccountsAccessControllerContext = Pick<ReturnType<typeof useCodexAccountsBaseController> & ReturnType<typeof useCodexAccountsOAuthController>,
   | "accounts"
   | "apiBaseUrlInput"

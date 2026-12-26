@@ -292,13 +292,8 @@ fn emit_external_import_payload<R: Runtime>(
 }
 
 /// Skip argv[0] (the executable name) for sources where the first argument
-/// is guaranteed to be the process path rather than a deep link.
-/// On Linux/WSL the single-instance callback and startup args always include
-/// the binary name as the first element (e.g. `["cockpit-tools",
-/// "cockpit-tools://import?..."]`).  Consuming it wastes a log line, can
-/// mislead diagnostics (`is_deep_link=false, candidate='cockpit-tools'`),
-/// and on WSL where D-Bus is unreliable it is the *only* element received,
-/// causing an "未发现 Deep Link 参数" dead-end.
+/// is guaranteed to be the process path rather than a deep link. Consuming it
+/// wastes a log line and can mislead diagnostics.
 fn should_skip_argv0(source: &str) -> bool {
     matches!(source, "single-instance" | "startup")
 }

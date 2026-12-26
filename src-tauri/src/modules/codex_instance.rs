@@ -58,7 +58,7 @@ pub fn provider_gateway_bind_account_id(account_id: &str) -> Option<String> {
     ))
 }
 
-/// 预检桌面客户端出口；API 服务与 API Key 卡片使用独立的客户端配置。
+/// Checks the desktop client's proxy. The API service and API key cards have their own client settings.
 pub async fn preflight_egress_proxy_for_bind_account(bind_account_id: Option<&str>) -> Result<(), String> {
     let Some(bound) = bind_account_id.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok(());
@@ -84,13 +84,12 @@ pub async fn preflight_egress_proxy_for_bind_account(bind_account_id: Option<&st
     Ok(())
 }
 
-/// 解析桌面客户端出口；API 服务与 API Key 卡片不消费账号上游出口。
+/// Resolves the desktop client's proxy; the API service and API key cards do not use the account proxy.
 ///
-/// 受管客户端启动时统一走 `codex_proxy_desktop_router::ensure`：账号符合资格且已有
-/// 生效出口（账号绑定或统一代理）时才注入固定入口。已接入入口的客户端换节点或解绑
-/// 只影响新连接；尚未接入的客户端首次绑定后需重启。未绑定账号的新启动沿用原有出口。
-/// 已配置出口的入口创建失败时返回错误，禁止静默沿用其他代理或系统出口。
-/// 显式“不使用代理”返回 Direct，由启动层覆盖代理默认值，不创建本地入口。
+/// Managed clients start through `codex_proxy_desktop_router::ensure`. The fixed entry is injected only for a suitable
+/// account with an effective proxy. For a connected client a node change affects new connections only; a client started
+/// without the entry must restart. If the entry cannot be created, return an error instead of using another route.
+/// An explicit "no proxy" returns Direct and creates no entry.
 pub async fn resolve_egress_proxy_for_bind_account(
     bind_account_id: Option<&str>,
 ) -> Result<crate::modules::process::CodexLaunchProxy, String> {
@@ -1150,14 +1149,13 @@ pub fn update_instance_pid(instance_id: &str, pid: Option<u32>) -> Result<Instan
     Ok(updated)
 }
 
-/// 默认实例 ID（与前端和其他模块保持一致）。
+/// Id of the default instance, the same as in the frontend and other modules.
 pub(crate) const CODEX_DEFAULT_INSTANCE_ID: &str = "__default__";
 
-/// 关闭指定实例（或默认实例）的混合模型路由，保留渠道配置。
+/// Turns off the mixed routing of an instance and keeps the channel settings.
 ///
-/// 混合路由只在实例绑定「可直接登录的 OAuth 订阅账号」时才有意义。绑定账号换成普通
-/// API Key / API 服务账号，或用户手动停止实例网关时调用它：路由必须自动让位，不能拦住
-/// 普通的账号切换、实例启动和其他功能。
+/// Used when the bound account becomes a plain API key or API service account, or when the user stops the gateway.
+/// Routing has to step aside instead of blocking a switch or launch.
 pub fn disable_model_routing(instance_id: &str) -> Result<bool, String> {
     let instance_id = instance_id.trim();
     if instance_id.is_empty() {
@@ -1207,7 +1205,7 @@ pub fn disable_model_routing(instance_id: &str) -> Result<bool, String> {
     Ok(true)
 }
 
-/// 读取指定实例（或默认实例）当前启用中的混合模型路由配置。
+/// Mixed routing settings of an instance, if routing is on.
 pub fn load_enabled_model_routing(
     instance_id: &str,
 ) -> Result<CodexInstanceModelRouting, String> {
@@ -1227,7 +1225,7 @@ pub fn load_enabled_model_routing(
         .ok_or_else(|| "Phiên bản này chưa bật định tuyến kết hợp".to_string())
 }
 
-/// 指定实例（或默认实例）的 profile 目录。
+/// Profile folder of the given or the default instance.
 pub fn profile_dir_for_instance(instance_id: &str) -> Result<PathBuf, String> {
     let instance_id = instance_id.trim();
     if instance_id == CODEX_DEFAULT_INSTANCE_ID {
@@ -1241,7 +1239,7 @@ pub fn profile_dir_for_instance(instance_id: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| "Phiên bản không tồn tại".to_string())
 }
 
-/// 路由（含底座账号）是否引用了给定账号集合。
+/// Whether the routing or its base account uses one of the given accounts.
 fn routing_references_accounts(
     routing: &CodexInstanceModelRouting,
     bind_account_id: Option<&str>,
@@ -1260,11 +1258,10 @@ fn routing_references_accounts(
         .any(|route| deleted.contains(route.provider_account_id.trim()))
 }
 
-/// 账号被删除后，自动关闭引用了这些账号的混合模型路由（渠道配置保留），
-/// 返回被关闭路由的实例 ID 列表。
+/// After accounts are deleted, turns off mixed routing that uses them and keeps the channel settings.
+/// Returns the ids of the instances.
 ///
-/// 底座账号或路由里的 API 账号消失后，继续保留启用状态只会让后台监控反复尝试恢复
-/// 注定失败的网关，并弹出与本意无关的报错。
+/// Leaving it on would only make the monitor retry a gateway that cannot work.
 pub fn disable_model_routing_for_deleted_accounts(
     deleted_account_ids: &[String],
 ) -> Result<Vec<String>, String> {
@@ -1386,7 +1383,7 @@ pub async fn inject_account_to_profile(profile_dir: &Path, account_id: &str) -> 
     .map(|_| ())
 }
 
-/// 用户主动启动实例时使用：每次都重新验证当前凭据，不复用上一次刷新失败结论。
+/// For a launch by the user: check the credentials again and ignore an earlier refresh failure.
 pub async fn inject_account_to_profile_for_launch(
     profile_dir: &Path,
     account_id: &str,
@@ -1399,8 +1396,8 @@ pub async fn inject_account_to_profile_for_launch(
     .map(|_| ())
 }
 
-/// 启动前已完成 access_token 刷新时使用，只投影最新凭据，
-/// 不再重复使用 refresh_token；官方在线检查仅属于主动切号流程。
+/// The access_token was refreshed before the launch, so only write the newest credentials and do not use
+/// refresh_token again. The official online check belongs to a switch.
 pub async fn project_preflighted_account_to_profile_for_launch(
     profile_dir: &Path,
     account_id: &str,

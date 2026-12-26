@@ -1,5 +1,3 @@
-// Claude 账号模块：OAuth state, API-key/provider configuration and account imports。
-// 通过 include! 保持原 modules::claude_account 作用域和私有调用关系。
 fn build_account_id(email: &str, account_uuid: Option<&str>, org_uuid: Option<&str>) -> String {
     let identity = format!(
         "{}:{}:{}",

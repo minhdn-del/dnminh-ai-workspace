@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::Arc;
 
-// 使用 wham/usage 端点（Quotio 使用的）
+// The wham/usage endpoint
 const USAGE_URL: &str = "https://chatgpt.com/backend-api/wham/usage";
 const PROFILE_USAGE_URL: &str = "https://chatgpt.com/backend-api/wham/profiles/me";
 const RESET_CREDITS_URL: &str = "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits";
@@ -169,7 +169,6 @@ pub(crate) fn write_quota_error(account: &mut CodexAccount, message: String) -> 
     true
 }
 
-/// 使用率窗口（5小时/周）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct WindowInfo {
     #[serde(rename = "used_percent")]
@@ -182,7 +181,6 @@ struct WindowInfo {
     reset_at: Option<i64>,
 }
 
-/// 速率限制信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct RateLimitInfo {
     allowed: Option<bool>,
@@ -194,13 +192,11 @@ struct RateLimitInfo {
     secondary_window: Option<WindowInfo>,
 }
 
-/// 主动重置次数
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ResetCreditsInfo {
     available_count: Option<i64>,
 }
 
-/// 使用率响应
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct UsageResponse {
     #[serde(rename = "plan_type")]
@@ -253,7 +249,6 @@ fn normalize_reset_time(window: &WindowInfo) -> Option<i64> {
     Some(chrono::Utc::now().timestamp() + reset_after_seconds)
 }
 
-/// 配额查询结果（包含 plan_type）
 pub struct FetchQuotaResult {
     pub quota: CodexQuota,
     pub plan_type: Option<String>,
@@ -982,7 +977,6 @@ async fn refresh_account_tokens(account: &mut CodexAccount, reason: &str) -> Res
     Ok(())
 }
 
-/// 查询单个账号的配额
 pub async fn fetch_quota(account: &CodexAccount) -> Result<FetchQuotaResult, String> {
     fetch_quota_at(account, USAGE_URL, false).await
 }
@@ -1087,7 +1081,6 @@ async fn fetch_quota_at(
         return Err(error_message);
     }
 
-    // 解析响应
     validate_usage_identity(account, &body)?;
     let usage: UsageResponse =
         serde_json::from_str(&body).map_err(|e| format!("JSON không hợp lệ: {}", e))?;
@@ -1114,13 +1107,12 @@ fn validate_usage_identity(account: &CodexAccount, body: &str) -> Result<(), Str
     Ok(())
 }
 
-/// 从使用率响应中解析配额信息
 fn parse_quota_from_usage(usage: &UsageResponse, raw_body: &str) -> Result<CodexQuota, String> {
     let rate_limit = usage.rate_limit.as_ref();
     let primary_window = rate_limit.and_then(|r| r.primary_window.as_ref());
     let secondary_window = rate_limit.and_then(|r| r.secondary_window.as_ref());
 
-    // Primary window = 5小时配额（session）
+    // Primary window = 5-hour quota (session)
     let (hourly_percentage, hourly_reset_time, hourly_window_minutes) =
         if let Some(primary) = primary_window {
             (
@@ -1132,7 +1124,7 @@ fn parse_quota_from_usage(usage: &UsageResponse, raw_body: &str) -> Result<Codex
             (100, None, None)
         };
 
-    // Secondary window = 周配额
+    // Secondary window = weekly quota
     let (weekly_percentage, weekly_reset_time, weekly_window_minutes) =
         if let Some(secondary) = secondary_window {
             (
@@ -1144,7 +1136,6 @@ fn parse_quota_from_usage(usage: &UsageResponse, raw_body: &str) -> Result<Codex
             (100, None, None)
         };
 
-    // 保存原始响应
     let raw_data: Option<serde_json::Value> = serde_json::from_str(raw_body).ok();
 
     Ok(CodexQuota {
@@ -1188,9 +1179,8 @@ fn build_codex_api_headers(
                 .map_err(|e| format!("Không tạo được header Authorization: {}", e))?,
         );
     }
-    // 与官方 codex `default_client` 一致：只带 originator + codex 形态 User-Agent，
-    // 不伪装成 chatgpt.com 网页请求（不写 Referer / sec-fetch-* / OpenAI-Beta / oai-language）。
-    // 请求体的 Content-Type 由 `.json(body)` 自动补齐，与官方 consume 请求一致。
+    // Like the official codex `default_client`: only originator and a codex User-Agent, no imitation of a chatgpt.com web
+    // request (no Referer, sec-fetch-*, OpenAI-Beta or oai-language). `.json(body)` sets the Content-Type.
     headers.insert(
         USER_AGENT,
         HeaderValue::from_str(&codex_desktop_user_agent())
@@ -1220,9 +1210,9 @@ fn build_codex_api_headers(
     Ok(headers)
 }
 
-/// 官方 codex 的 User-Agent 形态：`<originator>/<version> (<os> <os_version>; <arch>)`。
+/// Official codex User-Agent: `<originator>/<version> (<os> <os_version>; <arch>)`.
 ///
-/// 桌面端还会在尾部追加终端/宿主信息，本工具无法复现该段，只保留官方形态的前缀部分。
+/// The desktop app appends host details that cannot be reproduced here, so only this part is sent.
 fn codex_desktop_user_agent() -> String {
     let os_type = match std::env::consts::OS {
         "macos" => "Mac OS",
@@ -1605,7 +1595,7 @@ pub(crate) async fn consume_reset_credit_with_request_id(
     }
 }
 
-/// 从 id_token 中提取订阅标识并同步更新账号和索引
+/// Take the plan from id_token and update the account and the index
 fn sync_subscription_from_token(
     account: &mut CodexAccount,
     plan_type: Option<String>,
@@ -1656,7 +1646,6 @@ fn sync_subscription_expiry_from_current_id_token(account: &mut CodexAccount) {
     }
 }
 
-/// 刷新账号配额并保存（包含 token 自动刷新）
 async fn refresh_account_quota_once(
     account_id: &str,
     runtime_snapshot: &codex_account::CodexQuotaRuntimeSnapshot,
@@ -1725,7 +1714,6 @@ async fn refresh_account_quota_once(
         return Ok(result.quota);
     }
 
-    // 检查 token 是否过期，如果过期则刷新
     if crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token) {
         match refresh_account_tokens(&mut account, "Token đã hết hạn").await {
             Ok(()) => {
@@ -1866,10 +1854,10 @@ pub(crate) async fn refresh_account_quota_unqueued(
     refresh_account_quota_with_runtime_snapshot(account_id, &runtime_snapshot).await
 }
 
-/// OAuth 刚完成时使用授权回调返回并已落库的凭据查询配额。
+/// Right after OAuth, query the quota with the credentials just returned and saved.
 ///
-/// 此时旧官方运行态可能仍持有同一账号的旧 auth.json，因此不能走常规额度准备逻辑，
-/// 否则 live authority 同步会把刚授权的新 Token 覆盖回旧 Token。
+/// The old official runtime may still hold an old auth.json, so the normal path would let the live authority
+/// replace the new token with the old one.
 pub async fn refresh_freshly_authorized_account_quota(
     account_id: &str,
     expected_token_generation: u64,
@@ -2048,7 +2036,7 @@ async fn refresh_quotas_for_account_ids_with_options_and_runtime_snapshot(
             .collect()
     };
 
-    // 去重并保持输入顺序，避免重复刷新同一账号
+    // Drop duplicates but keep the order
     let mut seen = HashSet::new();
     let unique_ids: Vec<String> = effective_ids
         .into_iter()
@@ -2099,7 +2087,7 @@ async fn refresh_quotas_for_account_ids_with_options_and_runtime_snapshot(
     Ok(requests)
 }
 
-/// 刷新所有账号配额（自动跳过分组「不刷新」账号）
+/// Refresh all quotas, except for accounts whose group turned it off
 pub async fn refresh_all_quotas() -> Result<Vec<(String, Result<CodexQuota, String>)>, String> {
     refresh_all_quotas_with_options(
         false,

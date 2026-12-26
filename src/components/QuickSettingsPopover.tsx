@@ -516,7 +516,7 @@ export function QuickSettingsPopover({
 
   useEscClose(isOpen, () => setIsOpen(false));
 
-  // 外部触发：按平台类型打开设置弹框
+  // Opens the settings dialog for a platform on request
   useEffect(() => {
     const handleExternalOpen = (event: Event) => {
       const customEvent = event as CustomEvent<{ type?: QuickSettingsType }>;
@@ -587,7 +587,7 @@ export function QuickSettingsPopover({
       setAntigravityAccountGroups(nextAntigravityGroups || []);
       setCodexAccounts(nextCodexAccounts || []);
       setCodexAccountGroups(nextCodexGroups || []);
-      // 非预设值通过下拉中的动态选项展示，不默认进入输入态
+      // Other values appear as an extra choice in the dropdown instead of opening the input
       setRefreshEditing(false);
       setCurrentAccountRefreshEditing(false);
       setThresholdEditing(false);
@@ -1124,7 +1124,6 @@ export function QuickSettingsPopover({
     setCustomValue(String(fallbackValue));
   };
 
-  /** 共用的配额预警 enable + threshold 控件 */
   const renderQuotaAlertControls = () => {
     const isCodexAlert = type === 'codex';
     return (
@@ -1344,7 +1343,6 @@ export function QuickSettingsPopover({
           </button>
         </div>
 
-        {/* 错误提示 */}
         {error && (
           <div className="qs-error">
             {error}

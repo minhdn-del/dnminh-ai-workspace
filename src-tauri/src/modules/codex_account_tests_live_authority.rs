@@ -263,7 +263,7 @@ fn runtime_snapshot_freshness_prefers_latest_official_refresh() {
     }));
     let newer = LocalCodexOAuthSnapshot {
         tokens: newer_tokens,
-        // 即使运行态文件的 last_refresh 标记较旧，也优先采用有效期更晚的 access_token。
+        // The access_token that expires later wins, even if last_refresh of the runtime file is older.
         last_refresh_at: Some(1_000),
         ..older.clone()
     };

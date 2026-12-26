@@ -1,12 +1,12 @@
-//! 统一代理出口（全局唯一，一期只支持"全部可用账号统一"）。
+//! Unified proxy, one for all usable accounts.
 //!
-//! 账号自身的绑定仍然保存在加密账号文件里；统一代理只保存「引用 + 快照」：
-//! - 引用（source/item/group/selections）用于订阅刷新或改名后重建快照；
-//! - 快照是 `cockpit-proxy://` 编码的完整绑定，让启动、切号、sidecar 组装这些
-//!   热路径只用内存状态，既不做磁盘 IO，也不做网络请求。
+//! Each account keeps its own binding in its encrypted file. The unified proxy only stores:
+//! - a reference (source/item/group/selections) to rebuild the snapshot after a refresh or rename
+//! - a snapshot, the complete binding as `cockpit-proxy://`, so launch, switch and sidecar setup need neither
+//!   disk nor network
 //!
-//! 快照里含节点凭据，因此状态文件与 `codex-proxy-sources.json` 使用同一套本地加密
-//! 存储（`secure-account-storage.key`），不额外落下明文副本。
+//! The snapshot holds node credentials, so the file uses the same local encryption as `codex-proxy-sources.json`
+//! (`secure-account-storage.key`).
 use crate::modules::{
     account, atomic_write, codex_proxy_catalog_binding as binding, logger,
     secure_account_storage,
@@ -27,7 +27,7 @@ const STORE_VERSION: u32 = 1;
 const MAX_STORE_BYTES: u64 = 2 * 1024 * 1024;
 const RESYNC_COMMIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// 代理资源引用：只含资源标识，不含任何节点凭据。
+/// Reference to a proxy resource: ids only, no node credentials.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Reference {
@@ -58,7 +58,7 @@ struct Stored {
     updated_at: i64,
 }
 
-/// 命令层使用的只读快照。
+/// Read-only snapshot for the commands.
 #[derive(Debug, Clone)]
 pub struct UnifiedProxyState {
     pub mode: String,
@@ -342,10 +342,10 @@ fn now_millis() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-/// 代理资源变更后重建统一代理快照。
+/// Rebuilds the snapshot after a proxy resource changed.
 ///
-/// 重建失败只标记待更新并保留最后一次可用出口：账号不会因为一次订阅刷新失败
-/// 就被迫直连，也不会被静默改写账号数据。
+/// A failure only marks it as outdated and keeps the last working proxy, so a failed refresh never forces
+/// accounts onto a direct connection.
 static RESYNC_COMMIT_LOCK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 
 async fn finish_resync(
@@ -537,8 +537,8 @@ mod tests {
         assert!(!state.active());
     }
 
-    /// 磁盘往返走 `secure_account_storage`（写入要求真实密钥），因此这里只覆盖
-    /// 旧明文文件的兼容读取；加解密自身由 secure_account_storage 的测试覆盖。
+    /// Writing needs a real key, so this only covers reading old plain files;
+    /// the encryption has its own tests in secure_account_storage.
     #[test]
     fn legacy_plaintext_store_still_loads() {
         let temp = Temp::new();

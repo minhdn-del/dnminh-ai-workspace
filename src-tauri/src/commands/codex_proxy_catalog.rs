@@ -68,7 +68,7 @@ pub async fn codex_proxy_catalog_refresh(
 pub fn codex_proxy_catalog_cancel(request_id: String) -> Result<(), String> {
     catalog::cancel(request_id)
 }
-/// 删除来源前的只读影响预览：不修改账号、统一代理或来源，也不返回任何凭据。
+/// Read-only preview of what deleting a source affects. Changes nothing and returns no credentials.
 #[tauri::command]
 pub async fn codex_proxy_catalog_dependencies(
     source_id: String,
@@ -79,7 +79,7 @@ pub async fn codex_proxy_catalog_dependencies(
 pub async fn codex_proxy_catalog_remove(source_id: String) -> Result<CatalogView, String> {
     remove_source(source_id).await
 }
-/// 订阅、手写来源与策略共用同一条删除链路：先解绑引用该来源的账号，再删除来源本身。
+/// Subscriptions, manual sources and strategies are deleted the same way: unbind the accounts, then delete the source.
 // Only IDs are retained; never restore an old binding after a partial deletion.
 // On host restart the sidecar is rebuilt from the authoritative account store.
 static PENDING_REMOVAL_SYNC: std::sync::LazyLock<
@@ -234,7 +234,7 @@ async fn remove_source(source_id: String) -> Result<CatalogView, String> {
     crate::modules::antigravity_proxy::resync_source(&source_id, true).await?;
     Ok(removed)
 }
-/// 保存自建多节点策略：带 id 时保留原来源 ID，新建时生成新 ID。
+/// Saves a custom multi-node strategy: an id keeps the source id, none creates a new one.
 #[tauri::command]
 pub async fn codex_proxy_strategy_save(
     id: Option<String>,
@@ -248,14 +248,14 @@ pub async fn codex_proxy_strategy_save(
     let view = catalog::save_strategy(id.clone(), name, kind, members, options.unwrap_or_default())
         .await?;
     if let Some(id) = id {
-        // 统一代理引用同一策略时必须同步快照，否则账号仍走旧成员。
+        // If the unified proxy uses this strategy its snapshot must follow, or accounts keep the old members.
         crate::modules::codex_unified_proxy::resync_source(&id, false).await;
     crate::modules::codex_client_proxy::resync_source(&id, false).await?;
     crate::modules::antigravity_proxy::resync_source(&id, false).await?;
     }
     Ok(view)
 }
-/// 删除自建策略：沿用来源删除路径与部分失败错误码，只额外确认目标确实是策略来源。
+/// Deletes a custom strategy like any other source, after checking that it really is a strategy.
 #[tauri::command]
 pub async fn codex_proxy_strategy_remove(id: String) -> Result<CatalogView, String> {
     catalog::ensure_strategy(&id).await?;
@@ -268,7 +268,7 @@ pub async fn codex_proxy_catalog_set_auto_update(
 ) -> Result<CatalogView, String> {
     catalog::set_auto_update(source_id, enabled).await
 }
-/// 保存来源默认项：只影响账号草稿预填，不写入任何账号绑定。
+/// Saves the default source, which only prefills account drafts and writes no binding.
 #[tauri::command]
 pub async fn codex_proxy_catalog_set_default(
     source_id: String,
@@ -282,7 +282,7 @@ pub async fn codex_proxy_catalog_set_default(
     // A failed public-IP service must not prevent saving this preference.
     catalog::set_default(source_id, item_id, selections, group_id).await
 }
-/// 清除来源默认项，并确认“默认项已失效”提示。
+/// Clears the default source and acknowledges the notice that it became invalid.
 #[tauri::command]
 pub async fn codex_proxy_catalog_clear_default(source_id: String) -> Result<CatalogView, String> {
     catalog::clear_default(source_id).await

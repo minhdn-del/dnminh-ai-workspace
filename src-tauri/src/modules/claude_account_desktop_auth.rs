@@ -1,5 +1,3 @@
-// Claude 账号模块：Desktop authentication export, session validation and login helpers。
-// 通过 include! 保持原 modules::claude_account 作用域和私有调用关系。
 #[cfg(test)]
 mod electron_runtime_tests {
     use super::{electron_runtime_download_url, test_electron_runtime_asset_for};
@@ -201,14 +199,14 @@ fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
     logger::log_info("[Claude] closing configured Claude Desktop before profile write");
     crate::modules::claude_instance::close_claude(&[target_dir_arg], 8)?;
 
-    // 进程名单会过滤 Electron 子进程（持有 Network\Cookies 的正是它们），所以这里不能只信
-    // is_claude_desktop_running()，必须由登录态文件本身确认已经释放。
+    // The process list leaves out Electron children, the very ones holding Network\Cookies. Do not rely on
+    // is_claude_desktop_running(); the sign-in files themselves must prove they are free.
     if wait_for_desktop_profile_release(&target_dir, 12, 250) && !is_claude_desktop_running() {
         std::thread::sleep(std::time::Duration::from_millis(300));
         return Ok(());
     }
 
-    // Store / MSIX 版路径容易漏判，按包路径结束仍占用的 claude.exe 后再复检。
+    // Store / MSIX paths are easy to miss, so end the claude.exe found by package path and check again.
     logger::log_warn("[Claude] Tệp đăng nhập vẫn đang được dùng, đóng Claude Desktop bản Store rồi thử lại");
     match crate::modules::claude_instance::force_close_windows_claude_desktop_processes(8) {
         Ok(count) => logger::log_info(&format!(
@@ -1137,8 +1135,8 @@ fn first_string(candidates: Vec<Option<String>>) -> Option<String> {
 }
 
 fn subscription_type_from_profile(profile: Option<&Value>) -> Option<String> {
-    // 对齐官方 oauth/profile 分支，只识别 4 个枚举：claude_max / claude_pro / claude_enterprise / claude_team。
-    // 其它取值一律返回 None，避免产出多余原值。
+    // Same four values as the official oauth/profile branch: claude_max, claude_pro, claude_enterprise, claude_team.
+    // Everything else returns None.
     match read_string_path(profile?, &["organization", "organization_type"])?.as_str() {
         "claude_max" => Some("Max".to_string()),
         "claude_pro" => Some("Pro".to_string()),
@@ -1360,10 +1358,9 @@ fn find_string_by_key(value: &Value, keys: &[&str]) -> Option<String> {
     }
 }
 
-/// 对齐官方 Claude.app `fai` 函数的 4 个枚举。
-/// 只识别：free / claude_pro / claude_max / raven（raven 进一步看 isEnterprise 拆为 Team / Enterprise）。
-/// 其他一律返回 None，与官方 “拿不到 paidAccountTier 则不显示” 一致。
-/// 额外兼容本地 profile 中用于细分 Max 档位的 rate limit tier。
+/// Same values as the official `fai` function of Claude: free, claude_pro, claude_max, raven (raven becomes Team or
+/// Enterprise through isEnterprise). Everything else returns None, so no plan is shown.
+/// The rate limit tier in the local profile also tells the Max level.
 fn normalize_desktop_plan_value(value: Option<String>) -> Option<String> {
     let value = value.and_then(|item| normalize_non_empty(Some(item.as_str())))?;
     let key = value
@@ -1377,16 +1374,16 @@ fn normalize_desktop_plan_value(value: Option<String>) -> Option<String> {
         "claude max" | "max" => "Max",
         "claude pro" | "pro" => "Pro",
         "default claude ai" | "free" | "claude free" => "Free",
-        // OAuth profile organization_type 路径：claude_enterprise / claude_team
+        // OAuth profile organization_type path: claude_enterprise / claude_team
         "claude enterprise" | "enterprise" => "Enterprise",
         "claude team" | "team" => "Team",
-        // 其它取值（claude_desktop、desktop、personal、individual、apple_subscription 等）一律不识别。
+        // Other values (claude_desktop, desktop, personal, individual, apple_subscription, …) are not recognised.
         _ => return None,
     };
     Some(normalized.to_string())
 }
 
-/// 从 capabilities 数组中提取小写字符串（对齐 ["chat", "claude_pro"] 这种结构）。
+/// Lowercase strings of the capabilities array, e.g. ["chat", "claude_pro"].
 fn capability_strings(value: Option<&Value>) -> Vec<String> {
     let Some(items) = value.and_then(|v| v.as_array()) else {
         return Vec::new();
@@ -1398,7 +1395,7 @@ fn capability_strings(value: Option<&Value>) -> Vec<String> {
         .collect()
 }
 
-/// 严格按官方 `fai(A, isEnterprise)` 函数输出：
+/// Follows the official `fai(A, isEnterprise)` function exactly:
 ///   - claude_max → Max
 ///   - claude_pro → Pro
 ///   - raven      → isEnterprise ? Enterprise : Team
@@ -1450,10 +1447,9 @@ struct ParsedUsageLimits {
     has_limits_array: bool,
 }
 
-/// Claude Web 近期 `/api/organizations/:org/usage` 与 `/api/oauth/usage` 会返回 `limits[]`
-/// （常用于下发 `weekly_scoped` 模型专属限额，如 Fable / Opus / Sonnet，同时保留顶层
-/// `five_hour` / `seven_day` 汇总窗口）。仅提取无 surface 限定且作用域匹配的窗口，并与
-/// 顶层字段合并，避免子模型限额覆盖全模型周限额或丢弃顶层 5 小时窗口。
+/// `/api/organizations/:org/usage` and `/api/oauth/usage` now return `limits[]`, often with `weekly_scoped` limits of
+/// one model next to the top-level `five_hour` / `seven_day`. Take only matching windows without a surface limit and
+/// merge them with the top-level fields, so a model limit never replaces the overall weekly or 5-hour window.
 fn parse_official_usage_limits(raw: &Value) -> ParsedUsageLimits {
     let Some(limits) = raw.get("limits").and_then(Value::as_array) else {
         return ParsedUsageLimits::default();
@@ -1542,14 +1538,10 @@ fn quota_matches(left: &ClaudeQuota, right: &ClaudeQuota) -> bool {
         && left.extra_usage_limit_cents == right.extra_usage_limit_cents
 }
 
-// ============================================================================
-// webProfile 存储瘦身
+// Reduced webProfile for storage.
 //
-// 贬面背景：claude-desktop-auth-helper 会拽回 bootstrapAppStart，包含
-// statsig / growthbook feature flags、system_prompts、完整 memberships 等，原始对象
-// 常常能到几 MB。以前直接把整个 profile 填到 claude_usage_raw，导致账号文件 +
-// 导出 JSON 极大。这里只保留上层识别实际使用的字段。
-// ============================================================================
+// claude-desktop-auth-helper returns bootstrapAppStart with feature flags, system_prompts and all memberships,
+// often several MB. Storing it whole made account files and exports huge, so keep only the fields in use.
 
 fn slim_organization_object(org: &Value) -> Value {
     let Some(obj) = org.as_object() else {
@@ -1606,7 +1598,7 @@ fn slim_account_object(value: &Value) -> Option<Value> {
     Some(Value::Object(slim))
 }
 
-/// accountProfile / account 端点响应瘦身：只保留邮箱、uuid、全名、organization、嵌套 account.memberships。
+/// Keep only the email, uuid, full name, organization and nested account.memberships of the accountProfile response.
 fn slim_account_profile_payload(value: &Value) -> Option<Value> {
     let obj = value.as_object()?;
     let mut slim = serde_json::Map::new();
@@ -1638,7 +1630,7 @@ fn slim_account_profile_payload(value: &Value) -> Option<Value> {
     Some(Value::Object(slim))
 }
 
-/// bootstrapAppStart 瘦身：只保留 active_organization 与 account.memberships。
+/// Keep only active_organization and account.memberships of bootstrapAppStart.
 fn slim_bootstrap_payload(value: &Value) -> Option<Value> {
     let obj = value.as_object()?;
     let mut slim = serde_json::Map::new();
@@ -1662,7 +1654,7 @@ fn slim_bootstrap_payload(value: &Value) -> Option<Value> {
     }
 }
 
-/// 生成可安全写入 claude_usage_raw / 导出的 webProfile 瘦身副本。
+/// Reduced webProfile that is safe to store in claude_usage_raw and exports.
 fn slim_web_profile_for_storage(profile: &Value) -> Value {
     let mut slim = serde_json::Map::new();
     for key in ["version", "fetchContext", "fetchedAt", "lastActiveOrg"] {
@@ -1675,7 +1667,7 @@ fn slim_web_profile_for_storage(profile: &Value) -> Value {
     }
     if let Some(endpoints) = profile.get("endpoints").and_then(|v| v.as_object()) {
         let mut slim_endpoints = serde_json::Map::new();
-        // 额度与订阅响应体量可控，原样保留（后续字段识别/展示都靠它）。
+        // The quota and subscription answers are small and stay as they are.
         for key in [
             "organizationUsage",
             "subscriptionDetails",
@@ -2176,13 +2168,12 @@ fn apply_desktop_web_profile(account: &mut ClaudeAccount, profile: &Value) -> bo
     let quota = desktop_web_usage_to_quota(profile);
     if let Some(quota) = quota {
         account.quota = Some(quota);
-        // 仅存瘦身后的 webProfile，避免 bootstrapAppStart 中的 statsig / feature flags
-        // / system_prompts 等数 MB 包体颍到账号文件与导出 JSON。
+        // Store only the reduced webProfile, without the megabytes of bootstrapAppStart.
         account.claude_usage_raw = Some(slim_web_profile_for_storage(profile));
         account.usage_updated_at = Some(now_ts_ms());
         applied = true;
     } else {
-        // 额度未识别时输出诊断信息，便于定位是接口失败还是字段结构不识别。
+        // Log details when no quota was recognised, to tell a failed request from an unknown layout.
         let usage_node = profile
             .get("endpoints")
             .and_then(|v| v.get("organizationUsage"));

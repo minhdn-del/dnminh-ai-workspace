@@ -242,7 +242,7 @@ export function strategyMemberViews(source: ProxyCatalogSource, sources: ProxyCa
   if (records?.length) {
     return records.map((record, index) => {
       const match = candidates.find((entry) => entry.sourceId === record.sourceId && entry.itemId === record.itemId);
-      // 原来源已删除但策略内的副本仍可用：继续使用已保存副本，编辑保存时原样保留。
+      // The source was deleted but the strategy's copy still works: keep it when saving.
       const copy = source.nodes.find((entry) => entry.name === record.name);
       const originRemoved = !match && !sources.some((entry) => entry.id === record.sourceId) && !!copy?.supported;
       return {

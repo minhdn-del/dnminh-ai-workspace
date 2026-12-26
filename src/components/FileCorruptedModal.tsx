@@ -57,7 +57,6 @@ export function FileCorruptedModal({ error, onClose }: FileCorruptedModalProps) 
   const handleOpenFolder = async () => {
     try {
       setActionError(null);
-      // 获取文件所在目录
       const folderPath = error.file_path.substring(0, error.file_path.lastIndexOf('/'));
       await invoke('open_folder', { path: folderPath });
     } catch (e) {

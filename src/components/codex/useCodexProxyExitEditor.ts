@@ -18,29 +18,29 @@ import { useCodexProxyWorkspace } from './CodexProxyWorkspaceContext';
 
 export interface CodexProxyExitEditor {
   account: CodexAccount | undefined;
-  /** 当前草稿（未保存的选择）；用户没动过时等于已保存绑定 */
+  /** Unsaved draft; equals the saved binding until the user changes something */
   sourceId: string; itemId: string; groupId: string; selections: ProxyCatalogSelections;
   source: ProxyCatalogSource | undefined;
-  saved: boolean;              // 草稿与已保存绑定一致
+  saved: boolean;              // draft equals the saved binding
   dirty: boolean;
-  bound: boolean;              // 该账号是否有已保存绑定
-  result?: CodexProxyProbeResult;   // 最近一次出口检测结果
+  bound: boolean;              // the account has a saved binding
+  result?: CodexProxyProbeResult;   // last proxy check
   testing: boolean;
   busy: 'save' | 'test' | 'unbind' | '';
-  error: string;               // 已翻译文案，空串表示无错误
+  error: string;               // translated; empty means no error
   notice: string;
   select(choice: { sourceId: string; itemId: string; groupId: string; selections: ProxyCatalogSelections }): void;
   test(): void;
   cancelTest(): void;
-  save(): void;                // 写入账号绑定
+  save(): void;                // saves the binding
   unbind(disabled?: boolean, clientDefaults?: boolean): void; // false: follow shared settings; true: bypass proxies
   proxyDisabled: boolean;
   clientDefaults: boolean;
   clearError(): void;
-  /** 追加字段（不属于冻结契约）：账号列表、运行记录与活动面板需要区分草稿结果与已保存结果。 */
+  /** Extra fields: the account list, the log and the activity panel must tell draft results from saved ones. */
   savedBinding: CodexAccount['egress_proxy'];
   resultScope: 'saved' | 'selection' | '';
-  /** 当前草稿是否可写：节点或分组可用且手动分组已选成员。 */
+  /** Whether the draft can be saved: the node or group works and a manual group has a member. */
   selectionReady: boolean;
 }
 

@@ -736,13 +736,13 @@ export function PlatformLayoutModal({
     && entries.every((entry) => !entry.hidden);
   const trayBulkEnabled = MENU_VISIBLE_PLATFORM_IDS.every((platformId) => traySet.has(platformId));
 
-  // store 里存的是裸平台 ID，这里的 entry.id 带 `platform:` 前缀，需要对齐形态
+  // The store holds bare platform ids while entry.id has a `platform:` prefix
   const disabledSet = useMemo(
     () => new Set<string>(disabledPlatformIds.map((id) => makePlatformEntryId(id))),
     [disabledPlatformIds],
   );
 
-  // 批量操作必须覆盖分组内的子平台，否则 entries 全是 group 类型时等于空循环
+  // Bulk actions must include the platforms inside groups, or a list of groups only does nothing
   const handleBulkEnable = (enabled: boolean) => {
     for (const entry of entries) {
       for (const platformId of entry.platformIds) {
@@ -1091,7 +1091,7 @@ export function PlatformLayoutModal({
               </button>
             </div>
             <div className="platform-layout-bulk-header-right">
-              {/* 与行内控制区列顺序保持一致：启用 → 侧边栏 → 仪表盘 → 菜单栏 */}
+              {/* Same column order as the row controls: enabled → sidebar → dashboard → menu */}
               <div className="platform-layout-bulk-cell">
                 <label className="platform-layout-bulk-toggle" title={t('platformLayout.disabledHint', 'Tắt sẽ dừng tác vụ tự động và ẩn phần cài đặt nền tảng. Việc hiển thị mục được thiết lập riêng')}>
                   <input
@@ -1156,7 +1156,7 @@ export function PlatformLayoutModal({
                 : entry.defaultPlatformId
                   ? traySet.has(entry.defaultPlatformId)
                   : false;
-              // 分组整组启用状态：组内所有平台都启用时才勾选
+              // A group is ticked only when all of its platforms are enabled
               const groupAllEnabled =
                 isGroup &&
                 entry.platformIds.every(
@@ -1236,7 +1236,7 @@ export function PlatformLayoutModal({
                     </div>
 
                     <div className="platform-layout-controls-grid" onClick={(event) => event.stopPropagation()}>
-                      {/* 启用排在最前：它是影响面最大的动作（会停止一切后台活动） */}
+                      {/* Enabled comes first because it has the largest effect: it stops all background activity */}
                       {entry.type === 'platform' && (
                         <label
                           className={`platform-layout-toggle ${disabledSet.has(entry.id) ? 'is-disabled' : ''}`}

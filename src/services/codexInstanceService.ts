@@ -96,7 +96,7 @@ export async function startInstance(
   }
 }
 
-/** 请求后端停止目标实例的启动事务；弹框是否关闭由调用方决定。 */
+/** Asks the backend to stop a launch; the caller decides whether to close the dialog. */
 export async function cancelInstanceStart(instanceId: string): Promise<void> {
   await invoke("codex_cancel_instance_start", { instanceId });
 }

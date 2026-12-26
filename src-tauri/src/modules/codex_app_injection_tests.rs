@@ -101,13 +101,13 @@ fn deepseek_script_controls_official_picker_and_returns_pending_model() {
     assert!(script.contains("item.input_modalities = modalities"));
     assert!(script.contains("item.supports_image_detail_original = false"));
     assert!(script.contains("\"vision\":true"));
-    // 模型列表判定必须严格，否则会把队列/线程等 data 数组当成模型列表改写。
+    // Recognise model lists strictly, or other `data` arrays such as queues and threads would be rewritten.
     assert!(script.contains("typeof item.slug !== \"string\""));
     assert!(script.contains("typeof item.display_name === \"string\""));
-    // 只有显式切模型才回写默认模型，发消息时的 model 字段不算切换。
+    // Only an explicit model switch changes the default; the model field of a message does not.
     assert!(script.contains("const switchMethods"));
     assert!(script.contains("if (reportable) reportSelected(params.model)"));
-    // 不得再引用已删除的 flashId/proId（会导致脚本每次执行抛异常）。
+    // Do not use the removed flashId/proId again, the script would throw on every run.
     assert!(!script.contains("flashId"));
     assert!(!script.contains("proId"));
     assert!(!script.contains("[\"low\", \"medium\", \"high\", \"xhigh\"]"));
@@ -137,7 +137,7 @@ fn deepseek_balance_endpoint_requires_official_host() {
         Some("https://api.deepseek.com/user/balance")
     );
 
-    // 第三方中转没有官方余额接口，不能凭 provider id 猜测余额。
+    // Relays have no official balance API; do not guess one from the provider id.
     account.api_base_url = Some("https://relay.example.com/v1".to_string());
     assert!(deepseek_balance_endpoint(&account).is_none());
 
@@ -224,13 +224,13 @@ fn deepseek_balance_script_renders_balance_badge_and_details() {
     assert!(script.contains("const grantedBalanceLabel = \"Số dư tặng\""));
     assert!(script.contains("const toppedUpBalanceLabel = \"Số dư nạp\""));
     assert!(script.contains("\"totalBalance\":110.0"));
-    // 与 API 服务额度注入各用各的宿主节点与命名空间；余额脚本只清理额度残留，不渲染额度徽章。
+    // Balance and API service quota have separate hosts and names. The balance script only removes leftover quota nodes.
     assert!(script.contains("const staleQuotaRoot = window.__cockpitCodexInjection"));
     assert!(script.contains("document.querySelectorAll('[data-cockpit-quota-footer]"));
     assert!(!script.contains("host.setAttribute('data-cockpit-quota-footer'"));
     assert!(script.contains("root.refreshRequestToken"));
     assert!(script.contains("hostHeartbeatTimeoutMs = 8000"));
-    // 余额和额度都必须测量原生控件空档，空间不足时让位。
+    // Both must measure the free space between the native controls and give way when it is too small.
     assert!(script.contains("badgeLayout.place(root, host, footer, permissions)"));
     assert!(script.contains("host.style.left = placement.left + 'px'"));
     assert!(script.contains("details.style.left = badgeAnchorLeft + 'px'"));
@@ -307,7 +307,7 @@ fn custom_script_renders_weekly_and_optional_five_hour_fields() {
     assert!(script.contains("const fiveHourLabel = \"5h\""));
     assert!(script.contains("const balanceLines = []"));
     assert!(script.contains("data-cockpit-quota-footer"));
-    // 胶囊组回到权限与模型之间的真实空档，不改变输入框高度。
+    // The badge goes into the real gap between permissions and model and does not change the input height.
     assert!(script.contains("badgeLayout.place(root, host, footer, permissions)"));
     assert!(script.contains("document.body.appendChild(host)"));
     assert!(!script.contains("card.insertAdjacentElement('afterend', host)"));
@@ -475,10 +475,10 @@ fn api_service_injection_shows_balance_line_in_details() {
     assert!(script.contains("formatMoney(line.totalBalance,line.currency)"));
     assert!(script.contains("resource-table"));
     assert!(script.contains("\"provider\":\"Nhà cung cấp\""));
-    // 已知币种保留符号，未知币种保留原始代码，不能统一转成单一货币。
+    // Known currencies keep their symbol, unknown ones their code; never convert them to one currency.
     assert!(script.contains("CNY: '¥', RMB: '¥', USD: '$', EUR: '€'"));
     assert!(script.contains("value.toFixed(2) + (currency ? ' ' + currency : '')"));
-    // 余额只显示在点击弹框里，不再渲染独立的 DeepSeek 余额徽章宿主。
+    // The balance appears only in the dialog, without a badge host of its own.
     assert!(script.contains("const staleBalanceRoot = window.__cockpitDeepSeekBalance"));
     assert!(script.contains("document.querySelectorAll('[data-cockpit-deepseek-balance]"));
     assert!(!script.contains("host.setAttribute('data-cockpit-deepseek-balance'"));
@@ -508,7 +508,7 @@ fn api_service_injection_badge_follows_selected_model() {
     assert!(gpt_script.contains("if (badgeKind === 'deepseek')"));
     assert!(gpt_script.contains("readVisibleModel"));
     assert!(gpt_script.contains("classifyModel"));
-    // GPT 底部显示两个额度与当前会话指标；账号数只提供给详情统计。
+    // The GPT bar shows two quotas and the session figures; the number of accounts is only in the details.
     let summary = gpt_script
         .split("const fields = [];")
         .nth(1)
@@ -535,7 +535,7 @@ fn api_service_injection_badge_follows_selected_model() {
     );
     assert!(deepseek_script.contains("const hostBadgeKind = \"deepseek\""));
     assert!(deepseek_script.contains("const fallbackModel = \"deepseek-v4-pro\""));
-    // DeepSeek 保留余额摘要与明细，同时使用统一的会话用量详情框。
+    // DeepSeek keeps its balance summary and details and shares the session usage dialog.
     assert!(deepseek_script.contains("const accountBalanceLabel = \"Số dư tài khoản\""));
     assert!(deepseek_script.contains("const totalBalanceLabel = \"Tổng số dư\""));
     assert!(deepseek_script.contains("formatMoney(line.totalBalance, line.currency)"));
@@ -551,10 +551,10 @@ fn api_service_injection_missing_label_is_translated_once() {
         InjectionBadgeKind::CodexQuota,
         None,
     );
-    // 翻译键缺失时 i18n 会回落成键名，底部状态行必须使用真实文案。
+    // Without a translation i18n returns the key name, so the status line must use real text.
     assert!(script.contains("const missingLabel = \"—\""));
     assert!(!script.contains("settings.general.codexAppUiInjectionMissingLabel"));
-    // 有数据的窗口独立渲染；都缺失时使用明确的窗口占位文字。
+    // Windows with data are drawn one by one; without any, show a clear placeholder.
     assert!(!script.contains("quotaParts"));
     assert!(script.contains("if (Number.isFinite(fiveHourPercent)) {"));
     assert!(script.contains("if (Number.isFinite(weeklyPercent)) {"));
@@ -572,19 +572,19 @@ fn api_service_injection_ignores_picker_placeholder_text() {
         InjectionBadgeKind::DeepSeekBalance,
         Some("deepseek-v4-pro"),
     );
-    // 读不到模型名（选择器占位文案、界面未渲染完）时保持宿主给的徽章类型，
-    // 不再回落成「其它模型 → GPT 周/5h 额度」。
+    // Without a model name (placeholder, still rendering) keep the badge type given by the host
+    // instead of falling back to the GPT quota.
     assert!(script.contains("if (!slug) return null;"));
     assert!(script.contains("const badgeKind = classifyModel(selectedModel) || hostBadgeKind;"));
     assert!(!script.contains("if (!slug) return hostBadgeKind;"));
-    // 模型名来源：选择器触发器 + 展开弹框里的当前模型行。
+    // The model name comes from the picker button and the current row of the open dialog.
     assert!(!script.contains("[data-model-picker-model-row]"));
     assert!(script.contains("openTriggers.includes(modelTrigger)"));
     assert!(script.contains("modelTrigger?.getAttribute('aria-controls')"));
     assert!(script.contains("ViewToggleModelLabel_"));
     assert!(script.contains("if (visibleModel) {"));
     assert!(script.contains("root.visibleModel = visibleModel;"));
-    // 长时间读不到模型名时交回宿主判断，避免徽章停在旧模型上。
+    // After a long time without a model name let the host decide, so the badge does not stay on an old model.
     assert!(script.contains("const modelStickyMs = 15000;"));
     assert!(script.contains("let observedModelThisRender = null;"));
     assert!(script.contains("selectedModel: observedModelThisRender"));
@@ -647,7 +647,7 @@ fn empty_pool_quota_displays_unknown_windows_and_keeps_account_detail_counts() {
     assert!(script.contains("const accountCount = 0"));
     assert!(script.contains("const fiveHourPercent = null"));
     assert!(script.contains("const weeklyPercent = null"));
-    // 额度栏展示未知，详情仍保留真实的账号统计。
+    // The quota bar shows unknown while the details keep the real account figures.
     let summary = script
         .split("const fields = [];")
         .nth(1)

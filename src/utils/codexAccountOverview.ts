@@ -310,8 +310,8 @@ export function isCodexOverviewAccountAbnormal(
 ): boolean {
   if (isCodexPendingOAuthAccount(account)) return false;
   if (isCodexRefreshTokenReusedAccount(account)) return false;
-  // refresh_token 失效只影响官方客户端切号。只要 access_token 仍在 API
-  // 服务的安全有效期内，该账号就仍是可用账号，不应计入“授权失败”。
+  // An invalid refresh_token only affects switching the official client. As long as access_token is valid for the API
+  // service the account works and does not count as failed.
   if (isCodexApiUsableReauthNotice(account)) return false;
   if (account.requires_reauth === true) return true;
 

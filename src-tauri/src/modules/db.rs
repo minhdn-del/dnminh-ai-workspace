@@ -3,7 +3,6 @@ use base64::{engine::general_purpose, Engine as _};
 use rusqlite::{Connection, Error as SqliteError, ErrorCode, OptionalExtension};
 use std::path::{Path, PathBuf};
 
-/// 获取 Antigravity IDE 数据库路径
 pub fn get_db_path() -> Result<PathBuf, String> {
     let path = crate::modules::antigravity_paths::state_db_path()?;
     if path.exists() {
@@ -27,7 +26,7 @@ pub fn is_unusable_sqlite_database_message(message: &str) -> bool {
         || lowered.contains("database disk image is malformed")
 }
 
-/// 推导账号的 is_gcp_tos 属性（优先使用 token 中的显式字段，若缺失则通过配额层级返回的 is_gcp_tos 判定）
+/// is_gcp_tos of an account: the token's field first, then the quota
 pub fn resolve_account_is_gcp_tos(account: &Account) -> Option<bool> {
     if let Some(is_gcp_tos) = account.token.is_gcp_tos {
         return Some(is_gcp_tos);
@@ -40,7 +39,7 @@ pub fn resolve_account_is_gcp_tos(account: &Account) -> Option<bool> {
     None
 }
 
-/// 推导账号的 project_id 属性（优先 token，其次 quota；无合法项目则返回 None，严格过滤无效的 aicode-consumers）
+/// project_id of an account: token, then quota; None without a valid one (aicode-consumers is not valid)
 pub fn resolve_account_project_id(account: &Account) -> Option<String> {
     if let Some(ref project_id) = account.token.project_id {
         let trimmed = project_id.trim();
@@ -59,7 +58,7 @@ pub fn resolve_account_project_id(account: &Account) -> Option<String> {
     None
 }
 
-/// 按账号数据注入 Token 到指定数据库路径。
+/// Writes the account's token to the given database.
 pub fn inject_account_token_to_path(db_path: &Path, account: &Account) -> Result<String, String> {
     let resolved_is_gcp_tos = resolve_account_is_gcp_tos(account);
     let resolved_project_id = resolve_account_project_id(account);
@@ -108,7 +107,6 @@ fn inject_token_to_path_with_metadata(
         clear_enterprise_project_preference(&conn)?;
     }
 
-    // 注入 Onboarding 标记
     let onboarding_key = "antigravityOnboarding";
     conn.execute(
         "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
@@ -148,7 +146,7 @@ fn inject_unified_oauth_token(
         protobuf::remove_unified_topic_entry(&current_topic, "oauthTokenInfoSentinelKey")?;
     topic = protobuf::remove_unified_topic_entry(&topic, "authStateWithContextSentinelKey")?;
 
-    // 创建 OAuthTokenInfo（二进制）
+    // OAuthTokenInfo in binary form
     let oauth_info = protobuf::create_oauth_info_with_metadata(
         access_token,
         refresh_token,
@@ -177,7 +175,7 @@ fn inject_unified_oauth_token(
 fn inject_user_status(conn: &Connection, email: &str) -> Result<(), String> {
     const USER_STATUS_KEY: &str = "antigravityUnifiedStateSync.userStatus";
 
-    // 检查是否已存在 userStatus；如果已存在且属于同一个账号，绝不覆盖，避免抹掉已缓存的模型与特性
+    // If userStatus already belongs to this account keep it, or cached models and features are lost
     let existing: Option<Vec<u8>> = conn
         .query_row(
             "SELECT CAST(value AS BLOB) FROM ItemTable WHERE key = ?",
@@ -275,7 +273,7 @@ mod tests {
             Some("first@example.com")
         );
 
-        // 同一账号重复注入：保留已缓存的完整配置
+        // Same account again: keep the full cached settings
         inject_user_status(&conn, "first@example.com").unwrap();
         assert_eq!(
             read_user_status_email(&conn).as_deref(),
@@ -336,7 +334,7 @@ mod tests {
 
     #[test]
     fn test_resolve_account_project_id() {
-        // 1. Token 显式设置优先
+        // 1. An explicit token setting wins
         let mut acc_token = make_test_account(Some(true), None);
         acc_token.token.project_id = Some("custom-project".to_string());
         assert_eq!(
@@ -344,7 +342,7 @@ mod tests {
             Some("custom-project".to_string())
         );
 
-        // 2. 配额中设置的 project_id 次之
+        // 2. Then the project_id from the quota
         let mut quota = QuotaData::new();
         quota.project_id = Some("quota-project".to_string());
         let acc_quota = make_test_account(Some(false), Some(quota));
@@ -353,16 +351,16 @@ mod tests {
             Some("quota-project".to_string())
         );
 
-        // 3. 过滤历史脏数据 aicode-consumers
+        // 3. Ignore the stale aicode-consumers value
         let mut acc_dirty = make_test_account(Some(true), None);
         acc_dirty.token.project_id = Some("aicode-consumers".to_string());
         assert_eq!(resolve_account_project_id(&acc_dirty), None);
 
-        // 4. GCP ToS 账号若无真实项目 ID 也返回 None，绝不凭空捏造假项目
+        // 4. A GCP ToS account without a real project id also returns None; never make one up
         let acc_tos = make_test_account(Some(true), None);
         assert_eq!(resolve_account_project_id(&acc_tos), None);
 
-        // 5. 普通非 GCP ToS 个人账号返回 None
+        // 5. A plain personal account without GCP ToS returns None
         let acc_personal = make_test_account(Some(false), None);
         assert_eq!(resolve_account_project_id(&acc_personal), None);
     }

@@ -4,19 +4,19 @@ import { useUiConfigStore } from "../stores/useUiConfigStore";
 import { SingleSelectDropdown } from "./SingleSelectDropdown";
 
 interface AccountLastUsedProps {
-  /** 账号唯一 id，用于单卡片临时覆盖（store 内按 id 记录） */
+  /** Account id, for an override of a single card (the store keeps it by id) */
   accountId: string;
   lastSwitchedAt?: number | null;
   createdAt: number;
   formatDate: (timestamp: number) => string;
-  /** 来自配额查询的刷新时间。未提供时禁用「刷新时间」选项。 */
+  /** When the quota was refreshed. Without it the "refresh time" choice is off. */
   refreshAt?: number | null;
 }
 
-// 时间区统一渲染为轻量自定义下拉，可直接在显示区切换「切换时间 / 刷新时间」。
-// - 全局模式来自 useUiConfigStore.timeDisplayMode；单卡片临时覆盖记录在 store.cardTimeModes（不持久化）。
-// - 有 last_switched_at 时"切换时间"可选，否则禁用；有 refreshAt 时"刷新时间"可选，否则禁用。
-// - 两者皆不可用时回退纯文本"暂无"，避免空下拉。
+// Small dropdown that switches between "switch time" and "refresh time".
+// - The general mode is useUiConfigStore.timeDisplayMode; a card's own choice is in store.cardTimeModes (not saved).
+// - Each choice needs its value: last_switched_at or refreshAt.
+// - Without either, plain text is shown.
 export function AccountLastUsed({
   accountId,
   lastSwitchedAt,

@@ -68,7 +68,6 @@ import { SettingsPageView } from "./SettingsPageView";
 
 
 
-/** 网络配置类型 */
 interface NetworkConfig {
   ws_enabled: boolean;
   ws_port: number;
@@ -79,7 +78,6 @@ interface NetworkConfig {
   global_proxy_no_proxy: string;
 }
 
-/** 通用配置类型 */
 interface GeneralConfig extends AntigravityDesktopSettings {
   language: string;
   default_terminal: string;
@@ -518,9 +516,6 @@ export function useSettingsPageController() {
   const [needsRestart, setNeedsRestart] = useState(false);
   const [networkSaving, setNetworkSaving] = useState(false);
   
-  // 检测配额重置任务状态
-  
-  // 加载配置
   useEffect(() => {
     loadGeneralConfig();
     loadNetworkConfig();
@@ -801,7 +796,7 @@ export function useSettingsPageController() {
     };
   }, []);
 
-  // 监听外部配置更新（如 QuickSettingsPopover 保存后同步）
+  // Follow changes made elsewhere, such as in the quick settings
   useEffect(() => {
     const handleConfigUpdated = (event: Event) => {
       const detail = (event as CustomEvent<ConfigUpdatedEventDetail>).detail;
@@ -976,7 +971,6 @@ export function useSettingsPageController() {
       setQuotaAlertThresholdCustomMode(false);
       setClaudeQuotaAlertThresholdCustomMode(false);
       setCurrentAccountRefreshCustomMode(buildDefaultCurrentAccountRefreshCustomModeMap());
-      // 同步语言
       changeLanguage('vi');
       applyTheme(config.theme);
       hasHydratedGeneralConfigRef.current = true;
@@ -1023,7 +1017,6 @@ export function useSettingsPageController() {
     }
   };
 
-  // 保存网络配置
   const handleSaveNetworkConfig = async () => {
     setNetworkSaving(true);
     try {
@@ -1983,7 +1976,7 @@ export function useSettingsPageController() {
   };
 }
 
-/** 组合业务 Controller 与独立 View，保持原组件公开调用入口不变。 */
+/** Joins the controller with its view, so callers keep using the same component. */
 export function SettingsPage() {
   const controller = useSettingsPageController();
   return <SettingsPageView {...controller} />;

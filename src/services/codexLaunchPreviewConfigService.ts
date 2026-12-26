@@ -20,7 +20,7 @@ interface PendingRead {
   timer?: ReturnType<typeof setTimeout>;
 }
 
-/** 启动预览只缓存实例配置快照；后台读超时不影响已有快照。 */
+/** The launch preview only caches settings; a read timeout does not touch what is there. */
 export function createCodexLaunchPreviewConfigService({
   loader,
   timeoutMs = 10_000,
@@ -44,7 +44,7 @@ export function createCodexLaunchPreviewConfigService({
   ): CodexQuickConfig | null => {
     const config = cache.get(instanceId);
     if (!config) return null;
-    // 最近打开的实例保留，避免多开实例的历史缓存无限增长。
+    // Keep the instances opened last, so the cache cannot grow without end.
     cache.delete(instanceId);
     cache.set(instanceId, config);
     return config;
@@ -64,7 +64,7 @@ export function createCodexLaunchPreviewConfigService({
     cacheConfig(instanceId, config);
     const request = pendingReads.get(instanceId);
     if (request && finishRead(instanceId, request)) {
-      // 保存结果比进行中的读取更新：让等待读取的界面也收到保存后的值。
+      // A save is newer than a read in progress, so the waiting view gets the saved value too.
       request.resolve(config);
     }
   };
@@ -89,7 +89,7 @@ export function createCodexLaunchPreviewConfigService({
       reject(new Error(CODEX_LAUNCH_PREVIEW_CONFIG_TIMEOUT));
     }, timeoutMs);
 
-    // IPC 无法取消；身份检查防止超时、重试或保存后的旧结果覆盖新状态。
+    // IPC cannot be cancelled; the identity check keeps an outdated result from replacing the new state.
     void Promise.resolve()
       .then(() => loader(instanceId, apiServicePreview))
       .then(

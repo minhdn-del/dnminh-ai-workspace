@@ -251,7 +251,6 @@ fn cleanup_expired_logs(log_dir: &Path) {
     }
 }
 
-/// 初始化日志系统
 pub fn init_logger() {
     let _ = tracing_log::LogTracer::init();
 
@@ -308,7 +307,7 @@ pub fn init_logger() {
             metadata.target() == CODEX_API_LOG_TARGET
         })));
 
-    // 授权诊断日志只在本地 dev profile 创建和写入，生产环境不打开对应文件。
+    // The sign-in diagnostics file exists only in a local dev profile, never in production.
     let codex_auth_diagnostic_guard = if is_dev_profile {
         let codex_auth_diagnostic_file_appender = tracing_appender::rolling::daily(
             log_dir.clone(),
@@ -361,7 +360,7 @@ pub fn init_logger() {
 
     info!("Nhật ký đã sẵn sàng");
 
-    // 日志清理移至后台线程，不阻塞启动
+    // Clean old logs in the background so startup is not blocked
     std::thread::spawn(move || {
         cleanup_expired_logs(&log_dir);
     });
@@ -395,7 +394,7 @@ pub fn log_codex_api_warn(message: &str) {
     warn!(target: CODEX_API_LOG_TARGET, "{}", sanitize_message(message));
 }
 
-/// Codex 授权诊断日志。只接受已经去除 bearer 凭据的诊断摘要，禁止写入原始 token。
+/// Codex sign-in diagnostics. Takes only summaries without bearer credentials, never a raw token.
 pub fn log_codex_auth_diagnostic(message: &str) {
     if !crate::modules::account::is_dev_profile() {
         return;

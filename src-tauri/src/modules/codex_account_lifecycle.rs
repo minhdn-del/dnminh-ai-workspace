@@ -1,5 +1,3 @@
-// Codex 账号模块：Profile refresh, account upsert and account removal lifecycle。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 async fn finish_account_profile_refresh(
     account: CodexAccount,
     profile_result: Result<(Option<String>, Option<String>, Option<String>), String>,
@@ -35,7 +33,6 @@ fn persist_codex_account_profile(
     Ok(current)
 }
 
-/// 刷新账号资料（团队名/结构）
 async fn refresh_account_profile_once(account_id: &str) -> Result<CodexAccount, String> {
     let account = prepare_account_for_injection(account_id).await?;
     if account.is_api_key_auth() || account.is_agent_identity_auth() {
@@ -88,7 +85,6 @@ pub async fn refresh_account_profile(account_id: &str) -> Result<CodexAccount, S
     .map_err(|_| "CODEX_PROFILE_REFRESH_TIMEOUT".to_string())?
 }
 
-/// 添加或更新账号
 pub fn upsert_account(tokens: CodexTokens) -> Result<CodexAccount, String> {
     upsert_account_with_hints(tokens, None, None)
 }
@@ -430,8 +426,8 @@ fn resolve_reauth_target_account_id(
                 target.email, email
             ));
         }
-        // 换邮箱后，新地址若已归属其他记录，重新授权绝不接管该记录：
-        // 目标账号原地更新，冲突记录保持原样，由用户显式处理。
+        // If the new address already belongs to another record, signing in again never takes that record over:
+        // the target is updated in place and the user handles the conflict.
         if index_accounts.iter().any(|item| {
             item.id != target_id
                 && item.id != target.id
@@ -442,7 +438,7 @@ fn resolve_reauth_target_account_id(
                 email
             ));
         }
-        // 重新授权会清理衍生 ID 下的重复记录，换邮箱时先确认该记录的身份。
+        // Signing in again removes duplicates under the derived id; confirm whose record it is when the email changed.
         if generated_id != target_id
             && load_account(generated_id).is_some_and(|duplicate| {
                 !is_oauth_identity_candidate(&duplicate)
@@ -457,7 +453,7 @@ fn resolve_reauth_target_account_id(
             return Err("CODEX_OAUTH_RESTART_REQUIRED: tài khoản ứng với email mới xung đột với danh tính đăng nhập lại".into());
         }
     }
-    // 历史混合记录保留原文件及引用；本次授权回到 OAuth 身份域独立保存。
+    // A mixed record from older versions keeps its file and references; this sign-in is saved as a separate OAuth account.
     if !is_oauth_identity_candidate(&target) {
         return Ok(None);
     }
@@ -530,7 +526,7 @@ fn upsert_account_with_hints_and_reauth_target(
     )?;
     let has_reauth_target = reauth_target.is_some();
 
-    // 明确的重新授权来自某个旧账号卡片，必须优先覆盖该旧账号。
+    // A repeated sign-in started from an account card must update that very account.
     let existing_id = reauth_target
         .or_else(|| {
             find_existing_account_id(
@@ -543,7 +539,6 @@ fn upsert_account_with_hints_and_reauth_target(
         .unwrap_or_else(|| generated_id.clone());
 
     let mut account = if let Some(mut acc) = load_account(&existing_id) {
-        // 更新现有账号
         tokens = retain_existing_refresh_token_if_missing(tokens, Some(&acc));
         acc.tokens = tokens;
         mark_token_chain_updated(&mut acc);
@@ -568,7 +563,6 @@ fn upsert_account_with_hints_and_reauth_target(
         acc.update_last_used();
         acc
     } else {
-        // 创建新账号
         tokens = retain_existing_refresh_token_if_missing(tokens, None);
         let mut acc = CodexAccount::new(existing_id.clone(), email.clone(), tokens);
         mark_token_chain_updated(&mut acc);
@@ -600,14 +594,11 @@ fn upsert_account_with_hints_and_reauth_target(
         acc
     };
 
-    // OAuth 成功已经替换了当前账号的凭据链；此前由旧客户端页面留下的
-    // login_required 只代表历史观测结果，不能继续污染这次授权后的状态。
-    // 这里不能只依赖 reauth_target：用户从 OAuth 入口重新授权时可能没有
-    // 携带旧卡片 ID，但仍然会复用同一个账号记录。
+    // OAuth has replaced the credential chain, so an earlier login_required from an old client page no longer applies.
+    // Do not rely on reauth_target alone: a sign-in started from the OAuth entry has no card id but still reuses the record.
 
-    // 远端 API 鉴权拒绝描述的是旧 access_token。OAuth 已换入新凭据后继续
-    // 保留它，会让 sidecar 账号池错误地把新凭据当成仍被远端拒绝。
-    // 普通额度、限流和网络错误仍由额度状态独立保留和刷新。
+    // The remote refusal described the old access_token. Keeping it would make the sidecar reject the new credentials.
+    // Quota, rate limit and network errors are kept and refreshed separately.
     if account_has_remote_api_auth_rejection(&account) {
         account.quota_error = None;
     }
@@ -642,7 +633,6 @@ fn upsert_account_with_hints_and_reauth_target(
         }
     }
 
-    // 更新索引中的摘要信息
     if let Some(summary) = index.accounts.iter_mut().find(|a| a.id == account.id) {
         summary.email = account.email.clone();
         summary.plan_type = account.plan_type.clone();
@@ -686,7 +676,7 @@ fn upsert_account_with_hints_and_reauth_target(
     Ok(account)
 }
 
-/// 更新索引中账号的 plan_type（供配额刷新时同步订阅标识）
+/// Update plan_type in the index so a quota refresh also updates the plan label
 pub fn update_account_plan_type_in_index(
     account_id: &str,
     plan_type: &Option<String>,
@@ -701,12 +691,10 @@ pub fn update_account_plan_type_in_index(
     Ok(())
 }
 
-/// 删除账号
 pub fn remove_account(account_id: &str) -> Result<(), String> {
     remove_accounts(&[account_id.to_string()])
 }
 
-/// 批量删除账号
 pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
     let remove_ids: HashSet<String> = account_ids
         .iter()
@@ -787,8 +775,8 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
     for id in &deleted_account_ids {
         crate::modules::codex_device_restrictions::retire_account(id);
     }
-    // 账号删除后，引用它的混合模型路由必须自动关闭（渠道配置保留），
-    // 否则后台监控会反复尝试恢复失败的网关，并弹出与删除账号无关的报错。
+    // Mixed routing that uses a deleted account must turn itself off (channel settings stay). Otherwise the monitor keeps
+    // retrying the gateway and shows errors unrelated to the deletion.
     match crate::modules::codex_instance::disable_model_routing_for_deleted_accounts(
         &deleted_account_ids,
     ) {

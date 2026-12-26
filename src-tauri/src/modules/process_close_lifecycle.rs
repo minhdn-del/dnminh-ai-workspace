@@ -1,5 +1,3 @@
-// Process 模块：Managed process close/restart lifecycle and graceful shutdown。
-// 通过 include! 保持原 modules::process 作用域和平台分支行为。
 fn utf8_command_output_snippet(bytes: &[u8]) -> Option<String> {
     let text = std::str::from_utf8(bytes).ok()?.trim();
     if text.is_empty() {
@@ -32,7 +30,7 @@ pub enum AntigravityCloseMode {
     Stop,
 }
 
-/// 关闭受管 Antigravity IDE 实例（按 user-data-dir 匹配，包含默认实例目录）
+/// Close managed Antigravity IDE instances, matched by user-data-dir (the default one included)
 pub fn close_antigravity_instances(
     user_data_dirs: &[String],
     timeout_secs: u64,
@@ -581,7 +579,7 @@ pub fn normalize_actual_path_case(path: &std::path::Path) -> std::path::PathBuf 
     }
 }
 
-/// 启动 Antigravity IDE，注入账号自定义出口代理（None = 回落全局代理）。
+/// Start the Antigravity IDE with the account's own proxy (None uses the global one).
 pub fn start_antigravity_with_args_proxy(
     user_data_dir: &str,
     extra_args: &[String],
@@ -627,7 +625,7 @@ pub fn start_antigravity_with_args_proxy(
 
 }
 
-/// 启动 Antigravity 桌面端，注入账号自定义出口代理（None = 回落全局代理）。
+/// Start the Antigravity desktop app with the account's own proxy (None uses the global one).
 pub fn start_antigravity_legacy_with_args_proxy(
     user_data_dir: &str,
     extra_args: &[String],
@@ -862,15 +860,15 @@ fn try_collect_codex_process_entries_from_powershell(
     Ok(entries)
 }
 
-/// 把 Windows 路径统一成小写反斜杠形式，便于跨写法比较（`/` 与 `\` 都接受）。
+/// Lowercase Windows path with backslashes, so both spellings compare equal.
 fn normalized_windows_exe_text(path: &str) -> String {
     path.trim().replace('/', "\\").to_ascii_lowercase()
 }
 
-/// 从商店包路径里取出包族名（`\WindowsApps\` 之后、`_版本` 之前的部分）。
+/// Package family name inside a Store path (between `\WindowsApps\` and `_version`).
 ///
 /// `C:\Program Files\WindowsApps\OpenAI.Codex_26.908.4834.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe`
-/// 会得到 `openai.codex`；非商店路径返回 `None`。
+/// gives `openai.codex`; other paths give `None`.
 fn windowsapps_package_family(path: &str) -> Option<String> {
     let lower = normalized_windows_exe_text(path);
     let after = lower.split(r"\windowsapps\").nth(1)?;
@@ -910,14 +908,13 @@ fn windows_pid_is_other_packaged_app(pid: u32, expected_exe: &str) -> bool {
     }
 }
 
-/// 判断进程实际可执行路径是否匹配期望的 Codex 启动路径。
+/// Whether the path of a running process matches the expected Codex path.
 ///
-/// 商店版 Codex 更新后会换新的包目录，客户端也可能自行从新目录重启，此时「配置路径」
-/// 与「实际进程路径」只是同一个包的不同版本目录。若仍按全路径严格比对，会出现
-/// 「客户端明明起来了，Cockpit 却说没启动 / 已关闭」的误判（真实 PID 拿不到时会回退到
-/// spawn 出来的壳进程），官方登录流程更会因此直接判定登录失败。
+/// A Store update moves Codex to a new package folder and may restart it there, so the configured and the real path can be
+/// two versions of one package. A strict comparison would report "not started" or "closed" for a running client and
+/// make the official sign-in fail.
 ///
-/// 因此商店包路径额外放宽为：**同一个包族 + 同一个可执行文件名**。非商店路径仍要求完全一致。
+/// Store paths therefore match on the same package family and file name; other paths must be equal.
 fn is_matching_codex_windows_exe(actual: &str, expected: &str) -> bool {
     if actual.is_empty() || expected.is_empty() {
         return false;
@@ -1172,15 +1169,15 @@ pub fn collect_codex_process_entries() -> Vec<(u32, Option<String>)> {
     })
 }
 
-/// 启动 Codex 桌面实例（支持独立 CODEX_HOME、Electron user-data 与附加参数）。
+/// Starts a Codex desktop instance with its own CODEX_HOME, Electron user data and extra arguments.
 pub fn start_codex_with_args(codex_home: &str, extra_args: &[String]) -> Result<u32, String> {
     start_codex_with_args_and_env(codex_home, extra_args, &[])
 }
 
-/// 启动 Codex 桌面实例，并在 `CODEX_HOME` / Electron user-data 之外附加环境变量。
+/// Starts a Codex desktop instance with extra environment variables besides `CODEX_HOME` and the Electron user data.
 ///
-/// `extra_env` 用于官方客户端临时登录时的主进程注入（`NODE_OPTIONS=--require=<hook>`），
-/// 让官方实例把授权跳转交给我们展示而不是打开浏览器；其余调用方传空数组即可。
+/// The temporary sign-in uses `extra_env` to hook the main process (`NODE_OPTIONS=--require=<hook>`), so the
+/// authorization page is shown by this app and not in the browser. Other callers pass an empty list.
 pub fn start_codex_with_args_and_env(
     codex_home: &str,
     extra_args: &[String],
@@ -1191,7 +1188,7 @@ pub fn start_codex_with_args_and_env(
     )
 }
 
-/// 启动 Codex 桌面实例，并按账号覆盖全局出口代理。
+/// Starts a Codex desktop instance with the account's own proxy instead of the global one.
 pub fn start_codex_with_args_and_env_and_egress(
     codex_home: &str,
     extra_args: &[String],
@@ -1231,7 +1228,7 @@ pub fn start_codex_with_args_and_env_and_egress(
 
 }
 
-/// 组装 Windows 下直启 Codex 实例的命令（独立 CODEX_HOME + Electron user-data-dir）。
+/// Command that starts a Codex instance directly on Windows, with its own CODEX_HOME and Electron user-data-dir.
 fn build_windows_codex_instance_command(
     launch_path: &Path,
     codex_home: &str,

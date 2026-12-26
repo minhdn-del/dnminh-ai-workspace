@@ -3,12 +3,8 @@ import type { FlowNoticeSettingKey } from '../utils/durableUiSettings';
 import { useAccountsOverviewFilterState } from './useAccountsOverviewFilterState';
 import { applyExplicitApiBaseUrlToExternalImportItems } from '../utils/externalImportRouting';
 /**
- * useProviderAccountsPage
- *
- * 通用 hook：封装所有 Provider AccountsPage（Claude / Codex）
- * 共享的 state、effects 和 handlers。
- *
- * 各平台页面只需提供一个 ProviderPageConfig 即可复用全部通用逻辑。
+ * State, effects and handlers shared by the account pages of Claude and Codex.
+ * A page only passes a ProviderPageConfig.
  */
 
 import {
@@ -96,7 +92,6 @@ export type ExternalImportProgressState = {
 export type ViewMode = 'grid' | 'list';
 export type SortDirection = 'asc' | 'desc';
 
-/** 各平台需要提供的 OAuth 服务函数 */
 export interface OAuthStartOptions {
   tabKey: string;
 }
@@ -117,11 +112,10 @@ export interface OAuthStartResponse {
   expiresIn: number;
   intervalSeconds: number;
   callbackUrl?: string | null;
-  /** Codex 模式使用 authUrl 而非 verificationUri */
+  /** Codex uses authUrl instead of verificationUri */
   authUrl?: string;
 }
 
-/** 各平台需要提供的数据服务函数 */
 export interface ProviderDataService {
   importFromJson: (content: string) => Promise<unknown[]>;
   importFromFile?: (path: string) => Promise<unknown[]>;
@@ -132,7 +126,6 @@ export interface ProviderDataService {
   openWebview?: (accountId: string) => Promise<unknown>;
 }
 
-/** 各平台 store 需要提供的操作 */
 export interface ProviderStoreActions<TAccount> {
   accounts: TAccount[];
   currentAccountId?: string | null;
@@ -149,51 +142,43 @@ export interface ProviderStoreActions<TAccount> {
   updateAccountTags: (id: string, tags: string[]) => Promise<unknown>;
 }
 
-/** 配置对象：各平台页面的差异化配置 */
 export interface ProviderPageConfig<TAccount extends ProviderAccountBase> {
-  /** 平台标识，用于日志和 localStorage key */
+  /** Platform key for logs and localStorage */
   platformKey: string;
-  /** OAuth 日志前缀 */
   oauthLogPrefix: string;
-  /** localStorage key：flow notice 折叠状态 */
+  /** localStorage key of the collapsed flow notice */
   flowNoticeCollapsedKey?: FlowNoticeSettingKey;
-  /** 导出文件名前缀 */
   exportFilePrefix: string;
-  /** Store 操作 */
   store: ProviderStoreActions<TAccount>;
-  /** OAuth 服务（可选，Codex 等使用自定义 OAuth 流程的平台可不传） */
+  /** OAuth service; left out by platforms with their own flow, such as Codex */
   oauthService?: OAuthService;
-  /** 触发 OAuth 流程的 addTab key，默认 ['oauth'] */
+  /** Tabs that start the OAuth flow, ['oauth'] by default */
   oauthTabKeys?: string[];
-  /** 打开添加弹框时默认选中的页签，默认 'oauth'。 */
+  /** Tab opened first in the add dialog, 'oauth' by default. */
   defaultAddTab?: string;
-  /** 是否在进入 OAuth 标签后自动开始；可用于需要先填写登录参数的平台。 */
+  /** Whether OAuth starts as soon as its tab opens; off for platforms that need input first. */
   oauthAutoPrepare?: boolean | ((tabKey: string) => boolean);
-  /** 数据服务 */
   dataService: ProviderDataService;
-  /** 获取展示用 email/displayName */
   getDisplayEmail: (account: TAccount) => string;
-  /** 切号注入成功后的扩展回调（可选） */
+  /** Called after a successful switch (optional) */
   onInjectSuccess?: (params: {
     accountId: string;
     account: TAccount | undefined;
     displayEmail: string;
   }) => void | Promise<void>;
-  /** OAuth 成功后的提示文案（可选） */
   resolveOauthSuccessMessage?: () => string;
-  /** 外部浏览器导入完成后的扩展处理（可选） */
+  /** Called after an import through the external browser (optional) */
   onExternalImportCompleted?: (accountIds: string[]) => void | Promise<void>;
-  /** 首次渲染时使用的搜索内容 */
   searchPersistenceField?: string;
   defaultSortBy?: string;
   /**
-   * 自定义删除确认的 Enter 行为（例如 Codex 批量删除）。
-   * 未提供时 Enter 调用内置 confirmDelete。
+   * What Enter does in the delete confirmation (such as the Codex bulk delete).
+   * Without it Enter calls the built-in confirmDelete.
    */
   onEnterConfirmDelete?: () => void | Promise<void>;
-  /** 额外的删除确认忙碌态（与 deleting 叠加，为 true 时禁用 Enter） */
+  /** Extra busy state of the delete confirmation; true blocks Enter like deleting does */
   isDeleteConfirmBusy?: boolean;
-  /** 关闭内置删除确认的 Enter 绑定（页面自行 useEnterConfirm 时使用） */
+  /** Turn the built-in Enter key off when the page uses useEnterConfirm itself */
   disableEnterConfirmDelete?: boolean;
 }
 
@@ -641,7 +626,6 @@ export interface UseProviderAccountsPageReturn {
   // Inject / Switch
   handleInjectToVSCode: ((accountId: string) => Promise<void>) | null;
 
-  // WebView（网页会话）
   handleOpenWebview: ((accountId: string) => Promise<void>) | null;
   webviewing: string | null;
 
@@ -1123,7 +1107,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         return next;
       });
       setDeleteConfirm(null);
-      // 删除成功后清掉页顶红色报错，避免旧错误残留（#1160）
+      // Clear the red error at the top after a successful delete (#1160)
       setMessage(null);
     } catch (error) {
       setDeleteConfirmError(
@@ -1228,7 +1212,6 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     touchLastUsed,
   ]);
 
-  // ─── WebView（网页会话） ───────────────────────────────────────────────
   const [webviewing, setWebviewing] = useState<string | null>(null);
   const handleOpenWebview = useMemo(() => {
     if (!dataService.openWebview) return null;
@@ -1783,7 +1766,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       try {
         const imported = await importFn();
         await fetchAccounts();
-        // 部分平台本机导入后本地索引存在极短暂写入延迟，补一次短延时刷新保障列表及时更新。
+        // Some platforms save their local index a moment after the import, so refresh once more shortly after.
         await new Promise((resolve) => setTimeout(resolve, 180));
         await fetchAccounts();
         if (platformId) {
@@ -1831,7 +1814,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
 
     try {
       let importedCount = 0;
-      // 「粘贴 JSON」页签只走 JSON 导入；Token/API Key 页签仍兼容 JSON 与纯 token
+      // The "paste JSON" tab only imports JSON; the token and API key tabs also accept JSON
       const preferJsonOnly = addTab === 'paste';
       if (preferJsonOnly || trimmed.startsWith('{') || trimmed.startsWith('[')) {
         const imported = await dataService.importFromJson(trimmed);
@@ -1962,7 +1945,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     setAddMessage(
       config.resolveOauthSuccessMessage?.() ?? t('common.shared.oauth.success', 'Ủy quyền thành công'),
     );
-    // 授权完成后不再触发 cancelLogin，避免误关仍需用户手动确认的授权页
+    // Do not call cancelLogin after the sign-in, or a page the user still has to confirm would close
     oauthLoginIdRef.current = null;
     oauthActiveRef.current = false;
     oauthCompletingRef.current = false;
@@ -2408,11 +2391,11 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
   const formatDate = useCallback(
     (timestamp: number) => {
       const normalized = normalizeTimestamp(timestamp);
-      // 用系统真实时区偏移把 UTC 时间戳平移到本地墙上时间，再以 UTC 渲染，
-      // 绕开 WebView 默认/ICU 时区库回退 UTC 的问题（#时区）。
+      // Shift the UTC time by the real system offset and render it as UTC,
+      // so webviews that fall back to UTC still show local time.
       const offsetMin = getLocalOffsetMinutes();
       const d = new Date((normalized ?? 0) * 1000 + offsetMin * 60000);
-      // 固定 24 小时制，避免 en-US 等 locale 显示 12 小时制分不清上下午（#859）
+      // Always 24 hours, since some locales show 12 hours without am/pm (#859)
       return (
         d.toLocaleDateString(locale, {
           year: 'numeric',

@@ -1,13 +1,12 @@
-//! Codex/ChatGPT renderer 的 Cockpit Tools 额度显示与语音创建接入。
+//! Quota badge and voice creation inside the Codex/ChatGPT renderer.
 //!
-//! 以下注入共用同一套 loopback CDP 通道：
-//! - API 服务绑定：底栏自适应胶囊中的额度、会话输出速度与缓存命中率；
-//! - DeepSeek 账号绑定（网关列出 / CDP 注入 / 直连官方）：该账号的余额。
-//! - API 服务及混合模型路由：前端语音创建请求转入实例网关。
+//! Everything uses the same loopback CDP channel:
+//! - API service: quota, output speed and cache hit rate in the bottom bar
+//! - DeepSeek account (gateway, CDP or direct): its balance
+//! - API service and mixed routing: voice requests go to the instance gateway
 //!
-//! 该模块只连接实例自己的 loopback CDP 端口，不修改官方 app.asar，
-//! 也不修改官方额度或速度逻辑。输出速度与缓存命中率在后台读取真实请求记录，
-//! 严格关联当前聊天、实例、API Key、所选模型与速度档位。
+//! Only the instance's own loopback CDP port is used. app.asar and the official quota and speed logic stay untouched.
+//! Speed and hit rate come from real request records of the same chat, instance, API key, model and tier.
 
 #[path = "codex_app_injection_recent_account.rs"]
 mod recent_account;
@@ -97,14 +96,14 @@ use toml_edit::Document;
 const CDP_CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 const INJECTION_INTERVAL: Duration = Duration::from_secs(2);
 const QUOTA_REFRESH_INTERVAL: Duration = Duration::from_secs(15);
-/// DeepSeek 余额变化很慢，保持较长的刷新间隔，避免无谓的上游请求。
+/// The DeepSeek balance changes slowly, so refresh it rarely.
 const DEEPSEEK_BALANCE_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 const DEEPSEEK_BALANCE_QUERY_TIMEOUT: Duration = Duration::from_secs(8);
-/// 绑定账号有变更（模型列表、接入方式等）时最多延迟这么久生效，避免每 2 秒读取账号文件。
+/// Longest delay until a changed account (models, access mode) takes effect, instead of reading the file every 2 s.
 const DEEPSEEK_ACCOUNT_CACHE_TTL: Duration = Duration::from_secs(15);
-/// 页面读不到当前模型时，用实例 config.toml 兜底刷新的最小间隔，避免每轮都读文件。
+/// Shortest interval between fallback reads of the instance's config.toml when the page shows no current model.
 const MODEL_RESYNC_INTERVAL: Duration = Duration::from_secs(10);
-/// 新文档脚本按「脚本种类 | CDP target」记录，同一实例可同时运行多套注入。
+/// Registered as "script kind | CDP target", so one instance can run several injections.
 const QUOTA_SCRIPT_KIND: &str = "api-service-quota";
 const DEEPSEEK_MODEL_SCRIPT_KIND: &str = "deepseek-model-picker";
 const DEEPSEEK_BALANCE_SCRIPT_KIND: &str = "deepseek-balance";
@@ -157,8 +156,8 @@ fn new_document_scripts() -> &'static Mutex<HashSet<String>> {
     INSTALLED.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
-/// 同一个 CDP target 可能同时跑多套注入脚本（DeepSeek 模型列表 + 余额），
-/// 因此“已安装新文档脚本”按 `脚本标识|websocket` 记录，避免互相顶掉。
+/// One CDP target may run several scripts (DeepSeek models + balance), so installed document scripts are recorded
+/// as `script|websocket` and do not replace each other.
 fn should_install_new_document_script(install_key: &str) -> bool {
     let Ok(installed) = new_document_scripts().lock() else {
         return true;
@@ -234,7 +233,7 @@ pub fn enabled_for_app() -> bool {
     config::get_user_config().codex_app_ui_injection_enabled
 }
 
-/// 只读诊断用于排障与官方明确的设备限制反馈；页面信号不产生账号认证状态。
+/// Read-only diagnostics; what the page shows never sets the sign-in state of an account.
 fn auth_diagnostics_enabled(bind_account_id: Option<&str>) -> bool {
     observed_oauth_account_id(bind_account_id).is_some()
 }
@@ -243,7 +242,7 @@ pub fn supports_bind_account(bind_account_id: Option<&str>) -> bool {
     bind_account_id.is_some_and(crate::modules::codex_instance::is_api_service_bind_account_id)
 }
 
-/// 绑定账号是否选择了「CDP 注入」（官方 DeepSeek 与第三方供应商同一语义）。
+/// Whether the bound account uses CDP injection (same meaning for DeepSeek and other providers).
 pub fn bind_uses_cdp_model_injection(bind_account_id: Option<&str>) -> bool {
     let Some(bind) = bind_account_id
         .map(str::trim)
@@ -261,24 +260,23 @@ pub fn bind_uses_cdp_model_injection(bind_account_id: Option<&str>) -> bool {
     })
 }
 
-/// 绑定账号（含 `__provider_gateway__:` 前缀）对应的 API Key 供应商账号。
+/// API key provider account behind a bound account, including the `__provider_gateway__:` prefix.
 fn bound_api_key_account(bind_account_id: Option<&str>) -> Option<CodexAccount> {
     let account_id = bind_account_id_value(bind_account_id)?;
     let account = crate::modules::codex_account::load_account(&account_id)?;
     account.is_api_key_auth().then_some(account)
 }
 
-/// 绑定账号（含 `__provider_gateway__:` 前缀）对应的 DeepSeek 账号。
+/// DeepSeek account behind a bound account, including the `__provider_gateway__:` prefix.
 ///
-/// DeepSeek 的余额注入与接入方式无关：网关列出、CDP 注入、直连官方都要显示，
-/// 因此这里只解析绑定账号本身，不看 `api_instance_access_mode`。
+/// The balance is shown in every access mode, so `api_instance_access_mode` does not matter here.
 fn deepseek_bound_account(bind_account_id: Option<&str>) -> Option<CodexAccount> {
     let account_id = bind_account_id_value(bind_account_id)?;
     let account = crate::modules::codex_account::load_account(&account_id)?;
     crate::modules::codex_account::is_deepseek_account(&account).then_some(account)
 }
 
-/// DeepSeek 余额接口地址；非官方 host（第三方中转）返回 `None`，此时不注入余额。
+/// Balance address of DeepSeek; other hosts (relays) return `None` and show no balance.
 fn deepseek_balance_endpoint(account: &CodexAccount) -> Option<String> {
     let base_url = account
         .api_base_url
@@ -303,7 +301,7 @@ pub fn should_enable_injection(bind_account_id: Option<&str>) -> bool {
         || (enabled_for_app() && bind_uses_deepseek_balance_injection(bind_account_id))
 }
 
-/// API 服务订阅提示、可选增强、认证观察、额度与模型适配共用实例的 loopback CDP。
+/// Subscription hints, optional extras, sign-in observation, quota and model adaptation share the loopback CDP.
 pub fn should_enable_cdp(bind_account_id: Option<&str>) -> bool {
     supports_bind_account(bind_account_id)
         || auth_diagnostics_enabled(bind_account_id)
@@ -329,10 +327,9 @@ fn observed_oauth_account_id(bind_account_id: Option<&str>) -> Option<String> {
     }
 }
 
-/// 当前 profile 的官方 OAuth 身份核对结果。
+/// Result of comparing the official OAuth identity of the profile.
 ///
-/// `Matched` 才允许把 CDP 页面状态写回本地账号；`Mismatched` 和 `Unknown`
-/// 只用于诊断，避免 profile 串号或落盘尚未完成时污染账号状态。
+/// Only `Matched` may write the page state to an account; `Mismatched` and `Unknown` are for diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ProfileOAuthIdentityObservation {
     Matched {
@@ -349,7 +346,7 @@ enum ProfileOAuthIdentityObservation {
     },
 }
 
-/// 在阻塞线程读取官方 auth.json/Keychain，避免认证存储访问卡住 Tokio 任务。
+/// Read auth.json/Keychain on a blocking thread so the credential store cannot stall the Tokio tasks.
 async fn observe_profile_oauth_identity(
     profile_dir: PathBuf,
     bind_account_id: Option<String>,
@@ -929,7 +926,7 @@ struct QuotaPlanSummary {
     five_hour_remaining_percent: Option<i64>,
 }
 
-/// API 服务账号池里可查官方余额的 DeepSeek 账号汇总（按币种统计金额及贡献账号数）。
+/// Official DeepSeek balances in the API service pool, summed per currency with the number of accounts.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct InjectionBalanceLine {
@@ -1011,7 +1008,7 @@ async fn fetch_local_quota(client: &Client, base_url: &str, api_key: &str) -> Op
         .map(QuotaResponse::normalize_empty_pool)
 }
 
-/// 查询绑定账号的 DeepSeek 余额；失败时保留上一次的有效快照，不清空已显示的额度。
+/// DeepSeek balance of the bound account; a failure keeps the last valid snapshot.
 async fn fetch_deepseek_balance(
     client: &Client,
     account: &CodexAccount,
@@ -1034,10 +1031,10 @@ async fn fetch_deepseek_balance(
     }
 }
 
-/// API 服务账号池里的 DeepSeek 官方余额汇总（按币种合并成一行），供点击弹框显示。
+/// DeepSeek balances of the API service pool, one line per currency, for the dialog.
 ///
-/// - 池里没有可查余额的账号：返回空列表，选中 DeepSeek 时展示未知余额；
-/// - 池里账号全部查询失败：返回 `None`，保留上一次的有效结果。
+/// - No account with a balance: empty list, shown as unknown for DeepSeek
+/// - Every lookup failed: `None`, the last valid result stays
 async fn fetch_api_service_balance_lines(client: &Client) -> Option<Vec<InjectionBalanceLine>> {
     let state = codex_local_access::get_local_access_state().await.ok()?;
     let collection = state.collection?;
@@ -1147,9 +1144,8 @@ struct AuthPageSnapshot {
 
 impl AuthPageSnapshot {
     fn login_signal(&self) -> bool {
-        // 官方桌面端使用 MemoryRouter，物理 pathname 通常保持 /index.html。
-        // 只有完整 LoginRoute 组合特征才作为 /login 的等价证据；单独的标题或
-        // 普通错误文字不参与状态判定。
+        // The desktop app uses MemoryRouter, so the real path usually stays /index.html.
+        // Only the full set of LoginRoute features counts as /login, never a title or an error text alone.
         is_official_login_route(&self.route) || self.has_login_ui_signal()
     }
 
@@ -1547,10 +1543,10 @@ include!("codex_app_injection_statusline.rs");
 include!("codex_app_injection_usage_poll.rs");
 include!("codex_app_injection_dialog_poll.rs");
 
-/// DeepSeek 账号余额徽标：与 API 服务额度徽标同位置、同交互，但只展示账号余额。
+/// Balance badge of a DeepSeek account: same place and behavior as the quota badge.
 ///
-/// 独立的 `window.__cockpitDeepSeekBalance` 命名空间与 `data-cockpit-deepseek-balance*`
-/// 标记，避免与 CDP 模式下的模型列表注入脚本互相覆盖渲染函数。
+/// Its own `window.__cockpitDeepSeekBalance` and `data-cockpit-deepseek-balance*` names keep it apart from the
+/// model list script of the CDP mode.
 fn deepseek_balance_injection_script(
     locale: &str,
     balance: Option<&DeepSeekBalanceSnapshot>,
@@ -2077,8 +2073,8 @@ fn collect_app_server_diagnostic_observation(profile_dir: &Path) -> AppServerDia
     AppServerDiagnosticObservation {
         pids,
         sockets: sockets.join("|"),
-        // 官方桌面端持有 app-server 的 stdio，Cockpit 只能通过进程树、socket 和
-        // 认证存储快照诊断，不能从外部安全接管它的 stdin/stdout。
+        // The desktop app owns the stdio of the app-server, so it can only be observed through the process tree, sockets
+        // and credential snapshots.
         stdio: "owned_by_official_electron".to_string(),
         auth_file: app_server_auth_file_snapshot(profile_dir),
     }
@@ -2170,8 +2166,8 @@ fn sanitize_cdp_text(raw: &str) -> String {
         .to_string()
 }
 
-/// 从官方 renderer/app-server 通过 console 或 Log domain 暴露的文本中提取认证错误码。
-/// 这里只返回固定白名单信号，避免把 token、Cookie 或完整日志写入诊断文件。
+/// Finds sign-in error codes in console or Log output of the official app.
+/// Returns only fixed, known signals, so no token, cookie or full log reaches the diagnostics.
 fn auth_diagnostic_error_signal(raw: &str) -> Option<&'static str> {
     let lower = raw.to_ascii_lowercase();
     if lower.contains("invalid_refresh_token") || lower.contains("invalid refresh token") {
@@ -2186,8 +2182,8 @@ fn auth_diagnostic_error_signal(raw: &str) -> Option<&'static str> {
     if lower.contains("cloud_requirements_auth_error") {
         return Some("cloud_requirements_auth_error");
     }
-    // getAuthStatus 在 refresh 失败后会返回 requiresOpenaiAuth=true；只识别明确的
-    // JSON/日志形式，避免把普通页面文本中的同名字段误报为认证失效。
+    // getAuthStatus returns requiresOpenaiAuth=true after a failed refresh. Match only the clear JSON/log form,
+    // not the same words in page text.
     if lower.contains("requiresopenaiauth=true")
         || lower.contains("requires_openai_auth=true")
         || lower.contains("\"requiresopenaiauth\":true")
@@ -2263,8 +2259,8 @@ fn cdp_body_preview(value: &Value) -> Option<String> {
     Some(format!("body_len={}, body_preview={}", body_len, preview))
 }
 
-/// 复刻官方客户端对 cloudRequirements/cloudConfigBundle 响应的认证判定。
-/// 这里只返回诊断结论，不把响应当作启动前的可用性保证。
+/// Repeats how the official client judges cloudRequirements/cloudConfigBundle answers.
+/// A diagnostic result only, no promise that a launch will work.
 fn cdp_auth_signal(value: &Value) -> Option<&'static str> {
     let body = value.pointer("/result/body")?.as_str()?;
     let payload = serde_json::from_str::<Value>(body).ok()?;
@@ -2794,11 +2790,10 @@ async fn monitor_cdp_target(
     snapshot
 }
 
-/// 轻量读取当前页面认证快照。
+/// Light snapshot of the page's sign-in state.
 ///
-/// 实时状态判断只需要一次 `Runtime.evaluate`，不启用 `Network`、`Log` 或页面生命周期
-/// 事件，避免每轮轮询把官方客户端的全部网络事件复制到本地。完整网络诊断由低频后台任务
-/// 单独执行。
+/// One `Runtime.evaluate` is enough. `Network`, `Log` and lifecycle events stay off so polling does not copy all
+/// network events; a rare background task does the full network diagnosis.
 async fn monitor_cdp_target_snapshot(
     instance_id: &str,
     profile_key: &str,
@@ -2919,8 +2914,7 @@ async fn run_auth_diagnostic_loop(
             return;
         }
 
-        // 只观察官方 Codex 应用页面，忽略 devtools、错误页和其它外部 target。
-        // 这些页面的 URL/文字不能代表客户端是否跳转到登录页。
+        // Watch only the official Codex pages; devtools, error pages and other targets say nothing about the sign-in.
         let discovered_targets = query_targets(&client, port).await;
         logger::log_codex_auth_diagnostic(&format!(
             "[Codex Auth CDP] target_scan: instance_id={}, profile={}, bind_account_id={}, port={}, discovered_count={}, discovered_targets={}",
@@ -2954,7 +2948,7 @@ async fn run_auth_diagnostic_loop(
                 port,
             ));
         }
-        // 轻量快照只用于诊断日志，不判断或写入账号的授权状态。
+        // The light snapshot is for the log only and never sets the sign-in state.
         let mut snapshot_tasks = JoinSet::new();
         for target in targets.iter().cloned() {
             let instance_id = instance_id.clone();
@@ -3017,7 +3011,7 @@ async fn run_auth_diagnostic_loop(
                 .as_ref()
                 .is_some_and(AuthPageSnapshot::login_signal)
             {
-                // 不能提前取消其它 target：它们可能仍在读取当前实例的页面状态。
+                // Do not cancel the other targets early; they may still be reading the page state.
             }
         }
         let network_diagnostic_due = last_network_diagnostic_at
@@ -3113,7 +3107,7 @@ async fn run_injection_loop(
     port: u16,
     bind_account_id: Option<String>,
 ) {
-    // 语音配置只在注入任务启动时读取一次。
+    // The voice settings are read once when the injection starts.
     let voice_script = match voice_injection_script(&profile_dir, bind_account_id.as_deref()) {
         Ok(script) => script,
         Err(error) => {
@@ -3125,7 +3119,7 @@ async fn run_injection_loop(
         }
     };
     let client = Client::new();
-    // 余额接口是上游网络请求，必须自带超时，不能让注入循环被拖住。
+    // The balance is a network request and needs its own timeout so it cannot hold up the loop.
     let balance_client = Client::builder()
         .timeout(DEEPSEEK_BALANCE_QUERY_TIMEOUT)
         .build()
@@ -3261,17 +3255,16 @@ async fn run_injection_loop(
             logger::log_warn("[Codex App Injection] Chờ bản chụp hạn mức quá thời gian, giữ bản cũ và để việc nền chạy tiếp");
         }
         let locale = config::get_user_config().language;
-        // DeepSeek 绑定（网关列出 / CDP 注入 / 直连官方）统一在底部显示账号余额；
-        // 只有 CDP 接入方式才需要额外的模型列表注入；官方 DeepSeek 仍额外注入余额。
+        // Every DeepSeek binding shows the balance. Only the CDP mode also needs the model list;
+        // official DeepSeek gets both.
         if deepseek_account_at.elapsed() >= DEEPSEEK_ACCOUNT_CACHE_TTL {
             deepseek_account_at = Instant::now();
-            // 账号文件短暂读取失败时保留上一份快照，不因为一次读取失败就撤掉余额。
+            // Keep the last snapshot when the account file cannot be read for a moment.
             if let Some(account) = bound_api_key_account(bind_account_id.as_deref()) {
                 deepseek_account_cache = Some(account);
             }
         }
-        // 只有「CDP 模型注入」或「可查官方余额」时才需要进入注入分支：
-        // 第三方中转没有官方余额接口，只做模型清单注入。
+        // Needed only for CDP models or an official balance. Relays have no balance API and only get the model list.
         let remote_account = deepseek_account_cache.as_ref().filter(|account| crate::modules::codex_remote_service::for_routing_account(account).is_some());
         let deepseek_account = deepseek_account_cache.as_ref().filter(|account| {
             crate::modules::codex_account::account_uses_cdp_model_injection(account)
@@ -3370,7 +3363,7 @@ async fn run_injection_loop(
                         balance = Some(value);
                     }
                     last_balance_at = Instant::now();
-                    // 立刻重绘一次，让刷新按钮结束 loading 状态。
+                    // Redraw at once so the refresh button leaves its loading state.
                     let refreshed_script = deepseek_balance_injection_script(
                         &locale,
                         balance.as_ref(),
@@ -3535,8 +3528,8 @@ async fn run_injection_loop(
                 }
             }
         }
-        // 页面读不到模型名（选择器展开、界面尚未渲染完）时，用实例 config.toml 的
-        // 已选模型兜底刷新，避免底部徽章长期停在切换前的模型上。
+        // When the page shows no model name (picker open, still rendering), use the model from the instance's config.toml
+        // so the badge does not stay on the previous one.
         if !model_reported && last_model_resync_at.elapsed() >= MODEL_RESYNC_INTERVAL {
             last_model_resync_at = Instant::now();
             if let Some(model) = read_profile_selected_model(&profile_dir) {
@@ -3554,7 +3547,7 @@ async fn run_injection_loop(
             }
             pool_poller.refresh();
             quota_refresh_error = None;
-            // 手动刷新同时把余额快照请求一次，点刷新不会只更新账号池。
+            // A manual refresh also asks for the balance, not only for the account pool.
             balance_fetch_due = true;
             let refreshing_kind = injection_badge_kind_for_model(observed_model.as_deref());
             let refreshing_script = injection_script(

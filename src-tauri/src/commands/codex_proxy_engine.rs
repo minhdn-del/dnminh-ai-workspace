@@ -8,7 +8,7 @@ pub async fn codex_proxy_activity_snapshot(
     crate::modules::codex_proxy_activity::snapshot(id).await
 }
 
-/// 全账号流量汇总：只返回计数与字节数，读取失败按账号降级，不影响其他账号。
+/// Traffic of all accounts: counts and bytes only. A read failure affects just that account.
 #[tauri::command]
 pub async fn codex_proxy_activity_summary(
 ) -> Result<Vec<crate::modules::codex_proxy_activity::ProxyActivitySummaryEntry>, String> {

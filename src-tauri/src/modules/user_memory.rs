@@ -1,5 +1,5 @@
-//! 跨版本保留的用户界面记忆（已关闭引导、不再提示等）。
-//! 存在数据目录，不依赖 WebView localStorage。
+//! What the user has dismissed (guides, "do not show again").
+//! Kept in the data folder, not in the WebView's localStorage.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -102,7 +102,7 @@ fn apply_memory_list(memory: &mut UserMemory, id: &str, items: Vec<String>) -> b
         .get(id)
         .map(|value| value.is_empty())
         .unwrap_or(true);
-    // 账号列表尚未就绪时前端可能写出空数组，禁止用空列表覆盖已有排序。
+    // Before the accounts are loaded the frontend may send an empty list; it must not replace the saved order.
     if next.is_empty() && !existing_empty {
         return false;
     }

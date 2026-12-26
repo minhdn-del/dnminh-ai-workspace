@@ -60,7 +60,7 @@ pub(crate) fn official_antigravity_app_version() -> String {
         }
     }
 
-    // 未读取到官方安装版本时，不再返回写死版本号。
+    // Without an installed official version, no hard-coded version is returned.
     String::new()
 }
 

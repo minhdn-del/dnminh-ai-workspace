@@ -122,7 +122,7 @@ test("skips the official DeepSeek provider", () => {
   assert.equal(provider.modelCapabilities, undefined);
 });
 
-// 与 Rust 侧 codex_account_tests_model_vision 使用同一组模型，防止两处规则漂移。
+// Same models as codex_account_tests_model_vision in Rust, so the rules cannot drift apart.
 test("models with catalog image input declarations default to vision input", () => {
   for (const model of [
     "gpt-5.6-luna",

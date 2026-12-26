@@ -1,6 +1,3 @@
-// Process 模块测试：平台路径、Codex 启动参数和进程清理行为。
-// 保持测试模块位于原作用域，super 引用和 cfg 条件不变。
-
 #[cfg(test)]
 #[test]
 fn scoped_close_rechecks_after_taskkill_failure() {
@@ -588,15 +585,14 @@ mod codex_launch_args_tests {
         assert!(error.starts_with(CODEX_MANAGED_STORE_LAUNCH_UNSAFE_PREFIX));
         assert!(error.contains("direct_error=denied"));
         assert!(error.contains("powershell_error=fallback failed"));
-        // 诊断信息要跟着错误一起回传，用户复制错误即可让支持侧看到实际路径。
+        // Return the details with the error, so a copied message shows the real path.
         assert!(error.contains("launch_path="));
         assert!(error.contains("launch_path_exists=true"));
     }
 
     #[test]
     fn managed_store_launch_error_keeps_package_identity_cause_readable() {
-        // 三层兜底（直启 / Start-Process / 包身份）都失败时，包身份原因也要留在
-        // 错误里，否则用户复制出来的诊断看不到真正卡在哪一层。
+        // If all three ways fail (direct, Start-Process, package identity), the reason of the last one must be in the error too.
         let error = codex_managed_store_launch_unsafe_error(
             "Truy cập bị từ chối. (os error 5)",
             "Không mở được Codex bằng PowerShell",
@@ -841,7 +837,7 @@ mod codex_windows_default_instance_tests {
             "notepad.exe",
             Some(r"C:\Windows\System32\notepad.exe"),
         ))));
-        // PID 仍存在但路径不可读时，明确的非 ChatGPT 进程名也能证明历史 PID 已失效。
+        // If the PID exists but its path cannot be read, a name other than ChatGPT also proves that the PID is outdated.
         assert!(codex_windows_process_snapshot_is_stale(Some((
             "explorer.exe",
             None
@@ -948,8 +944,8 @@ mod windows_codex_exe_match_tests {
 
     #[test]
     fn store_package_matches_across_version_directories() {
-        // 商店更新后配置路径与运行中进程只差版本目录，必须仍然认作同一实例，
-        // 否则会误判「客户端没启动 / 已关闭」，官方登录更会直接判定失败。
+        // After a Store update the paths differ only in the version folder and must still count as one instance,
+        // or the client seems closed and the official sign-in fails.
         assert!(is_matching_codex_windows_exe(NEW_STORE, OLD_STORE));
         assert!(is_matching_codex_windows_exe(OLD_STORE, NEW_STORE));
         assert!(is_matching_codex_windows_exe(NEW_STORE, NEW_STORE));
@@ -957,9 +953,9 @@ mod windows_codex_exe_match_tests {
 
     #[test]
     fn package_family_and_file_name_still_have_to_match() {
-        // 不同包族：ChatGPT 桌面端与 Codex 是两个应用，不能混为一谈。
+        // Different package families: the ChatGPT app and Codex are two apps.
         assert!(!is_matching_codex_windows_exe(OTHER_FAMILY, OLD_STORE));
-        // 同包族但不是同一个可执行文件（内置 codex.exe 不应当成主进程）。
+        // Same family but another program: the bundled codex.exe is not the main process.
         assert!(!is_matching_codex_windows_exe(
             r"c:\program files\windowsapps\openai.codex_26.908.4834.0_x64__2p2nqsd0c76g0\app\resources\codex.exe",
             NEW_STORE
@@ -972,7 +968,7 @@ mod windows_codex_exe_match_tests {
         let other = r"d:\elsewhere\codex\codex.exe";
         assert!(is_matching_codex_windows_exe(local, local));
         assert!(!is_matching_codex_windows_exe(other, local));
-        // 一侧是商店路径、另一侧不是时不得放宽。
+        // One side is a Store path and the other is not: no exception.
         assert!(!is_matching_codex_windows_exe(local, NEW_STORE));
         assert!(!is_matching_codex_windows_exe(NEW_STORE, local));
     }
@@ -999,7 +995,7 @@ mod codex_package_identity_launch_tests {
             .as_deref(),
             Some(r"C:\Program Files\WindowsApps\OpenAI.Codex_26.908.9136.0_x64__2p2nqsd0c76g0")
         );
-        // 非商店路径不能落到包身份分支上。
+        // A path outside the Store must not reach the package identity branch.
         assert!(windowsapps_install_location_from_launch_path(Path::new(
             r"C:\Users\me\AppData\Local\Programs\Codex\Codex.exe"
         ))
@@ -1008,7 +1004,7 @@ mod codex_package_identity_launch_tests {
 
     #[test]
     fn install_location_round_trips_to_the_registered_package_family() {
-        // 外层脚本按 InstallLocation 反查包，这里确认解析结果仍属同一包族。
+        // The script looks up the package by InstallLocation; check that the result is of the same family.
         let install_location = windowsapps_install_location_from_launch_path(Path::new(
             r"C:\Program Files\WindowsApps\OpenAI.Codex_26.908.9136.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe",
         ))
@@ -1065,7 +1061,7 @@ mod codex_store_gui_exe_tests {
     use super::{appx_manifest_gui_executable_from_text, is_chatgpt_store_gui_exe};
     use std::path::Path;
 
-    /// 真实清单的精简版：`App` 是桌面端入口，`CodexCoreCommandRunner` 是另一个应用。
+    /// Shortened real manifest: `App` is the desktop entry, `CodexCoreCommandRunner` is another app.
     const REAL_MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
   <Applications>
@@ -1086,7 +1082,7 @@ mod codex_store_gui_exe_tests {
 
     #[test]
     fn ignores_other_applications_and_missing_executable() {
-        // Id 顺序对调也要命中 App，而不是第一个 Application 节点。
+        // With the ids swapped, App must still be found, not the first Application node.
         let other_first = r#"<Application Id="CodexCoreCommandRunner" Executable="app/resources/codex-command-runner.exe" /><Application Id="App" Executable="app/ChatGPT.exe" />"#;
         assert_eq!(
             appx_manifest_gui_executable_from_text(other_first).as_deref(),
@@ -1108,7 +1104,7 @@ mod codex_store_gui_exe_tests {
         assert!(is_chatgpt_store_gui_exe(Path::new(
             r"E:\WindowsApps\OpenAI.Codex_1.0.0.0_x64__8wekyb3d8bbwe\app\chatgpt.EXE"
         )));
-        // 同包目录里的另外两个 exe 都不是桌面端入口。
+        // The two other programs of the package are not the desktop entry.
         assert!(!is_chatgpt_store_gui_exe(Path::new(
             r"C:\Program Files\WindowsApps\OpenAI.Codex_1.0.0.0_x64__8wekyb3d8bbwe\app\Codex.exe"
         )));
@@ -1125,7 +1121,7 @@ mod codex_store_gui_exe_tests {
             std::env::temp_dir().join(format!("cockpit-tools-codex-store-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
 
-        // 1) 清单声明 app/ChatGPT.exe 且文件存在 → 采信清单
+        // 1) The manifest names app/ChatGPT.exe and the file exists: trust it
         let with_manifest = root.join("with-manifest");
         std::fs::create_dir_all(with_manifest.join("app")).expect("create app dir");
         std::fs::write(with_manifest.join("AppxManifest.xml"), REAL_MANIFEST)
@@ -1136,7 +1132,7 @@ mod codex_store_gui_exe_tests {
             Some(with_manifest.join("app").join("ChatGPT.exe"))
         );
 
-        // 2) 读不到清单 → 退回约定路径 app\ChatGPT.exe
+        // 2) No readable manifest: use the known path app\ChatGPT.exe
         let no_manifest = root.join("no-manifest");
         std::fs::create_dir_all(no_manifest.join("app")).expect("create app dir");
         std::fs::write(no_manifest.join("app").join("ChatGPT.exe"), b"stub").expect("write exe");
@@ -1145,13 +1141,13 @@ mod codex_store_gui_exe_tests {
             Some(no_manifest.join("app").join("ChatGPT.exe"))
         );
 
-        // 3) 只有 Codex.exe → 不再猜其它 exe
+        // 3) Only Codex.exe: do not guess another exe
         let only_codex = root.join("only-codex");
         std::fs::create_dir_all(only_codex.join("app")).expect("create app dir");
         std::fs::write(only_codex.join("app").join("Codex.exe"), b"stub").expect("write exe");
         assert_eq!(codex_store_gui_exe_in(&only_codex), None);
 
-        // 4) 清单指向非 ChatGPT.exe → 不接受
+        // 4) The manifest names something else: refuse it
         let manifest_other = root.join("manifest-other");
         std::fs::create_dir_all(manifest_other.join("app")).expect("create app dir");
         std::fs::write(

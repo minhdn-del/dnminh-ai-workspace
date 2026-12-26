@@ -1,6 +1,5 @@
 use base64::{engine::general_purpose, Engine as _};
 
-/// Protobuf Varint 编码
 pub fn encode_varint(mut value: u64) -> Vec<u8> {
     let mut buf = Vec::new();
     while value >= 0x80 {
@@ -11,7 +10,6 @@ pub fn encode_varint(mut value: u64) -> Vec<u8> {
     buf
 }
 
-/// 编码长度分隔字段 (wire_type = 2)
 pub fn encode_len_delim_field(field_num: u32, data: &[u8]) -> Vec<u8> {
     let tag = (field_num << 3) | 2;
     let mut f = encode_varint(tag as u64);
@@ -20,12 +18,10 @@ pub fn encode_len_delim_field(field_num: u32, data: &[u8]) -> Vec<u8> {
     f
 }
 
-/// 编码字符串字段 (wire_type = 2)
 pub fn encode_string_field(field_num: u32, value: &str) -> Vec<u8> {
     encode_len_delim_field(field_num, value.as_bytes())
 }
 
-/// 编码 Varint 字段 (wire_type = 0)
 pub fn encode_varint_field(field_num: u32, value: u64) -> Vec<u8> {
     let tag = (field_num << 3) | 0;
     let mut field = encode_varint(tag as u64);
@@ -33,7 +29,6 @@ pub fn encode_varint_field(field_num: u32, value: u64) -> Vec<u8> {
     field
 }
 
-/// 读取 Protobuf Varint
 pub fn read_varint(data: &[u8], offset: usize) -> Result<(u64, usize), String> {
     let mut result = 0u64;
     let mut shift = 0;
@@ -58,7 +53,6 @@ pub fn read_varint(data: &[u8], offset: usize) -> Result<(u64, usize), String> {
     Ok((result, pos))
 }
 
-/// 跳过 Protobuf 字段
 pub fn skip_field(data: &[u8], offset: usize, wire_type: u8) -> Result<usize, String> {
     match wire_type {
         0 => {
@@ -86,12 +80,11 @@ pub fn skip_field(data: &[u8], offset: usize, wire_type: u8) -> Result<usize, St
     }
 }
 
-/// 创建 OAuthTokenInfo 消息
 pub fn create_oauth_info(access_token: &str, refresh_token: &str, expiry: i64) -> Vec<u8> {
     create_oauth_info_with_metadata(access_token, refresh_token, expiry, None, None, None)
 }
 
-/// 创建包含官方客户端登录态元数据的 OAuthTokenInfo 消息
+/// OAuthTokenInfo with the sign-in metadata of the official client
 pub fn create_oauth_info_with_metadata(
     access_token: &str,
     refresh_token: &str,
@@ -111,7 +104,7 @@ pub fn create_oauth_info_with_metadata(
     // Field 3: refresh_token (string, wire_type = 2)
     let field3 = encode_string_field(3, refresh_token);
 
-    // Field 4: expiry (嵌套的 Timestamp 消息, wire_type = 2)
+    // Field 4: expiry (nested Timestamp message, wire_type = 2)
     let timestamp_tag = (1 << 3) | 0;
     let mut timestamp_msg = encode_varint(timestamp_tag);
     timestamp_msg.extend(encode_varint(expiry as u64));
@@ -133,7 +126,7 @@ pub fn create_oauth_info_with_metadata(
     oauth_info
 }
 
-/// 创建 unified-state Topic.data entry。
+/// Creates a Topic.data entry of the unified state.
 pub fn create_unified_topic_entry(sentinel_key: &str, payload: &[u8]) -> Vec<u8> {
     let row = encode_string_field(1, &general_purpose::STANDARD.encode(payload));
     let entry = [
@@ -144,17 +137,17 @@ pub fn create_unified_topic_entry(sentinel_key: &str, payload: &[u8]) -> Vec<u8>
     encode_len_delim_field(1, &entry)
 }
 
-/// 创建 unified-state stringValue payload。
+/// Creates a stringValue payload of the unified state.
 pub fn create_string_value_payload(value: &str) -> Vec<u8> {
     encode_string_field(3, value)
 }
 
-/// 创建最小可用的 UserStatus payload。
+/// Smallest UserStatus payload that works.
 pub fn create_minimal_user_status_payload(email: &str) -> Vec<u8> {
     [encode_string_field(3, email), encode_string_field(7, email)].concat()
 }
 
-/// 从 Topic.data 中移除指定 map entry，保留同 topic 下其他 sentinel row。
+/// Removes one map entry from Topic.data and keeps the other sentinel rows of the topic.
 pub fn remove_unified_topic_entry(data: &[u8], target_key: &str) -> Result<Vec<u8>, String> {
     let mut result = Vec::new();
     let mut offset = 0;
@@ -209,8 +202,8 @@ fn unified_topic_entry_key(data: &[u8]) -> Option<&str> {
     None
 }
 
-/// 从 antigravityUnifiedStateSync.oauthToken 中提取 refresh_token。
-/// 结构: Topic.data[oauthTokenInfoSentinelKey].Row.value = base64(OAuthTokenInfo)，再取 Field 3。
+/// Reads refresh_token from antigravityUnifiedStateSync.oauthToken.
+/// Layout: Topic.data[oauthTokenInfoSentinelKey].Row.value = base64(OAuthTokenInfo), then field 3.
 pub fn extract_refresh_token_from_unified_oauth_token(data: &[u8]) -> Option<String> {
     let mut offset = 0;
     while offset < data.len() {
@@ -273,10 +266,10 @@ fn extract_refresh_token_from_unified_entry(data: &[u8]) -> Option<String> {
     extract_string_field(&oauth_info, 3)
 }
 
-/// 从 protobuf 消息中提取指定字段的字符串
-/// 从 antigravityUnifiedStateSync.userStatus 中提取 email。
-/// 结构: Topic.data[userStatusSentinelKey].Row.value = base64(UserStatus)，再取 Field 3。
-/// 用于识别 IDE 里缓存的 userStatus 属于哪个账号，避免切号后继续沿用上一个账号的状态。
+/// Read a string field from a protobuf message.
+/// Read the email from antigravityUnifiedStateSync.userStatus.
+/// Layout: Topic.data[userStatusSentinelKey].Row.value = base64(UserStatus), then field 3.
+/// Tells whose userStatus the IDE has cached, so a switch does not keep the state of the previous account.
 pub fn extract_email_from_unified_user_status(data: &[u8]) -> Option<String> {
     let mut offset = 0;
     while offset < data.len() {

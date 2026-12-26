@@ -252,9 +252,8 @@ async fn check_profile(lease: Lease, target: Target, app: AppHandle) -> Result<(
         return Ok(());
     }
     if !running {
-        // 实例没运行时不再保留本地网关：停进程并还原接管状态，避免出现
-        // “实例已关闭但网关仍在”。下次通过 Cockpit 启动该实例时会重新接管。
-        // 启动流程内部会先停旧网关再重新接管，这期间不能释放。
+        // A stopped instance keeps no local gateway: stop the process and undo the takeover. The next launch takes over
+        // again. Do not free it during a launch, which stops the old gateway by itself first.
         if !super::codex_instance::codex_instance_start_in_progress(&target_instance_id)
             && modules::codex_local_access::profile_uses_mixed_model_gateway(&profile_dir)?
         {

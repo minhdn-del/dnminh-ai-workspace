@@ -1,4 +1,4 @@
-/// 保留真实上游目录完整 ID；用户手动添加的自定义图片型号也按原值调用。
+/// Keep the full ids of the upstream catalog; custom image models are called by the exact name entered.
 fn image_api_model_ids(account: &CodexAccount) -> Vec<String> {
     if !account.is_api_key_auth() {
         return Vec::new();
@@ -17,7 +17,8 @@ fn image_model_matches_selection(actual: &str, selected: &str) -> bool {
                 .is_some_and(|suffix| !suffix.is_empty()))
 }
 
-/// 显式型号必须精确存在且属于所选族；缺少选择仅允许裸型号，不能猜测后缀。
+/// An explicit model must exist and belong to the chosen family. Without a choice only the bare name is allowed;
+/// never guess a suffix.
 pub(crate) fn resolve_image_generation_api_model(
     account: &CodexAccount,
     selected_model: &str,

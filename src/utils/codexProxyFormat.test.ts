@@ -18,7 +18,7 @@ test('bytes stay 1024-based and match the activity panel wording', () => {
   assert.equal(formatProxyBytes(1536), '1.5 KB');
   assert.equal(formatProxyBytes(1024 * 1024), '1.0 MB');
   assert.equal(formatProxyBytes(150 * 1024 * 1024), '150.0 MB');
-  // 异常值不产生 `NaN B` 之类的伪数据。
+  // Invalid values must not produce text such as `NaN B`.
   assert.equal(formatProxyBytes(-1), '0 B');
   assert.equal(formatProxyBytes(Number.NaN), '0 B');
   assert.equal(formatProxyBytes(Number.POSITIVE_INFINITY), '0 B');
@@ -41,7 +41,7 @@ test('durations pick the compact unit pair and never go negative', () => {
 });
 
 test('clock and date-time render in local time and degrade to the placeholder', () => {
-  // 本机构造 + 本机渲染，结果与运行环境时区无关。
+  // Built and rendered with local time, so the result does not depend on the time zone.
   const local = new Date(2024, 0, 2, 3, 4, 5).getTime();
   assert.equal(formatProxyClock(local), '03:04:05');
   assert.equal(formatProxyDateTime(local), '2024-01-02 03:04');
@@ -60,7 +60,7 @@ test('usage percent is clamped to 0–100 and hidden when the total is unusable'
   assert.equal(proxyUsagePercent(150, 100), 100);
   assert.equal(proxyUsagePercent(-10, 100), 0);
   assert.equal(proxyUsagePercent(1, 3), 33.3);
-  // 没有总量时不能画出假进度。
+  // Without a total there is no progress to draw.
   assert.equal(proxyUsagePercent(10, 0), 0);
   assert.equal(proxyUsagePercent(10, Number.NaN), 0);
   assert.equal(proxyUsagePercent(Number.NaN, 100), 0);

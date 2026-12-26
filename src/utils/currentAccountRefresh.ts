@@ -127,7 +127,7 @@ export function setAccountRefreshMinutes(
   email: string,
   minutes: number,
 ): void {
-  // 验证输入：-1 表示禁用，其他值需要在有效范围内
+  // -1 means off, other values must be in range
   if (minutes !== -1) {
     if (!Number.isFinite(minutes) || minutes < MIN_CURRENT_ACCOUNT_REFRESH_MINUTES || minutes > MAX_CURRENT_ACCOUNT_REFRESH_MINUTES) {
       return;

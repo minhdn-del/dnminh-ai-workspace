@@ -1,7 +1,7 @@
-//! 统一管理 Cockpit 生成的备份目录、行为快照保留策略和空间统计。
+//! Backup folders, snapshot retention and disk usage in one place.
 //!
-//! 定时 JSON/ZIP 与行为快照共用一个可配置根目录。历史版本散落在平台目录
-//! 旁边的备份仍会被统计和清理，但新生成的行为备份应通过本模块获取路径。
+//! Scheduled JSON/ZIP backups and behavior snapshots share one configurable root. Older backups next to the
+//! platform folders are still counted and cleaned; new ones must take their path from this module.
 
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -132,9 +132,8 @@ fn safe_component(value: &str) -> String {
 pub fn default_backup_root_dir() -> Result<PathBuf, String> {
     #[cfg(test)]
     {
-        // 现有单元测试会并行修改 COCKPIT_TOOLS_TEST_DATA_DIR。行为备份路径
-        // 在测试态使用独立目录，避免一个测试清理另一个测试正在写入的 SQLite
-        // 快照；正式构建仍保持默认数据目录下的 backups 行为。
+        // Unit tests change COCKPIT_TOOLS_TEST_DATA_DIR in parallel. Give behavior backups their own folder in tests,
+        // so one test does not delete the SQLite snapshot another one is writing.
         return Ok(
             std::env::temp_dir().join(format!("cockpit-tools-test-backups-{}", std::process::id()))
         );
@@ -1028,8 +1027,8 @@ where
         false,
         &mut on_progress,
     );
-    // 仅删除清单中且迁移期间未发生变化的源文件。若有旧任务仍在写入或产生了
-    // 新文件，则保留这些内容并将路径返回给前端，避免整目录删除造成数据丢失。
+    // Delete only listed source files that did not change during the migration. Anything written meanwhile stays,
+    // and its path is returned to the frontend.
     let (mut removed_file_count, mut removed_size_bytes, mut remaining_paths) =
         cleanup_migrated_sources(&manifest);
     match cleanup_managed_behavior_backups_at_root(&manifest.target_root, true) {

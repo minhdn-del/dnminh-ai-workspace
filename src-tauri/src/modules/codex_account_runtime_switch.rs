@@ -1,5 +1,3 @@
-// Codex 账号模块：Managed runtime validation, injection preparation and account switching。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 pub fn is_managed_auth_refresh_due(account: &CodexAccount) -> bool {
     if account.is_api_key_auth() || account.requires_reauth || !account_has_refresh_token(account) {
         return false;
@@ -486,7 +484,7 @@ pub(crate) async fn keepalive_managed_account(
         .map(CodexKeepaliveOutcome::Updated)
 }
 
-/// 准备账号注入：刷新前会先采用更新的官方凭证，目标 profile 仅在本次显式注入时写入。
+/// Prepare the account: adopt newer official credentials first. The target profile is written only by this injection.
 pub async fn prepare_account_for_injection_from_auth_dir(
     account_id: &str,
     auth_dir: Option<&Path>,
@@ -494,9 +492,9 @@ pub async fn prepare_account_for_injection_from_auth_dir(
     prepare_account_for_injection_from_auth_dir_impl(account_id, auth_dir, false).await
 }
 
-/// 实例启动专用凭据准备。
+/// Credentials for an instance launch.
 ///
-/// 启动投影阶段只按本地凭据刷新与写入流程处理，不在这里重复网络检查。
+/// Only local refresh and write; no further network check here.
 pub async fn prepare_account_for_instance_launch_from_auth_dir(
     account_id: &str,
     auth_dir: Option<&Path>,
@@ -504,9 +502,8 @@ pub async fn prepare_account_for_instance_launch_from_auth_dir(
     prepare_account_for_injection_from_auth_dir_impl(account_id, auth_dir, true).await
 }
 
-/// 实例关闭旧运行态前的凭据预检。仅在 access_token 过期时，
-/// 先在 Token Authority 内完成 refresh_token 刷新。
-/// 此阶段不写目标 profile，也不调用不存在的内部配置来源路径。
+/// Check the credentials before the old runtime of the instance is closed. Only an expired access_token is refreshed,
+/// inside the token authority. The target profile is not written yet.
 pub async fn prepare_account_for_instance_launch_preflight(
     account_id: &str,
 ) -> Result<CodexAccount, String> {
@@ -535,8 +532,8 @@ pub async fn prepare_account_for_instance_launch_preflight(
     refresh_managed_account_locked(account_id, false, "prepare", None, true, true).await
 }
 
-/// 预检通过后，把账号库中的最新凭据投影到实例目录。该步骤不再发起网络请求，
-/// 也不会再次轮换 refresh_token。
+/// After the check, write the newest stored credentials to the instance folder, without network access
+/// or another refresh_token rotation.
 pub async fn project_preflighted_account_for_instance_launch(
     account_id: &str,
     auth_dir: &Path,
@@ -662,8 +659,8 @@ pub async fn prepare_account_for_injection(account_id: &str) -> Result<CodexAcco
     prepare_account_for_injection_from_store(account_id).await
 }
 
-/// 准备账号注入（账号中心模式）：
-/// 只更新 Cockpit 账号库；刷新前采用官方运行态中最新的有效凭据。
+/// Prepare the account in the account library only;
+/// adopt the newest valid official credentials before refreshing.
 pub async fn prepare_account_for_injection_from_store(
     account_id: &str,
 ) -> Result<CodexAccount, String> {
@@ -695,12 +692,10 @@ fn switch_account_with_prepared(
         write_prepared_account_bundle_to_dir(wsl_dir, &account_for_write)
     });
 
-    // 更新索引中的 current_account_id
     let mut index = load_account_index();
     index.current_account_id = Some(account_id.to_string());
     save_account_index(&index)?;
 
-    // 更新账号的 last_used
     let mut updated_account = account_for_write.clone();
     updated_account.update_last_used();
     updated_account.last_switched_at = Some(updated_account.last_used);
@@ -750,9 +745,8 @@ async fn activate_provider_gateway_after_switch_if_needed(
     Ok(())
 }
 
-/// 若导入结果包含当前激活账号，则重新切号落盘，避免库内 token 已更新但运行中仍用旧凭证。
-/// 成功时返回已重新激活的账号，便于调用方补跑切号副作用。
-/// 重新激活失败只记日志，不打断导入成功结果。
+/// If the import contains the active account, switch to it again so the running client does not keep old credentials.
+/// Returns the account when that worked. A failure is only logged; the import still succeeded.
 pub async fn reactivate_if_imported_matches_current(
     imported: &[CodexAccount],
 ) -> Option<CodexAccount> {
@@ -922,9 +916,9 @@ pub async fn switch_account_managed(account_id: &str) -> Result<CodexAccount, St
     switch_account_managed_with_before_commit(account_id, || async { Ok(()) }).await
 }
 
-/// 切号事务：先同步当前官方凭证并准备目标凭证，准备成功后才停止旧 Codex
-/// 运行态并提交。目标凭证准备失败时不会关闭当前客户端；`before_commit`
-/// 失败时不会覆盖 auth.json / keyring，也不会更新当前账号索引。
+/// Switch: sync the current official credentials and prepare the target first, then stop Codex and commit.
+/// If preparing fails, the client stays open. If `before_commit` fails, neither auth.json, the keyring nor
+/// the current account changes.
 pub async fn switch_account_managed_with_before_commit<F, Fut>(
     account_id: &str,
     before_commit: F,
@@ -947,12 +941,10 @@ where
     switch_account_managed_with_before_commit_options(account_id, true, before_commit).await
 }
 
-/// OAuth 重新授权成功后的受控切号。
+/// Switch after a successful repeated sign-in.
 ///
-/// 本次授权已经返回并保存了新的 Token，因此不能再从仍在运行的旧客户端同步凭据，
-/// 也不能立即再次轮换 refresh_token。先校验 OAuth 完成时观察到的 token
-/// generation 和 access_token 有效期，通过本地凭据校验后再停止旧运行态；
-/// id_token 只随刷新结果保存，不作为启动阻断条件。
+/// The new token was just saved, so do not sync from the old running client or rotate refresh_token again. Check the token
+/// generation and the access_token expiry before stopping the old runtime. id_token is saved but never blocks.
 pub async fn switch_account_managed_after_reauth_with_before_commit<F, Fut>(
     account_id: &str,
     expected_token_generation: u64,
@@ -1065,10 +1057,10 @@ where
     let _token_guard = token_lock.lock().await;
     let _file_guard =
         acquire_codex_token_refresh_file_lock(&switch_lock_account_id, "switch").await?;
-    // 先完成目标凭据准备；账号级 Token 锁会串行化刷新与最终投影，
-    // 但不会因为同一 OAuth 正被其它官方实例使用而阻断切换。
+    // Prepare the target first. The account's token lock orders refresh and write,
+    // but another instance using the same OAuth account does not block the switch.
     let prepared = prepare_account_switch_locked(account_id, retry_known_reauth).await?;
-    // 目标凭据已经通过检查并在账号库中落稳，才关闭旧运行态并提交到官方目录。
+    // Close the old runtime and commit only after the target credentials passed the check and were saved.
     before_commit().await?;
     commit_account_switch_locked(account_id, prepared).await
 }

@@ -79,22 +79,22 @@ pub struct AutoLocalImportScanResult {
     pub platforms: Vec<String>,
 }
 
-/// 开启时立即扫描：导入当前本机已登录身份，并写入基线。
-/// 不强制校验开关，便于前端在 patch 落盘前触发首扫。
+/// Scan as soon as the option is turned on: import the local sign-in and save it as the baseline.
+/// The switch is not checked, because the frontend may call this before the setting is saved.
 pub async fn scan_now(app_handle: AppHandle) -> Result<AutoLocalImportScanResult, String> {
     Ok(run_watch_cycle_with_mode(&app_handle, WatchMode::FullScanImport).await)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum WatchMode {
-    /// 后台轮询：首次只记基线；身份变化才导入。
+    /// Polling: the first round only records the baseline, later rounds import a changed identity.
     PollOnChange,
-    /// 用户刚开启：有身份则尝试导入，并建立/刷新基线。
+    /// The user just turned it on: import an identity if there is one and refresh the baseline.
     FullScanImport,
 }
 
 fn identity_log_tag(identity: &str) -> String {
-    // 避免日志写入完整邮箱/token 前缀。
+    // Keep full emails and token prefixes out of the log.
     let digest = identity.bytes().fold(0u32, |acc, b| {
         acc.wrapping_mul(33).wrapping_add(u32::from(b))
     });
@@ -252,7 +252,7 @@ fn collect_peek_decisions(mode: WatchMode) -> (u32, Vec<PeekDecision>) {
                 WatchMode::FullScanImport => true,
                 WatchMode::PollOnChange => match state.get(watcher.platform) {
                     None => {
-                        // 首次只建基线，避免应用启动时批量导入。
+                        // The first round only records a baseline, so nothing is imported at startup.
                         state.insert(watcher.platform.to_string(), current_identity.clone());
                         false
                     }

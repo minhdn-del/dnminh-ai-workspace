@@ -1,5 +1,3 @@
-// Codex Local Access：Account routing, cooldown policy and model pricing calculation。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn build_cooldown_key(account_id: &str, model_key: &str) -> Option<String> {
     let account_id = account_id.trim();
     let model_key = model_key.trim();

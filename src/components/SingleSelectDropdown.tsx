@@ -112,7 +112,7 @@ export function SingleSelectDropdown({
     };
 
     updateMenuPosition();
-    // 延迟绑定，避免与打开触发器同一次 pointer/click 立刻关掉菜单。
+    // Attach later, or the click that opened the menu would close it at once.
     const timer = window.setTimeout(() => {
       document.addEventListener("mousedown", handlePointerDown);
     }, 0);

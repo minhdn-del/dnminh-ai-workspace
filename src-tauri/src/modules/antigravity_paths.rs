@@ -21,7 +21,7 @@ fn roaming_app_data_dir() -> Result<PathBuf, String> {
     }
 }
 
-/// Windows 下可能同时存在 `Antigravity IDE` 与 `Antigravity` 目录。
+/// Windows may have both `Antigravity IDE` and `Antigravity` folders.
 fn windows_user_data_candidates(roaming_dir: &Path) -> Vec<PathBuf> {
     vec![
         roaming_dir.join("Antigravity IDE"),
@@ -29,7 +29,7 @@ fn windows_user_data_candidates(roaming_dir: &Path) -> Vec<PathBuf> {
     ]
 }
 
-/// 优先选择「User/globalStorage/state.vscdb 真实存在」的候选目录，避免误选空壳安装路径。
+/// Prefer a folder that really has User/globalStorage/state.vscdb over an empty install path.
 pub fn prefer_user_data_dir_with_state_db(candidates: &[PathBuf], fallback: PathBuf) -> PathBuf {
     for candidate in candidates {
         let state_db = candidate
@@ -63,8 +63,8 @@ pub fn legacy_default_user_data_dir() -> Result<PathBuf, String> {
     Ok(roaming_dir.join("Antigravity"))
 }
 
-/// 获取所有存在的 Antigravity 用户数据目录（同时包含 `Antigravity` 与 `Antigravity IDE`）。
-/// 在切号时同步注入所有存在的目录，确保不同版本客户端均能识别新账号。
+/// Every existing Antigravity user data folder (`Antigravity` and `Antigravity IDE`).
+/// A switch writes to all of them so each client version sees the new account.
 pub fn all_antigravity_user_data_dirs() -> Vec<PathBuf> {
     let mut results = Vec::new();
     if let Ok(roaming_dir) = roaming_app_data_dir() {

@@ -1,5 +1,5 @@
-//! 跨版本保留的界面偏好。
-//! 存在数据目录，不依赖 WebView localStorage。
+//! UI preferences that survive updates.
+//! Kept in the data folder, not in the WebView's localStorage.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

@@ -1,5 +1,4 @@
-//! WebSocket 服务模块
-//! 提供本地 WebSocket 服务供 VS Code 扩展实时通信
+//! Local WebSocket service for the VS Code extension
 
 use base64::{engine::general_purpose, Engine as _};
 use futures_util::{SinkExt, StreamExt};
@@ -17,32 +16,26 @@ use super::config::{get_preferred_port, init_server_status, PORT_RANGE};
 
 const WS_AUTH_TOKEN_BYTES: usize = 32;
 
-/// 消息类型
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", content = "payload")]
 pub enum WsMessage {
-    // ============ 事件通知（Tools -> 扩展） ============
-    /// 服务就绪
+    // Events (Tools to extension)
     #[serde(rename = "event.ready")]
     Ready { version: String },
 
-    /// 数据已变更，请刷新
     #[serde(rename = "event.data_changed")]
     DataChanged { source: String },
 
-    /// 语言已变更
     #[serde(rename = "event.language_changed")]
     LanguageChanged { language: String, source: String },
 
-    /// 账号切换完成
     #[serde(rename = "event.account_switched")]
     AccountSwitched { account_id: String, email: String },
 
-    /// 切换账号错误
     #[serde(rename = "event.switch_error")]
     SwitchError { message: String },
 
-    /// 触发扩展执行无感切号
+    /// Ask the extension to switch accounts without a restart
     #[serde(rename = "event.plugin_switch_account")]
     PluginSwitchAccountEvent {
         request_id: String,
@@ -53,12 +46,10 @@ pub enum WsMessage {
         reason: String,
     },
 
-    // ============ 请求（扩展 -> Tools） ============
-    /// 请求获取账号列表
+    // Requests (extension to Tools)
     #[serde(rename = "request.get_accounts")]
     GetAccounts { request_id: String },
 
-    /// 请求获取账号列表（包含 Token）
     #[serde(rename = "request.get_accounts_with_tokens")]
     GetAccountsWithTokens {
         request_id: String,
@@ -66,11 +57,9 @@ pub enum WsMessage {
         auth_token: Option<String>,
     },
 
-    /// 请求获取当前账号
     #[serde(rename = "request.get_current_account")]
     GetCurrentAccount { request_id: String },
 
-    /// 请求切换账号（真正的切换）
     #[serde(rename = "request.switch_account")]
     SwitchAccount {
         account_id: String,
@@ -82,7 +71,6 @@ pub enum WsMessage {
         launch_on_switch: Option<bool>,
     },
 
-    /// 请求设置语言
     #[serde(rename = "request.set_language")]
     SetLanguage {
         request_id: String,
@@ -90,7 +78,7 @@ pub enum WsMessage {
         source: Option<String>,
     },
 
-    /// 请求添加/更新账号（扩展端登录后同步）
+    /// Sent after a sign-in in the extension
     #[serde(rename = "request.add_account")]
     AddAccount {
         request_id: String,
@@ -102,7 +90,7 @@ pub enum WsMessage {
         expires_at: Option<i64>,
     },
 
-    /// 请求删除账号（扩展端删除后同步）
+    /// Sent after the extension deleted an account
     #[serde(rename = "request.delete_account")]
     DeleteAccountByEmail {
         request_id: String,
@@ -111,20 +99,16 @@ pub enum WsMessage {
         email: String,
     },
 
-    /// 通知数据已变更
     #[serde(rename = "request.data_changed")]
     NotifyDataChanged { source: String },
 
-    /// Ping（心跳）
     #[serde(rename = "ping")]
     Ping,
 
-    /// Pong（心跳响应）
     #[serde(rename = "pong")]
     Pong,
 
-    // ============ 响应（Tools -> 扩展） ============
-    /// 账号列表响应
+    // Responses (Tools to extension)
     #[serde(rename = "response.accounts")]
     AccountsResponse {
         request_id: String,
@@ -132,7 +116,6 @@ pub enum WsMessage {
         current_account_id: Option<String>,
     },
 
-    /// 账号列表响应（包含 Token）
     #[serde(rename = "response.accounts_with_tokens")]
     AccountsWithTokensResponse {
         request_id: String,
@@ -140,22 +123,19 @@ pub enum WsMessage {
         current_account_id: Option<String>,
     },
 
-    /// 当前账号响应
     #[serde(rename = "response.current_account")]
     CurrentAccountResponse {
         request_id: String,
         account: Option<AccountInfo>,
     },
 
-    /// 操作成功响应
     #[serde(rename = "response.success")]
     SuccessResponse { request_id: String, message: String },
 
-    /// 错误响应
     #[serde(rename = "response.error")]
     ErrorResponse { request_id: String, error: String },
 
-    /// 扩展无感切号响应
+    /// Result of the extension's switch without a restart
     #[serde(rename = "response.plugin_switch_account")]
     PluginSwitchAccountResponse {
         execution_id: String,
@@ -171,7 +151,6 @@ pub enum WsMessage {
     },
 }
 
-/// 账号信息（用于 WebSocket 传输）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AccountInfo {
     pub id: String,
@@ -184,7 +163,6 @@ pub struct AccountInfo {
     pub subscription_tier: Option<String>,
 }
 
-/// 账号信息（包含 Token，用于同步）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AccountTokenInfo {
     pub id: String,
@@ -216,22 +194,17 @@ pub struct PluginSwitchAccountResponsePayload {
     pub finished_at: String,
 }
 
-/// 已连接的客户端信息
 #[derive(Debug)]
 struct Client {
     _addr: SocketAddr,
 }
 
-/// WebSocket 服务状态
 pub struct WsServer {
-    /// 广播发送器
     tx: broadcast::Sender<String>,
-    /// 已连接的客户端
     clients: Arc<RwLock<HashMap<SocketAddr, Client>>>,
 }
 
 impl WsServer {
-    /// 创建新的 WebSocket 服务
     pub fn new() -> Self {
         let (tx, _) = broadcast::channel(100);
         Self {
@@ -240,7 +213,6 @@ impl WsServer {
         }
     }
 
-    /// 广播消息给所有客户端
     pub fn broadcast(&self, message: WsMessage) {
         if let Ok(json) = serde_json::to_string(&message) {
             let _ = self.tx.send(json);
@@ -248,7 +220,6 @@ impl WsServer {
     }
 }
 
-/// 全局 WebSocket 服务实例
 static WS_SERVER: std::sync::OnceLock<Arc<WsServer>> = std::sync::OnceLock::new();
 static WS_AUTH_TOKEN: std::sync::LazyLock<String> =
     std::sync::LazyLock::new(generate_ws_auth_token);
@@ -357,12 +328,10 @@ fn is_allowed_remote_client(addr: &SocketAddr) -> bool {
     false
 }
 
-/// 获取全局 WebSocket 服务实例
 pub fn get_server() -> &'static Arc<WsServer> {
     WS_SERVER.get_or_init(|| Arc::new(WsServer::new()))
 }
 
-/// 广播数据变更通知
 pub fn broadcast_data_changed(source: &str) {
     let server = get_server();
     server.broadcast(WsMessage::DataChanged {
@@ -370,14 +339,13 @@ pub fn broadcast_data_changed(source: &str) {
     });
     crate::modules::logger::log_info(&format!("[WS] Báo thay đổi dữ liệu: {}", source));
 
-    // 同时发送 Tauri 事件通知前端刷新
+    // Also tell the frontend to refresh
     if let Some(app_handle) = crate::get_app_handle() {
         use tauri::Emitter;
         let _ = app_handle.emit("accounts:refresh", source);
     }
 }
 
-/// 广播语言变更
 pub fn broadcast_language_changed(language: &str, source: &str) {
     let server = get_server();
     server.broadcast(WsMessage::LanguageChanged {
@@ -395,7 +363,6 @@ pub fn broadcast_language_changed(language: &str, source: &str) {
     }
 }
 
-/// 广播账号切换完成
 pub fn broadcast_account_switched(account_id: &str, email: &str) {
     let server = get_server();
     server.broadcast(WsMessage::AccountSwitched {
@@ -484,12 +451,11 @@ fn bind_address(port: u16) -> String {
     format!("127.0.0.1:{}", port)
 }
 
-/// 启动 WebSocket 服务（支持动态端口尝试）
+/// Tries further ports when the preferred one is taken
 pub async fn start_server() {
-    // 从用户配置获取首选端口
     let preferred_port = get_preferred_port();
 
-    // 尝试绑定端口，如果失败则尝试下一个
+    // Try the port, then the next one
     let mut port = preferred_port;
     let mut listener = None;
 
@@ -527,7 +493,7 @@ pub async fn start_server() {
         None => return,
     };
 
-    // 保存服务状态到共享文件（供 VS Code 扩展读取，含本进程会话鉴权 token）
+    // Save the service state for the VS Code extension, with this process's session token
     if let Err(e) = init_server_status(port, ws_auth_token().to_string()) {
         crate::modules::logger::log_error(&format!("[WS] Không lưu được trạng thái dịch vụ: {}", e));
     }
@@ -549,7 +515,6 @@ pub async fn start_server() {
     }
 }
 
-/// 处理单个客户端连接
 async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: SocketAddr) {
     let ws_stream = match tokio_tungstenite::accept_async(stream).await {
         Ok(ws) => ws,
@@ -561,7 +526,6 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
 
     crate::modules::logger::log_info(&format!("[WS] Kết nối mới: {}", addr));
 
-    // 添加客户端
     {
         let mut clients = server.clients.write().await;
         clients.insert(addr, Client { _addr: addr });
@@ -569,7 +533,6 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
 
     let (mut ws_sender, mut ws_receiver) = ws_stream.split();
 
-    // 发送 Ready 消息
     let ready_msg = WsMessage::Ready {
         version: env!("CARGO_PKG_VERSION").to_string(),
     };
@@ -577,12 +540,10 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
         let _ = ws_sender.send(Message::Text(json.into())).await;
     }
 
-    // 订阅广播
     let mut broadcast_rx = server.tx.subscribe();
 
     loop {
         tokio::select! {
-            // 接收客户端消息
             msg = ws_receiver.next() => {
                 match msg {
                     Some(Ok(Message::Text(text))) => {
@@ -602,7 +563,6 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
                     _ => {}
                 }
             }
-            // 发送广播消息
             msg = broadcast_rx.recv() => {
                 if let Ok(json) = msg {
                     if ws_sender.send(Message::Text(json.into())).await.is_err() {
@@ -613,7 +573,6 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
         }
     }
 
-    // 移除客户端
     {
         let mut clients = server.clients.write().await;
         clients.remove(&addr);
@@ -622,7 +581,6 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
     crate::modules::logger::log_info(&format!("[WS] Đã đóng kết nối: {}", addr));
 }
 
-/// 处理客户端消息
 async fn handle_client_message(
     server: &WsServer,
     sender: &mut futures_util::stream::SplitSink<
@@ -724,7 +682,6 @@ async fn handle_client_message(
         } => {
             crate::modules::logger::log_info("[WS] Nhận yêu cầu đổi tài khoản");
 
-            // 异步执行切换
             let server_clone = server.tx.clone();
             tokio::spawn(async move {
                 let config = crate::modules::config::get_user_config();
@@ -758,7 +715,7 @@ async fn handle_client_message(
 
                 match switch_result {
                     Ok(account) => {
-                        // 桌面和无感双通道链路内已广播，避免重复 account_switched。
+                        // Both switch paths already broadcast it, so do not send account_switched twice.
                         if !desktop_switch && !dual_no_restart_enabled {
                             let msg = WsMessage::AccountSwitched {
                                 account_id: account.id,
@@ -768,7 +725,7 @@ async fn handle_client_message(
                                 let _ = server_clone.send(json);
                             }
                         }
-                        // 通知 Tools 前端刷新当前账号与账号列表，避免插件端切换后 UI 仍显示旧标识。
+                        // Tell the frontend to refresh the current account and the list after a switch from the extension.
                         broadcast_data_changed("ws_switch_account");
                         if let Some(request_id) = request_id.clone() {
                             let response = WsMessage::SuccessResponse {
@@ -843,7 +800,7 @@ async fn handle_client_message(
                     handle_add_account(&email, &refresh_token, access_token.as_deref(), expires_at)
                 }) {
                     Ok(msg) => {
-                        // 广播数据变更（同时发送 Tauri 事件通知前端）
+                        // Broadcast changed data and tell the frontend through a Tauri event
                         broadcast_data_changed("extension_add_account");
                         WsMessage::SuccessResponse {
                             request_id,
@@ -875,7 +832,7 @@ async fn handle_client_message(
                 .and_then(|_| handle_delete_account_by_email(&email))
             {
                 Ok(msg) => {
-                    // 广播数据变更（同时发送 Tauri 事件通知前端）
+                    // Broadcast changed data and tell the frontend through a Tauri event
                     broadcast_data_changed("extension_delete_account");
                     WsMessage::SuccessResponse {
                         request_id,
@@ -898,7 +855,6 @@ async fn handle_client_message(
 
         WsMessage::NotifyDataChanged { source } => {
             crate::modules::logger::log_info(&format!("[WS] Nhận thông báo thay đổi dữ liệu: {}", source));
-            // 广播给其他客户端
             server.broadcast(WsMessage::DataChanged { source });
         }
 
@@ -952,7 +908,6 @@ async fn handle_client_message(
     Ok(())
 }
 
-/// 获取账号列表信息
 fn get_accounts_info() -> Result<(Vec<AccountInfo>, Option<String>), String> {
     use crate::modules::account;
 
@@ -981,7 +936,6 @@ fn get_accounts_info() -> Result<(Vec<AccountInfo>, Option<String>), String> {
     Ok((account_infos, current_id))
 }
 
-/// 获取账号列表信息（包含 Token）
 fn get_accounts_with_tokens_info() -> Result<(Vec<AccountTokenInfo>, Option<String>), String> {
     use crate::modules::account;
 
@@ -1014,7 +968,6 @@ fn get_accounts_with_tokens_info() -> Result<(Vec<AccountTokenInfo>, Option<Stri
     Ok((account_infos, current_id))
 }
 
-/// 获取当前账号信息
 fn get_current_account_info() -> Result<Option<AccountInfo>, String> {
     use crate::modules::account;
 
@@ -1038,7 +991,6 @@ fn get_current_account_info() -> Result<Option<AccountInfo>, String> {
     }))
 }
 
-/// 处理添加账号请求
 fn handle_add_account(
     email: &str,
     refresh_token: &str,
@@ -1048,13 +1000,12 @@ fn handle_add_account(
     use crate::models::TokenData;
     use crate::modules::account;
 
-    // 计算 expires_in（如果提供了 expires_at，计算距离现在的秒数）
+    // With expires_at, expires_in is the number of seconds from now
     let expires_in = expires_at
         .map(|ts| ts - chrono::Utc::now().timestamp())
         .filter(|&secs| secs > 0)
-        .unwrap_or(3600); // 默认 1 小时
+        .unwrap_or(3600); // 1 hour
 
-    // 使用 TokenData::new 构建
     let token = TokenData::new(
         access_token.unwrap_or("").to_string(),
         refresh_token.to_string(),
@@ -1064,18 +1015,15 @@ fn handle_add_account(
         None,
     );
 
-    // 使用 upsert_account 添加或更新账号
     account::upsert_account(email.to_string(), None, token)?;
 
     crate::modules::logger::log_info("[WS] Đã đồng bộ tài khoản");
     Ok(format!("Đã đồng bộ tài khoản: {}", email))
 }
 
-/// 处理删除账号请求（按邮箱）
 fn handle_delete_account_by_email(email: &str) -> Result<String, String> {
     use crate::modules::account;
 
-    // 查找账号 ID
     let accounts = account::list_accounts()?;
     let target = accounts.iter().find(|a| a.email == email);
 
@@ -1086,14 +1034,13 @@ fn handle_delete_account_by_email(email: &str) -> Result<String, String> {
             Ok(format!("Đã xoá tài khoản: {}", email))
         }
         None => {
-            // 账号不存在不算错误，可能本来就没有
+            // A missing account is no error, it may never have existed
             crate::modules::logger::log_info("[WS] Tài khoản không tồn tại, không cần xoá");
             Ok(format!("Tài khoản không tồn tại: {}", email))
         }
     }
 }
 
-/// 处理语言设置请求
 fn handle_set_language(language: &str, source: Option<&str>) -> Result<String, String> {
     use crate::modules::config;
 
@@ -1101,7 +1048,7 @@ fn handle_set_language(language: &str, source: Option<&str>) -> Result<String, S
         return Err("Ngôn ngữ không được để trống".to_string());
     }
 
-    // 标准化语言代码为小写，确保格式一致
+    // Lowercase the language code
     let normalized = language.to_lowercase();
 
     let mut changed = false;

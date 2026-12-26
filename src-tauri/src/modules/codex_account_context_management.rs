@@ -1,6 +1,5 @@
-// Codex 账号模块：官方实验性上下文管理开关。
-// 仅修改 config.toml 中的 features.context_management.experimental_mode，
-// 不参与模型目录、API Service 网关或上下文窗口/压缩阈值的配置。
+// Official experimental context management switch of Codex.
+// Only touches features.context_management.experimental_mode in config.toml.
 use toml_edit::{Item, Value};
 
 const CODEX_FEATURES_KEY: &str = "features";
@@ -98,9 +97,9 @@ fn remove_context_management_experimental_mode(doc: &mut Document) -> Result<boo
         .is_some())
 }
 
-/// 保存官方 Codex 实验性上下文管理开关。
+/// Saves the official experimental context management switch.
 ///
-/// 缺失配置且目标为 false 时不创建 config.toml，保证未开启时完全回退官方默认行为。
+/// Turning it off without an existing setting creates no config.toml, so the official default stays.
 pub fn save_context_management_for_base_dir(
     base_dir: &Path,
     enabled: bool,

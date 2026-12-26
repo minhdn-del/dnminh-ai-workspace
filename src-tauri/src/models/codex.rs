@@ -9,7 +9,6 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-/// Codex 认证模式
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum CodexAuthMode {
@@ -23,7 +22,6 @@ impl Default for CodexAuthMode {
     }
 }
 
-/// Codex API Key 账号的模型提供商模式
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum CodexApiProviderMode {
@@ -37,12 +35,11 @@ impl Default for CodexApiProviderMode {
     }
 }
 
-/// Cockpit 管理的 Codex 模型目录条目
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CodexExperimentalModelDefinition {
     pub model_id: String,
     pub display_name: String,
-    /// None 表示跟随官方推理强度；Some 表示用户自定义可选推理强度集合。
+    /// None follows the official reasoning efforts; Some holds the efforts chosen by the user.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning_efforts: Option<Vec<String>>,
     /// None preserves the official catalog default; explicit values must be supported.
@@ -112,7 +109,6 @@ pub struct CodexModelConfigImportPreview {
     pub default_model_id: Option<String>,
 }
 
-/// Codex config.toml 快捷配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexQuickConfig {
     pub context_window_1m: bool,
@@ -131,21 +127,20 @@ pub struct CodexQuickConfig {
     pub experimental_model_catalog_conflict: Option<String>,
     #[serde(default)]
     pub experimental_model_catalog_models: Vec<CodexExperimentalModelDefinition>,
-    /// 当前可见模型目录中写入 Codex config.toml 的默认模型；None 表示不强制指定。
+    /// Default model written to the Codex config.toml; None leaves it to Codex.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub experimental_model_catalog_default_model_id: Option<String>,
-    /// 当前版本内置的模型目录，用于在编辑器中恢复 Cockpit 默认配置。
+    /// Catalog built into this version, used to restore the defaults in the editor.
     #[serde(default)]
     pub experimental_model_catalog_reset_models: Vec<CodexExperimentalModelDefinition>,
-    /// 恢复 Cockpit 默认配置时使用的默认模型。
+    /// Default models used when restoring the built-in catalog.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub experimental_model_catalog_reset_default_model_id: Option<String>,
-    /// 官方 Codex 实验性上下文管理开关；缺失时严格按官方默认关闭处理。
+    /// Official experimental context management switch; missing counts as off, the official default.
     #[serde(default)]
     pub context_management_experimental_mode: bool,
 }
 
-/// Codex 官方 App 推理速度
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum CodexAppSpeed {
@@ -178,7 +173,6 @@ impl Default for CodexAppSpeed {
     }
 }
 
-/// Codex 官方 App 推理速度配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexAppSpeedConfig {
@@ -186,14 +180,13 @@ pub struct CodexAppSpeedConfig {
     pub global_state_path: String,
 }
 
-/// API 服务账号级模型映射：调用方请求的模型 → 发给上游的模型。
+/// Per-account model mapping of the API service: requested model → upstream model.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CodexApiModelMapping {
     pub client_model: String,
     pub upstream_model: String,
 }
 
-/// Codex 账号数据结构
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexAccount {
     pub id: String,
@@ -214,10 +207,10 @@ pub struct CodexAccount {
     pub api_model_catalog: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opencode_go_model_catalog_version: Option<u32>,
-    /// 供应商目录里按模型覆盖的 `context_window`。未填写时走官方值或全局兜底。
+    /// `context_window` overrides per model. Missing entries use the official value or the global fallback.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub api_model_context_windows: HashMap<String, i64>,
-    /// API 服务按账号改写：调用方请求的模型 → 发给上游的模型。
+    /// Rewrites per account in the API service: requested model → upstream model.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub api_model_mappings: Vec<CodexApiModelMapping>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -240,23 +233,23 @@ pub struct CodexAccount {
     /// Direct-start model for official DeepSeek Responses (`deepseek-v4-flash` / `deepseek-v4-pro`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_startup_model: Option<String>,
-    /// 网关模式下用于生图转发的来源账号池。
+    /// Accounts that run image requests in gateway mode.
     ///
-    /// 对话仍由本账号的上游模型处理；图片请求交给所选 OAuth 或 API Key 来源。
-    /// API Key 来源必须匹配当前图片模型族，后缀型号须明确选择真实目录中的完整 ID。
+    /// Chat stays with this account's upstream model. An API key source must match the image model family, and a
+    /// model with a suffix needs the full id picked from its real catalog.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub api_image_generation_account_ids: Vec<String>,
-    /// 生图来源账号 ID → 用户明确选择的完整上游图片模型 ID。
+    /// Image source account id → full upstream image model id chosen by the user.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub api_image_generation_account_models: HashMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bound_oauth_account_id: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub bound_oauth_use_local_gateway: bool,
-    /// 外部供应商凭据引用：只保存来源账号 ID，不保存来源账号密钥。
+    /// Reference to external provider credentials: the source account id only, never its key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_credential_ref: Option<String>,
-    /// 外部供应商适配器类型（旧数据可能仍有值）。
+    /// External provider adapter, may still be set in old data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_credential_kind: Option<String>,
     /// Historical API-service grouping only. Never an authorization or routing alias.
@@ -281,7 +274,7 @@ pub struct CodexAccount {
     pub account_structure: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_note: Option<String>,
-    /// 账号级出口代理。留空时继续使用全局/API 服务代理。
+    /// The account's own proxy. Empty follows the global or API service proxy.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -295,14 +288,14 @@ pub struct CodexAccount {
     /// Preserve client .env/system settings, ignoring Cockpit account/shared exits.
     #[serde(default)]
     pub egress_proxy_client_defaults: bool,
-    /// Codex OAuth 设备指纹收敛模式。未设置时按 `off` 处理。
+    /// Codex OAuth device fingerprint mode. Unset means `off`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     // Legacy import/export metadata only; never projected into runtime credentials.
     pub codex_fingerprint_mode: Option<String>,
-    /// 历史备份元数据；不再限制客户端或下发到 sidecar。
+    /// Kept for old backups; no longer limits clients or reaches the sidecar.
     #[serde(default, skip_serializing_if = "is_false")]
     pub codex_cli_only: bool,
-    /// 历史备份元数据；不再作为客户端放行策略。
+    /// Kept for old backups; no longer decides which clients are let in.
     #[serde(default, skip_serializing_if = "is_false")]
     pub codex_cli_only_allow_app_server: bool,
     #[serde(
@@ -378,7 +371,6 @@ pub struct CodexAccount {
     pub last_switched_at: Option<i64>,
 }
 
-/// Codex Token 数据
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexTokens {
     pub id_token: String,
@@ -421,44 +413,38 @@ pub struct CodexTeamQuotaHistory {
     pub weekly_percentage: Option<i32>,
 }
 
-/// Codex 配额数据（5小时配额 + 周配额）
+/// Codex quota: 5-hour and weekly windows
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexQuota {
-    /// 5小时配额百分比 (0-100)
     pub hourly_percentage: i32,
-    /// 5小时配额重置时间 (Unix timestamp)
     pub hourly_reset_time: Option<i64>,
-    /// 主窗口时长（分钟）
+    /// Primary window length in minutes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hourly_window_minutes: Option<i64>,
-    /// 主窗口是否存在（接口返回）
+    /// Whether the API returned the primary window
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hourly_window_present: Option<bool>,
-    /// 周配额百分比 (0-100)
     pub weekly_percentage: i32,
-    /// 周配额重置时间 (Unix timestamp)
     pub weekly_reset_time: Option<i64>,
-    /// 次窗口时长（分钟）
+    /// Secondary window length in minutes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weekly_window_minutes: Option<i64>,
-    /// 次窗口是否存在（接口返回）
+    /// Whether the API returned the secondary window
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weekly_window_present: Option<bool>,
-    /// 主动重置次数（rate-limit reset credits）
+    /// Manual resets left (rate-limit reset credits)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reset_credits_available: Option<i64>,
-    /// 主动重置明细（rate-limit reset credits）
+    /// Manual reset details (rate-limit reset credits)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reset_credits: Vec<CodexResetCredit>,
-    /// 最近一张可用主动重置次数的到期时间 (Unix timestamp)
+    /// When the next usable manual reset expires (Unix timestamp)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reset_credits_next_expires_at: Option<i64>,
-    /// 原始响应数据
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw_data: Option<serde_json::Value>,
 }
 
-/// Codex 主动重置次数明细
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexResetCredit {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -477,7 +463,6 @@ pub struct CodexResetCredit {
     pub raw_status: Option<String>,
 }
 
-/// Codex 配额错误信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexQuotaErrorInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -486,14 +471,13 @@ pub struct CodexQuotaErrorInfo {
     pub timestamp: i64,
 }
 
-/// ~/.codex/auth.json 文件格式
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexAuthFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auth_mode: Option<String>,
     #[serde(rename = "OPENAI_API_KEY")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub openai_api_key: Option<serde_json::Value>, // 可以是 null 或字符串
+    pub openai_api_key: Option<serde_json::Value>, // null or a string
     #[serde(
         default,
         alias = "api_base_url",
@@ -513,10 +497,9 @@ pub struct CodexAuthFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub personal_access_token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_refresh: Option<serde_json::Value>, // 可以是字符串或数字
+    pub last_refresh: Option<serde_json::Value>, // a string or a number
 }
 
-/// auth.json 中的 tokens 字段
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexAuthTokens {
     pub id_token: String,
@@ -527,7 +510,6 @@ pub struct CodexAuthTokens {
     pub account_id: Option<String>,
 }
 
-/// Codex 账号索引（存储多账号）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexAccountIndex {
     pub version: String,
@@ -539,7 +521,6 @@ pub struct CodexAccountIndex {
     pub(crate) storage_revision: Option<u64>,
 }
 
-/// 账号摘要信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexAccountSummary {
     pub id: String,
@@ -569,11 +550,10 @@ impl Default for CodexAccountIndex {
     }
 }
 
-/// JWT Payload 中的用户信息
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexJwtPayload {
     #[serde(default)]
-    pub aud: serde_json::Value, // 可能是 string 或 array
+    pub aud: serde_json::Value, // a string or an array
     pub iss: Option<String>,
     pub email: Option<String>,
     pub email_verified: Option<bool>,
@@ -586,14 +566,12 @@ pub struct CodexJwtPayload {
     pub profile_data: Option<CodexProfileData>,
 }
 
-/// JWT 中的 profile 数据
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexProfileData {
     pub email: Option<String>,
     pub email_verified: Option<bool>,
 }
 
-/// JWT 中的 auth 数据
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexAuthData {
     pub chatgpt_user_id: Option<String>,
@@ -825,7 +803,7 @@ impl CodexAccount {
         self.agent_identity.is_some()
     }
 
-    /// ChatGPT Web Session 导入账号：仅支持查看额度，不可启动/切号/加入 API 服务。
+    /// Imported ChatGPT web session: quota lookup only, never launched, switched to or added to the API service.
     pub fn is_web_session_auth(&self) -> bool {
         self.token_source_mode.trim() == "chatgpt_web_session"
     }

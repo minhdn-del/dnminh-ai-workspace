@@ -9,7 +9,7 @@ export interface WindowsOperationDialogRequest {
   retry?: () => void | Promise<void>;
   manualContinue?: () => void | Promise<void>;
   authorize?: () => void | Promise<void>;
-  /** 修复性操作（如重新检测 Codex 路径），成功后自动重试原操作。 */
+  /** A repair (such as finding the Codex path again) that retries the action when it works. */
   repair?: () => void | Promise<void>;
   openTarget?: () => void | Promise<void>;
   onResolved?: () => void | Promise<void>;

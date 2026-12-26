@@ -1,5 +1,5 @@
-// Codex Local Access 测试：供应商识图能力兜底（issue #2535）。
-// 旧版本把识图开关放在供应商上，账号逐模型表可能为空；网关配置必须仍然发送图片。
+// Vision fallback from the provider record (issue #2535).
+// Older versions kept the switch on the provider, so the account table may be empty; images must still be sent.
 
 fn provider_vision_test_account(
     provider_id: &str,
@@ -189,7 +189,7 @@ fn catalog_image_declarations_determine_vision_without_any_configuration() {
     let gateway_supports_vision =
         super::merge_provider_vision_capabilities(&mut capabilities, &account, None, &models);
 
-    // 供应商/账号都没有声明：采用 models.json 的图片输入声明；目录缺少的 gpt-5.4 默认 false。
+    // Neither provider nor account says anything: use the input types of models.json; gpt-5.4 is not listed and defaults to false.
     assert!(!gateway_supports_vision);
     assert_eq!(
         capabilities

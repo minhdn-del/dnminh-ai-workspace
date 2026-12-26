@@ -209,7 +209,7 @@ interface CodexLocalAccessModalProps {
   onUpdateDebugLogs: (debugLogs: boolean) => Promise<unknown> | unknown;
   onUpdateImageGenerationModel: (model: string) => Promise<unknown> | unknown;
   onUpdateImageGenerationMainModel: (model: string | null) => Promise<unknown> | unknown;
-  /** 保存 API 服务的生图来源（OAuth 或支持当前图片模型的 API Key 账号）。 */
+  /** Saves the image source of the API service (OAuth, or API keys that support the current image model). */
   onUpdateImageGenerationAccounts: (
     accountIds: string[],
     models: Record<string, string>,
@@ -507,7 +507,7 @@ export function CodexLocalAccessModal({
       modalSessionRef.current = null;
       return;
     }
-    // 后台状态/额度刷新只同步未编辑的数据，不能重置当前弹框会话。
+    // A background refresh only updates data the user has not edited and never resets the dialog.
     const isNewSession = modalSessionRef.current !== mode;
     modalSessionRef.current = mode;
     const shouldResetMembersDraft = isNewSession ||
@@ -732,7 +732,6 @@ export function CodexLocalAccessModal({
   }), [serviceMemberView, memberSearchQuery, memberFilterTypes, memberTagFilter, memberGroupFilter,
     memberView?.activeGroupId, memberView?.compareAccounts, t]);
 
-  /** 行是否已被选中。 */
   const isMemberRowSelected = useCallback(
     (account: CodexAccount) => memberEndpointIds(account).some((id) => selected.has(id)),
     [memberEndpointIds, selected],

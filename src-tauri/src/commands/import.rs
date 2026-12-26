@@ -39,7 +39,6 @@ pub async fn export_accounts(account_ids: Vec<String>) -> Result<String, String>
     let mut accounts_to_export = Vec::new();
 
     if account_ids.is_empty() {
-        // 导出全部
         accounts_to_export = modules::list_accounts()?;
     } else {
         for id in &account_ids {

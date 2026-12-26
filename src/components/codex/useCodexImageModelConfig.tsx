@@ -10,7 +10,7 @@ import { CodexImageModelSelect } from '../CodexImageModelConfig';
 import { ModalErrorMessage } from '../ModalErrorMessage';
 import { DEFAULT_CODEX_IMAGE_MODELS } from '../../utils/codexImageAccounts';
 
-/** 实例网关继承 API 服务的图片模型设置；读取在后台执行，不阻塞启动预览。 */
+/** Instance gateways use the image model of the API service; it is read in the background and does not hold up the preview. */
 export function useCodexImageModelConfig(disabled: boolean, enabled = true) {
   const { t } = useTranslation();
   const [model, setModel] = useState<string | null>(null);

@@ -120,8 +120,8 @@ export function makeGroupEntryId(groupId: string): PlatformLayoutEntryId {
 }
 
 /**
- * 平台是否在「平台布局」中被禁用（隐藏即禁用）。
- * 后台自动活动统一用这个入口判断是否跳过某平台，避免各处重复读取 store。
+ * Whether the platform is disabled in the platform layout.
+ * Background activity uses this to skip a platform.
  */
 export function isPlatformDisabled(platformId: string): boolean {
   return (usePlatformLayoutStore.getState().disabledPlatformIds as readonly string[]).includes(platformId);
@@ -1045,8 +1045,8 @@ function normalizeStateData(
   return {
     orderedPlatformIds,
     hiddenPlatformIds,
-    // 禁用集合与「隐藏」正交：隐藏只影响显示，禁用才停止自动活动。
-    // 只接受裸平台 ID，调用方需先用 parsePlatformEntryId 从 `platform:xxx` 解析。
+    // Disabled and hidden are separate: only disabling stops automatic activity.
+    // Takes bare platform ids; use parsePlatformEntryId for `platform:xxx`.
     disabledPlatformIds: sanitizePlatformIds(raw.disabledPlatformIds ?? []),
     sidebarPlatformIds,
     trayPlatformIds: normalizeTray(raw.trayPlatformIds),

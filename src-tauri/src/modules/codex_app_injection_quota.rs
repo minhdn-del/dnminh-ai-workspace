@@ -1,4 +1,4 @@
-// API 服务注入的手动额度刷新：跨平台目标、有限并发与单飞。
+// Manual quota refresh of the API service: targets of all platforms, limited concurrency, one at a time.
 
 // A refresh may finish while an older snapshot request is still in flight.
 // `fetch_due` marks that result as obsolete until the post-refresh fetch starts.
@@ -61,7 +61,7 @@ async fn api_service_quota_refresh_targets() -> Result<Option<ApiServiceQuotaRef
             .filter_map(|id| codex_account::load_account(id))
             .collect();
         let targets = collect_api_service_quota_targets(&accounts);
-        // 原子替换时的暂时读取失败不能被当成真正的空池。
+        // A read failure during an atomic replace is not an empty pool.
         (targets.existing_account_count > 0).then_some(targets)
     })
     .await

@@ -1,5 +1,3 @@
-// Claude 账号模块：Desktop profile discovery, cookies and local profile metadata。
-// 通过 include! 保持原 modules::claude_account 作用域和私有调用关系。
 fn is_desktop_session_cookie(name: &str) -> bool {
     matches!(name, "sessionKey" | "sessionKeyV2" | "sessionKeyV3")
 }
@@ -2242,7 +2240,7 @@ fn backup_current_desktop_profile(target_dir: &Path) -> Result<Option<PathBuf>, 
         &format!("{}", now_ts_ms()),
     )?;
     if let Err(error) = copy_desktop_profile_snapshot(target_dir, &backup_dir) {
-        // 备份期间被重新抢占（Claude 启动、进程退出竞态）时同样给出可读原因，而不是底层 os error。
+        // The files can be locked again during the backup; give a readable reason instead of the raw OS error.
         if let Some((path, locked_error)) = find_locked_desktop_profile_path(target_dir) {
             return Err(format!(
                 "Claude đang chạy hoặc tệp đăng nhập đang được dùng nên chưa sao lưu được tài khoản hiện tại. Hãy thoát hẳn Claude Desktop rồi thử lại: file={}, error={}, copy_error={}",
@@ -2260,9 +2258,9 @@ fn backup_current_desktop_profile(target_dir: &Path) -> Result<Option<PathBuf>, 
     Ok(Some(backup_dir))
 }
 
-/// Chromium 独占锁定、且最能代表「Claude Desktop 是否真的退出」的文件。
+/// Files Chromium locks exclusively, which tell best whether Claude Desktop has really quit.
 ///
-/// 只放体积很小的 SQLite / LevelDB 文件；整目录复制仍由快照流程负责。
+/// Only small SQLite / LevelDB files; the snapshot copies whole folders.
 const CLAUDE_DESKTOP_LOCK_SENSITIVE_PATHS: &[&str] = &[
     "Network/Cookies",
     "Network/Cookies-journal",
@@ -2272,10 +2270,9 @@ const CLAUDE_DESKTOP_LOCK_SENSITIVE_PATHS: &[&str] = &[
     "Session Storage/LOCK",
 ];
 
-/// 用与备份完全相同的复制路径探测独占锁：复制到临时文件成功才算解锁。
+/// Probe the lock by copying exactly like the backup does: only a finished copy counts as free.
 ///
-/// 不能用 `File::open` 之类的宽松探测代替——Windows 上 Chromium 允许共享读，
-/// 真正会失败的是复制（`CopyFileEx`），只有走同一条路径才能反映备份的真实结果。
+/// `File::open` would mislead, because Chromium allows shared reads on Windows while `CopyFileEx` fails.
 fn find_locked_desktop_profile_path(target_dir: &Path) -> Option<(PathBuf, String)> {
     for (index, relative) in CLAUDE_DESKTOP_LOCK_SENSITIVE_PATHS.iter().enumerate() {
         let source = target_dir.join(relative);
@@ -2307,11 +2304,11 @@ fn wait_for_desktop_profile_release(target_dir: &Path, attempts: usize, interval
     find_locked_desktop_profile_path(target_dir).is_none()
 }
 
-/// 备份前确认 Claude Desktop 已经真正退出登录态文件。
+/// Make sure Claude Desktop has let go of its sign-in files before the backup.
 ///
-/// Windows 上 Store / MSIX 版进程探测很容易漏掉持有 `Network\Cookies` 的子进程，漏判后
-/// 备份会用 `os error 32` 直接中止整次切号。这里改为由文件本身说话：先探测，必要时按 Store
-/// 包路径结束仍占用的进程并复检；仍被占用时返回可读错误，明确要求用户退出 Claude。
+/// Process detection easily misses the Store / MSIX child holding `Network\Cookies`, and the backup would abort the
+/// whole switch with `os error 32`. Probe the files, end the processes found by package path if needed and probe
+/// again; if still locked, tell the user to quit Claude.
 fn ensure_desktop_profile_ready_for_backup(target_dir: &Path) -> Result<(), String> {
     let Some(locked) = find_locked_desktop_profile_path(target_dir) else {
         return Ok(());
@@ -2334,7 +2331,7 @@ fn ensure_desktop_profile_ready_for_backup(target_dir: &Path) -> Result<(), Stri
         )),
     }
 
-    // 正在退出的进程通常几百毫秒内释放句柄；Windows 上更强的兜底已在上一步执行。
+    // A closing process frees its handles within a few hundred ms; the stronger Windows fallback already ran.
     if wait_for_desktop_profile_release(target_dir, 8, 250) {
         return Ok(());
     }

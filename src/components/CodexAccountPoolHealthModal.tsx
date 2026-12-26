@@ -32,7 +32,7 @@ interface CodexAccountPoolHealthModalProps {
   accounts: CodexAccount[];
   accountHealth: CodexLocalAccessAccountHealth[];
   accountPoolHealth: CodexLocalAccessAccountPoolHealth[];
-  /** 手动恢复后仍在抑制窗口内的账号，暂时不显示这些账号的异常行。 */
+  /** Accounts in the quiet period after a manual restore; their error rows stay hidden. */
   recoverySuppressedAccountIds?: string[];
   /** Paused members are intentional and must not be recovered as failures. */
   pausedAccountIds?: string[];
@@ -42,7 +42,7 @@ interface CodexAccountPoolHealthModalProps {
   onClose: () => void;
   onRecover: (accountId: string) => Promise<void>;
   onRecoverAll: (accountIds: string[]) => Promise<void>;
-  /** 凭据类失败（auth_unavailable / 401）需要重新走官方登录，恢复调度状态无法修复。 */
+  /** Credential failures (auth_unavailable / 401) need a new sign-in; resetting the scheduler does not help. */
   onReauthorize?: (accountId: string) => void;
 }
 
@@ -268,8 +268,8 @@ export function CodexAccountPoolHealthModal({
       }];
     });
   }, [accountHealth, accountIds, accounts, officialAccountBindings, maskAccountText, t]);
-  // 恢复现在会立即返回、重活在后台继续跑；后台失败必须回到当前弹框内提示，
-  // 不能只停留在日志或提示“已提交”。
+  // The restore returns at once and goes on in the background. A failure must show up in this dialog,
+  // not only in the log.
   useEffect(() => {
     let disposed = false;
     let unlisten: (() => void) | undefined;

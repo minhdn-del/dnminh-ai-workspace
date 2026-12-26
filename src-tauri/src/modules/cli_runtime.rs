@@ -91,7 +91,7 @@ impl CliResolveError {
     }
 }
 
-/// 解析 `gpt-<major>.<minor>` 形式的主次版本号，用于判断模型是否早于 5.5。
+/// Parses `gpt-<major>.<minor>` to tell whether a model is older than 5.5.
 fn gpt_model_version(model: &str) -> Option<(u32, u32)> {
     let normalized = model.trim().to_ascii_lowercase();
     let rest = normalized.strip_prefix("gpt-")?;
@@ -107,7 +107,7 @@ fn gpt_model_version(model: &str) -> Option<(u32, u32)> {
     Some((major, minor))
 }
 
-/// 通用判定：`gpt-<major>.<minor>` 早于 5.5 的模型（含 `gpt-5-codex` 这类不带次版本号的写法）。
+/// Models older than 5.5, including names without a minor version such as `gpt-5-codex`.
 pub(crate) fn is_codex_model_before_5_5(model: &str) -> bool {
     gpt_model_version(model).is_some_and(|version| version < (5, 5))
 }

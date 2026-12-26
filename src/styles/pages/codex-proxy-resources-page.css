@@ -36,7 +36,7 @@
   font-size: 17px;
   font-weight: 600;
 }
-/* 参考首页的图标块：38×38 圆角方块 + 12% 主色底。 */
+/* Same icon block as the home page: 38×38 rounded square with 12% of the primary color. */
 .codex-proxy-tests-card > header h3 > svg,
 .codex-proxy-settings-card > header h3 > svg {
   box-sizing: border-box;

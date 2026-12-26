@@ -1,7 +1,10 @@
 import type { CodexExperimentalModelDefinition } from '../types/codex';
 import modelTemplates from '../../resources/codex/codex_client_models.json';
 
-/** 已知模型使用原始模板窗口；Reserve 沿用 Luna，无模板时保留调用方的原有回落。 */
+/**
+ * Known models use the context of the original template, Reserve that of Luna;
+ * without a template the caller's fallback stays.
+ */
 export function getCodexModelContextTemplate(modelId: string) {
   const model = modelId.trim().toLowerCase();
   const slug = model === 'gpt-reserve' ? 'gpt-5.6-luna' : model;
@@ -17,10 +20,10 @@ export function getCodexModelContextTemplate(modelId: string) {
   return { context_window, max_context_window, auto_compact_token_limit };
 }
 
-/** 自动压缩阈值统一取上下文窗口的 90%（与 1M 档 1000000/900000 一致）。 */
+/** The compaction threshold is always 90% of the context (as in 1000000/900000). */
 export const AUTO_COMPACT_PERCENT = 90;
 
-/** 按 90% 派生压缩阈值；上下文非法时返回 NaN。 */
+/** Compaction threshold at 90%; NaN for an invalid context size. */
 export function deriveAutoCompactTokenLimit(contextWindow: number): number {
   if (!Number.isSafeInteger(contextWindow) || contextWindow <= 0) {
     return Number.NaN;
@@ -28,15 +31,15 @@ export function deriveAutoCompactTokenLimit(contextWindow: number): number {
   return Math.floor((contextWindow * AUTO_COMPACT_PERCENT) / 100);
 }
 
-/** 表单用：按 90% 派生压缩阈值，上下文非法时返回空串（不写死兜底值）。 */
+/** For forms: 90% of the context, or an empty string when the context is invalid. */
 export function deriveAutoCompactTokenLimitInput(contextWindow: string): string {
   const derived = deriveAutoCompactTokenLimit(Number(contextWindow.trim()));
   return Number.isSafeInteger(derived) && derived > 0 ? String(derived) : '';
 }
 
 /**
- * 读取已有配置时的归一化：只写了上下文、或压缩阈值缺失/非正/不小于上下文（含等于）
- * 时，按 90% 派生；上下文非法时保留原样，交给上层校验报错。
+ * Normalizes saved settings: a threshold that is missing, not positive or not below the context becomes 90%.
+ * An invalid context stays and is reported by the caller.
  */
 export function resolveStoredCompactLimitInput(
   contextWindow: number | null | undefined,

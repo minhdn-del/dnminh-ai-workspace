@@ -24,7 +24,6 @@ import {
 import { useUiConfigStore } from "../stores/useUiConfigStore";
 
 
-/** 渲染 SettingsPageView 的 activeTab === 'general' 业务面板。 */
 export function SettingsGeneralPanel(props: SettingsPageViewProps) {
   const {
     antigravityAccountGroups,
@@ -428,7 +427,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                         const enabled = e.target.checked;
                         setAutoImportFromLocalEnabled(enabled);
                         if (!enabled) {
-                          // 作废进行中的扫描结果，避免关了之后又刷回完成文案
+                          // Drop the result of a running scan, so its "done" text does not appear after closing
                           autoImportScanSeqRef.current += 1;
                           setAutoImportScanBusy(false);
                           setAutoImportScanStatus(
@@ -451,7 +450,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                         );
                         void (async () => {
                           try {
-                            // 等 patch 自动保存生效后再扫（debounce 300ms）
+                            // The settings are saved with a 300 ms debounce; scan after that
                             await new Promise((resolve) => window.setTimeout(resolve, 450));
                             if (autoImportScanSeqRef.current !== scanSeq) {
                               return;

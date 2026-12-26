@@ -1,5 +1,3 @@
-// Codex Local Access：Gateway process lifecycle, runtime snapshots and usage accounting。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 async fn ensure_gateway_matches_runtime_once_locked() -> Result<(), String> {
     let collection = {
         let mut runtime = gateway_runtime().lock().await;
@@ -640,9 +638,9 @@ struct RequestStatsMeta<'a> {
     authorization_route: Option<&'a str>,
     response_service_tier: Option<&'a str>,
     reasoning_effort: Option<&'a str>,
-    /// 客户端请求模型（含路由命名空间）；未提供时按上游模型展示。
+    /// Model the client asked for, with its routing prefix; the upstream model is shown when missing.
     requested_model: Option<&'a str>,
-    /// 实际发送给上游的模型。
+    /// Model actually sent upstream.
     upstream_model: Option<&'a str>,
     first_response_ms: Option<u64>,
     output_generation_ms: Option<u64>,

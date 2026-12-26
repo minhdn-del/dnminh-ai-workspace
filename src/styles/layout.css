@@ -2,7 +2,6 @@
    App Layout - Sidebar Layout
    ============================================ */
 
-/* 顶部固定拖拽区域 */
 .drag-region {
   position: fixed;
   top: 0;
@@ -17,14 +16,14 @@
 
 .app-container {
   display: flex;
-  flex-direction: row; /* 改为水平布局 */
+  flex-direction: row;
   height: 100vh;
   overflow: hidden;
-  background: transparent; /* 背景由 body 处理 */
+  background: transparent; /* the body draws the background */
 }
 
 .app-container-windows .drag-region {
-  /* Windows 使用原生标题栏；隐藏 WebView 拖拽层，避免其截获滚动到顶部的控件点击。 */
+  /* Windows has a native title bar; hide the drag layer so it does not catch clicks. */
   display: none;
 }
 
@@ -44,7 +43,6 @@
   --side-nav-classic-main-gap: 24px;
 }
 
-/* SideNav - 左侧悬浮胶囊 */
 .side-nav {
   --side-nav-item-radius: 18px;
   --side-nav-shell-padding-x: 12px;
@@ -81,7 +79,7 @@
 }
 
 .brand-logo {
-  width: 44px; /* 加大 logo (was 40px) */
+  width: 44px;
   height: 44px;
   border-radius: 16px;
   background: var(--gradient-primary);
@@ -606,7 +604,7 @@
   cursor: pointer;
   z-index: 1001;
   box-shadow: 0 10px 20px rgba(15, 23, 42, 0.14);
-  /* 使用 transform 替代 left 的过度动画，开启 GPU 硬件加速避免 Reflow */
+  /* Animate transform instead of left, which runs on the GPU without a reflow */
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), top 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   padding: 0 0 0 calc(1px * var(--side-nav-classic-adaptive-scale, 1));
 }
@@ -789,12 +787,11 @@ html[data-theme="dark"] .side-nav-classic-handle:hover {
   background: var(--bg-hover);
 }
 
-/* Tooltip (简单实现) */
 .nav-item .tooltip {
   position: absolute;
   inset-inline-start: 60px;
-  background: var(--text-primary); /* 使用文字色作为背景 = 反色效果 */
-  color: var(--bg-primary); /* 使用背景色作为文字 = 反色效果 */
+  background: var(--text-primary); /* inverted colors */
+  color: var(--bg-primary);
   padding: 6px 12px;
   border-radius: 8px;
   font-size: 12px;

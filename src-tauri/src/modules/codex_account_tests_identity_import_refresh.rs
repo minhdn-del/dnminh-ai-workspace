@@ -1,5 +1,3 @@
-// Codex 账号测试：Identity, token import, reauthorization and refresh behavior。
-// 测试与生产实现共享 super 作用域，验证真实持久化和运行态行为。
 use super::{
     authority_projection_dirs_for_account, build_account_storage_id,
     build_agent_identity_account_draft, build_auth_file_value,
@@ -1055,7 +1053,7 @@ fn build_auth_file_value_uses_real_token_update_time() {
     account.token_updated_at = None;
     let auth_file_without_refresh =
         build_auth_file_value(&account).expect("build auth file without refresh time");
-    // 官方 `AuthDotJson` 对 None 的 last_refresh 直接省略该键，不写 null。
+    // The official `AuthDotJson` omits last_refresh when it is None and never writes null.
     assert!(
         auth_file_without_refresh.get("last_refresh").is_none(),
         "last_refresh must not be written without an update time: {auth_file_without_refresh}"
@@ -1692,7 +1690,7 @@ fn build_auth_file_value_matches_official_auth_shapes() {
         },
     );
     let pat_file = build_auth_file_value(&pat).expect("build pat auth file");
-    // 官方 personal access token 形态刻意不写 auth_mode，兼容旧版 Codex 反序列化。
+    // The official personal access token form leaves auth_mode out because old Codex versions cannot read it.
     assert!(pat_file.get("auth_mode").is_none());
     assert!(pat_file.get("type").is_none());
     assert_eq!(
@@ -2923,7 +2921,7 @@ fn deleted_account_cannot_be_restored_by_stale_background_write() {
     let error = save_account(&stale_snapshot).expect_err("stale write must be rejected");
     assert!(error.contains("Tài khoản đã bị xoá hoặc thông tin đăng nhập đã cũ"));
 
-    // 即使另一个旧进程绕过当前进程锁写回了详情文件，删除标记也必须让列表忽略它。
+    // The deletion mark must hide the account even if an old process writes its file back.
     super::save_account_unchecked(&stale_snapshot).expect("simulate stale external write");
     assert!(load_account(&account.id).is_none());
     assert!(list_accounts_checked().expect("list accounts").is_empty());
@@ -2949,7 +2947,7 @@ fn deleted_account_cannot_be_restored_by_stale_background_write() {
     let loaded = load_account(&reauthorized.id).expect("load reauthorized account");
     assert_eq!(loaded.tokens.access_token, reauthorized.tokens.access_token);
 
-    // 旧进程即使绕过新版本保护，在重新授权后覆盖详情文件，也不能再让旧 Token 被加载。
+    // An old process may overwrite the file after a repeated sign-in, but the old token must not be loaded again.
     super::save_account_unchecked(&stale_snapshot)
         .expect("simulate stale external write after reauthorization");
     let stale_load = super::load_account_with_summary(&reauthorized.id, None);

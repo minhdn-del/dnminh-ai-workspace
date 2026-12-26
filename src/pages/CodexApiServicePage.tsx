@@ -578,7 +578,7 @@ function requestKindLabel(
   return t("codex.localAccess.requestKind.other", "Khác");
 }
 
-/** 与后端写入 x-cockpit-instance-id 一致：profile 目录 basename */
+/** Same value the backend writes to x-cockpit-instance-id: the profile folder name */
 function clientInstanceIdFromUserDataDir(userDataDir: string): string {
   const normalized = userDataDir.trim().replace(/[/\\]+$/, "");
   if (!normalized) return "";
@@ -1634,7 +1634,7 @@ export function useCodexApiServicePageController() {
   }, []);
 
   const handleOpenAddAccount = useCallback(() => {
-    // 不指定页签：沿用添加弹框的默认页签（官方登录）。
+    // No tab given: use the default one of the add dialog (official sign-in).
     requestCodexOpenAddAccount({
       autoJoinApiService: true,
     });
@@ -2798,9 +2798,9 @@ export function useCodexApiServicePageController() {
       if (unsetUnknown) {
         continue;
       }
-      // 阈值可空：自定义非长上下文模型不填是合法的。
-      // 仅当用户填写了内容但不是正整数（解析为 NaN）时才拦截。
-      // 若填写了任一长上下文价格档，则必须同时提供合法阈值。
+      // The threshold may be empty for a model without long-context prices.
+      // Refuse only text that is not a positive integer (NaN).
+      // With any long-context price a valid threshold is required.
       const hasLongContextTier =
         hasLongSpeedRates ||
         (standardLongInput != null && Number.isFinite(standardLongInput)) ||
@@ -3951,7 +3951,7 @@ export function useCodexApiServicePageController() {
   };
 }
 
-/** 组合业务 Controller 与独立 View，保持原组件公开调用入口不变。 */
+/** Joins the controller with its view, so callers keep using the same component. */
 export function CodexApiServicePage() {
   const controller = useCodexApiServicePageController();
   return <><CodexApiServiceView {...controller} />{controller.portRecoveryDialog}</>;

@@ -1,18 +1,17 @@
-/// 供应商记录里的识图能力（`codex_model_providers.json`）。
+/// Vision support in the provider records (`codex_model_providers.json`).
 ///
-/// v1.3.49 之前识图开关挂在供应商上，之后收敛为逐模型能力；升级后的账号记录
-/// 可能还没有同步到逐模型表，网关配置因此把支持图片的模型当成 text-only 并丢图。
-/// 这里以供应商记录作为兜底数据源，避免 Provider Gateway 静默删除 `input_image`。
+/// Before v1.3.49 the switch belonged to the provider, now it is set per model. Updated accounts may lack the table, and the
+/// gateway would treat their models as text-only and drop `input_image`. The provider record fills the gap.
 #[derive(Debug, Clone, Default)]
 struct CodexModelProviderVisionRecord {
     supports_vision: bool,
-    /// key 为小写模型 ID。
+    /// Keyed by lowercase model id.
     model_capabilities: HashMap<String, bool>,
 }
 
 struct CodexModelProviderVisionEntry {
     id: String,
-    /// 规范化后的 Base URL（去掉末尾斜杠并转小写）。
+    /// Normalized base URL: lowercase, no trailing slash.
     base_url: Option<String>,
     record: CodexModelProviderVisionRecord,
     credential_records: Vec<(String, CodexModelProviderVisionRecord)>,
@@ -177,10 +176,10 @@ fn codex_model_provider_vision_record_for_account<'a>(
         })
 }
 
-/// 用供应商记录的识图能力补齐逐模型表。
+/// Fill in the per-model table from the provider record.
 ///
-/// 供应商记录先按账号凭据解析继承关系，再使用逐模型显式值和账号兜底。
-/// 返回网关级 `supportsVision`（作为未被逐模型表覆盖时的兜底）。
+/// The account credentials find the provider, then explicit model values and the account default apply.
+/// Returns the gateway-wide `supportsVision` for models not in the table.
 fn merge_provider_vision_capabilities(
     model_capabilities: &mut HashMap<String, CodexLocalAccessProviderGatewayModelCapability>,
     account: &CodexAccount,

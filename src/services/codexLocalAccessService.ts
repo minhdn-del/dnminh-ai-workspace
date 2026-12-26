@@ -144,7 +144,7 @@ export async function listCodexInstanceGateways(): Promise<
   return await invoke("codex_list_instance_gateways");
 }
 
-/** 停止某个实例网关；混合模型路由网关会同时关闭该实例的路由（渠道配置保留）。 */
+/** Stops an instance gateway; a mixed routing gateway also turns the routing off and keeps the channel settings. */
 export async function stopCodexInstanceGateway(
   instanceId: string,
   kind: string,
@@ -152,7 +152,6 @@ export async function stopCodexInstanceGateway(
   await invoke("codex_stop_instance_gateway", { instanceId, kind });
 }
 
-/** 重新启动某个实例网关。 */
 export async function restartCodexInstanceGateway(
   instanceId: string,
   kind: string,
@@ -389,7 +388,7 @@ export async function updateCodexLocalAccessImageGenerationModel(
   });
 }
 
-/** 累积发现、手动新增或删除持久化的图片模型目录；不会启动服务。 */
+/** Collects, adds or deletes saved image models; does not start the service. */
 export async function updateCodexLocalAccessImageGenerationModelCatalog(
   discoveredModels?: string[],
   addModel?: string,

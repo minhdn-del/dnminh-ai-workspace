@@ -1,6 +1,5 @@
 use reqwest::Client;
 
-/// 创建统一配置的 HTTP 客户端
 pub fn create_client(timeout_secs: u64) -> Client {
     Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs))
@@ -8,7 +7,7 @@ pub fn create_client(timeout_secs: u64) -> Client {
         .unwrap_or_else(|_| Client::new())
 }
 
-/// 创建支持按账号覆盖代理的 HTTP 客户端；配置了独立代理时强制仅走该代理，绝不静默回退直连。
+/// HTTP client with an account proxy; with one configured, never fall back to a direct connection.
 pub fn create_client_with_proxy(
     timeout_secs: u64,
     proxy_url: Option<&str>,

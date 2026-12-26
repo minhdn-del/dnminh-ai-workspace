@@ -1,5 +1,5 @@
-// 同邮箱跨平台身份隔离：使用临时账号库验证真实导入与持久化路径。
-// 已移除的 Grok 供应商账号仍可能留在磁盘上，登录同邮箱的 OAuth 账号不能覆盖它。
+// Accounts of different platforms with the same email stay apart, tested with a temporary library.
+// Accounts of the removed Grok provider may still be on disk, and an OAuth sign-in must not overwrite them.
 const REMOVED_PROVIDER_ID: &str = "codex_grok_isolation";
 
 fn seed_isolation_provider(mixed: bool) -> CodexAccount {
@@ -46,7 +46,7 @@ fn identity_isolation_oauth_and_access_import_leave_removed_provider_unchanged()
             "new",
             "rt-new",
         );
-        // Access-token-only 导入先执行，防止 OAuth 已创建正确账号掩盖另一入口的问题。
+        // The access-token-only import runs first, so an account created by OAuth cannot hide a fault of that path.
         let imported = upsert_account_from_access_token_with_hints(
             tokens.access_token.clone(),
             CodexAccessTokenImportHints {
@@ -108,7 +108,7 @@ fn identity_isolation_all_email_fallbacks_exclude_provider_records() {
         .unwrap_or_else(|err| err.into_inner());
     let _env = TestEnvGuard::new("identity-isolation-fallbacks");
     let mut provider = seed_isolation_provider(false);
-    // 保留 ID、普通 API Key、历史污染成 OAuth 的保留 ID。
+    // Reserved id, plain API key, and a reserved id that history turned into OAuth.
     for kind in 0..3 {
         provider.id = if kind == 1 {
             "other-provider".into()

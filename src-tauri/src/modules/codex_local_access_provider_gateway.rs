@@ -1,5 +1,3 @@
-// Codex Local Access：Provider gateway model slots, overrides and sidecar management。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn provider_gateway_api_key_id(account_id: &str) -> String {
     format!("provider_gateway_{}", account_id)
 }
@@ -134,11 +132,9 @@ fn provider_gateway_port_probe_allows_reuse(probe: Result<bool, std::io::Error>)
     }
 }
 
-/// 持久端口是否已被本进程之外的进程占用。
+/// Whether another process holds the saved port.
 ///
-/// 端口不可绑定、且本进程没有在该端口上托管 sidecar 时，说明它已被其它实例的网关或
-/// 外部进程占用；这种端口不能继续复用，否则 sidecar 会 bind 失败，下一次尝试也仍会撞上
-/// 同一个端口。
+/// It cannot be bound and no sidecar of ours runs on it. Using it again would make this start and every later one fail.
 async fn provider_gateway_profile_port_occupied_by_others(
     profile_dir: &Path,
     runtime_id: &str,
@@ -156,7 +152,7 @@ async fn provider_gateway_profile_port_occupied_by_others(
         return false;
     }
 
-    // 端口被占用：如果是本进程正在托管的 sidecar（实例仍在运行），保留端口继续复用。
+    // The port is taken by our own sidecar (the instance still runs): keep it.
     let runtime_key = provider_gateway_runtime_key(profile_dir, runtime_id);
     if let Some((live_port, _)) = live_provider_gateway_endpoints().await.get(&runtime_key) {
         if *live_port == port {
@@ -166,10 +162,9 @@ async fn provider_gateway_profile_port_occupied_by_others(
     true
 }
 
-/// 启动前放弃已被其它进程占用的持久端口，让网关重新分配一个空闲端口。
+/// Before a start, drop a saved port held by another process so a free one is chosen.
 ///
-/// 端口按 profile 持久化是为了让仍然打开的 Codex 实例在宿主重启后继续指向同一个地址，
-/// 但端口被他人占用时必须以重新分配为准，不能带着冲突端口去启动 sidecar。
+/// Ports are saved per profile so an open Codex keeps its address after the app restarts, but a conflict comes first.
 async fn release_occupied_provider_gateway_profile_port(profile_dir: &Path, runtime_id: &str) {
     if !provider_gateway_profile_port_occupied_by_others(profile_dir, runtime_id).await {
         return;
@@ -487,10 +482,9 @@ fn mixed_route_upstream_models(
     normalize_provider_gateway_models(models)
 }
 
-/// 混合模型路由在 Codex 里可见的模型清单：官方订阅模型 + 各已启用路由的「命名空间/上游模型」。
+/// Models Codex sees with mixed routing: official subscription models + "namespace/upstream model" of each active route.
 ///
-/// 该清单只在实例运行时临时写入 profile 的模型目录，与用户是否开启「模型管理」无关，
-/// 因此不会持久改变用户的模型目录设置。
+/// Written to the profile catalog only while the instance runs, so the user's model settings never change.
 fn mixed_model_catalog_definitions(
     routing: &CodexInstanceModelRouting,
 ) -> Result<Vec<(String, String)>, String> {
@@ -590,7 +584,7 @@ fn provider_gateway_models_for_account(account: &CodexAccount) -> Vec<String> {
         .unwrap_or_default()
         .trim();
     let base_url = official_endpoint.to_ascii_lowercase();
-    // 官方 DeepSeek 兜底模型只按地址判定：供应商预设是「身份」，第三方中转地址不算官方。
+    // The address alone decides about the official DeepSeek fallback models; a preset with a relay address is not official.
     if codex_account::is_deepseek_account(account) {
         return normalize_provider_gateway_models(vec!["deepseek-flash", "deepseek-v4-pro"]);
     }
@@ -668,16 +662,16 @@ fn is_provider_model_shell_slug(model: &str) -> bool {
             .any(|shell| shell.eq_ignore_ascii_case(model))
 }
 
-/// 是否属于 Codex/GPT 官方模型壳位（含仅身份保留的 id）。
+/// Whether the name is an official Codex/GPT slot, including ids kept only for identity.
 ///
-/// 这类名字代表客户端会按内置 GPT 元数据生成请求，不能映射到非 GPT 上游。
+/// The client treats such names as built-in GPT models, so they must not map to another upstream.
 pub(crate) fn is_codex_provider_shell_model_id(model: &str) -> bool {
     is_provider_model_shell_slug(model)
 }
 
 const LEGACY_DEEPSEEK_MODEL_IDS: &[(&str, &str)] = &[
     ("deepseek-flash", "gpt-5.6-luna"),
-    // 旧 Flash 目录也使用过同一个 ID。
+    // The old Flash catalog used the same id.
     ("deepseek-v4-flash", "gpt-5.6-luna"),
     ("deepseek-v4-pro", "gpt-5.6-sol"),
     ("deepseek-v4-flash-vision-exp", "gpt-5.6-terra"),
@@ -769,7 +763,7 @@ fn provider_gateway_model_slots(models: &[String]) -> Vec<ProviderGatewayModelSl
     allocate_provider_model_slots(models)
 }
 
-/// 直连上游和 CDP 注入使用真实模型 ID，其余账号按目录映射。
+/// Direct and CDP modes use the real ids, other accounts follow their catalog.
 pub(crate) fn provider_model_slots_for_account(
     account: &CodexAccount,
     models: &[String],
@@ -873,11 +867,10 @@ pub(crate) fn build_provider_model_catalog_json(
     serde_json::to_string_pretty(&catalog).map_err(|e| format!("Không tạo được danh mục mô hình Codex: {}", e))
 }
 
-/// Provider 网关里第三方未知模型的保守兜底上下文窗口。
+/// Cautious context window for unknown third-party models in the provider gateway.
 ///
-/// 注意它与 `codex_protocol::DEFAULT_CONTEXT_WINDOW`(272000) 语义不同：272000 是
-/// 「官方目录缺失时的 Codex 默认窗口」，而这里承接的是第三方 / 中转模型，取值必须
-/// 保守，避免把不属于该模型的 1M 级窗口或官方默认窗口上报给客户端。
+/// Not the same as `codex_protocol::DEFAULT_CONTEXT_WINDOW` (272000), the Codex default for a missing official catalog.
+/// A relay model must not be reported with a 1M or official window it does not have.
 const FALLBACK_CATALOG_CONTEXT_WINDOW: i64 = 128_000;
 
 fn lookup_explicit_catalog_context_window(
@@ -972,7 +965,7 @@ pub(crate) fn decorate_catalog_context_windows(
         if let Some(object) = model.as_object_mut() {
             object.insert("context_window".to_string(), json!(window));
             object.insert("max_context_window".to_string(), json!(window));
-            // 统一口径：写窗口时必须同时写压缩阈值，避免目录里出现「有窗口无阈值」。
+            // A context window is always written with a compaction threshold.
             object.insert(
                 "auto_compact_token_limit".to_string(),
                 json!(crate::modules::codex_protocol::derived_auto_compact_token_limit(window)),
@@ -1125,9 +1118,8 @@ fn apply_provider_gateway_model_slots(
             alias: slot.client_model,
             fork: false,
         }));
-    // 这些别名只用于把对话请求改写到 API Key 供应商（客户端模型名 ↔ 上游模型名），
-    // 不能写进 sidecar 的 oauth-model-alias：否则经 ChatGPT 账号执行的请求（例如生图转发
-    // 用的生图主模型）会被改写成供应商模型名，被 ChatGPT 后端拒绝。
+    // These aliases only rewrite chat requests for the API key provider. In the sidecar's oauth-model-alias they would
+    // also rename requests of ChatGPT accounts (such as image forwarding), which the ChatGPT backend refuses.
     collection.suppress_oauth_model_alias = true;
 }
 
@@ -1194,12 +1186,12 @@ pub(crate) fn provider_gateway_wire_api_for_account(account: &CodexAccount) -> S
     }
 }
 
-/// 官方 DeepSeek 账号判定与账号模块保持一致：只看地址（第三方中转不算官方）。
+/// Same rule as the account module: only the address makes a DeepSeek account official.
 fn is_official_deepseek_account(account: &CodexAccount) -> bool {
     codex_account::is_deepseek_account(account)
 }
 
-/// 实例网关接管后补回 DeepSeek 的有效参数覆盖，不改写压缩方式。
+/// Put the DeepSeek settings back after a gateway takeover without changing the compaction.
 fn reapply_deepseek_profile_config_overrides(
     profile_dir: &Path,
     account: &CodexAccount,
@@ -1226,8 +1218,7 @@ fn account_uses_synced_model_shell_gateway(account: &CodexAccount) -> bool {
     if !account.api_sync_model_catalog_to_codex {
         return false;
     }
-    // 直连上游 / CDP 注入：模型清单按上游真实 ID 呈现，不做客户端壳位改写
-    // （官方 DeepSeek 与第三方供应商同一语义）。
+    // Direct or CDP: the list uses the real upstream ids, for DeepSeek and other providers alike.
     if codex_account::account_uses_raw_provider_model_ids(account) {
         return false;
     }
@@ -1285,14 +1276,13 @@ pub fn account_requires_provider_gateway(account: &CodexAccount) -> bool {
     {
         return true;
     }
-    // 生图转发需要本地网关拦截 gpt-image 请求；账号选了生图账号池时强制启用网关。
+    // Image forwarding needs the local gateway to catch gpt-image requests, so an image pool forces it on.
     account.is_api_key_auth()
         && !account.api_image_generation_account_ids.is_empty()
         && !codex_account::account_uses_raw_provider_model_ids(account)
 }
 
-/// 绑定 OAuth 的 API Key 不再走本地网关生图兼容（与「改前」一致）。
-/// 纯 API Key 生图不依赖此路径。
+/// API keys bound to OAuth do not use the local gateway for images; plain API keys do not need it.
 pub fn account_requires_bound_oauth_local_gateway(account: &CodexAccount) -> bool {
     let _ = account;
     false
@@ -1302,7 +1292,7 @@ fn provider_gateway_image_generation_mode_for_account(
     _account: &CodexAccount,
     _inherited_mode: CodexLocalAccessImageGenerationMode,
 ) -> CodexLocalAccessImageGenerationMode {
-    // 绑定 OAuth / 供应商网关：默认全开生图（改前逻辑）
+    // Bound OAuth or provider gateway: images fully on
     CodexLocalAccessImageGenerationMode::Enabled
 }
 
@@ -1386,8 +1376,8 @@ fn provider_gateway_for_account(
             }
         })
         .collect::<std::collections::HashMap<_, _>>();
-    // DeepSeek 官方模型的识图默认值不在用户映射里也要生效（例如官方 Flash 默认支持识图），
-    // 否则网关会把图片当成不支持而直接省略。
+    // Official vision defaults of DeepSeek apply even without a user mapping,
+    // or the gateway would silently drop the image.
     if is_official_deepseek_account(account) {
         for model in &upstream_models {
             let key = model.trim().to_lowercase();
@@ -1404,8 +1394,8 @@ fn provider_gateway_for_account(
             }
         }
     }
-    // 供应商记录兜底：旧版本的供应商级/逐模型识图配置可能还没同步进账号记录，
-    // 直接按供应商数据补齐逐模型表，避免 sidecar 判定 text-only 后删除图片。
+    // Vision settings of older providers may be missing in the account. Fill them in from the provider,
+    // or the sidecar treats the model as text-only and removes images.
     let provider_vision_entries = load_codex_model_provider_vision_entries();
     let provider_vision =
         codex_model_provider_vision_record_for_account(account, &provider_vision_entries);
@@ -1507,7 +1497,7 @@ fn provider_gateway_bound_oauth_account_id_for_account(account: &CodexAccount) -
     normalize_optional_account_ref(account.bound_oauth_account_id.as_deref())
 }
 
-/// 生图转发账号池：OAuth 保持原资格，API Key 必须支持当前图片模型。
+/// Image pool: OAuth accounts as before, API keys must support the current image model.
 pub(crate) fn image_generation_accounts_for_account(
     account: &CodexAccount,
     collection: &CodexLocalAccessCollection,
@@ -1767,8 +1757,8 @@ fn build_provider_gateway_collection_for_profile(
     }
 
     collection.enabled = true;
-    // 端口写入 profile 级 state.json：宿主重启自愈时可以复用同一个端口，
-    // 已经运行中的 Codex 实例不会因为端口变化而失联。
+    // The port goes to the profile's state.json, so a repair after a restart reuses it
+    // and a running Codex keeps its connection.
     collection.port = provider_gateway_profile_port(profile_dir, &account.id)?;
     collection.access_scope = CodexLocalAccessScope::Localhost;
     collection.client_base_url_host = CodexLocalAccessClientBaseUrlHost::default();
@@ -1798,7 +1788,7 @@ fn build_provider_gateway_collection_for_profile(
     collection.api_keys.clear();
     collection.bound_oauth_account_id =
         provider_gateway_bound_oauth_account_id_for_account(account);
-    // 对话和生图分别按角色调度；对话账号自身也可成为明确选定的图片来源。
+    // Chat and images are scheduled separately; the chat account may also be a chosen image source.
     let image_accounts = image_generation_accounts_for_account(account, &collection);
     // Keep the declared image scope even when its source is temporarily unreadable or the
     // selected actual model is unavailable. An empty scope would silently fall back to chat.
@@ -1903,7 +1893,7 @@ fn build_bound_oauth_local_gateway_collection_for_profile(
     }
 
     collection.enabled = true;
-    // 同 provider gateway：复用 profile 级持久端口，保证宿主重启后端点不变。
+    // As in the provider gateway: reuse the saved port so the endpoint survives a restart.
     collection.port = provider_gateway_profile_port(profile_dir, &account.id)?;
     collection.access_scope = CodexLocalAccessScope::Localhost;
     collection.client_base_url_host = CodexLocalAccessClientBaseUrlHost::default();
@@ -3017,8 +3007,8 @@ pub(crate) async fn ensure_provider_gateway_for_account(
 ) -> Result<(), String> {
     let _guard = provider_gateway_lifecycle_lock().lock().await;
     let account_id = account.id.as_str();
-    // 持久端口可能已被其它实例/进程占用：先放弃该端口，下面的构建会重新分配一个空闲端口，
-    // 避免带着冲突端口启动 sidecar 失败后，后续每次尝试都继续失败。
+    // The saved port may be taken: drop it so the build below picks a free one,
+    // otherwise this and every later start would fail.
     stop_profile_writer_before_port_reassignment(profile_dir, account_id).await?;
     release_occupied_provider_gateway_profile_port(profile_dir, account_id).await;
     let (collection, key, provider_gateway) =
@@ -3080,8 +3070,8 @@ pub(crate) async fn ensure_mixed_model_gateway_for_dir_if_current(
     if !is_current() {
         return Ok(());
     }
-    // 混合模型路由的端口同样按 profile 持久化：被其它进程占用时先放弃，
-    // 让下面的构建重新分配一个空闲端口，而不是直接以 bind 失败告终。
+    // The mixed routing port is saved per profile too. Drop it when another process holds it,
+    // so the build below picks a free one instead of failing to bind.
     stop_profile_writer_before_port_reassignment(profile_dir, MIXED_MODEL_ROUTING_RUNTIME_ID)
         .await?;
     release_occupied_provider_gateway_profile_port(profile_dir, MIXED_MODEL_ROUTING_RUNTIME_ID)
@@ -3109,7 +3099,7 @@ pub async fn ensure_bound_oauth_local_gateway_for_dir(
     let _guard = provider_gateway_lifecycle_lock().lock().await;
     let account = codex_account::load_account(account_id)
         .ok_or_else(|| format!("Tài khoản gắn gateway OAuth trên máy không tồn tại: {}", account_id))?;
-    // 同 provider gateway：持久端口被其它进程占用时先放弃，改用新的空闲端口。
+    // As in the provider gateway: drop a saved port held by another process and use a free one.
     stop_profile_writer_before_port_reassignment(profile_dir, account_id).await?;
     release_occupied_provider_gateway_profile_port(profile_dir, account_id).await;
     let (collection, key) =

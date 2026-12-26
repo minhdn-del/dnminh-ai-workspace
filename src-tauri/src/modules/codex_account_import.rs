@@ -1,17 +1,14 @@
-// Codex 账号模块：Local import, token candidate parsing and batch import workflow。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
-/// 从官方 Codex 本机凭据存储导入账号（默认实例的 auth.json / macOS Keychain）
+/// Import the official credentials of the default instance
 pub fn import_from_local() -> Result<CodexAccount, String> {
     import_from_local_at(&get_codex_home())
 }
 
-/// 从指定 profile 目录导入官方 Codex 本机凭据（auth.json / macOS Keychain）。
+/// Import the official credentials of a profile folder.
 ///
-/// `codex_home` 既可以是默认实例的 `CODEX_HOME`，也可以是某个多开实例自己的 profile
-/// 目录（官方客户端按 `CODEX_HOME` 落盘凭据），因此多开实例的本地账号同样可以被读取。
+/// `codex_home` may be the default `CODEX_HOME` or the folder of another instance.
 pub fn import_from_local_at(codex_home: &Path) -> Result<CodexAccount, String> {
     let account = import_from_local_at_inner(codex_home)?;
-    // 重新授权 / 本机导入后立即把新凭据推给运行中的本地网关，并清掉该账号的旧失败状态。
+    // Push new credentials to the running gateway at once and clear the old failure state of the account.
     crate::modules::codex_local_access::notify_account_credentials_updated(&account);
     Ok(account)
 }
@@ -25,8 +22,8 @@ fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String>
         .as_deref()
         .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok());
 
-    // API Key / Agent Identity / personal access token 仍按 auth.json 的原有格式处理。
-    // OAuth 则必须走官方统一凭据存储，不能因为 auth.json 存在就绕过 Keychain。
+    // API keys, agent identities and personal access tokens keep the auth.json format. OAuth must use the official
+    // credential store, even if an auth.json exists.
     if let Some(raw_value) = raw_value.as_ref() {
         if let Some(identity) = parse_agent_identity_from_value(raw_value)? {
             return upsert_agent_identity_account(identity);
@@ -324,10 +321,9 @@ enum CodexJsonImportCandidate {
 
 static CODEX_IMPORTED_GROUP_ID_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Cockpit Tools 导出格式附带的可迁移元数据（社区 #2213）。
+/// Extra data in Cockpit Tools exports (#2213).
 ///
-/// 标签/账号名/账号结构写回账号本身；分组名称用于恢复分组（文件夹）归类。
-/// 旧版本导出的文件没有这些字段，解析结果全为空，导入行为保持不变。
+/// Tags, account name and structure go to the account; the group name restores its group. Older exports lack them.
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 struct CodexPortableAccountMetadata {
     #[serde(default)]
@@ -361,7 +357,7 @@ impl CodexPortableAccountMetadata {
     }
 }
 
-/// 把导出文件里的标签/账号名/账号结构写回账号，返回是否发生变更。
+/// Writes tags, account name and structure from an export back to the account; returns whether it changed.
 fn apply_portable_account_metadata(
     account: &mut CodexAccount,
     metadata: &CodexPortableAccountMetadata,
@@ -382,8 +378,8 @@ fn apply_portable_account_metadata(
     changed
 }
 
-/// 按名称把导入账号归入分组（文件夹）：同名分组直接复用，缺失时新建。
-/// 账号会先移出其他分组，保持「一个账号一个分组」的既有语义。
+/// Puts an imported account into the group of that name, creating it if needed.
+/// It leaves its other groups first, because an account belongs to one group.
 fn assign_imported_account_to_group_by_name(
     account_id: &str,
     group_name: &str,
@@ -408,7 +404,7 @@ fn assign_imported_account_to_group_by_name(
     })
 }
 
-/// 分组归类属于附带信息，失败只记日志，不影响账号本身导入成功。
+/// The group is extra information: a failure is only logged and the import still counts.
 fn apply_imported_group_assignment(
     account: &CodexAccount,
     metadata: &CodexPortableAccountMetadata,
@@ -1370,15 +1366,15 @@ async fn import_codex_candidate(
     }
 }
 
-/// 快速待授权行格式：
-/// `邮箱----账号密码----2FA秘钥----邮件地址`
-/// 也兼容 3 段（无邮件地址）：`邮箱----账号密码----2FA秘钥`
+/// Quick line format of accounts waiting for sign-in:
+/// `email----password----2FA secret----mail address`
+/// The last part is optional: `email----password----2FA secret`
 fn try_parse_pending_oauth_delimited_line(line: &str) -> Option<(String, CodexAccountNoteUpdate)> {
     let line = normalize_optional_ref(Some(line))?;
     if !line.contains("----") {
         return None;
     }
-    // 避免把 JSON / URL 误判成该格式
+    // Do not mistake JSON or a URL for this format
     let trimmed_start = line.trim_start();
     if trimmed_start.starts_with('{') || trimmed_start.starts_with('[') {
         return None;
@@ -1393,7 +1389,7 @@ fn try_parse_pending_oauth_delimited_line(line: &str) -> Option<(String, CodexAc
     if email.is_empty() || !email.contains('@') {
         return None;
     }
-    // 基础邮箱形态：本地部分与域名均非空
+    // Basic email shape: neither the local part nor the domain is empty
     let (local, domain) = email.split_once('@')?;
     if local.is_empty() || domain.is_empty() || !domain.contains('.') {
         return None;
@@ -1403,7 +1399,7 @@ fn try_parse_pending_oauth_delimited_line(line: &str) -> Option<(String, CodexAc
     let two_factor = parts.get(2).copied().unwrap_or("").trim();
     let mail_url = parts.get(3).copied().unwrap_or("").trim();
 
-    // 至少需要密码或 2FA 之一，避免把普通带 ---- 的 token 误导入为待授权
+    // Needs a password or 2FA secret, so a token that contains ---- is not taken for a pending account
     if password.is_empty() && two_factor.is_empty() && mail_url.is_empty() {
         return None;
     }
@@ -1658,8 +1654,8 @@ fn parse_line_delimited_json_values(
     Ok(Some(values))
 }
 
-/// 从 JSON 字符串导入账号。
-/// Web Session 格式会按普通 Token 账号落盘并标记为仅查额（不可启动/切号/加入 API）。
+/// Import accounts from a JSON string.
+/// A web session becomes a token account marked as quota only (no launch, switch or API service).
 pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, String> {
     ensure_storage_writable_for_import()?;
     let json_content = json_content.trim_start_matches('\u{feff}');
@@ -1670,7 +1666,6 @@ pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, S
         return import_accounts_from_token_lines(json_content).await;
     }
 
-    // 尝试解析为 auth.json 格式
     if let Ok(auth_file) = serde_json::from_str::<CodexAuthFile>(json_content) {
         let raw_value = serde_json::from_str::<serde_json::Value>(json_content).ok();
         let fallback_api_key = extract_api_key_from_auth_file(&auth_file);
@@ -1764,7 +1759,7 @@ pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, S
         }
     }
 
-    // 尝试解析为单账号（顶层 token）或通用数组（支持混合对象）
+    // Try one account (top-level token) or an array, which may mix object kinds
     if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(json_content) {
         if let Some(accounts) = import_sub2api_export_from_value(&parsed).await? {
             return Ok(accounts);
@@ -1816,7 +1811,6 @@ pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, S
     Err("Không đọc được nội dung JSON".to_string())
 }
 
-/// 导出账号为 JSON
 pub fn export_accounts(account_ids: &[String]) -> Result<String, String> {
     let accounts: Vec<CodexAccount> = account_ids
         .iter()
@@ -1944,7 +1938,7 @@ struct CodexBatchImportCachedItem {
     preview: CodexBatchImportItem,
     draft: Option<CodexBatchImportDraft>,
     quota: Option<crate::models::codex::CodexQuota>,
-    /// 导出文件附带的标签/账号名/分组元数据（社区 #2213）。
+    /// Tags, account name and group from the export file (#2213).
     #[serde(default)]
     metadata: CodexPortableAccountMetadata,
 }
@@ -2764,7 +2758,7 @@ async fn build_codex_batch_import_item(
             };
         }
     };
-    // 预览同样使用文件里的标签与账号名，列表标签与实际导入结果保持一致。
+    // The preview uses the tags and names of the file so it matches the final import.
     apply_portable_account_metadata(&mut account, &metadata);
 
     let existing = load_account(&account.id).is_some();
@@ -3106,7 +3100,7 @@ pub fn start_codex_batch_import_from_files(
         total: 0,
         items: Vec::new(),
     };
-    // 会话快照用于崩溃恢复，失败时保留当前进程内任务，不能阻断批量导入。
+    // The session snapshot helps crash recovery. If it fails, keep the task in this process and go on importing.
     save_codex_batch_import_session_snapshot_best_effort(&session_id, &session);
     {
         let mut sessions = CODEX_BATCH_IMPORT_SESSIONS.lock().unwrap();
@@ -3375,13 +3369,12 @@ fn apply_auth_file_plan_type(
     true
 }
 
-/// 从单个 JSON 值中提取 CodexTokens
 fn extract_codex_tokens_from_value(
     value: &serde_json::Value,
 ) -> Option<(CodexTokens, Option<String>)> {
     let obj = value.as_object()?;
 
-    // 格式1: 顶层 access_token + id_token（用户导出格式）
+    // Format 1: top-level access_token + id_token (user exports)
     if let (Some(id_token), Some(access_token)) = (
         first_json_string(value, &[&["id_token"], &["idToken"]]),
         first_json_string(value, &[&["access_token"], &["accessToken"]]),
@@ -3398,7 +3391,7 @@ fn extract_codex_tokens_from_value(
         ));
     }
 
-    // 格式2: 嵌套 tokens 对象（CodexAuthFile 或 CodexAccount 格式）
+    // Format 2: nested tokens object (CodexAuthFile or CodexAccount)
     if obj.get("tokens").and_then(|v| v.as_object()).is_some() {
         if let (Some(id_token), Some(access_token)) = (
             first_json_string(value, &[&["tokens", "id_token"], &["tokens", "idToken"]]),

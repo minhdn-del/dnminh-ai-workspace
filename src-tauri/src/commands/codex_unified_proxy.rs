@@ -1,7 +1,7 @@
-//! 统一代理出口命令层：读取 / 预览 / 启用 / 关闭，以及代理资源变更后的重新同步。
+//! Commands of the unified proxy: read, preview, turn on, turn off, and sync again after a proxy resource changed.
 //!
-//! 统一代理只保存「引用 + 快照」，账号文件不改写：没有独立绑定的可用账号
-//! 使用统一出口；账号自己的绑定始终优先。
+//! Only a reference and a snapshot are stored and account files are not rewritten. Accounts without their own
+//! binding use the unified proxy; an account's own binding always wins.
 use crate::modules::codex_proxy_catalog as catalog;
 use crate::modules::codex_unified_proxy::{self as unified, Reference};
 use serde::Serialize;
@@ -30,7 +30,7 @@ pub struct UnifiedProxyPreview {
     disabled_account_ids: Vec<String>,
 }
 
-/// 可用账号与「已有独立绑定」的账号清单；账号读取是磁盘操作，必须离开异步线程。
+/// Usable accounts and those with their own binding. Reading accounts hits the disk, so keep it off the async thread.
 async fn account_totals() -> Result<(Vec<String>, Vec<String>, Vec<String>), String> {
     crate::modules::codex_proxy_targets::account_totals().await
 }

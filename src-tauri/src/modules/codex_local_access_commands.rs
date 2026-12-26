@@ -1,5 +1,3 @@
-// Codex Local Access：Public local-access state, account and routing command implementations。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn new_local_access_collection() -> Result<CodexLocalAccessCollection, String> {
     let now = now_ms();
     Ok(CodexLocalAccessCollection {
@@ -1585,8 +1583,8 @@ pub async fn update_local_access_bound_oauth_account(
         validate_bound_oauth_quota_reserve(bound_oauth_quota_reserve, has_bound_oauth)?;
     if let Some(bound_id) = normalized_bound_id {
         let bound_account = validate_local_access_bound_oauth_account(&bound_id)?;
-        // API Service 绑定动作复用客户端启动的 OAuth 预检：仅在 access_token
-        // 不可用时使用 refresh_token 换取最新链，刷新失败则由统一错误协议进入重新授权流程。
+        // Binding the API service uses the same OAuth check as a launch: refresh_token is used only when access_token
+        // cannot be used, and a failure asks for a new sign-in the usual way.
         let bound_account =
             match codex_account::prepare_account_for_instance_launch_preflight(&bound_account.id)
                 .await
@@ -1602,7 +1600,7 @@ pub async fn update_local_access_bound_oauth_account(
         collection.bound_oauth_account_id = None;
         collection.bound_oauth_quota_reserve = None;
     }
-    // 绑定 OAuth：改前逻辑，默认全开生图，不启用本地网关 ImagesOnly 绕路。
+    // With bound OAuth images stay fully on, without the ImagesOnly detour of the local gateway.
     collection.image_generation_mode = CodexLocalAccessImageGenerationMode::Enabled;
     collection.updated_at = now_ms();
     save_collection_to_disk(&collection)?;
@@ -1681,8 +1679,8 @@ pub async fn clear_local_access_stats() -> Result<CodexLocalAccessState, String>
     snapshot_state().await
 }
 
-/// 仅重启当前 API 服务 Sidecar，保留账号集合、API Key 和持久化配置。
-/// Sidecar 进程内的连接、会话和调度临时状态会随进程退出而清理。
+/// Restarts only the API service sidecar. Accounts, API keys and settings stay;
+/// connections, sessions and scheduling state end with the process.
 pub async fn restart_local_access_sidecar() -> Result<CodexLocalAccessState, String> {
     ensure_runtime_loaded_without_start().await?;
 

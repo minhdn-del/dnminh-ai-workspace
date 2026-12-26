@@ -13,7 +13,6 @@ import type { SettingsPageViewProps } from "./SettingsPageView";
 import { DEFAULT_CODEX_OAUTH_APP_VERSION } from '../utils/codexOAuthClientVersion';
 import { PlatformSettingsSection } from "./settings/PlatformSettingsSection";
 
-/** 渲染 SettingsGeneralPanel 的 jsx:platformSettingsOrder.codex 业务面板。 */
 export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
   const {
     codexAppPath,

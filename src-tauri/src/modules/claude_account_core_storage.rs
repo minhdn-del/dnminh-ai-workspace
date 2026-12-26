@@ -1,5 +1,3 @@
-// Claude 账号模块：Claude account models, storage paths, indexing and deduplication。
-// 通过 include! 保持原 modules::claude_account 作用域和私有调用关系。
 use crate::models::claude::{
     ClaudeAccount, ClaudeAccountIndex, ClaudeAuthMode, ClaudeDesktopGatewayModel,
     ClaudeDesktopGatewayModelMapping, ClaudeDesktopGatewayModelsResult,

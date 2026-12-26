@@ -219,8 +219,8 @@ pub enum CodexLocalAccessImageGenerationMode {
     Disabled,
 }
 
-/// API Service 成员账号的生图策略。`Inherit` 对 OAuth 账号表示按官方账号能力，
-/// 对 API Key 账号表示默认禁用托管 image_generation。
+/// Image policy of a member account. `Inherit` follows the official ability for OAuth accounts
+/// and turns hosted image_generation off for API key accounts.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum CodexLocalAccessImageGenerationPolicy {
@@ -921,10 +921,10 @@ pub struct CodexLocalAccessCollection {
     pub official_account_bindings: HashMap<String, String>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub service_account_identity_fingerprints: HashMap<String, String>,
-    /// 生图转发账号池：生图请求只允许落到所选 OAuth / API Key 来源。
+    /// Image requests may only go to the chosen OAuth or API key sources.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub image_generation_account_ids: Vec<String>,
-    /// 生图来源账号 ID → 用户明确选择的完整上游图片模型 ID。
+    /// Image source account id → full upstream image model id chosen by the user.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub image_generation_account_models: HashMap<String, String>,
     #[serde(default, deserialize_with = "deserialize_enum_or_default")]
@@ -958,9 +958,9 @@ pub struct CodexLocalAccessCollection {
     pub account_concurrency_limits: HashMap<String, u16>,
     #[serde(default)]
     pub model_aliases: Vec<CodexLocalAccessModelAlias>,
-    /// 仅实例供应商网关使用：不把模型别名写进 sidecar 的 `oauth-model-alias`。
-    /// 该别名只用于把对话请求改写到 API Key 供应商；写进 OAuth 通道会把经 ChatGPT 账号
-    /// 执行的请求（例如生图转发）改成上游模型名，被 ChatGPT 后端以「不支持该模型」拒绝。
+    /// Provider gateways of an instance only: keep model aliases out of the sidecar's `oauth-model-alias`.
+    /// The alias rewrites chat requests for the API key provider. In the OAuth channel it would also rename
+    /// forwarded image requests, and the ChatGPT backend refuses the unknown model.
     #[serde(default, skip_serializing_if = "is_false")]
     pub suppress_oauth_model_alias: bool,
     #[serde(default = "default_model_pricing_version")]
@@ -1007,13 +1007,13 @@ pub struct CodexLocalAccessCollection {
     pub immediate_sse_response: bool,
     #[serde(default = "default_max_concurrent_image_requests")]
     pub max_concurrent_image_requests: u16,
-    /// 账号并发数：同一账号同时允许的会话数；0 表示不限制。
+    /// Sessions one account may run at the same time; 0 means no limit.
     #[serde(default = "default_max_account_concurrency")]
     pub max_account_concurrency: u16,
     /// Compatibility marker; existing saved concurrency limits are preserved.
     #[serde(default)]
     pub account_concurrency_default_migrated: bool,
-    /// 账号并发达到上限后的等待时长（毫秒）；0 表示不等待，直接拒绝。
+    /// Milliseconds to wait at the limit; 0 refuses at once.
     #[serde(default = "default_account_concurrency_wait_ms")]
     pub account_concurrency_wait_ms: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1245,7 +1245,7 @@ pub struct CodexLocalAccessUsageEvent {
     pub api_key_id: String,
     #[serde(default)]
     pub api_key_label: String,
-    /// 来自客户端静态 header `x-cockpit-instance-id`（多开 profile 目录名）。
+    /// From the client's static `x-cockpit-instance-id` header (instance profile folder name).
     #[serde(default)]
     pub client_instance_id: String,
     /// Absent for historical requests without a recorded outbound route.
@@ -1253,10 +1253,10 @@ pub struct CodexLocalAccessUsageEvent {
     pub proxy_route: Option<CodexLocalAccessProxyRoute>,
     #[serde(default)]
     pub model_id: String,
-    /// 客户端请求的模型（保留路由命名空间前缀，如 `cpa/gpt-5.6-sol`）。
+    /// Model the client asked for, including the routing prefix such as `cpa/gpt-5.6-sol`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub requested_model: String,
-    /// 实际发送给上游的模型（账号映射与路由改写之后）。
+    /// Model sent upstream after the account mapping and routing.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub upstream_model: String,
     #[serde(
@@ -1728,8 +1728,8 @@ pub struct CodexLocalAccessState {
     pub stats: CodexLocalAccessStats,
     pub account_health: Vec<CodexLocalAccessAccountHealth>,
     pub account_pool_health: Vec<CodexLocalAccessAccountPoolHealth>,
-    /// 手动恢复后仍在抑制窗口内的账号：界面据此隐藏这些账号的账号池异常行，
-    /// 避免恢复过程中仍在飞行的旧请求失败状态立刻把行重新点亮。
+    /// Accounts restored by hand and still inside the quiet period. The UI hides their error rows, because
+    /// requests already in flight could mark them as failed again.
     #[serde(default)]
     pub recovery_suppressed_account_ids: Vec<String>,
     pub quota_reserve_status: Option<CodexLocalAccessQuotaReserveStatus>,
@@ -1805,10 +1805,10 @@ pub struct CodexLocalAccessPortCleanupResult {
     pub state: CodexLocalAccessState,
 }
 
-/// 实例级本地网关（provider gateway / 混合模型路由 / 绑定 OAuth 本地网关）的运行态快照。
+/// Runtime snapshot of a per-instance gateway, read-only for the UI.
 ///
-/// 仅面向 UI 只读展示：端口与密钥来自 profile 级 `state.json`，`status` 由进程状态与
-/// sidecar 健康探测共同决定，不能仅凭文件存在推断“正在运行”。
+/// Port and key come from the profile's `state.json`. `status` combines the process and a sidecar health probe;
+/// an existing file alone does not mean the gateway is running.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexInstanceGatewayView {
@@ -1829,7 +1829,7 @@ pub struct CodexInstanceGatewayView {
     pub status: String,
     pub managed: bool,
     pub log_api_key_id: String,
-    /// 最近一次启动自愈失败原因；成功恢复或探测到运行中时为空。
+    /// Reason of the last failed self-repair at startup; empty once it runs.
     pub last_error: Option<String>,
 }
 

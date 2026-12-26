@@ -5,7 +5,7 @@ pub(super) fn launch_mode_uses_desktop_runtime(launch_mode: &InstanceLaunchMode)
     *launch_mode == InstanceLaunchMode::App
 }
 
-/// 绑定账号是否是可以直接登录的 OAuth 订阅账号（混合模型路由的底座账号）。
+/// Whether the bound account is an OAuth subscription account that can sign in directly (the base of mixed routing).
 pub(super) fn routing_base_account_is_oauth(bind_account_id: Option<&str>) -> bool {
     let Some(bind_account_id) = bind_account_id.map(str::trim).filter(|value| !value.is_empty())
     else {
@@ -41,9 +41,8 @@ pub(super) fn validate_instance_model_routing(
     let Some(model_routing) = model_routing.filter(|routing| routing.enabled) else {
         return Ok(model_routing.cloned());
     };
-    // 混合模型路由只在「桌面实例 + 绑定可直接登录的 OAuth 订阅账号」时生效。
-    // 其他情况一律按关闭路由处理（渠道配置保留），不能因为路由拦住普通的账号切换、
-    // 实例启动或其他功能。
+    // Mixed routing needs a desktop instance bound to an OAuth subscription account that can sign in directly.
+    // Anything else counts as off, with the channel settings kept, so routing never blocks a switch or a launch.
     if !launch_mode_uses_desktop_runtime(launch_mode)
         || !routing_base_account_is_oauth(bind_account_id)
     {
@@ -87,8 +86,8 @@ mod tests {
         }
     }
 
-    /// 绑定账号不是可直接登录的 OAuth 订阅账号时，路由必须自动关闭而不是拦住保存/启动，
-    /// 且渠道配置要保留。
+    /// Without such an account routing must turn itself off instead of blocking the save or launch,
+    /// and the channel settings must stay.
     #[test]
     fn routing_without_oauth_binding_is_disabled_instead_of_rejected() {
         let routing = enabled_routing();

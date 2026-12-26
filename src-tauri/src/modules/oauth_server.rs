@@ -386,12 +386,10 @@ async fn ensure_oauth_flow_prepared(app_handle: &tauri::AppHandle) -> Result<Str
     Ok(auth_url)
 }
 
-/// 预生成 OAuth URL
 pub async fn prepare_oauth_url(app_handle: tauri::AppHandle) -> Result<String, String> {
     ensure_oauth_flow_prepared(&app_handle).await
 }
 
-/// 取消当前的 OAuth 流程
 pub fn cancel_oauth_flow() {
     if let Ok(mut state) = get_oauth_flow_state().lock() {
         if let Some(s) = state.take() {
@@ -438,7 +436,6 @@ pub async fn submit_oauth_callback_url(
     Ok(())
 }
 
-/// 启动 OAuth 流程并等待回调
 pub async fn start_oauth_flow(
     app_handle: tauri::AppHandle,
 ) -> Result<oauth::TokenResponse, String> {
@@ -488,8 +485,6 @@ pub async fn start_oauth_flow(
 
     oauth::exchange_code(&code, &redirect_uri).await
 }
-
-/// 完成 OAuth 流程（不打开浏览器）
 
 pub async fn complete_oauth_flow(
     app_handle: tauri::AppHandle,

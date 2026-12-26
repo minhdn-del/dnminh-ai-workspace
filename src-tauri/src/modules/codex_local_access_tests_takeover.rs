@@ -1,5 +1,3 @@
-// Codex Local Access 测试：Takeover reconciliation, gateway configuration and remaining integration cases。
-// 测试与生产实现共享 super 作用域，验证真实网关、持久化和请求协议行为。
     #[test]
     fn bounded_network_client_policy_writes_only_selected_local_provider() {
         let dir = tempfile::tempdir().unwrap();
@@ -366,7 +364,7 @@ experimental_bearer_token = "agt_codex_test"
     #[tokio::test]
     async fn takeover_cleanup_does_not_replay_removed_compaction_flag() {
         let profile_dir = make_temp_dir("local-compaction-takeover-restore");
-        // 接管前用户没有任何压缩相关设置。
+        // The user had no compaction settings before the takeover.
         let original = "model = \"gpt-6-astra\"\n\n[features]\njs_repl = false\n";
         fs::write(profile_dir.join(CODEX_PROFILE_CONFIG_FILE), original).expect("write original");
 
@@ -395,7 +393,7 @@ experimental_bearer_token = "agt_codex_test"
         let config =
             fs::read_to_string(profile_dir.join(CODEX_PROFILE_CONFIG_FILE)).expect("read config");
         assert!(!config.contains("remote_compaction_v2"));
-        // 新接管不再新增压缩设置。
+        // A new takeover adds no compaction settings.
         assert!(!config.contains("token_budget"));
 
         let restored = restore_config_toml_from_takeover_backup(Some(&config), Some(original))
@@ -405,7 +403,7 @@ experimental_bearer_token = "agt_codex_test"
         assert!(!restored.contains("token_budget"));
         assert!(restored.contains("js_repl = false"));
 
-        // 当前已经没有旧受管标记时，备份不得复活任何压缩设置。
+        // Without the old managed mark the backup must not bring any compaction setting back.
         let user_config =
             "model = \"gpt-6-astra\"\n\n[features]\nremote_compaction_v2 = true\ntoken_budget = false\n";
         let restored = restore_config_toml_from_takeover_backup(Some(&config), Some(user_config))
@@ -434,7 +432,7 @@ experimental_bearer_token = "agt_codex_test"
                 .expect("config exists");
         assert!(edited_restored.contains("token_budget = true"));
 
-        // 接管前的配置里没有 profile 时不应凭空生成 features 段。
+        // No profile before the takeover: do not create a features section.
         let no_backup = restore_config_toml_from_takeover_backup(Some(&config), None)
             .expect("restore without backup")
             .expect("config exists");
@@ -549,8 +547,8 @@ experimental_bearer_token = "agt_codex_test"
         assert!(!config.contains("model_context_window"));
         assert!(!config.contains("model_auto_compact_token_limit"));
         assert!(!config.contains("model = \"gpt-reserve\""));
-        // 空账号池没有任何账号能承接官方模型，官方推荐 GPT 集与额度兜底条目
-        // （gpt-reserve）都不应进入客户端模型目录，只留客户端内部需要的隐藏条目。
+        // With an empty pool neither the official GPT set nor gpt-reserve may enter the client catalog,
+        // only the hidden entries the client needs.
         let catalog_models = catalog["models"].as_array().expect("catalog models");
         let listed_gpt_slugs = catalog_models
             .iter()
@@ -601,7 +599,7 @@ experimental_bearer_token = "agt_codex_test"
         let profile_dir = make_temp_dir("codex-local-access-max-effort");
         let mut collection = test_local_access_collection(Vec::new());
         collection.api_key = "local-service-key".to_string();
-        // 用户已自定义推理强度：只补 max，保留原有档位与顺序。
+        // The user set the efforts: add only max and keep the rest in order.
         fs::write(
             profile_dir.join(CODEX_PROFILE_CONFIG_FILE),
             "[desktop]\nenabled-reasoning-efforts = [\"low\", \"high\"]\n",
@@ -616,7 +614,7 @@ experimental_bearer_token = "agt_codex_test"
             vec!["low", "high", "max"]
         );
 
-        // 幂等：重复接管不会重复追加，也不会改写已存在的档位。
+        // A repeated takeover adds nothing twice and changes nothing.
         write_local_access_profile_takeover(&profile_dir, &collection, None, true)
             .await
             .expect("repeat local access takeover");
@@ -954,8 +952,8 @@ experimental_bearer_token = "agt_codex_test"
 
         let config_path = profile_dir.join(CODEX_PROFILE_CONFIG_FILE);
         let config = fs::read_to_string(&config_path).expect("read config");
-        // 历史版本曾把托管 provider 显示名写成 `OpenAI`，那会让客户端误判上游支持远端压缩；
-        // 这里模拟这种旧 profile，确认启动自愈会把它改回受管名字。
+        // An older version named the managed provider `OpenAI`, which makes the client expect remote compaction.
+        // The startup repair must rename it.
         assert!(config.contains("name = \"Codex API Service\""));
         fs::write(
             &config_path,
@@ -1082,7 +1080,7 @@ experimental_bearer_token = "agt_codex_test"
         fs::remove_dir_all(&dir).expect("cleanup temp dir");
     }
 
-    /// API 服务 profile 即使开着「模型管理」，GPT 推荐集也必须用官方命名与顺序。
+    /// An API service profile uses official GPT names and order even with model management on.
     #[tokio::test]
     async fn api_service_catalog_keeps_official_gpt_names_with_model_management_enabled() {
         let _lock = crate::modules::test_support::env_lock()
@@ -1091,7 +1089,7 @@ experimental_bearer_token = "agt_codex_test"
         let _env = LocalAccessTestDataGuard::new("api-service-official-gpt-names");
         let profile_dir = make_temp_dir("api-service-official-gpt-names-profile");
 
-        // 打开「模型管理」，并写入一组自定义显示名（旧版本默认的“6 Astra/5.6 Sol”）。
+        // Turn model management on and save custom names (old defaults such as "6 Astra/5.6 Sol").
         fs::write(
             profile_dir.join(".cockpit-experimental-model-catalog-enabled"),
             "enabled\n",
@@ -1165,8 +1163,8 @@ experimental_bearer_token = "agt_codex_test"
         fs::remove_dir_all(profile_dir).expect("cleanup fixture");
     }
 
-    /// DeepSeek 账号在 API 服务里与「DeepSeek 网关模式」一致：只列出账号模型，
-    /// 并允许把图片自动转到识图模型，因此走 provider 路由而不是原生账号池。
+    /// A DeepSeek account in the API service lists its own models and reroutes images to the vision model,
+    /// so it uses provider routing instead of the native pool.
     #[test]
     fn api_service_deepseek_account_routes_images_to_vision_model() {
         let dir = make_temp_dir("api-service-deepseek-vision-route");
@@ -1233,7 +1231,7 @@ experimental_bearer_token = "agt_codex_test"
                 .collect::<Vec<_>>(),
             vec!["deepseek-flash", "deepseek-v4-pro"]
         );
-        // 原生账号池不得再注册该账号，否则请求会走原生通道、图片无法改道。
+        // The native pool must not register it too, or images could not be rerouted.
         let config: Value = serde_json::from_str(
             &fs::read_to_string(super::sidecar_config_path(&dir)).expect("read config"),
         )
@@ -1931,7 +1929,7 @@ experimental_bearer_token = "agt_codex_test"
         sanitize_collection_with_accounts(&mut collection, &[account])
             .expect("collection should sanitize");
 
-        // Chat 协议账号现在属于 API 服务成员，既保留在账号池，也保留在 API Key 作用域。
+        // A Chat account is a member of the API service: it stays in the pool and in the API key scope.
         assert_eq!(collection.account_ids, vec![account_id.clone()]);
         assert_eq!(collection.api_keys.len(), 1);
         assert_eq!(collection.api_keys[0].account_ids, vec![account_id]);
@@ -1988,7 +1986,7 @@ experimental_bearer_token = "agt_codex_test"
             collection.bound_oauth_account_id.as_deref(),
             Some("oauth-1")
         );
-        // Provider Gateway 账号同样属于 API 服务成员，账号池与 API Key 作用域都保留。
+        // A provider gateway account is a member too and stays in the pool and in the API key scope.
         assert_eq!(collection.account_ids, vec![account_id.clone()]);
         assert_eq!(collection.api_keys.len(), 1);
         assert_eq!(collection.api_keys[0].account_ids, vec![account_id]);
@@ -2096,7 +2094,7 @@ experimental_bearer_token = "agt_codex_test"
         let profile_dir = make_temp_dir("gateway-port-conflict-profile");
         let runtime_id = "codex_gateway_port_conflict";
 
-        // 先占住一个端口，模拟持久端口被其它实例或进程占用。
+        // Occupy a port to act as another instance or process.
         let occupied = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("bind occupied port");
         let occupied_port = occupied.local_addr().expect("occupied addr").port();
         super::save_provider_gateway_profile_state(
@@ -2176,9 +2174,9 @@ experimental_bearer_token = "agt_codex_test"
                 "deepseek-v4-pro".to_string(),
             ],
         );
-        // 真实环境里 DeepSeek 这类账号既可能按原生 Responses 接入，也可能按 Chat 协议转发。
+        // In practice DeepSeek accounts use either native Responses or Chat.
         deepseek.api_wire_api = Some("responses".to_string());
-        // 规范化后的 DeepSeek 账号带有逐模型识图开关。
+        // A normalized DeepSeek account has a vision switch per model.
         deepseek.api_model_vision_support = HashMap::from([
             ("deepseek-flash".to_string(), true),
             ("deepseek-v4-pro".to_string(), false),
@@ -2208,7 +2206,7 @@ experimental_bearer_token = "agt_codex_test"
 
         let catalog = read_profile_model_catalog(&profile_dir);
         let slugs = catalog_model_slugs(&catalog);
-        // 客户端按 priority 升序展示：账号池里没有官方 GPT 能力时目录里只剩账号模型。
+        // The client sorts by priority: without official GPT only the account models remain.
         let ordered: Vec<(String, i64)> = catalog["models"]
             .as_array()
             .expect("catalog models")
@@ -2228,8 +2226,8 @@ experimental_bearer_token = "agt_codex_test"
             .iter()
             .map(|(slug, _)| slug.as_str())
             .collect::<Vec<_>>();
-        // 账号池里没有能承接官方 GPT 模型的账号（DeepSeek 目录是自己的模型、chat 账号是 vendor 模型），
-        // 因此官方推荐 GPT 集不再进入客户端选择器。
+        // No account can serve official GPT (DeepSeek has its own models, the chat account has vendor models),
+        // so the official set is not listed.
         assert_eq!(
             listed
                 .iter()
@@ -2245,7 +2243,7 @@ experimental_bearer_token = "agt_codex_test"
                 || *slug == "gpt-5.5"),
             "official GPT models must be hidden when the pool has no GPT: {listed:?}"
         );
-        // 账号池里没有任何能承接官方模型的账号：连额度兜底条目也不再保留。
+        // Nobody can serve official models: the quota fallback goes too.
         let gpt_slugs = slugs
             .iter()
             .filter(|slug| slug.starts_with("gpt-") && !slug.starts_with("gpt-image"))
@@ -2285,7 +2283,7 @@ experimental_bearer_token = "agt_codex_test"
             catalog_display_names.contains_key("codex-auto-review"),
             "hidden model metadata used inside the client must be kept: {slugs:?}"
         );
-        // DeepSeek 与网关模式一致：只展示账号模型列表里的两个模型。
+        // As in the gateway mode, only the two models of the DeepSeek account are shown.
         let deepseek_slugs = slugs
             .iter()
             .filter(|slug| slug.starts_with("deepseek"))
@@ -2296,7 +2294,7 @@ experimental_bearer_token = "agt_codex_test"
             vec!["deepseek-flash", "deepseek-v4-pro"],
             "DeepSeek shows only the models in the account list: {slugs:?}"
         );
-        // 存在识图兜底模型时，两个模型都声明可发送图片（图片由网关转到识图模型）。
+        // With a vision fallback both models accept images, which the gateway reroutes.
         for model in catalog["models"].as_array().expect("catalog models") {
             let slug = model.get("slug").and_then(Value::as_str).unwrap_or_default();
             if !slug.starts_with("deepseek") {
@@ -2311,7 +2309,7 @@ experimental_bearer_token = "agt_codex_test"
                 modalities.contains(&"image"),
                 "{slug} must declare image input (same as the DeepSeek gateway mode): {modalities:?}"
             );
-            // 推理档位必须与 DeepSeek 网关模式一致：low / high / max 三档，且包含最高档。
+            // Efforts must match the DeepSeek gateway mode: low / high / max.
             let levels = model
                 .get("supported_reasoning_levels")
                 .and_then(Value::as_array)
@@ -2361,7 +2359,7 @@ experimental_bearer_token = "agt_codex_test"
                     .collect::<HashMap<_, _>>()
             })
             .unwrap_or_default();
-        // 显示名与 DeepSeek 网关模式一致。
+        // Same display name as the DeepSeek gateway mode.
         assert_eq!(
             display_names.get("deepseek-flash").map(String::as_str),
             Some("DeepSeek-V4.1-Flash"),
@@ -2373,7 +2371,7 @@ experimental_bearer_token = "agt_codex_test"
             "DeepSeek Pro must use its official name"
         );
 
-        // 供应商网关 / 实例接管仍然自己写模型目录，不能被账号池模型覆盖。
+        // Provider gateways and instance takeovers write their own catalog; pool models must not replace it.
         let gateway_profile_dir = make_temp_dir("api-service-pool-catalog-gateway-profile");
         write_local_access_profile_takeover(&gateway_profile_dir, &collection, None, false)
             .await

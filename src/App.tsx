@@ -139,7 +139,7 @@ function normalizeStoredActivePage(value: string | null): Page | null {
   return RENDERABLE_PAGE_SET.has(normalized) ? (normalized as Page) : null;
 }
 
-/** 启动页偏好：`last` 表示恢复上次页面，其它为具体 Page id */
+/** Start page: `last` or a page id */
 function normalizeStartupPagePreference(value: string | null | undefined): 'last' | Page {
   if (resolveAntigravityStartupTarget(value)) return 'overview';
   const normalized = value?.trim().toLowerCase();
@@ -414,7 +414,7 @@ function MainApp() {
     }
   }, [page]);
 
-  // 冷启动：根据用户配置自动恢复 Codex 代理接管状态
+  // On a cold start restore the Codex proxy takeover if the user wants it
   useEffect(() => {
     void useCodexAccountStore.getState().restoreActiveTakeoverIfNeeded();
   }, []);
@@ -526,7 +526,6 @@ function MainApp() {
     }, 0);
   }, [ensureExternalImportVersionCompatible]);
   
-  // 启用自动刷新 hook
   useAutoRefresh();
   useCodexQuotaSync();
 
@@ -578,7 +577,7 @@ function MainApp() {
     };
   }, []);
 
-  // ⌘+/⌘-（Windows/Linux: Ctrl+/Ctrl-）步进界面缩放；⌘0 / Ctrl+0 重置。
+  // Ctrl+/Ctrl- change the zoom step by step; Ctrl+0 resets it.
   useEffect(() => {
     let disposed = false;
     let currentScale = UI_SCALE_DEFAULT;
@@ -634,7 +633,7 @@ function MainApp() {
       if (!zoomIn && !zoomOut && !reset) {
         return;
       }
-      // 重置不需要连发；放大缩小允许按住连按。
+      // A reset needs no repeat; zooming may be held down.
       if (reset && event.repeat) {
         return;
       }
@@ -1291,7 +1290,6 @@ function MainApp() {
     setAppPathDraft(candidate.target);
   };
 
-  // 监听窗口关闭请求事件
   useEffect(() => {
     let unlisten: UnlistenFn | undefined;
 
@@ -1353,7 +1351,6 @@ function MainApp() {
     };
   }, [handleExternalProviderImportRawPayload]);
 
-  // 窗口拖拽处理
   const handleDragStart = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (event.button !== 0) {
       return;
@@ -1414,7 +1411,7 @@ function MainApp() {
     >
       <AppBackground />
       <ClientInitializationStatus />
-      {/* 版本跳跃通知（更新后首次启动） */}
+      {/* Shown on the first start after an update */}
       {versionJumpInfo && (
         <Suspense fallback={null}>
           <VersionJumpNotification info={versionJumpInfo} onClose={() => setVersionJumpInfo(null)} />
@@ -1426,7 +1423,6 @@ function MainApp() {
       <CodexInstanceLaunchProgressModal />
       <WindowsOperationDialog />
 
-      {/* 关闭确认对话框 */}
       {closeDialogTrayVisible !== null && (
         <Suspense fallback={null}>
           <CloseConfirmDialog trayVisible={closeDialogTrayVisible} onClose={() => setCloseDialogTrayVisible(null)} />
@@ -1590,7 +1586,6 @@ function MainApp() {
       
       <div className="drag-region" data-tauri-drag-region onMouseDown={handleDragStart} />
 
-      {/* 左侧悬浮导航 */}
       <SideNav
         page={page}
         setPage={setPage}
@@ -1615,7 +1610,6 @@ function MainApp() {
       </Suspense>
 
       <div className="main-wrapper">
-        {/* overview 现在是合并后的账号总览页面 */}
         <Suspense fallback={suspenseFallback}>
           <VisibleBootPage when={page === 'agent-hub'}>
             <AgentHubPage />

@@ -1,5 +1,3 @@
-// Codex 账号模块：Token refresh classification, runtime freshness and account identity extraction。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CodexRefreshErrorKind {
     RefreshTokenReused,
@@ -52,9 +50,9 @@ fn can_reuse_codex_access_token(access_token: &str, error: &str, now: i64) -> bo
         && codex_oauth::has_access_token_validity_margin(access_token, now)
 }
 
-/// 清理旧版本留下的 refresh_token_reused 状态。
+/// Clears a refresh_token_reused state left by older versions.
 ///
-/// 该错误不再作为账号健康状态或切号条件；仅保留手动强制刷新时的即时错误结果。
+/// It no longer decides account health or switching; only a forced manual refresh still reports it.
 fn clear_refresh_token_reused_state(account: &mut CodexAccount) -> Result<(), String> {
     let reauth_reused = account
         .reauth_reason
@@ -81,7 +79,7 @@ fn clear_refresh_token_reused_state(account: &mut CodexAccount) -> Result<(), St
     Ok(())
 }
 
-/// 服务端明确撤销授权是账号级终止状态，不能再降级为 API 暂时可用。
+/// An explicit revocation by the server is final and must not be softened to "API still works for now".
 fn is_server_revoked_refresh_error(message: &str) -> bool {
     matches!(
         classify_refresh_error(message),
@@ -164,10 +162,10 @@ fn switch_auth_reason_code(reason: &str) -> &'static str {
     }
 }
 
-/// 为前端切号弹框补充可机器识别的授权状态。
+/// Adds a machine-readable sign-in state for the switch dialog.
 ///
-/// 只有账号已经被 Token Authority 明确标记为需要重新授权时才包装错误；
-/// 其它启动、落盘或网络地区错误仍保持原错误，避免误导用户重新登录。
+/// Only wraps the error when the token authority marked the account for a new sign-in; launch, write and network
+/// errors stay as they are.
 pub(crate) fn format_account_switch_error(account_id: &str, error: String) -> String {
     // An engine prerequisite is independent of a previously recorded reauth state.
     if super::codex_proxy_engine_preflight::is_prerequisite_error(&error)
@@ -180,8 +178,8 @@ pub(crate) fn format_account_switch_error(account_id: &str, error: String) -> St
     {
         return error;
     }
-    // 统一错误可能经过账号切换、默认实例和 API 服务多层转发；已经带有结构化
-    // 授权标记时直接透传，避免重复嵌套并破坏前端解析。
+    // The error may pass through several layers. If it already carries the structured mark, hand it on unchanged,
+    // or the frontend can no longer parse it.
     if error
         .trim_start()
         .starts_with(CODEX_SWITCH_AUTH_REQUIRED_PREFIX)
@@ -198,8 +196,8 @@ pub(crate) fn format_account_switch_error(account_id: &str, error: String) -> St
     {
         return error;
     }
-    // CDP 客户端登录页观测只用于账号卡片展示，不把任何普通切号/启动错误包装成
-    // 授权失败弹框。只有 Token Authority 明确写入 requires_reauth 时才进入此状态。
+    // A sign-in page seen through CDP is only shown on the account card. A switch or launch error becomes a sign-in
+    // error only when the token authority set requires_reauth.
     if !account.requires_reauth {
         return error;
     }
@@ -212,8 +210,8 @@ pub(crate) fn format_account_switch_error(account_id: &str, error: String) -> St
     let payload = serde_json::json!({
         "accountId": account.id,
         "reasonCode": switch_auth_reason_code(&reason),
-        // 本地 JWT 尚未到 exp 不能覆盖已确认的远端 API 401/403；否则切号弹框
-        // 会把实际不可用的账号误报成“API 服务可用”。
+        // A local JWT that has not expired cannot outweigh a confirmed 401/403 from the API, or the switch dialog would
+        // call an unusable account available.
         "apiOnlyAvailable": !is_server_revoked_refresh_error(&reason)
             && !codex_oauth::is_token_expired(&account.tokens.access_token)
             && !account_has_remote_api_auth_rejection(&account),
@@ -255,11 +253,10 @@ pub(crate) fn managed_account_tokens_need_refresh(account: &CodexAccount) -> boo
     codex_oauth::is_token_expired(&account.tokens.access_token)
 }
 
-/// 判断额度/API 请求是否已经得到远端鉴权拒绝。
+/// Whether the server refused the quota or API request.
 ///
-/// refresh_token 自身失效并不代表尚未过期的 access_token 立即失效；这里只匹配
-/// 已明确标记为 API 请求 401/403 或 access-token 被撤销的错误，供 API 服务路由
-/// 清理缓存并跳过该账号。
+/// An invalid refresh_token does not end a valid access_token at once, so match only errors clearly marked as
+/// 401/403 or a revoked access token. The API service then clears its cache and skips the account.
 pub(crate) fn account_has_remote_api_auth_rejection(account: &CodexAccount) -> bool {
     let Some(error) = account.quota_error.as_ref() else {
         return false;
@@ -295,8 +292,8 @@ pub(crate) fn account_has_remote_api_auth_rejection(account: &CodexAccount) -> b
         )
 }
 
-/// 额度查询只依赖 access_token。官方客户端占用 refresh_token 时，属于内部协调状态，
-/// 不应被持久化为配额错误或覆盖已有额度。
+/// A quota lookup only needs access_token. A refresh_token in use by the official client is an internal state
+/// and must not be saved as a quota error or replace the known quota.
 pub(crate) fn is_refresh_ownership_deferred_error(message: &str) -> bool {
     let lower = message.to_ascii_lowercase();
     lower.contains("ứng dụng chatgpt/codex chính thức đang dùng tài khoản này")
@@ -305,10 +302,10 @@ pub(crate) fn is_refresh_ownership_deferred_error(message: &str) -> bool {
         || lower.contains("để tránh đổi refresh_token lặp lại")
 }
 
-/// 一轮额度刷新共享的 Codex 运行态快照。
+/// Snapshot of the running Codex processes shared by one round of quota refreshes.
 ///
-/// 系统进程探测在 Windows 上会启动 PowerShell，因此批量刷新必须先采集一次，
-/// 再由所有账号复用。只有真正进入 refresh_token 临界区时才重新采集。
+/// Process detection starts PowerShell on Windows, so a batch does it once. It is repeated only right before
+/// refresh_token is used.
 #[derive(Clone)]
 pub(crate) struct CodexQuotaRuntimeSnapshot {
     process_entries: Arc<Vec<(u32, Option<String>)>>,
@@ -360,8 +357,8 @@ impl CodexQuotaRuntimeSnapshot {
     }
 }
 
-/// 额度查询专用凭据准备：只在 access_token 过期时尝试 Token Authority 刷新。
-/// id_token 临期、8 天保活周期和历史 requires_reauth 标记都不应阻断额度请求。
+/// Credentials for a quota lookup: refresh only when access_token has expired. An expiring id_token, the 8-day
+/// keep-alive and an old requires_reauth mark must not block the lookup.
 pub async fn prepare_account_for_quota_query(account_id: &str) -> Result<CodexAccount, String> {
     let account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth()
@@ -437,8 +434,8 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
         return Ok(account);
     }
 
-    // 只有 AT 确认过期后才进入跨进程 RT 临界区。等待期间若其它 Cockpit 或
-    // 官方客户端已经写回新 AT，重新加载后直接复用，不再次轮换 RT。
+    // Take the cross-process refresh lock only when the access token has really expired. If another process wrote a new
+    // one while waiting, reload and use it without another rotation.
     let _file_guard = acquire_codex_token_refresh_file_lock(account_id, "quota-query").await?;
     account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if !codex_oauth::is_token_expired(&account.tokens.access_token) {
@@ -478,8 +475,7 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
     perform_managed_token_refresh(account, "access_token đã hết hạn trước khi xem hạn mức", false, false).await
 }
 
-/// 客户端和后台请求均以 `access_token` 作为刷新依据；`id_token` 仅作为
-/// 身份展示信息保存，不因本地 exp 过期而额外轮换 refresh_token。
+/// `access_token` decides about a refresh. `id_token` is only identity information; its expiry causes no rotation.
 pub(crate) fn managed_account_runtime_tokens_need_refresh(account: &CodexAccount) -> bool {
     codex_oauth::is_token_expired(&account.tokens.access_token)
 }
@@ -555,13 +551,11 @@ pub(crate) fn oauth_account_id_for_runtime_dir(base_dir: &Path) -> Option<String
     oauth_account_id_for_runtime_snapshot(base_dir, &list_accounts())
 }
 
-/// 返回当前仍由 Codex 运行态使用的 OAuth 账号。
+/// OAuth accounts a running Codex still uses.
 ///
-/// 官方 app-server 启动后会把认证信息保存在进程内。后台刷新虽然会更新
-/// auth.json/keychain，但不会把新 Token 注入已经运行的官方进程；对这些账号
-/// 轮换 refresh_token 会让官方进程稍后在 cloud requirements/config 请求中
-/// 收到 Auth/relogin。这里只采用运行 profile 中实际可读的 OAuth 快照，不再按
-/// Cockpit 的绑定配置推断占用，避免旧绑定误拦截多开启动或 OAuth 绑定。
+/// The official app-server keeps its credentials in memory, and a background refresh does not reach it. Rotating the
+/// refresh_token would make it ask for a new sign-in later. Only the OAuth snapshots found in running profiles count,
+/// not the bindings, so an old binding blocks nothing.
 fn running_codex_oauth_account_ids_from_entries(
     process_entries: &[(u32, Option<String>)],
 ) -> Result<HashSet<String>, String> {
@@ -569,9 +563,8 @@ fn running_codex_oauth_account_ids_from_entries(
     let accounts = list_accounts();
     let mut account_ids = HashSet::new();
 
-    // 正式版、dev 与其它 Cockpit 数据目录可能维护各自的实例列表，但系统进程
-    // 是共享的。直接检查所有可识别 Codex 进程的 CODEX_HOME/auth 快照，避免
-    // 另一个安装启动的实例漏出 TokenKeeper 保护范围。
+    // Release, dev and other data folders keep their own instance lists but share the system processes. Check
+    // CODEX_HOME/auth of every Codex process, so instances started by another install are protected too.
     let default_home = get_codex_home();
     for (_, runtime_home) in process_entries {
         let runtime_dir = runtime_home
@@ -589,9 +582,8 @@ fn running_codex_oauth_account_ids_from_entries(
         &process_entries,
     )
     .is_some();
-    // 官方 app-server 可能仍在运行，但 GUI PID 的记录在重启/接管过程中短暂失配。
-    // 只要默认实例仍有受管 PID 且系统能确认存在 Codex 进程，就保守保护当前 OAuth，
-    // 避免后台刷新先轮换 refresh_token、随后让官方客户端进入 Auth/relogin。
+    // The app-server may still run while the recorded GUI PID is briefly wrong after a restart or takeover.
+    // Protect the current OAuth account as long as the default instance has a managed PID and a Codex process exists.
     let default_running = default_pid_matches
         || (store.default_settings.last_pid.is_some() && !process_entries.is_empty());
     if !default_pid_matches && default_running {
@@ -681,9 +673,9 @@ fn clear_stale_id_token_reauth(account: &mut CodexAccount) -> Result<(), String>
     Ok(())
 }
 
-/// 清理已撤回的 app-server 主动预检写入的误判状态。
+/// Clears a wrong state written by the withdrawn app-server precheck.
 ///
-/// 这里只匹配该版本写入的固定原因，不清理真实刷新链路产生的重新授权状态。
+/// Matches only the fixed reason of that version, not a real sign-in requirement.
 fn clear_retired_app_server_preflight_reauth(account: &mut CodexAccount) -> bool {
     if !account.requires_reauth
         || !account.reauth_reason.as_deref().is_some_and(|reason| {
@@ -815,8 +807,8 @@ fn build_account_storage_id(
     format!("codex_{:x}", md5::compute(seed.as_bytes()))
 }
 
-// OAuth 的邮箱兼容去重只能在自己的身份域内进行。已移除的 Grok 供应商账号仍在
-// 磁盘上，其保留 ID 也要排除：历史版本可能已把其 auth_mode 错改成 OAuth。
+// Email matching for OAuth stays within OAuth accounts. Accounts of the removed Grok provider are still on disk;
+// skip their reserved ids too, because old versions may have changed their auth_mode to OAuth.
 fn is_oauth_identity_candidate(account: &CodexAccount) -> bool {
     !account.is_api_key_auth()
         && !account.is_agent_identity_auth()
@@ -897,9 +889,9 @@ fn find_existing_account_id(
     None
 }
 
-/// 网络刷新结束后，重新读取账号并校验发起请求时的凭据链。
-/// 只合并本次刷新负责的字段，保留请求期间更新的配额、备注和设置；
-/// 重新授权或删除优先于已经在途的旧请求结果。
+/// After the network refresh, reload the account and check the credential chain that started it.
+/// Merge only the refreshed fields and keep newer quota, notes and settings. A new sign-in or a deletion
+/// wins over a request still in flight.
 fn update_account_after_refresh_if_current<F>(
     expected: &CodexAccount,
     update: F,

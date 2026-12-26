@@ -42,7 +42,7 @@ type SessionTokenStatsMap = Record<string, CodexSessionTokenStats>;
 
 type SessionGroup = {
   cwd: string;
-  /** 官方客户端项目名（可重命名），优先用作分组标题。 */
+  /** Project name of the official client, preferred as the group title. */
   projectName?: string | null;
   sessions: CodexSessionRecord[];
   latestUpdatedAt: number;
@@ -950,7 +950,7 @@ export function CodexSessionManager() {
     setRepairDialogKind(kind);
   };
 
-  /** 用翻译键组装“移到废纸篓”结果提示；后端未返回结构化计数时回退到后端文案。 */
+  /** Builds the "moved to trash" message from translation keys; without counts the backend text is used. */
   const buildTrashSummaryText = (summary: CodexSessionTrashSummary): string => {
     const hasStructuredCounts =
       summary.runningInstanceCount !== undefined

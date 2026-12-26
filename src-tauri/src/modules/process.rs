@@ -1,6 +1,4 @@
-// Process 模块统一入口。
-// 各分片按启动候选、路径解析、进程识别、关闭生命周期和平台启动职责组织，
-// 通过 include! 保持原模块作用域，调用方无需改变。
+// The process module is split by duty and pulled in through include!, so module scope stays the same.
 include!("process_launch_candidates.rs");
 include!("process_codex_launch_proxy.rs");
 include!("process_passive_wsl.rs");

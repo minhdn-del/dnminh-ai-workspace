@@ -1,11 +1,8 @@
-// Windows Codex 受管实例：注册包解析、包身份启动及实例确认。
-/// 从商店包启动路径反推包的 `InstallLocation`。
+// Managed Codex instances on Windows: package lookup, start by package identity and confirmation.
+/// `InstallLocation` of a Store package from its launch path.
 ///
-/// 启动路径形如 `<InstallLocation>\app\ChatGPT.exe`，因此去掉两级即安装根目录；
-/// 非商店路径返回 `None`。
-///
-/// 这里按文本解析而不是 `Path::parent()`：该函数只处理 Windows 路径，而
-/// `Path::parent()` 在非 Windows 主机（单元测试）上不会把 `\` 当分隔符。
+/// The path looks like `<InstallLocation>\app\ChatGPT.exe`, so drop two levels; other paths give `None`.
+/// Works on the text, because the path always uses `\`.
 fn windowsapps_install_location_from_launch_path(launch_path: &Path) -> Option<String> {
     if !is_windowsapps_launch_path(launch_path) {
         return None;

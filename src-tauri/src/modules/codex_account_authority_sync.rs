@@ -1,5 +1,3 @@
-// Codex 账号模块：Official auth-store and runtime authority synchronization。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 #[derive(Debug, Clone)]
 struct LocalCodexOAuthSnapshot {
     tokens: CodexTokens,
@@ -11,10 +9,9 @@ struct LocalCodexOAuthSnapshot {
     last_refresh_at: Option<i64>,
 }
 
-/// 官方 profile 持久化的 OAuth 身份，不包含任何 Token 内容。
+/// OAuth identity saved in an official profile, without any token.
 ///
-/// 账号总览、默认实例和多开实例都通过 profile 的 auth.json/Keychain 读取此身份，
-/// 用于确认“当前实例实际落盘账号”后再写入 CDP 观测状态。
+/// Tells which account an instance really has on disk before the CDP state is written to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CodexOfficialOAuthIdentity {
     pub(crate) email: String,
@@ -114,10 +111,9 @@ fn build_local_oauth_snapshot(tokens: CodexAuthTokens) -> Option<LocalCodexOAuth
     })
 }
 
-/// 从官方认证存储读取当前 profile 的身份摘要。
+/// Reads the identity of a profile from the official credential store.
 ///
-/// 认证存储可能是 auth.json，也可能是配置指定的 macOS Keychain；两者均属于
-/// 官方持久化数据。读取失败返回 None，由调用方按 Unknown 处理，不能据此判定账号失效。
+/// A failed read returns None and counts as unknown; it does not mean the account is invalid.
 pub(crate) fn read_official_oauth_identity(base_dir: &Path) -> Option<CodexOfficialOAuthIdentity> {
     load_local_oauth_snapshot_from_official_store(base_dir).map(local_oauth_identity)
 }
@@ -131,10 +127,10 @@ fn local_oauth_identity(snapshot: LocalCodexOAuthSnapshot) -> CodexOfficialOAuth
     }
 }
 
-/// 将官方 profile 身份与本地账号身份进行强字段优先匹配。
+/// Compares the profile identity with a local account.
 ///
-/// account ID、组织 ID 和 user ID 只要双方都有就必须一致；如果没有任何强字段，
-/// 才回退到不区分大小写的 email，避免 profile 串号时把错误状态写入绑定账号。
+/// Account, organization and user ids must match whenever both sides have them. Only without any of these does the
+/// email decide, so a mixed-up profile cannot mark the wrong account.
 pub(crate) fn compare_official_oauth_identity(
     identity: &CodexOfficialOAuthIdentity,
     account: &CodexAccount,
@@ -304,8 +300,8 @@ fn load_local_oauth_snapshot_from_official_store(
     )
 }
 
-/// 读取官方 app-server 登录完成后写入的 OAuth 凭据。
-/// 官方存储（auth.json 或 Keychain）是认证权威源，账号库只保存管理索引。
+/// Reads the OAuth credentials the official app-server saved after a sign-in.
+/// The official store is the authority; the account library only keeps a managed index.
 pub(crate) fn read_official_oauth_tokens(base_dir: &Path) -> Option<CodexTokens> {
     load_local_oauth_snapshot_from_official_store(base_dir).map(|snapshot| snapshot.tokens)
 }
@@ -430,9 +426,8 @@ fn should_accept_authority_snapshot(
         return false;
     }
 
-    // `last_refresh` 由官方 auth.json 提供，不能单独证明 Token 链更新了。
-    // 某些旧文件会在凭据未轮换时刷新这个时间戳；如果 snapshot 的 JWT
-    // access_token 明确比账号库里的 Token 更早过期，禁止回写覆盖新凭据。
+    // `last_refresh` alone does not prove a newer token chain, since some old files update it without a rotation.
+    // If the access_token of the snapshot expires earlier than the stored one, do not write it back.
     if authority_snapshot_has_older_access_token(account, snapshot) {
         return false;
     }
@@ -478,9 +473,8 @@ fn should_accept_managed_authority_snapshot(
         return projection.token_generation == account.token_generation || projection_is_not_older;
     }
 
-    // v1 的 API Key + OAuth 组合投影只记录 API Key 账号。只有确认它确实是
-    // API Key 配置，且该目录的写入时间不早于账号库 Token 时，才把身份匹配的
-    // auth.json/keychain 视为同一轮 RT 链产生的新凭据。
+    // A v1 projection of API key + OAuth records only the API key account. Accept its credentials as newer only when it
+    // really is an API key setup, the identity matches and the files are not older than the stored token.
     load_account(&projection.account_id)
         .is_some_and(|runtime_account| runtime_account.is_api_key_auth())
         && projection_is_not_older
@@ -812,7 +806,7 @@ fn sync_account_from_auth_dir_if_current(
     Ok(true)
 }
 
-/// 显式导入/同步入口：只在用户主动选择从指定目录回读时使用，业务主路径禁止自动调用。
+/// Explicit import only, when the user chose a folder to read back from. Never call it automatically.
 pub fn sync_account_from_auth_dir(
     account_id: &str,
     base_dir: &Path,
@@ -854,7 +848,7 @@ pub fn sync_managed_projection_from_auth_dir(
             ));
         }
     } else if projection.account_id == account_id {
-        // v1 普通 OAuth 投影只有 account_id/token_generation。
+        // A plain v1 OAuth projection only has account_id and token_generation.
         if account.token_generation != projection.token_generation {
             return Err(format!(
                 "Bản do Workspace quản lý đã cũ, bỏ qua đồng bộ ngược: account_id={}, store_generation={}, projection_generation={}",
@@ -891,8 +885,8 @@ pub fn sync_managed_projection_from_auth_dir(
     }
 
     if token_changed {
-        // 最新凭据只写回 Cockpit 账号库及 API Service sidecar；其它官方 profile
-        // 保留当前运行态，并在下次显式启动/切换时投影最新凭据。
+        // The newest credentials go back only to the account library and the API service sidecar. Other official
+        // profiles keep their state until the next explicit launch or switch.
         sync_managed_account_sidecar(&account);
         logger::log_info(&format!(
             "Đã đồng bộ bản do Workspace quản lý về kho tài khoản: account_id={}, generation={}, source_dir={}",

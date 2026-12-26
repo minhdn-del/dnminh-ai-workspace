@@ -27,7 +27,7 @@ import type {
 
 export type CodexModelProviderManagerViewProps = ReturnType<typeof useCodexModelProviderManagerController>;
 
-/** 渲染 CodexModelProviderManager 的界面；业务状态与动作统一由 Controller 提供。 */
+/** View of CodexModelProviderManager; state and actions come from the controller. */
 export function CodexModelProviderManagerView(props: CodexModelProviderManagerViewProps) {
   const {
     formatUsageDetailLabel,
@@ -368,7 +368,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         </div>
       )}
 
-      {/* 后台刷新保留卡片，避免列表高度塌缩导致滚动位置被重置。 */}
+      {/* Keep the cards during a background refresh, or the list shrinks and the scroll position is lost. */}
       {loading && providers.length === 0 ? (
         <div className="section-desc">{t("common.loading", "Đang tải...")}</div>
       ) : providers.length === 0 ? (

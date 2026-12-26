@@ -1,13 +1,10 @@
-//! 会话日志（rollout `*.jsonl`）里的第三方推理签名清洗。
+//! Finds third-party reasoning signatures in session logs (rollout `*.jsonl`).
 //!
-//! 背景：第三方 Responses 上游（DeepSeek 等）会在 reasoning 项里带上假的
-//! `encrypted_content`（形如 `<response-id>-0`）。Codex 客户端把它写进会话日志后，
-//! ChatGPT 账号的自动压缩（remote compact）会把这段历史原样发给官方后端并失败：
-//! `The encrypted content ... could not be verified. Reason: Encrypted content could not be decrypted or parsed.`
+//! Third-party Responses upstreams add a fake `encrypted_content` (such as `<response-id>-0`). Once it is in the log, the
+//! remote compaction of a ChatGPT account fails with "Encrypted content could not be decrypted or parsed".
 //!
-//! 网关响应出口负责新的第三方签名兼容。已有 rollout 可能被 SQLite 字节游标
-//! 和分页链引用，因此这里只识别并记录不兼容签名，不再改写磁盘日志。
-//! 旧历史的官方重放兼容仍可能需要回到原供应商，不能以破坏字节边界换取兼容。
+//! The gateway handles new signatures. Existing logs may be referenced by SQLite byte cursors and page chains, so they are
+//! only reported and never rewritten; such a session may have to go back to its old provider.
 
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
@@ -21,10 +18,9 @@ use crate::modules;
 const SESSION_DIRS: [&str; 2] = ["sessions", "archived_sessions"];
 const ENCRYPTED_CONTENT_FIELD: &str = "encrypted_content";
 const SCAN_CHUNK_BYTES: usize = 64 * 1024;
-/// 最近修改过的会话日志可能仍被客户端写入，跳过以免与追加写冲突。
+/// A log changed recently may still be written by the client: skip it.
 const ACTIVE_FILE_GRACE_SECONDS: u64 = 300;
 
-/// 一次清洗结果，用于日志与上层判断。
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
 pub struct CodexRolloutSanitizeSummary {
     pub files_scanned: usize,
@@ -39,7 +35,7 @@ impl CodexRolloutSanitizeSummary {
     }
 }
 
-/// 被删除的假签名记录，写入回滚备份。
+/// Removed fake signatures, written to the rollback backup.
 #[derive(Debug, Serialize)]
 pub struct CodexRolloutSignatureBackup {
     pub file: String,
@@ -47,9 +43,9 @@ pub struct CodexRolloutSignatureBackup {
     pub encrypted_content: String,
 }
 
-/// 清洗指定 profile 目录下所有会话日志里的第三方推理签名（幂等）。
+/// Scans all session logs of a profile; can be repeated.
 ///
-/// `retry_files` 传入上次跳过的活跃文件时只处理这些文件，避免每次都全量扫描。
+/// With `retry_files` only the active files skipped last time are handled.
 pub fn sanitize_official_incompatible_rollout_signatures(
     data_dir: &Path,
     retry_files: &[PathBuf],
@@ -132,7 +128,7 @@ fn collect_rollout_files(dir: &Path, paths: &mut Vec<PathBuf>) {
     }
 }
 
-/// 先做一次子串扫描：不含 `encrypted_content` 的文件直接跳过，不解析 JSON。
+/// Search for the text first: a file without `encrypted_content` is skipped without parsing JSON.
 fn read_rollout_if_relevant(path: &Path) -> Result<Option<(String, fs::Metadata)>, String> {
     let mut file = match fs::File::open(path) {
         Ok(file) => file,
@@ -164,7 +160,7 @@ fn read_rollout_if_relevant(path: &Path) -> Result<Option<(String, fs::Metadata)
 
     match fs::read_to_string(path) {
         Ok(content) => Ok(Some((content, metadata))),
-        // 非 UTF-8（例如压缩会话）保持原样，避免破坏文件。
+        // Leave files that are not UTF-8 (such as compressed sessions) alone.
         Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
             modules::logger::log_warn(&format!(
                 "[Codex Rollout Sanitize] Bỏ qua nhật ký phiên không phải UTF-8 ({}): {}",
@@ -227,7 +223,7 @@ fn split_line_ending(line: &str) -> (&str, &str) {
     (line, "")
 }
 
-/// 返回需要替换的行内容；无需改动时返回 None。
+/// Returns the new line, or None when nothing changes.
 fn sanitize_rollout_line(line: &str) -> Option<String> {
     let mut record: Value = serde_json::from_str(line).ok()?;
     let mut removed = 0;
@@ -238,8 +234,8 @@ fn sanitize_rollout_line(line: &str) -> Option<String> {
     serde_json::to_string(&record).ok()
 }
 
-/// 递归清洗：只处理 `type == "reasoning"` 的对象，正文里的同名字符串不受影响。
-/// 覆盖 reasoning 项可能出现的所有容器（顶层 payload、replacement_history、guardian_history 等）。
+/// Handles only objects with `type == "reasoning"`, wherever they appear (payload, replacement_history,
+/// guardian_history and others); the same words in plain text stay.
 fn strip_invalid_reasoning_signatures(node: &mut Value, removed: &mut usize) {
     match node {
         Value::Object(map) => {
@@ -313,7 +309,7 @@ fn collect_invalid_signatures(
     }
 }
 
-/// 官方签名判定与请求侧清洗保持一致，避免两处规则漂移。
+/// Same signature check as for requests, so the rules cannot drift apart.
 fn is_official_gpt_signature(raw_signature: &str) -> bool {
     crate::modules::codex_local_access::is_valid_gpt_reasoning_signature(raw_signature)
 }
@@ -415,7 +411,7 @@ mod tests {
         let updated = fs::read_to_string(&rollout).expect("read rollout");
         assert!(updated.contains("encrypted_content"));
 
-        // 幂等：再次执行不再有改动。
+        // A second run changes nothing.
         let (second, _) =
             sanitize_rollout_signatures_with_grace(&dir, &[], 0).expect("sanitize again");
         assert_eq!(second.files_changed, 0);
@@ -443,7 +439,7 @@ mod tests {
             .expect("read rollout")
             .contains("encrypted_content"));
 
-        // 下次启动按待处理清单重试（这里用 0 秒宽限期模拟文件已不再活跃）。
+        // The next start retries the pending list (a grace period of 0 s makes the file count as inactive).
         let retry_files = summary
             .pending_files
             .iter()

@@ -862,7 +862,6 @@ async fn try_onboard_user(
     }
 }
 
-/// 从 paidTier.availableCredits 提取有效积分信息
 fn extract_credits_from_tier(tier: &Tier) -> Vec<CreditInfo> {
     tier.available_credits
         .as_ref()
@@ -871,7 +870,7 @@ fn extract_credits_from_tier(tier: &Tier) -> Vec<CreditInfo> {
                 .iter()
                 .filter_map(|raw| {
                     let credit_type = raw.credit_type.as_ref()?.clone();
-                    // 仅保留有 creditAmount 的条目
+                    // Keep only entries with a creditAmount
                     if raw.credit_amount.is_none() {
                         return None;
                     }
@@ -983,7 +982,6 @@ async fn fetch_project_metadata_with_context_and_client(
                                         resolved_is_gcp_tos = detected_gcp_tos;
                                     }
 
-                                    // 提取积分数据
                                     if let Some(ref paid_tier) = data.paid_tier {
                                         credits = extract_credits_from_tier(paid_tier);
                                         if !credits.is_empty() {
@@ -1599,7 +1597,7 @@ async fn fetch_quota_with_project_metadata(
         .map(|id| id.trim().to_string())
         .filter(|id| !id.is_empty() && id != "aicode-consumers");
 
-    // 保留缓存，但缓存命中前仍先执行与 Antigravity IDE.app 对齐的项目识别流程。
+    // The cache stays, but the project is identified first, as the Antigravity IDE does.
     if !skip_cache {
         if let Some(record) = read_api_cache("authorized", email) {
             let is_dirty_cache = record

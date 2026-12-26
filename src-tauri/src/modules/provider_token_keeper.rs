@@ -145,7 +145,7 @@ where
     F: FnOnce() -> Fut,
     Fut: Future<Output = bool>,
 {
-    // 平台在「平台布局」中被禁用时不参与任何 token 保活活动
+    // A platform disabled in the platform layout takes no part in keeping tokens alive
     if !crate::modules::tray_layout::is_platform_enabled(platform) {
         return false;
     }

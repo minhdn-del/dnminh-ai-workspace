@@ -222,7 +222,7 @@ export function useAutoRefresh() {
             await refreshProviderToken(accountId);
           };
 
-          // Codex 分组额度策略：继承平台 / 自定义间隔 / 不刷新（最高优先级）
+          // Group quota policy: follow the platform / own interval / no refresh (highest priority)
           const codexGroups = await getCodexAccountGroups().catch(() => []);
           const codexCurrentAccount = useCodexAccountStore.getState().currentAccount;
           let codexCurrentMinutes = resolveCurrentMinutes(
@@ -256,7 +256,7 @@ export function useAutoRefresh() {
               currentRefreshingRef: codexCurrentRefreshingRef,
               runFullRefresh: async () => {
                 try {
-                  // 平台间隔只刷「继承平台 + 未分组」；自定义间隔分组由独立任务负责
+                  // The platform interval covers only ungrouped accounts and groups that follow it; other groups have their own task
                   const accounts = useCodexAccountStore.getState().accounts;
                   const refreshableIds = accounts
                     .filter(eligibleCodexQuotaAccount)
@@ -324,7 +324,7 @@ export function useAutoRefresh() {
                 key: `full:${descriptor.key}`,
                 label: `${descriptor.label} làm mới tất cả`,
                 intervalMs: minutesToMs(descriptor.intervalMinutes),
-                // 平台被禁用时跳过一切活动（隐藏只影响显示）
+                // A disabled platform does nothing at all (hiding only affects the display)
                 shouldSkip: () => isPlatformDisabled(descriptor.key),
                 run: () =>
                   executeWithGuard(
@@ -359,7 +359,7 @@ export function useAutoRefresh() {
             }
           }
 
-          // Codex 分组自定义间隔：独立调度（最高优先级，不依赖平台间隔是否开启）
+          // Groups with their own interval have their own schedule, even if the platform interval is off
           for (const [minutes, accountIds] of codexCustomRefreshByMinutes.entries()) {
             if (minutes <= 0 || accountIds.length === 0) {
               continue;
@@ -375,14 +375,14 @@ export function useAutoRefresh() {
               key: `full:codex-group:${minutes}`,
               label: `Làm mới nhóm Codex theo giờ riêng (${minutes}m)`,
               intervalMs: minutesToMs(minutes),
-              // 平台被禁用时跳过一切活动（隐藏只影响显示）
+              // A disabled platform does nothing at all (hiding only affects the display)
               shouldSkip: () => isPlatformDisabled('codex'),
               run: () =>
                 executeWithGuard(
                   codexRefreshingRef,
                   async () => {
                     try {
-                      // 自定义间隔遵守同一套餐筛选；手动刷新与当前账号任务不受影响
+                      // The plan filter applies here too; manual refreshes and the current account are not affected
                       const accountById = new Map(useCodexAccountStore.getState().accounts.map((account) => [account.id, account]));
                       const eligibleIds = uniqueIds.filter((id) => {
                         const account = accountById.get(id);

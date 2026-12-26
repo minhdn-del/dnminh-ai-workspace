@@ -11,8 +11,8 @@ interface CodexSshSyncSettingsControlProps {
 }
 
 /**
- * Codex 设置中的「切号同步 SSH」开关 + 配置入口。
- * 打开开关会弹出配置弹框；关闭开关会取消选中服务器（停止切号自动同步）。
+ * "Sync over SSH when switching" in the Codex settings.
+ * Turning it on opens the settings; turning it off clears the chosen servers.
  */
 export function CodexSshSyncSettingsControl({
   variant = 'settings',
@@ -48,7 +48,7 @@ export function CodexSshSyncSettingsControl({
     }
     setBusy(true);
     try {
-      // 关闭：取消选中，后端切号同步不会再推到任何 SSH 主机
+      // Off: clear the selection, so a switch no longer pushes to any SSH host
       await selectServers([]);
     } catch (error) {
       console.warn('[Codex SSH] disable sync failed:', error);

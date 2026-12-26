@@ -282,7 +282,7 @@ export function CodexModelProviderEditor(props: Props) {
                   </p>
                 )}
               </div>}
-              {/* DeepSeek 官方 Responses 强制直连、不支持 WebSocket：不展示该开关。 */}
+              {/* The official DeepSeek Responses API is direct only and has no WebSocket, so this switch is hidden. */}
               {effectiveWireApi === "responses" &&
                 selectedPresetId !== DEEPSEEK_API_PROVIDER_ID && (
                 <div className="form-group">
@@ -375,7 +375,7 @@ export function CodexModelProviderEditor(props: Props) {
                       disabled={saving}
                     />
                   </div>
-                  {/* DeepSeek Responses 只保留逐模型能力；其他第三方协议均可配置默认值。 */}
+                  {/* DeepSeek Responses only has abilities per model; other protocols can have a default. */}
                   {canConfigureCodexProviderVision({ presetId: selectedPresetId, wireApi: effectiveWireApi }) && (
                     <>
                   <div className="form-group">

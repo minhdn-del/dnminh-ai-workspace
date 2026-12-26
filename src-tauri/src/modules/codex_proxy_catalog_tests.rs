@@ -335,7 +335,7 @@ fn restore_env(key: &str, previous: Option<std::ffi::OsString>) {
         None => std::env::remove_var(key),
     }
 }
-/// 指向临时目录的数据目录覆盖：两套数据目录解析都改到临时目录，测试结束后恢复原值。
+/// Point both data folder lookups to a temporary folder and restore them after the test.
 struct DataDir {
     test: Option<std::ffi::OsString>,
     data: Option<std::ffi::OsString>,
@@ -355,7 +355,7 @@ impl Drop for DataDir {
         restore_env("COCKPIT_TOOLS_DATA_DIR", self.data.take());
     }
 }
-/// 策略测试用的订阅来源：普通节点与声明证书例外的 TLS 节点均可直接使用。
+/// Subscription source for strategy tests: a plain node and a TLS node with a certificate exception both work.
 fn subscription_fixture() -> Source {
     Source {
         id: "subscription-id".into(),
@@ -395,7 +395,7 @@ fn item(source: &Source, name: &str) -> StrategyMember {
 fn stored() -> Store {
     read(&path().unwrap()).unwrap()
 }
-/// 手选组成员用组 ID 记录：与前端草稿的 selections 结构一致。
+/// A manual group member is recorded by its group id, like `selections` in the frontend draft.
 fn choices(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     pairs
         .iter()
@@ -408,7 +408,7 @@ fn selectable_catalog() -> ParsedCatalog {
     )
     .unwrap()
 }
-/// 旧文件没有默认项字段时按“无默认项”处理，且不破坏已有绑定解析。
+/// Old files without the field have no default, and existing bindings still resolve.
 #[test]
 fn stored_sources_without_default_fields_stay_readable() {
     let source = fixture();
@@ -438,7 +438,7 @@ fn stored_sources_without_default_fields_stay_readable() {
     .unwrap();
     assert!(binding::decode(&snapshot).is_ok());
 }
-/// 默认项必须与选择器一致：资源存在且受支持，手选组必须给出合法成员。
+/// The default must match the picker: the resource exists and is supported, a manual group has a valid member.
 #[test]
 fn default_items_require_a_reachable_supported_choice() {
     let catalog = selectable_catalog();
@@ -501,7 +501,7 @@ fn default_items_require_a_reachable_supported_choice() {
         ),
         Some("CATALOG_INVALID")
     );
-    // 自动分组保留策略，只需成员可解析；无关的手选组不得阻止验证。
+    // An automatic group only needs resolvable members; an unrelated manual group must not block the check.
     assert!(default_error("subscription", &catalog, &id("Auto"), &BTreeMap::new()).is_none());
     assert_eq!(
         default_error("subscription", &catalog, &id("Broken"), &BTreeMap::new()),
@@ -531,7 +531,7 @@ fn default_items_require_a_reachable_supported_choice() {
         Some("CATALOG_INVALID")
     );
 }
-/// 自建策略的四种分组类型都能作为来源默认项；订阅来源维持原有 select/url-test 范围。
+/// All four group kinds of a custom strategy may be a default; subscriptions stay limited to select/url-test.
 #[test]
 fn strategy_defaults_accept_every_strategy_group_kind() {
     let source = subscription_fixture();
@@ -579,7 +579,7 @@ fn strategy_defaults_accept_every_strategy_group_kind() {
         );
     }
 }
-/// 刷新或权限变化后默认项失效只清除并标记，绝不静默换成别的节点。
+/// A default that became invalid is cleared and marked, never replaced by another node.
 #[test]
 fn invalidated_defaults_are_cleared_instead_of_substituted() {
     let mut source = fixture();
@@ -1714,7 +1714,7 @@ async fn default_commands_store_only_validated_ids_and_members() {
         Some("Beta")
     );
 
-    // 模拟刷新后的新目录：引用节点消失时清空默认项并标记，而不是改绑到替代节点。
+    // New catalog after a refresh: the node is gone, so the default is cleared instead of pointing elsewhere.
     mutate(&path().unwrap(), |store| {
         store.sources[0].catalog =
             parser::parse("trojan://other@other.example:443#Replaced").unwrap();
@@ -1749,7 +1749,7 @@ async fn default_commands_store_only_validated_ids_and_members() {
     );
 }
 
-/// 自建策略保存后必须能被现有编码链路落成 Mihomo 组，且成员顺序就是主备顺序。
+/// A saved strategy must encode to a Mihomo group whose member order is the failover order.
 #[tokio::test]
 async fn strategy_save_copies_members_and_encodes_the_group() {
     let _lock = crate::modules::test_support::env_lock()
@@ -1804,7 +1804,7 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
     assert_eq!(group.members, ["Gamma", "Alpha"]);
     assert!(group.supported, "the fallback group of a user strategy must work");
 
-    // 节点确实是副本：outbound 与原来源一致，来源本身没有 URL、没有默认项。
+    // The node really is a copy: same outbound as the original; the source has no URL and no default.
     let store = stored();
     let strategy_source = store
         .sources
@@ -1868,7 +1868,7 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
         ["Gamma", "Alpha"]
     );
 
-    // 单个成员副本同样能按现有链路绑定，不依赖分组选择。
+    // A single copied member can be bound the usual way, without choosing a group.
     let gamma = strategy_source
         .catalog
         .nodes
@@ -1886,7 +1886,7 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
     assert_eq!(node_outbounds[0]["proxy"]["server"], "gamma.example");
 }
 
-/// 旧文件缺少成员身份字段时仍能读取，策略来源按“无记录”处理。
+/// Old files without member identities still load; the strategy then has no record.
 #[test]
 fn stored_sources_without_strategy_members_stay_readable() {
     let source = subscription_fixture();
@@ -1902,7 +1902,7 @@ fn stored_sources_without_strategy_members_stay_readable() {
     assert!(public.contains("\"strategyMembers\":null"), "{public}");
 }
 
-/// 保存策略后必须按勾选顺序回读成员的原来源身份，而不是只有副本名可猜。
+/// The original identities must come back in the order they were ticked, not just the copied names.
 #[tokio::test]
 async fn strategy_save_records_member_identity_in_selection_order() {
     let _lock = crate::modules::test_support::env_lock()
@@ -1950,7 +1950,7 @@ async fn strategy_save_records_member_identity_in_selection_order() {
         ],
         "records must match the selection order and carry the original source and node ID"
     );
-    // IPC 输出必须是 camelCase：前端按 strategyMembers 精确回读每个成员。
+    // IPC output must be camelCase, since the frontend reads strategyMembers.
     let public = serde_json::to_value(&saved).unwrap();
     let sources = public["sources"].as_array().unwrap();
     let strategy = sources
@@ -1962,7 +1962,7 @@ async fn strategy_save_records_member_identity_in_selection_order() {
     assert_eq!(first["itemId"].as_str(), Some(gamma.item_id.as_str()));
     assert_eq!(first["name"].as_str(), Some("Gamma"));
     assert_eq!(first["sourceName"].as_str(), Some("Demo"));
-    // 非策略来源不返回成员身份：订阅来源的 JSON 里该字段保持 null。
+    // Other sources return no member identities: the field stays null for a subscription.
     let subscription = sources
         .iter()
         .find(|entry| entry["kind"] == "subscription")
@@ -1970,7 +1970,7 @@ async fn strategy_save_records_member_identity_in_selection_order() {
     assert!(subscription["strategyMembers"].is_null(), "{subscription}");
 }
 
-/// 两个来源出现同名节点时，内核按名称只保留首次勾选的副本，身份记录也必须只有一条。
+/// If two sources have a node of the same name, only the first copy and one identity record are kept.
 #[tokio::test]
 async fn strategy_save_records_only_the_first_member_of_a_duplicated_name() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2024,7 +2024,7 @@ async fn strategy_save_records_only_the_first_member_of_a_duplicated_name() {
     assert_eq!(records[0].source_name, "First");
 }
 
-/// 编辑保存整体替换身份记录：旧成员不追加，原来源改名后再次保存即刷新。
+/// Saving an edit replaces the identity record: old members are not added, a renamed source is updated.
 #[tokio::test]
 async fn strategy_update_replaces_member_identity_records() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2055,7 +2055,7 @@ async fn strategy_update_replaces_member_identity_records() {
         .unwrap()
         .id
         .clone();
-    // 原来源改名后再次保存策略：记录里的来源名必须是当前名称。
+    // After the source was renamed, saving again must record its current name.
     mutate(&path().unwrap(), |store| {
         let entry = store
             .sources
@@ -2082,7 +2082,7 @@ async fn strategy_update_replaces_member_identity_records() {
     assert_eq!(records[0].source_name, "Renamed");
 }
 
-/// 原来源被删除后再次编辑保存：策略继续使用自己保存的副本，成员不会被静默丢掉。
+/// After the source was deleted, editing still uses the saved copies and loses no member.
 #[tokio::test]
 async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2124,14 +2124,14 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
         .id
         .clone();
 
-    // 用户删除了原来源：策略里的副本与身份记录都留下，只是原来源不再存在。
+    // The user deleted the source: copies and identities stay in the strategy.
     mutate(&path().unwrap(), |store| {
         store.sources.retain(|entry| entry.id != source.id);
         Ok(())
     })
     .unwrap();
 
-    // 改名 + 换类型 + 调换顺序：副本必须按本次提交重建，成员一个都不能少。
+    // Rename, change the type and the order: the copies must follow this save and none may be missing.
     let updated = save_strategy(
         Some(id.clone()),
         "Renamed".into(),
@@ -2186,7 +2186,7 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
         "the copy is still the outbound of the original node"
     );
 
-    // 再次编辑仍然认得这些副本，顺序按新一次提交。
+    // A further edit still recognises the copies, in the new order.
     let again = save_strategy(
         Some(id.clone()),
         "Renamed".into(),
@@ -2205,7 +2205,7 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
             .collect::<Vec<_>>(),
         ["Alpha", "Beta"]
     );
-    // IPC 视图继续回读身份记录：前端据此提示“继续使用已保存副本”。
+    // The IPC view still returns the identities, so the frontend can say that saved copies are used.
     let public = serde_json::to_value(&again).unwrap();
     let strategy = public["sources"]
         .as_array()
@@ -2223,7 +2223,7 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
     );
 }
 
-/// 原来源仍在时节点被移除或不可用：保存必须按原有错误码失败，绝不用副本顶替。
+/// The source exists but the node was removed or cannot be used: fail with the old code, never use the copy.
 #[tokio::test]
 async fn strategy_update_never_replaces_a_vanished_source_node_with_its_copy() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2257,7 +2257,7 @@ async fn strategy_update_never_replaces_a_vanished_source_node_with_its_copy() {
         .id
         .clone();
 
-    // 来源刷新后不再包含 Beta：节点 ID 消失，保持 CATALOG_CHANGED。
+    // After a refresh the source has no Beta: its node id is gone and CATALOG_CHANGED stays.
     mutate(&path().unwrap(), |store| {
         store
             .sources
@@ -2285,7 +2285,7 @@ async fn strategy_update_never_replaces_a_vanished_source_node_with_its_copy() {
         "CATALOG_CHANGED"
     );
 
-    // 节点仍在但包含禁止的直连绕过参数：保持 CATALOG_INVALID。
+    // The node exists but has a forbidden direct-connection option: still CATALOG_INVALID.
     mutate(&path().unwrap(), |store| {
         store
             .sources
@@ -2328,7 +2328,7 @@ async fn strategy_update_never_replaces_a_vanished_source_node_with_its_copy() {
     assert_eq!(strategy_source.strategy_members.as_ref().unwrap().len(), 2);
 }
 
-/// 回退只允许用于被编辑策略自己的记录：新建策略与别的策略都不能引用它的副本。
+/// The fallback covers only the edited strategy's own record, not new or other strategies.
 #[tokio::test]
 async fn strategies_never_borrow_another_strategys_saved_copy() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2412,7 +2412,7 @@ async fn strategies_never_borrow_another_strategys_saved_copy() {
         "CATALOG_NOT_FOUND",
         "only the edited strategy's own identity records may be used"
     );
-    // 被编辑策略自己的成员仍然可以原样保存。
+    // The edited strategy's own members can still be saved as they are.
     let saved = save_strategy(
         Some(first.clone()),
         "First".into(),
@@ -2449,7 +2449,7 @@ async fn strategies_never_borrow_another_strategys_saved_copy() {
     );
 }
 
-/// 删除来源的影响预览只列出引用该来源成员副本的策略，且不含地址或凭据。
+/// The deletion preview lists only strategies with members of this source, without address or credentials.
 #[test]
 fn removal_dependencies_list_only_strategies_that_reference_the_source() {
     let subscription = subscription_fixture();
@@ -2475,7 +2475,7 @@ fn removal_dependencies_list_only_strategies_that_reference_the_source() {
         name: "Beta".into(),
         source_name: "Elsewhere".into(),
     }]);
-    // 旧策略没有身份记录时无法判定成员来源，不能误报。
+    // An old strategy without identities cannot be judged, so it must not be reported.
     let mut legacy = subscription_fixture();
     legacy.id = "legacy-id".into();
     legacy.name = "Legacy".into();
@@ -2493,7 +2493,7 @@ fn removal_dependencies_list_only_strategies_that_reference_the_source() {
     assert!(strategy_dependency_names(&sources, "missing").is_empty());
 }
 
-/// 校验失败必须在落盘前拦住，且不修改任何已有来源。
+/// A failed check must stop before anything is written and change no source.
 #[tokio::test]
 async fn strategy_save_rejects_invalid_input_without_touching_the_store() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2668,7 +2668,7 @@ async fn strategy_save_rejects_invalid_input_without_touching_the_store() {
     assert_eq!(stored().sources.len(), 1, "a failed validation must not write any source");
 }
 
-/// 策略来源改名要同步分组名（分组 ID 不变），与成员同名时必须拒绝且不改动任何数据。
+/// A renamed strategy renames its group (same group id). A name equal to a member is refused and changes nothing.
 #[tokio::test]
 async fn strategy_rename_keeps_the_group_id_and_rejects_member_names() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2728,7 +2728,7 @@ async fn strategy_rename_keeps_the_group_id_and_rejects_member_names() {
         "Renamed"
     );
 }
-/// 更新保留原 ID（分组 ID 也随之稳定），删除走现有来源删除路径并返回最新 CatalogView。
+/// An update keeps the id (and so the group id); deletion uses the normal path and returns the new CatalogView.
 #[tokio::test]
 async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2760,7 +2760,7 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
         .id
         .clone();
     let group = strategy::group_id(&id);
-    // 自建策略的自动分组可以直接设为来源默认项。
+    // The automatic group of a custom strategy can be a default.
     let defaulted = set_default(id.clone(), group.clone(), BTreeMap::new(), None)
         .await
         .unwrap();
@@ -2776,7 +2776,7 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
             .item_id,
         group
     );
-    // 默认项指向成员节点时，成员被移除后必须失效而不是改绑到别的节点。
+    // A default that points to a removed member becomes invalid instead of moving to another node.
     let beta = item(&source, "Beta").item_id;
     assert!(set_default(id.clone(), beta, BTreeMap::new(), None)
         .await
@@ -2810,7 +2810,7 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
     assert!(listed.default.is_none());
     assert!(listed.default_invalidated, "the default must be marked invalid when its member disappears");
 
-    // 只允许更新已存在的策略来源：未知 ID 与其他来源类型都必须被拒绝。
+    // Only an existing strategy may be updated: unknown ids and other source kinds are refused.
     assert_eq!(
         save_strategy(
             Some("missing".into()),
@@ -2866,7 +2866,7 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
     assert!(stored().sources.iter().any(|s| s.id == source.id));
 }
 
-/// 策略来源没有 URL，永远不进入订阅自动刷新队列。
+/// A strategy has no URL and is never refreshed automatically,
 #[tokio::test]
 async fn strategy_sources_never_enter_the_auto_refresh_queue() {
     let _lock = crate::modules::test_support::env_lock()
@@ -2904,7 +2904,7 @@ async fn strategy_sources_never_enter_the_auto_refresh_queue() {
         [source.id.clone()],
         "only due subscription sources are refreshed automatically"
     );
-    // 即使手工把策略来源标记成开启，也不能被自动刷新队列选中。
+    // not even when someone marks it as enabled by hand.
     let mut forced = store.sources.clone();
     for entry in forced
         .iter_mut()
@@ -3004,7 +3004,7 @@ async fn legacy_subscription_toggle_cannot_disable_automatic_refresh() {
     assert_eq!(due_sources(&stored.sources, 2 * REFRESH_INTERVAL_MS), [id]);
 }
 
-/// 订阅用量头：只认已知键与十进制数字，缺失或非法字段一律降级为“没有数据”。
+/// Usage header: only known keys with decimal numbers count, anything else means "no data".
 #[test]
 fn subscription_usage_header_parses_known_fields_and_ignores_the_rest() {
     let headers = |value: &str| {
@@ -3022,7 +3022,7 @@ fn subscription_usage_header_parses_known_fields_and_ignores_the_rest() {
     assert_eq!(full.expire_at, Some(1759999999000));
     assert!(full.at > 0);
 
-    // 缺 total / expire 时仍保留可用字段，不把缺失项编造成 0 / 到期。
+    // Without total or expire the other fields stay, and the missing ones do not become 0 or expired.
     let partial = subscription_usage(&headers("download=10")).expect("partial header");
     assert_eq!(
         (
@@ -3033,22 +3033,22 @@ fn subscription_usage_header_parses_known_fields_and_ignores_the_rest() {
         ),
         (0, 10, 0, None)
     );
-    // expire=0 表示不限时，不当成有效到期时间。
+    // expire=0 means unlimited, not an expiry date.
     assert_eq!(
         subscription_usage(&headers("total=1; expire=0"))
             .expect("expire zero")
             .expire_at,
         None
     );
-    // 非法数值按缺失处理；全部不可用时返回 None，界面不会显示假数据。
+    // Invalid numbers count as missing; if none is usable the result is None.
     let invalid = subscription_usage(&headers("upload=abc; download=-1; total=; expire=x"));
     assert!(invalid.is_none());
     assert!(subscription_usage(&headers("upload=99999999999999999999")).is_none());
     assert!(subscription_usage(&reqwest::header::HeaderMap::new()).is_none());
 }
 
-/// 只有订阅来源会把用量带给界面；策略与手动来源即使存了数字也不返回；
-/// 旧文件没有 usage 字段时按“没有用量信息”处理，不会把缺失当成 0。
+/// Only subscriptions report usage; strategies and manual sources do not, even with stored numbers.
+/// Old files without the field have no usage, not zero.
 #[test]
 fn usage_is_exposed_only_for_subscription_sources() {
     let usage = SourceUsage {
@@ -3101,7 +3101,7 @@ fn usage_is_exposed_only_for_subscription_sources() {
             .usage
             .is_none());
     }
-    // 序列化后的公开视图只带脱敏数字字段，不包含响应头原文。
+    // The public view has only numbers, not the original header.
     assert!(public.contains("\"usage\":{"), "{public}");
     assert!(!public.contains("subscription-userinfo"), "{public}");
 }

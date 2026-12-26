@@ -8,19 +8,19 @@ pub struct TokenData {
     pub expiry_timestamp: i64,
     pub token_type: String,
     pub email: Option<String>,
-    /// Google Cloud 项目ID，用于 API 请求标识
+    /// Google Cloud project id that identifies API requests
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
-    /// 对齐 Antigravity IDE.app 的 CloudCode 域名选择逻辑（GCP ToS 账号走 prod）
+    /// Same CloudCode host choice as the Antigravity IDE: GCP ToS accounts use prod
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_gcp_tos: Option<bool>,
-    /// 获取/刷新当前 Token 时使用的 OAuth client。
+    /// OAuth client that obtained or refreshed the current token.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub oauth_client_key: Option<String>,
-    /// OAuth 返回的 ID Token，写入 Antigravity IDE 本地登录态。
+    /// ID token returned by OAuth, written to the local sign-in of the Antigravity IDE.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id_token: Option<String>,
-    /// OAuth 刷新或换取令牌时实际授予的 scope 列表（空格分隔）。
+    /// Scopes really granted by the last token exchange or refresh, separated by spaces.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub granted_scopes: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

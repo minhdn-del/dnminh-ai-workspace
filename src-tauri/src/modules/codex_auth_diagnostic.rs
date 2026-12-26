@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
-/// 将 token 转成可用于跨日志比对的摘要，不包含可直接认证的原文。
+/// Digest of a token for comparing log lines; it cannot be used to sign in.
 pub fn token_summary(token: &str, token_kind: &str) -> Value {
     let trimmed = token.trim();
     let mut result = Map::new();
@@ -48,7 +48,7 @@ pub fn tokens_summary(tokens: &CodexTokens) -> Value {
     })
 }
 
-/// 记录 OAuth 响应的完整字段结构和所有非凭据标量字段；凭据字段只保留存在性、长度和指纹。
+/// Logs the structure of an OAuth answer and its plain fields. Credentials show only presence, length and fingerprint.
 pub fn oauth_response_summary(response: &Value) -> Value {
     let Some(object) = response.as_object() else {
         return json!({"response_type": value_type(response)});

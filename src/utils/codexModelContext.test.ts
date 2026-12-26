@@ -28,16 +28,16 @@ test('auto compact limit is derived as 90% of the context window', () => {
 });
 
 test('stored config without a usable compact limit falls back to the 90% value', () => {
-  // 缺少压缩阈值、等于上下文（永不压缩）、超过上下文或非法值都要归一。
+  // A threshold that is missing, invalid or not below the context must be normalized.
   assert.equal(resolveStoredCompactLimitInput(1000000, undefined), '900000');
   assert.equal(resolveStoredCompactLimitInput(1000000, null), '900000');
   assert.equal(resolveStoredCompactLimitInput(1000000, 1000000), '900000');
   assert.equal(resolveStoredCompactLimitInput(1000000, 1200000), '900000');
   assert.equal(resolveStoredCompactLimitInput(516000, 0), '464400');
-  // 合法的用户显式值保持不变。
+  // A valid value set by the user is kept.
   assert.equal(resolveStoredCompactLimitInput(516000, 460000), '460000');
   assert.equal(resolveStoredCompactLimitInput(1000000, 900000), '900000');
-  // 上下文非法时保留原值，交给上层校验报错。
+  // An invalid context stays as it is and is reported by the caller.
   assert.equal(resolveStoredCompactLimitInput(undefined, 460000), '460000');
   assert.equal(resolveStoredCompactLimitInput(undefined, undefined), '');
 });

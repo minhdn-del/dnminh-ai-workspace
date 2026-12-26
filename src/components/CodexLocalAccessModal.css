@@ -354,8 +354,8 @@
   background: transparent;
 }
 
-/* 弹框高度受限后，正文自身是滚动容器：直接子项必须按内容高度排布。
-   flex 默认 shrink 会在窗口高度不足时把「总量统计」等卡片压扁并裁掉。 */
+/* The body scrolls because the height is limited, so its children keep their own height.
+   The default flex shrink would squash and cut cards such as the totals. */
 .codex-local-access-modal-body > * {
   flex: 0 0 auto;
 }
@@ -1936,7 +1936,7 @@
   gap: 10px;
 }
 
-/* 紧凑版生图模型：与「选择生图账号」同排的一行下拉，不占整张卡片。 */
+/* Compact image model: a dropdown in the row of the account picker. */
 .codex-image-model-inline {
   display: flex;
   flex-wrap: wrap;
@@ -1978,7 +1978,7 @@
   opacity: 0.58;
 }
 
-/* 生图转发：勾选开关与已选账号标签，窄宽度下自动换行。 */
+/* Image forwarding: switch and account labels, wrapping in narrow windows. */
 .codex-local-access-image-forward-toggle {
   align-self: flex-start;
   color: var(--text-secondary);
@@ -2009,7 +2009,7 @@
   white-space: nowrap;
 }
 
-/* 启动预览里的独立行：状态标签在上，勾选与「选择 GPT 账号」在下。 */
+/* Own row in the launch preview: state above, checkbox and account button below. */
 .codex-local-access-port-card {
   gap: 14px;
 }

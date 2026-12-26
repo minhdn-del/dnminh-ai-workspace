@@ -5,8 +5,8 @@ import { useAntigravityProxyStore } from '../../stores/useAntigravityProxyStore'
 import { proxySummary } from '../../utils/codexProxyPresentation';
 
 /**
- * Antigravity 账号卡片与列表上的独立出口代理入口：
- * 已绑定时高亮并显示出口地址提示，未绑定时显示默认未绑定状态；点击打开账号代理弹层。
+ * Own proxy of an Antigravity account on its card and row:
+ * highlighted with the address when bound; a click opens the proxy panel.
  */
 export function AntigravityAccountProxyButton({ account, onOpen }: {
   account: Account;

@@ -90,14 +90,14 @@ const CONTEXT_PRESETS = {
   preset_516k: { context_window: 516000, auto_compact_token_limit: 464400 },
   preset_1m: { context_window: 1000000, auto_compact_token_limit: 900000 },
 } as const;
-/** 自定义上下文弹框的兜底值：官方基准档 272K（不是 1M）。 */
+/** Default of the custom context dialog: the official 272K, not 1M. */
 const DEFAULT_CONTEXT_DRAFT = {
   context_window: 272000,
   auto_compact_token_limit: 244800,
 } as const;
 type ContextPresetId = "default" | keyof typeof CONTEXT_PRESETS | "custom";
 
-/** 压缩阈值留空时按上下文窗口的 90% 派生；上下文非法时回落 NaN 交给校验报错。 */
+/** An empty threshold becomes 90% of the context; an invalid context gives NaN and is reported. */
 function resolveDraftAutoCompactTokenLimit(
   contextWindow: number,
   compactInput: string,
@@ -845,7 +845,7 @@ export function CodexExperimentalModelEditor({
     setCustomContextDraft({
       index,
       contextWindow: String(contextWindow),
-      // 已保存值优先；无覆盖时读取模板，压缩阈值缺失时按窗口的 90% 派生。
+      // Saved values win; otherwise use the template, with 90% for a missing threshold.
       autoCompactTokenLimit: String(
         model.auto_compact_token_limit ??
           (model.context_window == null ? template?.auto_compact_token_limit : undefined) ??
@@ -890,7 +890,7 @@ export function CodexExperimentalModelEditor({
     setCustomContextDraft(null);
   };
 
-  /** 只改上下文时联动派生压缩阈值，用户显式填过的值保持不变。 */
+  /** Changing the context also updates the threshold unless the user typed one. */
   const handleCustomContextWindowChange = (value: string) => {
     setCustomContextDraft((current) => {
       if (!current) return current;
@@ -908,7 +908,7 @@ export function CodexExperimentalModelEditor({
     });
   };
 
-  /** 不允许压缩阈值留空：清空后回落为按 90% 派生的值。 */
+  /** The threshold may not be empty: clearing it returns to 90%. */
   const handleCustomAutoCompactTokenLimitChange = (value: string) => {
     setCustomContextDraft((current) => {
       if (!current) return current;

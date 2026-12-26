@@ -3,8 +3,8 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { CodexAccount } from '../types/codex';
 
 /**
- * 官方客户端临时登录：打开官方 Codex 客户端完成一次真实登录，
- * 关闭临时客户端后读取最终登录信息；导入成功后清理，失败保留供重试。
+ * Temporary sign-in through the official client:
+ * the credentials are read after it closes; a failed import keeps them for a retry.
  */
 export type CodexTempLoginPhase =
   | 'preparing'
@@ -23,9 +23,9 @@ export interface CodexTempLoginProgress {
   progress: number;
   accountId?: string | null;
   email?: string | null;
-  /** completed 阶段回传的账号快照（与账号列表返回的结构一致）。 */
+  /** Account sent with the completed stage, in the same form as in the account list. */
   account?: CodexAccount | null;
-  /** 失败原因；completed / cancelled 时为清理告警（后台巡检重试）。 */
+  /** Reason of a failure; for completed and cancelled a cleanup warning, retried later. */
   error?: string | null;
 }
 
@@ -50,7 +50,7 @@ export interface CodexTempLoginCleanupReport {
 
 export const CODEX_TEMP_LOGIN_PROGRESS_EVENT = 'codex:temp-login-progress';
 
-/** 本次登录流程中需要展示的步骤顺序。 */
+/** Order of the steps shown for this sign-in. */
 export const CODEX_TEMP_LOGIN_STEPS: CodexTempLoginPhase[] = [
   'preparing',
   'launching',
@@ -60,7 +60,7 @@ export const CODEX_TEMP_LOGIN_STEPS: CodexTempLoginPhase[] = [
   'cleaning',
 ];
 
-/** 打开官方客户端，由官方正常打开浏览器并完成授权。 */
+/** The official client opens the browser itself and finishes the sign-in there. */
 export async function startCodexTempLogin(): Promise<CodexTempLoginSession> {
   return await invoke<CodexTempLoginSession>('start_codex_temp_login');
 }
@@ -69,7 +69,7 @@ export async function cancelCodexTempLogin(sessionId: string): Promise<void> {
   await invoke('cancel_codex_temp_login', { sessionId });
 }
 
-/** 手动触发一次残留清理（正常由启动巡检与定期巡检自动完成）。 */
+/** Cleans leftovers by hand; the startup and periodic checks normally do it. */
 export async function cleanupCodexTempLoginArtifacts(): Promise<CodexTempLoginCleanupReport> {
   return await invoke<CodexTempLoginCleanupReport>('cleanup_codex_temp_login_artifacts');
 }

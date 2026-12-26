@@ -1,5 +1,3 @@
-// Codex 账号模块：Official account-check request and response validation。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CodexAccountCheckErrorKind {
     Unauthorized,

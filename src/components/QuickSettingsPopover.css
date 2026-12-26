@@ -777,7 +777,7 @@
   background: rgba(239, 68, 68, 0.15);
 }
 
-/* 配置读取中的占位：避免加载期间弹层看起来“什么都没有” */
+/* Placeholder while the settings load, so the popover does not look empty */
 .qs-loading {
   display: flex;
   align-items: center;

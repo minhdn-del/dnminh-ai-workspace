@@ -1,5 +1,5 @@
-// Codex Local Access 测试：宿主内部请求（定时/手动唤醒、鹈鹕测试）统一走 API 服务 sidecar。
-// 覆盖内部 API Key 清单、账号范围、并发闸门，以及与对外入口开关解耦的生命周期判断。
+// Internal requests go through the API service sidecar.
+// Covers the internal API keys, account scope, concurrency and a lifetime independent of the public entry.
 const INTERNAL_SERVICE_TEST_ACCOUNT_ID: &str = "internal-service-test-account";
 
 // Callers hold the shared environment lock while replacing this process-wide
@@ -183,11 +183,9 @@ async fn internal_requests_serialize_per_account() {
     assert!(released.is_ok(), "the account gate must be released when the request ends");
 }
 
-/// 内部请求必须落在 sidecar 真正注册的 `/v1/*` 路由上。
+/// Internal requests must use the `/v1/*` routes the sidecar really serves.
 ///
-/// 回归背景：内部请求一度把客户端路径先解析成上游路径（`/v1/responses` → `/responses`），
-/// 唤醒返回 404 `endpoint not supported`，鹈鹕测试则在本地解析阶段直接报
-/// 「仅支持 /v1 或 /backend-api/codex 路径」。
+/// They once were turned into upstream paths (`/v1/responses` → `/responses`), which ended in 404 or a parse error.
 #[test]
 fn internal_requests_use_api_service_public_paths() {
     assert_eq!(

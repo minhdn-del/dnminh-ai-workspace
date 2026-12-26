@@ -28,7 +28,6 @@ import { parseWindowsOperationError } from "../utils/windowsOperationError";
 import { isSameHttpBaseUrl, normalizeHttpBaseUrl, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, type OAuthBindingQuotaReserveFieldErrors, type OAuthBindingTargetKind } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 
-/** 封装 useCodexAccountsPageController 的 useCodexAccountsOAuthController 业务域状态与动作。 */
 export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof useCodexAccountsBaseController>,
   | "accounts"
   | "addStatus"
@@ -115,17 +114,17 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   const oauthStartTask = useRef<Promise<void> | null>(null);
   const oauthCancelTask = useRef<Promise<void> | null>(null);
   const oauthCancelLoginId = useRef<string | null>(null);
-  /** 重新授权默认沿用账号生效出口：留空输入框时由后端解析地址。 */
+  /** Signing in again uses the account's effective proxy: the backend resolves it when the input is empty. */
   const [oauthProxyUsesAccountExit, setOauthProxyUsesAccountExit] = useState(false);
-  /** 后端确认的出口摘要；null 表示该账号当前没有生效出口。 */
+  /** Proxy confirmed by the backend; null means that the account has none. */
   const [oauthProxyExitLabel, setOauthProxyExitLabel] = useState<string | null>(null);
-  /** 已经套用默认出口的重新授权账号，避免用户关闭开关后被重新打开。 */
+  /** Account whose default proxy was already applied, so it is not turned on again after the user turned it off. */
   const [oauthProxyDefaultAccountId, setOauthProxyDefaultAccountId] = useState<string | null>(null);
   const reauthProxyAccount = useMemo(
     () => accounts.find((entry) => entry.id === reauthTargetAccountId) ?? null,
     [accounts, reauthTargetAccountId],
   );
-  /** 只有重新授权已有账号且平台支持时才默认沿用账号生效出口。 */
+  /** Only a repeated sign-in on a supported platform starts with the account's effective proxy. */
   const reauthProxyDefault = useMemo(
     () =>
       shouldDefaultReauthProxy({
@@ -525,8 +524,8 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         }
   
         const preset = selectedPreset;
-        // 官方预设的身份必须和官方端点绑定：DeepSeek 预设遇上第三方 Base URL 时
-        // 不能落成 provider id = deepseek，否则后端会把地址强制改写回官方域名。
+        // The official preset belongs to the official endpoint. With another base URL a DeepSeek preset must not be saved as
+        // provider id = deepseek, or the backend would change the address back.
         const presetRequiresEndpointMatch =
           preset?.id === DEEPSEEK_API_PROVIDER_ID ||
           preset?.id === OPENAI_OFFICIAL_PRESET_ID;
@@ -991,17 +990,16 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         }
         oauthLog("Đăng nhập xong và đã lưu", { loginId: oauthLoginIdRef.current });
         if (account) {
-          // OAuth 回调已经返回后端刚保存的账号快照，先立即合并到 UI，
-          // 覆盖旧的 localStorage/store 状态，再执行后台回读和额度刷新。
+          // The OAuth callback returned the account just saved: show it at once in place of the old state,
+          // then read back and refresh the quota.
           applyAccountSnapshot(account);
         }
         await fetchAccounts();
         await fetchCurrentAccount();
-        // API Service 的 OAuth 绑定信息也依赖账号授权状态，重新授权后后台回读，
-        // 避免卡片继续展示重新授权前的运行态快照。
+        // The API service binding depends on the sign-in too, so read it again in the background.
         void reloadLocalAccessState();
-        // 绑定流程发起的重新授权需要在新凭据落盘后自动恢复原操作，
-        // 保证 API Service 与 API Key 绑定 OAuth 使用同一套授权状态机。
+        // A sign-in started by a binding goes on with it after the credentials were saved,
+        // the same way for the API service and API keys.
         if (reauthRetryOAuthBinding && account?.id) {
           try {
             if (reauthRetryOAuthBinding.targetKind === "local_access") {
@@ -1355,7 +1353,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         if (sequence !== oauthProxyChangeSequence.current || !showAddModalRef.current || addTabRef.current !== "oauth") return;
         setOauthProxyEnabled(enabled);
         if (enabled) setOauthMethod("browser");
-        // 账号出口模式下允许留空输入框，由后端解析地址；重新打开开关时沿用已确认的出口。
+        // In account proxy mode the input may stay empty; turning it on again uses the confirmed proxy.
         setOauthProxyUsesAccountExit(enabled && Boolean(oauthProxyExitLabel));
         if (!enabled) setOauthProxyInput("");
       } catch (error) {
@@ -1373,7 +1371,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     const handleOauthProxyInputChange = (value: string) => {
       setOauthProxyInput(value);
       setOauthProxyFieldError(null);
-      // 用户改成其他地址：不再沿用账号生效出口，出口说明改由本次输入决定。
+      // The user typed another address, which now decides instead of the account's proxy.
       if (value.trim()) setOauthProxyUsesAccountExit(false);
       if (oauthProxyReady || oauthProxyChanging.current || oauthCancelLoginId.current) {
         const sequence = ++oauthProxyChangeSequence.current;
@@ -1452,7 +1450,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             oauthLog("Bỏ qua phản hồi OAuth start đã cũ", { loginId, attemptSeq });
             return;
           }
-          // 自动模式以后端解析结果为准：显示本次登录使用的出口，或回到原有默认授权路径。
+          // The backend decides in automatic mode: show the proxy it used, or go back to the default route.
           const proxyOutcome = oauthProxyUseAfterStart({
             usesAccountExit: oauthProxyUsesAccountExit,
             input: oauthProxyInput,
@@ -1508,9 +1506,9 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     useEffect(() => {
       if (!reauthProxyDefault) return;
       if (oauthProxyDefaultAccountId === reauthTargetAccountId) return;
-      // 已经发起过授权（例如账号列表晚到）时保持当前会话，不让界面显示并未生效的出口。
+      // If a sign-in is already running (the list came late), keep it and do not show a proxy that is not in use.
       if (oauthActiveRef.current) return;
-      // 重新授权已有账号：默认沿用其生效出口，地址由后端解析后再回填。
+      // Signing in again uses the account's effective proxy; the address is filled in once the backend resolved it.
       setOauthProxyDefaultAccountId(reauthTargetAccountId);
       setOauthProxyEnabled(true);
       setOauthProxyUsesAccountExit(true);
@@ -1533,7 +1531,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         oauthTimeoutInfo ||
         oauthMethod !== "browser" ||
         (oauthProxyEnabled && !oauthProxyReady) ||
-        // 默认出口尚未套用前不要先发起一次直连会话。
+        // Do not start a direct sign-in before the default proxy is applied.
         (reauthProxyDefault && oauthProxyDefaultAccountId !== reauthTargetAccountId) ||
         deviceAuthInfo ||
         deviceAuthStarting ||

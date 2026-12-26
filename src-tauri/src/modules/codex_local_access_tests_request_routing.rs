@@ -1,5 +1,3 @@
-// Codex Local Access 测试：Usage extraction, routing, request conversion and WebSocket behavior。
-// 测试与生产实现共享 super 作用域，验证真实网关、持久化和请求协议行为。
     #[test]
     fn gateway_preserves_parallel_setting_unless_request_has_lite_marker() {
         for model in ["gpt-5.6-sol", "custom-model"] {

@@ -31,11 +31,11 @@ pub(crate) fn has_auto_sync_targets() -> bool {
 }
 
 const SSH_SERVERS_FILE: &str = "ssh_servers.json";
-/// TCP/SSH 握手超时（传给 OpenSSH ConnectTimeout）
+/// TCP/SSH handshake timeout (OpenSSH ConnectTimeout)
 const CONNECTION_TIMEOUT_SECS: u64 = 12;
-/// 测连整段命令墙钟超时
+/// Wall-clock timeout of the connection test
 const TEST_COMMAND_TIMEOUT_SECS: u64 = 20;
-/// 读写同步脚本墙钟超时
+/// Wall-clock timeout of the sync script
 const SYNC_TIMEOUT_SECS: u64 = 45;
 static ACCOUNT_SYNC_LOCK: LazyLock<tokio::sync::Mutex<()>> =
     LazyLock::new(|| tokio::sync::Mutex::new(()));
@@ -277,7 +277,7 @@ pub fn set_server_selected(server_id: &str, selected: bool) -> Result<SshServerL
     store::set_selected(&store_path()?, server_id, selected).inspect(api_service::server_list_changed)
 }
 
-/// OpenSSH 参数：非交互、握手超时与私钥 IdentitiesOnly，避免 agent 里一堆 key 拖慢/超时。
+/// OpenSSH options: no prompts, a handshake timeout, and IdentitiesOnly so a full agent does not slow things down.
 fn build_ssh_args(server: &SshServer, connect_timeout_secs: u64) -> Vec<String> {
     let connect_timeout = connect_timeout_secs.clamp(3, 30);
     let mut args = vec![
@@ -295,7 +295,7 @@ fn build_ssh_args(server: &SshServer, connect_timeout_secs: u64) -> Vec<String> 
         "ServerAliveCountMax=2".to_string(),
     ];
     if let SshAuthConfig::PrivateKeyFile { path } = &server.auth {
-        // 与手动 `ssh -o IdentitiesOnly=yes -i key` 对齐：只用指定私钥，不试 agent 其它身份
+        // Same as `ssh -o IdentitiesOnly=yes -i key`: use only the given key
         args.push("-o".to_string());
         args.push("IdentitiesOnly=yes".to_string());
         args.push("-i".to_string());
@@ -764,7 +764,7 @@ mod tests {
         assert!(!args
             .iter()
             .any(|arg| arg.contains("StrictHostKeyChecking=no")));
-        // agent 模式不强制 IdentitiesOnly
+        // Agent mode does not force IdentitiesOnly
         assert!(!args.iter().any(|arg| arg == "IdentitiesOnly=yes"));
     }
 

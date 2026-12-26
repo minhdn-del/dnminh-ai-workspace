@@ -21,11 +21,11 @@ function oauthAccount(overrides: Partial<CodexAccount> = {}): CodexAccount {
 test('signing in again reuses the active proxy of the account, a first sign-in is unchanged', () => {
   const account = oauthAccount();
   assert.equal(shouldDefaultReauthProxy({ active: true, account }), true);
-  // 首次添加没有账号记录，不推断任何账号代理。
+  // A first sign-in has no account, so no proxy is assumed.
   assert.equal(shouldDefaultReauthProxy({ active: true, account: null }), false);
-  // 弹框未打开在 OAuth 页签时不改默认值。
+  // The default stays unchanged unless the dialog is open on the OAuth tab.
   assert.equal(shouldDefaultReauthProxy({ active: false, account }), false);
-  // 非普通 OAuth 账号没有账号代理。
+  // Only plain OAuth accounts have an account proxy.
   for (const overrides of [
     { auth_mode: 'apikey' },
     { token_source_mode: 'chatgpt_web_session' },
@@ -48,27 +48,27 @@ test('signing in again reuses the active proxy of the account, a first sign-in i
 });
 
 test('the proxy is sent only when enabled, an empty value lets the backend resolve it', () => {
-  // 关闭开关：不发送任何出口。
+  // Switched off: no proxy is sent.
   assert.deepEqual(
     oauthStartProxyArgs({ enabled: false, input: 'socks5://127.0.0.1:1080', usesAccountExit: true, reauthAccountId: 'account-1' }),
     { proxyUrl: null, reauthAccountId: null },
   );
-  // 账号出口模式且输入框留空：只发送账号 ID。
+  // Account proxy mode with an empty input: send only the account id.
   assert.deepEqual(
     oauthStartProxyArgs({ enabled: true, input: '  ', usesAccountExit: true, reauthAccountId: 'account-1' }),
     { proxyUrl: null, reauthAccountId: 'account-1' },
   );
-  // 用户写了别的地址：按地址授权，不再按账号解析。
+  // The user typed another address: use it, not the account's proxy.
   assert.deepEqual(
     oauthStartProxyArgs({ enabled: true, input: ' http://127.0.0.1:8080 ', usesAccountExit: true, reauthAccountId: 'account-1' }),
     { proxyUrl: 'http://127.0.0.1:8080', reauthAccountId: null },
   );
-  // 首次添加：只有用户填写的地址。
+  // First sign-in: only the address typed by the user.
   assert.deepEqual(
     oauthStartProxyArgs({ enabled: true, input: 'http://127.0.0.1:8080', usesAccountExit: false, reauthAccountId: '' }),
     { proxyUrl: 'http://127.0.0.1:8080', reauthAccountId: null },
   );
-  // 账号出口模式但输入框留空且没有账号 ID：不发送出口。
+  // Account proxy mode without input and account id: send no proxy.
   assert.deepEqual(
     oauthStartProxyArgs({ enabled: true, input: '', usesAccountExit: true, reauthAccountId: '' }),
     { proxyUrl: null, reauthAccountId: null },
@@ -101,7 +101,7 @@ test('the confirmed proxy address is shown and filled in without replacing user 
     },
   });
   assert.equal(resourceExit?.label, 'Demo · Alpha');
-  // 用户已填写地址时只补充出口说明，不回填资源快照。
+  // With an address typed, only the description is added; a resource snapshot is not filled in.
   assert.equal(resourceExit?.input, null);
 });
 
@@ -110,7 +110,7 @@ test('without an active proxy the default sign-in path is used, manual addresses
     oauthProxyUseAfterStart({ usesAccountExit: true, input: '', proxy: null }),
     { enabled: false, usesAccountExit: false, label: null, input: null },
   );
-  // 用户自己填写的地址：后端返回的出口不覆盖输入框与开关状态。
+  // An address typed by the user is not replaced by what the backend returns.
   assert.equal(
     oauthProxyUseAfterStart({
       usesAccountExit: false,

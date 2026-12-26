@@ -2,7 +2,7 @@ import type { CodexAccount } from '../types/codex';
 import { canUseCodexOAuthAccountProxy } from './codexAccountProxy';
 import { proxySummary } from './codexProxyPresentation';
 
-/** 后端返回的出口外观；字段与账号响应里的脱敏摘要保持一致。 */
+/** Proxy description from the backend, with the same fields as the masked summary of an account. */
 export interface CodexOAuthProxyUseSummary {
   protocol: string;
   server?: string;
@@ -15,7 +15,7 @@ export interface CodexOAuthProxyUseSummary {
   selectedName?: string | null;
 }
 
-/** 本次登录实际使用的出口；`input` 只在地址可回填时返回。 */
+/** Proxy used by this sign-in; `input` is given only when the address can be edited. */
 export interface CodexOAuthProxyUse {
   source: 'account' | 'explicit';
   summary: CodexOAuthProxyUseSummary;
@@ -23,10 +23,9 @@ export interface CodexOAuthProxyUse {
 }
 
 /**
- * 重新授权已有账号是否默认沿用该账号生效出口。
+ * Whether a repeated sign-in starts with the account's effective proxy.
  *
- * 首次添加没有账号记录，macOS 当前构建不支持内置授权窗口代理，
- * API 卡片的代理只控制桌面启动，不用于 OAuth 授权，这几种情况都保持原有默认行为。
+ * Not for a first sign-in, and not for API cards, whose proxy only concerns the desktop launch.
  */
 export function shouldDefaultReauthProxy(options: {
   active: boolean;
@@ -37,10 +36,10 @@ export function shouldDefaultReauthProxy(options: {
 }
 
 /**
- * 发起授权时发送的代理参数。
+ * Proxy parameters of a sign-in.
  *
- * 关闭代理时不发送任何出口；输入框留空且处于账号出口模式时只发送账号 ID，
- * 由后端按「账号独立绑定 > 统一代理」解析，前端不推测具体地址。
+ * Switched off: nothing. Account proxy mode with an empty input: only the account id, and the backend resolves
+ * own binding > unified proxy.
  */
 export function oauthStartProxyArgs(options: {
   enabled: boolean;
@@ -61,17 +60,17 @@ export function oauthStartProxyArgs(options: {
 export interface OauthProxyStateAfterStart {
   enabled: boolean;
   usesAccountExit: boolean;
-  /** 已确认的出口展示文案；null 表示该账号当前没有生效出口。 */
+  /** Text of the confirmed proxy; null means that the account has none. */
   label: string | null;
-  /** 回填输入框的地址；null 表示保持用户输入或留空。 */
+  /** Address for the input box; null keeps what the user typed. */
   input: string | null;
 }
 
 /**
- * 后端确认本次登录出口后如何更新界面。
+ * How the UI changes after the backend confirmed the proxy.
  *
- * 只有账号出口模式才改写代理状态：用户自己填写的地址不干预；
- * 账号当前没有生效出口时回到原有默认授权路径，不借用其他账号的代理。
+ * Only account proxy mode changes it. Without an effective proxy the default route is used,
+ * never the proxy of another account.
  */
 export function oauthProxyUseAfterStart(options: {
   usesAccountExit: boolean;

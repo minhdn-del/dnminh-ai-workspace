@@ -1,5 +1,5 @@
-/* Codex 样式分片：账号卡片、配额、布局密度与状态展示。按原顺序由 codex.css 聚合。 */
-/* Codex 账号卡片（默认密度；总览网格可再被 accounts.css 收紧） */
+/* Codex styles: account cards, quota, density and states. Imported in order by codex.css. */
+/* Codex account card (default density; accounts.css may tighten it) */
 .codex-account-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -611,7 +611,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   font-size: 12px;
 }
 
-/* 配额部分 */
 .codex-quota-section {
   display: flex;
   flex-direction: column;
@@ -1638,7 +1637,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   white-space: nowrap;
 }
 
-/* 卡片底部 */
 .codex-account-card .codex-card-bottom {
   margin-top: auto;
   display: grid;
@@ -1803,7 +1801,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   min-width: 0;
 }
 
-/* Compact 布局（新增，不影响原 grid/list） */
 .codex-accounts-page {
   min-width: 0;
   max-width: 100%;
@@ -2123,7 +2120,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   }
 }
 
-/* 空状态 */
 .codex-accounts-page .empty-state {
   display: flex;
   flex-direction: column;
@@ -2154,7 +2150,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   max-width: 300px;
 }
 
-/* 加载状态 */
 .codex-accounts-page .loading-container {
   display: flex;
   flex-direction: column;
@@ -2165,7 +2160,6 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   color: var(--text-secondary);
 }
 
-/* 消息条 */
 .codex-accounts-page .message-bar {
   display: flex;
   align-items: center;

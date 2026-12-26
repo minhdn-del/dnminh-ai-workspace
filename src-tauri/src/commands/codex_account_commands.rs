@@ -1,9 +1,3 @@
-// Codex 账号命令实现。
-//
-// 本片段由 `commands/codex.rs` 通过 `include!` 纳入 `commands::codex` 模块，负责账号读取、
-// 切换、OAuth、导入导出、配额和唤醒命令。对外调用仍使用 `commands::codex::<command>`，
-// 不会因为物理拆分改变 Tauri command 名称或 Rust 调用路径。
-
 const POST_REFRESH_RUNNING: u8 = 1;
 const POST_REFRESH_PENDING: u8 = 2;
 static CODEX_POST_REFRESH_STATE: AtomicU8 = AtomicU8::new(0);
@@ -576,8 +570,8 @@ pub(super) fn start_account_batch_delete_job(
         updated_at: now,
         worker_running: true,
     };
-    // 任务快照用于崩溃恢复，但不能阻断实际删除。某些 Windows 数据目录位于
-    // junction/reparse point 下时，创建新目录可能返回 ERROR_UNTRUSTED_MOUNT_POINT。
+    // The task snapshot helps crash recovery but must not block the deletion. Under a junction or reparse
+    // point, creating a folder may fail with ERROR_UNTRUSTED_MOUNT_POINT.
     {
         let mut jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
         jobs.insert(job_id.clone(), job);
@@ -849,7 +843,6 @@ async fn stop_default_codex_runtime_before_auth_commit(
     Ok(())
 }
 
-/// 列出所有 Codex 账号
 #[tauri::command]
 pub async fn list_codex_accounts() -> Result<Vec<CodexAccount>, String> {
     tauri::async_runtime::spawn_blocking(codex_account::list_accounts_checked)
@@ -857,7 +850,6 @@ pub async fn list_codex_accounts() -> Result<Vec<CodexAccount>, String> {
         .map_err(|error| format!("Không đọc được tài khoản Codex: {}", error))?
 }
 
-/// 获取当前激活的 Codex 账号
 #[tauri::command]
 pub fn get_current_codex_account() -> Result<Option<CodexAccount>, String> {
     Ok(codex_account::get_current_account())
@@ -1219,16 +1211,15 @@ fn update_codex_account_app_speed_blocking(account_id: String, speed: CodexAppSp
     Ok(account)
 }
 
-/// 刷新账号资料（团队名/结构）
 #[tauri::command]
 pub async fn refresh_codex_account_profile(account_id: String) -> Result<CodexAccount, String> {
     codex_account::refresh_account_profile(&account_id).await
 }
 
-/// 用户手动强制轮换 OAuth Token。
+/// Forced OAuth token rotation asked for by the user.
 ///
-/// 即使当前 access_token 仍有效，也会使用 refresh_token 获取新的 token 链；
-/// 失败时保留账号与当前弹框状态，由前端提示用户重新授权或重试。
+/// Uses refresh_token even while access_token is still valid. On failure the account stays as it is
+/// and the frontend asks the user to retry or sign in again.
 #[tauri::command]
 pub async fn force_refresh_codex_tokens(account_id: String) -> Result<CodexAccount, String> {
     let account = codex_account::load_account(&account_id)
@@ -1249,15 +1240,14 @@ pub async fn force_refresh_codex_tokens(account_id: String) -> Result<CodexAccou
     codex_account::force_refresh_managed_account(&account_id, "Người dùng yêu cầu làm mới token ngay").await
 }
 
-/// 清除账号上由 CDP 记录的“客户端跳转登录页”观测标识。
+/// Clears the "client jumped to the sign-in page" mark recorded through CDP.
 ///
-/// 该操作只影响账号卡片上的客户端观测状态，不会修改 Token、远端授权状态或
-/// API 服务可用性判断。
+/// Only the state shown on the account card changes, not the token, the remote sign-in or the API service.
 
-/// 切换 Codex 账号（包含 token 刷新检查）
-/// 默认实例切换到非 OAuth 账号时，关闭它的混合模型路由并释放对应的实例网关。
+/// Switches the Codex account, checking the token first.
+/// Moving the default instance to a non-OAuth account turns its mixed model routing off and frees the gateway.
 ///
-/// 混合路由只在绑定「可直接登录的 OAuth 订阅账号」时有意义，切换账号不应该被它拦住。
+/// Mixed routing only makes sense with an OAuth subscription account that can sign in directly, so it must not block the switch.
 async fn disable_default_model_routing_for_non_oauth_switch() {
     let routing_enabled = crate::modules::codex_instance::load_default_settings()
         .ok()
@@ -1420,8 +1410,8 @@ async fn switch_codex_account_internal(
         account_id,
         flow_started.elapsed().as_millis()
     ));
-    // 切换账号事务：先准备并验证目标凭据，通过后再按启动模式停止旧运行态并提交。
-    // 桌面模式关闭官方客户端；CLI 模式保留终端进程，仅停止受管 profile 服务。
+    // Prepare and verify the target credentials first, then stop the old runtime and commit.
+    // Desktop mode closes the official client; CLI mode keeps the terminal and only stops managed profile services.
     let switch_started = Instant::now();
     let step_app = app.clone();
     let step_account_id = account_id.clone();
@@ -1660,7 +1650,7 @@ async fn switch_codex_account_internal(
         flow_started.elapsed().as_millis()
     ));
 
-    // 同步更新 Codex 默认实例的绑定账号（不同步到 Antigravity，因为账号体系不同）
+    // Also update the account bound to the default Codex instance (Antigravity uses other accounts)
     let default_settings_started = Instant::now();
     let default_bind_account_id =
         if crate::modules::codex_local_access::account_requires_provider_gateway(&account) {
@@ -1736,8 +1726,8 @@ async fn switch_codex_account_internal(
             serde_json::json!({}),
         );
         let launch_started = Instant::now();
-        // 调用统一默认实例启动方法：`codex_start_default_with_prepared_profile` 会继续进入
-        // `codex_start_instance_internal`，复用多开实例的 Token 预检、profile 准备和启动流程。
+        // `codex_start_default_with_prepared_profile` goes on to `codex_start_instance_internal`, so it shares the
+        // token check, profile preparation and launch of the other instances.
         let launch_error =
             match crate::commands::codex_instance::codex_start_default_with_prepared_profile(
                 app.clone(),
@@ -1836,7 +1826,7 @@ async fn switch_codex_account_internal(
     Ok(account)
 }
 
-/// 请求停止账号切换及其后续启动事务；不会修改账号凭据或授权状态。
+/// Asks a running switch and its launch to stop; credentials and sign-in state are not changed.
 #[tauri::command]
 pub async fn codex_cancel_account_switch(app: AppHandle, account_id: String) -> Result<(), String> {
     request_codex_switch_cancel(&account_id);
@@ -2000,19 +1990,17 @@ async fn run_codex_post_refresh_check_once(app: &AppHandle) {
     }
 }
 
-/// 删除 Codex 账号
 #[tauri::command]
 pub async fn delete_codex_account(account_id: String) -> Result<(), String> {
     let delete_id = account_id.clone();
     tauri::async_runtime::spawn_blocking(move || codex_account::remove_account(&delete_id))
         .await.map_err(|error| error.to_string())??;
-    // 本地删除成功后立即返回；API 服务账号池持久化与网关重载在后台完成，
-    // 避免外部进程延迟让用户误以为账号没有删除。
+    // Return as soon as the local delete succeeds. Saving the API service pool and reloading the gateway
+    // happen in the background, so a slow external process does not look like a failed delete.
     spawn_accounts_cleanup_from_api_service("single_delete".to_string(), vec![account_id]);
     Ok(())
 }
 
-/// 批量删除 Codex 账号
 #[tauri::command]
 pub async fn delete_codex_accounts(account_ids: Vec<String>) -> Result<(), String> {
     let mut deleted_ids = Vec::new();
@@ -2140,7 +2128,7 @@ async fn refresh_imported_codex_accounts(app: &AppHandle, account_ids: Vec<Strin
     let _ = crate::modules::tray::update_tray_menu(app);
 }
 
-/// 导入 named Codex access token 账号（`at-*` / personal access token）。
+/// Import a named Codex access token account (`at-*` / personal access token).
 #[tauri::command]
 pub async fn import_codex_access_token_account(
     app: AppHandle,
@@ -2161,10 +2149,9 @@ pub async fn import_codex_access_token_account(
     Ok(refreshed)
 }
 
-/// 解析「获取本地账号」要读取的 profile 目录。
+/// Profile folder that "import the local account" reads from.
 ///
-/// 未指定实例（默认实例）时读取默认 `CODEX_HOME`；指定多开实例时读取该实例自己的
-/// profile 目录，避免多开场景下只能拿到默认实例的本地账号。
+/// The default instance uses the default `CODEX_HOME`; any other instance uses its own folder.
 fn resolve_codex_local_import_dir(instance_id: Option<&str>) -> Result<PathBuf, String> {
     match instance_id.map(str::trim).filter(|value| !value.is_empty()) {
         Some(instance_id) => {
@@ -2174,9 +2161,9 @@ fn resolve_codex_local_import_dir(instance_id: Option<&str>) -> Result<PathBuf, 
     }
 }
 
-/// 从官方 Codex 本机凭据存储导入账号（auth.json / macOS Keychain）
+/// Import from the official Codex credential store.
 ///
-/// `instance_id` 为空表示默认实例；传入多开实例 ID 时读取该实例 profile 目录下的凭据。
+/// An empty `instance_id` means the default instance; otherwise the credentials in that instance's profile are read.
 #[tauri::command]
 pub async fn import_codex_from_local(
     app: AppHandle,
@@ -2194,7 +2181,6 @@ pub async fn import_codex_from_local(
     Ok(account)
 }
 
-/// 从 JSON 字符串导入账号
 #[tauri::command]
 pub async fn import_codex_from_json(
     app: AppHandle,
@@ -2206,15 +2192,14 @@ pub async fn import_codex_from_json(
     Ok(accounts)
 }
 
-/// 导出 Codex 账号
 #[tauri::command]
 pub fn export_codex_accounts(account_ids: Vec<String>) -> Result<String, String> {
     codex_account::export_accounts(&account_ids)
 }
 
-/// 从本地文件导入 Codex 账号。
+/// Import Codex accounts from local files.
 ///
-/// 直导路径：只落盘账号，不做导入前/导入后额度检测，避免单账号也因网络刷新变慢。
+/// Only saves the accounts. Quotas are not checked, so a single import does not wait for the network.
 #[tauri::command]
 pub async fn import_codex_from_files(
     app: AppHandle,
@@ -2266,7 +2251,6 @@ pub async fn confirm_codex_batch_import(
     Ok(result)
 }
 
-/// 刷新单个账号配额
 #[tauri::command]
 pub async fn refresh_codex_quota(app: AppHandle, account_id: String) -> Result<CodexQuota, String> {
     // Box child Futures before awaiting them: boxing only the outer spawned IPC
@@ -2315,7 +2299,7 @@ pub async fn refresh_current_codex_quota(
     if account.is_api_key_auth() {
         return Ok(());
     }
-    // 分组策略「不刷新」：自动当前号刷新静默跳过
+    // The group turned refresh off: skip the automatic refresh of the current account silently
     let account_id = account.id.clone();
     let allowed = tauri::async_runtime::spawn_blocking(move || {
         codex_account::is_quota_refresh_enabled_for_account(&account_id)
@@ -2346,7 +2330,6 @@ pub async fn refresh_current_codex_quota(
     }
 }
 
-/// 刷新所有账号配额
 #[tauri::command]
 pub async fn refresh_all_codex_quotas(app: AppHandle) -> Result<i32, String> {
     let results = Box::pin(codex_quota::refresh_all_quotas()).await?;
@@ -2358,11 +2341,11 @@ pub async fn refresh_all_codex_quotas(app: AppHandle) -> Result<i32, String> {
     Ok(success_count as i32)
 }
 
-/// 按账号 ID 列表限流并发刷新配额（分组刷新 / 本地访问批量等）
-/// 只在全部任务结束后做一次 tray / post-check，避免 N 次并发互踩。
+/// Refresh quotas for a list of accounts with limited concurrency.
+/// The tray update and post-check run once at the end so parallel refreshes do not disturb each other.
 ///
-/// `respect_group_quota_refresh` 缺省 true：跳过分组「不刷新」账号。
-/// 显式「刷新分组」应传 false。
+/// `respect_group_quota_refresh` defaults to true and skips accounts whose group turned refresh off;
+/// an explicit group refresh passes false.
 #[tauri::command]
 pub async fn refresh_codex_quotas_batch(
     app: AppHandle,
@@ -2405,8 +2388,8 @@ async fn save_codex_oauth_tokens(
             Some(trimmed)
         }
     });
-    // 重新授权时账号已经存在：本次登录的出口可能是账号自身绑定或统一代理，
-    // 两种都按原配置继续生效，授权流程不会借一次登录改写账号已有的代理绑定。
+    // The account already exists on a repeated sign-in. The proxy used here may be its own or the unified one;
+    // both stay as configured, a sign-in never rewrites the binding.
     let persisted_proxy = if reauth_target.is_some() {
         None
     } else {
@@ -2421,9 +2404,9 @@ async fn save_codex_oauth_tokens(
         codex_account::upsert_account(tokens)?
     };
 
-    // 旧官方客户端可能仍持有同一账号的旧 auth.json。普通新增授权使用刚落库的
-    // 凭据直接查询配额，避免 live authority 把新 Token 覆盖回旧 Token；重新授权
-    // 则等自动切号提交完成后再按正常流程刷新。
+    // An old official client may still hold an old auth.json of this account. A new sign-in queries the quota with
+    // the credentials just saved so the live authority cannot restore the old token; a repeated sign-in refreshes
+    // after the automatic switch is done.
     if reauth_target.is_none() {
         if let Err(e) = codex_quota::refresh_freshly_authorized_account_quota(
             &account.id,
@@ -2467,10 +2450,10 @@ async fn save_codex_oauth_tokens(
     Ok(loaded)
 }
 
-/// OAuth：开始登录（返回 loginId + authUrl）
+/// OAuth: start the sign-in, returns loginId + authUrl.
 ///
-/// `reauth_account_id` 只在未显式提供 `proxy_url` 时用于解析该账号的生效出口
-/// （账号独立绑定 > 统一代理）；首次添加账号不传该参数。
+/// `reauth_account_id` only resolves the account's effective proxy (own binding, then unified proxy) when
+/// `proxy_url` is not given. A first sign-in does not pass it.
 #[tauri::command]
 pub async fn codex_oauth_login_start(
     app_handle: AppHandle,
@@ -2487,7 +2470,7 @@ pub async fn codex_oauth_login_start(
     Ok(response)
 }
 
-/// OAuth：使用官方设备授权流程（无本地回调端口）
+/// OAuth: official device flow, no local callback port
 #[tauri::command]
 pub async fn codex_oauth_device_auth_start(
     app_handle: AppHandle,
@@ -2496,7 +2479,7 @@ pub async fn codex_oauth_device_auth_start(
     codex_oauth::start_device_auth(app_handle).await
 }
 
-/// OAuth：在内置无痕 WebView 中打开当前授权地址
+/// OAuth: open the current authorization URL in the built-in private WebView
 #[tauri::command]
 pub fn codex_oauth_open_incognito_window(
     app_handle: AppHandle,
@@ -2505,7 +2488,7 @@ pub fn codex_oauth_open_incognito_window(
     codex_oauth::open_incognito_oauth_window(&app_handle, &auth_url)
 }
 
-/// OAuth：使用系统浏览器无痕模式打开当前授权地址
+/// OAuth: open the current authorization URL in a private window of the system browser
 #[tauri::command]
 pub async fn codex_oauth_open_incognito_browser(auth_url: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || codex_oauth::open_incognito_oauth_browser(&auth_url))
@@ -2516,7 +2499,7 @@ pub async fn codex_oauth_open_incognito_browser(auth_url: String) -> Result<(), 
         })?
 }
 
-/// OAuth：浏览器授权完成后按 loginId 完成登录
+/// OAuth: finish the sign-in by loginId after the browser step
 #[tauri::command]
 pub async fn codex_oauth_login_completed(
     login_id: String,
@@ -2550,7 +2533,7 @@ pub async fn codex_oauth_login_completed(
     Ok(account)
 }
 
-/// OAuth：按 loginId 取消登录（login_id 为空时取消当前流程）
+/// OAuth: cancel the sign-in by loginId (an empty login_id cancels the current one)
 #[tauri::command]
 pub fn codex_oauth_login_cancel(
     app_handle: AppHandle,
@@ -2569,7 +2552,7 @@ pub fn codex_oauth_login_cancel(
     codex_oauth::close_oauth_window(&app_handle)
 }
 
-/// OAuth：手动提交回调链接（用于本地端口不可达时）
+/// OAuth: submit the callback URL by hand when the local port cannot be reached
 #[tauri::command]
 pub fn codex_oauth_submit_callback_url(
     app_handle: AppHandle,
@@ -2583,7 +2566,6 @@ pub fn codex_oauth_submit_callback_url(
     Ok(())
 }
 
-/// 通过 Token 添加账号
 #[tauri::command]
 pub async fn add_codex_account_with_token(
     id_token: String,
@@ -2598,7 +2580,6 @@ pub async fn add_codex_account_with_token(
 
     let account = codex_account::upsert_account(tokens)?;
 
-    // 刷新配额
     if let Err(e) = codex_quota::refresh_account_quota(&account.id).await {
         logger::log_error(&format!("Không làm mới được hạn mức: {}", e));
     }
@@ -2606,7 +2587,6 @@ pub async fn add_codex_account_with_token(
     codex_account::load_account(&account.id).ok_or_else(|| "Không đọc lại được tài khoản sau khi lưu".to_string())
 }
 
-/// 通过 API Key 添加账号
 #[tauri::command]
 pub fn add_codex_account_with_api_key(
     api_key: String,
@@ -2969,14 +2949,12 @@ pub async fn fetch_codex_account_note_mail_url(
     })
 }
 
-/// 检查 Codex OAuth 端口是否被占用
 #[tauri::command]
 pub fn is_codex_oauth_port_in_use() -> Result<bool, String> {
     let port = codex_oauth::get_callback_port();
     process::is_port_in_use(port)
 }
 
-/// 关闭占用 Codex OAuth 端口的进程
 #[tauri::command]
 pub fn close_codex_oauth_port() -> Result<u32, String> {
     let port = codex_oauth::get_callback_port();
@@ -3014,7 +2992,7 @@ pub async fn codex_resolve_cli_path() -> Result<Option<String>, String> {
     .map_err(|error| error.to_string())
 }
 
-/// 启动时根据配置自动恢复可见模型目录与代理接管状态
+/// Restore the visible model catalog and the proxy takeover at startup
 #[tauri::command]
 pub async fn restore_codex_active_takeover_if_enabled(app: AppHandle) -> Result<bool, String> {
     let cfg = config::get_user_config();
@@ -3031,8 +3009,6 @@ pub async fn restore_codex_active_takeover_if_enabled(app: AppHandle) -> Result<
     ));
     Ok(reapply_catalog_result)
 }
-
-// ─── Codex 账号分组持久化 ────────────────────────────────────────────
 
 #[cfg(test)]
 #[path = "codex_quota_future_tests.rs"]

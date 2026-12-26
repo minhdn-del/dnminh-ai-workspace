@@ -1,11 +1,10 @@
-/** 多种来源账号数据共用的解析工具函数。 */
+/** Parsing helpers for account data from different sources. */
 
-/** 判断 value 是否为非空 plain object */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** 提取有效数字（支持 string 解析） */
+/** Also parses strings */
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string') {
@@ -16,10 +15,10 @@ function toNumber(value: unknown): number | null {
 }
 
 /**
- * 将多种格式的时间值统一为秒级 Unix 时间戳。
- * - 毫秒级自动 /1000
- * - 字符串自动尝试 Number / Date.parse
- * - 嵌套 { seconds, unixSeconds, ... } 自动递归提取
+ * Any time value → Unix seconds.
+ * - milliseconds are divided by 1000
+ * - strings go through Number / Date.parse
+ * - nested { seconds, unixSeconds, ... } are unpacked
  */
 export function normalizeTimestamp(value: unknown): number | null {
   if (typeof value === 'string') {
@@ -43,7 +42,7 @@ export function normalizeTimestamp(value: unknown): number | null {
     return Math.floor(n);
   }
 
-  // 嵌套结构 { seconds, unixSeconds, ... }
+  // Nested form { seconds, unixSeconds, ... }
   if (isRecord(value)) {
     const candidates = ['seconds', 'unixSeconds', 'unix', 'timestamp', 'value'];
     for (const key of candidates) {

@@ -1,17 +1,13 @@
-//! 会话历史清洗：把第三方（DeepSeek 等）产生的 reasoning 项清成官方可接受的形状。
+//! Cleans reasoning items of third parties (DeepSeek and others) into a form the official backend accepts.
 //!
-//! 背景：官方 Codex 后端要求 reasoning 项的 `content` 必须是空数组。第三方提供商在历史里
-//! 留下带可见思考文本的 reasoning 项（`content` 非空），同一会话切到官方账号后整段请求会被拒：
-//! `[ArrayParam] [input[i].content] [array_above_max_length]`，普通回合与自动压缩都无法继续。
+//! The official Codex backend requires an empty `content` in reasoning items. Items with visible thinking make it refuse
+//! the whole request after a switch to an official account: `[ArrayParam] [input[i].content] [array_above_max_length]`.
 //!
-//! 新的脏数据已由网关响应出口统一改写（见 sidecar `responses_reasoning_sanitize.go`），
-//! 所以这里只在应用启动后做一次性后台迁移：把客户端历史库 `thread_history_*.sqlite` 里
-//! `thread_items` 的这类项清空 `content`，使旧会话在官方账号下也能继续使用。
+//! New items are already rewritten by the gateway (`responses_reasoning_sanitize.go` in the sidecar), so this is a one-time
+//! background migration of `thread_items` in `thread_history_*.sqlite`.
 //!
-//! 成本控制：查询先按官方客户端写入的 `item_type` 过滤，避免对历史库里的大字段（文件改动、
-//! 长回复）做全表 `LIKE`；命中行按 rowid 分批扫描、逐批提交，备份也是边扫描边落盘，内存占用
-//! 不随命中行数增长；备份只记录被改动行的原始内容，不做整库快照——客户端历史库可能有数 GB，
-//! 整库备份会占用同量级磁盘与 IO。操作幂等、可重复执行。
+//! The history may be several GB, so the query filters by `item_type`, reads and commits in batches by rowid and backs up
+//! only the changed rows while scanning. It can be repeated safely.
 
 use std::fs;
 use std::io::{BufWriter, Write};
@@ -30,16 +26,16 @@ const HISTORY_DB_EXTENSION: &str = "sqlite";
 const SQLITE_DIR_NAME: &str = "sqlite";
 const BACKUP_DIR_NAME: &str = "cockpit-history-sanitize-backup";
 const BUSY_TIMEOUT_SECONDS: u64 = 5;
-/// 单批写库的行数与字节上限：命中行按批扫描与提交，避免整库 reasoning 行同时驻留内存。
+/// Limits per batch, so not all reasoning rows are in memory at once.
 const HISTORY_SANITIZE_BATCH_ROWS: usize = 200;
 const HISTORY_SANITIZE_BATCH_BYTES: usize = 4 * 1024 * 1024;
-/// 一次性迁移标识：标识变化时会对所有 profile 目录重新执行一次。
+/// Mark of the one-time migration; a new value runs it again for every profile.
 const ONE_TIME_MIGRATION_ID: &str = "third_party_reasoning_content_v2";
 const ONE_TIME_MIGRATION_STATE_FILE: &str = "codex_history_reasoning_sanitize.json";
 
 static HISTORY_SANITIZE_LOCK: Mutex<()> = Mutex::new(());
 
-/// 会话历史清洗结果，用于日志与上层判断是否需要提示。
+/// Result of the cleaning, for the log and for deciding about a notice.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CodexSessionHistorySanitizeSummary {
     pub database_count: usize,
@@ -59,7 +55,7 @@ struct OneTimeSanitizeState {
     migration: String,
     #[serde(default)]
     sanitized_dirs: std::collections::BTreeMap<String, CodexSessionHistorySanitizeSummary>,
-    /// 会话日志（rollout）清洗状态：`pending_files` 为空表示该目录已处理完。
+    /// State of the rollout cleaning; the folder is done when `pending_files` is empty.
     #[serde(default)]
     rollout_dirs: std::collections::BTreeMap<String, CodexRolloutDirState>,
 }
@@ -70,18 +66,17 @@ struct CodexRolloutDirState {
     pending_files: Vec<String>,
 }
 
-/// 一次性迁移的汇总结果，用于启动日志。
+/// Summary of the migration for the startup log.
 #[derive(Debug, Default, Clone)]
 pub struct OneTimeSanitizeOutcome {
     pub history: CodexSessionHistorySanitizeSummary,
     pub rollout: super::codex_session_rollout_sanitize::CodexRolloutSanitizeSummary,
 }
 
-/// 应用启动后在后台执行的一次性迁移：为每个 Codex profile 目录各清洗一次历史库与会话日志。
+/// Runs once in the background after startup: cleans the history and session logs of every Codex profile.
 ///
-/// 结果记录在应用数据目录的迁移状态文件里，记录过的目录会跳过，因此不会在每次切号或启动
-/// 时重复扫描。目录已在配置里但未记录（例如后来新增/导入的实例）时会补做一次；
-/// 上次因为仍被客户端写入而跳过的会话日志会在下次启动继续处理。
+/// Finished folders are recorded in the data folder and skipped later. Folders added since then are done once, and logs
+/// skipped because the client was writing to them are handled at the next start.
 pub fn run_one_time_reasoning_history_sanitize() -> Result<OneTimeSanitizeOutcome, String> {
     run_one_time_sanitize_with(&one_time_sanitize_state_path(), codex_profile_dirs())
 }
@@ -109,7 +104,7 @@ fn run_one_time_sanitize_with(
         let rollout_pending = match state.rollout_dirs.get(&key) {
             Some(existing) if existing.pending_files.is_empty() => None,
             Some(existing) => Some(existing.pending_files.clone()),
-            // 首次遇到该目录：全量扫描会话日志。
+            // First visit to this folder: scan every session log.
             None => Some(Vec::new()),
         };
         if history_done && rollout_pending.is_none() {
@@ -125,7 +120,7 @@ fn run_one_time_sanitize_with(
                     state.sanitized_dirs.insert(key.clone(), result);
                     state_changed = true;
                 }
-                // 单个目录失败不记录，下次启动会重试其它未迁移目录，不影响应用其它功能。
+                // A failed folder is not recorded and is tried again at the next start.
                 Err(error) => modules::logger::log_warn(&format!(
                     "[Codex History Sanitize] Không dọn được lịch sử suy luận của nhà cung cấp ngoài: data_dir={}, error={}",
                     dir.display(),
@@ -177,7 +172,7 @@ fn run_one_time_sanitize_with(
     Ok(outcome)
 }
 
-/// 需要迁移的 Codex profile 目录：默认实例 CODEX_HOME 与所有多开实例目录。
+/// Profiles to migrate: the default CODEX_HOME and all instance folders.
 fn codex_profile_dirs() -> Vec<PathBuf> {
     let mut dirs = vec![modules::codex_account::get_codex_home()];
     if let Ok(store) = modules::codex_instance::load_instance_store() {
@@ -209,7 +204,7 @@ fn load_one_time_sanitize_state(path: &Path) -> OneTimeSanitizeState {
     serde_json::from_str(&content).unwrap_or_default()
 }
 
-/// 会话日志签名清洗的回滚备份（被删除的假签名清单）。
+/// Rollback data of the signature cleaning (list of removed fake signatures).
 fn write_rollout_signature_backup(
     data_dir: &Path,
     backups: &[super::codex_session_rollout_sanitize::CodexRolloutSignatureBackup],
@@ -271,7 +266,7 @@ fn save_one_time_sanitize_state(path: &Path, state: &OneTimeSanitizeState) -> Re
         .map_err(|error| format!("Không cập nhật được trạng thái chuyển lịch sử phiên ({}): {}", path.display(), error))
 }
 
-/// 清理指定实例目录下所有历史库里的第三方 reasoning 项（幂等）。
+/// Cleans third-party reasoning items in all history databases of an instance; can be repeated.
 pub fn sanitize_official_incompatible_reasoning_history(
     data_dir: &Path,
 ) -> Result<CodexSessionHistorySanitizeSummary, String> {
@@ -288,7 +283,7 @@ pub fn sanitize_official_incompatible_reasoning_history(
         return Ok(summary);
     }
 
-    // 备份边扫描边落盘：任何时刻内存里只保留当前批次，不再随命中行数增长。
+    // The backup is written while scanning, so only the current batch is in memory.
     let mut backup = HistoryBackupWriter::create(data_dir);
     for database in databases {
         let (updated_items, changed_threads) = sanitize_history_database(&database, &mut backup)?;
@@ -306,7 +301,7 @@ pub fn sanitize_official_incompatible_reasoning_history(
     Ok(summary)
 }
 
-/// 历史库候选：实例根目录与 `sqlite/` 子目录下的 `thread_history_*.sqlite`。
+/// Candidates: `thread_history_*.sqlite` in the instance folder and in `sqlite/`.
 fn history_database_paths(data_dir: &Path) -> Vec<PathBuf> {
     let mut paths = Vec::new();
     collect_history_databases(data_dir, &mut paths);
@@ -355,18 +350,18 @@ fn sanitize_history_database(
             )
         })?;
     if !table_exists(&connection, "thread_items")? {
-        // 其它表结构与 thread_items 不同（无 thread_id 语义），当前只处理主历史表。
+        // Other tables have a different layout without thread_id, so only the main table is handled.
         return Ok((0, 0));
     }
 
-    // 官方客户端把条目类型写在 item_type 列；先按它过滤可以跳过文件改动、长回复等大字段，
-    // 避免对整张表做 LIKE。列缺失或为空时仍回退到原来的全文匹配，保证不漏项。
+    // The client writes the kind to item_type; filtering by it skips large fields such as file changes.
+    // Without a value fall back to searching the text so nothing is missed.
     let filter = if table_has_column(&connection, "thread_items", "item_type")? {
         "item_type = 'reasoning' OR (item_type = '' AND item_json LIKE '%\"reasoning\"%')"
     } else {
         "item_json LIKE '%\"reasoning\"%'"
     };
-    // 按 rowid 分页：每页只驻留有限行，命中行数不再决定内存占用。
+    // Page by rowid, so memory does not depend on the number of hits.
     let select_sql = format!(
         "SELECT rowid, thread_id, turn_id, item_id, item_json FROM thread_items \
          WHERE rowid > ?1 AND ({filter}) ORDER BY rowid LIMIT ?2"
@@ -377,7 +372,7 @@ fn sanitize_history_database(
     let mut last_rowid = i64::MIN;
 
     loop {
-        // 读满一批后立即释放 statement，避免与随后的 UPDATE 争用同一连接。
+        // Free the statement after each batch, because the UPDATE uses the same connection.
         let batch = {
             let mut statement = connection.prepare(&select_sql).map_err(|error| {
                 format!("Không tra cứu được mục lịch sử phiên ({}): {}", database.display(), error)
@@ -406,7 +401,7 @@ fn sanitize_history_database(
                 })?;
                 batch_bytes += row.4.len();
                 batch.push(row);
-                // 行数与字节数谁先到上限就换批；单行很大时也不会撑大一批。
+                // The next batch starts at the row or byte limit, so one huge row cannot blow it up.
                 if batch.len() >= HISTORY_SANITIZE_BATCH_ROWS
                     || batch_bytes >= HISTORY_SANITIZE_BATCH_BYTES
                 {
@@ -420,7 +415,7 @@ fn sanitize_history_database(
         };
         last_rowid = *batch_last_rowid;
 
-        // 备份逐行落盘，内存里只保留这一批的改写结果。
+        // The backup goes to disk row by row; only this batch's rewrites are in memory.
         let mut updates = Vec::new();
         for (rowid, thread_id, turn_id, item_id, original_item_json) in batch {
             let Some(sanitized) = sanitize_history_item_json(&original_item_json) else {
@@ -458,7 +453,7 @@ fn sanitize_history_database(
         updated_items += applied;
     }
 
-    // 收尾：关闭当前库在备份文件里的 rows 数组，下一个库会另起一项。
+    // Close the rows array of this database; the next one gets its own entry.
     backup.close_database()?;
 
     if updated_items > 0 {
@@ -484,11 +479,10 @@ fn update_history_item_if_unchanged(
     ).map(|count| count == 1)
 }
 
-/// 被改动行的原始内容备份（用于手动回滚）。只记录被改动的 reasoning 行，
-/// 避免对可能数 GB 的历史库做整库快照。
+/// Backup of the changed rows for a manual rollback, instead of a snapshot of a database of several GB.
 ///
-/// 备份文件边扫描边追加写入，任何时刻内存里只保留当前一行；文件结构仍与旧实现一致：
-/// `{ "migration": ..., "created_at_ms": ..., "databases": [ { "path": ..., "rows": [ ... ] } ] }`。
+/// Written while scanning, in the same layout as before:
+/// `{ "migration": ..., "created_at_ms": ..., "databases": [ { "path": ..., "rows": [ ... ] } ] }`.
 struct HistoryBackupWriter {
     backup_root: PathBuf,
     backup_file: PathBuf,
@@ -534,7 +528,7 @@ impl HistoryBackupWriter {
         }
     }
 
-    /// 首次真正写入时才创建文件：没有命中行时不会留下空备份。
+    /// Create the file at the first write, so no empty backup is left.
     fn writer(&mut self) -> Result<&mut BufWriter<fs::File>, String> {
         if self.writer.is_none() {
             fs::create_dir_all(&self.backup_root).map_err(|error| {
@@ -577,7 +571,7 @@ impl HistoryBackupWriter {
         item_id: &str,
         original_item_json: &str,
     ) -> Result<(), String> {
-        // 只序列化当前这一行，不 clone 原始内容。
+        // Serialize only this row, without cloning the source text.
         let row_json = serde_json::to_string(&HistoryBackupRow {
             rowid,
             thread_id,
@@ -625,7 +619,7 @@ impl HistoryBackupWriter {
         Ok(())
     }
 
-    /// 收尾并原子落盘；没有任何命中行时返回 `None`，不产生备份文件。
+    /// Finishes and saves atomically; without any changed row it returns `None` and leaves no file.
     fn finish(mut self) -> Result<Option<(PathBuf, usize, u64)>, String> {
         if self.writer.is_none() {
             self.finished = true;
@@ -664,15 +658,15 @@ impl HistoryBackupWriter {
 impl Drop for HistoryBackupWriter {
     fn drop(&mut self) {
         if !self.finished {
-            // 中途失败时不留半截备份文件。
+            // Do not leave half a backup file after a failure.
             self.writer = None;
             let _ = fs::remove_file(&self.temp_path);
         }
     }
 }
 
-/// 把第三方 reasoning 项的 `content` 清空，并移除非 GPT Fernet 形状的第三方 `encrypted_content`；
-/// 官方形状（空 `content` 且无非法密文）原样返回 `None`。
+/// Empties `content` of a third-party reasoning item and removes an `encrypted_content` that is not a GPT Fernet token.
+/// Returns `None` for an item in the official form.
 fn sanitize_history_item_json(item_json: &str) -> Option<String> {
     let mut value: Value = serde_json::from_str(item_json).ok()?;
     let object = value.as_object_mut()?;
@@ -1046,13 +1040,13 @@ mod tests {
             .expect("first migration");
         assert_eq!(first.history.updated_item_count, 1);
 
-        // 再次执行时该目录已记录，不再扫描历史库。
+        // A second run finds the folder recorded and does not scan it.
         let second = run_one_time_sanitize_with(&state_path, vec![default_dir.clone()])
             .expect("second migration");
         assert_eq!(second.history.database_count, 0);
         assert_eq!(second.history.updated_item_count, 0);
 
-        // 新增目录（例如后来导入的实例）会补做一次。
+        // A folder added later is done once.
         let instance_dir = dir.join("instance");
         fs::create_dir_all(&instance_dir).expect("create instance dir");
         create_history_db(&instance_dir);
@@ -1146,7 +1140,7 @@ mod tests {
             "active session logs wait for the next start"
         );
 
-        // 状态里记录待处理文件，且已清洗目录不会重复全量扫描。
+        // The state lists pending files, and a finished folder is not fully scanned again.
         let state = load_one_time_sanitize_state(&state_path);
         let rollout_state = state
             .rollout_dirs

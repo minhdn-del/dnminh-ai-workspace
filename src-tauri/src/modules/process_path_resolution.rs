@@ -1,5 +1,3 @@
-// Process 模块：Application path resolution, platform signatures and persisted path guards。
-// 通过 include! 保持原 modules::process 作用域和平台分支行为。
 #[cfg(test)]
 mod app_path_config_guard_tests {
     use super::{app_path_matches_snapshot, normalize_windows_user_facing_path};
@@ -226,17 +224,16 @@ pub fn detect_antigravity_legacy_exec_path() -> Option<std::path::PathBuf> {
     None
 }
 
-/// 商店版 Codex 桌面端在 `InstallLocation` 下的约定相对路径，取自 `AppxManifest.xml`
-/// 里 `Application Id="App"` 的 `Executable`。
+/// Usual path of the Store desktop app below `InstallLocation`: the `Executable` of `Application Id="App"`
+/// in `AppxManifest.xml`.
 const CODEX_STORE_GUI_RELATIVE_EXE: &str = r"app\ChatGPT.exe";
 
-/// 只接受商店版 Codex 桌面端的主界面程序 `ChatGPT.exe`。
+/// Accepts only `ChatGPT.exe`, the main program of the Store app.
 ///
-/// 同一个包目录里还有 `app\Codex.exe`（另一个 GUI 二进制，不是启动入口）与
-/// `app\resources\codex.exe`（CLI），都不能当官方桌面端的启动路径。
+/// The package also has `app\Codex.exe` (another GUI program) and `app\resources\codex.exe` (the CLI);
+/// neither starts the desktop app.
 fn is_chatgpt_store_gui_exe(path: &std::path::Path) -> bool {
-    // 测试会在非 Windows 平台构造 Windows 风格路径，Unix 下 `Path::file_name()`
-    // 不把 `\` 当分隔符，会返回整串；这里按两种分隔符取最后一段。
+    // Take the last part after either separator.
     path.to_string_lossy()
         .rsplit(|value| value == '\\' || value == '/')
         .next()
@@ -272,7 +269,7 @@ fn is_usable_codex_windows_gui_path(path: &Path) -> bool {
     is_chatgpt_store_gui_exe(path) && windows_executable_has_gui_subsystem(path)
 }
 
-/// 读取 `AppxManifest.xml` 中桌面主程序的 `Executable`，不假定 Application Id。
+/// Reads the main `Executable` from `AppxManifest.xml` without assuming an Application Id.
 fn appx_manifest_gui_executable(install_location: &std::path::Path) -> Option<String> {
     let bytes = std::fs::read(install_location.join("AppxManifest.xml")).ok()?;
     appx_manifest_gui_executable_from_text(&String::from_utf8_lossy(&bytes))
@@ -334,7 +331,7 @@ fn codex_manifest_gui_entry(
     }
 }
 
-/// 在给定 `InstallLocation` 下解析商店版桌面端主程序，只返回 `ChatGPT.exe`。
+/// Finds the main program below `InstallLocation`; returns only `ChatGPT.exe`.
 fn codex_store_gui_exe_in(install_location: &std::path::Path) -> Option<std::path::PathBuf> {
     if let Some(relative) = appx_manifest_gui_executable(install_location) {
         let candidate = install_location.join(relative.replace('/', "\\"));
@@ -350,16 +347,16 @@ fn codex_store_gui_exe_in(install_location: &std::path::Path) -> Option<std::pat
     None
 }
 
-/// 一个「当前用户已注册」的商店版 Codex 包。
+/// A Store build of Codex registered for the current user.
 struct CodexStorePackage {
     family_name: String,
     install_location: std::path::PathBuf,
 }
 
-/// 列出当前用户已注册的商店版 Codex 包（稳定版优先，同渠道按版本排序）。
+/// Store builds of Codex registered for the current user, stable first, then by version.
 ///
-/// 只读包注册信息：不扫描 WindowsApps 目录（普通用户会被拒，且带 `-Filter` 时可能
-/// 静默返回空），也不依赖客户端是否正在运行。PFN 一并输出，便于日志和后续匹配。
+/// Reads the package registration only. Scanning WindowsApps is refused to normal users and may silently return nothing,
+/// and the client need not be running. The PFN is included for the log.
 fn codex_store_packages() -> Vec<CodexStorePackage> {
     let script = r#"$names = @('OpenAI.Codex', 'OpenAI.ChatGPT', 'OpenAI.ChatGPT-Desktop', 'OpenAI.CodexBeta')
 $pkgs = @()
@@ -419,7 +416,7 @@ $pkgs |
     packages
 }
 
-/// 解析「当前用户已注册的商店版 Codex 桌面端」主程序路径，只返回 `ChatGPT.exe`。
+/// Main program of the Store build registered for the current user; returns only `ChatGPT.exe`.
 fn detect_codex_store_gui_exe() -> Option<std::path::PathBuf> {
     for package in codex_store_packages() {
         if let Some(exe) = codex_store_gui_exe_in(&package.install_location)
@@ -464,8 +461,8 @@ fn codex_managed_store_launch_unsafe_error(
 
 pub(crate) fn detect_codex_exec_path() -> Option<std::path::PathBuf> {
     {
-        // 只按当前用户「已注册」的商店包解析：不扫描 WindowsApps 目录（普通用户会被拒，
-        // 带 -Filter 的枚举还可能静默返回空），也不依赖客户端此刻是否正在运行。
+        // Uses only packages registered for the current user. Scanning WindowsApps is refused to normal users,
+        // and the client need not be running.
         if let Some(path) = detect_codex_store_gui_exe() {
             return Some(path);
         }
@@ -497,10 +494,9 @@ fn should_migrate_legacy_codex_launch_path(current: &Path, detected: &Path) -> b
     is_legacy_codex_store_launch_path(current) && is_chatgpt_windows_launch_path(detected)
 }
 
-/// 只有旧官方 Codex 安装路径才需要继续执行 ChatGPT 路径迁移探测。
+/// Only an old official Codex path needs the migration to ChatGPT.
 ///
-/// `detect_codex_exec_path` 在 Windows 上可能调用 PowerShell/Get-AppxPackage；
-/// 已迁移的 ChatGPT 路径和用户自定义路径不需要反复承担这项开销。
+/// `detect_codex_exec_path` may call PowerShell/Get-AppxPackage, which is slow, so migrated and custom paths skip it.
 fn should_probe_legacy_codex_launch_path(current: &Path) -> bool {
     is_legacy_codex_store_launch_path(current)
 }
@@ -606,17 +602,14 @@ pub fn ensure_codex_launch_path_configured() -> Result<(), String> {
 
 }
 
-/// Windows：解析 Codex 桌面端启动路径。
+/// Finds the launch path of the Codex desktop app on Windows.
 ///
-/// 规则（按优先级）：
-/// 1. 配置里的路径存在且是桌面主程序 → 直接使用；CLI 与辅助程序不能作为桌面入口。
-/// 2. 未配置或路径已经不可用 → 按当前用户已注册的商店包解析
-///    （PFN → InstallLocation → 清单里的 `Executable`），解析成功即**写回配置**作为新的启动路径。
-///    商店更新换目录后旧目录若还在但已不能执行，由启动失败后的重新解析兜底。
-/// 3. 商店包解析不到 → 遗留商店路径迁移（旧版 `Codex.exe` → `ChatGPT.exe`）。
+/// 1. A configured path that exists and is the main desktop program is used. CLI and helper programs are not accepted.
+/// 2. Otherwise look up the Store package of the current user (PFN → InstallLocation → `Executable`) and save the result.
+///    If an old folder remains after an update but no longer runs, the lookup is repeated after a failed start.
+/// 3. Without a package, migrate an old Store path (`Codex.exe` → `ChatGPT.exe`).
 ///
-/// 全程只读包注册信息：不扫描 WindowsApps 目录（普通用户会被拒，带 `-Filter` 的枚举
-/// 还可能静默返回空），也不依赖客户端是否正在运行；只接受 `ChatGPT.exe`。
+/// Only the package registration is read, and only `ChatGPT.exe` is accepted.
 fn resolve_codex_launch_path() -> Result<std::path::PathBuf, String> {
     let configured = config::get_user_config().codex_app_path;
     let configured_path = normalize_custom_path(Some(&configured)).map(std::path::PathBuf::from);

@@ -1,6 +1,6 @@
-//! 自建多节点策略的纯逻辑：把用户勾选的节点副本与一个分组组装成新的来源 catalog。
-//! 本模块不读写磁盘、不发起网络请求、也不接触账号：来源查询、落盘与解绑由调用方负责。
-//! 保存的是原来源 outbound 的副本，账号与统一代理仍按来源 ID / 资源 ID 引用，不依赖易变的显示名。
+//! Pure logic of custom strategies: builds a new catalog from copies of the ticked nodes and one group.
+//! No disk, network or account access; the caller looks up sources, saves and unbinds.
+//! It stores copies of the outbounds, and accounts refer to the source and resource ids, not to names.
 use crate::modules::codex_proxy_subscription_parser::{
     self as parser, ParsedCatalog, ParsedGroup, ParsedNode,
 };
@@ -9,23 +9,23 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
-/// 策略来源的 kind：与 `subscription` / `manual` 并列的第三类 catalog 来源。
+/// Kind of a strategy source, the third catalog kind next to `subscription` and `manual`.
 pub const KIND: &str = "strategy";
-/// 单个策略的成员上限：与分组可执行规模、绑定后每条连接的开销保持一致。
+/// Most members a strategy may have, matching what a group and each connection can handle.
 pub const MAX_MEMBERS: usize = 64;
-/// 自动分组的兜底健康检查地址，与编码缺失参数时使用的值一致。
+/// Default health check address, the same one the encoder uses when none is given.
 const DEFAULT_TEST_URL: &str = "https://www.gstatic.com/generate_204";
 const DEFAULT_INTERVAL: u64 = 30;
 const DEFAULT_TOLERANCE: u16 = 50;
 const INTERVAL_RANGE: (u64, u64) = (30, 3600);
-/// 超时按秒保存，写入内核配置时再换算成毫秒；上限 30 秒足够覆盖慢节点健康检查。
+/// Stored in seconds, converted to milliseconds for the core; 30 seconds are enough for slow nodes.
 const TIMEOUT_RANGE: (u64, u64) = (1, 30);
 const TOLERANCE_RANGE: (u64, u64) = (0, 1000);
-/// 固定错误码：校验失败不向 IPC 暴露内部细节。
+/// Fixed error codes, so a failed check reveals no internals over IPC.
 const INVALID: &str = "CATALOG_INVALID";
 const KINDS: [&str; 4] = ["select", "fallback", "url-test", "load-balance"];
 
-/// 策略成员：指向某个来源里的一个受支持节点，保存时复制它的 outbound。
+/// Strategy member: a supported node of some source whose outbound is copied on save.
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StrategyMember {
@@ -33,7 +33,7 @@ pub struct StrategyMember {
     pub item_id: String,
 }
 
-/// 策略参数：全部可选，缺省时使用内核与编码共用的预设值。
+/// Optional settings; missing ones use the defaults of the core and the encoder.
 #[derive(Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StrategyOptions {
@@ -49,7 +49,7 @@ pub struct StrategyOptions {
     pub lazy: Option<bool>,
 }
 
-/// 待复制的节点定义：由调用方从原来源解析出来，本模块只负责组装。
+/// Node definition to copy, resolved by the caller; this module only assembles it.
 pub struct StrategyNode {
     pub name: String,
     pub protocol: String,
@@ -75,7 +75,7 @@ pub fn copy_node(node: &ParsedNode, catalog: &ParsedCatalog, rescope: bool) -> R
     Ok(copy)
 }
 
-/// 校验后的参数：数值已收敛到编码与内核都接受的区间。
+/// Checked settings, within the range the encoder and the core accept.
 struct Resolved {
     url: Option<String>,
     interval: Option<u64>,
@@ -88,20 +88,20 @@ pub fn group_supported(_source_kind: &str, group_kind: &str) -> bool {
     KINDS.contains(&group_kind)
 }
 
-/// 与订阅解析器一致的稳定 ID 方案：同一个名称始终得到同一个 ID。
+/// Same id scheme as the subscription parser: a name always gives the same id.
 fn stable_id(kind: &str, value: &str) -> String {
     format!("{:x}", Sha256::digest(format!("{kind}:{value}")))[..24].into()
 }
 
-/// 分组 ID 由来源 ID 派生：改名或调整成员都不会让已有账号绑定、来源默认项失效。
+/// The group id comes from the source id, so a new name or member breaks no binding or default.
 pub fn group_id(source_id: &str) -> String {
     stable_id("strategy", source_id)
 }
 
-/// 来源改名时同步分组名：分组 ID 不变，已有账号绑定与来源默认项继续可用。
+/// Renaming the source renames the group; the id stays, so bindings and defaults go on working.
 pub fn rename_group(catalog: &mut ParsedCatalog, name: &str) -> Result<(), String> {
     if catalog.nodes.iter().any(|node| node.name == name) {
-        // 分组名与成员同名时编码会解析到节点，策略会被静默跳过。
+        // If the group has the name of a member, the encoder finds the node and silently skips the strategy.
         return Err(INVALID.into());
     }
     let group = catalog.groups.first_mut().ok_or_else(|| INVALID.to_string())?;
@@ -121,7 +121,7 @@ fn bounded(value: i64, (min, max): (u64, u64)) -> Result<u64, String> {
         .ok_or_else(|| INVALID.to_string())
 }
 
-/// 健康检查地址不接受凭据、片段或非 http(s) 协议，避免把用户输入当成任意目标。
+/// The health check address may not have credentials, a fragment or a scheme other than http(s).
 fn test_url(raw: &str) -> Result<String, String> {
     let url = url::Url::parse(raw).map_err(|_| INVALID.to_string())?;
     if !matches!(url.scheme(), "http" | "https")
@@ -164,7 +164,7 @@ fn resolved(options: &StrategyOptions) -> Result<Resolved, String> {
     })
 }
 
-/// 保存前校验：类型、成员与参数都必须先合法，校验失败只返回固定错误码。
+/// Kind, members and settings must be valid before saving; a failure returns only a fixed code.
 pub fn validate(
     kind: &str,
     members: &[StrategyMember],
@@ -187,8 +187,8 @@ pub fn validate(
     resolved(options).map(|_| ())
 }
 
-/// 回读策略参数：编辑弹框据此恢复上次设置，避免「编辑一次就重置成默认值」。
-/// 只返回脱敏后的策略参数，不含任何节点地址或凭据。
+/// Reads the settings back for the edit dialog, so an edit does not reset them.
+/// No node address or credentials are returned.
 pub fn options_view(catalog: &ParsedCatalog) -> Option<Value> {
     let group = catalog.groups.first()?;
     let native = group.native.as_ref();
@@ -214,7 +214,7 @@ pub fn options_view(catalog: &ParsedCatalog) -> Option<Value> {
     if let Some(tolerance) = tolerance {
         object.insert("tolerance".into(), json!(tolerance));
     }
-    // 落盘的是毫秒，表单与校验都用秒。
+    // Stored in milliseconds; the form and validation use seconds.
     if let Some(timeout_ms) = native
         .and_then(|value| value.get("timeout"))
         .and_then(Value::as_u64)
@@ -227,7 +227,7 @@ pub fn options_view(catalog: &ParsedCatalog) -> Option<Value> {
     Some(value)
 }
 
-/// 分组写进内核时的原生配置：select 不做健康检查，load-balance 不支持 timeout。
+/// Native group settings: select has no health check, load-balance has no timeout.
 fn native(kind: &str, resolved: &Resolved) -> Value {
     if kind == "select" {
         return json!({"type": "select"});
@@ -249,7 +249,7 @@ fn native(kind: &str, resolved: &Resolved) -> Value {
     native
 }
 
-/// 组装策略来源的 catalog：节点按名称去重并保留勾选顺序，分组 members 的顺序即主备顺序。
+/// Builds the catalog: nodes without duplicate names in the order ticked, which is also the failover order.
 pub fn build(
     name: &str,
     kind: &str,
@@ -267,7 +267,7 @@ pub fn build(
     let mut dependencies = Vec::new();
     let mut dependency_groups = Vec::new();
     for mut copy in copies {
-        // 同名节点只保留首次勾选的定义，避免内核配置里出现重复的代理名。
+        // Of equal names only the first is kept, so the core never sees a proxy name twice.
         if !seen.insert(copy.name.clone()) {
             continue;
         }
@@ -284,7 +284,7 @@ pub fn build(
             error: None,
         });
     }
-    // 分组名与成员同名时，编码会按名称优先解析到节点，策略组会被静默跳过。
+    // If the group has the name of a member, the encoder finds the node and silently skips the group.
     if members.is_empty()
         || members.len() > MAX_MEMBERS
         || members.iter().any(|member| member == name)
@@ -314,7 +314,7 @@ pub fn build(
     groups.extend(dependency_groups);
     if nodes.len() + groups.len() > 512 { return Err(INVALID.into()); }
     let mut catalog = ParsedCatalog { native: None, nodes, groups };
-    // 用解析器同一套规则确认成员可解析，避免落盘一个当前就无法执行的分组。
+    // Check the members with the parser's own rules, so no group is saved that cannot run.
     parser::validate(&mut catalog).map_err(|_| INVALID.to_string())?;
     if catalog
         .groups
@@ -401,13 +401,13 @@ mod tests {
         }
     }
 
-    /// 保存路径会先序列化 catalog，回读必须在同一条路径上成立。
+    /// Saving serializes the catalog first, so reading back must work on the same path.
     fn roundtrip_options(catalog: &ParsedCatalog) -> Value {
         let stored = serde_json::to_string(catalog).unwrap();
         options_view(&serde_json::from_str::<ParsedCatalog>(&stored).unwrap()).unwrap()
     }
 
-    /// 编码后的分组必须按勾选顺序解析出成员，四种策略类型都要能落成 Mihomo 组。
+    /// The encoded group must resolve its members in the order ticked, for all four kinds.
     fn encoded_group(
         catalog: &ParsedCatalog,
         selections: &std::collections::BTreeMap<String, String>,
@@ -432,7 +432,7 @@ mod tests {
         assert_eq!(
             members,
             match catalog.groups[0].kind.as_str() {
-                // 手选组编码后只保留被选中的成员，其余分组按勾选顺序编码。
+                // A manual group keeps only the chosen member, the others are encoded in the order ticked.
                 "select" => vec![selections[&group].clone()],
                 _ => catalog.groups[0].members.clone(),
             },
@@ -480,7 +480,7 @@ mod tests {
             assert_eq!(group["url"], "https://health.example/generate_204");
             assert_eq!(group["interval"], 60);
             assert_eq!(group["lazy"], true);
-            // 超时按秒保存，写入内核配置时换算成毫秒。
+            // Stored in seconds, converted to milliseconds for the core.
             assert_eq!(group.get("timeout").map(Value::as_u64).flatten(), (kind != "load-balance").then_some(5000));
             assert_eq!(
                 group.get("tolerance").map(Value::as_u64).flatten(),
@@ -489,7 +489,7 @@ mod tests {
         }
     }
 
-    /// 缺省参数沿用内核与编码的预设值，不把未知选项写进内核配置。
+    /// Missing settings use the defaults and no unknown option reaches the core.
     #[test]
     fn missing_options_fall_back_to_presets() {
         let catalog = build(
@@ -509,7 +509,7 @@ mod tests {
         assert_eq!(catalog.groups[0].tolerance, Some(DEFAULT_TOLERANCE));
     }
 
-    /// 保存后再回读必须与写入值一致：超时按秒返还，未设置的参数不能冒充已设置。
+    /// Reading back must return what was saved: seconds, and unset values stay unset.
     #[test]
     fn options_view_roundtrips_saved_and_missing_options() {
         let options = StrategyOptions {
@@ -520,7 +520,7 @@ mod tests {
             lazy: Some(false),
         };
         let catalog = build("Strategy", "url-test", &options, "group-id".into(), nodes()).unwrap();
-        // 落盘的是毫秒，表单与校验都用秒。
+        // Stored in milliseconds; the form and validation use seconds.
         assert_eq!(catalog.groups[0].native.as_ref().unwrap()["timeout"], 7000);
         let view = roundtrip_options(&catalog);
         assert_eq!(view["kind"], "url-test");
@@ -529,7 +529,7 @@ mod tests {
         assert_eq!(view["timeout"], 7);
         assert_eq!(view["tolerance"], 120);
         assert_eq!(view["lazy"], true, "an old lazy=false must still enable lazy probing");
-        // 回读只含类型与已保存的选项字段。
+        // Reading back returns only the type and the saved options.
         assert_eq!(view.as_object().unwrap().len(), 6);
 
         let defaults = build(
@@ -599,7 +599,7 @@ mod tests {
         );
     }
 
-    /// 输入校验必须在落盘前拦住重复、超限与越界数值。
+    /// Duplicates, too many members and values out of range must be refused before saving.
     #[test]
     fn input_validation_rejects_duplicates_limits_and_out_of_range_options() {
         let list = [member("source-a", "node-a"), member("source-b", "node-b")];
@@ -695,7 +695,7 @@ mod tests {
         }
     }
 
-    /// 策略来源能引用全部四种分组类型；订阅来源维持原有 select/url-test 限制。
+    /// A strategy may use all four group kinds; subscriptions stay limited to select/url-test.
     #[test]
     fn all_sources_support_the_same_native_group_kinds() {
         for kind in KINDS {

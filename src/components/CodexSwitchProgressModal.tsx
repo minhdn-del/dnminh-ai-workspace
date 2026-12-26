@@ -280,7 +280,7 @@ export function CodexSwitchProgressModal() {
   );
 
   if (!state) return null;
-  // “切号并启动”统一由实例启动弹框展示；本组件仅保留纯切号流程。
+  // "Switch and launch" is shown by the launch dialog; this component only switches.
   if (state.launchAfterSwitch) return null;
 
   const account = accounts.find((item) => item.id === state.accountId);

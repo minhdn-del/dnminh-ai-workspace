@@ -1,6 +1,6 @@
 import type { ClaudeApiProviderPreset } from './claudeProviderPresets';
 
-/** 根据 Provider 预设生成表单初始值，统一处理编辑值与默认值的优先级。 */
+/** Initial form values of a provider preset: edited values first, then the defaults. */
 export function getClaudeApiProviderTemplateInitialValues(
   preset?: ClaudeApiProviderPreset | null,
 ): Record<string, string> {
@@ -12,7 +12,7 @@ export function getClaudeApiProviderTemplateInitialValues(
   );
 }
 
-/** 将 Provider 配置中的环境变量占位符替换为当前表单值。 */
+/** Replaces the placeholders in the provider's environment variables with the form values. */
 export function applyClaudeApiProviderTemplateValue(
   value: string,
   templateValues: Record<string, string>,
@@ -20,7 +20,7 @@ export function applyClaudeApiProviderTemplateValue(
   return value.replace(/\$\{([A-Z0-9_]+)\}/g, (matched, key: string) => templateValues[key] ?? matched);
 }
 
-/** 解析 Provider 预设附加环境变量，供账号保存和启动配置共用。 */
+/** Extra environment variables of a provider preset, for saving an account and for launching. */
 export function resolveClaudeApiProviderExtraEnv(
   preset: ClaudeApiProviderPreset | null | undefined,
   templateValues: Record<string, string>,

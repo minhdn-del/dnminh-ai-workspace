@@ -1,9 +1,6 @@
-// Codex 账号模块：Account index, summaries, persistence and quota policy listing。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 use crate::modules::antigravity_account_index_store::IndexRead as CodexIndexRead;
 use crate::modules::codex_account_index_store::CodexIndexStore;
 
-/// 从 id_token 提取用户信息
 pub fn extract_user_info(
     id_token: &str,
 ) -> Result<
@@ -320,7 +317,6 @@ pub(crate) fn read_saved_account_index() -> Result<Option<CodexAccountIndex>, St
     }
 }
 
-/// 读取账号索引
 pub fn load_account_index() -> CodexAccountIndex {
     match load_account_index_inner(false) {
         Ok(index) => index,
@@ -374,7 +370,6 @@ fn load_account_index_inner(checked: bool) -> Result<CodexAccountIndex, String> 
     }
 }
 
-/// 保存账号索引
 pub fn save_account_index(index: &CodexAccountIndex) -> Result<(), String> {
     let mut index = index.clone();
     index.detail_schema_version = index
@@ -809,7 +804,6 @@ fn parse_codex_account_compat(
     Ok(Some(account))
 }
 
-/// 读取单个账号详情
 pub fn load_account(account_id: &str) -> Option<CodexAccount> {
     load_account_checked(account_id).ok().flatten()
 }
@@ -834,8 +828,8 @@ pub(crate) fn load_accounts_for_routing(
     })
 }
 
-/// 绑定 OAuth 的 API Key：不走本地网关生图兼容（保持绑定显示/客户端能力）。
-/// 纯 API Key 生图走 provider 的 gpt-image-2 + actor header，与本开关无关。
+/// API keys bound to OAuth do not use the image compatibility of the local gateway.
+/// Plain API keys draw through the provider's gpt-image-2 + actor header, unrelated to this switch.
 fn clear_bound_oauth_local_gateway_flag(account: &mut CodexAccount) -> bool {
     if !account.bound_oauth_use_local_gateway {
         return false;
@@ -909,7 +903,7 @@ fn load_account_from_dirs(
         let migrated_index_summary = summary
             .map(|summary| apply_index_summary_to_account_detail(&mut account, summary))
             .unwrap_or(false);
-        // 绑定 OAuth 时强制关闭本地网关标志，避免误走旧「禁生图 + 本地网关」路径。
+        // With a bound OAuth account force the local gateway flag off, or the old "no images + local gateway" path is taken.
         let cleared_bound_oauth_gateway = clear_bound_oauth_local_gateway_flag(&mut account);
         let migrated_deepseek = enforce_deepseek_responses_account(&mut account);
         let migrated_opencode_go = upgrade_opencode_go_model_catalog(&mut account);
@@ -973,7 +967,6 @@ fn load_account_from_dirs(
     Ok(Some(account))
 }
 
-/// 保存单个账号详情
 pub fn save_account(account: &CodexAccount) -> Result<(), String> {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
@@ -1092,7 +1085,6 @@ fn save_account_from_user_action_unlocked(account: &mut CodexAccount) -> Result<
     Ok(())
 }
 
-/// 删除单个账号
 pub fn delete_account_file(account_id: &str) -> Result<(), String> {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
@@ -1111,22 +1103,19 @@ fn delete_account_file_unlocked(account_id: &str) -> Result<(), String> {
     Ok(())
 }
 
-// ─── Codex 分组额度刷新策略（最高优先级）────────────────────────────
-
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CodexAccountGroupRecord {
     #[serde(default)]
     account_ids: Vec<String>,
-    /// null/缺省 = 继承平台；-1 = 不刷新；>0 = 自定义分钟
+    /// null or missing = follow the platform; -1 = no refresh; >0 = custom minutes
     #[serde(default)]
     quota_auto_refresh_minutes: Option<i32>,
-    /// 旧字段兼容：false → 不刷新
+    /// Old field: false means no refresh
     #[serde(default)]
     quota_refresh_enabled: Option<bool>,
 }
 
-/// 分组额度策略：继承 / 关闭 / 自定义分钟
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodexGroupQuotaRefreshPolicy {
     Inherit,
@@ -1144,7 +1133,7 @@ impl CodexAccountGroupRecord {
                 let clamped = minutes.clamp(1, 999) as u32;
                 return CodexGroupQuotaRefreshPolicy::Minutes(clamped);
             }
-            // 0 视为关闭
+            // 0 means off
             return CodexGroupQuotaRefreshPolicy::Disabled;
         }
         if self.quota_refresh_enabled == Some(false) {
@@ -1164,7 +1153,7 @@ fn load_codex_account_group_records() -> Vec<CodexAccountGroupRecord> {
     })
 }
 
-/// 读取分组配置中「关闭额度刷新」的账号 ID 集合（策略 = Disabled / -1）。
+/// Accounts whose group turned the quota refresh off (Disabled / -1).
 pub fn load_quota_refresh_disabled_account_ids() -> HashSet<String> {
     let mut disabled = HashSet::new();
     for group in load_codex_account_group_records() {
@@ -1181,7 +1170,7 @@ pub fn load_quota_refresh_disabled_account_ids() -> HashSet<String> {
     disabled
 }
 
-/// 账号是否允许参与「受策略约束」的额度刷新（自动/全量/默认批量）。
+/// Whether the account may take part in a refresh that follows the group policy (automatic, all, default batch).
 pub fn is_quota_refresh_enabled_for_account(account_id: &str) -> bool {
     let trimmed = account_id.trim();
     if trimmed.is_empty() {
@@ -1200,7 +1189,7 @@ pub fn is_quota_refresh_enabled_for_account(account_id: &str) -> bool {
     }
 }
 
-/// 按分组策略过滤账号 ID（剔除 Disabled），保持顺序。
+/// Drops accounts whose group turned refresh off and keeps the order.
 pub fn filter_account_ids_by_quota_refresh_policy(account_ids: &[String]) -> Vec<String> {
     let disabled = load_quota_refresh_disabled_account_ids();
     if disabled.is_empty() {
@@ -1236,7 +1225,6 @@ fn load_indexed_account_detail(summary: &CodexAccountSummary) -> Option<CodexAcc
     }
 }
 
-/// 列出所有账号
 pub fn list_accounts() -> Vec<CodexAccount> {
     let mut index = load_account_index();
     let accounts: Vec<CodexAccount> = index

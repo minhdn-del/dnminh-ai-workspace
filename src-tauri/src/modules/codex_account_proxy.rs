@@ -58,10 +58,9 @@ pub fn eligible(account: &CodexAccount) -> bool {
             .is_empty()
 }
 
-/// 生效出口：账号自己的绑定优先于统一代理（全局）。
+/// Effective proxy: the account's own binding wins over the unified proxy.
 ///
-/// 统一代理只覆盖解析结果，不修改账号文件里的绑定；关闭统一代理后各账号立即
-/// 回到原设置。返回值用 `Cow`，账号级绑定不需要额外分配。
+/// The unified proxy only changes the result, never the account file, so turning it off restores every account at once.
 pub fn configured_url(account: &CodexAccount) -> Result<Option<Cow<'_, str>>, String> {
     resolve_checked(account, crate::modules::codex_unified_proxy::effective_snapshot)
 }
@@ -75,7 +74,7 @@ fn resolve_checked<'a>(
     Ok(resolve_effective(account, unified()?))
 }
 
-/// 解析优先级：账号自身绑定 > 统一代理 > 默认出口。抽成纯函数便于覆盖优先级矩阵。
+/// Order: own binding > unified proxy > default route. A pure function, so every combination can be tested.
 pub(crate) fn resolve_effective<'a>(
     account: &'a CodexAccount,
     unified: Option<String>,
@@ -90,7 +89,7 @@ pub(crate) fn resolve_effective<'a>(
     own.or_else(|| unified.map(Cow::Owned))
 }
 
-/// 是否已有生效出口：账号自身绑定或统一代理。纯函数版本，便于启动路径与测试显式传入状态。
+/// Whether a proxy applies (own binding or unified proxy). A pure function for startup and tests.
 pub fn has_effective_proxy(account: &CodexAccount, unified_active: bool) -> bool {
     eligible(account)
         && !account.egress_proxy_disabled
@@ -102,7 +101,7 @@ pub fn has_effective_proxy(account: &CodexAccount, unified_active: bool) -> bool
                 .is_some_and(|value| !value.trim().is_empty()))
 }
 
-/// 只关心「有没有配置出口」的热路径用它，避免克隆统一代理快照。
+/// For hot paths that only ask whether a proxy exists, without cloning the snapshot.
 pub fn has_configured_url(account: &CodexAccount) -> Result<bool, String> {
     Ok(configured_url(account)?.is_some())
 }
@@ -231,7 +230,7 @@ mod tests {
             resolve_effective(&account, Some("cockpit-proxy://shared".into())).as_deref(),
             Some("http://127.0.0.1:8080")
         );
-        // 关闭统一代理后立即回到账号自己的绑定，账号数据从未被改写。
+        // Turning the unified proxy off returns to the account's own binding; the account data was never changed.
         assert_eq!(account.egress_proxy_url.as_deref(), Some("http://127.0.0.1:8080"));
         assert_eq!(resolve_effective(&account, None).as_deref(), Some("http://127.0.0.1:8080"));
     }

@@ -53,7 +53,7 @@ export function SingleSelectFilterDropdown({
       if (rootRef.current?.contains(target)) return;
       setOpen(false);
     };
-    // 延迟绑定，避免与打开触发器的同一次点击立刻关闭
+    // Attach later, or the click that opened it would close it at once
     const timer = window.setTimeout(() => {
       document.addEventListener('mousedown', onPointerDown);
     }, 0);

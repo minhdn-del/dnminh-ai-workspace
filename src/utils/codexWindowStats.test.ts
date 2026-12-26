@@ -127,18 +127,18 @@ test("scales the window cost to a full quota window", () => {
     estimatedCostUsd: 0.56,
   };
 
-  // 百分比是「剩余可用比例」：剩余 96% 即已消耗 4%，$0.56 / 4% ≈ $14.00。
+  // The percentage is what is left: 96% left means 4% used, $0.56 / 4% ≈ $14.00.
   const estimate = estimateCodexWindowFullCostUsd(stats, 96);
   assert.ok(estimate != null && Math.abs(estimate - 14) < 1e-9);
   assert.equal(formatCodexWindowCostAmount(estimate as number), "14.00");
 
-  // 剩余 99%（已消耗 1%）时按同一口径放大。
+  // 99% left (1% used) is scaled the same way.
   const thinEstimate = estimateCodexWindowFullCostUsd(stats, 99);
   assert.ok(thinEstimate != null && Math.abs(thinEstimate - 56) < 1e-9);
-  // 额度已用尽：满额价值就是累计费用本身。
+  // Used up: the full value is the cost itself.
   assert.equal(estimateCodexWindowFullCostUsd(stats, 0), 0.56);
 
-  // 还没消耗、缺百分比、没有费用时不折算，调用方据此隐藏这一项。
+  // Nothing used, no percentage or no cost: no estimate, and the caller hides it.
   assert.equal(estimateCodexWindowFullCostUsd(stats, 100), null);
   assert.equal(estimateCodexWindowFullCostUsd(stats, 99.5), null);
   assert.equal(estimateCodexWindowFullCostUsd(stats, null), null);

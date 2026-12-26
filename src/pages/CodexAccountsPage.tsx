@@ -349,7 +349,7 @@ export function useCodexAccountsPageController() {
 
   const accessController = useCodexAccountsAccessController({ ...baseController, ...oauthController });
 
-  // 官方客户端临时登录（一次性空白 profile，读取后立即关闭并清理）
+  // Temporary sign-in through the official client (one-time empty profile, removed after reading)
   const tempLoginController = useCodexTempLoginController({
     ...baseController,
     ...oauthController,
@@ -1054,7 +1054,7 @@ export function useCodexAccountsPageController() {
   };
 }
 
-/** 组合业务 Controller 与独立 View，保持原组件公开调用入口不变。 */
+/** Joins the controller with its view, so callers keep using the same component. */
 export function CodexAccountsPage() {
   const controller = useCodexAccountsPageController();
   return <><CodexAccountsView {...controller} />{controller.portRecoveryDialog}</>;

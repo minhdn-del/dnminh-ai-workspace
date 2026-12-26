@@ -643,7 +643,7 @@ mod tests {
         let content =
             std::fs::read_to_string(profile_dir.join("config.toml")).expect("read saved config");
         assert!(content.contains("model_context_window = 700000"));
-        // 统一口径：写了上下文窗口就必须同时写 90% 的压缩阈值。
+        // Whenever the context window is written, the 90% compaction threshold is written too.
         assert!(content.contains("model_auto_compact_token_limit = 630000"));
         assert_eq!(
             saved.quick_config.detected_model_context_window,
@@ -736,7 +736,7 @@ mod tests {
             None,
             None,
             None,
-            // 绑定一个不存在的账号：应用绑定时失败，用于验证上下文设置回滚。
+            // Binding an account that does not exist fails, which checks that the context settings are rolled back.
             Some(Some("missing-bind-account".to_string())),
             None,
             None,

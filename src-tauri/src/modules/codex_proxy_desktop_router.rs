@@ -4,20 +4,16 @@
 //! connections hold their engine lease until they finish, so changing a proxy
 //! never leaves a running desktop process pointing at a retired random port.
 //!
-//! 同一入口兼容 SOCKS5 与 HTTP CONNECT（仅 TCP）。每条新连接都会重新解析当前绑定：有绑定就走 Mihomo 出口，
-//! 运行中解绑后，旧入口拒绝新连接；重启恢复客户端原设置或明确的直连设置。
-//! UDP/QUIC 由客户端按 SOCKS 代理语义处理（Chromium 不会把 UDP 交给 SOCKS 入口），因此
-//! 这种链路不能描述成与“完全直连”等价。
+//! TCP only. Without a binding the old endpoint refuses new connections; a restart returns the client to its own
+//! settings. Chromium does not send UDP/QUIC to a SOCKS endpoint, so this path is not the same as "fully direct".
 //!
-//! 启动时只为**已有生效出口**（独立绑定或统一代理）的账号安装入口：未绑定账号若也被注入
-//! 本地入口，会替代应用全局代理环境变量、用户自定义的 `--proxy-server`/PAC 参数与系统代理，
-//! 属于静默改变出口。因此未绑定账号保持原有启动参数，首次绑定后需要重启一次，之后换节点、
-//! 换策略可复用入口；解绑或切换代理模式需要重启。显式“强制直连”的新启动不安装入口，
-//! 由启动层清除代理环境并强制客户端直连；旧客户端需重启才能脱离本地入口。
+//! The endpoint is installed only for accounts with an effective proxy. For others it would silently replace the global
+//! proxy variables, the user's `--proxy-server`/PAC settings and the system proxy. The first binding therefore needs one
+//! restart; later node changes reuse the endpoint, while unbinding or another proxy mode needs a restart. An explicit
+//! "direct" launch installs no endpoint and clears the proxy environment.
 //!
-//! 端口属于账号入口而不是某次内核：分配结果持久化在应用数据目录的
-//! `codex-proxy-desktop-ports.json`，宿主重启后优先复用，端口被占用时按确定性顺序探测
-//! 下一个端口并写回记录。
+//! The port belongs to the account, not to one run of the core. It is saved in `codex-proxy-desktop-ports.json` in the
+//! data folder and reused; a taken port moves on to the next one in a fixed order.
 use super::{
     account, atomic_write, codex_account_proxy,
     codex_proxy_runtime::{self, DesktopTunnel},
@@ -47,13 +43,13 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(12);
 const MAX_CONNECTIONS: usize = 256;
 const PORTS_FILE: &str = "codex-proxy-desktop-ports.json";
 const PORTS_VERSION: u32 = 1;
-/// 起始端口区间与既有确定性算法保持一致，避免升级后端口整体变化。
+/// First port of the range, as in the older algorithm, so an update does not move every port.
 const PORT_RANGE_START: u16 = 40_000;
 const PORT_RANGE_SIZE: u16 = 20_000;
-/// 保留既有连续候选；Windows/WSL 大段保留端口占用时再分散探测，避免只在同一段重试。
+/// Keep the old consecutive candidates, then spread out, because Windows/WSL may reserve whole blocks.
 const PORT_ATTEMPTS: u16 = 64;
 const PORT_SCATTER_ATTEMPTS: u16 = 128;
-// 与 20_000 互质，且远大于连续候选宽度。所有候选仍位于原有受管区间。
+// Coprime to 20_000 and much larger than the consecutive block. All candidates stay in the managed range.
 const PORT_SCATTER_STRIDE: u32 = 997;
 const MAX_PORT_RECORDS: usize = 1024;
 const REGISTRY_IO_TIMEOUT: Duration = Duration::from_secs(2);
@@ -117,7 +113,7 @@ impl Destination {
     }
 }
 
-/// 还没有端口记录时的起点。保持与旧算法一致，让升级后的首次分配沿用原端口。
+/// Start without a saved port, as in the old algorithm, so an updated account keeps its port.
 fn preferred_port(account_id: &str) -> u16 {
     let digest = Sha256::digest(account_id.as_bytes());
     PORT_RANGE_START + u16::from_be_bytes([digest[0], digest[1]]) % PORT_RANGE_SIZE
@@ -127,7 +123,7 @@ fn is_managed_port(port: u16) -> bool {
     port >= PORT_RANGE_START && port < PORT_RANGE_START + PORT_RANGE_SIZE
 }
 
-/// 优先复用记录和原 64 个连续候选，耗尽后跳出该区间。候选确定、有界且去重。
+/// First the saved port and the 64 consecutive candidates, then outside that block. Fixed order, limited, no repeats.
 fn candidate_ports(account_id: &str, recorded: Option<u16>) -> impl Iterator<Item = u16> {
     let start = recorded
         .filter(|port| is_managed_port(*port))
@@ -212,7 +208,7 @@ fn save_registry(path: &Path, registry: &PortRegistry) -> Result<(), String> {
     atomic_write::write_string_atomic(path, &content)
 }
 
-/// 端口记录读写放在阻塞线程池。读取超时由调用方拒绝分配；写入超时保留已绑定入口。
+/// Port records are read and written on the blocking pool. A read timeout refuses the port; a write timeout keeps the endpoint.
 async fn registry_io<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     match tokio::time::timeout(REGISTRY_IO_TIMEOUT, tokio::task::spawn_blocking(work)).await {
         Ok(Ok(value)) => Some(value),
@@ -223,10 +219,10 @@ async fn registry_io<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'stati
     }
 }
 
-/// 绑定账号固定入口。
+/// Binds the account's fixed endpoint.
 ///
-/// 调用方持账号独立的启动锁，因此同一账号不会注册出两个入口，慢磁盘不会占住全局路由锁；
-/// 记录端口被占用时改绑确定性顺序里的下一个端口并写回记录。
+/// The caller holds the account's start lock, so no second endpoint appears and a slow disk does not hold the global lock.
+/// If the saved port is taken, use the next one in the fixed order and save it.
 async fn install(account_id: &str, path: Option<&Path>) -> Result<(TcpListener, u16), String> {
     let registry = match path {
         Some(path) => {
@@ -266,7 +262,7 @@ async fn bind_owned_port(account_id: &str, port: u16) -> Option<TcpListener> {
     Some(listener)
 }
 
-/// 只在端口与记录不一致时写回，避免每次启动重写同一个文件。
+/// Save only a changed port instead of writing the file at every start.
 async fn persist_port(path: Option<&Path>, account_id: &str, port: u16) {
     let Some(path) = path else { return };
     let path = path.to_path_buf();
@@ -310,8 +306,8 @@ pub async fn ensure(account_id: &str) -> Result<Option<u16>, String> {
     if account_id.is_empty() {
         return Ok(None);
     }
-    // 已存在的监听仍供运行中的客户端使用，但不能证明这次启动还应注入代理。
-    // 先读取当前账号并检查生效出口，再由 ensure_route 复用对应端口。
+    // A listener still serves running clients but does not prove that this launch needs the proxy.
+    // Check the account and its effective proxy first, then let ensure_route reuse the port.
     let account = codex_proxy_runtime::load(account_id).await?;
     let path = match registry_path() {
         Ok(path) => Some(path),
@@ -328,8 +324,8 @@ pub async fn ensure(account_id: &str) -> Result<Option<u16>, String> {
     ensure_for_account(account_id, &account, proxy_active, path.as_deref()).await
 }
 
-/// 资格与生效出口检查、入口安装拆开，便于直接覆盖「通过 eligible 但尚未绑定代理」的场景。
-/// `unified_active` 由调用方传入，测试可据此显式构造两种状态，不依赖本机统一代理配置。
+/// The check is separate from the setup, so "eligible but no proxy" can be tested.
+/// The caller passes `unified_active`, so tests do not depend on the local settings.
 async fn ensure_for_account(
     account_id: &str,
     account: &CodexAccount,
@@ -562,8 +558,8 @@ mod antigravity_policy_tests {
     }
 }
 
-/// 每条新连接都重新解析当前生效出口：换节点、换策略、解绑或统一代理变化都会在
-/// 下一批新连接上立即生效，不需要重启已经运行中的客户端。
+/// Every new connection resolves the proxy again, so any change applies to the next connections
+/// without restarting running clients.
 fn effective_direct_hosts_for_account(account_id: &str) -> Vec<String> {
     if super::antigravity_proxy::route_target(account_id).is_some() {
         return Vec::new();
@@ -613,7 +609,7 @@ async fn resolve_desktop_target(
     }
 }
 
-/// 有绑定就走当前出口，没有绑定（未绑定且无统一代理）则在本地按 SOCKS 语义直连目标主机名。
+/// With a binding use its proxy, without one connect straight to the target host.
 #[cfg(test)]
 async fn dial(
     destination: &Destination,
@@ -636,7 +632,7 @@ async fn dial_observed(
     }
 }
 
-/// 未绑定账号的出口沿用客户端原本的直连结果：直接连目标主机名，不改写地址。
+/// An unbound account behaves like the client itself: connect to the target host without changing the address.
 async fn connect_direct(destination: &Destination) -> Result<BoxIo, String> {
     let stream = TcpStream::connect((destination.host.as_str(), destination.port))
         .await

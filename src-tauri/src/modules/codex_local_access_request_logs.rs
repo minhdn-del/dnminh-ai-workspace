@@ -4,7 +4,6 @@
 mod request_summary_writer_tests;
 include!("codex_local_access_log_maintenance.rs");
 include!("codex_local_access_window_stats.rs");
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn request_kind_to_db_value(request_kind: CodexLocalAccessRequestKind) -> &'static str {
     match request_kind {
         CodexLocalAccessRequestKind::Text => "text",
@@ -611,7 +610,7 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
         .as_deref()
         .and_then(normalize_recorded_reasoning_effort)
         .unwrap_or_default();
-    // 风控检测已移除：列结构保留以兼容历史库，但不再写入新的 state 观测值。
+    // Risk detection is gone. The columns stay for old databases but no new state is written.
     let turn_state_length: Option<i64> = None;
     let turn_state_class = "";
     let token_breakdown_json = serialize_token_breakdown_for_db(event.token_breakdown.as_ref());
@@ -2218,8 +2217,8 @@ fn query_local_access_usage_events_blocking(
         clauses.push("timestamp <= ?".to_string());
         params.push(SqlValue::Integer(end_at));
     }
-    // 模型筛选同时匹配客户端请求模型与实际上游模型：
-    // 例如用 `cpa/gpt-5.6-sol` 或 `glm-5.3` 都能命中同一条路由日志。
+    // The filter matches both the requested and the upstream model,
+    // so `cpa/gpt-5.6-sol` and `glm-5.3` find the same log line.
     push_like_filter(
         &mut clauses,
         &mut params,

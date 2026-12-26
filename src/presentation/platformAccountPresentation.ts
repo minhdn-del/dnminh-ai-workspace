@@ -231,7 +231,7 @@ export function getAntigravityQuotaDisplayItems(
   );
 
   if (isFree) {
-    // 免费账号仅有 Weekly 额度，不显示 5h 额度
+    // Free accounts only have a weekly quota
     claudeWeekly =
       models.find((m) => m.name === '3p-weekly' || m.name === 'claude:weekly') ||
       legacyModels.find((m) => m.name.toLowerCase().includes('claude'));

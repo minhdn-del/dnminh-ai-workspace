@@ -1,10 +1,8 @@
-// Codex 会话展示信息：按官方客户端展示规则解析会话标题与项目名。
+// Session titles and project names, resolved like the official client does.
 //
-// 官方 Codex 客户端（Desktop / app-server）的会话标题取自会话目录与状态库中的展示名，
-// 没有生成标题时会回退到首条用户消息（压缩空白并截断 60 字符）。
-// Cockpit 过去只读 session_index.jsonl，缺失时只能显示会话 ID，于是出现
-// “会话管理里的对话名称和 Codex 不一致”。本模块只读官方数据文件，
-// 任何文件缺失、表结构变化或读取失败都会静默回退到调用方原有逻辑。
+// The client takes titles from the session catalog and the state database, and falls back to the first user message
+// (whitespace collapsed, 60 characters). Reading only session_index.jsonl left bare session ids.
+// Official files are only read; if one is missing or has changed, the caller's old logic is used.
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::fs;
@@ -18,7 +16,7 @@ const SQLITE_DIR_NAME: &str = "sqlite";
 const LOCAL_THREAD_CATALOG_TABLE: &str = "local_thread_catalog";
 const LOCAL_CATALOG_HOST_ID: &str = "local";
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_millis(300);
-/// 与客户端保持一致：首条用户消息兜底标题的最大字符数。
+/// Longest title taken from the first user message, as in the client.
 const CLIENT_TITLE_MAX_CHARS: usize = 60;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,7 +25,7 @@ struct ProjectRoot {
     name: String,
 }
 
-/// 一次会话列表读取期间复用的展示信息快照。
+/// Snapshot reused while one session list is read.
 #[derive(Debug, Default, Clone)]
 pub(crate) struct SessionDisplayContext {
     catalog_titles: HashMap<String, String>,
@@ -38,7 +36,7 @@ pub(crate) struct SessionDisplayContext {
 }
 
 impl SessionDisplayContext {
-    /// 读取实例目录下的官方会话展示信息；任何读取失败都按“没有额外信息”处理。
+    /// Reads the session details of an instance folder; a failed read means "no extra details".
     pub(crate) fn load(data_dir: &Path) -> Self {
         let mut context = Self::default();
         for path in state_db_candidates(data_dir) {
@@ -57,8 +55,8 @@ impl SessionDisplayContext {
         context
     }
 
-    /// 按官方客户端展示规则解析会话标题：
-    /// 会话目录展示名 → 状态库会话名 → 传入的 session_index 标题 → 首条用户消息（截断 60 字符）。
+    /// Title order of the official client: catalog name → database name → session_index title →
+    /// first user message (60 characters).
     pub(crate) fn resolve_title(
         &self,
         session_id: &str,
@@ -80,7 +78,7 @@ impl SessionDisplayContext {
             .and_then(|value| truncate_client_title(value))
     }
 
-    /// 解析工作目录所属项目名（官方客户端可重命名的分组名）。
+    /// Project name of a working folder (the group name the client lets the user change).
     pub(crate) fn project_name_for_cwd(&self, cwd: &str) -> Option<String> {
         let normalized_cwd = normalize_path_for_compare(cwd)?;
         self.project_roots
@@ -327,7 +325,7 @@ fn path_matches_project_root(normalized_cwd: &str, normalized_root: &str) -> boo
         .is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// 与客户端一致：压缩空白，超过 60 字符时截断并追加省略号。
+/// Like the client: collapse whitespace and cut after 60 characters with an ellipsis.
 fn truncate_client_title(value: &str) -> Option<String> {
     let collapsed = value.split_whitespace().collect::<Vec<_>>().join(" ");
     if collapsed.is_empty() {

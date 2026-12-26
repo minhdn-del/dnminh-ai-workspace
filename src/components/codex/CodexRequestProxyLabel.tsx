@@ -6,7 +6,7 @@ interface CodexRequestProxyLabelProps {
   t: TFunction;
 }
 
-/** 只展示请求快照，避免节点切换或改名后误标历史请求。 */
+/** Show the snapshot of the request only, so renamed or changed nodes do not mislabel old requests. */
 export function CodexRequestProxyLabel({ route, t }: CodexRequestProxyLabelProps) {
   const name = route?.name?.trim();
   const namedRoute = (route?.kind === "node" || route?.kind === "proxy") && name;

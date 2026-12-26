@@ -40,7 +40,6 @@ import type { useCodexAccountsAccessController } from "./useCodexAccountsAccessC
 import type { useCodexAccountsLocalAccessController } from "./useCodexAccountsLocalAccessController";
 import type { useCodexAccountsOverviewController } from "./useCodexAccountsOverviewController";
 
-/** 封装 useCodexAccountsPageController 的 useCodexAccountsRenderers 业务域状态与动作。 */
 export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCodexAccountsBaseController> & ReturnType<typeof useCodexAccountsOAuthController> & ReturnType<typeof useCodexAccountsAccessController> & ReturnType<typeof useCodexAccountsLocalAccessController> & ReturnType<typeof useCodexAccountsOverviewController>,
   | "accountIdLabel"
   | "accounts"
@@ -679,7 +678,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
         const accountTags = (account.tags || [])
           .map((tag) => tag.trim())
           .filter(Boolean);
-        // 充分利用卡片横向空间：最多展示 8 个，避免 3 个标签就被 +N 收起（#962）
+        // Show up to 8 tags to use the width of the card (#962)
         const visibleTags = accountTags.slice(0, 8);
         const moreTagCount = Math.max(0, accountTags.length - visibleTags.length);
         const isInLocalAccess = chatGptPlanSourceMemberIds(account.id, planOverview.accounts, localAccessAccountIdSet, accounts).length > 0;

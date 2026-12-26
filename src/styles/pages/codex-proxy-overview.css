@@ -1,11 +1,10 @@
-/* Codex 代理工作台「概览」与「连接」两页：卡片布局、连接表与流量曲线容器。
-   卡片外观沿用代理页既有令牌；按钮、下拉、输入框全部复用项目设计系统，
-   本文件不复制 codex-proxy-page.css / codex-proxy-workspace.css 的既有样式。 */
+/* Overview and connections pages of the Codex proxy: cards, connection table and traffic curve.
+   Buttons, dropdowns and inputs come from the design system. */
 
 .codex-proxy-overview,
 .codex-proxy-connections { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-/* 连接页统一成参考卡片：白色卡面 + 头栏分隔线 + 内容留白。 */
+/* Connections page as cards: surface, header line and padding. */
 .codex-proxy-workspace .codex-proxy-connections {
   padding: 0 16px 16px;
   border: 1px solid var(--border);
@@ -18,7 +17,7 @@
 }
 .codex-proxy-overview > .codex-proxy-page-note { margin: 0; }
 
-/* 上排两栏卡片，窄窗口纵向堆叠，保证操作始终可见。 */
+/* Two cards side by side, stacked in narrow windows so the actions stay visible. */
 .codex-proxy-overview-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -27,7 +26,7 @@
   min-width: 0;
 }
 
-/* 卡片基类沿用 codex-proxy-page-card 的后代规则；外观由本页语义类提供，不依赖加载顺序。 */
+/* The base rules come from codex-proxy-page-card; the look comes from the classes of this page. */
 .codex-proxy-overview-card {
   display: flex;
   flex-direction: column;
@@ -43,7 +42,7 @@
 
 .codex-proxy-overview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
 
-/* 与出口规则页一致：独立代理是最强绑定，用既有绿色状态色而不是中性兜底。 */
+/* As on the rules page: an own proxy is the strongest binding, so use the green state color. */
 .codex-proxy-overview .codex-proxy-page-state.is-independent {
   color: #047857;
   background: color-mix(in srgb, #10b981 8%, var(--bg-card));
@@ -68,7 +67,7 @@
   background: color-mix(in srgb, #f59e0b 8%, var(--bg-card));
 }
 
-/* 订阅卡片改成参考首页的一行一条：图标 + 标签: 值，扫读更快。 */
+/* One line per subscription: icon + label: value. */
 .codex-proxy-overview-rows { display: flex; flex-direction: column; gap: 13px; margin: 16px 0 0; padding: 0; list-style: none; }
 .codex-proxy-overview-rows > li { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; }
 .codex-proxy-overview-rows > li > svg { flex: 0 0 auto; color: var(--text-muted); }
@@ -77,7 +76,7 @@
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
 }
 
-/* 来源用量只在后端给出完整数据时渲染。 */
+/* The usage is shown only when the backend has complete data. */
 .codex-proxy-overview-usage { display: grid; gap: 7px; margin-top: 14px; }
 .codex-proxy-overview-usage-line {
   display: flex; flex-wrap: wrap; gap: 4px 12px;
@@ -123,7 +122,7 @@
 .codex-proxy-overview-unified-head strong { display: block; overflow-wrap: anywhere; font-size: 13px; }
 .codex-proxy-overview-unified-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 
-/* 流量统计：速率网格 + 仅存在于本会话内存的十分钟曲线。 */
+/* Traffic: speeds and a ten-minute curve kept only in memory. */
 .codex-proxy-overview-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .codex-proxy-overview-stat {
   display: grid; gap: 5px; min-width: 0; padding: 11px 12px;
@@ -167,7 +166,6 @@
   color: var(--text-secondary); font-size: 12px; line-height: 1.6; text-align: center;
 }
 
-/* 连接页 */
 .codex-proxy-connections-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .codex-proxy-connections-scope { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .codex-proxy-connections-hint { margin: 5px 0 0; max-width: 720px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
@@ -198,7 +196,7 @@
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 
-/* 窄窗口横向滚动，表格自身不撑破容器。 */
+/* In narrow windows the table scrolls sideways inside its container. */
 .codex-proxy-connections-table-wrap { margin-top: 14px; overflow-x: auto; overscroll-behavior: contain; }
 .codex-proxy-connections-table { width: 100%; min-width: 940px; border-collapse: collapse; font-size: 12px; }
 .codex-proxy-connections-table th,

@@ -7,7 +7,7 @@ export interface PlatformGroupTabsProps {
   activeGroupId: string | null;
   onSelectGroup: (groupId: string | null) => void;
   onOpenManage: () => void;
-  /** 账号列表，用于计算各分组实际账号匹配数量 */
+  /** Accounts, for the number of matches per group */
   accounts?: Array<{ id: string }>;
   totalCount?: number;
 }

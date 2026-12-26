@@ -21,7 +21,7 @@ function CodexQuotaMiniRow({
 }) {
   const stats = item.windowStats;
   const showProgress = item.showProgress !== false;
-  // 额度百分比是「剩余可用比例」，折算时用 100 - 剩余 得到已消耗比例。
+  // The percentage is what is left, so 100 minus it is what was used.
   const estimatedFullCostUsd = estimateCodexWindowFullCostUsd(
     stats,
     item.percentage,

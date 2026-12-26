@@ -14,7 +14,6 @@ import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, isOfferedCode
 import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import { filterCodexSavedProviders } from "./codexAccountsControllerModel";
 
-/** 渲染 CodexAccountsOverviewPanel 的 expr:showAddModal && 业务面板。 */
 export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
   const {
     addMessage,
@@ -202,7 +201,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
       document.getElementById("codex-oauth-proxy-url")?.focus();
     }
   }, [oauthProxyFieldError]);
-  // 选实例弹框叠加在添加账号弹框之上：只让最上层响应 ESC。
+  // The instance picker lies on top of the add dialog: only the topmost reacts to ESC.
   useEscCloseTopmost(
     Boolean(localImportInstances),
     handleCloseLocalImportInstancePicker, instancePickerDialogRef,
@@ -213,7 +212,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     browserModeDialogRef,
   );
   useModalScrollLock(Boolean(showAddModal));
-  // 官方登录进行中时，ESC 先取消登录再关闭弹框，避免留下无人接管的临时 profile。
+  // During an official sign-in ESC cancels it before closing, so no temporary profile is left behind.
   useEscCloseTopmost(tempLoginRunning, () => {
     void handleCancelCodexTempLogin();
     closeCodexAddModal();
@@ -533,8 +532,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                             "Nhấn nút bên dưới và hoàn tất ủy quyền OpenAI trong trình duyệt",
                           )}
                         </p>
-                        {/* 重新授权已有账号时，只有后端确认了实际出口或出现错误才显示代理区，
-                            避免在没有生效出口时闪出一个用不上的开关。 */}
+                        {/* On a repeated sign-in show the proxy only when the backend reported one or an error occurred. */}
                         {(!reauthTargetAccount ||
                           ((Boolean(oauthProxyExitLabel) ||
                             Boolean(oauthPrepareError) ||

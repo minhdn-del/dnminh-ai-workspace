@@ -84,7 +84,6 @@ export interface CodexAppSpeedConfig {
   globalStatePath: string;
 }
 
-/** Codex 账号数据 */
 export interface CodexAccount {
   /** Fixed error code on a safe proxy target projection; never a credential URL. */
   egress_proxy_error?: string | null;
@@ -110,7 +109,7 @@ export interface CodexAccount {
   api_vision_routing_model?: string | null;
   api_instance_access_mode?: "gateway" | "direct" | "cdp" | string | null;
   api_startup_model?: string | null;
-  /** 网关模式下用于生图转发的 OAuth / 图片 API Key 账号池。 */
+  /** OAuth and image API key accounts that run image requests in gateway mode. */
   api_image_generation_account_ids?: string[] | null;
   api_image_generation_account_models?: Record<string, string> | null;
   bound_oauth_account_id?: string | null;
@@ -135,7 +134,7 @@ export interface CodexAccount {
   account_name?: string;
   account_structure?: string;
   account_note?: string;
-  /** 账号级出口代理；留空时使用现有全局/API 服务代理。 */
+  /** The account's own proxy; empty uses the global or API service proxy. */
   egress_proxy_url?: string | null;
   /** Explicit direct mode; absent on older accounts means follow existing defaults. */
   egress_proxy_disabled?: boolean;
@@ -222,7 +221,6 @@ export interface CodexQuotaErrorInfo {
   timestamp: number;
 }
 
-/** Codex Token 数据 */
 export interface CodexTokens {
   id_token: string;
   access_token: string;
@@ -244,36 +242,30 @@ export function isCodexAgentIdentityAccount(account?: CodexAccount | null): bool
   return Boolean(account?.agent_identity?.agent_runtime_id?.trim());
 }
 
-/** ChatGPT Web Session 导入账号：仅支持查看额度，不可启动/切号/加入 API。 */
+/** Imported ChatGPT web session: quota lookup only, never launched, switched to or added to the API. */
 export function isCodexWebSessionAccount(account?: CodexAccount | null): boolean {
   return (account?.token_source_mode || "").trim() === "chatgpt_web_session";
 }
 
-/** Codex 配额数据 */
 export interface CodexQuota {
-  /** 5小时配额百分比 (0-100) */
   hourly_percentage: number;
-  /** 5小时配额重置时间 (Unix timestamp) */
   hourly_reset_time?: number;
-  /** 主窗口时长（分钟） */
+  /** Primary window length in minutes */
   hourly_window_minutes?: number;
-  /** 主窗口是否存在（接口返回） */
+  /** Whether the API returned the primary window */
   hourly_window_present?: boolean;
-  /** 周配额百分比 (0-100) */
   weekly_percentage: number;
-  /** 周配额重置时间 (Unix timestamp) */
   weekly_reset_time?: number;
-  /** 次窗口时长（分钟） */
+  /** Secondary window length in minutes */
   weekly_window_minutes?: number;
-  /** 次窗口是否存在（接口返回） */
+  /** Whether the API returned the secondary window */
   weekly_window_present?: boolean;
-  /** 主动重置次数（rate-limit reset credits） */
+  /** Manual resets left (rate-limit reset credits) */
   reset_credits_available?: number;
-  /** 主动重置明细（rate-limit reset credits） */
+  /** Manual reset details (rate-limit reset credits) */
   reset_credits?: CodexResetCredit[];
-  /** 最近一张可用主动重置次数的到期时间 (Unix timestamp) */
+  /** When the next usable manual reset expires (Unix timestamp) */
   reset_credits_next_expires_at?: number;
-  /** 原始响应数据 */
   raw_data?: unknown;
 }
 
@@ -476,7 +468,7 @@ export interface CodexSessionRecord {
   sessionKind?: string;
   title: string;
   cwd: string;
-  /** 官方客户端项目名（可重命名），用于分组标题，缺失时回退到目录名。 */
+  /** Project name of the official client for the group title, otherwise the folder name. */
   projectName?: string | null;
   updatedAt?: number | null;
   locationCount: number;
@@ -603,11 +595,11 @@ export interface CodexSessionTrashSummary {
   requestedSessionCount: number;
   trashedSessionCount: number;
   trashedInstanceCount: number;
-  /** 运行中、删除后可能需要在客户端刷新才可见的实例数。 */
+  /** Running instances where the client may need a refresh to show the deletion. */
   runningInstanceCount?: number;
-  /** 官方删除未完成、已回退到文件方式删除的实例数。 */
+  /** Instances where the official deletion did not finish and files were deleted instead. */
   officialDeleteFallbackInstanceCount?: number;
-  /** 官方侧边栏索引重建失败的实例数。 */
+  /** Instances whose official sidebar index could not be rebuilt. */
   metadataRebuildFailedInstanceCount?: number;
   trashDirs: string[];
   message: string;
@@ -1118,7 +1110,6 @@ export function isCodexChatCompletionsApiKeyAccount(
   );
 }
 
-/** 获取订阅类型显示名称 */
 export function getCodexPlanDisplayName(planType?: string): string {
   if (!planType) return "FREE";
   const upper = planType.toUpperCase();
@@ -1330,7 +1321,6 @@ export function hasCodexAccountStructure(account: CodexAccount): boolean {
   );
 }
 
-/** 获取配额百分比的样式类名 */
 export function getCodexQuotaClass(percentage: number): string {
   if (percentage >= 80) return "high";
   if (percentage >= 40) return "medium";
@@ -1659,7 +1649,7 @@ export function getCodexQuotaWindows(
   ];
 }
 
-/** 格式化重置时间显示（相对时间 + 绝对时间） */
+/** Reset time as relative and absolute time */
 export function formatCodexResetTime(
   resetTime: number | undefined,
   t: Translate,

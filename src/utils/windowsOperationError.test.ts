@@ -62,7 +62,7 @@ const STORE_LAUNCH_ERROR = [
 ].join("");
 
 test("parses the Codex Store launch-blocked error as a repairable case", () => {
-  // API 服务等入口会在错误前面再包一层说明，这里按真实形态验证。
+  // The API service and others put a text in front of the error; test the real form.
   const wrapped = `Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: ${STORE_LAUNCH_ERROR}`;
   const parsed = parseWindowsOperationError(wrapped, {
     operation: "start_sidecar",

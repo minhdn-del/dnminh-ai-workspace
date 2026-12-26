@@ -69,7 +69,7 @@
 .codex-resource-selection strong { overflow-wrap: anywhere; font-size: 13px; }
 .codex-resource-binding .codex-proxy-field { display: grid; gap: 7px; font-size: 12px; }
 .codex-resource-binding .codex-proxy-page-note { margin: 0; }
-/* 来源默认项：只用于账号草稿预填，与绑定区保持同一套卡片语言。 */
+/* Default of a source: only prefills account drafts, styled like the binding section. */
 .codex-resource-default { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-top: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); }
 .codex-resource-default.is-set { border-color: color-mix(in srgb, var(--primary) 28%, var(--border)); background: color-mix(in srgb, var(--primary) 3%, var(--bg-card)); }
 .codex-resource-default-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; color: var(--text-secondary); font-size: 12px; }
@@ -78,7 +78,7 @@
 .codex-resource-default.is-set .codex-resource-default-head { color: var(--primary); }
 .codex-resource-default-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .codex-resource-default-actions .btn { flex-shrink: 0; }
-/* 双类选择器不受样式加载顺序影响，失效提示始终与操作按钮同行可点。 */
+/* Two classes make this independent of the load order; the notice stays in line with its buttons. */
 .codex-proxy-page-error.codex-resource-default-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .codex-proxy-page-error.codex-resource-default-warning > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .codex-resource-bind-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -93,7 +93,7 @@
 .codex-resource-delete-modal > .modal-body p { margin: 10px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
 .codex-resource-delete-name { display: block; overflow-wrap: anywhere; font-size: 14px; }
 .codex-resource-delete-modal > .modal-footer { flex-wrap: wrap; }
-/* 删除影响预览：列表独立滚动，弹框标题与底部按钮始终可达。 */
+/* Preview of a deletion: the list scrolls, title and buttons stay reachable. */
 .codex-resource-delete-impact { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); }
 .codex-resource-delete-modal .codex-resource-delete-impact h3 { margin: 0; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
 .codex-resource-delete-modal .codex-resource-delete-impact p { margin: 0; color: var(--text-primary); font-size: 12px; line-height: 1.6; }

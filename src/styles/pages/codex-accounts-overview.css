@@ -1,4 +1,4 @@
-/* Codex 样式分片：账号总览、Local Access 卡片、批量导入与 SSH 面板。按原顺序由 codex.css 聚合。 */
+/* Codex styles: account overview, local access card, bulk import and SSH panel. Imported in order by codex.css. */
 /* ============================================
    Codex Accounts Page
    ============================================ */
@@ -10,9 +10,6 @@
   animation: fadeUp 0.5s ease;
 }
 
-/* 使用通用的 page-header 样式，不再覆盖 */
-
-/* Codex 账号网格 */
 .codex-accounts-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1938,14 +1935,13 @@
   font-size: 13px;
 }
 
-/* Codex SSH 同步弹框 + 面板 */
 .codex-ssh-sync-modal-overlay {
   z-index: 13000;
   padding: 24px;
   background: rgba(8, 12, 24, 0.58);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  /* 确保相对 viewport 铺满，不被父级容器裁剪 */
+  /* Cover the viewport instead of being clipped by a parent */
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
@@ -1961,7 +1957,7 @@
 .codex-ssh-sync-modal {
   --ssh-accent: var(--primary, #2563eb);
   --ssh-accent-soft: color-mix(in srgb, var(--ssh-accent) 14%, transparent);
-  /* 中等宽度：portal 后不再被快捷设置裁切，但也不铺满全屏 */
+  /* Medium width: mounted on body, so not cut off, but not full screen either */
   width: min(1040px, calc(100vw - 56px)) !important;
   max-width: min(1040px, calc(100vw - 56px)) !important;
   min-width: 0;

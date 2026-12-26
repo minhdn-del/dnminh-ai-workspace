@@ -1,4 +1,4 @@
-// Windows 默认实例：配置路径优先，只有确认客户端未创建时才自动发现其他入口。
+// Default instance on Windows: the configured path first; look for others only when no client was created.
 #[derive(Debug)]
 enum CodexDefaultLaunchFailure {
     NotStarted(String),

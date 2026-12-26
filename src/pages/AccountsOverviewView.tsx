@@ -30,7 +30,7 @@ import type { AccountsFilterType, useAccountsPageController } from "./AccountsPa
 export type AccountsOverviewViewProps = Omit<ReturnType<typeof useAccountsPageController>,
   'launchAccount' | 'closeLaunchDialog' | 'confirmLaunchSwitch'>;
 
-/** 渲染 AccountsPage 的界面；业务状态与动作统一由 Controller 提供。 */
+/** View of AccountsPage; state and actions come from the controller. */
 export function AccountsOverviewView(props: AccountsOverviewViewProps) {
   const {
     grouping,
@@ -253,7 +253,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           onOpenDetail={() => onNavigate?.('antigravity-usage')}
         />
 
-        {/* 工具栏 */}
         <div className="toolbar">
           <div className="toolbar-left">
             <div className="search-box">
@@ -311,7 +310,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
               groupByTag={groupByTag}
               onToggleGroupByTag={setGroupByTag}
             />
-            {/* 排序下拉菜单 */}
             <SingleSelectFilterDropdown
               value={sortBy}
               options={[
@@ -351,7 +349,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
               onChange={handleSortByChange}
             />
 
-            {/* 排序方向切换按钮 / 自定义排序配置按钮 */}
+            {/* Button for the sort direction / custom order */}
             {!isCustomSortActive ? (
               <button
                 className="sort-direction-btn"
@@ -519,7 +517,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           />
         )}
 
-        {/* 内容区域 */}
         {loading && accounts.length === 0 ? (
           <div className="empty-state">
             <div
@@ -1681,7 +1678,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           )
         })()}
 
-      {/* 标签编辑弹窗 */}
       <TagEditModal
         isOpen={!!showTagModal}
         initialTags={accounts.find((acc) => acc.id === showTagModal)?.tags || []}
@@ -1960,7 +1956,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
         document.body
       )}
 
-      {/* 文件损坏弹窗 */}
       {fileCorruptedError && (
         <FileCorruptedModal
           error={fileCorruptedError}

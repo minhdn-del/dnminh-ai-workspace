@@ -1,4 +1,4 @@
-/* 与 .codex-switch-progress-modal 同维度：这里显式压过复用类，避免加载顺序影响高度。 */
+/* As specific as .codex-switch-progress-modal, so the load order cannot change the height. */
 .modal-content.codex-instance-launch-modal {
   max-height: min(860px, calc(100vh - 40px));
 }

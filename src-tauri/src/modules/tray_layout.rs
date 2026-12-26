@@ -1,5 +1,4 @@
-//! 托盘平台布局配置
-//! 用于控制托盘中平台的显示、排序模式与分组层级
+//! Which platforms the tray shows, their order and groups
 
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -76,7 +75,7 @@ pub struct TrayLayoutConfig {
     pub platform_groups: Vec<TrayLayoutGroup>,
     #[serde(default)]
     pub hidden_platform_ids: Vec<String>,
-    /// 被用户禁用的平台：隐藏只影响显示，禁用才停止后台自动活动。
+    /// Platforms disabled by the user. Hiding only affects the display; disabling stops background activity.
     #[serde(default)]
     pub disabled_platform_ids: Vec<String>,
 }
@@ -412,10 +411,9 @@ fn normalize_config(
     }
 }
 
-/// 平台是否在「平台布局」中被用户禁用。
+/// Whether the user disabled a platform in the platform layout.
 ///
-/// 后台自动活动（token 保活、账号扫描等）统一用这个入口判断是否跳过某平台。
-/// 注意「隐藏」只影响显示，这里判断的是「禁用」集合，两者正交。
+/// Background activity (keeping tokens alive, scans) uses this to skip a platform. Hiding is separate.
 pub fn is_platform_enabled(platform_id: &str) -> bool {
     let disabled = load_tray_layout().disabled_platform_ids;
     if disabled.is_empty() {
@@ -428,7 +426,7 @@ pub fn is_platform_enabled(platform_id: &str) -> bool {
         id => normalize_platform_id(id),
     };
     let Some(normalized) = normalize(platform_id) else {
-        // 未知平台 ID 不做禁用判断，避免误停后台任务
+        // Unknown ids count as enabled, so no background task is stopped by mistake
         return true;
     };
     !disabled.iter().any(|id| normalize(id) == Some(normalized))
@@ -485,7 +483,7 @@ pub fn save_tray_layout(
     hidden_platform_ids: Option<Vec<String>>,
     disabled_platform_ids: Option<Vec<String>>,
 ) -> Result<TrayLayoutConfig, String> {
-    // 旧版前端不传这些字段：保留已落盘的值，而不是清空它
+    // Older frontends do not send these fields: keep the saved values
     let existing = if hidden_platform_ids.is_none() || disabled_platform_ids.is_none() {
         Some(load_tray_layout())
     } else {

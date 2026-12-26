@@ -1,5 +1,3 @@
-// Codex Local Access：Gateway probes, chat dialogs and streaming test adapters。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 #[derive(Debug, Clone)]
 struct LocalAccessGatewayProbeFailure {
     status: Option<u16>,

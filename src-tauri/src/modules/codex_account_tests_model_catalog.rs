@@ -1,5 +1,3 @@
-// Codex 账号测试：DeepSeek and model catalog behavior。
-// 测试与生产实现共享 super 作用域，验证真实持久化和运行态行为。
 #[test]
 fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings() {
     use super::*;
@@ -120,12 +118,12 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(account.api_sync_model_catalog_to_codex);
         assert!(!account.api_supports_websockets);
         assert!(!account.api_supports_vision);
-        // 识图默认值跟随账号模型列表：列表里没有的模型不再被强制写入。
+        // Vision defaults follow the account's list; models outside it are no longer written.
         assert!(account
             .api_model_vision_support
             .get("deepseek-v4-flash-vision-exp")
             .is_none());
-        // 模型列表以用户数据为准：非空列表不再被官方默认三条覆盖。
+        // The user's list wins; a non-empty list is not replaced by the three official defaults.
         assert_eq!(
             account.api_model_catalog,
             vec!["deepseek-v4-pro".to_string()]
@@ -138,8 +136,8 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
 
     #[test]
     fn third_party_deepseek_preset_keeps_its_own_endpoint() {
-        // 供应商可以选择 DeepSeek 预设（身份）却把地址指向第三方中转：此时不能被当成
-        // 官方账号，地址、协议与模型列表必须原样保留（模型名按上游真实 ID）。
+        // A provider may use the DeepSeek preset but point to a relay. It is then not an official account:
+        // address, protocol and model list stay as they are.
         let mut account = CodexAccount::new_api_key(
             "third-party-deepseek-key".to_string(),
             "third-party@example.com".to_string(),
@@ -167,7 +165,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
 
     #[test]
     fn provider_account_access_modes_are_generic() {
-        // 第三方供应商账号也能选择直连上游 / CDP 注入，并按选择决定是否做壳位改写。
+        // Third-party accounts may use direct or CDP mode too, which decides whether ids are mapped to slots.
         let mut account = CodexAccount::new_api_key(
             "third-party-provider-key".to_string(),
             "third-party@example.com".to_string(),
@@ -192,7 +190,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(super::account_uses_provider_direct_access(&account));
         assert!(!super::account_uses_cdp_model_injection(&account));
 
-        // Chat Completions 不能直连上游（Codex 端只支持 Responses 直连）。
+        // Chat Completions cannot connect directly upstream; Codex supports only Responses there.
         account.api_wire_api = Some("chat_completions".to_string());
         assert!(!super::account_wire_api_is_responses(&account));
         assert!(!super::account_uses_provider_direct_access(&account));
@@ -270,9 +268,8 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(account_requires_provider_gateway(&cdp));
     }
 
-    /// 历史遗留的 Codex/GPT 内置 id（例如 gpt-5.4 / gpt-5.4-mini）不能再作为 DeepSeek
-    /// 的客户端可见模型名：客户端会用内置 GPT 元数据生成工具定义，DeepSeek 上游只能把工具调用
-    /// 写成文本标记（DSML）返回，链路无法解析，正文里就会直接出现原始标记。
+    /// Old built-in Codex/GPT ids such as gpt-5.4 must not be the visible names of DeepSeek models. The client would build
+    /// GPT tool definitions, DeepSeek would answer with tool calls as text (DSML), and the raw marks would show up in the chat.
     #[test]
     fn deepseek_account_mappings_drop_legacy_gpt_shell_ids() {
         let mut account = CodexAccount::new_api_key(
@@ -352,7 +349,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
                 "the default model mapping is missing: {expected}"
             );
         }
-        // API 服务的账号映射不再接管 GPT 模型 ID。
+        // API service account mappings no longer take over GPT model ids.
         assert_eq!(
             super::resolve_account_upstream_model(&account, "gpt-5.6-luna"),
             "gpt-5.6-luna"
@@ -603,8 +600,8 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             vision.get("input_modalities"),
             Some(&serde_json::json!(["text", "image"]))
         );
-        // 官方完整条目：官方声明的多 agent / 客户端版本要求必须原样带过去，
-        // 不能再从 Codex 内置模型壳继承计费档位与套餐门控。
+        // Complete official entries: multi-agent and client version requirements must be passed on unchanged,
+        // without tiers and plan limits of a built-in Codex model.
         assert_eq!(
             models[0]
                 .get("multi_agent_version")
@@ -811,7 +808,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(doc["features"].get("remote_compaction_v2").is_none());
         assert_eq!(doc["features"]["token_budget"].as_bool(), Some(false));
         assert!(!backup_path.exists());
-        // 旧备份消费后，用户重新写值、删除 token_budget，后续切号必须保留。
+        // After the old backup is used up, a token_budget written or deleted by the user must survive later switches.
         doc["features"]["remote_compaction_v2"] = toml_edit::value(false);
         doc["features"]
             .as_table_mut()
@@ -832,12 +829,12 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
     #[test]
     fn deepseek_profile_overrides_reapply_after_gateway_takeover() {
         let base_dir = make_temp_dir("codex-deepseek-gateway-fallback");
-        // 接管流程还没写入 profile 配置时不生成残缺配置。
+        // No partial config before the takeover has written the profile.
         assert!(!super::reapply_deepseek_config_overrides_for_dir(&base_dir).expect("skip missing"));
         assert!(!super::get_config_toml_path(&base_dir).exists());
 
         let config_path = super::get_config_toml_path(&base_dir);
-        // 模拟实例网关接管后的 profile：网关运行账号 + 已被接管流程清掉的 DeepSeek 兜底。
+        // Profile after an instance gateway takeover: gateway account, DeepSeek keys already removed.
         crate::modules::codex_config_format::write_codex_config_toml_atomic(
             &config_path,
             "model = \"gpt-5.6-sol\"\n\n[features]\njs_repl = false\n\n[model_providers.codex_local_access]\nname = \"OpenAI\"\n",
@@ -852,10 +849,10 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(applied.contains("name = \"OpenAI\""));
         assert!(base_dir.join(super::DEEPSEEK_COMPACTION_BACKUP_FILE).exists());
 
-        // 已经补写过时不重复改写。
+        // A second run must not rewrite the file.
         assert!(!super::reapply_deepseek_config_overrides_for_dir(&base_dir).expect("idempotent"));
 
-        // 切走时仍按备份还原：兜底键被清掉，用户原有设置保留。
+        // Leaving still restores from the backup: added keys go, the user's settings stay.
         let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&applied)
             .expect("parse config");
         assert!(super::restore_deepseek_config_overrides(&mut doc, &base_dir));
@@ -913,7 +910,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         ] {
             assert!(!applied.contains(removed), "{removed} must be removed when switching to DeepSeek");
         }
-        // 上下文窗口属于用户在「上下文管理」里的显式设置，不在清理范围内。
+        // The context window is an explicit user setting and is not cleaned.
         assert!(applied.contains("model_context_window = 1000000"));
 
         assert!(super::restore_deepseek_config_overrides(&mut doc, &base_dir));
@@ -928,7 +925,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
 
     #[test]
     fn deepseek_switch_restores_preferred_auth_method_written_by_runtime() {
-        // 用户原本手工设置过：DeepSeek 运行态会改写成 apikey，切走必须还原原值。
+        // Set by the user before: DeepSeek writes apikey, leaving must restore the old value.
         let base_dir = make_temp_dir("codex-deepseek-preferred-auth-method-restore");
         let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(
             "model = \"gpt-5\"\npreferred_auth_method = \"chatgpt\"\n",
@@ -943,7 +940,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(!restored.contains("apikey"));
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
 
-        // 用户原本没有该键：切走时要把 DeepSeek 运行态写入的值清掉。
+        // Not set before: leaving must remove the value DeepSeek wrote.
         let empty_dir = make_temp_dir("codex-deepseek-preferred-auth-method-absent");
         let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(
             "model = \"gpt-5\"\n",
@@ -1041,12 +1038,10 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(doc.get("model_providers").is_none(), "config: {content}");
     }
 
-    /// 通用回归：工具写入的第三方 provider 引用必须在切回官方账号时还原。
+    /// A third-party provider written by this app must be undone when returning to an official account.
     ///
-    /// 官方账号投影只清理受管 provider（`openai` / `codex_local_access` / ...），并把其余 id 当作
-    /// 用户自定义 provider 保留——工具自己写给供应商账号的 `model_provider` 因此会残留，
-    /// 表现为「账号已经切回普通账号，客户端仍按上一个供应商发请求」。这里用非 DeepSeek 的自建
-    /// 中转验证机制是通用的，而不是按供应商 id 写特判。
+    /// The official projection only cleans managed ids, so the `model_provider` of this app would stay and the client would
+    /// keep calling the previous provider. A custom relay is used here to show that this is not special to DeepSeek.
     #[test]
     fn official_account_switch_restores_supplier_provider_snapshot() {
         let base_dir = make_temp_dir("codex-provider-override-snapshot");
@@ -1203,7 +1198,7 @@ wire_api = "responses"
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
     }
 
-    /// 没有工具快照时，用户自己配置的 provider 必须原样保留（不能被通用还原误删）。
+    /// Without a snapshot the user's own provider must stay.
     #[test]
     fn official_account_switch_keeps_user_owned_provider_without_snapshot() {
         let base_dir = make_temp_dir("codex-provider-override-user-owned");
@@ -1236,7 +1231,7 @@ requires_openai_auth = true
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
     }
 
-    /// 连续切号回归：受管 API Key → DeepSeek → OAuth 不得恢复已删除的运行时 provider。
+    /// Managed API key → DeepSeek → OAuth must not bring back a deleted runtime provider.
     #[test]
     fn provider_snapshot_oauth_bundle_after_deepseek_drops_managed_providers() {
         let _lock = crate::modules::test_support::env_lock()
@@ -1429,7 +1424,7 @@ requires_openai_auth = true
                 "my-custom-model".to_string(),
             ],
         );
-        // 用户手动关掉官方 Flash 的识图，并给自定义模型打开识图。
+        // The user turned vision off for the official Flash model and on for a custom one.
         account
             .api_model_vision_support
             .insert("deepseek-v4-flash".to_string(), false);
@@ -1455,7 +1450,7 @@ requires_openai_auth = true
             find("deepseek-v4-flash").get("input_modalities"),
             Some(&serde_json::json!(["text"]))
         );
-        // 官方新名沿用 Flash 模板：识图默认开启，工具元数据齐全。
+        // The new official name uses the Flash template: vision on, full tool metadata.
         assert_eq!(
             find("deepseek-flash").get("input_modalities"),
             Some(&serde_json::json!(["text", "image"]))
@@ -2026,7 +2021,7 @@ model_catalog_json = "cockpit-provider-model-catalog.json"
             Some("gateway")
         );
 
-        // 直连上游需要 Responses；Chat Completions 账号会被拒绝。
+        // A direct upstream needs Responses; a Chat Completions account is refused.
         let mut chat_account = CodexAccount::new_api_key(
             "chat-only-provider".to_string(),
             "chat-only@example.com".to_string(),
@@ -2266,8 +2261,8 @@ multi_agent = true
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
     }
 
-    /// 第三方（API Key）账号必须使用自己的模型目录：既不能被「模型管理」的受管目录覆盖，
-    /// 也不能反过来改动用户的模型管理开关与模型清单。
+    /// A third-party account must use its own catalog. Model management must not override it, and it must not
+    /// change the user's switch or model list.
     #[test]
     fn api_key_account_catalog_is_independent_from_model_management() {
         let managed_dir = make_temp_dir("codex-api-key-managed-catalog-isolation");

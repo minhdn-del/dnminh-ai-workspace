@@ -173,7 +173,7 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
     setDeleteImpactLoading(false);
     requestAnimationFrame(() => deleteButton.current?.focus());
   };
-  // 删除弹框打开即预览真实影响；来源版本变化（如后台自动更新）后重新取一次。
+  // The delete dialog loads its preview when opened, and again when the source version changes.
   useEffect(() => {
     if (!deleting) return;
     let cancelled = false;
@@ -188,7 +188,7 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
       if (!cancelled && mounted.current) setDeleteImpactLoading(false);
     });
     return () => { cancelled = true; };
-    // 语言切换不能重读账号与来源；预览只在打开弹框或来源 revision 变化时重新请求。
+    // A new language must not reload accounts and sources, only opening the dialog or a new revision does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deleting, deletingRevision, deleteImpactRetry]);
   useEscCloseTopmost(!!deleting && busy !== 'remove', closeDelete, deleteDialog);
@@ -201,7 +201,7 @@ export function CodexProxyResources({ onAssign, onBindingsChanged }: {
     try { await job(id); } catch (caught) {
       if (mounted.current) (action === 'import' ? setFormError : action === 'rename' ? setRenameError : action === 'remove' ? setDeleteError : setError)(t(proxyRemovalErrorKey(caught, catalogErrorKey)));
       if (mounted.current && action === 'remove' && deleting) {
-        // 部分失败可能已解绑账号，重新取一次影响预览再让用户重试。
+        // A partial failure may already have unbound accounts, so load the preview again before a retry.
         if (!removalProgress.current.catalog) setDeleteImpactRetry((value) => value + 1);
       }
       if (action === 'refresh' || action === 'reorder') {

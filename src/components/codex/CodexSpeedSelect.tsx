@@ -38,7 +38,7 @@ const SPEED_MENU_GAP = 5;
 const SPEED_MENU_MARGIN = 8;
 const SPEED_MENU_Z_INDEX = 10030;
 
-/// 三档速度的文案键与兜底文案，供选择器与账号总览共用。
+/// Keys and fallback texts of the three speeds, for the picker and the account overview.
 export const CODEX_SPEED_DESCRIPTION: Record<
   CodexAppSpeed,
   { key: string; fallback: string }
@@ -157,7 +157,7 @@ export function CodexSpeedSelect({
       }
     };
 
-    // 延迟绑定，避免与打开触发器的同一次点击立刻关闭
+    // Attach later, or the click that opened it would close it at once
     const timer = window.setTimeout(() => {
       document.addEventListener("mousedown", handlePointerDown);
     }, 0);

@@ -1,5 +1,3 @@
-// Codex 账号测试：Storage synchronization and API provider projection behavior。
-// 测试与生产实现共享 super 作用域，验证真实持久化和运行态行为。
     #[test]
     fn oauth_add_preserves_external_router_and_live_identity() {
         let _lock = crate::modules::test_support::env_lock()
@@ -609,7 +607,7 @@ multi_agent = true
 
     #[test]
     fn switch_aligns_user_locked_forced_login_method_with_written_credentials() {
-        // API Key 账号：用户锁成 chatgpt 时官方客户端会把 api key 判定为未登录。
+        // API key account: with a user lock on chatgpt the official client treats the API key as signed out.
         let api_key_dir = make_temp_dir("codex-forced-login-method-api-key");
         fs::write(
             api_key_dir.join("config.toml"),
@@ -636,7 +634,7 @@ multi_agent = true
         assert!(api_key_config.contains("model = \"gpt-5\""));
         fs::remove_dir_all(&api_key_dir).expect("cleanup temp dir");
 
-        // OAuth 账号：用户锁成 api 时同样要回到 chatgpt。
+        // An OAuth account locked to api by the user must also return to chatgpt.
         let oauth_dir = make_temp_dir("codex-forced-login-method-oauth");
         fs::write(
             oauth_dir.join("config.toml"),
@@ -662,7 +660,7 @@ multi_agent = true
 
     #[test]
     fn switch_keeps_forced_login_method_untouched_when_user_never_locked_it() {
-        // 用户没有设置该键：官方客户端本来就会按 auth.json 自动识别，工具不新增锁定。
+        // The user did not set the key: the client detects the method from auth.json, so no lock is added.
         let base_dir = make_temp_dir("codex-forced-login-method-unset");
         fs::write(base_dir.join("config.toml"), "model = \"gpt-5\"\n").expect("write config");
         let account = CodexAccount::new_api_key(
@@ -683,7 +681,7 @@ multi_agent = true
         assert!(config.contains("model = \"gpt-5\""));
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
 
-        // 目录里没有 config.toml 时也不为该键新建文件。
+        // Do not create a config.toml just for this key.
         let empty_dir = make_temp_dir("codex-forced-login-method-no-config");
         write_auth_file_to_dir(&empty_dir, &account).expect("write bundle without config");
         assert!(!empty_dir.join("config.toml").exists());
@@ -1241,7 +1239,7 @@ supports_websockets = false
             content.contains(CODEX_IMAGEGEN_ACTOR_HEADER),
             "third-party bound OAuth with image catalog must write actor for imagegen: {content}"
         );
-        // 非 loopback 不写 chat disable
+        // Only loopback writes the chat disable
         assert!(
             !content.contains(CODEX_DISABLE_HOSTED_IMAGE_GENERATION_HEADER),
             "third-party should not set chat-only image disable: {content}"
@@ -1556,7 +1554,7 @@ supports_websockets = false
         api_key_account.bound_oauth_account_id = Some(oauth_account.id.clone());
         let profile_dir = env.home_dir.join("managed-profile");
         fs::create_dir_all(&profile_dir).expect("create profile dir");
-        // 用户此前把官方客户端锁在 api 登录方式。
+        // The user had locked the official client to the api method.
         fs::write(
             profile_dir.join("config.toml"),
             "model = \"gpt-5\"\nforced_login_method = \"api\"\n",
@@ -1565,7 +1563,7 @@ supports_websockets = false
 
         write_account_bundle_to_dir(&profile_dir, &api_key_account).expect("write account bundle");
 
-        // auth.json 放的是绑定 OAuth 的凭据，登录方式必须跟着变成 chatgpt，否则官方会判未登录。
+        // auth.json holds the bound OAuth credentials, so the method must become chatgpt or the client counts as signed out.
         let auth_file: serde_json::Value = serde_json::from_str(
             &fs::read_to_string(profile_dir.join("auth.json")).expect("read auth file"),
         )

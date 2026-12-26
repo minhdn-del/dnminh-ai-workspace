@@ -56,8 +56,8 @@ interface CodexPortableAgentIdentityStorage extends JsonRecord {
 interface CodexExportBuildOptions {
   includeSensitiveNotes?: boolean;
   /**
-   * 账号 id → 分组（文件夹）名称。
-   * 仅用于 `cockpit_tools` 格式：导出时写入 `group`，导入方据此恢复分组归类。
+   * Account id → group name.
+   * Used only by the `cockpit_tools` format, written as `group` so an import can restore it.
    */
   accountGroupNames?: Record<string, string>;
 }
@@ -583,8 +583,8 @@ function toCockpitToolsPortableStorage(
       ? toPortableApiKeyStorage(account, options)
       : toPortableTokenStorage(account, options);
 
-  // 社区 #2213：Cockpit Tools 格式随账号一起带上标签、备注名与分组（文件夹），
-  // 便于其他设备/其他用户导入后直接沿用同一套分类管理。
+  // #2213: the Cockpit Tools format carries tags, account name and group,
+  // so another device can keep the same order.
   appendCockpitToolsAccountMetadata(payload, account, options);
   return payload;
 }

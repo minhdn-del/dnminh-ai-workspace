@@ -1,5 +1,3 @@
-// Codex 账号模块：Provider identity, API key normalization and DeepSeek provider helpers。
-// 通过 include! 保持原 modules::codex_account 作用域，完整保留私有调用关系。
 use crate::models::codex::{
     CodexAccount, CodexAccountIndex, CodexAccountSummary, CodexAgentIdentity, CodexApiModelMapping,
     CodexApiProviderMode, CodexAppSpeed, CodexAuthFile, CodexAuthMode, CodexAuthTokens,
@@ -37,7 +35,7 @@ const ACCOUNT_CHECK_URL: &str = "https://chatgpt.com/backend-api/accounts/check/
 const API_KEY_LOGIN_PLAN_TYPE: &str = "API_KEY";
 const API_KEY_EMAIL_PREFIX: &str = "api-key";
 const API_KEY_AUTH_MODE: &str = "apikey";
-/// OAuth 账号 auth.json 的 auth_mode 取值，与官方 codex `AuthMode::Chatgpt` 序列化结果一致。
+/// auth_mode of OAuth accounts, equal to the serialized official `AuthMode::Chatgpt`.
 const CODEX_AUTH_MODE_CHATGPT: &str = "chatgpt";
 const CODEX_ACCOUNT_TOMBSTONES_DIR: &str = "codex_account_tombstones";
 const CODEX_CONFIG_FILE_NAME: &str = "config.toml";
@@ -61,8 +59,8 @@ const CODEX_LEGACY_LOCAL_ACCESS_MODEL_CATALOG_FILE: &str =
 const CODEX_EXPERIMENTAL_MODEL_POLICY_FILE: &str = ".cockpit-experimental-model-catalog-enabled";
 const CODEX_EXPERIMENTAL_MODEL_CONFIG_FILE: &str =
     ".cockpit-experimental-model-catalog-config.json";
-/// 用户主动接管模型清单的标记：只有 UI 保存清单时写入，
-/// 系统自动生成的清单（默认、迁移、重置）不带该标记，因此仍会跟随账号池。
+/// Mark of a model list taken over by the user, written only when the UI saves the list.
+/// Generated lists have none and keep following the account pool.
 const CODEX_EXPERIMENTAL_MODEL_USER_CUSTOMIZED_FILE: &str =
     ".cockpit-experimental-model-catalog-user-customized";
 const CODEX_EXPERIMENTAL_MODEL_PREVIOUS_CATALOG_FILE: &str =
@@ -87,7 +85,7 @@ const PRE_ASTRA_SHIPPED_VISIBLE_CODEX_MODEL_IDS: &[&str] = &[
     "gpt-5.4-mini",
     "gpt-5.3-codex-spark",
 ];
-/// 加入 `gpt-6-sol` / `gpt-6-luna` 之前一次发布的自动清单快照（只含 astra）。
+/// Generated list of the last release before `gpt-6-sol` / `gpt-6-luna` (astra only).
 const PRE_GPT_6_SOL_LUNA_SHIPPED_VISIBLE_CODEX_MODEL_IDS: &[&str] = &[
     GPT_6_ASTRA_MODEL_ID,
     "gpt-5.6-sol",
@@ -120,7 +118,7 @@ const CODEX_IMAGEGEN_ACTOR_HEADER: &str = "x-openai-actor-authorization";
 const CODEX_IMAGEGEN_ACTOR_HEADER_VALUE: &str = "cockpit-tools";
 const CODEX_DISABLE_HOSTED_IMAGE_GENERATION_HEADER: &str = "x-agtools-disable-image-generation";
 const CODEX_DISABLE_HOSTED_IMAGE_GENERATION_HEADER_VALUE: &str = "chat";
-/// 本地 API 服务多开实例标识：Codex 请求会带上此 header，便于请求日志区分来源实例。
+/// Codex sends this header, so the request log can tell which instance a request came from.
 pub(crate) const CODEX_CLIENT_INSTANCE_ID_HEADER: &str = "x-cockpit-instance-id";
 const CODEX_DEFAULT_OPENAI_BASE_URL: &str = "https://api.openai.com/v1";
 const CODEX_COCKPIT_API_PROVIDER_ID: &str = "cockpit_api";
@@ -132,7 +130,7 @@ const CODEX_PROVIDER_WIRE_API: &str = "responses";
 const DEEPSEEK_API_BASE_URL: &str = "https://api.deepseek.com";
 const DEEPSEEK_PROVIDER_ID: &str = "deepseek";
 const DEEPSEEK_CODEX_MODELS: &[&str] = &["deepseek-flash", "deepseek-v4-pro"];
-/// 官方模型新名到元数据模板的映射：请求仍按用户填写的模型名发送，元数据随模板。
+/// New official names mapped to a metadata template; requests still use the name entered by the user.
 const DEEPSEEK_CODEX_MODEL_ALIASES: &[(&str, &str)] = &[("deepseek-flash", "deepseek-v4-flash")];
 const DEEPSEEK_DEFAULT_MODEL: &str = "deepseek-flash";
 const DEEPSEEK_ACCESS_MODE_GATEWAY: &str = "gateway";
@@ -148,7 +146,7 @@ const CODEX_AUTO_SWITCH_ACCOUNT_SCOPE_ALL: &str = "all_accounts";
 const CODEX_AUTO_SWITCH_ACCOUNT_SCOPE_SELECTED: &str = "selected_accounts";
 const DISK_FULL_ERROR_CODE: &str = "DISK_FULL";
 const CODEX_TOKEN_SOURCE_MANAGED: &str = "managed";
-/// ChatGPT Web Session 导入：仅查额，禁止启动/切号/加入 API。
+/// Imported ChatGPT web session: quota lookup only, never launched, switched to or added to the API service.
 const CODEX_TOKEN_SOURCE_WEB_SESSION: &str = "chatgpt_web_session";
 const CODEX_AUTHORIZATION_STATUS_PENDING: &str = "pending";
 const CODEX_MISSING_REFRESH_TOKEN_REAUTH_REASON: &str =
@@ -172,13 +170,13 @@ const CODEX_ACCOUNT_DETAIL_SCHEMA_VERSION: u32 = 2;
 struct CodexManagedAuthProjection {
     version: u32,
     writer: String,
-    /// 提供 config.toml / Provider 配置的账号。组合实例中通常是 API Key 账号。
+    /// Account that provides config.toml and the provider, usually the API key account of a combination.
     account_id: String,
     email: String,
     token_generation: u64,
-    /// 实际写入 auth.json/keychain、拥有 refresh_token 轮换链的 OAuth 账号。
-    /// 历史投影缺少该字段时，普通账号回退到 `account_id`；组合投影可根据
-    /// auth.json/keychain 身份在首次同步时自动补齐。
+    /// OAuth account whose credentials are written and whose refresh_token rotates.
+    /// Older projections lack it: plain accounts fall back to `account_id`, combinations are completed from the
+    /// credential identity at the first sync.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     credential_account_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -592,8 +590,8 @@ fn normalize_api_wire_api(value: Option<String>) -> Option<String> {
         .filter(|item| item == "responses" || item == "chat_completions" || item == "anthropic")
 }
 
-/// 是否官方 DeepSeek 端点：官方链路（官方模型目录、地址兜底、网关/直连、余额注入）
-/// 只认这个域名，第三方中转地址一律按普通供应商处理。
+/// Whether this is the official DeepSeek endpoint. Its special handling depends on this domain only;
+/// relays count as ordinary providers.
 pub(crate) fn is_official_deepseek_base_url(raw: &str) -> bool {
     reqwest::Url::parse(raw.trim())
         .ok()
@@ -601,11 +599,10 @@ pub(crate) fn is_official_deepseek_base_url(raw: &str) -> bool {
         .is_some_and(|host| host.eq_ignore_ascii_case("api.deepseek.com"))
 }
 
-/// 是否官方 DeepSeek 账号。
+/// Whether this is an official DeepSeek account.
 ///
-/// 以 Base URL 为准：供应商可以显式选择 DeepSeek 预设（`presetId`）却把地址指向第三方
-/// 中转，此时账号身份落在供应商自己的 id 上，不能被当成官方账号改写地址。
-/// 仅当历史账号缺失地址时才回退按 provider id 识别（后续会被补回官方地址）。
+/// The base URL decides: a provider may pick the DeepSeek preset (`presetId`) and still point to a relay, whose address
+/// must not be rewritten. Only old accounts without an address fall back to the provider id.
 pub(crate) fn is_deepseek_account(account: &CodexAccount) -> bool {
     let base_url = account.api_base_url.as_deref().map(str::trim).unwrap_or("");
     if !base_url.is_empty() {
@@ -639,8 +636,8 @@ fn is_deepseek_responses_account(account: &CodexAccount) -> bool {
 /// - Missing wire_api defaults to Responses (official Codex path).
 /// - Explicit `chat_completions` is preserved.
 /// - Responses mode writes official catalog slugs and talks to api.deepseek.com directly.
-/// - 只有官方端点（或历史缺失地址）才会进入本函数；供应商选了 DeepSeek 预设但地址是
-///   第三方中转时，`is_deepseek_account` 为 false，地址保持原样。
+/// - Only official endpoints (or old accounts without an address) get here; a relay behind the DeepSeek
+///   preset is not a `is_deepseek_account` and keeps its address.
 fn normalize_deepseek_account(account: &mut CodexAccount) -> bool {
     if !account.is_api_key_auth() || !is_deepseek_account(account) {
         return false;
@@ -670,7 +667,7 @@ fn normalize_deepseek_account(account: &mut CodexAccount) -> bool {
     }
 
     if is_deepseek_responses_account(account) {
-        // 模型列表以账号数据为准：规范化顺序与大小写，列表为空才回落到官方默认。
+        // The account's model list wins: fix order and case, use the official default only when it is empty.
         let model_catalog = selected_deepseek_models(&account.api_model_catalog);
         if account.api_model_catalog != model_catalog {
             account.api_model_catalog = model_catalog;
@@ -696,7 +693,7 @@ fn normalize_deepseek_account(account: &mut CodexAccount) -> bool {
             account.api_supports_vision = false;
             changed = true;
         }
-        // 逐模型识图：只补官方默认值，用户显式开关（含关闭）保持不动。
+        // Fill in only the official vision defaults; explicit switches of the user stay, off included.
         for model in account.api_model_catalog.clone() {
             if account.api_model_vision_support.contains_key(&model) {
                 continue;
@@ -710,7 +707,7 @@ fn normalize_deepseek_account(account: &mut CodexAccount) -> bool {
             account.api_vision_routing_model = None;
             changed = true;
         }
-        // 旧 GPT 兼容 ID 由绑定 DeepSeek 的实例网关处理，账号映射不再向 API 服务发布它们。
+        // The gateway of a DeepSeek instance handles the old GPT-compatible ids; account mappings no longer publish them.
         let mappings_before = account.api_model_mappings.len();
         account.api_model_mappings.retain(|mapping| {
             let client = mapping.client_model.trim();
@@ -780,28 +777,28 @@ pub fn account_uses_deepseek_cdp_injection(account: &CodexAccount) -> bool {
     is_deepseek_responses_account(account) && account_uses_cdp_model_injection(account)
 }
 
-/// 任何 API Key 供应商账号选择「CDP 注入」时都启用注入：模型清单由宿主写入官方客户端，
-/// 请求仍按账号自己的 wire_api（网关或直连上游）发出。
+/// CDP injection works for any API key provider: the host writes the model list into the official client, while
+/// requests follow the account's wire_api.
 pub(crate) fn account_uses_cdp_model_injection(account: &CodexAccount) -> bool {
     account.is_api_key_auth()
         && normalize_deepseek_instance_access_mode(account.api_instance_access_mode.as_deref())
             == DEEPSEEK_ACCESS_MODE_CDP
 }
 
-/// 账号是否要求「直连上游，不经实例网关」。
+/// Whether the account wants a direct upstream connection without the instance gateway.
 pub(crate) fn account_uses_provider_direct_access(account: &CodexAccount) -> bool {
     account_supports_provider_direct_access(account)
         && normalize_deepseek_instance_access_mode(account.api_instance_access_mode.as_deref())
             == DEEPSEEK_ACCESS_MODE_DIRECT
 }
 
-/// 直连上游或 CDP 注入：模型清单按上游真实 ID 呈现，不做客户端壳位改写。
+/// Direct or CDP: show the real upstream ids, without mapping them to client slots.
 pub(crate) fn account_uses_raw_provider_model_ids(account: &CodexAccount) -> bool {
     if crate::modules::codex_remote_service::for_routing_account(account).is_some() {return true;}
     account_uses_provider_direct_access(account) || account_uses_cdp_model_injection(account)
 }
 
-/// 账号是否按 Responses 协议与上游对话（未设置时按 Codex 默认 Responses 处理）。
+/// Whether the account speaks Responses upstream (the Codex default when unset).
 pub(crate) fn account_wire_api_is_responses(account: &CodexAccount) -> bool {
     crate::modules::codex_local_access::provider_gateway_wire_api_for_account(account)
         == CODEX_PROVIDER_WIRE_API
@@ -870,11 +867,10 @@ pub fn update_account_instance_access_with_image_models(
     if !account.is_api_key_auth() {
         return Err("Chỉ tài khoản API Key mới có cách kết nối".to_string());
     }
-    // 所有 API Key 供应商账号都支持实例接入方式：
-    // - gateway：走本地供应商网关（默认，行为不变）
-    // - direct：直连上游（要求上游说 Responses，Codex 端才能直连）
-    // - cdp：把模型清单注入官方客户端（传输仍按 wire_api 决定）
-    // 官方 DeepSeek 的直连/CDP 语义保持不变。
+    // Every API key provider account supports these instance modes:
+    // - gateway: through the local provider gateway (default)
+    // - direct: straight to the upstream, which must speak Responses
+    // - cdp: inject the model list into the official client; the transport still follows wire_api
     let requested_mode = access_mode
         .as_deref()
         .map(str::trim)
@@ -925,7 +921,7 @@ pub fn update_account_instance_access_with_image_models(
     Ok(account)
 }
 
-/// 生图转发账号池：OAuth 保留 refresh_token 资格，API Key 必须匹配当前图片模型。
+/// Image pool: OAuth accounts need a refresh_token, API keys must match the current image model.
 fn normalize_image_generation_account_ids(
     account: &CodexAccount,
     raw_ids: Vec<String>,
@@ -1020,7 +1016,7 @@ pub(crate) fn default_deepseek_api_model_mappings() -> Vec<CodexApiModelMapping>
         .collect()
 }
 
-/// DeepSeek 官方 slug：客户端可见名与上游模型名一致。
+/// Official DeepSeek slugs: the client shows the same name as the upstream.
 const DEEPSEEK_OFFICIAL_CLIENT_MODELS: &[&str] = &[
     "deepseek-flash",
     "deepseek-v4-flash",
@@ -1161,7 +1157,7 @@ fn upgrade_opencode_go_model_catalog(account: &mut CodexAccount) -> bool {
     changed
 }
 
-/// 账号的模型列表即最终列表：保留用户顺序、去重、小写化；为空时回落到官方默认三条。
+/// The account's list is final: keep the order, drop duplicates, lowercase. Empty means the three official defaults.
 fn selected_deepseek_models(selected_models: &[String]) -> Vec<String> {
     let mut selected: Vec<String> = Vec::new();
     for model in selected_models {
@@ -1372,7 +1368,7 @@ fn apply_deepseek_official_catalog_to_doc(
     apply_deepseek_config_overrides(doc, base_dir);
 }
 
-/// 保留用户选择，缺失或未知值使用与 API 服务模型目录一致的默认档位。
+/// Keep the user's choice; missing or unknown values use the default tier of the API service catalog.
 pub(crate) fn apply_deepseek_reasoning_effort(doc: &mut Document) {
     use crate::modules::codex_protocol::{
         normalize_deepseek_reasoning_effort, DEEPSEEK_DEFAULT_REASONING_EFFORT,
@@ -1388,25 +1384,23 @@ pub(crate) fn apply_deepseek_reasoning_effort(doc: &mut Document) {
     }
 }
 
-/// DeepSeek 切换期临时改动的备份文件名。沿用旧文件名，避免升级后丢失既有备份记录；
-/// 旧记录包含压缩键，新记录只保存仍有效的顶层配置原值。
+/// Backup of what a switch to DeepSeek changes. The old file name stays so existing backups are found.
+/// Old records include compaction keys, new ones only the top-level values still in use.
 const DEEPSEEK_COMPACTION_BACKUP_FILE: &str = "cockpit-deepseek-compaction.json";
-/// 备份记录里存放顶层配置键原值的分区名。
+/// Section of the backup that holds the original top-level values.
 const DEEPSEEK_TOP_LEVEL_BACKUP_SECTION: &str = "top_level_keys";
-/// 官方在 DeepSeek 下禁用 Codex 内置联网搜索（官方脚本写 `web_search = "disabled"`）。
+/// DeepSeek turns the built-in web search of Codex off (its script writes `web_search = "disabled"`).
 const DEEPSEEK_WEB_SEARCH_KEY: &str = "web_search";
 const DEEPSEEK_WEB_SEARCH_DISABLED: &str = "disabled";
-/// 切到 DeepSeek 时由 DeepSeek 运行态改写（不删除）的 config.toml 顶层键。
+/// Top-level config.toml keys that DeepSeek rewrites but does not delete.
 ///
-/// 这些键不属于官方 DEL_B 清单，禁止在切换期移除；但必须记录原值，保证切走时
-/// 还原用户设置，避免「切到 DeepSeek 后回不到官方账号」的残留（#1961）。
+/// They are not in the official DEL_B list. Save their values so leaving DeepSeek restores the user's settings (#1961).
 const DEEPSEEK_OWNED_TOP_LEVEL_KEYS: &[&str] = &["preferred_auth_method"];
-/// 切到 DeepSeek 时必须临时移除的 config.toml 顶层键。
+/// Top-level config.toml keys to remove while DeepSeek is active.
 ///
-/// 来源：DeepSeek 官方 codex-deepseek-setup.sh 的 DEL_B 清单——这些键会覆盖或污染
-/// models.json 的声明，残留会把上游不支持的参数发出去（静默错误或 400）。
-/// 说明：`model_context_window`、`model_auto_compact_token_limit`(_scope) 不在列内，
-/// 它们由本应用的「上下文管理」按账号写入，属于用户显式设置，切号不覆盖。
+/// From the DEL_B list of the official codex-deepseek-setup.sh: they override models.json and send parameters the upstream
+/// does not support. `model_context_window` and `model_auto_compact_token_limit`(_scope) are not included, because
+/// they are explicit user settings of the context management.
 const DEEPSEEK_CONFLICT_TOP_LEVEL_KEYS: &[&str] = &[
     "base_instructions",
     CODEX_MODEL_INSTRUCTIONS_FILE_KEY,
@@ -1420,7 +1414,7 @@ const DEEPSEEK_CONFLICT_TOP_LEVEL_KEYS: &[&str] = &[
     "service_tier",
 ];
 
-/// 备份文件与受管模型目录放在同一个实例目录里，天然按实例隔离。
+/// Kept in the instance folder next to the managed catalog, so instances stay separate.
 fn deepseek_compaction_backup_path(base_dir: &Path) -> PathBuf {
     base_dir.join(DEEPSEEK_COMPACTION_BACKUP_FILE)
 }
@@ -1449,8 +1443,8 @@ fn write_deepseek_compaction_backup(
     }
 }
 
-/// 记录将被覆盖的顶层键原值：`{"present": bool, "raw": "<toml 值片段>"}`。
-/// 只记录标量值，表结构不参与覆盖也不备份。
+/// Original value of each key about to change: `{"present": bool, "raw": "<toml value>"}`.
+/// Scalars only; tables are neither changed nor saved.
 fn record_deepseek_top_level_backup(doc: &Document) -> serde_json::Value {
     let mut recorded = serde_json::Map::new();
     for key in DEEPSEEK_CONFLICT_TOP_LEVEL_KEYS
@@ -1463,20 +1457,19 @@ fn record_deepseek_top_level_backup(doc: &Document) -> serde_json::Value {
             recorded.insert(key.to_string(), serde_json::json!({ "present": false }));
             continue;
         };
-        // 只接管标量值：表结构（例如用户自定义的 `[xxx]` 段）既不覆盖也不备份，
-        // 直接删除会造成无法还原的数据丢失，因此整条跳过。
+        // Only scalars are taken over. A table such as `[xxx]` could not be restored after deletion, so skip it.
         let Some(existing) = item.as_value() else {
             continue;
         };
         let entry =
-            // `Value` 的 Display 会带上值前后的装饰空白，这里裁掉，保证能原样解析回去。
+            // Display of `Value` keeps the surrounding spaces; trim them so the text parses back unchanged.
             serde_json::json!({ "present": true, "raw": existing.to_string().trim() });
         recorded.insert(key.to_string(), entry);
     }
     serde_json::Value::Object(recorded)
 }
 
-/// 按记录还原顶层键：记录里没有的键不碰，记录为不存在则删除（可能是本次切换新加的）。
+/// Restores top-level keys. Keys without a record stay; a key recorded as missing is removed.
 fn restore_deepseek_top_level_backup(
     doc: &mut Document,
     record: &serde_json::Map<String, serde_json::Value>,
@@ -1503,7 +1496,7 @@ fn restore_deepseek_top_level_backup(
         else {
             continue;
         };
-        // 用 `key = <原值>` 重新解析，保证字符串/整数/布尔类型与原样一致。
+        // Parse `key = <original>` again so the type stays exactly the same.
         let Ok(parsed) = crate::modules::codex_config_format::read_codex_config_doc_from_str(
             &format!("{key} = {raw}"),
         ) else {
@@ -1515,9 +1508,9 @@ fn restore_deepseek_top_level_backup(
     }
 }
 
-/// 切到 DeepSeek 时写入官方要求的配置，并先记录原值以便切走时精确还原：
-/// - 禁用内置联网搜索。
-/// - 移除与官方 models.json 声明冲突的顶层键。
+/// Writes the settings DeepSeek needs after saving the original values:
+/// - built-in web search off
+/// - top-level keys that conflict with the official models.json removed
 pub(crate) fn apply_deepseek_config_overrides(doc: &mut Document, base_dir: &Path) {
     if doc.get("desktop").is_none() { doc["desktop"] = toml_edit::table(); }
     if let Some(desktop) = doc["desktop"].as_table_mut() {
@@ -1536,7 +1529,7 @@ pub(crate) fn apply_deepseek_config_overrides(doc: &mut Document, base_dir: &Pat
         );
         write_deepseek_compaction_backup(base_dir, &original);
     }
-    // 同样只接管标量：Codex 的 `web_search` 是字符串开关，用户若写成表结构就不动它。
+    // Scalars only: `web_search` is a string switch, a table written by the user stays.
     let web_search_is_scalar = match doc.get(DEEPSEEK_WEB_SEARCH_KEY) {
         Some(item) => item.as_value().is_some(),
         None => true,
@@ -1545,14 +1538,14 @@ pub(crate) fn apply_deepseek_config_overrides(doc: &mut Document, base_dir: &Pat
         doc[DEEPSEEK_WEB_SEARCH_KEY] = value(DEEPSEEK_WEB_SEARCH_DISABLED);
     }
     for key in DEEPSEEK_CONFLICT_TOP_LEVEL_KEYS {
-        // 与备份保持一致：只移除标量项，表结构不动。
+        // Same as the backup: remove scalars only, never tables.
         if doc.get(*key).is_some_and(|item| item.as_value().is_some()) {
             let _ = doc.remove(*key);
         }
     }
 }
 
-/// 切走 DeepSeek 时还原本次切换改动的配置：按记录恢复原值，没有记录就完全不碰。
+/// Leaving DeepSeek restores what the switch changed; without a record nothing is touched.
 pub(crate) fn restore_deepseek_config_overrides(doc: &mut Document, base_dir: &Path) -> bool {
     let backup_path = deepseek_compaction_backup_path(base_dir);
     if !backup_path.exists() {
@@ -1568,7 +1561,7 @@ pub(crate) fn restore_deepseek_config_overrides(doc: &mut Document, base_dir: &P
     true
 }
 
-/// 仅备份与当前值能证实旧覆盖时清理，保留用户后来显式修改或删除的配置。
+/// Clean up only when the backup and the current value prove the old override; later edits of the user stay.
 fn restore_legacy_deepseek_compaction_override(
     doc: &mut Document,
     record: &serde_json::Map<String, serde_json::Value>,
@@ -1587,7 +1580,7 @@ fn restore_legacy_deepseek_compaction_override(
     let Some(features) = doc.get_mut("features").and_then(|item| item.as_table_mut()) else {
         return;
     };
-    // 旧流程会移除 token_budget。当前显式值可能是用户后来设置的，不能覆盖或删除。
+    // The old flow removed token_budget. The current value may be the user's, so do not change or delete it.
     if features.contains_key("token_budget") {
         return;
     }
@@ -1601,12 +1594,12 @@ fn restore_legacy_deepseek_compaction_override(
     }
 }
 
-/// 实例网关接管 profile 后补回 DeepSeek 的联网搜索与顶层参数兼容配置。
-/// 不再写入已移除的压缩开关，也不保证改变客户端的压缩路径。
+/// Put the DeepSeek settings (web search, top-level keys) back after the instance gateway took over the profile.
+/// The removed compaction switch is not written again.
 pub(crate) fn reapply_deepseek_config_overrides_for_dir(base_dir: &Path) -> Result<bool, String> {
     let config_path = get_config_toml_path(base_dir);
-    // 没有 config.toml 说明接管流程还没写入 profile 配置，此时单独写参数会生成
-    // 缺少 provider 的残缺配置，因此直接跳过。
+    // Without config.toml the takeover has not written the profile yet. Writing these keys alone would leave
+    // a config without a provider, so skip.
     if !config_path.exists() {
         return Ok(false);
     }
@@ -1630,7 +1623,7 @@ pub(crate) fn reapply_deepseek_config_overrides_for_dir(base_dir: &Path) -> Resu
     Ok(true)
 }
 
-/// 清除旧版本在受管 profile 写入的失效值；保留用户其它 features。
+/// Remove invalid values that older versions wrote to managed profiles; keep the user's other features.
 pub(crate) fn remove_legacy_remote_compaction_override(doc: &mut Document) -> bool {
     let Some(features) = doc.get_mut("features").and_then(|item| item.as_table_mut()) else {
         return false;
@@ -1674,7 +1667,7 @@ fn cleanup_deepseek_official_model_catalog_for_dir(base_dir: &Path) -> Result<bo
         .get(CODEX_CONFIG_MODEL_CATALOG_JSON_KEY)
         .and_then(|item| item.as_str())
         .is_some_and(|value| is_deepseek_official_catalog_ref(value, base_dir));
-    // 切走 DeepSeek 时还原有效配置原值，并清理旧受管压缩开关。
+    // Leaving DeepSeek restores the original values and clears the old managed compaction switch.
     let restored_overrides = restore_deepseek_config_overrides(&mut doc, base_dir);
     if points_at_official || restored_overrides {
         if points_at_official {
@@ -1713,13 +1706,12 @@ fn official_deepseek_display_name(upstream_model: &str) -> String {
     } else if upstream_model.eq_ignore_ascii_case("deepseek-v4-flash") {
         "DeepSeek-V4-Flash".to_string()
     } else {
-        // 用户自定义模型：显示名保持模型 ID，便于对照上游。
+        // A custom model keeps its id as the display name, which makes it easy to match upstream.
         upstream_model.to_string()
     }
 }
 
-/// 账号模型写入客户端模型目录时使用的显示名：已知供应商模型用官方显示名，
-/// 其余（用户自定义模型）保持模型 ID，便于对照上游。
+/// Display name in the client catalog: official names for known provider models, the model id for custom ones.
 pub(crate) fn provider_model_display_name(model_id: &str) -> String {
     official_deepseek_display_name(model_id)
 }
@@ -1758,7 +1750,7 @@ fn apply_deepseek_model_vision(entry: &mut serde_json::Value, supports_vision: b
     );
 }
 
-/// 逐模型识图能力：用户显式开关优先，其次取官方模板声明，未知模型默认不支持。
+/// Vision per model: the user's switch first, then the official template; unknown models have none.
 fn deepseek_model_supports_vision(
     account: &CodexAccount,
     model: &str,
@@ -1779,7 +1771,7 @@ fn deepseek_model_supports_vision(
         .is_some_and(deepseek_model_default_vision)
 }
 
-/// 官方默认识图能力（不含用户开关），用于账号规范化时补齐默认值。
+/// Official vision default without the user's switches, used when normalizing an account.
 fn official_deepseek_model_default_vision(model: &str) -> bool {
     let Ok(official_models) = official_deepseek_catalog_models() else {
         return false;
@@ -1796,7 +1788,7 @@ fn official_deepseek_model_default_vision(model: &str) -> bool {
         .is_some_and(deepseek_model_default_vision)
 }
 
-/// 生效的识图能力（用户开关优先，其次官方默认）；供网关能力表使用。
+/// Effective vision support (user switch, then official default) for the gateway.
 pub(crate) fn deepseek_model_effective_vision(account: &CodexAccount, model: &str) -> bool {
     let key = model.trim().to_ascii_lowercase();
     if let Some(explicit) = account.api_model_vision_support.get(&key) {
@@ -1805,12 +1797,12 @@ pub(crate) fn deepseek_model_effective_vision(account: &CodexAccount, model: &st
     official_deepseek_model_default_vision(&key)
 }
 
-/// 账号模型列表对应的官方元数据：官方模型用官方条目，其余按模型 ID 派生。
+/// Official metadata for the account's models; other models are derived from their id.
 fn deepseek_official_catalog_models_for_account(
     account: &CodexAccount,
 ) -> Result<Vec<serde_json::Value>, String> {
     let official_models = official_deepseek_catalog_models()?;
-    // 默认模型可能是官方别名（如 deepseek-flash），模板要按别名解析后再找。
+    // The default model may be an official alias such as deepseek-flash, so resolve it before looking up the template.
     let flash_template_slug =
         deepseek_model_alias_template(DEEPSEEK_DEFAULT_MODEL).unwrap_or(DEEPSEEK_DEFAULT_MODEL);
     let flash_template = official_models
@@ -1836,7 +1828,7 @@ fn deepseek_official_catalog_models_for_account(
             .or_else(|| crate::modules::codex_protocol::deepseek_model_template(&model))
             .or_else(|| flash_template.clone())
             .ok_or_else(|| "Danh mục mô hình chính thức của DeepSeek thiếu mẫu Flash".to_string())?;
-        // 自定义模型从 Flash 模板派生：能力格式保留，但默认不开启识图。
+        // Custom models derive from the Flash template, but vision stays off by default.
         if !is_official_deepseek_model_slug(&model) {
             apply_deepseek_model_vision(&mut entry, false);
         }
@@ -1873,7 +1865,7 @@ pub(crate) fn deepseek_official_catalog_json_for_account(
         .map_err(|error| format!("Không chuyển được danh mục mô hình DeepSeek sang JSON: {}", error))
 }
 
-/// CDP 模型列表使用原始 ID，旧 ID 仅用于识别已保存的会话模型。
+/// The CDP list uses the real ids; old ids only identify models of saved sessions.
 pub(crate) fn deepseek_injection_model_payload(account: &CodexAccount) -> serde_json::Value {
     let selected = selected_deepseek_models(&account.api_model_catalog);
     let official_models = official_deepseek_catalog_models().unwrap_or_default();
@@ -1896,10 +1888,10 @@ pub(crate) fn deepseek_injection_model_payload(account: &CodexAccount) -> serde_
     })
 }
 
-/// CDP 注入用的模型清单（通用版）。
+/// Model list for CDP injection.
 ///
-/// 官方 DeepSeek 沿用官方模板；其它供应商按上游真实模型 ID 注入，逐模型识图取
-/// 「用户显式配置 → 供应商默认」，不做壳位改名。
+/// Official DeepSeek uses its template. Other providers use the real upstream ids, with vision from the user's setting
+/// or the provider default and no renaming.
 pub(crate) fn provider_injection_model_payload(account: &CodexAccount) -> serde_json::Value {
     if is_deepseek_account(account) {
         return deepseek_injection_model_payload(account);
@@ -1914,7 +1906,7 @@ pub(crate) fn provider_injection_model_payload(account: &CodexAccount) -> serde_
                 .get(&key)
                 .copied()
                 .unwrap_or_else(|| {
-                    // 未设置逐模型值时，采用账号级开关或 models.json 声明的图片输入能力。
+                    // Without a value per model use the account switch or the input types in models.json.
                     account.api_supports_vision || model_defaults_to_vision_input(model)
                 });
             serde_json::json!({
@@ -1939,7 +1931,7 @@ pub(crate) fn provider_injection_model_payload(account: &CodexAccount) -> serde_
     })
 }
 
-/// 目录排序：默认模型在前，其次 Pro、视觉模型，其余按名称升序。
+/// Order: default model, Pro, vision models, then by name.
 fn sort_deepseek_catalog_models(models: &mut [serde_json::Value]) {
     models.sort_by(|left, right| {
         let left_slug = left
@@ -1967,13 +1959,10 @@ fn sort_deepseek_catalog_models(models: &mut [serde_json::Value]) {
     });
 }
 
-/// DeepSeek 单实例模型目录（direct / cdp 模式写进实例 CODEX_HOME 的那份）。
+/// DeepSeek catalog of a single instance (written to its CODEX_HOME in direct and cdp mode).
 ///
-/// 直接输出官方 models.json 的完整条目：官方已经声明了 Codex 需要的全部元数据
-/// （工具形态、多 agent 版本、客户端最低版本、上下文比例等）。此前用 Codex 内置
-/// 模型壳做底再局部覆盖字段，会残留壳模型的计费档位（`service_tiers` /
-/// `additional_speed_tiers`）、套餐门控（`available_in_plans`）与技能说明注入开关，
-/// 与官方声明不一致。
+/// Uses the complete official models.json entries, which already hold everything Codex needs. Starting from a built-in
+/// Codex model left its service tiers, plan limits and skill switches behind.
 fn build_deepseek_official_model_catalog_json(account: &CodexAccount) -> Result<String, String> {
     let mut models = deepseek_official_catalog_models_for_account(account)?;
     for model in models.iter_mut() {

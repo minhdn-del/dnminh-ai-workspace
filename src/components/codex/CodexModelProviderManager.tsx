@@ -152,15 +152,15 @@ interface CodexModelProviderManagerProps {
   editingAccountId?: string | null;
   onAccountEditorClose?: () => void;
   onProvidersChanged?: (providers: CodexModelProvider[]) => void;
-  /** 与账号总览共用同一套启动预览信息（供应商、模型列表、用量等）。 */
+  /** Same launch preview details as the account overview (provider, models, usage). */
   resolveLaunchPreviewSummary?: (
     account: CodexAccount,
   ) => CodexLaunchPreviewSummary;
-  /** 与账号总览共用同一套启动预览操作（刷新 Token、上下文、模型管理等）。 */
+  /** Same launch preview actions as the account overview (token refresh, context, models). */
   resolveLaunchPreviewActions?: (
     account: CodexAccount,
   ) => CodexLaunchPreviewAction[];
-  /** 启动预览里的 OAuth 绑定状态（仅 API Key 账号展示）。 */
+  /** OAuth binding shown in the launch preview, for API key accounts only. */
   resolveBoundOAuthAccount?: (account: CodexAccount) => CodexAccount | null;
   onBindOAuth?: (account: CodexAccount) => void;
   onReauthorizeOAuth?: (account: CodexAccount) => void;
@@ -189,7 +189,7 @@ function parseModelCatalogText(value: string): string[] {
   return models;
 }
 
-/** 表单里的逐模型识图开关状态（含显式关闭）。 */
+/** Vision switches per model in the form, explicit "off" included. */
 function visionModelStatesFromCapabilities(
   capabilities?: Record<string, { supportsVision?: boolean }>,
 ): Record<string, boolean> {
@@ -345,7 +345,7 @@ interface ProviderFormState {
   modelContextWindowsDraft: Record<string, string>;
   supportsVision: boolean;
   visionModelText: string;
-  /** 已保存的显式值或用户操作；继承的默认值只用于显示。 */
+  /** Saved explicit values or user actions; inherited defaults are only displayed. */
   visionModelStates: Record<string, boolean>;
   visionRoutingModel: string;
   website: string;
@@ -542,7 +542,7 @@ export function useCodexModelProviderManagerController({
   const [enablingProviderId, setEnablingProviderId] = useState<string | null>(
     null,
   );
-  /** 与账号总览共用同一个 Codex 启动预览：供应商点启动时先落账号，再进这个弹框。 */
+  /** Same launch preview as the account overview: the provider is saved as an account first, then this dialog opens. */
   const [providerLaunchPreview, setProviderLaunchPreview] = useState<{
     provider: CodexModelProvider;
     account: CodexAccount;
@@ -1465,7 +1465,7 @@ export function useCodexModelProviderManagerController({
     [t],
   );
 
-  /** 启动预览的目标实例下拉：与账号总览一致，默认实例排在最前。 */
+  /** Target instances of the launch preview, the default one first as in the account overview. */
   const launchPreviewInstanceOptions = useMemo(() => {
     const options = displayInstances
       .map((instance) => ({
@@ -2976,7 +2976,7 @@ export function useCodexModelProviderManagerController({
         await reloadCurrentAccount();
         await reloadLocalAccessState();
         await reloadCodexInstances();
-        // 启用完成后进入与账号总览完全相同的 Codex 启动预览。
+        // After enabling, open the same launch preview as the account overview.
         setProviderLaunchPreview({
           provider: effective,
           account,
@@ -3007,7 +3007,10 @@ export function useCodexModelProviderManagerController({
     ],
   );
 
-  /** 启动预览确认：与账号流程一致（DeepSeek 先选接入方式与模型），再绑定实例并按需启动。 */
+  /**
+   * Confirming the preview works like for accounts: DeepSeek picks access mode and model first,
+   * then the instance is bound and started if wanted.
+   */
   const executeProviderLaunchPreview = useCallback(
     async (
       launchAfterSwitch: boolean,
@@ -3396,7 +3399,7 @@ export function useCodexModelProviderManagerController({
       getInstanceName(resolveInstanceById(providerLaunchPreview.instanceId))
     : t("codex.modelProviders.instance.default", "Phiên bản mặc định");
 
-  /** 启动预览里的 OAuth 绑定状态（仅 API Key 账号展示）。 */
+  /** OAuth binding shown in the launch preview, for API key accounts only. */
   const providerLaunchOAuthBinding = useMemo(() => {
     if (!providerLaunchAccount || !isCodexApiKeyAccount(providerLaunchAccount)) {
       return null;
@@ -3414,7 +3417,7 @@ export function useCodexModelProviderManagerController({
     };
   }, [maskAccountText, providerLaunchAccount, resolveAccountBoundOAuthAccount]);
 
-  // 与账号总览共用同一个 Codex 启动预览弹框。
+  // The launch preview dialog shared with the account overview.
   const providerLaunchDialog = providerLaunchPreview && providerLaunchAccount ? (
     <CodexLaunchPreviewModal
       account={providerLaunchAccount}
@@ -3626,7 +3629,7 @@ export function useCodexModelProviderManagerController({
   };
 }
 
-/** 组合业务 Controller 与独立 View，保持原组件公开调用入口不变。 */
+/** Joins the controller with its view, so callers keep using the same component. */
 export function CodexModelProviderManager(props: CodexModelProviderManagerProps) {
   const controller = useCodexModelProviderManagerController(props);
   return <>

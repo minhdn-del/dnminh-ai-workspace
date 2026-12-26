@@ -1,5 +1,3 @@
-// System commands：Local backup archives and retention。
-// 通过 include! 保持原 commands::system 作用域和 Tauri command 路径。
 fn get_app_auto_launch_enabled(app: &tauri::AppHandle) -> Result<bool, String> {
     app.autolaunch()
         .is_enabled()
@@ -480,13 +478,11 @@ pub async fn windows_elevated_close_processes(pids: Vec<u32>) -> Result<u32, Str
     .map_err(|error| format!("WINDOWS_ELEVATION_TASK_FAILED: {}", error))?
 }
 
-/// 保存文本文件
 #[tauri::command]
 pub async fn save_text_file(path: String, content: String) -> Result<(), String> {
     modules::atomic_write::write_string_atomic(std::path::Path::new(&path), &content)
 }
 
-/// 获取下载目录
 #[tauri::command]
 pub fn get_downloads_dir() -> Result<String, String> {
     Ok(resolve_downloads_dir()?.to_string_lossy().to_string())
@@ -790,7 +786,7 @@ pub fn open_auto_backup_dir() -> Result<(), String> {
     open_path_in_system(path.as_path())
 }
 
-/// 获取定时备份与行为备份的空间占用明细。
+/// Disk usage of the scheduled and the behavior backups.
 #[tauri::command]
 pub async fn get_backup_usage() -> Result<modules::backup_storage::BackupUsageSummary, String> {
     tauri::async_runtime::spawn_blocking(modules::backup_storage::get_backup_usage)
@@ -798,7 +794,7 @@ pub async fn get_backup_usage() -> Result<modules::backup_storage::BackupUsageSu
         .map_err(|error| format!("Không đọc được dung lượng sao lưu: {}", error))?
 }
 
-/// 修改本地备份根目录；迁移选项由前端在确认后传入。
+/// Change the local backup folder; the frontend passes the migration choice after confirmation.
 #[tauri::command]
 pub async fn preview_backup_directory_change(
     directory: String,
@@ -810,7 +806,7 @@ pub async fn preview_backup_directory_change(
     .map_err(|error| format!("Không quét được bản sao lưu cần chuyển: {}", error))?
 }
 
-/// 修改本地备份根目录，并通过事件上报迁移进度。
+/// Change the local backup folder and report the migration through events.
 #[tauri::command]
 pub async fn change_backup_directory(
     app: tauri::AppHandle,
@@ -832,13 +828,13 @@ pub async fn change_backup_directory(
     .map_err(|error| format!("Không chuyển được thư mục sao lưu: {}", error))?
 }
 
-/// 请求取消仍处于扫描或复制阶段的备份目录迁移。
+/// Ask a backup folder migration to stop while it is still scanning or copying.
 #[tauri::command]
 pub fn cancel_backup_directory_change(migration_id: String) -> Result<bool, String> {
     modules::backup_storage::cancel_backup_root_dir_change(&migration_id)
 }
 
-/// 清理行为快照，只保留每个来源/实例/类型的最新一份。
+/// Keep only the newest behavior snapshot of each source, instance and type.
 #[tauri::command]
 pub fn cleanup_behavior_backups() -> Result<modules::backup_storage::BackupCleanupResult, String> {
     modules::backup_storage::cleanup_behavior_backups()

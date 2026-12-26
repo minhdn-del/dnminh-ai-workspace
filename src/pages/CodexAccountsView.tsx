@@ -41,7 +41,7 @@ import { codexPageRegistry } from '../components/codex/codexPageRegistry';
 
 export type CodexAccountsViewProps = ReturnType<typeof useCodexAccountsPageController>;
 
-/** 渲染 CodexAccountsPage 的界面；业务状态与动作统一由 Controller 提供。 */
+/** View of CodexAccountsPage; state and actions come from the controller. */
 export function CodexAccountsView(props: CodexAccountsViewProps) {
   const {
     accounts,
@@ -163,7 +163,6 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
   }, [accounts]);
 
 
-  /** 启动预览里的 OAuth 绑定信息（仅 API Key 账号展示）。 */
   const launchPreviewOAuthBindingAccount =
     activeLaunchPreviewAccount && isCodexApiKeyAccount(activeLaunchPreviewAccount)
       ? resolveBoundOAuthAccount(activeLaunchPreviewAccount)
@@ -186,7 +185,7 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
         }
       : null;
 
-  /** API 服务启动预览的 OAuth 绑定信息；与卡片里的绑定状态共用同一数据源。 */
+  /** OAuth binding for the API service preview, from the same data as the card. */
   const localAccessLaunchPreviewOAuthBindingAccount =
     boundLocalAccessOAuthAccount ?? null;
   const localAccessLaunchPreviewOAuthBinding = {
@@ -204,12 +203,12 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
       localAccessLaunchPreviewOAuthBindingAccount?.reauth_reason?.trim() || null,
   };
 
-  /** 打开账号级 OAuth 绑定弹框；弹框已提升到视图层，任意页签都能显示。 */
+  /** Opens the OAuth binding dialog; it belongs to the view, so it works on every tab. */
   const handlePreviewBindOAuth = (account: CodexAccount) => {
     openOAuthBindingModal(account);
   };
 
-  /** 绑定的 OAuth 账号需要重新授权时，沿用账号卡片的重新授权入口。 */
+  /** When the bound OAuth account must sign in again, use the same entry as the account card. */
   const handlePreviewReauthorizeOAuth = (account: CodexAccount) => {
     const boundAccount = resolveBoundOAuthAccount(account);
     if (boundAccount) {
@@ -1048,7 +1047,7 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
         />
       )}
 
-      {/* 账号级 OAuth 绑定弹框放在启动预览之后，保证从预览里打开时显示在最上层。 */}
+      {/* Placed after the launch preview so it appears on top of it. */}
       <CodexOAuthBindingModal {...props} />
 
       {activeTab === "instances" && (

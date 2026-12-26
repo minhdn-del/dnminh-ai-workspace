@@ -1,6 +1,3 @@
-// System commands：Network, terminal, diagnostics and general config commands。
-// 通过 include! 保持原 commands::system 作用域和 Tauri command 路径。
-/// 获取网络服务配置
 #[tauri::command]
 pub fn get_network_config() -> Result<NetworkConfig, String> {
     let user_config = config::get_user_config();
@@ -17,7 +14,6 @@ pub fn get_network_config() -> Result<NetworkConfig, String> {
     })
 }
 
-/// 保存网络服务配置
 #[tauri::command]
 pub async fn save_network_config(
     ws_enabled: bool,
@@ -74,14 +70,13 @@ fn persist_network_config(
     Ok(needs_restart)
 }
 
-/// 获取系统可用的终端列表
 #[tauri::command]
 pub async fn get_available_terminals() -> Result<Vec<String>, String> {
     let mut available = Vec::new();
     available.push("system".to_string());
 
     {
-        // Windows 下检查可执行文件是否在 PATH 中；pwsh 同时接受商店版执行别名。
+        // Whether an executable is on the Windows PATH; pwsh may also be a Store execution alias.
         let terminals = ["cmd", "PowerShell", "pwsh", "wt"];
         for name in terminals {
             let detected = if name == "pwsh" {
@@ -117,25 +112,21 @@ fn is_command_available(cmd: &str) -> bool {
     command.status().map(|s| s.success()).unwrap_or(false)
 }
 
-/// 获取诊断上报配置
 #[tauri::command]
 pub fn diagnostics_frontend_stage(stage: String, detail: Option<serde_json::Value>) {
     modules::diagnostics::record_frontend_stage(stage, detail);
 }
 
-/// 标记前端已完成启动
 #[tauri::command]
 pub fn diagnostics_frontend_ready(stage: Option<String>) {
     modules::diagnostics::mark_frontend_ready(stage);
 }
 
-/// 捕获前端诊断事件并异步上报
 #[tauri::command]
 pub fn diagnostics_capture_event(event: modules::diagnostics::DiagnosticsClientEvent) {
     modules::diagnostics::capture_client_event(event);
 }
 
-/// 获取通用设置配置
 #[tauri::command]
 pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String> {
     let started = Instant::now();
@@ -241,7 +232,7 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
     Ok(result)
 }
 
-/// 按字段保存通用设置配置。
+/// Save general settings field by field.
 #[tauri::command]
 pub fn patch_general_config(
     app: tauri::AppHandle,
@@ -253,7 +244,7 @@ pub fn patch_general_config(
         return Ok(());
     }
 
-    // 在修改系统自启动状态前完成字段和类型校验，避免无效请求留下外部副作用。
+    // Validate every field before touching the system autostart so a bad request leaves no side effect.
     let mut preview = config::get_user_config();
     apply_general_config_updates(&mut preview, &updates)?;
 
@@ -352,7 +343,7 @@ pub fn patch_general_config(
     Ok(())
 }
 
-/// 立即扫描并导入本机当前登录账号（开启「本机账号自动导入」后调用）。
+/// Scan and import the locally signed-in accounts at once, called after the automatic import is turned on.
 #[tauri::command]
 pub async fn scan_auto_local_import(
     app: tauri::AppHandle,

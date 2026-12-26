@@ -1,6 +1,5 @@
-// Codex Local Access 统一入口。
-// 业务分片只在完整顶层 item 之间切开，通过 include! 保持同一模块作用域；
-// 调用方、网关生命周期、请求转换和账号池行为均与拆分前一致。
+// The local access module is split between complete top-level items and pulled in through include!,
+// so every part shares one module scope.
 include!("codex_local_access_foundation.rs");
 include!("codex_local_access_budget.rs");
 include!("codex_local_access_budget_storage.rs");

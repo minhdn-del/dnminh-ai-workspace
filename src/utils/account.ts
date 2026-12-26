@@ -165,8 +165,8 @@ export function getAntigravityTierBadge(quota?: Pick<QuotaData, 'subscription_ti
 }
 
 /**
- * 判定账号是否属于 GCP ToS 体系（服务端挂在共享 'aicode-consumers' 项目）。
- * quota 上已沉淀的 is_gcp_tos 优先，回退到 token 上同步的标记。
+ * Whether the account is under the GCP terms of service (shared 'aicode-consumers' project on the server).
+ * is_gcp_tos of the quota first, then the one of the token.
  */
 export function isGcpTosAccount(account?: Account | null): boolean {
   if (!account) return false;
@@ -174,7 +174,7 @@ export function isGcpTosAccount(account?: Account | null): boolean {
   return account.token?.is_gcp_tos === true;
 }
 
-/** 取账号的 GCP / Enterprise 项目 ID（quota 优先，回退 token）。 */
+/** GCP / Enterprise project id from the quota, else from the token. */
 export function getAccountProjectId(account?: Account | null): string | undefined {
   if (!account) return undefined;
   return account.quota?.project_id || account.token?.project_id || undefined;

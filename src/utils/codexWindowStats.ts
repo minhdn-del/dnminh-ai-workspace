@@ -10,11 +10,11 @@ export interface CodexWindowStats {
   outputTokens: number;
   totalTokens: number;
   estimatedCostUsd: number;
-  /** 下游用户计费；当前 API 服务没有该口径时不展示 U。 */
+  /** Billing of downstream users; not shown when the API service does not have it. */
   userCostUsd?: number | null;
 }
 
-/** 从「本窗口满额」算到现在：重置未到则 start = resetAt - 窗口；已重置则 start = resetAt。 */
+/** From the start of the window until now: resetAt - window before the reset, resetAt after it. */
 export function resolveCodexWindowStartSeconds(
   resetAt: number | null | undefined,
   windowMinutes: number | null | undefined,
@@ -36,8 +36,8 @@ export function resolveCodexWindowStartSeconds(
 }
 
 /**
- * API 服务 request_logs.timestamp 与统计页一致，用毫秒。
- * 官方额度 resetAt 是 Unix 秒，查询前必须换算。
+ * request_logs.timestamp uses milliseconds like the statistics page,
+ * but resetAt is in Unix seconds and must be converted.
  */
 export function toCodexLocalAccessLogTimestamp(unixSeconds: number): number {
   if (!Number.isFinite(unixSeconds)) return 0;
@@ -106,7 +106,7 @@ export function sessionUsageTotalsToWindowStats(
   };
 }
 
-/** 与 Sub2API formatCompactNumber 一致：K/M/B，1 位小数；请求数最高到 M。 */
+/** Like formatCompactNumber of Sub2API: K/M/B with one decimal; request counts stop at M. */
 export function formatCodexCompactNumber(
   value: number | null | undefined,
   options?: { allowBillions?: boolean },
@@ -130,7 +130,7 @@ export function formatCodexWindowRequestCount(value: number): string {
   return formatCodexCompactNumber(value, { allowBillions: false });
 }
 
-/** Sub2API 费用始终 toFixed(2)，不写 <$0.01。 */
+/** Sub2API costs always use toFixed(2), never <$0.01. */
 export function formatCodexWindowCostAmount(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return "0.00";
   return value.toFixed(2);
@@ -145,11 +145,11 @@ export function formatCodexWindowAccountEstimate(value: number): string {
 }
 
 /**
- * 按已消耗比例把窗口内累计费用折算成「满额约合多少」。
+ * Estimates the value of a full quota from the cost so far.
  *
- * 额度百分比是「剩余可用比例」，所以已消耗比例 = 100 - 剩余百分比。
- * 例：剩余 96%（已消耗 4%）、累计 $0.56 → 约 $14.00。
- * 窗口内没有费用、或还没有消耗（无法折算）时返回 null，调用方据此隐藏这一项。
+ * The percentage is what is left, so used = 100 - left.
+ * Example: 96% left (4% used) and $0.56 → about $14.00.
+ * Returns null without cost or usage, and the caller hides it.
  */
 export function estimateCodexWindowFullCostUsd(
   stats?: Pick<CodexWindowStats, "estimatedCostUsd"> | null,
@@ -164,7 +164,7 @@ export function estimateCodexWindowFullCostUsd(
     return null;
   }
   const consumedPercent = Math.min(Math.max(100 - percent, 0), 100);
-  // 消耗太少时按当前样本折算会放大误差，且没有参考价值，直接不显示。
+  // With too little usage the estimate is far off, so do not show it.
   if (consumedPercent < 1) {
     return null;
   }

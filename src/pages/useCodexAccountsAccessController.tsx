@@ -59,7 +59,6 @@ import type { CodexAccountsAccessControllerContext } from "./codexAccountsAccess
 import { DEFAULT_OAUTH_HOURLY_QUOTA_RESERVE_PERCENT, DEFAULT_OAUTH_WEEKLY_QUOTA_RESERVE_PERCENT, resolveOAuthBindingQuotaReserve } from "./codexAccountsControllerModel";
 import { useCodexAccountSync } from "../hooks/useCodexAccountSync";
 
-/** 封装 useCodexAccountsPageController 的 useCodexAccountsAccessController 业务域状态与动作。 */
 export function useCodexAccountsAccessController(context: CodexAccountsAccessControllerContext) {
   const accountsLoaded = useCodexAccountStore((state) => state.accountsLoaded);
   const {
@@ -224,8 +223,8 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       ) {
         return;
       }
-      // 后端切换事务仍会在安全检查点继续收尾，但用户已经取消后，账号卡片不应
-      // 等待原 Promise 最终返回才停止旋转。只清理当前对应账号，避免影响其它操作。
+      // The backend still finishes at its next safe point, but once the user cancelled, the card must stop spinning.
+      // Clear only this account so other actions are not affected.
       setSwitching((currentAccountId) =>
         currentAccountId === detail.accountId ? null : currentAccountId,
       );
@@ -532,7 +531,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       accountLabel: string;
       bindAccountId: string;
     } | null>(null);
-    /** 「获取本地账号」在存在多个实例时的候选列表；为 null 表示弹框关闭。 */
+    /** Instances to choose from when importing the local account; null means the dialog is closed. */
     const [localImportInstances, setLocalImportInstances] = useState<
       CodexLocalImportInstanceOption[] | null
     >(null);
@@ -540,7 +539,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     const [localImportError, setLocalImportError] = useState<string | null>(
       null,
     );
-    // 添加账号弹框关闭（含 Esc、成功后自动关闭）时一并收起实例选择弹框，避免下次残留。
+    // Close the instance picker together with the add dialog (Esc or success), so it is not left over next time.
     useEffect(() => {
       if (showAddModal || !localImportInstances) return;
       setLocalImportInstances(null);
@@ -746,8 +745,8 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
             setLaunchPreviewAccount(null);
             return true;
           }
-          // 先关闭预览弹框再执行启动事务：启动链路本身可能耗时数十秒，
-          // 弹框停在原地会让主按钮和“关闭”看起来卡死。
+          // Close the preview before the launch: it may take a long time, and a dialog left open
+          // would make its buttons look frozen.
           setLaunchPreviewAccount(null);
           const updated = await codexInstanceStore.updateInstance({
             instanceId: launchPreviewInstanceId,
@@ -796,8 +795,8 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           ) {
             return true;
           }
-          // 切号失败由进度弹框展示当前步骤、原始原因和重试操作，
-          // 避免在弹框后方重复渲染页面级红色错误。
+          // The progress dialog shows the step, the reason and a retry button,
+          // so do not repeat the error on the page behind it.
         }
         return true;
       },
@@ -1210,7 +1209,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       }
     };
 
-    // 启动预览确认后进入 CLI 启动流程（CLI 弹框在本文件后面才定义，用状态桥接）。
+    // The preview goes on to the CLI launch; its dialog is defined further below, so a state connects them.
     useEffect(() => {
       if (!pendingCliLaunchTarget) return;
       const target = pendingCliLaunchTarget;
@@ -1266,7 +1265,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
         );
         return;
       }
-     // 账号列表入口先走启动预览；预览内入口携带已确认的配置直接进入 CLI 弹框。
+     // The account list opens the launch preview first; from the preview the confirmed settings go straight to the CLI dialog.
       restoreLaunchPreviewInstanceId(account.id);
       setLaunchPreviewCliIntent(true);
       setLaunchPreviewAccount(account);
@@ -1542,7 +1541,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       };
     }, [selectedTerminal]);
 
-    /** 读取指定实例（或默认实例）的本机账号，并把账号落到当前目标分组。 */
+    /** Reads the local account of an instance and puts it into the current group. */
     const importCodexLocalAccount = async (
       instanceId: string | null,
     ): Promise<{ account: CodexAccount; apiServiceError: string | null }> => {
@@ -1580,7 +1579,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       }, 1200);
     };
 
-    /** 直接读取指定实例的本地账号，结果提示写在添加账号弹框内。 */
+    /** Reads the local account of an instance; the result is shown in the add dialog. */
     const importCodexLocalAccountDirectly = async (
       instanceId: string | null,
     ) => {
@@ -1612,10 +1611,9 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     };
 
     /**
-     * 获取本地账号：只有一个实例时直接读取，多个实例时先在弹框内选择实例。
+     * Imports the local account: at once with a single instance, otherwise after choosing one.
      *
-     * 官方客户端按 `CODEX_HOME` 分别落盘凭据，多开实例的账号只存在于各自 profile
-     * 目录里，因此多实例必须由用户指定读取哪个实例。
+     * The official client keeps its credentials per `CODEX_HOME`, so each instance has its own.
      */
     const handleImportFromLocal = async () => {
       page.setAddStatus("loading");
@@ -1623,7 +1621,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       const instances = await codexInstanceStore.refreshInstances();
       const options = buildCodexLocalImportInstanceOptions(instances);
       if (options.length > 1) {
-        // 多实例：状态改由选择弹框展示，避免添加弹框停留在「正在导入」。
+        // Several instances: the picker shows the state, so the add dialog does not stay at "importing".
         page.setAddStatus("idle");
         page.setAddMessage("");
         setLocalImportError(null);
@@ -1633,7 +1631,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       await importCodexLocalAccountDirectly(options[0]?.id ?? null);
     };
 
-    /** 在实例选择弹框内选中实例后，读取该实例的本地账号。 */
+    /** Reads the local account of the instance chosen in the picker. */
     const handleSelectLocalImportInstance = async (instanceId: string) => {
       setLocalImportBusy(true);
       setLocalImportError(null);
@@ -1824,7 +1822,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           resolveValidCodexGroupId(codexAddTargetGroupId),
         );
         closeAddModal();
-        // 1.3.0 交互：打开批量导入弹框，默认不检测；可选开启导入前检测。
+        // As in 1.3.0: the bulk import opens without checks; a check before the import is optional.
         await startBatchImportFromPaths(paths, false);
       } catch (e) {
         setBatchImportBusy(false);
@@ -1844,7 +1842,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       if (batchImportFilePaths.length === 0) {
         return;
       }
-      // 切换检测开关后按新模式重新解析，避免残留旧检测结果。
+      // Parse again after the check option changed, so no old results stay.
       await startBatchImportFromPaths(batchImportFilePaths, checkQuota);
     };
 
@@ -1869,12 +1867,12 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
         resetBatchImportState();
         return;
       }
-      // 扫描/解析中：最小化弹框，后台继续。
+      // Minimize the dialog while scanning or parsing and go on in the background.
       if (batchImportBusy) {
         setBatchImportOpen(false);
         return;
       }
-      // 无可选账号时直接丢弃，避免任务条长期挂起。
+      // Nothing to choose: drop the task so its bar does not stay.
       const selectableCount = (batchImportPreview?.items ?? []).filter(
         (item) => item.selectable && item.status !== "invalid",
       ).length;
@@ -1886,7 +1884,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     };
 
     const handleDismissBatchImportTask = () => {
-      // 进行中：先取消会话再清理；空闲/失败：直接丢弃，避免任务条无法关闭（#1445）
+      // Running: cancel, then clean up; idle or failed: drop it, so the bar can be closed (#1445)
       if (batchImportBusy && batchImportSessionId) {
         void (async () => {
           try {
@@ -1971,7 +1969,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           result.imported,
           batchImportTargetGroupId,
         );
-        // 导入文件自带分组（文件夹）归类时，Rust 侧会落盘新分组，这里刷新分组缓存（#2213）。
+        // If the file has groups, Rust saves new ones, so refresh the group cache (#2213).
         await reloadCodexGroups();
         // Optional bulk tags for this import batch (#1166)
         const batchTags = Array.from(
@@ -3138,7 +3136,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
 
     useCodexAccountSync({ refreshApiKeyUsageByAccountId });
 
-    // 额度展示格式化统一由独立 hook 提供，保持原有签名与行为。
+    // The quota formatting has its own hook with the same signatures.
     const {
       formatApiKeyUsageMoney,
       formatApiKeyUsageQuotaValue,
@@ -3149,7 +3147,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       formatApiKeyUsageDetailByKey,
     } = useCodexApiKeyUsageFormatting(t, formatDate);
 
-    // 额度面板渲染移到独立模块，这里只组装上下文数据。
+    // The quota panel has its own module; only its data is prepared here.
     const renderApiKeyUsagePanel = useCallback(
       (
         account: CodexAccount,

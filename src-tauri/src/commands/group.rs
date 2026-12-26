@@ -1,5 +1,3 @@
-//! 分组配置相关命令
-
 use crate::modules::group_settings::{self, GroupSettings};
 use std::collections::HashMap;
 
@@ -9,13 +7,11 @@ fn refresh_tray_menu(app: &tauri::AppHandle) {
     }
 }
 
-/// 获取分组配置
 #[tauri::command]
 pub fn get_group_settings() -> Result<GroupSettings, String> {
     Ok(group_settings::load_group_settings())
 }
 
-/// 保存分组配置
 #[tauri::command]
 #[allow(non_snake_case)]
 pub fn save_group_settings(
@@ -36,7 +32,6 @@ pub fn save_group_settings(
     Ok(())
 }
 
-/// 设置模型的分组
 #[tauri::command]
 #[allow(non_snake_case)]
 pub fn set_model_group(
@@ -51,7 +46,6 @@ pub fn set_model_group(
     Ok(())
 }
 
-/// 移除模型的分组
 #[tauri::command]
 #[allow(non_snake_case)]
 pub fn remove_model_group(app: tauri::AppHandle, modelId: String) -> Result<(), String> {
@@ -62,7 +56,6 @@ pub fn remove_model_group(app: tauri::AppHandle, modelId: String) -> Result<(), 
     Ok(())
 }
 
-/// 设置分组名称
 #[tauri::command]
 #[allow(non_snake_case)]
 pub fn set_group_name(app: tauri::AppHandle, groupId: String, name: String) -> Result<(), String> {
@@ -73,7 +66,6 @@ pub fn set_group_name(app: tauri::AppHandle, groupId: String, name: String) -> R
     Ok(())
 }
 
-/// 删除分组
 #[tauri::command]
 #[allow(non_snake_case)]
 pub fn delete_group(app: tauri::AppHandle, groupId: String) -> Result<(), String> {
@@ -84,7 +76,6 @@ pub fn delete_group(app: tauri::AppHandle, groupId: String) -> Result<(), String
     Ok(())
 }
 
-/// 更新分组排序
 #[tauri::command]
 pub fn update_group_order(app: tauri::AppHandle, order: Vec<String>) -> Result<(), String> {
     let mut settings = group_settings::load_group_settings();
@@ -94,7 +85,7 @@ pub fn update_group_order(app: tauri::AppHandle, order: Vec<String>) -> Result<(
     Ok(())
 }
 
-/// 获取排序后的分组列表（最多3个，用于桌面端显示）
+/// Sorted groups, three at most, for the desktop view
 #[tauri::command]
 pub fn get_display_groups() -> Result<Vec<DisplayGroup>, String> {
     let settings = group_settings::load_group_settings();
@@ -115,7 +106,6 @@ pub fn get_display_groups() -> Result<Vec<DisplayGroup>, String> {
     Ok(groups)
 }
 
-/// 显示用分组信息
 #[derive(serde::Serialize)]
 pub struct DisplayGroup {
     pub id: String,

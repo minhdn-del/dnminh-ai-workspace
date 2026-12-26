@@ -12,32 +12,31 @@ import "./CodexLocalAccessModal.css";
 
 interface CodexImageForwardConfigParams {
   accounts: CodexAccount[];
-  /** 已保存的生图转发账号 ID。 */
   accountIds?: string[];
   imageGenerationModel?: string | null;
   accountModels?: Record<string, string>;
   disabled: boolean;
   onSave: (accountIds: string[], models: Record<string, string>) => Promise<unknown> | unknown;
-  /** 生图模型等附加设置，随账号选择一起放进「选择生图账号」弹框。 */
+  /** Extra settings such as the image model, shown in the same dialog as the account choice. */
   imageModelControl?: ReactNode;
 }
 
-/** 「启用生图」的共享状态与左右插槽；卡片形态与启动预览行形态共用。 */
+/** State and slots of "enable images", shared by the card and the row of the launch preview. */
 export interface CodexImageForwardConfigController {
   enabled: boolean;
   busy: boolean;
   pending: boolean;
   statusText: string;
   selectedAccounts: CodexAccount[];
-  /** 错误/成功提示；行版放进左侧说明区，卡片版放在开关下方。 */
+  /** Error or success text: on the left in the row, below the switch in the card. */
   feedback: ReactNode;
-  /** 账号选择弹框（portal）。 */
+  /** Account picker, rendered through a portal. */
   overlay: ReactNode;
-  /** 启用勾选框；className 由调用方按所在布局传入。 */
+  /** Checkbox; the caller passes the className for its layout. */
   renderEnableCheckbox: (className: string) => ReactNode;
   /**
-   * 「选择生图来源」按钮；className 由调用方按所在布局传入。
-   * 启动预览行与 DeepSeek 行保持一致（纯文字），配置卡片保留图标。
+   * Button to choose the image source; the caller passes the className.
+   * Text only in the launch preview, with an icon in the settings card.
    */
   renderPickButton: (
     className: string,
@@ -46,8 +45,8 @@ export interface CodexImageForwardConfigController {
 }
 
 /**
- * API 服务的「启用生图」配置；与实例启动预览里的同名能力一致：
- * 勾选并选择生图来源后，生图与图片编辑请求交给所选账号执行。
+ * "Enable images" for the API service, the same as in the launch preview:
+ * image requests go to the chosen source account.
  */
 export function useCodexImageForwardConfig({
   accounts,
@@ -126,7 +125,7 @@ export function useCodexImageForwardConfig({
     : t("codex.deepSeek.start.imageGenEmpty", "Chưa chọn tài khoản");
 
   const overlay = pickerOpen
-    ? // 账号选择弹框挂在 body 上，避免嵌在弹框遮罩层里被裁剪或随内容滚动。
+    ? // Mounted on body, so the overlay cannot cut it off or scroll it.
       createPortal(
         <CodexImageAccountPickerModal
           accounts={accounts}
@@ -219,18 +218,16 @@ export function useCodexImageForwardConfig({
 
 interface Props {
   accounts: CodexAccount[];
-  /** 已保存的生图转发账号 ID。 */
   accountIds?: string[];
   imageGenerationModel?: string | null;
   accountModels?: Record<string, string>;
   disabled: boolean;
   maskAccountText: (value?: string | null) => string;
   onSave: (accountIds: string[], models: Record<string, string>) => Promise<unknown> | unknown;
-  /** 生图模型等附加设置，随账号选择一起放进「选择生图账号」弹框。 */
+  /** Extra settings such as the image model, shown in the same dialog as the account choice. */
   imageModelControl?: ReactNode;
 }
 
-/** API 服务面板里的「启用生图」配置卡片。 */
 export function CodexImageForwardConfig({
   accounts,
   accountIds,

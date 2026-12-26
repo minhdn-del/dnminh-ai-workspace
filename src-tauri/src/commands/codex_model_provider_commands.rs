@@ -25,12 +25,6 @@ pub async fn codex_query_remote_key_data(base_url:String,api_key:String,resource
     crate::modules::codex_remote_service::key_data(&base_url,&api_key,&resource,&query).await
 }
 
-// Codex 模型供应商命令实现。
-//
-// 本片段由 `commands/codex.rs` 通过 `include!` 纳入 `commands::codex` 模块，集中负责供应商
-// 配置持久化、模型发现、连接测试和用量解析。对外调用仍使用原有
-// `commands::codex::<command>` 路径，避免拆分影响命令注册和现有调用方。
-
 const CODEX_MODEL_PROVIDERS_FILE: &str = "codex_model_providers.json";
 const CODEX_MODEL_PROVIDER_TEST_TIMEOUT_SECS: u64 = 20;
 
@@ -87,9 +81,9 @@ fn codex_model_provider_usage_url(base_url: &str) -> Result<String, String> {
     Ok(url.to_string())
 }
 
-/// DeepSeek 官方 `/user/balance` 地址。
+/// Official DeepSeek `/user/balance` address.
 ///
-/// 只有官方 host（`api.deepseek.com` + https）才有这个接口，自定义中转地址返回 `None`。
+/// Only the official host (`api.deepseek.com` over https) has it; custom relays return `None`.
 pub(crate) fn codex_model_provider_deepseek_balance_url(
     base_url: &str,
 ) -> Result<Option<String>, String> {
@@ -761,10 +755,9 @@ fn summarize_model_provider_usage(
     }
 }
 
-/// DeepSeek 官方 `/user/balance` 的关键字段快照。
+/// Main fields of the official DeepSeek `/user/balance`.
 ///
-/// 除了「服务面板」的完整用量详情，Codex 客户端底部还会注入一个余额徽标；
-/// 两者共用这里的解析口径，避免同一个接口出现两套解析实现。
+/// The usage panel and the balance badge inside the Codex client share this parser.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DeepSeekBalanceSnapshot {
@@ -778,7 +771,7 @@ pub(crate) struct DeepSeekBalanceSnapshot {
 pub(crate) fn deepseek_balance_snapshot_from_body(
     body: &serde_json::Value,
 ) -> DeepSeekBalanceSnapshot {
-    // 官方可能返回多种币种，优先展示人民币账户，与用量面板保持一致。
+    // Several currencies may be returned; prefer the CNY account like the usage panel does.
     let balance_info = body
         .get("balance_infos")
         .and_then(serde_json::Value::as_array)
@@ -1965,7 +1958,7 @@ async fn query_deepseek_model_provider_balance(
     Ok(summarize_deepseek_balance(&body, latency_ms))
 }
 
-/// 查询 DeepSeek 账号余额快照（供 Codex 客户端底部余额注入使用）。
+/// Balance of a DeepSeek account for the badge at the bottom of the Codex client.
 pub(crate) async fn query_deepseek_balance_snapshot(
     client: &reqwest::Client,
     url: &str,
@@ -2163,8 +2156,8 @@ mod new_api_usage_tests {
 
     #[test]
     fn zhipu_token_plan_accepts_renamed_credit_limit_type() {
-        // 智谱国内站实测（2026-11）：额度条目类型已从 TOKENS_LIMIT 改名为
-        // CREDIT_LIMIT，旧过滤丢掉全部条目，界面报"配额查询失败"。
+        // Seen on the mainland Zhipu site (2026-11): quota entries changed from TOKENS_LIMIT to CREDIT_LIMIT,
+        // and the old filter dropped them all.
         let body = json!({
             "code": 200,
             "msg": "Đã xong",
@@ -2184,7 +2177,7 @@ mod new_api_usage_tests {
         assert_eq!(summary.mode.as_deref(), Some("token_plan"));
         assert_eq!(summary.remaining, Some(98.0));
         assert_eq!(summary.plan_name.as_deref(), Some("max"));
-        // 周窗条目也要进 details。
+        // A weekly-window entry must reach details too.
         assert!(summary
             .details
             .iter()

@@ -49,7 +49,7 @@ type ProviderStoreOptions = {
   platformId: PlatformId;
   currentAccountIdKey?: string;
   resolveCurrentAccountId?: () => Promise<string | null>;
-  /** 后端可能合法返回 null（如关闭「切号同步官方登录」），允许清空当前账号。 */
+  /** The backend may return null (official sign-in sync is off), which clears the current account. */
   acceptEmptyCurrentAccountId?: boolean;
   persistCurrentAccountId?: boolean;
   hydrateCurrentAccountId?: boolean;
@@ -330,8 +330,8 @@ export function createProviderAccountStore<TAccount extends ProviderAccountAugme
 
     switchAccount: async (accountId: string) => {
       await service.injectAccount(accountId);
-      // acceptEmpty：以后端为准（可能没有当前账号）。
-      // 其他平台仍乐观写入当前账号，再拉取列表/状态。
+      // acceptEmpty: the backend decides and there may be no current account.
+      // Other platforms set it at once and then load the list and state.
       if (acceptEmptyCurrentAccountId && hasCurrentAccountResolver) {
         allowNextEmptyCurrentAccountId = true;
         get().touchLastUsed(accountId);
@@ -351,7 +351,7 @@ export function createProviderAccountStore<TAccount extends ProviderAccountAugme
     touchLastUsed: (accountId: string) => {
       const accounts = get().accounts.map((account) => {
         if (account.id !== accountId) return account;
-        // 后端以秒级 UTC 时间戳存储 last_used，这里也用秒，保持与 fetchAccounts 回流值一致
+        // last_used is in UTC seconds in the backend, so use seconds here too
         return { ...account, last_used: Math.floor(Date.now() / 1000) };
       });
       set({ accounts });

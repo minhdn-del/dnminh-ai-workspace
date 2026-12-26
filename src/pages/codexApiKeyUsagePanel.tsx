@@ -24,7 +24,7 @@ import type {
 } from "../services/codexModelProviderService";
 import type { CodexApiKeyUsageState } from "../services/codexApiKeyUsageRefreshService";
 
-/** API Key / 模型供应商账号的额度面板入参（从 useCodexAccountsAccessController 拆出）。 */
+/** Input of the quota panel for API key and provider accounts. */
 export interface CodexApiKeyUsagePanelOptions {
   account: CodexAccount;
   provider: CodexModelProvider | null;
@@ -54,7 +54,7 @@ export interface CodexApiKeyUsagePanelOptions {
 }
 
 
-/** 渲染额度面板；非 API Key / 供应商账号返回空节点。 */
+/** Renders the quota panel, or nothing for other accounts. */
 export function renderCodexApiKeyUsagePanel({
   account,
   provider,
@@ -228,8 +228,8 @@ export function renderCodexApiKeyUsagePanel({
       findApiKeyUsageDetail(summary, "intervalExpiresAt") ??
       findApiKeyUsageDetail(summary, "weeklyExpiresAt") ??
       findApiKeyUsageDetail(summary, "expiresAt");
-    // 智谱等 coding plan 是「5 小时 + 每周」双窗：主数字是 5 小时窗剩余，
-    // 把每周窗剩余并排在旁边，避免用户只看到一个数字而误以为没有周限。
+    // Coding plans such as Zhipu have a 5-hour and a weekly window. The main figure is the 5-hour one;
+    // the weekly one stands next to it so nobody thinks there is no weekly limit.
     const weeklyRemainingDetail = findApiKeyUsageDetail(summary, "weeklyRemainingPercent");
     const weeklyRemaining = Number.parseFloat(weeklyRemainingDetail?.value ?? "");
     return (

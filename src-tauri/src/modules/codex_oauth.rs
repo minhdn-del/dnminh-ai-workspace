@@ -22,7 +22,7 @@ const SCOPES: &str =
     "openid profile email offline_access api.connectors.read api.connectors.invoke";
 const ORIGINATOR: &str = "Codex Desktop";
 const OAUTH_CALLBACK_PORT: u16 = 1455;
-/// 官方 Codex 登录服务在 1455 被占用时会回退到 1457，这里保持一致。
+/// The official sign-in service falls back to 1457 when 1455 is taken; do the same.
 const OAUTH_FALLBACK_CALLBACK_PORT: u16 = 1457;
 const OAUTH_PORT_IN_USE_CODE: &str = "CODEX_OAUTH_PORT_IN_USE";
 const OAUTH_STATE_FILE: &str = "codex_oauth_pending.json";
@@ -64,20 +64,20 @@ fn apply_codex_auth_identity_headers(request: reqwest::RequestBuilder) -> reqwes
 pub struct CodexOAuthLoginStartResponse {
     pub login_id: String,
     pub auth_url: String,
-    /// 本次登录实际使用的出口；None 表示走原有默认授权出口。
+    /// Proxy used by this sign-in; None means the default route.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub proxy: Option<CodexOAuthLoginProxyUse>,
 }
 
-/// 本次登录使用的出口描述：只含展示摘要与可编辑地址，绝不含凭据。
+/// Description of that proxy: summary and editable address only, never credentials.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexOAuthLoginProxyUse {
-    /// `account`：按重新授权账号的生效出口解析；`explicit`：沿用用户填写的地址。
+    /// `account`: the effective proxy of the account signing in again; `explicit`: the address typed by the user.
     pub source: String,
-    /// 出口外观（协议 / 服务器 / 端口，或资源名称），与账号响应使用同一套脱敏规则。
+    /// Protocol, server and port, or the resource name, masked like in account responses.
     pub summary: serde_json::Value,
-    /// 可回填输入框的地址；资源绑定快照不回填，由后端按登录会话直接使用。
+    /// Address for the input box. A resource snapshot is not put back; the backend uses it through the sign-in session.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub input: Option<String>,
 }
@@ -278,10 +278,10 @@ fn active_proxy(login_id: &str) -> Result<(String, String, String), String> {
     ))
 }
 
-/// 只读解析：重新授权账号当前的生效出口（账号独立绑定 > 统一代理 > 默认出口）。
+/// Read-only: effective proxy of the account signing in again (own binding > unified proxy > default).
 ///
-/// 直接调用 `codex_account_proxy::configured_url`，不复制也不修改优先级实现；
-/// 账号不在本地时不借用其他账号的代理，读取失败交由调用方在授权弹框内提示。
+/// Calls `codex_account_proxy::configured_url` instead of repeating the order. An unknown account gets no other account's
+/// proxy, and a read failure is shown in the sign-in dialog.
 async fn resolve_reauth_egress_proxy(account_id: &str) -> Result<Option<String>, String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
@@ -292,7 +292,7 @@ async fn resolve_reauth_egress_proxy(account_id: &str) -> Result<Option<String>,
         .map(|value| value.into_owned()))
 }
 
-/// 出口外观复用账号响应的脱敏摘要；资源绑定快照含凭据且可能很大，绝不回传前端。
+/// Uses the masked summary of the account response. The resource snapshot holds credentials and never reaches the frontend.
 fn oauth_proxy_use(source: &str, value: &str) -> CodexOAuthLoginProxyUse {
     struct Redacted<'a>(&'a str);
     impl Serialize for Redacted<'_> {
@@ -767,7 +767,7 @@ pub(crate) fn official_client_version() -> String {
     normalize_client_version(&configured).unwrap_or_else(|| DEFAULT_CLIENT_VERSION.to_string())
 }
 
-/// 为两个 stable ID 提供同一个持久化值；它们用于官方登录包装的客户端关联标识。
+/// One saved value serves both stable ids, which the official sign-in uses to recognise the client.
 fn official_client_stable_id() -> String {
     if let Ok(mut cached) = OFFICIAL_CLIENT_STABLE_ID.lock() {
         if let Some(value) = cached.as_ref() {
@@ -802,7 +802,7 @@ fn official_client_stable_id() -> String {
     }
 }
 
-/// 将授权地址包装成官方桌面使用的 hosted login 地址。
+/// Wraps the authorization URL in the hosted login URL of the official desktop app.
 fn hosted_auth_url(auth_url: &str) -> String {
     format!(
         "{}?authorize_url={}&codex_streamlined_login=true&no_universal_links=1",
@@ -1315,8 +1315,8 @@ pub async fn start_oauth_login(
     let _start_guard = OAUTH_START_GATE
         .try_lock()
         .map_err(|_| "CODEX_OAUTH_START_BUSY")?;
-    // 已有账号重新授权且未显式填写地址时，默认沿用该账号当前生效出口；
-    // 首次添加没有账号 ID，因此不会带入任何账号代理。解析失败按错误返回，不静默改走直连。
+    // Signing in again without an address uses the account's effective proxy. A first sign-in has no account id and thus no
+    // proxy. A failed lookup is an error, never a silent direct connection.
     let (requested_proxy, proxy_source) = match proxy_url.filter(|value| !value.trim().is_empty()) {
         Some(value) => (Some(value), Some("explicit")),
         None => {
@@ -1668,7 +1668,7 @@ async fn exchange_code_for_token_internal(
 
     logger::log_info("Codex OAuth bắt đầu đổi token");
 
-    // 官方 authorization-code exchange 使用 raw auth client，不附加运行时 originator headers。
+    // The official authorization-code exchange uses the raw auth client without the runtime originator headers.
     let response = client
         .post(TOKEN_ENDPOINT)
         .form(&params)
@@ -2225,11 +2225,11 @@ mod tests {
         assert_eq!(ORIGINATOR, "Codex Desktop");
     }
 
-    /// 官方 codex 登录服务在 1455 被占用时回退 1457；两个端口都不可用时才报端口占用。
+    /// The official sign-in service falls back from 1455 to 1457; report a taken port only when both are.
     #[test]
     fn oauth_callback_port_falls_back_when_primary_port_is_taken() {
         let Ok(occupied) = TcpListener::bind(("127.0.0.1", OAUTH_CALLBACK_PORT)) else {
-            // 本机 1455 已被其它进程占用，说明前置条件不成立，跳过该用例。
+            // Port 1455 is already taken on this machine, so the test cannot run.
             return;
         };
         let result = bind_callback_listener();
@@ -2362,11 +2362,11 @@ mod tests {
         )
     }
 
-    /// 重新授权默认出口的优先级：账号独立绑定 > 统一代理 > 原有默认出口。
+    /// Default proxy of a repeated sign-in: own binding > unified proxy > default route.
     #[test]
     fn reauth_proxy_priority_matches_account_proxy_policy() {
         use crate::modules::codex_account_proxy::{configured_url, has_effective_proxy};
-        // 有独立绑定：直接使用账号代理，统一代理不会覆盖它。
+        // With its own binding the account ignores the unified proxy.
         let mut bound = reauth_proxy_account();
         bound.egress_proxy_url = Some("socks5://127.0.0.1:1080".into());
         assert_eq!(
@@ -2374,15 +2374,15 @@ mod tests {
             Some("socks5://127.0.0.1:1080")
         );
         assert!(has_effective_proxy(&bound, true));
-        // 无独立绑定：只有统一代理开启时才解析出统一出口。
+        // Without one, the unified proxy applies only when it is on.
         let unbound = reauth_proxy_account();
         assert!(has_effective_proxy(&unbound, true));
-        // 两者都没有：保持原有默认授权路径，不借用其他账号的代理。
+        // Neither: the default route, never another account's proxy.
         assert!(!has_effective_proxy(&unbound, false));
         assert_eq!(crate::modules::codex_account_proxy::resolve_effective(&unbound, None), None);
     }
 
-    /// 没有账号 ID（首次添加）或 ID 为空时不解析任何账号代理。
+    /// Without an account id nothing is looked up.
     #[tokio::test]
     async fn reauth_proxy_resolution_needs_a_real_account_id() {
         assert_eq!(super::resolve_reauth_egress_proxy("   ").await, Ok(None));
@@ -2396,7 +2396,7 @@ mod tests {
         assert_eq!(proxy.summary["server"], "proxy.example");
         assert_eq!(proxy.summary["port"], 8080);
         assert!(!proxy.summary.to_string().contains("TOPSECRET"));
-        // 直接地址可以回填输入框，用户随后可改。
+        // A plain address goes into the input box, where the user can change it.
         assert_eq!(
             proxy.input.as_deref(),
             Some("http://user:TOPSECRET@proxy.example:8080")
@@ -2434,7 +2434,7 @@ mod tests {
         assert_eq!(proxy.summary["protocol"], "RESOURCE");
         assert_eq!(proxy.summary["name"], "Alpha");
         assert!(!proxy.summary.to_string().contains("TOP_SECRET"));
-        // 资源快照可能很大且不是可编辑地址，只显示摘要，实际出口由后端按会话使用。
+        // A resource snapshot may be large and is not an editable address: show the summary only.
         assert!(proxy.input.is_none());
     }
 

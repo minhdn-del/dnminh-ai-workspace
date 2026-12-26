@@ -1,5 +1,3 @@
-// Codex Session Visibility：Atomic rollout/SQLite backup and restore operations。
-// 通过 include! 保持原模块作用域、私有调用关系和修复事务行为。
 fn format_sqlite_write_error(path: &Path, error: &rusqlite::Error) -> String {
     let message = error.to_string();
     let lowered = message.to_ascii_lowercase();

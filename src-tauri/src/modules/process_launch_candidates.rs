@@ -1,5 +1,3 @@
-// Process 模块：Process launch candidate discovery and command execution helpers。
-// 通过 include! 保持原 modules::process 作用域和平台分支行为。
 use crate::modules::config;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -334,7 +332,7 @@ fn spawn_command_with_trace(cmd: &mut Command) -> std::io::Result<Child> {
 }
 
 fn windows_powershell_executable_candidates(system_root: Option<&str>) -> Vec<PathBuf> {
-    // Appx/StartApps 探测依赖 Windows PowerShell 模块，因此绝对路径优先于 pwsh。
+    // The Appx/StartApps probe needs Windows PowerShell modules, so its absolute path comes before pwsh.
     let mut candidates = vec![PathBuf::from("powershell.exe")];
     let system_root = system_root
         .map(str::trim)
@@ -711,9 +709,8 @@ fn push_app_launch_candidate(
         return;
     }
 
-    // canonicalize 只用于去重：它会加上 \\?\ 前缀并把 junction 解析成真实卷路径
-    // （C:\Program Files\WindowsApps\... → \\?\E:\WindowsApps\...），
-    // 不能拿它的结果去做展示或写回配置。
+    // Use canonicalize only to find duplicates: it adds \\?\ and resolves junctions to the real volume
+    // (C:\Program Files\WindowsApps\... → \\?\E:\WindowsApps\...), so never show or save its result.
     let canonical_path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let target = normalize_windows_user_facing_path(&path.to_string_lossy());
     let dedupe_key = canonical_path.to_string_lossy().to_lowercase();
@@ -1250,7 +1247,7 @@ pub fn apply_managed_proxy_env_to_command(cmd: &mut Command) {
     }
 }
 
-/// Antigravity 启动代理注入：账号自定义出口优先，未配置时回落全局代理。
+/// Proxy for an Antigravity launch: the account's own first, then the global one.
 pub fn antigravity_launch_proxy_pairs(egress_proxy_url: Option<&str>) -> Vec<(&'static str, String)> {
     match egress_proxy_url.map(str::trim).filter(|value| !value.is_empty()) {
         Some(url) => account_proxy_env_pairs(url),
@@ -1258,7 +1255,7 @@ pub fn antigravity_launch_proxy_pairs(egress_proxy_url: Option<&str>) -> Vec<(&'
     }
 }
 
-/// Direct `Command` 注入，用于 Antigravity 桌面/受管实例启动（Windows/Linux 及 macOS 直启）。
+/// For Antigravity instances started directly through `Command`.
 pub fn apply_antigravity_proxy_env_to_command(cmd: &mut Command, egress_proxy_url: Option<&str>) {
     let pairs = antigravity_launch_proxy_pairs(egress_proxy_url);
     if pairs.is_empty() {
@@ -1324,7 +1321,7 @@ mod account_egress_proxy_tests {
             let value = &pairs.iter().find(|(name, _)| *name == key).expect("no_proxy injected").1;
             assert!(value.contains("localhost") && value.contains("127.0.0.1"));
         }
-        // 空值回落全局代理：与受管注入取同一数据源，结果一致。
+        // Without a value use the global proxy, from the same source as managed launches.
         assert_eq!(
             antigravity_launch_proxy_pairs(None).len(),
             managed_proxy_env_pairs().len()

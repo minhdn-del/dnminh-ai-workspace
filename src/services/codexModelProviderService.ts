@@ -258,8 +258,8 @@ function enforceDeepSeekProvider(provider: CodexModelProvider): boolean {
       provider.supportsWebsockets = false;
       changed = true;
     }
-    // DeepSeek Responses 的识图按模型声明，走 per-model 能力位。供应商级默认保持关闭，
-    // 官方模型只补默认值，用户在模型列表里的开关（含手动关闭）原样保留。
+    // DeepSeek Responses declares vision per model. The provider default stays off,
+    // official models only get defaults, and the user's switches stay, "off" included.
     if (provider.supportsVision === true) {
       provider.supportsVision = false;
       changed = true;
@@ -281,7 +281,7 @@ function enforceDeepSeekProvider(provider: CodexModelProvider): boolean {
       provider.visionRoutingModel = undefined;
       changed = true;
     }
-    // 模型列表以用户维护的为准，仅在为空时补官方默认。
+    // The user's model list wins; the official default is used only when it is empty.
     if (!provider.modelCatalog?.length) {
       provider.modelCatalog = modelCatalog;
       changed = true;
@@ -539,7 +539,7 @@ async function ensureProvidersLoaded(): Promise<CodexModelProvider[]> {
   const loadResult = await loadProvidersFromDisk();
   const loadedProviders = loadResult.providers;
   const loaded = loadedProviders.filter((provider) => {
-    // 兼容清理：移除旧版本自动注入但未配置 API Key 的默认预设项
+    // Remove presets that older versions added without an API key
     if (!provider.deletedAt && provider.id.startsWith('preset_') && provider.apiKeys.length === 0) {
       return false;
     }

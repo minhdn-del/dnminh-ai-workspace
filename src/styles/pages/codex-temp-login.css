@@ -1,4 +1,4 @@
-/* 「官方登录」页签：步骤列表与说明文案。只使用项目既有设计令牌，不新增控件样式。 */
+/* Official sign-in tab: steps and text, built from the existing design tokens. */
 .codex-temp-login-steps {
   display: flex;
   flex-direction: column;

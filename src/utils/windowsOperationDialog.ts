@@ -4,9 +4,9 @@ import { parseWindowsOperationError } from "./windowsOperationError";
 import type { PresentWindowsOperationErrorOptions } from "../stores/useWindowsOperationDialogStore";
 
 /**
- * 商店版 Codex 路径失效（如商店包更新后旧目录残留）时，重新探测一次路径并重试。
+ * When the Store path of Codex is outdated (after a package update), look it up again and retry.
  *
- * `detect_app_path` 带 force 会同步写回用户配置，因此重试时会用新路径启动。
+ * `detect_app_path` with force also saves the new path, so the retry uses it.
  */
 async function repairCodexStoreLaunchPath(
   retry?: () => void | Promise<void>,

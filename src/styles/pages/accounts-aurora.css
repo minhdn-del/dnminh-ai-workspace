@@ -78,7 +78,6 @@
 }
 
 .accounts-page .toolbar {
-  /* 使用标准 toolbar 样式，与其他页面保持一致 */
   background: var(--bg-card);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
@@ -86,7 +85,7 @@
   backdrop-filter: blur(10px);
 }
 
-/* 移除特殊的内部阴影效果，保持与其他页面一致 */
+/* No inner shadow, like on the other pages */
 /* .accounts-page .toolbar::after {
   content: '';
   position: absolute;

@@ -110,9 +110,9 @@ impl Drop for CodexInstanceStartGuard {
     }
 }
 
-/// 该实例是否正在启动流程中。
+/// Whether this instance is starting.
 ///
-/// 启动过程内部会先停止旧网关再重新接管，后台监控不能在这段时间释放网关。
+/// A start stops the old gateway before taking over again, so the monitor must not free the gateway meanwhile.
 pub(crate) fn codex_instance_start_in_progress(instance_id: &str) -> bool {
     CODEX_INSTANCE_STARTS_IN_PROGRESS
         .get_or_init(|| Mutex::new(HashSet::new()))
@@ -683,8 +683,8 @@ fn should_apply_instance_binding_immediately(
     binding_changed && defer_bind_account_application != Some(true)
 }
 
-/// 归一化后路由被自动关闭时，即使请求里没有显式更新路由，也要把关闭状态写回配置，
-/// 否则后台监控仍会按“启用”反复尝试恢复混合路由网关。
+/// When normalizing turned the routing off, save that even if the request did not mention routing;
+/// otherwise the monitor keeps trying to bring the mixed routing gateway back.
 fn merged_model_routing_update(
     requested: Option<Option<CodexInstanceModelRouting>>,
     effective: Option<&CodexInstanceModelRouting>,
@@ -804,8 +804,8 @@ async fn apply_bound_account_to_initialized_profile(
     restore_mixed_model_gateway_when_disabled(profile_dir, model_routing).await?;
     let previous_kind = read_applied_launch_credential_kind_for_dir(profile_dir);
     if let Some(account_id) = bind_account_id {
-        // 已初始化 profile 的绑定变更也可能立即被官方客户端读取。
-        // 先刷新实际 OAuth 账号，再写入目标 profile，避免投影旧凭据。
+        // The official client may read a changed binding of a prepared profile at once,
+        // so refresh the real OAuth account before writing the profile.
         if let Some(oauth_account_id) =
             modules::codex_account::oauth_account_id_for_runtime_binding(Some(account_id))
         {
@@ -1138,8 +1138,8 @@ pub async fn codex_get_instance_quick_config(
                 && binding.is_some_and(modules::codex_instance::is_api_service_bind_account_id));
         let mut config = modules::codex_account::read_quick_config_from_config_toml(base_dir)?;
         if api_service_instance {
-            // 启动预览属于 API 服务时，清单直接按账号池能力计算，
-            // 这样实例尚未接管也能看到本次真正会渲染的模型。
+            // For an API service launch the preview list comes from the account pool,
+            // so it shows the models that will really appear before the takeover happens.
             if let Some(models) =
                 modules::codex_local_access::api_service_preview_model_definitions(base_dir)
             {
@@ -2095,10 +2095,10 @@ pub async fn codex_delete_instance(instance_id: String) -> Result<(), String> {
     .map_err(|error| error.to_string())?
 }
 
-/// 执行默认实例和多开实例共用的完整启动事务。
+/// Complete launch shared by the default instance and all others.
 ///
-/// 调用方传入实例 ID、profile 是否已经由上游准备、启动来源等差异参数；本方法统一完成
-/// Token 预检/刷新、profile 写入、provider gateway 准备和客户端启动，并按需发出统一进度事件。
+/// The caller passes what differs (instance id, whether the profile is already prepared, launch source).
+/// This checks the token, writes the profile, prepares the provider gateway, starts the client and reports progress.
 async fn codex_start_instance_internal(
     app: AppHandle,
     instance_id: String,
@@ -2139,8 +2139,8 @@ async fn codex_start_instance_internal(
     } else {
         None
     };
-    // 绑定账号不再是可直接登录的 OAuth 订阅账号时，路由按关闭处理：
-    // 这里必须用归一化结果，否则启动阶段仍会尝试建立混合路由网关。
+    // The bound account is no longer an OAuth subscription account that can sign in directly, so routing counts
+    // as off. Use the normalized result, or the launch would still try to build the mixed routing gateway.
     launch_target.model_routing = validate_instance_model_routing(
         launch_target.bind_account_id.as_deref(),
         &configured_launch_mode,
@@ -2207,8 +2207,8 @@ async fn codex_start_instance_internal(
     let oauth_account_id = if is_api_service_binding {
         modules::codex_local_access::bound_oauth_account_id_for_instance_start().await?
     } else {
-        // 未显式绑定账号时，默认实例/多开实例仍可能已经落盘了官方 OAuth
-        // 凭据。按实际 profile 快照解析账号并刷新，避免跳过凭据准备。
+        // Without an explicit binding the profile may still hold official OAuth credentials.
+        // Resolve the account from the real profile and refresh it instead of skipping this step.
         modules::codex_account::oauth_account_id_for_runtime_binding(
             launch_target.bind_account_id.as_deref(),
         )
@@ -2321,9 +2321,8 @@ async fn codex_start_instance_internal(
         serde_json::json!({}),
     );
     ensure_codex_instance_start_not_cancelled(&instance_id)?;
-    // 同一 OAuth 账号可以被默认实例、多开实例和 API Key 绑定同时使用。
-    // 启动前的 Token Authority 已从运行态 profile 回收最新凭据，因此这里不再
-    // 以“账号占用”为由阻断，也不会关闭其它正在运行的实例。
+    // One OAuth account may serve several instances and API keys at the same time. The token authority already
+    // collected the newest credentials from the running profiles, so nothing is blocked or closed here.
     emit_codex_instance_launch_step(
         &app,
         emit_launch_progress,
@@ -3063,12 +3062,11 @@ fn emit_cli_start_result(
     Ok(())
 }
 
-/// 启动已经由账号切换或 API 服务激活流程准备好 profile 的默认实例。
+/// Starts the default instance whose profile was prepared by a switch or by the API service.
 ///
-/// 本方法调用 `codex_start_instance_internal` 复用多开实例的启动事务；调用方必须在整个
-/// “凭据写入 + 默认实例启动”期间持有默认 profile 写入租约。`launch_operation` 仅用于标识
-/// 启动来源并关联前端进度状态，不改变 Token Authority 和 profile 落盘规则。
-/// 调用前必须成功停止目标运行态；启动事务复用该结果，不再重复关闭。
+/// Reuses `codex_start_instance_internal`. The caller must hold the write lease of the default profile from
+/// writing the credentials until the start is done, and must have stopped the target runtime.
+/// `launch_operation` only tells the source of the launch to the frontend.
 pub(crate) async fn codex_start_default_with_prepared_profile(
     app: AppHandle,
     emit_launch_progress: bool,
@@ -3140,9 +3138,8 @@ pub(crate) async fn codex_start_default_with_prepared_profile(
     result
 }
 
-/// 启动已经由 API Service 激活流程准备好 profile 的非默认实例。
-/// 调用方必须在整个“凭据写入 + 实例启动”期间持有目标 profile 写入租约。
-/// 调用前必须成功停止目标运行态。
+/// Starts another instance whose profile was prepared by the API service.
+/// The caller must hold the write lease of that profile throughout and must have stopped the target runtime.
 pub(crate) async fn codex_start_instance_with_prepared_profile(
     app: AppHandle,
     instance_id: String,
@@ -3279,7 +3276,7 @@ pub async fn codex_start_instance(
     result
 }
 
-/// 请求停止指定实例的启动事务。取消不会关闭弹框，由前端收到 cancelled 事件后决定是否关闭。
+/// Asks the launch of an instance to stop. The dialog stays open; the frontend decides after the cancelled event.
 #[tauri::command]
 pub async fn codex_cancel_instance_start(
     app: AppHandle,

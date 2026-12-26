@@ -64,7 +64,7 @@ import type {
 
 export type CodexApiServiceViewProps = ReturnType<typeof useCodexApiServicePageController>;
 
-/** 渲染 CodexApiServicePage 的界面；业务状态与动作统一由 Controller 提供。 */
+/** View of CodexApiServicePage; state and actions come from the controller. */
 export function CodexApiServiceView(props: CodexApiServiceViewProps) {
   const {
     accessScope,

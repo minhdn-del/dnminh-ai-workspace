@@ -95,8 +95,7 @@ export function isBlockingCodexQuotaError(
   const statusCode = extractCodexQuotaErrorStatusCode(rawMessage);
   const errorCode = extractCodexQuotaErrorCode(rawMessage, quotaError?.code);
 
-  // refresh_token_reused 只属于刷新竞争/轮换结果，不能因其携带 401 状态码
-  // 被额度路由当成账号不可用。
+  // refresh_token_reused is the result of a refresh race; its 401 does not make the account unusable.
   if (
     errorCode === "refresh_token_reused" ||
     lower.includes("refresh_token_reused") ||

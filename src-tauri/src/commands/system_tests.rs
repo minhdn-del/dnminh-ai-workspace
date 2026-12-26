@@ -1,5 +1,3 @@
-// System commands 测试：配置 patch、备份与路径行为。
-// 测试作为原 tests 模块内部实现被 include。
     use super::{
         apply_codex_quota_alert_thresholds,
         apply_general_config_updates, lock_general_config_transaction,

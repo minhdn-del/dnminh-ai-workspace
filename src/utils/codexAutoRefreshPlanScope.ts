@@ -83,10 +83,10 @@ export function createCodexAutomaticQuotaRefreshPredicate(
   const selected = new Set(sanitizeCodexAutoRefreshPlanKeys(selectedPlanTypes));
 
   return (account) => {
-    // API Key 用量由专用任务处理。
+    // API key usage has its own task.
     if (isCodexApiKeyAccount(account)) return false;
 
-    // 套餐筛选仅约束标准 OAuth 会员账号，避免影响 Web Session 等独立账号类型。
+    // The plan filter applies to standard OAuth accounts only, not to web sessions and others.
     if (!isStandardCodexOAuthAccount(account)) return true;
     return selected.has(resolveCodexAutoRefreshPlanKey(account.plan_type));
   };

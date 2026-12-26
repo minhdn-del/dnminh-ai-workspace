@@ -9,7 +9,7 @@ type ControlVariant = 'quick' | 'settings';
 
 interface CodexContextManagementControlProps {
   variant?: ControlVariant;
-  /** 传入实例 ID 时只操作该实例的 CODEX_HOME；不传则操作默认官方实例。 */
+  /** With an instance id only that CODEX_HOME is used, otherwise the default official instance. */
   instanceId?: string;
   active?: boolean;
 }

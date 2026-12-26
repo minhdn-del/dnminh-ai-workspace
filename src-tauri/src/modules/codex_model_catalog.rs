@@ -543,8 +543,8 @@ fn validate_model(model: &Map<String, Value>, partial: bool) -> Result<(), Strin
     Ok(())
 }
 
-/// 校验目录结构。不要求任何特定型号存在：上游会下线或改名模型，兜底模板由
-/// 协议层从现有条目中挑选，因此这里只校验各条目自身是否完整。
+/// Check the layout only. No model is required, because the upstream may drop or rename them;
+/// the protocol layer picks the fallback template from what is there.
 fn validate_catalog(catalog: &Value) -> Result<(), String> {
     let document = catalog.as_object().ok_or("catalog must be an object")?;
     let models = document
@@ -575,8 +575,7 @@ fn validate_catalog(catalog: &Value) -> Result<(), String> {
             if !seen.insert(id.clone()) {
                 return Err(format!("duplicate model override slug {id}"));
             }
-            // 覆盖项可以指向目录里没有的型号；此时拿任意一个完整条目做基底，
-            // 只用于补全未声明的必填字段，不依赖具体型号存在。
+            // An override may name a model the catalog lacks. Any complete entry then fills in the required fields.
             let base = by_id
                 .get(&id)
                 .or_else(|| by_id.get("gpt-5.5"))
@@ -711,8 +710,7 @@ mod tests {
     }
 
     fn template(slug: &str) -> Value {
-        // 夹具模板来源不绑定具体型号：兜底型号会随上游变化。显示名按 slug 重写，
-        // 避免沿用源条目的名字造成断言困惑。
+        // The fixture template is not tied to one model. Rewrite the display name from the slug to avoid confusing asserts.
         let catalog = embedded();
         let models = catalog["models"].as_array().unwrap();
         let mut model = models
@@ -726,8 +724,8 @@ mod tests {
         model
     }
 
-    /// 上游会下线型号（例如 gpt-5.5 在 2026-10 一度从目录里消失），缺兜底型号
-    /// 不能导致整份目录被拒，否则刷新会永远失败并停在旧目录上。
+    /// Models may disappear upstream (gpt-5.5 did for a while in 2026-10). A missing fallback must not reject the
+    /// whole catalog, or it could never be refreshed again.
     #[test]
     fn remote_catalog_without_fallback_model_is_still_accepted() {
         let mut catalog = remote();
@@ -940,7 +938,7 @@ mod tests {
             malformed["models"][1]["slug"] = json!(slug);
             assert!(parse(&malformed).is_err(), "{slug:?}");
         }
-        // 缺兜底型号不再算错误，见 remote_catalog_without_fallback_model_is_still_accepted。
+        // A missing fallback model is no longer an error, see remote_catalog_without_fallback_model_is_still_accepted.
         assert!(parse_and_merge(b"not json").is_err());
         assert!(parse(&json!({"models":[]})).is_err());
         // Validate before filtering: a malformed retired row cannot be hidden by merge.

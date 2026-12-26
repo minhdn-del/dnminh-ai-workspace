@@ -47,8 +47,6 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
-/* 使用通用的 page-header 样式，不再覆盖 */
-
 .claude-flow-notice {
   border: 1px solid rgba(59, 130, 246, 0.28);
   background: linear-gradient(
@@ -361,8 +359,6 @@
   border: 1px solid var(--plan-unknown-border);
 }
 
-/* 配额部分 */
-
 .claude-accounts-page .quota-query-state {
   display: flex;
   align-items: center;
@@ -388,7 +384,6 @@
   min-width: 0;
 }
 
-/* 空状态 */
 .claude-accounts-page .empty-state {
   display: flex;
   flex-direction: column;
@@ -419,7 +414,6 @@
   max-width: 300px;
 }
 
-/* 加载状态 */
 .claude-accounts-page .loading-container {
   display: flex;
   flex-direction: column;
@@ -430,7 +424,6 @@
   color: var(--text-secondary);
 }
 
-/* 消息条 */
 .claude-accounts-page .message-bar {
   display: flex;
   align-items: center;
@@ -909,9 +902,8 @@
   transform: scale(0.95);
 }
 
-/* 通用 modal-content 样式 */
-/* 基类用 :where() 降到零优先级：组件自己的弹框类永远能覆盖这里的默认值，
-   不再依赖打包后的 CSS 加载顺序。 */
+/* The base class uses :where() for zero specificity, so a dialog's own class always wins,
+   whatever the load order of the bundled CSS. */
 :where(.modal-content) {
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
@@ -933,7 +925,6 @@
   }
 }
 
-/* 添加弹窗 */
 .claude-add-modal {
   display: flex;
   flex-direction: column;
@@ -943,7 +934,7 @@
   overflow: hidden;
 }
 
-/* 所有平台的添加账号弹框统一使用 Codex 的大弹框基准。 */
+/* Every add dialog uses the large Codex size. */
 .modal.platform-account-add-modal,
 .modal-content.platform-account-add-modal {
   width: min(760px, calc(100vw - 32px));
@@ -1224,7 +1215,7 @@
   min-width: 0;
 }
 
-/* 4 页签时与 Codex 一致：单行等分，文案省略 */
+/* Four tabs share one row like in Codex; long labels are shortened */
 
 .claude-add-modal .modal-tab {
   flex: 1;

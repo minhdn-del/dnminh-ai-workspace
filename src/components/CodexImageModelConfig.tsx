@@ -98,7 +98,7 @@ function CodexImageMainModelInput({ model, disabled, onSave }: {
   );
 }
 
-/** 顶部预设是模型族分类，不受实际型号墓碑影响；完整后缀由账号行选择，自定义全名走 exact。 */
+/** The presets are model families. A name with a suffix is picked in the account row, a custom name must match exactly. */
 export function CodexImageToolModelSelect({ model, models, deletedModels, catalogUpdatedAt, disabled, onSave }: Omit<Props, "mainModel" | "onSaveMainModel">) {
   const { t } = useTranslation();
   const currentModel = model?.trim() || PRESETS[0];

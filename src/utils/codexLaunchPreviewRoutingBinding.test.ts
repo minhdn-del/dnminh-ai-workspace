@@ -46,12 +46,12 @@ test('routing base account falls back to another OAuth account for API key previ
     resolveLaunchPreviewRoutingBaseAccount([oauth, otherOauth, apiKey], apiKey)?.id,
     'oauth-base',
   );
-  // 实例当前绑定已经是可用的 OAuth 底座时优先保持不动，避免顺手改掉用户的底座账号。
+  // If the instance is already bound to a usable OAuth account, keep it.
   assert.equal(
     resolveLaunchPreviewRoutingBaseAccount([oauth, otherOauth, apiKey], apiKey, 'other-oauth')?.id,
     'other-oauth',
   );
-  // 预览账号本身是 OAuth 时，仍然以预览账号为准。
+  // If the previewed account itself is OAuth, it wins.
   assert.equal(
     resolveLaunchPreviewRoutingBaseAccount([oauth, otherOauth], otherOauth, 'oauth-base')?.id,
     'other-oauth',
@@ -90,7 +90,7 @@ test('instance effective bind follows the local account for default instances', 
 });
 
 test('routing bind is submitted when the instance is not bound to the routing account', () => {
-  // 用户场景：实例当前绑定 API Key / API 服务，预览的是 OAuth 订阅账号。
+  // The instance is bound to an API key or the API service while an OAuth account is previewed.
   assert.equal(
     resolveLaunchPreviewRoutingBindAccountId({
       routingEnabled: true,

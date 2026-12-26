@@ -49,8 +49,7 @@
   gap: 8px;
 }
 
-/* 弹框高度受视口约束后，正文自身就是滚动容器：网关再多也只在正文内部滚动，
-   标题、刷新与关闭按钮始终可见。 */
+/* The dialog height is limited, so its body scrolls; title, refresh and close stay visible. */
 .modal.codex-instance-gateways-modal
   > .modal-body.codex-instance-gateways-body {
   display: flex;
@@ -62,7 +61,7 @@
   overflow-x: hidden;
 }
 
-/* 正文是滚动容器时，直接子项必须按内容高度排列，避免窗口高度不足时卡片被压扁。 */
+/* Children of a scrolling body keep their own height, or a low window would squash the cards. */
 .codex-instance-gateways-body > * {
   flex: 0 0 auto;
 }

@@ -10,14 +10,14 @@ export type CodexImageAccountModels = Record<string, string>;
 export const CODEX_OAUTH_IMAGE_MODELS = ['gpt-image-2', 'gpt-image-2.5', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.6', 'gpt-image-2.6-sunburst', 'gpt-image-2.6-flare'];
 export const DEFAULT_CODEX_IMAGE_MODELS = ['gpt-image-2.6', 'gpt-image-2.5', 'gpt-image-2'];
 
-/** 发现只读取已有模型目录，不探测网络，也不把视频型号加入图片目录。 */
+/** Discovery only reads the known catalogs, without network access or adding video models. */
 export function discoverImageModels(accounts: CodexAccount[]): string[] {
   return [...new Set(accounts.filter((account) => !isCodexChatgptPlanAccount(account)).flatMap((account) => [...(account.api_model_catalog ?? []), ...Object.values(account.api_image_generation_account_models ?? {})])
     .map((id) => id.trim()).filter((id) => id.length <= 200 && !/\s|[\x00-\x1f\x7f]/u.test(id) &&
       (id.startsWith('gpt-image-') || id.startsWith('grok-imagine-image')) && !id.toLowerCase().includes('video')))];
 }
 
-/** 裸2/2.5/2.6按族筛选，其他自定义全名只exact匹配。 */
+/** Bare 2/2.5/2.6 filter by family; other custom names must match exactly. */
 export function isImageModelInFamily(model: string, family?: string | null): boolean {
   const selected = family?.trim();
   const actual = model.trim();
@@ -45,7 +45,7 @@ export function eligibleImageAccountIds(ids: string[], accounts: CodexAccount[],
   return [...new Set(ids)].filter((id) => eligible.has(id));
 }
 
-/** 失效显式型号禁止回退；只有从未配置过map且catalog支持裸名时才使用裸名。 */
+/** An invalid explicit model has no fallback. The bare name is used only when nothing was ever chosen and the catalog has it. */
 export function resolveImageAccountModel(account: CodexAccount, model?: string | null, models: CodexImageAccountModels = {}, deleted: string[] = []): string | null {
   if (!isCodexApiKeyAccount(account)) return null;
   const available = imageModelsForAccount(account, model, deleted);

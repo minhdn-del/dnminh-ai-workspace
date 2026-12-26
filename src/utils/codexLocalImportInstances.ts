@@ -1,9 +1,9 @@
 import type { InstanceProfile } from "../types/instance";
 
-/** 「获取本地账号」弹框里的单个实例候选。 */
+/** One instance offered when importing the local account. */
 export type CodexLocalImportInstanceOption = {
   id: string;
-  /** 实例名；默认实例名称为空，由界面回退为「默认实例」。 */
+  /** Instance name; empty for the default one, which the UI names itself. */
   name: string;
   userDataDir: string;
   running: boolean;
@@ -11,11 +11,10 @@ export type CodexLocalImportInstanceOption = {
 };
 
 /**
- * 构建「获取本地账号」的实例候选列表。
+ * Instances offered when importing the local account.
  *
- * 官方客户端按 `CODEX_HOME` 分别落盘凭据，多开实例的本地账号只存在于各自 profile
- * 目录里，因此选择实例即选择要读取的 profile。默认实例始终排在最前，其余实例按
- * 名称排序，避免候选顺序随实例创建时间漂移。
+ * The official client keeps its credentials per `CODEX_HOME`, so choosing an instance means choosing a profile.
+ * The default one comes first, the others are sorted by name.
  */
 export function buildCodexLocalImportInstanceOptions(
   instances: InstanceProfile[],

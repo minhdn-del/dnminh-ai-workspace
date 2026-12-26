@@ -81,8 +81,8 @@ export function getCodexJwtExpiration(token: string): number | null {
 }
 
 /**
- * 额度/API 请求已经得到远端鉴权拒绝时，本地 JWT exp 不能再作为“API 可用”的依据。
- * 仅匹配 API 请求错误，避免把 refresh_token 自身失效误判成 access_token 已失效。
+ * Once the server refused a quota or API request, the local JWT expiry no longer proves that the API works.
+ * Match API request errors only, not an invalid refresh_token.
  */
 export function isCodexApiServiceAuthRejected(
   account?: CodexAccount | null,
@@ -115,7 +115,7 @@ export function isCodexApiServiceAuthRejected(
   );
 }
 
-/** 与后端 API 服务的 5 分钟安全窗口保持一致。 */
+/** Same 5-minute safety margin as in the backend. */
 export function isCodexApiOnlyAccessTokenUsable(
   account?: CodexAccount | null,
   nowSeconds = Math.floor(Date.now() / 1000),
@@ -150,7 +150,7 @@ export function isCodexRefreshTokenReauthReason(reason?: string | null): boolean
   );
 }
 
-/** 历史 refresh_token_reused 状态不再参与账号展示、切换或可用性判断。 */
+/** An old refresh_token_reused state no longer affects display, switching or availability. */
 export function isCodexRefreshTokenReusedReason(
   reason?: string | null,
 ): boolean {
@@ -186,8 +186,8 @@ export function isCodexIdTokenReauthReason(reason?: string | null): boolean {
 }
 
 /**
- * 服务端明确撤销 Codex 授权时，账号进入最高优先级的终止状态。
- * 这类状态表示 refresh_token 无法恢复，不能再与“凭据失效但 API 暂时可用”并列展示。
+ * If the server revoked the sign-in, this state comes before all others.
+ * refresh_token cannot fix it, so do not show it as "API still works for now".
  */
 export function isCodexServerRevokedReauth(
   account?: CodexAccount | null,
@@ -207,7 +207,7 @@ export function isCodexServerRevokedReauth(
   );
 }
 
-/** 重新授权入口优先依据账号状态，不能依赖错误文案保留原始错误码。 */
+/** The sign-in button depends on the account state, not on an error code inside the message. */
 export function isCodexAccountReauthRequired(
   account: CodexAccount,
 ): boolean {

@@ -1,5 +1,3 @@
-// Codex Local Access 测试：Pricing, profile takeover and local configuration behavior。
-// 测试与生产实现共享 super 作用域，验证真实网关、持久化和请求协议行为。
     #[test]
     fn sidecar_auth_json_marks_personal_access_token_accounts() {
         let mut account = CodexAccount::new(

@@ -50,10 +50,8 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tracing::info;
 
-/// 全局 AppHandle 存储
 static APP_HANDLE: OnceLock<tauri::AppHandle> = OnceLock::new();
 
-/// 获取全局 AppHandle
 pub fn get_app_handle() -> Option<&'static tauri::AppHandle> {
     APP_HANDLE.get()
 }
@@ -147,7 +145,7 @@ pub fn run() {
     logger::init_logger();
     modules::diagnostics::install_panic_hook();
     modules::diagnostics::start_frontend_ready_watchdog();
-    // 启动时先加载一次配置，确保进程级代理环境与用户设置同步。
+    // Load the config once at startup so the process-wide proxy matches the user settings.
     let _ = modules::config::get_user_config();
 
     // Tauri and the tray's window recreation both read this configuration.
@@ -205,7 +203,6 @@ pub fn run() {
                 current_exe
             ));
 
-            // 存储全局 AppHandle
             let _ = APP_HANDLE.set(app.handle().clone());
             modules::codex_quota_history::start_maintenance();
 
@@ -213,7 +210,7 @@ pub fn run() {
                 logger::log_warn(&format!("[Lifecycle] Không theo dõi được việc tắt máy: {}", err));
             }
 
-            // 启动时清理 WebKit LocalStorage WAL，防止无限膨胀
+            // Clean the WebKit LocalStorage WAL at startup so it cannot grow forever
             std::thread::spawn(|| {
                 modules::webkit_cache_maintenance::checkpoint_webkit_localstorage();
                 for result in [
@@ -231,7 +228,7 @@ pub fn run() {
                 }
             });
 
-            // 一次性迁移：历史版本可能被自动开启的「模型管理」统一关闭，之后由用户自己决定。
+            // One-time migration: turn off "model management" that older versions may have enabled by themselves; the user decides from now on.
             std::thread::spawn(|| {
                 modules::config::persist_codex_native_predictions_default();
                 // Recover interrupted explicit imports before other model maintenance
@@ -245,7 +242,7 @@ pub fn run() {
                         migrated
                     ));
                 }
-                // 受管模型目录版本校验在恢复和迁移后继续执行。
+                // The version of the managed catalog is still checked after the restore and the migration.
                 let rebuilt = modules::codex_account::rebuild_stale_managed_model_catalogs();
                 if rebuilt > 0 {
                     logger::log_info(&format!(
@@ -264,7 +261,7 @@ pub fn run() {
                 ))?;
             }
 
-            // 启动时同步设置合并（移至后台线程，不阻塞窗口显示）
+            // Merge the shared settings in the background so the window is not delayed
             std::thread::spawn(|| {
                 let current_config = modules::config::get_user_config();
                 if let Some(merged_language) = modules::sync_settings::merge_setting_on_startup(
@@ -292,7 +289,7 @@ pub fn run() {
             tauri::async_runtime::spawn(modules::codex_proxy_desktop_router::restore_on_startup());
             tauri::async_runtime::spawn(modules::ssh_server::run_api_service_sync());
 
-            // 启动 WebSocket 服务（使用 Tauri 的 async runtime）
+            // Uses the Tauri async runtime
             tauri::async_runtime::spawn(async {
                 modules::websocket::start_server().await;
             });
@@ -305,9 +302,8 @@ pub fn run() {
                 modules::codex_local_access::restore_instance_gateways_on_startup().await;
             });
 
-            // 会话一次性迁移：清理历史库与会话日志里第三方（DeepSeek 等）留下的 reasoning
-            // content / 假 encrypted_content。每个 profile 目录只做一次，后台执行，不阻塞启动；
-            // 新的脏数据已由网关响应出口拦截。
+            // One-time migration per profile: remove the reasoning content and fake encrypted_content that third parties
+            // (DeepSeek and others) left in the history database and session logs. New bad data is already stopped at the gateway.
             std::thread::spawn(|| {
                 match modules::codex_session_history_sanitize::run_one_time_reasoning_history_sanitize()
                 {
@@ -364,8 +360,8 @@ pub fn run() {
 
             modules::provider_token_keeper::ensure_started(app.handle().clone());
             modules::auto_local_import::ensure_started(app.handle().clone());
-            // 官方客户端临时登录会留下一次性 profile，成功/失败/取消都会清理；
-            // 这里额外启动巡检，兜住异常退出后残留的临时目录与钥匙串条目。
+            // A temporary sign-in cleans its profile itself; this startup check removes folders and keychain entries left
+            // after an abnormal exit.
             modules::codex_temp_login::ensure_cleanup_loop_started();
             modules::codex_quota_sync::ensure_started();
 
@@ -432,7 +428,7 @@ pub fn run() {
             }
 
             if modules::config::get_user_config().show_tray_icon {
-                // 创建骨架托盘（无账号文件 I/O，秒出）
+                // Create a skeleton tray first: no account file I/O, so it appears at once
                 if let Err(err) = modules::tray::set_tray_visibility(app.handle(), true) {
                     logger::log_error(&format!("[Tray] Không tạo được biểu tượng khay ban đầu: {}", err));
                 }

@@ -278,7 +278,7 @@ test('saved member identities are read back exactly, even when sources share a n
     [group('group', 'select', ['Hong Kong 01'])],
     [{ sourceId: 'second', itemId: 'y1', name: 'Hong Kong 01', sourceName: 'Second' }]);
   const views = strategyViews([first, second, strategy]);
-  // 记录指向 second/y1：绝不能因为先出现的 first/x1 同名就串位。
+  // The record points to second/y1 and must not match first/x1 of the same name.
   assert.deepEqual(views[0].members.map((member) => [member.sourceId, member.itemId, member.matched, member.originRemoved, member.sourceName]),
     [['second', 'y1', true, false, 'Second']]);
 });
@@ -306,7 +306,7 @@ test('a member whose candidate is missing stays unmatched instead of being repla
   const strategy = source('strategy', 'Pair', 'strategy', [node('copy', 'Tokyo')], [group('group', 'select', ['Tokyo'])],
     [{ sourceId: 'sub', itemId: 'missing', name: 'Tokyo', sourceName: 'Example' }]);
   const views = strategyViews([subscription, other, strategy]);
-  // 来源仍在、节点 ID 已消失：保持未匹配，绝不能改绑到同名节点 other/t9。
+  // The source exists but the node id is gone: leave it unmatched, never bind to other/t9 of the same name.
   assert.deepEqual(views[0].members.map((member) => [member.matched, member.originRemoved, member.sourceId, member.itemId]),
     [[false, false, 'sub', 'missing']]);
 });
@@ -319,7 +319,7 @@ test('members whose original source is gone enter the editor as saved copies', (
       { sourceId: 'gone', itemId: 'g2', name: 'Beta', sourceName: 'Gone source' },
     ]);
   const editor = strategyEditorMembers(strategyMemberViews(strategy, [strategy]));
-  // 仍然可用的副本必须能原样提交，并带上“使用已保存副本”的标记与可回读的真实身份。
+  // A usable copy must be submitted unchanged, with its "saved copy" mark and real identity.
   assert.deepEqual(editor.members.map((member) => [member.name, member.savedCopy, member.sourceId, member.itemId, member.sourceName]),
     [['Alpha', true, 'gone', 'g1', 'Gone source'], ['Beta', true, 'gone', 'g2', 'Gone source']]);
   assert.deepEqual(editor.kept.map((member) => member.name), ['Alpha', 'Beta']);

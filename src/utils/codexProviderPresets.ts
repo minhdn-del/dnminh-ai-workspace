@@ -26,8 +26,8 @@ export const DEEPSEEK_CODEX_MODEL_CATALOG = [
   "deepseek-v4-pro",
 ] as const;
 /**
- * DeepSeek's image-capable models. `deepseek-v4-flash` 与官方新名 `deepseek-flash`
- * 都由 V4.1 Flash 承接并支持识图，Pro 仍为纯文本。用户可在模型列表里逐条开关。
+ * DeepSeek's image-capable models. `deepseek-v4-flash` and its new official name `deepseek-flash`
+ * are both V4.1 Flash with vision, Pro is text only. The user can switch each model.
  */
 export const DEEPSEEK_CODEX_VISION_MODEL_CATALOG = [
   "deepseek-flash",

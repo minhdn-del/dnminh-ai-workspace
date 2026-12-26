@@ -1,10 +1,9 @@
 /**
- * 代理工作台的纯格式化工具。
- * 字节口径与代理活动面板保持一致（1024 进制，B / KB / MB），
- * 这样连接表和活动面板可以用同一种读法展示同一个字节数。
+ * Formatting for the proxy pages.
+ * Bytes use the same units as the activity panel (1024, B / KB / MB).
  */
 
-/** 缺失或无法解析的值的统一占位符。 */
+/** Placeholder for missing or unreadable values. */
 export const PROXY_UNKNOWN = '—';
 
 function nonNegative(value: number): number {
@@ -15,7 +14,7 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/** B / KB / MB，1024 进制；非法值按 0 处理，避免出现 `NaN B`。 */
+/** B / KB / MB in steps of 1024; invalid values count as 0 so `NaN B` never appears. */
 export function formatProxyBytes(bytes: number): string {
   const value = nonNegative(bytes);
   if (value < 1024) return `${Math.round(value)} B`;
@@ -23,12 +22,12 @@ export function formatProxyBytes(bytes: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** 速率复用同一套字节单位，只追加每秒后缀。 */
+/** Speeds use the same units with "per second" added. */
 export function formatProxyRate(bytesPerSecond: number): string {
   return `${formatProxyBytes(bytesPerSecond)}/s`;
 }
 
-/** 单条连接的持续时长：`12s`、`1m 05s`、`2h 03m`、`1d 04h`。 */
+/** Connection age: `12s`, `1m 05s`, `2h 03m`, `1d 04h`. */
 export function formatProxyDuration(milliseconds: number): string {
   const totalSeconds = Math.floor(nonNegative(milliseconds) / 1000);
   const seconds = totalSeconds % 60;
@@ -41,7 +40,7 @@ export function formatProxyDuration(milliseconds: number): string {
   return `${seconds}s`;
 }
 
-/** 把 ISO 字符串或毫秒时间戳统一成毫秒；无法解析时返回 null，绝不返回 `NaN`。 */
+/** ISO string or milliseconds → milliseconds; null if unreadable, never `NaN`. */
 export function proxyTimeMs(value: string | number | null | undefined): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -49,7 +48,7 @@ export function proxyTimeMs(value: string | number | null | undefined): number |
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** 本机时区的时分秒，用于连接开始时间。 */
+/** Local time of day, for the start of a connection. */
 export function formatProxyClock(value: string | number | null | undefined): string {
   const at = proxyTimeMs(value);
   if (at === null) return PROXY_UNKNOWN;
@@ -57,7 +56,7 @@ export function formatProxyClock(value: string | number | null | undefined): str
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-/** 本机时区的 `YYYY-MM-DD HH:mm`，用于来源更新时间与到期时间。 */
+/** Local `YYYY-MM-DD HH:mm`, for update and expiry times. */
 export function formatProxyDateTime(value: string | number | null | undefined): string {
   const at = proxyTimeMs(value);
   if (at === null) return PROXY_UNKNOWN;
@@ -66,8 +65,8 @@ export function formatProxyDateTime(value: string | number | null | undefined): 
 }
 
 /**
- * 用量进度：0–100 之间的一位小数。
- * 总量缺失、为 0 或异常时返回 0，让调用方隐藏进度条而不是画出假进度。
+ * Used share from 0 to 100 with one decimal.
+ * Without a valid total it returns 0, so the caller hides the bar.
  */
 export function proxyUsagePercent(used: number, total: number): number {
   const limit = nonNegative(total);

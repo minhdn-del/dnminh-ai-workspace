@@ -269,7 +269,7 @@ export function resolveDeepSeekStartupModel(
   return catalog[0] ?? DEEPSEEK_DEFAULT_STARTUP_MODEL;
 }
 
-/** 启动弹框的模型选项：账号模型列表优先，展示名沿用已知映射，其余显示模型 ID。 */
+/** Models for the launch dialog: the account's list first; known names are used, otherwise the id. */
 export function resolveDeepSeekModelOptions(
   account?: Pick<CodexAccount, "api_model_catalog"> | null,
 ): { id: string; label: string }[] {

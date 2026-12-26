@@ -15,11 +15,11 @@ export interface AccountSelectionToolbarProps {
   alwaysActions?: ReactNode;
   children?: ReactNode;
 
-  /** 通用平台分组 Hook 返回对象，传入后自动在中间渲染分组 Tabs，并在操作栏追加加入/移出分组按钮及自动挂载弹窗 */
+  /** Result of the platform group hook; adds the group tabs, the buttons to join or leave a group, and the dialogs */
   grouping?: UsePlatformAccountGroupsReturn;
-  /** 用于分组 Tabs 统计各组账号数量及分组内添加账号 */
+  /** For the counts of the group tabs and for adding accounts to a group */
   accounts?: Array<{ id: string; [key: string]: any }>;
-  /** 当前选中的账号 ID 列表，用于加入/移出分组 */
+  /** Selected account ids, to join or leave a group */
   selectedIds?: string[];
 }
 

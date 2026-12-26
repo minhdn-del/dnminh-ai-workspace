@@ -6,7 +6,7 @@ use super::{
     codex_proxy_subscription_parser::{self as parser, ParsedCatalog},
     secure_account_storage,
 };
-/// 自建多节点策略的纯逻辑；与来源存储解耦，便于单独校验与单测。
+/// Pure logic of custom multi-node strategies, separate from storage so it can be tested alone.
 #[path = "codex_proxy_strategy.rs"]
 pub mod strategy;
 use fs2::FileExt;
@@ -53,17 +53,17 @@ struct Source {
     revision: String,
     #[serde(default)]
     network: super::codex_proxy_network::NetworkOptions,
-    /// 来源默认项只用于账号草稿预填；旧文件缺失该字段时按“无默认项”处理。
+    /// The default source only prefills account drafts; old files without it have no default.
     #[serde(default)]
     default: Option<SourceDefault>,
-    /// 默认项因节点消失被清除后置位，直到用户重新设置或清除。
+    /// Set after the default was removed because its node disappeared, until the user sets or clears it.
     #[serde(default)]
     default_invalidated: bool,
-    /// 仅策略来源有值：成员副本对应的原始来源身份；旧文件缺失该字段时按 None 处理。
+    /// Strategies only: where each copied member came from; None in old files.
     #[serde(default)]
     strategy_members: Option<Vec<StrategyMemberRecord>>,
-    /// 订阅响应头里的用量与到期：只保存数字与时间戳，不保存响应头原文；
-    /// 手动来源与旧文件缺失该字段时按“没有用量信息”处理。
+    /// Usage and expiry from the subscription header: numbers and times only, not the header itself.
+    /// Manual sources and old files have none.
     #[serde(default)]
     usage: Option<SourceUsage>,
     /// Only a successful import/refresh advances this marker. Older subscriptions
@@ -71,38 +71,38 @@ struct Source {
     #[serde(default)]
     parser_version: u8,
 }
-/// 订阅用量（`subscription-userinfo` 响应头）：全部为数字，单位为字节与毫秒时间戳。
+/// Subscription usage (`subscription-userinfo` header) in bytes and milliseconds.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceUsage {
-    /// 已上传与已下载字节；订阅端未提供时按 0 处理。
+    /// Bytes sent and received, 0 when the subscription does not tell.
     #[serde(default)]
     pub upload: u64,
     #[serde(default)]
     pub download: u64,
-    /// 套餐总流量；0 表示未知，界面不得据此算出 0%。
+    /// Total traffic of the plan; 0 means unknown and must not be shown as 0%.
     #[serde(default)]
     pub total: u64,
-    /// 到期时间（毫秒）；没有该字段表示订阅不限时或未提供。
+    /// Expiry in milliseconds; missing means unlimited or not told.
     #[serde(default)]
     pub expire_at: Option<i64>,
-    /// 最后一次成功读到用量的时间（毫秒），供界面判断数据新旧。
+    /// When the usage was last read, in milliseconds, so the UI can tell how fresh it is.
     #[serde(default)]
     pub at: i64,
 }
-/// 策略成员的真实来源身份：编辑策略时据此精确回读原来源节点，绝不按显示名猜测。
-/// 只保存来源与节点的稳定 ID 及展示名，不含任何地址或凭据。
+/// Real source of a strategy member, used to find the original node when editing. Never guess it from the name.
+/// Holds stable ids and display names only, no address or credentials.
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StrategyMemberRecord {
     source_id: String,
     item_id: String,
-    /// 副本名：内核按名称区分成员，同名去重后这里只留真正进入 catalog 的那个。
+    /// Name of the copy. The core tells members apart by name, so only the one that entered the catalog is kept.
     name: String,
-    /// 保存时的原来源名；来源改名后再次保存策略即刷新。
+    /// Source name at the time of saving; saving the strategy again updates it.
     source_name: String,
 }
-/// 已保存的来源默认项：稳定的资源 ID 与手选组成员，绝不保存节点地址或凭据。
+/// Saved default of a source: stable resource id and chosen member, never an address or credentials.
 #[derive(Clone, Serialize, Deserialize)]
 struct SourceDefault {
     item_id: String,
@@ -146,16 +146,16 @@ pub struct SourceView {
     needs_refresh: bool,
     default: Option<SourceDefaultView>,
     default_invalidated: bool,
-    /// 仅策略来源有值：编辑弹框据此恢复上次保存的健康检查参数。
+    /// Strategies only: health check settings restored by the edit dialog.
     strategy_options: Option<Value>,
-    /// 仅策略来源有值：编辑弹框据此精确恢复每个成员的原来源节点。
+    /// Strategies only: the original node of each member, restored by the edit dialog.
     strategy_members: Option<Vec<StrategyMemberRecord>>,
-    /// 订阅响应头里的用量与到期；没有该数据的来源不返回。
+    /// Usage and expiry from the subscription header, left out when unknown.
     usage: Option<SourceUsage>,
     nodes: Vec<NodeView>,
     groups: Vec<GroupView>,
 }
-/// 默认项的公开视图：只有资源 ID 与成员名，不含任何凭据。
+/// Public view of the default: resource id and member name only, no credentials.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceDefaultView {
@@ -405,7 +405,7 @@ fn view(store: &Store) -> CatalogView {
             .collect(),
     }
 }
-/// 删除来源前的只读影响预览条目：只含账号 id、展示名与邮箱，不含任何凭据或地址。
+/// One account in the preview of a deletion: id, name and email, no credentials or address.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceDependencyAccount {
@@ -413,7 +413,8 @@ pub struct SourceDependencyAccount {
     name: String,
     email: String,
 }
-/// 删除来源前的只读影响预览：直接绑定该来源的账号、正在引用它的统一代理，以及引用它成员副本的策略。
+/// Read-only preview of a deletion: accounts bound to the source, a unified proxy that uses it, and strategies
+/// that copied its members.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceDependenciesView {
@@ -427,7 +428,7 @@ pub struct SourceDependenciesView {
     strategy_count: usize,
     unified_proxy: bool,
 }
-/// 仍引用该来源成员副本的策略名称：只统计身份记录，不含任何地址或凭据。
+/// Names of strategies with members of this source, without any address or credentials.
 fn strategy_dependency_names(sources: &[Source], source_id: &str) -> Vec<String> {
     sources
         .iter()
@@ -441,7 +442,7 @@ fn strategy_dependency_names(sources: &[Source], source_id: &str) -> Vec<String>
         .map(|source| source.name.clone())
         .collect()
 }
-/// 只保留直接绑定该来源的账号；展示名沿用账号名，缺失时回落到邮箱与 id。
+/// Only accounts bound to this source. The label is the account name, else the email or id.
 fn dependency_accounts(
     accounts: Vec<crate::models::codex::CodexAccount>,
     source_id: &str,
@@ -653,12 +654,11 @@ fn safe_generated_name(raw: &str) -> Option<String> {
     }
     valid_name(&name).ok()
 }
-/// 解析订阅响应头 `subscription-userinfo`，形如：
-/// `upload=0; download=1024; total=104857600; expire=1759999999`。
-/// 只接受已知键与十进制数字；单个字段非法时忽略该字段，全部缺失或全部非法返回 None。
-/// 头里可能带套餐标识等其它字段，一律忽略，也不保存响应头原文。
+/// Parses the `subscription-userinfo` header, such as:
+/// `upload=0; download=1024; total=104857600; expire=1759999999`.
+/// Only known keys with decimal numbers count. A bad field is skipped; if none is valid the result is None.
 fn subscription_usage(headers: &reqwest::header::HeaderMap) -> Option<SourceUsage> {
-    /// 1 PiB：超过这个量级按解析错误处理，避免界面显示荒唐数值。
+    /// 1 PiB: anything larger is treated as a parse error.
     const MAX_BYTES: u64 = 1 << 50;
     let raw = headers.get("subscription-userinfo")?.to_str().ok()?;
     if raw.len() > 1024 {
@@ -674,7 +674,7 @@ fn subscription_usage(headers: &reqwest::header::HeaderMap) -> Option<SourceUsag
             "upload" => upload = value.parse::<u64>().ok().filter(|v| *v <= MAX_BYTES),
             "download" => download = value.parse::<u64>().ok().filter(|v| *v <= MAX_BYTES),
             "total" => total = value.parse::<u64>().ok().filter(|v| *v <= MAX_BYTES),
-            // `expire=0` 与负数都表示“没有到期时间”，不当作有效值。
+            // `expire=0` and negative numbers mean "no expiry".
             "expire" => expire = value.parse::<i64>().ok().filter(|v| *v > 0),
             _ => {}
         }
@@ -783,7 +783,7 @@ pub async fn rename(source_id: String, name: String) -> Result<CatalogView, Stri
                 .iter_mut()
                 .find(|s| s.id == source_id)
                 .ok_or("CATALOG_NOT_FOUND")?;
-            // 策略的分组名与来源名保持同步：分组 ID 由来源 ID 派生，改名不会让已有绑定失效。
+            // The group name of a strategy follows the source name. Its id comes from the source id, so a rename breaks no binding.
             if source.kind == strategy::KIND {
                 strategy::rename_group(&mut source.catalog, &name)?;
             }
@@ -1309,7 +1309,7 @@ pub async fn import(
     })
     .await
 }
-/// 把勾选项解析成待复制的节点定义：只接受原来源里受支持的真实节点。
+/// Resolves the ticked items to node definitions: only real, supported nodes of the source.
 fn strategy_member_node(source: &Source, item_id: &str) -> Result<strategy::StrategyNode, String> {
     let node = source
         .catalog
@@ -1317,23 +1317,23 @@ fn strategy_member_node(source: &Source, item_id: &str) -> Result<strategy::Stra
         .iter()
         .find(|node| node.id == item_id)
         .ok_or("CATALOG_CHANGED")?;
-    // 不可执行的节点不进入策略，保留实际协议及参数校验。
+    // Nodes that cannot run stay out of the strategy; the protocol and settings are still checked.
     if node.error.is_some() {
         return Err("CATALOG_INVALID".into());
     }
     strategy::copy_node(node, &source.catalog, source.kind != strategy::KIND)
 }
-/// 解析一个成员待复制的节点，返回（记录里的来源名，副本定义）。
-/// 原来源仍在时按稳定节点 ID 解析；只有编辑已有策略且原来源已被删除时，才退回该策略上次
-/// 保存的副本，避免再次编辑保存时静默丢掉仍然可用的成员。新建策略、其他策略的副本，以及
-/// 原来源仍在但节点被移除或不可用的情况都不参与回退，保持原有失败语义。
+/// Resolves one member to (source name, node definition).
+/// While the source exists, look the node up by its stable id. Only when editing an existing strategy whose source was
+/// deleted, fall back to the copy saved last time, so a working member is not lost. New strategies, copies of other
+/// strategies and nodes missing from an existing source get no fallback.
 fn strategy_member_copy(
     sources: &[Source],
     strategy_id: Option<&str>,
     member: &StrategyMember,
 ) -> Result<(String, strategy::StrategyNode), String> {
     if let Some(source) = sources.iter().find(|source| source.id == member.source_id) {
-        // 原来源名每次都从当前来源读取：来源改名后再次保存即刷新记录。
+        // Read the source name every time, so a rename is picked up on the next save.
         return Ok((
             source.name.clone(),
             strategy_member_node(source, &member.item_id)?,
@@ -1355,21 +1355,21 @@ fn strategy_member_copy(
             })
         })
         .ok_or_else(|| "CATALOG_NOT_FOUND".to_string())?;
-    // 副本按记录里的名称取自策略自己的 catalog；取不到或不再可用时沿用原有错误码。
+    // Take the copy from the strategy's own catalog by its recorded name; if it is gone, use the old error code.
     let copy = strategy
         .catalog
         .nodes
         .iter()
         .find(|node| node.name == record.name)
         .ok_or("CATALOG_CHANGED")?;
-    // 来源已删除，没有更权威的来源名可读，只能沿用上次保存时记下的来源名。
+    // The source is deleted, so only the name recorded last time is left.
     Ok((
         record.source_name.clone(),
         strategy_member_node(strategy, &copy.id)?,
     ))
 }
-/// 保存自建多节点策略：把勾选节点的 outbound 复制进策略来源，并按勾选顺序生成一个分组。
-/// 策略来源没有 URL、不参与订阅自动刷新，只复用现有来源列表、默认项、绑定与删除链路。
+/// Saves a custom multi-node strategy: copies the outbound of each ticked node and builds one group in that order.
+/// A strategy has no URL and is not refreshed; it only shares the source list, defaults, bindings and deletion.
 pub async fn save_strategy(
     id: Option<String>,
     name: String,
@@ -1386,8 +1386,8 @@ pub async fn save_strategy(
                 .iter()
                 .map(|member| strategy_member_copy(&store.sources, id.as_deref(), member))
                 .collect::<Result<Vec<_>, String>>()?;
-            // 内核按副本名区分成员：同名只保留首次勾选的，身份记录必须与 strategy::build
-            // 的去重规则完全一致，否则编辑策略时会恢复到并未进入 catalog 的那个来源节点。
+            // The core tells members apart by name, so only the first of equal names is kept. The identity record must follow
+            // strategy::build exactly, or editing would restore a node that never entered the catalog.
             let mut seen = HashSet::with_capacity(resolved.len());
             let mut records = Vec::with_capacity(resolved.len());
             let mut copies = Vec::with_capacity(resolved.len());
@@ -1429,12 +1429,12 @@ pub async fn save_strategy(
                     source.name = name;
                     source.catalog = catalog;
                     source.parser_version = PARSER_VERSION;
-                    // 编辑保存整体替换身份记录，绝不追加历史成员。
+                    // Saving an edit replaces the identity record as a whole.
                     source.strategy_members = Some(records);
                     source.error = None;
                     source.updated_at = now;
                     source.revision = uuid::Uuid::new_v4().to_string();
-                    // 成员被移除时默认项失效并提示重选，绝不指向别的节点。
+                    // A removed member makes the default invalid and asks for a new choice; never point to another node.
                     drop_invalid_default(source);
                 }
                 None => store.sources.push(Source {
@@ -1461,7 +1461,7 @@ pub async fn save_strategy(
     })
     .await
 }
-/// 策略删除只允许作用于策略来源，避免误删订阅或手写来源。
+/// Only strategies may be deleted here, never a subscription or manual source.
 pub async fn ensure_strategy(source_id: &str) -> Result<(), String> {
     let stored = source(source_id).await?;
     if stored.kind != strategy::KIND {
@@ -1492,7 +1492,7 @@ pub async fn refresh_with_directory(
                 usage: None,
             }
         };
-        // 有些订阅只在部分请求里带用量头：缺字段时保留上一次的数值，避免界面忽隐忽现。
+        // Some subscriptions send usage only with some answers. Keep the last value so the display does not flicker.
         let usage = download.usage;
         let (previous_directory, rules_name) = original
             .catalog
@@ -1526,7 +1526,7 @@ pub async fn refresh_with_directory(
                 revalidate_groups(&mut catalog)?;
                 s.catalog = catalog;
                 s.parser_version = PARSER_VERSION;
-                // 节点消失时不静默换节点：清除默认项，由资源和账号页提示用户重新设置。
+                // When the node disappears, clear the default and ask the user instead of choosing another node.
                 drop_invalid_default(s);
                 s.updated_at = chrono::Utc::now().timestamp_millis();
                 s.last_attempt_at = Some(s.updated_at);
@@ -1580,7 +1580,7 @@ pub async fn remove(source_id: String) -> Result<CatalogView, String> {
     })
     .await
 }
-/// 删除来源前的影响预览，按最新落盘状态汇总账号、策略与统一代理；只读、不修改任何配置。
+/// Preview of a deletion from the state on disk. Changes nothing.
 pub async fn dependencies(source_id: String) -> Result<SourceDependenciesView, String> {
     // Serialize against operations that use SourceGuard; revision checks below also
     // cover catalog mutations which predate the guard discipline.
@@ -1605,7 +1605,7 @@ pub async fn dependencies(source_id: String) -> Result<SourceDependenciesView, S
     if final_revision != stored.revision {
         return Err("CATALOG_CHANGED".into());
     }
-    // 只有已启用且正引用该来源的统一代理才会随删除关闭。
+    // Only a unified proxy that is on and uses this source is turned off by the deletion.
     let unified_proxy = unified.active()
         && unified
             .reference
@@ -1626,9 +1626,8 @@ pub async fn dependencies(source_id: String) -> Result<SourceDependenciesView, S
 pub async fn ensure_exists(source_id: &str) -> Result<(), String> {
     source(source_id).await.map(|_| ())
 }
-/// 默认项可解析性与选择器一致：节点或分组必须受支持，手选组必须给出合法成员。
-/// 自建策略、订阅与手写来源均保留受支持的原生分组策略。
-/// 与前端 `defaultProxySelections` 使用同一套规则，避免草稿预填与后端校验分叉。
+/// Same rule as the picker: the node or group must be supported and a manual group needs a valid member.
+/// Matches `defaultProxySelections` in the frontend.
 fn default_error(
     source_kind: &str,
     catalog: &ParsedCatalog,
@@ -1677,7 +1676,7 @@ fn default_error(
         if !group_supported(source_kind, group) || group.members.is_empty() {
             return Some("CATALOG_INVALID");
         }
-        // 手选组必须明确成员；自动分组保留策略，仅校验成员可解析。
+        // A manual group needs an explicit member; automatic groups only need resolvable members.
         let members: Vec<&str> = match group.kind.as_str() {
             "select" => match selections.get(&group.id) {
                 Some(member) if group.members.iter().any(|entry| entry == member) => {
@@ -1707,7 +1706,7 @@ fn default_error(
                 .map(|group| group.name.clone())
         })
     else {
-        // 该来源已没有这个资源：属于陈旧视图，提示重新选择而不是写入。
+        // The source no longer has this resource: the view is outdated, so ask for a new choice.
         return Some("CATALOG_CHANGED");
     };
     if binding::is_builtin_name(&name) {
@@ -1716,7 +1715,7 @@ fn default_error(
     let mut path = Vec::new();
     visit(source_kind, &name, catalog, selections, &mut path)
 }
-/// 手选组上下文必须存在且确实包含该默认项，否则预填出来的浏览位置不可解释。
+/// The group must exist and contain the default, or the prefilled position makes no sense.
 fn group_context_error(
     catalog: &ParsedCatalog,
     item_id: &str,
@@ -1746,7 +1745,7 @@ fn group_context_error(
         _ => Some("CATALOG_INVALID"),
     }
 }
-/// 订阅刷新或权限变化后默认项不再可解析时清除并标记，绝不替换成别的节点。
+/// When a refresh or a changed permission makes the default invalid, clear and mark it, never replace it.
 fn drop_invalid_default(source: &mut Source) -> bool {
     let invalid = source.default.as_ref().is_some_and(|default| {
         default_error(
@@ -1763,7 +1762,7 @@ fn drop_invalid_default(source: &mut Source) -> bool {
     }
     invalid
 }
-/// 保存来源默认项。写入前按当前落盘目录校验，非法输入只返回固定错误码。
+/// Saves the default of a source. The input is checked against the catalog on disk and refused with a fixed code.
 pub async fn set_default(
     source_id: String,
     item_id: String,
@@ -1802,7 +1801,7 @@ pub async fn set_default(
     })
     .await
 }
-/// 清除来源默认项；同时用于确认“默认项已失效”提示，使来源回到无默认项状态。
+/// Clears the default of a source; also used to acknowledge the "default is invalid" notice.
 pub async fn clear_default(source_id: String) -> Result<CatalogView, String> {
     let operation = Operation::begin(uuid::Uuid::new_v4().to_string())?;
     let state = operation.state.clone();
@@ -2041,7 +2040,7 @@ pub async fn auto_refresh_loop() {
             for id in ids {
                 let source_id = id.clone();
                 if refresh(uuid::Uuid::new_v4().to_string(), id).await.is_ok() {
-                    // 统一代理引用同一来源时必须同步快照，否则自动刷新后账号仍走旧节点。
+                    // If the unified proxy uses this source its snapshot must follow, or accounts keep the old node after a refresh.
                     super::codex_unified_proxy::resync_source(&source_id, false).await;
                     if super::antigravity_proxy::resync_source(&source_id, false).await.is_err() {
                         super::logger::log_warn("[AntigravityProxy] source identity check failed");

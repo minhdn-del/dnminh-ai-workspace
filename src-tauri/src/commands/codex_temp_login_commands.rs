@@ -1,12 +1,7 @@
-// Codex 官方客户端临时登录命令。
-//
-// 本片段由 `commands/codex.rs` 通过 include! 纳入 `commands::codex` 模块，
-// 对外调用仍使用 commands::codex 下的同名命令，不改变既有命令路径。
-
-/// 打开官方客户端完成一次登录：使用一次性的空白临时 profile。
+/// Opens the official client on a one-time empty profile to sign in once.
 ///
-/// 关闭临时客户端后读取最终凭据，导入成功后清理临时 profile 和对应认证条目。
-/// 失败保留凭据供重试，明确取消则丢弃；进度通过 codex:temp-login-progress 回传。
+/// After the client closes, the final credentials are read and imported, then the profile and its keychain entry are removed.
+/// A failure keeps them for a retry; an explicit cancel drops them. Progress goes through codex:temp-login-progress.
 #[tauri::command]
 pub fn start_codex_temp_login(
     app: AppHandle,
@@ -14,7 +9,7 @@ pub fn start_codex_temp_login(
     crate::modules::codex_temp_login::start(app)
 }
 
-/// 取消官方客户端登录（仍会关闭客户端并清理临时 profile）。
+/// Cancels the sign-in through the official client, which still closes the client and removes the temporary profile.
 #[tauri::command]
 pub fn cancel_codex_temp_login(session_id: String) -> Result<(), String> {
     crate::modules::codex_temp_login::cancel(session_id.as_str())
@@ -28,7 +23,7 @@ pub fn retry_codex_temp_login_import(
     crate::modules::codex_temp_login::retry_import(app, &session_id)
 }
 
-/// 手动触发一次残留清理（正常由启动巡检与定期巡检自动完成）。
+/// Cleans leftovers by hand; the startup and periodic checks normally do it.
 #[tauri::command]
 pub fn cleanup_codex_temp_login_artifacts(
 ) -> Result<crate::modules::codex_temp_login::CodexTempLoginCleanupReport, String> {

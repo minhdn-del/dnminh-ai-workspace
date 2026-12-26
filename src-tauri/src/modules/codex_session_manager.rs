@@ -51,7 +51,7 @@ pub struct CodexSessionRecord {
     pub session_id: String,
     pub title: String,
     pub cwd: String,
-    /// 官方客户端项目名；前端分组标题优先使用它，缺失时回退到目录名。
+    /// Project name of the official client, preferred as the group title; otherwise the folder name.
     pub project_name: Option<String>,
     pub updated_at: Option<i64>,
     pub location_count: usize,
@@ -108,14 +108,14 @@ pub struct CodexSessionTrashSummary {
     pub requested_session_count: usize,
     pub trashed_session_count: usize,
     pub trashed_instance_count: usize,
-    /// 运行中、删除后可能需要在客户端刷新才可见的实例数。
+    /// Running instances where the client may need a refresh to show the deletion.
     pub running_instance_count: usize,
-    /// 官方 `thread/delete` 未完成、已回退到文件方式删除的实例数。
+    /// Instances where the official `thread/delete` did not finish and files were deleted instead.
     pub official_delete_fallback_instance_count: usize,
-    /// 官方侧边栏索引重建失败的实例数。
+    /// Instances whose official sidebar index could not be rebuilt.
     pub metadata_rebuild_failed_instance_count: usize,
     pub trash_dirs: Vec<String>,
-    /// 后端兜底文案：前端用翻译键组装提示，键不可用时回退到该文案。
+    /// Fallback text; the frontend builds the message from the translation key.
     pub message: String,
 }
 
@@ -269,7 +269,7 @@ struct ThreadSnapshot {
     id: String,
     title: String,
     cwd: String,
-    /// 官方客户端可重命名的项目名（工作目录所属项目），缺失时由前端回退到目录名。
+    /// Project name set in the official client; without one the frontend uses the folder name.
     project_name: Option<String>,
     updated_at: Option<i64>,
     rollout_path: PathBuf,
@@ -344,7 +344,7 @@ struct RestoreTrashedSessionOutcome {
 #[derive(Debug, Clone, Copy, Default)]
 struct TrashSnapshotsOutcome {
     metadata_rebuild_failed: bool,
-    /// 官方 app-server 的 `thread/delete` 未完成（不可用或部分失败），已回退到文件方式删除。
+    /// The official `thread/delete` failed fully or partly, so files were deleted instead.
     official_delete_failed: bool,
 }
 
@@ -369,8 +369,8 @@ struct ContentSearchCacheKey {
     modified_at_nanos: Option<u128>,
 }
 
-/// 从 rollout JSONL 文件中读取 token 统计信息
-/// 返回 (input_tokens, output_tokens, total_tokens)
+/// Reads token totals from a rollout JSONL file.
+/// Returns (input_tokens, output_tokens, total_tokens)
 fn read_token_stats_from_rollout(rollout_path: &Path) -> Option<(u64, u64, u64)> {
     let metadata = fs::metadata(rollout_path).ok()?;
     if let Some(stats) = token_stats::read_cached_token_stats_from_memory(rollout_path, &metadata) {
@@ -2444,8 +2444,8 @@ fn get_session_trash_roots_for_read() -> Result<Vec<TrashRoot>, String> {
     Ok(roots)
 }
 
-/// 把会话文件复制进废纸篓（保留修改时间）。删除动作在官方 app-server 中执行成功时
-/// 会移除原文件；未成功时保留原件和备份，不绕过官方依赖检查。
+/// Copies session files to the trash with their modification time. The official app-server removes the originals;
+/// if it fails, originals and copies stay and its dependency checks are not bypassed.
 fn copy_snapshot_rollout_to_trash(
     instance: &CodexSyncInstance,
     trash_root: &Path,
@@ -3386,7 +3386,7 @@ mod tests {
         assert_eq!(requested_ids, vec![session_id.to_string()]);
         assert!(!outcome.official_delete_failed);
         assert!(!outcome.metadata_rebuild_failed);
-        // 官方删除会移除原始会话文件；废纸篓副本必须保留以便恢复。
+        // The official deletion removes the original file, so the copy in the trash must stay for a restore.
         assert!(!rollout_path.exists());
         assert!(trash_root
             .join(format!("{}--{}", DEFAULT_INSTANCE_ID, session_id))

@@ -1,5 +1,3 @@
-// Codex Session Visibility：Instance/provider discovery and rollout metadata collection。
-// 通过 include! 保持原模块作用域、私有调用关系和修复事务行为。
 fn collect_instances() -> Result<Vec<CodexSyncInstance>, String> {
     let mut instances = Vec::new();
     let default_dir = modules::codex_instance::get_default_codex_home()?;

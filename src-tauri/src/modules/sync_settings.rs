@@ -1,15 +1,10 @@
-//! 离线配置同步模块
+//! Shares settings through a file while the WebSocket is offline.
 //!
-//! 用于在 WebSocket 离线时，通过共享文件同步配置
+//! - Online: changes go through the WebSocket, the file is not written
+//! - Offline: write the file; the other side reads it at its next start
+//! - Startup: read the file and merge by timestamp
 //!
-//! 设计说明:
-//! - 在线时: 通过 WebSocket 实时同步，不写入共享文件
-//! - 离线时: 写入共享文件，等对方启动时读取合并
-//! - 启动时: 读取共享文件，与本地配置比较时间戳后合并
-//!
-//! 可扩展性:
-//! - 目前支持 language 配置
-//! - 可扩展支持 theme、accounts 等其他配置
+//! Only the language is shared so far.
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -17,10 +12,8 @@ use std::path::PathBuf;
 
 use super::config::get_shared_dir;
 
-/// 同步配置文件名
 const SYNC_SETTINGS_FILE: &str = "sync_settings.json";
 
-/// 配置来源
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum ConfigSource {
@@ -28,7 +21,6 @@ pub enum ConfigSource {
     Desktop,
 }
 
-/// 单个配置项结构
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SyncSettingValue {
     pub value: String,
@@ -36,7 +28,6 @@ pub struct SyncSettingValue {
     pub updated_by: ConfigSource,
 }
 
-/// 同步配置文件结构
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SyncSettings {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -44,16 +35,14 @@ pub struct SyncSettings {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<SyncSettingValue>,
-    // 可扩展其他配置项...
 }
 
-/// 获取同步配置文件路径
 fn get_sync_settings_path() -> PathBuf {
     get_shared_dir().join(SYNC_SETTINGS_FILE)
 }
 
-/// 读取同步配置文件
-/// 如果文件不存在或损坏，返回空配置
+/// Read the shared settings.
+/// A missing or damaged file gives empty settings
 pub fn read_sync_settings() -> SyncSettings {
     let path = get_sync_settings_path();
 
@@ -97,11 +86,9 @@ pub fn read_sync_settings() -> SyncSettings {
     }
 }
 
-/// 保存同步配置文件
 fn save_sync_settings(settings: &SyncSettings) -> Result<(), String> {
     let path = get_sync_settings_path();
 
-    // 确保目录存在
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục: {}", e))?;
     }
@@ -115,8 +102,8 @@ fn save_sync_settings(settings: &SyncSettings) -> Result<(), String> {
     Ok(())
 }
 
-/// 写入单个同步配置项
-/// 用于离线时保存配置，等对方启动时读取
+/// Write one shared setting.
+/// Used offline, so the other side finds it at its next start
 pub fn write_sync_setting(key: &str, value: &str) {
     let mut settings = read_sync_settings();
 
@@ -145,8 +132,8 @@ pub fn write_sync_setting(key: &str, value: &str) {
     }
 }
 
-/// 清除单个同步配置项
-/// 用于已同步后清理，避免下次重复同步
+/// Clear one shared setting.
+/// Used after a sync, so it is not applied again
 pub fn clear_sync_setting(key: &str) {
     let mut settings = read_sync_settings();
 
@@ -165,7 +152,6 @@ pub fn clear_sync_setting(key: &str) {
     }
 }
 
-/// 获取单个同步配置项
 pub fn get_sync_setting(key: &str) -> Option<SyncSettingValue> {
     let settings = read_sync_settings();
 
@@ -176,16 +162,9 @@ pub fn get_sync_setting(key: &str) -> Option<SyncSettingValue> {
     }
 }
 
-/// 比较并合并配置（启动时调用）
-/// 返回是否需要更新本地配置
+/// Compare and merge a setting at startup.
 ///
-/// # Arguments
-/// * `key` - 配置项键名
-/// * `local_value` - 本地当前值
-/// * `local_updated_at` - 本地更新时间（如果有的话）
-///
-/// # Returns
-/// 如果需要更新本地，返回新值；否则返回 None
+/// Returns the new value when the local one must change, otherwise None
 pub fn merge_setting_on_startup(
     key: &str,
     local_value: &str,
@@ -193,24 +172,24 @@ pub fn merge_setting_on_startup(
 ) -> Option<String> {
     let sync_setting = get_sync_setting(key)?;
 
-    // 如果共享文件的值和本地相同，不需要更新
+    // The shared value equals the local one: nothing to do
     if sync_setting.value == local_value {
-        // 清除共享文件中的配置（已一致）
+        // The shared file already matches, clear its entry
         clear_sync_setting(key);
         return None;
     }
 
-    // 如果共享文件更新时间更晚，或者本地没有更新时间记录，使用共享文件的值
+    // The shared value is newer, or the local one has no time: use the shared value
     if local_updated_at.is_none() || sync_setting.updated_at > local_updated_at.unwrap_or(0) {
         crate::modules::logger::log_info(&format!(
             "[SyncSettings] Gộp cấu hình {}: tệp dùng chung \"{}\" > trên máy \"{}\"",
             key, sync_setting.value, local_value
         ));
-        // 清除共享文件中的配置（已合并）
+        // Merged, clear the shared entry
         clear_sync_setting(key);
         return Some(sync_setting.value);
     }
 
-    // 本地更新时间更晚，不需要更新本地
+    // The local value is newer, keep it
     None
 }

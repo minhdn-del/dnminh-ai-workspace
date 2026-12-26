@@ -207,7 +207,7 @@ async fn probe_inner(
     if !crate::modules::codex_account_proxy::eligible(&account) {
         return Err("PROXY_ACCOUNT_UNSUPPORTED".into());
     }
-    // 探测必须使用"实际生效"的出口：统一代理开启时账号自身的绑定已经不生效。
+    // Probe the proxy that really applies; with the unified proxy on, the account's own binding does not.
     let input = match input {
         Some(input) => input,
         None => crate::modules::codex_account_proxy::configured_url(&account)?

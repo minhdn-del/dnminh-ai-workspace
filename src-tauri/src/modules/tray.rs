@@ -1,6 +1,3 @@
-//! 系统托盘模块
-//! 管理系统托盘图标和菜单
-
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -17,7 +14,6 @@ use crate::modules::logger;
 mod tray_click;
 use tray_click::handle_tray_event;
 
-/// 托盘菜单 ID
 pub const TRAY_ID: &str = "main-tray";
 
 /// How long a rebuild request waits for its neighbours before the menu is built.
@@ -34,7 +30,7 @@ static TRAY_MENU_REBUILD_SCHEDULED: AtomicBool = AtomicBool::new(false);
 /// Older queued applies compare against this and drop themselves.
 static TRAY_MENU_APPLY_GENERATION: AtomicUsize = AtomicUsize::new(0);
 
-/// 单层最多直出的平台数量（超出进入“更多平台”子菜单）
+/// Platforms shown directly; the rest go into the "more platforms" submenu
 const TRAY_PLATFORM_MAX_VISIBLE: usize = 6;
 
 fn next_tray_menu_apply_generation(slot: &AtomicUsize) -> usize {
@@ -119,7 +115,6 @@ impl PlatformId {
     }
 }
 
-/// 菜单项 ID
 pub mod menu_ids {
     pub const SHOW_WINDOW: &str = "show_window";
     pub const REFRESH_QUOTA: &str = "refresh_quota";
@@ -127,7 +122,6 @@ pub mod menu_ids {
     pub const QUIT: &str = "quit";
 }
 
-/// 账号显示信息
 struct AccountDisplayInfo {
     account: String,
     quota_lines: Vec<String>,
@@ -175,8 +169,8 @@ struct TrayMenuSnapshot {
     overflow_entries: Vec<TrayMenuSnapshotEntry>,
 }
 
-/// 创建系统托盘（完整菜单，包含账号数据加载）
-/// 创建骨架托盘（无账号文件 I/O，仅基础菜单项，用于快速启动）
+/// Create the full tray with account data.
+/// Create a skeleton tray without account file I/O, for a fast start
 pub fn create_tray_skeleton<R: Runtime>(
     app: &tauri::AppHandle<R>,
 ) -> Result<TrayIcon<R>, tauri::Error> {
@@ -342,7 +336,6 @@ fn snapshot_platform(
     }
 }
 
-/// 构建托盘菜单
 fn build_tray_menu_from_snapshot<R: Runtime>(
     app: &tauri::AppHandle<R>,
     snapshot: &TrayMenuSnapshot,
@@ -488,7 +481,7 @@ fn build_platform_details_submenu_from_snapshot<R: Runtime>(
 fn resolve_tray_entries() -> Vec<TrayMenuEntry> {
     let layout = crate::modules::tray_layout::load_tray_layout();
     let visible = sanitize_platform_list(&layout.tray_platform_ids);
-    // 被隐藏或被禁用的平台都不出现在托盘菜单中，也不触发其账号读取/修复
+    // Hidden and disabled platforms are not in the menu, and their accounts are not read or repaired
     let hidden_set: HashSet<PlatformId> = layout
         .hidden_platform_ids
         .iter()
@@ -1052,7 +1045,6 @@ fn format_remaining_duration(remaining_secs: i64) -> String {
     }
 }
 
-/// 格式化重置时间
 fn format_reset_time(lang: &str, reset_time: &str) -> String {
     if let Ok(reset) = chrono::DateTime::parse_from_rfc3339(reset_time) {
         let now = chrono::Utc::now();
@@ -1075,7 +1067,6 @@ fn format_reset_time(lang: &str, reset_time: &str) -> String {
     }
 }
 
-/// 处理菜单事件
 fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::MenuEvent) {
     let id = event.id().as_ref();
     logger::log_info(&format!("[Tray] Bấm mục khay: {}", id));
@@ -1144,7 +1135,7 @@ fn parse_platform_from_menu_id(id: &str) -> Option<PlatformId> {
     PlatformId::from_str(parts.next()?)
 }
 
-/// 请求更新托盘菜单（合并同一时间窗内的重复请求）
+/// Ask for a tray update; requests within one time window are merged.
 ///
 /// Rebuilding the menu re-reads every platform's account library from disk, so
 /// the ~120 call sites that fire on any account mutation must not each pay for

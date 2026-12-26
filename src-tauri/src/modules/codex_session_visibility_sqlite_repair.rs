@@ -1,5 +1,3 @@
-// Codex Session Visibility：SQLite thread cwd/provider repair and local catalog reconciliation。
-// 通过 include! 保持原模块作用域、私有调用关系和修复事务行为。
 pub(crate) fn normalize_official_thread_cwds(data_dir: &Path) -> Result<usize, String> {
     let selection = RepairTargetSelection::default();
     let mut total = 0usize;

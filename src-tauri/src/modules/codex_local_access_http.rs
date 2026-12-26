@@ -1,5 +1,3 @@
-// Codex Local Access：HTTP framing helpers and local gateway request/response plumbing。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn parse_content_length(header_bytes: &[u8]) -> Result<usize, String> {
     let header_text = String::from_utf8_lossy(header_bytes);
     for line in header_text.lines() {
@@ -139,7 +137,7 @@ fn apply_explicit_context_windows_to_client_models(
         if let Some(object) = model.as_object_mut() {
             object.insert("context_window".to_string(), json!(window));
             object.insert("max_context_window".to_string(), json!(window));
-            // 统一口径：写窗口时必须同时写压缩阈值（90%），避免目录里出现半边配置。
+            // A context window is always written with a 90% compaction threshold.
             object.insert(
                 "auto_compact_token_limit".to_string(),
                 json!(codex_protocol::derived_auto_compact_token_limit(window)),
@@ -1240,11 +1238,9 @@ fn build_account_scoped_upstream_body<'a>(
             .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses theo tài khoản sang JSON: {}", e));
     }
 
-    // Free OAuth 账号不具备官方托管的 image_generation 能力。
-    // 第三方 OpenAI 兼容客户端可能会在普通文本请求中主动携带该工具；
-    // 不能只跳过注入，否则仍会把不受支持的能力声明转发给上游并得到 403。
-    // 这里只移除官方托管工具，保留客户端自定义的 image_gen 函数工具，
-    // 以免改变第三方客户端自己的工具调用协议。
+    // Free OAuth accounts have no hosted image_generation. OpenAI-compatible clients may still send that tool with a
+    // plain text request, and forwarding it ends in 403. Remove only the hosted tool and keep the client's own
+    // image_gen function tools.
     if is_free_plan_type(account.plan_type.as_deref()) && !request_kind_is_image(request_kind) {
         let changed = remove_hosted_image_generation_capabilities_from_object(body_obj);
         if !changed {

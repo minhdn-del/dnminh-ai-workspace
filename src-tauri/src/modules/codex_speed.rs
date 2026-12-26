@@ -19,9 +19,9 @@ const HAS_USER_CHANGED_SERVICE_TIER_KEY: &str = "has-user-changed-service-tier";
 const FAST_SERVICE_TIER: &str = "fast";
 const PRIORITY_SERVICE_TIER: &str = "priority";
 const ULTRAFAST_SERVICE_TIER: &str = "ultrafast";
-/// 官方“标准”档位在 config.toml 顶层 `service_tier` 里显式写 `default`。
+/// The official "standard" tier writes an explicit `default` to the top-level `service_tier`.
 const DEFAULT_SERVICE_TIER: &str = "default";
-/// 官方桌面端当前写入档位的顶层键（`config/batchWrite` → `service_tier`）。
+/// Top-level key the official desktop app writes (`config/batchWrite` → `service_tier`).
 const TOP_LEVEL_SERVICE_TIER_KEY: &str = "service_tier";
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -329,8 +329,8 @@ fn write_app_speed_for_config_toml_path(
             }
         }
     }
-    // 官方桌面端通过 `config/batchWrite` 写顶层 `service_tier`（无 profile 时），
-    // 标准档写 `default`；这里与官方落盘规则保持一致。
+    // Without a profile the desktop app writes the top-level `service_tier` through `config/batchWrite`,
+    // `default` for the standard tier; do the same.
     doc[TOP_LEVEL_SERVICE_TIER_KEY] = value(top_level_service_tier_value(&speed));
     // Official batchWrite targets the selected profile. A profile tier takes
     // precedence over the root tier when the client/CLI loads configuration.
@@ -379,12 +379,12 @@ fn write_app_speed_for_config_toml_path(
     Ok(build_config_with_config_path(&path, speed))
 }
 
-/// 旧客户端读取的 `[desktop] default-service-tier` 取值；标准档删除该键。
+/// Value of `[desktop] default-service-tier` read by old clients; the standard tier removes the key.
 fn desktop_service_tier_value(speed: &CodexAppSpeed) -> Option<&'static str> {
     speed.service_tier()
 }
 
-/// 官方桌面端顶层 `service_tier` 取值：标准档显式写 `default`。
+/// Top-level `service_tier` value of the official desktop app; the standard tier writes `default`.
 fn top_level_service_tier_value(speed: &CodexAppSpeed) -> &'static str {
     desktop_service_tier_value(speed).unwrap_or(DEFAULT_SERVICE_TIER)
 }

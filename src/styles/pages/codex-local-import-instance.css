@@ -1,6 +1,6 @@
-/* 「获取本地账号」多实例选择弹框：叠加在添加账号弹框之上，独立层级与滚动约束。 */
+/* Instance picker for the local import, on top of the add dialog with its own layer and scrolling. */
 .codex-local-import-instance-overlay {
-  /* 固定高于 .modal-overlay 的基础层级，避免叠加时依赖弹框渲染顺序。 */
+  /* Always above the base layer of .modal-overlay, whatever the render order. */
   z-index: 10010;
 }
 

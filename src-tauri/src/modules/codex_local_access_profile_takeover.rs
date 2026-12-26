@@ -1,5 +1,3 @@
-// Codex Local Access：Profile inspection, takeover backup and restore operations。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
 fn apply_cost_delta_to_event(event: &mut CodexLocalAccessUsageEvent, delta: f64) {
     if !delta.is_finite() || delta == 0.0 {
         return;
@@ -249,9 +247,9 @@ fn inspect_local_access_profile_config(
     let imagegen_actor_authorized = provider_table.is_some_and(|table| {
         provider_has_nonempty_static_header(table, CODEX_IMAGEGEN_ACTOR_HEADER)
     });
-    // 双路径：
-    // - 绑定 OAuth：require_openai_auth=true（显示账号）+ actor（生图走本地，避免卡 Confirming）
-    // - 纯 API Key：require_openai_auth=false + actor
+    // Two ways:
+    // - Bound OAuth: require_openai_auth=true (shows the account) + actor (images go local, no hang at Confirming)
+    // - Plain API key: require_openai_auth=false + actor
     let auth_projection_matches = if uses_bound_oauth_auth {
         requires_openai_auth == Some(true) && imagegen_actor_authorized
     } else {
@@ -535,7 +533,7 @@ fn remove_codex_local_access_config_with_realtime_ownership(
         let _ = doc.remove("model_catalog_json");
     }
 
-    // 保留 [model_providers.codex_local_access] 基础结构供历史会话回放，仅清理受管临时 headers
+    // Keep [model_providers.codex_local_access] for old sessions and remove only the managed temporary headers
     if let Some(model_providers) = doc.get_mut("model_providers").and_then(|item| item.as_table_mut()) {
         if let Some(provider) = model_providers
             .get_mut(CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID)
@@ -781,7 +779,7 @@ fn restore_config_toml_from_takeover_backup_with_realtime_ownership(
         }
     }
 
-    // 迁移旧接管记录：恢复仍有效的用户设置，禁止从备份复活已移除的开关。
+    // Convert an old takeover record: restore valid user settings, never bring a removed switch back.
     cleanup_legacy_compaction_overrides(&mut current_doc, backup_doc.as_ref());
 
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut current_doc);
@@ -792,14 +790,14 @@ fn restore_config_toml_from_takeover_backup_with_realtime_ownership(
     }
 }
 
-/// 清理旧受管开关，并恢复旧接管曾移除的 token_budget；其它 features 原样保留。
-/// remote_compaction_v2 无论备份原值如何都不重放，当前用户显式设置的 true 也不覆盖。
+/// Clear the old managed switch and restore a token_budget removed by an old takeover; other features stay.
+/// remote_compaction_v2 is never replayed from the backup, and a true set by the user is kept.
 fn cleanup_legacy_compaction_overrides(current_doc: &mut Document, backup_doc: Option<&Document>) {
     let backup_remote_compaction = backup_doc
         .and_then(|doc| doc.get("features"))
         .and_then(|item| item.get("remote_compaction_v2"))
         .and_then(|item| item.as_bool());
-    // 备份本就为 false 时无法断定是工具写入，保留用户的当前配置。
+    // The backup was already false, so nothing proves that this app wrote it: keep the user's value.
     let had_legacy_override = backup_doc.is_some()
         && backup_remote_compaction != Some(false)
         && codex_account::remove_legacy_remote_compaction_override(current_doc);
@@ -810,7 +808,7 @@ fn cleanup_legacy_compaction_overrides(current_doc: &mut Document, backup_doc: O
     let current_token_budget = current_doc
         .get("features")
         .and_then(|item| item.get("token_budget"));
-    // 当前值未被旧开关标记为受管时，保留用户在接管期间的新设置。
+    // The current value is not marked as managed, so keep what the user set during the takeover.
     if !had_legacy_override || current_token_budget.is_some() {
         return;
     }

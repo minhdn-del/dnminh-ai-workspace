@@ -1,6 +1,3 @@
-// Codex Local Access：实例级本地网关只读快照（provider gateway / 混合模型路由 / 绑定 OAuth 本地网关）。
-// 通过 include! 保持原 modules::codex_local_access 作用域和私有调用关系。
-
 const INSTANCE_GATEWAY_KIND_PROVIDER: &str = "providerGateway";
 const INSTANCE_GATEWAY_KIND_MIXED_MODEL: &str = "mixedModel";
 const INSTANCE_GATEWAY_KIND_BOUND_OAUTH: &str = "boundOauth";
@@ -16,7 +13,7 @@ const INSTANCE_GATEWAY_PORT_PROBE_TIMEOUT: Duration = Duration::from_millis(300)
 const INSTANCE_GATEWAY_RECOVERY_ATTEMPTS: u32 = 3;
 const INSTANCE_GATEWAY_RECOVERY_RETRY_DELAY: Duration = Duration::from_secs(2);
 
-/// 启动自愈失败原因（按 profile + runtime 记录），供实例网关弹框展示。
+/// Reasons of failed self-repair per profile and runtime, for the gateway dialog.
 static INSTANCE_GATEWAY_RECOVERY_ERRORS: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
 
 fn instance_gateway_recovery_store() -> &'static Mutex<HashMap<String, String>> {
@@ -55,7 +52,7 @@ struct InstanceGatewayTarget {
     account: CodexAccount,
 }
 
-/// 判断某个 profile 当前绑定是否需要实例级本地网关；不需要时返回 None。
+/// Whether the current binding of a profile needs a gateway of its own; None if not.
 fn instance_gateway_target_for_profile(
     instance_id: String,
     instance_name: String,
@@ -82,7 +79,7 @@ fn instance_gateway_target_for_profile(
 
     let bind_account_id = bind_account_id.map(str::trim).filter(|value| !value.is_empty())?;
     if crate::modules::codex_instance::is_api_service_bind_account_id(bind_account_id) {
-        // 全局 API 服务在账号总览卡片上单独展示，这里只列出实例级网关。
+        // The global API service has its own card, so list only instance gateways here.
         return None;
     }
     let account_id = crate::modules::codex_instance::parse_provider_gateway_bind_account_id(
@@ -103,9 +100,8 @@ fn instance_gateway_target_for_profile(
             account,
         });
     }
-    // 说明：`account_requires_bound_oauth_local_gateway` 目前是占位实现（恒为 false），
-    // 因此 boundOauth 类型在补齐真实判定前不会出现在实例网关快照里；这里保留分支与
-    // 自愈入口，避免判定恢复后又漏掉本地网关的启动恢复。
+    // `account_requires_bound_oauth_local_gateway` is a placeholder and always false, so boundOauth never appears yet.
+    // The branch stays so a real check later also covers the startup repair.
     if account_requires_bound_oauth_local_gateway(&account) {
         return Some(InstanceGatewayTarget {
             instance_id,
@@ -159,7 +155,7 @@ fn collect_instance_gateway_targets() -> Result<Vec<InstanceGatewayTarget>, Stri
     Ok(targets)
 }
 
-/// 实例（含默认实例）当前是否真的有 Codex 进程在运行。
+/// Whether a Codex process is really running for the instance, default included.
 fn instance_target_is_running(
     target: &InstanceGatewayTarget,
     process_entries: &[(u32, Option<String>)],
@@ -185,7 +181,7 @@ fn find_instance_gateway_target(
         .ok_or_else(|| "Không tìm thấy gateway của phiên bản".to_string())
 }
 
-/// 清掉持久化的网关状态，避免实例未运行或用户手动停止后又被自动拉起。
+/// Clear the saved gateway state so it is not started again after the instance or the gateway was stopped.
 fn clear_instance_gateway_profile_state(profile_dir: &Path, runtime_id: &str) {
     let Ok(path) = provider_gateway_state_path(profile_dir, runtime_id) else {
         return;
@@ -202,10 +198,9 @@ fn clear_instance_gateway_profile_state(profile_dir: &Path, runtime_id: &str) {
     }
 }
 
-/// 停止该 profile 的全部实例级网关，并还原它写入的接管状态与持久状态。
+/// Stops every gateway of the profile and undoes the takeover and the saved state.
 ///
-/// 实例不运行（被关闭 / 手动停止网关）时使用：停进程后必须一并清理状态，
-/// 否则下次启动自愈或后台监控会把它再拉起来。
+/// The state must go with the process, or the startup repair or the monitor would start it again.
 pub async fn release_instance_gateway_for_profile(profile_dir: &Path) -> Result<(), String> {
     stop_provider_gateways_for_profile(profile_dir).await;
     restore_mixed_model_gateway_profile(profile_dir)?;
@@ -218,10 +213,10 @@ pub async fn release_instance_gateway_for_profile(profile_dir: &Path) -> Result<
     Ok(())
 }
 
-/// 停止某个实例网关，并清理它对该 profile 的接管状态。
+/// Stops one instance gateway and undoes its takeover of the profile.
 ///
-/// 混合模型路由网关与路由本身同生共死：只停进程会被后台监控立刻恢复，因此这里同时关闭
-/// 该实例的混合路由（渠道配置保留）。
+/// A mixed routing gateway lives and dies with the routing: the monitor would restore it at once, so the
+/// routing is turned off too (channel settings stay).
 pub async fn stop_instance_gateway_for(instance_id: &str, kind: &str) -> Result<(), String> {
     let target = find_instance_gateway_target(instance_id, kind)?;
     let runtime_key = provider_gateway_runtime_key(&target.profile_dir, &target.runtime_id);
@@ -238,7 +233,7 @@ pub async fn stop_instance_gateway_for(instance_id: &str, kind: &str) -> Result<
     Ok(())
 }
 
-/// 重新启动某个实例网关（按当前绑定账号 / 混合路由配置重建）。
+/// Restarts an instance gateway from the current account and routing settings.
 pub async fn restart_instance_gateway_for(instance_id: &str, kind: &str) -> Result<(), String> {
     let target = find_instance_gateway_target(instance_id, kind)?;
     let runtime_key = provider_gateway_runtime_key(&target.profile_dir, &target.runtime_id);
@@ -250,11 +245,10 @@ pub async fn restart_instance_gateway_for(instance_id: &str, kind: &str) -> Resu
     result
 }
 
-/// 网关已健康（本次不重新走接管流程）时同步 DeepSeek 参数兼容配置。
+/// Sync the DeepSeek settings when the gateway is already healthy.
 ///
-/// 升级场景下实例可能仍在运行、网关也一直健康，此时启动自愈不会重新接管 profile，
-/// 这里按 profile 幂等同步有效参数，并清理有备份依据的旧受管压缩开关；
-/// 失败只记日志，不影响网关可用性。
+/// After an update the instance may still run, and then no takeover happens. This writes the valid settings and clears an
+/// old managed switch if a backup proves it. A failure is only logged.
 fn ensure_instance_gateway_profile_overrides(target: &InstanceGatewayTarget) {
     if target.kind != INSTANCE_GATEWAY_KIND_PROVIDER {
         return;
@@ -271,10 +265,10 @@ fn ensure_instance_gateway_profile_overrides(target: &InstanceGatewayTarget) {
     }
 }
 
-/// 取当前由本进程托管且仍然存活的 sidecar 端点（端口 + 客户端密钥）。
+/// Endpoint (port + client key) of a live sidecar owned by this process.
 ///
-/// provider gateway / 绑定 OAuth 网关的端口是每次启动随机分配的，且不写入 state.json，
-/// 因此只有运行态内存里的 collection 才是权威来源；state.json 仅用于混合模型路由的持久端口。
+/// Provider and bound OAuth gateways get a random port at each start that is not in state.json, so the collection in
+/// memory is the authority. state.json only holds the fixed port of mixed routing.
 async fn live_provider_gateway_endpoints() -> HashMap<String, (u16, String)> {
     let mut endpoints = HashMap::new();
     let mut runtimes = provider_gateway_runtime_store().lock().await;
@@ -301,7 +295,7 @@ async fn instance_gateway_port_accepts_connections(port: u16) -> bool {
     )
 }
 
-/// 取实例网关当前可用端点：优先内存中的真实运行态，其次混合模型路由持久化的端口。
+/// Current endpoint of an instance gateway: the running state first, then the saved mixed routing port.
 async fn current_instance_gateway_endpoint(
     profile_dir: &Path,
     runtime_id: &str,
@@ -338,9 +332,9 @@ async fn instance_gateway_runtime_is_healthy(profile_dir: &Path, runtime_id: &st
         .is_ok()
 }
 
-/// 放弃已持久化的端口，下一次启动会重新分配一个空闲端口。
+/// Drop the saved port so the next start picks a free one.
 ///
-/// 只在同端口启动失败时调用：端口可能已被其它实例的网关或外部进程占用。
+/// Used only after a failed start, when another gateway or process may hold the port.
 fn reset_instance_gateway_profile_port(profile_dir: &Path, runtime_id: &str) {
     let Ok(Some(mut state)) = load_provider_gateway_profile_state(profile_dir, runtime_id) else {
         return;
@@ -379,11 +373,10 @@ async fn ensure_instance_gateway_started(target: &InstanceGatewayTarget) -> Resu
     }
 }
 
-/// 启动自愈：宿主重启后重建此前已启用的实例级网关。
+/// Startup repair: bring back the instance gateways that ran before the app restarted.
 ///
-/// 与 API 服务保持一致的语义：只要 profile 仍然绑定需要网关的账号，并且该网关此前启动过
-/// （sidecar 目录存在）或对应 Codex 实例仍在运行，就在后台把它拉起来。混合模型路由由既有
-/// watchdog 负责，这里跳过，避免两个恢复流程互相抢启动。
+/// Needed when the profile still uses such an account and the gateway ran before (its folder exists) or its Codex is
+/// still running. Mixed routing has its own watchdog and is skipped here.
 pub async fn restore_instance_gateways_on_startup() {
     let targets = match collect_instance_gateway_targets() {
         Ok(targets) => targets,
@@ -419,8 +412,8 @@ pub async fn restore_instance_gateways_on_startup() {
             .is_some()
         };
         if !instance_running {
-            // 实例没运行时不再保留实例级网关：停掉残留进程并还原接管状态，
-            // 等下次通过 Cockpit 启动该实例时再重建。
+            // An instance that is not running keeps no gateway: stop leftovers, undo the takeover
+            // and build it again at the next launch.
             if let Err(error) =
                 release_instance_gateway_for_profile(&target.profile_dir).await
             {
@@ -464,7 +457,7 @@ pub async fn restore_instance_gateways_on_startup() {
                         "[CodexLocalAccess][instance-gateway] Khôi phục lúc khởi động thất bại: kind={}, instance_id={}, runtime_id={}, attempt={}, error={}",
                         target.kind, target.instance_id, target.runtime_id, attempt, last_error
                     ));
-                    // 下次尝试前放弃持久端口：端口可能已被其它进程占用，换一个空闲端口再试。
+                    // Drop the saved port before the next try, another process may hold it.
                     reset_instance_gateway_profile_port(&target.profile_dir, &target.runtime_id);
                 }
             }
@@ -505,7 +498,7 @@ async fn resolve_instance_gateway_status(
         return INSTANCE_GATEWAY_STATUS_UNREACHABLE;
     }
     if instance_gateway_port_accepts_connections(port).await {
-        // 端口有人监听但不是我们的 sidecar（密钥校验失败），提示端口被占用。
+        // Something else listens on the port (the key does not match), so report the port as taken.
         return INSTANCE_GATEWAY_STATUS_PORT_CONFLICT;
     }
     INSTANCE_GATEWAY_STATUS_STOPPED
@@ -570,9 +563,9 @@ fn build_instance_gateway_view(
     }
 }
 
-/// 列出所有实例级本地网关的只读快照。探测并发执行，单个网关最多等待几百毫秒。
+/// Read-only list of all instance gateways. Probes run in parallel, a few hundred ms at most each.
 pub async fn snapshot_instance_gateways() -> Result<Vec<CodexInstanceGatewayView>, String> {
-    // 实例级网关只在实例运行时存在：实例已关闭就不显示，也不做任何自愈。
+    // Instance gateways exist only while the instance runs; a closed one is neither shown nor repaired.
     let process_entries = crate::modules::process::collect_codex_process_entries();
     let targets = collect_instance_gateway_targets()?
         .into_iter()
@@ -590,7 +583,7 @@ pub async fn snapshot_instance_gateways() -> Result<Vec<CodexInstanceGatewayView
                 &target.profile_dir,
                 &target.runtime_id,
             );
-            // 生成过的 sidecar 目录说明这个 profile 曾经接管过，用于区分“未启动”与“已停止”。
+            // A sidecar folder means the profile was taken over before; it tells "stopped" from "never started".
             let ever_started = provider_gateway_sidecar_dir(&target.profile_dir, &target.runtime_id)
                 .map(|dir| sidecar_config_path(&dir).exists())
                 .unwrap_or(false);

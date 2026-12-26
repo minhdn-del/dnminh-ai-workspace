@@ -950,10 +950,9 @@ pub async fn sync_source_network(
     Ok(())
 }
 
-/// 统一代理开关或出口变化后，让所有已缓存的隧道回到「待重建」状态。
+/// After a change of the unified proxy, mark all cached tunnels for a rebuild.
 ///
-/// 只失效、不预启动：真正需要出口的入口（切号、启动、sidecar 组装）会在自己的
-/// `ensure*` 里按新配置重建，避免一次性拉起 N 个内核进程。
+/// They are not started here. Whoever needs one rebuilds it in its own `ensure*`, so N cores never start at once.
 pub async fn invalidate_changed_bindings() {
     let slots = RUNTIMES
         .lock()
@@ -1010,7 +1009,7 @@ pub async fn invalidate_changed_bindings() {
     }
 }
 
-/// 统一代理变更后的后台收敛：先失效旧隧道，再让 API 服务网关重新读取配置。
+/// Background follow-up of a unified proxy change: invalidate old tunnels, then let the API gateway read the settings again.
 pub fn spawn_reload_after_unified_change() {
     tauri::async_runtime::spawn(async move {
         invalidate_changed_bindings().await;

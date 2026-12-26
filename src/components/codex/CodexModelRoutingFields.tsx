@@ -110,13 +110,13 @@ export const suggestCodexRouteNamespace = (
 ): string => {
   if (!account && !displayText) return "";
 
-  // 1. 下拉框 / 外部传入的明确展示名称 (如 "CPA", "卫龙", "Sub2API")
+  // 1. An explicit name from the dropdown or the caller (such as "CPA" or "Sub2API")
   const display = displayText?.trim() ?? "";
 
-  // 2. 服务商自定义名称 (如 CPA, 卫龙)
+  // 2. The provider's own name
   const named = account?.api_provider_name?.trim() ?? "";
 
-  // 3. 服务商类型 ID (如 cpa, deepseek)
+  // 3. Provider type id (such as cpa or deepseek)
   const providerId = (account?.api_provider_id?.trim() ?? "").toLowerCase();
   const validProviderId =
     providerId &&
@@ -126,7 +126,7 @@ export const suggestCodexRouteNamespace = (
       ? providerId
       : "";
 
-  // 4. Email 账号前缀 (过滤系统内部 ID 如 cmp-1783101683979-1)
+  // 4. Email prefix, without internal ids such as cmp-1783101683979-1
   const emailPrefix = account?.email?.split("@")[0]?.trim() ?? "";
   const validEmailPrefix =
     emailPrefix &&
@@ -135,7 +135,7 @@ export const suggestCodexRouteNamespace = (
       ? emailPrefix
       : "";
 
-  // 5. 远程域名主名 (如 api.sub2api.com -> sub2api, api.deepseek.com -> deepseek)
+  // 5. Main name of the host (api.sub2api.com -> sub2api, api.deepseek.com -> deepseek)
   const host = hostFromAccount(account);
   let domainSlug = "";
   if (host && !isLocalOrIpHost(host)) {
@@ -325,7 +325,7 @@ export function syncExperimentalModelsWithRouting(
   accounts: CodexModelRoutingAccount[],
   routingEnabled: boolean,
 ): CodexExperimentalModelDefinition[] {
-  // 1. 如果未启用第三方路由，清理所有带前缀的第三方模型，只保留官方订阅模型
+  // 1. Without third-party routing remove all prefixed models and keep only the official ones
   if (!routingEnabled) {
     return currentModels.filter((model) => !model.model_id.includes("/"));
   }
@@ -336,7 +336,7 @@ export function syncExperimentalModelsWithRouting(
     { model_id: string; display_name: string }
   >();
 
-  // 2. 收集当前所有已启用渠道勾选的模型
+  // 2. Collect the models ticked in all active channels
   for (const route of routes) {
     if (!route.enabled) continue;
     const ns = route.namespace.trim().toLowerCase();
@@ -359,26 +359,25 @@ export function syncExperimentalModelsWithRouting(
     }
   }
 
-  // 3. 过滤现有模型列表：
-  //    - 不带 "/" 的模型（官方订阅模型）无条件保留；
-  //    - 带 "/" 的第三方模型：只有在 activeChannelFullModelMap 中存在的才保留（其余历史残留、无效前缀一律清除）！
+  // 3. Filter the current list:
+  //    - models without "/" (official subscription) always stay
+  //    - models with "/" stay only if activeChannelFullModelMap has them; leftovers are removed
   const preservedModels: CodexExperimentalModelDefinition[] = [];
   const handledChannelIds = new Set<string>();
 
   for (const model of currentModels) {
     const norm = model.model_id.trim().toLowerCase();
     if (!norm.includes("/")) {
-      // 官方订阅模型
       preservedModels.push(model);
     } else if (activeChannelFullModelMap.has(norm)) {
-      // 当前启用的第三方渠道模型，保留用户的配置（如上下文窗口、推理强度等）
+      // Model of an active channel: keep the user's settings (context window, effort)
       preservedModels.push(model);
       handledChannelIds.add(norm);
     }
-    // 否则直接丢弃（清理历史残留的前缀模型）
+    // Anything else is a leftover and is dropped
   }
 
-  // 4. 将新勾选但在当前列表中还不存在的渠道模型追加进来
+  // 4. Add newly ticked channel models that are not in the list yet
   for (const [key, item] of activeChannelFullModelMap.entries()) {
     if (!handledChannelIds.has(key)) {
       preservedModels.push({

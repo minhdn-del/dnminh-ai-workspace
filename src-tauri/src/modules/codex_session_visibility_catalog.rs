@@ -1,5 +1,3 @@
-// Codex Session Visibility：Session index, rollout catalog reconciliation and timestamp normalization。
-// 通过 include! 保持原模块作用域、私有调用关系和修复事务行为。
 fn normalize_global_state(data_dir: &Path, dry_run: bool) -> Result<usize, String> {
     let path = data_dir.join(GLOBAL_STATE_FILE);
     if !path.exists() {
@@ -257,9 +255,8 @@ fn load_sqlite_thread_index_rows_from_db(
         return Ok(Vec::new());
     }
 
-    // 官方客户端侧边栏展示的是 `threads.name`（会话展示名），`threads.title`
-    // 往往只是首条用户消息原文。重建 session_index 时必须优先取展示名，
-    // 否则会把会话管理里的标题写成原始长文本，与 Codex 显示的名称不一致。
+    // The client's sidebar shows `threads.name`, while `threads.title` is often the raw first message.
+    // Prefer the name when rebuilding session_index, or long raw text shows up as the title.
     let title_expr = match (names.contains("name"), names.contains("title")) {
         (true, true) => "COALESCE(NULLIF(TRIM(name), ''), COALESCE(title, ''))",
         (true, false) => "COALESCE(NULLIF(TRIM(name), ''), '')",

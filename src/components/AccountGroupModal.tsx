@@ -1,10 +1,5 @@
 import { ModalErrorMessage } from "./ModalErrorMessage";
 import { useDialogSession } from "../hooks/useDialogSession";
-/**
- * 账号分组管理弹窗
- * - 创建 / 重命名 / 删除分组
- * - 显示分组列表及账号数量
- */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,23 +61,19 @@ function getGroupIndexAtPoint(clientX: number, clientY: number, container: HTMLE
   return null;
 }
 
-// ─── 分组管理弹窗 ──────────────────────────────────────────
-
 interface AccountGroupModalProps {
   isOpen: boolean;
   onClose: () => void;
   onGroupsChanged: () => Promise<void> | void;
-  /** 平台标识（默认 antigravity） */
+  /** Defaults to antigravity */
   platform?: string;
-  /** 当前被勾选用于筛选的分组 ID 列表 */
+  /** Groups ticked as a filter */
   groupFilter?: string[];
-  /** 切换某个分组的筛选状态 */
   onToggleGroupFilter?: (groupId: string) => void;
-  /** 清空分组筛选 */
   onClearGroupFilter?: () => void;
-  /** 点击添加账号回调（可选，优先由外部处理；若未提供则使用内置通用账号选择器） */
+  /** Called to add accounts (optional); without it the built-in picker is used */
   onAddAccounts?: (group: AccountGroup) => void;
-  /** 可选账号列表（用于通用添加账号弹窗） */
+  /** Accounts offered by the built-in picker */
   accounts?: Array<{ id: string; [key: string]: any }>;
 }
 
@@ -342,7 +333,6 @@ export const AccountGroupModal = ({
         </div>
 
         <div className="modal-body">
-          {/* 创建分组 */}
           <div className="group-create-row">
             <input
               type="text"
@@ -367,7 +357,6 @@ export const AccountGroupModal = ({
 
           {fieldError?.id === 'new' && <div className="group-field-error" role="alert">{fieldError.message}</div>}
 
-          {/* 错误提示 */}
           {error && (
             <div className="group-modal-error" ref={errorRef} tabIndex={-1} role="alert">
               <AlertCircle size={14} />
@@ -376,7 +365,6 @@ export const AccountGroupModal = ({
             </div>
           )}
 
-          {/* 分组列表 */}
           {loading ? <div role="status">{t('common.loading')}</div> : !loadFailed && groups.length === 0 ? (
             <div className="group-modal-empty">
               <FolderPlus size={36} />
@@ -401,7 +389,6 @@ export const AccountGroupModal = ({
                   onPointerCancel={handleItemPointerCancel}
                 >
                   <div className="group-modal-item-main">
-                    {/* 拖动手柄 */}
                     <div
                       className="group-drag-handle"
                       title={t('common.shared.sort.dragToReorder', 'Kéo để sắp xếp lại')}
@@ -581,8 +568,6 @@ export const AccountGroupModal = ({
     </div>
   );
 };
-
-// ─── 通用添加账号到分组弹窗 ──────────────────────────────────
 
 export interface UniversalGroupAccountPickerModalProps {
   isOpen: boolean;
@@ -864,8 +849,6 @@ export function UniversalGroupAccountPickerModal({
     </div>
   );
 }
-
-// ─── 添加到分组弹窗 ──────────────────────────────────────────
 
 interface AddToGroupModalProps {
   isOpen: boolean;

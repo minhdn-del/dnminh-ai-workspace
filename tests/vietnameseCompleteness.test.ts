@@ -27,6 +27,19 @@ test('Vietnamese and the English fallback define the same labels', () => {
   assert.deepEqual(keys(vi), keys(en));
 });
 
+// These fixtures are covered by a checksum, and vendor/ is third-party code.
+const chineseTextAllowed = /^(vendor\/|src-tauri\/src\/modules\/codex_native_api\/fixtures\/go_handoff_v1\.jsonl?$)/;
+
+test('source files, comments and docs contain no Chinese text', () => {
+  const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  assert.equal(listed.status, 0, listed.stderr);
+  const files = listed.stdout.split('\0').filter((file) =>
+    /\.(rs|tsx?|[cm]?js|css|html|jsonl?|toml|md|ya?ml|ps1|sh|py|go|txt)$/.test(file) && !chineseTextAllowed.test(file));
+  assert.ok(files.length > 500);
+  const found = files.filter((file) => /[\u3400-\u9fff]/u.test(readFileSync(new URL(file, root), 'utf8')));
+  assert.deepEqual(found, []);
+});
+
 test('every statically referenced application label has a Vietnamese translation', () => {
   const refs = [...collectRequiredTranslationReferences(fileURLToPath(new URL('src', root)), true),
     ...collectBackendTranslationReferences(fileURLToPath(root))];

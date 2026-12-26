@@ -41,9 +41,9 @@ export interface CodexImageAccountPickerModalProps {
   selectedIds: string[];
   selectedModels?: Record<string, string>;
   imageGenerationModel?: string | null;
-  /** 信息区展示的对话账号 / 供应商名称。 */
+  /** Chat account or provider shown in the info area. */
   contextLabel?: string;
-  /** 生图模型等附加设置；传入后与账号选择合并到同一个弹框里。 */
+  /** Extra settings such as the image model, shown in the same dialog as the account choice. */
   imageModelControl?: ReactNode;
   saving?: boolean;
   errorMessage?: string;
@@ -82,7 +82,7 @@ export function CodexImageAccountPickerModal({
   const previousFamily = useRef(imageGenerationModel?.trim() || null);
   const registry = useCodexImageModelCatalog(imageGenerationModel || undefined);
 
-  // 该弹框会叠加在启动预览 / API 服务弹框之上，ESC 只关闭最上层，避免连带关闭底层弹框。
+  // This dialog opens on top of others, so ESC closes only the topmost one.
   useEscCloseTopmost(!saving, onCancel, dialog);
 
   const candidates = useMemo(
@@ -501,7 +501,7 @@ export function CodexImageAccountPickerModal({
           </div>
         </div>
 
-        {/* 操作区固定在底部：正文再长也能直接取消 / 保存。 */}
+        {/* The actions stay at the bottom, however long the content is. */}
         <div className="api-key-edit-actions codex-image-account-picker-actions">
           {!waitingForModel && missingSpecificModel && <div className="codex-image-account-picker-model-hint">
             <span role="alert">{t("codex.localAccess.imageAccounts.missingModels", { count: missingModelIds.length })}</span>

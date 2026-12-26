@@ -29,7 +29,6 @@ import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthCon
 import type { useCodexAccountsAccessController } from "./useCodexAccountsAccessController";
 import type { useCodexAccountsLocalAccessController } from "./useCodexAccountsLocalAccessController";
 
-/** 封装 useCodexAccountsPageController 的 useCodexAccountsOverviewController 业务域状态与动作。 */
 export function useCodexAccountsOverviewController(context: Pick<ReturnType<typeof useCodexAccountsBaseController> & ReturnType<typeof useCodexAccountsOAuthController> & ReturnType<typeof useCodexAccountsAccessController> & ReturnType<typeof useCodexAccountsLocalAccessController>,
   | "accounts"
   | "activeGroupId"
@@ -712,8 +711,8 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       );
     };
   
-    // API 服务启动预览的「启用 GPT 生图」行：与 DeepSeek 行共用同一套状态与控件，
-    // 左侧展示已选账号、右侧展示启用开关，避免弹框内出现两套布局。
+    // "GPT images" row of the API service preview, with the same state and controls as the DeepSeek row:
+    // accounts on the left, switch on the right.
     const localAccessImageForward = useCodexImageForwardConfig({
       accounts,
       accountIds: localAccessCollection?.imageGenerationAccountIds,
@@ -1339,7 +1338,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
         });
         setIsAllFilteredSelected(false);
         setDeleteConfirm(null);
-        // 用成功提示覆盖页顶旧错误，避免删除后红色报错仍挂着（#1160）
+        // A success message replaces an old error at the top (#1160)
         setMessage({
           text: t("common.recycleBin.moveStarted", {
             count: deleteConfirm.ids.length,
@@ -1538,7 +1537,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   
         setRefreshingGroupId(group.id);
         try {
-          // 显式「刷新分组」：不遵守分组关闭策略，允许用户强制刷新
+          // An explicit group refresh ignores the group's "no refresh" policy
           const successCount = await codexService.refreshCodexQuotasBatch(
             targetIds,
             {

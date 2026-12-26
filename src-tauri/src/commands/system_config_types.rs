@@ -1,5 +1,3 @@
-// System commands：General configuration types, version discovery and patch normalization。
-// 通过 include! 保持原 commands::system 作用域和 Tauri command 路径。
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,22 +28,16 @@ pub(crate) fn lock_general_config_transaction() -> Result<std::sync::MutexGuard<
         .map_err(|_| "Khoá lưu cấu hình chung bị hỏng".to_string())
 }
 
-/// 网络服务配置（前端使用）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NetworkConfig {
-    /// WebSocket 是否启用
     pub ws_enabled: bool,
-    /// 配置的端口
     pub ws_port: u16,
-    /// 实际运行的端口（可能与配置不同）
+    /// Port in use, which may differ from the configured one
     pub actual_port: Option<u16>,
-    /// 默认端口
     pub default_port: u16,
-    /// 全局代理开关
     pub global_proxy_enabled: bool,
-    /// 全局代理地址（如 http://127.0.0.1:7890）
     pub global_proxy_url: String,
-    /// NO_PROXY 白名单（逗号分隔）
+    /// NO_PROXY list, comma separated
     pub global_proxy_no_proxy: String,
 }
 
@@ -55,132 +47,103 @@ pub struct NetworkConfigSaveResult {
     pub needs_restart: bool,
 }
 
-/// 通用设置配置（前端使用）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeneralConfig {
-    /// 界面语言
     pub language: String,
-    /// 默认终端
     pub default_terminal: String,
-    /// 应用主题: "light", "dark", "system"
+    /// App theme: "light", "dark" or "system"
     pub theme: String,
-    /// 主题色套件 id
     pub theme_color: String,
-    /// 是否减少界面动画
     pub reduced_motion_enabled: bool,
-    /// 界面缩放比例（WebView Zoom）
     pub ui_scale: f64,
-    /// 自动刷新间隔（分钟），-1 表示禁用
+    /// Auto refresh interval in minutes, -1 turns it off
     pub auto_refresh_minutes: i32,
-    /// Codex 自动刷新间隔（分钟），-1 表示禁用
+    /// Codex auto refresh interval in minutes, -1 turns it off
     pub codex_auto_refresh_minutes: i32,
     pub codex_auto_refresh_plan_types: Vec<String>,
-    /// Codex 切号时是否同步覆盖 WSL 配置 (Windows Only)
+    /// Also write the WSL config when switching Codex accounts (Windows only)
     pub codex_sync_wsl: bool,
-    /// 是否启用 Codex 客户端中的 API 服务额度显示注入
+    /// Show the API service quota inside the Codex client
     pub codex_app_ui_injection_enabled: bool,
     pub codex_app_api_quota_compat_enabled: bool,
     pub codex_app_native_predictions_enabled: bool,
-    /// Codex WSL 配置目录 (Windows Only)
     pub codex_wsl_config_dir: String,
-    /// Claude 自动刷新间隔（分钟），-1 表示禁用
+    /// Claude auto refresh interval in minutes, -1 turns it off
     pub claude_auto_refresh_minutes: i32,
-    /// 窗口关闭行为: "ask", "minimize", "quit"
+    /// Window close behavior: "ask", "minimize" or "quit"
     pub close_behavior: String,
     pub show_tray_icon: bool,
-    /// 是否在启动后自动最小化主窗口
     pub startup_minimized: bool,
-    /// 是否记住主窗口尺寸和位置
     pub remember_main_window_state: bool,
-    /// 启动默认页面：`last` 或具体页面 id
+    /// Start page: `last` or a page id
     pub startup_page: String,
-    /// 是否启用应用开机自启动
     pub app_auto_launch_enabled: bool,
-    /// 是否启用后台账号授权保活
     pub token_keeper_enabled: bool,
-    /// 是否启用本机账号变更后自动导入
     pub auto_import_from_local_enabled: bool,
-    /// Antigravity IDE 启动路径（为空则使用默认路径）
+    /// Antigravity IDE launch path, empty means the default
     pub antigravity_app_path: String,
     pub antigravity_legacy_app_path: String,
-    /// Codex 启动路径（为空则使用默认路径）
+    /// Codex launch path, empty means the default
     pub codex_app_path: String,
-    /// OAuth hosted login 使用的官方桌面版本（为空则跟随远端默认值）
+    /// Official desktop version used by the OAuth hosted login, empty follows the remote default
     pub codex_oauth_app_version: String,
-    /// Claude 桌面应用启动路径（为空则使用默认路径）
+    /// Claude desktop launch path, empty means the default
     pub claude_app_path: String,
-    /// Claude 桌面应用扫描范围（每行一个目录）
+    /// Folders to scan for the Claude desktop app, one per line
     pub claude_app_scan_roots: String,
-    /// 切换 Codex 后需联动重启的指定应用路径
+    /// App restarted together with a Codex account switch
     pub codex_specified_app_path: String,
-    /// 切换 Codex 时是否自动启动/重启 Codex App
     pub codex_launch_on_switch: bool,
     pub codex_automatic_session_repair: config::CodexAutomaticSessionRepair,
     pub codex_auto_restore_takeover_on_launch: bool,
-    /// 切换 Antigravity IDE 时是否自动启动/重启应用
     pub antigravity_launch_on_switch: bool,
     pub antigravity_desktop_layout: config::AntigravityDesktopLayout,
     pub antigravity_desktop_permission: config::AntigravityDesktopPermission,
     pub antigravity_desktop_quota_capsule_enabled: bool,
-    /// 切换 Codex 时是否自动重启指定应用
     pub codex_restart_specified_app_on_switch: bool,
-    /// 是否在 Codex 总览中显示 API 服务入口
     pub codex_local_access_entry_visible: bool,
-    /// 是否隐藏 Codex 总览中的中转站 / New API 类额度面板
+    /// Hide the relay / New API quota panel in the Codex overview
     pub codex_hide_relay_quota: bool,
-    /// 是否显示顶部推广位
     pub top_right_ad_visible: bool,
-    /// Antigravity 切号是否启用“本地落盘 + 扩展无感”且不重启
+    /// Switch Antigravity on disk and through the extension without a restart
     pub antigravity_dual_switch_no_restart_enabled: bool,
-    /// 是否启用自动切号
     pub auto_switch_enabled: bool,
-    /// 自动切号阈值（百分比）
+    /// Percent
     pub auto_switch_threshold: i32,
-    /// 是否启用 Credits 阈值自动切号
     pub auto_switch_credits_enabled: bool,
-    /// Credits 自动切号阈值（剩余值）
+    /// Remaining credits
     pub auto_switch_credits_threshold: i32,
-    /// 是否按 5h / 周 配额窗口分别设置切号阈值
+    /// Use separate thresholds for the 5-hour and the weekly window
     pub auto_switch_window_thresholds_enabled: bool,
-    /// 5h 配额窗口切号阈值（百分比）
+    /// 5-hour window threshold in percent
     pub auto_switch_five_hour_threshold: i32,
-    /// 周配额窗口切号阈值（百分比）
+    /// Weekly window threshold in percent
     pub auto_switch_weekly_threshold: i32,
-    /// 自动切号触发模式：any_group | selected_groups
+    /// any_group | selected_groups
     pub auto_switch_scope_mode: String,
-    /// 自动切号指定模型分组（分组 ID）
     pub auto_switch_selected_group_ids: Vec<String>,
-    /// 自动切号账号范围模式：all_accounts | selected_accounts
+    /// all_accounts | selected_accounts
     pub auto_switch_account_scope_mode: String,
-    /// 自动切号指定账号（账号 ID）
     pub auto_switch_selected_account_ids: Vec<String>,
-    /// 是否启用 Codex 自动切号
     pub codex_auto_switch_enabled: bool,
-    /// Codex 短周期自动切号阈值；缺少时长时用于 primary_window（百分比）
+    /// Short-window threshold in percent; applies to primary_window when its length is unknown
     pub codex_auto_switch_primary_threshold: i32,
-    /// Codex 周额度自动切号阈值；缺少时长时用于 secondary_window（百分比）
+    /// Weekly threshold in percent; applies to secondary_window when its length is unknown
     pub codex_auto_switch_secondary_threshold: i32,
-    /// Codex 自动切号账号范围模式：all_accounts | selected_accounts
+    /// all_accounts | selected_accounts
     pub codex_auto_switch_account_scope_mode: String,
-    /// Codex 自动切号指定账号（账号 ID）
     pub codex_auto_switch_selected_account_ids: Vec<String>,
-    /// 是否启用配额预警通知
     pub quota_alert_enabled: bool,
-    /// 配额预警阈值（百分比）
     pub quota_alert_threshold: i32,
-    /// 是否启用 Codex 配额预警通知
     pub codex_quota_alert_enabled: bool,
-    /// Codex 配额预警阈值（百分比）
     pub codex_quota_alert_threshold: i32,
-    /// Codex 短周期预警阈值；缺少时长时用于 primary_window（百分比）
+    /// Short-window alert threshold in percent; applies to primary_window when its length is unknown
     pub codex_quota_alert_primary_threshold: i32,
-    /// Codex 周额度预警阈值；缺少时长时用于 secondary_window（百分比）
+    /// Weekly alert threshold in percent; applies to secondary_window when its length is unknown
     pub codex_quota_alert_secondary_threshold: i32,
-    /// 是否启用 Claude 配额预警通知
     pub claude_quota_alert_enabled: bool,
-    /// Claude 配额预警阈值（百分比）
     pub claude_quota_alert_threshold: i32,
-    /// Claude 额度 UI 是否显示「剩余%」（默认 false，保持历史「已用%」）
+    /// Show Claude quota as remaining percent; false keeps the used percent
     pub claude_quota_display_remaining: bool,
 }
 
@@ -198,52 +161,36 @@ enum AntigravityVersionScanMode {
     Full,
 }
 
-/// 自动备份设置（前端使用）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoBackupSettings {
-    /// 是否启用自动备份
     pub enabled: bool,
-    /// 是否包含账号数据
     pub include_accounts: bool,
-    /// 是否包含配置数据
     pub include_config: bool,
-    /// 备份保留天数
     pub retention_days: i32,
-    /// 最近一次备份时间（ISO 8601）
+    /// ISO 8601
     pub last_backup_at: Option<String>,
-    /// 备份目录绝对路径
     pub directory_path: String,
 }
 
-/// 自动备份文件条目（前端使用）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoBackupFileEntry {
-    /// 文件名
     pub file_name: String,
-    /// 文件绝对路径
     pub path: String,
-    /// 文件类型：json / zip
+    /// json / zip
     pub file_kind: String,
-    /// 文件大小（字节）
     pub size_bytes: u64,
-    /// 最后修改时间（毫秒时间戳）
+    /// Milliseconds since the epoch
     pub modified_at_ms: Option<i64>,
-    /// 同名 ZIP 备份文件名
+    /// ZIP archive with the same base name
     pub archive_file_name: Option<String>,
-    /// 同名 ZIP 备份绝对路径
     pub archive_path: Option<String>,
-    /// 同名 ZIP 备份大小（字节）
     pub archive_size_bytes: Option<u64>,
-    /// 备份内包含账号的平台摘要
     pub platforms: Vec<AutoBackupPlatformEntry>,
 }
 
-/// 自动备份内的平台摘要（前端使用）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoBackupPlatformEntry {
-    /// 平台 ID
     pub platform: String,
-    /// 账号数量
     pub account_count: u64,
 }
 

@@ -26,9 +26,8 @@ import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import "./CodexOAuthBindingModal.css";
 
 /**
- * 账号级 OAuth 绑定弹框。
- * 从 CodexAccountsOverviewPanel 拆出：账号总览与启动预览共用同一个弹框，
- * 由 CodexAccountsView 渲染，任意页签下都能正常显示。
+ * OAuth binding dialog of an account.
+ * Shared by the account overview and the launch preview; CodexAccountsView renders it on every tab.
  */
 export function CodexOAuthBindingModal(props: CodexAccountsViewProps) {
   const {

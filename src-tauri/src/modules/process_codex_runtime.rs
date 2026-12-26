@@ -306,8 +306,8 @@ fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(
 }
 
 fn codex_windows_last_pid_is_stale(pid: u32) -> bool {
-    // last_pid 是历史提示，不是进程身份；Windows 可以把退出后的 PID 分配给其他程序。
-    // 在探测未命中后重新读取该 PID，同时覆盖探测期间退出的竞态。
+    // last_pid is only a hint: Windows may give an old PID to another program.
+    // Read it again after a missed probe, which also covers a process that ended meanwhile.
     let mut system = System::new();
     system.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::Some(&[Pid::from_u32(pid)]),
@@ -328,7 +328,7 @@ fn codex_windows_last_pid_is_stale(pid: u32) -> bool {
     stale
 }
 
-/// 仅放行明确已退出或不属于 ChatGPT 的旧 PID；路径/命令行不可读不等于进程已退出。
+/// Only pass an old PID that has clearly ended or is not ChatGPT; an unreadable path does not prove an exit.
 fn codex_windows_process_snapshot_is_stale(process: Option<(&str, Option<&str>)>) -> bool {
     let Some((name, exe)) = process else {
         return true;
@@ -489,7 +489,7 @@ pub(crate) fn default_codex_desktop_pids() -> Result<Vec<u32>, String> {
 
 }
 
-/// 关闭受管 Codex 实例（按 CODEX_HOME 匹配，包含默认实例目录）
+/// Close managed Codex instances, matched by CODEX_HOME (the default one included)
 pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Result<(), String> {
     crate::modules::logger::log_info("Đang đóng các phiên bản Codex do Workspace quản lý...");
 

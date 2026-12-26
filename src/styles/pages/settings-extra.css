@@ -146,7 +146,6 @@
   background: var(--error, #ef4444);
 }
 
-/* 补充字体颜色，以防万一 */
 .model-pct.high { color: var(--success, #10b981); }
 .model-pct.medium { color: var(--warning, #f59e0b); }
 .model-pct.low { color: var(--warning-strong, #f97316); }

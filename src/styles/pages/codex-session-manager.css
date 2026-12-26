@@ -1,4 +1,4 @@
-/* Codex 样式分片：会话统计、会话管理、导入和导出。按原顺序由 codex.css 聚合。 */
+/* Codex styles: session statistics, session manager, import and export. Imported in order by codex.css. */
 .codex-session-manager {
   display: flex;
   flex-direction: column;

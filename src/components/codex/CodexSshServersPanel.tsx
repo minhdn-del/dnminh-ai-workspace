@@ -83,7 +83,7 @@ function formatSyncTime(timestamp?: number) {
 }
 
 interface CodexSshServersPanelProps {
-  /** 嵌入设置弹框时隐藏顶部大标题区 */
+  /** Hides the large title when shown inside a settings dialog */
   embedded?: boolean;
 }
 

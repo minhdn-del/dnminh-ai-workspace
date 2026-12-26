@@ -57,7 +57,6 @@ impl Serialize for AppError {
     }
 }
 
-/// 创建文件损坏错误的辅助函数
 pub fn file_corrupted_error(file_name: &str, file_path: &str, original_error: &str) -> String {
     serde_json::json!({
         "error_type": "file_corrupted",
