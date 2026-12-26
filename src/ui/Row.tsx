@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 
 export interface RowProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   title: ReactNode;
@@ -45,7 +45,7 @@ export function Row({
         {...rest}
         type="button"
         aria-current={current || undefined}
-        className={clsx('l-row', 'l-row--pick', className)}
+        className={cx('l-row', 'l-row--pick', className)}
         onClick={onPick}
       >
         {content}
@@ -56,7 +56,7 @@ export function Row({
     <div
       {...rest}
       aria-current={current || undefined}
-      className={clsx('l-row', 'l-row--plain', className)}
+      className={cx('l-row', 'l-row--plain', className)}
     >
       {content}
     </div>

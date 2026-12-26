@@ -1,5 +1,5 @@
 import {ControlRoom} from './ControlRoom';
-import {approvalTarget,matchingSessions} from './control';
+import {matchingSessions} from './control';
 import {TurnDigest,TurnProgress} from './TurnProgress';
 import {plain} from './chatMarkdown';
 import {Prompt} from './Prompt';
@@ -8,7 +8,7 @@ import {setStepsView,stepsView,watchStepsView} from './activity';
 import { Fragment, memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Download, CornerUpLeft, Undo2,
-  Trash2, Activity, ChartNoAxesCombined, ChevronRight, ListChecks, Search, Quote, BookOpen, ChevronUp,
+  Trash2, ChevronRight, Search, Quote, BookOpen, ChevronUp,
   ArrowUp,
   Check,
   ChevronDown,
@@ -18,7 +18,6 @@ import {
   Maximize2,
   Minimize2,
   MessageSquarePlus,
-  PanelsTopLeft,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -39,7 +38,7 @@ import {
   checkUsage, removeAccount, reconnect,
   available,
   canSend,canCompose,setAccess,maxSessions,
-  changeView,
+  
   create,
   hasWork, selectTree, type Repo,
   drop,
@@ -70,7 +69,7 @@ import {Worktrees} from './Worktrees';
 import { candidates, focusTarget, leadFor, railOrder, remaining } from './coordination';
 import { TeamStatus, Overview } from './Teams';
 import { Message } from './Message';
-import {Operations,BoardBadge} from './OperationsBoard';
+import {Operations} from './OperationsBoard';
 import {ChatBar} from './ChatBar';
 import {Approval} from './Approval';
 import {AttachmentTray,ComposerFrame} from './AttachmentTray';
@@ -526,14 +525,6 @@ function Relay({ s, text, close }: { s: Session; text: string; close: () => void
     </Pop>
   );
 }
-const views = [
-  ['agents', 'Phiên làm việc', PanelsTopLeft],
-  ['control', 'Điều hành', Monitor],
-  ['activity', 'Hoạt động', Activity],
-  ['review', 'Kết quả', ListChecks],
-  ['usage', 'Hạn mức', ChartNoAxesCombined],
-  ['board', 'Bảng việc', LayoutGrid],
-] as const;
 
 function Face({ mood }: {mood: 'idle'|'busy'|'ask'|'done'|'error'}) {
   return <svg className={'ws-face '+mood} width="54" height="46" viewBox="0 0 48 40" fill="none" aria-hidden="true">
@@ -541,7 +532,7 @@ function Face({ mood }: {mood: 'idle'|'busy'|'ask'|'done'|'error'}) {
     <circle className="ws-beacon" cx="24" cy="4" r="3" fill="currentColor"/>
     <rect x="2" y="17" width="44" height="11" rx="4" fill="currentColor" opacity=".48"/>
     <rect x="6" y="9" width="36" height="27" rx="11" fill="currentColor"/>
-    <rect x="10" y="13" width="28" height="19" rx="8" fill="#1b142d"/>
+    <rect x="10" y="13" width="28" height="19" rx="8" fill="var(--bg-secondary)"/>
     <g className="ws-eyes" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
       <path d={mood==='done'?'M15 22q3-6 6 0 M27 22q3-6 6 0':mood==='error'?'M16 19l3 2 M32 19l-3 2':'M18 19v3 M30 19v3'}/>
     </g>
@@ -972,8 +963,6 @@ export default function AgentHubPage() {
   useEffect(() => {
     bootAgentHub();
   }, []);
-  const running = b.sessions.filter((s) => s.running && !s.ticket).length;
-  const asking = b.sessions.find((s) => s.ticket);
   const ready = b.sessions.filter((s) => !s.running && !s.job && canSend(s, b.accounts));
   const visible = b.focus ? b.sessions.filter((s) => s.id === b.focus) : b.sessions;
   const distinct = b.accounts.filter(
@@ -988,22 +977,13 @@ export default function AgentHubPage() {
   return (
     <section ref={root} className={'dh'+(start?' tm-start':'')}>
       {jump&&<Jump close={()=>setJump(false)}/>}
-      <div className="dh-bar">
-        <div className="ws-tabs" role="group" aria-label="Góc nhìn">
-          {views.map(([id,label,Icon])=><button key={id} aria-pressed={b.view===id} onClick={()=>changeView(id)}>
-            <Icon/><span>{label}</span>
-            {id==='agents' && b.sessions.length>0 && <small>{b.sessions.length}</small>}
-            {id==='board'&&<BoardBadge/>}
-          </button>)}
-        </div>
+      {b.view==='agents' && <div className="dh-bar">
         <div className="dh-buttons">
-          {running>0 && <span className="ws-live" title={running+' phiên đang chạy'}><i/><b>{running}</b><span> đang chạy</span></span>}
-          {asking && <button className="ws-alert" onClick={()=>zoom(approvalTarget(b.sessions,asking))}>{asking.question?'Chờ trả lời':'Chờ duyệt'}</button>}
-          {b.view==='agents' && ready.length>1 && <button className="ws-batch" title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
+          {ready.length>1 && <button className="ws-batch" title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(ready.map((s) => s.id))}>
             <Send /> Gửi song song ({ready.length})
           </button>}
           <button className="dh-icon" title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>
-          {b.view==='agents' && b.sessions.length > 1 && (
+          {b.sessions.length > 1 && (
             <button aria-label="Chế độ xem" title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Mở ' + (target.title || labelOf(target.key))}
               onClick={() => zoom(b.focus ? '' : target.id)}>
               {b.focus ? <LayoutGrid /> : <Maximize2 />}
@@ -1018,16 +998,16 @@ export default function AgentHubPage() {
             <Plus /> Mở phiên
           </button>
         </div>
-      </div>
+      </div>}
       {b.notice && <Toast text={b.notice}/>}
       {start && <div className="tm-welcome">
         <div className="tm-orbit"><svg className="tm-map" viewBox="0 0 260 108" fill="none" aria-hidden="true">
           <g stroke="currentColor" strokeWidth="1.5">
             <path d="M6 52H66Q85 52 98 39L130 7M66 52Q85 52 98 65L130 97M254 52H196Q175 52 162 39L130 7M196 52Q175 52 162 65L130 97" opacity=".27"/>
             <path d="M6 52H254" opacity=".6"/><path d="M30 52H106M150 52H230" strokeDasharray="4 15" className="tm-signal"/>
-            <rect x="95" y="20" width="70" height="66" rx="22" fill="#25213d" stroke="#7f67bf"/>
+            <rect x="95" y="20" width="70" height="66" rx="22" fill="var(--bg-secondary)" opacity=".9"/>
           </g>
-          <g fill="#baa2ff"><circle cx="35" cy="52" r="4"/><circle cx="225" cy="52" r="4"/><circle cx="130" cy="7" r="3"/><circle cx="130" cy="97" r="3"/></g>
+          <g fill="currentColor"><circle cx="35" cy="52" r="4"/><circle cx="225" cy="52" r="4"/><circle cx="130" cy="7" r="3"/><circle cx="130" cy="97" r="3"/></g>
         </svg><Face mood="idle"/></div>
         <div><h2>Hôm nay bạn muốn làm gì?</h2><p>Hỏi Codex ngay hoặc nhắn “Tiếp tục” để tìm lại dự án.</p></div>
         <button className="primary" onClick={()=>folder()}><FolderOpen/>Chọn thư mục</button>

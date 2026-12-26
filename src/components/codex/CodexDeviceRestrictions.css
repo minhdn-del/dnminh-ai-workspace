@@ -28,5 +28,5 @@
   border-top: 1px solid var(--border-color);
 }
 .codex-device-restriction-heading { font-size: 13px; }
-.codex-device-restriction-body .codex-device-restriction-error { color: var(--danger-color, #d14343); }
+.codex-device-restriction-body .codex-device-restriction-error { color: var(--danger-color, var(--text-negative)); }
 .codex-device-restriction-badge { white-space: nowrap; flex-shrink: 0; }

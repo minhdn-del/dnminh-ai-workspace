@@ -77,7 +77,7 @@
 }
 
 .codex-image-main-model input[aria-invalid="true"] {
-  border-color: var(--danger, #dc2626);
+  border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent));
 }
 
 .codex-image-model-config .codex-image-model-inline-input {
@@ -153,7 +153,7 @@
 }
 
 .codex-image-tool-model input[aria-invalid="true"] {
-  border-color: var(--danger, #dc2626);
+  border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent));
 }
 
 .codex-image-model-sync-error {
@@ -161,7 +161,7 @@
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--text-negative));
   overflow-wrap: anywhere;
 }
 

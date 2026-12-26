@@ -43,7 +43,7 @@
 
 .group-create-row input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .group-create-row .btn {
@@ -84,8 +84,8 @@
 
 .group-modal-item.drop-target {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
-  background: rgba(59, 130, 246, 0.05);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 32%, transparent);
+  background: var(--primary-light);
 }
 
 .group-drag-handle {
@@ -158,13 +158,13 @@
   gap: 12px;
   padding: 8px 12px 10px;
   border-top: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-tertiary);
 }
 
 :root[data-theme='light'] .group-modal-item-meta,
 html.light .group-modal-item-meta,
 body.theme-light .group-modal-item-meta {
-  background: rgba(15, 23, 42, 0.02);
+  background: var(--bg-tertiary);
 }
 
 .group-quota-meta-label {
@@ -188,21 +188,21 @@ body.theme-light .group-modal-item-meta {
   padding: 0 8px 0 10px;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: var(--bg-card);
+  background: var(--bg-secondary);
   box-shadow: none;
 }
 
 .group-quota-dropdown .single-select-dropdown-trigger:hover:not(:disabled) {
-  border-color: rgba(59, 130, 246, 0.35);
-  background: var(--bg-card);
+  border-color: var(--border-strong);
+  background: var(--bg-secondary);
   box-shadow: none;
   transform: none;
 }
 
 .group-quota-dropdown .single-select-dropdown-trigger.open {
-  border-color: rgba(59, 130, 246, 0.45);
-  background: var(--bg-card);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: var(--border-strong);
+  background: var(--bg-secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
   transform: none;
 }
 
@@ -215,7 +215,7 @@ body.theme-light .group-modal-item-meta {
 .group-quota-dropdown .single-select-dropdown-arrow {
   width: 20px;
   height: 20px;
-  background: rgba(59, 130, 246, 0.08);
+  background: var(--primary-light);
   color: var(--text-muted);
 }
 
@@ -248,9 +248,9 @@ body.theme-light .group-modal-item-meta {
   height: 32px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  border: 1px solid var(--border-strong);
   background: var(--bg-card);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .group-quota-custom-field {
@@ -319,9 +319,9 @@ body.theme-light .group-modal-item-meta {
 }
 
 .group-modal-item .group-action-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--danger-tint);
   color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.3);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .group-modal-item .group-action-btn.add-btn {
@@ -333,13 +333,13 @@ body.theme-light .group-modal-item-meta {
   font-weight: 500;
   border-radius: 6px;
   color: var(--primary);
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: var(--primary-light);
+  border: 1px solid var(--border-strong);
 }
 
 .group-modal-item .group-action-btn.add-btn:hover {
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(59, 130, 246, 0.4);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
   color: var(--primary);
 }
 
@@ -354,7 +354,7 @@ body.theme-light .group-modal-item-meta {
   font-size: 13px;
   font-weight: 600;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .group-modal-empty {
@@ -414,7 +414,7 @@ body.theme-light .group-modal-item-meta {
 
 .add-to-group-item:hover:not(:disabled) {
   border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.06);
+  background: var(--primary-light);
 }
 
 .add-to-group-item .group-icon {
@@ -446,9 +446,9 @@ body.theme-light .group-modal-item-meta {
   gap: 6px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  color: var(--danger, #ef4444);
+  background: var(--danger-tint);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--danger, var(--text-negative));
   font-size: 13px;
   animation: groupErrorFadeIn 0.2s ease;
 }
@@ -477,12 +477,12 @@ body.theme-light .group-modal-item-meta {
 }
 
 .group-modal-item.group-filter-active {
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .group-modal-item.group-filter-active .group-modal-item-main {
-  background: rgba(59, 130, 246, 0.04);
+  background: var(--primary-light);
 }
 
 .group-filter-hint {
@@ -491,8 +491,8 @@ body.theme-light .group-modal-item-meta {
   justify-content: space-between;
   padding: 6px 12px;
   border-radius: 8px;
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: var(--primary-light);
+  border: 1px solid var(--border-strong);
   font-size: 12px;
   color: var(--primary);
 }
@@ -514,7 +514,7 @@ body.theme-light .group-modal-item-meta {
 .btn-filter-active {
   border-color: var(--primary) !important;
   color: var(--primary) !important;
-  background: rgba(59, 130, 246, 0.08) !important;
+  background: var(--primary-light) !important;
 }
 
 .modal.account-group-modal .modal-header,
@@ -524,14 +524,14 @@ body.theme-light .group-modal-item-meta {
 }
 
 .group-field-error {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--text-negative));
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .group-create-row input[aria-invalid='true'],
 .group-rename-input[aria-invalid='true'] {
-  border-color: var(--danger, #ef4444);
+  border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent));
 }
 
 .group-create-row input:disabled,

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   screens:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
         with:

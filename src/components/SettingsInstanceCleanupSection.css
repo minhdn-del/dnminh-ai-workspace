@@ -10,7 +10,7 @@
 
 .instance-cleanup-section .btn-danger:disabled {
   background: var(--danger);
-  color: white;
+  color: var(--on-status);
 }
 
 .instance-cleanup-content {

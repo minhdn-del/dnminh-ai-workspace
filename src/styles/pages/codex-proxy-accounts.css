@@ -28,7 +28,7 @@
 .codex-proxy-accounts-mode { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 11px; }
 .codex-proxy-accounts-mode::before { content: ''; width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: var(--text-muted); }
 .codex-proxy-accounts-mode.is-independent::before { background: var(--primary); }
-.codex-proxy-accounts-mode.is-unified::before { background: #10b981; }
+.codex-proxy-accounts-mode.is-unified::before { background: var(--success); }
 .codex-proxy-accounts-mode.is-stale::before { background: var(--danger); }
 .codex-proxy-accounts-proxy { display: grid; gap: 3px; min-width: 0; }
 .codex-proxy-accounts-proxy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -50,7 +50,7 @@
   --bg-card: var(--bg-surface);
   width: min(760px, calc(100vw - 40px)); max-width: 760px; max-height: calc(100vh - 40px); height: auto; min-height: 0;
   display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 16px;
-  background: var(--bg-card); color: var(--text-primary); box-shadow: 0 24px 80px #0003;
+  background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 24px 80px #0003;
 }
 .modal.codex-proxy-follow-dialog { width: min(520px, calc(100vw - 40px)); max-width: 520px; }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: 0 0 auto; padding: 18px 22px; border-bottom: 1px solid var(--border); }
@@ -59,13 +59,13 @@
 .codex-proxy-account-dialog .modal-header p { margin: 5px 0 0; color: var(--text-secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 22px; overscroll-behavior: contain; }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .modal-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; flex: 0 0 auto; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--border); }
-:is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn { appearance: none; display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 35px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+:is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn { appearance: none; display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 35px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.4; cursor: pointer; }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--primary); }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn:disabled { opacity: .45; cursor: not-allowed; }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-:is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn-primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+:is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn-primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
 :is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, #000); }
-:is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn-primary:disabled { background: var(--primary); color: #fff; opacity: .45; }
+:is(.codex-proxy-account-dialog, .codex-proxy-follow-dialog, .codex-proxy-accounts-note) .btn-primary:disabled { background: var(--primary); color: var(--on-primary); opacity: .45; }
 .codex-proxy-account-dialog-tabs { flex: 0 0 auto; display: flex; gap: 8px; padding: 12px 22px 0; }
 .codex-proxy-account-dialog-tabs .btn.active { color: var(--primary); border-color: var(--primary); background: var(--primary-light); }
 .codex-proxy-account-mode-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 20px; }
@@ -74,7 +74,7 @@
 .codex-proxy-account-mode-option strong, .codex-proxy-account-mode-option small { display: block; }
 .codex-proxy-account-mode-option strong { font-size: 12px; font-weight: 600; }
 .codex-proxy-account-mode-option small { margin-top: 4px; color: var(--text-secondary); font-size: 11px; line-height: 1.65; }
-.codex-proxy-account-mode-dot { display: grid; place-items: center; width: 17px; height: 17px; flex: 0 0 17px; border-radius: 50%; border: 1px solid var(--border); color: #fff; }
+.codex-proxy-account-mode-dot { display: grid; place-items: center; width: 17px; height: 17px; flex: 0 0 17px; border-radius: 50%; border: 1px solid var(--border); color: var(--on-primary); }
 .active > .codex-proxy-account-mode-dot { border-color: var(--primary); background: var(--primary); }
 .codex-proxy-account-follow-preview { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 10px; background: var(--bg-secondary); color: var(--primary); }
 .codex-proxy-account-follow-preview > div { display: grid; gap: 5px; }
@@ -128,7 +128,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--bg-card);
+  background: var(--bg-secondary);
   color: var(--text-primary);
 }
 .codex-proxy-accounts-note .modal-header { flex: 0 0 auto; }
@@ -159,10 +159,10 @@
 .codex-proxy-rules-order-label { color: var(--text-secondary); font-size: 11px; font-weight: 600; }
 .codex-proxy-rules-order-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
 .codex-proxy-rules-order-list li { padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card); font-size: 11px; font-weight: 500; white-space: nowrap; }
-.codex-proxy-rules-order-list li.is-independent { color: #047857; border-color: color-mix(in srgb, #10b981 22%, var(--border)); }
+.codex-proxy-rules-order-list li.is-independent { color: var(--text-positive); border-color: color-mix(in srgb, var(--success) 22%, var(--border)); }
 .codex-proxy-rules-order-list li.is-unified { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 24%, var(--border)); }
 .codex-proxy-rules-order-list li.is-default { color: var(--text-secondary); }
-[data-theme="dark"] .codex-proxy-rules-order-list li.is-independent { color: #6ee7b7; }
+[data-theme="dark"] .codex-proxy-rules-order-list li.is-independent { color: var(--text-positive); }
 .codex-proxy-rules-order-list li + li::before { content: "›"; margin-right: 8px; margin-left: -8px; color: var(--text-muted); }
 
 .codex-proxy-rules-failure { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--danger); border-radius: 12px; background: color-mix(in srgb, var(--danger) 5%, var(--bg-card)); }

@@ -32,7 +32,7 @@
 .dh .op-empty{padding:22px 6px;text-align:center;border-radius:10px;border:1px dashed var(--ws-line-strong);color:var(--ws-text-2);font-size:13px}
 .dh .op-dialog .tm-form{overflow-wrap:anywhere}
 .dh .op-dialog .tm-form label:not(.op-verify){display:grid;gap:7px}
-.dh .op-dialog input:not([type=checkbox]),.dh .op-dialog select,.dh .op-dialog textarea{min-width:0;max-width:100%;border:1px solid var(--ws-line-strong);background:var(--ws-sunken);color:var(--ws-text);padding:11px;border-radius:9px;font:14px/1.5 'Segoe UI';color-scheme:dark}
+.dh .op-dialog input:not([type=checkbox]),.dh .op-dialog select,.dh .op-dialog textarea{min-width:0;max-width:100%;border:1px solid var(--ws-line-strong);background:var(--ws-sunken);color:var(--ws-text);padding:11px;border-radius:9px;font:14px/1.5 'Segoe UI';}
 .dh .op-dialog textarea{min-height:105px;resize:vertical}
 .dh .op-dialog details{cursor:pointer;color:var(--ws-accent-strong)}
 .dh .op-dialog footer{flex-wrap:wrap}

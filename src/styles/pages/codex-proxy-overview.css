@@ -44,11 +44,11 @@
 
 /* As on the rules page: an own proxy is the strongest binding, so use the green state color. */
 .codex-proxy-overview .codex-proxy-page-state.is-independent {
-  color: #047857;
-  background: color-mix(in srgb, #10b981 8%, var(--bg-card));
-  border-color: color-mix(in srgb, #10b981 22%, var(--border));
+  color: var(--text-positive);
+  background: color-mix(in srgb, var(--success) 8%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--success) 22%, var(--border));
 }
-[data-theme="dark"] .codex-proxy-overview .codex-proxy-page-state.is-independent { color: #6ee7b7; }
+[data-theme="dark"] .codex-proxy-overview .codex-proxy-page-state.is-independent { color: var(--text-positive); }
 
 .codex-proxy-overview-source-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .codex-proxy-overview-source-head strong {
@@ -62,9 +62,9 @@
   background: var(--bg-secondary); color: var(--text-secondary); font-size: 11px; font-weight: 500; white-space: nowrap;
 }
 .codex-proxy-overview-chip.is-warning {
-  color: #b45309;
-  border-color: color-mix(in srgb, #f59e0b 30%, var(--border));
-  background: color-mix(in srgb, #f59e0b 8%, var(--bg-card));
+  color: var(--text-caution);
+  border-color: color-mix(in srgb, var(--warning) 30%, var(--border));
+  background: color-mix(in srgb, var(--warning) 8%, var(--bg-card));
 }
 
 /* One line per subscription: icon + label: value. */
@@ -94,8 +94,8 @@
 .codex-proxy-overview-callout p { margin: 4px 0 0; max-width: 420px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 .codex-proxy-overview-callout.is-warning {
   border-style: solid;
-  border-color: color-mix(in srgb, #f59e0b 32%, var(--border));
-  background: color-mix(in srgb, #f59e0b 7%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--warning) 32%, var(--border));
+  background: color-mix(in srgb, var(--warning) 7%, var(--bg-card));
 }
 
 .codex-proxy-overview-exit-form { display: grid; gap: 12px; min-width: 0; }
@@ -110,9 +110,9 @@
 }
 .codex-proxy-overview-notice svg { flex: 0 0 auto; }
 .codex-proxy-overview-notice.is-warning {
-  color: #b45309;
-  border-color: color-mix(in srgb, #f59e0b 30%, var(--border));
-  background: color-mix(in srgb, #f59e0b 8%, var(--bg-card));
+  color: var(--text-caution);
+  border-color: color-mix(in srgb, var(--warning) 30%, var(--border));
+  background: color-mix(in srgb, var(--warning) 8%, var(--bg-card));
 }
 
 .codex-proxy-overview-unified { display: grid; gap: 12px; }
@@ -130,8 +130,8 @@
 }
 .codex-proxy-overview-stat > span { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: 11px; }
 .codex-proxy-overview-stat svg { flex: 0 0 auto; }
-.codex-proxy-overview-stat.is-up svg { color: #10b981; }
-.codex-proxy-overview-stat.is-down svg { color: #3b82f6; }
+.codex-proxy-overview-stat.is-up svg { color: var(--text-positive); }
+.codex-proxy-overview-stat.is-down svg { color: var(--primary); }
 .codex-proxy-overview-stat strong {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums;
@@ -173,8 +173,8 @@
 
 .codex-proxy-connections-warning {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, #f59e0b 30%, var(--border)); border-radius: 10px;
-  background: color-mix(in srgb, #f59e0b 8%, var(--bg-card)); color: #b45309;
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border)); border-radius: 10px;
+  background: color-mix(in srgb, var(--warning) 8%, var(--bg-card)); color: var(--text-caution);
   font-size: 12px; line-height: 1.6;
 }
 .codex-proxy-connections-warning svg { flex: 0 0 auto; }

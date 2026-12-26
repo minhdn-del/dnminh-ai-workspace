@@ -1,6 +1,6 @@
 /* DNMINH light palette matches hosonhapkhau.web.app. The remote ChatGPT page
    retains its own website styling; these rules apply only to the trusted shell. */
-.main-wrapper:has(> .ai-browser-page) { padding-top: 18px; padding-bottom: 14px; padding-inline-end: 18px; overflow: hidden; gap: 0; }
+.main-wrapper:has(> .ai-browser-page) { padding: 4px 14px 14px 0; overflow: hidden; gap: 0; }
 .ai-browser-page { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; min-height: 0; height: 100%; color: var(--text-primary); }
 .ai-browser-page *, .ai-browser-editor * { box-sizing: border-box; }
 .ai-browser-page h1, .ai-browser-page h2, .ai-browser-page h3, .ai-browser-page p, .ai-browser-editor h2, .ai-browser-editor p { margin: 0; }
@@ -11,7 +11,7 @@
 .ai-browser-header h1 { font: 400 30px/1.2 var(--font-display); letter-spacing: -.025em; }
 .ai-browser-header p { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
 .ai-browser-page .btn, .ai-browser-editor .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; font-size: 12px; white-space: nowrap; }
-.ai-browser-page .btn-primary, .ai-browser-editor .btn-primary { color: white; background: var(--primary); border-color: var(--primary); box-shadow: none; }
+.ai-browser-page .btn-primary, .ai-browser-editor .btn-primary { color: var(--on-primary); background: var(--primary); border-color: var(--primary); box-shadow: none; }
 .ai-browser-page .btn-primary:hover:not(:disabled), .ai-browser-editor .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
 .ai-browser-page button:disabled, .ai-browser-editor button:disabled { cursor: not-allowed; opacity: .45; }
 .ai-browser-page :focus-visible, .ai-browser-editor :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -88,7 +88,7 @@
 .ai-browser-light-toggle small { font-size: 8px; color: var(--text-muted); }
 .ai-browser-switch-track { display: inline-flex; align-items: center; padding: 2px; height: 14px; width: 24px; border-radius: 12px; background: var(--border); }
 .ai-browser-switch-track > span { display: block; width: 10px; height: 10px; background: var(--bg-card); border-radius: 50%; }
-.ai-browser-light-toggle.is-enabled .ai-browser-switch-track { background: var(--primary); }
+.ai-browser-light-toggle.is-enabled .ai-browser-switch-track { background: var(--primary); --knob: var(--on-primary); }
 .ai-browser-light-toggle.is-enabled .ai-browser-switch-track > span { transform: translateX(10px); }
 .ai-browser-zoom { display: flex; align-items: center; gap: 0; border-left: 1px solid var(--border); padding-left: 5px; }
 .ai-browser-downloads { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card); color: var(--text-secondary); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
@@ -122,7 +122,7 @@
 .ai-browser-bookmark-form .btn { font-size: 10px; min-height: 29px; }
 .ai-browser-form-error { color: var(--text-negative); font-size: 11px; line-height: 1.6; }
 .ai-browser-editor { width: min(450px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; border: 1px solid var(--border); border-radius: 14px; color: var(--text-primary); background: var(--bg-card); box-shadow: 0 24px 70px #1f1e1b30; margin: auto; overflow-y: auto; }
-.ai-browser-editor::backdrop { background: #1f1e1b50; }
+.ai-browser-editor::backdrop { background: var(--l-scrim); }
 .ai-browser-editor form { display: flex; flex-direction: column; gap: 18px; }
 .ai-browser-editor header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ai-browser-editor h2 { font: 400 25px/1.2 var(--font-display); }
@@ -133,7 +133,7 @@
 .ai-browser-colors legend { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
 .ai-browser-colors label { position: relative; width: 30px; height: 30px; cursor: pointer; }
 .ai-browser-colors input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.ai-browser-colors label > span { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--profile-color); color: #fff; pointer-events: none; }
+.ai-browser-colors label > span { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--profile-color); color: var(--text-primary); pointer-events: none; }
 .ai-browser-colors input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .ai-browser-editor footer { display: flex; justify-content: flex-end; gap: 9px; padding-top: 5px; }
 .ai-browser-confirm > header { margin-bottom: 18px; }

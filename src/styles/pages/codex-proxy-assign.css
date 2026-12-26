@@ -1,5 +1,5 @@
 .codex-proxy-assign-overlay { overflow-y: auto; align-items: safe center; padding: 20px; }
-.modal.codex-proxy-assign-dialog { --bg-card: var(--bg-surface); width: min(640px, calc(100vw - 40px)); max-width: calc(100vw - 40px); height: auto; max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); color: var(--text-primary); }
+.modal.codex-proxy-assign-dialog { --bg-card: var(--bg-surface); width: min(640px, calc(100vw - 40px)); max-width: calc(100vw - 40px); height: auto; max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-secondary); color: var(--text-primary); }
 .codex-proxy-assign-dialog .modal-header, .codex-proxy-assign-dialog .modal-footer { flex: 0 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 20px; }
 .codex-proxy-assign-dialog .modal-header > div { min-width: 0; }
 .codex-proxy-assign-dialog .modal-header h2 { margin: 0; font-size: 17px; }
@@ -7,7 +7,7 @@
 .codex-proxy-assign-dialog .modal-body { min-height: 0; overflow-y: auto; padding: 20px; }
 .codex-proxy-assign-dialog .modal-footer { flex-wrap: wrap; border-top: 1px solid var(--border); }
 .codex-proxy-assign-scopes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
-.codex-proxy-assign-dialog .btn.codex-proxy-assign-scope, .codex-proxy-assign-dialog .btn.codex-proxy-assign-account { appearance: none; font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1.5; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-card); color: var(--text-secondary); text-align: start; box-shadow: none; white-space: normal; }
+.codex-proxy-assign-dialog .btn.codex-proxy-assign-scope, .codex-proxy-assign-dialog .btn.codex-proxy-assign-account { appearance: none; font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1.5; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-secondary); color: var(--text-secondary); text-align: start; box-shadow: none; white-space: normal; }
 .codex-proxy-assign-dialog .btn.codex-proxy-assign-scope:hover, .codex-proxy-assign-dialog .btn.codex-proxy-assign-account:hover { background: var(--bg-hover); color: var(--text-primary); }
 .codex-proxy-assign-dialog .btn.codex-proxy-assign-scope.is-active, .codex-proxy-assign-dialog .btn.codex-proxy-assign-account.is-active { border-color: var(--primary); color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--bg-card)); }
 .codex-proxy-assign-dialog .btn.codex-proxy-assign-scope:disabled, .codex-proxy-assign-dialog .btn.codex-proxy-assign-account:disabled { opacity: .5; cursor: not-allowed; }

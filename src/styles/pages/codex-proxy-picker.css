@@ -41,10 +41,10 @@
 .codex-proxy-select-footer { display: grid; flex: 0 0 auto; gap: 6px; padding-top: 7px; border-top: 1px solid var(--border); }
 .codex-proxy-select-footer .codex-resource-progress { margin: 0; }
 .codex-proxy-latency { display: inline-flex; justify-content: center; align-items: center; flex: 0 0 auto; min-width: 45px; max-width: 112px; min-height: 24px; padding: 2px 9px; border-radius: 999px; box-sizing: border-box; color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 10%, var(--bg-surface)); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.codex-proxy-latency.is-good { background: #079447; color: #fff; }
-.codex-proxy-latency.is-medium { background: #287bd5; color: #fff; }
-.codex-proxy-latency.is-slow { background: #bd6508; color: #fff; }
-.codex-proxy-latency.is-error { background: #ca3741; color: #fff; }
+.codex-proxy-latency.is-good { background: var(--success); color: var(--on-status); }
+.codex-proxy-latency.is-medium { background: var(--primary); color: var(--on-primary); }
+.codex-proxy-latency.is-slow { background: var(--warning); color: var(--on-status); }
+.codex-proxy-latency.is-error { background: var(--danger); color: var(--on-status); }
 .codex-proxy-latency.is-loading { background: color-mix(in srgb, var(--primary) 10%, var(--bg-surface)); color: var(--primary); }
 .codex-proxy-latency-spinner { animation: codex-proxy-latency-spin .9s linear infinite; }
 @keyframes codex-proxy-latency-spin { to { transform: rotate(360deg); } }

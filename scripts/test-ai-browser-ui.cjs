@@ -169,6 +169,10 @@ async function run() {
   };
   const click = (selector, repeat) => clickExpression(element(selector), repeat);
   const clickText = (text, scope) => clickExpression(button(text, scope));
+  const press = async (key, windowsVirtualKeyCode) => {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode });
+  };
   const fill = async (selector, text) => {
     await click(selector);
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers: 2 });
@@ -448,21 +452,23 @@ async function run() {
   // Rust hides the native child before forwarding Ctrl+K. Opening and closing
   // the palette in one JavaScript task prevents any animation-frame observer
   // from sampling its open state; the native event must invalidate display intent.
-  await ev(`window.fixture.commandPalette(); document.querySelector('.platform-search-dialog').close()`);
-  await until(`!document.querySelector('.platform-search-dialog').open && window.fixture.native.visible`, 'same-frame command palette dismissal restores warm ChatGPT');
+  await ev('window.fixture.commandPalette()');
+  await until(`!!document.querySelector('.l-palette__input')`, 'native Ctrl+K opens the search');
+  await press('Escape', 27);
+  await until(`!document.querySelector('.l-palette') && window.fixture.native.visible`, 'dismissing the search at once restores warm ChatGPT');
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
-  assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'same-frame palette dismissal must not reload');
+  assert.equal(await ev(`${nativeSession(workId)}.navigations`), navigations, 'an immediate dismissal must not reload');
   result.nativeCommandPaletteImmediateDismissal = true;
 
   await ev('window.fixture.commandPalette()');
-  await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'native Ctrl+K opens shell command palette');
-  await fill('.platform-search-field input', 'ChatGPT');
-  assert.equal(await ev(`[...document.querySelectorAll('.platform-search-result')].filter(e => e.textContent.trim() === 'Trình duyệt AI').length`), 1, 'ChatGPT remains searchable alongside other matching AI modules');
-  await clickText('Trình duyệt AI', `document.querySelector('.platform-search-results')`);
+  await until(`!!document.querySelector('.l-palette__input') && !window.fixture.native.visible`, 'native Ctrl+K opens shell command palette');
+  await fill('.l-palette__input', 'ChatGPT');
+  assert.equal(await ev(`[...document.querySelectorAll('.l-palette__label')].filter(e => e.textContent.trim() === 'Trình duyệt AI').length`), 1, 'ChatGPT remains searchable alongside other matching AI modules');
+  await ev(`[...document.querySelectorAll('.l-palette__option')].find(e => e.textContent.startsWith('Trình duyệt AI')).click()`);
   await until(`document.body.dataset.navigated === 'ai-browser' && window.fixture.native.visible`, 'search by ChatGPT navigates to the AI browser and restores the native view');
   await ev('window.fixture.commandPalette()');
-  await until(`document.querySelector('.platform-search-dialog')?.open && !window.fixture.native.visible`, 'reopen command palette');
-  await click('.platform-search-heading button');
+  await until(`!!document.querySelector('.l-palette__input') && !window.fixture.native.visible`, 'reopen command palette');
+  await press('Escape', 27);
   await until('window.fixture.native.visible', 'closing command palette restores warm ChatGPT');
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
   result.nativeCommandPalette = true;
@@ -686,10 +692,11 @@ async function run() {
   assert.equal(await ev("document.querySelectorAll('.dn-rich ol li').length"),2);
   result.chatMarkdownAndImages=true;
   await ev('window.showControl()');
-  await until("window.boardReady() && document.querySelector('.dh .ws-tabs')?.textContent.includes('Điều hành')", 'open Agent Hub');
+  await until("window.boardReady() && !!document.querySelector('.dh .dh-bar')", 'open Agent Hub');
   await ev("window.dispatchEvent(new KeyboardEvent('keydown',{ctrlKey:true,key:'k',cancelable:true}))");
-  await until("!!document.querySelector('.platform-search-dialog[open]')", 'retain global search shortcut');
-  await ev("document.querySelector('.platform-search-dialog[open]').close()");
+  await until("!!document.querySelector('.l-palette__input')", 'retain global search shortcut');
+  await press('Escape', 27);
+  await until("!document.querySelector('.l-palette')", 'close the search');
   await ev("window.dispatchEvent(new KeyboardEvent('keydown',{ctrlKey:true,shiftKey:true,key:'k',cancelable:true}))");
   await until("document.querySelectorAll('#jump-list button').length===2", 'find two loaded Codex profiles');
   await ev("document.querySelector('#jump-list button').click()");
@@ -698,7 +705,7 @@ async function run() {
     await until("!!("+expression+")",label);
     await ev(expression+".click()");
   };
-  await hubClick('Điều hành');
+  await ev("window.fixtureHub.changeView('control')");
   await until("document.querySelector('.cr-machine')?.textContent.includes('23%')",'resource telemetry');
   const capturePanel=async file=>{
     if(!process.env.AI_BROWSER_TEST_REPORT)return;

@@ -65,22 +65,22 @@
 
 .codex-wakeup-results-modal {
   width: min(800px, calc(100vw - 32px));
-  border: 1px solid rgba(214, 224, 239, 0.9);
+  border: 1px solid var(--border);
   background:
     radial-gradient(
       circle at top right,
-      rgba(37, 99, 235, 0.05),
+      var(--primary-light),
       transparent 26%
     ),
     radial-gradient(
       circle at top left,
-      rgba(16, 185, 129, 0.05),
+      var(--success-tint),
       transparent 22%
     ),
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.985),
-      rgba(249, 251, 255, 0.985)
+      var(--bg-secondary),
+      var(--bg-secondary)
     );
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
 }
@@ -100,9 +100,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
-  border: 1px solid rgba(191, 219, 254, 0.8);
+  border: 1px solid var(--border-strong);
   border-radius: 14px;
-  background: rgba(239, 246, 255, 0.75);
+  background: var(--bg-tertiary);
 }
 
 .codex-provider-batch-test-copy strong {
@@ -155,9 +155,9 @@
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid rgba(226, 232, 240, 0.95);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--bg-card);
   cursor: pointer;
   transition:
     border-color 0.2s ease,
@@ -166,14 +166,14 @@
 }
 
 .codex-provider-batch-test-row:hover {
-  border-color: rgba(96, 165, 250, 0.55);
-  background: rgba(248, 250, 255, 0.96);
+  border-color: var(--border-strong);
+  background: var(--bg-card);
 }
 
 .codex-provider-batch-test-row.selected {
-  border-color: rgba(59, 130, 246, 0.65);
-  background: rgba(239, 246, 255, 0.92);
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08);
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
+  box-shadow: 0 8px 20px rgba(8, 2, 34, 0.08);
 }
 
 .codex-provider-batch-test-row.disabled {
@@ -223,8 +223,8 @@
   min-height: 22px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(248, 250, 252, 0.96);
-  border: 1px solid rgba(226, 232, 240, 0.95);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 11px;
   line-height: 1.35;
@@ -237,9 +237,9 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(226, 232, 240, 0.95);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(248, 250, 252, 0.72);
+  background: var(--bg-card);
 }
 
 .codex-provider-batch-test-result-actions {
@@ -288,7 +288,7 @@
 
 .codex-wakeup-results-modal .modal-header {
   padding: 22px 26px;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--bg-secondary);
   backdrop-filter: blur(16px);
 }
 
@@ -304,7 +304,7 @@
 
 .codex-wakeup-results-modal .modal-footer {
   padding: 18px 26px;
-  background: rgba(244, 247, 252, 0.88);
+  background: var(--bg-secondary);
 }
 
 .codex-wakeup-modal-body {
@@ -319,7 +319,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 0 10px;
-  border-bottom: 1px solid rgba(229, 235, 244, 0.95);
+  border-bottom: 1px solid var(--border);
 }
 
 .codex-wakeup-results-summary-copy {
@@ -341,9 +341,9 @@
   align-self: flex-start;
   padding: 3px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(191, 219, 254, 0.95);
-  background: rgba(248, 250, 255, 0.96);
-  color: #1d4ed8;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--primary);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -411,7 +411,7 @@
   position: relative;
   height: 7px;
   border-radius: 999px;
-  background: rgba(231, 236, 244, 0.95);
+  background: var(--bg-tertiary);
   overflow: hidden;
 }
 
@@ -419,8 +419,8 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2563eb, #0ea5e9 60%, #14b8a6);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.18);
+  background: linear-gradient(90deg, var(--primary), var(--primary) 60%, var(--success));
+  box-shadow: 0 8px 18px rgba(8, 2, 34, 0.18);
 }
 
 .codex-wakeup-results-filter-bar {
@@ -435,8 +435,8 @@
   gap: 8px;
   padding: 6px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(226, 232, 240, 0.98);
-  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
   color: var(--text-secondary);
   font-size: 12px;
   cursor: pointer;
@@ -449,31 +449,31 @@
 }
 
 .codex-wakeup-results-filter-chip.tone-all {
-  background: rgba(248, 250, 252, 0.96);
+  background: var(--bg-card);
 }
 
 .codex-wakeup-results-filter-chip.tone-success {
-  background: rgba(240, 253, 244, 0.92);
-  border-color: rgba(187, 247, 208, 0.96);
+  background: var(--bg-card);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .codex-wakeup-results-filter-chip.tone-error {
-  background: rgba(254, 242, 242, 0.92);
-  border-color: rgba(254, 202, 202, 0.96);
+  background: var(--bg-tertiary);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-wakeup-results-filter-chip.tone-pending {
-  background: rgba(248, 250, 252, 0.96);
+  background: var(--bg-card);
 }
 
 .codex-wakeup-results-filter-chip.tone-running {
-  background: rgba(239, 246, 255, 0.94);
-  border-color: rgba(191, 219, 254, 0.96);
+  background: var(--bg-tertiary);
+  border-color: var(--border-strong);
 }
 
 .codex-wakeup-results-filter-chip.tone-cancelled {
-  background: rgba(248, 250, 252, 0.96);
-  border-color: rgba(203, 213, 225, 0.96);
+  background: var(--bg-card);
+  border-color: var(--border);
 }
 
 .codex-wakeup-results-filter-chip strong {
@@ -481,43 +481,43 @@
   font-size: 12px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--bg-card);
 }
 
 .codex-wakeup-results-filter-chip.active {
-  border-color: rgba(147, 197, 253, 0.9);
-  background: rgba(243, 248, 255, 0.98);
-  color: #1d4ed8;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--primary);
+  box-shadow: 0 6px 16px rgba(8, 2, 34, 0.08);
 }
 
 .codex-wakeup-results-filter-chip.tone-success.active {
-  border-color: rgba(110, 231, 183, 0.98);
-  background: rgba(236, 253, 245, 0.98);
-  color: #166534;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--bg-card);
+  color: var(--text-positive);
 }
 
 .codex-wakeup-results-filter-chip.tone-error.active {
-  border-color: rgba(252, 165, 165, 0.98);
-  background: rgba(254, 242, 242, 0.98);
-  color: #b91c1c;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--bg-tertiary);
+  color: var(--text-negative);
 }
 
 .codex-wakeup-results-filter-chip.tone-running.active {
-  border-color: rgba(96, 165, 250, 0.98);
-  background: rgba(239, 246, 255, 0.98);
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
 }
 
 .codex-wakeup-results-filter-chip.tone-pending.active {
-  border-color: rgba(203, 213, 225, 0.98);
-  background: rgba(248, 250, 252, 0.98);
-  color: #334155;
+  border-color: var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
 }
 
 .codex-wakeup-results-filter-chip.tone-cancelled.active {
-  border-color: rgba(148, 163, 184, 0.98);
-  background: rgba(241, 245, 249, 0.98);
-  color: #334155;
+  border-color: var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
 }
 
 .codex-wakeup-results-list {
@@ -532,45 +532,45 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid rgba(229, 235, 244, 0.98);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--bg-card);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.035);
 }
 
 .codex-wakeup-execution-row.is-success {
-  border-color: rgba(187, 247, 208, 0.98);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
   background: linear-gradient(
     180deg,
-    rgba(248, 255, 251, 0.96),
-    rgba(255, 255, 255, 0.9)
+    var(--bg-card),
+    var(--bg-card)
   );
 }
 
 .codex-wakeup-execution-row.is-error {
-  border-color: rgba(254, 202, 202, 0.98);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
   background: linear-gradient(
     180deg,
-    rgba(255, 249, 249, 0.98),
-    rgba(255, 255, 255, 0.92)
+    var(--bg-card),
+    var(--bg-card)
   );
 }
 
 .codex-wakeup-execution-row.is-running {
-  border-color: rgba(191, 219, 254, 0.98);
+  border-color: var(--border-strong);
   background: linear-gradient(
     180deg,
-    rgba(246, 250, 255, 0.98),
-    rgba(255, 255, 255, 0.92)
+    var(--bg-card),
+    var(--bg-card)
   );
 }
 
 .codex-wakeup-execution-row.is-cancelled {
-  border-color: rgba(203, 213, 225, 0.98);
+  border-color: var(--border);
   background: linear-gradient(
     180deg,
-    rgba(248, 250, 252, 0.98),
-    rgba(255, 255, 255, 0.92)
+    var(--bg-card),
+    var(--bg-card)
   );
 }
 
@@ -610,33 +610,33 @@
 }
 
 .codex-wakeup-execution-badge.is-pending {
-  border-color: rgba(226, 232, 240, 0.95);
-  background: rgba(248, 250, 252, 0.95);
-  color: #475569;
+  border-color: var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
 }
 
 .codex-wakeup-execution-badge.is-running {
-  border-color: rgba(191, 219, 254, 0.98);
-  background: rgba(239, 246, 255, 0.98);
-  color: #1d4ed8;
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
+  color: var(--primary);
 }
 
 .codex-wakeup-execution-badge.is-success {
-  border-color: rgba(187, 247, 208, 0.98);
-  background: rgba(240, 253, 244, 0.98);
-  color: #166534;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--bg-card);
+  color: var(--text-positive);
 }
 
 .codex-wakeup-execution-badge.is-error {
-  border-color: rgba(254, 202, 202, 0.98);
-  background: rgba(254, 242, 242, 0.98);
-  color: #991b1b;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--bg-tertiary);
+  color: var(--text-negative);
 }
 
 .codex-wakeup-execution-badge.is-cancelled {
-  border-color: rgba(203, 213, 225, 0.98);
-  background: rgba(241, 245, 249, 0.98);
-  color: #475569;
+  border-color: var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
 }
 
 .codex-wakeup-execution-row-prompt {
@@ -661,209 +661,209 @@
 }
 
 [data-theme="dark"] .codex-wakeup-results-modal {
-  border-color: rgba(148, 163, 184, 0.2);
+  border-color: var(--border);
   background:
     radial-gradient(
       circle at top right,
-      rgba(59, 130, 246, 0.12),
+      var(--primary-light),
       transparent 28%
     ),
     radial-gradient(
       circle at top left,
-      rgba(20, 184, 166, 0.08),
+      var(--success-tint),
       transparent 24%
     ),
-    linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.96));
+    linear-gradient(180deg, var(--bg-secondary), var(--bg-secondary));
   box-shadow:
     0 28px 64px rgba(2, 6, 23, 0.52),
     0 10px 28px rgba(2, 6, 23, 0.24);
 }
 
 [data-theme="dark"] .codex-provider-batch-test-copy {
-  border-color: rgba(59, 130, 246, 0.28);
-  background: rgba(30, 41, 59, 0.78);
+  border-color: var(--border-strong);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-provider-batch-test-row,
 [data-theme="dark"] .codex-provider-batch-test-result-toolbar {
-  border-color: rgba(51, 65, 85, 0.9);
-  background: rgba(15, 23, 42, 0.82);
+  border-color: var(--border);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .codex-provider-batch-test-row:hover {
-  border-color: rgba(96, 165, 250, 0.46);
-  background: rgba(30, 41, 59, 0.86);
+  border-color: var(--border-strong);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-provider-batch-test-row.selected {
-  border-color: rgba(96, 165, 250, 0.55);
-  background: rgba(30, 58, 138, 0.34);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 [data-theme="dark"] .codex-provider-batch-test-row-meta span {
-  border-color: rgba(51, 65, 85, 0.92);
-  background: rgba(30, 41, 59, 0.86);
+  border-color: var(--border);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-wakeup-results-modal .modal-header {
-  background: rgba(15, 23, 42, 0.74);
-  border-bottom-color: rgba(148, 163, 184, 0.14);
+  background: var(--bg-secondary);
+  border-bottom-color: var(--border);
 }
 
 [data-theme="dark"] .codex-wakeup-results-modal .modal-footer {
-  background: rgba(15, 23, 42, 0.76);
-  border-top-color: rgba(148, 163, 184, 0.14);
+  background: var(--bg-secondary);
+  border-top-color: var(--border);
 }
 
 [data-theme="dark"] .codex-wakeup-results-summary-bar {
-  border-bottom-color: rgba(148, 163, 184, 0.16);
+  border-bottom-color: var(--border);
 }
 
 [data-theme="dark"] .codex-wakeup-results-kicker {
-  border-color: rgba(96, 165, 250, 0.24);
-  background: rgba(30, 41, 59, 0.92);
-  color: #93c5fd;
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .codex-wakeup-results-progress-track {
-  background: rgba(51, 65, 85, 0.92);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip {
-  border-color: rgba(148, 163, 184, 0.18);
-  background: rgba(30, 41, 59, 0.84);
-  color: #cbd5e1;
+  border-color: var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
   box-shadow: 0 1px 2px rgba(2, 6, 23, 0.24);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip strong {
-  background: rgba(15, 23, 42, 0.72);
-  color: #f8fafc;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-all {
-  background: rgba(30, 41, 59, 0.88);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-success {
-  background: rgba(20, 83, 45, 0.3);
-  border-color: rgba(74, 222, 128, 0.22);
+  background: var(--success-tint);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-error {
-  background: rgba(127, 29, 29, 0.28);
-  border-color: rgba(248, 113, 113, 0.22);
+  background: var(--danger-tint);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-pending {
-  background: rgba(30, 41, 59, 0.88);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-running {
-  background: rgba(30, 64, 175, 0.24);
-  border-color: rgba(96, 165, 250, 0.24);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-cancelled {
-  background: rgba(51, 65, 85, 0.72);
-  border-color: rgba(148, 163, 184, 0.24);
+  background: var(--bg-card);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.active {
-  border-color: rgba(96, 165, 250, 0.42);
-  background: rgba(30, 64, 175, 0.28);
-  color: #bfdbfe;
+  border-color: var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
   box-shadow: 0 8px 18px rgba(2, 6, 23, 0.22);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-success.active {
-  border-color: rgba(74, 222, 128, 0.34);
-  background: rgba(20, 83, 45, 0.4);
-  color: #86efac;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-error.active {
-  border-color: rgba(248, 113, 113, 0.34);
-  background: rgba(127, 29, 29, 0.38);
-  color: #fca5a5;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-pending.active {
-  border-color: rgba(148, 163, 184, 0.28);
-  background: rgba(51, 65, 85, 0.9);
-  color: #e2e8f0;
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-running.active {
-  border-color: rgba(96, 165, 250, 0.38);
-  background: rgba(30, 64, 175, 0.34);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 [data-theme="dark"] .codex-wakeup-results-filter-chip.tone-cancelled.active {
-  border-color: rgba(148, 163, 184, 0.38);
-  background: rgba(71, 85, 105, 0.86);
-  color: #e2e8f0;
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-wakeup-results-summary-meta,
 [data-theme="dark"] .codex-wakeup-execution-row-subtitle,
 [data-theme="dark"] .codex-wakeup-execution-row-prompt,
 [data-theme="dark"] .codex-wakeup-execution-row-meta {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row {
-  border-color: rgba(148, 163, 184, 0.16);
-  background: rgba(15, 23, 42, 0.58);
+  border-color: var(--border);
+  background: var(--bg-secondary);
   box-shadow: 0 8px 18px rgba(2, 6, 23, 0.28);
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row.is-success {
-  border-color: rgba(74, 222, 128, 0.24);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
   background: linear-gradient(
     180deg,
-    rgba(20, 83, 45, 0.22),
-    rgba(15, 23, 42, 0.58)
+    var(--success-tint),
+    var(--bg-secondary)
   );
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row.is-error {
-  border-color: rgba(248, 113, 113, 0.24);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
   background: linear-gradient(
     180deg,
-    rgba(127, 29, 29, 0.2),
-    rgba(15, 23, 42, 0.58)
+    var(--danger-tint),
+    var(--bg-secondary)
   );
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row.is-running {
-  border-color: rgba(96, 165, 250, 0.24);
+  border-color: var(--border-strong);
   background: linear-gradient(
     180deg,
-    rgba(30, 64, 175, 0.2),
-    rgba(15, 23, 42, 0.58)
+    var(--primary-light),
+    var(--bg-secondary)
   );
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row.is-cancelled {
-  border-color: rgba(148, 163, 184, 0.24);
+  border-color: var(--border);
   background: linear-gradient(
     180deg,
-    rgba(51, 65, 85, 0.24),
-    rgba(15, 23, 42, 0.58)
+    var(--bg-tertiary),
+    var(--bg-secondary)
   );
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row-title {
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-wakeup-execution-row-message {
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-wakeup-account-selection-summary {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 .codex-instances-content {
@@ -886,7 +886,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--l-scrim);
   backdrop-filter: blur(4px);
   animation: codexSyncSettingsOverlayIn 0.2s ease both;
 }
@@ -1079,13 +1079,14 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .codex-sync-settings-switch input:checked + .codex-sync-settings-switch-slider {
   background: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .codex-sync-settings-switch

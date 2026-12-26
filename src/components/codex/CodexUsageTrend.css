@@ -309,7 +309,7 @@
   height: 10px;
   border-right: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
   border-bottom: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
-  background: var(--bg-card);
+  background: var(--bg-secondary);
   content: "";
   transform: translateX(-50%) rotate(45deg);
 }

@@ -179,8 +179,8 @@
 }
 
 .codex-overview-selection-actions .codex-overview-clear-error-btn {
-  background: #ef4444;
-  border-color: rgba(239, 68, 68, 0.42);
+  background: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-overview-select-all input[type="checkbox"] {
@@ -197,14 +197,14 @@
 .codex-group-folder-card {
   cursor: pointer;
   min-height: 240px;
-  background: linear-gradient(135deg, #f0f7ff 0%, #e8f4f8 100%);
-  border: 1.5px dashed rgba(29, 78, 216, 0.25);
+  background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-tertiary) 100%);
+  border: 1.5px dashed var(--border-strong);
 }
 
 .codex-group-folder-card:hover {
   border-color: var(--primary);
-  background: linear-gradient(135deg, #e8f0fe 0%, #dbeafe 100%);
-  box-shadow: 0 12px 28px rgba(29, 78, 216, 0.12);
+  background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-tertiary) 100%);
+  box-shadow: 0 12px 28px rgba(8, 2, 34, 0.12);
 }
 
 .codex-group-folder-card .folder-inline-preview {
@@ -225,20 +225,20 @@
   --codex-local-card-border: var(--border);
   --codex-local-card-hover-border: var(--border);
   --codex-local-card-hover-shadow: var(--shadow-md);
-  --codex-local-empty-btn-border: rgba(14, 165, 233, 0.35);
+  --codex-local-empty-btn-border: var(--border-strong);
   --codex-local-empty-btn-bg: linear-gradient(
     135deg,
-    rgba(14, 165, 233, 0.16) 0%,
-    rgba(56, 189, 248, 0.24) 100%
+    var(--primary-light) 0%,
+    var(--primary-light) 100%
   );
-  --codex-local-empty-btn-hover-border: rgba(14, 165, 233, 0.55);
+  --codex-local-empty-btn-hover-border: var(--border-strong);
   --codex-local-empty-btn-hover-bg: linear-gradient(
     135deg,
-    rgba(14, 165, 233, 0.26) 0%,
-    rgba(56, 189, 248, 0.34) 100%
+    var(--primary-light) 0%,
+    var(--primary-light) 100%
   );
-  --codex-local-empty-btn-hover-shadow: 0 8px 16px rgba(14, 165, 233, 0.22);
-  --codex-local-empty-btn-color: #0369a1;
+  --codex-local-empty-btn-hover-shadow: 0 8px 16px rgba(8, 2, 34, 0.22);
+  --codex-local-empty-btn-color: var(--primary);
   min-height: 260px;
   background: var(--codex-local-card-bg);
   border: 1px solid var(--codex-local-card-border);
@@ -432,7 +432,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -589,18 +589,18 @@
 }
 
 .codex-local-access-status.running {
-  background: rgba(34, 197, 94, 0.14);
-  color: #15803d;
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 .codex-local-access-status.stopped {
-  background: rgba(248, 113, 113, 0.14);
-  color: #b91c1c;
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 .codex-local-access-status.disabled,
 .codex-local-access-status.unconfigured {
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--bg-tertiary);
   color: var(--text-secondary);
 }
 
@@ -612,9 +612,9 @@
   min-height: 26px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(37, 99, 235, 0.26);
-  background: rgba(37, 99, 235, 0.12);
-  color: #1d4ed8;
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -624,7 +624,7 @@
 }
 
 .codex-local-access-instance-gateways:hover:not(:disabled) {
-  background: rgba(37, 99, 235, 0.18);
+  background: var(--primary-light);
 }
 
 .codex-local-access-instance-gateways:disabled {
@@ -633,15 +633,15 @@
 }
 
 .codex-local-access-instance-gateways.is-empty {
-  border-color: rgba(148, 163, 184, 0.28);
-  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--border);
+  background: var(--bg-tertiary);
   color: var(--text-secondary);
 }
 
 .codex-local-access-instance-gateways.has-issue {
-  border-color: rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 .codex-local-access-instance-gateways-issue {
@@ -770,9 +770,9 @@
   min-width: 0;
   padding: 10px 12px;
   border-radius: 14px;
-  border: 1px solid rgba(14, 165, 233, 0.16);
-  background: rgba(14, 165, 233, 0.06);
-  color: #0369a1;
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
   font-size: 11px;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -796,9 +796,9 @@
   min-height: 28px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px dashed rgba(14, 165, 233, 0.28);
-  background: rgba(14, 165, 233, 0.08);
-  color: #0369a1;
+  border: 1px dashed var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -806,8 +806,8 @@
 }
 
 .codex-local-access-pool-more:hover {
-  border-color: rgba(14, 165, 233, 0.44);
-  background: rgba(14, 165, 233, 0.14);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 .codex-account-card.codex-local-access-card .codex-local-access-card-bottom {
@@ -936,8 +936,8 @@
 .codex-local-access-stats-empty {
   padding: 20px 16px;
   border-radius: 14px;
-  border: 1px dashed rgba(148, 163, 184, 0.25);
-  background: rgba(248, 250, 252, 0.72);
+  border: 1px dashed var(--border);
+  background: var(--bg-card);
   color: var(--text-secondary);
   font-size: 13px;
   text-align: center;
@@ -955,8 +955,8 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -980,8 +980,8 @@
   min-height: 24px;
   padding: 0 8px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.08);
-  color: #1d4ed8;
+  background: var(--primary-light);
+  color: var(--primary);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1029,7 +1029,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   border: none;
-  background: rgba(14, 165, 233, 0.08);
+  background: var(--primary-light);
   cursor: pointer;
 }
 
@@ -1092,19 +1092,19 @@
 }
 
 .codex-local-access-member-quota.high {
-  background: rgba(34, 197, 94, 0.14);
-  color: #15803d;
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 .codex-local-access-member-quota.medium {
-  background: rgba(245, 158, 11, 0.14);
-  color: #b45309;
+  background: var(--warning-tint);
+  color: var(--text-caution);
 }
 
 .codex-local-access-member-quota.low,
 .codex-local-access-member-quota.critical {
-  background: rgba(239, 68, 68, 0.14);
-  color: #b91c1c;
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 .codex-local-access-footer {
@@ -1138,7 +1138,7 @@
   min-width: 0;
   min-height: 22px;
   padding: 0 2px;
-  color: #047857;
+  color: var(--text-positive);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
@@ -1147,16 +1147,16 @@
 
 .codex-local-access-health-summary:hover,
 .codex-local-access-health-summary:focus-visible {
-  color: #059669;
+  color: var(--text-positive);
 }
 
 .codex-local-access-health-summary.has-issue:hover,
 .codex-local-access-health-summary.has-issue:focus-visible {
-  color: #d97706;
+  color: var(--text-caution);
 }
 
 .codex-local-access-health-summary.has-issue {
-  color: #b45309;
+  color: var(--text-caution);
 }
 
 .codex-local-access-health-summary-title {
@@ -1175,7 +1175,7 @@
 }
 
 .codex-local-access-hide-confirm-overlay {
-  background: rgba(15, 23, 42, 0.64);
+  background: var(--l-scrim);
   backdrop-filter: blur(8px);
 }
 
@@ -1238,11 +1238,11 @@
 }
 
 .codex-local-access-risk-notice-modal {
-  border-color: color-mix(in srgb, #f59e0b 16%, var(--border));
+  border-color: color-mix(in srgb, var(--warning) 16%, var(--border));
   background:
     radial-gradient(
       circle at top right,
-      rgba(245, 158, 11, 0.08),
+      var(--warning),
       transparent 34%
     ),
     linear-gradient(
@@ -1253,12 +1253,12 @@
 }
 
 .codex-local-access-risk-notice-modal .modal-header {
-  border-bottom-color: color-mix(in srgb, #f59e0b 12%, var(--border-light));
+  border-bottom-color: color-mix(in srgb, var(--warning) 12%, var(--border-light));
 }
 
 .codex-local-access-risk-notice-points {
-  border-color: color-mix(in srgb, #f59e0b 14%, var(--border));
-  background: color-mix(in srgb, var(--bg-tertiary) 88%, #f59e0b 12%);
+  border-color: color-mix(in srgb, var(--warning) 14%, var(--border));
+  background: color-mix(in srgb, var(--bg-tertiary) 88%, var(--warning) 12%);
 }
 
 .codex-api-switch-notice-modal {
@@ -1298,9 +1298,9 @@
 }
 
 .codex-api-switch-notice-repair-status.is-success {
-  border: 1px solid color-mix(in srgb, #16a34a 20%, var(--border));
-  background: color-mix(in srgb, #dcfce7 74%, var(--bg-surface));
-  color: #166534;
+  border: 1px solid color-mix(in srgb, var(--success) 20%, var(--border));
+  background: color-mix(in srgb, var(--success) 74%, var(--bg-surface));
+  color: var(--text-positive);
 }
 
 .codex-api-switch-notice-repair-status.is-preview {
@@ -1310,9 +1310,9 @@
 }
 
 .codex-api-switch-notice-repair-status.is-warning {
-  border: 1px solid color-mix(in srgb, #d97706 24%, var(--border));
-  background: color-mix(in srgb, #f59e0b 9%, var(--bg-surface));
-  color: color-mix(in srgb, #92400e 88%, var(--text-primary));
+  border: 1px solid color-mix(in srgb, var(--warning) 24%, var(--border));
+  background: color-mix(in srgb, var(--warning) 9%, var(--bg-surface));
+  color: color-mix(in srgb, var(--warning) 88%, var(--text-primary));
 }
 
 .codex-visibility-repair-progress {
@@ -1470,8 +1470,8 @@
 
 .codex-batch-import-tags-input:focus {
   outline: none;
-  border-color: rgba(59, 130, 246, 0.55);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .codex-batch-import-tags-input:disabled {
@@ -1544,7 +1544,7 @@
 }
 
 .codex-local-access-table-row td {
-  background: rgba(14, 165, 233, 0.04);
+  background: var(--primary-light);
 }
 
 .codex-local-access-table-main {
@@ -1560,7 +1560,7 @@
 }
 
 .codex-local-access-table-title svg {
-  color: #0369a1;
+  color: var(--primary);
 }
 
 .codex-local-access-table-meta {
@@ -1589,38 +1589,38 @@
 }
 
 [data-theme="dark"] .codex-group-folder-card {
-  background: linear-gradient(135deg, #1a2744 0%, #1e293b 100%);
-  border-color: rgba(96, 165, 250, 0.2);
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-card) 100%);
+  border-color: var(--border-strong);
 }
 
 [data-theme="dark"] .codex-group-folder-card:hover {
-  background: linear-gradient(135deg, #1e3a5f 0%, #1e3050 100%);
-  border-color: rgba(96, 165, 250, 0.4);
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary-light) 100%);
+  border-color: var(--border-strong);
 }
 
 [data-theme="dark"] .codex-local-access-card {
   --codex-local-card-bg: linear-gradient(
     170deg,
-    rgba(15, 23, 42, 0.95),
-    rgba(15, 23, 42, 0.8)
+    var(--bg-secondary),
+    var(--bg-secondary)
   );
   --codex-local-card-border: var(--border);
   --codex-local-card-hover-border: var(--border);
   --codex-local-card-hover-shadow: var(--shadow-md);
-  --codex-local-empty-btn-border: rgba(56, 189, 248, 0.45);
-  --codex-local-empty-btn-color: #bae6fd;
+  --codex-local-empty-btn-border: var(--border-strong);
+  --codex-local-empty-btn-color: var(--primary);
   --codex-local-empty-btn-bg: linear-gradient(
     135deg,
-    rgba(2, 132, 199, 0.28) 0%,
-    rgba(14, 116, 144, 0.38) 100%
+    var(--primary-light) 0%,
+    var(--primary-light) 100%
   );
-  --codex-local-empty-btn-hover-border: rgba(125, 211, 252, 0.62);
+  --codex-local-empty-btn-hover-border: var(--border-strong);
   --codex-local-empty-btn-hover-bg: linear-gradient(
     135deg,
-    rgba(2, 132, 199, 0.4) 0%,
-    rgba(14, 116, 144, 0.52) 100%
+    var(--primary-light) 0%,
+    var(--primary) 100%
   );
-  --codex-local-empty-btn-hover-shadow: 0 8px 18px rgba(14, 165, 233, 0.28);
+  --codex-local-empty-btn-hover-shadow: 0 8px 18px rgba(8, 2, 34, 0.28);
 }
 
 [data-theme="dark"] .codex-local-access-card:hover {
@@ -1629,7 +1629,7 @@
 }
 
 [data-theme="dark"] .codex-overview-selection-bar {
-  background: color-mix(in srgb, var(--bg-card) 82%, rgba(14, 165, 233, 0.08));
+  background: color-mix(in srgb, var(--bg-card) 82%, var(--primary));
 }
 
 [data-theme="dark"] .codex-local-access-meta {
@@ -1646,200 +1646,200 @@
 }
 
 [data-theme="dark"] .codex-local-access-pool-pill {
-  border-color: rgba(56, 189, 248, 0.22);
-  background: rgba(14, 165, 233, 0.12);
-  color: #7dd3fc;
+  border-color: var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .codex-local-access-pool-more {
-  border-color: rgba(56, 189, 248, 0.28);
-  background: rgba(14, 165, 233, 0.14);
-  color: #7dd3fc;
+  border-color: var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .codex-local-access-health-summary {
-  color: #86efac;
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-local-access-health-summary.has-issue {
-  color: #fcd34d;
+  color: var(--text-caution);
 }
 
 [data-theme="dark"] .codex-local-access-health-summary-title {
-  color: rgba(226, 232, 240, 0.62);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .codex-local-access-stats-empty,
 [data-theme="dark"] .codex-local-access-stats-row {
-  border-color: rgba(148, 163, 184, 0.2);
-  background: rgba(15, 23, 42, 0.72);
+  border-color: var(--border);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .codex-local-access-stats-plan span {
-  background: rgba(96, 165, 250, 0.16);
-  color: #93c5fd;
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .codex-local-access-empty-text {
-  color: rgba(226, 232, 240, 0.78);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .codex-accounts-page--list .codex-local-access-card,
 [data-theme="dark"] .codex-accounts-page--compact .codex-local-access-card {
   --codex-local-card-bg: linear-gradient(
     170deg,
-    rgba(15, 23, 42, 0.95),
-    rgba(15, 23, 42, 0.8)
+    var(--bg-secondary),
+    var(--bg-secondary)
   );
   --codex-local-card-border: var(--border);
   --codex-local-card-hover-border: var(--border);
   --codex-local-card-hover-shadow: var(--shadow-md);
-  --codex-local-empty-btn-border: rgba(125, 211, 252, 0.36);
-  --codex-local-empty-btn-bg: rgba(2, 132, 199, 0.24);
-  --codex-local-empty-btn-hover-border: rgba(125, 211, 252, 0.56);
-  --codex-local-empty-btn-hover-bg: rgba(2, 132, 199, 0.36);
-  --codex-local-empty-btn-hover-shadow: 0 8px 18px rgba(14, 165, 233, 0.24);
-  --codex-local-empty-btn-color: #bae6fd;
+  --codex-local-empty-btn-border: var(--border-strong);
+  --codex-local-empty-btn-bg: var(--primary-light);
+  --codex-local-empty-btn-hover-border: var(--border-strong);
+  --codex-local-empty-btn-hover-bg: var(--primary-light);
+  --codex-local-empty-btn-hover-shadow: 0 8px 18px rgba(8, 2, 34, 0.24);
+  --codex-local-empty-btn-color: var(--primary);
 }
 
 [data-theme="dark"] .codex-local-access-member-quota {
-  background: rgba(51, 65, 85, 0.52);
-  color: rgba(226, 232, 240, 0.9);
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-local-access-member-quota.high {
-  background: rgba(34, 197, 94, 0.2);
-  color: #86efac;
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-local-access-member-quota.medium {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fcd34d;
+  background: var(--warning-tint);
+  color: var(--text-caution);
 }
 
 [data-theme="dark"] .codex-local-access-member-quota.low,
 [data-theme="dark"] .codex-local-access-member-quota.critical {
-  background: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .codex-local-access-status.running {
-  color: #86efac;
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-local-access-status.stopped {
-  color: #fca5a5;
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .codex-local-access-status.disabled,
 [data-theme="dark"] .codex-local-access-status.unconfigured {
-  color: rgba(226, 232, 240, 0.82);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-local-access-instance-gateways {
-  border-color: rgba(96, 165, 250, 0.32);
-  background: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
+  border-color: var(--border-strong);
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .codex-local-access-instance-gateways.is-empty {
-  border-color: rgba(148, 163, 184, 0.28);
-  background: rgba(148, 163, 184, 0.16);
-  color: rgba(226, 232, 240, 0.82);
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-local-access-instance-gateways.has-issue {
-  border-color: rgba(248, 113, 113, 0.32);
-  background: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .codex-local-access-hide-confirm-modal {
   background: linear-gradient(
     180deg,
-    rgba(15, 23, 42, 0.98),
-    rgba(15, 23, 42, 0.92)
+    var(--bg-secondary),
+    var(--bg-secondary)
   );
-  border-color: rgba(248, 113, 113, 0.18);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
   box-shadow: 0 32px 80px rgba(2, 6, 23, 0.56);
 }
 
 [data-theme="dark"] .codex-local-access-hide-confirm-modal .modal-header {
-  border-bottom-color: rgba(248, 113, 113, 0.14);
+  border-bottom-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-local-access-hide-confirm-desc {
-  color: rgba(226, 232, 240, 0.82);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-local-access-hide-confirm-points {
-  border-color: rgba(248, 113, 113, 0.12);
-  background: rgba(30, 41, 59, 0.72);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-local-access-risk-notice-modal {
   background:
     radial-gradient(
       circle at top right,
-      rgba(245, 158, 11, 0.14),
+      var(--warning-tint),
       transparent 34%
     ),
-    linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.92));
-  border-color: rgba(245, 158, 11, 0.2);
+    linear-gradient(180deg, var(--bg-secondary), var(--bg-secondary));
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-local-access-risk-notice-modal .modal-header {
-  border-bottom-color: rgba(245, 158, 11, 0.16);
+  border-bottom-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-local-access-risk-notice-points {
-  border-color: rgba(245, 158, 11, 0.14);
-  background: rgba(51, 65, 85, 0.68);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-api-switch-notice-repair-status.is-loading {
-  border-color: rgba(96, 165, 250, 0.24);
-  background: rgba(30, 41, 59, 0.72);
-  color: #dbeafe;
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-api-switch-notice-repair-status.is-success {
-  border-color: rgba(74, 222, 128, 0.22);
-  background: rgba(20, 83, 45, 0.28);
-  color: #bbf7d0;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-api-switch-notice-repair-status.is-preview {
-  border-color: rgba(96, 165, 250, 0.22);
-  background: rgba(30, 41, 59, 0.62);
-  color: #dbeafe;
+  border-color: var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-api-switch-notice-repair-status.is-warning {
-  border-color: rgba(245, 158, 11, 0.24);
-  background: rgba(120, 53, 15, 0.2);
-  color: #fde68a;
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+  background: var(--warning-tint);
+  color: var(--text-caution);
 }
 
 [data-theme="dark"] .codex-visibility-repair-progress__bar {
-  background: rgba(96, 165, 250, 0.16);
+  background: var(--primary-light);
 }
 
 [data-theme="dark"] .codex-session-transfer-progress__bar,
 [data-theme="dark"] .codex-session-transfer-task__progress {
-  background: rgba(96, 165, 250, 0.16);
+  background: var(--primary-light);
 }
 
 [data-theme="dark"] .codex-session-transfer-result.is-success {
-  border-color: rgba(74, 222, 128, 0.22);
-  background: rgba(20, 83, 45, 0.28);
-  color: #bbf7d0;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-session-transfer-result.is-error {
-  border-color: rgba(248, 113, 113, 0.22);
-  background: rgba(127, 29, 29, 0.28);
-  color: #fecaca;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 .codex-accounts-page .folder-breadcrumb {
@@ -1938,7 +1938,7 @@
 .codex-ssh-sync-modal-overlay {
   z-index: 13000;
   padding: 24px;
-  background: rgba(8, 12, 24, 0.58);
+  background: var(--l-scrim);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   /* Cover the viewport instead of being clipped by a parent */
@@ -1955,7 +1955,7 @@
 }
 
 .codex-ssh-sync-modal {
-  --ssh-accent: var(--primary, #2563eb);
+  --ssh-accent: var(--primary, var(--primary));
   --ssh-accent-soft: color-mix(in srgb, var(--ssh-accent) 14%, transparent);
   /* Medium width: mounted on body, so not cut off, but not full screen either */
   width: min(1040px, calc(100vw - 56px)) !important;
@@ -2149,20 +2149,20 @@
 }
 
 .codex-ssh-panel__message--success {
-  background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent);
-  border-color: color-mix(in srgb, var(--success, #16a34a) 35%, var(--border));
+  background: color-mix(in srgb, var(--success, var(--success)) 12%, transparent);
+  border-color: color-mix(in srgb, var(--success, var(--success)) 35%, var(--border));
   color: var(--text-primary);
 }
 
 .codex-ssh-panel__message--warning {
-  background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent);
-  border-color: color-mix(in srgb, var(--warning, #d97706) 35%, var(--border));
+  background: color-mix(in srgb, var(--warning, var(--warning)) 12%, transparent);
+  border-color: color-mix(in srgb, var(--warning, var(--warning)) 35%, var(--border));
   color: var(--text-primary);
 }
 
 .codex-ssh-panel__message--error {
-  background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
-  border-color: color-mix(in srgb, var(--danger, #dc2626) 30%, var(--border));
+  background: color-mix(in srgb, var(--danger, var(--danger)) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger, var(--danger)) 30%, var(--border));
   color: var(--text-primary);
 }
 
@@ -2375,13 +2375,14 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   transition: transform 0.18s ease;
 }
 
 .codex-ssh-panel__switch input:checked + .codex-ssh-panel__switch-slider {
   background: var(--ssh-accent, var(--primary));
+  --knob: var(--on-primary);
 }
 
 .codex-ssh-panel__switch input:checked + .codex-ssh-panel__switch-slider::after {
@@ -2620,13 +2621,13 @@
 }
 
 .codex-ssh-panel__sync-status.is-ok {
-  color: var(--success, #16a34a);
-  background: color-mix(in srgb, var(--success, #16a34a) 10%, transparent);
+  color: var(--success, var(--text-positive));
+  background: color-mix(in srgb, var(--success, var(--success)) 10%, transparent);
 }
 
 .codex-ssh-panel__sync-status.is-fail {
-  color: var(--danger, #dc2626);
-  background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
+  color: var(--danger, var(--text-negative));
+  background: color-mix(in srgb, var(--danger, var(--danger)) 10%, transparent);
 }
 
 .codex-ssh-panel__item-actions {
@@ -2664,13 +2665,13 @@
 }
 
 .codex-ssh-panel__footer.is-ok {
-  background: color-mix(in srgb, var(--success, #16a34a) 10%, transparent);
-  border-color: color-mix(in srgb, var(--success, #16a34a) 30%, var(--border));
+  background: color-mix(in srgb, var(--success, var(--success)) 10%, transparent);
+  border-color: color-mix(in srgb, var(--success, var(--success)) 30%, var(--border));
 }
 
 .codex-ssh-panel__footer.is-fail {
-  background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
-  border-color: color-mix(in srgb, var(--danger, #dc2626) 28%, var(--border));
+  background: color-mix(in srgb, var(--danger, var(--danger)) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger, var(--danger)) 28%, var(--border));
 }
 
 @media (max-width: 1100px) {

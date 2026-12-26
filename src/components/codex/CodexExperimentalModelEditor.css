@@ -170,38 +170,38 @@
   white-space: nowrap;
   letter-spacing: 0.2px;
   box-sizing: border-box;
-  background: color-mix(in srgb, #6366f1 12%, var(--bg-tertiary));
-  color: #4f46e5;
-  border: 1px solid color-mix(in srgb, #6366f1 28%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-tertiary));
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
   transition: all 0.15s ease;
 }
 
 :root[data-theme="dark"] .codex-experimental-model-summary__source,
 :root[data-theme="dark"] .codex-experimental-model-editor__source-badge {
-  background: color-mix(in srgb, #6366f1 20%, transparent);
-  color: #818cf8;
-  border: 1px solid color-mix(in srgb, #6366f1 35%, transparent);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
 .codex-experimental-model-summary__source[data-kind="subscription"],
 .codex-experimental-model-editor__source-badge[data-kind="subscription"] {
-  background: color-mix(in srgb, #10b981 12%, var(--bg-tertiary));
-  color: #059669;
-  border: 1px solid color-mix(in srgb, #10b981 25%, transparent);
+  background: color-mix(in srgb, var(--success) 12%, var(--bg-tertiary));
+  color: var(--text-positive);
+  border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
 }
 
 :root[data-theme="dark"] .codex-experimental-model-summary__source[data-kind="subscription"],
 :root[data-theme="dark"] .codex-experimental-model-editor__source-badge[data-kind="subscription"] {
-  background: color-mix(in srgb, #10b981 18%, transparent);
-  color: #34d399;
-  border: 1px solid color-mix(in srgb, #10b981 35%, transparent);
+  background: color-mix(in srgb, var(--success) 18%, transparent);
+  color: var(--text-positive);
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
 }
 
 .codex-experimental-model-summary__source[data-kind="missing"],
 .codex-experimental-model-editor__source-badge[data-kind="missing"] {
-  background: color-mix(in srgb, var(--danger, #ef4444) 12%, var(--bg-tertiary));
-  color: var(--danger, #ef4444);
-  border: 1px solid color-mix(in srgb, var(--danger, #ef4444) 28%, transparent);
+  background: color-mix(in srgb, var(--danger, var(--danger)) 12%, var(--bg-tertiary));
+  color: var(--danger, var(--text-negative));
+  border: 1px solid color-mix(in srgb, var(--danger, var(--danger)) 28%, transparent);
 }
 
 .codex-experimental-model-manager-overlay,
@@ -213,7 +213,7 @@
   justify-content: center;
   overflow-y: auto;
   padding: 24px;
-  background: rgb(15 23 42 / 42%);
+  background: var(--l-scrim);
   backdrop-filter: blur(4px);
 }
 
@@ -228,7 +228,7 @@
   z-index: 10080;
   align-items: safe center;
   overflow-y: auto;
-  background: rgb(15 23 42 / 34%);
+  background: var(--l-scrim);
 }
 
 .codex-experimental-model-manager-modal,
@@ -301,8 +301,8 @@
 }
 
 .codex-experimental-model-editor__icon-btn.is-danger:hover:not(:disabled) {
-  border-color: var(--danger, #ef4444);
-  color: var(--danger, #ef4444);
+  border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent));
+  color: var(--danger, var(--text-negative));
 }
 
 .codex-experimental-model-editor__icon-btn:disabled,
@@ -520,7 +520,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   outline: none;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   color: var(--text-primary);
   font-size: 12px;
 }
@@ -535,7 +535,7 @@
 
 .codex-experimental-model-editor__fields input.has-error,
 .codex-experimental-model-custom-context-modal input.has-error {
-  border-color: var(--danger, #ef4444);
+  border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent));
 }
 
 .codex-experimental-model-editor__reasoning-picker,
@@ -578,7 +578,7 @@
   padding: 5px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--bg-secondary, #fff);
+  background: var(--bg-secondary, var(--bg-secondary));
   box-shadow: 0 10px 28px rgb(15 23 42 / 20%);
 }
 
@@ -662,7 +662,7 @@
 }
 
 .codex-experimental-model-editor__error {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--text-negative));
   font-size: 10px;
   line-height: 1.35;
 }
@@ -779,7 +779,7 @@
 .codex-experimental-model-editor__add-menu-search {
   padding: 8px 10px;
   border-bottom: 1px solid var(--border-light);
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
 }
 
 .codex-experimental-model-editor__add-menu-search input {
@@ -842,11 +842,11 @@
 }
 
 .codex-experimental-model-editor__add-menu-item.is-added:hover {
-  background: color-mix(in srgb, var(--danger, #ef4444) 10%, transparent);
+  background: color-mix(in srgb, var(--danger, var(--danger)) 10%, transparent);
 }
 
 .codex-experimental-model-editor__add-menu-item.is-added:hover .codex-experimental-model-editor__menu-status {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--text-negative));
 }
 
 .codex-experimental-model-editor__menu-item-left {
@@ -878,12 +878,12 @@
 .codex-experimental-model-editor__add-menu-item.is-added .codex-experimental-model-editor__menu-checkbox {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .codex-experimental-model-editor__add-menu-item.is-added:hover .codex-experimental-model-editor__menu-checkbox {
-  border-color: var(--danger, #ef4444);
-  background: var(--danger, #ef4444);
+  border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent));
+  background: var(--danger, var(--danger));
 }
 
 .codex-experimental-model-editor__menu-model-id {
@@ -956,8 +956,8 @@
 }
 
 .codex-experimental-model-editor__channel-add-all.is-remove:hover {
-  color: var(--danger, #ef4444);
-  background: color-mix(in srgb, var(--danger, #ef4444) 10%, transparent);
+  color: var(--danger, var(--text-negative));
+  background: color-mix(in srgb, var(--danger, var(--danger)) 10%, transparent);
 }
 
 @media (max-width: 900px) {

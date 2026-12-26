@@ -1,4 +1,3 @@
-import { reloadSideNavPreferences } from './stores/useSideNavLayoutStore';
 import { reloadUiTimeDisplayPreference } from './stores/useUiConfigStore';
 import { installTauriEventCleanupGuard, subscribeTauriEvent } from "./utils/tauriEventListener";
 import React from "react";
@@ -50,7 +49,6 @@ void (async () => {
     applyPlatformLayoutSnapshot(event.payload);
   });
   window.addEventListener('agtools:ui-time-display-changed', reloadUiTimeDisplayPreference);
-  window.addEventListener('agtools:side-nav-preferences-changed', reloadSideNavPreferences);
   void hydrateDurableUiSettings().catch(error => console.warn('[UI preferences]', error));
 })().catch(error => {
   window.dispatchEvent(new Event("cockpit:boot-failed"));

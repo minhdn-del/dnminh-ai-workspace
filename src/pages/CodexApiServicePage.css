@@ -152,7 +152,7 @@
 .codex-api-service-pill.success {
   border-color: color-mix(in srgb, var(--success) 24%, transparent);
   background: color-mix(in srgb, var(--success) 12%, transparent);
-  color: #15803d;
+  color: var(--text-positive);
 }
 
 .codex-api-service-pill.fast {
@@ -165,7 +165,7 @@
 .codex-api-service-message.warning {
   border-color: color-mix(in srgb, var(--warning) 28%, transparent);
   background: color-mix(in srgb, var(--warning) 12%, transparent);
-  color: #b45309;
+  color: var(--text-caution);
 }
 
 .codex-api-service-status.disabled,
@@ -178,7 +178,7 @@
 .codex-api-service-pill.error {
   border-color: color-mix(in srgb, var(--danger) 24%, transparent);
   background: color-mix(in srgb, var(--danger) 12%, transparent);
-  color: #dc2626;
+  color: var(--text-negative);
 }
 
 .codex-api-service-hero-actions,
@@ -325,15 +325,15 @@
 }
 
 .codex-api-service-message.error {
-  border-color: rgba(239, 68, 68, 0.24);
-  background: rgba(239, 68, 68, 0.1);
-  color: #b91c1c;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 .codex-api-service-message.success {
-  border-color: rgba(34, 197, 94, 0.22);
-  background: rgba(34, 197, 94, 0.1);
-  color: #15803d;
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 .codex-api-service-reprice-message {
@@ -656,7 +656,7 @@
 .codex-api-service-account-model-check input[type="checkbox"]:checked {
   border-color: var(--primary);
   background-color: var(--primary);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.5 8.2 6.6 11.2 12.6 4.8' fill='none' stroke='white' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: var(--check-mark);
   background-position: center;
   background-repeat: no-repeat;
   background-size: 14px 14px;
@@ -737,7 +737,7 @@
 .codex-api-service-routing-form label > input[type="checkbox"]:checked {
   border-color: var(--primary);
   background-color: var(--primary);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.5 8.2 6.6 11.2 12.6 4.8' fill='none' stroke='white' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: var(--check-mark);
   background-position: center;
   background-repeat: no-repeat;
   background-size: 14px 14px;
@@ -931,7 +931,7 @@
   padding: 4px;
   border-color: var(--codex-api-border);
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: var(--bg-secondary);
   box-shadow: var(--shadow-lg);
 }
 
@@ -1580,7 +1580,7 @@
   padding: 0 2px;
   border-radius: 999px;
   background: var(--primary);
-  color: var(--primary-foreground, #fff);
+  color: var(--primary-foreground, var(--on-primary));
   content: attr(data-priority-rank);
   font-size: 8px;
   font-weight: 700;
@@ -2063,14 +2063,14 @@
 }
 
 .codex-api-service-pricing-reprice.is-failed {
-  border-color: rgba(239, 68, 68, 0.24);
-  background: rgba(239, 68, 68, 0.1);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
   color: var(--text-negative);
 }
 
 .codex-api-service-pricing-reprice.is-completed {
-  border-color: rgba(34, 197, 94, 0.22);
-  background: rgba(34, 197, 94, 0.1);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: var(--success-tint);
   color: var(--text-positive);
 }
 
@@ -2271,7 +2271,7 @@
   min-height: 50px;
   padding: 0 var(--codex-api-service-pricing-x-padding);
   border-bottom: 0;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 700;
@@ -2524,7 +2524,7 @@
 .codex-api-service-pricing-row input:focus {
   border-color: var(--primary);
   background: var(--bg-surface);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .codex-api-service-pricing-inputs {
@@ -2721,17 +2721,17 @@
 [data-theme="dark"] .codex-api-service-status.running,
 [data-theme="dark"] .codex-api-service-pill.success,
 [data-theme="dark"] .codex-api-service-message.success {
-  color: #86efac;
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .codex-api-service-status.stopped,
 [data-theme="dark"] .codex-api-service-message.warning {
-  color: #fbbf24;
+  color: var(--text-caution);
 }
 
 [data-theme="dark"] .codex-api-service-message.error,
 [data-theme="dark"] .codex-api-service-pill.error {
-  color: #fca5a5;
+  color: var(--text-negative);
 }
 
 @media (max-width: 1180px) {
@@ -3076,7 +3076,7 @@
 }
 
 .codex-api-service-summary-card:nth-child(2)::before {
-  background: color-mix(in srgb, #18a874 42%, transparent);
+  background: color-mix(in srgb, var(--success) 42%, transparent);
 }
 
 .codex-api-service-summary-card:nth-child(2) strong {
@@ -3084,7 +3084,7 @@
 }
 
 .codex-api-service-summary-card:nth-child(3)::before {
-  background: color-mix(in srgb, #dc7b22 42%, transparent);
+  background: color-mix(in srgb, var(--warning) 42%, transparent);
 }
 
 .codex-api-service-summary-card:nth-child(3) strong {
@@ -3092,7 +3092,7 @@
 }
 
 .codex-api-service-summary-card:nth-child(4)::before {
-  background: color-mix(in srgb, #0e9bc4 42%, transparent);
+  background: color-mix(in srgb, var(--primary) 42%, transparent);
 }
 
 .codex-api-service-summary-card:nth-child(4) strong {
@@ -3100,7 +3100,7 @@
 }
 
 .codex-api-service-summary-card:nth-child(5)::before {
-  background: color-mix(in srgb, #8c63d9 42%, transparent);
+  background: color-mix(in srgb, var(--primary) 42%, transparent);
 }
 
 .codex-api-service-summary-card:nth-child(5) strong {

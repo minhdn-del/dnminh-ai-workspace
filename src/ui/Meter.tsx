@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 import { clampPercent } from './percent';
 
 export interface MeterProps extends Omit<ComponentProps<'div'>, 'role' | 'children'> {
@@ -21,7 +21,7 @@ export function Meter({ value, label, valueText, className, ...rest }: MeterProp
       aria-valuemax={100}
       aria-valuenow={percent}
       aria-valuetext={valueText}
-      className={clsx('l-meter', className)}
+      className={cx('l-meter', className)}
     >
       <span className="l-meter__fill" style={{ width: `${percent}%` }} />
     </div>

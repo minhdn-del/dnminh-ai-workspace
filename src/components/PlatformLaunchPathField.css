@@ -107,7 +107,7 @@
 .platform-launch-path .platform-launch-path-actions > .btn-primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   box-shadow: none;
 }
 

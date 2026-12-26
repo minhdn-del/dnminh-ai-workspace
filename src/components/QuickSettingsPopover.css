@@ -11,7 +11,7 @@
   right: 0;
   bottom: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--l-scrim);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: safe center;
@@ -241,8 +241,8 @@
   content: '';
   width: 7px;
   height: 4px;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
+  border-left: 2px solid var(--border);
+  border-bottom: 2px solid var(--border);
   transform: rotate(-45deg) scale(0);
   transform-origin: center;
   transition: transform 0.12s ease;
@@ -298,7 +298,7 @@
   padding: 5px 10px;
   border-radius: var(--radius-sm, 8px);
   font-size: 12.5px;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   box-shadow: none;
 }
 
@@ -462,7 +462,7 @@
 
 .qs-claude-candidate-note {
   margin-top: 5px;
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--text-caution));
   font-size: 11px;
   line-height: 1.45;
 }
@@ -524,7 +524,7 @@
   width: 16px;
   left: 2px;
   bottom: 2px;
-  background-color: white;
+  background-color: var(--bg-card);
   transition: 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -532,6 +532,7 @@
 
 .qs-switch input:checked + .qs-switch-slider {
   background-color: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .qs-switch input:checked + .qs-switch-slider:before {
@@ -656,7 +657,7 @@
 
 .qs-codex-quick-field-error {
   font-size: 11px;
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--text-negative));
 }
 
 .qs-codex-experimental-model {
@@ -729,9 +730,9 @@
 }
 
 .qs-codex-quick-status.error {
-  border-color: color-mix(in srgb, var(--danger, #ef4444) 35%, var(--border));
-  background: color-mix(in srgb, var(--danger, #ef4444) 10%, var(--bg-secondary));
-  color: var(--danger, #ef4444);
+  border-color: color-mix(in srgb, var(--danger, var(--danger)) 35%, var(--border));
+  background: color-mix(in srgb, var(--danger, var(--danger)) 10%, var(--bg-secondary));
+  color: var(--danger, var(--text-negative));
 }
 
 /* Active state for the trigger button */
@@ -749,9 +750,9 @@
   margin: 0 24px 8px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  color: var(--danger, #ef4444);
+  background: var(--danger-tint);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--danger, var(--text-negative));
   font-size: 12px;
   line-height: 1.4;
   animation: qsFadeUp 0.2s ease both;
@@ -766,7 +767,7 @@
   border-radius: 4px;
   border: none;
   background: transparent;
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--text-negative));
   cursor: pointer;
   flex-shrink: 0;
   margin-left: auto;
@@ -774,7 +775,7 @@
 }
 
 .qs-error-close:hover {
-  background: rgba(239, 68, 68, 0.15);
+  background: var(--danger-tint);
 }
 
 /* Placeholder while the settings load, so the popover does not look empty */
@@ -784,7 +785,7 @@
   justify-content: center;
   gap: 8px;
   padding: 24px 24px 28px;
-  color: var(--text-secondary, #6b7280);
+  color: var(--text-secondary, var(--text-muted));
   font-size: 12px;
   line-height: 1.4;
 }

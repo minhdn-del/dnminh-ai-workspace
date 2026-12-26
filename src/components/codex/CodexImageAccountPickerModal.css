@@ -35,13 +35,13 @@
   .codex-image-account-picker-actions {
   flex-wrap: wrap;
   padding: 13px 24px 18px;
-  background: rgba(236, 244, 250, 0.46);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"]
   .modal-content.codex-oauth-binding-modal.codex-image-account-picker
   .codex-image-account-picker-actions {
-  background: rgba(2, 6, 23, 0.22);
+  background: var(--bg-secondary);
 }
 
 .codex-image-account-picker-model-hint {
@@ -51,7 +51,7 @@
   flex-wrap: wrap;
   gap: 6px 10px;
   min-width: 0;
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--text-negative));
   font-size: 11px;
 }
 
@@ -78,7 +78,7 @@
   margin: 0;
   border: 2px solid color-mix(in srgb, var(--text-muted) 72%, transparent);
   border-radius: 5px;
-  background: rgba(248, 250, 252, 0.86);
+  background: var(--bg-card);
   transition:
     border-color 0.16s ease,
     box-shadow 0.16s ease,
@@ -105,7 +105,7 @@
   content: "";
   position: absolute;
   inset: 2px 4px;
-  border: solid #ffffff;
+  border: solid var(--border);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -159,8 +159,8 @@
   .codex-image-account-picker
   .codex-oauth-binding-row
   input[type="checkbox"] {
-  background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(148, 163, 184, 0.6);
+  background: var(--bg-card);
+  border-color: var(--border-strong);
 }
 
 /* Own two-column layout instead of the inherited OAuth row grid; the model control stays outside the label. */
@@ -251,7 +251,7 @@
 .codex-image-account-model-error {
   display: block;
   margin-top: 4px;
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--text-negative));
   font-size: 10px;
   line-height: 1.35;
   overflow-wrap: anywhere;

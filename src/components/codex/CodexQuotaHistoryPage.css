@@ -436,11 +436,12 @@
 .codex-quota-history__change-toggle[aria-checked="true"] .codex-quota-history__switch-track {
   border-color: var(--primary);
   background: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .codex-quota-history__change-toggle[aria-checked="true"] .codex-quota-history__switch-track::before {
   inset-inline-start: 14px;
-  background: #fff;
+  background: var(--knob);
 }
 
 .codex-quota-history__table-scroll {

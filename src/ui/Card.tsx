@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 
 export interface CardProps extends Omit<ComponentProps<'div'>, 'title'> {
   title?: ReactNode;
@@ -20,7 +20,7 @@ export function Card({
   ...rest
 }: CardProps) {
   return (
-    <div {...rest} className={clsx('l-card', padded && 'l-card--padded', className)}>
+    <div {...rest} className={cx('l-card', padded && 'l-card--padded', className)}>
       {(title || action) && (
         <div className="l-card__head">
           <div className="l-card__heading">

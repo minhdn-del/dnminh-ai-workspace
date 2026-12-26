@@ -1,6 +1,6 @@
 import { useId, useRef, type ComponentProps, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import clsx from 'clsx';
+import { cx } from './cx';
 import { X } from 'lucide-react';
 import { topModal } from '../hooks/modalStack';
 import { useModalScrollLock } from '../hooks/useModalScrollLock';
@@ -61,7 +61,7 @@ export function ModalSurface({
       <div
         {...rest}
         ref={panelRef}
-        className={clsx(`l-${variant}`, className)}
+        className={cx(`l-${variant}`, className)}
         role={role}
         aria-modal="true"
         tabIndex={-1}

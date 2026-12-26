@@ -270,7 +270,7 @@
   content: "";
   width: 7px;
   height: 4px;
-  border: solid #fff;
+  border: solid var(--border);
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg);
 }
@@ -319,10 +319,11 @@
   justify-content: flex-end;
   border-color: var(--primary);
   background: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .quota-history-storage__check input:checked + .quota-history-storage__switch-track::after {
-  background: white;
+  background: var(--knob);
 }
 
 .quota-history-storage__check input:focus-visible + .quota-history-storage__switch-track {

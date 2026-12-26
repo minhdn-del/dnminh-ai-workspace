@@ -5,11 +5,11 @@
 }
 
 .codex-context-management-status.success {
-  color: var(--success, #16a34a);
+  color: var(--success, var(--text-positive));
 }
 
 .codex-context-management-status.error {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--text-negative));
 }
 
 .codex-context-management-control--quick {

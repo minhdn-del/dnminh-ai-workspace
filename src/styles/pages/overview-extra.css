@@ -25,18 +25,18 @@
 .account-overview-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-md);
-  border-color: rgba(29, 78, 216, 0.3);
+  border-color: var(--border-strong);
 }
 
 .account-overview-card.current {
   border-color: var(--primary);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(29, 78, 216, 0.08));
-  box-shadow: 0 12px 32px rgba(29, 78, 216, 0.12);
+  background: linear-gradient(145deg, var(--bg-card), var(--primary-light));
+  box-shadow: 0 12px 32px rgba(8, 2, 34, 0.12);
 }
 
 [data-theme="dark"] .account-overview-card.current {
-  background: linear-gradient(145deg, rgba(59, 130, 246, 0.2), var(--bg-secondary));
-  box-shadow: 0 12px 32px rgba(59, 130, 246, 0.15);
+  background: linear-gradient(145deg, var(--primary-light), var(--bg-secondary));
+  box-shadow: 0 12px 32px rgba(8, 2, 34, 0.15);
   border-color: var(--primary);
 }
 
@@ -92,13 +92,13 @@
 }
 
 .tier-badge.pro {
-  background: linear-gradient(135deg, #4f46e5, #ec4899);
-  color: white;
+  background: linear-gradient(135deg, var(--primary), var(--primary));
+  color: var(--on-primary);
   border: none;
 }
 .tier-badge.ultra {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: white;
+  background: linear-gradient(135deg, var(--warning), var(--warning));
+  color: var(--on-status);
   border: none;
 }
 
@@ -255,7 +255,7 @@
 
 .switch-btn:hover:not(:disabled) {
   background: var(--text-primary);
-  color: white;
+  color: var(--on-primary);
   border-color: transparent;
 }
 

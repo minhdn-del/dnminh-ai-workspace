@@ -24,7 +24,7 @@
 @container (max-width:530px){.dh .cb-row .cb-btn:not(.cb-model,.cb-send,.cb-queue) span{display:none}.dh .cb-row button.cb-model{max-width:115px}.dh .cb-opts{flex:1 1 auto}}
 @container (max-width:290px){.dh .cb-opts{flex:1 1 100%}.dh .cb-row button.cb-model{max-width:116px}.dh .cb-line{align-items:flex-end}}
 .dh dialog.cb-popup{position:fixed;inset:auto;margin:0;border-radius:15px;padding:0;width:min(356px,94vw);max-height:min(560px,85vh);background:linear-gradient(152deg,var(--ws-raised),var(--ws-surface) 54%);color:var(--ws-text);border:1px solid var(--ws-line-strong);box-shadow:0 16px 50px #06041488;overflow:auto;scrollbar-width:thin;animation:ws-appear .14s ease-out}
-.dh dialog.cb-popup::backdrop{background:#0806164f}
+.dh dialog.cb-popup::backdrop{background:var(--l-scrim)}
 .cb-popup>div{padding:10px;display:grid;gap:5px}
 .cb-popup header,.cx-page header{justify-content:space-between;gap:10px}
 .cb-popup header{padding:0 6px 5px;font-size:14.5px;font-weight:600;color:var(--ws-text)}
@@ -34,7 +34,7 @@
 .dh .cb-popup small,.cx-row small,.cx-page aside small,.cx-editor small,.cx-desktop small{display:block;font:12px/1.6 'Segoe UI',sans-serif;color:var(--ws-text-2);overflow-wrap:anywhere}
 .dh .cb-popup button[aria-pressed=true],.dh .cx-tabs button[aria-pressed=true],.dh .cx-page aside button[aria-pressed=true]{background:var(--ws-accent-deep);color:var(--ws-accent-strong);border-color:var(--ws-accent-edge)}
 .cb-popup button[aria-pressed=true] svg{color:var(--mint)}
-.dh .cx-search,.dh .cx-editor input,.dh .cb-popup input:not([type=checkbox]),.dh .cb-popup select{box-sizing:border-box;background:var(--ws-surface);border:1px solid var(--ws-line-strong);border-radius:9px;min-width:0;padding:10px 12px;color:var(--ws-text);outline:none;font:14px 'Segoe UI';color-scheme:dark}
+.dh .cx-search,.dh .cx-editor input,.dh .cb-popup input:not([type=checkbox]),.dh .cb-popup select{box-sizing:border-box;background:var(--ws-surface);border:1px solid var(--ws-line-strong);border-radius:9px;min-width:0;padding:10px 12px;color:var(--ws-text);outline:none;font:14px 'Segoe UI';}
 .dh .cb-popup input:not([type=checkbox]),.dh .cb-popup select{width:100%}
 .dh .cx-editor input{flex:1 1 135px}
 .dh .cx-search input,.dh .cb-popup label.cx-search input:not([type=checkbox]){border:0;background:none;flex:1;min-width:0;padding:0;color:inherit;outline:none}

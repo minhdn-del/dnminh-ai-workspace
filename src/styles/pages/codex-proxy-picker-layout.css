@@ -20,8 +20,8 @@
 .codex-picker-issue-card p { margin: 5px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
 .codex-picker-issue-card ul, .codex-picker-issue-details ul { margin: 7px 0 0; padding-inline-start: 18px; max-height: 140px; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .codex-picker-issue-card li + li, .codex-picker-issue-details li + li { margin-top: 5px; }
-.codex-picker-issue-card.is-permission { background: color-mix(in srgb, #d89412 6%, var(--bg-card)); }
-.codex-picker-issue-card.is-permission > svg { color: #b57b16; }
+.codex-picker-issue-card.is-permission { background: color-mix(in srgb, var(--warning) 6%, var(--bg-card)); }
+.codex-picker-issue-card.is-permission > svg { color: var(--text-caution); }
 .codex-picker-issue-details { border: 1px solid var(--border); padding: 10px 12px; border-radius: 9px; font-size: 12px; min-width: 0; color: var(--text-secondary); }
 .codex-picker-issue-details summary, .codex-picker-help summary { cursor: pointer; width: fit-content; line-height: 1.5; }
 .codex-picker-issue-details summary:focus-visible, .codex-picker-help summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }

@@ -42,9 +42,9 @@
 }
 .codex-model-config-field textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .codex-model-config-field textarea:disabled { opacity: 0.65; cursor: not-allowed; }
-.codex-model-config-field textarea.has-error { border-color: var(--danger, #ef4444); }
+.codex-model-config-field textarea.has-error { border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent)); }
 .codex-model-config-field-error,
-.codex-model-config-preview tr.has-error { color: var(--danger, #ef4444); }
+.codex-model-config-preview tr.has-error { color: var(--danger, var(--text-negative)); }
 .codex-model-config-counts { display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: 12px; margin-bottom: 10px; }
 .codex-model-config-counts span { white-space: nowrap; }
 .codex-model-config-preview { margin: 14px 0; }
@@ -55,7 +55,7 @@
 .codex-model-config-preview th:nth-child(2) { width: 33%; }
 .codex-model-config-preview td small { display: block; margin-top: 5px; line-height: 1.4; }
 .codex-model-config-feedback { padding: 0 20px; max-height: 20vh; overflow: auto; }
-.codex-model-config-feedback p { font-size: 12px; color: var(--success, #16a34a); }
+.codex-model-config-feedback p { font-size: 12px; color: var(--success, var(--text-positive)); }
 
 @media (max-height: 600px) {
   .modal.codex-model-config-dialog { max-height: calc(100vh - 20px); }

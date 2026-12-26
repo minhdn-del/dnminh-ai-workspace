@@ -63,7 +63,7 @@
   background: var(--bg-secondary);
 }
 .codex-proxy-logs-level.is-warning {
-  color: #a86400;
+  color: var(--text-caution);
 }
 .codex-proxy-logs-level.is-error {
   color: var(--danger);

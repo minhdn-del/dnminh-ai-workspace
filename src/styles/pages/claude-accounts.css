@@ -16,15 +16,15 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(14, 165, 233, 0.28);
-  background: rgba(125, 211, 252, 0.12);
-  color: #0f172a;
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
+  color: var(--text-primary);
 }
 
 .claude-accounts-page .status-banner.error {
-  border-color: rgba(239, 68, 68, 0.38);
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 .claude-accounts-page .settings-select {
@@ -43,16 +43,16 @@
 
 .claude-accounts-page .settings-select:focus {
   outline: none;
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .claude-flow-notice {
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  border: 1px solid var(--border-strong);
   background: linear-gradient(
     135deg,
-    rgba(191, 219, 254, 0.28),
-    rgba(153, 246, 228, 0.18)
+    var(--primary-light),
+    var(--success-tint)
   );
   border-radius: 14px;
   padding: 8px 10px;
@@ -79,7 +79,7 @@
 }
 
 .claude-flow-notice-arrow {
-  color: #2563eb;
+  color: var(--primary);
   transition: transform 0.2s ease;
 }
 
@@ -95,7 +95,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #1d4ed8;
+  color: var(--primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -131,15 +131,15 @@
 }
 
 .claude-accounts-page .status-pill.warning {
-  color: #d97706;
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.3);
+  color: var(--text-caution);
+  background: var(--warning-tint);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 .claude-accounts-page .status-pill.forbidden {
-  color: #dc2626;
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--text-negative);
+  background: var(--danger-tint);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .tier-badge.account-picker-plan,
@@ -435,15 +435,15 @@
 }
 
 .claude-accounts-page .message-bar.success {
-  background: rgba(34, 197, 94, 0.12);
-  color: #15803d;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: var(--success-tint);
+  color: var(--text-positive);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .claude-accounts-page .message-bar.error {
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--danger-tint);
+  color: var(--text-negative);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .claude-accounts-page .message-bar button {
@@ -502,13 +502,13 @@
 }
 
 .claude-accounts-page .tag-filter-btn.active {
-  border-color: rgba(59, 130, 246, 0.4);
+  border-color: var(--border-strong);
   background: linear-gradient(
     135deg,
-    rgba(191, 219, 254, 0.45),
-    rgba(153, 246, 228, 0.4)
+    var(--primary-light),
+    var(--success-tint)
   );
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 .claude-accounts-page .tag-filter-panel {
@@ -517,7 +517,7 @@
   left: 0;
   min-width: 220px;
   background: var(--bg-surface);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 16px 30px rgba(15, 23, 42, 0.16);
   padding: 10px;
@@ -526,7 +526,7 @@
 
 .claude-accounts-page .tag-filter-divider {
   height: 1px;
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--bg-tertiary);
   margin: 4px 0;
 }
 
@@ -588,8 +588,8 @@
 
 .claude-accounts-page .tag-filter-delete:hover {
   color: var(--danger);
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.3);
+  background: var(--danger-tint);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .claude-accounts-page .tag-filter-option input[type="checkbox"] {
@@ -599,7 +599,7 @@
 }
 
 .claude-accounts-page .tag-filter-option.selected {
-  background: rgba(14, 165, 233, 0.12);
+  background: var(--primary-light);
   color: var(--text-primary);
 }
 
@@ -669,8 +669,8 @@
   gap: 8px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -693,8 +693,8 @@
 
 .claude-accounts-page .tag-group-row td {
   padding: 8px 16px;
-  background: rgba(15, 23, 42, 0.04);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
 }
 
 .claude-accounts-page .card-tags {
@@ -736,8 +736,8 @@
 
 .claude-accounts-page .view-btn.active {
   background: var(--gradient-primary);
-  color: white;
-  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.3);
+  color: var(--on-primary);
+  box-shadow: 0 6px 14px rgba(8, 2, 34, 0.3);
 }
 
 .claude-accounts-page .search-box {
@@ -753,20 +753,20 @@
 }
 
 [data-theme="dark"] .claude-accounts-page .account-table-container {
-  background: rgba(8, 11, 19, 0.98);
-  border-color: rgba(148, 163, 184, 0.18);
+  background: var(--bg-secondary);
+  border-color: var(--border);
   box-shadow: 0 18px 36px rgba(2, 6, 23, 0.6);
   backdrop-filter: blur(4px);
 }
 
 [data-theme="dark"] .claude-accounts-page .account-table th {
-  background: rgba(15, 23, 42, 0.98);
-  color: rgba(226, 232, 240, 0.9);
-  border-bottom-color: rgba(148, 163, 184, 0.18);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-bottom-color: var(--border);
 }
 
 [data-theme="dark"] .claude-accounts-page .account-table tbody tr {
-  background: rgba(15, 23, 42, 0.86);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"]
@@ -774,25 +774,25 @@
   .account-table
   tbody
   tr:nth-child(even) {
-  background: rgba(15, 23, 42, 0.92);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .claude-accounts-page .account-table td {
-  border-bottom-color: rgba(148, 163, 184, 0.1);
-  color: rgba(226, 232, 240, 0.92);
+  border-bottom-color: var(--border);
+  color: var(--text-primary);
 }
 
 .claude-accounts-page .account-table th {
-  background: rgba(15, 23, 42, 0.06);
+  background: var(--bg-tertiary);
   white-space: nowrap;
 }
 
 .claude-accounts-page .account-table tr.current {
-  background: rgba(29, 78, 216, 0.08);
+  background: var(--primary-light);
 }
 
 .claude-accounts-page .account-table tr.disabled {
-  background: rgba(239, 68, 68, 0.04);
+  background: var(--danger-tint);
 }
 
 .claude-accounts-page .account-table .quota-item {
@@ -832,19 +832,19 @@
 }
 
 .claude-accounts-page .account-table .quota-progress-bar.high {
-  background: linear-gradient(90deg, #22c55e, #16a34a);
+  background: linear-gradient(90deg, var(--success), var(--success));
 }
 
 .claude-accounts-page .account-table .quota-progress-bar.medium {
-  background: linear-gradient(90deg, #f59e0b, #d97706);
+  background: linear-gradient(90deg, var(--warning), var(--warning));
 }
 
 .claude-accounts-page .account-table .quota-progress-bar.low {
-  background: linear-gradient(90deg, #f97316, #ea580c);
+  background: linear-gradient(90deg, var(--warning), var(--warning));
 }
 
 .claude-accounts-page .account-table .quota-progress-bar.critical {
-  background: linear-gradient(90deg, #ef4444, #dc2626);
+  background: linear-gradient(90deg, var(--danger), var(--danger));
 }
 
 .claude-accounts-page .account-table .quota-value.high {
@@ -853,12 +853,12 @@
 }
 
 .claude-accounts-page .account-table .quota-value.medium {
-  color: #f59e0b;
+  color: var(--text-caution);
   text-shadow: none;
 }
 
 .claude-accounts-page .account-table .quota-value.low {
-  color: #f97316;
+  color: var(--text-caution);
   text-shadow: none;
 }
 
@@ -1097,7 +1097,7 @@
   border: 1px solid color-mix(in srgb, var(--text-muted) 45%, var(--border));
   border-radius: 4px;
   color: var(--primary);
-  background: var(--bg-card);
+  background: var(--bg-secondary);
 }
 
 .claude-add-modal .claude-gateway-supports1m-toggle:has(input:checked) {
@@ -1112,7 +1112,7 @@
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
 }
 
 .claude-add-modal .claude-gateway-auth-segmented {
@@ -1152,9 +1152,9 @@
 
 .claude-add-modal .claude-gateway-segmented .claude-provider-endpoint-chip.active {
   border-color: color-mix(in srgb, var(--primary) 34%, transparent);
-  background: var(--bg-card);
+  background: var(--bg-secondary);
   color: var(--primary);
-  box-shadow: 0 6px 14px -8px rgba(14, 165, 233, 0.45);
+  box-shadow: 0 6px 14px -8px rgba(8, 2, 34, 0.35);
 }
 
 .claude-add-modal .claude-gateway-model-status-group {
@@ -1207,7 +1207,7 @@
   display: flex;
   gap: 6px;
   padding: 4px;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 12px;
   margin: 16px 24px 0;
@@ -1254,7 +1254,7 @@
 
 .claude-add-modal .modal-tab.active {
   background: var(--gradient-primary);
-  color: #fff;
+  color: var(--on-primary);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1321,7 +1321,7 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   color: var(--text-secondary);
 }
 
@@ -1372,7 +1372,7 @@
   flex: 1;
   min-width: 0;
   padding: 10px 14px;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   font-size: 12px;
@@ -1602,48 +1602,48 @@
 }
 
 .claude-add-modal .add-status.success {
-  background: rgba(34, 197, 94, 0.12);
-  color: #15803d;
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 .claude-add-modal .add-status.error {
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .claude-accounts-page .message-bar.success {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+  background: var(--success-tint);
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .claude-accounts-page .message-bar.error {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  background: var(--danger-tint);
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .claude-add-modal .add-status.success {
-  color: #4ade80;
+  color: var(--text-positive);
 }
 
 [data-theme="dark"] .claude-add-modal .add-status.error {
-  color: #f87171;
+  color: var(--text-negative);
 }
 
 [data-theme="dark"] .claude-flow-notice {
-  border-color: rgba(96, 165, 250, 0.35);
+  border-color: var(--border-strong);
   background: linear-gradient(
     135deg,
-    rgba(30, 64, 175, 0.25),
-    rgba(15, 118, 110, 0.2)
+    var(--primary-light),
+    var(--success-tint)
   );
 }
 
 [data-theme="dark"] .claude-flow-notice-arrow {
-  color: #93c5fd;
+  color: var(--primary);
 }
 
 [data-theme="dark"] .claude-flow-notice-title {
-  color: #93c5fd;
+  color: var(--primary);
 }
 
 @keyframes fadeUp {

@@ -5,7 +5,7 @@
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;
-  background: var(--bg-surface); color: var(--text-primary);
+  background: var(--bg-secondary); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
 }
 .codex-official-guide-overlay { overflow-y: auto; align-items: safe center; }
@@ -43,16 +43,16 @@
 .codex-official-guide.is-management .codex-official-account > strong { white-space: normal; overflow-wrap: anywhere; }
 .codex-official-guide.is-management .codex-official-row-actions { max-width: 48%; justify-content: flex-end; align-items: center; gap: 10px; }
 .codex-official-guide.is-management .codex-official-row-actions > .btn { flex: 0 0 auto; max-width: 100%; min-height: 34px; overflow-wrap: anywhere; }
-.codex-official-complete { display: inline-flex; align-items: center; gap: 5px; color: #12856e; font-size: 12px; }
+.codex-official-complete { display: inline-flex; align-items: center; gap: 5px; color: var(--text-positive); font-size: 12px; }
 .codex-official-checked-at, .codex-official-check-failure { display: block; margin-top: 7px; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; color: var(--text-muted); }
-.codex-official-check-failure { color: var(--warning, #b7791f); }
-.codex-official-authorization-state[data-state='used'] { color: #12856e; }
-.codex-official-authorization-state[data-state='reauthorize'], .codex-official-authorization-state[data-state='invalid'] { color: var(--danger, #dc3545); }
-.codex-official-authorization-state[data-state='pending'] { color: var(--warning, #b7791f); }
+.codex-official-check-failure { color: var(--warning, var(--text-caution)); }
+.codex-official-authorization-state[data-state='used'] { color: var(--text-positive); }
+.codex-official-authorization-state[data-state='reauthorize'], .codex-official-authorization-state[data-state='invalid'] { color: var(--danger, var(--text-negative)); }
+.codex-official-authorization-state[data-state='pending'] { color: var(--warning, var(--text-caution)); }
 .codex-official-management-hint { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
-.codex-official-notice { padding: 12px 14px; border-radius: 12px; color: #12856e; background: color-mix(in srgb, #13a889 9%, var(--bg-surface)); font-size: 12px; line-height: 1.6; }
-.codex-official-notice.is-warning { color: var(--warning, #b7791f); background: color-mix(in srgb, var(--warning, #b7791f) 9%, var(--bg-surface)); }
-.codex-official-confirm { padding: 16px; border: 1px solid color-mix(in srgb, var(--danger, #dc3545) 30%, var(--border)); border-radius: 12px; background: var(--bg-secondary); }
+.codex-official-notice { padding: 12px 14px; border-radius: 12px; color: var(--text-positive); background: color-mix(in srgb, var(--success) 9%, var(--bg-surface)); font-size: 12px; line-height: 1.6; }
+.codex-official-notice.is-warning { color: var(--warning, var(--text-caution)); background: color-mix(in srgb, var(--warning, var(--warning)) 9%, var(--bg-surface)); }
+.codex-official-confirm { padding: 16px; border: 1px solid color-mix(in srgb, var(--danger, var(--danger)) 30%, var(--border)); border-radius: 12px; background: var(--bg-secondary); }
 .codex-official-confirm h3 { margin: 0 0 8px; font-size: 15px; }
 .codex-official-confirm strong, .codex-official-confirm p { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .codex-official-confirm p { color: var(--text-secondary); margin: 8px 0 14px; }

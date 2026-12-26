@@ -32,8 +32,8 @@
 .openai-usage-key-field label { font-weight: 500; font-size: 13px; }
 .openai-usage-key-input { display: flex; align-items: stretch; gap: 6px; }
 .openai-usage-key-input .form-input { flex: 1; min-width: 0; }
-.openai-usage-key-input input[aria-invalid="true"] { border-color: var(--danger, #ef4444); }
-.openai-usage-field-error { color: var(--danger, #ef4444); font-size: 12px; margin: 0; }
+.openai-usage-key-input input[aria-invalid="true"] { border-color: var(--danger, color-mix(in srgb, var(--danger) 45%, transparent)); }
+.openai-usage-field-error { color: var(--danger, var(--text-negative)); font-size: 12px; margin: 0; }
 .openai-usage-key-field .openai-official-usage-note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
 .openai-usage-create-link { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); font-size: 12px; }
 .openai-usage-optional { margin-top: 12px; }

@@ -20,6 +20,6 @@
 .codex-proxy-engine-progress progress::-moz-progress-bar { background: var(--primary); border-radius: 3px; }
 .codex-proxy-engine-progress progress:indeterminate { background: linear-gradient(90deg, var(--bg-secondary), var(--primary-light), var(--bg-secondary)); }
 .codex-proxy-engine-error, .codex-proxy-engine-message { margin: 0 20px 18px; padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.6; }
-.codex-proxy-engine-error { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--danger, #dc2626); background: color-mix(in srgb, var(--danger, #dc2626) 8%, var(--bg-card)); }
+.codex-proxy-engine-error { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--danger, var(--text-negative)); background: color-mix(in srgb, var(--danger, var(--danger)) 8%, var(--bg-card)); }
 .codex-proxy-engine-message { background: var(--bg-secondary); color: var(--text-secondary); }
 @media (max-width: 600px) { .codex-proxy-engine-heading { flex-wrap: wrap; } .codex-proxy-engine-badge { margin-left: 50px; } .codex-proxy-engine-actions { width: 100%; } }

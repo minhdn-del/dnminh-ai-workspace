@@ -15,6 +15,6 @@ exports.screens = [
   { name: '13-trinh-duyet', page: 'ai-browser' },
   { name: '14-tien-ich', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP'] },
   { name: '15-cai-dat', page: 'settings' },
-  { name: '16-tim-nhanh', page: 'agent-hub', steps: ['Tìm nhanh|Tìm nền tảng|.ws-search button'] },
+  { name: '16-tim-nhanh', page: 'agent-hub', steps: ['.ws-find|.ws-search button'] },
   { name: '17-codex-them', page: 'codex', steps: ['Thêm tài khoản|.codex-accounts-page .btn-primary'] },
 ];

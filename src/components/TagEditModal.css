@@ -1,6 +1,6 @@
 .tag-edit-modal {
-  background: linear-gradient(155deg, rgba(248, 250, 252, 0.92), rgba(226, 232, 240, 0.85));
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(155deg, var(--bg-secondary), var(--bg-secondary));
+  border: 1px solid var(--border);
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(10px);
 }
@@ -25,8 +25,8 @@
 }
 
 [data-theme="dark"] .tag-edit-modal {
-  background: linear-gradient(155deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.9));
-  border-color: rgba(148, 163, 184, 0.24);
+  background: linear-gradient(155deg, var(--bg-secondary), var(--bg-secondary));
+  border-color: var(--border);
   box-shadow: 0 28px 64px rgba(2, 6, 23, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -76,7 +76,7 @@
   resize: vertical;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
+  border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-primary);
   font-size: 13px;
@@ -85,13 +85,13 @@
 }
 
 [data-theme="dark"] .tag-notes-section textarea {
-  border-color: rgba(148, 163, 184, 0.26);
-  background: rgba(15, 23, 42, 0.38);
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
 }
 
 .tag-notes-section textarea:focus {
-  border-color: rgba(59, 130, 246, 0.6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .tag-notes-section textarea::placeholder {
@@ -105,13 +105,13 @@
   min-height: 40px;
   padding: 10px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.03);
-  border: 1px dashed rgba(148, 163, 184, 0.5);
+  background: var(--bg-tertiary);
+  border: 1px dashed var(--border);
 }
 
 [data-theme="dark"] .tag-list {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(148, 163, 184, 0.26);
+  background: var(--bg-tertiary);
+  border-color: var(--border-strong);
 }
 
 .tag-suggestions {
@@ -134,7 +134,7 @@
 .tag-suggestion-wrap {
   display: inline-flex;
   align-items: center;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding-right: 4px;
@@ -211,16 +211,16 @@
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
-  color: #0f172a;
-  background: linear-gradient(135deg, rgba(191, 219, 254, 0.75), rgba(153, 246, 228, 0.75));
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  box-shadow: 0 6px 12px rgba(59, 130, 246, 0.15);
+  color: var(--text-primary);
+  background: linear-gradient(135deg, var(--primary-light), var(--success-tint));
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 6px 12px rgba(8, 2, 34, 0.15);
 }
 
 [data-theme="dark"] .tag-chip {
-  color: #e2e8f0;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.35), rgba(20, 184, 166, 0.28));
-  border-color: rgba(96, 165, 250, 0.35);
+  color: var(--text-primary);
+  background: linear-gradient(135deg, var(--primary-light), var(--success-tint));
+  border-color: var(--border-strong);
   box-shadow: 0 8px 18px rgba(2, 6, 23, 0.28);
 }
 
@@ -232,24 +232,24 @@
   height: 18px;
   border-radius: 999px;
   border: none;
-  background: rgba(15, 23, 42, 0.08);
-  color: rgba(30, 64, 175, 0.8);
+  background: var(--bg-tertiary);
+  color: var(--primary);
   cursor: pointer;
 }
 
 [data-theme="dark"] .tag-remove {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(191, 219, 254, 0.95);
+  background: var(--bg-tertiary);
+  color: var(--primary);
 }
 
 .tag-remove:hover {
-  background: rgba(15, 23, 42, 0.16);
-  color: rgba(30, 58, 138, 0.9);
+  background: var(--bg-tertiary);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .tag-remove:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #dbeafe;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .tag-input-row {
@@ -268,7 +268,7 @@
   flex: 1 1 220px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
+  border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-primary);
   font-size: 13px;
@@ -276,8 +276,8 @@
 }
 
 [data-theme="dark"] .tag-input-wrap input {
-  border-color: rgba(148, 163, 184, 0.26);
-  background: rgba(15, 23, 42, 0.38);
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
 }
 
 .tag-input-wrap input::placeholder {
@@ -290,8 +290,8 @@
 }
 
 .tag-input-wrap input:focus {
-  border-color: rgba(59, 130, 246, 0.6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .tag-add-btn {

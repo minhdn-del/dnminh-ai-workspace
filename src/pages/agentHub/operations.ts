@@ -13,6 +13,8 @@ let data:Data={notes:{},items:[],limit:0,day:today(),counts:{}};
 let state={...data,snapshotAt:0,ready:false,error:'',armed:'',folder:'',notice:'',saving:false};
 const listeners=new Set<()=>void>();
 export const ops=()=>state;
+/** The column a card belongs to on the board: to do, running, needs a look, done. */
+export const stages=(t:Card)=>t.status==='pending'?0:t.status==='running'?1:t.status==='done'?3:2;
 export function useOps(){return useSyncExternalStore(fn=>{listeners.add(fn);return ()=>{listeners.delete(fn)}},ops)}
 export function signal(change:Partial<Pick<typeof state,'armed'|'folder'|'notice'|'saving'|'error'|'ready'|'snapshotAt'>>){
  state={...state,...data,...change};listeners.forEach(fn=>fn());

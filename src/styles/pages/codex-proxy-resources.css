@@ -44,9 +44,9 @@
 .codex-resource-source-heading { align-items: flex-start; margin-bottom: 12px; }
 .codex-resource-source-heading h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .codex-resource-auto { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
-.codex-resource-switch { appearance: none; display: block; flex-shrink: 0; width: 30px; height: 18px; padding: 2px; border: 1px solid var(--border); border-radius: 18px; font: inherit; color: var(--text-primary); background: var(--bg-tertiary, #b5becd); cursor: pointer; }
-.codex-resource-switch span { display: block; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #14264720; transition: transform .15s; }
-.codex-resource-switch.on { background: var(--primary); border-color: var(--primary); }
+.codex-resource-switch { appearance: none; display: block; flex-shrink: 0; width: 30px; height: 18px; padding: 2px; border: 1px solid var(--border); border-radius: 18px; font: inherit; color: var(--text-primary); background: var(--bg-tertiary, var(--bg-tertiary)); cursor: pointer; }
+.codex-resource-switch span { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-card); box-shadow: 0 1px 3px #14264720; transition: transform .15s; }
+.codex-resource-switch.on { background: var(--primary); border-color: var(--primary); --knob: var(--on-primary); }
 .codex-resource-switch.on span { transform: translateX(12px); }
 .codex-resource-switch:hover { filter: brightness(.95); }
 .codex-resource-switch:disabled { opacity: .5; cursor: not-allowed; }
@@ -241,7 +241,7 @@
 .codex-resource-entry-actions { display: flex; align-items: center; gap: 8px; }
 .codex-resource-more { position: relative; flex-shrink: 0; }
 .codex-resource-more-trigger { width: 32px; min-height: 32px; padding: 0; }
-.codex-resource-more-menu { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); display: grid; gap: 3px; min-width: 174px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 28px #14264720; }
+.codex-resource-more-menu { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); display: grid; gap: 3px; min-width: 174px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); box-shadow: 0 8px 28px #14264720; }
 .codex-resource-more-menu .btn { justify-content: flex-start; border-color: transparent; background: transparent; color: var(--text-primary); white-space: nowrap; font-size: 12px; }
 .codex-resource-more-menu .btn:hover { background: var(--bg-hover); }
 .codex-resource-more-menu .btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -263,7 +263,7 @@
   justify-content: flex-start; background: var(--bg-tertiary); color: var(--text-primary); font: inherit;
 }
 .codex-resource-network-switch.btn > span { width: 16px; height: 16px; border-radius: 50%; background: var(--text-secondary); }
-.codex-resource-network-switch.btn[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+.codex-resource-network-switch.btn[aria-checked="true"] { background: var(--primary); border-color: var(--primary); --knob: var(--on-primary); }
 .codex-resource-network-switch.btn[aria-checked="true"] > span { transform: translateX(16px); background: var(--on-primary, var(--bg-card)); }
 .codex-resource-network-switch.btn:hover:not(:disabled) { filter: brightness(1.08); }
 .codex-resource-network-switch.btn:disabled { opacity: .55; cursor: not-allowed; }
@@ -309,7 +309,7 @@
 .codex-resource-add-dialog > .modal-header, .codex-resource-add-dialog > .modal-footer { flex-shrink: 0; gap: 12px; }
 .codex-resource-add-dialog > .modal-header h2 { font-size: 18px; }
 .codex-resource-add-dialog > .modal-footer { flex-wrap: wrap; }
-.codex-resource-add-dialog > .modal-body { display: grid; gap: 16px; flex: 1 1 auto; min-height: 0; margin: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; background: var(--bg-card); }
+.codex-resource-add-dialog > .modal-body { display: grid; gap: 16px; flex: 1 1 auto; min-height: 0; margin: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; background: var(--bg-secondary); }
 .codex-resource-import-notice .codex-proxy-page-note { margin-bottom: 0; }
 @container (max-width: 760px) {
   .codex-resource-entry-row { grid-template-columns: 24px minmax(100px, 1fr) auto; gap: 10px; padding: 12px; }

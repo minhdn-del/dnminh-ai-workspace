@@ -67,32 +67,26 @@ async function main() {
   await new Promise((resolve) => server.listen(site, '127.0.0.1', resolve));
 
   const report = [];
-  // Each theme gets its own browser, so the two run side by side.
-  const capture = async (theme) => {
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-screens-'));
-    const port = await freePort();
-    const browser = spawn(browserPath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--window-size=${size.width},${size.height}`,
-      `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+  /** Each screen gets a tab of its own, so one that hangs costs only its own time. */
+  const photograph = async (port, theme, { name, page, steps = [] }, entry) => {
+    const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+    const socket = new WebSocket(target.webSocketDebuggerUrl);
     try {
-      let target;
-      for (let n = 0; n < 200 && !target; n++) {
-        try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page'); } catch { /* still starting */ }
-        if (!target) await wait(150);
-      }
-      if (!target) throw new Error('The browser did not start.');
-      const socket = new WebSocket(target.webSocketDebuggerUrl);
       await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
       const pending = new Map();
+      const exceptions = [];
       let id = 0;
-      let consoleErrors = [];
       socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
-        if (message.method === 'Runtime.exceptionThrown') consoleErrors.push(String(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text).slice(0, 400));
+        if (message.method === 'Runtime.exceptionThrown') exceptions.push(String(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text).slice(0, 400));
         const waiting = pending.get(message.id);
         if (waiting) { pending.delete(message.id); message.error ? waiting.reject(new Error(message.error.message)) : waiting.resolve(message.result); }
       };
-      const send = (method, params = {}) => new Promise((resolve, reject) => { pending.set(++id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
+      const send = (method, params = {}) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(method + ' took too long')), 12000);
+        pending.set(++id, { resolve: (value) => { clearTimeout(timer); resolve(value); }, reject: (error) => { clearTimeout(timer); reject(error); } });
+        socket.send(JSON.stringify({ id, method, params }));
+      });
       const run = async (expression) => {
         const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
@@ -101,33 +95,50 @@ async function main() {
       await send('Page.enable'); await send('Runtime.enable');
       await send('Page.addScriptToEvaluateOnNewDocument', { source: mock });
       await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
-      for (const { name, page, steps = [] } of screens) {
-        consoleErrors = [];
-        const entry = { name, theme, missing: [] };
-        report.push(entry);
-        await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=${theme}&page=${page}` });
-        for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper, .l-shell') && !document.querySelector('.loading-state')`).catch(() => false)); n++) await wait(100);
-        await wait(900);
-        for (const step of steps) {
-          // A step is a CSS selector, or the visible name of a button. "a|b" takes the first that exists.
-          const clicked = await run(`(() => { for (const want of ${JSON.stringify(step.split('|'))}) {
-            const all = [...document.querySelectorAll('button,[role=tab],[role=button],a,summary')].filter((e) => e.getClientRects().length);
-            const hit = /^[.#\\[]/.test(want) ? [...document.querySelectorAll(want)].find((e) => e.getClientRects().length)
-              : all.find((e) => e.textContent.trim() === want || e.getAttribute('aria-label') === want || e.title === want) || all.find((e) => e.textContent.trim().startsWith(want));
-            if (hit) { hit.click(); return true; } } return false; })()`);
-          if (!clicked) entry.missing.push(step);
-          await wait(450);
-        }
-        const file = `${name}-${theme}.png`;
-        const picture = await send('Page.captureScreenshot', { format: 'png' });
-        fs.writeFileSync(path.join(out, file), Buffer.from(picture.data, 'base64'));
-        Object.assign(entry, {
-          file, contrast: await run(lowContrast), small: await run(smallText),
-          overflow: await run('document.documentElement.scrollWidth > innerWidth'),
-          ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: consoleErrors.slice(0, 5),
-        });
+      await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=${theme}&page=${page}` });
+      for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper') && !document.querySelector('.loading-state')`)); n++) await wait(100);
+      await wait(900);
+      for (const step of steps) {
+        // A step is a CSS selector, or the visible name of a button. "a|b" takes the first that exists.
+        const clicked = await run(`(() => { for (const want of ${JSON.stringify(step.split('|'))}) {
+          const all = [...document.querySelectorAll('button,[role=tab],[role=button],a,summary')].filter((e) => e.getClientRects().length);
+          const hit = /^[.#\\[]/.test(want) ? [...document.querySelectorAll(want)].find((e) => e.getClientRects().length)
+            : all.find((e) => e.textContent.trim() === want || e.getAttribute('aria-label') === want || e.title === want) || all.find((e) => e.textContent.trim().startsWith(want));
+          if (hit) { hit.click(); return true; } } return false; })()`);
+        if (!clicked) entry.missing.push(step);
+        await wait(450);
       }
+      const file = `${name}-${theme}.png`;
+      const picture = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(out, file), Buffer.from(picture.data, 'base64'));
+      Object.assign(entry, {
+        file, contrast: await run(lowContrast), small: await run(smallText), overflow: await run('document.documentElement.scrollWidth > innerWidth'),
+        ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: exceptions.slice(0, 5),
+      });
+    } finally {
       socket.close();
+      await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});
+    }
+  };
+
+  // Each theme gets its own browser, so the two run side by side.
+  const capture = async (theme) => {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-screens-'));
+    const port = await freePort();
+    const browser = spawn(browserPath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--window-size=${size.width},${size.height}`,
+      `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+    try {
+      for (let n = 0; n < 200; n++) {
+        try { await fetch(`http://127.0.0.1:${port}/json/version`); break; } catch { await wait(150); }
+      }
+      for (const screen of screens) {
+        const entry = { name: screen.name, theme, missing: [] };
+        report.push(entry);
+        const started = Date.now();
+        try { await photograph(port, theme, screen, entry); } catch (error) { entry.failed = String(error.message || error); }
+        console.log(`${entry.name} ${theme} ${Date.now() - started} ms${entry.failed ? ' FAILED ' + entry.failed : ''}`);
+      }
     } finally {
       browser.kill();
       await wait(500);

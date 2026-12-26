@@ -1,6 +1,5 @@
 import { CLI_PATH_LABELS, isCliPathApp, readCliLaunchPath, saveCliLaunchPath, type CliPathApp } from './utils/cliLaunchPath';
 import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, isLaunchPathApp, readMissingLaunchPathApp, type LaunchPathApp } from './utils/appLaunchPath';
-import { hydrateDurableUiSettings } from './utils/durableUiSettings';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
 import { CodexPathRecoveryDialog } from './components/codex/CodexPathRecoveryDialog';
@@ -13,17 +12,15 @@ import {
   useEffect,
   useRef,
   useState,
-  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import './App.css';
 import { getVersion } from '@tauri-apps/api/app';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen, X } from 'lucide-react';
-import { SideNav } from './components/layout/SideNav';
+import { WorkspaceShell } from './components/layout/WorkspaceShell';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
 import { WindowsOperationDialog } from './components/WindowsOperationDialog';
@@ -40,9 +37,6 @@ import { changeLanguage, getCurrentLanguage, normalizeLanguage, syncLanguage } f
 import { refreshAfterAntigravityDeletion, useAccountStore } from './stores/useAccountStore';
 import { useCodexAccountStore } from './stores/useCodexAccountStore';
 import { useClaudeAccountStore } from './stores/useClaudeAccountStore';
-import { useSideNavLayoutStore } from './stores/useSideNavLayoutStore';
-import { usePlatformLayoutStore } from './stores/usePlatformLayoutStore';
-import { initializeClassicSidebar } from './utils/classicSidebarStartup';
 import { antigravityAppPathTarget, getAntigravityRuntimeTarget, normalizeAntigravityRuntimeTarget, resolveAntigravityStartupTarget, setAntigravityRuntimeTarget } from './utils/antigravityRuntimeTarget';
 import type { VersionJumpInfo } from './types/updater';
 import {
@@ -53,7 +47,6 @@ import {
 import { runAutoBackupCycle } from './services/scheduledBackupService';
 import {
   hydrateUserMemory,
-  USER_MEMORY_FLAGS,
 } from './utils/userMemory';
 import { applyReducedMotion } from './utils/reducedMotion';
 import { initLocalTimeZone } from './utils/localTimeZone';
@@ -347,11 +340,6 @@ function MainApp() {
     } catch { /* Agent Hub will load when opened. */ }
   }, []);
   const { t } = useTranslation();
-  const sideNavLayoutMode = useSideNavLayoutStore((state) => state.mode);
-  const sideNavClassicCollapsed = useSideNavLayoutStore((state) => state.classicCollapsed);
-  const sideNavClassicFirstSyncDone = useSideNavLayoutStore((state) => state.classicFirstSyncDone);
-  const markSideNavClassicFirstSyncDone = useSideNavLayoutStore((state) => state.markClassicFirstSyncDone);
-  const syncSidebarEntriesFromDashboard = usePlatformLayoutStore((state) => state.syncSidebarEntriesFromDashboard);
   const [route, setCurrentPage] = useState<Page>(() => {
     try {
       const saved = normalizeStoredActivePage(localStorage.getItem(ACTIVE_PAGE_STORAGE_KEY));
@@ -389,15 +377,7 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    void hydrateUserMemory().then((memory) => {
-      const store = useSideNavLayoutStore.getState();
-      if (
-        memory.dismissed[USER_MEMORY_FLAGS.classicSwitchPrompt] ||
-        store.hideClassicSwitchPrompt
-      ) {
-        store.setHideClassicSwitchPrompt(true);
-      }
-    }).catch(error => console.warn('[User memory]', error));
+    void hydrateUserMemory().catch(error => console.warn('[User memory]', error));
   }, []);
 
   useEffect(() => {
@@ -420,6 +400,7 @@ function MainApp() {
   }, []);
   const [closeDialogTrayVisible, setCloseDialogTrayVisible] = useState<boolean | null>(null);
   const [showLogViewer, setShowLogViewer] = useState(false);
+  const openLogViewer = useCallback(() => setShowLogViewer(true), []);
   const [showPlatformLayoutModal, setShowPlatformLayoutModal] = useState(false);
   const [platformLayoutRequestedGroupId, setPlatformLayoutRequestedGroupId] = useState<string | null>(null);
   const [appPathMissing, setAppPathMissing] = useState<AppPathMissingDetail | null>(null);
@@ -442,10 +423,6 @@ function MainApp() {
   const externalImportHandledAtRef = useRef<Map<string, number>>(new Map());
   const { showModal, closeModal } = useGlobalModal();
   const trayRefreshInFlightRef = useRef(false);
-  const openPlatformLayoutModal = useCallback(() => {
-    setPlatformLayoutRequestedGroupId(null);
-    setShowPlatformLayoutModal(true);
-  }, []);
   const ensureExternalImportVersionCompatible = useCallback(
     async (payload: ExternalProviderImportPayload): Promise<boolean> => {
       const requiredVersion = payload.minAppVersion?.trim().replace(/^v/i, '');
@@ -666,26 +643,6 @@ function MainApp() {
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (sideNavLayoutMode !== 'classic' || sideNavClassicFirstSyncDone) {
-      return;
-    }
-    let current = true;
-    void hydrateDurableUiSettings().then(() => initializeClassicSidebar({
-      isCurrent: () => current
-        && useSideNavLayoutStore.getState().mode === 'classic'
-        && !useSideNavLayoutStore.getState().classicFirstSyncDone,
-      initialize: syncSidebarEntriesFromDashboard,
-      markInitialized: markSideNavClassicFirstSyncDone,
-    })).catch(error => console.warn('[Sidebar] failed to read saved preferences:', error));
-    return () => { current = false; };
-  }, [
-    sideNavLayoutMode,
-    sideNavClassicFirstSyncDone,
-    syncSidebarEntriesFromDashboard,
-    markSideNavClassicFirstSyncDone,
-  ]);
 
   const openQuickSettingsForPlatform = useCallback((platform: QuotaAlertPlatform) => {
     const targetPage = getQuotaAlertTargetPage(platform);
@@ -1351,15 +1308,6 @@ function MainApp() {
     };
   }, [handleExternalProviderImportRawPayload]);
 
-  const handleDragStart = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
-      return;
-    }
-    void getCurrentWindow().startDragging().catch((error) => {
-      console.warn('[Window] startDragging failed:', error);
-    });
-  };
-
   useEffect(() => {
     const handleRequestNavigate = (e: Event) => {
       const custom = e as CustomEvent<Page>;
@@ -1407,7 +1355,7 @@ function MainApp() {
 
   return (
     <div
-      className={`app-container dn-workspace app-container-windows${sideNavLayoutMode === 'classic' ? ' app-container-side-nav-classic' : ''}${sideNavLayoutMode === 'classic' && sideNavClassicCollapsed ? ' app-container-side-nav-classic-collapsed' : ''}`}
+      className="app-container dn-workspace"
     >
       <AppBackground />
       <ClientInitializationStatus />
@@ -1583,17 +1531,6 @@ function MainApp() {
           </div>
         </div>
       )}
-      
-      <div className="drag-region" data-tauri-drag-region onMouseDown={handleDragStart} />
-
-      <SideNav
-        page={page}
-        setPage={setPage}
-        onOpenPlatformLayout={openPlatformLayoutModal}
-        onOpenLogViewer={() => setShowLogViewer(true)}
-      />
-
-
       <Suspense fallback={null}>
         <PlatformLayoutModal
           open={showPlatformLayoutModal}
@@ -1609,6 +1546,7 @@ function MainApp() {
         />
       </Suspense>
 
+      <WorkspaceShell page={page} setPage={setPage} onOpenLogViewer={openLogViewer}>
       <div className="main-wrapper">
         <Suspense fallback={suspenseFallback}>
           <VisibleBootPage when={page === 'agent-hub'}>
@@ -1663,6 +1601,7 @@ function MainApp() {
         </Suspense>
         <CodexAccountServiceHost activePage={page === 'codex' || page === 'codex-api-service'} />
       </div>
+      </WorkspaceShell>
     </div>
   );
 }

@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Blocks, FileText, Globe2, ListChecks, MessageSquare, PanelLeft, SlidersHorizontal, UserRound } from 'lucide-react';
+import { version } from '../../../package.json';
+import type { Page } from '../../types/navigation';
+import { changeView, useBoard, zoom } from '../../pages/agentHub/hub';
+import { approvalTarget } from '../../pages/agentHub/control';
+import { BoardBadge } from '../../pages/agentHub/BoardBadge';
+import { Button, Rail, SilkStrip, type RailItem } from '../../ui';
+import { placeOf, placesIn, sectionLabels, type Place, type Section } from './places';
+import { QuickSearch } from './QuickSearch';
+import { SessionList } from './SessionList';
+import { SilkBackdrop } from './SilkBackdrop';
+import './workspace.css';
+
+interface WorkspaceShellProps {
+  page: Page;
+  setPage: (page: Page) => void;
+  onOpenLogViewer: () => void;
+  children: ReactNode;
+}
+
+const icons: Record<Section, ReactNode> = {
+  sessions: <MessageSquare />, work: <ListChecks />, accounts: <UserRound />,
+  browser: <Globe2 />, tools: <Blocks />, settings: <SlidersHorizontal />,
+};
+const main: readonly Section[] = ['sessions', 'work', 'accounts', 'browser', 'tools'];
+const listKey = 'dnminh.workspace.compact';
+
+/** Rail, page heading, session list and quick search around whatever page is open. */
+export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: WorkspaceShellProps) {
+  const b = useBoard();
+  const place = placeOf(page, b.view);
+  const { section } = place;
+  const tabs = placesIn(section);
+  const [listOpen, setListOpen] = useState(() => window.innerWidth > 820 && localStorage.getItem(listKey) !== '1');
+  // Each section reopens on the tab it was left on.
+  const lastTab = useRef<Partial<Record<Section, Place>>>({});
+  lastTab.current[section] = place;
+
+  const go = useCallback((to: Place) => {
+    if (to.view) changeView(to.view);
+    setPage(to.page);
+  }, [setPage]);
+  const openSession = useCallback((id: string) => {
+    zoom(id);
+    setPage('agent-hub');
+    if (window.innerWidth <= 820) setListOpen(false);
+  }, [setPage]);
+  const toggleList = () => {
+    setListOpen(!listOpen);
+    localStorage.setItem(listKey, listOpen ? '1' : '0');
+  };
+
+  useEffect(() => {
+    const visit = (event: Event) => {
+      const target = (event as CustomEvent<string>).detail;
+      if (target === 'codex' || target === 'claude' || target === 'ai-browser' || target === 'claude-cli') setPage(target);
+    };
+    window.addEventListener('dn-hub-account-page', visit);
+    return () => window.removeEventListener('dn-hub-account-page', visit);
+  }, [setPage]);
+
+  const running = b.sessions.filter((s) => s.running && !s.ticket).length;
+  const asking = b.sessions.filter((s) => s.ticket);
+  const question = asking.length ? (asking.length === 1 ? 'Một phiên đang chờ bạn' : asking.length + ' phiên đang chờ bạn') : undefined;
+
+  const railItem = (id: Section): RailItem<Section> => ({
+    id, label: sectionLabels[id], icon: icons[id], attention: id === 'sessions' ? question : undefined,
+  });
+  const showList = section === 'sessions' && listOpen;
+
+  return (
+    <>
+      <SilkBackdrop step={section === 'settings' ? main.length : main.indexOf(section)} />
+      <Rail
+        label="Các mục chính"
+        brand={<span className="ws-brand" title={'DNMINH AI Workspace ' + version} aria-hidden="true">D</span>}
+        items={main.map(railItem)}
+        footerItems={[railItem('settings')]}
+        value={section}
+        onValueChange={(id) => { if (id !== section) go(lastTab.current[id] ?? placesIn(id)[0]); }}
+      />
+      <div className="ws-main">
+        <header className="ws-head">
+          {section === 'sessions' && (
+            <Button variant="quiet" iconOnly aria-pressed={listOpen} title={listOpen ? 'Ẩn danh sách phiên' : 'Hiện danh sách phiên'}
+              aria-label={listOpen ? 'Ẩn danh sách phiên' : 'Hiện danh sách phiên'} onClick={toggleList}><PanelLeft size={18} /></Button>
+          )}
+          <h1>{sectionLabels[section]}</h1>
+          {tabs.length > 1 && (
+            <nav className="ws-tabs" aria-label={'Trong mục ' + sectionLabels[section]}>
+              {tabs.map((tab) => (
+                <button key={tab.id} type="button" aria-current={tab === place ? 'page' : undefined} onClick={() => go(tab)}>
+                  {tab.label}{tab.id === 'board' && <BoardBadge />}
+                </button>
+              ))}
+            </nav>
+          )}
+          {section === 'sessions' && <span className="ws-running">{running ? running + ' phiên đang chạy' : 'Không có phiên nào đang chạy'}</span>}
+          <span className="ws-head__gap" />
+          {question && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, asking[0]))}>{asking[0].question ? 'Chờ trả lời' : 'Chờ duyệt'}{asking.length > 1 ? ' (' + asking.length + ')' : ''}</Button>}
+          {section === 'settings' && <Button variant="quiet" onClick={onOpenLogViewer}><FileText size={17} />Nhật ký hệ thống</Button>}
+          <QuickSearch onGo={go} onOpenSession={openSession} onOpenLogViewer={onOpenLogViewer} />
+        </header>
+        <SilkStrip active={running > 0} label={running + ' phiên đang chạy'} className="ws-silk" />
+        <div className={'ws-body' + (showList ? ' ws-body--list' : '')}>
+          {showList && <SessionList open={openSession} />}
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}

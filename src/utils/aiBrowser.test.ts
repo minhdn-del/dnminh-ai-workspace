@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aiBrowserErrorKey, findLinkedAiBrowserProfile, normalizeAiBrowserProfile, normalizeChatGptBookmark } from './aiBrowser';
-import { matchesAiBrowserSearch } from './platformSearch';
 import { isMainWindowNavigablePage } from '../types/navigation';
 
 test('Codex opens only the explicitly linked active browser profile', () => {
@@ -41,9 +40,6 @@ test('errors are mapped to safe translation keys without displaying native error
   assert.equal(aiBrowserErrorKey('unexpected native output'), 'aiBrowser.errors.unknown');
 });
 
-test('AI Browser is independently navigable and searchable without adding an account platform', () => {
+test('AI Browser is independently navigable without adding an account platform', () => {
   assert.ok(isMainWindowNavigablePage('ai-browser'));
-  assert.ok(matchesAiBrowserSearch('trinh duyet', 'AI Browser'));
-  assert.ok(matchesAiBrowserSearch('ChatGPT', 'AI Browser'));
-  assert.equal(matchesAiBrowserSearch('Claude desktop', 'AI Browser'), false);
 });

@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 
 export interface ButtonProps extends ComponentProps<'button'> {
   variant?: 'primary' | 'soft' | 'quiet' | 'danger';
@@ -18,7 +18,7 @@ export function Button({
     <button
       {...rest}
       type={type}
-      className={clsx('l-button', `l-button--${variant}`, iconOnly && 'l-button--icon', className)}
+      className={cx('l-button', `l-button--${variant}`, iconOnly && 'l-button--icon', className)}
     />
   );
 }

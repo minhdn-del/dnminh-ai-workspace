@@ -11,9 +11,9 @@
 .codex-capability-fallback-setting .btn-secondary { background: var(--bg-surface); color: var(--text-secondary); }
 .codex-capability-fallback-setting .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
 .codex-capability-fallback-setting .btn-secondary:disabled { background: var(--bg-surface); color: var(--text-secondary); }
-.codex-capability-fallback-setting .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-.codex-capability-fallback-setting .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, #000); color: #fff; border-color: var(--primary); }
-.codex-capability-fallback-setting .btn-primary:disabled { background: var(--primary); color: #fff; }
+.codex-capability-fallback-setting .btn-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.codex-capability-fallback-setting .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, #000); color: var(--on-primary); border-color: var(--primary); }
+.codex-capability-fallback-setting .btn-primary:disabled { background: var(--primary); color: var(--on-primary); }
 .codex-capability-fallback-setting .codex-capability-notice { padding: 8px 10px; border-radius: 7px; background: var(--primary-light); color: var(--primary); }
 .codex-capability-fallback-setting .codex-capability-field-error { color: var(--danger); }
 .codex-capability-details { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--border); }

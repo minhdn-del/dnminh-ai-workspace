@@ -66,15 +66,15 @@
 }
 
 .accounts-page .page-badges .pill-emphasis {
-  background: linear-gradient(135deg, rgba(29, 78, 216, 0.15), rgba(14, 165, 165, 0.2));
+  background: linear-gradient(135deg, var(--primary-light), var(--primary-light));
   color: var(--text-primary);
-  border-color: rgba(29, 78, 216, 0.25);
+  border-color: var(--border-strong);
 }
 
 .accounts-page .page-badges .pill-soft {
-  background: linear-gradient(135deg, rgba(14, 165, 165, 0.18), rgba(56, 189, 248, 0.18));
-  color: #0f766e;
-  border-color: rgba(14, 165, 165, 0.3);
+  background: linear-gradient(135deg, var(--primary-light), var(--primary-light));
+  color: var(--text-positive);
+  border-color: var(--border-strong);
 }
 
 .accounts-page .toolbar {
@@ -125,8 +125,8 @@
 }
 
 .accounts-page .search-box:focus-within input {
-  border-color: rgba(29, 78, 216, 0.55);
-  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.15);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .accounts-page .search-box .search-icon {
@@ -150,13 +150,13 @@
 
 .accounts-page .view-btn.active {
   background: var(--gradient-primary);
-  color: white;
-  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.3);
+  color: var(--on-primary);
+  box-shadow: 0 6px 14px rgba(8, 2, 34, 0.3);
 }
 
 .accounts-page .filter-tabs:not(.page-tabs) {
-  background: rgba(15, 23, 42, 0.05);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   padding: 5px;
   gap: 4px;
   flex: 1;
@@ -234,9 +234,9 @@
 }
 
 .accounts-page .tag-filter-btn.active {
-  border-color: rgba(59, 130, 246, 0.4);
-  background: linear-gradient(135deg, rgba(191, 219, 254, 0.45), rgba(153, 246, 228, 0.4));
-  color: #0f172a;
+  border-color: var(--border-strong);
+  background: linear-gradient(135deg, var(--primary-light), var(--success-tint));
+  color: var(--text-primary);
 }
 
 .accounts-page .tag-filter-panel {
@@ -245,7 +245,7 @@
   left: 0;
   min-width: 220px;
   background: var(--bg-surface);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 16px 30px rgba(15, 23, 42, 0.16);
   padding: 10px;
@@ -254,7 +254,7 @@
 
 .accounts-page .tag-filter-divider {
   height: 1px;
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--bg-tertiary);
   margin: 4px 0;
 }
 
@@ -316,8 +316,8 @@
 
 .accounts-page .tag-filter-delete:hover {
   color: var(--danger);
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.3);
+  background: var(--danger-tint);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .accounts-page .tag-filter-option input {
@@ -327,7 +327,7 @@
 }
 
 .accounts-page .tag-filter-option.selected {
-  background: rgba(14, 165, 233, 0.12);
+  background: var(--primary-light);
   color: var(--text-primary);
 }
 
@@ -397,8 +397,8 @@
   gap: 8px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -421,8 +421,8 @@
 
 .accounts-page .tag-group-row td {
   padding: 8px 16px;
-  background: rgba(15, 23, 42, 0.04);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
 }
 
 /* Sort Select */
@@ -501,14 +501,14 @@
 
 .accounts-page .filter-tabs:not(.page-tabs) .filter-tab.active {
   background: var(--gradient-primary);
-  color: white;
+  color: var(--on-primary);
   border-color: transparent;
-  box-shadow: 0 8px 16px rgba(29, 78, 216, 0.24);
+  box-shadow: 0 8px 16px rgba(8, 2, 34, 0.24);
 }
 
 .accounts-page .filter-tabs:not(.page-tabs) .filter-tab.active .count {
-  background: rgba(255, 255, 255, 0.25);
-  color: white;
+  background: var(--bg-tertiary);
+  color: var(--on-primary);
 }
 
 .accounts-page .btn-secondary {
@@ -620,7 +620,7 @@
 .accounts-page .account-card.disabled {
   opacity: 0.75;
   filter: saturate(0.6);
-  background: rgba(241, 245, 249, 0.85);
+  background: var(--bg-tertiary);
 }
 
 .accounts-page .card-top {
@@ -671,7 +671,7 @@
   flex-shrink: 0;
   padding: 3px 10px;
   background: var(--success);
-  color: white;
+  color: var(--on-status);
   font-size: 11px;
   font-weight: 600;
   border-radius: var(--radius-full);
@@ -684,7 +684,7 @@
   font-size: 9px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--border-strong);
   min-height: 18px;
   white-space: nowrap;
 }
@@ -764,28 +764,28 @@
 }
 
 .accounts-page .status-pill.disabled {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--danger-tint);
   color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.25);
-  box-shadow: 0 6px 12px rgba(239, 68, 68, 0.12);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  box-shadow: 0 6px 12px rgba(8, 2, 34, 0.12);
 }
 
 .accounts-page .status-pill.warning {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--warning-tint);
   color: var(--warning);
-  border-color: rgba(245, 158, 11, 0.25);
-  box-shadow: 0 6px 12px rgba(245, 158, 11, 0.12);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+  box-shadow: 0 6px 12px rgba(8, 2, 34, 0.12);
 }
 
 .accounts-page .status-pill.forbidden {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--danger-tint);
   color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.25);
-  box-shadow: 0 6px 12px rgba(239, 68, 68, 0.12);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  box-shadow: 0 6px 12px rgba(8, 2, 34, 0.12);
 }
 
 .accounts-page .card-quota-grid {
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.02), rgba(15, 23, 42, 0.05));
+  background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-tertiary));
   border-radius: 12px;
   padding: 12px;
   border: none;
@@ -799,11 +799,11 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(239, 68, 68, 0.08);
+  background: var(--danger-tint);
   color: var(--danger);
   font-size: 12px;
   font-weight: 600;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .accounts-page .quota-forbidden svg {
@@ -841,7 +841,7 @@
 
 .accounts-page .quota-compact-bar-track {
   height: 6px;
-  background: rgba(15, 23, 42, 0.08);
+  background: var(--bg-tertiary);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -853,18 +853,18 @@
 }
 
 .accounts-page .quota-compact-bar.high {
-  background: linear-gradient(90deg, #16a34a, #22c55e);
-  box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+  background: linear-gradient(90deg, var(--success), var(--success));
+  box-shadow: 0 0 12px rgba(8, 2, 34, 0.35);
 }
 
 .accounts-page .quota-compact-bar.medium {
-  background: linear-gradient(90deg, #f97316, #f59e0b);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+  background: linear-gradient(90deg, var(--warning), var(--warning));
+  box-shadow: 0 0 12px rgba(8, 2, 34, 0.35);
 }
 
 .accounts-page .quota-compact-bar.low {
-  background: linear-gradient(90deg, #ef4444, #f97316);
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+  background: linear-gradient(90deg, var(--danger), var(--warning));
+  box-shadow: 0 0 12px rgba(8, 2, 34, 0.35);
 }
 
 .accounts-page .quota-compact-reset {
@@ -891,15 +891,15 @@
   grid-column: 1 / -1;
   padding: 16px;
   border-radius: 12px;
-  border: 1px dashed rgba(15, 23, 42, 0.15);
-  background: rgba(15, 23, 42, 0.03);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-tertiary);
   color: var(--text-muted);
   text-align: center;
 }
 
 .accounts-page .card-footer {
   padding-top: 10px;
-  border-top: 1px dashed rgba(15, 23, 42, 0.12);
+  border-top: 1px dashed var(--border-strong);
 }
 
 .accounts-page .antigravity-card-footer {
@@ -927,14 +927,14 @@
   font-family: var(--font-mono);
   letter-spacing: 0.02em;
   color: var(--text-secondary);
-  background: rgba(15, 23, 42, 0.05);
+  background: var(--bg-tertiary);
   padding: 4px 8px;
   border-radius: 999px;
 }
 
 .accounts-page .card-actions {
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 3px;
   gap: 2px;
@@ -958,7 +958,7 @@
 }
 
 .accounts-page .card-action-btn:hover:not(:disabled) {
-  background: rgba(29, 78, 216, 0.12);
+  background: var(--primary-light);
   color: var(--accounts-primary);
 }
 
@@ -967,7 +967,7 @@
 }
 
 .accounts-page .card-action-btn.is-success:hover:not(:disabled) {
-  background: rgba(34, 197, 94, 0.15);
+  background: var(--success-tint);
   color: var(--success);
 }
 
@@ -976,7 +976,7 @@
 }
 
 .accounts-page .card-action-btn.is-danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.15);
+  background: var(--danger-tint);
   color: var(--danger);
 }
 
@@ -1063,74 +1063,74 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(148, 163, 184, 0.14) 10%,
-    rgba(148, 163, 184, 0.14) 90%,
+    var(--bg-tertiary) 10%,
+    var(--bg-tertiary) 90%,
     transparent 100%
   );
 }
 
 [data-theme="dark"] .accounts-page .pagination-container .tag-filter-btn.single-filter-btn {
-  background: rgba(15, 23, 42, 0.58);
-  border-color: rgba(96, 165, 250, 0.26);
-  color: rgba(226, 232, 240, 0.88);
+  background: var(--bg-secondary);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .accounts-page .pagination-container .tag-filter-btn.single-filter-btn:hover:not(:disabled),
 [data-theme="dark"] .accounts-page .pagination-container .tag-filter-btn.single-filter-btn.active {
   background: linear-gradient(
     135deg,
-    rgba(37, 99, 235, 0.24),
-    rgba(20, 184, 166, 0.12)
+    var(--primary-light),
+    var(--success-tint)
   );
-  border-color: rgba(96, 165, 250, 0.44);
-  color: rgba(248, 250, 252, 0.96);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .accounts-page .pagination-container .single-filter-icon {
-  color: rgba(96, 165, 250, 0.9);
+  color: var(--primary);
 }
 
 [data-theme="dark"] .accounts-page .pagination-btn:hover:not(:disabled) {
-  background: rgba(15, 23, 42, 0.5);
-  border-color: rgba(148, 163, 184, 0.14);
+  background: var(--bg-secondary);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .accounts-page .pagination-page,
 [data-theme="dark"] .accounts-page .pagination-info {
-  color: rgba(226, 232, 240, 0.72);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .accounts-page .quota-progress-track {
-  background: rgba(148, 163, 184, 0.18);
+  background: var(--bg-tertiary);
 }
 
 [data-theme="dark"] .accounts-page .quota-name,
 [data-theme="dark"] .accounts-page .quota-reset {
-  color: rgba(226, 232, 240, 0.7);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .accounts-page .tag-group-row td {
-  background: rgba(15, 23, 42, 0.7);
-  border-bottom-color: rgba(148, 163, 184, 0.18);
+  background: var(--bg-secondary);
+  border-bottom-color: var(--border);
 }
 
 [data-theme="dark"] .accounts-page .tag-filter-btn.active {
-  border-color: color-mix(in srgb, var(--primary) 45%, rgba(96, 165, 250, 0.35));
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--primary));
   background: color-mix(in srgb, var(--primary) 22%, rgba(15, 23, 42, 0.85));
   color: var(--text-primary);
 }
 
 [data-theme="dark"] .accounts-page .account-card.disabled {
-  background: rgba(15, 23, 42, 0.65);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .accounts-page .card-date {
-  background: rgba(148, 163, 184, 0.12);
+  background: var(--bg-tertiary);
 }
 
 [data-theme="dark"] .accounts-page .card-actions {
-  background: rgba(15, 23, 42, 0.78);
-  border-color: rgba(148, 163, 184, 0.2);
+  background: var(--bg-secondary);
+  border-color: var(--border);
 }
 
 /* ============================================
@@ -1156,7 +1156,7 @@
   gap: 6px;
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--text-primary, #1e293b);
+  color: var(--text-primary, var(--text-primary));
   margin: 0;
 }
 
@@ -1174,20 +1174,20 @@
   gap: 8px;
   padding: 16px 12px 14px;
   border-radius: 12px;
-  background: var(--surface-secondary, rgba(255,255,255,0.72));
-  border: 1px solid var(--border-secondary, rgba(15,23,42,0.08));
+  background: var(--surface-secondary, var(--bg-card));
+  border: 1px solid var(--border-secondary, var(--border));
   cursor: pointer;
   transition: all 0.18s ease;
 }
 
 .account-folder-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(29,78,216,0.12);
-  border-color: var(--primary, #3b82f6);
+  box-shadow: 0 8px 20px rgba(8, 2, 34, 0.12);
+  border-color: var(--primary, var(--border-strong));
 }
 
 .folder-card-icon {
-  color: var(--primary, #3b82f6);
+  color: var(--primary, var(--primary));
   opacity: 0.8;
 }
 
@@ -1201,7 +1201,7 @@
 .folder-card-name {
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--text-primary, #1e293b);
+  color: var(--text-primary, var(--text-primary));
   max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1210,7 +1210,7 @@
 
 .folder-card-count {
   font-size: 0.72rem;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--text-muted));
 }
 
 .folder-card-preview {
@@ -1224,8 +1224,8 @@
   font-size: 12px;
   padding: 1px 6px;
   border-radius: 6px;
-  background: var(--surface-tertiary, rgba(59,130,246,0.08));
-  color: var(--text-secondary, #64748b);
+  background: var(--surface-tertiary, var(--primary-light));
+  color: var(--text-secondary, var(--text-muted));
   word-break: break-all;
   white-space: normal;
   overflow: visible;
@@ -1235,8 +1235,8 @@
   font-size: 0.65rem;
   padding: 1px 6px;
   border-radius: 6px;
-  background: var(--surface-tertiary, rgba(59,130,246,0.08));
-  color: var(--primary, #3b82f6);
+  background: var(--surface-tertiary, var(--primary-light));
+  color: var(--primary, var(--primary));
   font-weight: 600;
 }
 
@@ -1249,8 +1249,8 @@
   margin: 0 0 8px;
   font-size: 0.82rem;
   border-radius: 8px;
-  background: var(--surface-secondary, rgba(255,255,255,0.72));
-  border: 1px solid var(--border-secondary, rgba(15,23,42,0.06));
+  background: var(--surface-secondary, var(--bg-card));
+  border: 1px solid var(--border-secondary, var(--border));
 }
 
 .breadcrumb-back {
@@ -1259,7 +1259,7 @@
   gap: 4px;
   background: none;
   border: none;
-  color: var(--primary, #3b82f6);
+  color: var(--primary, var(--primary));
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 6px;
@@ -1268,21 +1268,21 @@
 }
 
 .breadcrumb-back:hover {
-  background: var(--surface-tertiary, rgba(59,130,246,0.08));
+  background: var(--surface-tertiary, var(--primary-light));
 }
 
 .breadcrumb-sep {
-  color: var(--text-tertiary, #94a3b8);
+  color: var(--text-tertiary, var(--text-muted));
 }
 
 .breadcrumb-current {
   font-weight: 600;
-  color: var(--text-primary, #1e293b);
+  color: var(--text-primary, var(--text-primary));
 }
 
 .breadcrumb-count {
   font-weight: 400;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--text-muted));
   margin-left: 4px;
 }
 
@@ -1318,26 +1318,26 @@
 
 /* ---------- dark mode ---------- */
 [data-theme="dark"] .account-folder-card {
-  background: rgba(30, 41, 59, 0.6);
-  border-color: rgba(148, 163, 184, 0.12);
+  background: var(--bg-card);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .account-folder-card:hover {
-  border-color: var(--primary, #3b82f6);
-  box-shadow: 0 8px 24px rgba(29,78,216,0.2);
+  border-color: var(--primary, var(--border-strong));
+  box-shadow: 0 8px 24px rgba(8, 2, 34, 0.2);
 }
 
 [data-theme="dark"] .folder-card-name {
-  color: rgba(226, 232, 240, 0.9);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .folder-breadcrumb {
-  background: rgba(30, 41, 59, 0.6);
-  border-color: rgba(148, 163, 184, 0.12);
+  background: var(--bg-card);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .breadcrumb-current {
-  color: rgba(226, 232, 240, 0.9);
+  color: var(--text-primary);
 }
 
 /* ============================================
@@ -1421,7 +1421,7 @@
   border-radius: 14px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--text-muted));
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -1432,15 +1432,15 @@
 }
 
 .account-group-tab:hover {
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary, var(--text-primary));
   background: color-mix(in srgb, var(--bg-card, #ffffff) 65%, transparent);
 }
 
 .account-group-tab.active {
-  color: var(--primary, #2563eb);
-  background: var(--bg-card, #ffffff);
-  border-color: color-mix(in srgb, var(--primary, #2563eb) 25%, var(--border, #e2e8f0));
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary, #2563eb) 12%, transparent);
+  color: var(--primary, var(--primary));
+  background: var(--bg-card, var(--bg-card));
+  border-color: color-mix(in srgb, var(--primary, var(--primary)) 25%, var(--border, #e2e8f0));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary, rgba(8, 2, 34, 0.35)) 12%, transparent);
   font-weight: 600;
 }
 
@@ -1462,13 +1462,13 @@
   font-size: 11px;
   font-weight: 600;
   background: color-mix(in srgb, var(--text-muted, #94a3b8) 18%, transparent);
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--text-muted));
   transition: all 0.18s ease;
 }
 
 .account-group-tab.active .account-group-tab-badge {
-  background: color-mix(in srgb, var(--primary, #2563eb) 16%, transparent);
-  color: var(--primary, #2563eb);
+  background: color-mix(in srgb, var(--primary, var(--primary)) 16%, transparent);
+  color: var(--primary, var(--primary));
 }
 
 .account-group-tab-manage-btn {
@@ -1480,7 +1480,7 @@
   border-radius: 13px;
   border: 1px dashed color-mix(in srgb, var(--border, #e2e8f0) 80%, transparent);
   background: transparent;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--text-muted));
   cursor: pointer;
   transition: all 0.18s ease;
   flex-shrink: 0;
@@ -1488,9 +1488,9 @@
 }
 
 .account-group-tab-manage-btn:hover {
-  color: var(--primary, #2563eb);
-  border-color: var(--primary, #2563eb);
-  background: color-mix(in srgb, var(--primary, #2563eb) 10%, transparent);
+  color: var(--primary, var(--primary));
+  border-color: var(--primary, var(--border-strong));
+  background: color-mix(in srgb, var(--primary, var(--primary)) 10%, transparent);
 }
 
 .account-group-quick-add-btn {
@@ -1500,9 +1500,9 @@
   height: 28px;
   padding: 0 10px;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--primary, #2563eb) 30%, transparent);
-  background: color-mix(in srgb, var(--primary, #2563eb) 8%, transparent);
-  color: var(--primary, #2563eb);
+  border: 1px solid color-mix(in srgb, var(--primary, var(--primary)) 30%, transparent);
+  background: color-mix(in srgb, var(--primary, var(--primary)) 8%, transparent);
+  color: var(--primary, var(--primary));
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -1512,44 +1512,44 @@
 }
 
 .account-group-quick-add-btn:hover {
-  background: color-mix(in srgb, var(--primary, #2563eb) 16%, transparent);
-  border-color: var(--primary, #2563eb);
+  background: color-mix(in srgb, var(--primary, var(--primary)) 16%, transparent);
+  border-color: var(--primary, var(--border-strong));
 }
 
 [data-theme="dark"] .account-group-tabs {
-  background: rgba(30, 41, 59, 0.7);
-  border-color: rgba(148, 163, 184, 0.16);
+  background: var(--bg-card);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .account-group-tab {
-  color: rgba(226, 232, 240, 0.75);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .account-group-tab:hover {
-  color: #f8fafc;
-  background: rgba(51, 65, 85, 0.5);
+  color: var(--text-primary);
+  background: var(--bg-card);
 }
 
 [data-theme="dark"] .account-group-tab.active {
-  background: rgba(30, 41, 59, 0.95);
+  background: var(--bg-card);
   color: var(--text-info);
-  border-color: rgba(96, 165, 250, 0.35);
+  border-color: var(--border-strong);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="dark"] .account-group-tab.active .account-group-tab-badge {
-  background: rgba(96, 165, 250, 0.2);
+  background: var(--primary-light);
   color: var(--text-info);
 }
 
 [data-theme="dark"] .account-group-tab-manage-btn {
-  border-color: rgba(148, 163, 184, 0.25);
-  color: rgba(148, 163, 184, 0.7);
+  border-color: var(--border);
+  color: var(--text-muted);
 }
 
 [data-theme="dark"] .account-group-tab-manage-btn:hover {
   color: var(--text-info);
   border-color: var(--text-info);
-  background: rgba(96, 165, 250, 0.12);
+  background: var(--primary-light);
 }
 

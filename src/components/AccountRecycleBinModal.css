@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg-surface);
+  background: var(--bg-secondary);
   color: var(--text-primary);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -29,18 +29,18 @@
   appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 30px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: normal; text-transform: none;
-  background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; white-space: normal; overflow-wrap: anywhere;
+  background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; white-space: normal; overflow-wrap: anywhere;
 }
 .account-recycle-bin-modal .btn svg { flex-shrink: 0; }
 .account-recycle-bin-modal .btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); border-color: var(--text-muted); }
 .account-recycle-bin-modal .btn:disabled { opacity: .45; cursor: not-allowed; }
 .account-recycle-bin-modal .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.account-recycle-bin-modal .btn-secondary { background: var(--bg-surface); color: var(--text-secondary); }
+.account-recycle-bin-modal .btn-secondary { background: var(--bg-secondary); color: var(--text-secondary); }
 .account-recycle-bin-modal .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
-.account-recycle-bin-modal .btn-secondary:disabled { background: var(--bg-surface); color: var(--text-secondary); }
-.account-recycle-bin-modal .btn-primary { background: var(--primary); color: var(--primary-foreground, var(--bg-surface)); border-color: var(--primary); }
+.account-recycle-bin-modal .btn-secondary:disabled { background: var(--bg-secondary); color: var(--text-secondary); }
+.account-recycle-bin-modal .btn-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .account-recycle-bin-modal .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, var(--text-primary)); color: var(--primary-foreground, var(--bg-surface)); border-color: var(--primary); }
-.account-recycle-bin-modal .btn-primary:disabled { background: var(--primary); color: var(--primary-foreground, var(--bg-surface)); }
+.account-recycle-bin-modal .btn-primary:disabled { background: var(--primary); color: var(--on-primary); }
 .account-recycle-bin-modal .btn-danger { background: transparent; color: var(--text-negative); border-color: color-mix(in srgb, var(--danger) 22%, var(--border)); }
 .account-recycle-bin-modal .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 8%, var(--bg-surface)); color: var(--text-negative); border-color: var(--danger); }
 .account-recycle-bin-modal .btn-danger:disabled { background: transparent; color: var(--text-negative); }

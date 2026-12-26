@@ -735,7 +735,7 @@
   max-height: calc(100vh - 40px);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg-card);
+  background: var(--bg-secondary);
   box-shadow: var(--shadow-lg);
 }
 

@@ -17,7 +17,6 @@ import {
   type CodexAccountGroup,
 } from '../services/codexAccountGroupService';
 import { usePlatformLayoutStore } from '../stores/usePlatformLayoutStore';
-import { useSideNavLayoutStore } from '../stores/useSideNavLayoutStore';
 import {
   type AutoSwitchAccountScopeMode,
   type AutoSwitchScopeAccount,
@@ -241,8 +240,6 @@ export function useSettingsPageController() {
     () => `${SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX}:${createRandomId()}`,
     [],
   );
-  const sideNavLayoutMode = useSideNavLayoutStore((state) => state.mode);
-  const setSideNavLayoutMode = useSideNavLayoutStore((state) => state.setMode);
   const [activeTab, setActiveTab] = useState<'general' | 'network' | 'data' | 'about'>('general');
   const [availableTerminals, setAvailableTerminals] = useState<string[]>(['system']);
 
@@ -1951,7 +1948,6 @@ export function useSettingsPageController() {
     setQuotaAlertThresholdCustomMode,
     setReducedMotionEnabled,
     setRememberMainWindowState,
-    setSideNavLayoutMode,
     setStartupMinimized,
     setStartupPage,
     setTheme,
@@ -1960,7 +1956,6 @@ export function useSettingsPageController() {
     setUiScale,
     setWsEnabled,
     setWsPort,
-    sideNavLayoutMode,
     startupMinimized,
     startupPage,
     t,

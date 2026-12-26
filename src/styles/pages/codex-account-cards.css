@@ -99,25 +99,25 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-account-card.new-api-exclusive,
 .codex-account-card.api-key-usage-account {
-  border-color: rgba(20, 184, 166, 0.42);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
   background:
     linear-gradient(
       180deg,
-      rgba(240, 253, 250, 0.92) 0%,
-      rgba(236, 254, 255, 0.52) 100%
+      var(--bg-card) 0%,
+      var(--bg-card) 100%
     ),
     var(--bg-card);
-  box-shadow: 0 14px 34px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 14px 34px rgba(8, 2, 34, 0.12);
 }
 
 [data-theme="dark"] .codex-account-card.new-api-exclusive,
 [data-theme="dark"] .codex-account-card.api-key-usage-account {
-  border-color: rgba(45, 212, 191, 0.32);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
   background:
     linear-gradient(
       180deg,
-      rgba(13, 148, 136, 0.16) 0%,
-      rgba(15, 23, 42, 0.92) 100%
+      var(--success-tint) 0%,
+      var(--bg-secondary) 100%
     ),
     var(--bg-card);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
@@ -125,7 +125,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .account-table tr.new-api-exclusive td:first-child,
 .codex-accounts-page .account-table tr.api-key-usage-account td:first-child {
-  border-left: 3px solid rgba(20, 184, 166, 0.72);
+  border-left: 3px solid color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .codex-account-card .card-top {
@@ -178,7 +178,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   flex-shrink: 0;
   padding: 3px 10px;
   background: var(--success);
-  color: white;
+  color: var(--on-status);
   font-size: 11px;
   font-weight: 600;
   border-radius: var(--radius-full);
@@ -337,9 +337,9 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-status-pill.quota-error {
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: var(--danger-tint);
+  color: var(--text-negative);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-accounts-page .codex-client-auth-status-pill {
@@ -379,33 +379,33 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-subscription-badge.active {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--success-tint);
   color: var(--text-positive);
-  border: 1px solid rgba(16, 185, 129, 0.24);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .codex-accounts-page .codex-subscription-badge.warning {
-  background: rgba(245, 158, 11, 0.14);
+  background: var(--warning-tint);
   color: var(--text-caution);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 .codex-accounts-page .codex-subscription-badge.expired {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--danger-tint);
   color: var(--text-negative);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-accounts-page .codex-subscription-badge.missing {
-  background: rgba(100, 116, 139, 0.12);
+  background: var(--bg-tertiary);
   color: var(--text-secondary);
-  border: 1px solid rgba(100, 116, 139, 0.22);
+  border: 1px solid var(--border);
 }
 
 .codex-accounts-page .codex-subscription-badge.new-api-exclusive {
-  background: rgba(20, 184, 166, 0.12);
-  color: #0f766e;
-  border: 1px solid rgba(20, 184, 166, 0.28);
+  background: var(--success-tint);
+  color: var(--text-positive);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .codex-accounts-page .codex-subscription-date {
@@ -434,8 +434,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-team-history-reset.pending {
-  background: rgba(59, 130, 246, 0.07);
-  border-color: rgba(59, 130, 246, 0.22);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
 }
 
 .codex-accounts-page .codex-team-history-reset {
@@ -457,9 +457,9 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   gap: 10px;
   min-width: 0;
   padding: 9px 11px;
-  border: 1px solid rgba(100, 116, 139, 0.18);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: rgba(100, 116, 139, 0.06);
+  background: var(--bg-tertiary);
 }
 
 .codex-accounts-page .codex-subscription-footer-main {
@@ -530,8 +530,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-subscription-footer.active {
-  background: rgba(16, 185, 129, 0.08);
-  border-color: rgba(16, 185, 129, 0.22);
+  background: var(--success-tint);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .codex-accounts-page
@@ -545,8 +545,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-subscription-footer.warning {
-  background: rgba(245, 158, 11, 0.09);
-  border-color: rgba(245, 158, 11, 0.26);
+  background: var(--warning-tint);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 .codex-accounts-page
@@ -560,8 +560,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-subscription-footer.expired {
-  background: rgba(239, 68, 68, 0.08);
-  border-color: rgba(239, 68, 68, 0.24);
+  background: var(--danger-tint);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-accounts-page
@@ -575,8 +575,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-subscription-footer.missing {
-  background: rgba(100, 116, 139, 0.07);
-  border-color: rgba(100, 116, 139, 0.2);
+  background: var(--bg-tertiary);
+  border-color: var(--border);
 }
 
 .codex-accounts-page
@@ -690,15 +690,15 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-quota-mini-bar.high {
-  background: #22c55e;
+  background: var(--success);
 }
 
 .codex-quota-mini-bar.medium {
-  background: #f59e0b;
+  background: var(--warning);
 }
 
 .codex-quota-mini-bar.low {
-  background: #f97316;
+  background: var(--warning);
 }
 
 .codex-quota-mini-bar.critical {
@@ -724,11 +724,11 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-quota-mini-pct.medium {
-  color: #f59e0b;
+  color: var(--text-caution);
 }
 
 .codex-quota-mini-pct.low {
-  color: #f97316;
+  color: var(--text-caution);
 }
 
 .codex-quota-mini-pct.critical {
@@ -790,11 +790,11 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-quota-section .quota-pct.medium {
-  color: #f59e0b;
+  color: var(--text-caution);
 }
 
 .codex-quota-section .quota-pct.low {
-  color: #f97316;
+  color: var(--text-caution);
 }
 
 .codex-quota-section .quota-pct.critical {
@@ -815,19 +815,19 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-quota-section .quota-bar.high {
-  background: linear-gradient(90deg, #22c55e, #16a34a);
+  background: linear-gradient(90deg, var(--success), var(--success));
 }
 
 .codex-quota-section .quota-bar.medium {
-  background: linear-gradient(90deg, #f59e0b, #d97706);
+  background: linear-gradient(90deg, var(--warning), var(--warning));
 }
 
 .codex-quota-section .quota-bar.low {
-  background: linear-gradient(90deg, #f97316, #ea580c);
+  background: linear-gradient(90deg, var(--warning), var(--warning));
 }
 
 .codex-quota-section .quota-bar.critical {
-  background: linear-gradient(90deg, #ef4444, #dc2626);
+  background: linear-gradient(90deg, var(--danger), var(--danger));
 }
 
 .codex-quota-section .codex-api-key-quota-item.new-api .quota-header svg,
@@ -836,11 +836,11 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-quota-section .codex-api-key-quota-item.new-api .quota-bar.high {
-  background: linear-gradient(90deg, #14b8a6, #0f766e);
+  background: linear-gradient(90deg, var(--success), var(--success));
 }
 
 .codex-quota-section .codex-api-key-quota-item.new-api .quota-bar-track {
-  background: rgba(20, 184, 166, 0.12);
+  background: var(--success-tint);
 }
 
 .codex-quota-section .quota-reset {
@@ -996,9 +996,9 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-reset-credit-btn.confirm {
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #b45309;
-  background: rgba(245, 158, 11, 0.08);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+  color: var(--text-caution);
+  background: var(--warning-tint);
 }
 
 .codex-reset-credit-row.inline .reset-credit-error {
@@ -1011,7 +1011,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .codex-reset-credit-confirm-overlay {
   overflow-y: auto;
   align-items: safe center;
-  background: rgba(15, 23, 42, 0.48);
+  background: var(--l-scrim);
   backdrop-filter: blur(6px);
 }
 
@@ -1023,7 +1023,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   max-height: calc(100vh - 32px);
   border-radius: 24px;
   border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--border));
-  background: var(--bg-surface);
+  background: var(--bg-secondary);
   box-shadow: 0 28px 72px rgba(15, 23, 42, 0.24);
   overflow: hidden;
 }
@@ -1037,11 +1037,11 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   min-height: 108px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 18%, rgba(14, 165, 233, 0.52), transparent 34%),
-    radial-gradient(circle at 58% 82%, rgba(132, 204, 22, 0.58), transparent 28%),
-    radial-gradient(circle at 82% 72%, rgba(249, 115, 22, 0.52), transparent 30%),
-    radial-gradient(circle at 75% 18%, rgba(168, 85, 247, 0.35), transparent 42%),
-    linear-gradient(135deg, #e0f2fe 0%, #ddd6fe 100%);
+    radial-gradient(circle at 18% 18%, var(--primary), transparent 34%),
+    radial-gradient(circle at 58% 82%, var(--success), transparent 28%),
+    radial-gradient(circle at 82% 72%, var(--warning), transparent 30%),
+    radial-gradient(circle at 75% 18%, var(--primary-light), transparent 42%),
+    linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-tertiary) 100%);
 }
 
 .codex-reset-credit-confirm-visual::before {
@@ -1049,8 +1049,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   position: absolute;
   inset: -20%;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    linear-gradient(var(--bg-tertiary) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-tertiary) 1px, transparent 1px);
   background-size: 32px 32px;
   opacity: 0.35;
   transform: rotate(-7deg);
@@ -1063,15 +1063,15 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   z-index: 2;
   width: 38px;
   height: 38px;
-  border: 1px solid rgba(245, 158, 11, 0.55);
-  background: rgba(255, 255, 255, 0.72);
-  color: #92400e;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  background: var(--bg-card);
+  color: var(--text-caution);
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
 }
 
 .codex-reset-credit-confirm-close:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.9);
-  color: #78350f;
+  background: var(--bg-card);
+  color: var(--text-caution);
 }
 
 .codex-reset-credit-confirm-icon {
@@ -1083,10 +1083,10 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   width: 74px;
   height: 74px;
   border-radius: 24px;
-  background: linear-gradient(135deg, #38bdf8 0%, #6366f1 56%, #7c3aed 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary) 56%, var(--primary) 100%);
+  color: var(--on-primary);
   box-shadow:
-    0 18px 36px rgba(79, 70, 229, 0.36),
+    0 18px 36px rgba(8, 2, 34, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
@@ -1098,8 +1098,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: #fff;
-  color: #4f46e5;
+  background: var(--bg-card);
+  color: var(--primary);
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
 }
 
@@ -1158,8 +1158,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   max-width: 100%;
   padding: 6px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, #f59e0b 10%, var(--bg-tertiary));
-  color: color-mix(in srgb, #b45309 82%, var(--text-primary));
+  background: color-mix(in srgb, var(--warning) 10%, var(--bg-tertiary));
+  color: color-mix(in srgb, var(--warning) 82%, var(--text-primary));
   font-size: 12px;
   font-weight: 700;
 }
@@ -1219,8 +1219,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-reset-credit-confirm-detail-status.is-available {
-  background: color-mix(in srgb, #0d9488 12%, var(--bg-tertiary));
-  color: #0f766e;
+  background: color-mix(in srgb, var(--success) 12%, var(--bg-tertiary));
+  color: var(--text-positive);
 }
 
 .codex-reset-credit-confirm-detail-status.is-redeemed {
@@ -1229,8 +1229,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-reset-credit-confirm-detail-status.is-expired {
-  background: color-mix(in srgb, #f59e0b 12%, var(--bg-tertiary));
-  color: #b45309;
+  background: color-mix(in srgb, var(--warning) 12%, var(--bg-tertiary));
+  color: var(--text-caution);
 }
 
 .codex-reset-credit-confirm-detail-status.is-unknown {
@@ -1286,7 +1286,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   border: none;
   border-radius: 999px;
   background: #18181b;
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 800;
 }
 
@@ -1317,12 +1317,12 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-overlay {
-  background: rgba(2, 6, 23, 0.66);
+  background: var(--l-scrim);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-modal {
-  border-color: rgba(96, 165, 250, 0.18);
-  background: #111827;
+  border-color: var(--border-strong);
+  background: var(--bg-secondary);
   box-shadow:
     0 28px 72px rgba(0, 0, 0, 0.48),
     0 0 0 1px rgba(148, 163, 184, 0.08);
@@ -1330,107 +1330,107 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 [data-theme="dark"] .codex-reset-credit-confirm-visual {
   background:
-    radial-gradient(circle at 26% 20%, rgba(14, 165, 233, 0.26), transparent 34%),
-    radial-gradient(circle at 78% 20%, rgba(99, 102, 241, 0.2), transparent 38%),
-    radial-gradient(circle at 72% 82%, rgba(20, 184, 166, 0.13), transparent 32%),
-    linear-gradient(135deg, #0c1626 0%, #12213a 54%, #1a2341 100%);
+    radial-gradient(circle at 26% 20%, var(--primary-light), transparent 34%),
+    radial-gradient(circle at 78% 20%, var(--primary-light), transparent 38%),
+    radial-gradient(circle at 72% 82%, var(--success-tint), transparent 32%),
+    linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-card) 54%, var(--bg-card) 100%);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-visual::before {
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.13) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+    linear-gradient(var(--bg-tertiary) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-tertiary) 1px, transparent 1px);
   background-size: 34px 34px;
   opacity: 0.24;
   transform: rotate(-7deg);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-close {
-  border-color: rgba(148, 163, 184, 0.26);
-  background: rgba(15, 23, 42, 0.76);
-  color: #cbd5e1;
+  border-color: var(--border-strong);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-close:hover:not(:disabled) {
-  background: rgba(30, 41, 59, 0.95);
-  color: #f8fafc;
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-icon {
-  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 58%, #4f46e5 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary) 58%, var(--primary) 100%);
   box-shadow:
-    0 18px 36px rgba(37, 99, 235, 0.32),
+    0 18px 36px rgba(8, 2, 34, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-icon-badge {
-  background: #101827;
-  color: #a5b4fc;
+  background: var(--bg-secondary);
+  color: var(--primary);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.34);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-expiry {
-  background: rgba(245, 158, 11, 0.1);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: var(--warning-tint);
+  color: var(--text-caution);
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-details {
-  border-color: rgba(148, 163, 184, 0.18);
-  background: rgba(15, 23, 42, 0.46);
+  border-color: var(--border);
+  background: var(--bg-tertiary);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-detail-status {
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  border-color: rgba(148, 163, 184, 0.14);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-detail-status.is-available {
-  background: rgba(20, 184, 166, 0.14);
-  color: #5eead4;
-  border-color: rgba(20, 184, 166, 0.18);
+  background: var(--success-tint);
+  color: var(--text-positive);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-detail-status.is-redeemed {
-  background: rgba(148, 163, 184, 0.1);
-  color: #94a3b8;
-  border-color: rgba(148, 163, 184, 0.14);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-detail-status.is-expired {
-  background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.18);
+  background: var(--warning-tint);
+  color: var(--text-caution);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-detail-status.is-unknown {
-  background: rgba(96, 165, 250, 0.12);
-  color: #93c5fd;
-  border-color: rgba(96, 165, 250, 0.16);
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: var(--border-strong);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-empty {
-  border-color: rgba(148, 163, 184, 0.18);
-  background: rgba(15, 23, 42, 0.42);
-  color: #94a3b8;
+  border-color: var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-action {
-  background: linear-gradient(135deg, #2563eb 0%, #0f766e 100%);
-  color: #f8fafc;
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.24);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%);
+  color: var(--on-status);
+  box-shadow: 0 14px 28px rgba(8, 2, 34, 0.24);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-action:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1d4ed8 0%, #0d9488 100%);
-  box-shadow: 0 16px 32px rgba(37, 99, 235, 0.3);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%);
+  box-shadow: 0 16px 32px rgba(8, 2, 34, 0.3);
 }
 
 [data-theme="dark"] .codex-reset-credit-confirm-action:disabled {
-  background: rgba(15, 23, 42, 0.7);
-  color: rgba(248, 250, 252, 0.56);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
 .codex-api-key-usage-progress {
@@ -1438,7 +1438,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  color: #0f766e;
+  color: var(--text-positive);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1471,9 +1471,9 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   min-width: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  color: #b91c1c;
+  background: var(--danger-tint);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--text-negative);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -1708,7 +1708,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .codex-account-card .card-action-btn.active,
 .codex-accounts-page .action-btn.active {
   color: var(--primary);
-  background: rgba(37, 99, 235, 0.1);
+  background: var(--primary-light);
 }
 
 .codex-account-card .card-action-btn:disabled {
@@ -1718,12 +1718,12 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-account-card .card-action-btn.success:hover {
   background: var(--success);
-  color: white;
+  color: var(--on-status);
 }
 
 .codex-account-card .card-action-btn.danger:hover {
   background: var(--danger);
-  color: white;
+  color: var(--on-status);
 }
 
 .codex-account-card .codex-local-access-inline-add,
@@ -1731,8 +1731,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border: 1px solid rgba(37, 99, 235, 0.22);
-  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
   color: var(--primary);
   font-family: inherit;
   line-height: 1.2;
@@ -1742,8 +1742,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-account-card .codex-local-access-inline-add:hover:not(:disabled),
 .codex-account-card .codex-local-access-inline-remove:hover:not(:disabled) {
-  border-color: rgba(37, 99, 235, 0.36);
-  background: rgba(37, 99, 235, 0.14);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 .codex-account-card .codex-local-access-inline-add:disabled,
@@ -1758,8 +1758,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border: 1px solid rgba(37, 99, 235, 0.22);
-  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
   color: var(--primary);
   font-family: inherit;
   line-height: 1.2;
@@ -1769,8 +1769,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .codex-local-access-inline-add:hover:not(:disabled),
 .codex-accounts-page .codex-local-access-inline-remove:hover:not(:disabled) {
-  border-color: rgba(37, 99, 235, 0.36);
-  background: rgba(37, 99, 235, 0.14);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 .codex-accounts-page .codex-local-access-inline-add:disabled,
@@ -1914,13 +1914,13 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-compact-row.current {
-  background: rgba(29, 78, 216, 0.08);
+  background: var(--primary-light);
   border-color: var(--primary);
   box-shadow: 0 0 0 1px var(--primary);
 }
 
 .codex-accounts-page .codex-compact-row.selected {
-  background: rgba(14, 165, 165, 0.08);
+  background: var(--primary-light);
   border-color: var(--accent);
 }
 
@@ -1946,7 +1946,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
-  color: #1890ff;
+  color: var(--primary);
   letter-spacing: 0.01em;
 }
 
@@ -1984,11 +1984,11 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #7c3aed;
+  background: var(--primary);
 }
 
 .codex-accounts-page .codex-compact-quota-secondary .codex-compact-dot {
-  background: #10b981;
+  background: var(--success);
 }
 
 .codex-accounts-page .codex-compact-quota-value {
@@ -2000,11 +2000,11 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-compact-quota-value.medium {
-  color: #f59e0b;
+  color: var(--text-caution);
 }
 
 .codex-accounts-page .codex-compact-quota-value.low {
-  color: #f97316;
+  color: var(--text-caution);
 }
 
 .codex-accounts-page .codex-compact-quota-value.critical {
@@ -2035,22 +2035,22 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-compact-expiry.active {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--success-tint);
   color: var(--text-positive);
 }
 
 .codex-accounts-page .codex-compact-expiry.warning {
-  background: rgba(245, 158, 11, 0.14);
+  background: var(--warning-tint);
   color: var(--text-caution);
 }
 
 .codex-accounts-page .codex-compact-expiry.expired {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--danger-tint);
   color: var(--text-negative);
 }
 
 .codex-accounts-page .codex-compact-expiry.missing {
-  background: rgba(100, 116, 139, 0.12);
+  background: var(--bg-tertiary);
   color: var(--text-secondary);
 }
 
@@ -2089,8 +2089,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .codex-accounts-page .codex-compact-note-btn.has-note,
 .codex-accounts-page .codex-compact-api-service-btn:hover:not(:disabled) {
   color: var(--primary);
-  border-color: rgba(37, 99, 235, 0.22);
-  background: rgba(37, 99, 235, 0.08);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 .codex-accounts-page .codex-compact-api-service-btn:disabled {
@@ -2106,7 +2106,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .codex-compact-switch-btn.success {
   color: var(--primary);
-  border-color: rgba(37, 99, 235, 0.25);
+  border-color: var(--border-strong);
 }
 
 .codex-accounts-page .codex-compact-switch-btn:disabled {
@@ -2171,15 +2171,15 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .message-bar.success {
-  background: rgba(34, 197, 94, 0.12);
-  color: #15803d;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: var(--success-tint);
+  color: var(--text-positive);
+  border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .codex-accounts-page .message-bar.error {
-  background: rgba(239, 68, 68, 0.12);
-  color: #b91c1c;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--danger-tint);
+  color: var(--text-negative);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-accounts-page .message-bar button {
@@ -2229,13 +2229,13 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .tag-filter-btn.active {
-  border-color: rgba(59, 130, 246, 0.4);
+  border-color: var(--border-strong);
   background: linear-gradient(
     135deg,
-    rgba(191, 219, 254, 0.45),
-    rgba(153, 246, 228, 0.4)
+    var(--primary-light),
+    var(--success-tint)
   );
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 .codex-accounts-page .tag-filter-panel {
@@ -2244,7 +2244,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   left: 0;
   min-width: 220px;
   background: var(--bg-surface);
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 16px 30px rgba(15, 23, 42, 0.16);
   padding: 10px;
@@ -2253,7 +2253,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .tag-filter-divider {
   height: 1px;
-  background: rgba(148, 163, 184, 0.25);
+  background: var(--bg-tertiary);
   margin: 4px 0;
 }
 
@@ -2315,8 +2315,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .tag-filter-delete:hover {
   color: var(--danger);
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.3);
+  background: var(--danger-tint);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .codex-accounts-page .tag-filter-option input[type="checkbox"] {
@@ -2326,7 +2326,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .tag-filter-option.selected {
-  background: rgba(14, 165, 233, 0.12);
+  background: var(--primary-light);
   color: var(--text-primary);
 }
 
@@ -2396,8 +2396,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   gap: 8px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -2473,8 +2473,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .tag-group-row td {
   padding: 8px 16px;
-  background: rgba(15, 23, 42, 0.04);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
 }
 
 .codex-accounts-page .card-tags {
@@ -2528,8 +2528,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 
 .codex-accounts-page .view-btn.active {
   background: var(--gradient-primary);
-  color: white;
-  box-shadow: 0 6px 14px rgba(29, 78, 216, 0.3);
+  color: var(--on-primary);
+  box-shadow: 0 6px 14px rgba(8, 2, 34, 0.3);
 }
 
 .codex-accounts-page .codex-auto-repair-mode-select {
@@ -2594,7 +2594,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   .single-select-dropdown-arrow {
   width: 20px;
   height: 20px;
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--primary-light);
 }
 
 .codex-auto-repair-mode-menu.single-select-dropdown-menu {
@@ -2723,9 +2723,9 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   max-width: 120px;
   height: 22px;
   padding: 0 8px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.04);
+  background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
@@ -2752,8 +2752,8 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 .codex-add-modal .codex-account-note-chip:hover,
 .codex-add-modal .codex-account-note-chip.has-note {
   color: var(--primary);
-  border-color: rgba(37, 99, 235, 0.28);
-  background: rgba(37, 99, 235, 0.08);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 .codex-accounts-page .codex-api-key-reveal-line {
@@ -2827,7 +2827,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .codex-provider-inline-switch:hover:not(:disabled) {
-  color: #fff;
+  color: var(--on-primary);
   border-color: transparent;
   background: var(--gradient-primary);
 }

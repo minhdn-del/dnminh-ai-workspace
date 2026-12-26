@@ -2,7 +2,7 @@
 .modal.codex-official-auth-dialog {
   width: min(860px, calc(100vw - 32px)); max-width: 860px; max-height: calc(100vh - 32px);
   display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-  border: 1px solid var(--border); border-radius: 18px; background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 24px 80px #0003;
+  border: 1px solid var(--border); border-radius: 18px; background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 24px 80px #0003;
 }
 .codex-official-auth-dialog .modal-header, .codex-official-auth-dialog .modal-footer { flex: 0 0 auto; padding: 16px 22px; }
 .codex-official-auth-dialog .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); }
@@ -13,24 +13,24 @@
 .codex-official-auth-dialog .btn {
   appearance: none; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.45; letter-spacing: normal; text-transform: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; max-width: 100%; padding: 7px 12px;
-  color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--border); border-radius: 9px; cursor: pointer; white-space: normal; overflow-wrap: anywhere;
+  color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 9px; cursor: pointer; white-space: normal; overflow-wrap: anywhere;
 }
 .codex-official-auth-dialog .btn svg { flex-shrink: 0; }
 .codex-official-auth-dialog .btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
 .codex-official-auth-dialog .btn:disabled { opacity: .5; cursor: not-allowed; }
 .codex-official-auth-dialog .btn:focus-visible, .official-auth-existing summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.codex-official-auth-dialog .btn-secondary { background: var(--bg-surface); color: var(--text-secondary); }
+.codex-official-auth-dialog .btn-secondary { background: var(--bg-secondary); color: var(--text-secondary); }
 .codex-official-auth-dialog .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
-.codex-official-auth-dialog .btn-secondary:disabled { background: var(--bg-surface); color: var(--text-secondary); }
-.codex-official-auth-dialog .btn-primary { border-color: transparent; background: linear-gradient(110deg, var(--primary), #0b9d9e); color: #fff; }
-.codex-official-auth-dialog .btn-primary:hover:not(:disabled) { background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 88%, #000), #07888a); color: #fff; }
-.codex-official-auth-dialog .btn-primary:disabled { background: linear-gradient(110deg, var(--primary), #0b9d9e); color: #fff; }
-.official-auth-account { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #159b89 20%, var(--border)); background: color-mix(in srgb, #159b89 5%, var(--bg-surface)); }
+.codex-official-auth-dialog .btn-secondary:disabled { background: var(--bg-secondary); color: var(--text-secondary); }
+.codex-official-auth-dialog .btn-primary { border-color: transparent; background: linear-gradient(110deg, var(--primary), var(--primary)); color: var(--on-primary); }
+.codex-official-auth-dialog .btn-primary:hover:not(:disabled) { background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 88%, #000), var(--primary)); color: var(--on-primary); }
+.codex-official-auth-dialog .btn-primary:disabled { background: linear-gradient(110deg, var(--primary), var(--primary)); color: var(--on-primary); }
+.official-auth-account { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--success) 20%, var(--border)); background: color-mix(in srgb, var(--success) 5%, var(--bg-surface)); }
 .official-auth-account > div { min-width: 0; }
 .official-auth-account strong, .official-auth-account small { display: block; overflow-wrap: anywhere; }
 .official-auth-account strong { font-size: 14px; }
 .official-auth-account small, .official-auth-caption { color: var(--text-muted); font-size: 11px; }
-.official-auth-emblem { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, #159b89 12%, var(--bg-surface)); color: #159b89; }
+.official-auth-emblem { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; background: color-mix(in srgb, var(--success) 12%, var(--bg-surface)); color: var(--text-positive); }
 .official-auth-intro { margin: 19px 0; }
 .official-auth-intro h3 { font-size: 14px; margin: 0 0 6px; }
 .official-auth-intro p { color: var(--text-secondary); margin: 0; }

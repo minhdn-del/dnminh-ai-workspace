@@ -177,7 +177,7 @@
   position: sticky;
   right: 0;
   z-index: 20;
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
   box-shadow: -8px 0 12px -8px rgba(15, 23, 42, 0.12);
   align-self: stretch;
   margin-top: -14px;
@@ -322,13 +322,13 @@
 }
 
 .instances-page .instance-launch-mode-badge.cli {
-  background: rgba(37, 99, 235, 0.1);
-  border-color: rgba(37, 99, 235, 0.2);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
   color: var(--text-info);
 }
 
 .instances-page .instance-launch-mode-badge.app {
-  background: rgba(15, 23, 42, 0.04);
+  background: var(--bg-tertiary);
 }
 
 .instance-status {
@@ -351,27 +351,27 @@
 }
 
 .instance-status.running {
-  background: rgba(34, 197, 94, 0.12);
+  background: var(--success-tint);
   color: var(--text-positive);
-  border-color: rgba(34, 197, 94, 0.25);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .instance-status.restarting {
-  background: rgba(245, 158, 11, 0.12);
+  background: var(--warning-tint);
   color: var(--text-caution);
-  border-color: rgba(245, 158, 11, 0.25);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 .instance-status.starting {
-  background: rgba(59, 130, 246, 0.12);
+  background: var(--primary-light);
   color: var(--text-info);
-  border-color: rgba(59, 130, 246, 0.25);
+  border-color: var(--border-strong);
 }
 
 .instance-status.ready {
-  background: rgba(14, 165, 233, 0.12);
+  background: var(--primary-light);
   color: var(--text-info);
-  border-color: rgba(14, 165, 233, 0.25);
+  border-color: var(--border-strong);
 }
 
 .instance-status.stopped {
@@ -395,8 +395,8 @@
   gap: 4px;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   font-size: 10px;
 }
@@ -457,7 +457,7 @@
 }
 
 .instance-account-disabled:hover {
-  border-color: rgba(29, 78, 216, 0.35);
+  border-color: var(--border-strong);
   color: var(--text-secondary);
 }
 
@@ -510,17 +510,17 @@
 }
 
 .instance-actions .icon-button:hover:not(:disabled) {
-  background: rgba(29, 78, 216, 0.12);
+  background: var(--primary-light);
   color: var(--primary);
 }
 
 .instance-actions .icon-button.danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--danger-tint);
   color: var(--danger);
 }
 
 .instance-actions .icon-button.success:hover:not(:disabled) {
-  background: rgba(34, 197, 94, 0.12);
+  background: var(--success-tint);
   color: var(--success);
 }
 
@@ -628,8 +628,8 @@
 }
 
 .instances-page .instance-init-mode-option.active {
-  border-color: rgba(29, 78, 216, 0.45);
-  background: rgba(29, 78, 216, 0.08);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
   color: var(--text-primary);
 }
 
@@ -637,8 +637,8 @@
   margin-top: 8px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: var(--warning-tint);
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
   color: var(--warning);
   font-size: 12px;
 }
@@ -916,7 +916,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
   transition: transform 0.2s ease;
 }
@@ -926,6 +926,7 @@
   input:checked
   + .instance-codex-experimental-model__switch-track {
   background: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .instances-page
@@ -1022,7 +1023,7 @@
 
 .instances-page .instance-import-dir-picker:hover {
   border-color: var(--primary);
-  background: rgba(29, 78, 216, 0.05);
+  background: var(--primary-light);
   color: var(--text-primary);
 }
 
@@ -1035,7 +1036,7 @@
 
 .instances-page .instance-import-dir-picker.has-value:hover {
   border-color: var(--primary);
-  background: rgba(29, 78, 216, 0.04);
+  background: var(--primary-light);
 }
 
 .instances-page .instance-import-dir-picker .import-dir-icon {
@@ -1092,12 +1093,12 @@
 }
 
 .instances-page .restart-strategy-option:hover {
-  border-color: rgba(29, 78, 216, 0.35);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }
 
 .instances-page .restart-strategy-option.selected {
-  border-color: rgba(29, 78, 216, 0.6);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-md);
 }
 
@@ -1119,7 +1120,7 @@
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.12);
+  background: var(--primary-light);
   color: var(--primary);
   font-weight: 600;
 }
@@ -1167,10 +1168,10 @@
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--danger-tint);
   color: var(--danger);
   font-size: 12px;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 .instances-page .instance-args-input {
@@ -1187,8 +1188,8 @@
 .instances-page .instance-init-guide-box {
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(29, 78, 216, 0.24);
-  background: rgba(29, 78, 216, 0.1);
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
   color: var(--text-primary);
   font-size: 13px;
 }
@@ -1225,13 +1226,13 @@
 }
 
 .instances-page .account-select-trigger:hover:not(:disabled) {
-  background: rgba(29, 78, 216, 0.06);
-  border-color: rgba(29, 78, 216, 0.15);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
 }
 
 .instances-page .account-select-trigger.open {
   border-color: var(--primary);
-  background: rgba(29, 78, 216, 0.08);
+  background: var(--primary-light);
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 
@@ -1277,8 +1278,8 @@
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: var(--bg-surface);
-  background-color: var(--bg-surface);
+  background: var(--bg-secondary);
+  background-color: var(--bg-secondary);
   opacity: 1;
   backdrop-filter: none;
   isolation: isolate;
@@ -1362,8 +1363,8 @@
 }
 
 .instances-page .account-select-tag-pill.active {
-  border-color: rgba(29, 78, 216, 0.35);
-  background: rgba(29, 78, 216, 0.08);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
   color: var(--primary);
 }
 
@@ -1405,8 +1406,8 @@
 }
 
 .instances-page .account-select-item.active {
-  border-color: rgba(29, 78, 216, 0.35);
-  background: rgba(29, 78, 216, 0.08);
+  border-color: var(--border-strong);
+  background: var(--primary-light);
 }
 
 .instances-page .account-select-empty {
@@ -1540,44 +1541,44 @@
 
 /* Dark Mode */
 [data-theme="dark"] .instances-list {
-  background: rgba(8, 11, 19, 0.98);
-  border-color: rgba(148, 163, 184, 0.18);
+  background: var(--bg-secondary);
+  border-color: var(--border);
   box-shadow: 0 18px 36px rgba(2, 6, 23, 0.6);
 }
 
 [data-theme="dark"] .instances-list-header {
-  background: rgba(15, 23, 42, 0.98);
-  color: rgba(226, 232, 240, 0.9);
-  border-bottom-color: rgba(148, 163, 184, 0.18);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-bottom-color: var(--border);
 }
 
 [data-theme="dark"] .instances-list-header > div:nth-child(6) {
-  background: rgb(15, 23, 42);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .instance-item {
-  background: rgba(15, 23, 42, 0.86);
-  border-bottom-color: rgba(148, 163, 184, 0.1);
+  background: var(--bg-secondary);
+  border-bottom-color: var(--border);
 }
 
 [data-theme="dark"] .instance-item > div:nth-child(6) {
-  background: rgb(14, 22, 41);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .instance-item:nth-child(even) {
-  background: rgba(15, 23, 42, 0.92);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .instance-item:nth-child(even) > div:nth-child(6) {
-  background: rgb(14, 22, 41);
+  background: var(--bg-secondary);
 }
 
 [data-theme="dark"] .instance-item:hover {
-  background: rgba(59, 130, 246, 0.18);
+  background: var(--primary-light);
 }
 
 [data-theme="dark"] .instance-item:hover > div:nth-child(6) {
-  background: rgb(23, 42, 79);
+  background: var(--primary-light);
 }
 
 [data-theme="dark"] .instances-list.instances-list-codex .instances-list-header > div:nth-child(6),
@@ -1588,35 +1589,35 @@
 }
 
 [data-theme="dark"] .instance-account-disabled {
-  background: rgba(15, 23, 42, 0.74);
-  border-color: rgba(148, 163, 184, 0.24);
-  color: rgba(148, 163, 184, 0.92);
+  background: var(--bg-secondary);
+  border-color: var(--border);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .instance-account-disabled:hover {
-  border-color: rgba(59, 130, 246, 0.45);
-  color: rgba(226, 232, 240, 0.92);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 [data-theme="dark"] .instances-page .instance-init-mode-option {
-  background: rgba(15, 23, 42, 0.78);
-  border-color: rgba(148, 163, 184, 0.2);
-  color: rgba(203, 213, 225, 0.92);
+  background: var(--bg-secondary);
+  border-color: var(--border);
+  color: var(--text-secondary);
 }
 
 [data-theme="dark"] .instances-page .instance-init-mode-option.active {
-  background: rgba(59, 130, 246, 0.14);
-  border-color: rgba(59, 130, 246, 0.42);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
 }
 
 [data-theme="dark"] .instances-page .instance-init-note {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.36);
+  background: var(--warning-tint);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 [data-theme="dark"] .instances-page .instance-init-guide-box {
-  background: rgba(29, 78, 216, 0.16);
-  border-color: rgba(59, 130, 246, 0.38);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
 }
 
 /* Responsive */

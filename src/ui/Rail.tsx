@@ -1,5 +1,5 @@
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 import { nextIndex } from './listNavigation';
 
 export interface RailItem<T extends string> {
@@ -60,7 +60,7 @@ export function Rail<T extends string>({
   );
 
   return (
-    <nav {...rest} aria-label={label} className={clsx('l-rail', className)}>
+    <nav {...rest} aria-label={label} className={cx('l-rail', className)}>
       {brand && <div className="l-rail__brand">{brand}</div>}
       <div className="l-rail__items">
         <span

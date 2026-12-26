@@ -11,7 +11,7 @@
   min-width: 0;
 }
 .codex-app-enhancements-error {
-  color: var(--danger, #dc3545);
+  color: var(--danger, var(--text-negative));
   overflow-wrap: anywhere;
   font-size: 12px;
   margin-top: 6px;

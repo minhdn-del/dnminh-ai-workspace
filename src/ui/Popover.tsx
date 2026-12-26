@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentProps, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import clsx from 'clsx';
+import { cx } from './cx';
 import { topModal } from '../hooks/modalStack';
 import { placePopover, type PopoverPlacement } from './popoverPosition';
 import { useLayer, usePresence } from './useLayer';
@@ -97,7 +97,7 @@ export function Popover({
       data-l-layer=""
       data-align={placement.endsWith('end') ? 'end' : 'start'}
       data-closing={closing || undefined}
-      className={clsx('l-layer', 'l-popover', className)}
+      className={cx('l-layer', 'l-popover', className)}
       onClick={(event) => {
         // React bubbles through portals; keep clicks away from the opener's ancestors.
         event.stopPropagation();

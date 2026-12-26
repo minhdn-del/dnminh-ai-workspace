@@ -88,9 +88,9 @@
 .codex-strategy-advanced .codex-proxy-page-note { margin: 8px 0 0; }
 .codex-strategy-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .codex-strategy-lazy { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--text-secondary); font-size: 12px; }
-.codex-strategy-switch { appearance: none; display: block; flex-shrink: 0; width: 30px; height: 18px; padding: 2px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-tertiary, #b5becd); color: var(--text-primary); font: inherit; cursor: pointer; }
-.codex-strategy-switch span { display: block; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #14264720; transition: transform .15s; }
-.codex-strategy-switch.on { background: var(--primary); border-color: var(--primary); }
+.codex-strategy-switch { appearance: none; display: block; flex-shrink: 0; width: 30px; height: 18px; padding: 2px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-tertiary, var(--bg-tertiary)); color: var(--text-primary); font: inherit; cursor: pointer; }
+.codex-strategy-switch span { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-card); box-shadow: 0 1px 3px #14264720; transition: transform .15s; }
+.codex-strategy-switch.on { background: var(--primary); border-color: var(--primary); --knob: var(--on-primary); }
 .codex-strategy-switch.on span { transform: translateX(12px); }
 .codex-strategy-switch:hover:not(:disabled) { filter: brightness(.95); }
 .codex-strategy-switch:disabled { opacity: .5; cursor: not-allowed; }
@@ -102,8 +102,8 @@
 .codex-strategy-summary p > span { flex: 0 0 auto; color: var(--text-secondary); }
 .codex-strategy-summary p > strong { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .codex-strategy-notice { color: var(--text-secondary); }
-.codex-strategy-notice.is-strong { color: #b45309; }
-[data-theme="dark"] .codex-strategy-notice.is-strong { color: #fbbf24; }
+.codex-strategy-notice.is-strong { color: var(--text-caution); }
+[data-theme="dark"] .codex-strategy-notice.is-strong { color: var(--text-caution); }
 
 .codex-strategy-delete-name { display: block; overflow-wrap: anywhere; font-size: 14px; }
 .codex-strategy-delete-impact { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); }

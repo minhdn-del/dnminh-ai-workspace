@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { MAIN_WINDOW_NAVIGABLE_PAGES } from '../../types/navigation';
+import { rankCommands } from '../../ui/commandSearch';
+import { placeOf, places, placesIn } from './places';
+
+test('every page belongs to a section, and each Agent Hub view to its own place', () => {
+  for (const page of MAIN_WINDOW_NAVIGABLE_PAGES) assert.ok(placeOf(page, 'agents'), page);
+  assert.equal(placeOf('agent-hub', 'agents').section, 'sessions');
+  assert.equal(placeOf('agent-hub', 'board').section, 'work');
+  assert.equal(placeOf('agent-hub', 'usage').section, 'accounts');
+  assert.equal(placeOf('agent-hub', 'connections').section, 'tools');
+  assert.equal(placeOf('antigravity-usage', 'agents').id, 'overview');
+  // The hub keeps its last view while another page is open; that must not move the marker.
+  assert.equal(placeOf('codex', 'board').id, 'codex');
+});
+
+test('places have distinct ids and every section leads somewhere', () => {
+  assert.equal(new Set(places.map((place) => place.id)).size, places.length);
+  for (const section of ['sessions', 'work', 'accounts', 'browser', 'tools', 'settings'] as const) {
+    assert.ok(placesIn(section).length > 0, section);
+  }
+});
+
+test('places are found by the words people use for them', () => {
+  const first = (query: string) => rankCommands(places, query, 1)[0]?.id;
+  assert.equal(first('cai dat'), 'settings');
+  assert.equal(first('khoa api'), 'codex-api');
+  assert.equal(first('chatgpt web'), 'browser');
+  assert.equal(first('gemini'), 'overview');
+  assert.equal(first('mcp'), 'tools');
+});

@@ -5,10 +5,10 @@
   gap: 3px;
   flex-shrink: 0;
   padding: 2px 6px;
-  border: 1px solid var(--border-color, #d8dfe8);
+  border: 1px solid var(--border-color, var(--border));
   border-radius: 999px;
-  background: var(--bg-secondary, #eef1f5);
-  color: var(--text-secondary, #738096);
+  background: var(--bg-secondary, var(--bg-tertiary));
+  color: var(--text-secondary, var(--text-muted));
   font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
@@ -16,21 +16,21 @@
   vertical-align: middle;
 }
 .codex-official-badge.is-active {
-  border-color: color-mix(in srgb, #13a889 36%, transparent);
-  background: color-mix(in srgb, #13a889 11%, var(--bg-primary, #fff));
-  color: #087c68;
+  border-color: color-mix(in srgb, var(--success) 36%, transparent);
+  background: color-mix(in srgb, var(--success) 11%, var(--bg-primary, #fff));
+  color: var(--text-positive);
 }
 [data-theme='dark'] .codex-official-badge.is-active {
-  color: #65dbc1;
+  color: var(--text-positive);
 }
 .codex-official-badge.is-pending {
-  color: var(--warning, #b7791f);
-  border-color: color-mix(in srgb, var(--warning, #b7791f) 35%, transparent);
+  color: var(--warning, var(--text-caution));
+  border-color: color-mix(in srgb, var(--warning, var(--warning)) 35%, transparent);
 }
 .codex-official-badge.is-invalid {
-  color: var(--danger, #dc3545);
-  background: color-mix(in srgb, var(--danger, #dc3545) 8%, var(--bg-primary, #fff));
-  border-color: color-mix(in srgb, var(--danger, #dc3545) 35%, transparent);
+  color: var(--danger, var(--text-negative));
+  background: color-mix(in srgb, var(--danger, var(--danger)) 8%, var(--bg-primary, #fff));
+  border-color: color-mix(in srgb, var(--danger, var(--danger)) 35%, transparent);
 }
 
 /* Existing footer actions are square; a translated badge needs intrinsic width. */

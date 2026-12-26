@@ -1,6 +1,6 @@
 .codex-account-pool-health-overlay {
   padding: 24px;
-  background: rgba(15, 23, 42, 0.62);
+  background: var(--l-scrim);
 }
 
 .modal.codex-account-pool-health-modal {
@@ -11,7 +11,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: var(--bg-surface);
+  background: var(--bg-secondary);
   box-shadow: 0 24px 70px rgba(2, 6, 23, 0.28);
 }
 
@@ -29,7 +29,7 @@
 }
 
 .codex-account-pool-health-title-row svg {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--text-negative));
 }
 
 .codex-account-pool-health-header h3 {
@@ -55,10 +55,10 @@
   gap: 8px;
   margin-bottom: 12px;
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--success, #16a34a) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success, var(--success)) 28%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent);
-  color: var(--success, #16a34a);
+  background: color-mix(in srgb, var(--success, var(--success)) 12%, transparent);
+  color: var(--success, var(--text-positive));
   font-size: 13px;
   line-height: 1.5;
 }
@@ -145,29 +145,29 @@
 }
 
 .codex-account-pool-health-quota-pill.quota-high .codex-account-pool-health-quota-value {
-  color: var(--success, #16a34a);
+  color: var(--success, var(--text-positive));
 }
 
 .codex-account-pool-health-quota-pill.quota-medium .codex-account-pool-health-quota-value {
-  color: var(--warning, #b45309);
+  color: var(--warning, var(--text-caution));
 }
 
 .codex-account-pool-health-quota-pill.quota-low .codex-account-pool-health-quota-value,
 .codex-account-pool-health-quota-pill.quota-critical .codex-account-pool-health-quota-value {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--text-negative));
 }
 
 .codex-account-pool-health-item-status {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--text-negative));
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .codex-account-pool-health-item.is-cooldown .codex-account-pool-health-item-status {
-  color: var(--warning, #b45309);
+  color: var(--warning, var(--text-caution));
 }
 
 .codex-account-pool-health-item.is-missing .codex-account-pool-health-item-status {
@@ -175,7 +175,7 @@
 }
 
 .codex-account-pool-health-item.is-available .codex-account-pool-health-item-status {
-  color: var(--success, #16a34a);
+  color: var(--success, var(--text-positive));
 }
 
 .codex-account-pool-health-model-pill {
@@ -234,7 +234,7 @@
 }
 
 .codex-account-pool-health-empty svg {
-  color: var(--success, #16a34a);
+  color: var(--success, var(--text-positive));
 }
 
 .codex-account-pool-health-footer {

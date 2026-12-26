@@ -21,9 +21,9 @@
 .background-skin-card > .background-preset { width: 100%; }
 .background-skin-library .background-preset-swatch { height: 56px; }
 .background-skin-card .background-skin-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline-end: 22px; text-align: start; }
-.background-skin-check { position: absolute; inset-inline-start: 4px; top: 4px; padding: 2px; border-radius: 50%; background: var(--primary); color: var(--bg-card); box-sizing: content-box; }
+.background-skin-check { position: absolute; inset-inline-start: 4px; top: 4px; padding: 2px; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-sizing: content-box; }
 .background-skin-menu-trigger.btn { position: absolute; inset-inline-end: 4px; bottom: 6px; padding: 0; min-width: 20px; height: 20px; border-radius: 5px; }
-.background-skin-menu { position: absolute; z-index: 10; inset-inline-end: 0; top: calc(100% + 4px); display: grid; gap: 4px; width: max-content; max-width: min(180px, calc(100vw - 48px)); padding: 5px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); box-shadow: 0 6px 20px rgb(0 0 0 / 15%); }
+.background-skin-menu { position: absolute; z-index: 10; inset-inline-end: 0; top: calc(100% + 4px); display: grid; gap: 4px; width: max-content; max-width: min(180px, calc(100vw - 48px)); padding: 5px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary); box-shadow: 0 6px 20px rgb(0 0 0 / 15%); }
 .background-skin-card:nth-child(3n + 1) .background-skin-menu { inset-inline-start: 0; inset-inline-end: auto; }
 .background-skin-menu .btn { justify-content: flex-start; font-size: 12px; white-space: normal; text-align: start; }
 .background-skin-name-input { appearance: none; -webkit-appearance: none; font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; background: var(--bg-input, var(--bg-card)); color: var(--text-primary); border: 1px solid var(--border); border-radius: 5px; }

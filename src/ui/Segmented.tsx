@@ -1,5 +1,5 @@
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 import { nextIndex } from './listNavigation';
 
 export interface SegmentedOption<T extends string> {
@@ -49,7 +49,7 @@ export function Segmented<T extends string>({
       {...rest}
       role="radiogroup"
       aria-label={label}
-      className={clsx('l-segmented', className)}
+      className={cx('l-segmented', className)}
       style={{ ...style, '--l-count': options.length, '--l-index': Math.max(selected, 0) } as CSSProperties}
     >
       {selected >= 0 && <span aria-hidden="true" className="l-segmented__marker" />}

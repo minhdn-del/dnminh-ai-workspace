@@ -154,7 +154,7 @@
   position: fixed;
   inset: 0;
   z-index: 12000;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--l-scrim);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: safe center;

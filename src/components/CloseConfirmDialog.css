@@ -1,7 +1,7 @@
 .close-dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--l-scrim);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: safe center;
@@ -112,12 +112,12 @@
 
 .close-option-btn.minimize .option-icon {
   background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 85%, white) 0%, var(--primary) 100%);
-  color: white;
+  color: var(--on-primary);
 }
 
 .close-option-btn.quit .option-icon {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--danger) 0%, var(--danger) 100%);
+  color: var(--on-status);
 }
 
 .close-option-btn .option-content {

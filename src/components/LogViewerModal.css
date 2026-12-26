@@ -70,7 +70,7 @@
 .log-viewer-filter-wrap .log-viewer-dropdown { width: 112px; }
 .log-viewer-dropdown .single-select-dropdown-trigger {
   min-height: 26px; height: 26px; padding: 0 6px; border-radius: 6px;
-  gap: 6px; background: var(--bg-card); box-shadow: none;
+  gap: 6px; background: var(--bg-secondary); box-shadow: none;
 }
 .log-viewer-dropdown .single-select-dropdown-value { font-size: 12px; font-weight: 500; }
 .log-viewer-dropdown .single-select-dropdown-arrow { width: 18px; height: 18px; }
@@ -102,7 +102,7 @@
 
 .log-viewer-content pre {
   margin: 0;
-  color: #e2e8f0;
+  color: var(--on-primary);
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -115,7 +115,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 13px;
 }
 

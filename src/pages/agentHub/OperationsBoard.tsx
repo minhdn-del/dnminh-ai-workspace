@@ -1,19 +1,13 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowUp, BookOpen, Check, ChevronRight, Clock3, FolderOpen, Gauge, Layers3, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Square, Trash2, X} from 'lucide-react';
 import {acceptCard,advance,armQueue,folder as chooseFolder,pauseQueue,short,stopCard,useBoard,zoom,available,keyOf,labelOf,archiveDone,archiveRows,reopenWorker,maxSessions} from './hub';
-import {useOps,allowance,persist,signal,enqueue,editCard,removeCard,ready,dependencies,accountKey,usedBy,type Card} from './operations';
+import {useOps,stages,allowance,persist,signal,enqueue,editCard,removeCard,ready,dependencies,accountKey,usedBy,type Card} from './operations';
 import {metrics} from './teamwork';
 import './operations.css';
 import {Worktrees} from './Worktrees';
 
 const columns=['Chờ làm','Đang làm','Cần xem','Đã xong'];
-const stages=(t:Card)=>t.status==='pending'?0:t.status==='running'?1:t.status==='done'?3:2;
 const date=(value:number)=>new Date(value).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-export function BoardBadge(){
- const op=useOps();
- const n=op.items.filter(t=>stages(t)===2).length;
- return n||op.armed?<small>{op.armed?'● ':''}{n||'Đang chạy'}</small>:null;
-}
 function Dialog({name,children,close}:{name:string;children:ReactNode;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const d=ref.current!; d.showModal();return ()=>d.close()},[]);

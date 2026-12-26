@@ -1,0 +1,60 @@
+import type { Page } from '../../types/navigation';
+import type { View } from '../../pages/agentHub/hub';
+
+/** The entries of the side rail. */
+export type Section = 'sessions' | 'work' | 'accounts' | 'browser' | 'tools' | 'settings';
+
+/** Somewhere the app can take the user: a page, and for the Agent Hub also one of its views. */
+export interface Place {
+  id: string;
+  section: Section;
+  page: Page;
+  view?: View;
+  label: string;
+  /** Other words people type when they look for it. */
+  keywords?: string;
+}
+
+export const sectionLabels: Record<Section, string> = {
+  sessions: 'Phiên',
+  work: 'Việc',
+  accounts: 'Tài khoản',
+  browser: 'Trình duyệt',
+  tools: 'Tiện ích',
+  settings: 'Cài đặt',
+};
+
+export const places: readonly Place[] = [
+  { id: 'sessions', section: 'sessions', page: 'agent-hub', view: 'agents', label: 'Phiên làm việc', keywords: 'agent hub cli chat dự án' },
+  { id: 'activity', section: 'work', page: 'agent-hub', view: 'activity', label: 'Hoạt động', keywords: 'đang chạy tiến độ' },
+  { id: 'review', section: 'work', page: 'agent-hub', view: 'review', label: 'Kết quả', keywords: 'nghiệm thu xong' },
+  { id: 'board', section: 'work', page: 'agent-hub', view: 'board', label: 'Bảng việc', keywords: 'hàng chờ giao việc' },
+  { id: 'control', section: 'work', page: 'agent-hub', view: 'control', label: 'Điều hành', keywords: 'điều phối lịch quyền' },
+  { id: 'usage', section: 'accounts', page: 'agent-hub', view: 'usage', label: 'Hạn mức', keywords: 'quota sử dụng còn lại' },
+  { id: 'codex', section: 'accounts', page: 'codex', label: 'Codex', keywords: 'openai chatgpt gpt' },
+  { id: 'claude-cli', section: 'accounts', page: 'claude-cli', label: 'Claude Code', keywords: 'anthropic cli' },
+  { id: 'claude', section: 'accounts', page: 'claude', label: 'Claude Desktop', keywords: 'anthropic' },
+  { id: 'overview', section: 'accounts', page: 'overview', label: 'Antigravity', keywords: 'google gemini agy' },
+  { id: 'codex-api', section: 'accounts', page: 'codex-api-service', label: 'API Codex', keywords: 'dịch vụ khóa api cổng máy này' },
+  { id: 'browser', section: 'browser', page: 'ai-browser', label: 'Trình duyệt AI', keywords: 'chatgpt web hồ sơ' },
+  { id: 'tools', section: 'tools', page: 'agent-hub', view: 'connections', label: 'Tiện ích và MCP', keywords: 'plugin kết nối' },
+  { id: 'settings', section: 'settings', page: 'settings', label: 'Cài đặt', keywords: 'tuỳ chọn giao diện sao lưu' },
+];
+
+/** Pages without a tab of their own, and the tab they are opened from. */
+const openedFrom: Partial<Record<Page, string>> = {
+  'antigravity-usage': 'overview',
+  instances: 'overview',
+  accounts: 'overview',
+  dashboard: 'sessions',
+  'codex-instances': 'codex',
+};
+
+export const placesIn = (section: Section): Place[] => places.filter((place) => place.section === section);
+
+/** Which place the app is showing. */
+export function placeOf(page: Page, view: View): Place {
+  const id = openedFrom[page];
+  return places.find((place) => (id ? place.id === id : place.page === page && (!place.view || place.view === view)))
+    ?? places[0];
+}

@@ -32,7 +32,7 @@
 
 .codex-session-identity-mapping input[type="checkbox"]:checked {
   border-color: var(--primary);
-  background: var(--primary) url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.5 8.2 6.6 11.2 12.6 4.8' fill='none' stroke='white' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  background: var(--primary) var(--check-mark) center / 14px 14px no-repeat;
 }
 
 .codex-session-identity-mapping input[type="checkbox"]:focus-visible {

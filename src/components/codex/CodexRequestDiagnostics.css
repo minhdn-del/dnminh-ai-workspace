@@ -69,7 +69,7 @@
 .codex-request-headers-toggle svg { transition: transform 150ms ease; }
 .codex-request-headers-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .codex-request-detail-notice { color: var(--success); font-size: 12px; margin-bottom: 0; }
-.codex-request-detail-modal .modal-footer { padding: 14px 24px; gap: 8px; background: var(--bg-surface); flex-wrap: wrap; flex: 0 0 auto; }
+.codex-request-detail-modal .modal-footer { padding: 14px 24px; gap: 8px; background: var(--bg-secondary); flex-wrap: wrap; flex: 0 0 auto; }
 .codex-request-detail-modal .modal-footer .btn { font-size: 13px; }
 @media (max-width: 560px) {
   .codex-request-detail-modal .modal-header { padding: 14px 16px; }

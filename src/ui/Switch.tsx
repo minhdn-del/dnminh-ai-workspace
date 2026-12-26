@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 
 export interface SwitchProps
   extends Omit<ComponentProps<'button'>, 'type' | 'role' | 'onClick' | 'children'> {
@@ -16,7 +16,7 @@ export function Switch({ checked, onCheckedChange, label, className, ...rest }: 
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      className={clsx('l-switch', className)}
+      className={cx('l-switch', className)}
       onClick={() => onCheckedChange(!checked)}
     />
   );

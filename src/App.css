@@ -114,7 +114,7 @@
   padding: 18px 22px;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.45) rgba(148, 163, 184, 0.14);
+  scrollbar-color: var(--border) var(--border);
 }
 
 .codex-batch-import-body > * + * {
@@ -126,9 +126,9 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
   border-radius: 8px;
-  background: rgba(239, 68, 68, 0.08);
+  background: var(--danger-tint);
   color: var(--text-negative);
   font-size: 13px;
 }
@@ -159,7 +159,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.22);
+  background: var(--bg-tertiary);
 }
 
 .codex-batch-import-progress-fill {
@@ -170,11 +170,11 @@
 }
 
 .codex-batch-import-progress-fill.tone-success {
-  background: linear-gradient(90deg, #16a34a, #22c55e);
+  background: linear-gradient(90deg, var(--success), var(--success));
 }
 
 .codex-batch-import-progress-fill.tone-error {
-  background: linear-gradient(90deg, #dc2626, #f97316);
+  background: linear-gradient(90deg, var(--danger), var(--warning));
 }
 
 .codex-batch-import-queue-list {
@@ -295,7 +295,7 @@
   width: 32px;
   height: 18px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.35);
+  background: var(--bg-tertiary);
   transition: background 160ms ease;
 }
 
@@ -307,13 +307,14 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.24);
   transition: transform 160ms ease;
 }
 
 .codex-batch-import-check-toggle input:checked + .codex-batch-import-check-switch {
   background: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .codex-batch-import-check-toggle input:checked + .codex-batch-import-check-switch::after {
@@ -385,7 +386,7 @@
   height: 20px;
   flex: 0 0 36px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.4);
+  background: var(--bg-tertiary);
   transition: background 160ms ease;
 }
 
@@ -397,13 +398,14 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.24);
   transition: transform 160ms ease;
 }
 
 .codex-import-api-service-toggle input:checked + .codex-import-api-service-switch {
   background: var(--primary);
+  --knob: var(--on-primary);
 }
 
 .codex-import-api-service-toggle input:checked + .codex-import-api-service-switch::after {
@@ -441,14 +443,14 @@
 
 .codex-batch-import-body::-webkit-scrollbar-track {
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.14);
+  background: var(--bg-tertiary);
 }
 
 .codex-batch-import-body::-webkit-scrollbar-thumb {
   min-height: 44px;
   border: 2px solid transparent;
   border-radius: 999px;
-  background: rgba(100, 116, 139, 0.48);
+  background: var(--bg-tertiary);
   background-clip: padding-box;
 }
 
@@ -507,11 +509,11 @@
 }
 
 .codex-batch-import-row.status-quota_failed {
-  background: rgba(245, 158, 11, 0.06);
+  background: var(--warning-tint);
 }
 
 .codex-batch-import-row.status-invalid {
-  background: rgba(239, 68, 68, 0.05);
+  background: var(--danger-tint);
 }
 
 .codex-batch-import-row.status-existing {
@@ -717,7 +719,7 @@
 
 .app-path-candidate-note {
   margin-top: 5px;
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--text-caution));
   font-size: 11px;
   line-height: 1.45;
 }
@@ -737,9 +739,9 @@
   gap: 8px;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(37, 99, 235, 0.2);
+  border: 1px solid var(--border-strong);
   background:
-    linear-gradient(180deg, rgba(59, 130, 246, 0.06) 0%, rgba(59, 130, 246, 0) 100%),
+    linear-gradient(180deg, var(--primary-light) 0%, rgba(59, 130, 246, 0) 100%),
     var(--bg-card);
   box-shadow: var(--shadow-sm);
   backdrop-filter: blur(8px);
@@ -752,7 +754,7 @@
   height: 18px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.12);
+  background: var(--primary-light);
   color: var(--primary);
   line-height: 18px;
   white-space: nowrap;
@@ -782,8 +784,8 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid rgba(37, 99, 235, 0.24);
-  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid var(--border-strong);
+  background: var(--primary-light);
   color: var(--primary);
   font-size: 11px;
   font-weight: 600;
@@ -795,8 +797,8 @@
 }
 
 .global-ad-slot-action:hover {
-  background: rgba(37, 99, 235, 0.14);
-  border-color: rgba(37, 99, 235, 0.4);
+  background: var(--primary-light);
+  border-color: var(--border-strong);
 }
 
 @media (max-width: 900px) {
@@ -879,7 +881,7 @@
 
 .update-quick-action-btn.is-ready {
   background: var(--gradient-primary);
-  color: #fff;
+  color: var(--on-primary);
   border-color: transparent;
 }
 

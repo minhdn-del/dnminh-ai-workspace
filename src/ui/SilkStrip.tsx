@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ComponentProps } from 'react';
-import clsx from 'clsx';
+import { cx } from './cx';
 
 function subscribeToVisibility(notify: () => void): () => void {
   document.addEventListener('visibilitychange', notify);
@@ -15,7 +15,7 @@ export interface SilkStripProps extends Omit<ComponentProps<'div'>, 'role' | 'ch
 export function SilkStrip({ active, label, className, ...rest }: SilkStripProps) {
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden, () => false);
   if (!active) {
-    return <div {...rest} aria-hidden="true" className={clsx('l-silk', 'l-silk--idle', className)} />;
+    return <div {...rest} aria-hidden="true" className={cx('l-silk', 'l-silk--idle', className)} />;
   }
   return (
     <div
@@ -23,7 +23,7 @@ export function SilkStrip({ active, label, className, ...rest }: SilkStripProps)
       role="img"
       aria-label={label}
       data-paused={hidden || undefined}
-      className={clsx('l-silk', className)}
+      className={cx('l-silk', className)}
     >
       <span className="l-silk__flow" />
     </div>

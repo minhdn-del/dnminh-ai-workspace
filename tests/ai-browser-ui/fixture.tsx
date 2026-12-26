@@ -3,7 +3,7 @@ import '../../src/pages/agentHub/hub.css';
 import {AttachmentTray,ComposerFrame} from '../../src/pages/agentHub/AttachmentTray';
 import {appendFiles,withoutFile,type DraftFiles} from '../../src/pages/agentHub/attachments';
 import AgentHubPage from '../../src/pages/agentHub/AgentHubPage';
-import { SideNav } from '../../src/components/layout/SideNav';
+import { WorkspaceShell } from '../../src/components/layout/WorkspaceShell';
 import '../../src/styles/layout.css';
 import {addReminder,changeReminder,changeView,pauseAutomation,patch,run,sendChat,session,stop,zoom} from '../../src/pages/agentHub/hub';
 import {ops,flushed,backupOps,recoverOps,persist,activeControls} from '../../src/pages/agentHub/operations';
@@ -15,7 +15,7 @@ import { startProgress } from '../../src/pages/agentHub/activity';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { AiBrowserPage } from '../../src/pages/AiBrowserPage';
-import { PlatformSearch } from '../../src/components/layout/PlatformSearch';
+import { QuickSearch } from '../../src/components/layout/QuickSearch';
 import { CloseConfirmDialog } from '../../src/components/CloseConfirmDialog';
 import { CodexChatGptProfileAction } from '../../src/components/codex/CodexChatGptProfileAction';
 import type { EmbeddedSession } from '../../src/types/embeddedBrowser';
@@ -354,10 +354,9 @@ Object.assign(window, {showTurnProgress(){
   Object.assign(window,{showChat:()=>root.render(<ChatExample/>),
     showControl:()=>{container.className='';container.style.padding='0';root.render(<AgentHubPage/>)},
     // The whole window as the app shows it: the side rail next to Agent Hub.
-    showWorkspace:()=>{container.className='';container.style.padding='0';root.render(<div className="app-container dn-workspace app-container-windows">
-      <SideNav page="agent-hub" setPage={()=>{}} onOpenPlatformLayout={()=>{}}
-        onOpenLogViewer={()=>{}}/>
-      <div className="main-wrapper"><AgentHubPage/></div></div>)},
+    showWorkspace:()=>{container.className='';container.style.padding='0';root.render(<div className="app-container dn-workspace">
+      <WorkspaceShell page="agent-hub" setPage={()=>{}} onOpenLogViewer={()=>{}}>
+        <div className="main-wrapper"><AgentHubPage/></div></WorkspaceShell></div>)},
     boardReady:()=>ops().ready&&!ops().saving&&!ops().error,
     async verifyRuntime(){
       const id=JSON.parse(localStorage.getItem('dnminh.agentHub.layout.v1')!).sessions[0].id;
@@ -879,7 +878,7 @@ function FixtureApp() {
     window.addEventListener('app-request-navigate', navigate);
     return () => window.removeEventListener('app-request-navigate', navigate);
   }, []);
-  return <div className="fixture-shell"><div className="fixture-search"><PlatformSearch showLabel={false} iconSize={16} onNavigate={(page) => {document.body.dataset.navigated = page;}} /></div>{linkVisible
+  return <div className="fixture-shell"><div className="fixture-search"><QuickSearch onGo={(place) => {document.body.dataset.navigated = place.page;}} onOpenSession={() => {}} onOpenLogViewer={() => {}} /></div>{linkVisible
     ? <section className="fixture-codex-links"><h2>Tài khoản Codex minh họa</h2><CodexChatGptProfileAction accountId="fixture-codex-account" email="codex-fixture@example.invalid" className="btn btn-secondary" /></section>
     : visible && <AiBrowserPage />}{closeVisible && <CloseConfirmDialog trayVisible onClose={() => setCloseVisible(false)} />}<p className="fixture-note">Bản kiểm thử giao diện · Hồ sơ và liên kết minh họa</p></div>;
 }
