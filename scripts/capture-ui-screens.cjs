@@ -80,10 +80,12 @@ async function main() {
       const exceptions = [];
       let id = 0;
       let paused;
+      const scripts = [];
       socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
         if (message.method === 'Runtime.exceptionThrown') exceptions.push(String(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text).slice(0, 400));
-        if (message.method === 'Debugger.paused') paused?.(message.params.callFrames);
+        if (message.method === 'Debugger.scriptParsed') scripts.push(message.params);
+        if (message.method === 'Debugger.paused') paused?.(message.params);
         const waiting = pending.get(message.id);
         if (waiting) { pending.delete(message.id); message.error ? waiting.reject(new Error(message.error.message)) : waiting.resolve(message.result); }
       };
@@ -106,13 +108,33 @@ async function main() {
           send('Debugger.pause').catch(() => {});
           const taken = await Promise.race([frames, wait(3000)]);
           if (!taken) break;
-          found.push(taken.slice(0, 25).map((frame) => `${frame.functionName || '(anonymous)'} ${frame.url.split('/').pop()}:${frame.location.lineNumber + 1}`));
+          found.push(taken.callFrames.slice(0, 25).map((frame) => `${frame.functionName || '(anonymous)'} ${frame.url.split('/').pop()}:${frame.location.lineNumber + 1}`));
           send('Debugger.resume').catch(() => {});
           await wait(150);
         }
         return found;
       };
-      await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable'); await send('Performance.enable');
+      // Who asks React to draw again: the callers of its state setters, for the first few requests.
+      const askers = async () => {
+        for (const script of scripts.filter(({ url }) => url.includes('react-vendor'))) {
+          const lines = (await send('Debugger.getScriptSource', { scriptId: script.scriptId })).scriptSource.split('\n');
+          for (const [index, line] of lines.entries()) if (/^\s*function (dispatchSetState|dispatchReducerAction|forceStoreRerender)\(/.test(line)) {
+            await send('Debugger.setBreakpoint', { location: { scriptId: script.scriptId, lineNumber: index + 1 } });
+          }
+        }
+        const seen = new Map();
+        for (let n = 0; n < 40; n++) {
+          const taken = await Promise.race([new Promise((resolve) => { paused = resolve; }), wait(1500)]);
+          if (!taken) break;
+          const frames = [taken, taken.asyncStackTrace, taken.asyncStackTrace?.parent].flatMap((stack) => stack?.callFrames || [])
+            .map((frame) => `${frame.functionName || '(anonymous)'} ${(frame.url || '').split('/').pop().split('-')[0]}:${(frame.location?.lineNumber ?? frame.lineNumber) + 1}`)
+            .filter((frame) => !/ react:/.test(frame)).slice(0, 7).join(' < ');
+          seen.set(frames, (seen.get(frames) || 0) + 1);
+          send('Debugger.resume').catch(() => {});
+        }
+        return [...seen].sort((a, b) => b[1] - a[1]).map(([frames, times]) => `${times}x ${frames}`);
+      };
+      await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable'); await send('Debugger.setAsyncCallStackDepth', { maxDepth: 4 }); await send('Performance.enable');
       await send('Page.addScriptToEvaluateOnNewDocument', { source: mock });
       await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
       await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=dark&page=${page}` });
@@ -141,11 +163,16 @@ async function main() {
         });
       }
       // A page that is open and untouched should rest. One that keeps working drains the computer.
+      const calls = await run('({ ...uiScreens.calls })');
       const before = await working();
       await wait(1000);
       const busy = Math.round((await working() - before) * 100);
       for (const entry of entries) entry.busy = busy;
-      if (busy > 30) for (const stack of await stacks()) console.log(`${name} BUSY ${busy}% ${stack.join(' < ')}`);
+      if (busy > 30) {
+        const later = await run('({ ...uiScreens.calls })');
+        console.log(`${name} BUSY ${busy}%, commands in that second: ${Object.keys(later).filter((key) => later[key] !== calls[key]).map((key) => `${key} ${later[key] - (calls[key] || 0)}`).join(', ') || 'none'}`);
+        for (const line of await askers()) console.log(`${name} BUSY asks: ${line}`);
+      }
     } catch (error) {
       for (const stack of await stacks().catch(() => [])) console.log(`${name} BUSY ${stack.join(' < ')}`);
       throw error;

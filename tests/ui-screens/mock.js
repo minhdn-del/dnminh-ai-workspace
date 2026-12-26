@@ -100,7 +100,7 @@
     get_available_terminals: () => ['system', 'Windows Terminal', 'PowerShell'], get_downloads_dir: () => 'C:/Mau/Downloads',
     get_group_settings: () => ({ groupMappings: {}, groupNames: {}, groupOrder: [], updatedAt: 0, updatedBy: 'desktop' }),
     get_auto_backup_settings: () => ({ enabled: true, include_accounts: true, include_config: true, retention_days: 15, last_backup_at: null, directory_path: 'C:/Mau/backups' }),
-    get_backup_usage: () => ({ total_bytes: 52428800, categories: [] }), get_data_directory_settings: () => ({ current_path: 'C:/Mau/du-lieu', default_path: 'C:/Mau/du-lieu', pending_path: null }),
+    get_backup_usage: () => ({ total_file_count: 0, total_size_bytes: 0, entries: [] }), get_data_directory_settings: () => ({ current_path: 'C:/Mau/du-lieu', default_path: 'C:/Mau/du-lieu', pending_path: null }),
     codex_list_instances: () => [{ id: '__default__', name: '', userDataDir: 'C:/Mau/codex', workingDir: null, extraArgs: '', bindAccountId: 'codex_sample_1', createdAt: now, lastLaunchedAt: now - hour, lastPid: null, running: false, initialized: true, isDefault: true, followLocalAccount: true, launchMode: 'app' }],
     codex_local_access_get_state: () => null, codex_get_cli_runtime_config: () => ({ codexCliPath: '', nodePath: '' }), load_codex_model_providers: () => '[]',
     load_account_group_snapshot: () => ({ data: '[]', revision: 1 }),
@@ -110,8 +110,8 @@
     get_codex_api_service_app_speed_config: () => ({ speed: 'standard', globalStatePath: 'C:/Mau/state.json' }),
     // A sign-in that waits for the browser: the address is there, the answer never comes.
     codex_oauth_login_start: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/codex' }), codex_oauth_login_completed: () => new Promise(() => {}),
-    claude_oauth_login_start: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/claude' }), claude_oauth_login_complete: () => new Promise(() => {}),
-    claude_oauth_login_prepare: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/claude' }), list_ssh_servers: () => ({ servers: [] }),
+    claude_oauth_login_start: () => ({ loginId: 'mau', verificationUri: 'https://dang-nhap.example.test/claude' }), claude_oauth_login_complete: () => new Promise(() => {}),
+    claude_oauth_login_prepare: () => ({ loginId: 'mau', verificationUri: 'https://dang-nhap.example.test/claude' }), list_ssh_servers: () => ({ servers: [] }),
     prepare_oauth_url: () => 'https://dang-nhap.example.test/antigravity', complete_oauth_login: () => new Promise(() => {}),
     ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
     ai_browser_detect_browsers: () => [{ kind: 'edge', name: 'Microsoft Edge', path: 'C:/Mau/msedge.exe' }],
@@ -120,7 +120,7 @@
     codex_proxy_engine_status: () => ({ installed: false, state: 'missing' }), codex_proxy_catalog_list: () => ({ revision: 0, sources: [] }),
     'plugin:app|version': () => '3.0.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
   };
-  const report = { unknown: {}, errors: [] };
+  const report = { unknown: {}, errors: [], calls: {} };
   const callbacks = new Map();
   let next = 1;
   window.isTauri = true;
@@ -133,6 +133,7 @@
     transformCallback(callback) { const id = next++; callbacks.set(id, callback); return id; },
     unregisterCallback(id) { callbacks.delete(id); },
     async invoke(command, args = {}) {
+      report.calls[command] = (report.calls[command] || 0) + 1;
       if (command === 'agent_hub') return structuredClone(await agentHub(args.req));
       if (command === 'plugin:event|listen') return next++;
       if (command in answers) return structuredClone(await answers[command](args));
