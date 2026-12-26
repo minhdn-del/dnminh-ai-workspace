@@ -1147,7 +1147,14 @@
       "accountLevelRefreshOpen": "Đặt",
       "quotaRemaining": "Còn lại",
       "quotaUsed": "Đã dùng",
-      "codexAutomaticSessionRepairOff": "Không làm gì"
+      "codexAutomaticSessionRepairOff": "Không làm gì",
+      "themeColorDefault": "Mặc định",
+      "themeColorNord": "Nord",
+      "themeColorTokyoNight": "Tokyo Night",
+      "themeColorCatppuccin": "Catppuccin",
+      "themeColorGruvbox": "Gruvbox",
+      "themeColorEverforest": "Everforest",
+      "themeColorOled": "OLED"
     },
     "network": {
       "wsService": "Mở cổng WebSocket",
@@ -1194,8 +1201,8 @@
     "saveSettings": "Lưu cài đặt",
     "transfer": {
       "backup": {
-        "title": "Trình quản lý sao lưu",
-        "desc": "Quản lý sao lưu theo lịch, thư mục sao lưu và danh sách tệp ở cùng một nơi.",
+        "title": "Các bản sao lưu",
+        "desc": "Đặt lịch, xem lại, khôi phục hoặc xóa bớt",
         "modalDesc": "Quản lý quy tắc sao lưu tự động và thư mục sao lưu đã chọn, với khả năng chuyển sang ổ đĩa khác. Xem, khôi phục, tải xuống hoặc dọn dẹp các bản sao lưu cục bộ trong thư mục đó.",
         "statusEnabled": "Đã bật sao lưu tự động",
         "statusDisabled": "Đã tắt sao lưu tự động",
@@ -1214,7 +1221,7 @@
         "retentionDesc": "Các bản sao lưu cũ hơn mốc này sẽ bị xóa ở lần kiểm tra tiếp theo.",
         "retentionUnit": "ngày",
         "directoryTitle": "Thư mục sao lưu",
-        "directoryDesc": "Bản sao lưu theo lịch và ảnh chụp hành vi Workspace được lưu trong thư mục đã chọn. Bạn có thể chuyển các tệp này sang ổ đĩa khác.",
+        "directoryDesc": "Bản sao lưu theo lịch nằm ở đây, chuyển sang ổ khác được",
         "changeDirectory": "Đổi thư mục",
         "sourceUnavailable": "Không thể đọc hoặc đếm các bản sao lưu cũ nên không thể di chuyển. Bạn có thể chỉ đổi thư mục sao lưu; tệp cũ, tài khoản và thư mục dữ liệu ứng dụng vẫn được giữ nguyên. Lý do: {{error}}",
         "loadTimeout": "Đã hết thời gian tải bản sao lưu. Hãy thử lại hoặc chọn thư mục khác.",
@@ -1312,9 +1319,9 @@
         "downloadZipAction": "Gói ZIP"
       },
       "exportTitle": "Xuất dữ liệu",
-      "exportDesc": "Xuất dữ liệu tài khoản, dữ liệu cấu hình hoặc gói di chuyển đầy đủ tùy nhu cầu.",
+      "exportDesc": "Lấy tài khoản và cài đặt ra tệp để mang sang máy khác",
       "importTitle": "Nhập dữ liệu",
-      "importDesc": "Nhập bản sao lưu tài khoản, bản sao lưu cấu hình hoặc gói dữ liệu hợp nhất.",
+      "importDesc": "Đưa tệp đã xuất hoặc bản sao lưu vào app này",
       "exportModalDesc": "Chọn nội dung cần xuất. Chọn cả tài khoản và cấu hình để tạo gói di chuyển đầy đủ.",
       "importModalDesc": "Chọn nội dung cần nhập. Bản sao lưu tài khoản kiểu cũ sẽ được xử lý như chỉ nhập dữ liệu tài khoản.",
       "selectionTitle": "Phạm vi dữ liệu",
@@ -4548,8 +4555,8 @@
     },
     "proxy": {
       "directHosts": {
-        "title": "Máy chủ kết nối trực tiếp của Codex",
-        "hint": "Nhập tên máy chủ hoặc dải CIDR, mỗi dòng một quy tắc. Đích khớp quy tắc, như máy chủ MCP nội bộ, sẽ bỏ qua proxy do Codex quản lý. Cài đặt ứng dụng có hiệu lực sau khi khởi động lại Codex.",
+        "title": "Nơi Codex nối thẳng, không qua proxy",
+        "hint": "Mỗi dòng một tên máy, địa chỉ IP hoặc dải mạng, ví dụ máy chủ MCP nội bộ. Đổi xong cần mở lại Codex.",
         "invalid": "Nhập tên máy chủ, địa chỉ IP hoặc dải CIDR hợp lệ trên mỗi dòng.",
         "loadFailed": "Không thể tải danh sách kết nối trực tiếp.",
         "saveFailed": "Không thể lưu danh sách kết nối trực tiếp."
