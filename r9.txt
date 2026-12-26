@@ -1,0 +1,116 @@
+1:name: DNMINH AI Workspace Windows x64
+3:on:
+4:  push:
+5:    branches: [main, 'dnminh/**', 'v2/workspace-2.0.0']
+6:  pull_request:
+7:    branches: [main]
+8:  workflow_dispatch:
+11:  contents: read
+12:  actions: read
+14:concurrency:
+15:  group: windows-x64-${{ github.event.pull_request.number || github.ref }}
+16:  cancel-in-progress: true
+27:  checks:
+28:    name: Check Windows frontend and Rust
+30:    timeout-minutes: 90
+57:      - name: Install JavaScript dependencies
+58:        run: npm ci --no-audit --no-fund
+60:      - name: Exercise the upgrade backup with disposable Windows data
+61:        run: ./scripts/windows/workspace-update.test.ps1
+63:      - name: Check TypeScript and run regression tests
+64:        run: |
+69:      - name: Check smooth chat extension and incremental rendering
+70:        run: |
+75:      - name: Build production frontend
+76:        run: npm run build
+78:      - name: Exercise AI Browser interface in Chromium
+82:        run: |
+86:      - name: Exercise safe LightSession rendering in Chromium
+89:        run: node scripts/test-lightsession-browser.cjs
+91:      - name: Build real WebView2 isolation smoke test
+92:        run: cargo build --locked --manifest-path tests/ai-browser-native/Cargo.toml
+94:      - name: Exercise native WebView2 controllers and persistence
+95:        run: node scripts/test-embedded-native.cjs
+97:      - name: Test embedded policy and profile migration
+98:        run: cargo test --locked --manifest-path tests/ai-browser-core/Cargo.toml -- --test-threads=1
+100:      - name: Test Claude usage scanner with disposable transcripts
+101:        run: cargo test --locked --manifest-path tests/claude-token-usage/Cargo.toml -- --test-threads=1
+103:      - name: Check Rust
+104:        run: cargo check --locked -p cockpit-tools
+106:      - name: Test configurable Google OAuth without credentials
+107:        run: cargo test --locked --manifest-path tests/google-oauth-core/Cargo.toml -- --test-threads=1
+109:      - name: Test Windows desktop regressions
+110:        run: ./scripts/test-windows-desktop.ps1
+112:      - name: Validate benchmark script syntax
+113:        run: |
+119:      - name: Upload test evidence
+123:          name: DNMINH-AI-Workspace-Test-Evidence
+128:  installers:
+129:    name: Package Windows x64 installers
+131:    timeout-minutes: 90
+151:      - name: Install JavaScript dependencies
+152:        run: npm ci --no-audit --no-fund
+154:      - name: Build unsigned Windows installers
+155:        run: npx --no-install tauri build --ci --no-sign --target x86_64-pc-windows-msvc --bundles nsis,msi -- --locked --config 'profile.release.package.cockpit-tool
+157:      - name: Verify installer files and record SHA-256
+159:        run: |
+183:      - name: Require successful checks before publishing installers
+187:        run: |
+207:      - name: Validate Windows PowerShell syntax
+209:        run: |
+217:      - name: Verify package, install, switch profiles, release and quit
+220:        run: |
+227:      - name: Upload sanitized installation and lifecycle evidence
+231:          name: DNMINH-AI-Workspace-Install-Smoke-Evidence
+243:      - name: Seal the validated Windows bundle for the owner's PC
+246:        run: |
+262:          name: Workspace-Windows-sealed
+269:      - name: Preserve a private diagnostic setup after a failed UI exercise
+273:        run: |
+293:          name: Workspace-Windows-DIAGNOSTIC-UI-FAILED
+----QC
+1:name: Quick check
+3:# Types, TypeScript tests and a Rust compile for work branches. The full
+6:on:
+7:  push:
+8:    branches: ['claude/workspace-**']
+12:  contents: read
+14:concurrency:
+15:  group: quick-${{ github.ref }}
+16:  cancel-in-progress: true
+25:  typescript:
+36:      - run: npm ci --no-audit --no-fund
+37:      - name: Types
+38:        run: npm run typecheck
+39:      - name: Tests
+40:        if: ${{ !cancelled() }}
+41:        run: npm test
+42:      - name: Production build
+43:        run: npm run build
+45:  rust:
+63:      - run: npm ci --no-audit --no-fund
+64:      - name: Frontend for the build script
+65:        run: npm run build
+67:      - name: Compile
+68:        run: cargo check --locked -p cockpit-tools --lib --bins --tests
+72:  rust-tests:
+91:      - run: npm ci --no-audit --no-fund
+92:      - name: Frontend for the build script
+93:        run: npm run build
+94:      - name: Run
+96:        run: ./scripts/test-windows-desktop.ps1 -All
+---UI
+1:name: UI screens
+4:on:
+5:  push:
+6:    branches: ['claude/workspace-lua**']
+10:  contents: read
+12:concurrency:
+13:  group: screens-${{ github.ref }}
+14:  cancel-in-progress: true
+17:  screens:
+32:      - run: npm ci --no-audit --no-fund
+36:      - run: npx vite build --minify false
+37:      - run: node scripts/capture-ui-screens.cjs test-results/ui-screens
+41:        if: ${{ !cancelled() }}
+43:          name: ui-screens-${{ matrix.part }}
