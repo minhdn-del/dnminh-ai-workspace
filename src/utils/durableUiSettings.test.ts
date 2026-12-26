@@ -331,6 +331,29 @@ test('disabled filters clear native preferences once and retain the old WebView 
   assert.equal(restarted.native.values[key], 'null');
 });
 
+test('a list with the same content is not an edit, so a page that rebuilds its filter cannot save forever', async () => {
+  const h = filterHarness({}, { values: {}, revisions: {} });
+  const hook = loadHookModule(new URL('../hooks/useAccountsOverviewFilterState.ts', import.meta.url), {
+    '../utils/accountsOverviewFilterPersistence': h.persistence,
+    '../utils/durableUiSettings': h.exports,
+  }, { window: h.window });
+  const render = () => hook.render(() => hook.exports.useAccountsOverviewFilterState(
+    'trae', 'tags', () => h.persistence.readAccountsOverviewFilterStringArray('trae', 'tags'),
+  ));
+  await h.exports.hydrateDurableUiSettings();
+  render()[1]([]);
+  render();
+  await settlePromises();
+  assert.deepEqual(h.writes, []);
+  render()[1](['work']);
+  render();
+  await settlePromises();
+  render()[1](['work']);
+  assert.deepEqual([...render()[0]], ['work']);
+  await settlePromises();
+  assert.deepEqual(h.writes.map(write => write.value), ['["work"]']);
+});
+
 test('a failed disable toggle does not erase the saved filter', async () => {
   const key = filterKey('trae');
   const flag = filterKey('trae', 'persist_enabled');

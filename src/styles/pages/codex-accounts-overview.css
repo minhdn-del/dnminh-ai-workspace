@@ -120,11 +120,6 @@
   border-radius: 12px;
 }
 
-.codex-overview-selection-actions .codex-overview-clear-error-btn {
-  background: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-}
-
 .codex-overview-select-all input[type="checkbox"] {
   width: 16px;
   height: 16px;

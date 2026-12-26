@@ -12,6 +12,9 @@ import {
   OVERVIEW_FILTER_VALUES_CHANGED_EVENT,
 } from '../utils/durableUiSettings';
 
+/** Lists are rebuilt on every read. Only a different content is an edit; otherwise a save that keeps failing would start again forever. */
+const same = (a: unknown, b: unknown) => Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b);
+
 function subscribe(listener: () => void): () => void {
   window.addEventListener(OVERVIEW_FILTER_VALUES_CHANGED_EVENT, listener);
   window.addEventListener(ACCOUNTS_OVERVIEW_FILTER_PERSISTENCE_CHANGED_EVENT, listener);
@@ -42,15 +45,17 @@ export function useAccountsOverviewFilterState<T>(
     if (field === undefined) return;
     const last = previous.current;
     const changedScope = last.scope !== scope || last.field !== field;
-    const edited = !Object.is(last.value, value);
+    const edited = !same(last.value, value);
     const resumed = hydrated && last.hydrated && enabled && !last.enabled && saved === null;
     const shouldClear = hydrated && !enabled && disabledOnDisk;
     previous.current = { scope, field, source, hydrated, enabled, value, shouldClear };
 
     if (changedScope || (!edited && !resumed && source !== last.source && (enabled || !last.hydrated))) {
       const restored = load();
-      previous.current.value = restored;
-      setValue(restored);
+      if (!same(restored, value)) {
+        previous.current.value = restored;
+        setValue(restored);
+      }
     } else if (enabled && (edited || resumed)) {
       writeAccountsOverviewFilterField(scope, field, value);
     }

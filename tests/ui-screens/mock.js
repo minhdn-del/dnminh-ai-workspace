@@ -91,7 +91,11 @@
     }
   };
 
+  const preferences = { values: {}, revisions: {} };
   const answers = {
+    load_ui_preferences: () => preferences,
+    migrate_ui_preference_values: ({ legacy }) => { for (const key of Object.keys(legacy)) { preferences.values[key] ??= legacy[key]; preferences.revisions[key] ??= 1; } return preferences; },
+    update_ui_preference: ({ key, value }) => { preferences.values[key] = value; preferences.revisions[key] = (preferences.revisions[key] || 0) + 1; return { values: { [key]: value }, revisions: { [key]: preferences.revisions[key] } }; },
     get_general_config: () => general, patch_general_config: () => general, save_general_config: () => null,
     get_network_config: () => ({ ws_enabled: false, ws_port: 19528, actual_port: null, default_port: 19528, report_enabled: false, report_port: 18081, report_token: '', global_proxy_enabled: false, global_proxy_url: '', global_proxy_no_proxy: '' }),
     list_accounts: () => antigravityAccounts, get_current_account: () => antigravityAccounts[0], list_codex_accounts: () => codexAccounts, get_current_codex_account: () => codexAccounts[0],
