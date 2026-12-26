@@ -141,7 +141,7 @@ test('Antigravity legacy sorting seeds missing fields while the native custom mo
 test('settings of a removed platform are ignored and device preferences are not exported', async () => {
   const floating = 'agtools.floating_card.platform';
   const removed = 'agtools.t3code.accounts_view_mode';
-  const h = harness({ [floating]: 'codex' }, { values: { [removed]: 'grid' } });
+  const h = harness({ [floating]: 'codex' }, { values: { [removed]: 'grid' }, revisions: { [removed]: 1 } });
   await h.exports.hydrateDurableUiSettings();
   assert.equal(h.native.values[floating], 'codex');
   const backup = await h.exports.exportDurableUiSettings();
