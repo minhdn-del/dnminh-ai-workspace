@@ -5,15 +5,21 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { assertReactSingleton } from "./scripts/react-singleton";
+import { readSourceCommit } from "./scripts/source-commit";
 
 // Resolve linked checkouts and Windows SUBST aliases through one physical root.
 const projectRoot = fs.realpathSync.native(path.dirname(fileURLToPath(import.meta.url)));
 const host = process.env.TAURI_DEV_HOST;
+// Shown on the About page so an installed build can be traced to its commit.
+const sourceCommit = readSourceCommit(projectRoot);
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
   root: projectRoot,
   plugins: [react(), assertReactSingleton()],
+  define: {
+    __DNMINH_SOURCE_COMMIT__: JSON.stringify(sourceCommit),
+  },
   resolve: {
     dedupe: ["react", "react-dom", "scheduler"],
     preserveSymlinks: false,

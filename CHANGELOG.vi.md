@@ -20,6 +20,18 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [2.1.0] - 2026-12-26
+
+### Điểm nổi bật
+
+- Claude Code dùng được trong Agent Hub bằng tài khoản bạn đã đăng nhập.
+- Cổng nội bộ 19528 chỉ còn nhận kết nối từ chính máy này.
+- Workspace không còn tự tải bảng giá mô hình từ kho của tác giả gốc.
+- Antigravity thôi thử làm mới tài khoản khi chưa cấu hình Google OAuth.
+- Trang Giới thiệu và dòng nhật ký khởi động ghi commit của bản dựng, để biết máy đang chạy bản nào.
+- Sửa câu giải thích ở trang tài khoản Claude: đăng nhập Claude Code nằm trong tệp `.credentials.json`, không phải macOS Keychain.
+- Xoá phần giao diện không còn dùng của các công cụ AI đã ẩn và trò chơi ẩn.
+
 ## [2.0.0] - 2026-12-20
 
 ### Điểm nổi bật

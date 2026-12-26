@@ -503,6 +503,11 @@ pub async fn request_plugin_switch_account(
     }
 }
 
+/// Loopback only: the sole client is the Antigravity extension running on this machine.
+fn bind_address(port: u16) -> String {
+    format!("127.0.0.1:{}", port)
+}
+
 /// 启动 WebSocket 服务（支持动态端口尝试）
 pub async fn start_server() {
     // 从用户配置获取首选端口
@@ -513,7 +518,7 @@ pub async fn start_server() {
     let mut listener = None;
 
     for attempt in 0..PORT_RANGE {
-        let addr = format!("0.0.0.0:{}", port);
+        let addr = bind_address(port);
         match TcpListener::bind(&addr).await {
             Ok(l) => {
                 listener = Some(l);
@@ -1179,3 +1184,20 @@ fn resolve_ws_switch_target(
 #[cfg(test)]
 #[path = "websocket_switch_tests.rs"]
 mod switch_tests;
+
+#[cfg(test)]
+mod bind_tests {
+    use super::bind_address;
+
+    #[test]
+    fn websocket_server_listens_on_loopback_only() {
+        assert_eq!(bind_address(19528), "127.0.0.1:19528");
+        for port in [0, 1, 19528, u16::MAX] {
+            let address = bind_address(port);
+            assert!(address.starts_with("127.0.0.1:"), "{address}");
+            let parsed: std::net::SocketAddr = address.parse().unwrap();
+            assert!(parsed.ip().is_loopback());
+            assert_eq!(parsed.port(), port);
+        }
+    }
+}

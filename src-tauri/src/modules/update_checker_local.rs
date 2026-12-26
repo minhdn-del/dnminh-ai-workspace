@@ -153,11 +153,13 @@ mod tests {
 
     #[test]
     fn local_notes_are_available_without_network_and_match_exact_version() {
+        // The Chinese history stops at 2.0.0 (that language is being removed), so
+        // the current version is checked in English and Vietnamese only.
         let en = version_notes(EN, super::super::CURRENT_VERSION);
-        let zh = version_notes(ZH, super::super::CURRENT_VERSION);
+        let vi = version_notes(VI, super::super::CURRENT_VERSION);
         assert!(!en.is_empty());
-        assert!(!zh.is_empty());
-        assert_ne!(en, zh);
+        assert!(!vi.is_empty());
+        assert_ne!(en, vi);
         assert!(version_notes(EN, "999.0.0").is_empty());
         assert_eq!(
             version_notes(
@@ -203,15 +205,18 @@ mod tests {
         }
 
         let en = get_local_release_history(Some("en"), Some(1));
-        let zh = get_local_release_history(Some("zh-CN"), Some(1));
+        let vi = get_local_release_history(Some("vi"), Some(1));
         assert_eq!(en.len(), 1);
-        assert_eq!(zh.len(), 1);
+        assert_eq!(vi.len(), 1);
         assert_eq!(en[0].version, super::super::CURRENT_VERSION);
-        assert_eq!(en[0].version, zh[0].version);
+        assert_eq!(en[0].version, vi[0].version);
         let en_sections = sections(&en[0]);
-        let zh_sections = sections(&zh[0]);
+        let vi_sections = sections(&vi[0]);
         assert!(en_sections.iter().any(|section| !section.is_empty()));
-        assert!(zh_sections.iter().any(|section| !section.is_empty()));
-        assert_ne!(en_sections, zh_sections);
+        assert!(vi_sections.iter().any(|section| !section.is_empty()));
+        assert_ne!(en_sections, vi_sections);
+        // Chinese still resolves to its own, older history rather than failing.
+        let zh = get_local_release_history(Some("zh-CN"), Some(1));
+        assert_eq!(zh.len(), 1);
     }
 }

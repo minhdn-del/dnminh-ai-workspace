@@ -17,7 +17,9 @@ pub(crate) const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 const SOURCE_TIMEOUT: Duration = Duration::from_secs(8);
 const PRIMARY_URL: &str = "https://raw.githubusercontent.com/router-for-me/models/refs/heads/main/codex_client_models.json";
 const SECONDARY_URL: &str = "https://models.router-for.me/codex_client_models.json";
-const PRICES_URL: &str = "https://raw.githubusercontent.com/jlcodes99/cockpit-tools/v1.5.5/resources/codex/model_prices.json";
+/// Every remote host this module may contact. Prices are not in this list: they ship with
+/// the app and are never downloaded.
+const REMOTE_CATALOG_SOURCES: [&str; 2] = [PRIMARY_URL, SECONDARY_URL];
 const REFRESH_INTERVAL: Duration = Duration::from_secs(60 * 60);
 pub(crate) const GPT_6_2_SOL_MODEL_ID: &str = "gpt-6.2-sol";
 pub(crate) const GPT_6_2_ASTRA_MODEL_ID: &str = "gpt-6.2-astra";
@@ -40,17 +42,17 @@ const EMBEDDED_JSON: &str = include_str!(concat!(
 static EMBEDDED: OnceLock<Arc<Value>> = OnceLock::new();
 static ACTIVE: LazyLock<RwLock<CatalogSnapshot>> = LazyLock::new(|| RwLock::new(CatalogSnapshot {
     models: embedded(),
-    prices: codex_model_prices::bundled(),
     source: CatalogSource::Embedded,
 }));
 static CACHE_LOADED: OnceCell<()> = OnceCell::const_new();
 static WORKER_STARTED: AtomicBool = AtomicBool::new(false);
 static REFRESH_GENERATION: AtomicU64 = AtomicU64::new(0);
 static REFRESH: Mutex<Option<RefreshReport>> = Mutex::const_new(None);
+/// Keeps the "download skipped" notice to one log line per disabled stretch.
+static REMOTE_SKIP_LOGGED: AtomicBool = AtomicBool::new(false);
 
 struct CatalogSnapshot {
     models: Arc<Value>,
-    prices: Arc<PriceBook>,
     source: CatalogSource,
 }
 
@@ -58,9 +60,17 @@ struct CatalogSnapshot {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RefreshReport {
     models_updated: bool,
+    // Prices are bundled and never downloaded. Both price fields stay in the payload, always
+    // `false` / `None`, because the frontend report type still reads them.
     prices_updated: bool,
     model_error: Option<String>,
     price_error: Option<String>,
+}
+
+impl RefreshReport {
+    fn for_models(models_updated: bool, model_error: Option<String>) -> Self {
+        Self { models_updated, prices_updated: false, model_error, price_error: None }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
@@ -94,44 +104,37 @@ pub(crate) fn snapshot() -> Arc<Value> {
     ACTIVE.read().unwrap_or_else(|err| err.into_inner()).models.clone()
 }
 
+/// OpenAI API prices always come from the copy bundled with the app.
 pub(crate) fn prices() -> Arc<PriceBook> {
-    ACTIVE.read().unwrap_or_else(|err| err.into_inner()).prices.clone()
+    codex_model_prices::bundled()
 }
 
 pub(crate) async fn initialize() {
     if WORKER_STARTED.swap(true, Ordering::Relaxed) {
         return;
     }
+    // Keeps ticking while the API service is off, so a later switch-on is picked up.
     loop {
         refresh().await;
         tokio::time::sleep(REFRESH_INTERVAL).await;
     }
 }
 
-fn cache_paths() -> (std::path::PathBuf, std::path::PathBuf) {
-    let dir = config::get_shared_dir();
-    (dir.join("codex-client-models.cache.json"), dir.join("codex-model-prices.cache.json"))
+fn models_cache_path() -> std::path::PathBuf {
+    // The legacy `codex-model-prices.cache.json` beside it is left on disk and never read.
+    config::get_shared_dir().join("codex-client-models.cache.json")
 }
 
 async fn load_cached_data() {
     CACHE_LOADED.get_or_init(|| async {
         let changed = tokio::task::spawn_blocking(|| {
-            let (models_path, prices_path) = cache_paths();
-            let models = read_cache(&models_path);
-            let prices = read_cache_bytes(&prices_path).and_then(|data| codex_model_prices::parse_remote(&data));
+            let Ok(models) = read_cache(&models_cache_path()) else {
+                return false;
+            };
             let mut active = ACTIVE.write().unwrap_or_else(|err| err.into_inner());
-            let mut changed = false;
-            if let Ok(models) = models {
-                changed = active.models.as_ref() != &models;
-                active.models = Arc::new(models);
-                active.source = CatalogSource::Cache;
-            }
-            if let Ok(prices) = prices {
-                if prices.revision > active.prices.revision {
-                    active.prices = Arc::new(prices);
-                    changed = true;
-                }
-            }
+            let changed = active.models.as_ref() != &models;
+            active.models = Arc::new(models);
+            active.source = CatalogSource::Cache;
             changed
         }).await.unwrap_or(false);
         if changed {
@@ -140,8 +143,35 @@ async fn load_cached_data() {
     }).await;
 }
 
+/// The remote catalog only serves the Codex API service, so no third-party host is
+/// contacted while that service is switched off.
+fn should_fetch_remote_catalog(enabled: bool) -> bool {
+    enabled
+}
+
+/// Reads the persisted "Codex API service" switch; a missing or unreadable configuration
+/// counts as switched off. `configured_image_generation_settings` is the only crate-visible
+/// reader of the saved service configuration, hence the unrelated name.
+fn api_service_enabled() -> bool {
+    super::codex_local_access::configured_image_generation_settings()
+        .map(|collection| collection.enabled)
+        .unwrap_or(false)
+}
+
 pub(crate) async fn refresh() -> RefreshReport {
     load_cached_data().await;
+    let enabled = tokio::task::spawn_blocking(api_service_enabled)
+        .await
+        .unwrap_or(false);
+    if !should_fetch_remote_catalog(enabled) {
+        if !REMOTE_SKIP_LOGGED.swap(true, Ordering::Relaxed) {
+            logger::log_info(
+                "[Codex catalog] Dịch vụ API Codex đang tắt, dùng danh mục có sẵn, không tải từ mạng.",
+            );
+        }
+        return RefreshReport::for_models(false, None);
+    }
+    REMOTE_SKIP_LOGGED.store(false, Ordering::Relaxed);
     let generation = REFRESH_GENERATION.load(Ordering::Acquire);
     let mut last = REFRESH.lock().await;
     if REFRESH_GENERATION.load(Ordering::Relaxed) != generation {
@@ -150,13 +180,12 @@ pub(crate) async fn refresh() -> RefreshReport {
         }
     }
     let report = refresh_remote().await;
-    if report.model_error.is_some() || report.price_error.is_some() {
-        logger::log_warn(&format!("[Codex catalog] Refresh status: models={:?}, prices={:?}",
-            report.model_error, report.price_error));
+    if report.model_error.is_some() {
+        logger::log_warn(&format!("[Codex catalog] Refresh status: models={:?}", report.model_error));
     }
     *last = Some(report.clone());
     REFRESH_GENERATION.fetch_add(1, Ordering::Release);
-    if report.models_updated || report.prices_updated {
+    if report.models_updated {
         super::codex_local_access::emit_local_access_state_updated();
     }
     report
@@ -168,84 +197,45 @@ async fn refresh_remote() -> RefreshReport {
         .timeout(SOURCE_TIMEOUT).connect_timeout(Duration::from_secs(4)).build();
     let client = match client {
         Ok(client) => client,
-        Err(error) => return RefreshReport {
-            models_updated: false, prices_updated: false,
-            model_error: Some(error.to_string()), price_error: Some(error.to_string()),
-        },
+        Err(error) => return RefreshReport::for_models(false, Some(error.to_string())),
     };
-    let (models, price_bytes) = tokio::join!(
-        fetch_configured_catalog(&client),
-        fetch_bytes(&client, PRICES_URL, SOURCE_TIMEOUT),
-    );
+    let models = fetch_configured_catalog(&client).await;
     let result = tokio::task::spawn_blocking(move || {
-        let prices = price_bytes.and_then(|bytes| codex_model_prices::parse_remote(&bytes).map(|book| (book, bytes)));
-        let (models_path, prices_path) = cache_paths();
-        let report = activate_remote(&ACTIVE, &models_path, &prices_path, models, prices);
+        let report = activate_remote(&ACTIVE, &models_cache_path(), models);
         if report.models_updated {
             super::codex_local_access::refresh_api_service_experimental_model_ids();
         }
         report
     }).await;
-    result.unwrap_or_else(|error| RefreshReport {
-        models_updated: false, prices_updated: false,
-        model_error: Some(error.to_string()), price_error: Some(error.to_string()),
-    })
+    result.unwrap_or_else(|error| RefreshReport::for_models(false, Some(error.to_string())))
 }
 
 async fn fetch_configured_catalog(client: &Client) -> Option<Value> {
-    fetch_catalog(client, &[PRIMARY_URL, SECONDARY_URL], SOURCE_TIMEOUT).await
+    fetch_catalog(client, &REMOTE_CATALOG_SOURCES, SOURCE_TIMEOUT).await
 }
 
 fn activate_remote(
     active: &RwLock<CatalogSnapshot>,
     models_path: &Path,
-    prices_path: &Path,
     models: Option<Value>,
-    prices: Result<(PriceBook, Vec<u8>), String>,
 ) -> RefreshReport {
-    let (current_models, current_revision) = {
-        let active = active.read().unwrap_or_else(|err| err.into_inner());
-        (Arc::clone(&active.models), active.prices.revision)
+    let Some(models) = models else {
+        // A failed download keeps the last good catalog.
+        return RefreshReport::for_models(false, Some("Model catalog sources unavailable".into()));
     };
-    let mut report = RefreshReport {
-        models_updated: false, prices_updated: false,
-        model_error: models.is_none().then(|| "Model catalog sources unavailable".into()),
-        price_error: None,
-    };
-    let downloaded = models.is_some();
-    let models = models.filter(|value| value != current_models.as_ref()).map(|value| {
-        if let Ok(content) = serde_json::to_string(&value) {
+    let current = Arc::clone(&active.read().unwrap_or_else(|err| err.into_inner()).models);
+    let changed = models != *current;
+    if changed {
+        if let Ok(content) = serde_json::to_string(&models) {
             save_cache(models_path, &content);
         }
-        Arc::new(value)
-    });
-    let prices = match prices {
-        Ok((book, bytes)) if book.revision > current_revision => {
-            if let Ok(content) = std::str::from_utf8(&bytes) {
-                save_cache(prices_path, content);
-            }
-            Some(Arc::new(book))
-        }
-        Ok(_) => None,
-        Err(error) => {
-            report.price_error = Some(error);
-            None
-        }
-    };
-    // Change both sources as a unit; a failed source keeps its last good value.
+    }
     let mut active = active.write().unwrap_or_else(|err| err.into_inner());
-    if downloaded {
-        active.source = CatalogSource::Downloaded;
+    active.source = CatalogSource::Downloaded;
+    if changed {
+        active.models = Arc::new(models);
     }
-    if let Some(models) = models {
-        active.models = models;
-        report.models_updated = true;
-    }
-    if let Some(prices) = prices {
-        active.prices = prices;
-        report.prices_updated = true;
-    }
-    report
+    RefreshReport::for_models(changed, None)
 }
 
 fn save_cache(path: &Path, content: &str) {
@@ -1229,25 +1219,55 @@ mod tests {
     #[test]
     fn refresh_publishes_valid_snapshots_and_keeps_them_when_sources_fail() {
         let dir = TempDir::new();
-        let price_path = dir.0.join("prices.json");
         let initial = embedded();
-        let bundled = codex_model_prices::bundled();
-        let active = RwLock::new(CatalogSnapshot { models: initial.clone(), prices: bundled.clone(), source: CatalogSource::Embedded });
-        let mut book: Value = serde_json::from_slice(codex_model_prices::BUNDLED).unwrap();
-        book["revision"] = json!(bundled.revision + 1);
-        let bytes = serde_json::to_vec(&book).unwrap();
-        let prices = codex_model_prices::parse_remote(&bytes).unwrap();
+        let active = RwLock::new(CatalogSnapshot { models: initial.clone(), source: CatalogSource::Embedded });
         let models = parse(&remote()).unwrap();
-        let report = activate_remote(&active, &dir.cache(), &price_path, Some(models.clone()), Ok((prices, bytes)));
-        assert!(report.models_updated && report.prices_updated);
+        let report = activate_remote(&active, &dir.cache(), Some(models.clone()));
+        assert!(report.models_updated && report.model_error.is_none());
+        assert!(!report.prices_updated && report.price_error.is_none());
         assert_eq!(*active.read().unwrap().models, models);
+        assert_eq!(active.read().unwrap().source, CatalogSource::Downloaded);
         assert_eq!(read_cache(&dir.cache()).unwrap(), models);
-        assert_eq!(active.read().unwrap().prices.revision, bundled.revision + 1);
         assert_eq!(initial, embedded());
 
-        let report = activate_remote(&active, &dir.cache(), &price_path, None, Err("offline".into()));
-        assert!(report.model_error.is_some() && report.price_error.is_some());
+        let report = activate_remote(&active, &dir.cache(), None);
+        assert!(!report.models_updated && report.model_error.is_some());
+        assert!(!report.prices_updated && report.price_error.is_none());
         assert_eq!(*active.read().unwrap().models, models);
-        assert_eq!(active.read().unwrap().prices.revision, bundled.revision + 1);
+        assert_eq!(active.read().unwrap().source, CatalogSource::Downloaded);
+    }
+
+    #[test]
+    fn remote_sources_never_point_at_the_original_authors_repository() {
+        // Assembled from two halves so this test does not match its own text.
+        let owner = ["jlcodes", "99"].concat();
+        for url in REMOTE_CATALOG_SOURCES {
+            assert!(url.starts_with("https://"), "{url}");
+            assert!(!url.contains(owner.as_str()), "{url}");
+        }
+        assert!(!include_str!("codex_model_catalog.rs").contains(owner.as_str()));
+        assert!(!std::str::from_utf8(codex_model_prices::BUNDLED)
+            .unwrap()
+            .contains(owner.as_str()));
+    }
+
+    #[test]
+    fn remote_catalog_is_fetched_only_while_the_api_service_is_enabled() {
+        assert!(should_fetch_remote_catalog(true));
+        assert!(!should_fetch_remote_catalog(false));
+    }
+
+    #[test]
+    fn prices_are_served_from_the_bundled_book_and_are_not_empty() {
+        let book = prices();
+        assert!(Arc::ptr_eq(&book, &codex_model_prices::bundled()));
+        assert!(book.revision > 0);
+        assert!(!book.models.is_empty());
+        assert!(book.models.iter().all(|model| !model.id.is_empty()));
+        assert!(book
+            .models
+            .iter()
+            .any(|model| model.standard.iter().any(|price| *price > 0.0)));
+        assert!(book.find(GPT_6_2_SOL_MODEL_ID).is_some());
     }
 }

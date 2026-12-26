@@ -2861,7 +2861,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                     isDesktopSubPlatform ? 'claude.flowNotice.desktopPermission' : 'claude.flowNotice.cliPermission',
                     isDesktopSubPlatform
                       ? '权限范围：读取/写入官方 Claude 应用数据目录；Claude 快照保存于本工具本地账号数据。'
-                        : '权限范围：读取/写入本机 Claude Code 配置目录与 macOS Keychain 中的 Claude Code 凭据；API Key 账号保存于本工具本地账号数据，并在切换或启动 CLI 时明文写入 settings.json 的 env。',
+                        : 'Phạm vi quyền: đọc/ghi thư mục cấu hình Claude Code trên máy; đăng nhập Claude Code được lưu trong tệp .credentials.json của thư mục đó. Tài khoản API Key được lưu cục bộ trong công cụ này và được ghi dạng env văn bản rõ vào settings.json khi chuyển hoặc chạy CLI.',
                     )}
                   </li>
                   <li>

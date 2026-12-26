@@ -9440,7 +9440,7 @@
       "desktopDesc": "This tool manages Claude sign-in state. Sign-in is saved locally first and is written to official Claude only when switching accounts.",
       "cliDesc": "This tool manages Claude Code OAuth and multi-provider API Keys. OAuth switching writes to the local Claude Code config; API Keys write provider env values into Claude Code settings.json.",
       "desktopPermission": "Permission scope: read/write the official Claude app data directory. Claude snapshots are saved in this tool's local account data.",
-      "cliPermission": "Permission scope: read/write local Claude Code config and Claude Code credentials in macOS Keychain; API Key accounts are stored locally by this tool and written as plaintext env values in settings.json when switching or launching Claude CLI.",
+      "cliPermission": "Permission scope: read/write the Claude Code config directory on this computer; the Claude Code sign-in is stored in the .credentials.json file in that directory. API Key accounts are stored locally by this tool and written as plaintext env values in settings.json when switching or launching Claude CLI.",
       "desktopNetwork": "Network scope: the Claude sign-in window opens claude.ai; account refresh may request Claude Web endpoints.",
       "cliNetwork": "Network scope: OAuth authorization reaches Claude official authorization and token/profile/usage endpoints; API Key import itself is offline, and Claude CLI contacts the selected provider after launch."
     },

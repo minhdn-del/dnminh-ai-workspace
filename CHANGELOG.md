@@ -22,6 +22,18 @@ English · [简体中文](CHANGELOG.zh-CN.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [2.1.0] - 2026-12-26
+
+### Highlights
+
+- Claude Code works in Agent Hub with the account you are already signed in to.
+- The internal port 19528 now accepts connections from this computer only.
+- Workspace no longer downloads the model price list from the original author's repository.
+- Antigravity no longer tries to refresh an account when Google OAuth is not configured.
+- The About page and the startup log line show the commit the build was made from, so you can tell which build is running.
+- Fixed the note on the Claude accounts page: the Claude Code sign-in is kept in the `.credentials.json` file, not in macOS Keychain.
+- Removed unused screens of AI tools that were already hidden, and the hidden game.
+
 ## [2.0.0] - 2026-12-20
 
 ### Highlights

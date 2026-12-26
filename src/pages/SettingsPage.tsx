@@ -902,7 +902,11 @@ export function useSettingsPageController() {
   };
 
   useEffect(() => {
-    getVersion().then(ver => setAppVersion(`v${ver}`));
+    // Vite injects the commit at build time; tools that load this file without
+    // Vite's `define` still get a readable label instead of a ReferenceError.
+    const sourceCommit =
+      typeof __DNMINH_SOURCE_COMMIT__ === 'string' ? __DNMINH_SOURCE_COMMIT__ : 'khong-ro';
+    getVersion().then(ver => setAppVersion(`v${ver} · ${sourceCommit}`));
     // Load updater preferences before enabling their controls.
     void loadUpdateSettings();
   }, []);

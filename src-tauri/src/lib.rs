@@ -474,8 +474,9 @@ pub fn run() {
                 "release"
             };
             logger::log_info(&format!(
-                "[Startup] 启动诊断: marker=tray-diagnostics-v1, version={}, mode={}, exe={}",
+                "[Startup] 启动诊断: marker=tray-diagnostics-v1, version={}, commit={}, mode={}, exe={}",
                 env!("CARGO_PKG_VERSION"),
+                env!("DNMINH_SOURCE_COMMIT"),
                 build_mode,
                 current_exe
             ));
