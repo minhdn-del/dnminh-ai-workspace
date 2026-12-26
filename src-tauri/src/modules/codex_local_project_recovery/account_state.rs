@@ -480,7 +480,7 @@ pub(crate) fn prepare(home: &Path, owner: Option<&str>) -> Result<bool, String> 
         }
         Ok(None) => prepare_legacy(home, owner),
         Err(error) => {
-            crate::modules::logger::log_warn(&format!("[Codex SSH] 自动连接设置准备推迟: {error}"));
+            crate::modules::logger::log_warn(&format!("[Codex SSH] Hoãn chuẩn bị cài đặt tự kết nối: {error}"));
             Ok(false)
         }
     }

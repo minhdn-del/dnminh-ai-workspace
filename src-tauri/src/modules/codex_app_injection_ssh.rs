@@ -167,7 +167,7 @@ fn native_refresh_result(value: Value) -> Result<bool, String> {
     }
     if let Some(error) = value.get("readError") {
         crate::modules::logger::log_warn(&format!(
-            "[Codex SSH] 原生账号核验失败: code={}, message={}",
+            "[Codex SSH] Không xác minh được tài khoản gốc: code={}, message={}",
             error["code"], error["message"]
         ));
     }

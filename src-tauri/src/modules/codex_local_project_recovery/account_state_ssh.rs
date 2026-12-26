@@ -21,7 +21,7 @@ pub(super) fn prepare_startup(home: &Path, state: &Value) -> bool {
         Ok(changed) => changed,
         Err(error) => {
             crate::modules::logger::log_warn(&format!(
-                "[Codex SSH] 自动重连启动配置未更新，保留原配置: {error}"
+                "[Codex SSH] Chưa cập nhật được cấu hình tự kết nối lại, giữ cấu hình cũ: {error}"
             ));
             false
         }

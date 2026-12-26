@@ -238,7 +238,7 @@ fn cpa_wire_input_id_collisions_are_order_independent_and_idempotent() {
         "custom_tool_call",
         "custom_tool_call_output",
     ] {
-        for original in ["item_collision".to_owned(), "界".repeat(65)] {
+        for original in ["item_collision".to_owned(), "ế".repeat(65)] {
             let prefixed = ids::normalize(&json!({"type":kind}), &original);
             for order in [
                 [original.clone(), prefixed.clone()],
@@ -264,7 +264,7 @@ fn cpa_wire_input_id_hash_collisions_and_unicode_limit_match_cpa() {
     let long = "long-item-".repeat(10);
     let reserved = ids::hashed(&long, 0);
     let mut body =
-        json!({"input":[{"id":long},{"id":reserved},{"id":"a".repeat(64)},{"id":"界".repeat(65)}]});
+        json!({"input":[{"id":long},{"id":reserved},{"id":"a".repeat(64)},{"id":"ế".repeat(65)}]});
     sanitize_input_ids(&mut body);
     assert_eq!(body["input"][0]["id"], ids::hashed(&long, 1));
     assert_eq!(body["input"][1]["id"], reserved);
@@ -299,8 +299,8 @@ fn cpa_wire_only_drops_long_original_id_reasoning_with_nonempty_cipher() {
 fn item_ids_with_invalid_characters_are_portable_collision_safe_and_do_not_rewrite_arguments() {
     let original = json!({"input":[
         {"type":"message","id":"msg_safe-1","content":"keep"},
-        {"type":"function_call","id":"a.b/猫","call_id":"call.exact","arguments":"a.b/猫"},
-        {"type":"function_call","id":"a_b_猫","call_id":"other","arguments":"{}"}
+        {"type":"function_call","id":"a.b/ế","call_id":"call.exact","arguments":"a.b/ế"},
+        {"type":"function_call","id":"a_b_ế","call_id":"other","arguments":"{}"}
     ]});
     let mut body = original.clone();
     sanitize_input_ids(&mut body);
@@ -309,7 +309,7 @@ fn item_ids_with_invalid_characters_are_portable_collision_safe_and_do_not_rewri
     assert_ne!(first,second);
     assert!(first.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch,'_'|'-')));
     assert_eq!(body["input"][0],original["input"][0]);
-    assert_eq!(body["input"][1]["arguments"],"a.b/猫");
+    assert_eq!(body["input"][1]["arguments"],"a.b/ế");
     assert_eq!(body["input"][1]["call_id"],"call.exact");
     let once = body.clone(); sanitize_input_ids(&mut body); assert_eq!(body,once);
 }

@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * 弹框尺寸冲突检查（避免依赖 CSS 加载顺序）
+ * Dialog sizing conflict check, so sizes never depend on the CSS load order.
  *
- * 背景：全局 `.modal { max-width: 560px }` 与组件 `.xxx-modal { max-width: … }`，
- * 以及组件之间（如 `.codex-add-modal` 480px 与 `.codex-oauth-binding-modal` 700px）
- * 优先级相同（都是单个类），谁在打包后的 CSS 里更靠后就谁生效，新增/删除 CSS 导入
- * 就会让尺寸“自己变了”。
+ * Background: the global `.modal { max-width: 560px }` and a component `.xxx-modal { max-width: … }`,
+ * or two component classes (`.codex-add-modal` 480px and `.codex-oauth-binding-modal` 700px),
+ * have the same specificity. The later one in the bundled CSS wins, so adding or removing a
+ * CSS import silently changes a dialog size.
  *
- * 规则：
- * 1. 全局基类已用 `:where(.modal)` 降到零优先级，组件单类规则永远生效；
- * 2. 同一个弹框根元素上，**最多只能有一个未加 `.modal.` 前缀的尺寸声明类**；
- *    需要压过共享类（例如 `.codex-add-modal`）时，把该弹框自己的尺寸规则写成
- *    `.modal.<自己的类>`（优先级 0,2,0，与加载顺序无关）。
- * 3. 弹框正文禁止使用 `overflow: visible` 或 `max-height: none`，避免正文溢出
- *    弹框裁剪区后把标题、关闭按钮或底部操作按钮推出视口。
+ * Rules:
+ * 1. The global base uses `:where(.modal)` with zero specificity, so a single component class always wins.
+ * 2. One dialog root may carry **at most one sizing class without the `.modal.` prefix**.
+ *    To beat a shared class such as `.codex-add-modal`, write the dialog's own rule as
+ *    `.modal.<own-class>` (specificity 0,2,0, independent of load order).
+ * 3. Dialog bodies must not use `overflow: visible` or `max-height: none`; overflowing content
+ *    would push the title, close button or footer actions out of the viewport.
  *
- * 解析说明：按花括号配对解析 CSS 块，递归进入 `@media` 等 at-rule，
- * 并逐个检查选择器列表（`.a, .b { … }`）里的每个类，避免漏检。
+ * Parsing: CSS blocks are matched by braces, at-rules such as `@media` are entered recursively,
+ * and every class of a selector list (`.a, .b { … }`) is checked.
  *
- * 用法：
- *   node scripts/check_modal_sizing.cjs           # 打印潜在冲突（退出码 0）
- *   node scripts/check_modal_sizing.cjs --strict  # 存在冲突时退出码 1（用于 CI）
+ * Usage:
+ *   node scripts/check_modal_sizing.cjs           # print possible conflicts (exit code 0)
+ *   node scripts/check_modal_sizing.cjs --strict  # exit code 1 on a conflict (for CI)
  */
 
 const fs = require("node:fs");
@@ -75,7 +75,7 @@ function isDialogBodySelector(selector) {
     || /(?:^|[\s>+~,.])\.modal-body\b/.test(selector);
 }
 
-/** 读取与 `{` 配对的整段声明块内容。 */
+/** Read the whole declaration block that matches `{`. */
 function readBlock(text, start) {
   let depth = 1;
   let index = start;
@@ -94,8 +94,8 @@ function readBlock(text, start) {
 }
 
 /**
- * 解析出所有样式规则，递归进入 at-rule（`@media` / `@supports` …），
- * 规则携带所属 at-rule 条件，供报告说明尺寸声明是否只在媒体查询内生效。
+ * Collect every style rule, entering at-rules (`@media` / `@supports` …) recursively.
+ * Each rule keeps its at-rule condition so the report can say when a size only applies in a media query.
  */
 function parseStyleRules(text, atRule = null, rules = []) {
   let buffer = "";
@@ -132,7 +132,7 @@ function collectSizedClasses() {
     for (const rule of parseStyleRules(raw)) {
       const body = rule.body;
       if (!hasSizeDeclaration(body)) continue;
-      // 选择器列表逐个检查，避免只取最后一行漏掉前面的类。
+      // Check the whole selector list, not only its last line.
       for (const part of rule.header.split(",")) {
         const selector = part.trim();
         const simple = /^\.(\w[\w-]*)$/.exec(selector);
@@ -184,8 +184,8 @@ function collectDialogRoots(sizedClasses) {
       if (sized.length >= 2) {
         const unprefixed = sized.filter((item) => !item.prefixed);
         const prefixed = sized.filter((item) => item.prefixed);
-        // 优先级更高的一档决定最终生效者；同一档内若只剩一个类，或这些类都在同一个
-        // CSS 文件里（文件内顺序稳定），就不算冲突。
+        // The higher specificity tier decides. A tier with one class, or with all classes in one
+        // CSS file (stable order inside a file), is not a conflict.
         const winningTier = prefixed.length > 0 ? prefixed : unprefixed;
         const winningFiles = new Set(winningTier.flatMap((item) => item.files));
         if (winningTier.length >= 2 && winningFiles.size >= 2) {
@@ -193,11 +193,11 @@ function collectDialogRoots(sizedClasses) {
             file: path.relative(repoRoot, file),
             classes: sized.map(
               (item) =>
-                `${item.token}${item.prefixed ? " (已加前缀)" : ""}${
-                  item.mediaOnly ? "（仅媒体查询内声明）" : ""
+                `${item.token}${item.prefixed ? " (prefixed)" : ""}${
+                  item.mediaOnly ? " (media query only)" : ""
                 }`,
             ),
-            reason: "同优先级的尺寸声明跨多个 CSS 文件",
+            reason: "sizes of equal specificity are spread over several CSS files",
           });
         }
       }
@@ -205,8 +205,8 @@ function collectDialogRoots(sizedClasses) {
       if (unbounded.length > 0) {
         roots.push({
           file: path.relative(repoRoot, file),
-          classes: unbounded.map((item) => `${item.token}（max-height: none）`),
-          reason: "高度没有视口约束，弹框可能顶到窗口外",
+          classes: unbounded.map((item) => `${item.token} (max-height: none)`),
+          reason: "the height is not limited by the viewport, the dialog may leave the window",
         });
       }
     }
@@ -243,7 +243,7 @@ function collectUnsafeDialogBodies() {
         risks.push({
           file: relativeFile,
           classes: [selector],
-          reason: `弹框正文使用 ${unsafeDeclarations.join(" / ")}`,
+          reason: `the dialog body uses ${unsafeDeclarations.join(" / ")}`,
         });
       }
     }
@@ -258,18 +258,18 @@ const conflicts = [
 ];
 
 if (conflicts.length === 0) {
-  console.log("✅ 未发现弹框尺寸或正文滚动风险。");
+  console.log("✅ No dialog sizing or scrolling risk found.");
   process.exit(0);
 }
 
-console.log(`⚠️  发现 ${conflicts.length} 处弹框尺寸或正文滚动风险：`);
+console.log(`⚠️  Found ${conflicts.length} dialog sizing or scrolling risks:`);
 for (const conflict of conflicts) {
-  console.log(`   - ${conflict.file}: ${conflict.classes.join(" + ")}（${conflict.reason}）`);
+  console.log(`   - ${conflict.file}: ${conflict.classes.join(" + ")} (${conflict.reason})`);
 }
 console.log(
-  "\n修复方式：1) 弹框尺寸规则写成语义更强的 `.modal.<dialog-class>`（或给共享类加 `:not(...)` 排除），" +
-    "确保同一个弹框根元素上只有一个未加前缀的尺寸声明类；" +
-    "2) 高度用 `calc(100vh - …)` 之类的视口约束替代 `max-height: none`，让内容区滚动、标题与底部按钮始终可达。",
+  "\nFix: 1) write the size as `.modal.<dialog-class>` (or exclude the dialog from the shared class with `:not(...)`), " +
+    "so one dialog root has a single unprefixed sizing class; " +
+    "2) replace `max-height: none` with a viewport limit such as `calc(100vh - …)` so the content scrolls and the title and footer stay reachable.",
 );
 
 if (process.argv.includes("--strict")) {

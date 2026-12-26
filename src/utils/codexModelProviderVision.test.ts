@@ -147,7 +147,7 @@ test("models with catalog image input declarations default to vision input", () 
     "openai/gpt-6-sol",
     " OPENAI/GPT-6-LUNA ",
   ]) {
-    assert.equal(providerModelDefaultsToVisionInput(model), true, `${model} 在目录中声明图片输入，应默认识图`);
+    assert.equal(providerModelDefaultsToVisionInput(model), true, `${model} declares image input in the catalog, so vision is on by default`);
   }
 });
 
@@ -169,6 +169,6 @@ test("models absent from the catalog or without image declarations default to fa
     "gemini-2.5-pro",
     "glm-4.6",
   ]) {
-    assert.equal(providerModelDefaultsToVisionInput(model), false, `${model} 未找到或未声明图片输入，应默认不支持`);
+    assert.equal(providerModelDefaultsToVisionInput(model), false, `${model} is missing or declares no image input, so vision is off by default`);
   }
 });

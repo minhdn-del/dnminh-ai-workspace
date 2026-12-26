@@ -85,7 +85,7 @@ fn inject_bound_account_for_instance_start(
     };
 
     let account = modules::claude_account::load_account(bind_id)
-        .ok_or_else(|| format!("绑定账号不存在: {}", bind_id))?;
+        .ok_or_else(|| format!("Tài khoản được gắn không tồn tại: {}", bind_id))?;
 
     match account.auth_mode {
         ClaudeAuthMode::DesktopOAuth => {
@@ -103,11 +103,11 @@ fn inject_bound_account_for_instance_start(
             )
         }
         ClaudeAuthMode::ApiKey => Err(
-            "Claude API Key 账号不能写入 Claude 登录态，请选择 Claude 登录账号或取消绑定。"
+            "Không ghi được tài khoản Claude API Key vào phần đăng nhập Claude. Hãy chọn tài khoản đăng nhập Claude hoặc bỏ gắn."
                 .to_string(),
         ),
         _ => {
-            Err("旧 OAuth 账号已不再支持用于 Claude 实例，请重新添加 Claude 登录账号。".to_string())
+            Err("Phiên bản Claude không còn hỗ trợ tài khoản OAuth cũ. Hãy thêm lại tài khoản đăng nhập Claude.".to_string())
         }
     }
 }
@@ -124,13 +124,13 @@ fn inject_bound_account_for_cli_instance_start(
     };
 
     let account = modules::claude_account::load_account(bind_id)
-        .ok_or_else(|| format!("绑定账号不存在: {}", bind_id))?;
+        .ok_or_else(|| format!("Tài khoản được gắn không tồn tại: {}", bind_id))?;
     if matches!(
         account.auth_mode,
         ClaudeAuthMode::DesktopOAuth | ClaudeAuthMode::DesktopGateway
     ) {
         return Err(
-            "Claude 登录账号不能写入 Claude CLI 实例，请选择 Claude CLI OAuth / API Key 账号。"
+            "Không ghi được tài khoản đăng nhập Claude vào phiên bản Claude CLI. Hãy chọn tài khoản OAuth hoặc API Key của Claude CLI."
                 .to_string(),
         );
     }
@@ -218,7 +218,7 @@ fn resolve_cli_launch_context(instance_id: &str) -> Result<ClaudeCliLaunchContex
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::claude_instance::load_default_settings()?;
         if !is_cli_launch_mode(&default_settings.launch_mode) {
-            return Err("当前实例未启用 CLI 启动方式".to_string());
+            return Err("Phiên bản này chưa bật cách mở bằng CLI".to_string());
         }
         let default_dir = modules::claude_instance::get_default_claude_cli_config_dir()?;
         return Ok(ClaudeCliLaunchContext {
@@ -234,9 +234,9 @@ fn resolve_cli_launch_context(instance_id: &str) -> Result<ClaudeCliLaunchContex
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     if !is_cli_launch_mode(&instance.launch_mode) {
-        return Err("当前实例未启用 CLI 启动方式".to_string());
+        return Err("Phiên bản này chưa bật cách mở bằng CLI".to_string());
     }
     Ok(ClaudeCliLaunchContext {
         user_data_dir: instance.user_data_dir,
@@ -427,7 +427,7 @@ pub async fn claude_update_instance(
 #[tauri::command]
 pub async fn claude_delete_instance(instance_id: String) -> Result<(), String> {
     if instance_id == DEFAULT_INSTANCE_ID {
-        return Err("默认实例不可删除".to_string());
+        return Err("Không xoá được phiên bản mặc định".to_string());
     }
     modules::claude_instance::delete_instance(&instance_id)
 }
@@ -442,7 +442,7 @@ pub async fn claude_start_instance(
 }
 
 fn start_claude_instance_impl(instance_id: String) -> Result<ClaudeInstanceProfileView, String> {
-    modules::logger::log_info(&format!("开始启动 Claude 实例: {}", instance_id));
+    modules::logger::log_info(&format!("Bắt đầu mở phiên bản Claude: {}", instance_id));
 
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::claude_instance::load_default_settings()?;
@@ -494,7 +494,7 @@ fn start_claude_instance_impl(instance_id: String) -> Result<ClaudeInstanceProfi
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     if is_cli_launch_mode(&instance.launch_mode) {
         inject_bound_account_for_cli_instance_start(
@@ -587,7 +587,7 @@ pub async fn claude_stop_instance(
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     if is_cli_launch_mode(&instance.launch_mode) {
         let updated = modules::claude_instance::update_instance_pid(&instance.id, None)?;
@@ -621,10 +621,10 @@ pub async fn claude_open_instance_window(instance_id: String) -> Result<(), Stri
         let default_settings: DefaultInstanceSettings =
             modules::claude_instance::load_default_settings()?;
         if is_cli_launch_mode(&default_settings.launch_mode) {
-            return Err("Claude CLI 实例不支持窗口定位，请使用启动命令在终端中运行".to_string());
+            return Err("Phiên bản Claude CLI không có cửa sổ riêng. Hãy chạy lệnh khởi động trong cửa sổ dòng lệnh.".to_string());
         }
         modules::claude_instance::focus_claude_instance(default_settings.last_pid, None)
-            .map_err(|err| format!("定位 Claude 默认实例窗口失败: {}", err))?;
+            .map_err(|err| format!("Không tìm thấy cửa sổ phiên bản mặc định của Claude: {}", err))?;
         return Ok(());
     }
 
@@ -633,9 +633,9 @@ pub async fn claude_open_instance_window(instance_id: String) -> Result<(), Stri
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     if is_cli_launch_mode(&instance.launch_mode) {
-        return Err("Claude CLI 实例不支持窗口定位，请使用启动命令在终端中运行".to_string());
+        return Err("Phiên bản Claude CLI không có cửa sổ riêng. Hãy chạy lệnh khởi động trong cửa sổ dòng lệnh.".to_string());
     }
 
     modules::claude_instance::focus_claude_instance(
@@ -644,7 +644,7 @@ pub async fn claude_open_instance_window(instance_id: String) -> Result<(), Stri
     )
     .map_err(|err| {
         format!(
-            "定位 Claude 实例窗口失败: instance_id={}, err={}",
+            "Không tìm thấy cửa sổ phiên bản Claude: instance_id={}, err={}",
             instance.id, err
         )
     })?;

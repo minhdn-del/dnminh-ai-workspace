@@ -12,10 +12,10 @@ fn roaming_app_data_dir() -> Result<PathBuf, String> {
     unsafe {
         let raw =
             SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, HANDLE::default())
-                .map_err(|e| format!("无法获取 Roaming AppData 目录: {}", e))?;
+                .map_err(|e| format!("Không lấy được thư mục Roaming AppData: {}", e))?;
         let path = raw
             .to_string()
-            .map_err(|e| format!("无法解析 Roaming AppData 路径: {}", e));
+            .map_err(|e| format!("Không đọc được đường dẫn Roaming AppData: {}", e));
         CoTaskMemFree(Some(raw.as_ptr().cast::<c_void>()));
         path.map(PathBuf::from)
     }

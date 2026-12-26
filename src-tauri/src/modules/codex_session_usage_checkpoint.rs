@@ -153,7 +153,7 @@ impl UsageReaderCache {
 
 impl UsageReader {
     fn open(path: &Path, offset: u64) -> Result<Self, String> {
-        let mut file = File::open(path).map_err(|error| format!("无法打开文件: {error}"))?;
+        let mut file = File::open(path).map_err(|error| format!("không mở được tệp: {error}"))?;
         let stream: Box<dyn Read> = if is_compressed_rollout(path) {
             let mut decoder = zstd::stream::read::Decoder::new(file).map_err(|e| e.to_string())?;
             decoder.window_log_max(27).map_err(|e| e.to_string())?;
@@ -162,7 +162,7 @@ impl UsageReader {
             let skipped = std::io::copy(&mut decoder.by_ref().take(offset), &mut std::io::sink())
                 .map_err(|e| e.to_string())?;
             if skipped != offset {
-                return Err("压缩 rollout 在用量检查点之前结束".into());
+                return Err("rollout nén kết thúc trước điểm mốc thống kê".into());
             }
             Box::new(decoder)
         } else {

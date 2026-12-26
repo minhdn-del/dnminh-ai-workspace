@@ -63,10 +63,10 @@ export function AntigravityInstalledVersionBadge() {
 
   const version = info?.version;
   const title = !loaded
-    ? t('runtime.installedVersion.loading', '正在检测安装版本')
+    ? t('runtime.installedVersion.loading', 'Đang phát hiện phiên bản đã cài')
     : version
       ? `v${version}\n${info.app_path}`
-      : t('runtime.installedVersion.missing', '未检测到已安装版本');
+      : t('runtime.installedVersion.missing', 'Không phát hiện phiên bản đã cài');
   const statusClass = !loaded ? ' is-loading' : version ? '' : ' is-missing';
 
   return (
@@ -75,10 +75,10 @@ export function AntigravityInstalledVersionBadge() {
       <span className="installed-version-name">{label}</span>
       <span className="installed-version-value">
         {!loaded
-          ? t('runtime.installedVersion.detecting', '检测中')
+          ? t('runtime.installedVersion.detecting', 'Đang phát hiện')
           : version
             ? `v${version}`
-            : t('runtime.installedVersion.notFound', '未检测到版本')}
+            : t('runtime.installedVersion.notFound', 'Không phát hiện phiên bản')}
       </span>
     </div>
   );

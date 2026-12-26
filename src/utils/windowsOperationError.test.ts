@@ -9,7 +9,7 @@ test("parses structured Windows operation errors", () => {
   const error = `WINDOWS_OPERATION_ERROR:${JSON.stringify({
     code: "access_denied",
     operation: "stop_process",
-    summary: "无法关闭实例进程",
+    summary: "Không đóng được tiến trình của phiên bản",
     originalReason: "taskkill: Access is denied (os error 5)",
     pids: [123, 123, 456],
     retryable: true,
@@ -24,7 +24,7 @@ test("parses structured Windows operation errors", () => {
 
 test("recognizes raw os error 5 and extracts the WindowsApps path", () => {
   const parsed = parseWindowsOperationError(
-    "启动失败 (C:\\Program Files\\WindowsApps\\OpenAI.Codex\\Codex.exe): 拒绝访问。 (os error 5)",
+    "Không mở được (C:\\Program Files\\WindowsApps\\OpenAI.Codex\\Codex.exe): Truy cập bị từ chối. (os error 5)",
     { platform: "Windows", operation: "launch_app" },
   );
   assert.equal(parsed?.code, "access_denied");
@@ -52,8 +52,8 @@ test("redacts credentials from copied diagnostics", () => {
 
 const STORE_LAUNCH_ERROR = [
   "CODEX_MANAGED_STORE_LAUNCH_UNSAFE:",
-  "direct_error=拒绝访问。 (os error 5); ",
-  "powershell_error=PowerShell 启动 Codex 失败: status=exit code: 1, stderr=Start-Process : Access is denied。; ",
+  "direct_error=Truy cập bị từ chối. (os error 5); ",
+  "powershell_error=Không mở được Codex bằng PowerShell: status=exit code: 1, stderr=Start-Process : Access is denied.; ",
   "launch_path=C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.820.7780.0_x64__2p2nqsd0c76g0\\app\\ChatGPT.exe; ",
   "launch_path_exists=true; ",
   "registered_path=C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.908.4834.0_x64__2p2nqsd0c76g0\\app\\ChatGPT.exe; ",
@@ -63,7 +63,7 @@ const STORE_LAUNCH_ERROR = [
 
 test("parses the Codex Store launch-blocked error as a repairable case", () => {
   // API 服务等入口会在错误前面再包一层说明，这里按真实形态验证。
-  const wrapped = `Codex API Service 已激活，但客户端启动失败: ${STORE_LAUNCH_ERROR}`;
+  const wrapped = `Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: ${STORE_LAUNCH_ERROR}`;
   const parsed = parseWindowsOperationError(wrapped, {
     operation: "start_sidecar",
     platform: "Win32",
@@ -101,7 +101,7 @@ test("does not parse the Store launch error outside Windows", () => {
 });
 
 test("keeps the Store launch code distinct from a plain access denied error", () => {
-  const parsed = parseWindowsOperationError("启动 Codex 失败: 拒绝访问。 (os error 5)", {
+  const parsed = parseWindowsOperationError("Không mở được Codex: Truy cập bị từ chối. (os error 5)", {
     operation: "launch_app",
     platform: "Windows",
   });

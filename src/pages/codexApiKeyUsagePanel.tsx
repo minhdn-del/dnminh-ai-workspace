@@ -105,7 +105,7 @@ export function renderCodexApiKeyUsagePanel({
             <span>
               {t(
                 "codex.modelProviders.usage.fields.totalBalance",
-                "总余额",
+                "Tổng số dư",
               )}
             </span>
             <strong>
@@ -116,7 +116,7 @@ export function renderCodexApiKeyUsagePanel({
             <span>
               {t(
                 "codex.modelProviders.usage.fields.grantedBalance",
-                "赠金余额",
+                "Số dư tặng",
               )}
             </span>
             <strong>
@@ -127,7 +127,7 @@ export function renderCodexApiKeyUsagePanel({
             <span>
               {t(
                 "codex.modelProviders.usage.fields.toppedUpBalance",
-                "充值余额",
+                "Số dư nạp",
               )}
             </span>
             <strong>
@@ -137,7 +137,7 @@ export function renderCodexApiKeyUsagePanel({
         </div>
         {!summary && usageState?.error ? (
           <div className="codex-api-key-usage-empty">
-            {t("common.shared.quota.queryFailed", "配额查询失败")}
+            {t("common.shared.quota.queryFailed", "Truy vấn hạn mức thất bại")}
           </div>
         ) : null}
       </div>
@@ -146,8 +146,8 @@ export function renderCodexApiKeyUsagePanel({
   if (variant === "card" && summary && isNewApiUsage) {
     const quota = presentNewApiQuota(
       summary,
-      t("codex.newApi.quota.unlimited", "不限量"),
-      t("dashboard.noData", "暂无数据"),
+      t("codex.newApi.quota.unlimited", "Không giới hạn"),
+      t("dashboard.noData", "Không có dữ liệu"),
     );
     const expiresText =
       quota.expiresAt != null
@@ -159,12 +159,12 @@ export function renderCodexApiKeyUsagePanel({
     return (
       <div
         className="quota-item codex-api-key-quota-item new-api"
-        title={`${t("codex.modelProviders.usage.balance", "额度")}：${quota.text}`}
+        title={`${t("codex.modelProviders.usage.balance", "Số dư")}: ${quota.text}`}
       >
         <div className="quota-header">
           <Database size={14} />
           <span className="quota-label">
-            {t("codex.modelProviders.usage.balance", "额度")}
+            {t("codex.modelProviders.usage.balance", "Số dư")}
           </span>
           <span className="quota-pct high">{quota.text}</span>
         </div>
@@ -175,7 +175,7 @@ export function renderCodexApiKeyUsagePanel({
         )}
         {expiresText !== "-" && (
           <span className="quota-reset">
-            {t("codex.modelProviders.usage.fields.expiresAt", "过期时间")}：
+            {t("codex.modelProviders.usage.fields.expiresAt", "Hết hạn")}:{" "}
             {expiresText}
           </span>
         )}
@@ -281,7 +281,7 @@ export function renderCodexApiKeyUsagePanel({
         <div className="codex-api-key-usage-grid">
           <div>
             <span>
-              {t("codex.modelProviders.usage.accountBalance", "账户余额")}
+              {t("codex.modelProviders.usage.accountBalance", "Số dư tài khoản")}
             </span>
             <strong>
               {formatApiKeyUsageQuotaValue(
@@ -296,7 +296,7 @@ export function renderCodexApiKeyUsagePanel({
             <span>
               {t(
                 "codex.modelProviders.usage.fields.todayRequests",
-                "今日请求",
+                "Yêu cầu hôm nay",
               )}
             </span>
             <strong>
@@ -307,7 +307,7 @@ export function renderCodexApiKeyUsagePanel({
             <span>
               {t(
                 "codex.modelProviders.usage.fields.todayTokens",
-                "今日 Token",
+                "Token hôm nay",
               )}
             </span>
             <strong>
@@ -331,9 +331,9 @@ export function renderCodexApiKeyUsagePanel({
             {isDeepSeekUsage ? (
               <>
                 {[
-                  ["totalBalance", "总余额"],
-                  ["grantedBalance", "赠金余额"],
-                  ["toppedUpBalance", "充值余额"],
+                  ["totalBalance", "Tổng số dư"],
+                  ["grantedBalance", "Số dư tặng"],
+                  ["toppedUpBalance", "Số dư nạp"],
                 ].map(([key, fallback]) => (
                   <div key={key}>
                     <span>
@@ -351,7 +351,7 @@ export function renderCodexApiKeyUsagePanel({
                   <span>
                     {t(
                       "codex.modelProviders.usage.fields.totalGranted",
-                      "授予额度",
+                      "Đã cấp",
                     )}
                   </span>
                   <strong>
@@ -362,7 +362,7 @@ export function renderCodexApiKeyUsagePanel({
                   <span>
                     {t(
                       "codex.modelProviders.usage.fields.totalAvailable",
-                      "可用额度",
+                      "Khả dụng",
                     )}
                   </span>
                   <strong>
@@ -373,7 +373,7 @@ export function renderCodexApiKeyUsagePanel({
                   <span>
                     {t(
                       "codex.modelProviders.usage.fields.expiresAt",
-                      "过期时间",
+                      "Hết hạn",
                     )}
                   </span>
                   <strong>
@@ -431,7 +431,7 @@ export function renderCodexApiKeyUsagePanel({
                   <span>
                     {t(
                       "codex.modelProviders.usage.accountBalance",
-                      "账户余额",
+                      "Số dư tài khoản",
                     )}
                   </span>
                   <strong>
@@ -447,7 +447,7 @@ export function renderCodexApiKeyUsagePanel({
                   <span>
                     {t(
                       "codex.modelProviders.usage.fields.todayRequests",
-                      "今日请求",
+                      "Yêu cầu hôm nay",
                     )}
                   </span>
                   <strong>
@@ -458,7 +458,7 @@ export function renderCodexApiKeyUsagePanel({
                   <span>
                     {t(
                       "codex.modelProviders.usage.fields.todayTokens",
-                      "今日 Token",
+                      "Token hôm nay",
                     )}
                   </span>
                   <strong>
@@ -485,12 +485,12 @@ export function renderCodexApiKeyUsagePanel({
       ) : (
         <div className="codex-api-key-usage-empty">
           {loading
-            ? t("codex.modelProviders.usage.loading", "正在查询额度...")
+            ? t("codex.modelProviders.usage.loading", "Đang truy vấn hạn mức...")
             : usageState?.error
-              ? t("common.shared.quota.queryFailed", "配额查询失败")
+              ? t("common.shared.quota.queryFailed", "Truy vấn hạn mức thất bại")
               : canRefresh && !usageState?.unavailable
-                ? t("codex.modelProviders.usage.pending", "等待查询额度")
-                : t("codex.modelProviders.usage.noKey", "暂无可查询额度")}
+                ? t("codex.modelProviders.usage.pending", "Đang chờ truy vấn hạn mức")
+                : t("codex.modelProviders.usage.noKey", "Chưa có hạn mức để truy vấn")}
         </div>
       )}
     </div>

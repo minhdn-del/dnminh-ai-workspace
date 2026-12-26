@@ -20,7 +20,7 @@ const CARD_ERROR_SUMMARY_MAX_CHARS = 96;
 export function extractCodexQuotaErrorStatusCode(message: string): string {
   const raw = message.trim();
   return (
-    raw.match(/API 返回错误\s+(\d{3})/i)?.[1] ||
+    raw.match(/API báo lỗi\s+(\d{3})/i)?.[1] ||
     raw.match(/status[=: ]+(\d{3})/i)?.[1] ||
     raw.match(/\b(401|403|429)\s+Forbidden\b/i)?.[1] ||
     raw.match(/\b(401|403|429)\b/)?.[1] ||
@@ -101,7 +101,7 @@ export function isBlockingCodexQuotaError(
     errorCode === "refresh_token_reused" ||
     lower.includes("refresh_token_reused") ||
     lower.includes("refresh token has been reused") ||
-    lower.includes("refresh_token 已被其它客户端或实例使用过")
+    lower.includes("refresh_token đã được ứng dụng hoặc phiên bản khác dùng")
   ) {
     return false;
   }
@@ -123,11 +123,10 @@ export function isBlockingCodexQuotaError(
     lower.includes("rate_limit_exceeded") ||
     lower.includes("quota exceeded") ||
     lower.includes("your authentication token has been invalidated") ||
-    lower.includes("refresh_token 已被其它客户端或实例使用过") ||
-    lower.includes("token 已过期且无 refresh_token") ||
-    lower.includes("缺少 refresh_token") ||
-    lower.includes("token 已过期且刷新失败") ||
-    lower.includes("刷新 token 失败")
+    lower.includes("refresh_token đã được ứng dụng hoặc phiên bản khác dùng") ||
+    lower.includes("thiếu refresh_token") ||
+    lower.includes("token đã hết hạn và làm mới thất bại") ||
+    lower.includes("làm mới token thất bại")
   );
 }
 

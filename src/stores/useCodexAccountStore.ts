@@ -272,7 +272,7 @@ export const useCodexAccountStore = create<CodexAccountState>((set, get) => ({
         if (options?.throwOnError) throw e;
         return;
       }
-      console.error('获取当前 Codex 账号失败:', e);
+      console.error('Không lấy được tài khoản Codex đang dùng:', e);
       if (options?.throwOnError) throw e;
     }
   },
@@ -281,7 +281,7 @@ export const useCodexAccountStore = create<CodexAccountState>((set, get) => ({
     try {
       await codexService.restoreCodexActiveTakeoverIfEnabled();
     } catch (e) {
-      console.warn('[Codex Store] 自动恢复接管失败:', e);
+      console.warn('[Codex Store] Không tự khôi phục được kết nối:', e);
     }
   },
 
@@ -668,5 +668,5 @@ const codexProfileRefreshQueue = createSerialAccountRefreshQueue({
       return { accounts, currentAccount };
     });
   },
-  onError: (id, error) => console.warn('刷新 Codex 账号资料失败:', id, error),
+  onError: (id, error) => console.warn('Không làm mới được thông tin tài khoản Codex:', id, error),
 });

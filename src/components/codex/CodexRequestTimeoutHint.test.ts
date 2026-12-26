@@ -47,7 +47,7 @@ test('native timeout hints name and focus the matching open or idle setting', ()
     ['upstream_idle_timeout', 'text', 'idle', 'streamIdle', 'sidecarStreamIdleTimeoutMs'],
     ['upstream_idle_timeout', 'image_edit', 'idle', 'imageIdle', 'sidecarImageStreamIdleTimeoutMs'],
   ] as const) {
-    event = { httpStatus: 504, errorCategory, requestKind, errorMessage: '上游响应超时' };
+    event = { httpStatus: 504, errorCategory, requestKind, errorMessage: 'Nhà cung cấp trả lời quá thời gian chờ' };
     const tree = nodes(h.flush());
     assert.ok(tree.some((node) => node.props?.children === `codex.requestDiagnostics.timeout.${kind}:codex.apiService.timeouts.${label}`));
     assert.equal(tree.some((node) => String(node.props?.children).includes('.threshold')), false);

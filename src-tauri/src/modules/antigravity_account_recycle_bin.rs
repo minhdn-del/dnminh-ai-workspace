@@ -92,7 +92,7 @@ pub(super) fn move_account(id: &str, require_present: bool) -> Result<(), String
     });
     if !exists {
         return if require_present {
-            Err(format!("找不到账号 ID: {id}"))
+            Err(format!("Không tìm thấy mã tài khoản: {id}"))
         } else {
             Ok(())
         };

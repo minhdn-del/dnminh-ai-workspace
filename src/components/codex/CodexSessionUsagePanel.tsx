@@ -158,11 +158,11 @@ function UsageBreakdownTable({
         <thead>
           <tr>
             <th>{keyLabel}</th>
-            <th>{t('codex.sessionUsage.tables.input', '输入 Tokens')}</th>
-            <th>{t('codex.sessionUsage.tables.cached', '缓存 Tokens')}</th>
-            <th>{t('codex.sessionUsage.tables.output', '输出 Tokens')}</th>
-            <th>{t('codex.sessionUsage.tables.total', '合计 Tokens')}</th>
-            <th>{t('codex.sessionUsage.tables.requests', '请求')}</th>
+            <th>{t('codex.sessionUsage.tables.input', 'Token vào')}</th>
+            <th>{t('codex.sessionUsage.tables.cached', 'Token cache')}</th>
+            <th>{t('codex.sessionUsage.tables.output', 'Token ra')}</th>
+            <th>{t('codex.sessionUsage.tables.total', 'Tổng token')}</th>
+            <th>{t('codex.sessionUsage.tables.requests', 'Yêu cầu')}</th>
             {showEstimatedCost ? <th>{t('codex.sessionUsage.cards.cost')}</th> : null}
           </tr>
         </thead>
@@ -258,37 +258,37 @@ export function CodexSessionUsageSummary({
   const totals = report?.totals;
   const metrics = [
     [
-      t('codex.sessionUsage.summary.input', '输入'),
+      t('codex.sessionUsage.summary.input', 'Đầu vào'),
       trusted
         ? formatSessionUsageTokensShort(totals?.inputTokens ?? 0, lang)
         : SESSION_USAGE_SUMMARY_PENDING,
     ],
     [
-      t('codex.sessionUsage.summary.cached', '缓存'),
+      t('codex.sessionUsage.summary.cached', 'Đọc bộ nhớ đệm'),
       trusted
         ? formatSessionUsageTokensShort(totals?.cachedInputTokens ?? 0, lang)
         : SESSION_USAGE_SUMMARY_PENDING,
     ],
     [
-      t('codex.sessionUsage.summary.output', '输出'),
+      t('codex.sessionUsage.summary.output', 'Đầu ra'),
       trusted
         ? formatSessionUsageTokensShort(totals?.outputTokens ?? 0, lang)
         : SESSION_USAGE_SUMMARY_PENDING,
     ],
     [
-      t('codex.sessionUsage.summary.total', '合计'),
+      t('codex.sessionUsage.summary.total', 'Tổng'),
       trusted
         ? formatSessionUsageTokensShort(totals?.totalTokens ?? 0, lang, 2)
         : SESSION_USAGE_SUMMARY_PENDING,
     ],
     [
-      t('codex.sessionUsage.summary.requests', '请求'),
+      t('codex.sessionUsage.summary.requests', 'Yêu cầu'),
       trusted
         ? formatSessionUsageCount(totals?.requestCount ?? 0)
         : SESSION_USAGE_SUMMARY_PENDING,
     ],
     [
-      t('codex.sessionUsage.summary.cost', '费用'),
+      t('codex.sessionUsage.summary.cost', 'Phí ước tính'),
       trusted
         ? formatSessionUsageCostUsd(totals?.estimatedCostUsd)
         : SESSION_USAGE_SUMMARY_PENDING,
@@ -305,8 +305,8 @@ export function CodexSessionUsageSummary({
             role="status"
           >
             {status === 'scanning'
-              ? t('codex.sessionUsage.summary.scanning', '扫描中')
-              : t('codex.sessionUsage.summary.updating', '更新中')}
+              ? t('codex.sessionUsage.summary.scanning', 'Đang quét')
+              : t('codex.sessionUsage.summary.updating', 'Đang cập nhật')}
           </span>
         ) : null}
       </div>
@@ -323,7 +323,7 @@ export function CodexSessionUsageSummary({
         className="btn btn-sm btn-secondary codex-session-usage-summary__detail"
         onClick={onOpenDetail}
       >
-        {t('codex.sessionUsage.summary.detail', '详情')}
+        {t('codex.sessionUsage.summary.detail', 'Chi tiết')}
       </button>
     </div>
   );
@@ -386,7 +386,7 @@ export function CodexSessionUsagePanel({
         setReadError(
           t('codex.sessionUsage.errors.loadFailed', {
             error: loadError instanceof Error ? loadError.message : String(loadError),
-            defaultValue: '读取会话用量失败：{{error}}',
+            defaultValue: 'Không đọc được mức dùng phiên: {{error}}',
           }),
         );
       }
@@ -434,7 +434,7 @@ export function CodexSessionUsagePanel({
         setScanError(
           t('codex.sessionUsage.errors.syncFailed', {
             error: syncError instanceof Error ? syncError.message : String(syncError),
-            defaultValue: '扫描会话用量失败：{{error}}',
+            defaultValue: 'Không quét được mức dùng phiên: {{error}}',
           }),
         );
       }
@@ -477,10 +477,10 @@ export function CodexSessionUsagePanel({
     const confirmed = await confirmDialog(
       t(
         'codex.sessionUsage.rebuildConfirm.message',
-        '会清空已汇总的会话用量缓存，再重新读取全部会话日志。官方配额和 API 服务日志不受影响。确认继续？',
+        'Sẽ xóa bộ nhớ đệm mức dùng phiên rồi đọc lại mọi nhật ký. Hạn mức chính thức và nhật ký dịch vụ API không đổi. Tiếp tục?',
       ),
       {
-        title: t('codex.sessionUsage.rebuildConfirm.title', '重新扫描'),
+        title: t('codex.sessionUsage.rebuildConfirm.title', 'Quét lại'),
         kind: 'warning',
       },
     );
@@ -506,16 +506,16 @@ export function CodexSessionUsagePanel({
   const rangeOptions = useMemo<SingleSelectOption[]>(
     () => [
       { value: 'today', label: t('codex.sessionUsage.range.today') },
-      { value: '7d', label: t('codex.sessionUsage.range.7d', '近 7 天') },
-      { value: '30d', label: t('codex.sessionUsage.range.30d', '近 30 天') },
-      { value: 'month', label: t('codex.sessionUsage.range.month', '本月') },
-      { value: 'all', label: t('codex.sessionUsage.range.all', '全部') },
+      { value: '7d', label: t('codex.sessionUsage.range.7d', '7 ngày') },
+      { value: '30d', label: t('codex.sessionUsage.range.30d', '30 ngày') },
+      { value: 'month', label: t('codex.sessionUsage.range.month', 'Tháng này') },
+      { value: 'all', label: t('codex.sessionUsage.range.all', 'Tất cả') },
     ],
     [t],
   );
   const instanceOptions = useMemo<SingleSelectOption[]>(
     () => [
-      { value: '', label: t('codex.sessionUsage.instance.all', '全部实例') },
+      { value: '', label: t('codex.sessionUsage.instance.all', 'Mọi phiên bản') },
       ...(knownReport?.instances ?? []).map((instance) => ({
         value: instance.id,
         label: instance.name || instance.id,
@@ -638,8 +638,8 @@ export function CodexSessionUsagePanel({
     <div className="codex-session-usage">
       <div className="codex-session-usage__intro">
         <div>
-          <h3>{t('codex.sessionUsage.title', '会话用量')}</h3>
-          <p>{t('codex.sessionUsage.desc', '从本机 Codex 会话日志汇总真实 Token 用量，不依赖官方配额或 API 服务请求日志。')}</p>
+          <h3>{t('codex.sessionUsage.title', 'Mức dùng phiên')}</h3>
+          <p>{t('codex.sessionUsage.desc', 'Cộng dồn token thực từ nhật ký phiên Codex trên máy, không dùng hạn mức chính thức hay nhật ký dịch vụ API.')}</p>
         </div>
         {onBack ? (
           <button
@@ -647,14 +647,14 @@ export function CodexSessionUsagePanel({
             className="btn btn-secondary"
             onClick={onBack}
           >
-            {t('codex.sessionUsage.summary.back', '返回')}
+            {t('codex.sessionUsage.summary.back', 'Quay lại')}
           </button>
         ) : null}
       </div>
 
       <div className="codex-session-usage__toolbar">
         <label className="codex-session-usage__field">
-          <span>{t('codex.sessionUsage.range.label', '时间范围')}</span>
+          <span>{t('codex.sessionUsage.range.label', 'Khoảng')}</span>
           <SingleSelectDropdown
             value={range}
             options={rangeOptions}
@@ -662,18 +662,18 @@ export function CodexSessionUsagePanel({
               const nextRange = normalizeCodexSessionUsageRange(value);
               previewDurableUiSetting(CODEX_SESSION_USAGE_RANGE_STORAGE_KEY, nextRange);
             }}
-            ariaLabel={t('codex.sessionUsage.range.label', '时间范围')}
+            ariaLabel={t('codex.sessionUsage.range.label', 'Khoảng')}
             menuWidth={140}
             menuMaxHeight={220}
           />
         </label>
         <label className="codex-session-usage__field">
-          <span>{t('codex.sessionUsage.instance.label', '实例')}</span>
+          <span>{t('codex.sessionUsage.instance.label', 'Phiên bản')}</span>
           <SingleSelectDropdown
             value={instanceId}
             options={instanceOptions}
             onChange={setInstanceId}
-            ariaLabel={t('codex.sessionUsage.instance.label', '实例')}
+            ariaLabel={t('codex.sessionUsage.instance.label', 'Phiên bản')}
             menuWidth={200}
             menuMaxHeight={260}
           />
@@ -701,7 +701,7 @@ export function CodexSessionUsagePanel({
             disabled={syncing}
           >
             <RefreshCw size={14} className={syncing && !rebuilding ? 'spin' : undefined} />
-            {t('codex.sessionUsage.actions.refresh', '刷新')}
+            {t('codex.sessionUsage.actions.refresh', 'Làm mới')}
           </button>
           <button
             type="button"
@@ -710,26 +710,26 @@ export function CodexSessionUsagePanel({
             disabled={syncing}
           >
             <RotateCcw size={14} className={rebuilding ? 'spin' : undefined} />
-            {t('codex.sessionUsage.actions.rebuild', '重新扫描')}
+            {t('codex.sessionUsage.actions.rebuild', 'Quét lại')}
           </button>
         </div>
       </div>
 
       <div className="codex-session-usage__status" role="status">
         {syncing
-          ? t('codex.sessionUsage.status.scanning', '正在扫描会话日志…')
+          ? t('codex.sessionUsage.status.scanning', 'Đang quét nhật ký…')
           : hasData || lastSyncedLabel
             ? t('codex.sessionUsage.status.ready', {
                 files: report?.filesTracked ?? 0,
                 requests: report?.eventCount ?? 0,
-                defaultValue: '已扫描 {{files}} 个文件，累计 {{requests}} 次请求',
+                defaultValue: '{{files}} tệp, {{requests}} yêu cầu',
               })
-            : t('codex.sessionUsage.status.idle', '尚未扫描')}
+            : t('codex.sessionUsage.status.idle', 'Chưa quét')}
         {lastSyncedLabel ? (
           <span>
             {t('codex.sessionUsage.status.lastSynced', {
               time: lastSyncedLabel,
-              defaultValue: '上次同步 {{time}}',
+              defaultValue: 'Đồng bộ lần cuối {{time}}',
             })}
           </span>
         ) : null}
@@ -737,7 +737,7 @@ export function CodexSessionUsagePanel({
           <span>
             {t('codex.sessionUsage.status.deferred', {
               count: report?.deferredFiles ?? 0,
-              defaultValue: '{{count}} 个分叉会话待父会话就绪',
+              defaultValue: '{{count}} nhánh đang chờ phiên cha',
             })}
           </span>
         ) : null}
@@ -745,7 +745,7 @@ export function CodexSessionUsagePanel({
           <span>
             {t('codex.sessionUsage.status.errors', {
               count: report?.lastErrorCount ?? 0,
-              defaultValue: '{{count}} 个文件解析失败',
+              defaultValue: '{{count}} tệp không đọc được',
             })}
           </span>
         ) : null}

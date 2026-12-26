@@ -199,7 +199,7 @@ fn existing_installation_reads_do_not_wait_for_other_account_writes() {
 fn only_known_installation_fields_change_and_sessions_tools_and_cipher_remain() {
     let store = Store::new();
     let profile = resolve_at(&store.0, &account("a")).unwrap();
-    let canonical = json!({"installation_id":"client-installation","thread_id":"child-thread","parent_thread_id":"parent-thread","note":"中文🙂"});
+    let canonical = json!({"installation_id":"client-installation","thread_id":"child-thread","parent_thread_id":"parent-thread","note":"tiếng Việt🙂"});
     let mut headers = HeaderMap::new();
     headers.append(INSTALLATION_HEADER, HeaderValue::from_static("client-a"));
     headers.append(INSTALLATION_HEADER, HeaderValue::from_static("client-b"));

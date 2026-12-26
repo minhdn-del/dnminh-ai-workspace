@@ -16,9 +16,9 @@ impl AppendFixture {
         fs::create_dir_all(root.join("target/sessions")).unwrap();
         let source = root.join("source/sessions/rollout-s1.jsonl");
         let target = root.join("target/sessions/rollout-s1.jsonl");
-        let prefix = "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"model_provider\":\"中文🙂\"}}\r\n".as_bytes().to_vec();
+        let prefix = "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"model_provider\":\"tiếng Việt🙂\"}}\r\n".as_bytes().to_vec();
         let mut full = prefix.clone();
-        full.extend_from_slice("{\"type\":\"event\",\"text\":\"新增对话🙂\"}\r\n".as_bytes());
+        full.extend_from_slice("{\"type\":\"event\",\"text\":\"trò chuyện mới🙂\"}\r\n".as_bytes());
         fs::write(&source, &full).unwrap();
         fs::write(&target, &prefix).unwrap();
         Self {
@@ -257,7 +257,7 @@ fn stability_merge_selects_verbatim_prefix_and_rejects_forks() {
     fs::create_dir_all(&root).unwrap();
     let a = root.join("a.jsonl");
     let b = root.join("b.jsonl");
-    let prefix = "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"model_provider\":\"长供应商🙂\"}}\r\n";
+    let prefix = "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"model_provider\":\"nhà cung cấp dài🙂\"}}\r\n";
     let long = format!("{prefix}{{\"type\":\"session_meta\",\"payload\":{{\"id\":\"s1\",\"history_base\":{{\"thread_id\":\"parent\",\"end_byte_offset\":178}}}}}}\r\n");
     fs::write(&a, prefix).unwrap();
     fs::write(&b, &long).unwrap();
@@ -276,7 +276,7 @@ fn stability_copy_preserves_bytes_and_never_overwrites_concurrent_append() {
     fs::create_dir_all(&root).unwrap();
     let source = root.join("source.jsonl");
     let target = root.join("target.jsonl");
-    let original = "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"model_provider\":\"old\"}}\r\n{\"type\":\"event\",\"text\":\"中文🙂\"}\r\n";
+    let original = "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"model_provider\":\"old\"}}\r\n{\"type\":\"event\",\"text\":\"tiếng Việt🙂\"}\r\n";
     fs::write(&source, original).unwrap();
     let mut snapshot = snapshot(&source, &root);
     copy_rollout_file_to_path(&snapshot, &target).unwrap();

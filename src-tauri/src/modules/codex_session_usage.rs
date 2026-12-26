@@ -22,7 +22,7 @@ use serde_json::Value as JsonValue;
 use crate::modules::{account, codex_instance, codex_session_rollout_reader as rollout_reader};
 
 const DEFAULT_INSTANCE_ID: &str = "__default__";
-const DEFAULT_INSTANCE_NAME: &str = "默认实例";
+const DEFAULT_INSTANCE_NAME: &str = "Phiên bản mặc định";
 const DB_FILE_NAME: &str = "codex_session_usage.sqlite";
 const REQUEST_ID_PREFIX: &str = "codex_session:thread-v1";
 const FOREGROUND_INSERT_BATCH_SIZE: usize = 2048;
@@ -501,7 +501,7 @@ impl SessionUsageStore {
 
     fn open_conn(&self) -> Result<Connection, String> {
         if let Some(parent) = self.db_path.parent() {
-            fs::create_dir_all(parent).map_err(|error| format!("创建会话用量目录失败: {error}"))?;
+            fs::create_dir_all(parent).map_err(|error| format!("Không tạo được thư mục thống kê phiên: {error}"))?;
         }
         #[cfg(not(test))]
         let already_initialized = self.db_path.is_file()
@@ -512,15 +512,15 @@ impl SessionUsageStore {
         let already_initialized = false;
 
         let conn = Connection::open(&self.db_path)
-            .map_err(|error| format!("打开会话用量库失败: {error}"))?;
+            .map_err(|error| format!("Không mở được cơ sở dữ liệu thống kê phiên: {error}"))?;
         conn.busy_timeout(std::time::Duration::from_millis(5000))
-            .map_err(|error| format!("设置会话用量库超时失败: {error}"))?;
+            .map_err(|error| format!("Không đặt được thời gian chờ cho cơ sở dữ liệu thống kê phiên: {error}"))?;
         if already_initialized {
             conn.execute_batch(
                 "PRAGMA synchronous = NORMAL;
                  PRAGMA foreign_keys = ON;",
             )
-            .map_err(|error| format!("配置会话用量库连接失败: {error}"))?;
+            .map_err(|error| format!("Không cấu hình được kết nối cơ sở dữ liệu thống kê phiên: {error}"))?;
             return Ok(conn);
         }
         conn.execute_batch(
@@ -569,7 +569,7 @@ impl SessionUsageStore {
                 ON session_usage_events(file_path);
             ",
         )
-        .map_err(|error| format!("初始化会话用量库失败: {error}"))?;
+        .map_err(|error| format!("Không khởi tạo được cơ sở dữ liệu thống kê phiên: {error}"))?;
         SESSION_USAGE_ROLLUP
             .ensure(&conn)
             .map_err(|e| e.to_string())?;
@@ -607,7 +607,7 @@ impl SessionUsageStore {
                 DELETE FROM session_usage_meta;
                 ",
             )
-            .map_err(|error| format!("清空会话用量缓存失败: {error}"))?;
+            .map_err(|error| format!("Không xoá được bản lưu thống kê phiên: {error}"))?;
             if let Ok(mut caches) = replay_caches().lock() {
                 *caches = ReplayCaches::default();
             }
@@ -1064,7 +1064,7 @@ fn load_cursors(conn: &Connection) -> Result<HashMap<String, SyncCursorState>, S
              FROM session_log_sync s
              LEFT JOIN session_parser_checkpoints c USING (file_path)",
         )
-        .map_err(|error| format!("读取会话用量游标失败: {error}"))?;
+        .map_err(|error| format!("Không đọc được vị trí thống kê phiên: {error}"))?;
     let rows = statement
         .query_map([], |row| {
             let version = row.get::<_, i64>(7)?;
@@ -1085,10 +1085,10 @@ fn load_cursors(conn: &Connection) -> Result<HashMap<String, SyncCursorState>, S
                 },
             ))
         })
-        .map_err(|error| format!("查询会话用量游标失败: {error}"))?;
+        .map_err(|error| format!("Không tra cứu được vị trí thống kê phiên: {error}"))?;
     let mut cursors = HashMap::new();
     for row in rows {
-        let (path, state) = row.map_err(|error| format!("解析会话用量游标失败: {error}"))?;
+        let (path, state) = row.map_err(|error| format!("Vị trí thống kê phiên bị hỏng: {error}"))?;
         cursors.insert(path, state);
     }
     Ok(cursors)
@@ -1339,7 +1339,7 @@ fn sync_instance_files(
                             rollout_usage_project(&job.file.path)
                                 .map_err(|error| {
                                     tracing::warn!(
-                                        "[CODEX-SESSION-USAGE] 项目元数据读取失败 {}: {error}",
+                                        "[CODEX-SESSION-USAGE] Không đọc được thông tin dự án {}: {error}",
                                         job.file.path.display()
                                     );
                                 })
@@ -1436,7 +1436,7 @@ fn handle_parallel_outcome(
         Ok(parsed) => parsed,
         Err(error) => {
             tracing::warn!(
-                "[CODEX-SESSION-USAGE] 解析失败 {}: {error}",
+                "[CODEX-SESSION-USAGE] Không đọc được nội dung {}: {error}",
                 job.file.path.display()
             );
             if result.errors.len() < 20 {
@@ -1484,7 +1484,7 @@ fn handle_parallel_outcome(
             &job.file.path,
             job.file.modified,
             job.file.size,
-            PendingReason::Stable("文件名缺少有效的尾部 UUID".to_string()),
+            PendingReason::Stable("tên tệp thiếu UUID hợp lệ ở cuối".to_string()),
         );
         result.deferred_files = result.deferred_files.saturating_add(1);
         return Ok(());
@@ -1494,7 +1494,7 @@ fn handle_parallel_outcome(
             &job.file.path,
             job.file.modified,
             job.file.size,
-            PendingReason::Stable("含计费 token 但尚无 session_meta".to_string()),
+            PendingReason::Stable("có token tính phí nhưng chưa có session_meta".to_string()),
         );
         result.deferred_files = result.deferred_files.saturating_add(1);
         return Ok(());
@@ -1513,7 +1513,7 @@ fn handle_parallel_outcome(
                     PendingReason::Stable(
                         parsed
                             .deferred_reason
-                            .unwrap_or_else(|| "分叉会话元数据不完整".to_string()),
+                            .unwrap_or_else(|| "thông tin phiên tách nhánh chưa đầy đủ".to_string()),
                     ),
                 );
                 result.deferred_files = result.deferred_files.saturating_add(1);
@@ -1525,7 +1525,7 @@ fn handle_parallel_outcome(
                         &job.file.path,
                         job.file.modified,
                         job.file.size,
-                        PendingReason::Stable("分叉会话缺少父会话 ID".to_string()),
+                        PendingReason::Stable("phiên tách nhánh thiếu mã phiên cha".to_string()),
                     );
                     result.deferred_files = result.deferred_files.saturating_add(1);
                     return Ok(());
@@ -1536,7 +1536,7 @@ fn handle_parallel_outcome(
                         job.file.modified,
                         job.file.size,
                         PendingReason::Stable(
-                            "parented rollout 的 root meta 缺少有效 timestamp".to_string(),
+                            "root meta của rollout có phiên cha thiếu timestamp hợp lệ".to_string(),
                         ),
                     );
                     result.deferred_files = result.deferred_files.saturating_add(1);
@@ -1723,7 +1723,7 @@ fn flush_ready_commits_with_resource(
     {
         let tx = conn
             .unchecked_transaction()
-            .map_err(|error| format!("开启会话用量批量写入事务失败: {error}"))?;
+            .map_err(|error| format!("Không bắt đầu được đợt ghi thống kê phiên: {error}"))?;
         {
             let mut statement = tx
                 .prepare_cached(
@@ -1732,7 +1732,7 @@ fn flush_ready_commits_with_resource(
                         timestamp, input_tokens, cached_input_tokens, output_tokens, file_path
                     ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 )
-                .map_err(|error| format!("准备会话用量写入失败: {error}"))?;
+                .map_err(|error| format!("Không chuẩn bị được việc ghi thống kê phiên: {error}"))?;
             for commit in ready_commits.iter() {
                 let mut imported = 0u32;
                 let mut skipped = commit.pre_skipped;
@@ -1752,7 +1752,7 @@ fn flush_ready_commits_with_resource(
                             event.delta.output as i64,
                             commit.file_path_str,
                         ])
-                        .map_err(|error| format!("写入会话用量失败: {error}"))?;
+                        .map_err(|error| format!("Không ghi được thống kê phiên: {error}"))?;
                     if changed > 0 {
                         imported = imported.saturating_add(1);
                     } else {
@@ -1783,7 +1783,7 @@ fn flush_ready_commits_with_resource(
             publish_rewrite(&tx, &commit.file_path_str, commit.checkpoint.complete)?;
         }
         tx.commit()
-            .map_err(|error| format!("提交会话用量批量写入失败: {error}"))?;
+            .map_err(|error| format!("Không hoàn tất được đợt ghi thống kê phiên: {error}"))?;
     }
     drop(resource);
 
@@ -1857,7 +1857,7 @@ fn sync_serial_file_loop(
             }
             Err(error) => {
                 tracing::warn!(
-                    "[CODEX-SESSION-USAGE] 解析失败 {}: {error}",
+                    "[CODEX-SESSION-USAGE] Không đọc được nội dung {}: {error}",
                     file.path.display()
                 );
                 if result.errors.len() < 20 {
@@ -1889,7 +1889,7 @@ fn sync_single_file(
         Some(meta) => meta,
         None => {
             let metadata =
-                fs::metadata(file_path).map_err(|error| format!("无法读取文件元数据: {error}"))?;
+                fs::metadata(file_path).map_err(|error| format!("không đọc được thông tin tệp: {error}"))?;
             (metadata_modified_nanos(&metadata), metadata.len())
         }
     };
@@ -1987,7 +1987,7 @@ fn sync_single_file(
     let project = if parsed.checkpoint.complete || (!rewrite && prior_offset == 0) {
         rollout_usage_project(file_path)
             .map_err(|error| {
-                tracing::warn!("[CODEX-SESSION-USAGE] 项目元数据读取失败 {}: {error}", file_path.display());
+                tracing::warn!("[CODEX-SESSION-USAGE] Không đọc được thông tin dự án {}: {error}", file_path.display());
             })
             .ok()
     } else {
@@ -2034,7 +2034,7 @@ fn sync_single_file(
             file_path,
             file_modified,
             file_size,
-            PendingReason::Stable("文件名缺少有效的尾部 UUID".to_string()),
+            PendingReason::Stable("tên tệp thiếu UUID hợp lệ ở cuối".to_string()),
         ));
     };
     if !parsed.root_meta_seen {
@@ -2042,7 +2042,7 @@ fn sync_single_file(
             file_path,
             file_modified,
             file_size,
-            PendingReason::Stable("含计费 token 但尚无 session_meta".to_string()),
+            PendingReason::Stable("có token tính phí nhưng chưa có session_meta".to_string()),
         ));
     }
 
@@ -2059,7 +2059,7 @@ fn sync_single_file(
                     PendingReason::Stable(
                         parsed
                             .deferred_reason
-                            .unwrap_or_else(|| "分叉会话元数据不完整".to_string()),
+                            .unwrap_or_else(|| "thông tin phiên tách nhánh chưa đầy đủ".to_string()),
                     ),
                 ));
             }
@@ -2069,7 +2069,7 @@ fn sync_single_file(
                         file_path,
                         file_modified,
                         file_size,
-                        PendingReason::Stable("分叉会话缺少父会话 ID".to_string()),
+                        PendingReason::Stable("phiên tách nhánh thiếu mã phiên cha".to_string()),
                     ));
                 };
                 let Some(cutoff) = parsed.root_timestamp else {
@@ -2078,7 +2078,7 @@ fn sync_single_file(
                         file_modified,
                         file_size,
                         PendingReason::Stable(
-                            "parented rollout 的 root meta 缺少有效 timestamp".to_string(),
+                            "root meta của rollout có phiên cha thiếu timestamp hợp lệ".to_string(),
                         ),
                     ));
                 };
@@ -2174,7 +2174,7 @@ fn sync_single_file(
     {
         let tx = conn
             .unchecked_transaction()
-            .map_err(|error| format!("开启会话用量写入事务失败: {error}"))?;
+            .map_err(|error| format!("Không bắt đầu ghi được thống kê phiên: {error}"))?;
         {
             let mut statement = tx
                 .prepare_cached(
@@ -2183,7 +2183,7 @@ fn sync_single_file(
                         timestamp, input_tokens, cached_input_tokens, output_tokens, file_path
                     ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 )
-                .map_err(|error| format!("准备会话用量写入失败: {error}"))?;
+                .map_err(|error| format!("Không chuẩn bị được việc ghi thống kê phiên: {error}"))?;
             for (event, event_index) in &to_insert {
                 let request_id = format!("{REQUEST_ID_PREFIX}:{root_thread_id}:{event_index}");
                 let changed = statement
@@ -2199,7 +2199,7 @@ fn sync_single_file(
                         event.delta.output as i64,
                         file_path_str,
                     ])
-                    .map_err(|error| format!("写入会话用量失败: {error}"))?;
+                    .map_err(|error| format!("Không ghi được thống kê phiên: {error}"))?;
                 if changed > 0 {
                     result.imported = result.imported.saturating_add(1);
                 } else {
@@ -2219,7 +2219,7 @@ fn sync_single_file(
         save_usage_project(&tx, &file_path_str, &root_thread_id, project.as_ref())?;
         publish_rewrite(&tx, &file_path_str, parsed.checkpoint.complete)?;
         tx.commit()
-            .map_err(|error| format!("提交会话用量写入失败: {error}"))?;
+            .map_err(|error| format!("Không hoàn tất được việc ghi thống kê phiên: {error}"))?;
         cursors.insert(
             file_path_str,
             SyncCursorState::from_checkpoint(
@@ -2273,7 +2273,7 @@ fn upsert_cursor_on_conn(
             last_line_offset = excluded.last_line_offset",
         params![file_path, instance_id, modified, size as i64, line_offset],
     )
-    .map_err(|error| format!("更新会话用量游标失败: {error}"))?;
+    .map_err(|error| format!("Không cập nhật được vị trí thống kê phiên: {error}"))?;
     Ok(())
 }
 
@@ -2394,7 +2394,7 @@ fn parse_codex_file_with_budget(
                         if root_thread_id.as_deref() == Some(parent_thread_id.as_str()) {
                             parent = ParentResolution::Deferred;
                             deferred_reason =
-                                Some("parent_thread_id 与 root_thread_id 相同".to_string());
+                                Some("parent_thread_id trùng với root_thread_id".to_string());
                         } else {
                             let base = &payload["history_base"];
                             let first_ordinal = value["ordinal"].as_u64();
@@ -2440,7 +2440,7 @@ fn parse_codex_file_with_budget(
                         } else {
                             parent = ParentResolution::Deferred;
                             deferred_reason = Some(format!(
-                                "文件名线程 ID ({filename_id}) 与 root meta ID ({meta_id}) 不一致"
+                                "mã phiên trong tên tệp ({filename_id}) không khớp root meta ID ({meta_id})"
                             ));
                         }
                     }
@@ -2607,14 +2607,14 @@ fn explicit_parent_from_meta(payload: &JsonValue) -> Result<Option<String>, Stri
         (Some(forked), Some(spawned)) if forked == spawned => forked,
         (Some(forked), Some(spawned)) => {
             return Err(format!(
-                "forked_from_id ({forked}) 与 thread_spawn.parent_thread_id ({spawned}) 不一致"
+                "forked_from_id ({forked}) không khớp thread_spawn.parent_thread_id ({spawned})"
             ));
         }
     };
 
     uuid::Uuid::parse_str(&parent)
         .map(|value| Some(value.hyphenated().to_string()))
-        .map_err(|_| format!("显式 parent_thread_id 不是有效 UUID: {parent}"))
+        .map_err(|_| format!("parent_thread_id không phải UUID hợp lệ: {parent}"))
 }
 
 fn normalize_codex_model(raw: &str) -> String {
@@ -2768,7 +2768,7 @@ fn set_meta(conn: &Connection, key: &str, value: &str) -> Result<(), String> {
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         params![key, value],
     )
-    .map_err(|error| format!("写入会话用量元数据失败: {error}"))?;
+    .map_err(|error| format!("Không ghi được thông tin thống kê phiên: {error}"))?;
     Ok(())
 }
 
@@ -2937,16 +2937,16 @@ fn load_usage_bucket_snapshot(
              LEFT JOIN session_usage_projects p USING (file_path)
              GROUP BY b.timestamp, b.instance_id, b.model, COALESCE(p.project_key, '')",
         )
-        .map_err(|error| format!("加载会话用量快照失败: {error}"))?;
+        .map_err(|error| format!("Không tải được bản chụp thống kê phiên: {error}"))?;
     let mut rows = statement
         .query([])
-        .map_err(|error| format!("查询会话用量快照失败: {error}"))?;
+        .map_err(|error| format!("Không tra cứu được bản chụp thống kê phiên: {error}"))?;
     let mut buckets = Vec::new();
     let mut max_updated_at = 0i64;
     let mut event_count = 0u64;
     while let Some(row) = rows
         .next()
-        .map_err(|error| format!("遍历会话用量快照失败: {error}"))?
+        .map_err(|error| format!("Không duyệt được bản chụp thống kê phiên: {error}"))?
     {
         let bucket = (|| -> rusqlite::Result<(CachedUsageBucket, i64)> {
             let request_count = row.get::<_, i64>(9)?.max(0) as u64;
@@ -2967,7 +2967,7 @@ fn load_usage_bucket_snapshot(
                 updated_at,
             ))
         })()
-        .map_err(|error| format!("解析会话用量快照失败: {error}"))?;
+        .map_err(|error| format!("Bản chụp thống kê phiên bị hỏng: {error}"))?;
         max_updated_at = max_updated_at.max(bucket.1);
         event_count = event_count.saturating_add(bucket.0.request_count);
         buckets.push(bucket.0);
@@ -3354,10 +3354,10 @@ fn query_report_aggregates(
     );
     let mut statement = conn
         .prepare(&sql)
-        .map_err(|error| format!("汇总会话用量失败: {error}"))?;
+        .map_err(|error| format!("Không tổng hợp được thống kê phiên: {error}"))?;
     let mut rows = statement
         .query(rusqlite::params_from_iter(params.iter()))
-        .map_err(|error| format!("查询会话用量分组失败: {error}"))?;
+        .map_err(|error| format!("Không tra cứu được nhóm thống kê phiên: {error}"))?;
 
     let mut totals = CodexSessionUsageTotals::default();
     let mut models: HashMap<String, BreakdownAccumulator> = HashMap::new();
@@ -3368,7 +3368,7 @@ fn query_report_aggregates(
 
     while let Some(row) = rows
         .next()
-        .map_err(|error| format!("遍历会话用量分组失败: {error}"))?
+        .map_err(|error| format!("Không duyệt được nhóm thống kê phiên: {error}"))?
     {
         let (day, hour_bucket, instance_id, instance_name, model, project_key, project_path, input, cached, output, requests) =
             (|| -> rusqlite::Result<_> {
@@ -3386,7 +3386,7 @@ fn query_report_aggregates(
                     row.get::<_, i64>(10)?.max(0) as u64,
                 ))
             })()
-            .map_err(|error| format!("解析会话用量分组失败: {error}"))?;
+            .map_err(|error| format!("Nhóm thống kê phiên bị hỏng: {error}"))?;
 
         totals.input_tokens = totals.input_tokens.saturating_add(input);
         totals.cached_input_tokens = totals.cached_input_tokens.saturating_add(cached);
@@ -3454,7 +3454,7 @@ fn query_day_breakdown(
     );
     let mut statement = conn
         .prepare(&sql)
-        .map_err(|error| format!("查询会话用量日期失败: {error}"))?;
+        .map_err(|error| format!("Không tra cứu được ngày thống kê phiên: {error}"))?;
     let rows = statement
         .query_map(rusqlite::params_from_iter(params.iter()), |row| {
             Ok((
@@ -3466,11 +3466,11 @@ fn query_day_breakdown(
                 row.get::<_, i64>(5)?.max(0) as u64,
             ))
         })
-        .map_err(|error| format!("遍历会话用量日期失败: {error}"))?;
+        .map_err(|error| format!("Không duyệt được ngày thống kê phiên: {error}"))?;
     let mut days: HashMap<String, HashMap<String, CodexSessionUsageTotals>> = HashMap::new();
     for row in rows {
         let (day, model, input, cached, output, requests) =
-            row.map_err(|error| format!("解析会话用量日期失败: {error}"))?;
+            row.map_err(|error| format!("Ngày thống kê phiên bị hỏng: {error}"))?;
         let totals = days
             .entry(day)
             .or_default()

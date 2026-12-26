@@ -30,7 +30,7 @@ fn clear_windows_config_file_attributes(path: &Path) -> Result<(), String> {
     let attributes = unsafe { GetFileAttributesW(PCWSTR(wide_path.as_ptr())) };
     if attributes == INVALID_FILE_ATTRIBUTES {
         return Err(format!(
-            "读取 Codex config.toml 文件属性失败: {}",
+            "Không đọc được thuộc tính tệp config.toml của Codex: {}",
             path.display()
         ));
     }
@@ -50,7 +50,7 @@ fn clear_windows_config_file_attributes(path: &Path) -> Result<(), String> {
     }
     .map_err(|error| {
         format!(
-            "清理 Codex config.toml 文件属性失败: path={}, error={}",
+            "Không bỏ được thuộc tính tệp config.toml của Codex: path={}, error={}",
             path.display(),
             error
         )
@@ -124,18 +124,18 @@ fn decode_codex_config_bytes(bytes: &[u8]) -> Result<(String, bool), String> {
     if bytes.starts_with(&[0xFF, 0xFE]) {
         return decode_utf16_units(&bytes[2..], true)
             .map(|text| (text, true))
-            .ok_or_else(|| "UTF-16 LE 配置无法解码".to_string());
+            .ok_or_else(|| "Không giải mã được cấu hình UTF-16 LE".to_string());
     }
     if bytes.starts_with(&[0xFE, 0xFF]) {
         return decode_utf16_units(&bytes[2..], false)
             .map(|text| (text, true))
-            .ok_or_else(|| "UTF-16 BE 配置无法解码".to_string());
+            .ok_or_else(|| "Không giải mã được cấu hình UTF-16 BE".to_string());
     }
     match std::str::from_utf8(bytes) {
         Ok(text) => Ok((text.to_string(), false)),
         Err(_) => decode_utf16_units(bytes, true)
             .map(|text| (text, true))
-            .ok_or_else(|| "配置既不是 UTF-8 也不是 UTF-16".to_string()),
+            .ok_or_else(|| "Cấu hình không phải UTF-8 cũng không phải UTF-16".to_string()),
     }
 }
 
@@ -144,7 +144,7 @@ pub(crate) fn read_codex_config_file_text(path: &Path) -> Result<Option<(String,
         Ok(bytes) => decode_codex_config_bytes(&bytes).map(Some),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(format!(
-            "读取 Codex config.toml 失败 ({}): {}",
+            "Không đọc được config.toml của Codex ({}): {}",
             path.display(),
             error
         )),
@@ -169,7 +169,7 @@ fn recover_invalid_codex_config(
                     )?;
                     write_repaired_codex_config(path, &doc)?;
                     crate::modules::logger::log_warn(&format!(
-                        "[Codex Config] 已从备份恢复损坏的 config.toml: path={}, backup={}, quarantined={:?}, error={}",
+                        "[Codex Config] Đã khôi phục config.toml hỏng từ bản sao lưu: path={}, backup={}, quarantined={:?}, error={}",
                         path.display(),
                         backup_path.display(),
                         quarantined,
@@ -184,7 +184,7 @@ fn recover_invalid_codex_config(
     let quarantined =
         crate::modules::atomic_write::quarantine_file(path, "invalid-toml")?;
     crate::modules::logger::log_warn(&format!(
-        "[Codex Config] 已隔离无法解析的 config.toml 并继续使用空配置: path={}, quarantined={:?}, error={}",
+        "[Codex Config] Đã tách riêng config.toml không đọc được và dùng cấu hình trống: path={}, quarantined={:?}, error={}",
         path.display(),
         quarantined,
         parse_error
@@ -209,7 +209,7 @@ pub fn repair_codex_config_toml_file(path: &Path) -> Result<(Document, bool), St
             if reencoded || changed {
                 write_repaired_codex_config(path, &doc)?;
                 crate::modules::logger::log_info(&format!(
-                    "[Codex Config] 已规范化 config.toml: path={}, reencoded={}, sanitized={}",
+                    "[Codex Config] Đã chuẩn hoá config.toml: path={}, reencoded={}, sanitized={}",
                     path.display(),
                     reencoded,
                     changed
@@ -522,7 +522,7 @@ features = true
 
     #[test]
     fn parse_keeps_non_ascii_project_sections() {
-        let input = "model = \"gpt-5\"\n\n[projects.'E:\\中文项目\\店铺管理']\ntrust_level = \"trusted\"\n\n[mcp_servers.demo]\ncommand = \"node\"\n";
+        let input = "model = \"gpt-5\"\n\n[projects.'E:\\Dự án\\Quản lý cửa hàng']\ntrust_level = \"trusted\"\n\n[mcp_servers.demo]\ncommand = \"node\"\n";
         let (doc, changed) = parse_codex_config_doc(input).expect("parse config");
         let output = doc.to_string();
 
@@ -678,7 +678,7 @@ command = "unterminated
         let config_path = dir.join("config.toml");
         let backup_path = dir.join("config.toml.bak");
         let input =
-            "model = \"gpt-5\"\n\n[projects.'E:\\中文项目\\店铺管理']\ntrust_level = \"trusted\"\n";
+            "model = \"gpt-5\"\n\n[projects.'E:\\Dự án\\Quản lý cửa hàng']\ntrust_level = \"trusted\"\n";
         fs::write(&config_path, input).expect("write config");
         fs::write(&backup_path, input).expect("write backup");
 

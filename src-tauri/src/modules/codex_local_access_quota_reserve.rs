@@ -558,7 +558,7 @@ impl Drop for QuotaAdmissionPermit {
             tauri::async_runtime::spawn(async {
                 tokio::time::sleep(Duration::from_millis(1500)).await;
                 trigger_bound_oauth_quota_refresh_in_background(
-                    "绑定账号请求结束或取消",
+                    "Yêu cầu của tài khoản được gắn đã xong hoặc bị huỷ",
                     Duration::from_secs(2),
                 );
             });

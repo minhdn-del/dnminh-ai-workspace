@@ -210,7 +210,7 @@ export function buildCodexPlanFilterOptions(
   if (options?.includePending ?? true) {
     result.push({
       value: "PENDING",
-      label: `${options?.pendingLabel ?? "待授权"} (${getCodexPlanFilterCount(
+      label: `${options?.pendingLabel ?? "Chờ xác thực"} (${getCodexPlanFilterCount(
         counts,
         "PENDING",
       )})`,
@@ -225,13 +225,13 @@ export function buildCodexPlanFilterOptions(
   if (options?.includeZeroQuota) {
     result.push({
       value: CODEX_ZERO_QUOTA_FILTER_VALUE,
-      label: `${options.zeroQuotaLabel ?? "0% 额度"} (${counts.ZERO_QUOTA})`,
+      label: `${options.zeroQuotaLabel ?? "Hạn mức 0%"} (${counts.ZERO_QUOTA})`,
     });
   }
   if (options?.includeExpired) {
     result.push({
       value: CODEX_EXPIRED_FILTER_VALUE,
-      label: `${options.expiredLabel ?? "已过期"} (${counts.EXPIRED})`,
+      label: `${options.expiredLabel ?? "Hết hạn"} (${counts.EXPIRED})`,
     });
   }
   if (options?.includeValid && options.validOption) {
@@ -247,31 +247,31 @@ export function buildCodexOverviewSortOptions(
   return [
     {
       value: "created_at",
-      label: t("common.shared.sort.createdAt", "按创建时间"),
+      label: t("common.shared.sort.createdAt", "Thời gian tạo"),
     },
     {
       value: "weekly",
-      label: t("codex.sort.weekly", "按周配额"),
+      label: t("codex.sort.weekly", "Hạn mức tuần"),
     },
     {
       value: "hourly",
-      label: t("codex.sort.hourly", "按5小时配额"),
+      label: t("codex.sort.hourly", "Hạn mức 5 giờ"),
     },
     {
       value: "credits",
-      label: t("common.shared.sort.credits", "按剩余 Credits"),
+      label: t("common.shared.sort.credits", "Bằng số tín chỉ còn lại"),
     },
     {
       value: "weekly_reset",
-      label: t("codex.sort.weeklyReset", "按周配额重置时间"),
+      label: t("codex.sort.weeklyReset", "Thời gian đặt lại theo tuần"),
     },
     {
       value: "hourly_reset",
-      label: t("codex.sort.hourlyReset", "按5小时配额重置时间"),
+      label: t("codex.sort.hourlyReset", "Thời gian đặt lại 5 giờ"),
     },
     {
       value: "subscription_expiry",
-      label: t("codex.sort.subscriptionExpiry", "按订阅有效期"),
+      label: t("codex.sort.subscriptionExpiry", "Hạn gói"),
     },
     {
       value: "custom",
@@ -318,7 +318,7 @@ export function isCodexOverviewAccountAbnormal(
   if (!rawMessage) return false;
   const lowerRawMessage = rawMessage.toLowerCase();
   const statusCode =
-    rawMessage.match(/API 返回错误\s+(\d{3})/i)?.[1] ||
+    rawMessage.match(/API báo lỗi\s+(\d{3})/i)?.[1] ||
     rawMessage.match(/status[=: ]+(\d{3})/i)?.[1] ||
     "";
   const errorCode = (
@@ -333,7 +333,7 @@ export function isCodexOverviewAccountAbnormal(
   if (
     errorCode === "unsupported_country_region_territory" ||
     lowerRawMessage.includes("unsupported_country_region_territory") ||
-    lowerRawMessage.includes("当前网络地区不支持刷新 codex 授权")
+    lowerRawMessage.includes("vùng mạng hiện tại không làm mới được đăng nhập codex")
   ) {
     return false;
   }
@@ -350,14 +350,13 @@ export function isCodexOverviewAccountAbnormal(
     lowerRawMessage.includes("refresh_token_expired") ||
     lowerRawMessage.includes("refresh_token_invalidated") ||
     lowerRawMessage.includes("token_invalidated") ||
-    lowerRawMessage.includes("refresh_token 已被其它客户端或实例使用过") ||
+    lowerRawMessage.includes("refresh_token đã được ứng dụng hoặc phiên bản khác dùng") ||
     lowerRawMessage.includes("your authentication token has been invalidated") ||
     lowerRawMessage.includes("401 unauthorized") ||
     lowerRawMessage.includes("invalid_grant") ||
-    lowerRawMessage.includes("token 已过期且无 refresh_token") ||
-    lowerRawMessage.includes("缺少 refresh_token") ||
-    lowerRawMessage.includes("token 已过期且刷新失败") ||
-    lowerRawMessage.includes("刷新 token 失败")
+    lowerRawMessage.includes("thiếu refresh_token") ||
+    lowerRawMessage.includes("token đã hết hạn và làm mới thất bại") ||
+    lowerRawMessage.includes("làm mới token thất bại")
   );
 }
 

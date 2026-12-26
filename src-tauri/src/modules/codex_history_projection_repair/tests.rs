@@ -111,7 +111,7 @@ fn records(id: &str, base: Option<serde_json::Value>, ordinal: u64) -> Vec<u8> {
     let mut result = Vec::new();
     for item in [
         json!({"ordinal":ordinal,"type":"session_meta","payload":payload}),
-        json!({"ordinal":ordinal+1,"type":"event_msg","payload":{"type":"user_message","message":"Preserve 原始🙂"}}),
+        json!({"ordinal":ordinal+1,"type":"event_msg","payload":{"type":"user_message","message":"Preserve nguyên văn🙂"}}),
         json!({"ordinal":ordinal+2,"type":"response_item","payload":{"type":"message","role":"assistant","content":[]}}),
     ] {
         result.extend(serde_json::to_vec(&item).unwrap());

@@ -86,7 +86,7 @@ export function CodexProxyActivityPanel({ accountId, probeResult, inModal = fals
       ? <ModalErrorMessage message={t('codex.proxy.activity.actionFailed')} />
       : <p className="codex-proxy-activity-warning" role="alert">{t('codex.proxy.activity.actionFailed')}</p>)}
     {alerts > 0 && <p className="codex-proxy-activity-warning"><TriangleAlert size={14} />{t('codex.proxy.activity.alerts', { count: alerts })}</p>}
-    {probeResult && <p className="codex-proxy-activity-diagnostic">{t('codex.proxy.activity.probe')}：{probeResult.ip} · {probeResult.latencyMs} ms <small>{t('codex.proxy.activity.probeHint')}</small></p>}
+    {probeResult && <p className="codex-proxy-activity-diagnostic">{t('codex.proxy.activity.probe')}: {probeResult.ip} · {probeResult.latencyMs} ms <small>{t('codex.proxy.activity.probeHint')}</small></p>}
     <div className="codex-proxy-activity-tabs" role="tablist" aria-label={t('codex.proxy.activity.title')}>
       <button type="button" className={`btn ${view === 'logs' ? 'is-active' : ''}`} role="tab" aria-selected={view === 'logs'} onClick={() => setView('logs')}>{t('codex.proxy.activity.logs')} <span>{snapshot?.logs.length ?? 0}</span></button>
       <button type="button" className={`btn ${view === 'connections' ? 'is-active' : ''}`} role="tab" aria-selected={view === 'connections'} onClick={() => setView('connections')}>{t('codex.proxy.activity.connections')} <span>{snapshot?.connections.length ?? 0}</span></button>

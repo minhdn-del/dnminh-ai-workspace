@@ -566,7 +566,7 @@ async fn refresh_remote_client(
     ).await {
         Ok(true) => {
             logger::log_info(&format!(
-                "[Codex SSH] 客户端连接已重连并确认凭据: server_id={}", server.id,
+                "[Codex SSH] Ứng dụng đã kết nối lại và xác nhận đăng nhập: server_id={}", server.id,
             ));
             None
         }
@@ -621,7 +621,7 @@ fn publish_sync_status(server: &SshServer, status: SshCodexSyncStatus) -> SshCod
         Ok(result) => result,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex SSH] 保存同步状态失败: server_id={}, error={}",
+                "[Codex SSH] Không lưu được trạng thái đồng bộ: server_id={}, error={}",
                 server.id, error
             ));
             result_from_status(server, status)
@@ -673,7 +673,7 @@ pub async fn sync_selected_servers_after_codex_switch(
     let store = match load_store() {
         Ok(store) => store,
         Err(error) => {
-            logger::log_warn(&format!("[Codex SSH] 读取 SSH 服务器配置失败: {}", error));
+            logger::log_warn(&format!("[Codex SSH] Không đọc được cấu hình máy chủ SSH: {}", error));
             return;
         }
     };
@@ -683,7 +683,7 @@ pub async fn sync_selected_servers_after_codex_switch(
             store::switch_targets(&latest).iter().any(|target| target.id == server.id)),
         |server| sync_account_to_server(server, account, wait_for_desktop, None), &mut publish).await;
     if let Err((server, error)) = result {
-        logger::log_warn(&format!("[Codex SSH] 无法回读同步目标，停止当前队列: {}", sanitize_error(&error)));
+        logger::log_warn(&format!("[Codex SSH] Không đọc lại được đích đồng bộ, dừng hàng đợi hiện tại: {}", sanitize_error(&error)));
         publish(result_from_status(&server, SshCodexSyncStatus {
             account_id: account.id.clone(), account_email: account.email.clone(),
             token_generation: account.token_generation, bundle_hash: String::new(),

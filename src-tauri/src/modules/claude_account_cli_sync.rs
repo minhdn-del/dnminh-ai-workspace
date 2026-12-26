@@ -188,18 +188,18 @@ fn read_cli_oauth_before_refresh_blocking(
                     &read_credentials,
                 ) {
                     logger::log_warn(&format!(
-                        "[Claude CLI] 刷新前读取本地凭证失败: account_id={}, error={error}",
+                        "[Claude CLI] Không đọc được thông tin đăng nhập trên máy trước khi làm mới: account_id={}, error={error}",
                         account_id
                     ));
                 }
             }
         }
         Err(error) => logger::log_warn(&format!(
-            "[Claude CLI] 刷新前读取实例配置失败: account_id={}, error={error}",
+            "[Claude CLI] Không đọc được cấu hình phiên bản trước khi làm mới: account_id={}, error={error}",
             account_id
         )),
     }
-    load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())
+    load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())
 }
 
 fn sync_account_oauth_to_bound_cli_instances(account_id: &str) -> Result<(), String> {
@@ -236,7 +236,7 @@ fn sync_account_oauth_to_cli_dirs(
             Ok(value) => value,
             Err(error) => {
                 logger::log_warn(&format!(
-                    "[Claude CLI] 跳过凭证同步，实例凭证无法安全读取: account_id={}, error={}",
+                    "[Claude CLI] Bỏ qua đồng bộ, không đọc an toàn được thông tin đăng nhập của phiên bản: account_id={}, error={}",
                     account_id, error
                 ));
                 continue;
@@ -268,12 +268,12 @@ fn sync_account_oauth_to_cli_dirs(
         }
         match write_claude_code_credentials_for_sync(&config_dir, &merged) {
             Ok(()) => logger::log_info(&format!(
-                "[Claude CLI] 已同步账号凭证到绑定实例: account_id={}, config_dir={}",
+                "[Claude CLI] Đã đồng bộ thông tin đăng nhập sang phiên bản được gắn: account_id={}, config_dir={}",
                 account_id,
                 config_dir.display()
             )),
             Err(error) => logger::log_warn(&format!(
-                "[Claude CLI] 绑定实例凭证同步失败，下次刷新时重试: account_id={}, error={}",
+                "[Claude CLI] Không đồng bộ được thông tin đăng nhập sang phiên bản được gắn, sẽ thử lại ở lần làm mới sau: account_id={}, error={}",
                 account_id, error
             )),
         }
@@ -334,11 +334,11 @@ fn schedule_cli_oauth_credential_sync(account_id: &str) {
             match result {
                 Ok(Ok(())) => {}
                 Ok(Err(error)) => logger::log_warn(&format!(
-                    "[Claude CLI] 后台凭证同步失败，下次刷新时重试: account_id={}, error={}",
+                    "[Claude CLI] Đồng bộ thông tin đăng nhập chạy nền thất bại, sẽ thử lại ở lần làm mới sau: account_id={}, error={}",
                     account_id, error
                 )),
                 Err(error) => logger::log_warn(&format!(
-                    "[Claude CLI] 后台凭证同步任务失败: account_id={}, error={}",
+                    "[Claude CLI] Việc đồng bộ thông tin đăng nhập chạy nền bị lỗi: account_id={}, error={}",
                     account_id, error
                 )),
             }

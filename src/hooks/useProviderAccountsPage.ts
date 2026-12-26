@@ -1042,7 +1042,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     const corrupted = parseFileCorruptedError(storeError);
     if (corrupted) {
       setMessage({
-        text: t('error.fileCorrupted.description', '文件 {{fileName}} 已损坏，无法解析。', {
+        text: t('error.fileCorrupted.description', 'Tệp {{fileName}} bị hỏng và không thể phân tích.', {
           fileName: corrupted.file_name,
         }),
         tone: 'error',
@@ -1097,7 +1097,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     (accountId: string) => {
       setDeleteConfirm({
         ids: [accountId],
-        message: t('messages.deleteConfirm', '确定要删除此账号吗？'),
+        message: t('messages.deleteConfirm', 'Bạn có chắc chắn muốn xóa tài khoản này không?'),
       });
     },
     [t],
@@ -1353,7 +1353,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       // unscoped cancellation can reach the backend after a newer start.
       if (!loginId) return;
       oauthServiceRef.current?.cancelLogin(loginId).catch((error) => {
-        console.error(`[${oauthLogPrefix}] 取消 OAuth 授权失败`, {
+        console.error(`[${oauthLogPrefix}] Huỷ đăng nhập OAuth thất bại`, {
           loginId,
           error: String(error),
         });
@@ -1459,7 +1459,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         current: 0,
         message: t(
           'common.shared.externalImport.statusReceiving',
-          '正在接收导入请求...',
+          'Đang nhận yêu cầu nhập...',
         ),
         failures: [],
       });
@@ -1473,7 +1473,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
               progress: 20,
               message: t(
                 'common.shared.externalImport.statusFetching',
-                '正在获取导入包...',
+                'Đang lấy gói nhập...',
               ),
             });
             content = await invoke<string>('external_import_fetch_import_url', {
@@ -1481,7 +1481,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
             });
           }
           if (!content.trim()) {
-            throw new Error(t('common.shared.externalImport.bundleEmpty', '导入包内容为空'));
+            throw new Error(t('common.shared.externalImport.bundleEmpty', 'Gói nhập trống'));
           }
 
           updateProgress({
@@ -1489,32 +1489,32 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
             progress: 35,
             message: t(
               'common.shared.externalImport.statusParsing',
-              '正在解析 Codex JSON...',
+              'Đang phân tích nội dung nhập Codex...',
             ),
           });
           const resolvedItems = resolveExternalImportBundleItems(content, platformId, {
             invalidJson: t(
               'common.shared.externalImport.bundleInvalidJson',
-              '导入包不是有效 JSON',
+              'Gói nhập không phải JSON hợp lệ',
             ),
-            empty: t('common.shared.externalImport.bundleEmpty', '导入包内容为空'),
+            empty: t('common.shared.externalImport.bundleEmpty', 'Gói nhập trống'),
             providerMismatch: t(
               'common.shared.externalImport.bundleProviderMismatch',
-              '导入包平台不匹配',
+              'Nhà cung cấp của gói nhập không khớp',
             ),
             noItems: t(
               'common.shared.externalImport.bundleNoItems',
-              '导入包没有可导入内容',
+              'Gói nhập không có mục nào để nhập',
             ),
             rawLineNoRefreshToken: (line) =>
               t('common.shared.externalImport.rawLineNoRefreshToken', {
                 line,
-                defaultValue: '第 {{line}} 行没有匹配到 refresh_token',
+                defaultValue: 'Dòng {{line}} không có refresh_token',
               }),
             rawLineMultipleRefreshTokens: (line) =>
               t('common.shared.externalImport.rawLineMultipleRefreshTokens', {
                 line,
-                defaultValue: '第 {{line}} 行匹配到多个 refresh_token，请只保留一个',
+                defaultValue: 'Dòng {{line}} có nhiều refresh_token. Chỉ giữ lại một.',
               }),
           });
           const items =
@@ -1539,7 +1539,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
               {
                 current: 1,
                 total,
-                defaultValue: '正在导入第 {{current}} / {{total}} 个账号',
+                defaultValue: 'Đang nhập tài khoản {{current}} / {{total}}',
               },
             ),
           });
@@ -1550,7 +1550,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
               items[index],
               t('common.shared.externalImport.unknownItem', {
                 index: current,
-                defaultValue: '第 {{index}} 个 JSON',
+                defaultValue: 'Mục #{{index}}',
               }),
             );
             updateProgress({
@@ -1564,7 +1564,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
                 {
                   current,
                   total,
-                  defaultValue: '正在导入第 {{current}} / {{total}} 个账号',
+                  defaultValue: 'Đang nhập tài khoản {{current}} / {{total}}',
                 },
               ),
             });
@@ -1597,7 +1597,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
               failures: [...failures],
               message: t(
                 'common.shared.externalImport.statusActivating',
-                '正在切换到导入账号...',
+                'Đang chuyển sang tài khoản đã nhập...',
               ),
             });
             await activateImportedAccount(activatedAccountId);
@@ -1619,7 +1619,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
             failures: [...failures],
             message: t(
               'common.shared.externalImport.statusRefreshing',
-              '正在刷新账号列表...',
+              'Đang làm mới danh sách tài khoản...',
             ),
           });
           await fetchAccounts();
@@ -1644,10 +1644,10 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
             failures: [...failures],
             message:
               status === 'success'
-                ? t('common.shared.externalImport.statusSuccess', '导入完成')
+                ? t('common.shared.externalImport.statusSuccess', 'Nhập hoàn tất')
                 : status === 'partial'
-                  ? t('common.shared.externalImport.statusPartial', '部分导入完成')
-                  : t('common.shared.externalImport.statusFailed', '导入失败'),
+                  ? t('common.shared.externalImport.statusPartial', 'Nhập một phần hoàn tất')
+                  : t('common.shared.externalImport.statusFailed', 'Nhập thất bại'),
           });
         } catch (error) {
           updateProgress({
@@ -1704,7 +1704,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     async (importAccounts: () => Promise<unknown[]>) => {
       setImporting(true);
       setAddStatus('loading');
-      setAddMessage(t('common.shared.import.importing', '正在导入...'));
+      setAddMessage(t('common.shared.import.importing', 'Đang nhập tài khoản cục bộ...'));
 
       try {
         const imported = await importAccounts();
@@ -1720,7 +1720,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         setAddMessage(
           t('common.shared.token.importSuccessMsg', {
             count: imported.length,
-            defaultValue: '成功导入 {{count}} 个账号',
+            defaultValue: 'Đã nhập {{count}} tài khoản',
           }),
         );
         setTimeout(() => {
@@ -1733,7 +1733,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         setAddMessage(
           t('common.shared.import.failedMsg', {
             error: errorMsg,
-            defaultValue: '导入失败: {{error}}',
+            defaultValue: 'Nhập thất bại: {{error}}',
           }),
         );
       }
@@ -1767,7 +1767,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       setAddMessage(
         t('common.shared.import.failedMsg', {
           error: String(error).replace(/^Error:\s*/, ''),
-          defaultValue: '导入失败: {{error}}',
+          defaultValue: 'Nhập thất bại: {{error}}',
         }),
       );
     }
@@ -1779,7 +1779,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     return async () => {
       setImporting(true);
       setAddStatus('loading');
-      setAddMessage(t('common.shared.import.importing', '正在导入...'));
+      setAddMessage(t('common.shared.import.importing', 'Đang nhập tài khoản cục bộ...'));
       try {
         const imported = await importFn();
         await fetchAccounts();
@@ -1796,7 +1796,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         setAddMessage(
           t('common.shared.token.importSuccessMsg', {
             count: imported.length,
-            defaultValue: '成功导入 {{count}} 个账号',
+            defaultValue: 'Đã nhập {{count}} tài khoản',
           }),
         );
         setTimeout(() => {
@@ -1809,7 +1809,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         setAddMessage(
           t('common.shared.import.failedMsg', {
             error: errorMsg,
-            defaultValue: '导入失败: {{error}}',
+            defaultValue: 'Nhập thất bại: {{error}}',
           }),
         );
       }
@@ -1821,13 +1821,13 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     const trimmed = tokenInput.trim();
     if (!trimmed) {
       setAddStatus('error');
-      setAddMessage(t('common.shared.token.empty', '请输入 Token 或 JSON'));
+      setAddMessage(t('common.shared.token.empty', 'Vui lòng nhập Token hoặc JSON'));
       return;
     }
 
     setImporting(true);
     setAddStatus('loading');
-    setAddMessage(t('common.shared.token.importing', '正在导入...'));
+    setAddMessage(t('common.shared.token.importing', 'Đang nhập...'));
 
     try {
       let importedCount = 0;
@@ -1854,7 +1854,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       setAddMessage(
         t('common.shared.token.importSuccessMsg', {
           count: importedCount,
-          defaultValue: '成功导入 {{count}} 个账号',
+          defaultValue: 'Đã nhập {{count}} tài khoản',
         }),
       );
       setTimeout(() => {
@@ -1867,7 +1867,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       setAddMessage(
         t('common.shared.token.importFailedMsg', {
           error: errorMsg,
-          defaultValue: '导入失败: {{error}}',
+          defaultValue: 'Nhập thất bại: {{error}}',
         }),
       );
     }
@@ -1935,20 +1935,20 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
   const handleOauthPrepareError = useCallback(
     (e: unknown) => {
       const msg = String(e).replace(/^Error:\s*/, '');
-      console.error(`[${oauthLogPrefix}] 准备授权信息失败`, { error: msg });
+      console.error(`[${oauthLogPrefix}] Chuẩn bị đăng nhập thất bại`, { error: msg });
       oauthActiveRef.current = false;
       oauthCompletingRef.current = false;
       setOauthPolling(false);
       setOauthCallbackUrl(null);
       setOauthManualCallbackSubmitting(false);
       setOauthManualCallbackError(null);
-      setOauthPrepareError(t('common.shared.oauth.failed', '授权失败') + ': ' + msg);
+      setOauthPrepareError(t('common.shared.oauth.failed', 'Ủy quyền thất bại') + ': ' + msg);
     },
     [oauthLogPrefix, t],
   );
 
   const completeOauthSuccess = useCallback(async () => {
-    oauthLog('授权完成并保存成功', {
+    oauthLog('Đăng nhập xong và đã lưu', {
       loginId: oauthLoginIdRef.current,
     });
     await fetchAccounts();
@@ -1960,7 +1960,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     }
     setAddStatus('success');
     setAddMessage(
-      config.resolveOauthSuccessMessage?.() ?? t('common.shared.oauth.success', '授权成功'),
+      config.resolveOauthSuccessMessage?.() ?? t('common.shared.oauth.success', 'Ủy quyền thành công'),
     );
     // 授权完成后不再触发 cancelLogin，避免误关仍需用户手动确认的授权页
     oauthLoginIdRef.current = null;
@@ -1988,12 +1988,12 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     (e: unknown) => {
       const msg = String(e).replace(/^Error:\s*/, '');
       setOauthCompleteError(msg);
-      setOauthTimedOut(/超时|过期|expired|timeout/i.test(msg));
+      setOauthTimedOut(/quá thời gian chờ|hết hạn|expired|timeout/i.test(msg));
       setOauthPolling(false);
       setOauthManualCallbackSubmitting(false);
       oauthCompletingRef.current = false;
       oauthActiveRef.current = false;
-      oauthLog(`${platformKey} OAuth 授权失败`, {
+      oauthLog(`${platformKey} đăng nhập OAuth thất bại`, {
         loginId: oauthLoginIdRef.current,
         error: msg,
       });
@@ -2020,7 +2020,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     setOauthManualCallbackSubmitting(false);
     setOauthManualCallbackError(null);
     setOauthManualCallbackInput('');
-    oauthLog(`开始准备 ${platformKey} OAuth 授权信息`);
+    oauthLog(`Bắt đầu chuẩn bị đăng nhập OAuth cho ${platformKey}`);
 
     let started = false;
 
@@ -2031,7 +2031,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
 
         if (attemptSeq !== oauthAttemptSeqRef.current) {
           oauthService.cancelLogin(resp.loginId).catch(() => {});
-          oauthLog('忽略过期 OAuth start 响应', { attemptSeq, loginId: resp.loginId });
+          oauthLog('Bỏ qua phản hồi OAuth start đã cũ', { attemptSeq, loginId: resp.loginId });
           return;
         }
 
@@ -2049,7 +2049,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
           });
         }
 
-        oauthLog('授权信息已就绪并展示在弹框', {
+        oauthLog('Thông tin đăng nhập đã sẵn sàng trong hộp thoại', {
           loginId: resp.loginId,
           url,
           expiresIn: resp.expiresIn,
@@ -2063,7 +2063,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         await oauthService.completeLogin(resp.loginId);
 
         if (attemptSeq !== oauthAttemptSeqRef.current) {
-          oauthLog('忽略过期 OAuth complete 成功回调', {
+          oauthLog('Bỏ qua kết quả OAuth complete đã cũ', {
             attemptSeq,
             loginId: resp.loginId,
           });
@@ -2075,7 +2075,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         await completeOauthSuccess();
       } catch (e) {
         if (attemptSeq !== oauthAttemptSeqRef.current) {
-          oauthLog('忽略过期 OAuth 异常回调', {
+          oauthLog('Bỏ qua lỗi OAuth đã cũ', {
             attemptSeq,
             error: String(e),
           });
@@ -2132,7 +2132,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     if (!loginId && !oauthActiveRef.current && !oauthCompletingRef.current && !hasOauthUiResidue) return;
     oauthAttemptSeqRef.current += 1;
     if (loginId) {
-      oauthLog('弹框关闭或切换标签，准备取消授权流程', { loginId });
+      oauthLog('Đóng hộp thoại hoặc đổi thẻ, đang huỷ đăng nhập', { loginId });
       oauthService?.cancelLogin(loginId).catch(() => {});
     }
     oauthActiveRef.current = false;
@@ -2177,7 +2177,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       oauthAttemptSeqRef.current += 1;
       const loginId = oauthLoginIdRef.current ?? undefined;
       if (loginId) {
-        oauthLog('页面卸载，准备取消授权流程', { loginId });
+        oauthLog('Rời trang, đang huỷ đăng nhập', { loginId });
         oauthServiceRef.current?.cancelLogin(loginId).catch(() => {});
       }
       oauthActiveRef.current = false;
@@ -2193,17 +2193,17 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     setAddMessage(null);
     try {
       await navigator.clipboard.writeText(oauthUrl);
-      oauthLog('已复制授权链接', {
+      oauthLog('Đã chép liên kết đăng nhập', {
         loginId: oauthLoginIdRef.current,
         authUrl: oauthUrl,
       });
       setOauthUrlCopied(true);
       window.setTimeout(() => setOauthUrlCopied(false), 1200);
     } catch (e) {
-      console.error('复制失败:', e);
+      console.error('Chép thất bại:', e);
       setAddStatus('error');
       setAddMessage(
-        t('common.shared.export.copyFailed', '复制失败，请手动复制'),
+        t('common.shared.export.copyFailed', 'Sao chép thất bại, vui lòng sao chép thủ công'),
       );
     }
   }, [oauthUrl, oauthLog, setAddStatus, t]);
@@ -2214,21 +2214,21 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     setAddMessage(null);
     try {
       await navigator.clipboard.writeText(oauthUserCode);
-      oauthLog('已复制 user_code', { loginId: oauthLoginIdRef.current });
+      oauthLog('Đã chép user_code', { loginId: oauthLoginIdRef.current });
       setOauthUserCodeCopied(true);
       window.setTimeout(() => setOauthUserCodeCopied(false), 1200);
     } catch (e) {
-      console.error('复制失败:', e);
+      console.error('Chép thất bại:', e);
       setAddStatus('error');
       setAddMessage(
-        t('common.shared.export.copyFailed', '复制失败，请手动复制'),
+        t('common.shared.export.copyFailed', 'Sao chép thất bại, vui lòng sao chép thủ công'),
       );
     }
   }, [oauthUserCode, oauthLog, setAddStatus, t]);
 
   const handleRetryOauth = useCallback(() => {
     const previousLoginId = oauthLoginIdRef.current ?? undefined;
-    oauthLog('用户点击刷新授权信息', {
+    oauthLog('Người dùng bấm làm mới thông tin đăng nhập', {
       loginId: previousLoginId,
       error: oauthCompleteError,
       timedOut: oauthTimedOut,
@@ -2263,7 +2263,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     if (oauthCompletingRef.current) return;
     const attemptSeq = ++oauthAttemptSeqRef.current;
 
-    oauthLog('用户点击重新轮询授权结果', {
+    oauthLog('Người dùng bấm kiểm tra lại kết quả đăng nhập', {
       loginId,
       error: oauthCompleteError,
       timedOut: oauthTimedOut,
@@ -2282,7 +2282,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       .completeLogin(loginId)
       .then(async () => {
         if (attemptSeq !== oauthAttemptSeqRef.current) {
-          oauthLog('忽略过期 OAuth 重试成功回调', { loginId, attemptSeq });
+          oauthLog('Bỏ qua kết quả OAuth thử lại đã cũ', { loginId, attemptSeq });
           return;
         }
         setOauthPolling(false);
@@ -2291,7 +2291,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
       })
       .catch((e) => {
         if (attemptSeq !== oauthAttemptSeqRef.current) {
-          oauthLog('忽略过期 OAuth 重试异常回调', {
+          oauthLog('Bỏ qua lỗi OAuth thử lại đã cũ', {
             loginId,
             attemptSeq,
             error: String(e),
@@ -2311,7 +2311,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
 
   const handleOpenOauthUrlWithMode = useCallback(async (incognito: boolean) => {
     if (!oauthUrl) return;
-    oauthLog('用户点击打开授权链接', {
+    oauthLog('Người dùng bấm mở liên kết đăng nhập', {
       loginId: oauthLoginIdRef.current,
       authUrl: oauthUrl,
       incognito,
@@ -2323,9 +2323,9 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
         await openUrl(oauthUrl);
       }
     } catch (e) {
-      console.error('打开授权链接失败:', e);
+      console.error('Không mở được liên kết đăng nhập:', e);
       const msg = String(e).replace(/^Error:\s*/, '');
-      setOauthCompleteError(`${t('common.shared.oauth.failed', '授权失败')}: ${msg}`);
+      setOauthCompleteError(`${t('common.shared.oauth.failed', 'Ủy quyền thất bại')}: ${msg}`);
       await navigator.clipboard.writeText(oauthUrl).catch(() => {});
       setOauthUrlCopied(true);
       setTimeout(() => setOauthUrlCopied(false), 1200);
@@ -2348,7 +2348,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
     const callbackUrl = oauthManualCallbackInput.trim();
     if (!callbackUrl) return;
     if (!loginId) {
-      setOauthManualCallbackError(t('common.shared.oauth.failed', '授权失败'));
+      setOauthManualCallbackError(t('common.shared.oauth.failed', 'Ủy quyền thất bại'));
       return;
     }
 

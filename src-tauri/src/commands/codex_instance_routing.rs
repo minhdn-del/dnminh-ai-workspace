@@ -61,9 +61,9 @@ pub(super) fn model_routing_update_error(error: String, rollback_errors: Vec<Str
         return error;
     }
     format!(
-        "{}；恢复原实例配置时仍有错误: {}",
+        "{}; vẫn còn lỗi khi khôi phục cấu hình cũ của phiên bản: {}",
         error,
-        rollback_errors.join("；")
+        rollback_errors.join("; ")
     )
 }
 
@@ -97,8 +97,8 @@ mod tests {
             &InstanceLaunchMode::App,
             Some(&routing),
         )
-        .expect("路由不应再拦截保存")
-        .expect("路由配置需要保留");
+        .expect("Định tuyến không được chặn việc lưu nữa")
+        .expect("Cấu hình định tuyến phải được giữ");
         assert!(!normalized.enabled);
         assert_eq!(normalized.routes.len(), 1);
         assert_eq!(normalized.routes[0].namespace, "cpa");
@@ -112,8 +112,8 @@ mod tests {
             &InstanceLaunchMode::Cli,
             Some(&routing),
         )
-        .expect("路由不应再拦截 CLI 启动")
-        .expect("路由配置需要保留");
+        .expect("Định tuyến không được chặn việc mở CLI nữa")
+        .expect("Cấu hình định tuyến phải được giữ");
         assert!(!normalized.enabled);
         assert_eq!(normalized.routes.len(), 1);
     }
@@ -126,8 +126,8 @@ mod tests {
         };
         let normalized =
             validate_instance_model_routing(None, &InstanceLaunchMode::App, Some(&routing))
-                .expect("读取关闭状态的路由不应报错")
-                .expect("配置需要保留");
+                .expect("Đọc định tuyến đang tắt không được báo lỗi")
+                .expect("Cấu hình phải được giữ");
         assert!(!normalized.enabled);
     }
 }

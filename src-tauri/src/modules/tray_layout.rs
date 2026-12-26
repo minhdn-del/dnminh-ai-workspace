@@ -454,18 +454,18 @@ pub fn load_tray_layout() -> TrayLayoutConfig {
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&path, "invalid-json") {
                 Ok(Some(backup_path)) => crate::modules::logger::log_warn(&format!(
-                    "托盘布局配置解析失败，已隔离并使用默认布局: path={}, backup={}, error={}",
+                    "Cấu hình khay bị hỏng, đã tách riêng và dùng mặc định: path={}, backup={}, error={}",
                     path.display(),
                     backup_path.display(),
                     error
                 )),
                 Ok(None) => crate::modules::logger::log_warn(&format!(
-                    "托盘布局配置解析失败，文件已不存在，使用默认布局: path={}, error={}",
+                    "Cấu hình khay bị hỏng và tệp không còn, dùng mặc định: path={}, error={}",
                     path.display(),
                     error
                 )),
                 Err(backup_error) => crate::modules::logger::log_warn(&format!(
-                    "托盘布局配置解析失败，隔离失败，使用默认布局: path={}, parse_error={}, backup_error={}",
+                    "Cấu hình khay bị hỏng và không tách riêng được, dùng mặc định: path={}, parse_error={}, backup_error={}",
                     path.display(),
                     error,
                     backup_error
@@ -513,9 +513,9 @@ pub fn save_tray_layout(
 
     let path = get_tray_layout_path()?;
     let content = serde_json::to_string_pretty(&normalized)
-        .map_err(|e| format!("序列化托盘布局配置失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được cấu hình khay sang JSON: {}", e))?;
     crate::modules::atomic_write::write_string_atomic(&path, &content)
-        .map_err(|e| format!("保存托盘布局配置失败: {}", e))?;
+        .map_err(|e| format!("Không lưu được cấu hình khay: {}", e))?;
     Ok(normalized)
 }
 

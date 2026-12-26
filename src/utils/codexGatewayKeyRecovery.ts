@@ -3,7 +3,7 @@ import type { CodexLocalAccessState } from "../types/codexLocalAccess";
 // Match the backend diagnostic only; user-facing guidance uses translation keys.
 export function isCodexGatewayKeyRecoveryError(error: string | null | undefined): boolean {
   return error?.replace(/^Error:\s*/, "") ===
-    "网关无法解析入站 API Key，已保留原配置；请恢复被引用的账号后重试";
+    "Gateway không nhận ra API key gửi vào, đã giữ cấu hình cũ; hãy khôi phục tài khoản đang được dùng rồi thử lại";
 }
 
 export function clearRecoveredCodexGatewayError(

@@ -38,15 +38,15 @@ pub fn sanitize_remote_codex_dir(raw: &str) -> Result<String, String> {
         trimmed
     };
     if path.len() > 512 {
-        return Err("远端 Codex 目录过长".to_string());
+        return Err("Thư mục Codex trên máy từ xa quá dài".to_string());
     }
     // Disallow shell metacharacters and whitespace to prevent injection into `ssh … sh -c`.
     let allowed = |c: char| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '~');
     if !path.chars().all(allowed) {
-        return Err("远端 Codex 目录含非法字符（仅允许字母数字、~、/、.、_、-）".to_string());
+        return Err("Thư mục Codex trên máy từ xa có ký tự không hợp lệ (chỉ nhận chữ, số, ~, /, ., _, -)".to_string());
     }
     if path.contains("..") {
-        return Err("远端 Codex 目录不允许包含 ..".to_string());
+        return Err("Thư mục Codex trên máy từ xa không được có ..".to_string());
     }
     Ok(path.to_string())
 }
@@ -76,7 +76,7 @@ struct CodexSshStore {
 fn store_path() -> Result<PathBuf, String> {
     let dir = dirs::data_local_dir()
         .or_else(dirs::data_dir)
-        .ok_or("无法定位应用数据目录")?;
+        .ok_or("Không xác định được thư mục dữ liệu ứng dụng")?;
     Ok(dir.join("cockpit-tools").join(STORE_FILE))
 }
 
@@ -85,17 +85,17 @@ fn load_store() -> Result<CodexSshStore, String> {
     if !path.exists() {
         return Ok(CodexSshStore::default());
     }
-    let raw = fs::read_to_string(&path).map_err(|e| format!("读取 SSH 配置失败: {e}"))?;
+    let raw = fs::read_to_string(&path).map_err(|e| format!("Không đọc được cấu hình SSH: {e}"))?;
     if raw.trim().is_empty() {
         return Ok(CodexSshStore::default());
     }
-    serde_json::from_str(&raw).map_err(|e| format!("解析 SSH 配置失败: {e}"))
+    serde_json::from_str(&raw).map_err(|e| format!("Cấu hình SSH bị hỏng: {e}"))
 }
 
 fn save_store(store: &CodexSshStore) -> Result<(), String> {
     let path = store_path()?;
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục: {e}"))?;
     }
     let raw = serde_json::to_string_pretty(store).map_err(|e| e.to_string())?;
     atomic_write::write_string_atomic(&path, &raw)
@@ -116,16 +116,16 @@ pub fn list_servers() -> Result<(Vec<CodexSshServer>, Option<String>), String> {
 fn validate_ssh_user_or_host(kind: &str, value: &str) -> Result<String, String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
-        return Err(format!("{kind} 不能为空"));
+        return Err(format!("{kind} không được để trống"));
     }
     if trimmed.len() > 253 {
-        return Err(format!("{kind} 过长"));
+        return Err(format!("{kind} quá dài"));
     }
     if trimmed
         .chars()
         .any(|c| c.is_whitespace() || c.is_control() || c == '@')
     {
-        return Err(format!("{kind} 含非法空白、控制字符或 @"));
+        return Err(format!("{kind} có khoảng trắng, ký tự điều khiển hoặc @ không hợp lệ"));
     }
     Ok(trimmed.to_string())
 }
@@ -176,7 +176,7 @@ pub fn delete_server(id: &str) -> Result<(), String> {
 pub fn select_server(id: &str) -> Result<(), String> {
     let mut store = load_store()?;
     if !store.servers.iter().any(|s| s.id == id) {
-        return Err(format!("未找到 SSH 服务器: {id}"));
+        return Err(format!("Không tìm thấy máy chủ SSH: {id}"));
     }
     store.selected_id = Some(id.to_string());
     save_store(&store)
@@ -200,11 +200,11 @@ fn run_hidden(cmd: &str, args: &[String]) -> Result<String, String> {
     command.creation_flags(CREATE_NO_WINDOW);
     let output = command
         .output()
-        .map_err(|e| format!("执行 {cmd} 失败: {e}"))?;
+        .map_err(|e| format!("Không chạy được {cmd}: {e}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!(
-            "{cmd} 失败 (code={:?}): {}",
+            "{cmd} thất bại (code={:?}): {}",
             output.status.code(),
             stderr.trim()
         ));
@@ -218,15 +218,15 @@ pub fn test_connection(id: &str) -> Result<String, String> {
         .servers
         .iter()
         .find(|s| s.id == id)
-        .ok_or_else(|| format!("未找到 SSH 服务器: {id}"))?;
+        .ok_or_else(|| format!("Không tìm thấy máy chủ SSH: {id}"))?;
     let mut args = ssh_base_args(server);
     args.push("echo".to_string());
     args.push("cockpit-ssh-ok".to_string());
     let out = run_hidden("ssh", &args)?;
     if !out.contains("cockpit-ssh-ok") {
-        return Err(format!("意外输出: {out}"));
+        return Err(format!("Kết quả bất ngờ: {out}"));
     }
-    Ok("连接成功".to_string())
+    Ok("Đã kết nối".to_string())
 }
 
 /// Copy local ~/.codex/auth.json for the active account projection to the remote host.
@@ -236,16 +236,16 @@ pub fn sync_current_account(id: &str) -> Result<String, String> {
         .servers
         .iter()
         .find(|s| s.id == id)
-        .ok_or_else(|| format!("未找到 SSH 服务器: {id}"))?
+        .ok_or_else(|| format!("Không tìm thấy máy chủ SSH: {id}"))?
         .clone();
 
     let account = codex_account::get_current_account()
-        .ok_or_else(|| "当前没有激活的 Codex 账号".to_string())?;
+        .ok_or_else(|| "Chưa có tài khoản Codex nào đang dùng".to_string())?;
 
-    let home = dirs::home_dir().ok_or("无法获取 Home")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục Home")?;
     let local_auth = home.join(".codex").join("auth.json");
     if !local_auth.exists() {
-        return Err(format!("本地 {} 不存在，请先切号", local_auth.display()));
+        return Err(format!("{} trên máy không tồn tại, hãy chuyển tài khoản trước", local_auth.display()));
     }
 
     let remote_dir = sanitize_remote_codex_dir(&server.remote_codex_dir)?;
@@ -301,7 +301,7 @@ pub fn sync_current_account(id: &str) -> Result<String, String> {
             let remote_len = remote_len.trim().parse::<u64>().unwrap_or(0);
             if remote_len > 0 && local_len > 0 && remote_len != local_len {
                 return Err(format!(
-                    "远端 auth.json 大小校验失败: local={local_len}, remote={remote_len}"
+                    "Kích thước auth.json trên máy từ xa không khớp: local={local_len}, remote={remote_len}"
                 ));
             }
         }
@@ -318,12 +318,12 @@ pub fn sync_current_account(id: &str) -> Result<String, String> {
     let mut reload_args = ssh_base_args(&server);
     reload_args.push(reload_cmd);
     let reload_note = match run_hidden("ssh", &reload_args) {
-        Ok(_) => "；已尝试重载远端 app-server".to_string(),
-        Err(e) => format!("；远端重载跳过: {e}"),
+        Ok(_) => "; đã thử nạp lại app-server trên máy từ xa".to_string(),
+        Err(e) => format!("; bỏ qua nạp lại trên máy từ xa: {e}"),
     };
 
     Ok(format!(
-        "已同步账号 {} 的 {} 到 {}@{}:{}{}",
+        "Đã đồng bộ {1} của tài khoản {0} sang {2}@{3}:{4}{5}",
         account.email,
         synced.join("+"),
         server.user,

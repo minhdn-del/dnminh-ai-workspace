@@ -65,7 +65,7 @@ fn count_sqlite_rows_to_update_for_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -83,7 +83,7 @@ fn count_sqlite_rows_to_update_for_db(
         Err(error) => {
             return Err(format_sqlite_read_error(
                 db_path,
-                "读取 SQLite threads 表结构失败",
+                "Không đọc được cấu trúc bảng threads trong SQLite",
                 &error,
             ));
         }
@@ -122,7 +122,7 @@ fn count_sqlite_rows_to_update_for_db(
                         })
                         .map_err(|error| {
                             format!(
-                                "统计 SQLite 会话可见性差异失败 ({}): {}",
+                                "Không đếm được khác biệt hiển thị phiên trong SQLite ({}): {}",
                                 db_path.display(),
                                 error
                             )
@@ -138,7 +138,7 @@ fn count_sqlite_rows_to_update_for_db(
                         })
                         .map_err(|error| {
                             format!(
-                                "统计 SQLite 会话可见性差异失败 ({}): {}",
+                                "Không đếm được khác biệt hiển thị phiên trong SQLite ({}): {}",
                                 db_path.display(),
                                 error
                             )
@@ -171,7 +171,7 @@ fn count_sqlite_rows_to_update_for_db(
                 }
                 Err(error) => {
                     return Err(format!(
-                        "统计 SQLite 会话可见性差异失败 ({}): {}",
+                        "Không đếm được khác biệt hiển thị phiên trong SQLite ({}): {}",
                         db_path.display(),
                         error
                     ));
@@ -190,7 +190,7 @@ fn count_sqlite_rows_to_update_for_db(
                     )
                     .map_err(|error| {
                         format!(
-                            "统计 SQLite has_user_event 差异失败 ({}): {}",
+                            "Không đếm được khác biệt has_user_event trong SQLite ({}): {}",
                             db_path.display(),
                             error
                         )
@@ -207,7 +207,7 @@ fn count_sqlite_rows_to_update_for_db(
                     )
                     .map_err(|error| {
                         format!(
-                            "统计 SQLite cwd 差异失败 ({}): {}",
+                            "Không đếm được khác biệt cwd trong SQLite ({}): {}",
                             db_path.display(),
                             error
                         )
@@ -269,7 +269,7 @@ fn update_sqlite_provider_for_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -279,7 +279,7 @@ fn update_sqlite_provider_for_db(
         .busy_timeout(Duration::from_secs(3))
         .map_err(|error| {
             format!(
-                "设置 SQLite busy_timeout 失败 ({}): {}",
+                "Không đặt được busy_timeout cho SQLite ({}): {}",
                 db_path.display(),
                 error
             )
@@ -293,7 +293,7 @@ fn update_sqlite_provider_for_db(
         Err(error) => {
             return Err(format_sqlite_read_error(
                 db_path,
-                "读取 SQLite threads 表结构失败",
+                "Không đọc được cấu trúc bảng threads trong SQLite",
                 &error,
             ));
         }
@@ -545,17 +545,17 @@ fn collect_eligible_thread_ids_for_repair(
     let sql = format!("SELECT id, {rollout_column} FROM threads WHERE {where_clause}");
     let mut statement = connection
         .prepare(&sql)
-        .map_err(|error| format!("准备 SQLite 会话筛选失败: {}", error))?;
+        .map_err(|error| format!("Không chuẩn bị được việc lọc phiên trong SQLite: {}", error))?;
     let mut ids = Vec::new();
     let params = rusqlite::params_from_iter(columns.model_provider.then_some(target_provider));
     let rows = statement
         .query_map(params, |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
         })
-        .map_err(|error| format!("查询 SQLite 会话筛选失败: {}", error))?;
+        .map_err(|error| format!("Không lọc được phiên trong SQLite: {}", error))?;
     for row in rows {
         let (thread_id, rollout_path) =
-            row.map_err(|error| format!("读取 SQLite 会话筛选失败: {}", error))?;
+            row.map_err(|error| format!("Không đọc được kết quả lọc phiên trong SQLite: {}", error))?;
         if !selection.includes_session_id(&thread_id)
             || excluded_thread_ids.is_some_and(|ids| ids.contains(&thread_id))
         {
@@ -597,12 +597,12 @@ fn table_columns(connection: &Connection, table: &str) -> Result<HashSet<String>
     let escaped = table.replace('"', "\"\"");
     let mut statement = connection
         .prepare(&format!("PRAGMA table_info(\"{escaped}\")"))
-        .map_err(|error| format!("读取 SQLite {table} 表结构失败: {error}"))?;
+        .map_err(|error| format!("Không đọc được cấu trúc bảng {table} trong SQLite: {error}"))?;
     let columns = statement
         .query_map([], |row| row.get::<_, String>(1))
-        .map_err(|error| format!("读取 SQLite {table} 表结构失败: {error}"))?
+        .map_err(|error| format!("Không đọc được cấu trúc bảng {table} trong SQLite: {error}"))?
         .collect::<Result<HashSet<_>, _>>()
-        .map_err(|error| format!("读取 SQLite {table} 表结构失败: {error}"))?;
+        .map_err(|error| format!("Không đọc được cấu trúc bảng {table} trong SQLite: {error}"))?;
     Ok(columns)
 }
 
@@ -638,7 +638,7 @@ fn collect_non_root_thread_ids(paths: &[PathBuf]) -> Result<HashSet<String>, Str
             continue;
         }
         let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|error| format!("打开 SQLite 会话库失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không mở được cơ sở dữ liệu phiên SQLite ({}): {error}", path.display()))?;
         for (table, column) in [
             ("thread_spawn_edges", "child_thread_id"),
             ("agent_job_items", "assigned_thread_id"),
@@ -650,12 +650,12 @@ fn collect_non_root_thread_ids(paths: &[PathBuf]) -> Result<HashSet<String>, Str
                 format!("SELECT DISTINCT {column} FROM {table} WHERE COALESCE({column}, '') <> ''");
             let mut statement = connection
                 .prepare(&sql)
-                .map_err(|error| format!("准备子 Agent 会话查询失败: {error}"))?;
+                .map_err(|error| format!("Không chuẩn bị được việc tra cứu phiên của tác tử con: {error}"))?;
             let rows = statement
                 .query_map([], |row| row.get::<_, String>(0))
-                .map_err(|error| format!("查询子 Agent 会话失败: {error}"))?;
+                .map_err(|error| format!("Không tra cứu được phiên của tác tử con: {error}"))?;
             for row in rows {
-                ids.insert(row.map_err(|error| format!("读取子 Agent 会话失败: {error}"))?);
+                ids.insert(row.map_err(|error| format!("Không đọc được phiên của tác tử con: {error}"))?);
             }
         }
         for (table, id_column, source_column) in [
@@ -673,7 +673,7 @@ fn collect_non_root_thread_ids(paths: &[PathBuf]) -> Result<HashSet<String>, Str
             );
             let mut statement = connection
                 .prepare(&sql)
-                .map_err(|error| format!("准备会话类型查询失败: {error}"))?;
+                .map_err(|error| format!("Không chuẩn bị được việc tra cứu loại phiên: {error}"))?;
             let rows = statement
                 .query_map([], |row| {
                     Ok((
@@ -682,10 +682,10 @@ fn collect_non_root_thread_ids(paths: &[PathBuf]) -> Result<HashSet<String>, Str
                         row.get::<_, Option<String>>(2).unwrap_or(None),
                     ))
                 })
-                .map_err(|error| format!("查询会话类型失败: {error}"))?;
+                .map_err(|error| format!("Không tra cứu được loại phiên: {error}"))?;
             for row in rows {
                 let (thread_id, source, thread_source) =
-                    row.map_err(|error| format!("读取会话类型失败: {error}"))?;
+                    row.map_err(|error| format!("Không đọc được loại phiên: {error}"))?;
                 if thread_source
                     .as_deref()
                     .is_some_and(|value| value.trim().eq_ignore_ascii_case("user"))
@@ -724,7 +724,7 @@ fn collect_catalog_thread_records(
             continue;
         }
         let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|error| format!("打开 SQLite 会话库失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không mở được cơ sở dữ liệu phiên SQLite ({}): {error}", path.display()))?;
         let columns = table_columns(&connection, "threads")?;
         if !columns.contains("id") {
             continue;
@@ -751,7 +751,7 @@ fn collect_catalog_thread_records(
         );
         let mut statement = connection
             .prepare(&sql)
-            .map_err(|error| format!("准备会话目录修复查询失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không chuẩn bị được việc tra cứu để sửa danh mục phiên ({}): {error}", path.display()))?;
         let rows = statement
             .query_map([], |row| {
                 Ok(CatalogThreadRecord {
@@ -768,10 +768,10 @@ fn collect_catalog_thread_records(
                     source_recency_at: row.get(9)?,
                 })
             })
-            .map_err(|error| format!("查询会话目录修复数据失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không tra cứu được dữ liệu sửa danh mục phiên ({}): {error}", path.display()))?;
         for row in rows {
             let mut record = row.map_err(|error| {
-                format!("读取会话目录修复数据失败 ({}): {error}", path.display())
+                format!("Không đọc được dữ liệu sửa danh mục phiên ({}): {error}", path.display())
             })?;
             if !selection.includes_session_id(&record.id) {
                 continue;
@@ -832,7 +832,7 @@ fn local_catalog_host_id(connection: &Connection) -> Result<Option<String>, Stri
     match connection.query_row(query, [], |row| row.get::<_, String>(0)) {
         Ok(value) if !value.trim().is_empty() => Ok(Some(value)),
         Ok(_) | Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-        Err(error) => Err(format!("读取本地会话目录 host 失败: {error}")),
+        Err(error) => Err(format!("Không đọc được host của danh mục phiên trên máy: {error}")),
     }
 }
 
@@ -851,7 +851,7 @@ fn repair_local_thread_catalog_for_options(
             continue;
         }
         let mut connection = Connection::open(&path)
-            .map_err(|error| format!("打开会话目录数据库失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không mở được cơ sở dữ liệu danh mục phiên ({}): {error}", path.display()))?;
         let columns = table_columns(&connection, "local_thread_catalog")?;
         let required = [
             "host_id",
@@ -881,7 +881,7 @@ fn repair_local_thread_catalog_for_options(
             .unwrap_or(0);
         let transaction = connection
             .transaction()
-            .map_err(|error| format!("启动会话目录修复事务失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không bắt đầu được việc sửa danh mục phiên ({}): {error}", path.display()))?;
         let counts_before = totals;
 
         for thread_id in &non_root_ids {
@@ -894,7 +894,7 @@ fn repair_local_thread_catalog_for_options(
                     (host_id.as_str(), thread_id.as_str()),
                 )
                 .map_err(|error| {
-                    format!("清理子 Agent 会话目录失败 ({}): {error}", path.display())
+                    format!("Không dọn được danh mục phiên của tác tử con ({}): {error}", path.display())
                 })?;
         }
 
@@ -931,7 +931,7 @@ fn repair_local_thread_catalog_for_options(
                     (target_provider, host_id.as_str(), record.id.as_str()),
                 )
             }
-            .map_err(|error| format!("更新会话目录失败 ({}): {error}", path.display()))?;
+            .map_err(|error| format!("Không cập nhật được danh mục phiên ({}): {error}", path.display()))?;
             totals.updated_rows += updated;
             if updated > 0 {
                 continue;
@@ -1020,7 +1020,7 @@ fn repair_local_thread_catalog_for_options(
             );
             totals.inserted_rows += transaction
                 .execute(&insert_sql, params_from_iter(values))
-                .map_err(|error| format!("补写会话目录失败 ({}): {error}", path.display()))?;
+                .map_err(|error| format!("Không bổ sung được danh mục phiên ({}): {error}", path.display()))?;
         }
 
         let changed_rows = totals.total().saturating_sub(counts_before.total());
@@ -1031,7 +1031,7 @@ fn repair_local_thread_catalog_for_options(
                     [changed_rows as i64],
                 )
                 .map_err(|error| {
-                    format!("更新会话目录版本失败 ({}): {error}", path.display())
+                    format!("Không cập nhật được phiên bản danh mục phiên ({}): {error}", path.display())
                 })?;
             if updated == 0 && metadata_columns.contains("id") {
                 transaction
@@ -1040,7 +1040,7 @@ fn repair_local_thread_catalog_for_options(
                         [changed_rows as i64],
                     )
                     .map_err(|error| {
-                        format!("初始化会话目录版本失败 ({}): {error}", path.display())
+                        format!("Không khởi tạo được phiên bản danh mục phiên ({}): {error}", path.display())
                     })?;
             }
         }
@@ -1079,7 +1079,7 @@ fn repair_local_thread_catalog_for_options(
                 let updated = transaction
                     .execute(&sql, params_from_iter(values))
                     .map_err(|error| {
-                        format!("更新会话目录同步状态失败 ({}): {error}", path.display())
+                        format!("Không cập nhật được trạng thái đồng bộ danh mục phiên ({}): {error}", path.display())
                     })?;
                 if updated == 0 {
                     let mut columns = vec!["host_id"];
@@ -1116,7 +1116,7 @@ fn repair_local_thread_catalog_for_options(
                     transaction
                         .execute(&insert_sql, params_from_iter(values))
                         .map_err(|error| {
-                            format!("初始化会话目录同步状态失败 ({}): {error}", path.display())
+                            format!("Không khởi tạo được trạng thái đồng bộ danh mục phiên ({}): {error}", path.display())
                         })?;
                 }
             }
@@ -1125,7 +1125,7 @@ fn repair_local_thread_catalog_for_options(
         if !dry_run {
             transaction
                 .commit()
-                .map_err(|error| format!("提交会话目录修复失败 ({}): {error}", path.display()))?;
+                .map_err(|error| format!("Không hoàn tất được việc sửa danh mục phiên ({}): {error}", path.display()))?;
         }
     }
     Ok(totals)

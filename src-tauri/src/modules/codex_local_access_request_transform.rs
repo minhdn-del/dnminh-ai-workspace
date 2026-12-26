@@ -123,9 +123,9 @@ fn build_images_responses_body(prompt: &str, images: &[String], tool: Value) -> 
 fn build_images_generation_request(body: &Value) -> Result<(Value, bool, String), String> {
     let request_obj = body
         .as_object()
-        .ok_or("images/generations 请求体必须是 JSON 对象".to_string())?;
+        .ok_or("Nội dung yêu cầu images/generations phải là đối tượng JSON".to_string())?;
     let prompt = json_string_field(request_obj, "prompt")
-        .ok_or("images/generations 请求缺少 prompt".to_string())?;
+        .ok_or("Yêu cầu images/generations thiếu prompt".to_string())?;
     let response_format = normalize_image_response_format(request_obj.get("response_format"));
     let stream = request_obj
         .get("stream")
@@ -175,12 +175,12 @@ fn extract_json_edit_images(request_obj: &Map<String, Value>) -> Vec<String> {
 fn build_images_edit_request_from_json(body: &Value) -> Result<(Value, bool, String), String> {
     let request_obj = body
         .as_object()
-        .ok_or("images/edits 请求体必须是 JSON 对象".to_string())?;
+        .ok_or("Nội dung yêu cầu images/edits phải là đối tượng JSON".to_string())?;
     let prompt = json_string_field(request_obj, "prompt")
-        .ok_or("images/edits 请求缺少 prompt".to_string())?;
+        .ok_or("Yêu cầu images/edits thiếu prompt".to_string())?;
     let images = extract_json_edit_images(request_obj);
     if images.is_empty() {
-        return Err("images/edits 请求缺少 images[].image_url".to_string());
+        return Err("Yêu cầu images/edits thiếu images[].image_url".to_string());
     }
 
     let response_format = normalize_image_response_format(request_obj.get("response_format"));
@@ -262,7 +262,7 @@ fn trim_part_trailing_newline(mut data: &[u8]) -> &[u8] {
 
 fn parse_multipart_form_data(content_type: &str, body: &[u8]) -> Result<MultipartFormData, String> {
     let boundary = extract_multipart_boundary(content_type)
-        .ok_or("multipart/form-data 缺少 boundary".to_string())?;
+        .ok_or("multipart/form-data thiếu boundary".to_string())?;
     let marker = format!("--{}", boundary).into_bytes();
     let mut form = MultipartFormData::default();
     let mut search_from = 0usize;
@@ -405,14 +405,14 @@ fn build_images_edit_request_from_multipart(
 ) -> Result<(Value, bool, String), String> {
     let form = parse_multipart_form_data(content_type, body)?;
     let prompt =
-        multipart_field_value(&form, "prompt").ok_or("images/edits 请求缺少 prompt".to_string())?;
+        multipart_field_value(&form, "prompt").ok_or("Yêu cầu images/edits thiếu prompt".to_string())?;
     let image_files: Vec<&MultipartFilePart> = form
         .files
         .iter()
         .filter(|file| file.name == "image" || file.name == "image[]")
         .collect();
     if image_files.is_empty() {
-        return Err("images/edits 请求缺少 image".to_string());
+        return Err("Yêu cầu images/edits thiếu image".to_string());
     }
 
     let mut request_obj = Map::new();
@@ -936,20 +936,20 @@ fn build_responses_body_from_chat_completions(
 ) -> Result<(Value, bool, String), String> {
     let request_obj = body
         .as_object()
-        .ok_or("chat/completions 请求体必须是 JSON 对象".to_string())?;
+        .ok_or("Nội dung yêu cầu chat/completions phải là đối tượng JSON".to_string())?;
     let model = request_obj
         .get("model")
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(resolve_supported_model_alias)
-        .ok_or("chat/completions 请求缺少 model".to_string())?;
+        .ok_or("Yêu cầu chat/completions thiếu model".to_string())?;
     if is_gpt_image_generation_model(&model) {
         return Err("This model is not supported on the Chat Completions endpoint".to_string());
     }
     let messages = request_obj
         .get("messages")
-        .ok_or("chat/completions 请求缺少 messages".to_string())?;
+        .ok_or("Yêu cầu chat/completions thiếu messages".to_string())?;
     let short_name_map = build_short_tool_name_map(body);
     let input = normalize_chat_messages_for_responses(messages, &short_name_map);
     let stream = request_obj
@@ -1159,15 +1159,15 @@ fn prepare_gateway_request_with_default_service_tier(
 ) -> Result<(ParsedRequest, GatewayResponseAdapter), String> {
     if is_images_generations_request(&request.target) {
         if !request.method.eq_ignore_ascii_case("POST") {
-            return Err("images/generations 仅支持 POST".to_string());
+            return Err("images/generations chỉ nhận POST".to_string());
         }
         let body_value = parse_request_body_json(&request.body)
-            .ok_or("images/generations 请求体必须是合法 JSON".to_string())?;
+            .ok_or("Nội dung yêu cầu images/generations phải là JSON hợp lệ".to_string())?;
         let (responses_body, stream, response_format) =
             build_images_generation_request(&body_value)?;
         request.target = RESPONSES_PATH.to_string();
         request.body = serde_json::to_vec(&responses_body)
-            .map_err(|e| format!("序列化 images/generations 请求体失败: {}", e))?;
+            .map_err(|e| format!("Không chuyển được nội dung yêu cầu images/generations sang JSON: {}", e))?;
         request
             .headers
             .insert("accept".to_string(), "text/event-stream".to_string());
@@ -1186,7 +1186,7 @@ fn prepare_gateway_request_with_default_service_tier(
 
     if is_images_edits_request(&request.target) {
         if !request.method.eq_ignore_ascii_case("POST") {
-            return Err("images/edits 仅支持 POST".to_string());
+            return Err("images/edits chỉ nhận POST".to_string());
         }
         let content_type = request
             .headers
@@ -1199,12 +1199,12 @@ fn prepare_gateway_request_with_default_service_tier(
                 build_images_edit_request_from_multipart(&content_type, &request.body)?
             } else {
                 let body_value = parse_request_body_json(&request.body)
-                    .ok_or("images/edits 请求体必须是合法 JSON".to_string())?;
+                    .ok_or("Nội dung yêu cầu images/edits phải là JSON hợp lệ".to_string())?;
                 build_images_edit_request_from_json(&body_value)?
             };
         request.target = RESPONSES_PATH.to_string();
         request.body = serde_json::to_vec(&responses_body)
-            .map_err(|e| format!("序列化 images/edits 请求体失败: {}", e))?;
+            .map_err(|e| format!("Không chuyển được nội dung yêu cầu images/edits sang JSON: {}", e))?;
         request
             .headers
             .insert("accept".to_string(), "text/event-stream".to_string());
@@ -1224,10 +1224,10 @@ fn prepare_gateway_request_with_default_service_tier(
     if !is_chat_completions_request(&request.target) {
         if is_responses_request(&request.target) {
             if !request.method.eq_ignore_ascii_case("POST") {
-                return Err("responses 仅支持 POST".to_string());
+                return Err("responses chỉ nhận POST".to_string());
             }
             let mut body_value = parse_request_body_json(&request.body)
-                .ok_or("responses 请求体必须是合法 JSON".to_string())?;
+                .ok_or("Nội dung yêu cầu responses phải là JSON hợp lệ".to_string())?;
             let request_has_service_tier = request_body_has_service_tier(&body_value);
             rewrite_request_model_alias_value(&mut body_value);
             codex_protocol::normalize_responses_body_for_codex_with_lite(
@@ -1238,7 +1238,7 @@ fn prepare_gateway_request_with_default_service_tier(
                 apply_default_service_tier_if_missing(&mut body_value, default_service_tier);
             }
             request.body = serde_json::to_vec(&body_value)
-                .map_err(|e| format!("序列化 responses 请求体失败: {}", e))?;
+                .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses sang JSON: {}", e))?;
             request
                 .headers
                 .insert("accept".to_string(), "text/event-stream".to_string());
@@ -1247,10 +1247,10 @@ fn prepare_gateway_request_with_default_service_tier(
                 .insert("content-type".to_string(), "application/json".to_string());
         } else if is_responses_compact_request(&request.target) {
             if !request.method.eq_ignore_ascii_case("POST") {
-                return Err("responses/compact 仅支持 POST".to_string());
+                return Err("responses/compact chỉ nhận POST".to_string());
             }
             let mut body_value = parse_request_body_json(&request.body)
-                .ok_or("responses/compact 请求体必须是合法 JSON".to_string())?;
+                .ok_or("Nội dung yêu cầu responses/compact phải là JSON hợp lệ".to_string())?;
             let request_has_service_tier = request_body_has_service_tier(&body_value);
             rewrite_request_model_alias_value(&mut body_value);
             codex_protocol::normalize_responses_body_for_codex_with_lite(
@@ -1264,7 +1264,7 @@ fn prepare_gateway_request_with_default_service_tier(
                 body_obj.remove("stream");
             }
             request.body = serde_json::to_vec(&body_value)
-                .map_err(|e| format!("序列化 responses/compact 请求体失败: {}", e))?;
+                .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses/compact sang JSON: {}", e))?;
             request
                 .headers
                 .insert("accept".to_string(), "application/json".to_string());
@@ -1282,11 +1282,11 @@ fn prepare_gateway_request_with_default_service_tier(
     }
 
     if !request.method.eq_ignore_ascii_case("POST") {
-        return Err("chat/completions 仅支持 POST".to_string());
+        return Err("chat/completions chỉ nhận POST".to_string());
     }
 
     let body_value = parse_request_body_json(&request.body)
-        .ok_or("chat/completions 请求体必须是合法 JSON".to_string())?;
+        .ok_or("Nội dung yêu cầu chat/completions phải là JSON hợp lệ".to_string())?;
     let request_has_service_tier = request_body_has_service_tier(&body_value);
     let original_request_body = request.body.clone();
     let (mut responses_body, stream, requested_model) =
@@ -1300,7 +1300,7 @@ fn prepare_gateway_request_with_default_service_tier(
     }
     request.target = RESPONSES_PATH.to_string();
     request.body = serde_json::to_vec(&responses_body)
-        .map_err(|e| format!("序列化 responses 请求体失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses sang JSON: {}", e))?;
     request
         .headers
         .insert("accept".to_string(), "text/event-stream".to_string());

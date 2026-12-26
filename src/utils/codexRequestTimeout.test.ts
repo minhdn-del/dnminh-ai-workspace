@@ -19,7 +19,7 @@ test('native timeout codes identify the relevant setting without inventing a thr
     ['upstream_idle_timeout', 'image_edit', 'idle', 'sidecarImageStreamIdleTimeoutMs'],
   ] as const) {
     assert.deepEqual(requestTimeoutDiagnostic({ httpStatus: 504, errorCategory, requestKind,
-      errorMessage: '通过代理连接上游服务超时，请检查代理或更换节点后重试。' }),
+      errorMessage: 'Kết nối tới nhà cung cấp qua proxy quá thời gian chờ, hãy kiểm tra proxy hoặc đổi nút rồi thử lại.' }),
     { kind, seconds: undefined, field });
   }
 });

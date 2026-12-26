@@ -127,7 +127,7 @@ fn run_one_time_sanitize_with(
                 }
                 // 单个目录失败不记录，下次启动会重试其它未迁移目录，不影响应用其它功能。
                 Err(error) => modules::logger::log_warn(&format!(
-                    "[Codex History Sanitize] 一次性清理第三方推理历史失败: data_dir={}, error={}",
+                    "[Codex History Sanitize] Không dọn được lịch sử suy luận của nhà cung cấp ngoài: data_dir={}, error={}",
                     dir.display(),
                     error
                 )),
@@ -148,7 +148,7 @@ fn run_one_time_sanitize_with(
                     if !backups.is_empty() {
                         if let Err(error) = write_rollout_signature_backup(&dir, &backups) {
                             modules::logger::log_warn(&format!(
-                                "[Codex Rollout Sanitize] 记录签名回滚备份失败: data_dir={}, error={}",
+                                "[Codex Rollout Sanitize] Không ghi được bản sao lưu chữ ký: data_dir={}, error={}",
                                 dir.display(),
                                 error
                             ));
@@ -163,7 +163,7 @@ fn run_one_time_sanitize_with(
                     state_changed = true;
                 }
                 Err(error) => modules::logger::log_warn(&format!(
-                    "[Codex Rollout Sanitize] 一次性清理会话日志签名失败: data_dir={}, error={}",
+                    "[Codex Rollout Sanitize] Không dọn được chữ ký trong nhật ký phiên: data_dir={}, error={}",
                     dir.display(),
                     error
                 )),
@@ -217,7 +217,7 @@ fn write_rollout_signature_backup(
     let backup_root = data_dir.join(BACKUP_DIR_NAME);
     fs::create_dir_all(&backup_root).map_err(|error| {
         format!(
-            "创建会话日志备份目录失败 ({}): {}",
+            "Không tạo được thư mục sao lưu nhật ký phiên ({}): {}",
             backup_root.display(),
             error
         )
@@ -228,19 +228,19 @@ fn write_rollout_signature_backup(
         .unwrap_or_default();
     let backup_file = backup_root.join(format!("rollout-signatures-{timestamp}-{}.json", uuid::Uuid::new_v4()));
     let serialized = serde_json::to_vec_pretty(backups)
-        .map_err(|error| format!("序列化会话日志签名备份失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được bản sao lưu chữ ký nhật ký phiên sang JSON: {}", error))?;
     let temp_path = backup_file.with_extension("json.tmp");
     fs::write(&temp_path, &serialized)
-        .map_err(|error| format!("写入会话日志签名备份失败 ({}): {}", temp_path.display(), error))?;
+        .map_err(|error| format!("Không ghi được bản sao lưu chữ ký nhật ký phiên ({}): {}", temp_path.display(), error))?;
     fs::rename(&temp_path, &backup_file).map_err(|error| {
         format!(
-            "更新会话日志签名备份失败 ({}): {}",
+            "Không cập nhật được bản sao lưu chữ ký nhật ký phiên ({}): {}",
             backup_file.display(),
             error
         )
     })?;
     modules::logger::log_info(&format!(
-        "[Codex Rollout Sanitize] 已记录签名回滚备份: file={}, entries={}",
+        "[Codex Rollout Sanitize] Đã ghi bản sao lưu chữ ký: file={}, entries={}",
         backup_file.display(),
         backups.len()
     ));
@@ -251,24 +251,24 @@ fn save_one_time_sanitize_state(path: &Path, state: &OneTimeSanitizeState) -> Re
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error| {
             format!(
-                "创建会话历史迁移状态目录失败 ({}): {}",
+                "Không tạo được thư mục trạng thái chuyển lịch sử phiên ({}): {}",
                 parent.display(),
                 error
             )
         })?;
     }
     let serialized = serde_json::to_vec_pretty(state)
-        .map_err(|error| format!("序列化会话历史迁移状态失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được trạng thái chuyển lịch sử phiên sang JSON: {}", error))?;
     let temp_path = path.with_extension("json.tmp");
     fs::write(&temp_path, serialized).map_err(|error| {
         format!(
-            "写入会话历史迁移状态失败 ({}): {}",
+            "Không ghi được trạng thái chuyển lịch sử phiên ({}): {}",
             temp_path.display(),
             error
         )
     })?;
     fs::rename(&temp_path, path)
-        .map_err(|error| format!("更新会话历史迁移状态失败 ({}): {}", path.display(), error))
+        .map_err(|error| format!("Không cập nhật được trạng thái chuyển lịch sử phiên ({}): {}", path.display(), error))
 }
 
 /// 清理指定实例目录下所有历史库里的第三方 reasoning 项（幂等）。
@@ -277,7 +277,7 @@ pub fn sanitize_official_incompatible_reasoning_history(
 ) -> Result<CodexSessionHistorySanitizeSummary, String> {
     let _guard = HISTORY_SANITIZE_LOCK
         .lock()
-        .map_err(|_| "会话历史清洗锁已中毒".to_string())?;
+        .map_err(|_| "Khoá dọn lịch sử phiên bị hỏng".to_string())?;
 
     let databases = history_database_paths(data_dir);
     let mut summary = CodexSessionHistorySanitizeSummary {
@@ -297,7 +297,7 @@ pub fn sanitize_official_incompatible_reasoning_history(
     }
     if let Some((backup_file, rows, bytes)) = backup.finish()? {
         modules::logger::log_info(&format!(
-            "[Codex History Sanitize] 已记录可回滚备份: file={}, rows={}, bytes={}",
+            "[Codex History Sanitize] Đã ghi bản sao lưu để hoàn lại: file={}, rows={}, bytes={}",
             backup_file.display(),
             rows,
             bytes
@@ -344,12 +344,12 @@ fn sanitize_history_database(
     backup: &mut HistoryBackupWriter,
 ) -> Result<(usize, usize), String> {
     let connection = Connection::open(database)
-        .map_err(|error| format!("打开会话历史库失败 ({}): {}", database.display(), error))?;
+        .map_err(|error| format!("Không mở được cơ sở dữ liệu lịch sử phiên ({}): {}", database.display(), error))?;
     connection
         .busy_timeout(Duration::from_secs(BUSY_TIMEOUT_SECONDS))
         .map_err(|error| {
             format!(
-                "设置会话历史库 busy_timeout 失败 ({}): {}",
+                "Không đặt được busy_timeout cho cơ sở dữ liệu lịch sử phiên ({}): {}",
                 database.display(),
                 error
             )
@@ -380,7 +380,7 @@ fn sanitize_history_database(
         // 读满一批后立即释放 statement，避免与随后的 UPDATE 争用同一连接。
         let batch = {
             let mut statement = connection.prepare(&select_sql).map_err(|error| {
-                format!("查询会话历史项失败 ({}): {}", database.display(), error)
+                format!("Không tra cứu được mục lịch sử phiên ({}): {}", database.display(), error)
             })?;
             let rows = statement
                 .query_map(
@@ -396,13 +396,13 @@ fn sanitize_history_database(
                     },
                 )
                 .map_err(|error| {
-                    format!("读取会话历史项失败 ({}): {}", database.display(), error)
+                    format!("Không đọc được mục lịch sử phiên ({}): {}", database.display(), error)
                 })?;
             let mut batch = Vec::new();
             let mut batch_bytes = 0usize;
             for row in rows {
                 let row = row.map_err(|error| {
-                    format!("解析会话历史项失败 ({}): {}", database.display(), error)
+                    format!("Mục lịch sử phiên bị hỏng ({}): {}", database.display(), error)
                 })?;
                 batch_bytes += row.4.len();
                 batch.push(row);
@@ -441,19 +441,19 @@ fn sanitize_history_database(
         }
 
         let transaction = connection.unchecked_transaction().map_err(|error| {
-            format!("开启会话历史库事务失败 ({}): {}", database.display(), error)
+            format!("Không bắt đầu được giao dịch lịch sử phiên ({}): {}", database.display(), error)
         })?;
         let mut applied = 0usize;
         for (rowid, thread_id, turn_id, item_id, original, sanitized) in &updates {
             if update_history_item_if_unchanged(&transaction, *rowid, thread_id, turn_id, item_id, original, sanitized)
-                .map_err(|error| format!("写入会话历史项失败 ({} rowid={}): {}", database.display(), rowid, error))?
+                .map_err(|error| format!("Không ghi được mục lịch sử phiên ({} rowid={}): {}", database.display(), rowid, error))?
             {
                 applied += 1;
                 changed_threads.insert(thread_id.clone());
             }
         }
         transaction.commit().map_err(|error| {
-            format!("提交会话历史库事务失败 ({}): {}", database.display(), error)
+            format!("Không hoàn tất được giao dịch lịch sử phiên ({}): {}", database.display(), error)
         })?;
         updated_items += applied;
     }
@@ -463,7 +463,7 @@ fn sanitize_history_database(
 
     if updated_items > 0 {
         modules::logger::log_info(&format!(
-            "[Codex History Sanitize] 已清理第三方推理历史: database={}, updated_items={}, changed_threads={}",
+            "[Codex History Sanitize] Đã dọn lịch sử suy luận của nhà cung cấp ngoài: database={}, updated_items={}, changed_threads={}",
             database.display(),
             updated_items,
             changed_threads.len()
@@ -539,14 +539,14 @@ impl HistoryBackupWriter {
         if self.writer.is_none() {
             fs::create_dir_all(&self.backup_root).map_err(|error| {
                 format!(
-                    "创建会话历史备份目录失败 ({}): {}",
+                    "Không tạo được thư mục sao lưu lịch sử phiên ({}): {}",
                     self.backup_root.display(),
                     error
                 )
             })?;
             let file = fs::File::create(&self.temp_path).map_err(|error| {
                 format!(
-                    "创建会话历史备份文件失败 ({}): {}",
+                    "Không tạo được tệp sao lưu lịch sử phiên ({}): {}",
                     self.temp_path.display(),
                     error
                 )
@@ -555,17 +555,17 @@ impl HistoryBackupWriter {
             let header = format!(
                 "{{\"migration\":{},\"created_at_ms\":{},\"databases\":[",
                 serde_json::to_string(ONE_TIME_MIGRATION_ID)
-                    .map_err(|error| format!("序列化会话历史备份标识失败: {}", error))?,
+                    .map_err(|error| format!("Không chuyển được mã sao lưu lịch sử phiên sang JSON: {}", error))?,
                 self.timestamp_ms
             );
             writer
                 .write_all(header.as_bytes())
-                .map_err(|error| format!("写入会话历史备份失败: {}", error))?;
+                .map_err(|error| format!("Không ghi được bản sao lưu lịch sử phiên: {}", error))?;
             self.writer = Some(writer);
         }
         self.writer
             .as_mut()
-            .ok_or_else(|| "会话历史备份写入器未就绪".to_string())
+            .ok_or_else(|| "Bộ ghi sao lưu lịch sử phiên chưa sẵn sàng".to_string())
     }
 
     fn write_row(
@@ -585,13 +585,13 @@ impl HistoryBackupWriter {
             item_id,
             item_json: original_item_json,
         })
-        .map_err(|error| format!("序列化会话历史备份失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được bản sao lưu lịch sử phiên sang JSON: {}", error))?;
         let payload = if self.database_open {
             format!(",{}", row_json)
         } else {
             let separator = if self.databases_written > 0 { "," } else { "" };
             let path_json = serde_json::to_string(&database.to_string_lossy().to_string())
-                .map_err(|error| format!("序列化会话历史备份路径失败: {}", error))?;
+                .map_err(|error| format!("Không chuyển được đường dẫn sao lưu lịch sử phiên sang JSON: {}", error))?;
             format!(
                 "{}{{\"path\":{},\"rows\":[{}",
                 separator, path_json, row_json
@@ -602,7 +602,7 @@ impl HistoryBackupWriter {
             let writer = self.writer()?;
             writer
                 .write_all(payload.as_bytes())
-                .map_err(|error| format!("写入会话历史备份失败: {}", error))?;
+                .map_err(|error| format!("Không ghi được bản sao lưu lịch sử phiên: {}", error))?;
         }
         self.database_open = true;
         self.rows_written += 1;
@@ -618,7 +618,7 @@ impl HistoryBackupWriter {
             let writer = self.writer()?;
             writer
                 .write_all(b"]}")
-                .map_err(|error| format!("写入会话历史备份失败: {}", error))?;
+                .map_err(|error| format!("Không ghi được bản sao lưu lịch sử phiên: {}", error))?;
         }
         self.database_open = false;
         self.databases_written += 1;
@@ -636,18 +636,18 @@ impl HistoryBackupWriter {
             let writer = self
                 .writer
                 .as_mut()
-                .ok_or_else(|| "会话历史备份写入器未就绪".to_string())?;
+                .ok_or_else(|| "Bộ ghi sao lưu lịch sử phiên chưa sẵn sàng".to_string())?;
             writer
                 .write_all(b"]}\n")
-                .map_err(|error| format!("写入会话历史备份失败: {}", error))?;
+                .map_err(|error| format!("Không ghi được bản sao lưu lịch sử phiên: {}", error))?;
             writer
                 .flush()
-                .map_err(|error| format!("刷新会话历史备份失败: {}", error))?;
+                .map_err(|error| format!("Không đẩy được bản sao lưu lịch sử phiên xuống ổ đĩa: {}", error))?;
         }
         self.writer = None;
         fs::rename(&self.temp_path, &self.backup_file).map_err(|error| {
             format!(
-                "更新会话历史备份失败 ({}): {}",
+                "Không cập nhật được bản sao lưu lịch sử phiên ({}): {}",
                 self.backup_file.display(),
                 error
             )
@@ -735,20 +735,20 @@ fn table_exists(connection: &Connection, table: &str) -> Result<bool, String> {
             [table],
             |row| row.get(0),
         )
-        .map_err(|error| format!("读取 SQLite 表结构失败 (table={}): {}", table, error))?;
+        .map_err(|error| format!("Không đọc được cấu trúc bảng SQLite (table={}): {}", table, error))?;
     Ok(count > 0)
 }
 
 fn table_has_column(connection: &Connection, table: &str, column: &str) -> Result<bool, String> {
     let mut statement = connection
         .prepare(&format!("PRAGMA table_info({table})"))
-        .map_err(|error| format!("读取 SQLite 表结构失败 (table={}): {}", table, error))?;
+        .map_err(|error| format!("Không đọc được cấu trúc bảng SQLite (table={}): {}", table, error))?;
     let rows = statement
         .query_map([], |row| row.get::<_, String>(1))
-        .map_err(|error| format!("读取 SQLite 表结构失败 (table={}): {}", table, error))?;
+        .map_err(|error| format!("Không đọc được cấu trúc bảng SQLite (table={}): {}", table, error))?;
     for name in rows {
         let name =
-            name.map_err(|error| format!("读取 SQLite 表结构失败 (table={}): {}", table, error))?;
+            name.map_err(|error| format!("Không đọc được cấu trúc bảng SQLite (table={}): {}", table, error))?;
         if name == column {
             return Ok(true);
         }
@@ -933,7 +933,7 @@ mod tests {
         assert_eq!(
             payload["databases"][0]["rows"][0]["item_json"].as_str(),
             Some(r#"{"type":"reasoning","id":"r1","summary":[],"content":["thinking text"]}"#),
-            "备份应保留被改动行的原始内容以便回滚"
+            "the backup must keep the original content of changed rows for rollback"
         );
     }
 
@@ -957,7 +957,7 @@ mod tests {
         drop(connection);
 
         let summary = sanitize_official_incompatible_reasoning_history(&dir).expect("sanitize");
-        assert_eq!(summary.updated_item_count, total, "跨批次分页不应漏行");
+        assert_eq!(summary.updated_item_count, total, "paging across batches must not skip rows");
         assert_eq!(summary.changed_thread_count, 1);
 
         let connection = Connection::open(&db).expect("reopen db");
@@ -987,7 +987,7 @@ mod tests {
         let rows = payload["databases"][0]["rows"]
             .as_array()
             .expect("backup rows");
-        assert_eq!(rows.len(), total, "备份应完整记录所有被改动行");
+        assert_eq!(rows.len(), total, "the backup must record every changed row");
     }
 
     #[test]
@@ -996,7 +996,7 @@ mod tests {
         let summary = sanitize_official_incompatible_reasoning_history(&dir).expect("sanitize");
         assert_eq!(summary.database_count, 0);
         assert_eq!(summary.updated_item_count, 0);
-        assert!(backup_files(&dir).is_empty(), "无改动时不应生成备份");
+        assert!(backup_files(&dir).is_empty(), "no backup is written when nothing changes");
     }
 
     #[test]
@@ -1022,7 +1022,7 @@ mod tests {
         let summary = sanitize_official_incompatible_reasoning_history(&dir).expect("sanitize");
         assert_eq!(
             summary.updated_item_count, 1,
-            "item_type 为空时仍应按 JSON 命中"
+            "an empty item_type must still match by JSON"
         );
     }
 
@@ -1098,7 +1098,7 @@ mod tests {
         assert_eq!(rerun.history.database_count, 1);
         assert_eq!(
             rerun.history.updated_item_count, 0,
-            "历史已清洗，重复执行应幂等"
+            "history is already sanitized, so a second run changes nothing"
         );
     }
 
@@ -1143,7 +1143,7 @@ mod tests {
         let deferred = fs::read_to_string(&active_rollout).expect("read active rollout");
         assert!(
             deferred.contains("encrypted_content"),
-            "活跃会话日志应留到下次启动"
+            "active session logs wait for the next start"
         );
 
         // 状态里记录待处理文件，且已清洗目录不会重复全量扫描。
@@ -1154,7 +1154,7 @@ mod tests {
             .expect("rollout state");
         assert_eq!(rollout_state.pending_files.len(), 1);
         let second = run_one_time_sanitize_with(&state_path, vec![profile_dir]).expect("second");
-        assert_eq!(second.rollout.files_scanned, 1, "只重试待处理文件");
+        assert_eq!(second.rollout.files_scanned, 1, "only pending files are retried");
     }
 
     #[test]

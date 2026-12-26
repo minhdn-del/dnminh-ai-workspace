@@ -108,7 +108,7 @@ test('draft check and reload happen in one synchronous call', () => {
 });
 
 test('exact durable home draft proof permits one reload without changing any text', () => {
-  const env = start({ home: true, draft: '你好\nunsent' });
+  const env = start({ home: true, draft: 'xin chào\nunsent' });
   const snapshot = env.guard.snapshotDraft();
   assert.equal(snapshot.placement, 'home');
   assert.equal(env.guard.inspect(), 'draft-present');
@@ -116,7 +116,7 @@ test('exact durable home draft proof permits one reload without changing any tex
     ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item));
   assert.equal(env.guard.approveSavedDraft(reordered).ok, true);
   assert.equal(env.guard.reload().ok, true);
-  assert.equal(env.editor.value, '你好\nunsent');
+  assert.equal(env.editor.value, 'xin chào\nunsent');
   assert.equal(env.reloads(), 1);
   assert.equal(env.guard.reload().reason, 'already-claimed');
 });

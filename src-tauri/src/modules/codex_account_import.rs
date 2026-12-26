@@ -38,7 +38,7 @@ fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String>
         .and_then(|value| serde_json::from_str::<CodexAuthFile>(value).ok());
     let Some(auth_file) = auth_file.as_ref() else {
         let snapshot = load_local_oauth_snapshot_from_official_store(&codex_home)
-            .ok_or_else(|| format!("未找到可导入的官方 Codex 凭据: {}", codex_home.display()))?;
+            .ok_or_else(|| format!("Không tìm thấy thông tin đăng nhập Codex chính thức để nhập: {}", codex_home.display()))?;
         let account = upsert_account_with_import_hints(
             snapshot.tokens,
             snapshot.account_id,
@@ -46,7 +46,7 @@ fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String>
             snapshot.subscription_active_until,
         )?;
         logger::log_info(&format!(
-            "Codex 本机导入已采用官方凭据存储: account_id={}, home={}",
+            "Đã nhập Codex trên máy từ kho đăng nhập chính thức: account_id={}, home={}",
             account.id,
             codex_home.display()
         ));
@@ -65,7 +65,7 @@ fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String>
     );
 
     if is_auth_mode_apikey(auth_file.auth_mode.as_deref()) {
-        let api_key = fallback_api_key.ok_or("auth.json 缺少 OPENAI_API_KEY")?;
+        let api_key = fallback_api_key.ok_or("auth.json thiếu OPENAI_API_KEY")?;
         return upsert_api_key_account(
             api_key,
             fallback_provider.base_url.clone(),
@@ -100,7 +100,7 @@ fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String>
                 snapshot.subscription_active_until,
             )?;
             logger::log_info(&format!(
-                "Codex 本机导入已采用官方凭据存储: account_id={}, home={}",
+                "Đã nhập Codex trên máy từ kho đăng nhập chính thức: account_id={}, home={}",
                 account.id,
                 codex_home.display()
             ));
@@ -133,7 +133,7 @@ fn import_from_local_at_inner(codex_home: &Path) -> Result<CodexAccount, String>
     }
 
     Err(format!(
-        "未找到可导入的官方 Codex 凭据: {}",
+        "Không tìm thấy thông tin đăng nhập Codex chính thức để nhập: {}",
         auth_path.display()
     ))
 }
@@ -170,7 +170,7 @@ fn import_account_struct(account: CodexAccount) -> Result<CodexAccount, String> 
 
     if account.is_api_key_auth() || account.openai_api_key.is_some() {
         let api_key = normalize_optional_ref(account.openai_api_key.as_deref())
-            .ok_or("API Key 账号缺少 OPENAI_API_KEY")?;
+            .ok_or("Tài khoản API Key thiếu OPENAI_API_KEY")?;
         let mut api_acc = upsert_api_key_account(
             api_key,
             account.api_base_url.clone(),
@@ -418,7 +418,7 @@ fn apply_imported_group_assignment(
     };
     if let Err(error) = assign_imported_account_to_group_by_name(&account.id, group_name) {
         logger::log_warn(&format!(
-            "Codex 导入分组归类失败: account_id={}, group={}, error={}",
+            "Không xếp được tài khoản Codex vừa nhập vào nhóm: account_id={}, group={}, error={}",
             account.id, group_name, error
         ));
     }
@@ -1179,11 +1179,11 @@ pub fn import_access_token_account(
     access_token: String,
 ) -> Result<CodexAccount, String> {
     let account_name =
-        normalize_optional_value(Some(account_name)).ok_or("账户名不能为空".to_string())?;
+        normalize_optional_value(Some(account_name)).ok_or("Tên tài khoản không được để trống".to_string())?;
     let access_token = normalize_optional_value(Some(access_token))
-        .ok_or("Codex access token 不能为空".to_string())?;
+        .ok_or("Codex access token không được để trống".to_string())?;
     if !is_importable_access_token(&access_token) {
-        return Err("无效的 Codex access token".to_string());
+        return Err("Codex access token không hợp lệ".to_string());
     }
 
     upsert_account_from_access_token_with_hints(
@@ -1201,7 +1201,7 @@ fn upsert_account_from_access_token_with_hints(
 ) -> Result<CodexAccount, String> {
     let note_update = codex_account_note_update_from_hints(&hints);
     let access_token =
-        normalize_optional_value(Some(access_token)).ok_or("accessToken 不能为空")?;
+        normalize_optional_value(Some(access_token)).ok_or("accessToken không được để trống")?;
     let (
         token_email,
         token_user_id,
@@ -1333,7 +1333,7 @@ fn upsert_account_from_access_token_with_hints(
     save_account_index(&index)?;
 
     logger::log_info(&format!(
-        "Codex accessToken 账号已保存: email={}, account_id={:?}, organization_id={:?}",
+        "Đã lưu tài khoản Codex accessToken: email={}, account_id={:?}, organization_id={:?}",
         email, account_id, organization_id
     ));
 
@@ -1427,7 +1427,7 @@ async fn import_accounts_from_token_lines(content: &str) -> Result<Vec<CodexAcco
         .collect();
 
     if lines.is_empty() {
-        return Err("Token 不能为空".to_string());
+        return Err("Token không được để trống".to_string());
     }
 
     let mut accounts = Vec::new();
@@ -1435,7 +1435,7 @@ async fn import_accounts_from_token_lines(content: &str) -> Result<Vec<CodexAcco
         if let Some((email, update)) = try_parse_pending_oauth_delimited_line(&line) {
             accounts.push(
                 create_pending_oauth_account(email, update)
-                    .map_err(|err| format!("第 {} 行待授权账号导入失败: {}", index + 1, err))?,
+                    .map_err(|err| format!("Không nhập được tài khoản chờ đăng nhập ở dòng {}: {}", index + 1, err))?,
             );
             continue;
         }
@@ -1452,7 +1452,7 @@ async fn import_accounts_from_token_lines(content: &str) -> Result<Vec<CodexAcco
                 continue;
             }
             let candidate = extract_codex_import_candidate_from_value(&value).ok_or_else(|| {
-                "未找到有效的 Codex 凭据（需要 Agent Identity、session JSON、accessToken/access_token、id_token + access_token，或 refresh_token）"
+                "Không tìm thấy thông tin đăng nhập Codex hợp lệ (cần Agent Identity, session JSON, accessToken/access_token, id_token + access_token, hoặc refresh_token)"
                     .to_string()
             })?;
             accounts.push(import_codex_candidate(candidate).await?);
@@ -1495,7 +1495,7 @@ async fn import_sub2api_export_from_value(
     let accounts = value
         .get("accounts")
         .and_then(|item| item.as_array())
-        .ok_or("Sub2API JSON 缺少 accounts 数组")?;
+        .ok_or("JSON của Sub2API thiếu danh sách accounts")?;
     let mut imported = Vec::new();
 
     for (index, item) in accounts.iter().enumerate() {
@@ -1508,7 +1508,7 @@ async fn import_sub2api_export_from_value(
         }
         let candidate = extract_codex_import_candidate_from_value(item).ok_or_else(|| {
             format!(
-                "Sub2API 第 {} 个 OpenAI OAuth 账号缺少有效 access_token 或 Agent Identity",
+                "Tài khoản OpenAI OAuth thứ {} trong Sub2API thiếu access_token hợp lệ hoặc Agent Identity",
                 index + 1
             )
         })?;
@@ -1524,7 +1524,7 @@ async fn import_sub2api_export_from_value(
 
     if imported.is_empty() {
         return Err(
-            "Sub2API JSON 中未找到可导入的 OpenAI OAuth access_token 或 Agent Identity".to_string(),
+            "JSON của Sub2API không có access_token OpenAI OAuth hay Agent Identity nào nhập được".to_string(),
         );
     }
 
@@ -1648,9 +1648,9 @@ fn parse_line_delimited_json_values(
     let mut values = Vec::with_capacity(lines.len());
     for (line_number, line) in lines {
         let parsed = serde_json::from_str::<serde_json::Value>(line)
-            .map_err(|e| format!("第 {} 行不是有效 JSON: {}", line_number, e))?;
+            .map_err(|e| format!("Dòng {} không phải JSON hợp lệ: {}", line_number, e))?;
         if !parsed.is_object() {
-            return Err(format!("第 {} 行不是 JSON 对象", line_number));
+            return Err(format!("Dòng {} không phải đối tượng JSON", line_number));
         }
         values.push(parsed);
     }
@@ -1692,7 +1692,7 @@ pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, S
             )
         };
         if is_auth_mode_apikey(auth_file.auth_mode.as_deref()) {
-            let api_key = fallback_api_key.ok_or("auth.json 缺少 OPENAI_API_KEY")?;
+            let api_key = fallback_api_key.ok_or("auth.json thiếu OPENAI_API_KEY")?;
             let mut account = upsert_api_key_account(
                 api_key,
                 fallback_provider.base_url.clone(),
@@ -1801,7 +1801,7 @@ pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, S
                 Some(account) => result.push(account),
                 None => {
                     return Err(format!(
-                        "第 {} 行未找到有效的 Codex Token（需要 session JSON、accessToken/access_token、id_token + access_token，或 refresh_token）",
+                        "Dòng {} không có token Codex hợp lệ (cần session JSON, accessToken/access_token, id_token + access_token, hoặc refresh_token)",
                         index + 1
                     ));
                 }
@@ -1813,7 +1813,7 @@ pub async fn import_from_json(json_content: &str) -> Result<Vec<CodexAccount>, S
         }
     }
 
-    Err("无法解析 JSON 内容".to_string())
+    Err("Không đọc được nội dung JSON".to_string())
 }
 
 /// 导出账号为 JSON
@@ -1829,7 +1829,7 @@ pub fn export_accounts(account_ids: &[String]) -> Result<String, String> {
 fn serialize_accounts_for_export(accounts: &[CodexAccount]) -> Result<String, String> {
     let exportable: Vec<&CodexAccount> = accounts.iter()
         .filter(|account| !is_chatgpt_plan_account(account)).collect();
-    serde_json::to_string_pretty(&exportable).map_err(|e| format!("序列化失败: {}", e))
+    serde_json::to_string_pretty(&exportable).map_err(|e| format!("Không chuyển được sang JSON: {}", e))
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -1998,13 +1998,13 @@ fn get_codex_batch_import_sessions_dir() -> PathBuf {
 fn sanitize_codex_batch_import_session_id(session_id: &str) -> Result<String, String> {
     let trimmed = session_id.trim();
     if trimmed.is_empty() {
-        return Err("导入会话 ID 为空".to_string());
+        return Err("Mã lượt nhập đang trống".to_string());
     }
     if !trimmed
         .chars()
         .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
     {
-        return Err("导入会话 ID 不合法".to_string());
+        return Err("Mã lượt nhập không hợp lệ".to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -2020,13 +2020,13 @@ fn ensure_codex_batch_import_sessions_dir(path: &Path) -> Result<(), String> {
     }
     if path.exists() {
         return Err(format!(
-            "创建导入会话目录失败: path={} 不是目录",
+            "Không tạo được thư mục lượt nhập: path={} không phải thư mục",
             path.display()
         ));
     }
     fs::create_dir(path).map_err(|error| {
         format!(
-            "创建导入会话目录失败: path={}, error={}",
+            "Không tạo được thư mục lượt nhập: path={}, error={}",
             path.display(),
             error
         )
@@ -2078,11 +2078,11 @@ fn save_codex_batch_import_session_snapshot(
     }
     let snapshot = codex_batch_import_snapshot_from_session(session);
     let content = serde_json::to_string_pretty(&snapshot)
-        .map_err(|error| format!("序列化导入会话快照失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được trạng thái lượt nhập sang JSON: {}", error))?;
     let tmp_path = path.with_extension("json.tmp");
     fs::write(&tmp_path, content).map_err(|error| {
         format!(
-            "写入导入会话快照失败: path={}, error={}",
+            "Không ghi được trạng thái lượt nhập: path={}, error={}",
             tmp_path.display(),
             error
         )
@@ -2090,7 +2090,7 @@ fn save_codex_batch_import_session_snapshot(
     fs::rename(&tmp_path, &path).map_err(|error| {
         let _ = fs::remove_file(&tmp_path);
         format!(
-            "更新导入会话快照失败: path={}, error={}",
+            "Không cập nhật được trạng thái lượt nhập: path={}, error={}",
             path.display(),
             error
         )
@@ -2103,7 +2103,7 @@ fn save_codex_batch_import_session_snapshot_best_effort(
 ) {
     if let Err(error) = save_codex_batch_import_session_snapshot(session_id, session) {
         logger::log_warn(&format!(
-            "[Codex Batch Import] 保存导入会话快照失败: session_id={}, error={}",
+            "[Codex Batch Import] Không lưu được trạng thái lượt nhập: session_id={}, error={}",
             session_id, error
         ));
     }
@@ -2173,7 +2173,7 @@ fn load_codex_batch_import_session_snapshot(
     }
     let content = fs::read_to_string(&path).map_err(|error| {
         format!(
-            "读取导入会话快照失败: path={}, error={}",
+            "Không đọc được trạng thái lượt nhập: path={}, error={}",
             path.display(),
             error
         )
@@ -2181,7 +2181,7 @@ fn load_codex_batch_import_session_snapshot(
     let snapshot: CodexBatchImportSessionSnapshot =
         serde_json::from_str(&content).map_err(|error| {
             format!(
-                "解析导入会话快照失败: path={}, error={}",
+                "Trạng thái lượt nhập bị hỏng: path={}, error={}",
                 path.display(),
                 error
             )
@@ -2203,7 +2203,7 @@ fn ensure_codex_batch_import_session_loaded(session_id: &str) -> Result<(), Stri
         }
     }
     let Some(session) = load_codex_batch_import_session_snapshot(session_id)? else {
-        return Err("导入会话不存在".to_string());
+        return Err("Lượt nhập không tồn tại".to_string());
     };
     let mut sessions = CODEX_BATCH_IMPORT_SESSIONS.lock().unwrap();
     sessions.entry(session_id.to_string()).or_insert(session);
@@ -2354,7 +2354,7 @@ fn preview_account_from_access_token(
     hints: CodexAccessTokenImportHints,
 ) -> Result<CodexAccount, String> {
     let access_token =
-        normalize_optional_value(Some(access_token)).ok_or("accessToken 不能为空")?;
+        normalize_optional_value(Some(access_token)).ok_or("accessToken không được để trống")?;
     let (
         token_email,
         token_user_id,
@@ -2528,7 +2528,7 @@ async fn codex_batch_import_draft_from_value(
                 .and_then(|item| item.as_str()),
         );
         if is_auth_mode_apikey(auth_file.auth_mode.as_deref()) {
-            let api_key = fallback_api_key.ok_or("auth.json 缺少 OPENAI_API_KEY")?;
+            let api_key = fallback_api_key.ok_or("auth.json thiếu OPENAI_API_KEY")?;
             let mut account = CodexAccount::new_api_key(
                 build_api_key_account_id(&api_key),
                 build_api_key_email(&api_key),
@@ -2647,7 +2647,7 @@ fn codex_batch_import_values_from_content(content: &str) -> Result<Vec<serde_jso
                 let accounts = value
                     .get("accounts")
                     .and_then(|item| item.as_array())
-                    .ok_or("Sub2API JSON 缺少 accounts 数组")?;
+                    .ok_or("JSON của Sub2API thiếu danh sách accounts")?;
                 return Ok(accounts
                     .iter()
                     .filter(|item| is_sub2api_codex_oauth_account(item))
@@ -2660,7 +2660,7 @@ fn codex_batch_import_values_from_content(content: &str) -> Result<Vec<serde_jso
             }
         }
         Err(error) => parse_line_delimited_json_values(trimmed)?
-            .ok_or_else(|| format!("无法解析 JSON 内容: {error}")),
+            .ok_or_else(|| format!("Không đọc được nội dung JSON: {error}")),
     }
 }
 
@@ -2692,7 +2692,7 @@ async fn build_codex_batch_import_item(
                 preview: CodexBatchImportItem {
                     item_id,
                     source,
-                    label: "未识别账号".to_string(),
+                    label: "Tài khoản không nhận dạng được".to_string(),
                     account_id: None,
                     email: None,
                     account_type: "-".to_string(),
@@ -2701,7 +2701,7 @@ async fn build_codex_batch_import_item(
                     quota_error: None,
                     quota_windows: Vec::new(),
                     status: "invalid".to_string(),
-                    error: Some("未找到有效的 Codex 账号凭据".to_string()),
+                    error: Some("Không tìm thấy thông tin đăng nhập Codex hợp lệ".to_string()),
                     default_selected: false,
                     selectable: false,
                     existing: false,
@@ -2716,7 +2716,7 @@ async fn build_codex_batch_import_item(
                 preview: CodexBatchImportItem {
                     item_id,
                     source,
-                    label: "解析失败".to_string(),
+                    label: "Không đọc được nội dung".to_string(),
                     account_id: None,
                     email: None,
                     account_type: "-".to_string(),
@@ -2744,7 +2744,7 @@ async fn build_codex_batch_import_item(
                 preview: CodexBatchImportItem {
                     item_id,
                     source,
-                    label: "解析失败".to_string(),
+                    label: "Không đọc được nội dung".to_string(),
                     account_id: None,
                     email: None,
                     account_type: "-".to_string(),
@@ -2874,7 +2874,7 @@ async fn run_codex_batch_import_scan(
                     preview: CodexBatchImportItem {
                         item_id: format!("{}-file-error-{}", session_id, read_failures.len() + 1),
                         source,
-                        label: "文件解析失败".to_string(),
+                        label: "Nội dung tệp không hợp lệ".to_string(),
                         account_id: None,
                         email: None,
                         account_type: "-".to_string(),
@@ -2897,7 +2897,7 @@ async fn run_codex_batch_import_scan(
                 preview: CodexBatchImportItem {
                     item_id: format!("{}-file-error-{}", session_id, read_failures.len() + 1),
                     source,
-                    label: "文件读取失败".to_string(),
+                    label: "Không đọc được tệp".to_string(),
                     account_id: None,
                     email: None,
                     account_type: "-".to_string(),
@@ -3091,7 +3091,7 @@ pub fn start_codex_batch_import_from_files(
     check_quota: bool,
 ) -> Result<CodexBatchImportStartResult, String> {
     if file_paths.is_empty() {
-        return Err("未选择任何文件".to_string());
+        return Err("Chưa chọn tệp nào".to_string());
     }
     ensure_storage_writable_for_import()?;
     let session_id = next_codex_batch_import_session_id();
@@ -3125,7 +3125,7 @@ pub fn cancel_codex_batch_import(session_id: &str) -> Result<(), String> {
         let mut sessions = CODEX_BATCH_IMPORT_SESSIONS.lock().unwrap();
         let session = sessions
             .get_mut(session_id)
-            .ok_or_else(|| "导入会话不存在".to_string())?;
+            .ok_or_else(|| "Lượt nhập không tồn tại".to_string())?;
         session.cancel.store(true, Ordering::SeqCst);
         session.status = "cancelled".to_string();
         session.clone()
@@ -3140,9 +3140,9 @@ pub fn resume_codex_batch_import(app: tauri::AppHandle, session_id: &str) -> Res
         let mut sessions = CODEX_BATCH_IMPORT_SESSIONS.lock().unwrap();
         let session = sessions
             .get_mut(session_id)
-            .ok_or_else(|| "导入会话不存在".to_string())?;
+            .ok_or_else(|| "Lượt nhập không tồn tại".to_string())?;
         if session.status != "cancelled" {
-            return Err("只有已取消的导入会话可以继续".to_string());
+            return Err("Chỉ lượt nhập đã huỷ mới tiếp tục được".to_string());
         }
         if session.next_index >= session.source_items.len() {
             session.status = "ready".to_string();
@@ -3166,7 +3166,7 @@ pub fn get_codex_batch_import_preview(session_id: &str) -> Result<CodexBatchImpo
     let sessions = CODEX_BATCH_IMPORT_SESSIONS.lock().unwrap();
     let session = sessions
         .get(session_id)
-        .ok_or_else(|| "导入会话不存在".to_string())?;
+        .ok_or_else(|| "Lượt nhập không tồn tại".to_string())?;
     Ok(codex_batch_import_preview_from_session(session_id, session))
 }
 
@@ -3182,7 +3182,7 @@ pub fn confirm_codex_batch_import(
         let mut sessions = CODEX_BATCH_IMPORT_SESSIONS.lock().unwrap();
         let session = sessions
             .get_mut(session_id)
-            .ok_or_else(|| "导入会话不存在".to_string())?;
+            .ok_or_else(|| "Lượt nhập không tồn tại".to_string())?;
         session.cancel.store(false, Ordering::SeqCst);
         session.status = "importing".to_string();
         (
@@ -3229,7 +3229,7 @@ pub fn confirm_codex_batch_import(
                 error: cached
                     .preview
                     .error
-                    .unwrap_or_else(|| "无可导入账号".to_string()),
+                    .unwrap_or_else(|| "Không có tài khoản nào để nhập".to_string()),
             });
             processed += 1;
             emit_codex_batch_import_progress(

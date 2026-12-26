@@ -36,19 +36,19 @@ pub(crate) fn restore_legacy_antigravity_token(
         ciphertext: String,
     }
 
-    let account = value.as_object_mut().ok_or("账号数据格式无效")?;
+    let account = value.as_object_mut().ok_or("Định dạng dữ liệu tài khoản không hợp lệ")?;
     let encrypted = account.remove("token_encrypted");
     if account.contains_key("token") {
         return Ok(());
     }
     let legacy: LegacyTokenEnvelope =
-        serde_json::from_value(encrypted.ok_or("账号数据缺少 token")?)
-            .map_err(|error| format!("解析历史账号 token 密文失败: {error}"))?;
+        serde_json::from_value(encrypted.ok_or("Dữ liệu tài khoản thiếu token")?)
+            .map_err(|error| format!("Không đọc được token mã hoá của tài khoản cũ: {error}"))?;
     if legacy.version != 1 {
-        return Err("历史账号 token 加密版本不受支持".into());
+        return Err("Phiên bản mã hoá token của tài khoản cũ không được hỗ trợ".into());
     }
     let cipher = Aes256Gcm::new_from_slice(&read_key(&root.join(LEGACY_TOKEN_KEY_FILE))?)
-        .map_err(|error| format!("初始化历史账号加密失败: {error}"))?;
+        .map_err(|error| format!("Không khởi tạo được mã hoá cho tài khoản cũ: {error}"))?;
     let token = decrypt_payload(cipher, &legacy.nonce, &legacy.ciphertext)?;
     account.insert("token".into(), token);
     Ok(())
@@ -73,7 +73,7 @@ fn acquire_account_file_lock(path: &Path, budget: Duration) -> Result<fs::File, 
         .create(true)
         .truncate(false)
         .open(lock_path)
-        .map_err(|error| format!("打开账号详情写入锁失败: {error}"))?;
+        .map_err(|error| format!("Không mở được khoá ghi tệp tài khoản: {error}"))?;
     let deadline = Instant::now() + budget;
     let contended = fs2::lock_contended_error().raw_os_error();
     loop {
@@ -82,19 +82,19 @@ fn acquire_account_file_lock(path: &Path, budget: Duration) -> Result<fs::File, 
             Err(error) if error.raw_os_error() == contended && Instant::now() < deadline => {
                 std::thread::sleep(Duration::from_millis(2));
             }
-            Err(error) => return Err(format!("获取账号详情写入锁失败: {error}")),
+            Err(error) => return Err(format!("Không lấy được khoá ghi tệp tài khoản: {error}")),
         }
     }
 }
 
 pub(crate) fn read_key(path: &Path) -> Result<[u8; 32], String> {
-    let raw = fs::read_to_string(path).map_err(|e| format!("读取账号详情加密密钥失败: {}", e))?;
+    let raw = fs::read_to_string(path).map_err(|e| format!("Không đọc được khoá mã hoá tệp tài khoản: {}", e))?;
     let bytes = general_purpose::STANDARD
         .decode(raw.trim())
-        .map_err(|e| format!("解析账号详情加密密钥失败: {}", e))?;
+        .map_err(|e| format!("Khoá mã hoá tệp tài khoản bị hỏng: {}", e))?;
     bytes
         .try_into()
-        .map_err(|_| "账号详情加密密钥长度无效".to_string())
+        .map_err(|_| "Độ dài khoá mã hoá tệp tài khoản không hợp lệ".to_string())
 }
 
 pub(crate) fn read_or_create_key_at(path: &Path) -> Result<[u8; 32], String> {
@@ -105,7 +105,7 @@ pub(crate) fn read_or_create_key_at(path: &Path) -> Result<[u8; 32], String> {
     // first creation across threads/processes without blocking the caller.
     let lock_path = path.with_extension("key.lock");
     if lock_path.is_symlink() {
-        return Err("账号详情加密密钥锁无效".into());
+        return Err("Tệp giữ chỗ của khoá mã hoá tài khoản không hợp lệ".into());
     }
     let lock = fs::OpenOptions::new()
         .read(true)
@@ -113,9 +113,9 @@ pub(crate) fn read_or_create_key_at(path: &Path) -> Result<[u8; 32], String> {
         .create(true)
         .truncate(false)
         .open(lock_path)
-        .map_err(|e| format!("创建账号详情加密密钥锁失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được tệp giữ chỗ của khoá mã hoá tài khoản: {}", e))?;
     fs2::FileExt::try_lock_exclusive(&lock)
-        .map_err(|_| "账号详情加密密钥正在初始化，请重试".to_string())?;
+        .map_err(|_| "Khoá mã hoá tệp tài khoản đang được tạo, hãy thử lại".to_string())?;
     if path.exists() {
         return read_key(path);
     }
@@ -123,7 +123,7 @@ pub(crate) fn read_or_create_key_at(path: &Path) -> Result<[u8; 32], String> {
     let key: [u8; 32] = rand::random();
     let encoded = general_purpose::STANDARD.encode(key);
     crate::modules::atomic_write::write_secret_string_atomic(path, &encoded)
-        .map_err(|e| format!("写入账号详情加密密钥失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được khoá mã hoá tệp tài khoản: {}", e))?;
     Ok(key)
 }
 
@@ -132,7 +132,7 @@ pub(crate) fn decrypt_envelope<T: DeserializeOwned>(
     cipher: Aes256Gcm,
 ) -> Result<T, String> {
     if envelope.version != VERSION || envelope.algorithm != "AES-256-GCM" {
-        return Err("账号详情加密版本不受支持".to_string());
+        return Err("Phiên bản mã hoá tệp tài khoản không được hỗ trợ".to_string());
     }
     decrypt_payload(cipher, &envelope.nonce, &envelope.ciphertext)
 }
@@ -144,17 +144,17 @@ fn decrypt_payload<T: DeserializeOwned>(
 ) -> Result<T, String> {
     let nonce = general_purpose::STANDARD
         .decode(nonce.trim())
-        .map_err(|e| format!("解析账号详情 nonce 失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được nonce của tệp tài khoản: {}", e))?;
     if nonce.len() != 12 {
-        return Err("账号详情 nonce 长度无效".to_string());
+        return Err("Độ dài nonce của tệp tài khoản không hợp lệ".to_string());
     }
     let ciphertext = general_purpose::STANDARD
         .decode(ciphertext.trim())
-        .map_err(|e| format!("解析账号详情密文失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phần mã hoá của tệp tài khoản: {}", e))?;
     let plaintext = cipher
         .decrypt(Nonce::from_slice(&nonce), ciphertext.as_ref())
-        .map_err(|e| format!("解密账号详情失败: {:?}", e))?;
-    serde_json::from_slice(&plaintext).map_err(|e| format!("解析账号详情明文失败: {}", e))
+        .map_err(|e| format!("Không giải mã được tệp tài khoản: {:?}", e))?;
+    serde_json::from_slice(&plaintext).map_err(|e| format!("Nội dung tệp tài khoản sau giải mã bị hỏng: {}", e))
 }
 
 pub(crate) fn serialize_with_cipher(
@@ -166,7 +166,7 @@ pub(crate) fn serialize_with_cipher(
     rand::thread_rng().fill_bytes(&mut nonce_bytes);
     let ciphertext = cipher
         .encrypt(Nonce::from_slice(&nonce_bytes), plaintext)
-        .map_err(|e| format!("加密账号详情失败: {:?}", e))?;
+        .map_err(|e| format!("Không mã hoá được tệp tài khoản: {:?}", e))?;
     let envelope = SecureAccountEnvelope {
         version: VERSION,
         kind: kind.to_string(),
@@ -176,5 +176,5 @@ pub(crate) fn serialize_with_cipher(
         ciphertext: general_purpose::STANDARD.encode(ciphertext),
         encrypted_at: chrono::Utc::now().timestamp(),
     };
-    serde_json::to_string_pretty(&envelope).map_err(|e| format!("序列化账号详情密文失败: {}", e))
+    serde_json::to_string_pretty(&envelope).map_err(|e| format!("Không chuyển được phần mã hoá của tệp tài khoản sang JSON: {}", e))
 }

@@ -92,7 +92,7 @@ impl CodexInstanceStartGuard {
         let starts = CODEX_INSTANCE_STARTS_IN_PROGRESS.get_or_init(|| Mutex::new(HashSet::new()));
         let mut starts = starts.lock().unwrap_or_else(|error| error.into_inner());
         if !starts.insert(instance_id.to_string()) {
-            return Err("该 Codex 实例正在启动，请稍候".to_string());
+            return Err("Phiên bản Codex này đang khởi động, hãy chờ một chút".to_string());
         }
         Ok(Self {
             instance_id: instance_id.to_string(),
@@ -279,7 +279,7 @@ pub(crate) fn resolve_codex_instance_start_target(
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     Ok(CodexInstanceStartTarget {
         instance_id: instance.id,
         instance_name: instance.name,
@@ -512,7 +512,7 @@ async fn ensure_provider_gateway_for_bind_account(
             .and_then(|value| {
                 modules::codex_account::oauth_account_id_for_runtime_binding(Some(value))
             })
-            .ok_or("混合模型路由缺少 OAuth 订阅账号")?;
+            .ok_or("Định tuyến mô hình kết hợp thiếu tài khoản có gói OAuth")?;
         return modules::codex_local_access::ensure_mixed_model_gateway_for_dir(
             profile_dir,
             &oauth_account_id,
@@ -533,7 +533,7 @@ async fn ensure_provider_gateway_for_bind_account(
     let account_id = provider_gateway_account_id.as_deref().unwrap_or(bind_account_id);
     let Some(mut account) = modules::codex_account::load_account(account_id) else {
         if provider_gateway_account_id.is_some() {
-            return Err(format!("供应商网关账号不存在: {account_id}"));
+            return Err(format!("Tài khoản dùng gateway nhà cung cấp không tồn tại: {account_id}"));
         }
         modules::codex_local_access::stop_provider_gateways_for_profile(profile_dir).await;
         return Ok(());
@@ -597,7 +597,7 @@ async fn apply_launch_speed_and_catalog_after_auth(
                 &profile_dir,
                 modules::process::codex_desktop_supports_dynamic_models,
             ) {
-                modules::logger::log_warn(&format!("[Codex模型目录] 动态目录准备失败: {error}"));
+                modules::logger::log_warn(&format!("[Codex danh mục mô hình] Không chuẩn bị được danh mục động: {error}"));
             }
         }
         // DeepSeek deliberately removes service_tier as an unsupported option.
@@ -613,7 +613,7 @@ async fn apply_launch_speed_and_catalog_after_auth(
         modules::codex_speed::write_app_speed_for_launch(&profile_dir, speed.clone())?;
         if let Err(error) = modules::codex_app_enhancements::prepare_native_fast_for_profile(&profile_dir, desktop) {
             if speed == CodexAppSpeed::Ultrafast {
-                return Err(format!("无法准备超高速请求能力: {error}"));
+                return Err(format!("Không chuẩn bị được chế độ siêu tốc: {error}"));
             }
             modules::logger::log_warn(&format!("[Codex Speed] {error}"));
         }
@@ -672,7 +672,7 @@ fn resolve_instance_base_dir(instance_id: &str) -> Result<PathBuf, String> {
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     Ok(PathBuf::from(instance.user_data_dir))
 }
 
@@ -702,7 +702,7 @@ fn resolve_instance_launch_context(instance_id: &str) -> Result<CodexLaunchConte
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::codex_instance::load_default_settings()?;
         if default_settings.launch_mode != InstanceLaunchMode::Cli {
-            return Err("当前实例未启用 CLI 启动方式".to_string());
+            return Err("Phiên bản này chưa bật cách mở bằng CLI".to_string());
         }
         let default_dir = modules::codex_instance::get_default_codex_home()?;
         return Ok(CodexLaunchContext {
@@ -717,9 +717,9 @@ fn resolve_instance_launch_context(instance_id: &str) -> Result<CodexLaunchConte
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     if instance.launch_mode != InstanceLaunchMode::Cli {
-        return Err("当前实例未启用 CLI 启动方式".to_string());
+        return Err("Phiên bản này chưa bật cách mở bằng CLI".to_string());
     }
     Ok(CodexLaunchContext {
         user_data_dir: instance.user_data_dir,
@@ -931,7 +931,7 @@ async fn repair_session_visibility_for_selected_instance(
                 return Ok((false, None));
             }
             Err(format!(
-                "同步修复当前 Codex 实例的历史会话可见性失败 ({} / {}): {}",
+                "Không sửa được việc hiển thị lịch sử phiên của phiên bản Codex hiện tại ({} / {}): {}",
                 instance_name,
                 data_dir.display(),
                 error
@@ -939,7 +939,7 @@ async fn repair_session_visibility_for_selected_instance(
         })
     })
     .await
-    .map_err(|error| format!("等待 Codex 会话可见性修复任务失败: {}", error))?
+    .map_err(|error| format!("Không chờ được việc sửa hiển thị phiên Codex: {}", error))?
 }
 
 #[cfg(test)]
@@ -1017,7 +1017,7 @@ fn build_launch_command(
             profile_dir,
             || modules::process::supports_codex_catalog_url_version(&runtime.version),
         ) {
-            modules::logger::log_warn(&format!("[Codex模型目录] 动态目录准备失败: {error}"));
+            modules::logger::log_warn(&format!("[Codex danh mục mô hình] Không chuẩn bị được danh mục động: {error}"));
         }
     }
     build_launch_command_text(
@@ -1176,7 +1176,7 @@ pub async fn codex_get_instance_quick_config(
         Ok(config)
     })
     .await
-    .map_err(|error| format!("读取 Codex 实例快捷配置后台任务失败: {}", error))?
+    .map_err(|error| format!("Không đọc được cấu hình nhanh của phiên bản Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1189,7 +1189,7 @@ pub async fn codex_save_instance_context_management(
         modules::codex_account::save_context_management_for_base_dir(&base_dir, experimental_mode)
     })
     .await
-    .map_err(|error| format!("保存 Codex 实例上下文管理开关后台任务失败: {}", error))?
+    .map_err(|error| format!("Không lưu được công tắc quản lý ngữ cảnh của phiên bản Codex: {}", error))?
 }
 
 fn instance_catalog_used_by_api_service(target: &CodexInstanceStartTarget) -> bool {
@@ -1229,9 +1229,9 @@ pub async fn codex_save_instance_quick_config(
         Ok::<crate::models::codex::CodexQuickConfig, String>(saved)
     })
     .await
-    .map_err(|error| format!("保存 Codex 实例快捷配置后台任务失败: {}", error))??;
+    .map_err(|error| format!("Không lưu được cấu hình nhanh của phiên bản Codex: {}", error))??;
     if affects_api_service && experimental_model_catalog_enabled.is_some() {
-        modules::codex_local_access::trigger_gateway_reload_in_background("实验模型目录已更新");
+        modules::codex_local_access::trigger_gateway_reload_in_background("Đã cập nhật danh mục mô hình thử nghiệm");
     }
     Ok(saved)
 }
@@ -1267,9 +1267,9 @@ pub async fn codex_save_instance_model_catalog(
         Ok::<crate::models::codex::CodexQuickConfig, String>(saved)
     })
     .await
-    .map_err(|error| format!("保存 Codex 实例可见模型后台任务失败: {}", error))??;
+    .map_err(|error| format!("Không lưu được danh sách mô hình hiển thị của phiên bản Codex: {}", error))??;
     if affects_api_service {
-        modules::codex_local_access::trigger_gateway_reload_in_background("实验模型目录已更新");
+        modules::codex_local_access::trigger_gateway_reload_in_background("Đã cập nhật danh mục mô hình thử nghiệm");
     }
     Ok(saved)
 }
@@ -1319,7 +1319,7 @@ pub async fn codex_save_instance_configuration(
                 )
             })
             .await
-            .map_err(|error| format!("保存 Codex 实例上下文配置后台任务失败: {}", error))
+            .map_err(|error| format!("Không lưu được cấu hình ngữ cảnh của phiên bản Codex: {}", error))
             .and_then(|result| result);
             match context_result {
                 Ok(saved_context) => {
@@ -1366,7 +1366,7 @@ pub async fn codex_save_instance_configuration(
                 match (context_rollback, pending_rollback) {
                     (Ok(()), Ok(())) => Err(error),
                     (context_result, pending_result) => Err(format!(
-                        "{}; 恢复配置失败: context={:?}, pending={:?}",
+                        "{}; không khôi phục được cấu hình: context={:?}, pending={:?}",
                         error,
                         context_result.err(),
                         pending_result.err()
@@ -1429,7 +1429,7 @@ pub async fn codex_save_instance_configuration(
             match rollback_result {
                 Ok(_) => Err(update_error),
                 Err(rollback_error) => Err(format!(
-                    "{}；恢复原 Codex 可见模型配置失败: {}",
+                    "{}; không khôi phục được danh sách mô hình hiển thị cũ của Codex: {}",
                     update_error, rollback_error
                 )),
             }
@@ -1445,11 +1445,11 @@ pub async fn codex_open_instance_config_toml(
     let base_dir = resolve_instance_base_dir(instance_id.as_str())?;
     let path = base_dir.join("config.toml");
     if !path.exists() {
-        return Err(format!("未找到实例 config.toml 文件: {}", path.display()));
+        return Err(format!("Không tìm thấy tệp config.toml của phiên bản: {}", path.display()));
     }
     app.opener()
         .open_path(path.to_string_lossy().to_string(), None::<String>)
-        .map_err(|e| format!("打开实例 config.toml 失败: {}", e))
+        .map_err(|e| format!("Không mở được config.toml của phiên bản: {}", e))
 }
 
 #[tauri::command]
@@ -1490,7 +1490,7 @@ pub async fn codex_list_session_visibility_repair_providers(
         modules::codex_session_visibility::list_session_visibility_repair_providers,
     )
     .await
-    .map_err(|error| format!("读取 Codex 会话修复 provider 候选失败: {}", error))?
+    .map_err(|error| format!("Không đọc được danh sách nhà cung cấp để sửa phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1500,7 +1500,7 @@ pub async fn codex_list_session_visibility_repair_instances(
         modules::codex_session_visibility::list_session_visibility_repair_instances,
     )
     .await
-    .map_err(|error| format!("读取 Codex 会话修复实例失败: {}", error))?
+    .map_err(|error| format!("Không đọc được phiên bản để sửa phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1523,7 +1523,7 @@ pub async fn codex_get_session_token_stats_across_instances(
         modules::codex_session_manager::get_session_token_stats_across_instances(session_ids)
     })
     .await
-    .map_err(|error| format!("读取 Codex 会话 Token 用量失败: {error}"))?
+    .map_err(|error| format!("Không đọc được số token đã dùng của phiên Codex: {error}"))?
 }
 
 #[tauri::command]
@@ -1534,7 +1534,7 @@ pub async fn codex_query_session_usage(
         modules::codex_session_usage::query_session_usage(query)
     })
     .await
-    .map_err(|error| format!("读取 Codex 会话用量失败: {error}"))?
+    .map_err(|error| format!("Không đọc được mức sử dụng của phiên Codex: {error}"))?
 }
 
 #[tauri::command]
@@ -1548,7 +1548,7 @@ pub async fn codex_sync_session_usage(
         modules::codex_session_usage::sync_session_usage(rebuild, query)
     })
     .await
-    .map_err(|error| format!("扫描 Codex 会话用量失败: {error}"))?
+    .map_err(|error| format!("Không quét được mức sử dụng của phiên Codex: {error}"))?
 }
 
 #[tauri::command]
@@ -1579,7 +1579,7 @@ pub async fn codex_delete_trashed_sessions_across_instances(
         modules::codex_session_manager::delete_trashed_sessions_across_instances(session_ids)
     })
     .await
-    .map_err(|error| format!("永久删除 Codex 废纸篓会话失败: {}", error))?
+    .map_err(|error| format!("Không xoá hẳn được phiên Codex trong thùng rác: {}", error))?
 }
 
 #[tauri::command]
@@ -1589,7 +1589,7 @@ pub async fn codex_empty_session_trash_across_instances(
         modules::codex_session_manager::empty_session_trash_across_instances,
     )
     .await
-    .map_err(|error| format!("清空 Codex 会话废纸篓失败: {}", error))?
+    .map_err(|error| format!("Không dọn được thùng rác phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1600,7 +1600,7 @@ pub async fn codex_preview_session_export(
         modules::codex_session_manager::preview_session_export(session_ids)
     })
     .await
-    .map_err(|error| format!("预览 Codex 会话导出失败: {}", error))?
+    .map_err(|error| format!("Không xem trước được việc xuất phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1627,7 +1627,7 @@ pub async fn codex_export_sessions(
         )
     })
     .await
-    .map_err(|error| format!("导出 Codex 会话失败: {}", error))?
+    .map_err(|error| format!("Không xuất được phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1639,7 +1639,7 @@ pub async fn codex_preview_session_import(
         modules::codex_session_manager::preview_session_import(import_file_path, target_instance_id)
     })
     .await
-    .map_err(|error| format!("预览 Codex 会话导入失败: {}", error))?
+    .map_err(|error| format!("Không xem trước được việc nhập phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1650,8 +1650,8 @@ pub async fn codex_validate_session_import_paths(
         tauri::async_runtime::spawn_blocking(move || {
             modules::codex_session_import_paths::validate_target_paths(&cwd_mappings)
         }),
-    ).await.map_err(|_| "验证项目目录超时，请重试".to_string())?
-        .map_err(|error| format!("验证项目目录失败: {}", error))
+    ).await.map_err(|_| "Kiểm tra thư mục dự án quá lâu, hãy thử lại".to_string())?
+        .map_err(|error| format!("Không kiểm tra được thư mục dự án: {}", error))
 }
 
 #[tauri::command]
@@ -1682,7 +1682,7 @@ pub async fn codex_import_sessions(
         )
     })
     .await
-    .map_err(|error| format!("导入 Codex 会话失败: {}", error))?
+    .map_err(|error| format!("Không nhập được phiên Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1695,10 +1695,10 @@ pub async fn codex_open_session_location(
         modules::codex_session_manager::resolve_session_location_dir(session_id, instance_id)
     })
     .await
-    .map_err(|error| format!("打开 Codex 会话位置失败: {}", error))??;
+    .map_err(|error| format!("Không mở được vị trí phiên Codex: {}", error))??;
     app.opener()
         .open_path(location_dir.to_string_lossy().to_string(), None::<String>)
-        .map_err(|error| format!("打开 Codex 会话位置失败: {}", error))
+        .map_err(|error| format!("Không mở được vị trí phiên Codex: {}", error))
 }
 
 /// Open the session rollout JSONL with the OS default application (#1510).
@@ -1712,10 +1712,10 @@ pub async fn codex_open_session_rollout(
         modules::codex_session_manager::resolve_session_rollout_path(session_id, instance_id)
     })
     .await
-    .map_err(|error| format!("打开 Codex 会话文件失败: {}", error))??;
+    .map_err(|error| format!("Không mở được tệp phiên Codex: {}", error))??;
     app.opener()
         .open_path(rollout_path.to_string_lossy().to_string(), None::<String>)
-        .map_err(|error| format!("打开 Codex 会话文件失败: {}", error))
+        .map_err(|error| format!("Không mở được tệp phiên Codex: {}", error))
 }
 
 #[tauri::command]
@@ -1763,11 +1763,11 @@ pub async fn codex_create_instance(
             Ok(result) => result,
             Err(_) => {
                 cancelled.store(true, std::sync::atomic::Ordering::Release);
-                return Err("创建实例超时，请检查来源目录和磁盘后重试".to_string());
+                return Err("Tạo phiên bản quá lâu, hãy kiểm tra thư mục nguồn và ổ đĩa rồi thử lại".to_string());
             }
         }
     };
-    let instance = result.map_err(|error| format!("创建实例任务失败: {error}"))??;
+    let instance = result.map_err(|error| format!("Không tạo được phiên bản: {error}"))??;
 
     created_instance_view_after_binding(
         instance,
@@ -1944,7 +1944,7 @@ async fn update_codex_instance(
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     let effective_bind_account_id = bind_account_id
         .as_ref()
         .cloned()
@@ -2060,7 +2060,7 @@ async fn update_codex_instance(
 #[tauri::command]
 pub async fn codex_delete_instance(instance_id: String) -> Result<(), String> {
     if instance_id == DEFAULT_INSTANCE_ID {
-        return Err("默认实例不可删除".to_string());
+        return Err("Không xoá được phiên bản mặc định".to_string());
     }
     let operation = CodexInstanceStartGuard::acquire(&instance_id)?;
     let lookup_id = instance_id.clone();
@@ -2069,7 +2069,7 @@ pub async fn codex_delete_instance(instance_id: String) -> Result<(), String> {
             .instances
             .into_iter()
             .find(|instance| instance.id == lookup_id)
-            .ok_or("实例不存在")?;
+            .ok_or("Phiên bản không tồn tại")?;
         let running = modules::process::resolve_codex_pid(
             instance.last_pid,
             Some(&instance.user_data_dir),
@@ -2132,7 +2132,7 @@ async fn codex_start_instance_internal(
         {
             Ok(settings) => settings.enabled.then_some(settings),
             Err(error) => {
-                modules::logger::log_warn(&format!("[Codex Session Resume] 读取设置失败: {error}"));
+                modules::logger::log_warn(&format!("[Codex Session Resume] Không đọc được cài đặt: {error}"));
                 None
             }
         }
@@ -2280,7 +2280,7 @@ async fn codex_start_instance_internal(
             ensure_codex_instance_start_not_cancelled(&instance_id)?;
         }
         let checked_account = modules::codex_account::load_account(account_id)
-            .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+            .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
         emit_codex_instance_launch_step(
             &app,
             emit_launch_progress,
@@ -2384,7 +2384,7 @@ async fn codex_start_instance_internal(
             stop_runtime_for_start(runtime_state, || modules::process::close_codex_default(20))
                 .await?
         } else {
-            modules::logger::log_info("[Codex Start] CLI 模式无需关闭桌面运行态，继续准备实例配置");
+            modules::logger::log_info("[Codex Start] Chế độ CLI không cần đóng bản desktop, tiếp tục chuẩn bị cấu hình phiên bản");
             "cli-no-desktop"
         };
         modules::codex_app_injection::record_after_desktop_stop(&instance_id, selected).await;
@@ -2436,7 +2436,7 @@ async fn codex_start_instance_internal(
         if let Some(ref account_id) = default_bind_account_id {
             if should_skip_launch_step(skip_failed_step, "prepareCredentials") {
                 modules::logger::log_warn(&format!(
-                    "[Codex Start] 用户选择跳过凭据准备步骤: instance_id={}, account_id={}",
+                    "[Codex Start] Người dùng bỏ qua bước chuẩn bị thông tin đăng nhập: instance_id={}, account_id={}",
                     instance_id, account_id
                 ));
                 emit_codex_instance_launch_step(
@@ -2502,7 +2502,7 @@ async fn codex_start_instance_internal(
         );
         let provider_gateway_started = Instant::now();
         if should_skip_launch_step(skip_failed_step, "writeProfile") {
-            modules::logger::log_warn("[Codex Start] 用户选择跳过 provider gateway 准备步骤");
+            modules::logger::log_warn("[Codex Start] Người dùng bỏ qua bước chuẩn bị gateway nhà cung cấp");
             emit_codex_instance_launch_step(
                 &app,
                 emit_launch_progress,
@@ -2536,7 +2536,7 @@ async fn codex_start_instance_internal(
         log_launch_credential_change("before-start-default", &launch_credential_change);
         let sanitize_started = Instant::now();
         if should_skip_launch_step(skip_failed_step, "writeProfile") {
-            modules::logger::log_warn("[Codex Start] 用户选择跳过配置清理步骤");
+            modules::logger::log_warn("[Codex Start] Người dùng bỏ qua bước dọn cấu hình");
         } else {
             sanitize_codex_config_before_launch(&default_dir)?;
         }
@@ -2547,16 +2547,16 @@ async fn codex_start_instance_internal(
         ));
         let visibility_repair_started = Instant::now();
         if should_skip_launch_step(skip_failed_step, "writeProfile") {
-            modules::logger::log_warn("[Codex Start] 用户选择跳过会话可见性修复步骤");
+            modules::logger::log_warn("[Codex Start] Người dùng bỏ qua bước sửa hiển thị phiên");
         } else {
             let (repaired, detail) = repair_session_visibility_for_selected_instance(
                 DEFAULT_INSTANCE_ID,
-                "默认实例",
+                "Phiên bản mặc định",
                 &default_dir,
                 &default_settings.launch_mode,
             )
             .await
-            .map_err(|error| format!("Codex 启动已取消: {}", error))?;
+            .map_err(|error| format!("Đã huỷ mở Codex: {}", error))?;
             if !repaired {
                 emit_codex_instance_launch_step(&app, emit_launch_progress, &launch_target,
                     "writeProfile", "warning", 80, serde_json::json!({
@@ -2698,7 +2698,7 @@ async fn codex_start_instance_internal(
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     modules::codex_instance::verify_prepared_launch_binding(
         expected_prepared_binding, instance.bind_account_id.as_deref(),
@@ -2771,7 +2771,7 @@ async fn codex_start_instance_internal(
     if let Some(ref account_id) = instance.bind_account_id {
         if should_skip_launch_step(skip_failed_step, "prepareCredentials") {
             modules::logger::log_warn(&format!(
-                "[Codex Start] 用户选择跳过凭据准备步骤: instance_id={}, account_id={}",
+                "[Codex Start] Người dùng bỏ qua bước chuẩn bị thông tin đăng nhập: instance_id={}, account_id={}",
                 instance.id, account_id
             ));
             emit_codex_instance_launch_step(
@@ -2831,7 +2831,7 @@ async fn codex_start_instance_internal(
     );
     let provider_gateway_started = Instant::now();
     if should_skip_launch_step(skip_failed_step, "writeProfile") {
-        modules::logger::log_warn("[Codex Start] 用户选择跳过 provider gateway 准备步骤");
+        modules::logger::log_warn("[Codex Start] Người dùng bỏ qua bước chuẩn bị gateway nhà cung cấp");
         emit_codex_instance_launch_step(
             &app,
             emit_launch_progress,
@@ -2867,7 +2867,7 @@ async fn codex_start_instance_internal(
     log_launch_credential_change("before-start-instance", &launch_credential_change);
     let sanitize_started = Instant::now();
     if should_skip_launch_step(skip_failed_step, "writeProfile") {
-        modules::logger::log_warn("[Codex Start] 用户选择跳过配置清理步骤");
+        modules::logger::log_warn("[Codex Start] Người dùng bỏ qua bước dọn cấu hình");
     } else {
         sanitize_codex_config_before_launch(instance_dir)?;
     }
@@ -2879,13 +2879,13 @@ async fn codex_start_instance_internal(
     ));
     let visibility_repair_started = Instant::now();
     if should_skip_launch_step(skip_failed_step, "writeProfile") {
-        modules::logger::log_warn("[Codex Start] 用户选择跳过会话可见性修复步骤");
+        modules::logger::log_warn("[Codex Start] Người dùng bỏ qua bước sửa hiển thị phiên");
     } else {
         let (repaired, detail) = repair_session_visibility_for_selected_instance(
             &instance.id, &instance.name, instance_dir, &instance.launch_mode,
         )
             .await
-            .map_err(|error| format!("Codex 启动已取消: {}", error))?;
+            .map_err(|error| format!("Đã huỷ mở Codex: {}", error))?;
         if !repaired {
             emit_codex_instance_launch_step(&app, emit_launch_progress, &launch_target,
                 "writeProfile", "warning", 80, serde_json::json!({
@@ -3330,7 +3330,7 @@ pub async fn codex_stop_instance(instance_id: String) -> Result<CodexInstancePro
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     // A missing desktop path must not turn a failed process lookup into proof
     // that an instance is stopped before its credentials are changed.
@@ -3423,10 +3423,10 @@ pub async fn codex_open_instance_window(instance_id: String, expected_account_id
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::codex_instance::load_default_settings()?;
         if default_settings.launch_mode == InstanceLaunchMode::Cli {
-            return Err("CLI 模式实例不支持窗口定位，请改用终端执行。".to_string());
+            return Err("Phiên bản chạy bằng CLI không có cửa sổ riêng, hãy chạy trong cửa sổ dòng lệnh.".to_string());
         }
         modules::process::focus_codex_instance(default_settings.last_pid, None)
-            .map_err(|err| format!("定位 Codex 默认实例窗口失败: {}", err))?;
+            .map_err(|err| format!("Không tìm thấy cửa sổ phiên bản mặc định của Codex: {}", err))?;
         return Ok(());
     }
 
@@ -3435,15 +3435,15 @@ pub async fn codex_open_instance_window(instance_id: String, expected_account_id
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     if instance.launch_mode == InstanceLaunchMode::Cli {
-        return Err("CLI 模式实例不支持窗口定位，请改用终端执行。".to_string());
+        return Err("Phiên bản chạy bằng CLI không có cửa sổ riêng, hãy chạy trong cửa sổ dòng lệnh.".to_string());
     }
 
     modules::process::focus_codex_instance(instance.last_pid, Some(&instance.user_data_dir))
         .map_err(|err| {
             format!(
-                "定位 Codex 实例窗口失败: instance_id={}, err={}",
+                "Không tìm thấy cửa sổ phiên bản Codex: instance_id={}, err={}",
                 instance.id, err
             )
         })?;
@@ -3465,7 +3465,7 @@ pub async fn codex_focus_runtime_owner(
         },
     )
     .map(|_| ())
-    .map_err(|error| format!("定位 Codex 运行实例失败: {}", error))
+    .map_err(|error| format!("Không tìm thấy phiên bản Codex đang chạy: {}", error))
 }
 
 #[tauri::command]
@@ -3478,7 +3478,7 @@ pub async fn codex_preview_instance_launch_command(
 ) -> Result<CodexInstanceLaunchPreviewInfo, String> {
     let user_data_dir = user_data_dir.trim().to_string();
     if user_data_dir.is_empty() {
-        return Err("Codex CLI 实例目录不能为空".to_string());
+        return Err("Thư mục của phiên bản Codex CLI không được để trống".to_string());
     }
     let context = CodexLaunchContext {
         user_data_dir: user_data_dir.clone(),

@@ -95,11 +95,11 @@ fn internal_api_service_key() -> &'static str {
 fn register_internal_api_account(account_id: &str) -> Result<(), String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
-        return Err("Codex API 内部请求缺少目标账号".to_string());
+        return Err("Yêu cầu nội bộ của Codex API thiếu tài khoản đích".to_string());
     }
     let mut accounts = INTERNAL_API_ACCOUNT_IDS
         .lock()
-        .map_err(|_| "Codex API 内部账号范围不可用".to_string())?;
+        .map_err(|_| "Phạm vi tài khoản nội bộ của Codex API không dùng được".to_string())?;
     accounts.insert(account_id.to_string());
     Ok(())
 }
@@ -133,11 +133,11 @@ pub(crate) async fn acquire_internal_request_permit(
         .clone()
         .acquire_owned()
         .await
-        .map_err(|_| "Codex API 内部请求调度器已停止".to_string())?;
+        .map_err(|_| "Bộ điều phối yêu cầu nội bộ của Codex API đã dừng".to_string())?;
     let account_gate = {
         let mut gates = INTERNAL_ACCOUNT_GATES
             .lock()
-            .map_err(|_| "Codex API 账号并发锁不可用".to_string())?;
+            .map_err(|_| "Khoá chạy song song tài khoản Codex API không dùng được".to_string())?;
         gates
             .entry(account_id.trim().to_string())
             .or_insert_with(|| Arc::new(Semaphore::new(1)))
@@ -146,7 +146,7 @@ pub(crate) async fn acquire_internal_request_permit(
     let account = account_gate
         .acquire_owned()
         .await
-        .map_err(|_| "Codex API 账号请求调度器已停止".to_string())?;
+        .map_err(|_| "Bộ điều phối yêu cầu theo tài khoản Codex API đã dừng".to_string())?;
     Ok((global, account))
 }
 
@@ -927,7 +927,7 @@ fn local_access_logs_db_write_lock() -> &'static Mutex<()> {
 fn lock_local_access_logs_db_write() -> Result<std::sync::MutexGuard<'static, ()>, String> {
     local_access_logs_db_write_lock()
         .lock()
-        .map_err(|_| "API 服务日志写入队列已损坏".to_string())
+        .map_err(|_| "Hàng đợi ghi nhật ký Dịch vụ API bị hỏng".to_string())
 }
 
 fn gateway_lifecycle_lock() -> &'static TokioMutex<()> {
@@ -1470,7 +1470,7 @@ fn build_localhost_http_client(request_timeout: Duration, label: &str) -> Result
         .no_proxy()
         .timeout(request_timeout)
         .build()
-        .map_err(|e| format!("创建{}客户端失败: {}", label, e))
+        .map_err(|e| format!("Không tạo được kết nối {}: {}", label, e))
 }
 
 fn local_access_file_path() -> Result<PathBuf, String> {
@@ -1680,9 +1680,9 @@ fn validate_local_access_bound_oauth_account(
     bound_oauth_account_id: &str,
 ) -> Result<CodexAccount, String> {
     let bound_id = normalize_optional_account_ref(Some(bound_oauth_account_id))
-        .ok_or_else(|| "请选择要绑定的 OAuth 账号".to_string())?;
+        .ok_or_else(|| "Hãy chọn tài khoản OAuth cần gắn".to_string())?;
     let oauth_account = codex_account::load_account(&bound_id)
-        .ok_or_else(|| format!("绑定的 OAuth 账号不存在: {}", bound_id))?;
+        .ok_or_else(|| format!("Tài khoản OAuth được gắn không tồn tại: {}", bound_id))?;
     validate_loaded_local_access_bound_oauth_account(oauth_account)
 }
 
@@ -1690,13 +1690,13 @@ fn validate_loaded_local_access_bound_oauth_account(
     oauth_account: CodexAccount,
 ) -> Result<CodexAccount, String> {
     if oauth_account.is_api_key_auth() {
-        return Err("API 服务只能绑定 OAuth 账号，不能绑定 API Key 账号".to_string());
+        return Err("Dịch vụ API chỉ gắn được tài khoản OAuth, không gắn được tài khoản API Key".to_string());
     }
     if oauth_account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号仅用于 API 服务，不能作为 OAuth 绑定账号".to_string());
+        return Err("Tài khoản Agent Identity chỉ dùng cho Dịch vụ API, không gắn làm tài khoản OAuth được".to_string());
     }
     if !codex_account::account_has_refresh_token(&oauth_account) {
-        return Err("API 服务只能绑定带 refresh_token 的 OAuth 账号".to_string());
+        return Err("Dịch vụ API chỉ gắn được tài khoản OAuth có refresh_token".to_string());
     }
     Ok(oauth_account)
 }
@@ -1812,7 +1812,7 @@ fn trigger_sidecar_account_refresh_in_background(collection: CodexLocalAccessCol
             Ok(candidates) => candidates,
             Err(error) => {
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 后台筛选待刷新账号失败: {}",
+                    "[CodexLocalAccess] Không lọc nền được tài khoản cần làm mới: {}",
                     error
                 ));
                 Vec::new()
@@ -1839,17 +1839,17 @@ fn trigger_sidecar_account_refresh_in_background(collection: CodexLocalAccessCol
                                 Ok(Ok(account)) => {
                                     if let Err(error) = sync_sidecar_auth_file_for_account(&account) {
                                         logger::log_codex_api_warn(&format!(
-                                            "[CodexLocalAccess] 后台刷新账号后同步 sidecar 认证失败: account_id={}, error={}",
+                                            "[CodexLocalAccess] Không chuyển được đăng nhập sang tiến trình phụ sau khi làm mới tài khoản ở nền: account_id={}, error={}",
                                             account_id, error
                                         ));
                                     }
                                 }
                                 Ok(Err(error)) => logger::log_codex_api_warn(&format!(
-                                    "[CodexLocalAccess] 后台刷新账号失败，保留其他可用账号: account_id={}, error={}",
+                                    "[CodexLocalAccess] Không làm mới nền được tài khoản, vẫn giữ các tài khoản khác: account_id={}, error={}",
                                     account_id, error
                                 )),
                                 Err(_) => logger::log_codex_api_warn(&format!(
-                                    "[CodexLocalAccess] 后台刷新账号超时，保留本地凭据: account_id={}, timeout_secs={}",
+                                    "[CodexLocalAccess] Làm mới tài khoản ở nền quá thời gian chờ, giữ thông tin đăng nhập trên máy: account_id={}, timeout_secs={}",
                                     account_id,
                                     GATEWAY_ACCOUNT_REFRESH_TIMEOUT.as_secs()
                                 )),
@@ -1924,7 +1924,7 @@ async fn schedule_stats_flush_if_needed() {
 
             if let Err(err) = save_stats_to_disk(&stats_snapshot) {
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 后台写入请求统计失败: {}",
+                    "[CodexLocalAccess] Không ghi nền được thống kê yêu cầu: {}",
                     err
                 ));
                 let mut runtime = gateway_runtime().lock().await;
@@ -2100,7 +2100,7 @@ pub(crate) fn refresh_api_service_experimental_model_ids() {
             Ok(config) => config,
             Err(error) => {
                 logger::log_codex_api_warn(&format!(
-                    "刷新 API 服务实验模型时跳过无效配置: profile={}, error={}",
+                    "Bỏ qua cấu hình không hợp lệ khi làm mới mô hình thử nghiệm của Dịch vụ API: profile={}, error={}",
                     profile_dir.display(),
                     error
                 ));
@@ -2616,7 +2616,7 @@ fn rewrite_request_model_alias(body: &[u8]) -> Result<Option<Vec<u8>>, String> {
 
     serde_json::to_vec(&body_value)
         .map(Some)
-        .map_err(|e| format!("重写请求 model 失败: {}", e))
+        .map_err(|e| format!("Không đổi được model trong yêu cầu: {}", e))
 }
 
 fn rewrite_request_model_alias_value(body_value: &mut Value) -> bool {

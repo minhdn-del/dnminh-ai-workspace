@@ -18,7 +18,7 @@ const values: Record<string, unknown> = {
   five_hour_capacity: 200, weekly_capacity: 200,
   available_account_count_value: 2, abnormal_account_count_value: 0, cooldown_account_count_value: 0,
   plans: [],
-  official_label: '官',
+  official_label: 'Chính thức',
   badge_kind_value: 'codex', fallback_model_value: 'gpt-5.4',
   account_pool_label: 'Accounts', plan_label: 'Plan', weekly_label: 'Week', five_hour_label: '5h',
   account_pool_title: 'Account pool', quota_empty_label: 'No quota', available_text: 'Available',
@@ -593,9 +593,9 @@ test('composer account status keeps uppercase plan rows and distinguishes offici
     h.root().quotaDetailsOpen = true; h.root().render();
     const details = h.body.querySelector('[data-cockpit-quota-details]')!;
     assert.match(details.innerHTML, /TEAM/);
-    assert.match(details.textContent, /PLUS官/);
+    assert.match(details.textContent, /PLUS Chính thức/);
     assert.match(details.textContent, /TEAM2/);
-    assert.match(details.textContent, /PLUS官1——/);
+    assert.match(details.textContent, /PLUS Chính thức1——/);
     assert.doesNotMatch(details.innerHTML, /API_KEY/);
   } finally { Object.assign(values, previous); }
 });

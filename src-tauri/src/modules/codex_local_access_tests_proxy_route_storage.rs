@@ -42,7 +42,7 @@ fn proxy_route_storage_round_trip_preserves_all_route_kinds_and_insert_schemas()
             .unwrap();
         }
         for (index, route) in [
-            Some(snapshot("node", "东京节点 A")),
+            Some(snapshot("node", "Nút Đông Kinh A")),
             Some(snapshot("proxy", "proxy.example:8080")),
             Some(snapshot("direct", "")),
             Some(snapshot("unknown", "")),
@@ -85,7 +85,7 @@ fn proxy_route_storage_reads_legacy_schema_without_migration_or_backfill() {
     assert_eq!(legacy.total_changes(), changes_before_read);
     assert!(!request_logs_has_column(&legacy, "proxy_route_json").unwrap());
 
-    let new_route = snapshot("node", "新节点");
+    let new_route = snapshot("node", "nút mới");
     insert_local_access_usage_event(&legacy, &event_with_snapshot(Some(new_route.clone())))
         .unwrap();
     let events = stored_events(&legacy);
@@ -118,7 +118,7 @@ fn proxy_route_storage_json_round_trip_and_historical_events() {
         .get("proxyRoute")
         .is_none());
 
-    let route = snapshot("node", "节点 \"A\" / 東京");
+    let route = snapshot("node", "Nút \"A\" / Đông Kinh");
     let event = event_with_snapshot(Some(route.clone()));
     let json = serde_json::to_value(&event).unwrap();
     assert_eq!(json["proxyRoute"]["kind"], "node");
@@ -224,8 +224,8 @@ fn native_proxy_route_snapshots_deserialize_and_persist_without_private_url_part
         (
             "account",
             Some("socks5h://private-user:private-password@127.0.0.1:45678"),
-            Some("订阅入口 \"A\" / 東京"),
-            snapshot("proxy", "订阅入口 \"A\" / 東京"),
+            Some("Nguồn \"A\" / Đông Kinh"),
+            snapshot("proxy", "Nguồn \"A\" / Đông Kinh"),
         ),
     ]);
 

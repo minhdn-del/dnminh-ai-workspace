@@ -99,7 +99,7 @@ fn sanitize_rollout_signatures_with_grace(
         let (_, incompatible) = sanitize_rollout_content(&content);
         if incompatible > 0 {
             modules::logger::log_warn(&format!(
-                "[Codex Rollout Sanitize] 保留字节寻址历史，跳过日志签名改写: {}",
+                "[Codex Rollout Sanitize] Giữ lịch sử đánh địa chỉ theo byte, bỏ qua việc sửa chữ ký nhật ký: {}",
                 path.display()
             ));
         }
@@ -140,13 +140,13 @@ fn read_rollout_if_relevant(path: &Path) -> Result<Option<(String, fs::Metadata)
     };
     let metadata = file
         .metadata()
-        .map_err(|error| format!("读取会话日志状态失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được trạng thái nhật ký phiên ({}): {}", path.display(), error))?;
     let mut buffer = vec![0u8; SCAN_CHUNK_BYTES];
     let mut matched = false;
     loop {
         let read = file
             .read(&mut buffer)
-            .map_err(|error| format!("读取会话日志失败 ({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không đọc được nhật ký phiên ({}): {}", path.display(), error))?;
         if read == 0 {
             break;
         }
@@ -167,13 +167,13 @@ fn read_rollout_if_relevant(path: &Path) -> Result<Option<(String, fs::Metadata)
         // 非 UTF-8（例如压缩会话）保持原样，避免破坏文件。
         Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
             modules::logger::log_warn(&format!(
-                "[Codex Rollout Sanitize] 跳过非 UTF-8 会话日志 ({}): {}",
+                "[Codex Rollout Sanitize] Bỏ qua nhật ký phiên không phải UTF-8 ({}): {}",
                 path.display(),
                 error
             ));
             Ok(None)
         }
-        Err(error) => Err(format!("读取会话日志失败 ({}): {}", path.display(), error)),
+        Err(error) => Err(format!("Không đọc được nhật ký phiên ({}): {}", path.display(), error)),
     }
 }
 
@@ -361,7 +361,7 @@ mod tests {
 
         assert_eq!(removed, 1);
         assert!(!updated.contains("bf0ff0e2-ffac-4bf0-a39a-80b340896e1c-0"));
-        assert!(updated.contains(&official), "官方签名必须保留");
+        assert!(updated.contains(&official), "official signatures must be kept");
         assert!(updated.contains("encrypted_content is just text"));
         assert!(updated.ends_with('\n'));
     }
@@ -378,7 +378,7 @@ mod tests {
     fn sanitize_rollout_content_covers_nested_reasoning_history() {
         let official = test_official_signature();
         let content = format!(
-            "{{\"ordinal\":18,\"type\":\"compacted\",\"payload\":{{\"replacement_history\":[{{\"type\":\"reasoning\",\"id\":\"r1\",\"encrypted_content\":\"1a82bcbc-013b-486b-8e51-0d6621158973-0\"}},{{\"type\":\"message\",\"role\":\"user\",\"content\":[{{\"type\":\"input_text\",\"text\":\"encrypted_content 是文本\"}}]}}],\"guardian_history\":[{{\"type\":\"reasoning\",\"id\":\"r2\",\"encrypted_content\":\"{}\"}}]}}}}\n",
+            "{{\"ordinal\":18,\"type\":\"compacted\",\"payload\":{{\"replacement_history\":[{{\"type\":\"reasoning\",\"id\":\"r1\",\"encrypted_content\":\"1a82bcbc-013b-486b-8e51-0d6621158973-0\"}},{{\"type\":\"message\",\"role\":\"user\",\"content\":[{{\"type\":\"input_text\",\"text\":\"encrypted_content là chữ\"}}]}}],\"guardian_history\":[{{\"type\":\"reasoning\",\"id\":\"r2\",\"encrypted_content\":\"{}\"}}]}}}}\n",
             official
         );
 
@@ -386,10 +386,10 @@ mod tests {
 
         assert_eq!(removed, 1);
         assert!(!updated.contains("1a82bcbc-013b-486b-8e51-0d6621158973-0"));
-        assert!(updated.contains(&official), "官方签名必须保留");
+        assert!(updated.contains(&official), "official signatures must be kept");
         assert!(
-            updated.contains("encrypted_content 是文本"),
-            "正文文本不得改动"
+            updated.contains("encrypted_content là chữ"),
+            "body text must not change"
         );
     }
 

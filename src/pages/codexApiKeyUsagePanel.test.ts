@@ -135,10 +135,10 @@ test('Chat relay cards display confirmed quota and distinguish unsupported usage
     loading: false,
     summary: { mode: 'sub2api', remaining: 42, unit: 'USD', modelStatsCount: 0, latencyMs: 0 },
   }), /\$42\.00/);
-  assert.match(render({ loading: false }), /等待查询额度/);
+  assert.match(render({ loading: false }), /Đang chờ truy vấn hạn mức/);
   const unavailable = render({ loading: false, unavailable: true });
-  assert.match(unavailable, /暂无可查询额度/);
-  assert.doesNotMatch(unavailable, /等待查询额度/);
+  assert.match(unavailable, /Chưa có hạn mức để truy vấn/);
+  assert.doesNotMatch(unavailable, /Đang chờ truy vấn hạn mức/);
 });
 
 test('official missing daily usage stays unknown', () => {
@@ -154,7 +154,7 @@ test('failed relay quota query shows an error instead of a blank panel', () => {
       account, provider: null, usageState: { loading: false, error: 'network error' }, t, ...formatting,
     });
   }
-  assert.ok(renderToStaticMarkup(createElement(Panel)).includes('配额查询失败'));
+  assert.ok(renderToStaticMarkup(createElement(Panel)).includes('Làm mới hạn ngạch thất bại'));
 });
 test('APIKEY.FUN Anthropic account renders returned usage', () => {
   function Panel() {

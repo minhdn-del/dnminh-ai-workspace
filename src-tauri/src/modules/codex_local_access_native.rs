@@ -862,7 +862,7 @@ impl native_contract::Host for NativeHostBridge {
         let bound = quota_reserve_coordinator().lock().ok()
             .is_some_and(|runtime| runtime.watched_account.as_deref() == Some(account_id));
         if bound && self.collection_override.is_none() && crate::get_app_handle().is_some() {
-            trigger_bound_oauth_quota_refresh_in_background("请求发送前复核", Duration::from_secs(1));
+            trigger_bound_oauth_quota_refresh_in_background("kiểm tra lại trước khi gửi yêu cầu", Duration::from_secs(1));
         }
     }
     fn set_session_affinity_enabled(&self, enabled: bool) {

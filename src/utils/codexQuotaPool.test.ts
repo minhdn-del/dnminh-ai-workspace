@@ -189,7 +189,7 @@ test('groups bound official members under the source subscription with source qu
     sourceAccounts: [local, source, official], grants: [boundGrant('grant', 'source')],
   });
   assert.equal(summary.all.count, 2, 'the source metadata is not an extra member');
-  assert.deepEqual(summary.visiblePlans.map((item) => [formatCodexQuotaPoolPlanLabel(item, '官'), item.count]), [
+  assert.deepEqual(summary.visiblePlans.map((item) => [formatCodexQuotaPoolPlanLabel(item, 'Chính thức'), item.count]), [
     ['PLUS', 2],
   ]);
   assert.equal(summary.byPlan.PLUS.windows[0].percentage, 159);
@@ -219,7 +219,7 @@ test('invalid, ambiguous or missing source bindings never borrow another account
   ]) {
     const summary = summarizeCodexQuotaPool([endpoint], { sourceAccounts: [source], grants });
     assert.equal(summary.visiblePlans.length, 1);
-    assert.equal(formatCodexQuotaPoolPlanLabel(summary.visiblePlans[0], '官'), 'ChatGPT');
+    assert.equal(formatCodexQuotaPoolPlanLabel(summary.visiblePlans[0], 'Chính thức'), 'ChatGPT');
     assert.equal(summary.byPlan.PLUS, undefined);
   }
 });
@@ -244,15 +244,15 @@ test('TEAM and PLUS statistics keep their existing uppercase labels across pendi
   const pending = { ...linked, source_binding_valid: false, source_binding_error: null };
   const state = reconcileChatGptPlanDisplaySources([pending], previous.confirmed);
   const context = { sourceAccounts: [source, endpoint, team], grants: [pending], displaySourceIds: state.displaySourceIds };
-  const labels = { pending: '关联校验中', invalid: '账号关联异常' };
+  const labels = { pending: 'Đang kiểm tra liên kết', invalid: 'Lỗi liên kết tài khoản' };
   const summary = summarizeCodexQuotaPool([team, endpoint], context);
-  assert.deepEqual(summary.visiblePlans.map((item) => formatCodexQuotaPoolPlanLabel(item, '官', labels)), ['PLUS', 'TEAM']);
+  assert.deepEqual(summary.visiblePlans.map((item) => formatCodexQuotaPoolPlanLabel(item, 'Chính thức', labels)), ['PLUS', 'TEAM']);
   assert.equal(pending.source_binding_valid, false);
   assert.equal(summary.all.count, 2);
   const cold = summarizeCodexQuotaPool([endpoint], { ...context, displaySourceIds: new Map() });
-  assert.equal(formatCodexQuotaPoolPlanLabel(cold.visiblePlans[0], '官', labels), '关联校验中');
+  assert.equal(formatCodexQuotaPoolPlanLabel(cold.visiblePlans[0], 'Chính thức', labels), 'Đang kiểm tra liên kết');
   const invalid = summarizeCodexQuotaPool([endpoint], { ...context, grants: [{ ...pending, source_binding_error: 'CHATGPT_PLAN_SOURCE_CHANGED' }] });
-  assert.equal(formatCodexQuotaPoolPlanLabel(invalid.visiblePlans[0], '官', labels), '账号关联异常');
+  assert.equal(formatCodexQuotaPoolPlanLabel(invalid.visiblePlans[0], 'Chính thức', labels), 'Lỗi liên kết tài khoản');
   assert.deepEqual(invalid.all.windows, []);
 });
 

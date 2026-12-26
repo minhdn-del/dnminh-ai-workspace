@@ -54,10 +54,10 @@ fn load_provider_gateway_profile_state(
         return Ok(None);
     }
     let content = std::fs::read_to_string(&path)
-        .map_err(|e| format!("读取 Codex provider gateway 状态失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được trạng thái gateway nhà cung cấp của Codex: {}", e))?;
     serde_json::from_str::<ProviderGatewayProfileState>(&content)
         .map(Some)
-        .map_err(|e| format!("解析 Codex provider gateway 状态失败: {}", e))
+        .map_err(|e| format!("Trạng thái gateway nhà cung cấp của Codex bị hỏng: {}", e))
 }
 
 fn save_provider_gateway_profile_state(
@@ -68,12 +68,12 @@ fn save_provider_gateway_profile_state(
     let path = provider_gateway_state_path(profile_dir, account_id)?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
-            .map_err(|e| format!("创建 Codex provider gateway 状态目录失败: {}", e))?;
+            .map_err(|e| format!("Không tạo được thư mục trạng thái gateway nhà cung cấp của Codex: {}", e))?;
     }
     let content = serde_json::to_string_pretty(state)
-        .map_err(|e| format!("序列化 Codex provider gateway 状态失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được trạng thái gateway nhà cung cấp của Codex sang JSON: {}", e))?;
     write_string_atomic(&path, &content)
-        .map_err(|e| format!("写入 Codex provider gateway 状态失败: {}", e))
+        .map_err(|e| format!("Không ghi được trạng thái gateway nhà cung cấp của Codex: {}", e))
 }
 
 fn provider_gateway_profile_api_key(
@@ -175,7 +175,7 @@ async fn release_occupied_provider_gateway_profile_port(profile_dir: &Path, runt
         return;
     }
     logger::log_codex_api_warn(&format!(
-        "[CodexLocalAccess][provider-gateway] 持久端口不可绑定（被占用或被系统拒绝），放弃该端口并重新分配: profile={}, runtime_id={}",
+        "[CodexLocalAccess][provider-gateway] Không dùng được cổng đã lưu (đang bị dùng hoặc hệ thống từ chối), bỏ cổng này và cấp cổng mới: profile={}, runtime_id={}",
         profile_dir.display(),
         runtime_id
     ));
@@ -260,7 +260,7 @@ fn capture_mixed_model_profile_activation_snapshot(
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => {
                 return Err(format!(
-                    "读取混合模型路由启动快照失败({}): {}",
+                    "Không đọc được bản chụp khởi động của định tuyến kết hợp ({}): {}",
                     path.display(),
                     error
                 ));
@@ -300,12 +300,12 @@ fn restore_mixed_model_profile_activation_snapshot(
             Some(content) => {
                 let parent_result = file.path.parent().map_or(Ok(()), |parent| {
                     fs::create_dir_all(parent).map_err(|error| {
-                        format!("创建启动回滚目录失败({}): {}", parent.display(), error)
+                        format!("Không tạo được thư mục hoàn lại khi khởi động ({}): {}", parent.display(), error)
                     })
                 });
                 parent_result.and_then(|()| {
                     crate::modules::atomic_write::write_bytes_atomic(&file.path, &content).map_err(
-                        |error| format!("恢复启动快照失败({}): {}", file.path.display(), error),
+                        |error| format!("Không khôi phục được bản chụp khởi động ({}): {}", file.path.display(), error),
                     )
                 })
             }
@@ -313,7 +313,7 @@ fn restore_mixed_model_profile_activation_snapshot(
                 Ok(()) => Ok(()),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
                 Err(error) => Err(format!(
-                    "清理启动失败残留失败({}): {}",
+                    "Không dọn được phần còn sót sau khi khởi động thất bại ({}): {}",
                     file.path.display(),
                     error
                 )),
@@ -870,7 +870,7 @@ pub(crate) fn build_provider_model_catalog_json(
             .unwrap_or_default(),
     });
     codex_protocol::project_public_responses_catalog(&mut catalog);
-    serde_json::to_string_pretty(&catalog).map_err(|e| format!("生成 Codex 模型目录失败: {}", e))
+    serde_json::to_string_pretty(&catalog).map_err(|e| format!("Không tạo được danh mục mô hình Codex: {}", e))
 }
 
 /// Provider 网关里第三方未知模型的保守兜底上下文窗口。
@@ -927,7 +927,7 @@ pub(crate) fn decorate_catalog_context_windows(
     default_window: Option<i64>,
 ) -> Result<String, String> {
     let mut catalog: Value =
-        serde_json::from_str(catalog_json).map_err(|e| format!("解析模型目录失败: {}", e))?;
+        serde_json::from_str(catalog_json).map_err(|e| format!("Danh mục mô hình bị hỏng: {}", e))?;
     let Some(models) = catalog.get_mut("models").and_then(Value::as_array_mut) else {
         return Ok(catalog_json.to_string());
     };
@@ -979,7 +979,7 @@ pub(crate) fn decorate_catalog_context_windows(
             );
         }
     }
-    serde_json::to_string_pretty(&catalog).map_err(|e| format!("序列化模型目录失败: {}", e))
+    serde_json::to_string_pretty(&catalog).map_err(|e| format!("Không chuyển được danh mục mô hình sang JSON: {}", e))
 }
 
 pub(crate) fn decorate_account_catalog_context_windows(
@@ -1019,14 +1019,14 @@ pub(crate) fn build_official_template_mapped_catalog_json(
     official_catalog_json: &str,
 ) -> Result<String, String> {
     if slots.is_empty() {
-        return Err("模型目录为空".to_string());
+        return Err("Danh mục mô hình đang trống".to_string());
     }
     let official: Value = serde_json::from_str(official_catalog_json)
-        .map_err(|error| format!("解析官方模型目录失败: {}", error))?;
+        .map_err(|error| format!("Danh mục mô hình chính thức bị hỏng: {}", error))?;
     let templates: HashMap<String, Value> = official
         .get("models")
         .and_then(Value::as_array)
-        .ok_or_else(|| "官方模型目录缺少 models 数组".to_string())?
+        .ok_or_else(|| "Danh mục mô hình chính thức thiếu danh sách models".to_string())?
         .iter()
         .filter_map(|model| {
             let slug = model.get("slug")?.as_str()?.trim();
@@ -1053,11 +1053,11 @@ pub(crate) fn build_official_template_mapped_catalog_json(
         }
     }
     if models.is_empty() {
-        return Err("官方模型目录未匹配到任何上游模型".to_string());
+        return Err("Danh mục mô hình chính thức không khớp mô hình nào của nhà cung cấp".to_string());
     }
     if !missing.is_empty() {
         let fallback: Value = serde_json::from_str(&build_provider_model_catalog_json(&missing)?)
-            .map_err(|error| format!("解析回退模型目录失败: {}", error))?;
+            .map_err(|error| format!("Danh mục mô hình dự phòng bị hỏng: {}", error))?;
         if let Some(fallback_models) = fallback.get("models").and_then(Value::as_array) {
             for model in fallback_models {
                 let slug = model
@@ -1078,7 +1078,7 @@ pub(crate) fn build_official_template_mapped_catalog_json(
             .is_some_and(|slug| slug.eq_ignore_ascii_case(CODEX_AUTO_REVIEW_MODEL_ID))
     }) {
         let review_catalog: Value = serde_json::from_str(&build_provider_model_catalog_json(&[])?)
-            .map_err(|error| format!("解析内置自动评审模型失败: {}", error))?;
+            .map_err(|error| format!("Mô hình tự duyệt đi kèm bị hỏng: {}", error))?;
         if let Some(review_models) = review_catalog.get("models").and_then(Value::as_array) {
             for model in review_models {
                 if model
@@ -1095,7 +1095,7 @@ pub(crate) fn build_official_template_mapped_catalog_json(
     let mut catalog = json!({ "models": models });
     codex_protocol::project_public_responses_catalog(&mut catalog);
     serde_json::to_string_pretty(&catalog)
-        .map_err(|error| format!("生成 Codex 模型目录失败: {}", error))
+        .map_err(|error| format!("Không tạo được danh mục mô hình Codex: {}", error))
 }
 
 fn apply_provider_gateway_model_slots(
@@ -1209,7 +1209,7 @@ fn reapply_deepseek_profile_config_overrides(
     }
     if crate::modules::codex_account::reapply_deepseek_config_overrides_for_dir(profile_dir)? {
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess][provider-gateway] 已写回 DeepSeek 参数兼容配置: profile={}",
+            "[CodexLocalAccess][provider-gateway] Đã ghi lại cấu hình tương thích tham số DeepSeek: profile={}",
             profile_dir.display()
         ));
     }
@@ -1349,8 +1349,8 @@ fn provider_gateway_for_account(
             CodexLocalAccessProviderGatewayModelCapability{supports_vision:m["input_modalities"].as_array()
                 .is_some_and(|values|values.iter().any(|v|v=="image"))}))).collect::<HashMap<_,_>>();
         return Ok(CodexLocalAccessProviderGateway{
-            auth_scheme:Some("bearer".into()),base_url:account.api_base_url.clone().ok_or("供应商账号缺少服务地址")?,
-            api_key:account.openai_api_key.clone().ok_or("供应商账号缺少上游 API Key")?,
+            auth_scheme:Some("bearer".into()),base_url:account.api_base_url.clone().ok_or("Tài khoản nhà cung cấp thiếu địa chỉ dịch vụ")?,
+            api_key:account.openai_api_key.clone().ok_or("Tài khoản nhà cung cấp thiếu API key")?,
             upstream_model:upstream_models.first().cloned().unwrap_or_default(),upstream_models,
             wire_api:Some("responses".into()),supports_vision:model_capabilities.values().any(|c|c.supports_vision),
             model_capabilities,vision_routing_model:None,
@@ -1361,7 +1361,7 @@ fn provider_gateway_for_account(
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "供应商账号缺少上游 API Key".to_string())?;
+        .ok_or_else(|| "Tài khoản nhà cung cấp thiếu API key".to_string())?;
     let base_url = account
         .api_base_url
         .as_deref()
@@ -1557,23 +1557,23 @@ fn normalize_mixed_model_namespace(namespace: &str) -> Result<String, String> {
         return Ok("api".to_string());
     }
     if !(2..=32).contains(&namespace.len()) {
-        return Err("模型路由命名空间长度必须为 2-32 个字符".to_string());
+        return Err("Tiền tố định tuyến mô hình phải dài 2-32 ký tự".to_string());
     }
     let mut chars = namespace.chars();
     let Some(first) = chars.next() else {
-        return Err("模型路由命名空间不能为空".to_string());
+        return Err("Tiền tố định tuyến mô hình không được để trống".to_string());
     };
     if !first.is_ascii_lowercase() && !first.is_ascii_digit() {
-        return Err("模型路由命名空间必须以小写字母或数字开头".to_string());
+        return Err("Tiền tố định tuyến mô hình phải bắt đầu bằng chữ thường hoặc số".to_string());
     }
     if chars.any(|ch| !ch.is_ascii_lowercase() && !ch.is_ascii_digit() && ch != '_' && ch != '-') {
-        return Err("模型路由命名空间只能包含小写字母、数字、下划线和连字符".to_string());
+        return Err("Tiền tố định tuyến mô hình chỉ được có chữ thường, số, gạch dưới và gạch nối".to_string());
     }
     if ["official", "subscription", "openai", "codex", "oauth"]
         .iter()
         .any(|reserved| namespace == *reserved)
     {
-        return Err(format!("模型路由命名空间 {} 为保留名称", namespace));
+        return Err(format!("Tiền tố định tuyến mô hình {} là tên dành riêng", namespace));
     }
     Ok(namespace)
 }
@@ -1586,14 +1586,14 @@ pub fn validate_mixed_model_routing_config(
         return Ok(routing.clone());
     }
     if routing.version != 1 {
-        return Err(format!("不支持的混合模型路由版本: {}", routing.version));
+        return Err(format!("Phiên bản định tuyến kết hợp không được hỗ trợ: {}", routing.version));
     }
     let oauth_account_id = bind_account_id
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .and_then(|value| codex_account::oauth_account_id_for_runtime_binding(Some(value)))
         .ok_or(
-            "启用混合模型路由前必须绑定直接登录的 OAuth 订阅账号：请先把该实例的绑定账号改为 OAuth 订阅账号，或关闭第三方 API 路由后重试",
+            "Muốn bật định tuyến kết hợp phải gắn tài khoản gói OAuth đăng nhập trực tiếp: hãy đổi tài khoản gắn với phiên bản này sang tài khoản gói OAuth, hoặc tắt định tuyến API ngoài rồi thử lại",
         )?;
     let _ = validate_local_access_bound_oauth_account(&oauth_account_id)?;
 
@@ -1603,7 +1603,7 @@ pub fn validate_mixed_model_routing_config(
     for route in &routing.routes {
         let id = route.id.trim();
         if id.is_empty() {
-            return Err("模型路由缺少 route id".to_string());
+            return Err("Định tuyến mô hình thiếu route id".to_string());
         }
         let legacy_internal_namespace = route
             .namespace
@@ -1619,26 +1619,26 @@ pub fn validate_mixed_model_routing_config(
             }
         }
         if !seen_namespaces.insert(namespace.clone()) {
-            return Err(format!("模型路由命名空间重复: {}", namespace));
+            return Err(format!("Tiền tố định tuyến mô hình bị trùng: {}", namespace));
         }
         let provider_account_id = route.provider_account_id.trim();
         if provider_account_id.is_empty() {
-            return Err(format!("模型路由 {} 尚未选择 API 账号", namespace));
+            return Err(format!("Định tuyến mô hình {} chưa chọn tài khoản API", namespace));
         }
         if provider_account_id == oauth_account_id {
-            return Err(format!("模型路由 {} 不能使用订阅 OAuth 账号", namespace));
+            return Err(format!("Định tuyến mô hình {} không dùng được tài khoản gói OAuth", namespace));
         }
         let provider_account = codex_account::load_account(provider_account_id)
-            .ok_or_else(|| format!("模型路由 {} 的 API 账号不存在", namespace))?;
+            .ok_or_else(|| format!("Tài khoản API của định tuyến mô hình {} không tồn tại", namespace))?;
         if !provider_account.is_api_key_auth() {
-            return Err(format!("模型路由 {} 必须绑定 API Key 账号", namespace));
+            return Err(format!("Định tuyến mô hình {} phải gắn tài khoản API Key", namespace));
         }
         let _gateway = provider_gateway_for_account(&provider_account)?;
         let selected_models = route.selected_models.as_ref().map(|models| {
             normalize_provider_gateway_models(models.iter().map(String::as_str).collect())
         });
         if route.enabled && selected_models.as_ref().is_some_and(Vec::is_empty) {
-            return Err(format!("模型路由 {} 至少需要选择一个上游模型", namespace));
+            return Err(format!("Định tuyến mô hình {} cần chọn ít nhất một mô hình của nhà cung cấp", namespace));
         }
         let extra_models = route.extra_models.as_ref().map(|models| {
             normalize_provider_gateway_models(models.iter().map(String::as_str).collect())
@@ -1656,7 +1656,7 @@ pub fn validate_mixed_model_routing_config(
         });
     }
     if enabled_count == 0 {
-        return Err("混合模型路由至少需要一个已启用的 API 路由".to_string());
+        return Err("Định tuyến kết hợp cần ít nhất một định tuyến API đang bật".to_string());
     }
     Ok(CodexInstanceModelRouting {
         enabled: true,
@@ -1691,7 +1691,7 @@ fn build_mixed_model_gateway_collection_for_profile(
     let mut routes = Vec::new();
     for route in routing.routes.iter().filter(|route| route.enabled) {
         let provider_account = codex_account::load_account(&route.provider_account_id)
-            .ok_or_else(|| format!("模型路由 {} 的 API 账号不存在", route.namespace))?;
+            .ok_or_else(|| format!("Tài khoản API của định tuyến mô hình {} không tồn tại", route.namespace))?;
         let mut provider_gateway = provider_gateway_for_account(&provider_account)?;
         provider_gateway.upstream_models = mixed_route_upstream_models(
             &provider_gateway.upstream_models,
@@ -1834,7 +1834,7 @@ fn build_provider_gateway_collection_for_profile(
     }
 
     if !is_provider_gateway_eligible_account(account) {
-        return Err("该供应商账号不符合本地网关使用条件".to_string());
+        return Err("Tài khoản nhà cung cấp này không đủ điều kiện dùng gateway trên máy".to_string());
     }
 
     let provider_gateway = provider_gateway_for_account(account)?;
@@ -1920,7 +1920,7 @@ fn build_bound_oauth_local_gateway_collection_for_profile(
         provider_gateway_bound_oauth_account_id_for_account(account);
 
     if !account_requires_bound_oauth_local_gateway(account) {
-        return Err("该 API Key 账号不需要绑定 OAuth 本地网关".to_string());
+        return Err("Tài khoản API Key này không cần gắn gateway OAuth trên máy".to_string());
     }
 
     let key = provider_gateway_profile_api_key(profile_dir, &account.id)?;
@@ -2220,10 +2220,10 @@ pub async fn run_model_provider_gateway_chat_test(
     }
     let model_id = request.model_id.trim();
     if model_id.is_empty() {
-        return Err("测试模型不能为空".to_string());
+        return Err("Mô hình thử không được để trống".to_string());
     }
     if request.api_key.trim().is_empty() {
-        return Err("供应商缺少 API Key".to_string());
+        return Err("Nhà cung cấp thiếu API key".to_string());
     }
 
     let models = model_provider_gateway_test_models(model_id, &request.model_catalog);
@@ -2305,7 +2305,7 @@ fn write_provider_gateway_model_catalog_with_templates(
         &profile_dir.join(CODEX_PROVIDER_MODEL_CATALOG_FILE),
         &content,
     )
-    .map_err(|e| format!("写入 Codex 模型目录失败: {}", e))?;
+    .map_err(|e| format!("Không ghi được danh mục mô hình Codex: {}", e))?;
     invalidate_codex_model_cache(profile_dir)?;
 
     let mut doc = crate::modules::codex_config_format::load_codex_config_doc(&config_path)?;
@@ -2341,13 +2341,13 @@ fn render_provider_gateway_model_catalog(
     // The instance reads its catalog from disk. Match the search capability
     // advertised for this transport by the native gateway's /models endpoint.
     let mut catalog: Value =
-        serde_json::from_str(&catalog).map_err(|error| format!("解析模型目录失败: {error}"))?;
+        serde_json::from_str(&catalog).map_err(|error| format!("Danh mục mô hình bị hỏng: {error}"))?;
     if let Some(models) = catalog["models"].as_array_mut() {
         for model in models.iter_mut().filter_map(Value::as_object_mut) {
             model.insert("supports_search_tool".into(), Value::Bool(false));
         }
     }
-    serde_json::to_string_pretty(&catalog).map_err(|error| format!("序列化模型目录失败: {error}"))
+    serde_json::to_string_pretty(&catalog).map_err(|error| format!("Không chuyển được danh mục mô hình sang JSON: {error}"))
 }
 
 pub(crate) fn apply_provider_gateway_catalog_reset_defaults(
@@ -2443,16 +2443,16 @@ fn save_provider_model_backup(
         "previous_model": previous_model,
         "managed_models": managed_models,
     }))
-    .map_err(|e| format!("生成 Codex provider 模型备份失败: {}", e))?;
+    .map_err(|e| format!("Không tạo được bản sao lưu mô hình của nhà cung cấp Codex: {}", e))?;
     write_string_atomic(&provider_model_backup_path(profile_dir), &content)
-        .map_err(|e| format!("写入 Codex provider 模型备份失败: {}", e))
+        .map_err(|e| format!("Không ghi được bản sao lưu mô hình của nhà cung cấp Codex: {}", e))
 }
 
 fn delete_provider_model_backup(profile_dir: &Path) -> Result<(), String> {
     let path = provider_model_backup_path(profile_dir);
     if path.exists() {
         std::fs::remove_file(&path)
-            .map_err(|e| format!("删除 Codex provider 模型备份失败: {}", e))?;
+            .map_err(|e| format!("Không xoá được bản sao lưu mô hình của nhà cung cấp Codex: {}", e))?;
     }
     Ok(())
 }
@@ -2602,13 +2602,13 @@ pub fn cleanup_provider_gateway_profile_model_overrides(profile_dir: &Path) -> R
                 &config_path,
                 &content,
             )
-            .map_err(|e| format!("写入 Codex config.toml 失败: {}", e))?;
+            .map_err(|e| format!("Không ghi được config.toml của Codex: {}", e))?;
         }
     }
 
     if catalog_path.exists() {
         std::fs::remove_file(&catalog_path)
-            .map_err(|e| format!("删除 Codex provider 模型目录失败: {}", e))?;
+            .map_err(|e| format!("Không xoá được danh mục mô hình của nhà cung cấp Codex: {}", e))?;
     }
     codex_account::cleanup_legacy_managed_model_catalogs(profile_dir);
     codex_account::reapply_experimental_model_policy_if_enabled(profile_dir)?;
@@ -2662,7 +2662,7 @@ pub(crate) async fn activate_provider_gateway_for_dir_with_prepared_oauth(
 ) -> Result<(), String> {
     let account_id = account_id.trim().to_owned();
     if account_id.is_empty() {
-        return Err("供应商网关账号不能为空".to_string());
+        return Err("Tài khoản gateway nhà cung cấp không được để trống".to_string());
     }
 
     let profile_dir = profile_dir.to_path_buf();
@@ -2671,7 +2671,7 @@ pub(crate) async fn activate_provider_gateway_for_dir_with_prepared_oauth(
     tokio::task::spawn_blocking(move || {
         let profile_dir = profile_dir.as_path();
         let account = codex_account::load_account(&account_id)
-            .ok_or_else(|| format!("供应商网关账号不存在: {}", account_id))?;
+            .ok_or_else(|| format!("Tài khoản dùng gateway nhà cung cấp không tồn tại: {}", account_id))?;
         let (collection, key, provider_gateway) =
             build_provider_gateway_collection_for_profile(profile_dir, &account)?;
         let model_slots = provider_model_slots_for_account(&account, &provider_gateway.upstream_models);
@@ -2714,7 +2714,7 @@ pub(crate) async fn activate_provider_gateway_for_dir_with_prepared_oauth(
         Ok(())
     })
     .await
-    .map_err(|error| format!("准备实例供应商网关配置失败: {error}"))?
+    .map_err(|error| format!("Không chuẩn bị được cấu hình gateway nhà cung cấp cho phiên bản: {error}"))?
 }
 
 fn provider_gateway_sidecar_parent_pid(persistent_after_host_exit: bool) -> u32 {
@@ -2865,7 +2865,7 @@ async fn stop_all_provider_gateways_for_app_shutdown() -> Vec<GatewayBindEndpoin
                     && runtimes.get(*runtime_key).is_none_or(|runtime| runtime.native_handle.is_none());
                 if preserve {
                     logger::log_codex_api_info(&format!(
-                        "[CodexLocalAccess][mixed-model-routing] Codex 仍在运行，应用退出后保留 sidecar: profile={}",
+                        "[CodexLocalAccess][mixed-model-routing] Codex vẫn đang chạy, giữ tiến trình phụ sau khi thoát ứng dụng: profile={}",
                         profile_key
                     ));
                 }
@@ -2876,7 +2876,7 @@ async fn stop_all_provider_gateways_for_app_shutdown() -> Vec<GatewayBindEndpoin
     };
     if !runtime_keys.is_empty() {
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess][provider-gateway] 应用关闭前停止全部 sidecar: count={}",
+            "[CodexLocalAccess][provider-gateway] Dừng mọi tiến trình phụ trước khi đóng ứng dụng: count={}",
             runtime_keys.len()
         ));
     }
@@ -2960,7 +2960,7 @@ where
         capture_mixed_model_profile_activation_snapshot(&snapshot_dir, &snapshot_key)
     })
     .await
-    .map_err(|error| format!("准备供应商网关启动快照失败: {}", error))??;
+    .map_err(|error| format!("Không chuẩn bị được bản chụp khởi động gateway nhà cung cấp: {}", error))??;
     let started = start().await?;
     if let Err(error) = publish().await {
         cleanup(started).await;
@@ -2969,12 +2969,12 @@ where
             restore_mixed_model_profile_activation_snapshot(&rollback_dir, snapshot)
         })
         .await
-        .map_err(|error| format!("恢复供应商网关启动快照失败: {}", error))
+        .map_err(|error| format!("Không khôi phục được bản chụp khởi động gateway nhà cung cấp: {}", error))
         .and_then(|result| result);
         return match rollback_result {
             Ok(()) => Err(error),
             Err(rollback_error) => {
-                Err(format!("{}; 启动失败回滚也失败: {}", error, rollback_error))
+                Err(format!("{}; hoàn lại sau khi khởi động thất bại cũng không được: {}", error, rollback_error))
             }
         };
     }
@@ -3002,11 +3002,11 @@ pub async fn ensure_provider_gateway_for_dir(
 ) -> Result<(), String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
-        return Err("供应商网关账号不能为空".to_string());
+        return Err("Tài khoản gateway nhà cung cấp không được để trống".to_string());
     }
 
     let mut account = codex_account::load_account(account_id)
-        .ok_or_else(|| format!("供应商网关账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản dùng gateway nhà cung cấp không tồn tại: {}", account_id))?;
     super::codex_provider_discovered_models::apply_cached(&mut account).await;
     ensure_provider_gateway_for_account(profile_dir, &account).await
 }
@@ -3071,7 +3071,7 @@ pub(crate) async fn ensure_mixed_model_gateway_for_dir_if_current(
     }
     let oauth_account_id = oauth_account_id.trim();
     if oauth_account_id.is_empty() {
-        return Err("混合模型路由缺少 OAuth 订阅账号".to_string());
+        return Err("Định tuyến mô hình kết hợp thiếu tài khoản có gói OAuth".to_string());
     }
 
     let oauth_account = validate_local_access_bound_oauth_account(oauth_account_id)?;
@@ -3103,12 +3103,12 @@ pub async fn ensure_bound_oauth_local_gateway_for_dir(
 ) -> Result<(), String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
-        return Err("绑定 OAuth 本地网关账号不能为空".to_string());
+        return Err("Tài khoản gắn gateway OAuth trên máy không được để trống".to_string());
     }
 
     let _guard = provider_gateway_lifecycle_lock().lock().await;
     let account = codex_account::load_account(account_id)
-        .ok_or_else(|| format!("绑定 OAuth 本地网关账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản gắn gateway OAuth trên máy không tồn tại: {}", account_id))?;
     // 同 provider gateway：持久端口被其它进程占用时先放弃，改用新的空闲端口。
     stop_profile_writer_before_port_reassignment(profile_dir, account_id).await?;
     release_occupied_provider_gateway_profile_port(profile_dir, account_id).await;
@@ -3151,17 +3151,17 @@ pub fn reload_provider_gateway_for_profile_in_background(
                 ensure_bound_oauth_local_gateway_for_dir(&profile_dir, &account_id).await
             }
             Some(_) => Ok(()),
-            None => Err(format!("账号不存在: {}", account_id)),
+            None => Err(format!("Tài khoản không tồn tại: {}", account_id)),
         };
         match result {
             Ok(()) => logger::log_codex_api_info(&format!(
-                "[CodexLocalAccess][provider-gateway] sidecar 重载完成: reason={}, profile={}, account_id={}",
+                "[CodexLocalAccess][provider-gateway] Đã nạp lại tiến trình phụ: reason={}, profile={}, account_id={}",
                 reason,
                 profile_dir.display(),
                 account_id
             )),
             Err(error) => logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess][provider-gateway] sidecar 重载失败: reason={}, profile={}, account_id={}, error={}",
+                "[CodexLocalAccess][provider-gateway] Không nạp lại được tiến trình phụ: reason={}, profile={}, account_id={}, error={}",
                 reason,
                 profile_dir.display(),
                 account_id,

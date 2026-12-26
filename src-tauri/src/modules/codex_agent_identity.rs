@@ -77,7 +77,7 @@ struct AgentIdentityRegistrationAttemptError {
 
 fn append_ssh_string(target: &mut Vec<u8>, value: &[u8]) -> Result<(), String> {
     let len =
-        u32::try_from(value.len()).map_err(|_| "Agent Identity SSH 公钥字段过长".to_string())?;
+        u32::try_from(value.len()).map_err(|_| "Trường khoá công khai SSH của Agent Identity quá dài".to_string())?;
     target.extend_from_slice(&len.to_be_bytes());
     target.extend_from_slice(value);
     Ok(())
@@ -106,7 +106,7 @@ fn generate_agent_identity_key_material() -> Result<GeneratedAgentIdentityKeyMat
     let signing_key = SigningKey::from_bytes(&secret_key_bytes);
     let private_key = signing_key
         .to_pkcs8_der()
-        .map_err(|_| "Agent Identity 私钥编码失败".to_string())?;
+        .map_err(|_| "Không mã hoá được khoá riêng của Agent Identity".to_string())?;
     Ok(GeneratedAgentIdentityKeyMaterial {
         private_key_pkcs8_base64: general_purpose::STANDARD.encode(private_key.as_bytes()),
         public_key_ssh: encode_ssh_ed25519_public_key(&signing_key)?,
@@ -143,13 +143,13 @@ async fn register_agent_identity_once(
             .send()
             .await
             .map_err(|error| AgentIdentityRegistrationAttemptError {
-                message: format!("Agent Identity runtime 注册请求失败: {}", error),
+                message: format!("Gửi yêu cầu đăng ký Agent Identity runtime thất bại: {}", error),
                 retryable: error.is_timeout() || error.is_connect() || error.is_request(),
             })?;
     let status = response.status();
     if !status.is_success() {
         return Err(AgentIdentityRegistrationAttemptError {
-            message: format!("Agent Identity runtime 注册返回 HTTP {}", status),
+            message: format!("Đăng ký Agent Identity runtime trả về HTTP {}", status),
             retryable: status == reqwest::StatusCode::TOO_MANY_REQUESTS || status.is_server_error(),
         });
     }
@@ -158,24 +158,24 @@ async fn register_agent_identity_once(
             .bytes()
             .await
             .map_err(|error| AgentIdentityRegistrationAttemptError {
-                message: format!("读取 Agent Identity runtime 注册响应失败: {}", error),
+                message: format!("Không đọc được phản hồi đăng ký Agent Identity runtime: {}", error),
                 retryable: error.is_timeout() || error.is_connect() || error.is_request(),
             })?;
     if response_body.len() > 64 * 1024 {
         return Err(AgentIdentityRegistrationAttemptError {
-            message: "Agent Identity runtime 注册响应过大".to_string(),
+            message: "Phản hồi đăng ký Agent Identity runtime quá lớn".to_string(),
             retryable: false,
         });
     }
     let result = serde_json::from_slice::<AgentIdentityRegistrationResponse>(&response_body)
         .map_err(|_| AgentIdentityRegistrationAttemptError {
-            message: "Agent Identity runtime 注册响应格式无效".to_string(),
+            message: "Phản hồi đăng ký Agent Identity runtime sai định dạng".to_string(),
             retryable: false,
         })?;
     let runtime_id = result.agent_runtime_id.trim().to_string();
     if runtime_id.is_empty() {
         return Err(AgentIdentityRegistrationAttemptError {
-            message: "Agent Identity runtime 注册响应缺少 agent_runtime_id".to_string(),
+            message: "Phản hồi đăng ký Agent Identity runtime thiếu agent_runtime_id".to_string(),
             retryable: false,
         });
     }
@@ -189,7 +189,7 @@ pub(crate) async fn register_agent_identity_with_base_url(
 ) -> Result<RegisteredAgentIdentity, String> {
     let access_token = access_token.trim();
     if access_token.is_empty() {
-        return Err("Agent Identity runtime 注册缺少 accessToken".to_string());
+        return Err("Đăng ký Agent Identity runtime thiếu accessToken".to_string());
     }
     let key_material = generate_agent_identity_key_material()?;
     let client = reqwest::Client::builder()
@@ -197,7 +197,7 @@ pub(crate) async fn register_agent_identity_with_base_url(
         .connect_timeout(Duration::from_secs(10))
         .user_agent(format!("cockpit-tools/{}", env!("CARGO_PKG_VERSION")))
         .build()
-        .map_err(|error| format!("创建 Agent Identity runtime 注册客户端失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được kết nối đăng ký Agent Identity runtime: {}", error))?;
     let url = format!("{}/v1/agent/register", base_url.trim_end_matches('/'));
 
     let mut last_error = None;
@@ -224,7 +224,7 @@ pub(crate) async fn register_agent_identity_with_base_url(
         }
     }
 
-    Err(last_error.unwrap_or_else(|| "Agent Identity runtime 注册失败".to_string()))
+    Err(last_error.unwrap_or_else(|| "Đăng ký Agent Identity runtime thất bại".to_string()))
 }
 
 fn task_lock_for(account_id: &str) -> Arc<Mutex<()>> {
@@ -240,17 +240,17 @@ fn agent_identity_key(account: &CodexAccount) -> Result<AgentIdentityKey, String
     let identity = account
         .agent_identity
         .as_ref()
-        .ok_or_else(|| "Agent Identity 凭据不存在".to_string())?;
+        .ok_or_else(|| "Thông tin Agent Identity không tồn tại".to_string())?;
     let encoded = identity.agent_private_key.trim();
     let der = general_purpose::STANDARD
         .decode(encoded)
-        .map_err(|_| "Agent Identity agent_private_key 不是有效 Base64".to_string())?;
+        .map_err(|_| "agent_private_key của Agent Identity không phải Base64 hợp lệ".to_string())?;
     let private_key = SigningKey::from_pkcs8_der(&der).map_err(|_| {
-        "Agent Identity agent_private_key 不是有效的 PKCS#8 Ed25519 私钥".to_string()
+        "agent_private_key của Agent Identity không phải khoá riêng PKCS#8 Ed25519 hợp lệ".to_string()
     })?;
     let runtime_id = identity.agent_runtime_id.trim().to_string();
     if runtime_id.is_empty() {
-        return Err("Agent Identity agent_runtime_id 为空".to_string());
+        return Err("agent_runtime_id của Agent Identity đang trống".to_string());
     }
     Ok(AgentIdentityKey {
         runtime_id,
@@ -269,7 +269,7 @@ fn build_agent_assertion(
     now: chrono::DateTime<chrono::Utc>,
 ) -> Result<String, String> {
     if key.runtime_id.is_empty() || key.task_id.is_empty() {
-        return Err("Agent Identity runtime 或 task_id 为空".to_string());
+        return Err("Runtime hoặc task_id của Agent Identity đang trống".to_string());
     }
     let timestamp = now.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     let payload = format!("{}:{}:{}", key.runtime_id, key.task_id, timestamp);
@@ -281,7 +281,7 @@ fn build_agent_assertion(
         "signature": general_purpose::STANDARD.encode(signature.to_bytes()),
     });
     let encoded = serde_json::to_vec(&envelope)
-        .map_err(|_| "序列化 Agent Identity assertion 失败".to_string())?;
+        .map_err(|_| "Không chuyển được assertion của Agent Identity sang JSON".to_string())?;
     Ok(format!(
         "AgentAssertion {}",
         general_purpose::URL_SAFE_NO_PAD.encode(encoded)
@@ -304,20 +304,20 @@ fn sign_task_registration(
 fn decrypt_agent_task_id(key: &AgentIdentityKey, encoded: &str) -> Result<String, String> {
     let ciphertext = general_purpose::STANDARD
         .decode(encoded.trim())
-        .map_err(|_| "加密 Agent Identity task_id 不是有效 Base64".to_string())?;
+        .map_err(|_| "task_id mã hoá của Agent Identity không phải Base64 hợp lệ".to_string())?;
     let digest = Sha512::digest(key.private_key.to_bytes());
     let mut curve_private = [0u8; 32];
     curve_private.copy_from_slice(&digest[..32]);
     let secret_key = crypto_box::SecretKey::from_bytes(curve_private);
     let plaintext = secret_key
         .unseal(&ciphertext)
-        .map_err(|_| "解密 Agent Identity task_id 失败".to_string())?;
+        .map_err(|_| "Không giải mã được task_id của Agent Identity".to_string())?;
     let task_id = String::from_utf8(plaintext)
-        .map_err(|_| "解密后的 Agent Identity task_id 不是有效 UTF-8".to_string())?
+        .map_err(|_| "task_id của Agent Identity sau giải mã không phải UTF-8 hợp lệ".to_string())?
         .trim()
         .to_string();
     if task_id.is_empty() {
-        return Err("解密后的 Agent Identity task_id 为空".to_string());
+        return Err("task_id của Agent Identity sau giải mã đang trống".to_string());
     }
     Ok(task_id)
 }
@@ -332,7 +332,7 @@ async fn register_agent_identity_task_with_base_url(
         .timeout(AGENT_IDENTITY_TASK_REGISTRATION_TIMEOUT)
         .connect_timeout(Duration::from_secs(15))
         .build()
-        .map_err(|error| format!("创建 Agent Identity task 注册客户端失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được kết nối đăng ký Agent Identity task: {}", error))?;
     let url = format!(
         "{}/v1/agent/{}/task/register",
         base_url.trim_end_matches('/'),
@@ -347,20 +347,20 @@ async fn register_agent_identity_task_with_base_url(
         }))
         .send()
         .await
-        .map_err(|error| format!("Agent Identity task 注册请求失败: {}", error))?;
+        .map_err(|error| format!("Gửi yêu cầu đăng ký Agent Identity task thất bại: {}", error))?;
     let status = response.status();
     if !status.is_success() {
-        return Err(format!("Agent Identity task 注册返回 HTTP {}", status));
+        return Err(format!("Đăng ký Agent Identity task trả về HTTP {}", status));
     }
     let response_body = response
         .bytes()
         .await
-        .map_err(|_| "读取 Agent Identity task 注册响应失败".to_string())?;
+        .map_err(|_| "Không đọc được phản hồi đăng ký Agent Identity task".to_string())?;
     if response_body.len() > 64 * 1024 {
-        return Err("Agent Identity task 注册响应过大".to_string());
+        return Err("Phản hồi đăng ký Agent Identity task quá lớn".to_string());
     }
     let result = serde_json::from_slice::<AgentIdentityTaskRegistrationResponse>(&response_body)
-        .map_err(|_| "Agent Identity task 注册响应格式无效".to_string())?;
+        .map_err(|_| "Phản hồi đăng ký Agent Identity task sai định dạng".to_string())?;
     if let Some(task_id) = result
         .task_id
         .or(result.task_id_camel)
@@ -374,7 +374,7 @@ async fn register_agent_identity_task_with_base_url(
         .or(result.encrypted_task_id_camel)
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "Agent Identity task 注册响应缺少 task_id".to_string())?;
+        .ok_or_else(|| "Phản hồi đăng ký Agent Identity task thiếu task_id".to_string())?;
     decrypt_agent_task_id(&key, &encrypted)
 }
 
@@ -418,7 +418,7 @@ async fn ensure_agent_identity_task_with_base_url(
     let identity = current
         .agent_identity
         .as_mut()
-        .ok_or_else(|| "Agent Identity 凭据不存在".to_string())?;
+        .ok_or_else(|| "Thông tin Agent Identity không tồn tại".to_string())?;
     identity.task_id = Some(task_id);
     if codex_account::load_account(&current.id).is_some() {
         codex_account::save_account(&current)?;
@@ -426,7 +426,7 @@ async fn ensure_agent_identity_task_with_base_url(
             codex_local_access::sync_sidecar_auth_file_for_account_with_current_task(&current)
         {
             logger::log_warn(&format!(
-                "Agent Identity task 已保存，但同步 API 服务凭据失败: account_id={}, error={}",
+                "Đã lưu Agent Identity task nhưng không chuyển được sang Dịch vụ API: account_id={}, error={}",
                 current.id, error
             ));
         }
@@ -440,7 +440,7 @@ pub(crate) async fn build_authentication_headers_with_base_url(
     base_url: &str,
 ) -> Result<(CodexAccount, HeaderMap, String), String> {
     if !account.is_agent_identity_auth() {
-        return Err("需要 Agent Identity 账号".to_string());
+        return Err("Cần tài khoản Agent Identity".to_string());
     }
     let current =
         ensure_agent_identity_task_with_base_url(account, expected_task_id, base_url).await?;
@@ -450,7 +450,7 @@ pub(crate) async fn build_authentication_headers_with_base_url(
     let mut headers = HeaderMap::new();
     headers.insert(
         AUTHORIZATION,
-        HeaderValue::from_str(&assertion).map_err(|_| "构建 AgentAssertion 头失败".to_string())?,
+        HeaderValue::from_str(&assertion).map_err(|_| "Không tạo được header AgentAssertion".to_string())?,
     );
     Ok((current, headers, expected_task_id))
 }

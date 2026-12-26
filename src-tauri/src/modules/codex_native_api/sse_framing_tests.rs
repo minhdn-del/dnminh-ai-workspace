@@ -89,7 +89,7 @@ fn data_only_object_lines_missing_blank_separators_are_chunk_independent() {
     for newline in ["\n", "\r\n"] {
         let expected = vec![
             json!({"type":"response.created","response":{"id":"r","status":"in_progress"}}),
-            json!({"type":"response.output_text.delta","delta":"中文 data: kept"}),
+            json!({"type":"response.output_text.delta","delta":"tiếng Việt data: kept"}),
             completion(),
         ];
         let wire = expected

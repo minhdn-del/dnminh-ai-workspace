@@ -37,17 +37,17 @@ fn save_collection_key_usage_to_path(
     // Request accounting owns only the counters. A late flush must not replay
     // routing settings or API key definitions captured before a user edit.
     update_string_atomic(path, |current| {
-        let current = current.ok_or("API 服务配置文件不存在")?;
+        let current = current.ok_or("Tệp cấu hình Dịch vụ API không tồn tại")?;
         let mut collection: Value = serde_json::from_str(current)
-            .map_err(|error| format!("读取 API 服务配置失败: {error}"))?;
+            .map_err(|error| format!("Không đọc được cấu hình Dịch vụ API: {error}"))?;
         let Some(keys) = collection
             .as_object_mut()
-            .ok_or("API 服务配置应为 JSON 对象")?
+            .ok_or("Cấu hình Dịch vụ API phải là đối tượng JSON")?
             .get_mut("apiKeys")
         else {
             return Ok(current.to_owned());
         };
-        let keys = keys.as_array_mut().ok_or("API 服务密钥列表格式错误")?;
+        let keys = keys.as_array_mut().ok_or("Danh sách khoá của Dịch vụ API sai định dạng")?;
         let mut changed = false;
         for key in keys {
             let Some(snapshot) = key
@@ -58,7 +58,7 @@ fn save_collection_key_usage_to_path(
                 continue;
             };
             let previous: CodexLocalAccessApiKey = serde_json::from_value(key.clone())
-                .map_err(|error| format!("读取 API Key 用量失败: {error}"))?;
+                .map_err(|error| format!("Không đọc được mức dùng của API key: {error}"))?;
             if snapshot.token_used > previous.token_used {
                 key["tokenUsed"] = json!(snapshot.token_used);
                 changed = true;

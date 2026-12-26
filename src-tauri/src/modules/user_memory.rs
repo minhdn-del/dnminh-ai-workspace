@@ -31,21 +31,21 @@ fn read_memory_from_path(path: &PathBuf) -> Result<UserMemory, String> {
     let raw = match std::fs::read_to_string(path) {
         Ok(raw) => raw,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(UserMemory::default()),
-        Err(error) => return Err(format!("读取用户记忆失败: {error}")),
+        Err(error) => return Err(format!("Không đọc được ghi nhớ người dùng: {error}")),
     };
-    serde_json::from_str(&raw).map_err(|error| format!("用户记忆格式无效，已保留原文件: {error}"))
+    serde_json::from_str(&raw).map_err(|error| format!("Ghi nhớ người dùng sai định dạng, tệp gốc vẫn được giữ: {error}"))
 }
 
 fn write_memory_to_path(path: &PathBuf, memory: &UserMemory) -> Result<(), String> {
     let raw = serde_json::to_string_pretty(memory)
-        .map_err(|error| format!("序列化用户记忆失败: {error}"))?;
+        .map_err(|error| format!("Không chuyển được ghi nhớ người dùng sang JSON: {error}"))?;
     write_string_atomic(path, &raw)
 }
 
 fn mutate_memory(edit: impl FnOnce(&mut UserMemory) -> bool) -> Result<UserMemory, String> {
     let _guard = MEMORY_LOCK
         .lock()
-        .map_err(|_| "用户记忆锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi nhớ người dùng bị hỏng".to_string())?;
     let path = memory_path()?;
     let mut memory = read_memory_from_path(&path)?;
     if edit(&mut memory) {
@@ -77,7 +77,7 @@ fn migrate_missing(memory: &mut UserMemory, legacy: UserMemory) -> bool {
 pub fn mark_user_memory_dismissed(id: &str) -> Result<UserMemory, String> {
     let id = id.trim();
     if id.is_empty() {
-        return Err("记忆项不能为空".to_string());
+        return Err("Mục ghi nhớ không được để trống".to_string());
     }
     mutate_memory(|memory| memory.dismissed.insert(id.to_string(), true) != Some(true))
 }
@@ -116,7 +116,7 @@ fn apply_memory_list(memory: &mut UserMemory, id: &str, items: Vec<String>) -> b
 pub fn save_user_memory_list(id: &str, items: Vec<String>) -> Result<UserMemory, String> {
     let id = id.trim();
     if id.is_empty() {
-        return Err("记忆项不能为空".to_string());
+        return Err("Mục ghi nhớ không được để trống".to_string());
     }
     mutate_memory(|memory| apply_memory_list(memory, id, items))
 }

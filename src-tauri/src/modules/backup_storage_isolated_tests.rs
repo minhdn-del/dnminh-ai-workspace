@@ -45,7 +45,7 @@ impl MigrationFixture {
             .join("behavior/codex/scope/operation/state.sqlite");
         fs::create_dir_all(sqlite_path.parent().unwrap()).unwrap();
         let db = rusqlite::Connection::open(&sqlite_path).unwrap();
-        db.execute_batch("CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT); INSERT INTO threads VALUES ('qa-thread', '中文🙂');").unwrap();
+        db.execute_batch("CREATE TABLE threads (id TEXT PRIMARY KEY, title TEXT); INSERT INTO threads VALUES ('qa-thread', 'tiếng Việt🙂');").unwrap();
         drop(db);
         entries.push((
             sqlite_path
@@ -57,7 +57,7 @@ impl MigrationFixture {
         let scheduled = PathBuf::from("cockpit_auto_backup.json");
         let content = serde_json::to_vec(&serde_json::json!({
             "schema": "qa-isolated-backup",
-            "accounts": (0..1500).map(|id| serde_json::json!({"id": id, "email": format!("qa-{id}@example.invalid"), "notes": "测试🙂".repeat(30)})).collect::<Vec<_>>()
+            "accounts": (0..1500).map(|id| serde_json::json!({"id": id, "email": format!("qa-{id}@example.invalid"), "notes": "thử🙂".repeat(30)})).collect::<Vec<_>>()
         })).unwrap();
         assert!(content.len() > 512 * 1024);
         fs::write(self.source.join(&scheduled), &content).unwrap();
@@ -137,7 +137,7 @@ fn isolated_migration_moves_sqlite_and_large_scheduled_backup_and_rereads_prefer
             |row| row.get::<_, String>(0)
         )
         .unwrap(),
-        "中文🙂"
+        "tiếng Việt🙂"
     );
     assert!(phases.contains(&"copying".to_owned()));
     assert!(phases.contains(&"verifying".to_owned()));
@@ -205,7 +205,7 @@ fn isolated_migration_rolls_back_publication_on_concurrent_destination_collision
         },
     )
     .unwrap_err();
-    assert!(error.contains("迁移目标文件已存在"));
+    assert!(error.contains("Tệp đích đã tồn tại"));
     fixture.assert_sources(&entries);
     assert!(!fixture.target.join(&entries[0].0).exists());
     assert_eq!(

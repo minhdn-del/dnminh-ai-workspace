@@ -167,7 +167,7 @@ fn missing_encryption_key_is_reported_without_creating_a_replacement() {
     let key = fixture.dir.path().join("secure-account-storage.key");
     fs::remove_file(&key).unwrap();
     let error = fixture.authorize().unwrap_err();
-    assert!(error.contains("读取账号详情加密密钥失败"), "{error}");
+    assert!(error.contains("Không đọc được khoá mã hoá tệp tài khoản"), "{error}");
     assert!(
         !key.exists(),
         "a read must not create a different encryption key"
@@ -187,7 +187,7 @@ fn corrupt_account_and_invalid_backup_are_not_overwritten() {
     let backup = path.with_extension("json.bak");
     fs::write(&backup, "also-not-json").unwrap();
     let error = fixture.authorize().unwrap_err();
-    assert!(error.contains("解析账号数据失败"));
+    assert!(error.contains("Dữ liệu tài khoản bị hỏng"));
     assert_eq!(fs::read_to_string(&path).unwrap(), "not-json");
     assert_eq!(fs::read_to_string(&backup).unwrap(), "also-not-json");
 }

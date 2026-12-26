@@ -1771,6 +1771,9 @@
     "remember": "Remember my choice, don't ask again"
   },
   "codex": {
+    "modelRouting": {
+      "catalogMissing": "list not loaded"
+    },
     "desktopResume": {
       "waiting": "Waiting for the original conversation…",
       "started": "A new turn started in the original conversation.",

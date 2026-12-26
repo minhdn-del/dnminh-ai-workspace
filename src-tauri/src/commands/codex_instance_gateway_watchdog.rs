@@ -122,7 +122,7 @@ pub fn start_mixed_model_gateway_watchdog(app: AppHandle) {
                     update(&mut c, &store);
                 }
                 Err(error) => modules::logger::log_warn(&format!(
-                    "[MixedModelRouting] 读取待恢复实例失败: {error}"
+                    "[MixedModelRouting] Không đọc được phiên bản cần khôi phục: {error}"
                 )),
             }
         }
@@ -196,7 +196,7 @@ async fn scheduler() {
                     .is_err()
                 {
                     modules::logger::log_warn(
-                        "[MixedModelRouting] 后台检查超时，等待原任务结束后再检查该实例",
+                        "[MixedModelRouting] Kiểm tra nền quá thời gian chờ, đợi việc cũ xong rồi kiểm tra lại phiên bản này",
                     );
                     // Keep its flight reserved; never detach and schedule duplicate
                     // blocking I/O or abort a partially applied activation.
@@ -291,7 +291,7 @@ async fn check_profile(lease: Lease, target: Target, app: AppHandle) -> Result<(
     match result {
         Ok(()) => {
             modules::logger::log_info(&format!(
-                "[MixedModelRouting] 本地服务已恢复: profile={}",
+                "[MixedModelRouting] Dịch vụ trên máy đã hoạt động lại: profile={}",
                 profile_dir.display()
             ));
             Ok(())
@@ -299,7 +299,7 @@ async fn check_profile(lease: Lease, target: Target, app: AppHandle) -> Result<(
         Err(error) => {
             let failures = lease.failures.saturating_add(1);
             modules::logger::log_warn(&format!(
-                "[MixedModelRouting] 本地服务恢复失败: profile={} attempt={} error={}",
+                "[MixedModelRouting] Không khôi phục được dịch vụ trên máy: profile={} attempt={} error={}",
                 profile_dir.display(),
                 failures,
                 error
@@ -322,19 +322,19 @@ async fn check_profile(lease: Lease, target: Target, app: AppHandle) -> Result<(
                         }),
                     );
                     let body = if rollback_failed {
-                        "本地分流服务连续恢复失败，且自动恢复官方配置未完全成功。请打开 Cockpit Tools 检查。"
+                        "Dịch vụ định tuyến trên máy khôi phục nhiều lần không được và cấu hình chính thức chưa trả lại đủ. Hãy mở Workspace để kiểm tra."
                     } else {
-                        "本地分流服务连续恢复失败，已回退官方配置。请重新启动 Codex 后继续使用。"
+                        "Dịch vụ định tuyến trên máy khôi phục nhiều lần không được, đã trả lại cấu hình chính thức. Hãy mở lại Codex để dùng tiếp."
                     };
                     if let Err(error) = app
                         .notification()
                         .builder()
-                        .title("Codex 本地分流服务不可用")
+                        .title("Dịch vụ định tuyến Codex trên máy không hoạt động")
                         .body(body)
                         .show()
                     {
                         modules::logger::log_warn(&format!(
-                            "[MixedModelRouting] 系统通知发送失败: {error}"
+                            "[MixedModelRouting] Không gửi được thông báo hệ thống: {error}"
                         ));
                     }
                 }

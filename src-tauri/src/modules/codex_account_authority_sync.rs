@@ -544,7 +544,7 @@ fn sync_account_from_authority_dir_if_current(
             "authority-snapshot-updated",
         );
         logger::log_info(&format!(
-            "Codex 账号刷新前已采用更近的官方凭证: account_id={}, source_dir={}, last_refresh_at={}",
+            "Đã dùng thông tin đăng nhập chính thức mới hơn trước khi làm mới tài khoản Codex: account_id={}, source_dir={}, last_refresh_at={}",
             account.id,
             base_dir.display(),
             snapshot
@@ -581,7 +581,7 @@ pub(crate) fn sync_account_from_runtime_authority_dirs(
     runtime_dirs: &[PathBuf],
 ) -> Result<bool, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     let mut candidates = runtime_dirs
         .iter()
         .filter_map(|dir| {
@@ -620,7 +620,7 @@ pub(crate) fn sync_account_from_runtime_authority_dirs(
     );
     crate::modules::codex_local_access::sync_sidecar_auth_file_for_account(&account)?;
     logger::log_info(&format!(
-        "Codex 已从多个运行态 profile 中采用最新凭证并写回账号库: account_id={}, source_dir={}",
+        "Codex đã lấy thông tin đăng nhập mới nhất từ các hồ sơ đang chạy và ghi lại vào kho tài khoản: account_id={}, source_dir={}",
         account.id,
         source_dir.display()
     ));
@@ -714,9 +714,9 @@ fn sync_account_from_live_authority_sources_with_entries(
     if changed {
         let account_id = account.id.clone();
         *account = load_account(&account_id)
-            .ok_or_else(|| format!("同步运行态凭据后账号不存在: {}", account_id))?;
+            .ok_or_else(|| format!("Tài khoản không còn sau khi đồng bộ thông tin đăng nhập đang chạy: {}", account_id))?;
         logger::log_info(&format!(
-            "Codex 已采用全部官方运行态中的最新 bearer token: account_id={}",
+            "Codex đã dùng bearer token mới nhất trong các bản chính thức đang chạy: account_id={}",
             account.id
         ));
     }
@@ -776,7 +776,7 @@ async fn sync_active_official_account_before_switch() -> Result<bool, String> {
     };
     if changed {
         logger::log_info(&format!(
-            "[Codex切号] 覆盖前已保存最新官方凭证: account_id={}",
+            "[Codex đổi tài khoản] Đã lưu thông tin đăng nhập chính thức mới nhất trước khi ghi đè: account_id={}",
             oauth_account.id
         ));
     }
@@ -798,7 +798,7 @@ fn sync_account_from_auth_dir_if_current(
     if apply_local_oauth_snapshot(account, &snapshot) {
         *account = save_account_preserving_egress_proxy(account)?;
         logger::log_info(&format!(
-            "Codex 账号已从官方凭证源同步最新 Token: account_id={}, source_dir={}",
+            "Đã đồng bộ token mới nhất từ nguồn chính thức vào tài khoản Codex: account_id={}, source_dir={}",
             account.id,
             base_dir.display()
         ));
@@ -818,7 +818,7 @@ pub fn sync_account_from_auth_dir(
     base_dir: &Path,
 ) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth() || account.is_agent_identity_auth() {
         return Ok(account);
     }
@@ -832,24 +832,24 @@ pub fn sync_managed_projection_from_auth_dir(
     base_dir: &Path,
 ) -> Result<CodexAccount, String> {
     let mut projection = read_managed_projection_from_dir(base_dir)
-        .ok_or_else(|| "目标目录不是 Cockpit 受管 Codex 投影，已拒绝反向同步".to_string())?;
+        .ok_or_else(|| "Thư mục đích không phải bản Codex do Workspace quản lý, từ chối đồng bộ ngược".to_string())?;
 
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth() || account.is_agent_identity_auth() {
         return Ok(account);
     }
 
     let snapshot = load_local_oauth_snapshot_from_official_store(base_dir)
-        .ok_or_else(|| "受管投影缺少可同步的 OAuth Token".to_string())?;
+        .ok_or_else(|| "Bản do Workspace quản lý không có token OAuth để đồng bộ".to_string())?;
     if !local_oauth_snapshot_matches_account(&snapshot, &account) {
-        return Err("受管投影 Token 与账号不匹配，已拒绝反向同步".to_string());
+        return Err("Token của bản do Workspace quản lý không khớp tài khoản, từ chối đồng bộ ngược".to_string());
     }
 
     if let Some(credential_account_id) = projection.credential_account_id.as_deref() {
         if credential_account_id != account_id {
             return Err(format!(
-                "受管投影凭据账号不匹配: expected={}, actual={}",
+                "Tài khoản trong bản do Workspace quản lý không khớp: expected={}, actual={}",
                 account_id, credential_account_id
             ));
         }
@@ -857,7 +857,7 @@ pub fn sync_managed_projection_from_auth_dir(
         // v1 普通 OAuth 投影只有 account_id/token_generation。
         if account.token_generation != projection.token_generation {
             return Err(format!(
-                "受管投影版本已过期，跳过反向同步: account_id={}, store_generation={}, projection_generation={}",
+                "Bản do Workspace quản lý đã cũ, bỏ qua đồng bộ ngược: account_id={}, store_generation={}, projection_generation={}",
                 account_id, account.token_generation, projection.token_generation
             ));
         }
@@ -866,7 +866,7 @@ pub fn sync_managed_projection_from_auth_dir(
     if let Some(projection_generation) = projection.credential_token_generation {
         if account.token_generation != projection_generation {
             return Err(format!(
-                "受管投影凭据版本已过期，跳过反向同步: account_id={}, store_generation={}, projection_generation={}",
+                "Thông tin đăng nhập của bản do Workspace quản lý đã cũ, bỏ qua đồng bộ ngược: account_id={}, store_generation={}, projection_generation={}",
                 account_id, account.token_generation, projection_generation
             ));
         }
@@ -895,7 +895,7 @@ pub fn sync_managed_projection_from_auth_dir(
         // 保留当前运行态，并在下次显式启动/切换时投影最新凭据。
         sync_managed_account_sidecar(&account);
         logger::log_info(&format!(
-            "Codex 受管投影已同步回账号库: account_id={}, generation={}, source_dir={}",
+            "Đã đồng bộ bản do Workspace quản lý về kho tài khoản: account_id={}, generation={}, source_dir={}",
             account.id,
             account.token_generation,
             base_dir.display()
@@ -957,9 +957,9 @@ fn sync_api_key_account_from_local_state(
     }
 
     let content = fs::read_to_string(&auth_path)
-        .map_err(|error| format!("读取本地 API Key 登录状态失败: {error}"))?;
+        .map_err(|error| format!("Không đọc được trạng thái đăng nhập API key trên máy: {error}"))?;
     let auth_file = serde_json::from_str::<CodexAuthFile>(&content)
-        .map_err(|_| "解析本地 API Key 登录状态失败".to_string())?;
+        .map_err(|_| "Trạng thái đăng nhập API key trên máy bị hỏng".to_string())?;
     let is_apikey_mode = is_auth_mode_apikey(auth_file.auth_mode.as_deref());
     let local_api_key = extract_api_key_from_auth_file(&auth_file);
     if !(is_apikey_mode || (auth_file.tokens.is_none() && local_api_key.is_some())) {

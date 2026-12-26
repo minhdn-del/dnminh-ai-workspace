@@ -295,15 +295,15 @@ test('outside pointer presses close the Antigravity quota popover without moving
 });
 
 test('context rings distinguish unused and unreported context and retain counts in the tooltip', () => {
-  const labels = { context: '上下文', token: 'Token', noData: '暂无数据' };
+  const labels = { context: 'Ngữ cảnh', token: 'Token', noData: 'Chưa có dữ liệu' };
   const amount = `${(315000).toLocaleString()} / ${(490000).toLocaleString()}`;
   assert.deepEqual(formatContextUsage(315000, 490000, labels), {
-    percent: '64%', label: '上下文 64%', amount, tooltip: `上下文 64%\n${amount} Token`,
+    percent: '64%', label: 'Ngữ cảnh 64%', amount, tooltip: `Ngữ cảnh 64%\n${amount} Token`,
   });
-  assert.equal(formatContextUsage(315000, 490000, labels, true).tooltip, `上下文 64%\n≈ ${amount} Token`);
+  assert.equal(formatContextUsage(315000, 490000, labels, true).tooltip, `Ngữ cảnh 64%\n≈ ${amount} Token`);
   assert.equal(formatContextUsage(0, 490000, labels).percent, '0%');
   assert.equal(formatContextUsage(500000, 490000, labels).percent, '100%');
-  const unreported = { percent: null, label: '上下文 · 暂无数据', amount: null, tooltip: '上下文 · 暂无数据' };
+  const unreported = { percent: null, label: 'Ngữ cảnh · Chưa có dữ liệu', amount: null, tooltip: 'Ngữ cảnh · Chưa có dữ liệu' };
   assert.deepEqual(formatContextUsage(undefined, 490000, labels), unreported);
   assert.deepEqual(formatContextUsage(0, 0, labels), unreported);
 });

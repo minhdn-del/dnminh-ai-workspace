@@ -50,7 +50,7 @@ fn maintain_request_log_error_category_batch(
     let started = std::time::Instant::now();
     let check_budget = || {
         if started.elapsed() >= ERROR_CATEGORY_BATCH_BUDGET {
-            Err("请求日志分类后台兼容批次超时".to_string())
+            Err("Đợt phân loại nhật ký yêu cầu ở nền quá thời gian chờ".to_string())
         } else {
             Ok(())
         }

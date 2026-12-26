@@ -194,7 +194,8 @@ export function filterStrategyCandidates(candidates: ProxyStrategyCandidate[], q
 
 /** A name is only a hint, not proof that the node is unusable. Never remove it. */
 export function isPossibleProxyNotice(name: string): boolean {
-  return /^(剩余流量|距离下次重置|套餐到期|到期时间|官网地址|.*官网地址\s*[:：]|remaining traffic|traffic remaining|expires?\s*[:：])/i.test(name.trim());
+  // The escaped words are the notice labels Chinese providers put in node names (traffic left, expiry, website).
+  return /^(\u5269\u4f59\u6d41\u91cf|\u8ddd\u79bb\u4e0b\u6b21\u91cd\u7f6e|\u5957\u9910\u5230\u671f|\u5230\u671f\u65f6\u95f4|\u5b98\u7f51\u5730\u5740|.*\u5b98\u7f51\u5730\u5740\s*[:\uff1a]|remaining traffic|traffic remaining|expires?\s*[:\uff1a])/i.test(name.trim());
 }
 
 /** Editors may show unavailable nodes for diagnostics. Saved-member matching

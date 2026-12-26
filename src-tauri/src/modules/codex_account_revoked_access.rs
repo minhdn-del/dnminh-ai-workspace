@@ -20,8 +20,7 @@ pub(crate) fn account_has_known_access_token_revocation(account: &CodexAccount) 
     matches!(code.as_str(), "token_revoked" | "token_invalidated")
         && !message.contains("refresh_token")
         && !message.contains("refresh token")
-        && !message.contains("刷新 token")
-        && !message.contains("token 刷新")
+        && !message.contains("làm mới token")
 }
 
 pub(crate) fn observe_known_access_token_revocation(account: &mut CodexAccount) {

@@ -24,7 +24,7 @@
       'max-20x': ['MAX 20X', 'ultra'], 'pro-100': ['PRO 100', 'codex-pro-lite'],
       'pro-200': ['PRO 200', 'codex-pro-max'], 'pro-500': ['PRO 500', 'codex-pro-500'],
       api_key: ['API', 'api-key'], 'api-key': ['API', 'api-key'],
-      'official-api': ['官API', 'codex-official-api'], 'cockpit-api': ['Cockpit Api', 'new-api-exclusive'],
+      'official-api': ['API chính thức', 'codex-official-api'], 'cockpit-api': ['Cockpit Api', 'new-api-exclusive'],
     };
     const [text,tone] = Object.hasOwn(known,key) ? known[key] : [value, 'unknown'];
     const variant = ['outline','soft','mono'].includes(style) ? ' t3-plan-' + style : '';
@@ -256,7 +256,7 @@
       .map(plan => String(plan.plan).toUpperCase() === 'API_KEY' ? {...plan,count:apiCount} : plan);
     if (apiCount > 0 && !gptPlans.some(plan => String(plan.plan).toUpperCase() === 'API_KEY')) gptPlans.push({plan:'API_KEY',count:apiCount});
     const table = gptPlans.length ? '<table class="plan-table"><thead><tr>' + [planLabel,accountPoolLabel,fiveHourLabel,weeklyLabel].map(value => '<th scope="col">' + esc(value) + '</th>').join('') + '</tr></thead><tbody>'
-      + gptPlans.map(plan => '<tr><td>' + badge(plan.plan) + (plan.official ? '<span class="cell-muted">' + esc(officialLabel) + '</span>' : '') + '</td><td>' + number(plan.count,locale) + '</td><td>' + quotaPercentage(plan.fiveHourRemainingPercent) + '</td><td>' + quotaPercentage(plan.weeklyRemainingPercent) + '</td></tr>').join('') + '</tbody></table>' : '<p class="empty-state">' + esc(quotaEmptyLabel) + '</p>';
+      + gptPlans.map(plan => '<tr><td>' + badge(plan.plan) + (plan.official ? ' <span class="cell-muted">' + esc(officialLabel) + '</span>' : '') + '</td><td>' + number(plan.count,locale) + '</td><td>' + quotaPercentage(plan.fiveHourRemainingPercent) + '</td><td>' + quotaPercentage(plan.weeklyRemainingPercent) + '</td></tr>').join('') + '</tbody></table>' : '<p class="empty-state">' + esc(quotaEmptyLabel) + '</p>';
     const providers = typeof providerQuotas === 'undefined' ? [] : providerQuotas;
     return (providers.length && !gptPlans.length ? '' : table)
       + (providers.length ? resourceTable([label('provider'), quotaOverviewLabel], providers.map(row => [

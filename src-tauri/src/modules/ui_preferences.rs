@@ -33,24 +33,24 @@ fn read_preferences_from_path(path: &PathBuf) -> Result<UiPreferences, String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(UiPreferences::default());
         }
-        Err(error) => return Err(format!("读取界面偏好失败: {error}")),
+        Err(error) => return Err(format!("Không đọc được tuỳ chọn giao diện: {error}")),
     };
     if raw.trim().is_empty() {
-        return Err("界面偏好文件为空，已保留原文件".into());
+        return Err("Tệp tuỳ chọn giao diện đang trống, tệp gốc vẫn được giữ".into());
     }
-    serde_json::from_str(&raw).map_err(|error| format!("界面偏好格式无效: {error}"))
+    serde_json::from_str(&raw).map_err(|error| format!("Tuỳ chọn giao diện sai định dạng: {error}"))
 }
 
 fn write_preferences_to_path(path: &PathBuf, preferences: &UiPreferences) -> Result<(), String> {
     let raw = serde_json::to_string_pretty(preferences)
-        .map_err(|error| format!("序列化界面偏好失败: {error}"))?;
+        .map_err(|error| format!("Không chuyển được tuỳ chọn giao diện sang JSON: {error}"))?;
     write_string_atomic(path, &raw)
 }
 
 pub fn load_ui_preferences() -> Result<UiPreferences, String> {
     let _guard = PREFERENCES_LOCK
         .try_lock()
-        .map_err(|_| "界面偏好正在读写，请重试".to_string())?;
+        .map_err(|_| "Tuỳ chọn giao diện đang được đọc ghi, hãy thử lại".to_string())?;
     read_preferences_from_path(&preferences_path()?)
 }
 
@@ -110,7 +110,7 @@ fn mutate_preferences(
 ) -> Result<UiPreferences, String> {
     let _guard = PREFERENCES_LOCK
         .lock()
-        .map_err(|_| "界面偏好写入锁不可用".to_string())?;
+        .map_err(|_| "Không dùng được khoá ghi tuỳ chọn giao diện".to_string())?;
     let path = preferences_path()?;
     let lock = std::fs::OpenOptions::new()
         .create(true)
@@ -118,9 +118,9 @@ fn mutate_preferences(
         .read(true)
         .write(true)
         .open(path.with_extension("lock"))
-        .map_err(|error| format!("打开界面偏好写入锁失败: {error}"))?;
+        .map_err(|error| format!("Không mở được khoá ghi tuỳ chọn giao diện: {error}"))?;
     fs2::FileExt::try_lock_exclusive(&lock)
-        .map_err(|error| format!("获取界面偏好写入锁失败: {error}"))?;
+        .map_err(|error| format!("Không lấy được khoá ghi tuỳ chọn giao diện: {error}"))?;
     let mut preferences = read_preferences_from_path(&path)?;
     if edit(&mut preferences)? {
         write_preferences_to_path(&path, &preferences)?;
@@ -144,7 +144,7 @@ fn check_layout_revision(
     };
     if values.contains_key(KEY) && revision(values.get(KEY)) < revision(preferences.values.get(KEY))
     {
-        return Err("平台布局已在其他窗口更新，已保留较新设置，请重新加载后重试".into());
+        return Err("Bố cục nền tảng vừa được đổi ở cửa sổ khác, đã giữ bản mới hơn, hãy tải lại rồi thử lại".into());
     }
     Ok(())
 }

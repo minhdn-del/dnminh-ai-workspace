@@ -169,7 +169,7 @@ async fn resume(instance: &str, job: &ResumeJob) -> Result<&'static str, String>
         selected,
     } = job;
     let (pid, port) = (*pid, *port);
-    let client = activity::local_desktop_client().ok_or("无法创建桌面连接")?;
+    let client = activity::local_desktop_client().ok_or("Không tạo được kết nối tới ứng dụng desktop")?;
     let mut prepare_settings = json!({"target":settings.target, "threadId":settings.thread_id});
     if let Some(anchor) = anchor {
         prepare_settings["expectedTurn"] = json!(anchor.last_turn);
@@ -185,7 +185,7 @@ async fn resume(instance: &str, job: &ResumeJob) -> Result<&'static str, String>
                 return Err("cancelled");
             }
             if !process::is_pid_running(pid) {
-                return Err("桌面实例已退出");
+                return Err("Phiên bản desktop đã thoát");
             }
             for target in query_targets(&client, port)
                 .await
@@ -208,7 +208,7 @@ async fn resume(instance: &str, job: &ResumeJob) -> Result<&'static str, String>
                         let id = result["threadId"]
                             .as_str()
                             .and_then(|raw| Uuid::parse_str(raw).ok())
-                            .ok_or("返回的会话 ID 无效")?;
+                            .ok_or("Mã phiên trả về không hợp lệ")?;
                         return Ok((url, id, result.get("turn").cloned().unwrap_or(Value::Null)));
                     }
                     Some("missingThread") => return Err("missingThread"),
@@ -239,7 +239,7 @@ async fn resume(instance: &str, job: &ResumeJob) -> Result<&'static str, String>
         return Ok("cancelled");
     }
     if !process::is_pid_running(pid) {
-        return Err("桌面实例已退出".into());
+        return Err("Phiên bản desktop đã thoát".into());
     }
     // A restart changes the PID, while the interrupted turn remains the same.
     let launch = match anchor {

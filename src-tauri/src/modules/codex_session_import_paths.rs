@@ -139,13 +139,13 @@ pub(crate) fn ensure_standalone_rollout_reader(mut reader: impl BufRead) -> Resu
             continue;
         }
         let record: Value =
-            serde_json::from_slice(&line).map_err(|_| "会话记录尚未完整或格式无效，请稍后重试")?;
+            serde_json::from_slice(&line).map_err(|_| "Bản ghi phiên chưa đầy đủ hoặc sai định dạng, hãy thử lại sau")?;
         if record.get("type").and_then(Value::as_str) == Some("session_meta")
             && record["payload"]
                 .get("history_base")
                 .is_some_and(|v| !v.is_null())
         {
-            return Err("分页会话不能单独导入、映射或同步；请复制包含完整历史链的实例".into());
+            return Err("Phiên phân trang không nhập, ánh xạ hay đồng bộ riêng được; hãy chép cả phiên bản có đủ chuỗi lịch sử".into());
         }
     }
 }
@@ -157,13 +157,13 @@ pub(crate) fn rewrite_rollout_workspace_paths(
     target_cwd: &str,
 ) -> Result<(), String> {
     if source_path == target_path {
-        return Err("映射副本不能覆盖原始会话文件".to_string());
+        return Err("Bản ánh xạ không được ghi đè tệp phiên gốc".to_string());
     }
     ensure_standalone_rollout_reader(BufReader::new(
         File::open(source_path).map_err(|e| e.to_string())?,
     ))?;
     if target_path.exists() {
-        return Err("映射副本不能覆盖已有文件".into());
+        return Err("Bản ánh xạ không được ghi đè tệp đã có".into());
     }
     let staging = target_path.with_file_name(format!(
         ".cockpit-workspace-map-{}.tmp",
@@ -202,7 +202,7 @@ pub(crate) fn rewrite_rollout_workspace_paths(
                         let payload = record
                             .get_mut("payload")
                             .filter(|value| value.is_object())
-                            .ok_or("会话元数据格式无效，无法映射工作目录")?;
+                            .ok_or("Thông tin phiên sai định dạng nên không ánh xạ được thư mục làm việc")?;
                         changed = remap_workspace_metadata(payload, source_cwd, target_cwd);
                         if !found_metadata {
                             payload["cwd"] = Value::String(target_cwd.to_string());
@@ -239,7 +239,7 @@ pub(crate) fn rewrite_rollout_workspace_paths(
             writer.write_all(&line).map_err(|error| error.to_string())?;
         }
         if !found_metadata {
-            return Err("会话文件中未找到 session_meta，无法映射工作目录".to_string());
+            return Err("Tệp phiên không có session_meta nên không ánh xạ được thư mục làm việc".to_string());
         }
         writer.flush().map_err(|error| error.to_string())
     })();
@@ -248,7 +248,7 @@ pub(crate) fn rewrite_rollout_workspace_paths(
     let _ = fs::remove_file(&staging);
     if let Err(error) = result {
         return Err(format!(
-            "映射会话工作目录失败 ({}): {}",
+            "Không ánh xạ được thư mục làm việc của phiên ({}): {}",
             source_path.display(),
             error
         ));
@@ -284,7 +284,7 @@ pub(crate) fn project_id_for_cwd(projects: &[Value], cwd: &str) -> Result<Option
         }
     }
     if best_ids.len() > 1 {
-        return Err(format!("工作目录匹配到多个 Codex 项目: {}", cwd));
+        return Err(format!("Thư mục làm việc khớp nhiều dự án Codex: {}", cwd));
     }
     Ok(best_ids.into_iter().next())
 }

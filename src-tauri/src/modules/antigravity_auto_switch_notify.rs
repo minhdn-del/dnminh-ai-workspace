@@ -65,7 +65,7 @@ pub(super) fn dispatch(
     trigger: &AutoSwitchTriggerContext,
 ) {
     logger::log_info(&format!(
-        "[AutoSwitch] 自动切号成功: from_id={}, to_id={}, rule={}",
+        "[AutoSwitch] Đã tự đổi tài khoản: from_id={}, to_id={}, rule={}",
         current.id, switched.id, trigger.rule
     ));
     let Some(app) = crate::get_app_handle() else {
@@ -80,7 +80,7 @@ pub(super) fn dispatch(
         to_quota: quota_text(switched, groups, trigger.credits_triggered),
     };
     if let Err(error) = app.emit("antigravity:auto-switched", &event) {
-        logger::log_warn(&format!("[AutoSwitch] 广播切号事件失败: {error}"));
+        logger::log_warn(&format!("[AutoSwitch] Không gửi được sự kiện đổi tài khoản: {error}"));
     }
 
     let should_send = {
@@ -107,7 +107,7 @@ fn send_native_notification(app: &AppHandle, title: String, body: String) {
     use tauri_plugin_notification::NotificationExt;
 
     if let Err(error) = app.notification().builder().title(title).body(body).show() {
-        logger::log_warn(&format!("[AutoSwitch] 原生通知发送失败: {error}"));
+        logger::log_warn(&format!("[AutoSwitch] Không gửi được thông báo của Windows: {error}"));
     }
 }
 

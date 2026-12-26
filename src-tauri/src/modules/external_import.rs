@@ -142,13 +142,13 @@ fn summarize_candidate(candidate: &str) -> String {
 fn parse_external_import_url_with_reason(
     raw_url: &str,
 ) -> Result<ExternalProviderImportPayload, String> {
-    let parsed = Url::parse(raw_url).map_err(|err| format!("URL 解析失败: {}", err))?;
+    let parsed = Url::parse(raw_url).map_err(|err| format!("URL không hợp lệ: {}", err))?;
     if !is_supported_scheme(parsed.scheme()) {
-        return Err(format!("协议不支持: {}", parsed.scheme()));
+        return Err(format!("Giao thức không được hỗ trợ: {}", parsed.scheme()));
     }
     if !is_import_action(&parsed) {
         return Err(format!(
-            "动作不支持: host='{}', path='{}'",
+            "Thao tác không được hỗ trợ: host='{}', path='{}'",
             parsed.host_str().unwrap_or_default(),
             parsed.path()
         ));
@@ -164,9 +164,9 @@ fn parse_external_import_url_with_reason(
         .or_else(|| query.get("platformid"))
         .or_else(|| query.get("target"))
         .or_else(|| query.get("page"))
-        .ok_or_else(|| "缺少平台参数（provider/platform/target/page）".to_string())?;
+        .ok_or_else(|| "Thiếu tham số nền tảng (provider/platform/target/page)".to_string())?;
     let (provider_id, page) = resolve_provider_and_page(provider_raw)
-        .ok_or_else(|| format!("平台值不支持: {}", provider_raw))?;
+        .ok_or_else(|| format!("Giá trị nền tảng không được hỗ trợ: {}", provider_raw))?;
 
     let token = query
         .get("token")
@@ -191,11 +191,11 @@ fn parse_external_import_url_with_reason(
         .filter(|value| !value.is_empty());
     if token.is_empty() && import_url.is_none() {
         return Err(
-            "缺少内容参数（token/import_token/payload/import_payload/import_url）".to_string(),
+            "Thiếu tham số nội dung (token/import_token/payload/import_payload/import_url)".to_string(),
         );
     }
     if !token.is_empty() && import_url.is_some() {
-        return Err("内容参数不能同时包含 token/payload 与 import_url".to_string());
+        return Err("Không được dùng cùng lúc token/payload và import_url".to_string());
     }
     let token = token.trim().to_string();
     let min_app_version = query
@@ -245,7 +245,7 @@ fn parse_external_import_url(raw_url: &str) -> Option<ExternalProviderImportPayl
 fn set_pending(payload: ExternalProviderImportPayload) {
     if let Ok(mut guard) = PENDING_EXTERNAL_PROVIDER_IMPORT.lock() {
         logger::log_info(&format!(
-            "[ExternalImport] 写入待处理导入: provider={}, page={}, auto_import={}, token_len={}",
+            "[ExternalImport] Ghi nội dung chờ nhập: provider={}, page={}, auto_import={}, token_len={}",
             payload.provider_id,
             payload.page,
             payload.auto_import,
@@ -262,14 +262,14 @@ pub fn take_pending_external_import() -> Option<ExternalProviderImportPayload> {
     let payload = guard.take();
     if let Some(item) = payload.as_ref() {
         logger::log_info(&format!(
-            "[ExternalImport] 读取待处理导入: provider={}, page={}, auto_import={}, token_len={}",
+            "[ExternalImport] Đọc nội dung chờ nhập: provider={}, page={}, auto_import={}, token_len={}",
             item.provider_id,
             item.page,
             item.auto_import,
             item.token.len()
         ));
     } else {
-        logger::log_info("[ExternalImport] 读取待处理导入: empty");
+        logger::log_info("[ExternalImport] Đọc nội dung chờ nhập: empty");
     }
     payload
 }
@@ -279,11 +279,11 @@ fn emit_external_import_payload<R: Runtime>(
     payload: &ExternalProviderImportPayload,
 ) {
     if let Err(err) = app.emit(EXTERNAL_PROVIDER_IMPORT_EVENT, payload.clone()) {
-        logger::log_warn(&format!("[ExternalImport] 发送外部导入事件失败: {}", err));
+        logger::log_warn(&format!("[ExternalImport] Không gửi được sự kiện nhập từ ngoài: {}", err));
         return;
     }
     logger::log_info(&format!(
-        "[ExternalImport] 已发送外部导入事件: provider={}, page={}, auto_import={}, token_len={}",
+        "[ExternalImport] Đã gửi sự kiện nhập từ ngoài: provider={}, page={}, auto_import={}, token_len={}",
         payload.provider_id,
         payload.page,
         payload.auto_import,
@@ -309,7 +309,7 @@ pub fn handle_external_import_args<R: Runtime>(
     source: &str,
 ) -> bool {
     logger::log_info(&format!(
-        "[ExternalImport] 开始处理外部导入参数: source={}, arg_count={}",
+        "[ExternalImport] Bắt đầu xử lý tham số nhập từ ngoài: source={}, arg_count={}",
         source,
         args.len()
     ));
@@ -330,7 +330,7 @@ pub fn handle_external_import_args<R: Runtime>(
         }
         let candidate_summary = summarize_candidate(candidate);
         logger::log_info(&format!(
-            "[ExternalImport] 检查参数: source={}, is_deep_link={}, candidate={}",
+            "[ExternalImport] Kiểm tra tham số: source={}, is_deep_link={}, candidate={}",
             source, candidate_is_deep_link, candidate_summary
         ));
 
@@ -339,7 +339,7 @@ pub fn handle_external_import_args<R: Runtime>(
             Err(reason) => {
                 if candidate_is_deep_link {
                     logger::log_warn(&format!(
-                        "[ExternalImport] 参数未通过解析: source={}, candidate={}, reason={}",
+                        "[ExternalImport] Tham số không hợp lệ: source={}, candidate={}, reason={}",
                         source, candidate_summary, reason
                     ));
                 }
@@ -352,24 +352,24 @@ pub fn handle_external_import_args<R: Runtime>(
         set_pending(payload.clone());
 
         if let Err(err) = main_window::show_main_window_and_navigate(app, &payload.page) {
-            logger::log_warn(&format!("[ExternalImport] 唤醒主窗口并导航失败: {}", err));
+            logger::log_warn(&format!("[ExternalImport] Không mở được cửa sổ chính để chuyển trang: {}", err));
         }
         emit_external_import_payload(app, &payload);
 
         logger::log_info(&format!(
-            "[ExternalImport] 已接收外部导入请求: provider={}, page={}, auto_import={}, source={}, candidate={}",
+            "[ExternalImport] Đã nhận yêu cầu nhập từ ngoài: provider={}, page={}, auto_import={}, source={}, candidate={}",
             payload.provider_id, payload.page, payload.auto_import, source, candidate_summary
         ));
         return true;
     }
     if saw_deep_link {
         logger::log_warn(&format!(
-            "[ExternalImport] 未匹配到可处理的 Deep Link: source={}",
+            "[ExternalImport] Không có liên kết nào xử lý được: source={}",
             source
         ));
     } else {
         logger::log_info(&format!(
-            "[ExternalImport] 未发现 Deep Link 参数: source={}",
+            "[ExternalImport] Không có tham số liên kết: source={}",
             source
         ));
     }

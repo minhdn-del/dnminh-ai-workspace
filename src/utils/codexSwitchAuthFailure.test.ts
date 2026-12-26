@@ -78,11 +78,11 @@ test("refresh token reuse is not exposed as an account authorization notice", ()
   const account = accountWithAccessToken(jwt(now + 3600));
   account.requires_reauth = true;
   account.reauth_reason =
-    "Token 刷新失败: error_code=refresh_token_reused";
+    "Làm mới token thất bại: error_code=refresh_token_reused";
   account.quota_error = {
     code: "refresh_token_reused",
     message:
-      "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+      "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     timestamp: 1,
   };
   assert.equal(isCodexRefreshTokenNoticeOnly(account, now), false);
@@ -100,10 +100,10 @@ test("remote API 401 overrides local access token expiration heuristic", () => {
   const now = 2_000_000_000;
   const account = accountWithAccessToken(jwt(now + 3600));
   account.requires_reauth = true;
-  account.reauth_reason = "Token 刷新失败: error_code=refresh_token_reused";
+  account.reauth_reason = "Làm mới token thất bại: error_code=refresh_token_reused";
   account.quota_error = {
     code: undefined,
-    message: "API 返回错误 401 Unauthorized [body_len:22]",
+    message: "API báo lỗi 401 Unauthorized [body_len:22]",
     timestamp: 1,
   };
 
@@ -117,7 +117,7 @@ test("server-revoked authorization is terminal and never API-only", () => {
   const account = accountWithAccessToken(jwt(now + 3600));
   account.requires_reauth = true;
   account.reauth_reason =
-    "Codex 登录授权已被服务端撤销，无法自动刷新。请重新登录 Codex 账号。";
+    "Đăng nhập Codex đã bị máy chủ thu hồi và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex.";
   Object.assign(account, { client_auth_status: "login_required" });
 
   assert.equal(isCodexServerRevokedReauth(account), true);
@@ -129,7 +129,7 @@ test("server-revoked authorization is terminal and never API-only", () => {
   Object.assign(quotaRejected, { client_auth_status: "login_required" });
   quotaRejected.quota_error = {
     code: "token_invalidated",
-    message: "API 返回错误 401 Unauthorized",
+    message: "API báo lỗi 401 Unauthorized",
     timestamp: 1,
   };
   assert.equal(isCodexServerRevokedReauth(quotaRejected), true);
@@ -142,16 +142,16 @@ test("reauthorization follows account state even without an error code", () => {
   assert.equal(isCodexAccountReauthRequired(account), false);
   account.requires_reauth = true;
   for (const reason of [
-    "Codex 登录授权已被服务端撤销，无法自动刷新。请重新登录 Codex 账号。",
-    "Codex 登录授权已过期，无法自动刷新。请重新登录 Codex 账号。",
-    "Codex 登录授权无效，无法自动刷新。请重新登录 Codex 账号。",
+    "Đăng nhập Codex đã bị máy chủ thu hồi và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex.",
+    "Đăng nhập Codex đã hết hạn và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex.",
+    "Đăng nhập Codex không hợp lệ và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex.",
     undefined,
   ]) {
     account.reauth_reason = reason;
     assert.equal(isCodexAccountReauthRequired(account), true);
   }
 
-  account.reauth_reason = "Token 刷新失败: error_code=refresh_token_reused";
+  account.reauth_reason = "Làm mới token thất bại: error_code=refresh_token_reused";
   assert.equal(isCodexAccountReauthRequired(account), false);
 
   account.reauth_reason = undefined;
@@ -164,7 +164,7 @@ test("refresh token 401 alone does not invalidate a still-usable access token", 
   const account = accountWithAccessToken(jwt(now + 3600));
   account.quota_error = {
     code: "refresh_token_reused",
-    message: "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+    message: "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     timestamp: 1,
   };
 
@@ -173,7 +173,7 @@ test("refresh token 401 alone does not invalidate a still-usable access token", 
 
   account.quota_error = {
     code: "invalid_token",
-    message: "Token 刷新失败: error_code=invalid_token",
+    message: "Làm mới token thất bại: error_code=invalid_token",
     timestamp: 1,
   };
   assert.equal(isCodexApiServiceAuthRejected(account), false);
@@ -184,26 +184,26 @@ test("other refresh-token authorization failures use the same API-only state", (
   const account = accountWithAccessToken(jwt(now + 3600));
   account.requires_reauth = true;
 
-  account.reauth_reason = "Token 刷新失败: error_code=invalid_grant";
+  account.reauth_reason = "Làm mới token thất bại: error_code=invalid_grant";
   assert.equal(isCodexRefreshTokenNoticeOnly(account, now), true);
 
   account.reauth_reason =
-    "Token 刷新失败: status=401 Unauthorized, body_len=231";
+    "Làm mới token thất bại: status=401 Unauthorized, body_len=231";
   assert.equal(isCodexRefreshTokenNoticeOnly(account, now), true);
 
-  account.reauth_reason = "id_token 已过期且刷新响应未返回新 id_token";
+  account.reauth_reason = "id_token đã hết hạn và lần làm mới không trả về id_token mới";
   assert.equal(isCodexRefreshTokenNoticeOnly(account, now), false);
 });
 
 test("recognizes id_token failures that require client reauthorization", () => {
   assert.equal(
     isCodexIdTokenReauthReason(
-      "Codex 客户端登录凭据中的 id_token 已过期、无效或即将过期，自动刷新后仍未获得新的有效 id_token。",
+      "id_token trong thông tin đăng nhập Codex đã hết hạn hoặc không hợp lệ, làm mới xong vẫn chưa có id_token mới.",
     ),
     true,
   );
   assert.equal(
-    isCodexIdTokenReauthReason("access_token 刷新失败"),
+    isCodexIdTokenReauthReason("làm mới access_token thất bại"),
     false,
   );
 
@@ -211,7 +211,7 @@ test("recognizes id_token failures that require client reauthorization", () => {
   const account = accountWithAccessToken(jwt(now + 3600));
   account.requires_reauth = true;
   account.reauth_reason =
-    "Codex 客户端登录凭据中的 id_token 已过期，自动刷新后仍未获得新的有效 id_token。";
+    "id_token trong thông tin đăng nhập Codex đã hết hạn, làm mới xong vẫn chưa có id_token mới.";
   assert.equal(isCodexApiUsableReauthNotice(account, now), true);
   account.tokens.access_token = jwt(now + 120);
   assert.equal(isCodexApiUsableReauthNotice(account, now), false);
@@ -223,7 +223,7 @@ for (const reason of ['refresh_token_expired', 'refresh_token_invalidated', 'tok
   });
 }
 for (const reason of [
-  'Token 刷新失败：Token 刷新请求失败: error sending request for url (https://auth.openai.com/oauth/token)',
+  'Làm mới token thất bại: Gửi yêu cầu làm mới token thất bại: error sending request for url (https://auth.openai.com/oauth/token)',
   'refresh request failed: TLS certificate expired',
   'PROXY_AUTH_FAILED: refresh status=401 Unauthorized',
   'refresh status=403 unsupported_country_region_territory',

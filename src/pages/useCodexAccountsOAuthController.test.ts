@@ -179,7 +179,7 @@ test('device authorization waits for an in-flight browser start and uses the new
 });
 
 test('Windows callback permission denial points to device auth when that method is available', () => {
-  const error = '无法绑定端口 1457: 以一种访问权限不允许的方式做了一个访问套接字的尝试。 (os error 10013)';
+  const error = 'Không mở được cổng 1457: An attempt was made to access a socket in a way forbidden by its access permissions. (os error 10013)';
   const h = harness({ oauthPortInUse: 1455 });
   h.state.prepareFailure(error);
   assert.equal(h.state.oauthPortInUse, null);

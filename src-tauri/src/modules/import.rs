@@ -122,7 +122,7 @@ fn parse_extension_credentials_payload(
     }
 
     let single: ExtensionCredential = serde_json::from_str(payload)
-        .map_err(|e| format!("解析插件 SecretStorage 凭据失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được thông tin SecretStorage của phần mở rộng: {}", e))?;
     let mut accounts = HashMap::new();
     let key = single
         .email
@@ -148,13 +148,13 @@ fn load_extension_credentials_from_secret_storage(
                 Ok(Some(content)) => {
                     let parsed = parse_extension_credentials_payload(&content).map_err(|e| {
                         format!(
-                            "解析 VS Code SecretStorage 失败 (source={}, extensionId={}, key={}): {}",
+                            "Không đọc được SecretStorage của VS Code (source={}, extensionId={}, key={}): {}",
                             source_label, extension_id, multi_key, e
                         )
                     })?;
                     let normalized = normalize_extension_credentials(parsed);
                     modules::logger::log_info(&format!(
-                        "从插件 SecretStorage 读取多账号凭据 source={} extensionId={} count={}",
+                        "Đọc nhiều tài khoản từ SecretStorage của phần mở rộng source={} extensionId={} count={}",
                         source_label,
                         extension_id,
                         normalized.len()
@@ -166,7 +166,7 @@ fn load_extension_credentials_from_secret_storage(
                 }
                 Err(err) => {
                     modules::logger::log_warn(&format!(
-                        "读取插件 SecretStorage 失败，尝试下一个来源 source={} extensionId={} key={} error={}",
+                        "Không đọc được SecretStorage của phần mở rộng, thử nguồn tiếp theo source={} extensionId={} key={} error={}",
                         source_label, extension_id, multi_key, err
                     ));
                     continue;
@@ -182,13 +182,13 @@ fn load_extension_credentials_from_secret_storage(
                     Ok(Some(content)) => {
                         let parsed = parse_extension_credentials_payload(&content).map_err(|e| {
                             format!(
-                                "解析 VS Code SecretStorage 失败 (source={}, extensionId={}, key={}): {}",
+                                "Không đọc được SecretStorage của VS Code (source={}, extensionId={}, key={}): {}",
                                 source_label, extension_id, secret_key, e
                             )
                         })?;
                         let normalized = normalize_extension_credentials(parsed);
                         modules::logger::log_info(&format!(
-                            "从插件 SecretStorage 读取 legacy 凭据 source={} extensionId={} count={}",
+                            "Đọc tài khoản kiểu cũ từ SecretStorage của phần mở rộng source={} extensionId={} count={}",
                             source_label,
                             extension_id,
                             normalized.len()
@@ -198,7 +198,7 @@ fn load_extension_credentials_from_secret_storage(
                     Ok(None) => continue,
                     Err(err) => {
                         modules::logger::log_warn(&format!(
-                            "读取插件 SecretStorage 失败，尝试下一个来源 source={} extensionId={} key={} error={}",
+                            "Không đọc được SecretStorage của phần mở rộng, thử nguồn tiếp theo source={} extensionId={} key={} error={}",
                             source_label, extension_id, secret_key, err
                         ));
                     }
@@ -215,19 +215,19 @@ fn load_extension_credentials_from_secret_storage(
 pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, String> {
     use std::fs;
 
-    let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
     let old_dir = home.join(".antigravity_tools");
 
     if !old_dir.exists() {
-        return Err("未找到旧版数据目录 ~/.antigravity_tools/".to_string());
+        return Err("Không tìm thấy thư mục dữ liệu bản cũ ~/.antigravity_tools/".to_string());
     }
 
     let old_accounts_dir = old_dir.join("accounts");
     if !old_accounts_dir.exists() {
-        return Err("未找到旧版账号目录 ~/.antigravity_tools/accounts/".to_string());
+        return Err("Không tìm thấy thư mục tài khoản bản cũ ~/.antigravity_tools/accounts/".to_string());
     }
 
-    modules::logger::log_info("开始从旧版目录导入账号...");
+    modules::logger::log_info("Bắt đầu nhập tài khoản từ thư mục bản cũ...");
 
     let mut imported = Vec::new();
 
@@ -235,10 +235,10 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
     let old_index_path = old_dir.join("accounts.json");
     if old_index_path.exists() {
         let content =
-            fs::read_to_string(&old_index_path).map_err(|e| format!("读取旧版索引失败: {}", e))?;
+            fs::read_to_string(&old_index_path).map_err(|e| format!("Không đọc được danh sách bản cũ: {}", e))?;
 
         let old_index: models::AccountIndex =
-            serde_json::from_str(&content).map_err(|e| format!("解析旧版索引失败: {}", e))?;
+            serde_json::from_str(&content).map_err(|e| format!("Danh sách bản cũ bị hỏng: {}", e))?;
 
         for summary in old_index.accounts {
             let old_account_path = old_accounts_dir.join(format!("{}.json", summary.id));
@@ -255,14 +255,14 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
                                 ) {
                                     Ok(new_account) => {
                                         modules::logger::log_info(&format!(
-                                            "导入账号: {}",
+                                            "Nhập tài khoản: {}",
                                             new_account.email
                                         ));
                                         imported.push(new_account);
                                     }
                                     Err(e) => {
                                         modules::logger::log_error(&format!(
-                                            "导入账号失败 {}: {}",
+                                            "Không nhập được tài khoản {}: {}",
                                             old_account.email, e
                                         ));
                                     }
@@ -270,7 +270,7 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
                             }
                             Err(e) => {
                                 modules::logger::log_error(&format!(
-                                    "解析账号文件失败 {:?}: {}",
+                                    "Tệp tài khoản bị hỏng {:?}: {}",
                                     old_account_path, e
                                 ));
                             }
@@ -278,7 +278,7 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
                     }
                     Err(e) => {
                         modules::logger::log_error(&format!(
-                            "读取账号文件失败 {:?}: {}",
+                            "Không đọc được tệp tài khoản {:?}: {}",
                             old_account_path, e
                         ));
                     }
@@ -287,7 +287,7 @@ pub async fn import_from_old_tools_logic() -> Result<Vec<models::Account>, Strin
         }
     }
 
-    modules::logger::log_info(&format!("导入完成，共导入 {} 个账号", imported.len()));
+    modules::logger::log_info(&format!("Đã nhập xong, tất cả {} tài khoản", imported.len()));
 
     // 广播数据变更通知
     if !imported.is_empty() {
@@ -308,12 +308,12 @@ pub async fn import_from_desktop_logic() -> Result<models::Account, String> {
         AntigravityDesktopAuthMode::SystemCredential => {
             modules::antigravity_credential::read_antigravity_desktop_credential()?
                 .map(|credential| credential.refresh_token)
-                .ok_or_else(|| "未找到登录状态，请确保 Antigravity 桌面客户端已登录".to_string())
+                .ok_or_else(|| "Không thấy đăng nhập, hãy đăng nhập trong ứng dụng Antigravity trước".to_string())
         }
     })
     .await
-    .map_err(|error| format!("读取 Antigravity 登录状态失败: {error}"))??;
-    import_from_refresh_token(refresh_token, "Antigravity 桌面客户端").await
+    .map_err(|error| format!("Không đọc được trạng thái đăng nhập Antigravity: {error}"))??;
+    import_from_refresh_token(refresh_token, "ứng dụng Antigravity").await
 }
 
 /// 从本地 Antigravity IDE 客户端导入当前账号
@@ -321,12 +321,12 @@ pub async fn import_from_local_logic() -> Result<models::Account, String> {
     let credential = tokio::task::spawn_blocking(|| {
         modules::antigravity_credential::read_antigravity_system_credential()?
             .map(Some)
-            .ok_or_else(|| "未找到系统凭据，请确保 Antigravity IDE 客户端已登录".to_string())
+            .ok_or_else(|| "Không thấy thông tin đăng nhập trong hệ thống, hãy đăng nhập trong Antigravity IDE trước".to_string())
     })
     .await
-    .map_err(|error| format!("读取 Antigravity IDE 登录状态失败: {error}"))??;
+    .map_err(|error| format!("Không đọc được trạng thái đăng nhập Antigravity IDE: {error}"))??;
     if let Some(credential) = credential {
-        return import_from_refresh_token(credential.refresh_token, "Antigravity IDE 系统凭据").await;
+        return import_from_refresh_token(credential.refresh_token, "kho đăng nhập hệ thống của Antigravity IDE").await;
     }
     import_from_local_state_db_logic().await
 }
@@ -336,11 +336,11 @@ async fn import_from_refresh_token(
     source_label: &str,
 ) -> Result<models::Account, String> {
     if refresh_token.trim().is_empty() {
-        return Err(format!("{} refresh_token 为空", source_label));
+        return Err(format!("refresh_token của {} đang trống", source_label));
     }
 
     modules::logger::log_info(&format!(
-        "从{}获取到 refresh_token (len={})",
+        "Lấy được refresh_token từ {} (len={})",
         source_label,
         refresh_token.len()
     ));
@@ -367,7 +367,7 @@ async fn import_from_refresh_token(
     // 添加或更新账号
     let account = modules::upsert_account(email.clone(), user_info.get_display_name(), token)?;
 
-    modules::logger::log_info(&format!("本地账号导入成功: {}", email));
+    modules::logger::log_info(&format!("Đã nhập tài khoản trên máy: {}", email));
 
     // 广播数据变更通知
     modules::websocket::broadcast_data_changed("import_from_local");
@@ -376,13 +376,13 @@ async fn import_from_refresh_token(
 }
 
 pub(super) async fn import_from_local_state_db_logic() -> Result<models::Account, String> {
-    modules::logger::log_info("开始从本地 Antigravity IDE 客户端导入...");
+    modules::logger::log_info("Bắt đầu nhập từ Antigravity IDE trên máy...");
     let refresh_token = tokio::task::spawn_blocking(|| {
         let path = modules::db::get_db_path()?;
         read_state_db_refresh_token(&path, "Antigravity IDE")
     })
     .await
-    .map_err(|error| format!("读取 Antigravity IDE 登录状态失败: {error}"))??;
+    .map_err(|error| format!("Không đọc được trạng thái đăng nhập Antigravity IDE: {error}"))??;
     import_from_refresh_token(refresh_token, "Antigravity IDE state.vscdb").await
 }
 
@@ -391,7 +391,7 @@ fn read_state_db_refresh_token(path: &std::path::Path, client: &str) -> Result<S
     use rusqlite::{OpenFlags, OptionalExtension};
 
     let conn = rusqlite::Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|error| format!("打开 {client} 数据库失败: {error}"))?;
+        .map_err(|error| format!("Không mở được cơ sở dữ liệu của {client}: {error}"))?;
     let state_data: String = conn
         .query_row(
             "SELECT value FROM ItemTable WHERE key = ?",
@@ -399,20 +399,20 @@ fn read_state_db_refresh_token(path: &std::path::Path, client: &str) -> Result<S
             |row| row.get(0),
         )
         .optional()
-        .map_err(|error| format!("读取 {client} 登录状态失败: {error}"))?
-        .ok_or_else(|| format!("未找到登录状态，请确保 {client} 客户端已登录"))?;
+        .map_err(|error| format!("Không đọc được trạng thái đăng nhập của {client}: {error}"))?
+        .ok_or_else(|| format!("Không thấy đăng nhập, hãy đăng nhập trong {client} trước"))?;
 
     // Base64 解码
     let blob = general_purpose::STANDARD
         .decode(&state_data)
-        .map_err(|e| format!("Base64 解码失败: {}", e))?;
+        .map_err(|e| format!("Không giải mã được Base64: {}", e))?;
 
     // 解析 protobuf 获取 refresh_token
     let refresh_token = utils::protobuf::extract_refresh_token_from_unified_oauth_token(&blob)
-        .ok_or("无法从本地数据解析 refresh_token")?;
+        .ok_or("Không đọc được refresh_token từ dữ liệu trên máy")?;
 
     if refresh_token.is_empty() {
-        return Err("本地 refresh_token 为空".to_string());
+        return Err("refresh_token trên máy đang trống".to_string());
     }
 
     Ok(refresh_token)
@@ -433,13 +433,13 @@ fn looks_like_google_refresh_token(value: &str) -> bool {
 
 fn validate_delimited_email(email: &str) -> Result<(), String> {
     if email.is_empty() || !email.contains('@') {
-        return Err("账号格式无效".to_string());
+        return Err("Tài khoản sai định dạng".to_string());
     }
     let (local, domain) = email
         .split_once('@')
-        .ok_or_else(|| "账号格式无效".to_string())?;
+        .ok_or_else(|| "Tài khoản sai định dạng".to_string())?;
     if local.is_empty() || domain.is_empty() || !domain.contains('.') {
-        return Err("账号格式无效".to_string());
+        return Err("Tài khoản sai định dạng".to_string());
     }
     Ok(())
 }
@@ -454,7 +454,7 @@ struct DelimitedAccountLine {
 fn parse_delimited_account_line(line: &str) -> Result<DelimitedAccountLine, String> {
     let parts: Vec<&str> = line.split("----").map(str::trim).collect();
     if parts.len() < 3 || parts.len() > 5 {
-        return Err("待授权账号格式无效".to_string());
+        return Err("Tài khoản chờ đăng nhập sai định dạng".to_string());
     }
     validate_delimited_email(parts[0])?;
     let email = parts[0].to_string();
@@ -544,7 +544,7 @@ async fn import_delimited_account_line(
             }
             Err(error) => {
                 modules::logger::log_error(&format!(
-                    "刷新 Token 失败 {}，改为只导入账号资料: {}",
+                    "Làm mới token thất bại {}, chuyển sang chỉ nhập thông tin tài khoản: {}",
                     parsed.email, error
                 ));
             }
@@ -555,7 +555,7 @@ async fn import_delimited_account_line(
 
 /// 从 JSON 导入账号
 pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::Account>, String> {
-    modules::logger::log_info("开始从 JSON 导入账号...");
+    modules::logger::log_info("Bắt đầu nhập tài khoản từ JSON...");
 
     let trimmed = json_content.trim();
     if trimmed.contains("----") && !trimmed.starts_with('{') && !trimmed.starts_with('[') {
@@ -567,10 +567,10 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
             .enumerate()
         {
             let parsed = parse_delimited_account_line(line)
-                .map_err(|error| format!("第 {} 行{}", index + 1, error))?;
+                .map_err(|error| format!("Dòng {} {}", index + 1, error))?;
             imported.push(import_delimited_account_line(parsed).await?);
         }
-        modules::logger::log_info(&format!("分隔行导入完成，共导入 {} 个账号", imported.len()));
+        modules::logger::log_info(&format!("Đã nhập xong theo từng dòng, tất cả {} tài khoản", imported.len()));
         if !imported.is_empty() {
             modules::websocket::broadcast_data_changed("import_from_json");
         }
@@ -646,7 +646,7 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
 
         for simple in accounts {
             modules::logger::log_info(&format!(
-                "正在导入账号: {}",
+                "Đang nhập tài khoản: {}",
                 simple.email.as_deref().unwrap_or("<auto>")
             ));
 
@@ -685,7 +685,7 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
                 ) {
                     Ok(account) => imported.push(account),
                     Err(error) => {
-                        modules::logger::log_error(&format!("保存待授权账号失败: {}", error))
+                        modules::logger::log_error(&format!("Không lưu được tài khoản chờ đăng nhập: {}", error))
                     }
                 }
                 continue;
@@ -706,7 +706,7 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
                             Ok(info) => info.email,
                             Err(error) => {
                                 modules::logger::log_error(&format!(
-                                    "自动识别导入账号邮箱失败: {}",
+                                    "Không tự nhận ra email của tài khoản cần nhập: {}",
                                     error
                                 ));
                                 continue;
@@ -750,26 +750,26 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
                                 Ok(acc) => new_account = acc,
                                 Err(error) => {
                                     modules::logger::log_error(&format!(
-                                        "保存账号备注失败 {}: {}",
+                                        "Không lưu được ghi chú tài khoản {}: {}",
                                         new_account.email, error
                                     ));
                                     continue;
                                 }
                             }
                             modules::logger::log_info(&format!(
-                                "导入账号成功: {}",
+                                "Đã nhập tài khoản: {}",
                                 new_account.email
                             ));
                             imported.push(new_account);
                         }
                         Err(e) => {
-                            modules::logger::log_error(&format!("保存账号失败 {}: {}", email, e));
+                            modules::logger::log_error(&format!("Không lưu được tài khoản {}: {}", email, e));
                         }
                     }
                 }
                 Err(e) => {
                     modules::logger::log_error(&format!(
-                        "刷新 Token 失败 {}: {}",
+                        "Làm mới token thất bại {}: {}",
                         simple.email.as_deref().unwrap_or("<auto>"),
                         e
                     ));
@@ -777,14 +777,14 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
             }
         }
 
-        modules::logger::log_info(&format!("JSON 导入完成，共导入 {} 个账号", imported.len()));
+        modules::logger::log_info(&format!("Đã nhập xong JSON, tất cả {} tài khoản", imported.len()));
         return Ok(imported);
     }
 
     // 尝试解析为完整账号格式（向后兼容）
     let accounts: Vec<models::Account> = serde_json::from_str(&json_content)
         .or_else(|_| serde_json::from_str::<models::Account>(&json_content).map(|a| vec![a]))
-        .map_err(|e| format!("JSON 格式错误: {}", e))?;
+        .map_err(|e| format!("JSON sai định dạng: {}", e))?;
 
     let mut imported = Vec::new();
 
@@ -816,22 +816,22 @@ pub async fn import_from_json_logic(json_content: String) -> Result<Vec<models::
                     Ok(acc) => new_account = acc,
                     Err(error) => {
                         modules::logger::log_error(&format!(
-                            "保存账号备注失败 {}: {}",
+                            "Không lưu được ghi chú tài khoản {}: {}",
                             new_account.email, error
                         ));
                         continue;
                     }
                 }
-                modules::logger::log_info(&format!("导入账号: {}", new_account.email));
+                modules::logger::log_info(&format!("Nhập tài khoản: {}", new_account.email));
                 imported.push(new_account);
             }
             Err(e) => {
-                modules::logger::log_error(&format!("导入账号失败 {}: {}", old_account.email, e));
+                modules::logger::log_error(&format!("Không nhập được tài khoản {}: {}", old_account.email, e));
             }
         }
     }
 
-    modules::logger::log_info(&format!("JSON 导入完成，共导入 {} 个账号", imported.len()));
+    modules::logger::log_info(&format!("Đã nhập xong JSON, tất cả {} tài khoản", imported.len()));
 
     // 广播数据变更通知
     if !imported.is_empty() {
@@ -859,10 +859,10 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
     use std::path::Path;
 
     if file_paths.is_empty() {
-        return Err("未选择任何文件".to_string());
+        return Err("Chưa chọn tệp nào".to_string());
     }
 
-    modules::logger::log_info(&format!("开始从 {} 个文件导入账号...", file_paths.len()));
+    modules::logger::log_info(&format!("Bắt đầu nhập tài khoản từ {} tệp...", file_paths.len()));
 
     // 收集所有候选条目
     let mut candidates: Vec<ImportEntry> = Vec::new();
@@ -872,7 +872,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
         let content = match fs::read_to_string(path) {
             Ok(c) => c,
             Err(e) => {
-                modules::logger::log_error(&format!("读取文件失败 {:?}: {}", file_path, e));
+                modules::logger::log_error(&format!("Không đọc được tệp {:?}: {}", file_path, e));
                 continue;
             }
         };
@@ -893,7 +893,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
         let parsed: serde_json::Value = match serde_json::from_str(trimmed) {
             Ok(v) => v,
             Err(e) => {
-                modules::logger::log_error(&format!("JSON 解析失败 {:?}: {}", file_path, e));
+                modules::logger::log_error(&format!("JSON không hợp lệ {:?}: {}", file_path, e));
                 continue;
             }
         };
@@ -914,17 +914,17 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
                 }
             }
             _ => {
-                modules::logger::log_error(&format!("不支持的 JSON 格式 {:?}", file_path));
+                modules::logger::log_error(&format!("Định dạng JSON không được hỗ trợ {:?}", file_path));
             }
         }
     }
 
     if candidates.is_empty() {
-        return Err("未找到有效的 refresh_token".to_string());
+        return Err("Không tìm thấy refresh_token hợp lệ".to_string());
     }
 
     modules::logger::log_info(&format!(
-        "发现 {} 个候选账号，开始导入...",
+        "Có {} tài khoản để nhập, bắt đầu nhập...",
         candidates.len()
     ));
 
@@ -954,7 +954,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
             ) {
                 Ok(account) => imported.push(account),
                 Err(error) => {
-                    modules::logger::log_error(&format!("保存待授权账号失败 {}: {}", email, error));
+                    modules::logger::log_error(&format!("Không lưu được tài khoản chờ đăng nhập {}: {}", email, error));
                     failed.push(FileImportFailure { email, error });
                 }
             }
@@ -972,7 +972,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
                         Ok(info) => info.email,
                         Err(e) => {
                             modules::logger::log_error(&format!(
-                                "获取用户信息失败，跳过此条目: {}",
+                                "Không lấy được thông tin người dùng, bỏ qua mục này: {}",
                                 e
                             ));
                             continue;
@@ -1006,25 +1006,25 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
                         ) {
                             Ok(acc) => new_account = acc,
                             Err(error) => {
-                                let msg = format!("保存账号备注失败: {}", error);
+                                let msg = format!("Không lưu được ghi chú tài khoản: {}", error);
                                 modules::logger::log_error(&format!("{}: {}", email, msg));
                                 failed.push(FileImportFailure { email, error: msg });
                                 continue;
                             }
                         }
-                        modules::logger::log_info(&format!("导入账号成功: {}", new_account.email));
+                        modules::logger::log_info(&format!("Đã nhập tài khoản: {}", new_account.email));
                         imported.push(new_account);
                     }
                     Err(e) => {
-                        let msg = format!("保存失败: {}", e);
-                        modules::logger::log_error(&format!("保存账号失败 {}: {}", email, msg));
+                        let msg = format!("Không lưu được: {}", e);
+                        modules::logger::log_error(&format!("Không lưu được tài khoản {}: {}", email, msg));
                         failed.push(FileImportFailure { email, error: msg });
                     }
                 }
             }
             Err(e) => {
                 let label = entry.email.as_deref().unwrap_or("unknown").to_string();
-                let msg = format!("Token 刷新失败: {}", e);
+                let msg = format!("Làm mới token thất bại: {}", e);
                 modules::logger::log_error(&format!("{}: {}", label, msg));
                 failed.push(FileImportFailure {
                     email: label,
@@ -1035,7 +1035,7 @@ pub async fn import_from_files_logic(file_paths: Vec<String>) -> Result<FileImpo
     }
 
     modules::logger::log_info(&format!(
-        "文件导入完成，成功 {} 个，失败 {} 个",
+        "Đã nhập xong tệp, {} thành công, {} thất bại",
         imported.len(),
         failed.len()
     ));
@@ -1186,7 +1186,7 @@ pub async fn import_from_extension_credentials(
         };
 
         if existing_emails.contains(&email.trim().to_lowercase()) {
-            modules::logger::log_info(&format!("插件导入跳过已存在账号: {}", email));
+            modules::logger::log_info(&format!("Nhập từ phần mở rộng: bỏ qua tài khoản đã có: {}", email));
             continue;
         }
 
@@ -1215,12 +1215,12 @@ pub async fn import_from_extension_credentials(
                         existing_emails.insert(account.email.trim().to_lowercase());
                     }
                     Err(e) => {
-                        modules::logger::log_error(&format!("导入账号失败 {}: {}", email, e));
+                        modules::logger::log_error(&format!("Không nhập được tài khoản {}: {}", email, e));
                     }
                 }
             }
             Err(e) => {
-                modules::logger::log_error(&format!("刷新 Token 失败 {}: {}", email, e));
+                modules::logger::log_error(&format!("Làm mới token thất bại {}: {}", email, e));
             }
         }
     }
@@ -1230,7 +1230,7 @@ pub async fn import_from_extension_credentials(
         let mut account = match modules::load_account(&account_id) {
             Ok(value) => value,
             Err(e) => {
-                modules::logger::log_warn(&format!("导入后加载账号失败 {}: {}", account_id, e));
+                modules::logger::log_warn(&format!("Không đọc được tài khoản sau khi nhập {}: {}", account_id, e));
                 continue;
             }
         };
@@ -1245,13 +1245,13 @@ pub async fn import_from_extension_credentials(
             Ok(quota) => {
                 if let Err(e) = modules::update_account_quota(&account, quota) {
                     modules::logger::log_warn(&format!(
-                        "导入后刷新订阅失败 {}: {}",
+                        "Không làm mới được gói sau khi nhập {}: {}",
                         account.email, e
                     ));
                 }
             }
             Err(e) => {
-                modules::logger::log_warn(&format!("导入后刷新配额失败 {}: {}", account.email, e));
+                modules::logger::log_warn(&format!("Không làm mới được hạn mức sau khi nhập {}: {}", account.email, e));
             }
         }
     }
@@ -1308,7 +1308,7 @@ pub(crate) fn serialize_accounts_for_export(
         .collect();
 
     let json =
-        serde_json::to_string_pretty(&simplified).map_err(|e| format!("序列化失败: {}", e))?;
+        serde_json::to_string_pretty(&simplified).map_err(|e| format!("Không chuyển được sang JSON: {}", e))?;
 
     Ok(json)
 }

@@ -117,7 +117,7 @@ fn auth_url_for_client(
 
 /// 使用 Authorization Code 交换 Token
 pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenResponse, String> {
-    crate::modules::logger::log_info(&format!("开始 Token 交换, redirect_uri: {}", redirect_uri));
+    crate::modules::logger::log_info(&format!("Bắt đầu đổi token, redirect_uri: {}", redirect_uri));
     let (client_id, client_secret, client_key) = oauth_client_config(None)?;
     let client = crate::utils::http::create_client(15);
 
@@ -138,34 +138,34 @@ pub async fn exchange_code(code: &str, redirect_uri: &str) -> Result<TokenRespon
         .send()
         .await
         .map_err(|e| {
-            let msg = format!("Token 交换请求失败: {}", e);
+            let msg = format!("Gửi yêu cầu đổi token thất bại: {}", e);
             crate::modules::logger::log_error(&msg);
             msg
         })?;
 
     let status = response.status();
-    crate::modules::logger::log_info(&format!("Token 交换响应状态: {}", status));
+    crate::modules::logger::log_info(&format!("Trạng thái phản hồi đổi token: {}", status));
 
     if status.is_success() {
         let mut token_res = response.json::<TokenResponse>().await.map_err(|e| {
-            let msg = format!("Token 解析失败: {}", e);
+            let msg = format!("Không đọc được token: {}", e);
             crate::modules::logger::log_error(&msg);
             msg
         })?;
         token_res.oauth_client_key = Some(client_key);
 
         if token_res.refresh_token.is_some() {
-            crate::modules::logger::log_info("Token 交换成功, 获取到 refresh_token");
+            crate::modules::logger::log_info("Đã đổi token và có refresh_token");
         } else {
             crate::modules::logger::log_warn(
-                "警告: Google 未返回 refresh_token, 可能之前已授权过此应用",
+                "Cảnh báo: Google không trả về refresh_token, có thể bạn đã cho phép ứng dụng này từ trước",
             );
         }
 
         Ok(token_res)
     } else {
         let error_text = response.text().await.unwrap_or_default();
-        let msg = format!("Token 交换失败 ({})，body_len={}", status, error_text.len());
+        let msg = format!("Không đổi được token ({}), body_len={}", status, error_text.len());
         crate::modules::logger::log_error(&msg);
         Err(msg)
     }
@@ -227,17 +227,17 @@ async fn refresh_access_token_with_config(
             .form(&params)
             .send()
             .await
-            .map_err(|e| format_refresh_transport_error("刷新请求失败", e))?;
+            .map_err(|e| format_refresh_transport_error("Gửi yêu cầu làm mới thất bại", e))?;
 
         if response.status().is_success() {
             let mut token_data = response
                 .json::<TokenResponse>()
                 .await
-                .map_err(|e| format_refresh_transport_error("刷新数据解析失败", e))?;
+                .map_err(|e| format_refresh_transport_error("Dữ liệu làm mới bị hỏng", e))?;
             token_data.oauth_client_key = Some(client_key);
             if scope_lacks_aicode(token_data.scope.as_deref()) {
                 crate::modules::logger::log_warn(
-                    "[OAuth] 当前 refresh_token 缺少 https://www.googleapis.com/auth/aicode 权限，Antigravity 2.35+ 桌面端启动后可能会自动退出登录，建议通过 OAuth 重新授权该账号",
+                    "[OAuth] refresh_token hiện tại thiếu quyền https://www.googleapis.com/auth/aicode, Antigravity 2.35 trở lên có thể tự đăng xuất sau khi mở. Hãy đăng nhập OAuth lại tài khoản này",
                 );
             }
             return Ok(token_data);
@@ -265,12 +265,12 @@ async fn refresh_access_token_with_config(
             });
         let invalid_grant = error_code == Some("invalid_grant");
         if attempt == 0 && invalid_grant {
-            crate::modules::logger::log_warn("OAuth invalid_grant，短暂退避后再次确认");
+            crate::modules::logger::log_warn("OAuth invalid_grant, đợi một chút rồi kiểm tra lại");
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             continue;
         }
         let mut error = format!(
-            "刷新失败: status={}, error_code={}, body_len={}",
+            "Làm mới thất bại: status={}, error_code={}, body_len={}",
             status,
             error_code.unwrap_or("-"),
             error_text.len()
@@ -293,16 +293,16 @@ pub async fn get_user_info(access_token: &str) -> Result<UserInfo, String> {
         .bearer_auth(access_token)
         .send()
         .await
-        .map_err(|e| format!("用户信息请求失败: {}", e))?;
+        .map_err(|e| format!("Gửi yêu cầu thông tin người dùng thất bại: {}", e))?;
 
     if response.status().is_success() {
         response
             .json::<UserInfo>()
             .await
-            .map_err(|e| format!("用户信息解析失败: {}", e))
+            .map_err(|e| format!("Thông tin người dùng bị hỏng: {}", e))
     } else {
         let error_text = response.text().await.unwrap_or_default();
-        Err(format!("获取用户信息失败: {}", error_text))
+        Err(format!("Không lấy được thông tin người dùng: {}", error_text))
     }
 }
 
@@ -324,7 +324,7 @@ pub async fn ensure_fresh_token_with_proxy(
         return Ok(current_token.clone());
     }
 
-    crate::modules::logger::log_info("Token 即将过期，正在刷新...");
+    crate::modules::logger::log_info("Token sắp hết hạn, đang làm mới...");
     match refresh_access_token_with_client_and_proxy(
         &current_token.refresh_token,
         current_token.oauth_client_key.as_deref(),
@@ -337,7 +337,7 @@ pub async fn ensure_fresh_token_with_proxy(
             if can_reuse_access_token(current_token, &error, chrono::Utc::now().timestamp()) =>
         {
             crate::modules::logger::log_warn(
-                "[OAuth] 提前续期暂时失败，继续使用仍有效的 access_token",
+                "[OAuth] Tạm thời chưa gia hạn sớm được, tiếp tục dùng access_token còn hạn",
             );
             Ok(current_token.clone())
         }
@@ -446,17 +446,17 @@ mod proactive_refresh_tests {
         );
         let now = 10_000;
         token.expiry_timestamp = now + 31;
-        let timeout = "刷新请求失败: [transient_transport] operation timed out";
+        let timeout = "Gửi yêu cầu làm mới thất bại: [transient_transport] operation timed out";
         assert!(token_needs_refresh(token.expiry_timestamp, now));
         assert!(can_reuse_access_token(&token, timeout, now));
         assert!(can_reuse_access_token(
             &token,
-            "刷新失败: status=503 Service Unavailable, error_code=-, body_len=0",
+            "Làm mới thất bại: status=503 Service Unavailable, error_code=-, body_len=0",
             now,
         ));
         assert!(!can_reuse_access_token(
             &token,
-            "刷新失败: status=400 Bad Request, error_code=invalid_grant, body_len=25",
+            "Làm mới thất bại: status=400 Bad Request, error_code=invalid_grant, body_len=25",
             now,
         ));
         token.expiry_timestamp = now + 30;

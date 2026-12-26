@@ -68,7 +68,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
             className={`filter-tab ${activeTab === 'data' ? 'active' : ''}`}
             onClick={() => setActiveTab('data')}
           >
-            {t('settings.tabs.data', '数据管理')}
+            {t('settings.tabs.data', 'Quản lý dữ liệu')}
           </button>
           <button 
             className={`filter-tab ${activeTab === 'about' ? 'active' : ''}`}
@@ -284,7 +284,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                     }}
                   >
                     <FileText size={14} />
-                    {t('settings.about.viewReleaseHistory', '更新记录')}
+                    {t('settings.about.viewReleaseHistory', 'Ghi chú phát hành')}
                   </button>
                 </div>
                 <p style={{ marginTop: '12px', color: 'var(--text-secondary)', fontSize: '12px', lineHeight: 1.7 }}>
@@ -324,11 +324,11 @@ export function SettingsPageView(props: SettingsPageViewProps) {
         <div className="modal-overlay">
           <div className="modal settings-release-history-modal" onClick={(event) => event.stopPropagation()}>
             <div className="modal-header">
-              <h2>{t('settings.about.releaseHistoryTitle', '更新记录')}</h2>
+              <h2>{t('settings.about.releaseHistoryTitle', 'Ghi chú phát hành')}</h2>
               <button
                 className="modal-close"
                 onClick={handleCloseReleaseHistory}
-                aria-label={t('common.close', '关闭')}
+                aria-label={t('common.close', 'Đóng')}
               >
                 <X size={16} />
               </button>
@@ -337,19 +337,19 @@ export function SettingsPageView(props: SettingsPageViewProps) {
               {releaseHistoryLoading && (
                 <div className="settings-release-history-state">
                   <RefreshCw size={14} className="spin" />
-                  <span>{t('settings.about.releaseHistoryLoading', '加载中...')}</span>
+                  <span>{t('settings.about.releaseHistoryLoading', 'Đang tải ghi chú phát hành...')}</span>
                 </div>
               )}
               {!releaseHistoryLoading && releaseHistoryError && (
                 <div className="settings-release-history-state settings-release-history-state-error">
-                  {t('settings.about.releaseHistoryLoadFailed', '加载失败：{{error}}', {
+                  {t('settings.about.releaseHistoryLoadFailed', 'Không tải được: {{error}}', {
                     error: releaseHistoryError,
                   })}
                 </div>
               )}
               {!releaseHistoryLoading && !releaseHistoryError && releaseHistoryItems.length === 0 && (
                 <div className="settings-release-history-state">
-                  {t('settings.about.releaseHistoryEmpty', '暂无更新记录')}
+                  {t('settings.about.releaseHistoryEmpty', 'Chưa có ghi chú phát hành')}
                 </div>
               )}
               {!releaseHistoryLoading &&
@@ -392,7 +392,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
             </div>
             <div className="modal-footer">
               <button className="btn btn-secondary" onClick={handleCloseReleaseHistory}>
-                {t('common.close', '关闭')}
+                {t('common.close', 'Đóng')}
               </button>
             </div>
           </div>

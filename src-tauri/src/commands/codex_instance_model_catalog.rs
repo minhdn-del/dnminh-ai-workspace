@@ -28,9 +28,9 @@ pub(super) fn read_pending_model_catalog(
     match std::fs::read(profile.join(PENDING_MODEL_CATALOG_FILE)) {
         Ok(bytes) => serde_json::from_slice(&bytes)
             .map(Some)
-            .map_err(|error| format!("读取待生效模型配置失败: {}", error)),
+            .map_err(|error| format!("Không đọc được cấu hình mô hình đang chờ áp dụng: {}", error)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(format!("读取待生效模型配置失败: {}", error)),
+        Err(error) => Err(format!("Không đọc được cấu hình mô hình đang chờ áp dụng: {}", error)),
     }
 }
 
@@ -42,7 +42,7 @@ pub(super) fn save_pending_model_catalog(
 ) -> Result<CodexQuickConfig, String> {
     let mut config = modules::codex_account::read_quick_config_from_config_toml(profile)?;
     if !config.experimental_model_catalog_available {
-        return Err("当前实例不支持受管模型目录".to_string());
+        return Err("Phiên bản này không hỗ trợ danh mục mô hình do Workspace quản lý".to_string());
     }
     let models = if enabled {
         let models = modules::codex_account::normalize_experimental_model_definitions_for_profile(

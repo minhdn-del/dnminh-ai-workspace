@@ -43,7 +43,7 @@ fn open(path: &Path) -> Result<Connection, String> {
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(error)?;
     if version > VERSION {
-        return Err(error("用卡记录数据库版本不受支持"));
+        return Err(error("Phiên bản cơ sở dữ liệu lịch sử đặt lại hạn mức không được hỗ trợ"));
     }
     if version == 0 {
         connection.execute_batch(
@@ -104,7 +104,7 @@ fn read_original(path: &Path, state: &Progress) -> Result<Option<Document>, Stri
     let original = match read_file::<Document>(path)? {
         Some(document) => document,
         None if state.stamp.is_none() => Document::default(),
-        None => return Err(error("旧用卡记录在迁移期间不可用")),
+        None => return Err(error("Không dùng được lịch sử đặt lại hạn mức cũ trong lúc chuyển dữ liệu")),
     };
     Ok(Some(original))
 }
@@ -122,12 +122,12 @@ fn snapshot(
             ..Document::default()
         }
     } else {
-        original.ok_or_else(|| error("旧用卡记录在迁移期间不可用"))?
+        original.ok_or_else(|| error("Không dùng được lịch sử đặt lại hạn mức cũ trong lúc chuyển dữ liệu"))?
     };
     document.revision = document
         .revision
         .checked_add(state.revision)
-        .ok_or_else(|| error("用卡记录版本溢出"))?;
+        .ok_or_else(|| error("Số phiên bản lịch sử đặt lại hạn mức vượt giới hạn"))?;
 
     if let Some(account) = account {
         document.pending.retain(|key, _| key == account);
@@ -282,7 +282,7 @@ pub(super) fn update_account<T>(
     document.revision = document
         .revision
         .checked_add(1)
-        .ok_or_else(|| error("用卡记录版本溢出"))?;
+        .ok_or_else(|| error("Số phiên bản lịch sử đặt lại hạn mức vượt giới hạn"))?;
     let result = edit(&mut document)?;
     let pending = document
         .pending

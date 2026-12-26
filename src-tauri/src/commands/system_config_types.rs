@@ -27,7 +27,7 @@ pub(crate) fn lock_general_config_transaction() -> Result<std::sync::MutexGuard<
     GENERAL_CONFIG_SAVE_LOCK
         .get_or_init(|| Mutex::new(()))
         .lock()
-        .map_err(|_| "通用配置保存锁已损坏".to_string())
+        .map_err(|_| "Khoá lưu cấu hình chung bị hỏng".to_string())
 }
 
 /// 网络服务配置（前端使用）
@@ -870,7 +870,7 @@ fn json_i32(updates: &JsonMap<String, JsonValue>, key: &str) -> Result<Option<i3
     let value = value
         .as_i64()
         .and_then(|value| i32::try_from(value).ok())
-        .ok_or_else(|| format!("配置字段 {} 必须为整数", key))?;
+        .ok_or_else(|| format!("Trường cấu hình {} phải là số nguyên", key))?;
     Ok(Some(value))
 }
 
@@ -880,20 +880,20 @@ fn apply_general_config_updates(
 ) -> Result<(), String> {
     for key in updates.keys() {
         if !is_general_config_patch_field(key) {
-            return Err(format!("不支持的通用配置字段: {}", key));
+            return Err(format!("Trường cấu hình chung không được hỗ trợ: {}", key));
         }
     }
 
     let mut value = serde_json::to_value(&*current)
-        .map_err(|error| format!("序列化当前通用配置失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được cấu hình chung hiện tại sang JSON: {}", error))?;
     let object = value
         .as_object_mut()
-        .ok_or_else(|| "当前通用配置结构无效".to_string())?;
+        .ok_or_else(|| "Cấu trúc cấu hình chung hiện tại không hợp lệ".to_string())?;
     for (key, value) in updates {
         object.insert(key.clone(), value.clone());
     }
     let mut next: UserConfig = serde_json::from_value(value)
-        .map_err(|error| format!("通用配置字段类型无效: {}", error))?;
+        .map_err(|error| format!("Kiểu dữ liệu của trường cấu hình chung không hợp lệ: {}", error))?;
 
     if updates.contains_key("language") {
         next.language = next.language.to_lowercase();

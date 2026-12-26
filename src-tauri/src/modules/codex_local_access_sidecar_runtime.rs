@@ -153,8 +153,7 @@ fn sidecar_usage_event_should_auto_restart(event: &SidecarUsageEvent) -> bool {
         || message.contains("upstream timed out")
         || message.contains("stream_idle")
         || message.contains("stream idle")
-        || message.contains("stream timeout")
-        || message.contains("流式响应超时");
+        || message.contains("stream timeout");
     let timeout_status = matches!(event.status, Some(408 | 504));
     // 本地回环代理被拒（例如账号隧道换端口后 sidecar 仍拨旧端口）必须重建，
     // 否则会一直 502；远端地址被拒不属于本地通道问题，不在此列。
@@ -223,7 +222,7 @@ fn schedule_sidecar_crash_recovery(process_exit: SidecarProcessExit) {
     let initial_delay = {
         let Ok(mut control) = sidecar_crash_recovery_control().lock() else {
             logger::log_codex_api_warn(
-                "[CodexLocalAccess] Sidecar 崩溃恢复控制锁不可用，跳过本次恢复",
+                "[CodexLocalAccess] Khoá khôi phục tiến trình phụ không dùng được, bỏ qua lần khôi phục này",
             );
             return;
         };
@@ -266,22 +265,22 @@ fn schedule_sidecar_crash_recovery(process_exit: SidecarProcessExit) {
             };
 
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] API 服务 sidecar 异常退出，开始后台恢复: pid={}, generation={}, attempt={}, reason={}",
+                "[CodexLocalAccess] Tiến trình Dịch vụ API thoát bất thường, bắt đầu khôi phục ở nền: pid={}, generation={}, attempt={}, reason={}",
                 process_exit.pid, process_exit.generation, attempt, process_exit.message
             ));
             match ensure_gateway_matches_runtime().await {
                 Ok(()) if gateway_runtime().lock().await.running => {
                     logger::log_codex_api_info(
-                        "[CodexLocalAccess] API 服务 sidecar 已自动恢复，账号、API Key 和端口配置保持不变",
+                        "[CodexLocalAccess] Tiến trình Dịch vụ API đã tự khôi phục, tài khoản, API key và cổng giữ nguyên",
                     );
                     recovered = true;
                     break;
                 }
                 Ok(()) => logger::log_codex_api_warn(
-                    "[CodexLocalAccess] API 服务 sidecar 恢复未进入运行态，将按限制重试",
+                    "[CodexLocalAccess] Tiến trình Dịch vụ API khôi phục xong nhưng chưa chạy, sẽ thử lại trong giới hạn",
                 ),
                 Err(error) => logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] API 服务 sidecar 自动恢复失败: attempt={}, error={}",
+                    "[CodexLocalAccess] Không tự khôi phục được tiến trình Dịch vụ API: attempt={}, error={}",
                     attempt, error
                 )),
             }
@@ -294,7 +293,7 @@ fn schedule_sidecar_crash_recovery(process_exit: SidecarProcessExit) {
         }
         if !recovered && gateway_sidecar_crash_recovery_is_allowed(process_exit.generation).await {
             logger::log_codex_api_warn(
-                "[CodexLocalAccess] API 服务 sidecar 自动恢复已达到限制，保留错误状态等待用户处理",
+                "[CodexLocalAccess] Tự khôi phục tiến trình Dịch vụ API đã tới giới hạn, giữ trạng thái lỗi chờ người dùng xử lý",
             );
         }
         emit_local_access_state_updated();
@@ -310,7 +309,7 @@ fn schedule_sidecar_auto_restart(event: &SidecarUsageEvent) {
     let should_start = {
         let Ok(mut control) = sidecar_auto_restart_control().lock() else {
             logger::log_codex_api_warn(
-                "[CodexLocalAccess] 自动重启控制锁不可用，跳过本次 Sidecar 兜底重启",
+                "[CodexLocalAccess] Khoá tự khởi động lại không dùng được, bỏ qua lần khởi động lại dự phòng này",
             );
             return;
         };
@@ -346,15 +345,15 @@ fn schedule_sidecar_auto_restart(event: &SidecarUsageEvent) {
     let category = event.error_category.clone().unwrap_or_default();
     tauri::async_runtime::spawn(async move {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess] 检测到 Sidecar 上游超时，自动重启 Sidecar: request_id={}, status={:?}, category={}",
+            "[CodexLocalAccess] Nhà cung cấp phản hồi quá thời gian chờ, tự khởi động lại tiến trình phụ: request_id={}, status={:?}, category={}",
             request_id, status, category
         ));
         match restart_local_access_sidecar().await {
             Ok(_) => logger::log_codex_api_info(
-                "[CodexLocalAccess] Sidecar 超时兜底重启完成，账号池和 API Key 配置保持不变",
+                "[CodexLocalAccess] Đã khởi động lại tiến trình phụ do quá thời gian chờ, nhóm tài khoản và API key giữ nguyên",
             ),
             Err(error) => logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] Sidecar 超时兜底重启失败: {}",
+                "[CodexLocalAccess] Không khởi động lại được tiến trình phụ do quá thời gian chờ: {}",
                 error
             )),
         }
@@ -582,7 +581,7 @@ async fn request_sidecar_reset_scheduler(
     if account_ids.is_empty() {
         return Ok(Vec::new());
     }
-    let client = build_localhost_http_client(Duration::from_secs(5), "账号调度恢复")?;
+    let client = build_localhost_http_client(Duration::from_secs(5), "khôi phục điều phối tài khoản")?;
     let url = format!(
         "http://{}:{}/v1/cockpit/accounts/reset-scheduler",
         CODEX_LOCAL_ACCESS_DEFAULT_CLIENT_URL_HOST, port
@@ -593,12 +592,12 @@ async fn request_sidecar_reset_scheduler(
         .json(&json!({ "accountIds": account_ids }))
         .send()
         .await
-        .map_err(|error| format!("请求 Sidecar 恢复账号状态失败: {}", error))?;
+        .map_err(|error| format!("Không gửi được yêu cầu khôi phục tài khoản tới tiến trình phụ: {}", error))?;
     let status = response.status();
     let body = response.text().await.unwrap_or_default();
     if !status.is_success() {
         return Err(format!(
-            "Sidecar 恢复账号状态失败: HTTP {} {}",
+            "Tiến trình phụ không khôi phục được trạng thái tài khoản: HTTP {} {}",
             status,
             body.chars().take(300).collect::<String>()
         ));
@@ -613,7 +612,7 @@ async fn request_sidecar_reset_scheduler(
         .filter(|account_id| !account_id.is_empty())
         .collect::<Vec<_>>();
     if reset_account_ids.is_empty() {
-        return Err("Sidecar 未确认任何账号调度状态".to_string());
+        return Err("Tiến trình phụ không xác nhận trạng thái tài khoản nào".to_string());
     }
     Ok(reset_account_ids)
 }
@@ -646,7 +645,7 @@ async fn restore_removed_local_access_accounts(account_ids: &[String]) {
                 request_sidecar_reset_scheduler(collection, port, &account_ids).await
             {
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 从 API 服务移除账号后恢复调度状态失败: {}",
+                    "[CodexLocalAccess] Không khôi phục được trạng thái điều phối sau khi bỏ tài khoản khỏi Dịch vụ API: {}",
                     error
                 ));
             }
@@ -672,7 +671,7 @@ fn local_access_recovery_membership(
         .cloned()
         .collect();
     if selected.is_empty() {
-        return Err("没有找到可恢复的账号".to_string());
+        return Err("Không có tài khoản nào khôi phục được".to_string());
     }
     let remaining_account_ids = current_account_ids
         .iter()
@@ -778,7 +777,7 @@ pub async fn recover_local_access_accounts(
         runtime
             .collection
             .clone()
-            .ok_or_else(|| "API 服务集合尚未创建".to_string())?
+            .ok_or_else(|| "Chưa tạo nhóm tài khoản cho Dịch vụ API".to_string())?
     };
     let (selected, remaining_account_ids, restored_account_ids) =
         local_access_recovery_membership(&collection.account_ids, &account_ids)?;
@@ -838,7 +837,7 @@ pub async fn recover_local_access_accounts(
         }
         if let Some(error) = error.as_deref() {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] 手动恢复账号状态失败（异常行已先清空，界面会提示重试）: account_ids={:?}, error={}",
+                "[CodexLocalAccess] Không khôi phục được tài khoản bằng tay (đã xoá dòng lỗi trước, giao diện sẽ nhắc thử lại): account_ids={:?}, error={}",
                 background_account_ids, error
             ));
         }
@@ -860,7 +859,7 @@ pub fn notify_account_credentials_updated(account: &CodexAccount) {
     }
     if let Err(error) = sync_sidecar_auth_file_for_account(account) {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess] 账号凭据更新后同步 sidecar 认证失败: account_id={}, error={}",
+            "[CodexLocalAccess] Không chuyển được đăng nhập sang tiến trình phụ sau khi cập nhật tài khoản: account_id={}, error={}",
             account.id, error
         ));
         return;
@@ -875,7 +874,7 @@ pub fn notify_account_credentials_updated(account: &CodexAccount) {
 async fn reset_scheduler_state_after_credentials_update(account_id: String) {
     if let Err(error) = ensure_runtime_loaded_without_start().await {
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess] 账号凭据更新后加载运行态失败（跳过调度状态重置）: account_id={}, error={}",
+            "[CodexLocalAccess] Không đọc được trạng thái chạy sau khi cập nhật tài khoản (bỏ qua đặt lại điều phối): account_id={}, error={}",
             account_id, error
         ));
         return;
@@ -911,7 +910,7 @@ async fn reset_scheduler_state_after_credentials_update(account_id: String) {
                 return;
             }
             Err(error) => logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] 账号凭据更新后重置 sidecar 调度状态失败: account_id={}, error={}",
+                "[CodexLocalAccess] Không đặt lại được điều phối của tiến trình phụ sau khi cập nhật tài khoản: account_id={}, error={}",
                 account_id, error
             )),
         }
@@ -946,17 +945,17 @@ async fn refresh_managed_accounts_before_recovery(account_ids: &[String]) {
                 Ok(Ok(account)) => {
                     if let Err(error) = sync_sidecar_auth_file_for_account(&account) {
                         logger::log_codex_api_warn(&format!(
-                            "[CodexLocalAccess] 恢复账号后同步 sidecar 认证失败: account_id={}, error={}",
+                            "[CodexLocalAccess] Không chuyển được đăng nhập sang tiến trình phụ sau khi khôi phục tài khoản: account_id={}, error={}",
                             account_id, error
                         ));
                     }
                 }
                 Ok(Err(error)) => logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 恢复账号时刷新凭据失败（需要重新授权）: account_id={}, error={}",
+                    "[CodexLocalAccess] Không làm mới được đăng nhập khi khôi phục tài khoản (cần đăng nhập lại): account_id={}, error={}",
                     account_id, error
                 )),
                 Err(_) => logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 恢复账号时刷新凭据超时: account_id={}, timeout_secs={}",
+                    "[CodexLocalAccess] Làm mới đăng nhập khi khôi phục tài khoản quá thời gian chờ: account_id={}, timeout_secs={}",
                     account_id,
                     RECOVERY_REFRESH_TIMEOUT.as_secs()
                 )),
@@ -1103,7 +1102,7 @@ async fn record_sidecar_usage_event(event: SidecarUsageEvent) {
     .await
     {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess] 写入 sidecar 请求统计失败: {}",
+            "[CodexLocalAccess] Không ghi được thống kê yêu cầu của tiến trình phụ: {}",
             error
         ));
     }
@@ -1167,14 +1166,14 @@ async fn handle_sidecar_stdout_line(
             match serde_json::from_value::<CodexLocalAccessRequestDetail>(value) {
                 Ok(detail) => queue_request_diagnostics(detail),
                 Err(error) => {
-                    logger::log_codex_api_warn(&format!("sidecar 请求诊断事件解析失败: {error}"))
+                    logger::log_codex_api_warn(&format!("Sự kiện chẩn đoán yêu cầu của tiến trình phụ bị hỏng: {error}"))
                 }
             }
         }
         "usage" => match serde_json::from_value::<SidecarUsageEvent>(value) {
             Ok(event) => record_sidecar_usage_event(event).await,
             Err(error) => logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] sidecar usage 事件解析失败: {}",
+                "[CodexLocalAccess] Sự kiện usage của tiến trình phụ bị hỏng: {}",
                 error
             )),
         },
@@ -1182,7 +1181,7 @@ async fn handle_sidecar_stdout_line(
             match serde_json::from_value::<SidecarAuthResultEvent>(value.clone()) {
                 Ok(event) => update_sidecar_auth_result_health(&event, false).await,
                 Err(error) => logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] sidecar auth_result 事件解析失败: {}",
+                    "[CodexLocalAccess] Sự kiện auth_result của tiến trình phụ bị hỏng: {}",
                     error
                 )),
             }
@@ -1192,7 +1191,7 @@ async fn handle_sidecar_stdout_line(
             match serde_json::from_value::<SidecarAuthResultEvent>(value.clone()) {
                 Ok(event) => update_sidecar_auth_result_health(&event, true).await,
                 Err(error) => logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] sidecar auth_pool_result 事件解析失败: {}",
+                    "[CodexLocalAccess] Sự kiện auth_pool_result của tiến trình phụ bị hỏng: {}",
                     error
                 )),
             }
@@ -1203,7 +1202,7 @@ async fn handle_sidecar_stdout_line(
             if let Some(sender) = ready_sender.take() {
                 let _ = sender.send(sidecar_ready_signal_from_value(&value));
             }
-            logger::log_codex_api_info(&format!("[CodexLocalAccess] sidecar 已就绪: {}", trimmed));
+            logger::log_codex_api_info(&format!("[CodexLocalAccess] Tiến trình phụ đã sẵn sàng: {}", trimmed));
         }
         "error" => {
             let message = value
@@ -1215,7 +1214,7 @@ async fn handle_sidecar_stdout_line(
                 let mut runtime = gateway_runtime().lock().await;
                 runtime.last_error = Some(message.clone());
             }
-            logger::log_codex_api_warn(&format!("[CodexLocalAccess] sidecar 错误: {}", message));
+            logger::log_codex_api_warn(&format!("[CodexLocalAccess] Lỗi tiến trình phụ: {}", message));
         }
         _ => {
             logger::log_codex_api_info(&format!("[CodexLocalAccess][sidecar] {}", trimmed));
@@ -1239,7 +1238,7 @@ async fn probe_sidecar_ready_endpoint(
         "http://{}:{}/v1/models",
         CODEX_LOCAL_ACCESS_DEFAULT_CLIENT_URL_HOST, port
     );
-    let client = build_localhost_http_client(request_timeout, "sidecar 健康检测")?;
+    let client = build_localhost_http_client(request_timeout, "kiểm tra tiến trình phụ")?;
     match client.get(&url).bearer_auth(api_key.trim()).send().await {
         Ok(response) if response.status().is_success() => Ok(()),
         Ok(response) => Err(format!("HTTP {}", response.status())),
@@ -1857,20 +1856,20 @@ fn write_local_access_profile_client_models(
             .unwrap_or_default(),
     });
     let content = serde_json::to_string_pretty(&catalog)
-        .map_err(|e| format!("生成 Codex API 服务模型目录失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được danh mục mô hình của Dịch vụ API Codex: {}", e))?;
     // Apply profile overrides after templates and pool models have been merged;
     // startup and passive reconciliation must use the same final values.
     let content = codex_account::decorate_managed_model_catalog_for_profile(profile_dir, &content)?;
     let catalog_file = CODEX_MANAGED_MODEL_CATALOG_FILE;
     let catalog_changed = write_string_atomic_if_changed(&profile_dir.join(catalog_file), &content)
-        .map_err(|e| format!("写入 Codex API 服务模型目录失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được danh mục mô hình của Dịch vụ API Codex: {}", e))?;
     if let Err(err) =
         crate::modules::codex_managed_model_catalog_version::write_managed_catalog_meta(
             &profile_dir.join(catalog_file),
         )
     {
         logger::log_codex_api_warn(&format!(
-            "[Codex模型目录] 写入 API 服务模型目录版本戳失败: path={}, error={}",
+            "[Codex danh mục mô hình] Không ghi được dấu phiên bản danh mục của Dịch vụ API: path={}, error={}",
             profile_dir.join(catalog_file).display(),
             err
         ));
@@ -1920,7 +1919,7 @@ pub(crate) fn invalidate_codex_model_cache(profile_dir: &Path) -> Result<(), Str
     match std::fs::remove_file(&cache_path) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("清理 Codex 模型缓存失败: {}", error)),
+        Err(error) => Err(format!("Không dọn được bản lưu mô hình Codex: {}", error)),
     }
 }
 
@@ -1979,9 +1978,9 @@ fn write_local_access_profile_transport_config_with_retry_preservation(
 
     let path = profile_config_path(profile_dir);
     let content = std::fs::read_to_string(&path)
-        .map_err(|error| format!("读取 Codex API 服务接管配置失败: {}", error))?;
+        .map_err(|error| format!("Không đọc được cấu hình gắn Dịch vụ API Codex: {}", error))?;
     let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&content)
-        .map_err(|error| format!("解析 Codex API 服务接管配置失败: {}", error))?;
+        .map_err(|error| format!("Cấu hình gắn Dịch vụ API Codex bị hỏng: {}", error))?;
     let mut changed = false;
     let selected_local = doc.get("model_provider").and_then(|item| item.as_str())
         == Some(CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID);
@@ -2052,7 +2051,7 @@ async fn write_local_access_profile_credentials(
         normalize_optional_account_ref(collection.bound_oauth_account_id.as_deref());
     if prepared_oauth.is_some_and(|oauth| Some(oauth.id.as_str()) != bound_oauth_account_id.as_deref())
     {
-        return Err("API Key 账号绑定的 OAuth 账号不匹配".to_string());
+        return Err("Tài khoản OAuth gắn với tài khoản API Key không khớp".to_string());
     }
     if let Some(bound_id) = bound_oauth_account_id.as_deref() {
         let _ = validate_local_access_bound_oauth_account(bound_id)?;
@@ -2288,7 +2287,7 @@ fn collect_local_access_profile_takeover_dirs() -> Vec<PathBuf> {
         Ok(store) => store,
         Err(err) => {
             logger::log_codex_api_warn(&format!(
-                "Codex API 服务加载 Codex 应用多开失败，跳过自动接管配置: {}",
+                "Dịch vụ API Codex không tải được danh sách phiên bản Codex, bỏ qua tự gắn cấu hình: {}",
                 err
             ));
             return Vec::new();

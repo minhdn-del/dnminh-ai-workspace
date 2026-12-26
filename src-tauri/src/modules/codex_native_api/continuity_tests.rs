@@ -396,7 +396,7 @@ fn native_handoff_imports_production_go_serialization_fixture() {
         .rewrite(
             &context,
             "account-go",
-            "owner<&>\"子",
+            "owner<&>\"\u{5b50}",
             &mut headers,
             &mut body,
         )

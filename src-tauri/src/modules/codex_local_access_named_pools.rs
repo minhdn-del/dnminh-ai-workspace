@@ -34,7 +34,7 @@ fn save_named_pool_settings_at_path(
     update_string_atomic(path, |current| {
         let mut collection = match current {
             Some(raw) => serde_json::from_str::<CodexLocalAccessCollection>(raw)
-                .map_err(|error| format!("读取账号池配置失败: {error}"))?,
+                .map_err(|error| format!("Không đọc được cấu hình nhóm tài khoản: {error}"))?,
             None => fallback.clone(),
         };
         normalize_collection_api_keys(&mut collection);
@@ -46,11 +46,11 @@ fn save_named_pool_settings_at_path(
             .ok_or("ACCOUNT_POOL_REVISION_EXHAUSTED")?;
         collection.updated_at = now_ms().max(collection.updated_at);
         let raw = serde_json::to_string_pretty(&collection)
-            .map_err(|error| format!("保存账号池配置失败: {error}"))?;
+            .map_err(|error| format!("Không lưu được cấu hình nhóm tài khoản: {error}"))?;
         published = Some(collection);
         Ok(raw)
     })?;
-    published.ok_or_else(|| "账号池配置未保存".into())
+    published.ok_or_else(|| "Cấu hình nhóm tài khoản chưa được lưu".into())
 }
 
 async fn change_named_account_pools(
@@ -62,7 +62,7 @@ async fn change_named_account_pools(
         // Serialize the disk transaction and runtime publication. Older full
         // settings snapshots are rejected by the account-pool revision.
         let mut runtime = gateway_runtime().blocking_lock();
-        let current = runtime.collection.as_ref().ok_or("本地接入集合尚未创建")?;
+        let current = runtime.collection.as_ref().ok_or("Chưa tạo nhóm tài khoản cho dịch vụ trên máy")?;
         let collection = save_named_pool_settings_at_path(&path, current, change)?;
         sync_runtime_collection(&mut runtime, collection);
         Ok::<_, String>(())
@@ -82,7 +82,7 @@ fn upsert_named_account_pool(
 ) -> Result<(), String> {
     let label = label.trim();
     if label.is_empty() {
-        return Err("请输入账号池名称".into());
+        return Err("Hãy nhập tên nhóm tài khoản".into());
     }
     let mut pool = CodexLocalAccessAccountPool {
         id: String::new(),
@@ -94,7 +94,7 @@ fn upsert_named_account_pool(
             .account_pools
             .iter_mut()
             .find(|entry| entry.id == id)
-            .ok_or("账号池不存在")?;
+            .ok_or("Nhóm tài khoản không tồn tại")?;
         pool.id = existing.id.clone();
         *existing = pool;
     } else {
@@ -113,7 +113,7 @@ fn add_key_with_named_account_pool(
         .account_pools
         .iter()
         .find(|pool| pool.id == pool_id)
-        .ok_or("账号池不存在")?;
+        .ok_or("Nhóm tài khoản không tồn tại")?;
     let mut key = build_local_access_api_key(label);
     key.account_pool_id = Some(pool.id.clone());
     key.inherit_account_pool = Some(false);
@@ -130,7 +130,7 @@ fn delete_named_account_pool(
         .account_pools
         .iter()
         .position(|pool| pool.id == pool_id)
-        .ok_or("账号池不存在")?;
+        .ok_or("Nhóm tài khoản không tồn tại")?;
     collection.account_pools.remove(index);
     for key in &mut collection.api_keys {
         if key.account_pool_id.as_deref() == Some(pool_id) {
@@ -177,7 +177,7 @@ pub async fn detach_local_access_api_key_from_pool(
             .api_keys
             .iter_mut()
             .find(|key| key.id == key_id)
-            .ok_or("API Key 不存在")?;
+            .ok_or("API key không tồn tại")?;
         key.account_pool_id = None;
         Ok(())
     })

@@ -97,7 +97,7 @@ fn chatgpt_plan_search_sse_hides_private_function_events_and_keeps_call_identity
     let added = restore_event(&mut context, json!({"type":"response.output_item.added","output_index":2,"item":{"type":"function_call","name":wire,"id":"fc_search","call_id":"call_search","arguments":""}})).unwrap();
     assert_eq!(added[0]["item"]["id"], "tsc_search");
     assert_eq!(added[0]["item"]["arguments"], json!({}));
-    for delta in ["{\"goal\":\"查", "找工具\"}"] {
+    for delta in ["{\"goal\":\"tìm ", "công cụ\"}"] {
         assert!(restore_event(&mut context, json!({"type":"response.function_call_arguments.delta","item_id":"fc_search","delta":delta})).unwrap().is_empty());
     }
     assert!(restore_event(
@@ -107,7 +107,7 @@ fn chatgpt_plan_search_sse_hides_private_function_events_and_keeps_call_identity
     .unwrap()
     .is_empty());
     let done = restore_event(&mut context, json!({"type":"response.output_item.done","output_index":2,"item":{"type":"function_call","name":wire,"id":"fc_search","call_id":"call_search","arguments":"","status":"completed"}})).unwrap();
-    assert_eq!(done[0]["item"]["arguments"], json!({"goal":"查找工具"}));
+    assert_eq!(done[0]["item"]["arguments"], json!({"goal":"tìm công cụ"}));
     assert_eq!(done[0]["item"]["call_id"], "call_search");
     assert!(done[0]["item"].get("name").is_none());
 }

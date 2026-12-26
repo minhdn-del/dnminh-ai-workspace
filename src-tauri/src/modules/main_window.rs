@@ -72,7 +72,7 @@ fn ensure_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(WebviewWindow<R
 
     let destroyed_to_tray = main_window_tray_state().destroyed_to_tray;
     logger::log_info(&format!(
-        "[Window] 开始重建主窗口 WebView (destroyed_to_tray={})",
+        "[Window] Bắt đầu tạo lại cửa sổ chính (destroyed_to_tray={})",
         destroyed_to_tray
     ));
     let window_config = clone_main_window_config(app)?;
@@ -81,7 +81,7 @@ fn ensure_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(WebviewWindow<R
         .build()
         .map_err(|err| {
             format!(
-                "重建主窗口失败（destroyed_to_tray={}）: {}",
+                "Không tạo lại được cửa sổ chính (destroyed_to_tray={}): {}",
                 destroyed_to_tray, err
             )
         })?;
@@ -89,7 +89,7 @@ fn ensure_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(WebviewWindow<R
     // Builder already got size from config; re-apply for maximized / DPI edge cases.
     main_window_state::restore_to_window(&window);
 
-    logger::log_info("[Window] WebView 主窗口已重新创建");
+    logger::log_info("[Window] Đã tạo lại cửa sổ chính");
     Ok((window, true))
 }
 
@@ -122,7 +122,7 @@ pub fn resume_requested_main_window_restore<R: Runtime>(app: &AppHandle<R>) {
     let restore_requested = main_window_tray_state().take_restore_request();
     if restore_requested && !APP_EXIT_REQUESTED.load(Ordering::SeqCst) {
         if let Err(err) = show_main_window(app) {
-            logger::log_warn(&format!("[Window] 托盘销毁后恢复主窗口失败: {}", err));
+            logger::log_warn(&format!("[Window] Không mở lại được cửa sổ chính từ khay: {}", err));
         }
     }
 }
@@ -148,7 +148,7 @@ pub fn destroy_main_window_to_tray<R: Runtime>(window: &Window<R>) -> Result<(),
         std::thread::sleep(std::time::Duration::from_millis(300));
         process_memory::trim_idle_process_memory();
     });
-    logger::log_info("[Window] 主窗口 WebView 已销毁并保留托盘进程");
+    logger::log_info("[Window] Đã đóng cửa sổ chính, vẫn giữ biểu tượng ở khay");
     Ok(())
 }
 
@@ -162,7 +162,7 @@ pub fn show_main_window_and_navigate<R: Runtime>(
     let should_defer_navigation = must_recreate_main_window(window_present, destroyed_to_tray);
     if should_defer_navigation {
         set_pending_main_window_navigation(page)?;
-        logger::log_info(&format!("[Window] 主窗口将重建，延迟导航到: {}", page));
+        logger::log_info(&format!("[Window] Cửa sổ chính sẽ được tạo lại, hoãn chuyển tới: {}", page));
     }
     if let Err(err) = show_main_window(app) {
         if should_defer_navigation {
@@ -187,7 +187,7 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     }
     let (window, created) = ensure_main_window(app)?;
 
-    logger::log_info(&format!("[Window] 尝试恢复主窗口 (recreated={})", created));
+    logger::log_info(&format!("[Window] Thử mở lại cửa sổ chính (recreated={})", created));
 
     window.show().map_err(|err| err.to_string())?;
     window.unminimize().map_err(|err| err.to_string())?;
@@ -195,12 +195,12 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     // The window event loop focuses only a visible window. A separate deferred
     // restore could bring the main window back after the user closes it again.
     if let Err(err) = window.set_focus() {
-        logger::log_warn(&format!("[Window] WebView 主窗口聚焦失败: {}", err));
+        logger::log_warn(&format!("[Window] Không đưa được cửa sổ chính lên trước: {}", err));
     }
 
     if created {
         *main_window_tray_state() = MainWindowTrayState::default();
-        logger::log_info("[Window] 主窗口恢复完成，前端将重新加载");
+        logger::log_info("[Window] Đã mở lại cửa sổ chính, giao diện sẽ tải lại");
     }
 
     Ok(())

@@ -114,9 +114,9 @@ export function CodexUsageTrend({
   const hourly = hourlyOverride ?? statsWindow?.trendHourly ?? false;
   const tokenMetric = metric === "totalTokens";
   const composition = useMemo(() => tokenComposition(trend), [trend]);
-  const periodTokensLabel = t("codex.apiService.usage.periodTokens", "时段 Token 用量");
-  const cumulativeTokensLabel = t("codex.apiService.usage.cumulativeTokens", "累计 Token 用量");
-  const compositionLabel = t("codex.apiService.usage.tokenComposition", "Token 用量构成");
+  const periodTokensLabel = t("codex.apiService.usage.periodTokens", "Token theo khoảng thời gian");
+  const cumulativeTokensLabel = t("codex.apiService.usage.cumulativeTokens", "Token tích lũy");
+  const compositionLabel = t("codex.apiService.usage.tokenComposition", "Cơ cấu sử dụng token");
   const plotBottom = CHART_HEIGHT - PLOT.bottom;
   const plotHeight = plotBottom - PLOT.top;
   const plotRight = chartWidth - PLOT.right;
@@ -174,9 +174,9 @@ export function CodexUsageTrend({
   const barWidth = Math.min(22, plotWidth / intervalCount * 0.55);
   const slices = !tokenMetric || !composition ? [] : [
     { label: t("common.codexUsage.input"), value: composition.input, color: "var(--primary)" },
-    { label: composition.reasoning === null ? t("common.codexUsage.output") : t("codex.apiService.usage.nonReasoningOutput", "非推理输出"),
+    { label: composition.reasoning === null ? t("common.codexUsage.output") : t("codex.apiService.usage.nonReasoningOutput", "Đầu ra ngoài suy luận"),
       value: composition.output, color: "var(--success)" },
-    ...(composition.reasoning === null ? [] : [{ label: t("codex.apiService.usage.reasoningTokens", "推理"), value: composition.reasoning, color: "var(--warning)" }]),
+    ...(composition.reasoning === null ? [] : [{ label: t("codex.apiService.usage.reasoningTokens", "Suy luận"), value: composition.reasoning, color: "var(--warning)" }]),
   ];
   const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
   let sliceStart = 0;
@@ -260,18 +260,18 @@ export function CodexUsageTrend({
       <div className="codex-usage-trend__header">
         <div>
           <h2 id={`${chartId}-title`}>
-            {title ?? t("codex.apiService.usage.title", "用量统计")}
+            {title ?? t("codex.apiService.usage.title", "Thống kê dùng")}
           </h2>
         </div>
         <div className="codex-usage-trend__header-right">
           <strong className="codex-usage-trend__total">
             {formatMetricValue(totalValue, metric, lang)}
           </strong>
-          <div className="codex-usage-trend__metrics" role="group" aria-label={t("codex.apiService.usage.title", "用量统计")}>
+          <div className="codex-usage-trend__metrics" role="group" aria-label={t("codex.apiService.usage.title", "Thống kê dùng")}>
           {([
-            ["totalTokens", labels?.totalTokens ?? t("codex.localAccess.stats.tokens", "总 Token 数")],
-            ["requestCount", labels?.requestCount ?? t("codex.localAccess.stats.requests", "总请求数")],
-            ["estimatedCostUsd", labels?.estimatedCostUsd ?? t("codex.localAccess.stats.estimatedCost", "估算价值")],
+            ["totalTokens", labels?.totalTokens ?? t("codex.localAccess.stats.tokens", "Token")],
+            ["requestCount", labels?.requestCount ?? t("codex.localAccess.stats.requests", "Yêu cầu")],
+            ["estimatedCostUsd", labels?.estimatedCostUsd ?? t("codex.localAccess.stats.estimatedCost", "Giá trị ước tính")],
           ] as const).filter(([value]) => metrics.includes(value)).map(([value, label]) => (
             <button
               key={value}
@@ -291,7 +291,7 @@ export function CodexUsageTrend({
       </div>
       {points.length === 0 ? (
         <div className="codex-usage-trend__empty" role="status">
-          {emptyLabel ?? t("codex.apiService.usage.trendEmpty", "所选时间范围暂无请求记录")}
+          {emptyLabel ?? t("codex.apiService.usage.trendEmpty", "Không có yêu cầu trong khoảng đã chọn")}
         </div>
       ) : (
         <div className="codex-usage-trend__body">
@@ -308,9 +308,9 @@ export function CodexUsageTrend({
               role="img"
               aria-label={tokenMetric
                 ? `${periodTokensLabel} · ${cumulativeTokensLabel} ${formatMetricValue(totalValue, metric, lang)}`
-                : `${title ?? t("codex.apiService.usage.title", "用量统计")} · ${formatMetricValue(maxValue, metric, lang)}`}
+                : `${title ?? t("codex.apiService.usage.title", "Thống kê dùng")} · ${formatMetricValue(maxValue, metric, lang)}`}
             >
-              <title>{title ?? t("codex.apiService.usage.title", "用量统计")}</title>
+              <title>{title ?? t("codex.apiService.usage.title", "Thống kê dùng")}</title>
               <defs>
                 <linearGradient id={`${chartId}-area`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.26" />
@@ -418,7 +418,7 @@ export function CodexUsageTrend({
               <div ref={tooltipRef} className="codex-usage-trend__tooltip" role="status" style={{ left: tooltipLeft }}>
                 <strong>{formatBucketLabel(hoveredPoint.point.bucketStart, hourly, lang, timeZone)}</strong>
                 <div>
-                  <span>{labels?.totalTokens ?? t("codex.localAccess.stats.tokens", "总 Token 数")}</span>
+                  <span>{labels?.totalTokens ?? t("codex.localAccess.stats.tokens", "Token")}</span>
                   <b>{formatMetricValue(hoveredPoint.point.usage.totalTokens, "totalTokens", lang)}</b>
                 </div>
                 {tokenMetric && <div>
@@ -426,12 +426,12 @@ export function CodexUsageTrend({
                   <b>{formatMetricValue(hoveredPoint.cumulative, metric, lang)}</b>
                 </div>}
                 <div>
-                  <span>{labels?.requestCount ?? t("codex.localAccess.stats.requests", "总请求数")}</span>
+                  <span>{labels?.requestCount ?? t("codex.localAccess.stats.requests", "Yêu cầu")}</span>
                   <b>{formatMetricValue(hoveredPoint.point.usage.requestCount, "requestCount", lang)}</b>
                 </div>
                 {metrics.includes("estimatedCostUsd") ? (
                   <div>
-                    <span>{labels?.estimatedCostUsd ?? t("codex.localAccess.stats.estimatedCost", "估算价值")}</span>
+                    <span>{labels?.estimatedCostUsd ?? t("codex.localAccess.stats.estimatedCost", "Giá trị ước tính")}</span>
                     <b>{formatMetricValue(hoveredPoint.point.usage.estimatedCostUsd, "estimatedCostUsd", lang)}</b>
                   </div>
                 ) : null}

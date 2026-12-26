@@ -51,7 +51,7 @@ fn normalize_non_empty(value: Option<&str>) -> Option<String> {
 fn normalize_antigravity_credential_secret(secret: &str) -> Result<String, String> {
     let trimmed = secret.trim();
     if trimmed.is_empty() {
-        return Err("Antigravity 系统凭据为空".to_string());
+        return Err("Thông tin đăng nhập Antigravity trong hệ thống đang trống".to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -61,9 +61,9 @@ fn parse_antigravity_system_credential(
 ) -> Result<AntigravitySystemCredential, String> {
     let payload_json = normalize_antigravity_credential_secret(secret)?;
     let payload: StoredAntigravityCredentialPayload = serde_json::from_str(&payload_json)
-        .map_err(|e| format!("解析 Antigravity 系统凭据失败: {}", e))?;
+        .map_err(|e| format!("Thông tin đăng nhập Antigravity trong hệ thống bị hỏng: {}", e))?;
     let refresh_token = normalize_non_empty(payload.token.refresh_token.as_deref())
-        .ok_or_else(|| "Antigravity 系统凭据缺少 refresh_token".to_string())?;
+        .ok_or_else(|| "Thông tin đăng nhập Antigravity trong hệ thống thiếu refresh_token".to_string())?;
 
     Ok(AntigravitySystemCredential {
         access_token: normalize_non_empty(payload.token.access_token.as_deref()),
@@ -89,7 +89,7 @@ fn build_antigravity_credential_payload(account: &Account) -> Result<String, Str
         auth_method: "consumer".to_string(),
         id_token: account.token.id_token.clone(),
     })
-    .map_err(|e| format!("序列化 Antigravity 系统凭据失败: {}", e))
+    .map_err(|e| format!("Không chuyển được thông tin đăng nhập Antigravity sang JSON: {}", e))
 }
 
 pub fn write_antigravity_system_credential(account: &Account) -> Result<(), String> {
@@ -112,7 +112,7 @@ enum CliSync {
 
 fn write_antigravity_credentials(account: &Account, sync_cli: CliSync) -> Result<(), String> {
     let payload_json = build_antigravity_credential_payload(account)?;
-    let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
     // Standalone 2.13.0 / 2.25.0's compositeTokenStorage falls back to this file when
     // Keyring is unavailable. This is distinct from Gemini CLI / agy storage.
     let gemini_dir = home.join(".gemini");
@@ -124,7 +124,7 @@ fn write_antigravity_credentials(account: &Account, sync_cli: CliSync) -> Result
     };
 
     crate::modules::logger::log_info(&format!(
-        "[Antigravity 2.0] 写入系统凭据: {}",
+        "[Antigravity 2.0] Ghi thông tin đăng nhập vào hệ thống: {}",
         account.email
     ));
 
@@ -134,7 +134,7 @@ fn write_antigravity_credentials(account: &Account, sync_cli: CliSync) -> Result
         cli_session.as_deref(),
         write_antigravity_system_payload,
     )?;
-    crate::modules::logger::log_info("[Antigravity 2.0] 系统凭据与桌面回退凭据写入完成");
+    crate::modules::logger::log_info("[Antigravity 2.0] Đã ghi thông tin đăng nhập vào hệ thống và bản dự phòng của ứng dụng desktop");
     Ok(())
 }
 
@@ -164,7 +164,7 @@ fn write_antigravity_credential_payload(
     // Use the same payload in both stores: an old fallback must not resurrect a
     // previous account after a Keyring timeout. Never report a partial sync as success.
     crate::modules::atomic_write::write_secret_string_atomic(fallback_path, payload_json).map_err(
-        |error| format!("系统凭据已写入，但同步 Antigravity 桌面回退凭据失败，请重试切号: {error}"),
+        |error| format!("Đã ghi thông tin đăng nhập vào hệ thống nhưng không ghi được bản dự phòng của Antigravity desktop, hãy đổi tài khoản lại: {error}"),
     )?;
     if let Some(path) = cli_session {
         crate::modules::atomic_write::write_secret_string_atomic(path, payload_json)
@@ -186,7 +186,7 @@ fn windows_credential_write_error(error: std::io::Error) -> String {
     if error.raw_os_error() == Some(ERROR_NOT_ENOUGH_MEMORY) {
         return "ANTIGRAVITY_WINDOWS_CREDENTIAL_STORE_CAPACITY".to_string();
     }
-    format!("写入 Windows Credential Manager 失败: {error}")
+    format!("Không ghi được vào Windows Credential Manager: {error}")
 }
 
 fn write_antigravity_system_payload(payload_json: &str) -> Result<(), String> {
@@ -325,7 +325,7 @@ fn read_antigravity_system_credential_secret() -> Result<Option<String>, String>
                 return Ok(None);
             }
             return Err(format!(
-                "读取 Windows Credential Manager Antigravity 凭据失败: {}",
+                "Không đọc được thông tin đăng nhập Antigravity trong Windows Credential Manager: {}",
                 error
             ));
         }
@@ -363,7 +363,7 @@ pub fn read_antigravity_system_credential() -> Result<Option<AntigravitySystemCr
 }
 
 pub fn read_antigravity_desktop_credential() -> Result<Option<AntigravitySystemCredential>, String> {
-    let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
     read_desktop_credential(
         &home.join(".gemini").join(DESKTOP_FALLBACK_FILE),
         read_antigravity_system_credential,
@@ -380,7 +380,7 @@ fn read_desktop_credential(
     match std::fs::read_to_string(fallback_path) {
         Ok(secret) => parse_antigravity_system_credential(&secret).map(Some),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(format!("读取 Antigravity 桌面凭据文件失败: {error}")),
+        Err(error) => Err(format!("Không đọc được tệp thông tin đăng nhập của Antigravity desktop: {error}")),
     }
 }
 

@@ -19,12 +19,12 @@ fn normalize_non_empty(value: Option<&str>) -> Option<String> {
 
 fn build_provider_config(account: &ClaudeAccount) -> Result<Value, String> {
     if account.auth_mode != ClaudeAuthMode::DesktopGateway {
-        return Err("账号不是 Claude Gateway 类型".to_string());
+        return Err("Tài khoản không phải loại Claude Gateway".to_string());
     }
     let api_key = normalize_non_empty(account.api_key.as_deref())
-        .ok_or_else(|| "Claude Gateway 账号缺少 API Key".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude Gateway thiếu API key".to_string())?;
     let base_url = normalize_non_empty(account.api_base_url.as_deref())
-        .ok_or_else(|| "Claude Gateway 账号缺少 Base URL".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude Gateway thiếu Base URL".to_string())?;
     let auth_scheme = claude_desktop_gateway::normalize_auth_scheme(
         account.desktop_gateway_auth_scheme.as_deref(),
     );
@@ -39,7 +39,7 @@ fn build_provider_config(account: &ClaudeAccount) -> Result<Value, String> {
         .and_then(|value| normalize_non_empty(Some(value)))
         .unwrap_or_else(|| "static".to_string());
     if credential_kind != "static" {
-        return Err("当前仅支持 static Gateway API Key".to_string());
+        return Err("Hiện chỉ hỗ trợ Gateway API key dạng cố định (static)".to_string());
     }
     let mut config = json!({
         "inferenceProvider": "gateway",
@@ -137,7 +137,7 @@ fn valid_id(id: &str) -> bool {
 
 fn provider_path(dir: &Path, id: &str) -> Result<PathBuf, String> {
     if !valid_id(id) {
-        return Err("Claude configLibrary ID 非法，已取消写入".to_string());
+        return Err("Mã configLibrary của Claude không hợp lệ, đã huỷ ghi".to_string());
     }
     Ok(dir.join(format!("{}.json", id)))
 }
@@ -188,10 +188,10 @@ fn model_name(model: &Value) -> Option<&str> {
 fn merge_provider_config(mut current: Value, generated: &Value) -> Result<Value, String> {
     let object = current
         .as_object_mut()
-        .ok_or("Claude Gateway 配置必须是 JSON 对象")?;
+        .ok_or("Cấu hình Claude Gateway phải là đối tượng JSON")?;
     let old_models = object.remove("inferenceModels").unwrap_or(Value::Null);
     object.retain(|key, _| !is_connection_key(key));
-    let generated = generated.as_object().ok_or("Claude Gateway 连接配置非法")?;
+    let generated = generated.as_object().ok_or("Cấu hình kết nối Claude Gateway không hợp lệ")?;
     object.extend(generated.clone());
     if let Some(models) = object
         .get_mut("inferenceModels")
@@ -231,7 +231,7 @@ impl Change {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => {
                 return Err(format!(
-                    "读取 Claude 配置失败: path={}, error={}",
+                    "Không đọc được cấu hình Claude: path={}, error={}",
                     path.display(),
                     error
                 ))
@@ -250,10 +250,10 @@ impl Change {
         };
         // Do not include serde's input excerpt: configuration can contain credentials.
         let value: Value = serde_json::from_str(content)
-            .map_err(|_| format!("Claude 配置 JSON 非法，已取消写入: {}", self.path.display()))?;
+            .map_err(|_| format!("JSON cấu hình Claude không hợp lệ, đã huỷ ghi: {}", self.path.display()))?;
         if !value.is_object() {
             return Err(format!(
-                "Claude 配置必须是 JSON 对象: {}",
+                "Cấu hình Claude phải là đối tượng JSON: {}",
                 self.path.display()
             ));
         }
@@ -263,7 +263,7 @@ impl Change {
     fn set_json(&mut self, value: &Value) -> Result<(), String> {
         self.after = Some(
             serde_json::to_string_pretty(value)
-                .map_err(|_| "序列化 Claude 配置失败".to_string())?,
+                .map_err(|_| "Không chuyển được cấu hình Claude sang JSON".to_string())?,
         );
         Ok(())
     }
@@ -275,7 +275,7 @@ fn commit(changes: &[Change]) -> Result<(), String> {
     for change in changes {
         if Change::read(change.path.clone())?.before != change.before {
             return Err(format!(
-                "Claude 配置已被其他操作修改，已取消写入: {}",
+                "Cấu hình Claude vừa bị thay đổi bởi thao tác khác, đã huỷ ghi: {}",
                 change.path.display()
             ));
         }
@@ -294,7 +294,7 @@ fn commit(changes: &[Change]) -> Result<(), String> {
                 Ok(())
             } else {
                 Err(format!(
-                    "Claude 配置已被其他操作修改，已取消写入: {}",
+                    "Cấu hình Claude vừa bị thay đổi bởi thao tác khác, đã huỷ ghi: {}",
                     change.path.display()
                 ))
             }
@@ -311,7 +311,7 @@ fn commit(changes: &[Change]) -> Result<(), String> {
                 ) {
                     Ok(true) => {}
                     _ => error.push_str(&format!(
-                        "；无法回滚配置（保留较新的内容）: {}",
+                        "; không hoàn lại được cấu hình (giữ nội dung mới hơn): {}",
                         previous.path.display()
                     )),
                 }
@@ -332,7 +332,7 @@ fn entries(meta: &Value) -> Result<Vec<Value>, String> {
         {
             Ok(items.clone())
         }
-        _ => Err("Claude configLibrary entries 非法，已取消写入".to_string()),
+        _ => Err("Danh sách entries trong configLibrary của Claude không hợp lệ, đã huỷ ghi".to_string()),
     }
 }
 
@@ -416,7 +416,7 @@ fn apply(
 ) -> Result<(), String> {
     let _guard = CONFIG_LOCK
         .lock()
-        .map_err(|_| "Claude Gateway 配置锁已损坏")?;
+        .map_err(|_| "Khoá cấu hình Claude Gateway bị hỏng")?;
     let mut meta_change = Change::read(dir.join("_meta.json"))?;
     let mut meta = meta_change.json()?;
     let mut entries = entries(&meta)?;
@@ -424,18 +424,18 @@ fn apply(
     let mut target = Change::read(provider_path(dir, config_id)?)?;
     let target_config = target.json()?;
     if target.before.is_some() && (!owned.contains(config_id) || !is_gateway(&target_config)) {
-        return Err("目标 Claude 配置不属于 Cockpit Gateway，已取消写入".to_string());
+        return Err("Cấu hình Claude đích không phải do Workspace tạo, đã huỷ ghi".to_string());
     }
     let source_change = match meta.get("appliedId") {
         Some(Value::String(id)) => {
             let source = Change::read(provider_path(dir, id)?)?;
             if source.before.is_none() {
-                return Err("Claude 当前应用的配置不存在，已取消写入".to_string());
+                return Err("Cấu hình Claude đang dùng không tồn tại, đã huỷ ghi".to_string());
             }
             Some(source)
         }
         None => None,
-        _ => return Err("Claude configLibrary appliedId 非法，已取消写入".to_string()),
+        _ => return Err("appliedId trong configLibrary của Claude không hợp lệ, đã huỷ ghi".to_string()),
     };
     let source = match &source_change {
         Some(source) => source.json()?,
@@ -498,7 +498,7 @@ pub(crate) fn remove_managed(
 ) -> Result<(), String> {
     let _guard = CONFIG_LOCK
         .lock()
-        .map_err(|_| "Claude Gateway 配置锁已损坏")?;
+        .map_err(|_| "Khoá cấu hình Claude Gateway bị hỏng")?;
     let mut meta_change = Change::read(dir.join("_meta.json"))?;
     let mut meta = meta_change.json()?;
     let mut entries = entries(&meta)?;

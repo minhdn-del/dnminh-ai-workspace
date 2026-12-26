@@ -200,13 +200,13 @@ fn automatic_routing_excludes_retired_builtin_models() {
     for history_model in ["gpt-5.4", "gpt-5.4-mini", "gpt-5.3-codex", "gpt-5.3-codex-spark"] {
         assert!(
             !routable.iter().any(|model| model.eq_ignore_ascii_case(history_model)),
-            "历史模型 {history_model} 不得由内置路由自动加入: {routable:?}"
+            "old model {history_model} must not be added by built-in routing: {routable:?}"
         );
         assert!(
             !trimmed
                 .iter()
                 .any(|model| model.eq_ignore_ascii_case(history_model)),
-            "历史模型 {history_model} 不应出现在客户端展示清单里"
+            "old model {history_model} must not appear in the client list"
         );
     }
 }
@@ -352,7 +352,7 @@ fn automatic_routing_matches_deepseek_gateway_rules() {
     // 只保留账号模型列表里的两个模型，映射表里的 shell 别名不再单独展示。
     assert_eq!(routing["nativeModels"], json!([]));
     let routes = routing["routes"].as_array().expect("routes");
-    assert_eq!(routes.len(), 1, "具备识图能力的账号必须走 provider 路由: {routing}");
+    assert_eq!(routes.len(), 1, "accounts with vision must use the provider route: {routing}");
     assert_eq!(
         routes[0]["models"],
         json!([
@@ -441,7 +441,7 @@ fn automatic_routing_marks_deepseek_models_image_capable() {
             ("deepseek-flash".to_string(), true),
             ("deepseek-v4-pro".to_string(), true)
         ],
-        "存在识图兜底模型时，两个模型都应声明可发送图片（与 DeepSeek 网关模式一致）"
+        "with a vision fallback model, both models declare image input (same as the DeepSeek gateway mode)"
     );
 }
 
@@ -481,19 +481,19 @@ fn automatic_routing_hides_official_gpt_and_reserve_without_gpt_capability() {
         !empty_pool
             .iter()
             .any(|model| model.eq_ignore_ascii_case("gpt-reserve")),
-        "空账号池不应显示额度兜底条目: {empty_pool:?}"
+        "an empty account pool must not show the quota fallback entry: {empty_pool:?}"
     );
     assert!(
         !empty_pool
             .iter()
             .any(|model| model.eq_ignore_ascii_case("gpt-5.6-sol")),
-        "空账号池不应显示官方推荐集: {empty_pool:?}"
+        "an empty account pool must not show the official set: {empty_pool:?}"
     );
     assert!(
         empty_pool
             .iter()
             .any(|model| model.eq_ignore_ascii_case("gpt-image-2.5")),
-        "图片模型与内部条目仍需保留: {empty_pool:?}"
+        "the image model and internal entries are still kept: {empty_pool:?}"
     );
 }
 
@@ -506,7 +506,7 @@ fn gpt_pool_capability_ignores_other_vendor_api_key_accounts() {
 
     assert!(
         !super::pool_provides_gpt_models(&[deepseek.clone(), qwen.clone()]),
-        "只包含 DeepSeek 与 Qwen 的账号池不应被判定为具备官方 GPT 能力"
+        "a pool with only DeepSeek and Qwen must not count as having official GPT"
     );
 
     // 官方 OAuth 账号仍然提供官方 GPT 能力。
@@ -533,14 +533,14 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
     assert_eq!(
         super::conversation_sidecar_account_ids(&collection),
         vec!["deepseek", "qwen"],
-        "生图账号不能进入对话账号范围"
+        "image accounts must stay out of the chat account scope"
     );
     // sidecar 账号清单仍需包含生图账号，否则拿不到转发凭据。
     assert!(
         super::effective_sidecar_account_ids(&collection)
             .iter()
             .any(|account_id| account_id == "gpt-image"),
-        "生图账号必须保留在 sidecar 账号清单里"
+        "image accounts must stay in the sidecar account list"
     );
 
     // 每个 API Key 自己的账号范围属于对话账号。
@@ -552,7 +552,7 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
         super::conversation_sidecar_account_ids(&collection)
             .iter()
             .any(|account_id| account_id == "key-only"),
-        "API Key 自定义账号池属于对话账号范围"
+        "a custom API key pool belongs to the chat account scope"
     );
 
     // 同一账号同时出现在对话池与生图池时，仍按对话账号参与判断。
@@ -561,7 +561,7 @@ fn conversation_pool_excludes_image_generation_only_accounts() {
         super::conversation_sidecar_account_ids(&collection)
             .iter()
             .any(|account_id| account_id == "gpt-image"),
-        "同时在对话池里的账号不能因为出现在生图池而被排除"
+        "an account in the chat pool must not be dropped for also being in the image pool"
     );
 }
 
@@ -576,7 +576,7 @@ fn gpt_relay_api_key_accounts_provide_gpt_models() {
     );
     assert!(
         super::pool_provides_gpt_models(std::slice::from_ref(&relay)),
-        "第三方 GPT 中转账号应提供官方 GPT 能力"
+        "a third-party GPT relay account provides official GPT"
     );
 
     // 带命名空间前缀的上游名同样按 GPT 家族识别。
@@ -595,7 +595,7 @@ fn gpt_relay_api_key_accounts_provide_gpt_models() {
     }];
     assert!(
         !super::pool_provides_gpt_models(std::slice::from_ref(&shell)),
-        "DeepSeek 目录壳位不应被当成官方 GPT 能力"
+        "DeepSeek catalog shells must not count as official GPT"
     );
 }
 
@@ -639,11 +639,11 @@ fn profile_extra_models_include_account_owned_gpt_models() {
     assert!(models.iter().any(|model| model == "custom-model"));
     assert!(
         !models.iter().any(|model| model == "gpt-4o"),
-        "不在官方推荐集里的 GPT 名字不展示: {models:?}"
+        "GPT names outside the official set are hidden: {models:?}"
     );
     assert!(
         !models.iter().any(|model| model == "gpt-5.6-sol"),
-        "壳位别名不应进入目录: {models:?}"
+        "shell aliases must not enter the catalog: {models:?}"
     );
 }
 

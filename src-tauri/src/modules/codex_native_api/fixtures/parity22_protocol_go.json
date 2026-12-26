@@ -1554,7 +1554,7 @@
           "tool_calls": [
             {
               "function": {
-                "arguments": "{\"input\":\"*** patch\\n猫\"}",
+                "arguments": "{\"input\":\"*** patch\\n\u732b\"}",
                 "name": "terminal__patch"
               },
               "id": "a",
@@ -1598,7 +1598,7 @@
       "input": [
         {
           "call_id": "a",
-          "input": "*** patch\n猫",
+          "input": "*** patch\n\u732b",
           "name": "patch",
           "namespace": "terminal",
           "type": "custom_tool_call"
@@ -2330,7 +2330,7 @@
               "tool_calls": [
                 {
                   "function": {
-                    "arguments": "猫"
+                    "arguments": "\u732b"
                   },
                   "index": 0
                 }
@@ -2480,7 +2480,7 @@
     "expected": [
       {
         "call_id": "call-a",
-        "input": "*** patch\n猫\"\\😀",
+        "input": "*** patch\n\u732b\"\\😀",
         "name": "patch",
         "namespace": "terminal",
         "type": "custom_tool_call"
@@ -2489,7 +2489,7 @@
     "expected_stream": [
       {
         "call_id": "call-a",
-        "input": "*** patch\n猫\"\\😀",
+        "input": "*** patch\n\u732b\"\\😀",
         "name": "patch",
         "namespace": "terminal",
         "type": "custom_tool_call"
@@ -2506,7 +2506,7 @@
             "tool_calls": [
               {
                 "function": {
-                  "arguments": "{\"input\":\"*** patch\\n猫\\\"\\\\😀\"}",
+                  "arguments": "{\"input\":\"*** patch\\n\u732b\\\"\\\\😀\"}",
                   "name": "terminal__patch"
                 },
                 "id": "call-a",
@@ -3189,7 +3189,7 @@
               "tool_calls": [
                 {
                   "function": {
-                    "arguments": "猫"
+                    "arguments": "\u732b"
                   },
                   "index": 0
                 }
@@ -3360,7 +3360,7 @@
     "expected": [
       {
         "call_id": "call-a",
-        "input": "*** patch\n猫\"\\😀",
+        "input": "*** patch\n\u732b\"\\😀",
         "name": "patch",
         "namespace": "terminal",
         "type": "custom_tool_call"
@@ -3369,7 +3369,7 @@
     "expected_stream": [
       {
         "call_id": "call-a",
-        "input": "*** patch\n猫\"\\😀",
+        "input": "*** patch\n\u732b\"\\😀",
         "name": "patch",
         "namespace": "terminal",
         "type": "custom_tool_call"
@@ -3386,7 +3386,7 @@
             "tool_calls": [
               {
                 "function": {
-                  "arguments": "{\"input\":\"*** patch\\n猫\\\"\\\\😀\"}",
+                  "arguments": "{\"input\":\"*** patch\\n\u732b\\\"\\\\😀\"}",
                   "name": "terminal__patch"
                 },
                 "id": "call-a",

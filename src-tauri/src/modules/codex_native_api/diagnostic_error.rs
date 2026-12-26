@@ -415,7 +415,7 @@ mod tests {
             assert!(!quoted.contains(secret), "{quoted}");
         }
         assert_eq!(
-            sanitize_error_text(&"界".repeat(10000)).chars().count(),
+            sanitize_error_text(&"ế".repeat(10000)).chars().count(),
             4096
         );
     }

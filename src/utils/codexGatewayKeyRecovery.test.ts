@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { clearRecoveredCodexGatewayError, isCodexGatewayKeyRecoveryError } from "./codexGatewayKeyRecovery";
 
-const diagnostic = "网关无法解析入站 API Key，已保留原配置；请恢复被引用的账号后重试";
+const diagnostic = "Gateway không nhận ra API key gửi vào, đã giữ cấu hình cũ; hãy khôi phục tài khoản đang được dùng rồi thử lại";
 
 test("recovery and a recovered listener clear only the stale key diagnostic", () => {
   for (const state of [

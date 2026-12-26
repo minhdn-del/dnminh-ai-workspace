@@ -211,7 +211,7 @@ function IconSelector({
 
   const currentLabel =
     iconKind === 'custom'
-      ? selectedCustom?.name ?? t('platformLayout.groupIconCustom', '自定义图片')
+      ? selectedCustom?.name ?? t('platformLayout.groupIconCustom', 'Ảnh tùy chỉnh')
       : getPlatformLabel(iconPlatformId, t);
 
   return (
@@ -273,9 +273,9 @@ function IconSelector({
               <Upload size={14} />
             </span>
             <span>
-              {t('platformLayout.groupIconCustom', '自定义图片')}
+              {t('platformLayout.groupIconCustom', 'Ảnh tùy chỉnh')}
               {' · '}
-              {t('common.add', '添加')}
+              {t('common.add', 'Thêm')}
             </span>
           </button>
 
@@ -335,7 +335,7 @@ function IconSelector({
                         event.stopPropagation();
                         onDeleteCustom(icon.id);
                       }}
-                      aria-label={t('common.delete', '删除')}
+                      aria-label={t('common.delete', 'Xóa')}
                     >
                       <X size={12} />
                     </button>
@@ -671,7 +671,7 @@ export function PlatformLayoutModal({
     }
 
     const confirmed = window.confirm(
-      t('platformLayout.customIconDeleteConfirm', '确认删除这个自定义图标吗？'),
+      t('platformLayout.customIconDeleteConfirm', 'Xóa biểu tượng tùy chỉnh này?'),
     );
     if (!confirmed) {
       return;
@@ -841,15 +841,15 @@ export function PlatformLayoutModal({
   const handleSaveGroup = () => {
     const name = groupDraftName.trim();
     if (!name) {
-      setGroupDraftError(t('platformLayout.groupNameRequired', '请输入分组名称'));
+      setGroupDraftError(t('platformLayout.groupNameRequired', 'Vui lòng nhập tên nhóm'));
       return;
     }
     if (groupDraftPlatformIds.length === 0 || !groupDraftDefaultPlatformId) {
-      setGroupDraftError(t('platformLayout.groupChildrenRequired', '至少选择一个子平台'));
+      setGroupDraftError(t('platformLayout.groupChildrenRequired', 'Chọn ít nhất một nền tảng con'));
       return;
     }
     if (groupDraftIconKind === 'custom' && !groupDraftIconCustomDataUrl.trim()) {
-      setGroupDraftError(t('platformLayout.groupCustomIconRequired', '请上传自定义图标'));
+      setGroupDraftError(t('platformLayout.groupCustomIconRequired', 'Vui lòng tải lên biểu tượng tùy chỉnh'));
       return;
     }
 
@@ -913,11 +913,11 @@ export function PlatformLayoutModal({
 
     const name = childDraftName.trim();
     if (!name) {
-      setChildDraftError(t('platformLayout.groupNameRequired', '请输入分组名称'));
+      setChildDraftError(t('platformLayout.groupNameRequired', 'Vui lòng nhập tên nhóm'));
       return;
     }
     if (childDraftIconKind === 'custom' && !childDraftIconCustomDataUrl.trim()) {
-      setChildDraftError(t('platformLayout.groupCustomIconRequired', '请上传自定义图标'));
+      setChildDraftError(t('platformLayout.groupCustomIconRequired', 'Vui lòng tải lên biểu tượng tùy chỉnh'));
       return;
     }
 
@@ -1036,8 +1036,8 @@ export function PlatformLayoutModal({
     <div className="modal-overlay">
       <div className="modal modal-lg" onClick={(event) => event.stopPropagation()}>
         <div className="modal-header">
-          <h2>{t('platformLayout.title', '平台布局')}</h2>
-          <button className="modal-close" onClick={onClose} aria-label={t('common.close', '关闭')}>
+          <h2>{t('platformLayout.title', 'Bố cục nền tảng')}</h2>
+          <button className="modal-close" onClick={onClose} aria-label={t('common.close', 'Đóng')}>
             <X />
           </button>
         </div>
@@ -1058,10 +1058,10 @@ export function PlatformLayoutModal({
             <div className="platform-layout-summary-actions">
               <button className="btn btn-secondary" onClick={openCreateGroupEditor}>
                 <Plus size={14} />
-                <span>{t('platformLayout.addGroup', '新建分组')}</span>
+                <span>{t('platformLayout.addGroup', 'Thêm nhóm')}</span>
               </button>
               <button className="btn btn-secondary" onClick={() => setConfirmAction({ kind: 'reset' })}>
-                {t('platformLayout.reset', '恢复默认')}
+                {t('platformLayout.reset', 'Đặt lại mặc định')}
               </button>
             </div>
           </div>
@@ -1069,7 +1069,7 @@ export function PlatformLayoutModal({
           <div className="platform-layout-tip">
             {t(
               'platformLayout.tipWithGroupsUnlimited',
-              '拖拽可排序；可选择任意数量入口显示在侧边栏。分组子级不参与侧边栏/仪表盘开关，仅用于菜单栏与默认平台切换。',
+              'Sắp xếp thủ công các nền tảng và nhóm đã chọn',
             )}
           </div>
 
@@ -1093,13 +1093,13 @@ export function PlatformLayoutModal({
             <div className="platform-layout-bulk-header-right">
               {/* 与行内控制区列顺序保持一致：启用 → 侧边栏 → 仪表盘 → 菜单栏 */}
               <div className="platform-layout-bulk-cell">
-                <label className="platform-layout-bulk-toggle" title={t('platformLayout.disabledHint', '禁用后该平台的所有自动活动将停止')}>
+                <label className="platform-layout-bulk-toggle" title={t('platformLayout.disabledHint', 'Tắt sẽ dừng tác vụ tự động và ẩn phần cài đặt nền tảng. Việc hiển thị mục được thiết lập riêng')}>
                   <input
                     type="checkbox"
                     checked={allEnabled}
                     onChange={() => handleBulkEnable(!allEnabled)}
                   />
-                  <span>{t('platformLayout.enabledToggle', '启用')}</span>
+                  <span>{t('platformLayout.enabledToggle', 'Bật')}</span>
                 </label>
               </div>
               <div className="platform-layout-bulk-cell">
@@ -1109,7 +1109,7 @@ export function PlatformLayoutModal({
                     checked={sidebarBulkEnabled}
                     onChange={() => handleBulkSidebar(!sidebarBulkEnabled)}
                   />
-                  <span>{t('platformLayout.sidebarToggle', '侧边栏')}</span>
+                  <span>{t('platformLayout.sidebarToggle', 'Hiển thị ở thanh bên')}</span>
                 </label>
               </div>
               <div className="platform-layout-bulk-cell">
@@ -1119,7 +1119,7 @@ export function PlatformLayoutModal({
                     checked={dashboardBulkEnabled}
                     onChange={() => handleBulkDashboard(!dashboardBulkEnabled)}
                   />
-                  <span>{t('platformLayout.dashboardToggle', '仪表盘')}</span>
+                  <span>{t('platformLayout.dashboardToggle', 'Hiển thị trên bảng điều khiển')}</span>
                 </label>
               </div>
               <div className="platform-layout-bulk-cell">
@@ -1129,7 +1129,7 @@ export function PlatformLayoutModal({
                     checked={trayBulkEnabled}
                     onChange={() => handleBulkTray(!trayBulkEnabled)}
                   />
-                  <span>{t('platformLayout.trayToggle', '菜单栏显示')}</span>
+                  <span>{t('platformLayout.trayToggle', 'Hiển thị trên khay hệ thống')}</span>
                 </label>
               </div>
               <div className="platform-layout-bulk-cell is-edit-column" />
@@ -1191,7 +1191,7 @@ export function PlatformLayoutModal({
                         className="platform-layout-drag-trigger"
                         {...handle}
                         onClick={(event) => event.stopPropagation()}
-                        aria-label={t('platformLayout.dragHandleLabel', '拖拽排序')}
+                        aria-label={t('platformLayout.dragHandleLabel', 'Kéo để sắp xếp lại')}
                       >
                         <GripVertical size={16} className="drag-handle" />
                       </button>
@@ -1206,8 +1206,8 @@ export function PlatformLayoutModal({
                           }}
                           aria-label={
                             groupExpanded
-                              ? t('platformLayout.collapseChildren', '收起子级')
-                              : t('platformLayout.expandChildren', '展开子级')
+                              ? t('platformLayout.collapseChildren', 'Thu gọn nền tảng con')
+                              : t('platformLayout.expandChildren', 'Mở rộng nền tảng con')
                           }
                         >
                           {groupExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -1240,7 +1240,7 @@ export function PlatformLayoutModal({
                       {entry.type === 'platform' && (
                         <label
                           className={`platform-layout-toggle ${disabledSet.has(entry.id) ? 'is-disabled' : ''}`}
-                          title={t('platformLayout.disabledHint', '禁用后该平台的所有自动活动将停止，且其在应用设置中的配置项一并隐藏')}
+                          title={t('platformLayout.disabledHint', 'Tắt sẽ dừng tác vụ tự động và ẩn phần cài đặt nền tảng. Việc hiển thị mục được thiết lập riêng')}
                         >
                           <input
                             type="checkbox"
@@ -1253,14 +1253,14 @@ export function PlatformLayoutModal({
                               setDisabledPlatform(platformId, !event.target.checked);
                             }}
                           />
-                          <span>{t('platformLayout.enabledToggle', '启用')}</span>
+                          <span>{t('platformLayout.enabledToggle', 'Bật')}</span>
                         </label>
                       )}
 
                       {isGroup && (
                         <label
                           className={`platform-layout-toggle ${groupAllEnabled ? '' : 'is-disabled'}`}
-                          title={t('platformLayout.groupEnabledHint', '批量启用/禁用该分组内的所有平台')}
+                          title={t('platformLayout.groupEnabledHint', 'Bật hoặc tắt tất cả nền tảng trong nhóm')}
                         >
                           <input
                             type="checkbox"
@@ -1271,7 +1271,7 @@ export function PlatformLayoutModal({
                               )
                             }
                           />
-                          <span>{t('platformLayout.enabledToggle', '启用')}</span>
+                          <span>{t('platformLayout.enabledToggle', 'Bật')}</span>
                         </label>
                       )}
 
@@ -1281,7 +1281,7 @@ export function PlatformLayoutModal({
                           checked={selected}
                           onChange={(event) => setSidebarEntry(entry.id, event.target.checked)}
                         />
-                        <span>{t('platformLayout.sidebarToggle', '侧边栏显示')}</span>
+                        <span>{t('platformLayout.sidebarToggle', 'Hiển thị ở thanh bên')}</span>
                       </label>
 
                       <label className="platform-layout-toggle">
@@ -1290,7 +1290,7 @@ export function PlatformLayoutModal({
                           checked={!entry.hidden}
                           onChange={(event) => setHiddenEntry(entry.id, !event.target.checked)}
                         />
-                        <span>{t('platformLayout.dashboardToggle', '仪表盘显示')}</span>
+                        <span>{t('platformLayout.dashboardToggle', 'Hiển thị trên bảng điều khiển')}</span>
                       </label>
 
                       <label className="platform-layout-toggle">
@@ -1302,7 +1302,7 @@ export function PlatformLayoutModal({
                             entry.platformIds.forEach((platformId) => setTrayPlatform(platformId, target));
                           }}
                         />
-                        <span>{t('platformLayout.trayToggle', '菜单栏显示')}</span>
+                        <span>{t('platformLayout.trayToggle', 'Hiển thị trên khay hệ thống')}</span>
                       </label>
 
                       {entry.group ? (
@@ -1310,8 +1310,8 @@ export function PlatformLayoutModal({
                           type="button"
                           className="action-btn"
                           onClick={() => openEditGroupEditor(entry.group!)}
-                          title={t('platformLayout.editGroup', '编辑')}
-                          aria-label={t('platformLayout.editGroup', '编辑')}
+                          title={t('platformLayout.editGroup', 'Sửa nhóm')}
+                          aria-label={t('platformLayout.editGroup', 'Sửa nhóm')}
                         >
                           <Pencil size={13} />
                         </button>
@@ -1362,20 +1362,20 @@ export function PlatformLayoutModal({
                               ))}
                               {(availableAddChildByGroup.get(entry.group.id) ?? []).length === 0 && (
                                 <span className="platform-layout-no-options">
-                                  {t('platformLayout.noAvailableChildren', '暂无可添加的平台')}
+                                  {t('platformLayout.noAvailableChildren', 'Không có nền tảng nào để thêm')}
                                 </span>
                               )}
                             </div>
                             <div className="platform-layout-add-child-actions">
                               <button type="button" className="btn btn-secondary" onClick={closeAddChildPanel}>
-                                {t('common.cancel', '取消')}
+                                {t('common.cancel', 'Hủy')}
                               </button>
                               <button
                                 type="button"
                                 className="btn btn-primary"
                                 onClick={() => applyAddChildren(entry.group!)}
                               >
-                                {t('common.confirm', '确认')}
+                                {t('common.confirm', 'Xác nhận')}
                               </button>
                             </div>
                           </div>
@@ -1416,7 +1416,7 @@ export function PlatformLayoutModal({
                                 className="platform-layout-child-drag-trigger"
                                 {...childHandle}
                                 onClick={(event) => event.stopPropagation()}
-                                aria-label={t('platformLayout.dragHandleLabel', '拖拽排序')}
+                                aria-label={t('platformLayout.dragHandleLabel', 'Kéo để sắp xếp lại')}
                               >
                                 <GripVertical size={14} className="drag-handle" />
                               </button>
@@ -1443,7 +1443,7 @@ export function PlatformLayoutModal({
                             <div className="platform-layout-controls-grid is-child-grid">
                               <label
                                 className={`platform-layout-toggle ${disabledSet.has(makePlatformEntryId(platformId)) ? 'is-disabled' : ''}`}
-                                title={t('platformLayout.disabledHint', '禁用后该平台的所有自动活动将停止，且其在应用设置中的配置项一并隐藏')}
+                                title={t('platformLayout.disabledHint', 'Tắt sẽ dừng tác vụ tự động và ẩn phần cài đặt nền tảng. Việc hiển thị mục được thiết lập riêng')}
                               >
                                 <input
                                   type="checkbox"
@@ -1452,7 +1452,7 @@ export function PlatformLayoutModal({
                                     setDisabledPlatform(platformId, !event.target.checked)
                                   }
                                 />
-                                <span>{t('platformLayout.enabledToggle', '启用')}</span>
+                                <span>{t('platformLayout.enabledToggle', 'Bật')}</span>
                               </label>
                               <label className="platform-layout-toggle">
                                 <input
@@ -1460,7 +1460,7 @@ export function PlatformLayoutModal({
                                   checked={childSidebarSelected}
                                   onChange={(event) => setSidebarEntry(childEntryId, event.target.checked)}
                                 />
-                                <span>{t('platformLayout.sidebarToggle', '侧边栏显示')}</span>
+                                <span>{t('platformLayout.sidebarToggle', 'Hiển thị ở thanh bên')}</span>
                               </label>
                               <label className="platform-layout-toggle">
                                 <input
@@ -1468,7 +1468,7 @@ export function PlatformLayoutModal({
                                   checked={isDefault}
                                   onChange={() => handleSetGroupDefault(entry.group!, platformId)}
                                 />
-                                <span>{t('platformLayout.groupDefault', '默认平台')}</span>
+                                <span>{t('platformLayout.groupDefault', 'Nền tảng mặc định')}</span>
                               </label>
                               <label className="platform-layout-toggle">
                                 <input
@@ -1476,14 +1476,14 @@ export function PlatformLayoutModal({
                                   checked={traySet.has(platformId)}
                                   onChange={(event) => setTrayPlatform(platformId, event.target.checked)}
                                 />
-                                <span>{t('platformLayout.trayToggle', '菜单栏显示')}</span>
+                                <span>{t('platformLayout.trayToggle', 'Hiển thị trên khay hệ thống')}</span>
                               </label>
                               <button
                                 type="button"
                                 className="action-btn"
                                 onClick={() => openEditChildEditor(entry.group!, platformId)}
-                                title={t('platformLayout.editGroup', '编辑')}
-                                aria-label={t('platformLayout.editGroup', '编辑')}
+                                title={t('platformLayout.editGroup', 'Sửa nhóm')}
+                                aria-label={t('platformLayout.editGroup', 'Sửa nhóm')}
                               >
                                 <Pencil size={13} />
                               </button>
@@ -1494,13 +1494,13 @@ export function PlatformLayoutModal({
                                 disabled={entry.group!.platformIds.length <= 1}
                                 title={
                                   entry.group!.platformIds.length <= 1
-                                    ? t('platformLayout.groupChildrenRequired', '至少选择一个子平台')
-                                    : t('common.delete', '删除')
+                                    ? t('platformLayout.groupChildrenRequired', 'Chọn ít nhất một nền tảng con')
+                                    : t('common.delete', 'Xóa')
                                 }
                                 aria-label={
                                   entry.group!.platformIds.length <= 1
-                                    ? t('platformLayout.groupChildrenRequired', '至少选择一个子平台')
-                                    : t('common.delete', '删除')
+                                    ? t('platformLayout.groupChildrenRequired', 'Chọn ít nhất một nền tảng con')
+                                    : t('common.delete', 'Xóa')
                                 }
                               >
                                 <Trash2 size={13} />
@@ -1526,14 +1526,14 @@ export function PlatformLayoutModal({
               <div className="platform-layout-group-editor-header">
                 <span>
                   {editingGroupId
-                    ? t('platformLayout.editGroup', '编辑分组')
-                    : t('platformLayout.addGroup', '新建分组')}
+                    ? t('platformLayout.editGroup', 'Sửa nhóm')
+                    : t('platformLayout.addGroup', 'Thêm nhóm')}
                 </span>
                 <button
                   type="button"
                   className="platform-layout-group-editor-close"
                   onClick={closeGroupEditor}
-                  aria-label={t('common.close', '关闭')}
+                  aria-label={t('common.close', 'Đóng')}
                 >
                   <X size={16} />
                 </button>
@@ -1541,17 +1541,17 @@ export function PlatformLayoutModal({
 
               <div className="platform-layout-group-editor-grid">
                 <label className="platform-layout-group-field">
-                  <span>{t('platformLayout.groupName', '分组名称')}</span>
+                  <span>{t('platformLayout.groupName', 'Tên nhóm')}</span>
                   <input
                     type="text"
                     value={groupDraftName}
                     onChange={(event) => setGroupDraftName(event.target.value)}
-                    placeholder={t('platformLayout.groupNamePlaceholder', '例如：Codex 套件')}
+                    placeholder={t('platformLayout.groupNamePlaceholder', 'Ví dụ: Bộ Codex')}
                   />
                 </label>
 
                 <div className="platform-layout-group-field">
-                  <span>{t('platformLayout.groupIcon', '分组图标')}</span>
+                  <span>{t('platformLayout.groupIcon', 'Biểu tượng nhóm')}</span>
                   <IconSelector
                     customIcons={customIcons}
                     iconKind={groupDraftIconKind}
@@ -1574,7 +1574,7 @@ export function PlatformLayoutModal({
                 </div>
 
                 <div className="platform-layout-group-field full-width">
-                  <span>{t('platformLayout.groupChildren', '子级平台')}</span>
+                  <span>{t('platformLayout.groupChildren', 'Nền tảng con')}</span>
                   <div className="platform-layout-group-children-picker">
                     {MENU_VISIBLE_PLATFORM_IDS.map((platformId) => {
                       const checked = groupDraftPlatformIds.includes(platformId);
@@ -1601,7 +1601,7 @@ export function PlatformLayoutModal({
                 </div>
 
                 <div className="platform-layout-group-field">
-                  <span>{t('platformLayout.groupDefault', '默认平台')}</span>
+                  <span>{t('platformLayout.groupDefault', 'Nền tảng mặc định')}</span>
                   <SingleSelectDropdown
                     value={groupDraftDefaultPlatformId}
                     options={groupDraftPlatformIds.map((platformId) => ({
@@ -1610,7 +1610,7 @@ export function PlatformLayoutModal({
                     }))}
                     onChange={(nextValue) => setGroupDraftDefaultPlatformId(nextValue as PlatformId)}
                     disabled={groupDraftPlatformIds.length === 0}
-                    ariaLabel={t('platformLayout.groupDefault', '默认平台')}
+                    ariaLabel={t('platformLayout.groupDefault', 'Nền tảng mặc định')}
                     menuMaxHeight={240}
                   />
                 </div>
@@ -1622,15 +1622,15 @@ export function PlatformLayoutModal({
                 {editingGroupId && (
                   <button type="button" className="btn btn-danger" onClick={handleDeleteGroup}>
                     <Trash2 size={14} />
-                    <span>{t('platformLayout.deleteGroup', '删除分组')}</span>
+                    <span>{t('platformLayout.deleteGroup', 'Xóa nhóm')}</span>
                   </button>
                 )}
                 <div className="platform-layout-group-editor-actions-right">
                   <button type="button" className="btn btn-secondary" onClick={closeGroupEditor}>
-                    {t('common.cancel', '取消')}
+                    {t('common.cancel', 'Hủy')}
                   </button>
                   <button type="button" className="btn btn-primary" onClick={handleSaveGroup}>
-                    {t('common.save', '保存')}
+                    {t('common.save', 'Lưu')}
                   </button>
                 </div>
               </div>
@@ -1642,12 +1642,12 @@ export function PlatformLayoutModal({
           <div className="platform-layout-group-editor-overlay">
             <div className="platform-layout-group-editor-modal" onClick={(event) => event.stopPropagation()}>
               <div className="platform-layout-group-editor-header">
-                <span>{t('platformLayout.editChildPlatform', '编辑子级平台')}</span>
+                <span>{t('platformLayout.editChildPlatform', 'Chỉnh sửa nền tảng con')}</span>
                 <button
                   type="button"
                   className="platform-layout-group-editor-close"
                   onClick={closeChildEditor}
-                  aria-label={t('common.close', '关闭')}
+                  aria-label={t('common.close', 'Đóng')}
                 >
                   <X size={16} />
                 </button>
@@ -1655,7 +1655,7 @@ export function PlatformLayoutModal({
 
               <div className="platform-layout-group-editor-grid">
                 <label className="platform-layout-group-field">
-                  <span>{t('platformLayout.groupName', '分组名称')}</span>
+                  <span>{t('platformLayout.groupName', 'Tên nhóm')}</span>
                   <input
                     type="text"
                     value={childDraftName}
@@ -1664,7 +1664,7 @@ export function PlatformLayoutModal({
                 </label>
 
                 <div className="platform-layout-group-field">
-                  <span>{t('platformLayout.groupIcon', '分组图标')}</span>
+                  <span>{t('platformLayout.groupIcon', 'Biểu tượng nhóm')}</span>
                   <IconSelector
                     customIcons={customIcons}
                     iconKind={childDraftIconKind}
@@ -1687,14 +1687,14 @@ export function PlatformLayoutModal({
                 </div>
 
                 <label className="platform-layout-group-field full-width">
-                  <span>{t('platformLayout.groupDefault', '默认平台')}</span>
+                  <span>{t('platformLayout.groupDefault', 'Nền tảng mặc định')}</span>
                   <label className="platform-layout-toggle">
                     <input
                       type="checkbox"
                       checked={childDraftSetDefault}
                       onChange={(event) => setChildDraftSetDefault(event.target.checked)}
                     />
-                    <span>{t('platformLayout.setAsDefaultInGroup', '设为分组内默认平台')}</span>
+                    <span>{t('platformLayout.setAsDefaultInGroup', 'Đặt làm nền tảng mặc định trong nhóm này')}</span>
                   </label>
                 </label>
               </div>
@@ -1709,19 +1709,19 @@ export function PlatformLayoutModal({
                   disabled={(platformGroups.find((item) => item.id === childEditorGroupId)?.platformIds.length ?? 0) <= 1}
                   title={
                     (platformGroups.find((item) => item.id === childEditorGroupId)?.platformIds.length ?? 0) <= 1
-                      ? t('platformLayout.groupChildrenRequired', '至少选择一个子平台')
-                      : t('platformLayout.removeFromGroup', '移出分组')
+                      ? t('platformLayout.groupChildrenRequired', 'Chọn ít nhất một nền tảng con')
+                      : t('platformLayout.removeFromGroup', 'Xóa khỏi nhóm')
                   }
                 >
                   <Trash2 size={14} />
-                  <span>{t('platformLayout.removeFromGroup', '移出分组')}</span>
+                  <span>{t('platformLayout.removeFromGroup', 'Xóa khỏi nhóm')}</span>
                 </button>
                 <div className="platform-layout-group-editor-actions-right">
                   <button type="button" className="btn btn-secondary" onClick={closeChildEditor}>
-                    {t('common.cancel', '取消')}
+                    {t('common.cancel', 'Hủy')}
                   </button>
                   <button type="button" className="btn btn-primary" onClick={handleSaveChild}>
-                    {t('common.save', '保存')}
+                    {t('common.save', 'Lưu')}
                   </button>
                 </div>
               </div>
@@ -1735,34 +1735,34 @@ export function PlatformLayoutModal({
               <div className="platform-layout-group-editor-header">
                 <span>
                   {confirmAction.kind === 'reset'
-                    ? t('platformLayout.reset', '恢复默认')
-                    : t('platformLayout.deleteGroup', '删除分组')}
+                    ? t('platformLayout.reset', 'Đặt lại mặc định')
+                    : t('platformLayout.deleteGroup', 'Xóa nhóm')}
                 </span>
                 <button
                   type="button"
                   className="platform-layout-group-editor-close"
                   onClick={() => setConfirmAction(null)}
-                  aria-label={t('common.close', '关闭')}
+                  aria-label={t('common.close', 'Đóng')}
                 >
                   <X size={16} />
                 </button>
               </div>
               <p className="platform-layout-confirm-desc">
                 {confirmAction.kind === 'reset'
-                  ? t('platformLayout.confirmResetDesc', '恢复默认将清空自定义分组与排序设置，确定继续吗？')
-                  : t('platformLayout.confirmDeleteGroupDesc', '确定删除分组「{{name}}」？组内平台将恢复为独立显示。', {
+                  ? t('platformLayout.confirmResetDesc', 'Khôi phục mặc định sẽ xóa các nhóm tùy chỉnh và thứ tự sắp xếp. Tiếp tục?')
+                  : t('platformLayout.confirmDeleteGroupDesc', 'Xóa nhóm "{{name}}"? Các nền tảng bên trong sẽ hiển thị lại riêng lẻ.', {
                       name: confirmAction.groupName,
                     })}
               </p>
               <div className="platform-layout-group-editor-actions">
                 <div className="platform-layout-group-editor-actions-right">
                   <button type="button" className="btn btn-secondary" onClick={() => setConfirmAction(null)}>
-                    {t('common.cancel', '取消')}
+                    {t('common.cancel', 'Hủy')}
                   </button>
                   <button type="button" className="btn btn-danger" onClick={handleConfirmAction}>
                     {confirmAction.kind === 'reset'
-                      ? t('platformLayout.reset', '恢复默认')
-                      : t('platformLayout.deleteGroup', '删除分组')}
+                      ? t('platformLayout.reset', 'Đặt lại mặc định')
+                      : t('platformLayout.deleteGroup', 'Xóa nhóm')}
                   </button>
                 </div>
               </div>

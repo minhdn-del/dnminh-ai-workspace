@@ -34,10 +34,10 @@ struct CopyBudget<'a> {
 impl CopyBudget<'_> {
     fn check(&self) -> Result<(), String> {
         if self.cancelled.load(Ordering::Acquire) {
-            return Err("复制实例已取消".to_string());
+            return Err("Đã huỷ chép phiên bản".to_string());
         }
         if Instant::now() >= self.deadline {
-            return Err("复制实例超时，请延长复制超时时间后重试".to_string());
+            return Err("Chép phiên bản quá thời gian chờ, hãy tăng thời gian chờ rồi thử lại".to_string());
         }
         Ok(())
     }
@@ -59,7 +59,7 @@ pub(crate) fn copy_profile_with_timeout(
 ) -> Result<(), String> {
     let started = Instant::now();
     let budget = CopyBudget {
-        deadline: started.checked_add(timeout).ok_or("复制超时时间无效")?,
+        deadline: started.checked_add(timeout).ok_or("Thời gian chờ chép không hợp lệ")?,
         cancelled,
     };
     budget.check()?;
@@ -68,7 +68,7 @@ pub(crate) fn copy_profile_with_timeout(
     let source_alias = source.to_path_buf();
     let source = source
         .canonicalize()
-        .map_err(|e| format!("读取来源实例目录失败: {e}"))?;
+        .map_err(|e| format!("Không đọc được thư mục phiên bản nguồn: {e}"))?;
     let absolute_target = if target.is_absolute() {
         target.to_path_buf()
     } else {
@@ -77,21 +77,21 @@ pub(crate) fn copy_profile_with_timeout(
             .join(target)
     };
     if absolute_target.starts_with(&source) || source.starts_with(&absolute_target) {
-        return Err("来源与目标实例目录不能重叠".to_string());
+        return Err("Thư mục phiên bản nguồn và đích không được chồng lên nhau".to_string());
     }
     let target = absolute_target.as_path();
-    let parent = target.parent().ok_or("目标实例目录没有父目录")?;
+    let parent = target.parent().ok_or("Thư mục phiên bản đích không có thư mục cha")?;
     validate_target_parent_before_creation(&source, parent)?;
-    fs::create_dir_all(parent).map_err(|e| format!("创建实例父目录失败: {e}"))?;
+    fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục cha của phiên bản: {e}"))?;
     let target = parent
         .canonicalize()
         .map_err(|e| e.to_string())?
-        .join(target.file_name().ok_or("目标实例目录无效")?);
+        .join(target.file_name().ok_or("Thư mục phiên bản đích không hợp lệ")?);
     if target.starts_with(&source) || source.starts_with(&target) {
-        return Err("来源与目标实例目录不能重叠".to_string());
+        return Err("Thư mục phiên bản nguồn và đích không được chồng lên nhau".to_string());
     }
     if fs::symlink_metadata(&target).is_ok_and(|meta| meta.file_type().is_symlink()) {
-        return Err("目标实例目录不能是链接".to_string());
+        return Err("Thư mục phiên bản đích không được là liên kết".to_string());
     }
     let target_permissions = if target.exists() {
         if !target.is_dir()
@@ -100,7 +100,7 @@ pub(crate) fn copy_profile_with_timeout(
                 .next()
                 .is_some()
         {
-            return Err("复制来源实例需要目标目录为空".to_string());
+            return Err("Chép từ phiên bản khác cần thư mục đích trống".to_string());
         }
         Some(
             fs::metadata(&target)
@@ -115,35 +115,35 @@ pub(crate) fn copy_profile_with_timeout(
     // Restrict it at creation, before any profile data can be copied into it.
     let created = fs::create_dir(&staging);
     // Do not clean up a path we did not successfully create.
-    created.map_err(|e| format!("创建实例临时目录失败: {e}"))?;
+    created.map_err(|e| format!("Không tạo được thư mục tạm của phiên bản: {e}"))?;
     let mut removed_target = false;
-    let mut phase = "复制文件和数据库快照";
+    let mut phase = "chép tệp và cơ sở dữ liệu";
     let result = (|| {
         let mut copied = 0;
         let mut last_progress = Instant::now();
         copy_tree(&source, &staging, &budget, &mut copied, &mut last_progress)?;
         budget.check()?;
-        phase = "迁移实例索引";
+        phase = "chuyển danh sách của phiên bản";
         relocate_metadata(&source, &source_alias, &absolute_target, &staging, &budget)?;
-        phase = "校验分页历史";
+        phase = "kiểm tra lịch sử phân trang";
         let lineage = validate_lineage(&staging, &budget)?;
-        phase = "校验会话投影";
+        phase = "kiểm tra dữ liệu phiên";
         validate_projection_cursors(&staging, &absolute_target, &lineage, &budget)?;
         budget.check()?;
-        phase = "发布副本";
+        phase = "đưa bản chép vào dùng";
         // Preserve the existing target's mode when replacing its directory.
         // A newly created Unix target retains the private staging permissions.
         if let Some(permissions) = &target_permissions {
             fs::set_permissions(&staging, permissions.clone())
-                .map_err(|e| format!("保留目标实例目录权限失败: {e}"))?;
+                .map_err(|e| format!("Không giữ được quyền của thư mục phiên bản đích: {e}"))?;
         }
         // Removing an empty pre-existing directory also fails if another writer used it.
         if target.exists() {
-            fs::remove_dir(&target).map_err(|e| format!("目标实例目录已被使用: {e}"))?;
+            fs::remove_dir(&target).map_err(|e| format!("Thư mục phiên bản đích đang được dùng: {e}"))?;
             removed_target = true;
         }
         budget.check()?;
-        fs::rename(&staging, &target).map_err(|e| format!("发布实例副本失败: {e}"))
+        fs::rename(&staging, &target).map_err(|e| format!("Không đưa được bản chép vào dùng: {e}"))
     })();
     let elapsed_ms = started.elapsed().as_millis();
     if result.is_err() {
@@ -171,7 +171,7 @@ pub(crate) fn copy_profile_with_timeout(
     }
     result.map_err(|e| {
         format!(
-            "复制 Codex 实例失败，未发布副本（{phase}，耗时 {:.1} 秒）: {e}",
+            "Không chép được phiên bản Codex, bản chép chưa được đưa vào dùng ({phase}, mất {:.1} giây): {e}",
             elapsed_ms as f64 / 1000.0
         )
     })
@@ -186,7 +186,7 @@ fn validate_target_parent_before_creation(source: &Path, parent: &Path) -> Resul
     for component in lexical_parent.components() {
         if component == Component::ParentDir && missing_component {
             return Err(
-                "目标父目录包含尚未创建的路径和 ..，请先创建父目录或使用不含 .. 的路径".to_string(),
+                "Thư mục cha của đích có phần chưa tạo và có .., hãy tạo trước hoặc dùng đường dẫn không có ..".to_string(),
             );
         }
         prefix.push(component.as_os_str());
@@ -201,7 +201,7 @@ fn validate_target_parent_before_creation(source: &Path, parent: &Path) -> Resul
                 // dangling link must fail here, not be treated as a missing directory.
                 let resolved = ancestor.canonicalize().map_err(|e| e.to_string())?;
                 if resolved.starts_with(source) {
-                    return Err("来源与目标实例目录不能重叠".to_string());
+                    return Err("Thư mục phiên bản nguồn và đích không được chồng lên nhau".to_string());
                 }
                 let missing = parent.strip_prefix(ancestor).map_err(|e| e.to_string())?;
                 // Normalizing missing/../source would hide directories that
@@ -211,7 +211,7 @@ fn validate_target_parent_before_creation(source: &Path, parent: &Path) -> Resul
                     .any(|part| part == Component::ParentDir)
                 {
                     return Err(
-                        "目标父目录包含尚未创建的路径和 ..，请先创建父目录或使用不含 .. 的路径"
+                        "Thư mục cha của đích có phần chưa tạo và có .., hãy tạo trước hoặc dùng đường dẫn không có .."
                             .to_string(),
                     );
                 }
@@ -221,7 +221,7 @@ fn validate_target_parent_before_creation(source: &Path, parent: &Path) -> Resul
             Err(e) => return Err(e.to_string()),
         }
     }
-    Err("无法解析目标实例父目录".to_string())
+    Err("Không xác định được thư mục cha của phiên bản đích".to_string())
 }
 
 fn is_database(path: &Path) -> bool {
@@ -269,7 +269,7 @@ fn copy_tree(
             if is_database(&path) {
                 // VACUUM INTO includes committed WAL pages without copying live WAL/SHM files.
                 let db = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-                    .map_err(|e| format!("打开来源数据库失败 ({}): {e}", path.display()))?;
+                    .map_err(|e| format!("Không mở được cơ sở dữ liệu nguồn ({}): {e}", path.display()))?;
                 db.busy_timeout(Duration::from_secs(5))
                     .map_err(|e| e.to_string())?;
                 db.execute("VACUUM INTO ?1", [dest.to_string_lossy().as_ref()])
@@ -282,11 +282,11 @@ fn copy_tree(
                             )
                         ) {
                             format!(
-                                "来源数据库被占用，请关闭来源实例后重试 ({}): {e}",
+                                "Cơ sở dữ liệu nguồn đang được dùng, hãy đóng phiên bản nguồn rồi thử lại ({}): {e}",
                                 path.display()
                             )
                         } else {
-                            format!("创建数据库快照失败 ({}): {e}", path.display())
+                            format!("Không tạo được bản chụp cơ sở dữ liệu ({}): {e}", path.display())
                         }
                     })?;
                 fs::set_permissions(
@@ -298,7 +298,7 @@ fn copy_tree(
                 .map_err(|e| e.to_string())?;
             } else {
                 fs::copy(&path, &dest)
-                    .map_err(|e| format!("复制文件失败 ({}): {e}", path.display()))?;
+                    .map_err(|e| format!("Không chép được tệp ({}): {e}", path.display()))?;
                 if let Ok(time) = fs::metadata(&path).and_then(|m| m.modified()) {
                     let _ = fs::File::open(&dest).and_then(|f| f.set_modified(time));
                 }
@@ -306,7 +306,7 @@ fn copy_tree(
             *copied += 1;
             if last_progress.elapsed() >= Duration::from_secs(15) {
                 crate::modules::logger::log_info(&format!(
-                    "[Codex Instance] 复制完整实例已写入 {copied} 个文件"
+                    "[Codex Instance] Chép phiên bản: đã ghi {copied} tệp"
                 ));
                 *last_progress = Instant::now();
             }
@@ -321,7 +321,7 @@ fn read_state(root: &Path) -> Result<Value, String> {
         return Ok(serde_json::json!({}));
     }
     serde_json::from_slice(&fs::read(&path).map_err(|e| e.to_string())?)
-        .map_err(|e| format!("解析实例项目配置失败: {e}"))
+        .map_err(|e| format!("Cấu hình dự án của phiên bản bị hỏng: {e}"))
 }
 
 fn has_column(db: &Connection, table: &str, column: &str) -> rusqlite::Result<bool> {
@@ -387,7 +387,7 @@ fn relocate_metadata(
             &target_host,
             budget,
         )
-        .map_err(|e| format!("重定位会话索引失败: {e}"))?;
+        .map_err(|e| format!("Không chuyển được đường dẫn trong danh sách phiên: {e}"))?;
         // Snapshot databases may retain WAL mode. Checkpoint our local edits before publish.
         db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
             .map_err(|e| e.to_string())?;
@@ -477,7 +477,7 @@ fn relocate_threads(
             let path = Path::new(&path);
             let relative = relative_profile_path(path, source)
                 .or_else(|| relative_profile_path(path, source_alias))
-                .ok_or_else(|| format!("会话 {id} 的历史文件不在来源实例中"))?;
+                .ok_or_else(|| format!("Tệp lịch sử của phiên {id} không nằm trong phiên bản nguồn"))?;
             let history_directory = relative.components().next().is_some_and(|component| {
                 let Component::Normal(name) = component else {
                     return false;
@@ -491,7 +491,7 @@ fn relocate_threads(
                     .components()
                     .any(|c| matches!(c, std::path::Component::ParentDir))
             {
-                return Err(format!("会话 {id} 的历史文件未完整复制"));
+                return Err(format!("Tệp lịch sử của phiên {id} chưa được chép đủ"));
             }
             let relative = if staging.join(&relative).is_file() {
                 relative
@@ -510,7 +510,7 @@ fn relocate_threads(
                     });
                 sibling
                     .filter(|path| staging.join(path).is_file())
-                    .ok_or_else(|| format!("会话 {id} 的历史文件未完整复制"))?
+                    .ok_or_else(|| format!("Tệp lịch sử của phiên {id} chưa được chép đủ"))?
             };
             tx.execute(
                 "UPDATE threads SET rollout_path = ?1 WHERE id = ?2",
@@ -602,7 +602,7 @@ fn collect_rollouts(
             let mut first = Vec::new();
             BufReader::new(rollout_reader::open(&path).map_err(|e| e.to_string())?)
                 .read_until(b'\n', &mut first)
-                .map_err(|e| format!("无法读取历史文件 {}: {e}", path.display()))?;
+                .map_err(|e| format!("Không đọc được tệp lịch sử {}: {e}", path.display()))?;
             let Ok(meta) = serde_json::from_slice::<Value>(&first) else {
                 continue;
             };
@@ -626,7 +626,7 @@ fn collect_rollouts(
                     .cloned(),
             };
             if files.insert(id.to_string(), rollout).is_some() {
-                return Err(format!("分页历史包含重复的 rollout ID: {id}"));
+                return Err(format!("Lịch sử phân trang có rollout ID bị trùng: {id}"));
             }
         }
     }
@@ -645,7 +645,7 @@ fn rollout_boundaries(
     offsets: impl IntoIterator<Item = u64>,
     budget: &CopyBudget<'_>,
 ) -> Result<Vec<RolloutBoundary>, String> {
-    let read_error = |error| format!("校验历史文件 {} 失败: {error}", path.display());
+    let read_error = |error| format!("Tệp lịch sử {} không hợp lệ: {error}", path.display());
     let mut file = BufReader::new(fs::File::open(path).map_err(read_error)?);
     let compressed = rollout_reader::is_compressed(path)
         || file.fill_buf().map_err(read_error)?.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]);
@@ -705,16 +705,16 @@ fn validate_lineage(
         let parent_id = base
             .get("thread_id")
             .and_then(Value::as_str)
-            .ok_or("分页历史缺少来源 ID")?;
+            .ok_or("Lịch sử phân trang thiếu mã nguồn")?;
         let parent = files
             .get(parent_id)
-            .ok_or_else(|| format!("分页历史 {id} 缺少来源文件 {parent_id}"))?;
+            .ok_or_else(|| format!("Lịch sử phân trang {id} thiếu tệp nguồn {parent_id}"))?;
         participants.insert(id.clone());
         participants.insert(parent_id.to_owned());
         let offset = base
             .get("end_byte_offset")
             .and_then(Value::as_u64)
-            .ok_or("分页历史缺少字节边界")?;
+            .ok_or("Lịch sử phân trang thiếu ranh giới byte")?;
         parents.entry(parent.path.as_path()).or_default().push((offset, id));
         let mut seen = std::collections::HashSet::new();
         let mut current = id.as_str();
@@ -728,7 +728,7 @@ fn validate_lineage(
                 break;
             }
             if !seen.insert(current) {
-                return Err(format!("分页历史 {id} 存在循环引用"));
+                return Err(format!("Lịch sử phân trang {id} tham chiếu vòng"));
             }
             current = next;
         }
@@ -740,8 +740,8 @@ fn validate_lineage(
         for ((_, id), boundary) in references.into_iter().zip(boundaries) {
             match boundary {
                 RolloutBoundary::RecordEnd => {}
-                RolloutBoundary::PastEnd => return Err(format!("分页历史 {id} 的字节边界超出来源文件")),
-                RolloutBoundary::InsideRecord => return Err(format!("分页历史 {id} 的字节边界不在记录末尾")),
+                RolloutBoundary::PastEnd => return Err(format!("Ranh giới byte của lịch sử phân trang {id} vượt quá tệp nguồn")),
+                RolloutBoundary::InsideRecord => return Err(format!("Ranh giới byte của lịch sử phân trang {id} không nằm ở cuối bản ghi")),
             }
         }
     }

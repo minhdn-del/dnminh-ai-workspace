@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 pub fn vscode_data_root_candidates() -> Result<Vec<PathBuf>, String> {
     let appdata =
-        std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
+        std::env::var("APPDATA").map_err(|_| "Không lấy được biến môi trường APPDATA".to_string())?;
     let appdata = PathBuf::from(appdata);
     Ok(vec![appdata.join("Code"), appdata.join("Code - Insiders")])
 }
@@ -22,7 +22,7 @@ pub fn resolve_vscode_data_root_for_state_db() -> Result<PathBuf, String> {
     candidates
         .into_iter()
         .next()
-        .ok_or_else(|| "未找到 VS Code 候选目录".to_string())
+        .ok_or_else(|| "Không tìm thấy thư mục VS Code nào".to_string())
 }
 
 pub fn resolve_vscode_data_root(user_data_dir: Option<&str>) -> Result<PathBuf, String> {

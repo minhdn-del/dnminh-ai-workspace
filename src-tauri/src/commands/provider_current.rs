@@ -5,7 +5,7 @@ fn resolve_provider_current_account_id(platform: &str) -> Result<Option<String>,
         "claude_desktop_account" | "claude_code_account" => {
             crate::modules::provider_current_state::get_current_account_id(platform)
         }
-        other => Err(format!("不支持的平台: {}", other)),
+        other => Err(format!("Nền tảng không được hỗ trợ: {}", other)),
     }
 }
 
@@ -86,6 +86,6 @@ mod tests {
 
         let error = resolve_provider_current_account_id("unknown-platform")
             .expect_err("unknown platform should be rejected");
-        assert!(error.contains("不支持的平台"));
+        assert!(error.contains("Nền tảng không được hỗ trợ"));
     }
 }

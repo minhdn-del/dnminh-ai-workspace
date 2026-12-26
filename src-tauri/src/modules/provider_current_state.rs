@@ -27,7 +27,7 @@ fn normalize_platform(platform: &str) -> Result<&'static str, String> {
     match platform.trim() {
         "claude_desktop_account" => Ok("claude_desktop_account"),
         "claude_code_account" => Ok("claude_code_account"),
-        other => Err(format!("不支持的平台: {}", other)),
+        other => Err(format!("Nền tảng không được hỗ trợ: {}", other)),
     }
 }
 
@@ -82,7 +82,7 @@ impl CurrentStore {
                  COMMIT;",
                 )
                 .map_err(error)?,
-            _ => return Err("本地当前账号数据库版本不受支持".into()),
+            _ => return Err("Phiên bản cơ sở dữ liệu tài khoản đang dùng không được hỗ trợ".into()),
         }
         Ok(conn)
     }
@@ -142,14 +142,14 @@ impl CurrentStore {
     fn read_legacy(&self, state: &State) -> Result<LegacyRefs, String> {
         let read = |source| read_snapshot(&self.legacy(source));
         if state.source == 2 {
-            return read(2)?.ok_or_else(|| "旧当前账号备份不可读".into());
+            return read(2)?.ok_or_else(|| "Không đọc được bản sao lưu tài khoản đang dùng kiểu cũ".into());
         }
         match read(1) {
             Ok(Some(snapshot)) => Ok(snapshot),
             Ok(None) => match read(2)? {
                 Some(backup) => Ok(backup),
                 None if state.stamp.is_none() => Ok(LegacyRefs::default()),
-                None => Err("迁移期间旧当前账号映射不可用".into()),
+                None => Err("Không dùng được dữ liệu tài khoản đang dùng kiểu cũ trong lúc chuyển".into()),
             },
             Err(primary) => match read(2) {
                 Ok(Some(backup)) => Ok(backup),
@@ -186,7 +186,7 @@ impl CurrentStore {
                     metadata.modified().map_err(error)?
                 );
                 if next.stamp.as_ref().is_some_and(|saved| saved != &stamp) {
-                    return Err("迁移期间旧当前账号映射发生变化".into());
+                    return Err("Dữ liệu tài khoản đang dùng kiểu cũ thay đổi trong lúc chuyển".into());
                 }
                 next.stamp = Some(stamp);
                 let mut input =
@@ -378,13 +378,13 @@ fn normalize_id(id: Option<&str>) -> Option<&str> {
 }
 
 fn error(cause: impl std::fmt::Display) -> String {
-    format!("读写当前账号映射失败: {cause}")
+    format!("Không đọc hoặc ghi được tài khoản đang dùng: {cause}")
 }
 
 fn legacy_error(cause: ReadError) -> String {
     match cause {
-        ReadError::Budget => "旧当前账号映射单项超出迁移预算，原文件已保留".into(),
-        ReadError::Format => "旧当前账号映射格式无效，原文件已保留".into(),
+        ReadError::Budget => "Một mục tài khoản đang dùng kiểu cũ quá lớn để chuyển, tệp gốc vẫn được giữ".into(),
+        ReadError::Format => "Dữ liệu tài khoản đang dùng kiểu cũ sai định dạng, tệp gốc vẫn được giữ".into(),
         ReadError::Io(cause) => error(cause),
     }
 }
@@ -415,7 +415,7 @@ where
         Ok(id) => id?,
         Err(error) => {
             super::logger::log_warn(&format!(
-                "[CurrentAccounts] 读取平台 {key} 的当前账号失败: {error}"
+                "[CurrentAccounts] Không đọc được tài khoản đang dùng của {key}: {error}"
             ));
             return None;
         }
@@ -424,7 +424,7 @@ where
         Some(current_id)
     } else {
         if let Err(error) = store.write(key, None, Some(&current_id)) {
-            super::logger::log_warn(&format!("[CurrentAccounts] 清理无效账号引用失败: {error}"));
+            super::logger::log_warn(&format!("[CurrentAccounts] Không dọn được tham chiếu tài khoản không hợp lệ: {error}"));
         }
         None
     }

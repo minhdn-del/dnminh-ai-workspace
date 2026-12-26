@@ -157,13 +157,13 @@ fn write_pending_cleanup_entries(entries: &[PendingCleanupEntry]) {
         Ok(serialized) => {
             if let Err(error) = fs::write(&path, serialized) {
                 logger::log_warn(&format!(
-                    "[Codex临时登录] 写入待清理清单失败: path={}, error={}",
+                    "[Codex đăng nhập tạm] Không ghi được danh sách cần dọn: path={}, error={}",
                     path.display(),
                     error
                 ));
             }
         }
-        Err(error) => logger::log_warn(&format!("[Codex临时登录] 序列化待清理清单失败: {}", error)),
+        Err(error) => logger::log_warn(&format!("[Codex đăng nhập tạm] Không chuyển được danh sách cần dọn sang JSON: {}", error)),
     }
 }
 
@@ -203,7 +203,7 @@ fn emit_progress(
     });
     if let Err(err) = app.emit(PROGRESS_EVENT, payload) {
         logger::log_warn(&format!(
-            "[Codex临时登录] 进度事件发送失败: session_id={}, phase={}, error={}",
+            "[Codex đăng nhập tạm] Không gửi được sự kiện tiến độ: session_id={}, phase={}, error={}",
             session_id, phase, err
         ));
     }
@@ -212,7 +212,7 @@ fn emit_progress(
 /// 开始一次官方登录：创建空白临时 profile 并打开官方客户端。
 pub fn start(app: AppHandle) -> Result<CodexTempLoginSession, String> {
     if has_unfinished_session() {
-        return Err("已有一个官方登录正在进行中，请先完成或取消本次登录。".to_string());
+        return Err("Đang có một lượt đăng nhập chính thức, hãy hoàn tất hoặc huỷ lượt đó trước.".to_string());
     }
 
     let root = temp_login_root_dir()?;
@@ -255,7 +255,7 @@ pub fn start(app: AppHandle) -> Result<CodexTempLoginSession, String> {
     });
 
     logger::log_info(&format!(
-        "[Codex临时登录] 会话已开始: session_id={}, profile_dir={}",
+        "[Codex đăng nhập tạm] Đã bắt đầu: session_id={}, profile_dir={}",
         session_id,
         profile_dir.display()
     ));
@@ -270,13 +270,13 @@ pub fn cancel(session_id: &str) -> Result<(), String> {
     let sessions = lock_sessions();
     let session = sessions
         .get(session_id)
-        .ok_or_else(|| "官方登录会话不存在或已结束".to_string())?;
+        .ok_or_else(|| "Lượt đăng nhập chính thức không tồn tại hoặc đã kết thúc".to_string())?;
     if session.finished {
         return Ok(());
     }
     session.cancel.store(true, Ordering::SeqCst);
     logger::log_info(&format!(
-        "[Codex临时登录] 收到取消请求: session_id={}",
+        "[Codex đăng nhập tạm] Nhận yêu cầu huỷ: session_id={}",
         session_id
     ));
     Ok(())
@@ -433,7 +433,7 @@ async fn run_session(app: AppHandle, session_id: String, recover: bool) {
                 cleanup_warning.as_deref(),
             );
             logger::log_info(&format!(
-                "[Codex临时登录] 已导入账号: session_id={}, account_id={}, email={}",
+                "[Codex đăng nhập tạm] Đã nhập tài khoản: session_id={}, account_id={}, email={}",
                 session_id, account.id, account.email
             ));
             // 额度/资料刷新放在后台，不阻塞登录结果回传。
@@ -456,14 +456,14 @@ async fn run_session(app: AppHandle, session_id: String, recover: bool) {
                 cleanup_warning.as_deref(),
             );
             logger::log_info(&format!(
-                "[Codex临时登录] 已取消: session_id={}",
+                "[Codex đăng nhập tạm] Đã huỷ: session_id={}",
                 session_id
             ));
         }
         SessionOutcome::Failed(error) => {
             emit_progress(&app, &session_id, "failed", 100, None, Some(error.as_str()));
             logger::log_warn(&format!(
-                "[Codex临时登录] 登录失败: session_id={}, error={}",
+                "[Codex đăng nhập tạm] Đăng nhập thất bại: session_id={}, error={}",
                 session_id, error
             ));
         }
@@ -516,10 +516,10 @@ async fn launch_temp_login_client(profile_dir: &Path) -> Result<u32, String> {
 
 async fn run_session_flow(app: &AppHandle, session_id: &str) -> SessionOutcome {
     let Some(profile_dir) = session_profile_dir(session_id) else {
-        return SessionOutcome::Failed("官方登录会话不存在".to_string());
+        return SessionOutcome::Failed("Lượt đăng nhập chính thức không tồn tại".to_string());
     };
     let Some(cancel) = session_cancel_flag(session_id) else {
-        return SessionOutcome::Failed("官方登录会话不存在".to_string());
+        return SessionOutcome::Failed("Lượt đăng nhập chính thức không tồn tại".to_string());
     };
 
     emit_progress(app, session_id, "preparing", 6, None, None);
@@ -531,7 +531,7 @@ async fn run_session_flow(app: &AppHandle, session_id: &str) -> SessionOutcome {
         Err(error) => return SessionOutcome::Failed(error),
     };
     logger::log_info(&format!(
-        "[Codex临时登录] 官方客户端已启动（官方原生登录）: session_id={}, pid={}",
+        "[Codex đăng nhập tạm] Đã mở ứng dụng chính thức (đăng nhập gốc): session_id={}, pid={}",
         session_id, client_pid
     ));
     emit_progress(app, session_id, "waiting-login", 24, None, None);
@@ -541,11 +541,11 @@ async fn run_session_flow(app: &AppHandle, session_id: &str) -> SessionOutcome {
             return SessionOutcome::Cancelled;
         }
         if app_lifecycle::is_shutdown_started() {
-            return SessionOutcome::Failed("应用正在退出，本次官方登录已中断".to_string());
+            return SessionOutcome::Failed("Workspace đang thoát, lượt đăng nhập chính thức này đã bị ngắt".to_string());
         }
         if started_at.elapsed() >= LOGIN_TIMEOUT {
             return SessionOutcome::Failed(
-                "等待官方客户端登录超时（10 分钟），本次登录已取消。".to_string(),
+                "Chờ đăng nhập trong ứng dụng chính thức quá 10 phút, đã huỷ lượt này.".to_string(),
             );
         }
 
@@ -570,7 +570,7 @@ fn prepare_blank_profile_dir(profile_dir: &Path) -> Result<(), String> {
         let has_entries = fs::read_dir(profile_dir)
             .map_err(|error| {
                 format!(
-                    "读取临时配置目录失败 ({}): {}",
+                    "Không đọc được thư mục cấu hình tạm ({}): {}",
                     profile_dir.display(),
                     error
                 )
@@ -580,7 +580,7 @@ fn prepare_blank_profile_dir(profile_dir: &Path) -> Result<(), String> {
         if has_entries {
             fs::remove_dir_all(profile_dir).map_err(|error| {
                 format!(
-                    "重置临时配置目录失败 ({}): {}",
+                    "Không đặt lại được thư mục cấu hình tạm ({}): {}",
                     profile_dir.display(),
                     error
                 )
@@ -589,7 +589,7 @@ fn prepare_blank_profile_dir(profile_dir: &Path) -> Result<(), String> {
     }
     fs::create_dir_all(profile_dir).map_err(|error| {
         format!(
-            "创建临时配置目录失败 ({}): {}",
+            "Không tạo được thư mục cấu hình tạm ({}): {}",
             profile_dir.display(),
             error
         )
@@ -605,7 +605,7 @@ fn write_session_marker(profile_dir: &Path, session_id: &str) -> Result<(), Stri
         profile_dir.join(SESSION_MARKER_FILE_NAME),
         serde_json::to_string_pretty(&marker).unwrap_or_default(),
     )
-    .map_err(|error| format!("写入临时登录标记失败: {}", error))
+    .map_err(|error| format!("Không ghi được dấu đăng nhập tạm: {}", error))
 }
 
 /// 注入脚本与采集文件固定放在临时 profile 内，随会话一起硬删除。
@@ -672,7 +672,7 @@ async fn close_temp_login_client(profile_dir: &Path) -> Option<String> {
     {
         Ok(Ok(())) => None,
         Ok(Err(error)) => Some(error),
-        Err(error) => Some(format!("关闭官方客户端任务执行失败: {}", error)),
+        Err(error) => Some(format!("Việc đóng ứng dụng chính thức bị lỗi: {}", error)),
     }
 }
 
@@ -698,7 +698,7 @@ fn cleanup_profile_artifacts_with_runtime_dir(
         if app_user_data_dir.exists() {
             if let Err(error) = fs::remove_dir_all(app_user_data_dir) {
                 errors.push(format!(
-                    "删除临时实例运行目录失败 ({}): {}",
+                    "Không xoá được thư mục chạy của phiên bản tạm ({}): {}",
                     app_user_data_dir.display(),
                     error
                 ));
@@ -715,7 +715,7 @@ fn cleanup_profile_artifacts_with_runtime_dir(
     if profile_dir.exists() {
         if let Err(error) = fs::remove_dir_all(profile_dir) {
             errors.push(format!(
-                "删除临时配置目录失败 ({}): {}",
+                "Không xoá được thư mục cấu hình tạm ({}): {}",
                 profile_dir.display(),
                 error
             ));
@@ -775,7 +775,7 @@ pub fn cleanup_stale_sessions() -> CodexTempLoginCleanupReport {
         {
             report.failed.push(CodexTempLoginCleanupFailure {
                 path: target,
-                error: format!("关闭官方客户端失败: {}", error),
+                error: format!("Không đóng được ứng dụng chính thức: {}", error),
             });
             continue;
         }
@@ -830,7 +830,7 @@ fn retry_pending_cleanup(report: &mut CodexTempLoginCleanupReport) {
             {
                 report.failed.push(CodexTempLoginCleanupFailure {
                     path: entry.profile_dir.clone(),
-                    error: format!("关闭官方客户端失败: {}", error),
+                    error: format!("Không đóng được ứng dụng chính thức: {}", error),
                 });
                 survivors.push(entry);
                 continue;
@@ -867,13 +867,13 @@ fn log_cleanup_report(report: CodexTempLoginCleanupReport) {
         return;
     }
     logger::log_info(&format!(
-        "[Codex临时登录] 残留巡检完成: removed={}, failed={}",
+        "[Codex đăng nhập tạm] Đã kiểm tra phần còn sót: removed={}, failed={}",
         report.removed.len(),
         report.failed.len()
     ));
     for failure in report.failed {
         logger::log_warn(&format!(
-            "[Codex临时登录] 残留清理失败: path={}, error={}",
+            "[Codex đăng nhập tạm] Không dọn được phần còn sót: path={}, error={}",
             failure.path, failure.error
         ));
     }
@@ -884,7 +884,7 @@ pub fn ensure_cleanup_loop_started() {
     if CLEANUP_LOOP_STARTED.swap(true, Ordering::SeqCst) {
         return;
     }
-    logger::log_info("[Codex临时登录] 残留清理巡检已启动");
+    logger::log_info("[Codex đăng nhập tạm] Đã bật việc dọn phần còn sót");
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(CLEANUP_STARTUP_DELAY).await;
         loop {
@@ -894,7 +894,7 @@ pub fn ensure_cleanup_loop_started() {
             match tauri::async_runtime::spawn_blocking(cleanup_stale_sessions).await {
                 Ok(report) => log_cleanup_report(report),
                 Err(error) => {
-                    logger::log_warn(&format!("[Codex临时登录] 残留巡检任务执行失败: {}", error))
+                    logger::log_warn(&format!("[Codex đăng nhập tạm] Việc kiểm tra phần còn sót bị lỗi: {}", error))
                 }
             }
             tokio::time::sleep(CLEANUP_SWEEP_INTERVAL).await;

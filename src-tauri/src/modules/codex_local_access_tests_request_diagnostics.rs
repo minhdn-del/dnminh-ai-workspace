@@ -471,7 +471,7 @@ mod request_diagnostics_tests {
         let mut detail = diagnostic("bounded", 1);
         let payload = CodexLocalAccessRequestPayload {
             stage: "upstream".into(),
-            body: json!({"input":"汉".repeat(20000)}).to_string(),
+            body: json!({"input":"ế".repeat(20000)}).to_string(),
             ..Default::default()
         };
         detail.payloads = (0..12)

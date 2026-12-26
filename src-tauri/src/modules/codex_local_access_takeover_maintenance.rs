@@ -245,7 +245,7 @@ fn sync_owned_oauth_profile_websockets(
                     &config,
                 )
                 .map_err(|rollback| {
-                    format!("更新 Codex 模型目录失败: {error}；恢复配置失败: {rollback}")
+                    format!("Không cập nhật được danh mục mô hình Codex: {error}; khôi phục cấu hình thất bại: {rollback}")
                 })?;
             }
             return Err(error);
@@ -256,7 +256,7 @@ fn sync_owned_oauth_profile_websockets(
                     &path,
                 )
             {
-                logger::log_codex_api_warn(&format!("更新 Codex 模型目录版本戳失败: {error}"));
+                logger::log_codex_api_warn(&format!("Không cập nhật được dấu phiên bản danh mục mô hình Codex: {error}"));
             }
         }
     }
@@ -271,16 +271,16 @@ fn updated_profile_websocket_catalog(
         return Ok(None);
     };
     let mut catalog: Value = serde_json::from_str(&content)
-        .map_err(|error| format!("解析 Codex 模型目录失败: {error}"))?;
+        .map_err(|error| format!("Danh mục mô hình Codex bị hỏng: {error}"))?;
     let models = catalog
         .get_mut("models")
         .and_then(Value::as_array_mut)
-        .ok_or_else(|| "Codex 模型目录缺少 models 列表".to_string())?;
+        .ok_or_else(|| "Danh mục mô hình Codex thiếu danh sách models".to_string())?;
     let mut changed = false;
     for model in models {
         let model = model
             .as_object_mut()
-            .ok_or_else(|| "Codex 模型目录包含无效模型".to_string())?;
+            .ok_or_else(|| "Danh mục mô hình Codex có mô hình không hợp lệ".to_string())?;
         if model.get("prefer_websockets").and_then(Value::as_bool) != Some(supports_websockets) {
             model.insert("prefer_websockets".to_owned(), json!(supports_websockets));
             changed = true;

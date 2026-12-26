@@ -533,13 +533,13 @@ fn spawn_identity_maintenance_loop(
                         }
                         Ok(Err(error)) => {
                             crate::modules::logger::log_warn(&format!(
-                                "[NativeAPI][maintenance] identity.sqlite 后台清理失败: {error}"
+                                "[NativeAPI][maintenance] Không dọn nền được identity.sqlite: {error}"
                             ));
                             break;
                         }
                         Err(error) => {
                             crate::modules::logger::log_warn(&format!(
-                                "[NativeAPI][maintenance] identity.sqlite 后台任务异常: {error}"
+                                "[NativeAPI][maintenance] Việc nền của identity.sqlite bị lỗi: {error}"
                             ));
                             break;
                         }
@@ -551,7 +551,7 @@ fn spawn_identity_maintenance_loop(
                 }
                 if total.any_deleted() || total.vacuumed {
                     crate::modules::logger::log_info(&format!(
-                        "[NativeAPI][maintenance] identity.sqlite 已清理: history={}, partial={}, checkpoints={}, items={}, vacuumed={}",
+                        "[NativeAPI][maintenance] Đã dọn identity.sqlite: history={}, partial={}, checkpoints={}, items={}, vacuumed={}",
                         total.deleted_history_rows,
                         total.deleted_partial_rows,
                         total.deleted_checkpoint_rows,

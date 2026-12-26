@@ -74,7 +74,7 @@ fn validate_account_check_payload(
     if records.is_empty() && candidate_ids.is_empty() {
         return Err(CodexAccountCheckError {
             kind: CodexAccountCheckErrorKind::InvalidResponse,
-            message: "官方账号检查接口未返回可用账号信息".to_string(),
+            message: "Phần kiểm tra tài khoản của OpenAI không trả về tài khoản nào".to_string(),
         });
     }
 
@@ -84,7 +84,7 @@ fn validate_account_check_payload(
             return Err(CodexAccountCheckError {
                 kind: CodexAccountCheckErrorKind::Unauthorized,
                 message: format!(
-                    "官方账号检查结果与目标账号不一致: expected_account_id={}, returned_account_count={}",
+                    "Kết quả kiểm tra của OpenAI không khớp tài khoản cần dùng: expected_account_id={}, returned_account_count={}",
                     expected_account_id,
                     candidate_ids.len()
                 ),
@@ -104,7 +104,7 @@ fn validate_account_check_payload(
                 return Err(CodexAccountCheckError {
                     kind: CodexAccountCheckErrorKind::Forbidden,
                     message: format!(
-                        "官方账号检查结果不允许当前登录态访问目标账号: account_id={}",
+                        "Theo kết quả kiểm tra của OpenAI, đăng nhập hiện tại không được vào tài khoản cần dùng: account_id={}",
                         expected_account_id
                     ),
                 });
@@ -120,7 +120,7 @@ fn validate_account_check_payload(
                     return Err(CodexAccountCheckError {
                         kind: CodexAccountCheckErrorKind::Unauthorized,
                         message: format!(
-                            "官方账号检查结果与目标账号不一致: expected_account_id={}, returned_account_id={}",
+                            "Kết quả kiểm tra của OpenAI không khớp tài khoản cần dùng: expected_account_id={}, returned_account_id={}",
                             expected_account_id, returned_account_id
                         ),
                     });
@@ -136,7 +136,7 @@ fn build_account_check_headers(account: &CodexAccount) -> Result<HeaderMap, Code
     if access_token.is_empty() {
         return Err(CodexAccountCheckError {
             kind: CodexAccountCheckErrorKind::Unauthorized,
-            message: "access_token 为空，无法执行官方账号检查".to_string(),
+            message: "access_token đang trống nên không kiểm tra được tài khoản với OpenAI".to_string(),
         });
     }
 
@@ -146,7 +146,7 @@ fn build_account_check_headers(account: &CodexAccount) -> Result<HeaderMap, Code
         HeaderValue::from_str(&format!("Bearer {}", access_token)).map_err(|error| {
             CodexAccountCheckError {
                 kind: CodexAccountCheckErrorKind::InvalidResponse,
-                message: format!("构建 Authorization 头失败: {}", error),
+                message: format!("Không tạo được header Authorization: {}", error),
             }
         })?,
     );
@@ -157,7 +157,7 @@ fn build_account_check_headers(account: &CodexAccount) -> Result<HeaderMap, Code
             "ChatGPT-Account-Id",
             HeaderValue::from_str(&account_id).map_err(|error| CodexAccountCheckError {
                 kind: CodexAccountCheckErrorKind::InvalidResponse,
-                message: format!("构建 ChatGPT-Account-Id 头失败: {}", error),
+                message: format!("Không tạo được header ChatGPT-Account-Id: {}", error),
             })?,
         );
     }
@@ -178,7 +178,7 @@ async fn request_remote_account_check(
         .build()
         .map_err(|error| CodexAccountCheckError {
             kind: CodexAccountCheckErrorKind::Network,
-            message: format!("创建官方账号检查客户端失败: {}", error),
+            message: format!("Không tạo được kết nối kiểm tra tài khoản với OpenAI: {}", error),
         })?;
 
     let response = client
@@ -188,7 +188,7 @@ async fn request_remote_account_check(
         .await
         .map_err(|error| CodexAccountCheckError {
             kind: CodexAccountCheckErrorKind::Network,
-            message: format!("官方账号检查请求失败: {}", error),
+            message: format!("Gọi kiểm tra tài khoản với OpenAI thất bại: {}", error),
         })?;
     let status = response.status();
     let body = response
@@ -196,7 +196,7 @@ async fn request_remote_account_check(
         .await
         .map_err(|error| CodexAccountCheckError {
             kind: CodexAccountCheckErrorKind::Network,
-            message: format!("读取官方账号检查响应失败: {}", error),
+            message: format!("Không đọc được phản hồi kiểm tra tài khoản của OpenAI: {}", error),
         })?;
 
     if !status.is_success() {
@@ -208,7 +208,7 @@ async fn request_remote_account_check(
         return Err(CodexAccountCheckError {
             kind,
             message: format!(
-                "官方账号检查接口返回错误: status={}, body_len={}",
+                "Kiểm tra tài khoản với OpenAI báo lỗi: status={}, body_len={}",
                 status,
                 body.len()
             ),
@@ -217,7 +217,7 @@ async fn request_remote_account_check(
 
     serde_json::from_str(&body).map_err(|error| CodexAccountCheckError {
         kind: CodexAccountCheckErrorKind::InvalidResponse,
-        message: format!("官方账号检查响应 JSON 解析失败: {}", error),
+        message: format!("Phản hồi kiểm tra tài khoản của OpenAI không phải JSON hợp lệ: {}", error),
     })
 }
 
@@ -225,7 +225,7 @@ async fn fetch_remote_account_profile(
     account: &CodexAccount,
 ) -> Result<(Option<String>, Option<String>, Option<String>), String> {
     if account.is_api_key_auth() {
-        return Err("API Key 账号不支持刷新远端资料".to_string());
+        return Err("Tài khoản API Key không làm mới được thông tin từ máy chủ".to_string());
     }
 
     let payload = request_remote_account_check(account)

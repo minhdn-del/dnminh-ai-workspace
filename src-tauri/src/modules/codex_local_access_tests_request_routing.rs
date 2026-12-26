@@ -282,7 +282,7 @@ data: {"type":"response.completed","response":{"id":"resp_123","usage":{"input_t
 
     #[test]
     fn classifies_stream_incomplete_errors_separately() {
-        let decoding_error = "读取上游响应失败: error decoding response body";
+        let decoding_error = "Không đọc được phản hồi từ nhà cung cấp: error decoding response body";
         let disconnected_error = "stream error: stream disconnected before completion: stream closed before response.completed/response.done";
         let response_failed_error = "stream error: stream disconnected before completion: stream closed before response.completed/response.done, last_event=response.failed";
 

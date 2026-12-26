@@ -224,7 +224,7 @@ pub(crate) async fn record_after_desktop_stop(
     .and_then(|result| result);
     if let Err(error) = result {
         logger::log_warn(&format!(
-            "[Codex Session Resume] 记录上次桌面会话失败: {error}"
+            "[Codex Session Resume] Không ghi được phiên desktop lần trước: {error}"
         ));
     }
 }
@@ -301,8 +301,8 @@ pub(crate) async fn reopen_desktop_thread_after_switch(pid: u32, thread: uuid::U
     .await
     .unwrap_or(false);
     if reopened {
-        logger::log_info("[AutoSwitch][Codex] 已打开切号前的桌面会话");
+        logger::log_info("[AutoSwitch][Codex] Đã mở lại phiên desktop trước khi đổi tài khoản");
     } else {
-        logger::log_warn("[AutoSwitch][Codex] 未确认重新打开切号前的桌面会话");
+        logger::log_warn("[AutoSwitch][Codex] Chưa xác nhận được việc mở lại phiên desktop trước khi đổi tài khoản");
     }
 }

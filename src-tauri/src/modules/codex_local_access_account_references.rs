@@ -116,10 +116,10 @@ pub fn replace_account_references_after_key_edit(old_id: &str, new_id: &str) -> 
                 persisted = true;
                 break;
             }
-            Err(error) => return Err(format!("读取账号池引用失败: {}", error)),
+            Err(error) => return Err(format!("Không đọc được danh sách dùng nhóm tài khoản: {}", error)),
         };
         let mut collection: CodexLocalAccessCollection = serde_json::from_slice(&bytes)
-            .map_err(|error| format!("解析账号池引用失败: {}", error))?;
+            .map_err(|error| format!("Danh sách dùng nhóm tài khoản bị hỏng: {}", error))?;
         if !replace_collection_account_references(&mut collection, old_id, new_id) {
             persisted = true;
             break;
@@ -135,12 +135,12 @@ pub fn replace_account_references_after_key_edit(old_id: &str, new_id: &str) -> 
         std::thread::yield_now();
     }
     if !persisted {
-        return Err("账号池配置正在更新，请重试凭据编辑".to_string());
+        return Err("Cấu hình nhóm tài khoản đang được cập nhật, hãy sửa lại sau ít giây".to_string());
     }
     let reload = tauri::async_runtime::block_on(async {
         let mut runtime = timeout(Duration::from_secs(2), gateway_runtime().lock())
             .await
-            .map_err(|_| "账号池运行态繁忙，请重试凭据编辑".to_string())?;
+            .map_err(|_| "Nhóm tài khoản đang bận, hãy sửa lại sau ít giây".to_string())?;
         let changed = runtime.collection.as_mut().is_some_and(|collection| {
             replace_collection_account_references(collection, old_id, new_id)
         });
@@ -151,7 +151,7 @@ pub fn replace_account_references_after_key_edit(old_id: &str, new_id: &str) -> 
         Ok::<_, String>(changed && runtime.running)
     })?;
     if reload {
-        trigger_gateway_reload_in_background("API Key 账号引用迁移");
+        trigger_gateway_reload_in_background("Chuyển tham chiếu tài khoản API Key");
     }
     Ok(())
 }

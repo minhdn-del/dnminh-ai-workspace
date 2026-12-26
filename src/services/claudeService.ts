@@ -40,7 +40,7 @@ function normalizeClaudeDesktopLoginStartResponse(
   const intervalSeconds = Number(raw.intervalSeconds ?? raw.interval_seconds ?? 0);
 
   if (!loginId || !userDataDir) {
-    throw new Error('Claude login start 响应缺少关键字段');
+    throw new Error('Phản hồi bắt đầu đăng nhập Claude thiếu trường bắt buộc');
   }
 
   return {
@@ -58,7 +58,7 @@ function normalizeClaudeOAuthStartResponse(raw: ClaudeOAuthStartResponseRaw): Cl
   const intervalSeconds = Number(raw.intervalSeconds ?? raw.interval_seconds ?? 0);
 
   if (!loginId || !verificationUri) {
-    throw new Error('Claude OAuth start 响应缺少关键字段');
+    throw new Error('Phản hồi bắt đầu OAuth của Claude thiếu trường bắt buộc');
   }
 
   return {

@@ -108,7 +108,7 @@ fn log_codex_auto_switch_deferred(target_id: &str, reason: &str) {
     }
     *last = Some(key);
     logger::log_info(&format!(
-        "[AutoSwitch][Codex] 自动切号暂缓: target_id={}, reason={}，{}秒后复检",
+        "[AutoSwitch][Codex] Tạm hoãn tự đổi tài khoản: target_id={}, reason={}, kiểm tra lại sau {} giây",
         target_id,
         reason,
         CODEX_AUTO_SWITCH_RECHECK_INTERVAL.as_secs()
@@ -243,13 +243,13 @@ fn get_batch_delete_jobs_dir(job_id: &str) -> PathBuf {
 fn sanitize_codex_batch_delete_job_id(job_id: &str) -> Result<String, String> {
     let trimmed = job_id.trim();
     if trimmed.is_empty() {
-        return Err("批量删除任务 ID 为空".to_string());
+        return Err("Mã việc xoá hàng loạt đang trống".to_string());
     }
     if !trimmed
         .chars()
         .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
     {
-        return Err("批量删除任务 ID 不合法".to_string());
+        return Err("Mã việc xoá hàng loạt không hợp lệ".to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -265,13 +265,13 @@ fn ensure_codex_batch_delete_jobs_dir(path: &Path) -> Result<(), String> {
     }
     if path.exists() {
         return Err(format!(
-            "创建 Codex 批量删除任务目录失败: path={} 不是目录",
+            "Không tạo được thư mục cho việc xoá hàng loạt Codex: path={} không phải thư mục",
             path.display()
         ));
     }
     fs::create_dir(path).map_err(|error| {
         format!(
-            "创建 Codex 批量删除任务目录失败: path={}, error={}",
+            "Không tạo được thư mục cho việc xoá hàng loạt Codex: path={}, error={}",
             path.display(),
             error
         )
@@ -287,11 +287,11 @@ fn save_codex_batch_delete_job_snapshot(
         ensure_codex_batch_delete_jobs_dir(parent)?;
     }
     let content = serde_json::to_string_pretty(job)
-        .map_err(|error| format!("序列化 Codex 批量删除任务失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được việc xoá hàng loạt Codex sang JSON: {}", error))?;
     let tmp_path = path.with_extension("json.tmp");
     fs::write(&tmp_path, content).map_err(|error| {
         format!(
-            "写入 Codex 批量删除任务快照失败: path={}, error={}",
+            "Không ghi được trạng thái việc xoá hàng loạt Codex: path={}, error={}",
             tmp_path.display(),
             error
         )
@@ -299,7 +299,7 @@ fn save_codex_batch_delete_job_snapshot(
     fs::rename(&tmp_path, &path).map_err(|error| {
         let _ = fs::remove_file(&tmp_path);
         format!(
-            "更新 Codex 批量删除任务快照失败: path={}, error={}",
+            "Không cập nhật được trạng thái việc xoá hàng loạt Codex: path={}, error={}",
             path.display(),
             error
         )
@@ -309,7 +309,7 @@ fn save_codex_batch_delete_job_snapshot(
 fn save_codex_batch_delete_job_snapshot_best_effort(job_id: &str, job: &CodexBatchDeleteJob) {
     if let Err(error) = save_codex_batch_delete_job_snapshot(job_id, job) {
         logger::log_warn(&format!(
-            "[Codex Batch Delete] 保存任务快照失败: job_id={}, error={}",
+            "[Codex Batch Delete] Không lưu được trạng thái công việc: job_id={}, error={}",
             job_id, error
         ));
     }
@@ -324,14 +324,14 @@ fn load_codex_batch_delete_job_snapshot(
     }
     let content = fs::read_to_string(&path).map_err(|error| {
         format!(
-            "读取 Codex 批量删除任务快照失败: path={}, error={}",
+            "Không đọc được trạng thái việc xoá hàng loạt Codex: path={}, error={}",
             path.display(),
             error
         )
     })?;
     let mut job: CodexBatchDeleteJob = serde_json::from_str(&content).map_err(|error| {
         format!(
-            "解析 Codex 批量删除任务快照失败: path={}, error={}",
+            "Trạng thái việc xoá hàng loạt Codex bị hỏng: path={}, error={}",
             path.display(),
             error
         )
@@ -360,7 +360,7 @@ fn ensure_codex_batch_delete_job_loaded(job_id: &str) -> Result<(), String> {
         return Ok(());
     }
     let Some(job) = load_codex_batch_delete_job_snapshot(job_id)? else {
-        return Err("批量删除任务不存在".to_string());
+        return Err("Không có việc xoá hàng loạt này".to_string());
     };
     let mut jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
     jobs.entry(job_id.to_string()).or_insert(job);
@@ -383,7 +383,7 @@ fn get_codex_batch_delete_job_status(job_id: &str) -> Result<CodexBatchDeleteJob
     let jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
     let job = jobs
         .get(job_id)
-        .ok_or_else(|| "批量删除任务不存在".to_string())?;
+        .ok_or_else(|| "Không có việc xoá hàng loạt này".to_string())?;
     Ok(codex_batch_delete_status(job_id, job))
 }
 
@@ -402,7 +402,7 @@ async fn run_account_pool_cleanup_best_effort<F>(
         Ok(Ok(())) => {}
         Ok(Err(error)) => {
             logger::log_warn(&format!(
-                "[Codex Delete] 删除前移除 API 服务账号池引用失败，继续删除本地账号: scope={}, account_count={}, error={}",
+                "[Codex Delete] Không gỡ được tài khoản khỏi nhóm dùng cho Dịch vụ API trước khi xoá, vẫn xoá tài khoản trên máy: scope={}, account_count={}, error={}",
                 scope,
                 account_count,
                 error
@@ -410,7 +410,7 @@ async fn run_account_pool_cleanup_best_effort<F>(
         }
         Err(_) => {
             logger::log_warn(&format!(
-                "[Codex Delete] 删除前移除 API 服务账号池引用超时，继续删除本地账号: scope={}, account_count={}",
+                "[Codex Delete] Gỡ tài khoản khỏi nhóm dùng cho Dịch vụ API quá lâu, vẫn xoá tài khoản trên máy: scope={}, account_count={}",
                 scope,
                 account_count
             ));
@@ -500,7 +500,7 @@ async fn run_codex_batch_delete_job(job_id: String) {
             }
         })
         .await
-        .map_err(|error| format!("批量删除后台任务失败: {}", error))
+        .map_err(|error| format!("Việc xoá hàng loạt chạy nền thất bại: {}", error))
         .and_then(|result| result);
 
         {
@@ -597,7 +597,7 @@ fn resume_codex_batch_delete_job(job_id: &str) -> Result<CodexBatchDeleteJobStat
         let mut jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
         let job = jobs
             .get_mut(job_id)
-            .ok_or_else(|| "批量删除任务不存在".to_string())?;
+            .ok_or_else(|| "Không có việc xoá hàng loạt này".to_string())?;
         if matches!(job.status.as_str(), "completed" | "failed" | "running") {
             return Ok(codex_batch_delete_status(job_id, job));
         }
@@ -623,7 +623,7 @@ fn pause_codex_batch_delete_job(job_id: &str) -> Result<CodexBatchDeleteJobStatu
         let mut jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
         let job = jobs
             .get_mut(job_id)
-            .ok_or_else(|| "批量删除任务不存在".to_string())?;
+            .ok_or_else(|| "Không có việc xoá hàng loạt này".to_string())?;
         if job.status == "running" {
             job.status = "paused".to_string();
             job.updated_at = now_unix_seconds();
@@ -640,7 +640,7 @@ fn retry_failed_codex_batch_delete_job(job_id: &str) -> Result<CodexBatchDeleteJ
         let mut jobs = CODEX_BATCH_DELETE_JOBS.lock().unwrap();
         let job = jobs
             .get_mut(job_id)
-            .ok_or_else(|| "批量删除任务不存在".to_string())?;
+            .ok_or_else(|| "Không có việc xoá hàng loạt này".to_string())?;
         if job.worker_running || job.status == "running" || job.errors.is_empty() {
             return Ok(codex_batch_delete_status(job_id, job));
         }
@@ -802,22 +802,22 @@ fn repair_codex_session_visibility_after_credential_kind_change(
 
 fn restart_codex_specified_app_if_enabled(user_config: &config::UserConfig) {
     if !user_config.codex_restart_specified_app_on_switch {
-        logger::log_info("已关闭切换 Codex 时自动重启指定应用");
+        logger::log_info("Đang tắt tự mở lại ứng dụng đã chọn khi đổi Codex");
         return;
     }
 
     let path = user_config.codex_specified_app_path.trim();
     if path.is_empty() {
-        logger::log_warn("已开启切换 Codex 时自动重启指定应用，但未配置应用路径，已跳过");
+        logger::log_warn("Đang bật tự mở lại ứng dụng đã chọn khi đổi Codex nhưng chưa có đường dẫn ứng dụng, đã bỏ qua");
         return;
     }
 
     match process::restart_specified_app_by_path(path, 20) {
         Ok(()) => {
-            logger::log_info(&format!("已重启指定应用: {}", path));
+            logger::log_info(&format!("Đã mở lại ứng dụng đã chọn: {}", path));
         }
         Err(error) => {
-            logger::log_warn(&format!("重启指定应用失败（path={}）：{}", path, error));
+            logger::log_warn(&format!("Không mở lại được ứng dụng đã chọn (path={}): {}", path, error));
         }
     }
 }
@@ -833,16 +833,16 @@ async fn stop_default_codex_runtime_before_auth_commit(
     if launch_mode == crate::models::InstanceLaunchMode::App {
         tauri::async_runtime::spawn_blocking(|| process::close_codex_default(20))
             .await
-            .map_err(|error| format!("停止 Codex 旧授权运行态后台任务失败: {}", error))??;
+            .map_err(|error| format!("Không dừng được Codex đang chạy với tài khoản cũ: {}", error))??;
     } else {
-        logger::log_info("[Codex Switch][Backend] CLI 模式无需关闭桌面运行态，继续提交新授权");
+        logger::log_info("[Codex Switch][Backend] Chế độ CLI không cần đóng bản desktop, tiếp tục ghi tài khoản mới");
     }
 
     crate::modules::codex_app_injection::record_after_desktop_stop(instance, selected).await;
     codex_local_access::stop_provider_gateways_for_profile(&codex_home).await;
     if let Err(error) = crate::modules::codex_instance::update_default_pid(None) {
         logger::log_warn(&format!(
-            "[Codex Switch][Backend] 清理默认实例 PID 失败，继续提交新授权: {}",
+            "[Codex Switch][Backend] Không xoá được PID của phiên bản mặc định, tiếp tục ghi tài khoản mới: {}",
             error
         ));
     }
@@ -854,7 +854,7 @@ async fn stop_default_codex_runtime_before_auth_commit(
 pub async fn list_codex_accounts() -> Result<Vec<CodexAccount>, String> {
     tauri::async_runtime::spawn_blocking(codex_account::list_accounts_checked)
         .await
-        .map_err(|error| format!("读取 Codex 账号后台任务失败: {}", error))?
+        .map_err(|error| format!("Không đọc được tài khoản Codex: {}", error))?
 }
 
 /// 获取当前激活的 Codex 账号
@@ -908,26 +908,26 @@ pub async fn get_codex_storage_paths() -> Result<CodexStoragePaths, String> {
         })
     })
     .await
-    .map_err(|error| format!("读取 Codex 存储路径后台任务失败: {}", error))?
+    .map_err(|error| format!("Không đọc được nơi lưu dữ liệu Codex: {}", error))?
 }
 
 #[tauri::command]
 pub fn open_codex_config_toml(app: AppHandle) -> Result<(), String> {
     let path = codex_account::get_codex_home().join("config.toml");
     if !path.exists() {
-        return Err(format!("未找到 Codex config.toml 文件: {}", path.display()));
+        return Err(format!("Không tìm thấy tệp config.toml của Codex: {}", path.display()));
     }
 
     app.opener()
         .open_path(path.to_string_lossy().to_string(), None::<String>)
-        .map_err(|e| format!("打开 Codex config.toml 失败: {}", e))
+        .map_err(|e| format!("Không mở được config.toml của Codex: {}", e))
 }
 
 #[tauri::command]
 pub async fn get_codex_quick_config() -> Result<CodexQuickConfig, String> {
     tauri::async_runtime::spawn_blocking(codex_account::load_current_quick_config)
         .await
-        .map_err(|error| format!("读取 Codex 快捷配置后台任务失败: {}", error))?
+        .map_err(|error| format!("Không đọc được cấu hình nhanh của Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -981,7 +981,7 @@ pub async fn save_codex_context_management(
         )
     })
     .await
-    .map_err(|error| format!("保存 Codex 上下文管理开关后台任务失败: {}", error))?
+    .map_err(|error| format!("Không lưu được công tắc quản lý ngữ cảnh Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -1006,8 +1006,8 @@ pub async fn save_codex_quick_config(
         Ok::<CodexQuickConfig, String>(saved)
     })
     .await
-    .map_err(|error| format!("保存 Codex 快捷配置后台任务失败: {}", error))??;
-    crate::modules::codex_local_access::trigger_gateway_reload_in_background("实验模型目录已更新");
+    .map_err(|error| format!("Không lưu được cấu hình nhanh của Codex: {}", error))??;
+    crate::modules::codex_local_access::trigger_gateway_reload_in_background("Đã cập nhật danh mục mô hình thử nghiệm");
     Ok(saved)
 }
 
@@ -1027,8 +1027,8 @@ pub async fn save_codex_model_catalog(
         Ok::<CodexQuickConfig, String>(saved)
     })
     .await
-    .map_err(|error| format!("保存 Codex 可见模型后台任务失败: {}", error))??;
-    crate::modules::codex_local_access::trigger_gateway_reload_in_background("实验模型目录已更新");
+    .map_err(|error| format!("Không lưu được danh sách mô hình hiển thị trong Codex: {}", error))??;
+    crate::modules::codex_local_access::trigger_gateway_reload_in_background("Đã cập nhật danh mục mô hình thử nghiệm");
     Ok(saved)
 }
 
@@ -1181,7 +1181,7 @@ fn update_codex_account_app_speed_blocking(account_id: String, speed: CodexAppSp
                 codex_local_access::reload_provider_gateway_for_profile_in_background(
                     default_dir,
                     account_id.clone(),
-                    "更新默认 provider gateway 账号速度配置",
+                    "Cập nhật tốc độ của tài khoản dùng gateway nhà cung cấp mặc định",
                 );
             }
         }
@@ -1212,7 +1212,7 @@ fn update_codex_account_app_speed_blocking(account_id: String, speed: CodexAppSp
             codex_local_access::reload_provider_gateway_for_profile_in_background(
                 std::path::PathBuf::from(instance.user_data_dir),
                 account_id.clone(),
-                "更新 provider gateway 账号速度配置",
+                "Cập nhật tốc độ của tài khoản dùng gateway nhà cung cấp",
             );
         }
     }
@@ -1232,21 +1232,21 @@ pub async fn refresh_codex_account_profile(account_id: String) -> Result<CodexAc
 #[tauri::command]
 pub async fn force_refresh_codex_tokens(account_id: String) -> Result<CodexAccount, String> {
     let account = codex_account::load_account(&account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth() {
-        return Err("API Key 账号没有可刷新的 OAuth Token".to_string());
+        return Err("Tài khoản API Key không có token OAuth để làm mới".to_string());
     }
     if account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号没有可刷新的 OAuth Token".to_string());
+        return Err("Tài khoản Agent Identity không có token OAuth để làm mới".to_string());
     }
     if account.is_web_session_auth() {
-        return Err("Web Session 账号没有可刷新的 OAuth Token".to_string());
+        return Err("Tài khoản Web Session không có token OAuth để làm mới".to_string());
     }
     if !codex_account::account_has_refresh_token(&account) {
-        return Err("当前 OAuth 账号缺少 refresh_token，请重新授权".to_string());
+        return Err("Tài khoản OAuth hiện tại thiếu refresh_token, hãy đăng nhập lại".to_string());
     }
 
-    codex_account::force_refresh_managed_account(&account_id, "用户手动强制刷新 Token").await
+    codex_account::force_refresh_managed_account(&account_id, "Người dùng yêu cầu làm mới token ngay").await
 }
 
 /// 清除账号上由 CDP 记录的“客户端跳转登录页”观测标识。
@@ -1270,7 +1270,7 @@ async fn disable_default_model_routing_for_non_oauth_switch() {
         crate::modules::codex_instance::CODEX_DEFAULT_INSTANCE_ID,
     ) {
         logger::log_warn(&format!(
-            "[Codex切号] 关闭默认实例混合模型路由失败: {}",
+            "[Codex đổi tài khoản] Không tắt được định tuyến mô hình kết hợp của phiên bản mặc định: {}",
             error
         ));
         return;
@@ -1281,7 +1281,7 @@ async fn disable_default_model_routing_for_non_oauth_switch() {
                 .await
         {
             logger::log_warn(&format!(
-                "[Codex切号] 停止默认实例混合模型路由网关失败: {}",
+                "[Codex đổi tài khoản] Không dừng được gateway định tuyến kết hợp của phiên bản mặc định: {}",
                 error
             ));
         }
@@ -1320,7 +1320,7 @@ async fn switch_codex_account_internal(
         account_id
     ));
     let initial_account = codex_account::load_account(&account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     ensure_codex_switch_not_cancelled(&account_id)?;
     let is_oauth_account = !initial_account.is_api_key_auth()
         && !initial_account.is_agent_identity_auth()
@@ -1628,7 +1628,7 @@ async fn switch_codex_account_internal(
             .await
             {
                 logger::log_warn(&format!(
-                    "重新授权切号完成后刷新配额失败: account_id={}, error={}",
+                    "Không làm mới được hạn mức sau khi đăng nhập lại và đổi tài khoản: account_id={}, error={}",
                     quota_account_id, error
                 ));
             }
@@ -1680,10 +1680,10 @@ async fn switch_codex_account_internal(
         return Err(error);
     }
     logger::log_info(&format!(
-        "已同步更新 Codex 默认实例绑定账号: {}", default_bind_account_id
+        "Đã cập nhật tài khoản gắn với phiên bản mặc định của Codex: {}", default_bind_account_id
     ));
     if let Err(e) = crate::modules::codex_instance::update_default_app_speed(account_speed) {
-        logger::log_warn(&format!("更新 Codex 默认实例速度失败: {}", e));
+        logger::log_warn(&format!("Không cập nhật được tốc độ của phiên bản mặc định Codex: {}", e));
     }
     logger::log_info(&format!(
         "[Codex Switch][Backend] default settings update finished: account_id={}, elapsed_ms={}, total_ms={}",
@@ -1702,12 +1702,12 @@ async fn switch_codex_account_internal(
         crate::modules::ssh_server::sync_selected_servers_after_codex_switch(&ssh_sync_account, launch_after_switch, |ssh_sync| {
             if ssh_sync.succeeded() {
                 logger::log_info(&format!(
-                    "[Codex SSH] 切号后同步成功: server_id={}, verified={}, elapsed_ms={}",
+                    "[Codex SSH] Đã đồng bộ sau khi đổi tài khoản: server_id={}, verified={}, elapsed_ms={}",
                     ssh_sync.server_id, ssh_sync.verified, started.elapsed().as_millis()
                 ));
             } else {
                 logger::log_warn(&format!(
-                    "[Codex SSH] 切号后同步失败: server_id={}, error={}",
+                    "[Codex SSH] Đồng bộ sau khi đổi tài khoản thất bại: server_id={}, error={}",
                     ssh_sync.server_id,
                     ssh_sync.error.clone().unwrap_or_default()
                 ));
@@ -1753,7 +1753,7 @@ async fn switch_codex_account_internal(
                 Err(e) => {
                     let formatted_error =
                         codex_account::format_account_switch_error(&account_id, e);
-                    logger::log_warn(&format!("Codex 启动失败: {}", formatted_error));
+                    logger::log_warn(&format!("Không mở được Codex: {}", formatted_error));
                     Some(formatted_error)
                 }
             };
@@ -1793,7 +1793,7 @@ async fn switch_codex_account_internal(
             return Err(error);
         }
     } else {
-        logger::log_info("已关闭切换 Codex 时自动启动 Codex App");
+        logger::log_info("Đang tắt tự mở Codex khi đổi tài khoản");
         emit_codex_switch_step(
             &app,
             &account_id,
@@ -1936,7 +1936,7 @@ pub(crate) fn run_codex_post_refresh_checks(
             run.drain(|| run_codex_post_refresh_check_once(&app)).await;
         });
         if let Err(error) = worker.await {
-            logger::log_warn(&format!("[AutoSwitch][Codex] 后置检查任务失败: {error}"));
+            logger::log_warn(&format!("[AutoSwitch][Codex] Bước kiểm tra sau cùng thất bại: {error}"));
         }
     })
 }
@@ -1965,7 +1965,7 @@ async fn run_codex_post_refresh_check_once(app: &AppHandle) {
                     Ok(switched_account) => {
                         clear_codex_auto_switch_defer_log();
                         logger::log_info(&format!(
-                            "[AutoSwitch][Codex] 自动切号完成: target_id={}, email={}",
+                            "[AutoSwitch][Codex] Đã tự đổi tài khoản: target_id={}, email={}",
                             switched_account.id, switched_account.email
                         ));
                         switched = true;
@@ -1977,7 +1977,7 @@ async fn run_codex_post_refresh_check_once(app: &AppHandle) {
                     Err(error) => {
                         clear_codex_auto_switch_defer_log();
                         logger::log_warn(&format!(
-                            "[AutoSwitch][Codex] 自动切号失败: target_id={}, error={}",
+                            "[AutoSwitch][Codex] Không tự đổi được tài khoản: target_id={}, error={}",
                             target_id, error
                         ));
                     }
@@ -1989,13 +1989,13 @@ async fn run_codex_post_refresh_check_once(app: &AppHandle) {
         }
         Err(error) => {
             clear_codex_auto_switch_defer_log();
-            logger::log_warn(&format!("[AutoSwitch][Codex] 自动切号检查失败: {error}"));
+            logger::log_warn(&format!("[AutoSwitch][Codex] Không kiểm tra được việc tự đổi tài khoản: {error}"));
         }
     }
 
     if !switched {
         if let Err(error) = codex_account::run_quota_alert_if_needed() {
-            logger::log_warn(&format!("[QuotaAlert][Codex] 预警检查失败: {error}"));
+            logger::log_warn(&format!("[QuotaAlert][Codex] Kiểm tra cảnh báo hạn mức thất bại: {error}"));
         }
     }
 }
@@ -2093,7 +2093,7 @@ pub async fn clear_codex_batch_delete(job_id: String) -> Result<(), String> {
 pub(crate) async fn reactivate_imported_current_if_needed(imported: &[CodexAccount]) {
     if let Some(account) = codex_account::reactivate_if_imported_matches_current(imported).await {
         if let Err(e) = codex_speed::write_official_app_speed(account.app_speed.clone()) {
-            logger::log_warn(&format!("[Codex导入] 重新激活后写入 app speed 失败: {}", e));
+            logger::log_warn(&format!("[Codex nhập tài khoản] Không ghi được tốc độ ứng dụng sau khi kích hoạt lại: {}", e));
         }
     }
 }
@@ -2122,7 +2122,7 @@ async fn refresh_imported_codex_accounts(app: &AppHandle, account_ids: Vec<Strin
             Ok(_) => refreshed = true,
             Err(error) => {
                 logger::log_warn(&format!(
-                    "Codex 导入后刷新配额失败: account_id={account_id}, error={error}"
+                    "Không làm mới được hạn mức sau khi nhập tài khoản Codex: account_id={account_id}, error={error}"
                 ));
             }
         }
@@ -2184,7 +2184,7 @@ pub async fn import_codex_from_local(
 ) -> Result<CodexAccount, String> {
     let base_dir = resolve_codex_local_import_dir(instance_id.as_deref())?;
     logger::log_info(&format!(
-        "Codex 获取本地账号: instance_id={}, profile_dir={}",
+        "Đọc tài khoản Codex trên máy: instance_id={}, profile_dir={}",
         instance_id.as_deref().unwrap_or("<default>"),
         base_dir.display()
     ));
@@ -2310,7 +2310,7 @@ pub async fn refresh_current_codex_quota(
     background: Option<bool>,
 ) -> Result<(), String> {
     let Some(account) = codex_account::get_current_account() else {
-        return Err("未找到当前 Codex 账号".to_string());
+        return Err("Không tìm thấy tài khoản Codex hiện tại".to_string());
     };
     if account.is_api_key_auth() {
         return Ok(());
@@ -2324,7 +2324,7 @@ pub async fn refresh_current_codex_quota(
     .map_err(|error| error.to_string())?;
     if !allowed {
         logger::log_info(&format!(
-            "[Codex Quota] 当前账号所属分组已关闭额度刷新，跳过: account_id={}",
+            "[Codex Quota] Nhóm của tài khoản hiện tại đã tắt làm mới hạn mức, bỏ qua: account_id={}",
             account.id
         ));
         return Ok(());
@@ -2342,7 +2342,7 @@ pub async fn refresh_current_codex_quota(
     } else {
         Err(result
             .err()
-            .unwrap_or_else(|| "刷新 Codex 配额失败".to_string()))
+            .unwrap_or_else(|| "Không làm mới được hạn mức Codex".to_string()))
     }
 }
 
@@ -2431,23 +2431,23 @@ async fn save_codex_oauth_tokens(
         )
         .await
         {
-            logger::log_error(&format!("刷新配额失败: {}", e));
+            logger::log_error(&format!("Không làm mới được hạn mức: {}", e));
         }
     }
 
     let loaded =
-        codex_account::load_account(&account.id).ok_or_else(|| "账号保存后无法读取".to_string())?;
+        codex_account::load_account(&account.id).ok_or_else(|| "Không đọc lại được tài khoản sau khi lưu".to_string())?;
     if selected_proxy {
         let for_sidecar = loaded.clone();
         tauri::async_runtime::spawn_blocking(move || {
             if codex_local_access::sync_sidecar_auth_file_for_account(&for_sidecar).is_err() {
                 logger::log_warn(&format!(
-                    "OAuth 账号代理同步到 API Service sidecar 失败: account_id={}",
+                    "Không chuyển được proxy của tài khoản OAuth sang tiến trình Dịch vụ API: account_id={}",
                     for_sidecar.id
                 ));
             }
             if codex_local_access::collection_contains_account(&for_sidecar.id) {
-                codex_local_access::trigger_gateway_reload_in_background("OAuth 账号代理已更新");
+                codex_local_access::trigger_gateway_reload_in_background("Đã cập nhật proxy của tài khoản OAuth");
             }
         });
     }
@@ -2455,13 +2455,13 @@ async fn save_codex_oauth_tokens(
         if let Err(error) = codex_account::sync_bound_oauth_consumers_after_reauth(&loaded.id).await
         {
             logger::log_warn(&format!(
-                "OAuth 重新授权后同步绑定消费者失败，保留已保存授权: account_id={}, error={}",
+                "Không đồng bộ được những nơi dùng chung sau khi đăng nhập lại OAuth, thông tin đăng nhập đã lưu vẫn giữ: account_id={}, error={}",
                 loaded.id, error
             ));
         }
     }
     logger::log_info(&format!(
-        "Codex OAuth 账号已保存: account_id={}, email={}",
+        "Đã lưu tài khoản Codex OAuth: account_id={}, email={}",
         loaded.id, loaded.email
     ));
     Ok(loaded)
@@ -2477,11 +2477,11 @@ pub async fn codex_oauth_login_start(
     proxy_url: Option<String>,
     reauth_account_id: Option<String>,
 ) -> Result<codex_oauth::CodexOAuthLoginStartResponse, String> {
-    logger::log_info("Codex OAuth start 命令触发");
+    logger::log_info("Bắt đầu lệnh Codex OAuth start");
     let response =
         codex_oauth::start_oauth_login(app_handle, proxy_url, reauth_account_id).await?;
     logger::log_info(&format!(
-        "Codex OAuth start 命令成功: login_id={}",
+        "Lệnh Codex OAuth start thành công: login_id={}",
         response.login_id
     ));
     Ok(response)
@@ -2492,7 +2492,7 @@ pub async fn codex_oauth_login_start(
 pub async fn codex_oauth_device_auth_start(
     app_handle: AppHandle,
 ) -> Result<codex_oauth::CodexDeviceAuthStartResponse, String> {
-    logger::log_info("Codex OAuth device-auth 命令触发");
+    logger::log_info("Bắt đầu lệnh Codex OAuth device-auth");
     codex_oauth::start_device_auth(app_handle).await
 }
 
@@ -2524,14 +2524,14 @@ pub async fn codex_oauth_login_completed(
 ) -> Result<CodexAccount, String> {
     let started_at_ms = chrono::Utc::now().timestamp_millis();
     logger::log_info(&format!(
-        "Codex OAuth completed 命令开始: login_id={}, started_at_ms={}",
+        "Bắt đầu lệnh Codex OAuth completed: login_id={}, started_at_ms={}",
         login_id, started_at_ms
     ));
     let completion = match codex_oauth::complete_oauth_login(&login_id).await {
         Ok(completion) => completion,
         Err(e) => {
             logger::log_error(&format!(
-                "Codex OAuth completed 命令失败: login_id={}, duration_ms={}, error={}",
+                "Lệnh Codex OAuth completed thất bại: login_id={}, duration_ms={}, error={}",
                 login_id,
                 chrono::Utc::now().timestamp_millis() - started_at_ms,
                 e
@@ -2541,7 +2541,7 @@ pub async fn codex_oauth_login_completed(
     };
     let account = save_codex_oauth_tokens(completion.tokens, reauth_account_id.as_deref(), completion.proxy_url).await?;
     logger::log_info(&format!(
-        "Codex OAuth completed 命令成功: login_id={}, duration_ms={}, account_id={}, account_email={}",
+        "Lệnh Codex OAuth completed thành công: login_id={}, duration_ms={}, account_id={}, account_email={}",
         login_id,
         chrono::Utc::now().timestamp_millis() - started_at_ms,
         account.id,
@@ -2557,12 +2557,12 @@ pub fn codex_oauth_login_cancel(
     login_id: Option<String>,
 ) -> Result<(), String> {
     logger::log_info(&format!(
-        "Codex OAuth cancel 命令触发: login_id={}",
+        "Bắt đầu lệnh Codex OAuth cancel: login_id={}",
         login_id.as_deref().unwrap_or("<none>")
     ));
     let result = codex_oauth::cancel_oauth_flow_for(login_id.as_deref());
     logger::log_info(&format!(
-        "Codex OAuth cancel 命令返回: {:?}",
+        "Lệnh Codex OAuth cancel đã xong: {:?}",
         result.as_ref().map(|_| "ok").map_err(|e| e)
     ));
     result?;
@@ -2600,10 +2600,10 @@ pub async fn add_codex_account_with_token(
 
     // 刷新配额
     if let Err(e) = codex_quota::refresh_account_quota(&account.id).await {
-        logger::log_error(&format!("刷新配额失败: {}", e));
+        logger::log_error(&format!("Không làm mới được hạn mức: {}", e));
     }
 
-    codex_account::load_account(&account.id).ok_or_else(|| "账号保存后无法读取".to_string())
+    codex_account::load_account(&account.id).ok_or_else(|| "Không đọc lại được tài khoản sau khi lưu".to_string())
 }
 
 /// 通过 API Key 添加账号
@@ -2642,7 +2642,7 @@ pub fn add_codex_account_with_api_key(
         api_model_context_windows,
         api_auth_scheme.clone(),
     )?;
-    codex_account::load_account(&account.id).ok_or_else(|| "账号保存后无法读取".to_string())
+    codex_account::load_account(&account.id).ok_or_else(|| "Không đọc lại được tài khoản sau khi lưu".to_string())
 }
 
 #[tauri::command]
@@ -2663,7 +2663,7 @@ pub async fn use_codex_client_proxy_defaults(account_id: String) -> Result<Codex
             logger::log_warn("[CodexProxy] client-default setting saved; sidecar synchronization deferred");
         }
         if crate::modules::codex_local_access::collection_contains_account(&account.id) {
-            crate::modules::codex_local_access::trigger_gateway_reload_in_background("更新账号出口代理");
+            crate::modules::codex_local_access::trigger_gateway_reload_in_background("Cập nhật proxy của tài khoản");
         }
     }).await.map_err(|_| "PROXY_SAVE_FAILED")?;
     Ok(result)
@@ -2684,12 +2684,12 @@ pub async fn update_codex_account_egress_proxy(
     let account = saved;
     if codex_local_access::sync_sidecar_auth_file_for_account(&account).is_err() {
         logger::log_warn(&format!(
-            "同步账号出口代理到 API Service sidecar 失败: account_id={}",
+            "Không chuyển được proxy của tài khoản sang tiến trình Dịch vụ API: account_id={}",
             account.id
         ));
     }
     if codex_local_access::collection_contains_account(&account.id) {
-        codex_local_access::trigger_gateway_reload_in_background("更新账号出口代理");
+        codex_local_access::trigger_gateway_reload_in_background("Cập nhật proxy của tài khoản");
     }
     Ok(account)
     }).await.map_err(|_| "PROXY_SAVE_FAILED".to_string())?
@@ -2764,7 +2764,7 @@ pub async fn update_codex_api_key_credentials(
         api_model_context_windows,
         api_auth_scheme.clone(),
     ))
-    .await.map_err(|error| format!("更新 API Key 任务失败: {}", error))?
+    .await.map_err(|error| format!("Không cập nhật được API key: {}", error))?
 }
 
 #[tauri::command]
@@ -2801,7 +2801,7 @@ pub async fn sync_codex_api_key_provider_accounts(
         )
     })
     .await
-    .map_err(|error| format!("同步 Codex 供应商账号快照任务失败: {}", error))?
+    .map_err(|error| format!("Không đồng bộ được thông tin tài khoản nhà cung cấp cho Codex: {}", error))?
 }
 
 #[tauri::command]
@@ -2838,7 +2838,7 @@ pub async fn update_codex_account_instance_access(
         )
     })
     .await
-    .map_err(|error| format!("保存 DeepSeek 接入方式失败: {}", error))?
+    .map_err(|error| format!("Không lưu được cách kết nối DeepSeek: {}", error))?
 }
 
 #[tauri::command]
@@ -2855,9 +2855,9 @@ pub async fn update_codex_account_api_model_mappings(
         )
     })
     .await
-    .map_err(|error| format!("保存模型映射失败: {}", error))??;
+    .map_err(|error| format!("Không lưu được bảng ánh xạ mô hình: {}", error))??;
     if codex_local_access::collection_contains_account(&account.id) {
-        codex_local_access::trigger_gateway_reload_in_background("保存账号模型映射");
+        codex_local_access::trigger_gateway_reload_in_background("Lưu bảng ánh xạ mô hình của tài khoản");
     }
     Ok(account)
 }

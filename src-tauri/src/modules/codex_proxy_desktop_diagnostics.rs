@@ -144,7 +144,7 @@ impl Connection {
 
     pub(super) fn failed(&self, protocol: Option<protocol::Protocol>, stage: &str, error: &str) {
         logger::log_warn(&format!(
-            "[CodexProxy] 桌面代理连接失败: {}, error={}",
+            "[CodexProxy] Proxy desktop không kết nối được: {}, error={}",
             self.context(protocol, stage),
             entry::safe_error(error)
         ));

@@ -1,6 +1,6 @@
 // Inbound-key preparation recovery. This never broadens a key's account scope.
 const UNRESOLVED_PUBLIC_API_KEYS: &str =
-    "网关无法解析入站 API Key，已保留原配置；请恢复被引用的账号后重试";
+    "Gateway không nhận ra API key gửi vào, đã giữ cấu hình cũ; hãy khôi phục tài khoản đang được dùng rồi thử lại";
 const KEY_RECOVERY_DELAYS: [Duration; 5] = [
     Duration::from_secs(1),
     Duration::from_secs(2),
@@ -301,7 +301,7 @@ async fn run_gateway_key_recovery_with<F, Fut>(
         }
         emit_local_access_state_updated();
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess] 后台恢复入站 Key 配置: attempt={}/{}",
+            "[CodexLocalAccess] Khôi phục nền cấu hình API key gửi vào: attempt={}/{}",
             index + 1,
             KEY_RECOVERY_DELAYS.len()
         ));
@@ -323,7 +323,7 @@ async fn run_gateway_key_recovery_with<F, Fut>(
                 if let Some(collection) = collection {
                     trigger_sidecar_account_refresh_in_background(collection);
                 }
-                logger::log_codex_api_info("[CodexLocalAccess] 入站 Key 配置已自动恢复");
+                logger::log_codex_api_info("[CodexLocalAccess] Đã tự khôi phục cấu hình API key gửi vào");
                 break;
             }
             Err(error) if error == UNRESOLVED_PUBLIC_API_KEYS => {
@@ -332,7 +332,7 @@ async fn run_gateway_key_recovery_with<F, Fut>(
             Err(error) => {
                 gateway_runtime().lock().await.last_error = Some(error.clone());
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 入站 Key 恢复遇到其他失败: {error}"
+                    "[CodexLocalAccess] Khôi phục API key gửi vào gặp lỗi khác: {error}"
                 ));
                 exhausted = true;
                 break;
@@ -358,7 +358,7 @@ async fn run_gateway_key_recovery_with<F, Fut>(
     }
     if exhausted && !retry_updated_source {
         logger::log_codex_api_warn(
-            "[CodexLocalAccess] 入站 Key 自动恢复未成功，保留配置等待修复绑定或手动重试",
+            "[CodexLocalAccess] Không tự khôi phục được API key gửi vào, giữ cấu hình chờ sửa tài khoản gắn hoặc thử lại bằng tay",
         );
     }
     emit_local_access_state_updated();

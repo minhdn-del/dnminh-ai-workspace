@@ -106,7 +106,7 @@ fn resolve_antigravity_desktop_auth_mode_from_info(
     info: crate::commands::system::AntigravityInstalledVersionInfo,
 ) -> AntigravityDesktopAuthMode {
     modules::logger::log_info(&format!(
-        "[Antigravity] 检测到桌面版版本: version={}, path={}, source={}",
+        "[Antigravity] Phát hiện phiên bản desktop: version={}, path={}, source={}",
         info.version, info.app_path, info.source
     ));
     match compare_versions(&info.version, "2.0.0") {
@@ -114,7 +114,7 @@ fn resolve_antigravity_desktop_auth_mode_from_info(
         Some(_) => AntigravityDesktopAuthMode::SystemCredential,
         None => {
             modules::logger::log_warn(&format!(
-                "[Antigravity] 无法解析 Antigravity 安装版本: {}，默认采用系统凭据认证模式",
+                "[Antigravity] Không đọc được phiên bản Antigravity đã cài: {}, dùng cách xác thực bằng kho thông tin đăng nhập của hệ thống",
                 info.version
             ));
             AntigravityDesktopAuthMode::SystemCredential
@@ -141,14 +141,14 @@ fn resolve_antigravity_desktop_auth_mode() -> Result<AntigravityDesktopAuthMode,
     }
 
     modules::logger::log_warn(
-        "[Antigravity] 无法确认 Antigravity 安装版本，将默认采用系统凭据认证模式",
+        "[Antigravity] Không xác định được phiên bản Antigravity đã cài, dùng cách xác thực bằng kho thông tin đăng nhập của hệ thống",
     );
     Ok(AntigravityDesktopAuthMode::SystemCredential)
 }
 
 fn legacy_antigravity_user_data_dir() -> Result<PathBuf, String> {
     let appdata =
-        std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
+        std::env::var("APPDATA").map_err(|_| "Không lấy được biến môi trường APPDATA".to_string())?;
     Ok(PathBuf::from(appdata).join("Antigravity"))
 }
 
@@ -175,7 +175,7 @@ fn legacy_antigravity_state_db_path() -> Result<PathBuf, String> {
 pub async fn list_accounts() -> Result<Vec<models::Account>, String> {
     tauri::async_runtime::spawn_blocking(modules::list_accounts)
         .await
-        .map_err(|e| format!("列出账号任务失败: {}", e))?
+        .map_err(|e| format!("Không liệt kê được tài khoản: {}", e))?
 }
 
 /// 从 VS Code SecretStorage 同步插件账号
@@ -208,7 +208,7 @@ pub async fn add_account(refresh_token: String) -> Result<models::Account, Strin
     })
     .await
     .map_err(|error| error.to_string())??;
-    modules::logger::log_info(&format!("添加账号成功: {}", account.email));
+    modules::logger::log_info(&format!("Đã thêm tài khoản: {}", account.email));
 
     // 广播通知
     modules::websocket::broadcast_data_changed("account_added");
@@ -391,7 +391,7 @@ pub async fn get_current_account(
                     return Ok(Some(account));
                 }
                 Err(error) => modules::logger::log_warn(&format!(
-                    "[Antigravity] 当前账号绑定已失效，将回退全局当前账号: target={:?}, account_id={}, error={}",
+                    "[Antigravity] Liên kết với tài khoản hiện tại không còn hiệu lực, quay về tài khoản dùng chung: target={:?}, account_id={}, error={}",
                     runtime_target, account_id, error
                 )),
             }
@@ -465,17 +465,17 @@ pub async fn refresh_all_quotas(
         let mut switched = false;
         match run_auto_switch_for_runtime_target(&app, runtime_target.as_deref()).await {
             Ok(Some(account)) => {
-                modules::logger::log_info(&format!("[AutoSwitch] 自动切号完成: {}", account.email));
+                modules::logger::log_info(&format!("[AutoSwitch] Đã tự đổi tài khoản: {}", account.email));
                 switched = true;
             }
             Ok(None) => {}
             Err(e) => {
-                modules::logger::log_warn(&format!("[AutoSwitch] 自动切号执行失败: {}", e));
+                modules::logger::log_warn(&format!("[AutoSwitch] Không tự đổi được tài khoản: {}", e));
             }
         }
         if !switched {
             if let Err(e) = modules::account::run_quota_alert_if_needed() {
-                modules::logger::log_warn(&format!("[QuotaAlert] 预警检查失败: {}", e));
+                modules::logger::log_warn(&format!("[QuotaAlert] Kiểm tra cảnh báo hạn mức thất bại: {}", e));
             }
         }
         let _ = crate::modules::tray::update_tray_menu(&app);
@@ -491,7 +491,7 @@ pub async fn refresh_current_quota(
     refresh_current_quota_for_target(app, runtime_target)
         .await?
         .then_some(())
-        .ok_or_else(|| "未找到当前账号".to_string())
+        .ok_or_else(|| "Không tìm thấy tài khoản hiện tại".to_string())
 }
 
 async fn refresh_current_quota_for_target(
@@ -511,20 +511,20 @@ async fn refresh_current_quota_for_target(
     match run_auto_switch_for_runtime_target(&app, runtime_target.as_deref()).await {
         Ok(Some(account)) => {
             modules::logger::log_info(&format!(
-                "[AutoSwitch] 当前账号刷新后自动切号完成: {}",
+                "[AutoSwitch] Đã tự đổi tài khoản sau khi làm mới tài khoản hiện tại: {}",
                 account.email
             ));
             switched = true;
         }
         Ok(None) => {}
         Err(e) => {
-            modules::logger::log_warn(&format!("[AutoSwitch] 当前账号刷新后自动切号失败: {}", e));
+            modules::logger::log_warn(&format!("[AutoSwitch] Không tự đổi được tài khoản sau khi làm mới tài khoản hiện tại: {}", e));
         }
     }
 
     if !switched {
         if let Err(e) = modules::account::run_quota_alert_if_needed() {
-            modules::logger::log_warn(&format!("[QuotaAlert] 当前账号刷新后预警检查失败: {}", e));
+            modules::logger::log_warn(&format!("[QuotaAlert] Kiểm tra cảnh báo thất bại sau khi làm mới tài khoản hiện tại: {}", e));
         }
     }
 
@@ -717,10 +717,10 @@ pub async fn switch_account(
         if err.starts_with("APP_PATH_NOT_FOUND:") {
             return Err(err.replacen("APP_PATH_NOT_FOUND:", "APP_PATH_MISSING_AFTER_SWITCH:", 1));
         }
-        return Err(format!("账号已切换，但启动 Antigravity IDE 失败: {}", err));
+        return Err(format!("Đã đổi tài khoản nhưng không mở được Antigravity IDE: {}", err));
     }
 
-    modules::logger::log_info(&format!("账号切换完成: {}", account.email));
+    modules::logger::log_info(&format!("Đã đổi xong tài khoản: {}", account.email));
 
     // 广播切换完成通知
     modules::websocket::broadcast_account_switched(&account.id, &account.email);
@@ -741,14 +741,14 @@ pub async fn load_antigravity_switch_history(
         modules::antigravity_switch_history::load_history(retry.unwrap_or(false))
     })
     .await
-    .map_err(|error| format!("Antigravity 切号历史任务失败: {error}"))?
+    .map_err(|error| format!("Không đọc được lịch sử đổi tài khoản Antigravity: {error}"))?
 }
 
 #[tauri::command]
 pub async fn clear_antigravity_switch_history() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(modules::antigravity_switch_history::clear_history)
         .await
-        .map_err(|error| format!("Antigravity 切号历史任务失败: {error}"))?
+        .map_err(|error| format!("Không đọc được lịch sử đổi tài khoản Antigravity: {error}"))?
 }
 
 #[tauri::command]

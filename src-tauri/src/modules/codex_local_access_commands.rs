@@ -344,7 +344,7 @@ async fn save_local_access_accounts_with_reload(
                 ensure_gateway_matches_runtime().await?;
             }
             LocalAccessGatewayReload::Background => {
-                trigger_gateway_reload_in_background("保存 API 服务账号集合");
+                trigger_gateway_reload_in_background("Lưu nhóm tài khoản Dịch vụ API");
             }
         }
     }
@@ -399,7 +399,7 @@ pub async fn append_local_access_accounts(
             sync_runtime_quota_cooldowns(&mut runtime, &accounts, now_ms());
         }
         if should_reload_gateway {
-            trigger_gateway_reload_in_background("导入账号同步加入 API 服务");
+            trigger_gateway_reload_in_background("Thêm tài khoản vừa nhập vào Dịch vụ API");
         }
     }
 
@@ -423,7 +423,7 @@ pub async fn update_local_access_routing_strategy(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     if collection.routing_strategy == strategy {
@@ -454,7 +454,7 @@ pub async fn update_local_access_custom_routing(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     collection.custom_routing_rules =
@@ -470,7 +470,7 @@ pub async fn update_local_access_custom_routing(
     }
 
     if should_reload_gateway {
-        trigger_gateway_reload_in_background("删除 API 服务账号集合引用");
+        trigger_gateway_reload_in_background("Xoá tham chiếu nhóm tài khoản Dịch vụ API");
     }
     snapshot_state_without_gateway_reload().await
 }
@@ -486,7 +486,7 @@ pub async fn update_local_access_account_model_rules(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     collection.account_model_rules = normalize_account_model_rules(rules, &collection.account_ids);
@@ -569,7 +569,7 @@ pub async fn update_local_access_account_concurrency_limit(
     let _update = image_configuration_update_lock().lock().await;
     {
         let mut runtime = gateway_runtime().lock().await;
-        let collection = runtime.collection.as_ref().ok_or("本地接入集合尚未创建")?;
+        let collection = runtime.collection.as_ref().ok_or("Chưa tạo nhóm tài khoản cho dịch vụ trên máy")?;
         if !collection.account_ids.contains(&account_id) {
             return Err("CODEX_LOCAL_ACCESS_CONCURRENCY_LIMIT_ACCOUNT_UNAVAILABLE".into());
         }
@@ -600,7 +600,7 @@ pub async fn update_local_access_model_rules(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     collection.model_aliases = normalize_model_aliases(model_aliases);
@@ -629,7 +629,7 @@ pub async fn update_local_access_model_pricings(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     let normalized_model_pricings = normalize_model_pricings(model_pricings);
@@ -670,11 +670,11 @@ pub async fn reprice_local_access_request_logs() -> Result<CodexLocalAccessState
         runtime
             .collection
             .clone()
-            .ok_or_else(|| "本地接入集合尚未创建".to_string())?
+            .ok_or_else(|| "Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string())?
     };
 
     let mut conn = open_local_access_logs_db()
-        .map_err(|e| format!("打开 API 服务请求日志数据库失败: {}", e))?;
+        .map_err(|e| format!("Không mở được cơ sở dữ liệu nhật ký yêu cầu Dịch vụ API: {}", e))?;
     let updated_count = reprice_request_logs_for_collection(&mut conn, &collection)?;
     drop(conn);
 
@@ -690,7 +690,7 @@ pub async fn reprice_local_access_request_logs() -> Result<CodexLocalAccessState
     }
 
     logger::log_codex_api_info(&format!(
-        "API 服务请求日志价格重算完成: updated_rows={}, pricing_version={}",
+        "Đã tính lại chi phí trong nhật ký yêu cầu Dịch vụ API: updated_rows={}, pricing_version={}",
         updated_count,
         collection
             .model_pricing_version
@@ -721,7 +721,7 @@ pub async fn update_local_access_routing_options(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     let responses_websockets_changed =
@@ -782,7 +782,7 @@ pub async fn update_local_access_routing_options(
             Ok::<(), String>(())
         })
         .await
-        .map_err(|error| format!("Codex WebSocket 配置同步失败: {error}"))??;
+        .map_err(|error| format!("Không đồng bộ được cấu hình WebSocket của Codex: {error}"))??;
     }
     snapshot_state().await
 }
@@ -799,7 +799,7 @@ pub async fn update_local_access_timeouts(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     collection.timeouts = timeouts;
@@ -831,7 +831,7 @@ pub async fn update_local_access_timeout_presets(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     collection.timeout_presets = timeout_presets;
@@ -863,7 +863,7 @@ pub async fn update_local_access_upstream_proxy_config(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     if collection.upstream_proxy_url == normalized_upstream_proxy_url {
@@ -894,7 +894,7 @@ pub async fn update_local_access_debug_logs(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     if collection.debug_logs == debug_logs {
@@ -963,7 +963,7 @@ async fn save_image_generation_models(
         persist_image_model_settings(&path, &collection, tool_model, main_model, None)
     })
     .await
-    .map_err(|error| format!("保存生图模型配置任务失败: {}", error))??;
+    .map_err(|error| format!("Không lưu được cấu hình mô hình tạo ảnh: {}", error))??;
     {
         let mut runtime = gateway_runtime().lock().await;
         if runtime.collection.is_none() {
@@ -987,7 +987,7 @@ pub async fn update_local_access_image_generation_accounts_with_models(
         runtime.collection.clone()
     };
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     let mut image_models = image_generation_account_models
@@ -998,7 +998,7 @@ pub async fn update_local_access_image_generation_accounts_with_models(
         .collect::<HashMap<_, _>>();
     let accounts = tauri::async_runtime::spawn_blocking(codex_account::list_accounts_checked)
         .await
-        .map_err(|error| format!("读取生图来源账号任务失败: {}", error))??;
+        .map_err(|error| format!("Không đọc được tài khoản nguồn tạo ảnh: {}", error))??;
     let mut next_account_ids: Vec<String> = Vec::new();
     let mut source_models = Vec::new();
     for raw_id in account_ids {
@@ -1036,7 +1036,7 @@ pub async fn update_local_access_image_generation_accounts_with_models(
         )
     })
     .await
-    .map_err(|error| format!("记录生图来源型号任务失败: {}", error))??;
+    .map_err(|error| format!("Không ghi được mô hình nguồn tạo ảnh: {}", error))??;
     copy_image_model_catalog_fields(&mut collection, &published);
     {
         let mut runtime = gateway_runtime().lock().await;
@@ -1053,7 +1053,7 @@ pub async fn update_local_access_image_generation_accounts_with_models(
         let collection_to_save = collection.clone();
         tauri::async_runtime::spawn_blocking(move || save_collection_to_disk(&collection_to_save))
             .await
-            .map_err(|error| format!("保存生图转发账号任务失败: {}", error))??;
+            .map_err(|error| format!("Không lưu được tài khoản chuyển tiếp tạo ảnh: {}", error))??;
         {
             let mut runtime = gateway_runtime().lock().await;
             sync_runtime_collection(&mut runtime, collection);
@@ -1074,7 +1074,7 @@ pub async fn update_local_access_scope(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     if collection.access_scope == access_scope {
@@ -1105,7 +1105,7 @@ pub async fn update_local_access_client_base_url_host(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     if collection.client_base_url_host == client_base_url_host {
@@ -1180,7 +1180,7 @@ pub async fn remove_deleted_accounts_from_local_access_pool(
     };
     if runtime_loaded {
         reload_gateway_in_background(
-            "删除账号后同步 API 服务账号池",
+            "Đồng bộ nhóm tài khoản Dịch vụ API sau khi xoá tài khoản",
             ensure_gateway_matches_runtime(),
         );
     }
@@ -1258,7 +1258,7 @@ pub async fn rotate_local_access_api_key() -> Result<CodexLocalAccessState, Stri
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     normalize_collection_api_keys(&mut collection);
@@ -1304,7 +1304,7 @@ pub async fn create_local_access_api_key(
         runtime.collection.clone()
     };
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
     normalize_collection_api_keys(&mut collection);
     collection
@@ -1331,7 +1331,7 @@ pub async fn set_local_access_api_key_account_priority(
         runtime.collection.clone()
     };
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
     normalize_collection_api_keys(&mut collection);
     let api_key_id = api_key_id.trim();
@@ -1340,24 +1340,24 @@ pub async fn set_local_access_api_key_account_priority(
         .iter()
         .position(|item| item.id == api_key_id)
     else {
-        return Err("API Key 不存在".to_string());
+        return Err("API key không tồn tại".to_string());
     };
 
     let api_key = &collection.api_keys[index];
     if api_key_inherits_account_pool(api_key)
         || api_key_has_fixed_account_scope(&collection, api_key)
     {
-        return Err("仅自定义账号池的 API Key 支持置顶账号".to_string());
+        return Err("Chỉ API key dùng nhóm tài khoản tự chọn mới ghim được tài khoản".to_string());
     }
     let account_id = normalize_optional_account_ref(Some(&account_id))
-        .ok_or_else(|| "请选择要置顶的账号".to_string())?;
+        .ok_or_else(|| "Hãy chọn tài khoản cần ghim".to_string())?;
     if pinned
         && !api_key
             .account_ids
             .iter()
             .any(|selected_id| selected_id == &account_id)
     {
-        return Err("置顶账号不在当前 API Key 的自定义账号池中".to_string());
+        return Err("Tài khoản cần ghim không nằm trong nhóm tự chọn của API key này".to_string());
     }
 
     let api_key = &mut collection.api_keys[index];
@@ -1374,7 +1374,7 @@ pub async fn set_local_access_api_key_account_priority(
     if collection.gateway_mode == CodexLocalAccessGatewayMode::Sidecar {
         let base_dir = local_access_sidecar_dir()?;
         std::fs::create_dir_all(&base_dir)
-            .map_err(|error| format!("创建 API 服务 sidecar 目录失败: {}", error))?;
+            .map_err(|error| format!("Không tạo được thư mục tiến trình Dịch vụ API: {}", error))?;
         write_sidecar_api_key_priority_state_in_dir(&collection, &base_dir)?;
     }
     {
@@ -1419,7 +1419,7 @@ pub async fn update_local_access_api_key_with_budget(
         (runtime.collection.clone(), historical_token_used)
     };
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
     normalize_collection_api_keys(&mut collection);
     let api_key_id = api_key_id.trim();
@@ -1428,7 +1428,7 @@ pub async fn update_local_access_api_key_with_budget(
         .iter()
         .position(|item| item.id == api_key_id)
     else {
-        return Err("API Key 不存在".to_string());
+        return Err("API key không tồn tại".to_string());
     };
     let normalized_account_ids = account_ids.map(normalize_account_id_list);
     validate_api_key_account_scope_update(
@@ -1506,7 +1506,7 @@ pub async fn rotate_local_access_named_api_key(
         runtime.collection.clone()
     };
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
     normalize_collection_api_keys(&mut collection);
     let api_key_id = api_key_id.trim();
@@ -1515,7 +1515,7 @@ pub async fn rotate_local_access_named_api_key(
         .iter_mut()
         .find(|item| item.id == api_key_id)
     else {
-        return Err("API Key 不存在".to_string());
+        return Err("API key không tồn tại".to_string());
     };
     api_key.key = generate_local_api_key();
     api_key.updated_at = now_ms();
@@ -1540,17 +1540,17 @@ pub async fn delete_local_access_api_key(
         runtime.collection.clone()
     };
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
     normalize_collection_api_keys(&mut collection);
     if collection.api_keys.len() <= 1 {
-        return Err("至少保留一个 API Key".to_string());
+        return Err("Phải giữ ít nhất một API key".to_string());
     }
     let api_key_id = api_key_id.trim();
     let before_len = collection.api_keys.len();
     collection.api_keys.retain(|item| item.id != api_key_id);
     if collection.api_keys.len() == before_len {
-        return Err("API Key 不存在".to_string());
+        return Err("API key không tồn tại".to_string());
     }
     normalize_collection_api_keys(&mut collection);
     collection.updated_at = now_ms();
@@ -1575,7 +1575,7 @@ pub async fn update_local_access_bound_oauth_account(
     };
 
     let Some(mut collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
     let previous_collection = collection.clone();
 
@@ -1649,7 +1649,7 @@ pub async fn clear_local_access_stats() -> Result<CodexLocalAccessState, String>
         match compact_result {
             Ok(Some(report)) => {
                 logger::log_info(&format!(
-                    "[API服务] 清空统计并压缩 identity.sqlite 完成: history={}, partial={}, checkpoints={}, items={}, vacuumed={}",
+                    "[Dịch vụ API] Đã xoá thống kê và nén identity.sqlite: history={}, partial={}, checkpoints={}, items={}, vacuumed={}",
                     report.deleted_history_rows,
                     report.deleted_partial_rows,
                     report.deleted_checkpoint_rows,
@@ -1660,14 +1660,14 @@ pub async fn clear_local_access_stats() -> Result<CodexLocalAccessState, String>
             Ok(None) => {}
             Err(error) => {
                 logger::log_warn(&format!(
-                    "[API服务] 压缩 identity.sqlite 失败（已清空统计日志）: {error}"
+                    "[Dịch vụ API] Không nén được identity.sqlite (đã xoá nhật ký thống kê): {error}"
                 ));
             }
         }
         Ok::<(), String>(())
     })
     .await
-    .map_err(|error| format!("清空 API 服务请求日志任务失败: {error}"))??;
+    .map_err(|error| format!("Không xoá được nhật ký yêu cầu Dịch vụ API: {error}"))??;
 
     let cleared = empty_stats_snapshot();
     {
@@ -1690,13 +1690,13 @@ pub async fn restart_local_access_sidecar() -> Result<CodexLocalAccessState, Str
         let runtime = gateway_runtime().lock().await;
         runtime.collection.clone()
     }
-    .ok_or_else(|| "API 服务集合尚未创建".to_string())?;
+    .ok_or_else(|| "Chưa tạo nhóm tài khoản cho Dịch vụ API".to_string())?;
 
     if !local_access_gateway_should_run(&collection) {
-        return Err("API 服务当前未启用，无法重启 Sidecar".to_string());
+        return Err("Dịch vụ API đang tắt nên không khởi động lại tiến trình được".to_string());
     }
 
-    logger::log_codex_api_info("[CodexLocalAccess] 执行 API 服务 Sidecar 兜底重启");
+    logger::log_codex_api_info("[CodexLocalAccess] Khởi động lại tiến trình Dịch vụ API theo cách dự phòng");
     stop_gateway().await;
     ensure_gateway_matches_runtime().await?;
     snapshot_state().await
@@ -1709,7 +1709,7 @@ pub async fn kill_local_access_port_processes() -> Result<CodexLocalAccessPortCl
         let runtime = gateway_runtime().lock().await;
         runtime.collection.clone()
     }
-    .ok_or_else(|| "API 服务集合尚未创建".to_string())?;
+    .ok_or_else(|| "Chưa tạo nhóm tài khoản cho Dịch vụ API".to_string())?;
 
     {
         let _stop_request = GatewayStopRequestGuard::begin();
@@ -1741,7 +1741,7 @@ pub async fn change_random_local_access_port() -> Result<CodexLocalAccessState, 
         let collection = runtime
             .collection
             .as_ref()
-            .ok_or_else(|| "本地接入集合尚未创建".to_string())?;
+            .ok_or_else(|| "Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string())?;
         (bind_host_for_collection(collection).to_owned(), collection.port)
     };
     let port = allocate_random_local_port_excluding(&bind_host, Some(previous_port))?;
@@ -1767,7 +1767,7 @@ pub async fn update_local_access_port(port: u16) -> Result<CodexLocalAccessState
     };
 
     let Some(collection) = maybe_collection else {
-        return Err("本地接入集合尚未创建".to_string());
+        return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
     };
 
     ensure_local_port_available(
@@ -1802,7 +1802,7 @@ fn finish_local_access_disable(
         (Err(stop_error), Ok(())) => Err(stop_error),
         (Ok(()), Err(restore_error)) => Err(restore_error),
         (Err(stop_error), Err(restore_error)) => Err(format!(
-            "{}; 恢复 Codex 配置时也失败: {}",
+            "{}; khôi phục cấu hình Codex cũng thất bại: {}",
             stop_error, restore_error
         )),
     }
@@ -1812,7 +1812,7 @@ pub async fn set_local_access_enabled(enabled: bool) -> Result<CodexLocalAccessS
     // Concurrent entry points must not duplicate file restoration or overwrite a newer toggle.
     let _transition_guard = local_access_enable_transition_lock()
         .try_lock()
-        .map_err(|_| "API 服务正在启停，请稍后重试".to_string())?;
+        .map_err(|_| "Dịch vụ API đang bật hoặc tắt, hãy thử lại sau".to_string())?;
     let mut result = async {
         if enabled {
             advance_gateway_lifecycle_generation();
@@ -1827,7 +1827,7 @@ pub async fn set_local_access_enabled(enabled: bool) -> Result<CodexLocalAccessS
         };
 
         let Some(mut collection) = maybe_collection else {
-            return Err("本地接入集合尚未创建".to_string());
+            return Err("Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string());
         };
 
         collection.enabled = enabled;
@@ -1835,7 +1835,7 @@ pub async fn set_local_access_enabled(enabled: bool) -> Result<CodexLocalAccessS
         let persisted = collection.clone();
         tauri::async_runtime::spawn_blocking(move || save_collection_to_disk(&persisted))
             .await
-            .map_err(|error| format!("保存 API 服务配置失败: {error}"))??;
+            .map_err(|error| format!("Không lưu được cấu hình Dịch vụ API: {error}"))??;
         let next_collection = collection.clone();
 
         {
@@ -1860,16 +1860,16 @@ pub async fn set_local_access_enabled(enabled: bool) -> Result<CodexLocalAccessS
                     if Instant::now() >= restore_deadline
                         || gateway_lifecycle_generation_changed(generation)
                     {
-                        return Err("恢复客户端配置已超时或被新的启停操作替代，请重试".to_string());
+                        return Err("Khôi phục cấu hình ứng dụng đã quá thời gian chờ hoặc bị thao tác bật tắt mới thay thế, hãy thử lại".to_string());
                     }
                     Ok(())
                 }, true)
             });
             let restore_result = match timeout(Duration::from_secs(30), restore_worker).await {
                 Ok(result) => result
-                    .map_err(|error| format!("恢复客户端配置失败: {error}"))
+                    .map_err(|error| format!("Không khôi phục được cấu hình ứng dụng: {error}"))
                     .and_then(|result| result),
-                Err(_) => Err("恢复客户端配置超时，请重试".to_string()),
+                Err(_) => Err("Khôi phục cấu hình ứng dụng quá thời gian chờ, hãy thử lại".to_string()),
             };
             let project_state_deferred = restore_result.as_ref().copied().unwrap_or(false);
             finish_local_access_disable(gateway_result, || restore_result.map(|_| ()))?;
@@ -1898,7 +1898,7 @@ pub async fn restore_local_access_gateway() {
         let mut runtime = gateway_runtime().lock().await;
         runtime.loaded = true;
         runtime.last_error = Some(err.clone());
-        logger::log_codex_api_warn(&format!("[CodexLocalAccess] 初始化失败: {}", err));
+        logger::log_codex_api_warn(&format!("[CodexLocalAccess] Không khởi tạo được: {}", err));
     } else {
         schedule_monthly_token_alert_check();
     }
@@ -1923,10 +1923,10 @@ fn push_retired_sidecar_binary_candidates(candidates: &mut Vec<PathBuf>, dir: &P
 }
 
 fn retired_sidecar_binary_candidates() -> Result<Vec<PathBuf>, String> {
-    let exe = std::env::current_exe().map_err(|e| format!("读取当前程序路径失败: {}", e))?;
+    let exe = std::env::current_exe().map_err(|e| format!("Không đọc được đường dẫn chương trình: {}", e))?;
     let parent = exe
         .parent()
-        .ok_or_else(|| format!("当前程序路径缺少父目录: {}", exe.display()))?;
+        .ok_or_else(|| format!("Đường dẫn chương trình thiếu thư mục cha: {}", exe.display()))?;
     let mut candidates = Vec::new();
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let dev_sidecar_dir = manifest_dir.join("../sidecars/cockpit-cliproxy/bin");
@@ -1955,7 +1955,7 @@ fn close_installed_sidecar_processes_by_path(timeout_secs: u64) -> Result<usize,
     let closed = process::close_processes_by_exact_exe_paths(&candidates, timeout_secs)?;
     if closed > 0 {
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess][sidecar] Windows 更新前已关闭安装目录 sidecar 残留进程: count={}",
+            "[CodexLocalAccess][sidecar] Đã đóng tiến trình phụ còn sót trong thư mục cài trước khi cập nhật Windows: count={}",
             closed
         ));
     }
@@ -1970,7 +1970,7 @@ async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
     if let Some(endpoint) = stopped_endpoint {
         if let Err(error) = wait_for_gateway_port_release(&endpoint.bind_host, endpoint.port).await
         {
-            errors.push(format!("等待 API 服务 sidecar 释放端口失败: {}", error));
+            errors.push(format!("Tiến trình Dịch vụ API chưa nhả cổng sau khi chờ: {}", error));
         }
     }
 
@@ -1979,7 +1979,7 @@ async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
         if let Err(error) = wait_for_gateway_port_release(&endpoint.bind_host, endpoint.port).await
         {
             errors.push(format!(
-                "等待 provider gateway sidecar 释放端口失败: bind={}:{} error={}",
+                "Tiến trình gateway nhà cung cấp chưa nhả cổng sau khi chờ: bind={}:{} error={}",
                 endpoint.bind_host, endpoint.port, error
             ));
         }
@@ -1987,7 +1987,7 @@ async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
 
     if !preserve_running_mixed_gateway {
         if let Err(error) = close_installed_sidecar_processes_by_path(5) {
-            errors.push(format!("关闭安装目录 sidecar 残留进程失败: {}", error));
+            errors.push(format!("Không đóng được tiến trình phụ còn sót trong thư mục cài: {}", error));
         }
     }
 
@@ -2001,7 +2001,7 @@ async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
 pub async fn shutdown_local_access_gateway_for_app_exit() {
     if let Err(error) = stop_all_sidecar_processes_for_app_shutdown().await {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess] 应用退出时关闭 sidecar 失败: {}",
+            "[CodexLocalAccess] Không đóng được tiến trình phụ khi thoát ứng dụng: {}",
             error
         ));
     }

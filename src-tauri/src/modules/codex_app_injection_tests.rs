@@ -301,9 +301,9 @@ fn custom_script_renders_weekly_and_optional_five_hour_fields() {
         InjectionBadgeKind::CodexQuota,
         None,
     );
-    assert!(script.contains("const accountPoolLabel = \"账号\""));
+    assert!(script.contains("const accountPoolLabel = \"Tài khoản\""));
     assert!(script.contains("const accountCount = 14"));
-    assert!(script.contains("const weeklyLabel = \"周\""));
+    assert!(script.contains("const weeklyLabel = \"Tuần\""));
     assert!(script.contains("const fiveHourLabel = \"5h\""));
     assert!(script.contains("const balanceLines = []"));
     assert!(script.contains("data-cockpit-quota-footer"));
@@ -330,8 +330,8 @@ fn custom_script_renders_weekly_and_optional_five_hour_fields() {
     assert!(script.contains("data-cockpit-quota-details"));
     assert!(script.contains("data-cockpit-quota-close"));
     assert!(script.contains("const plans = [{\"plan\":\"PLUS\",\"count\":14"));
-    assert!(script.contains("const availableText = \"可用 12/14\""));
-    assert!(script.contains("const issueText = \"异常 2 · 冷却 0\""));
+    assert!(script.contains("const availableText = \"Tốt 12/14\""));
+    assert!(script.contains("const issueText = \"Lỗi 2 · Chờ 0\""));
     assert!(script.contains("var(--color-token-main-surface-primary"));
     assert!(script.contains("var(--color-token-text-secondary"));
     assert!(script.contains("root.quotaDetailsOpen"));
@@ -474,7 +474,7 @@ fn api_service_injection_shows_balance_line_in_details() {
     assert!(script.contains("if (kind === 'deepseek')"));
     assert!(script.contains("formatMoney(line.totalBalance,line.currency)"));
     assert!(script.contains("resource-table"));
-    assert!(script.contains("\"provider\":\"供应商\""));
+    assert!(script.contains("\"provider\":\"Nhà cung cấp\""));
     // 已知币种保留符号，未知币种保留原始代码，不能统一转成单一货币。
     assert!(script.contains("CNY: '¥', RMB: '¥', USD: '$', EUR: '€'"));
     assert!(script.contains("value.toFixed(2) + (currency ? ' ' + currency : '')"));
@@ -536,7 +536,7 @@ fn api_service_injection_badge_follows_selected_model() {
     assert!(deepseek_script.contains("const hostBadgeKind = \"deepseek\""));
     assert!(deepseek_script.contains("const fallbackModel = \"deepseek-v4-pro\""));
     // DeepSeek 保留余额摘要与明细，同时使用统一的会话用量详情框。
-    assert!(deepseek_script.contains("const accountBalanceLabel = \"账户余额\""));
+    assert!(deepseek_script.contains("const accountBalanceLabel = \"Số dư tài khoản\""));
     assert!(deepseek_script.contains("const totalBalanceLabel = \"Tổng số dư\""));
     assert!(deepseek_script.contains("formatMoney(line.totalBalance, line.currency)"));
     assert!(deepseek_script.contains("if (kind === 'deepseek')"));
@@ -559,8 +559,8 @@ fn api_service_injection_missing_label_is_translated_once() {
     assert!(script.contains("if (Number.isFinite(fiveHourPercent)) {"));
     assert!(script.contains("if (Number.isFinite(weeklyPercent)) {"));
     assert!(script.contains("if (!fields.length)"));
-    assert!(script.contains("\"cacheShort\":\"缓存\""));
-    assert!(script.contains("\"session\":\"当前会话\""));
+    assert!(script.contains("\"cacheShort\":\"Bộ nhớ đệm\""));
+    assert!(script.contains("\"session\":\"Cuộc trò chuyện này\""));
     assert!(!script.contains("common.codexUsage.cacheShort"));
 }
 
@@ -658,7 +658,7 @@ fn empty_pool_quota_displays_unknown_windows_and_keeps_account_detail_counts() {
     assert!(summary.contains("Number.isFinite(fiveHourPercent)"));
     assert!(summary.contains("Number.isFinite(weeklyPercent)"));
     assert!(!summary.contains("accountCount"));
-    assert!(script.contains("const availableText = \"可用 0/0\""));
+    assert!(script.contains("const availableText = \"Tốt 0/0\""));
 }
 
 #[test]

@@ -90,7 +90,7 @@ pub(crate) fn prepare_dynamic_api_service_catalog(
             }
             let features = features
                 .as_table_mut()
-                .ok_or("Codex features 不是 TOML 表")?;
+                .ok_or("Mục features của Codex không phải bảng TOML")?;
             if features.get(API_KEY_DISCOVERY).is_none() {
                 features.insert(API_KEY_DISCOVERY, toml_edit::Item::Value(enabled));
             }
@@ -205,11 +205,11 @@ pub(crate) fn prepare_managed_catalog(base_dir: &Path) -> Result<(), String> {
     let path = base_dir.join(MANAGED_FILE);
     if path.is_file() {
         if let Err(error) = crate::modules::codex_account::rebuild_stale_managed_model_catalog(base_dir) {
-            crate::modules::logger::log_warn(&format!("[Codex模型目录] 启动校验未重建目录: {error}"));
+            crate::modules::logger::log_warn(&format!("[Codex danh mục mô hình] Kiểm tra lúc khởi động không dựng lại danh mục: {error}"));
         }
         let mut changed = false;
         crate::modules::atomic_write::update_string_atomic(&path, |current| {
-            let current = current.ok_or("受管模型目录已被移除")?;
+            let current = current.ok_or("Danh mục mô hình do Workspace quản lý đã bị xoá")?;
             let decorated = decorate(current)?;
             changed = decorated != current;
             Ok(decorated)
@@ -229,7 +229,7 @@ pub(crate) fn supplement(catalog: &mut Value) -> Result<bool, String> {
     let models = catalog
         .get_mut("models")
         .and_then(Value::as_array_mut)
-        .ok_or("受管模型目录缺少 models")?;
+        .ok_or("Danh mục mô hình do Workspace quản lý thiếu models")?;
     let mut changed = false;
     for model in models {
         let Some(slug) = model.get("slug").and_then(Value::as_str) else {
@@ -253,7 +253,7 @@ pub(crate) fn supplement(catalog: &mut Value) -> Result<bool, String> {
             .entry("additional_speed_tiers")
             .or_insert_with(|| serde_json::json!([]))
             .as_array_mut()
-            .ok_or("受管 additional_speed_tiers 格式错误")?;
+            .ok_or("Mục additional_speed_tiers do Workspace quản lý sai định dạng")?;
         if !tiers.iter().any(|v| v == "ultrafast") {
             tiers.push(Value::String("ultrafast".into()));
             changed = true;
@@ -262,7 +262,7 @@ pub(crate) fn supplement(catalog: &mut Value) -> Result<bool, String> {
             .entry("service_tiers")
             .or_insert_with(|| serde_json::json!([]))
             .as_array_mut()
-            .ok_or("受管 service_tiers 格式错误")?;
+            .ok_or("Mục service_tiers do Workspace quản lý sai định dạng")?;
         if !tiers.iter().any(|v| v["id"] == "ultrafast") {
             tiers.push(tier.clone());
             changed = true;

@@ -29,7 +29,7 @@ pub(crate) fn sync(account_id: &str) -> Result<(), String> {
         return Err("ANTIGRAVITY_ACP_ACCOUNT_CHANGED".into());
     }
     let account = account::load_account(account_id)?;
-    let home = dirs::home_dir().ok_or("无法定位用户目录")?;
+    let home = dirs::home_dir().ok_or("Không xác định được thư mục người dùng")?;
     let gemini_home = std::env::var("GEMINI_HOME").ok();
     let dir = credentials_dir(&home, gemini_home.as_deref());
     if !dir.is_absolute() {

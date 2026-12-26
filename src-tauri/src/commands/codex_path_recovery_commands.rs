@@ -17,7 +17,7 @@ fn codex_path_recovery_payload(
     }
     let error = error.trim();
     let missing = error == "APP_PATH_NOT_FOUND:codex"
-        || error.strip_prefix("Codex API Service 已激活，但客户端启动失败: ")
+        || error.strip_prefix("Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: ")
             == Some("APP_PATH_NOT_FOUND:codex");
     missing.then(|| {
         serde_json::json!({
@@ -143,7 +143,7 @@ mod path_recovery_command_tests {
         let args = serde_json::json!({"instanceId":"managed-profile", "autoRepairMode":null, "launchAfterSwitch":true});
         for error in [
             "APP_PATH_NOT_FOUND:codex",
-            "Codex API Service 已激活，但客户端启动失败: APP_PATH_NOT_FOUND:codex",
+            "Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: APP_PATH_NOT_FOUND:codex",
         ] {
             let payload = codex_path_recovery_payload(
                 "codex_local_access_activate",

@@ -120,7 +120,7 @@ mod tests {
 
         assert_eq!(
             duplicate.expect_err("duplicate start should be rejected"),
-            "该 Codex 实例正在启动，请稍候"
+            "Phiên bản Codex này đang khởi động, hãy chờ một chút"
         );
         drop(first);
         CodexInstanceStartGuard::acquire("guard-test-a")
@@ -525,15 +525,15 @@ mod tests {
             true, test_experimental_models(), None,
         ).await;
         let saved = result
-            .expect("绑定账号不是 OAuth 订阅账号时，混合模型路由必须自动关闭而不是拦住保存");
-        let routing = saved.instance.model_routing.expect("路由配置需要保留");
+            .expect("a non-OAuth bound account must turn model routing off instead of blocking the save");
+        let routing = saved.instance.model_routing.expect("Cấu hình định tuyến phải được giữ");
         assert!(
             !routing.enabled,
-            "绑定账号不是可直接登录的 OAuth 订阅账号时必须自动关闭路由"
+            "routing must turn off when the bound account is not a directly signed-in OAuth subscription"
         );
         assert!(
             read_pending_model_catalog(&profile).unwrap().is_some(),
-            "待生效的模型配置不受影响"
+            "pending model settings are untouched"
         );
     }
 
@@ -592,7 +592,7 @@ mod tests {
         assert_eq!(
             affected.len(),
             2,
-            "底座账号与路由账号被删除的实例都要自动关闭路由"
+            "instances whose base or routed account was deleted must both turn routing off"
         );
 
         let store = modules::codex_instance::load_instance_store().expect("load instance store");
@@ -603,8 +603,8 @@ mod tests {
                 .find(|item| item.id == instance_id)
                 .and_then(|item| item.model_routing.clone())
                 .expect("routing must stay persisted");
-            assert!(!routing.enabled, "路由必须自动关闭");
-            assert_eq!(routing.routes.len(), 1, "渠道配置必须保留");
+            assert!(!routing.enabled, "routing must turn off");
+            assert_eq!(routing.routes.len(), 1, "channel settings must be kept");
         }
     }
 
@@ -752,7 +752,7 @@ mod tests {
             None,
         )
         .await
-        .expect_err("绑定不存在的账号应当保存失败");
+        .expect_err("binding a missing account must fail to save");
 
         let content = std::fs::read_to_string(profile_dir.join("config.toml"))
             .expect("read rolled back config");

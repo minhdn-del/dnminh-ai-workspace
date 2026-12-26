@@ -2660,7 +2660,7 @@ mod tests {
     use super::*;
     #[test]
     fn parity22_runtime_close_reason_is_bounded_and_generic_413_does_not_signal_fallback() {
-        let error = message_too_big_error(&format!("{} Bearer private-token", "界".repeat(80)));
+        let error = message_too_big_error(&format!("{} Bearer private-token", "ế".repeat(80)));
         let frame = websocket_error_close(&error).unwrap();
         assert_eq!(frame.code, 1009);
         assert!(frame.reason.len() <= 123);

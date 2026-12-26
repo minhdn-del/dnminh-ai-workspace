@@ -102,7 +102,7 @@ impl BindingPoller {
     fn read_failed(&mut self, error: &str) {
         self.verified = false;
         if self.warned_at.elapsed() >= Duration::from_secs(30) {
-            logger::log_warn(&format!("[Codex Usage] 服务绑定读取失败: {error}"));
+            logger::log_warn(&format!("[Codex Usage] Không đọc được tài khoản gắn với dịch vụ: {error}"));
             self.warned_at = Instant::now();
         }
     }

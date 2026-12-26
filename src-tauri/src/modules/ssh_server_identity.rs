@@ -90,7 +90,7 @@ pub(super) fn inherit_scoped_auto_connect(state: &mut Value, next_owner: &str) -
         Some(Value::Object(target)) => target.clone(),
         None => serde_json::Map::new(),
         Some(_) => {
-            crate::modules::logger::log_warn("[Codex SSH] 目标账号的自动连接设置格式不受支持");
+            crate::modules::logger::log_warn("[Codex SSH] Định dạng cài đặt tự kết nối của tài khoản đích không được hỗ trợ");
             return false;
         }
     };

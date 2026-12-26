@@ -11,7 +11,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
 ) -> Result<RestoreTrashedSessionOutcome, String> {
     if !entry.trashed_rollout_path.exists() {
         return Err(format!(
-            "废纸篓中的会话文件不存在，无法恢复 ({}): {}",
+            "Tệp phiên trong thùng rác không tồn tại nên không khôi phục được ({}): {}",
             entry.manifest.session_id,
             entry.trashed_rollout_path.display()
         ));
@@ -21,7 +21,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
     if let Some(trashed_session_id) = rollout_session_id(&entry.trashed_rollout_path)? {
         if trashed_session_id != session_id {
             return Err(format!(
-                "废纸篓中的会话文件与清单不一致，无法恢复 (清单: {}, 文件: {}): {}",
+                "Tệp phiên trong thùng rác không khớp danh sách nên không khôi phục được (danh sách: {}, tệp: {}): {}",
                 session_id,
                 trashed_session_id,
                 entry.trashed_rollout_path.display()
@@ -36,7 +36,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
         |staged| {
             if rollout_session_id(staged)?.as_deref() != Some(session_id.as_str()) {
                 return Err(format!(
-                    "废纸篓中的会话文件与清单不一致，无法恢复 ({}): {}",
+                    "Tệp phiên trong thùng rác không khớp danh sách nên không khôi phục được ({}): {}",
                     session_id,
                     entry.trashed_rollout_path.display()
                 ));
@@ -46,7 +46,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
     )
     .map_err(|error| {
         format!(
-            "恢复会话文件失败 ({} -> {}): {}",
+            "Không khôi phục được tệp phiên ({} -> {}): {}",
             entry.trashed_rollout_path.display(),
             target_rollout_path.display(),
             error
@@ -58,7 +58,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
             Some(existing_session_id) if existing_session_id == session_id => {}
             Some(existing_session_id) => {
                 return Err(format!(
-                    "目标位置已存在不同会话文件，为避免覆盖，无法恢复 (待恢复: {}, 已存在: {}): {}",
+                    "Chỗ đích đã có tệp phiên khác nên không khôi phục để tránh ghi đè (cần khôi phục: {}, đang có: {}): {}",
                     session_id,
                     existing_session_id,
                     target_rollout_path.display()
@@ -66,7 +66,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
             }
             None => {
                 return Err(format!(
-                    "目标位置已存在无法确认会话 ID 的文件，为避免覆盖，无法恢复 ({}): {}",
+                    "Chỗ đích đã có tệp không rõ mã phiên nên không khôi phục để tránh ghi đè ({}): {}",
                     session_id,
                     target_rollout_path.display()
                 ));
@@ -97,7 +97,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
         ) {
             metadata_rebuild_failed = true;
             modules::logger::log_warn(&format!(
-                "会话已恢复，但官方 Codex 重建会话索引失败 ({}): {}",
+                "Đã khôi phục phiên nhưng Codex chính thức không dựng lại được danh sách phiên ({}): {}",
                 entry.manifest.instance_name, error
             ));
         }
@@ -105,7 +105,7 @@ fn restore_trashed_session_entry_with_metadata_rebuild(
 
     if let Err(error) = fs::remove_dir_all(&entry.entry_dir) {
         modules::logger::log_warn(&format!(
-            "会话已恢复，但清理废纸篓条目失败 ({}): {}",
+            "Đã khôi phục phiên nhưng không dọn được mục trong thùng rác ({}): {}",
             entry.entry_dir.display(),
             error
         ));

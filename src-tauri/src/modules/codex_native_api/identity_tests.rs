@@ -772,7 +772,7 @@ fn canonical_metadata_repairs_stale_projections_without_replacing_cache_alias() 
             .unwrap(),
     )
     .unwrap();
-    canonical["tool_namespaces_info"] = json!({"工具": {"description":"说明 🐈"}});
+    canonical["tool_namespaces_info"] = json!({"đồ": {"description":"mô tả 🐈"}});
     body["client_metadata"]["x-codex-turn-metadata"] = json!(canonical.to_string());
     body["client_metadata"]["thread_id"] = json!("old-thread");
     body["client_metadata"]["session_id"] = json!("old-session");
@@ -828,7 +828,7 @@ fn memory_metadata_keeps_intentional_identity_omissions_and_unicode_header_safe(
     let store = IdentityStore::open(database.path.clone()).unwrap();
     let (mut headers, mut body) = request("session", "memory-thread", Some("parent"));
     let canonical =
-        json!({"request_kind":"memory","turn_id":"turn-memory-thread","label":"记忆 🐈"});
+        json!({"request_kind":"memory","turn_id":"turn-memory-thread","label":"ghi nhớ 🐈"});
     body["client_metadata"]["x-codex-turn-metadata"] = json!(canonical.to_string());
     let context = store.inspect("caller", &headers, &body).unwrap();
     assert!(context.parent_thread_id.is_none());

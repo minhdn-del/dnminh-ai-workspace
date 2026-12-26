@@ -316,18 +316,18 @@ pub fn load_group_settings() -> GroupSettings {
                 Err(error) => {
                     match crate::modules::atomic_write::quarantine_file(&path, "invalid-json") {
                         Ok(Some(backup_path)) => crate::modules::logger::log_warn(&format!(
-                            "[GroupSettings] 配置解析失败，已隔离并返回默认配置: path={}, backup={}, error={}",
+                            "[GroupSettings] Cấu hình bị hỏng, đã tách riêng và dùng mặc định: path={}, backup={}, error={}",
                             path.display(),
                             backup_path.display(),
                             error
                         )),
                         Ok(None) => crate::modules::logger::log_warn(&format!(
-                            "[GroupSettings] 配置解析失败，文件已不存在，返回默认配置: path={}, error={}",
+                            "[GroupSettings] Cấu hình bị hỏng và tệp không còn, dùng mặc định: path={}, error={}",
                             path.display(),
                             error
                         )),
                         Err(backup_error) => crate::modules::logger::log_warn(&format!(
-                            "[GroupSettings] 配置解析失败，隔离失败，返回默认配置: path={}, parse_error={}, backup_error={}",
+                            "[GroupSettings] Cấu hình bị hỏng và không tách riêng được, dùng mặc định: path={}, parse_error={}, backup_error={}",
                             path.display(),
                             error,
                             backup_error
@@ -345,7 +345,7 @@ pub fn load_group_settings() -> GroupSettings {
             if settings != original_settings {
                 if let Err(e) = save_group_settings(&settings) {
                     crate::modules::logger::log_warn(&format!(
-                        "[GroupSettings] 迁移后写回配置失败: {}",
+                        "[GroupSettings] Không ghi lại được cấu hình sau khi chuyển: {}",
                         e
                     ));
                 }
@@ -355,7 +355,7 @@ pub fn load_group_settings() -> GroupSettings {
         }
         Err(e) => {
             crate::modules::logger::log_warn(&format!(
-                "[GroupSettings] 读取配置失败, 返回默认配置: {}",
+                "[GroupSettings] Không đọc được cấu hình, dùng mặc định: {}",
                 e
             ));
             default_settings
@@ -369,17 +369,17 @@ pub fn save_group_settings(settings: &GroupSettings) -> Result<(), String> {
 
     // 确保目录存在
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục: {}", e))?;
     }
 
     let content =
-        serde_json::to_string_pretty(settings).map_err(|e| format!("序列化失败: {}", e))?;
+        serde_json::to_string_pretty(settings).map_err(|e| format!("Không chuyển được sang JSON: {}", e))?;
 
     crate::modules::atomic_write::write_string_atomic(&path, &content)
-        .map_err(|e| format!("写入文件失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được tệp: {}", e))?;
 
     crate::modules::logger::log_info(&format!(
-        "[GroupSettings] 保存配置成功: {} 个映射, {} 个分组",
+        "[GroupSettings] Đã lưu cấu hình: {} ánh xạ, {} nhóm",
         settings.group_mappings.len(),
         settings.group_order.len()
     ));

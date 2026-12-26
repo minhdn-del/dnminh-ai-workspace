@@ -48,7 +48,7 @@ fn set_context_management_experimental_mode(
     let features = doc
         .get_mut(CODEX_FEATURES_KEY)
         .and_then(Item::as_table_like_mut)
-        .ok_or_else(|| "Codex config.toml 中 features 不是合法表结构".to_string())?;
+        .ok_or_else(|| "Mục features trong config.toml của Codex sai cấu trúc".to_string())?;
     if features.get(CODEX_CONTEXT_MANAGEMENT_KEY).is_none() {
         features.insert(
             CODEX_CONTEXT_MANAGEMENT_KEY,
@@ -60,7 +60,7 @@ fn set_context_management_experimental_mode(
         .get_mut(CODEX_CONTEXT_MANAGEMENT_KEY)
         .and_then(Item::as_table_like_mut)
         .ok_or_else(|| {
-            "Codex config.toml 中 features.context_management 不是合法表结构".to_string()
+            "Mục features.context_management trong config.toml của Codex sai cấu trúc".to_string()
         })?;
     let previous = context_management
         .get(CODEX_CONTEXT_MANAGEMENT_EXPERIMENTAL_MODE_KEY)
@@ -88,7 +88,7 @@ fn remove_context_management_experimental_mode(doc: &mut Document) -> Result<boo
     else {
         if features.get(CODEX_CONTEXT_MANAGEMENT_KEY).is_some() {
             return Err(
-                "Codex config.toml 中 features.context_management 不是合法表结构".to_string(),
+                "Mục features.context_management trong config.toml của Codex sai cấu trúc".to_string(),
             );
         }
         return Ok(false);
@@ -120,11 +120,11 @@ pub fn save_context_management_for_base_dir(
     if changed {
         if let Some(parent) = config_path.parent() {
             fs::create_dir_all(parent)
-                .map_err(|error| format!("创建 Codex 配置目录失败: {}", error))?;
+                .map_err(|error| format!("Không tạo được thư mục cấu hình Codex: {}", error))?;
         }
         let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
         crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-            .map_err(|error| format!("写入 Codex config.toml 失败: {}", error))?;
+            .map_err(|error| format!("Không ghi được config.toml của Codex: {}", error))?;
     } else if !config_exists && !enabled {
         return read_quick_config_from_config_toml(base_dir);
     }

@@ -105,7 +105,7 @@ fn parses_and_projects_agent_identity_auth_json() {
     );
     assert!(
         projected.get("type").is_none(),
-        "官方 auth.json 没有 type 字段: {projected}"
+        "the official auth.json has no type field: {projected}"
     );
     assert_eq!(
         projected
@@ -443,11 +443,11 @@ fn agent_identity_prepare_is_rejected_as_api_service_only() {
         ))
         .expect_err("Agent Identity must remain API-service-only");
 
-    assert!(error.contains("仅支持 API 服务"));
+    assert!(error.contains("chỉ dùng cho Dịch vụ API"));
     let switch_error = runtime
         .block_on(super::switch_account_managed(&account.id))
         .expect_err("Agent Identity must not be switchable");
-    assert!(switch_error.contains("仅支持 API 服务"));
+    assert!(switch_error.contains("chỉ dùng cho Dịch vụ API"));
 }
 
 #[test]
@@ -483,7 +483,7 @@ fn agent_identity_cannot_be_used_as_api_key_oauth_binding() {
     let error = super::validate_api_key_bound_oauth_account(&api_key_account, &agent_account.id)
         .expect_err("Agent Identity must not be accepted as an OAuth binding");
 
-    assert!(error.contains("不能作为 OAuth 绑定账号"));
+    assert!(error.contains("không gắn làm tài khoản OAuth được"));
 }
 
 #[test]
@@ -829,7 +829,7 @@ fn clears_only_retired_app_server_preflight_reauth_state() {
     ));
     affected.requires_reauth = true;
     affected.reauth_reason =
-        Some("官方 app-server 返回 invalid_refresh_token，账号无法切换，请重新授权".to_string());
+        Some("app-server chính thức báo invalid_refresh_token nên không đổi được tài khoản, hãy đăng nhập lại".to_string());
 
     assert!(clear_retired_app_server_preflight_reauth(&mut affected));
     assert!(!affected.requires_reauth);
@@ -1058,7 +1058,7 @@ fn build_auth_file_value_uses_real_token_update_time() {
     // 官方 `AuthDotJson` 对 None 的 last_refresh 直接省略该键，不写 null。
     assert!(
         auth_file_without_refresh.get("last_refresh").is_none(),
-        "缺少更新时间时不应写入 last_refresh: {auth_file_without_refresh}"
+        "last_refresh must not be written without an update time: {auth_file_without_refresh}"
     );
 }
 
@@ -1266,7 +1266,7 @@ fn token_refresh_file_lock_respects_custom_timeout() {
     };
 
     assert!(
-        error.contains("等待 Codex Token 刷新锁超时"),
+        error.contains("Chờ khoá làm mới token Codex quá lâu"),
         "unexpected error: {error}"
     );
 
@@ -1329,7 +1329,7 @@ fn token_refresh_file_lock_waits_for_live_owner() {
         Err(error) => error,
     };
     assert!(
-        error.contains("等待 Codex Token 刷新锁超时"),
+        error.contains("Chờ khoá làm mới token Codex quá lâu"),
         "unexpected error: {error}"
     );
 
@@ -1367,7 +1367,7 @@ fn profile_mutation_lock_allows_one_writer_and_rejects_the_concurrent_writer() {
         Ok(_) => panic!("concurrent writer must be rejected"),
         Err(error) => error,
     };
-    assert!(second.contains("另一个 Cockpit Tools 环境正在操作"));
+    assert!(second.contains("Một Workspace khác đang thao tác"));
 
     drop(first);
     super::try_acquire_profile_mutation_lease(&profile, "test-after-release")
@@ -1381,7 +1381,7 @@ fn profile_mutation_lock_direct_home_still_contends_with_the_linked_home() {
 
     let temp = tempfile::tempdir().unwrap();
     let standard = temp.path().join(".codex");
-    let home = temp.path().join("自定义 Codex Home");
+    let home = temp.path().join("Codex Home riêng");
     let unrelated = temp.path().join("different-home");
     fs::create_dir(&home).unwrap();
     fs::create_dir(&unrelated).unwrap();
@@ -1629,7 +1629,7 @@ fn reauth_switch_rejects_changed_token_generation_before_stop() {
         )
         .expect_err("changed token generation must stop reauth switch");
 
-    assert!(error.contains("凭据已发生变化"));
+    assert!(error.contains("đã thay đổi sau khi đăng nhập lại"));
     assert!(!hook_called.load(std::sync::atomic::Ordering::SeqCst));
 }
 
@@ -1753,7 +1753,7 @@ fn merge_existing_auth_file_keeps_extra_fields_and_strips_previous_faces() {
 
     assert!(
         merged.get("type").is_none(),
-        "官方 auth.json 不写 type，合并时必须丢弃旧值: {merged}"
+        "the official auth.json has no type, so merging must drop the old value: {merged}"
     );
     assert!(merged.get("email").is_none());
     assert_eq!(
@@ -1816,7 +1816,7 @@ fn write_auth_file_to_dir_merges_existing_official_fields() {
     assert!(auth.get("email").is_none());
     assert!(
         auth.get("type").is_none(),
-        "切号写入的 auth.json 必须与官方一致，不写 type: {auth}"
+        "auth.json written by a switch must match the official one and have no type: {auth}"
     );
     assert_eq!(
         auth.get("auth_mode").and_then(serde_json::Value::as_str),
@@ -2696,14 +2696,14 @@ fn import_json_with_utf8_bom_is_recognized_in_both_import_paths() {
         assert_eq!(super::codex_batch_import_values_from_content(value).unwrap(), vec![account.clone()]);
     }
     let invalid = runtime.block_on(import_from_json("\u{feff}{\"auth_mode\":\"apikey\"}"));
-    assert!(invalid.unwrap_err().contains("缺少 OPENAI_API_KEY"));
+    assert!(invalid.unwrap_err().contains("thiếu OPENAI_API_KEY"));
 }
 
 #[test]
 fn batch_import_rejects_invalid_single_line_json_and_keeps_valid_json_lines() {
     for content in [r#"{"auth_mode":}"#, "\u{feff}[{\"auth_mode\":\"apikey\"}"] {
         let error = super::codex_batch_import_values_from_content(content).unwrap_err();
-        assert!(error.contains("无法解析 JSON"), "{error}");
+        assert!(error.contains("Không đọc được nội dung JSON"), "{error}");
     }
 
     let rows = super::codex_batch_import_values_from_content(
@@ -2921,7 +2921,7 @@ fn deleted_account_cannot_be_restored_by_stale_background_write() {
 
     super::remove_account(&account.id).expect("remove account");
     let error = save_account(&stale_snapshot).expect_err("stale write must be rejected");
-    assert!(error.contains("账号已删除或凭据快照已过期"));
+    assert!(error.contains("Tài khoản đã bị xoá hoặc thông tin đăng nhập đã cũ"));
 
     // 即使另一个旧进程绕过当前进程锁写回了详情文件，删除标记也必须让列表忽略它。
     super::save_account_unchecked(&stale_snapshot).expect("simulate stale external write");
@@ -2945,7 +2945,7 @@ fn deleted_account_cannot_be_restored_by_stale_background_write() {
 
     let error = save_account(&stale_snapshot)
         .expect_err("old snapshot must remain rejected after reauthorization");
-    assert!(error.contains("账号已删除或凭据快照已过期"));
+    assert!(error.contains("Tài khoản đã bị xoá hoặc thông tin đăng nhập đã cũ"));
     let loaded = load_account(&reauthorized.id).expect("load reauthorized account");
     assert_eq!(loaded.tokens.access_token, reauthorized.tokens.access_token);
 
@@ -2965,7 +2965,7 @@ fn deleted_account_cannot_be_restored_by_stale_background_write() {
     );
     let error = list_accounts_checked()
         .expect_err("stale external credentials must not be listed after reauthorization");
-    assert!(error.contains("凭据快照已过期"));
+    assert!(error.contains("đã cũ"));
 }
 
 #[test]
@@ -3190,7 +3190,7 @@ fn reauth_email_change_never_deletes_a_conflicting_account() {
     let error = upsert_account_for_reauth(make_codex_tokens(
         "after@example.com", "workspace", "org", "stable-user", "rt-after",
     ), &original.id).unwrap_err();
-    assert!(error.contains("已存在"));
+    assert!(error.contains("đã tồn tại"));
     assert_eq!(load_account(&original.id).unwrap().tokens.refresh_token.as_deref(), Some("rt-before"));
     assert_eq!(load_account(&conflict.id).unwrap().tokens.refresh_token.as_deref(), Some("rt-conflict"));
     assert_eq!(load_account_index().accounts.len(), 2);
@@ -3208,9 +3208,9 @@ fn reauth_preserves_note_details_when_target_is_missing_from_index() {
     ))
     .expect("seed existing account");
     let mut detail = load_account(&existing.id).expect("load existing account");
-    detail.account_name = Some("备注账号".to_string());
-    detail.account_structure = Some("个人".to_string());
-    detail.account_note = Some("其他备注".to_string());
+    detail.account_name = Some("tài khoản ghi chú".to_string());
+    detail.account_structure = Some("cá nhân".to_string());
+    detail.account_note = Some("ghi chú khác".to_string());
     detail.two_factor_secret = Some("JBSWY3DPEHPK3PXP".to_string());
     detail.account_password = Some("password-1".to_string());
     detail.phone_number = Some("13800000000".to_string());
@@ -3230,9 +3230,9 @@ fn reauth_preserves_note_details_when_target_is_missing_from_index() {
     assert_eq!(reauthed.id, existing.id);
     assert_eq!(reauthed.account_id.as_deref(), Some("acc-new"));
     assert_eq!(reauthed.organization_id.as_deref(), Some("org-new"));
-    assert_eq!(reauthed.account_name.as_deref(), Some("备注账号"));
-    assert_eq!(reauthed.account_structure.as_deref(), Some("个人"));
-    assert_eq!(reauthed.account_note.as_deref(), Some("其他备注"));
+    assert_eq!(reauthed.account_name.as_deref(), Some("tài khoản ghi chú"));
+    assert_eq!(reauthed.account_structure.as_deref(), Some("cá nhân"));
+    assert_eq!(reauthed.account_note.as_deref(), Some("ghi chú khác"));
     assert_eq!(
         reauthed.two_factor_secret.as_deref(),
         Some("JBSWY3DPEHPK3PXP")
@@ -3241,7 +3241,7 @@ fn reauth_preserves_note_details_when_target_is_missing_from_index() {
     assert_eq!(reauthed.phone_number.as_deref(), Some("13800000000"));
 
     let persisted = load_account(&existing.id).expect("load persisted account");
-    assert_eq!(persisted.account_note.as_deref(), Some("其他备注"));
+    assert_eq!(persisted.account_note.as_deref(), Some("ghi chú khác"));
     assert_eq!(
         persisted.two_factor_secret.as_deref(),
         Some("JBSWY3DPEHPK3PXP")
@@ -3366,41 +3366,41 @@ fn parses_auth_file_last_refresh_variants() {
 #[test]
 fn formats_refresh_errors_with_actionable_reason() {
     let reused = format_refresh_error_for_user(
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     );
-    assert!(reused.contains("refresh_token 已被其它客户端或实例使用过"));
-    assert!(reused.contains("请重新登录"));
+    assert!(reused.contains("refresh_token đã được ứng dụng hoặc phiên bản khác dùng"));
+    assert!(reused.contains("Hãy đăng nhập lại"));
 
     let invalid_grant = format_refresh_error_for_user(
-        "Token 刷新失败: status=401 Unauthorized, error_code=invalid_grant, body_len=42",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=invalid_grant, body_len=42",
     );
-    assert!(invalid_grant.contains("登录授权无效"));
-    assert!(invalid_grant.contains("请重新登录"));
+    assert!(invalid_grant.contains("Đăng nhập Codex không hợp lệ"));
+    assert!(invalid_grant.contains("Hãy đăng nhập lại"));
 
     let gateway_unauthorized =
-        format_refresh_error_for_user("Token 刷新失败: status=401 Unauthorized, body_len=42");
-    assert!(!gateway_unauthorized.contains("请重新登录"));
+        format_refresh_error_for_user("Làm mới token thất bại: status=401 Unauthorized, body_len=42");
+    assert!(!gateway_unauthorized.contains("Hãy đăng nhập lại"));
 
     let region = format_refresh_error_for_user(
-        "Token 刷新失败: status=403 Forbidden, error_code=unsupported_country_region_territory",
+        "Làm mới token thất bại: status=403 Forbidden, error_code=unsupported_country_region_territory",
     );
-    assert!(region.contains("当前网络地区不支持刷新 Codex 授权"));
-    assert!(!region.contains("请重新登录"));
+    assert!(region.contains("Vùng mạng hiện tại không làm mới được đăng nhập Codex"));
+    assert!(!region.contains("Hãy đăng nhập lại"));
 }
 
 #[test]
 fn quota_refresh_ownership_errors_are_internal_only() {
     assert!(super::is_refresh_ownership_deferred_error(
-            "官方 ChatGPT/Codex 客户端正在使用此账号；为避免重复轮换 refresh_token，Cockpit Tools 已暂停该账号刷新。"
+            "Hiện ứng dụng ChatGPT/Codex chính thức đang dùng tài khoản này; để tránh đổi refresh_token lặp lại, Workspace đã tạm dừng làm mới tài khoản này."
         ));
     assert!(super::is_refresh_ownership_deferred_error(
-        "该账号正在执行 Codex 实例启动或受控转移；为避免重复轮换 refresh_token，本次刷新已取消。"
+        "Tài khoản này đang được Codex mở phiên bản hoặc chuyển giao có kiểm soát; để tránh đổi refresh_token lặp lại, lần làm mới này đã huỷ."
     ));
     assert!(!super::is_refresh_ownership_deferred_error(
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused"
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused"
     ));
     assert!(!super::is_refresh_ownership_deferred_error(
-        "Codex 上游网络或代理不可用"
+        "Không dùng được mạng hoặc proxy tới Codex"
     ));
 }
 
@@ -3419,14 +3419,14 @@ fn remote_api_auth_rejection_overrides_unexpired_access_token() {
     );
     account.quota_error = Some(crate::models::codex::CodexQuotaErrorInfo {
         code: None,
-        message: "API 返回错误 401 Unauthorized [body_len:22]".to_string(),
+        message: "API báo lỗi 401 Unauthorized [body_len:22]".to_string(),
         timestamp: now_timestamp(),
     });
     assert!(super::account_has_remote_api_auth_rejection(&account));
 
     account.quota_error = Some(crate::models::codex::CodexQuotaErrorInfo {
         code: Some("refresh_token_reused".to_string()),
-        message: "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused"
+        message: "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused"
             .to_string(),
         timestamp: now_timestamp(),
     });
@@ -3448,7 +3448,7 @@ fn switch_auth_error_does_not_wrap_refresh_token_reused() {
     ));
     account.requires_reauth = true;
     account.reauth_reason = Some(format_refresh_error_for_user(
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     ));
     save_account(&account).expect("save reauth account");
 
@@ -3473,10 +3473,10 @@ fn switch_auth_error_does_not_claim_api_only_when_api_was_rejected() {
     ));
     account.requires_reauth = true;
     account.reauth_reason =
-        Some("Codex 登录授权已被服务端撤销，无法自动刷新。请重新登录 Codex 账号。".to_string());
+        Some("Đăng nhập Codex đã bị máy chủ thu hồi và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex.".to_string());
     account.quota_error = Some(crate::models::codex::CodexQuotaErrorInfo {
         code: None,
-        message: "API 返回错误 401 Unauthorized [body_len:22]".to_string(),
+        message: "API báo lỗi 401 Unauthorized [body_len:22]".to_string(),
         timestamp: now_timestamp(),
     });
     save_account(&account).expect("save rejected account");
@@ -3505,7 +3505,7 @@ fn switch_auth_error_treats_server_revocation_as_terminal_without_quota_error() 
     ));
     account.requires_reauth = true;
     account.reauth_reason =
-        Some("Codex 登录授权已被服务端撤销，无法自动刷新。请重新登录 Codex 账号。".to_string());
+        Some("Đăng nhập Codex đã bị máy chủ thu hồi và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex.".to_string());
     save_account(&account).expect("save server-revoked account");
 
     let encoded = format_account_switch_error(&account.id, "fallback".to_string());
@@ -3726,7 +3726,7 @@ fn valid_access_token_is_not_blocked_by_previous_refresh_token_failure() {
     let mut account = seed_oauth_account(tokens);
     account.requires_reauth = true;
     account.reauth_reason = Some(format_refresh_error_for_user(
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     ));
     save_account(&account).expect("save reused RT account");
 
@@ -3781,7 +3781,7 @@ fn expired_access_token_projection_is_rejected() {
     let mut account = seed_oauth_account(tokens);
     account.requires_reauth = true;
     account.reauth_reason = Some(format_refresh_error_for_user(
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     ));
     save_account(&account).expect("save expired AT account");
 
@@ -3832,7 +3832,7 @@ fn client_refresh_preparation_allows_valid_access_token_after_previous_rt_failur
     let mut account = seed_oauth_account(tokens);
     account.requires_reauth = true;
     account.reauth_reason = Some(format_refresh_error_for_user(
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
     ));
     save_account(&account).expect("save reused RT switch account");
     let runtime = tokio::runtime::Runtime::new().expect("create runtime");
@@ -3907,7 +3907,7 @@ fn missing_refresh_token_reauth_is_cleared_for_access_token_only_accounts() {
     let mut account = seed_oauth_account(tokens);
     account.requires_reauth = true;
     account.reauth_reason = Some(
-        "Codex 登录授权缺少 refresh_token，无法自动续期；当前 access_token 已不可用。".to_string(),
+        "Đăng nhập Codex thiếu refresh_token nên không tự gia hạn được; access_token hiện tại đã hết dùng được.".to_string(),
     );
     save_account(&account).expect("save access-token-only reauth account");
 
@@ -3952,14 +3952,14 @@ fn expired_access_token_only_account_requires_reauth_on_prepare() {
         .block_on(ensure_managed_account_fresh(&account.id))
         .expect_err("expired access-token-only account should require reauth");
 
-    assert!(error.contains("缺少 refresh_token"));
+    assert!(error.contains("thiếu refresh_token"));
     let persisted = load_account(&account.id).expect("persisted account");
     assert!(persisted.requires_reauth);
     assert!(persisted
         .reauth_reason
         .as_deref()
         .unwrap_or_default()
-        .contains("缺少 refresh_token"));
+        .contains("thiếu refresh_token"));
 }
 
 #[test]

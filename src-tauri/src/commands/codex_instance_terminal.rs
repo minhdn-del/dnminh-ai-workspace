@@ -195,9 +195,9 @@ pub(super) fn execute_codex_terminal_command(
         .args(&plan.args)
         .creation_flags(flags)
         .spawn()
-        .map_err(|e| format!("打开终端失败 ({}): {}", plan.terminal_name, e))?;
+        .map_err(|e| format!("Không mở được cửa sổ dòng lệnh ({}): {}", plan.terminal_name, e))?;
     drop(child);
-    Ok(format!("已在 {} 执行 Codex CLI 命令", plan.terminal_name))
+    Ok(format!("Đã chạy lệnh Codex CLI trong {}", plan.terminal_name))
 }
 
 pub(super) fn powershell_cli_script(setup: &[String], binary: &str, script: &str) -> String {

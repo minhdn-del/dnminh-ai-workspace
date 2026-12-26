@@ -37,7 +37,7 @@ impl CodexInstanceCreationReservation {
             .iter()
             .any(|(pending_name, path)| pending_name == name || path == &directory)
         {
-            return Err("同名或同目录的实例正在创建，请稍后重试".to_string());
+            return Err("Đang tạo một phiên bản cùng tên hoặc cùng thư mục, hãy thử lại sau".to_string());
         }
         pending.push((name.to_string(), directory.clone()));
         Ok(Self {
@@ -98,7 +98,7 @@ fn check_instance_creation_cancelled(
     cancelled: &std::sync::atomic::AtomicBool,
 ) -> Result<(), String> {
     if cancelled.load(std::sync::atomic::Ordering::Acquire) {
-        return Err("创建实例已取消或超时，请重试".to_string());
+        return Err("Tạo phiên bản đã bị huỷ hoặc quá thời gian chờ, hãy thử lại".to_string());
     }
     Ok(())
 }
@@ -115,14 +115,14 @@ fn create_instance_with_profile_copy(
     let name = instance_store::normalize_name(&params.name)?;
     let user_data_dir = params.user_data_dir.trim().to_string();
     if user_data_dir.is_empty() {
-        return Err("实例目录不能为空".to_string());
+        return Err("Thư mục phiên bản không được để trống".to_string());
     }
 
     // Resolve directory aliases before taking the registry lock (disk access can be slow).
     let _reservation = CodexInstanceCreationReservation::begin(&name, &user_data_dir)?;
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let store = load_instance_store()?;
 
     instance_store::ensure_unique(&store, &name, &user_data_dir, None)?;
@@ -140,10 +140,10 @@ fn create_instance_with_profile_copy(
     if use_existing_dir {
         if !user_dir_path.exists() {
             let resolved = instance_store::display_path(&user_dir_path);
-            return Err(format!("所选目录不存在: {}", resolved));
+            return Err(format!("Thư mục đã chọn không tồn tại: {}", resolved));
         }
         if !user_dir_path.is_dir() {
-            return Err("所选路径不是目录".to_string());
+            return Err("Đường dẫn đã chọn không phải thư mục".to_string());
         }
     } else if create_empty {
         if user_dir_path.exists() {
@@ -155,10 +155,10 @@ fn create_instance_with_profile_copy(
             }
             if has_entries {
                 let resolved_path = instance_store::display_path(&user_dir_path);
-                return Err(format!("空白实例需要目标目录为空: {}", resolved_path));
+                return Err(format!("Phiên bản trống cần thư mục đích trống: {}", resolved_path));
             }
         }
-        fs::create_dir_all(&user_dir_path).map_err(|e| format!("创建实例目录失败: {}", e))?;
+        fs::create_dir_all(&user_dir_path).map_err(|e| format!("Không tạo được thư mục phiên bản: {}", e))?;
     } else {
         let source_dir = match params.copy_source_instance_id.as_deref() {
             Some("__default__") | None => get_default_codex_home()?,
@@ -167,7 +167,7 @@ fn create_instance_with_profile_copy(
                     .instances
                     .iter()
                     .find(|item| item.id == source_id)
-                    .ok_or("复制来源实例不存在")?;
+                    .ok_or("Phiên bản nguồn để chép không tồn tại")?;
                 PathBuf::from(&source_instance.user_data_dir)
             }
         };
@@ -182,25 +182,25 @@ fn create_instance_with_profile_copy(
             if has_entries {
                 let resolved_path = instance_store::display_path(&user_dir_path);
                 modules::logger::log_info(&format!(
-                    "[Codex Instance] 复制来源实例需要空目录，但目标已存在: {}",
+                    "[Codex Instance] Chép từ phiên bản khác cần thư mục trống nhưng đích đã có dữ liệu: {}",
                     resolved_path
                 ));
-                return Err(format!("复制来源实例需要目标目录为空: {}", resolved_path));
+                return Err(format!("Chép từ phiên bản khác cần thư mục đích trống: {}", resolved_path));
             }
         }
 
         if !source_dir.exists() {
-            return Err("未找到复制来源目录，请先确保来源实例已初始化".to_string());
+            return Err("Không tìm thấy thư mục nguồn, hãy mở phiên bản nguồn một lần trước".to_string());
         }
 
         if copy_cli_config {
             let config = match fs::read_to_string(source_dir.join("config.toml")) {
                 Ok(content) => Some(content),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-                Err(error) => return Err(format!("读取 Codex CLI 来源配置失败: {error}")),
+                Err(error) => return Err(format!("Không đọc được cấu hình nguồn của Codex CLI: {error}")),
             };
             fs::create_dir_all(&user_dir_path)
-                .map_err(|error| format!("创建 Codex CLI 实例目录失败: {error}"))?;
+                .map_err(|error| format!("Không tạo được thư mục phiên bản Codex CLI: {error}"))?;
             if let Some(config) = config {
                 modules::atomic_write::write_secret_string_atomic(
                     &user_dir_path.join("config.toml"),
@@ -218,7 +218,7 @@ fn create_instance_with_profile_copy(
     check_instance_creation_cancelled(cancelled)?;
     let _registration_lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     instance_store::ensure_unique(&store, &name, &user_data_dir, None)?;
     check_instance_creation_cancelled(cancelled)?;

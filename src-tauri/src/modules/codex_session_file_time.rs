@@ -23,7 +23,7 @@ pub fn restore_modified_time(path: &Path, modified_at: Option<SystemTime>) -> Re
     };
     if let Err(error) = restore_modified_time_with_retry(path, modified_at) {
         logger::log_warn(&format!(
-            "恢复文件修改时间失败，已忽略 ({}): {}",
+            "Không khôi phục được giờ sửa tệp, đã bỏ qua ({}): {}",
             path.display(),
             error
         ));

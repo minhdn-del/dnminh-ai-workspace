@@ -52,13 +52,13 @@ pub fn checkpoint_webkit_localstorage() {
                 match conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);") {
                     Ok(()) => {
                         crate::modules::logger::log_info(&format!(
-                            "[WebkitCache] WAL checkpoint 成功: {}",
+                            "[WebkitCache] WAL checkpoint xong: {}",
                             label
                         ));
                     }
                     Err(e) => {
                         crate::modules::logger::log_warn(&format!(
-                            "[WebkitCache] WAL checkpoint 失败 (可能 WebView 正在占用): {} — {}",
+                            "[WebkitCache] WAL checkpoint thất bại (có thể WebView đang dùng): {} — {}",
                             label, e
                         ));
                     }
@@ -67,7 +67,7 @@ pub fn checkpoint_webkit_localstorage() {
             }
             Err(e) => {
                 crate::modules::logger::log_warn(&format!(
-                    "[WebkitCache] 无法打开数据库: {} — {}",
+                    "[WebkitCache] Không mở được cơ sở dữ liệu: {} — {}",
                     label, e
                 ));
             }

@@ -435,7 +435,7 @@ mod tests {
             &[
                 ("catalog-wins", Some("state name"), "preview text"),
                 ("state-only", Some("state name"), "preview text"),
-                ("preview-only", None, "你好"),
+                ("preview-only", None, "ếộ"),
                 ("index-only", None, ""),
             ],
         );
@@ -443,8 +443,8 @@ mod tests {
             &data_dir,
             "codex-dev.db",
             &[
-                ("local", "catalog-wins", "客户端标题"),
-                ("local", "preview-only", "你好"),
+                ("local", "catalog-wins", "tiêu đề từ ứng dụng"),
+                ("local", "preview-only", "ếộ"),
             ],
         );
 
@@ -453,7 +453,7 @@ mod tests {
             context
                 .resolve_title("catalog-wins", Some("index title"))
                 .as_deref(),
-            Some("客户端标题")
+            Some("tiêu đề từ ứng dụng")
         );
         assert_eq!(
             context
@@ -463,7 +463,7 @@ mod tests {
         );
         assert_eq!(
             context.resolve_title("preview-only", None).as_deref(),
-            Some("你好")
+            Some("ếộ")
         );
         assert_eq!(
             context
@@ -482,7 +482,7 @@ mod tests {
             &data_dir,
             &[
                 ("long-preview", None, long_message.as_str()),
-                ("spaced", None, "  你好\n\n  世界  "),
+                ("spaced", None, "  xin chào\n\n  thế giới  "),
             ],
         );
 
@@ -494,7 +494,7 @@ mod tests {
         assert!(title.ends_with('…'));
         assert_eq!(
             context.resolve_title("spaced", None).as_deref(),
-            Some("你好 世界")
+            Some("xin chào thế giới")
         );
     }
 
@@ -506,15 +506,15 @@ mod tests {
             &data_dir,
             "codex-dev.db",
             &[
-                ("chatgpt:abc", "thread-1", "云端标题"),
-                ("local", "thread-1", "本地标题"),
+                ("chatgpt:abc", "thread-1", "tiêu đề trên mạng"),
+                ("local", "thread-1", "tiêu đề trên máy"),
             ],
         );
 
         let context = SessionDisplayContext::load(&data_dir);
         assert_eq!(
             context.resolve_title("thread-1", None).as_deref(),
-            Some("本地标题")
+            Some("tiêu đề trên máy")
         );
     }
 
@@ -524,7 +524,7 @@ mod tests {
         create_state_db(&data_dir, &[]);
         create_projects(
             &data_dir,
-            &[("project-a", "cockpit tools"), ("project-b", "子目录项目")],
+            &[("project-a", "cockpit tools"), ("project-b", "dự án thư mục con")],
             &[
                 ("project-a", "/private/var/www/antigravity-cockpit-tools"),
                 ("project-b", "/private/var/www/antigravity-cockpit-tools/src"),
@@ -542,7 +542,7 @@ mod tests {
             context
                 .project_name_for_cwd("/private/var/www/antigravity-cockpit-tools/src/modules")
                 .as_deref(),
-            Some("子目录项目")
+            Some("dự án thư mục con")
         );
         assert_eq!(
             context.project_name_for_cwd("/private/var/www/cockpit-tools"),

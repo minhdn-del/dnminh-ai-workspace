@@ -20,6 +20,19 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [2.3.0] - 2026-12-26
+
+### Điểm nổi bật
+
+- Thông báo, lỗi và nhật ký do app viết ra nay đều bằng tiếng Việt. Màn hình và tệp nhật ký không còn chữ Trung Quốc.
+- Lỗi đăng nhập hết hạn, hết hạn mức, proxy và không mở được ứng dụng vẫn dẫn tới đúng lời khuyên và nút bấm như trước; app nhận ra chúng theo câu chữ mới.
+- Nhãn của tài khoản API OpenAI chính thức nay ghi "API chính thức".
+- Tên định tuyến tạo từ tên tài khoản giữ đủ chữ: "Cổng Đà Nẵng" thành `cong-da-nang`.
+
+### Ghi chú
+
+- Lỗi do bản cũ đã lưu vẫn giữ chữ cũ cho tới khi tài khoản đó được làm mới một lần.
+
 ## [2.2.0] - 2026-12-26
 
 ### Điểm nổi bật

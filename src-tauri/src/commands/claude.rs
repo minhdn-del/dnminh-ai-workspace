@@ -19,11 +19,11 @@ pub(crate) fn powershell_quote(value: &str) -> String {
 fn normalize_cli_working_dir(working_dir: &str) -> Result<String, String> {
     let trimmed = working_dir.trim();
     if trimmed.is_empty() {
-        return Err("请选择 Claude CLI 工作目录".to_string());
+        return Err("Hãy chọn thư mục làm việc cho Claude CLI".to_string());
     }
     let path = Path::new(trimmed);
     if !path.is_dir() {
-        return Err(format!("Claude CLI 工作目录不存在: {}", trimmed));
+        return Err(format!("Thư mục làm việc của Claude CLI không tồn tại: {}", trimmed));
     }
     Ok(trimmed.to_string())
 }
@@ -110,8 +110,8 @@ pub(crate) fn execute_claude_cli_command(
         command_process
     };
 
-    cmd.spawn().map_err(|e| format!("打开终端失败: {}", e))?;
-    Ok("已打开 Claude CLI 终端窗口".to_string())
+    cmd.spawn().map_err(|e| format!("Không mở được cửa sổ dòng lệnh: {}", e))?;
+    Ok("Đã mở cửa sổ dòng lệnh Claude CLI".to_string())
 }
 
 #[derive(Debug, Serialize)]
@@ -134,7 +134,7 @@ fn prepare_claude_cli_launch(
         ClaudeAuthMode::DesktopOAuth | ClaudeAuthMode::DesktopGateway
     ) {
         return Err(
-            "Claude 登录态不能启动 Claude Code CLI，请使用 OAuth / Setup Token 账号。".to_string(),
+            "Tài khoản đăng nhập Claude không mở được Claude Code CLI. Hãy dùng tài khoản OAuth hoặc Setup Token.".to_string(),
         );
     }
     let normalized_working_dir = normalize_cli_working_dir(working_dir)?;
@@ -168,7 +168,7 @@ pub fn delete_claude_accounts(account_ids: Vec<String>) -> Result<(), String> {
 pub async fn claude_uninstall_desktop_login_component() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(claude_account::uninstall_desktop_login_component)
         .await
-        .map_err(|error| format!("卸载 Claude 登录组件任务失败: {}", error))?
+        .map_err(|error| format!("Không gỡ được thành phần đăng nhập Claude: {}", error))?
 }
 
 #[tauri::command]
@@ -176,7 +176,7 @@ pub async fn claude_get_desktop_login_component_storage(
 ) -> Result<claude_account::ClaudeDesktopLoginComponentStorageInfo, String> {
     tauri::async_runtime::spawn_blocking(claude_account::desktop_login_component_storage_info)
         .await
-        .map_err(|error| format!("读取 Claude 登录组件占用空间任务失败: {}", error))?
+        .map_err(|error| format!("Không đọc được dung lượng của thành phần đăng nhập Claude: {}", error))?
 }
 
 #[tauri::command]
@@ -336,7 +336,7 @@ pub async fn claude_oauth_login_start(app: AppHandle) -> Result<ClaudeOAuthStart
         .open_url(&response.verification_uri, None::<String>)
     {
         let _ = claude_account::cancel_oauth_login(Some(response.login_id.as_str()));
-        return Err(format!("打开 Claude OAuth 授权页失败: {}", error));
+        return Err(format!("Không mở được trang uỷ quyền Claude OAuth: {}", error));
     }
     Ok(response)
 }
@@ -376,7 +376,7 @@ pub async fn claude_desktop_login_start(
         claude_account::start_desktop_login(Some(app), progress_id)
     })
     .await
-    .map_err(|error| format!("启动 Claude 登录任务失败: {}", error))?
+    .map_err(|error| format!("Không bắt đầu được đăng nhập Claude: {}", error))?
 }
 
 #[tauri::command]
@@ -389,7 +389,7 @@ pub async fn claude_desktop_login_complete(
         claude_account::complete_desktop_login(&login_id, account_name.as_deref())
     })
     .await
-    .map_err(|error| format!("完成 Claude 登录任务失败: {}", error))??;
+    .map_err(|error| format!("Không hoàn tất được đăng nhập Claude: {}", error))??;
     let _ = crate::modules::tray::update_tray_menu(&app);
     Ok(account)
 }
@@ -405,7 +405,7 @@ pub async fn claude_open_verification_window(account_id: String) -> Result<(), S
         claude_account::open_desktop_verification_window(&account_id)
     })
     .await
-    .map_err(|error| format!("打开 Claude 验证窗口任务失败: {}", error))?
+    .map_err(|error| format!("Không mở được cửa sổ xác minh Claude: {}", error))?
 }
 
 #[tauri::command]
@@ -420,7 +420,7 @@ pub async fn refresh_claude_quota(
 ) -> Result<ClaudeAccount, String> {
     let started_at = Instant::now();
     logger::log_info(&format!(
-        "[Claude Command] 手动刷新账号开始: account_id={}",
+        "[Claude Command] Bắt đầu làm mới tài khoản theo yêu cầu: account_id={}",
         account_id
     ));
 
@@ -428,14 +428,14 @@ pub async fn refresh_claude_quota(
     let _ = crate::modules::tray::update_tray_menu(&app);
     if let Some(error) = &account.quota_error {
         logger::log_warn(&format!(
-            "[Claude Command] 刷新失败: account_id={}, code={}, elapsed={}ms",
+            "[Claude Command] Làm mới thất bại: account_id={}, code={}, elapsed={}ms",
             account.id,
             error.code.as_deref().unwrap_or("unknown"),
             started_at.elapsed().as_millis()
         ));
     } else {
         logger::log_info(&format!(
-            "[Claude Command] 刷新完成: account_id={}, email={}, elapsed={}ms",
+            "[Claude Command] Đã làm mới: account_id={}, email={}, elapsed={}ms",
             account.id,
             account.email,
             started_at.elapsed().as_millis()
@@ -447,7 +447,7 @@ pub async fn refresh_claude_quota(
 #[tauri::command]
 pub async fn refresh_all_claude_quotas(app: AppHandle) -> Result<i32, String> {
     let started_at = Instant::now();
-    logger::log_info("[Claude Command] 批量刷新开始");
+    logger::log_info("[Claude Command] Bắt đầu làm mới hàng loạt");
     let results = claude_account::refresh_all_quotas().await?;
     let success_count = results
         .iter()
@@ -456,7 +456,7 @@ pub async fn refresh_all_claude_quotas(app: AppHandle) -> Result<i32, String> {
     let failed_count = results.len().saturating_sub(success_count);
     let _ = crate::modules::tray::update_tray_menu(&app);
     logger::log_info(&format!(
-        "[Claude Command] 批量刷新完成: success={}, failed={}, elapsed={}ms",
+        "[Claude Command] Đã làm mới hàng loạt: success={}, failed={}, elapsed={}ms",
         success_count,
         failed_count,
         started_at.elapsed().as_millis()
@@ -501,7 +501,7 @@ pub fn claude_get_cli_launch_command(
 ) -> Result<ClaudeCliLaunchInfo, String> {
     let started_at = Instant::now();
     logger::log_info(&format!(
-        "[Claude CLI] 准备启动命令: account_id={}, working_dir={}",
+        "[Claude CLI] Chuẩn bị lệnh khởi động: account_id={}, working_dir={}",
         account_id, working_dir
     ));
 
@@ -510,7 +510,7 @@ pub fn claude_get_cli_launch_command(
     let _ = crate::modules::tray::update_tray_menu(&app);
 
     logger::log_info(&format!(
-        "[Claude CLI] 启动命令已准备: account_id={}, email={}, elapsed={}ms",
+        "[Claude CLI] Đã chuẩn bị lệnh khởi động: account_id={}, email={}, elapsed={}ms",
         account.id,
         account.email,
         started_at.elapsed().as_millis()
@@ -533,7 +533,7 @@ pub fn claude_execute_cli_launch_command(
 ) -> Result<String, String> {
     let started_at = Instant::now();
     logger::log_info(&format!(
-        "[Claude CLI] 开始终端执行: account_id={}, working_dir={}",
+        "[Claude CLI] Bắt đầu chạy trong cửa sổ dòng lệnh: account_id={}, working_dir={}",
         account_id, working_dir
     ));
 
@@ -543,7 +543,7 @@ pub fn claude_execute_cli_launch_command(
     let _ = crate::modules::tray::update_tray_menu(&app);
 
     logger::log_info(&format!(
-        "[Claude CLI] 终端执行完成: account_id={}, email={}, elapsed={}ms",
+        "[Claude CLI] Đã chạy trong cửa sổ dòng lệnh: account_id={}, email={}, elapsed={}ms",
         account.id,
         account.email,
         started_at.elapsed().as_millis()
@@ -560,7 +560,7 @@ pub fn claude_launch_cli(
 ) -> Result<String, String> {
     let started_at = Instant::now();
     logger::log_info(&format!(
-        "[Claude CLI] 开始启动: account_id={}, working_dir={}",
+        "[Claude CLI] Bắt đầu khởi động: account_id={}, working_dir={}",
         account_id, working_dir
     ));
 
@@ -570,7 +570,7 @@ pub fn claude_launch_cli(
     let _ = crate::modules::tray::update_tray_menu(&app);
 
     logger::log_info(&format!(
-        "[Claude CLI] 启动完成: account_id={}, email={}, elapsed={}ms",
+        "[Claude CLI] Đã khởi động: account_id={}, email={}, elapsed={}ms",
         account.id,
         account.email,
         started_at.elapsed().as_millis()
@@ -592,7 +592,7 @@ pub async fn switch_claude_account(app: AppHandle, account_id: String) -> Result
 fn switch_claude_account_impl(account_id: String) -> Result<String, String> {
     let started_at = Instant::now();
     logger::log_info(&format!(
-        "[Claude Switch] 开始切换账号: account_id={}",
+        "[Claude Switch] Bắt đầu đổi tài khoản: account_id={}",
         account_id
     ));
 
@@ -614,21 +614,21 @@ fn switch_claude_account_impl(account_id: String) -> Result<String, String> {
     )?;
 
     logger::log_info(&format!(
-        "[Claude Switch] 切号成功: account_id={}, email={}, elapsed={}ms",
+        "[Claude Switch] Đã đổi tài khoản: account_id={}, email={}, elapsed={}ms",
         account.id,
         account.email,
         started_at.elapsed().as_millis()
     ));
     let message = match account.auth_mode {
         ClaudeAuthMode::DesktopGateway => {
-            format!("Claude Desktop 供应商配置已应用: {}", account.email)
+            format!("Đã áp dụng cấu hình nhà cung cấp cho Claude Desktop: {}", account.email)
         }
-        ClaudeAuthMode::DesktopOAuth => format!("Claude Desktop 登录态已切换: {}", account.email),
-        ClaudeAuthMode::ApiKey => format!("Claude Code API Key 已应用: {}", account.email),
-        _ => format!("切换完成: {}", account.email),
+        ClaudeAuthMode::DesktopOAuth => format!("Đã đổi tài khoản đăng nhập Claude Desktop: {}", account.email),
+        ClaudeAuthMode::ApiKey => format!("Đã áp dụng API key cho Claude Code: {}", account.email),
+        _ => format!("Đã đổi xong: {}", account.email),
     };
     Ok(match sync_warning {
-        Some(warning) => format!("{message}（{warning}）"),
+        Some(warning) => format!("{message} ({warning})"),
         None => message,
     })
 }

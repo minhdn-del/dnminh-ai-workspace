@@ -41,7 +41,7 @@ pub fn ensure_started(app_handle: AppHandle) {
         return;
     }
 
-    logger::log_info("[TokenKeeper] 后端 OAuth token 保活已启动");
+    logger::log_info("[TokenKeeper] Đã bật giữ đăng nhập OAuth ở nền");
     tauri::async_runtime::spawn(async move {
         tokio::select! {
             _ = tokio::time::sleep(Duration::from_secs(TOKEN_KEEPER_STARTUP_DELAY_SECONDS)) => {}
@@ -62,8 +62,8 @@ pub fn notify_config_changed(app_handle: AppHandle, enabled: bool) {
     ensure_started(app_handle);
     reset_platform_scan_schedule();
     logger::log_info(&format!(
-        "[TokenKeeper] 后台 OAuth token 保活设置已{}，已同步运行时状态",
-        if enabled { "启用" } else { "停用" }
+        "[TokenKeeper] Giữ đăng nhập OAuth ở nền đã {}, đã đồng bộ trạng thái chạy",
+        if enabled { "bật" } else { "tắt" }
     ));
     TOKEN_KEEPER_CONFIG_CHANGED.notify_one();
 }
@@ -76,10 +76,10 @@ where
     {
         let mut in_flight = ACCOUNT_LIST_IN_FLIGHT
             .lock()
-            .map_err(|_| format!("[TokenKeeper][{platform}] 账号列表单飞锁已损坏"))?;
+            .map_err(|_| format!("[TokenKeeper][{platform}] Khoá đọc danh sách tài khoản bị hỏng"))?;
         if !in_flight.insert(platform) {
             return Err(format!(
-                "[TokenKeeper][{platform}] 上一次账号列表读取仍在运行，跳过本轮"
+                "[TokenKeeper][{platform}] Lần đọc danh sách tài khoản trước chưa xong, bỏ qua lượt này"
             ));
         }
     }
@@ -92,11 +92,11 @@ where
         .await
         .map_err(|_| {
             format!(
-                "[TokenKeeper][{platform}] 账号列表读取超时({:?})，后台任务完成前不再重复启动",
+                "[TokenKeeper][{platform}] Đọc danh sách tài khoản quá thời gian chờ ({:?}), chờ việc nền xong mới đọc lại",
                 TOKEN_KEEPER_LIST_TIMEOUT
             )
         })?
-        .map_err(|e| format!("[TokenKeeper][{platform}] 后台读取账号列表失败: {e}"))?
+        .map_err(|e| format!("[TokenKeeper][{platform}] Không đọc nền được danh sách tài khoản: {e}"))?
 }
 
 async fn run_refresh_cycle(app_handle: &AppHandle) {
@@ -189,7 +189,7 @@ async fn refresh_due_codex_accounts() -> bool {
         Ok(accounts) => accounts,
         Err(err) => {
             logger::log_warn(&format!(
-                "[TokenKeeper][Codex] 读取账号列表失败，跳过本轮保活: {}",
+                "[TokenKeeper][Codex] Không đọc được danh sách tài khoản, bỏ qua lượt giữ đăng nhập này: {}",
                 err
             ));
             return false;
@@ -214,14 +214,14 @@ async fn refresh_due_codex_accounts() -> bool {
             continue;
         }
 
-        match codex_account::keepalive_managed_account(&account.id, "TokenKeeper 授权保活").await
+        match codex_account::keepalive_managed_account(&account.id, "TokenKeeper giữ đăng nhập").await
         {
             Ok(codex_account::CodexKeepaliveOutcome::Updated(updated)) => {
                 attempted_refreshes += 1;
                 clear_attempt_backoff(&key);
                 refreshed_any = true;
                 logger::log_info(&format!(
-                    "[TokenKeeper][Codex] Token 保活成功: account_id={}, email={}",
+                    "[TokenKeeper][Codex] Đã giữ được đăng nhập: account_id={}, email={}",
                     updated.id, updated.email
                 ));
             }
@@ -232,7 +232,7 @@ async fn refresh_due_codex_accounts() -> bool {
             Ok(codex_account::CodexKeepaliveOutcome::DeferredToDefaultProfile) => {
                 clear_attempt_backoff(&key);
                 logger::log_info(&format!(
-                    "[TokenKeeper][Codex] 默认客户端持有同一刷新令牌，由官方客户端续期: account_id={}",
+                    "[TokenKeeper][Codex] Ứng dụng mặc định giữ cùng refresh token, để ứng dụng chính thức tự gia hạn: account_id={}",
                     account.id
                 ));
             }
@@ -240,7 +240,7 @@ async fn refresh_due_codex_accounts() -> bool {
                 attempted_refreshes += 1;
                 mark_attempt_failure(&key);
                 logger::log_warn(&format!(
-                    "[TokenKeeper][Codex] Token 保活失败，进入退避: account_id={}, error={}",
+                    "[TokenKeeper][Codex] Không giữ được đăng nhập, sẽ thử lại thưa hơn: account_id={}, error={}",
                     account.id, err
                 ));
             }

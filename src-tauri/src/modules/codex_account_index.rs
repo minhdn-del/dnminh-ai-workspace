@@ -27,7 +27,7 @@ pub fn extract_user_info(
                 .as_ref()
                 .and_then(|data| data.email.clone())
         })
-        .ok_or("id_token 中缺少 email")?;
+        .ok_or("id_token thiếu email")?;
     let user_id = payload
         .auth_data
         .as_ref()
@@ -152,7 +152,7 @@ fn collect_account_detail_file_ids() -> Result<HashSet<String>, String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(HashSet::new()),
         Err(error) => {
             return Err(format!(
-                "读取 Codex 账号详情目录失败: path={}, error={}",
+                "Không đọc được thư mục tệp tài khoản Codex: path={}, error={}",
                 accounts_dir.display(),
                 error
             ));
@@ -161,7 +161,7 @@ fn collect_account_detail_file_ids() -> Result<HashSet<String>, String> {
 
     let mut ids = HashSet::new();
     for entry in entries {
-        let entry = entry.map_err(|error| format!("遍历 Codex 账号详情目录失败: {}", error))?;
+        let entry = entry.map_err(|error| format!("Không duyệt được thư mục tệp tài khoản Codex: {}", error))?;
         let path = entry.path();
         if !path.is_file() {
             continue;
@@ -249,7 +249,7 @@ fn reconcile_account_index_with_details_if_needed(
         Ok(ids) => ids,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex Account][Repair] 检查账号详情目录失败，保留当前索引: reason={}, error={}",
+                "[Codex Account][Repair] Không kiểm tra được thư mục tệp tài khoản, giữ danh sách hiện tại: reason={}, error={}",
                 reason, error
             ));
             return index;
@@ -262,7 +262,7 @@ fn reconcile_account_index_with_details_if_needed(
             || index.current_account_id.is_some()
         {
             logger::log_warn(&format!(
-                "[Codex Account][Repair] 账号详情目录为空，已清空索引缓存: reason={}, indexed_accounts={}",
+                "[Codex Account][Repair] Thư mục tệp tài khoản đang trống, đã dọn danh sách lưu tạm: reason={}, indexed_accounts={}",
                 reason,
                 index.accounts.len()
             ));
@@ -270,7 +270,7 @@ fn reconcile_account_index_with_details_if_needed(
             empty.storage_revision = index.storage_revision;
             if let Err(error) = save_account_index(&empty) {
                 logger::log_warn(&format!(
-                    "[Codex Account][Repair] 清空 Codex 索引缓存失败: reason={}, error={}",
+                    "[Codex Account][Repair] Không dọn được danh sách Codex lưu tạm: reason={}, error={}",
                     reason, error
                 ));
                 return index;
@@ -285,7 +285,7 @@ fn reconcile_account_index_with_details_if_needed(
     }
 
     logger::log_warn(&format!(
-        "[Codex Account][Repair] 检测到索引缓存与详情文件不一致，准备按详情重建: reason={}, indexed_accounts={}, detail_files={}, detail_schema_version={}",
+        "[Codex Account][Repair] Danh sách lưu tạm không khớp tệp tài khoản, sẽ dựng lại từ tệp: reason={}, indexed_accounts={}, detail_files={}, detail_schema_version={}",
         reason,
         index.accounts.len(),
         detail_ids.len(),
@@ -325,7 +325,7 @@ pub fn load_account_index() -> CodexAccountIndex {
     match load_account_index_inner(false) {
         Ok(index) => index,
         Err(error) => {
-            logger::log_warn(&format!("[Codex Account] 读取账号索引失败: {error}"));
+            logger::log_warn(&format!("[Codex Account] Không đọc được danh sách tài khoản: {error}"));
             CodexAccountIndex::new()
         }
     }
@@ -344,23 +344,23 @@ fn load_account_index_inner(checked: bool) -> Result<CodexAccountIndex, String> 
             if !index.accounts.is_empty()
                 && (checked || index.detail_schema_version < CODEX_ACCOUNT_DETAIL_SCHEMA_VERSION) =>
         {
-            Ok(reconcile_account_index_with_details_if_needed(index, "读取账号索引"))
+            Ok(reconcile_account_index_with_details_if_needed(index, "Đọc danh sách tài khoản"))
         }
         CodexIndexRead::Active(index) => Ok(index),
         CodexIndexRead::Legacy(index)
             if checked || index.detail_schema_version < CODEX_ACCOUNT_DETAIL_SCHEMA_VERSION =>
         {
-            Ok(reconcile_account_index_with_details_if_needed(index, "初始化账号详情数据"))
+            Ok(reconcile_account_index_with_details_if_needed(index, "Khởi tạo dữ liệu tài khoản"))
         }
         CodexIndexRead::Legacy(index) => Ok(index),
         CodexIndexRead::Missing => Ok(
-            repair_account_index_from_details_with_previous("旧索引文件不存在", None)
+            repair_account_index_from_details_with_previous("Danh sách cũ không tồn tại", None)
                 .or_else(|| read_saved_account_index().ok().flatten())
                 .unwrap_or_default(),
         ),
         CodexIndexRead::InvalidLegacy(error) => {
             if let Some(index) =
-                repair_account_index_from_details_with_previous("旧索引文件损坏", None)
+                repair_account_index_from_details_with_previous("Danh sách cũ bị hỏng", None)
                     .or_else(|| read_saved_account_index().ok().flatten())
             {
                 return Ok(index);
@@ -406,7 +406,7 @@ fn repair_account_index_from_details_with_previous(
         })
         .unwrap_or_default();
     logger::log_warn(&format!(
-        "[Codex Account][Repair] 检测到索引异常，开始按详情文件重建: reason={}, index_path={}, accounts_dir={}",
+        "[Codex Account][Repair] Danh sách tài khoản bất thường, bắt đầu dựng lại từ tệp: reason={}, index_path={}, accounts_dir={}",
         reason,
         index_path.display(),
         accounts_dir.display()
@@ -416,7 +416,7 @@ fn repair_account_index_from_details_with_previous(
         Ok(ids) => ids,
         Err(err) => {
             logger::log_warn(&format!(
-                "[Codex Account][Repair] 扫描账号详情文件失败，无法自动修复: reason={}, accounts_dir={}, error={}",
+                "[Codex Account][Repair] Không quét được tệp tài khoản nên không tự sửa được: reason={}, accounts_dir={}, error={}",
                 reason,
                 accounts_dir.display(),
                 err
@@ -427,7 +427,7 @@ fn repair_account_index_from_details_with_previous(
 
     if detail_ids.is_empty() {
         logger::log_warn(&format!(
-            "[Codex Account][Repair] 账号详情目录中未发现可恢复账号，放弃自动修复: reason={}, accounts_dir={}",
+            "[Codex Account][Repair] Không có tài khoản nào khôi phục được trong thư mục, thôi tự sửa: reason={}, accounts_dir={}",
             reason,
             accounts_dir.display()
         ));
@@ -441,14 +441,14 @@ fn repair_account_index_from_details_with_previous(
     for account_id in account_ids {
         match load_account_with_summary(&account_id, summary_by_id.get(&account_id)) {
             Ok(Some(account)) => summaries.push(account_summary_from_account(&account)),
-            Ok(None) => failed.push(format!("{}: 详情文件不存在", account_id)),
+            Ok(None) => failed.push(format!("{}: tệp tài khoản không tồn tại", account_id)),
             Err(error) => failed.push(format!("{}: {}", account_id, error)),
         }
     }
 
     if !failed.is_empty() {
         logger::log_warn(&format!(
-            "[Codex Account][Repair] 部分详情文件无法恢复，已跳过: reason={}, failed={}",
+            "[Codex Account][Repair] Một số tệp tài khoản không khôi phục được, đã bỏ qua: reason={}, failed={}",
             reason,
             failed.join("; ")
         ));
@@ -456,7 +456,7 @@ fn repair_account_index_from_details_with_previous(
 
     if summaries.is_empty() {
         logger::log_warn(&format!(
-            "[Codex Account][Repair] 账号详情目录中未发现可恢复账号，放弃自动修复: reason={}, accounts_dir={}",
+            "[Codex Account][Repair] Không có tài khoản nào khôi phục được trong thư mục, thôi tự sửa: reason={}, accounts_dir={}",
             reason,
             accounts_dir.display()
         ));
@@ -464,7 +464,7 @@ fn repair_account_index_from_details_with_previous(
     }
 
     logger::log_info(&format!(
-        "[Codex Account][Repair] 已扫描到 {} 个账号详情，准备重建索引",
+        "[Codex Account][Repair] Đã quét được {} tệp tài khoản, chuẩn bị dựng lại danh sách",
         summaries.len()
     ));
 
@@ -472,14 +472,14 @@ fn repair_account_index_from_details_with_previous(
     index.storage_revision = previous_index.and_then(|index| index.storage_revision);
 
     logger::log_info(&format!(
-        "[Codex Account][Repair] 索引重建完成，准备写入本地数据库: recovered_accounts={}, current_account_id={}",
+        "[Codex Account][Repair] Đã dựng lại danh sách, chuẩn bị ghi vào cơ sở dữ liệu: recovered_accounts={}, current_account_id={}",
         index.accounts.len(),
         index.current_account_id.as_deref().unwrap_or("-")
     ));
 
     if let Err(err) = save_account_index(&index) {
         logger::log_warn(&format!(
-            "[Codex Account] 自动修复索引保存失败: reason={}, recovered_accounts={}, error={}",
+            "[Codex Account] Không lưu được danh sách vừa tự sửa: reason={}, recovered_accounts={}, error={}",
             reason,
             index.accounts.len(),
             err
@@ -488,7 +488,7 @@ fn repair_account_index_from_details_with_previous(
     }
 
     logger::log_info(&format!(
-        "[Codex Account][Repair] 已根据详情文件自动重建账号索引: reason={}, recovered_accounts={}",
+        "[Codex Account][Repair] Đã tự dựng lại danh sách tài khoản từ tệp: reason={}, recovered_accounts={}",
         reason,
         index.accounts.len(),
     ));
@@ -850,17 +850,17 @@ fn load_account_after_index_repair(account_id: &str) -> Option<CodexAccount> {
     }
 
     logger::log_warn(&format!(
-        "[Codex Account][Repair] 切号目标账号详情缺失，尝试按详情文件重建索引后重试: account_id={}",
+        "[Codex Account][Repair] Thiếu tệp của tài khoản cần chuyển, đang dựng lại danh sách từ tệp rồi thử lại: account_id={}",
         account_id
     ));
-    let repaired = repair_account_index_from_details("切号目标账号不存在")?;
+    let repaired = repair_account_index_from_details("Tài khoản cần chuyển không tồn tại")?;
     if !repaired
         .accounts
         .iter()
         .any(|summary| summary.id == account_id)
     {
         logger::log_warn(&format!(
-            "[Codex Account][Repair] 重建索引后仍未找到切号目标账号: account_id={}",
+            "[Codex Account][Repair] Dựng lại danh sách rồi vẫn không thấy tài khoản cần chuyển: account_id={}",
             account_id
         ));
         return None;
@@ -902,7 +902,7 @@ fn load_account_from_dirs(
     }
 
     let content = fs::read_to_string(&path)
-        .map_err(|error| format!("读取账号详情失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được tệp tài khoản ({}): {}", path.display(), error))?;
 
     // AES-GCM envelope first (#1104), then plaintext + compat paths.
     if let Ok((mut account, needs_rotation)) = decode(&path, &content) {
@@ -945,9 +945,9 @@ fn load_account_from_dirs(
     }
 
     let value = serde_json::from_str::<serde_json::Value>(&content)
-        .map_err(|error| format!("账号详情不是有效 JSON ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Tệp tài khoản không phải JSON hợp lệ ({}): {}", path.display(), error))?;
     let mut account = parse_codex_account_compat(value.clone(), account_id, summary)?
-        .ok_or_else(|| format!("账号详情缺少可识别凭据 ({})", path.display()))?;
+        .ok_or_else(|| format!("Tệp tài khoản không có thông tin đăng nhập nhận ra được ({})", path.display()))?;
     let _ = enforce_deepseek_responses_account(&mut account);
     let _ = upgrade_opencode_go_model_catalog(&mut account);
     let _ = clear_bound_oauth_local_gateway_flag(&mut account);
@@ -977,7 +977,7 @@ fn load_account_from_dirs(
 pub fn save_account(account: &CodexAccount) -> Result<(), String> {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     save_account_with_tombstone_guard(account)
 }
 
@@ -989,9 +989,9 @@ pub(crate) fn save_account_preserving_egress_proxy(
 ) -> Result<CodexAccount, String> {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     let current = load_account_with_summary(&account.id, None)?
-        .ok_or_else(|| format!("账号已删除或无法读取，拒绝后台写回: account_id={}", account.id))?;
+        .ok_or_else(|| format!("Tài khoản đã bị xoá hoặc không đọc được, từ chối ghi nền: account_id={}", account.id))?;
     let mut merged = account.clone();
     // Token snapshots may carry an older entitlement. A completed subscription
     // query remains authoritative for the same workspace, including during a
@@ -1034,7 +1034,7 @@ fn save_account_with_tombstone_guard(account: &CodexAccount) -> Result<(), Strin
                 && credential_hash != tombstone.credential_hash)
         {
             return Err(format!(
-                "账号已删除或凭据快照已过期，拒绝后台写回: account_id={}",
+                "Tài khoản đã bị xoá hoặc thông tin đăng nhập đã cũ, từ chối ghi nền: account_id={}",
                 account.id
             ));
         }
@@ -1068,7 +1068,7 @@ fn save_account_unchecked(account: &CodexAccount) -> Result<(), String> {
 fn save_account_from_user_action(account: &mut CodexAccount) -> Result<(), String> {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     save_account_from_user_action_unlocked(account)
 }
 
@@ -1096,7 +1096,7 @@ fn save_account_from_user_action_unlocked(account: &mut CodexAccount) -> Result<
 pub fn delete_account_file(account_id: &str) -> Result<(), String> {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     delete_account_file_unlocked(account_id)
 }
 
@@ -1104,7 +1104,7 @@ fn delete_account_file_unlocked(account_id: &str) -> Result<(), String> {
     let path = get_accounts_dir().join(format!("{}.json", account_id));
     if path.exists() {
         crate::modules::atomic_write::remove_file_locked(&path)
-            .map_err(|e| format!("删除文件失败: {}", e))?;
+            .map_err(|e| format!("Không xoá được tệp: {}", e))?;
     }
     crate::modules::codex_proxy_runtime::release_deleted_account(account_id);
     crate::modules::codex_proxy_runtime::release_deleted_account(&crate::modules::codex_client_proxy::route_id(account_id));
@@ -1159,7 +1159,7 @@ fn load_codex_account_group_records() -> Vec<CodexAccountGroupRecord> {
         .and_then(|store| store.snapshot())
         .and_then(|snapshot| serde_json::from_str(&snapshot.data).map_err(|error| error.to_string()));
     result.unwrap_or_else(|error| {
-        logger::log_warn(&format!("[Codex Groups] 读取分组额度策略失败: {error}"));
+        logger::log_warn(&format!("[Codex Groups] Không đọc được quy tắc hạn mức của nhóm: {error}"));
         Vec::new()
     })
 }
@@ -1194,7 +1194,7 @@ pub fn is_quota_refresh_enabled_for_account(account_id: &str) -> bool {
     match records {
         Ok(groups) => !groups.iter().any(|group| group.policy() == CodexGroupQuotaRefreshPolicy::Disabled),
         Err(error) => {
-            logger::log_warn(&format!("[Codex Groups] 读取账号分组额度策略失败: {error}"));
+            logger::log_warn(&format!("[Codex Groups] Không đọc được quy tắc hạn mức của nhóm tài khoản: {error}"));
             true
         }
     }
@@ -1228,7 +1228,7 @@ fn load_indexed_account_detail(summary: &CodexAccountSummary) -> Option<CodexAcc
         Ok(account) => account,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex Account] 跳过无法读取的账号详情: account_id={}, error={}",
+                "[Codex Account] Bỏ qua tệp tài khoản không đọc được: account_id={}, error={}",
                 summary.id, error
             ));
             None
@@ -1247,7 +1247,7 @@ pub fn list_accounts() -> Vec<CodexAccount> {
     if sync_loaded_accounts_to_index_cache(&mut index, &accounts) {
         if let Err(error) = save_account_index(&index) {
             logger::log_warn(&format!(
-                "[Codex Account] 同步账号详情摘要到索引缓存失败: error={}",
+                "[Codex Account] Không cập nhật được tóm tắt tài khoản vào danh sách lưu tạm: error={}",
                 error
             ));
         }
@@ -1267,7 +1267,7 @@ pub fn list_accounts_checked() -> Result<Vec<CodexAccount>, String> {
             Ok(Some(account)) => accounts.push(account),
             Ok(None) => {
                 missing_detail_ids.push(summary.id.clone());
-                failed.push(format!("{}: 详情文件不存在", summary.id));
+                failed.push(format!("{}: tệp tài khoản không tồn tại", summary.id));
             }
             Err(error) => {
                 has_non_missing_failure = true;
@@ -1279,7 +1279,7 @@ pub fn list_accounts_checked() -> Result<Vec<CodexAccount>, String> {
     if !index.accounts.is_empty() && accounts.is_empty() {
         if !has_non_missing_failure && missing_detail_ids.len() == index.accounts.len() {
             logger::log_warn(&format!(
-                "[Codex Account] 账号索引仅剩缺失详情文件的孤儿记录，已清空索引: {}",
+                "[Codex Account] Danh sách chỉ còn mục không có tệp, đã dọn danh sách: {}",
                 missing_detail_ids.join(", ")
             ));
             index.accounts.clear();
@@ -1288,7 +1288,7 @@ pub fn list_accounts_checked() -> Result<Vec<CodexAccount>, String> {
             return Ok(Vec::new());
         }
         return Err(format!(
-            "Codex 账号索引中有 {} 个账号，但详情文件均无法读取；已保留前端缓存，请从账号备份或本地账号文件恢复。{}",
+            "Danh sách Codex có {} tài khoản nhưng không đọc được tệp nào. Dữ liệu đang hiện vẫn được giữ; hãy khôi phục từ bản sao lưu hoặc tệp tài khoản trên máy.{}",
             index.accounts.len(),
             failed.join("; ")
         ));
@@ -1296,7 +1296,7 @@ pub fn list_accounts_checked() -> Result<Vec<CodexAccount>, String> {
 
     if !failed.is_empty() {
         logger::log_warn(&format!(
-            "[Codex Account] 部分账号详情无法读取，已保留可读取账号: loaded={}, failed={}",
+            "[Codex Account] Một số tệp tài khoản không đọc được, đã giữ những tài khoản đọc được: loaded={}, failed={}",
             accounts.len(),
             failed.join("; ")
         ));

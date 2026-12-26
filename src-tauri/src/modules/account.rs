@@ -142,7 +142,7 @@ fn deserialize_account_from_storage(
             )?;
             if restored {
                 modules::logger::log_warn(&format!(
-                    "[Antigravity Account] 已从验证过的备份恢复账号: path={}",
+                    "[Antigravity Account] Đã khôi phục tài khoản từ bản sao lưu đã kiểm tra: path={}",
                     account_path.display()
                 ));
                 source_content = backup;
@@ -151,7 +151,7 @@ fn deserialize_account_from_storage(
                 // A concurrent save won. Never replace that newer account with
                 // our backup, and bound recovery to one attempt.
                 source_content = fs::read_to_string(account_path)
-                    .map_err(|error| format!("重新读取账号数据失败: {error}"))?;
+                    .map_err(|error| format!("Không đọc lại được dữ liệu tài khoản: {error}"))?;
                 decode_account_storage_snapshot(&source_content)?
             }
         }
@@ -175,7 +175,7 @@ fn decode_account_storage_snapshot(content: &str) -> Result<(Account, bool), Str
     // back to an older .bak just because serde_json rejected the prefix.
     let content = content.strip_prefix('\u{feff}').unwrap_or(content);
     let mut value = serde_json::from_str::<serde_json::Value>(content)
-        .map_err(|e| format!("解析账号数据失败: {}", e))?;
+        .map_err(|e| format!("Dữ liệu tài khoản bị hỏng: {}", e))?;
     if value.get("ciphertext").is_some() {
         return modules::secure_account_storage::deserialize_encrypted_snapshot_with_rotation(
             content,
@@ -185,7 +185,7 @@ fn decode_account_storage_snapshot(content: &str) -> Result<(Account, bool), Str
     modules::account_file_crypto::restore_legacy_antigravity_token(&get_data_dir()?, &mut value)?;
 
     let account =
-        serde_json::from_value::<Account>(value).map_err(|e| format!("解析账号数据失败: {}", e))?;
+        serde_json::from_value::<Account>(value).map_err(|e| format!("Dữ liệu tài khoản bị hỏng: {}", e))?;
     Ok((account, true))
 }
 
@@ -212,7 +212,7 @@ pub fn get_data_dir() -> Result<PathBuf, String> {
                 let data_dir = PathBuf::from(override_dir);
                 if !data_dir.exists() {
                     fs::create_dir_all(&data_dir)
-                        .map_err(|e| format!("创建测试数据目录失败: {}", e))?;
+                        .map_err(|e| format!("Không tạo được thư mục dữ liệu thử nghiệm: {}", e))?;
                 }
                 return Ok(data_dir);
             }
@@ -233,7 +233,7 @@ pub fn get_data_dir() -> Result<PathBuf, String> {
     let data_dir = resolve_data_dir()?;
 
     if !data_dir.exists() {
-        fs::create_dir_all(&data_dir).map_err(|e| format!("创建数据目录失败: {}", e))?;
+        fs::create_dir_all(&data_dir).map_err(|e| format!("Không tạo được thư mục dữ liệu: {}", e))?;
     }
 
     Ok(data_dir)
@@ -245,7 +245,7 @@ pub fn get_accounts_dir() -> Result<PathBuf, String> {
     let accounts_dir = data_dir.join(ACCOUNTS_DIR);
 
     if !accounts_dir.exists() {
-        fs::create_dir_all(&accounts_dir).map_err(|e| format!("创建账号目录失败: {}", e))?;
+        fs::create_dir_all(&accounts_dir).map_err(|e| format!("Không tạo được thư mục tài khoản: {}", e))?;
     }
 
     Ok(accounts_dir)
@@ -284,7 +284,7 @@ fn repair_account_index_from_details(reason: &str) -> Result<Option<AccountIndex
 
     if let Err(err) = save_account_index_locked(&index) {
         modules::logger::log_warn(&format!(
-            "自动修复账号索引保存失败，将以内存结果继续运行: reason={}, recovered_accounts={}, error={}",
+            "Không lưu được danh sách tài khoản vừa sửa, tiếp tục chạy bằng bản trong bộ nhớ: reason={}, recovered_accounts={}, error={}",
             reason,
             index.accounts.len(),
             err
@@ -292,7 +292,7 @@ fn repair_account_index_from_details(reason: &str) -> Result<Option<AccountIndex
     }
 
     modules::logger::log_warn(&format!(
-        "已根据账号详情重建索引并保留旧文件: reason={}, recovered_accounts={}",
+        "Đã dựng lại danh sách từ tệp tài khoản và giữ tệp cũ: reason={}, recovered_accounts={}",
         reason, index.accounts.len(),
     ));
 
@@ -330,13 +330,13 @@ fn load_account_index_locked() -> Result<AccountIndex, String> {
             Ok(index)
         }
         IndexRead::Legacy(index) => Ok(
-            repair_account_index_from_details("索引账号列表为空")?.unwrap_or(index),
+            repair_account_index_from_details("Danh sách tài khoản đang trống")?.unwrap_or(index),
         ),
         IndexRead::Missing => Ok(
-            repair_account_index_from_details("旧索引缺失或为空")?.unwrap_or_default(),
+            repair_account_index_from_details("Danh sách cũ bị thiếu hoặc trống")?.unwrap_or_default(),
         ),
         IndexRead::InvalidLegacy(error) => {
-            if let Some(index) = repair_account_index_from_details("旧索引损坏")? {
+            if let Some(index) = repair_account_index_from_details("Danh sách cũ bị hỏng")? {
                 return Ok(index);
             }
             Err(crate::error::file_corrupted_error(
@@ -374,7 +374,7 @@ pub fn schedule_index_migration() -> Result<(), String> {
 
 /// 加载账号数据
 pub fn load_account(account_id: &str) -> Result<Account, String> {
-    load_account_if_present(account_id)?.ok_or_else(|| format!("账号不存在: {}", account_id))
+    load_account_if_present(account_id)?.ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))
 }
 
 fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> {
@@ -383,7 +383,7 @@ fn load_account_if_present(account_id: &str) -> Result<Option<Account>, String> 
     let content = match fs::read_to_string(&account_path) {
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("读取账号数据失败: {}", error)),
+        Err(error) => return Err(format!("Không đọc được dữ liệu tài khoản: {}", error)),
     };
 
     let mut account = deserialize_account_from_storage(&account_path, &content)
@@ -452,7 +452,7 @@ pub fn save_account(account: &Account) -> Result<(), String> {
         "antigravity",
         account,
         |current| {
-            let current = current.ok_or_else(|| format!("账号不存在: {}", account.id))?;
+            let current = current.ok_or_else(|| format!("Tài khoản không tồn tại: {}", account.id))?;
             if current.get("storage_generation").and_then(serde_json::Value::as_str)
                 != account.storage_generation.as_deref()
             {
@@ -481,10 +481,10 @@ fn normalize_tags(tags: Vec<String>) -> Result<Vec<String>, String> {
     for raw in tags {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
-            return Err("标签不能为空".to_string());
+            return Err("Nhãn không được để trống".to_string());
         }
         if trimmed.chars().count() > 20 {
-            return Err("标签长度不能超过 20 个字符".to_string());
+            return Err("Nhãn không được dài quá 20 ký tự".to_string());
         }
         let normalized = trimmed.to_lowercase();
         if seen.insert(normalized.clone()) {
@@ -493,7 +493,7 @@ fn normalize_tags(tags: Vec<String>) -> Result<Vec<String>, String> {
     }
 
     if result.len() > 10 {
-        return Err("标签数量不能超过 10 个".to_string());
+        return Err("Không được có quá 10 nhãn".to_string());
     }
 
     Ok(result)
@@ -584,13 +584,13 @@ pub fn list_accounts() -> Result<Vec<Account>, String> {
 
     let _load_guard = LIST_ACCOUNTS_LOAD_LOCK
         .lock()
-        .map_err(|e| format!("获取账号列表锁失败: {}", e))?;
+        .map_err(|e| format!("Không khoá được danh sách tài khoản: {}", e))?;
 
     if let Some(accounts) = read_list_accounts_cache() {
         return Ok(accounts);
     }
 
-    modules::logger::log_info("开始列出账号...");
+    modules::logger::log_info("Bắt đầu liệt kê tài khoản...");
     let version = LIST_ACCOUNTS_CACHE_VERSION.load(Ordering::Relaxed);
     let index = load_account_index()?;
     let mut accounts = Vec::new();
@@ -602,14 +602,14 @@ pub fn list_accounts() -> Result<Vec<Account>, String> {
                 accounts.push(account);
             }
             Err(e) => {
-                modules::logger::log_error(&format!("加载账号失败: {}", e));
+                modules::logger::log_error(&format!("Không tải được tài khoản: {}", e));
             }
         }
     }
 
     if !index.accounts.is_empty() && accounts.is_empty() {
         return Err(format!(
-            "账号索引中有 {} 个账号，但详情文件均无法读取；已保留前端缓存，请从账号备份或本地账号文件恢复。",
+            "Danh sách có {} tài khoản nhưng không đọc được tệp nào. Dữ liệu đang hiện vẫn được giữ; hãy khôi phục từ bản sao lưu hoặc tệp tài khoản trên máy.",
             index.accounts.len()
         ));
     }
@@ -670,7 +670,7 @@ fn find_matching_account_id(
             Ok(account) => account,
             Err(err) => {
                 modules::logger::log_warn(&format!(
-                    "账号匹配时跳过损坏账号文件: id={}, error={}",
+                    "Bỏ qua tệp tài khoản hỏng khi so khớp: id={}, error={}",
                     summary.id, err
                 ));
                 continue;
@@ -688,7 +688,7 @@ fn find_matching_account_id(
 
     if email_matches.len() == 1 {
         modules::logger::log_info(&format!(
-            "账号匹配走单邮箱覆盖路径: email={}, id={}",
+            "Khớp tài khoản theo một email và ghi đè: email={}, id={}",
             normalized_email, email_matches[0].id
         ));
         return Ok(Some(email_matches.remove(0).id));
@@ -744,7 +744,7 @@ pub(super) fn create_pending_oauth_account_with_tags(
 ) -> Result<Account, String> {
     let email = email.trim().to_string();
     if email.is_empty() || !email.contains('@') {
-        return Err("账号邮箱不能为空或格式无效".to_string());
+        return Err("Email tài khoản đang trống hoặc sai định dạng".to_string());
     }
     let tags = normalize_tags(tags)?;
     let _lock = lock_account_index()?;
@@ -979,7 +979,7 @@ pub fn set_current_account_id(account_id: &str) -> Result<(), String> {
     } else {
         let mut index = load_account_index_locked()?;
         if !index.accounts.iter().any(|account| account.id == account_id) {
-            return Err(format!("找不到账号 ID: {account_id}"));
+            return Err(format!("Không tìm thấy mã tài khoản: {account_id}"));
         }
         index.current_account_id = Some(account_id.to_string());
         save_account_index_locked(&index)?;
@@ -1006,17 +1006,17 @@ fn save_current_account_file(email: &str) -> Result<(), String> {
         "updated_at": chrono::Utc::now().timestamp()
     });
 
-    let json = serde_json::to_string_pretty(&content).map_err(|e| format!("序列化失败: {}", e))?;
+    let json = serde_json::to_string_pretty(&content).map_err(|e| format!("Không chuyển được sang JSON: {}", e))?;
 
-    let mut file = fs::File::create(&file_path).map_err(|e| format!("创建文件失败: {}", e))?;
+    let mut file = fs::File::create(&file_path).map_err(|e| format!("Không tạo được tệp: {}", e))?;
     file.write_all(json.as_bytes())
-        .map_err(|e| format!("写入文件失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được tệp: {}", e))?;
 
-    modules::logger::log_info("已保存当前账号");
+    modules::logger::log_info("Đã lưu tài khoản hiện tại");
     Ok(())
 }
 
-const QUOTA_REFRESH_ACCOUNT_REIMPORTED: &str = "刷新期间账号已重新导入，请重试";
+const QUOTA_REFRESH_ACCOUNT_REIMPORTED: &str = "Tài khoản vừa được nhập lại trong lúc làm mới, hãy thử lại";
 
 /// 更新账号配额
 pub fn update_account_quota(queried: &Account, quota: QuotaData) -> Result<(), String> {
@@ -1047,7 +1047,7 @@ fn save_account_quota(mut account: Account, mut quota: QuotaData) -> Result<(), 
                 && existing_quota.subscription_tier == quota.subscription_tier
             {
                 modules::logger::log_warn(&format!(
-                    "⚠️ 新配额 models 为空，保留原有 {} 个模型数据",
+                    "⚠️ Hạn mức mới không có mô hình nào, giữ dữ liệu {} mô hình cũ",
                     existing_quota.models.len()
                 ));
                 // 只更新非 models 字段（subscription_tier, is_forbidden 等）
@@ -1182,7 +1182,7 @@ mod quota_refresh_cache_tests {
         assert!(!load_account(&reimported.id).unwrap().disabled);
         let error = update_account_quota(&previous, snapshot(4, "2026-11-12T07:00:00Z"))
             .unwrap_err();
-        assert!(error.contains("重新导入"));
+        assert!(error.contains("nhập lại"));
         assert!(load_account(&reimported.id).unwrap().quota.is_none());
         update_account_quota(&reimported, snapshot(5, "2026-11-12T08:00:00Z")).unwrap();
         assert_eq!(load_account(&reimported.id).unwrap().quota.unwrap().last_updated, 5);
@@ -2027,13 +2027,13 @@ pub fn send_quota_alert_native_notification(payload: &QuotaAlertPayload) {
         .body(body)
         .show()
     {
-        modules::logger::log_warn(&format!("[QuotaAlert] 原生通知发送失败: {}", e));
+        modules::logger::log_warn(&format!("[QuotaAlert] Không gửi được thông báo của Windows: {}", e));
     }
 }
 
 pub fn dispatch_quota_alert(payload: &QuotaAlertPayload) {
     modules::logger::log_warn(&format!(
-        "[QuotaAlert] 触发配额预警: platform={}, current_id={}, threshold={}%, lowest={}%",
+        "[QuotaAlert] Cảnh báo hạn mức: platform={}, current_id={}, threshold={}%, lowest={}%",
         payload.platform, payload.current_account_id, payload.threshold, payload.lowest_percentage
     ));
 
@@ -2139,7 +2139,7 @@ where
         &all_groups,
     );
     if monitored_groups.is_empty() {
-        modules::logger::log_warn("[AutoSwitch] 可监控模型分组为空，跳过自动切号");
+        modules::logger::log_warn("[AutoSwitch] Không có nhóm mô hình nào để theo dõi, bỏ qua tự đổi tài khoản");
         return Ok(None);
     }
     let current_id = match current_account_id {
@@ -2155,14 +2155,14 @@ where
     );
     if monitored_account_ids.is_empty() {
         modules::logger::log_warn(&format!(
-            "[AutoSwitch] 可监控账号范围为空(scope={})，跳过自动切号",
+            "[AutoSwitch] Không có tài khoản nào trong phạm vi theo dõi (scope={}), bỏ qua tự đổi tài khoản",
             account_scope_mode
         ));
         return Ok(None);
     }
     if !monitored_account_ids.contains(&current_id) {
         modules::logger::log_info(&format!(
-            "[AutoSwitch] 当前账号不在监控范围内(current_id={}, scope={})，跳过自动切号",
+            "[AutoSwitch] Tài khoản hiện tại nằm ngoài phạm vi theo dõi (current_id={}, scope={}), bỏ qua tự đổi tài khoản",
             current_id, account_scope_mode
         ));
         return Ok(None);
@@ -2205,7 +2205,7 @@ where
 
     if candidates.is_empty() {
         modules::logger::log_warn(&format!(
-            "[AutoSwitch] 命中自动切号条件(rule={}, threshold={}%, credits_enabled={}, credits_threshold={}, scope={})，但没有可切换候选账号",
+            "[AutoSwitch] Đã tới ngưỡng tự đổi tài khoản (rule={}, threshold={}%, credits_enabled={}, credits_threshold={}, scope={}) nhưng không còn tài khoản nào để chuyển",
             trigger_context.rule,
             threshold,
             credits_enabled,
@@ -2221,7 +2221,7 @@ where
 
     let target = &candidates[0];
     modules::logger::log_info(&format!(
-        "[AutoSwitch] 触发自动切号: current_id={}, target_id={}, threshold={}%, windows={:?}, credits_enabled={}, credits_threshold={}, current_credits={:?}, scope={}, rule={}",
+        "[AutoSwitch] Bắt đầu tự đổi tài khoản: current_id={}, target_id={}, threshold={}%, windows={:?}, credits_enabled={}, credits_threshold={}, current_credits={:?}, scope={}, rule={}",
         current_id,
         target.id,
         threshold,
@@ -2277,7 +2277,7 @@ where
     Fut: std::future::Future<Output = Result<Account, String>>,
 {
     let Some(_guard) = AutoSwitchGuard::acquire(&AUTO_SWITCH_IN_PROGRESS) else {
-        modules::logger::log_info("[AutoSwitch] 自动切号进行中，跳过本次检查");
+        modules::logger::log_info("[AutoSwitch] Đang tự đổi tài khoản, bỏ qua lần kiểm tra này");
         return Ok(None);
     };
 
@@ -2325,7 +2325,7 @@ pub async fn refresh_all_quotas_logic(
         QuotaRefreshTrigger::Auto => AUTO_MAX_CONCURRENT,
     };
     modules::logger::log_info(&format!(
-        "开始批量刷新所有账号配额 (trigger={}, 并发模式, 最大并发: {})",
+        "Bắt đầu làm mới hạn mức mọi tài khoản (trigger={}, chạy song song, tối đa: {})",
         trigger_label, max_concurrent
     ));
     let accounts = list_accounts()?;
@@ -2403,7 +2403,7 @@ pub async fn refresh_all_quotas_logic(
 
     let elapsed = start.elapsed();
     modules::logger::log_info(&format!(
-        "批量刷新完成: {} 成功, {} 失败, 耗时: {}ms",
+        "Đã làm mới hàng loạt: {} thành công, {} thất bại, mất {}ms",
         success,
         failed,
         elapsed.as_millis()
@@ -2532,7 +2532,7 @@ pub async fn fetch_quota_with_fresh_token(
                 && (payload.error.is_none() || !payload.quota.models.is_empty())
             {
                 modules::logger::log_info(&format!(
-                    "账号配额获取成功，自动解除禁用状态: {}",
+                    "Đọc được hạn mức, tự bỏ trạng thái tắt của tài khoản: {}",
                     account.email
                 ));
                 account.clear_disabled();
@@ -2553,13 +2553,13 @@ pub async fn fetch_quota_with_fresh_token(
                     || err.message.contains("Verify your account")
                 {
                     modules::logger::log_warn(&format!(
-                        "账号需要重新授权/验证 (VALIDATION_REQUIRED): {}",
+                        "Tài khoản cần đăng nhập lại hoặc xác minh (VALIDATION_REQUIRED): {}",
                         account.email
                     ));
                     account.disabled_reason = Some("verification_required".to_string());
                 } else if err.reason.as_deref() == Some("SUBSCRIPTION_REQUIRED") {
                     modules::logger::log_warn(&format!(
-                        "账号需要有效订阅 (SUBSCRIPTION_REQUIRED): {}",
+                        "Tài khoản cần có gói đang hoạt động (SUBSCRIPTION_REQUIRED): {}",
                         account.email
                     ));
                     account.disabled_reason = Some("subscription_required".to_string());
@@ -2571,7 +2571,7 @@ pub async fn fetch_quota_with_fresh_token(
                     || account.disabled_reason.as_deref() == Some("subscription_required")
                 {
                     modules::logger::log_info(&format!(
-                        "账号配额获取成功，自动解除状态: email={}, reason={:?}",
+                        "Đọc được hạn mức, tự bỏ trạng thái của tài khoản: email={}, reason={:?}",
                         account.email, account.disabled_reason
                     ));
                     account.disabled_reason = None;
@@ -2610,11 +2610,11 @@ pub async fn fetch_quota_with_fresh_token(
 /// 内部切换账号函数（供 WebSocket 调用）
 /// 完整流程：Token刷新 + 关闭程序 + 注入 + 重启
 pub async fn switch_account_internal(account_id: &str) -> Result<Account, String> {
-    modules::logger::log_info("[Switch] 开始切换账号");
+    modules::logger::log_info("[Switch] Bắt đầu đổi tài khoản");
 
     if !modules::config::get_user_config().antigravity_launch_on_switch {
         modules::logger::log_info(
-            "[Switch] 切号启动 Antigravity IDE 已关闭，改为仅写入默认账号数据",
+            "[Switch] Đang tắt mở Antigravity IDE khi đổi tài khoản, chỉ ghi dữ liệu tài khoản mặc định",
         );
         return switch_account_local_no_restart(account_id).await;
     }
@@ -2629,9 +2629,9 @@ pub async fn switch_account_internal(account_id: &str) -> Result<Account, String
     if let Some(error) = launch_error {
         if shared {
             modules::websocket::broadcast_account_switched(&account.id, &account.email);
-            return Err(format!("账号已切换，但启动 Antigravity IDE 失败: {error}"));
+            return Err(format!("Đã đổi tài khoản nhưng không mở được Antigravity IDE: {error}"));
         }
-        modules::logger::log_warn(&format!("[Switch] Antigravity IDE 启动失败: {error}"));
+        modules::logger::log_warn(&format!("[Switch] Không mở được Antigravity IDE: {error}"));
     }
     Ok(account)
 }
@@ -2639,7 +2639,7 @@ pub async fn switch_account_internal(account_id: &str) -> Result<Account, String
 fn persist_switch_history(item: modules::antigravity_switch_history::AntigravitySwitchHistoryItem) {
     tauri::async_runtime::spawn_blocking(move || {
         if let Err(error) = modules::antigravity_switch_history::add_history_item(item) {
-            modules::logger::log_warn(&format!("保存 Antigravity 切号记录失败: {error}"));
+            modules::logger::log_warn(&format!("Không lưu được lịch sử đổi tài khoản Antigravity: {error}"));
         }
     });
 }
@@ -2654,13 +2654,13 @@ fn ensure_antigravity_running_for_no_restart_switch(
             let _ = modules::instance::update_default_pid(Some(pid));
         }
         modules::logger::log_info(&format!(
-            "[Switch][NoRestart] 检测到 Antigravity IDE 已运行: pid={}",
+            "[Switch][NoRestart] Antigravity IDE đang chạy: pid={}",
             pid
         ));
         return Ok(false);
     }
 
-    modules::logger::log_info("[Switch][NoRestart] Antigravity IDE 未运行，尝试自动启动");
+    modules::logger::log_info("[Switch][NoRestart] Antigravity IDE chưa chạy, đang thử tự mở");
     let extra_args = modules::process::parse_extra_args(&default_settings.extra_args);
     let launch_result =
         modules::process::start_antigravity_with_args_proxy("", &extra_args, egress_proxy_url);
@@ -2668,12 +2668,12 @@ fn ensure_antigravity_running_for_no_restart_switch(
         Ok(pid) => {
             if let Err(err) = modules::instance::update_default_pid(Some(pid)) {
                 modules::logger::log_warn(&format!(
-                    "[Switch][NoRestart] 更新默认实例 PID 失败: {}",
+                    "[Switch][NoRestart] Không cập nhật được PID của phiên bản mặc định: {}",
                     err
                 ));
             }
             modules::logger::log_info(&format!(
-                "[Switch][NoRestart] Antigravity IDE 自动启动成功: pid={}",
+                "[Switch][NoRestart] Đã tự mở Antigravity IDE: pid={}",
                 pid
             ));
             Ok(true)
@@ -2719,7 +2719,7 @@ pub async fn switch_account_dual_no_restart(
         }) => {
             modules::websocket::broadcast_account_switched(&account.id, &account.email);
             if let Some(error) = launch_error {
-                return Err(format!("账号已切换，但启动 Antigravity IDE 失败: {error}"));
+                return Err(format!("Đã đổi tài khoản nhưng không mở được Antigravity IDE: {error}"));
             }
             return Ok(account);
         }
@@ -2789,14 +2789,14 @@ pub async fn switch_account_dual_no_restart(
             if error.starts_with("APP_PATH_NOT_FOUND:") {
                 return Err(error);
             }
-            return Err(format!("本地切换已完成，但客户端启动失败: {}", error));
+            return Err(format!("Đã đổi tài khoản trên máy nhưng không mở được ứng dụng: {}", error));
         }
     };
 
     let wait_timeout_ms = if was_started { 12_000 } else { 1_500 };
     if let Err(wait_error) = modules::websocket::wait_for_connected_clients(wait_timeout_ms).await {
         modules::logger::log_warn(&format!(
-            "[Switch][NoRestart] 扩展连接等待结束: {}",
+            "[Switch][NoRestart] Đã hết thời gian đợi phần mở rộng kết nối: {}",
             wait_error
         ));
     }
@@ -2871,10 +2871,10 @@ pub async fn switch_account_dual_no_restart(
                 },
             );
             Err(format!(
-                "本地切换已完成，但扩展无感切号失败: {}",
+                "Đã đổi tài khoản trên máy nhưng phần mở rộng không đổi được tài khoản khi đang chạy: {}",
                 response
                     .error_message
-                    .unwrap_or_else(|| "扩展未返回具体原因".to_string())
+                    .unwrap_or_else(|| "Phần mở rộng không cho biết lý do".to_string())
             ))
         }
         Err(error) => {
@@ -2904,7 +2904,7 @@ pub async fn switch_account_dual_no_restart(
                     auto_switch_reason,
                 },
             );
-            Err(format!("本地切换已完成，但扩展无感切号失败: {}", error))
+            Err(format!("Đã đổi tài khoản trên máy nhưng phần mở rộng không đổi được tài khoản khi đang chạy: {}", error))
         }
     }
 }
@@ -3060,7 +3060,7 @@ async fn perform_ide_switch(
                     modules::instance::inject_account_to_profile_with_account(&target_dir, &account)
                 {
                     modules::logger::log_warn(&format!(
-                        "[Switch] 注入目录 {} 失败: {error}",
+                        "[Switch] Không ghi được tài khoản vào thư mục {}: {error}",
                         target_dir.display()
                     ));
                 }
@@ -3074,7 +3074,7 @@ async fn perform_ide_switch(
             None,
             Some(false),
         ) {
-            modules::logger::log_warn(&format!("[Switch] 更新默认实例绑定账号失败: {error}"));
+            modules::logger::log_warn(&format!("[Switch] Không cập nhật được tài khoản gắn với phiên bản mặc định: {error}"));
         }
 
         let launch_error = if launch {
@@ -3085,7 +3085,7 @@ async fn perform_ide_switch(
             match result {
                 Ok(pid) => {
                     if let Err(error) = modules::instance::update_default_pid(Some(pid)) {
-                        modules::logger::log_warn(&format!("[Switch] 更新 IDE PID 失败: {error}"));
+                        modules::logger::log_warn(&format!("[Switch] Không cập nhật được PID của IDE: {error}"));
                     }
                     None
                 }
@@ -3109,7 +3109,7 @@ pub(crate) fn commit_switched_account(account_id: &str) -> Result<Account, Strin
     let _lock = lock_account_index()?;
     let mut index = load_account_index_locked()?;
     if !index.accounts.iter().any(|account| account.id == account_id) {
-        return Err(format!("找不到账号 ID: {account_id}"));
+        return Err(format!("Không tìm thấy mã tài khoản: {account_id}"));
     }
     let mut account = load_account(account_id)?;
     account.update_last_used();
@@ -3133,13 +3133,13 @@ pub async fn prepare_account_for_injection(account_id: &str) -> Result<Account, 
     let original_token = account.token.clone();
     let fresh_token = modules::oauth::ensure_fresh_token(&original_token)
         .await
-        .map_err(|e| format!("Token 刷新失败: {}", e))?;
+        .map_err(|e| format!("Làm mới token thất bại: {}", e))?;
     let refreshed = !same_oauth_credentials(&fresh_token, &original_token)
         || fresh_token.granted_scopes != original_token.granted_scopes;
     account.token = fresh_token;
     if account.token.lacks_aicode_scope() {
         modules::logger::log_warn(&format!(
-            "[Account] 账号 {} 的 refresh_token 缺少 https://www.googleapis.com/auth/aicode 权限，Antigravity 2.35+ 桌面端启动后可能会自动登出，请使用 OAuth 重新授权该账号",
+            "[Account] refresh_token của tài khoản {} thiếu quyền https://www.googleapis.com/auth/aicode, Antigravity 2.35 trở lên có thể tự đăng xuất sau khi mở. Hãy đăng nhập OAuth lại tài khoản này",
             account.email
         ));
     }
@@ -3150,7 +3150,7 @@ pub async fn prepare_account_for_injection(account_id: &str) -> Result<Account, 
         || (account.token.is_gcp_tos == Some(true) && account.token.project_id.is_none());
     if needs_probe {
         modules::logger::log_info(&format!(
-            "[Account] 准备注入时发现缺少 GCP ToS 或 ProjectId 元数据，执行自动探测: {}",
+            "[Account] Thiếu thông tin GCP ToS hoặc ProjectId khi chuẩn bị ghi tài khoản, đang tự dò: {}",
             account.email
         ));
         let meta =

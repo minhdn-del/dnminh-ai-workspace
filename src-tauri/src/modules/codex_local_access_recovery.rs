@@ -27,7 +27,7 @@ async fn accept_downstream_websocket(
     request: &ParsedRequest,
 ) -> Result<WebSocketStream<TcpStream>, String> {
     let sec_key = header_value(&request.headers, "sec-websocket-key")
-        .ok_or_else(|| "WebSocket 握手缺少 Sec-WebSocket-Key".to_string())?;
+        .ok_or_else(|| "Bắt tay WebSocket thiếu Sec-WebSocket-Key".to_string())?;
     let accept_value = websocket_accept_value(sec_key);
     let response = format!(
         "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\nAccess-Control-Allow-Origin: *\r\n\r\n",
@@ -36,7 +36,7 @@ async fn accept_downstream_websocket(
     stream
         .write_all(response.as_bytes())
         .await
-        .map_err(|e| format!("写入 WebSocket 握手响应失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được phản hồi bắt tay WebSocket: {}", e))?;
     Ok(WebSocketStream::from_raw_socket(stream, Role::Server, None).await)
 }
 
@@ -48,13 +48,13 @@ async fn read_initial_websocket_payload(
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            return Err("等待 WebSocket 首个 response.create 消息超时".to_string());
+            return Err("Chờ tin response.create đầu tiên qua WebSocket quá thời gian".to_string());
         }
         let message = timeout(remaining, downstream.next())
             .await
-            .map_err(|_| "等待 WebSocket 首个 response.create 消息超时".to_string())?
-            .ok_or_else(|| "客户端在发送首个 WebSocket 消息前已断开".to_string())?
-            .map_err(|e| format!("读取 WebSocket 首个消息失败: {}", e))?;
+            .map_err(|_| "Chờ tin response.create đầu tiên qua WebSocket quá thời gian".to_string())?
+            .ok_or_else(|| "Ứng dụng đã ngắt trước khi gửi tin WebSocket đầu tiên".to_string())?
+            .map_err(|e| format!("Không đọc được tin WebSocket đầu tiên: {}", e))?;
 
         match message {
             Message::Text(text) => return Ok(text.to_string().into_bytes()),
@@ -63,12 +63,12 @@ async fn read_initial_websocket_payload(
                 downstream
                     .send(Message::Pong(bytes))
                     .await
-                    .map_err(|e| format!("回复 WebSocket Ping 失败: {}", e))?;
+                    .map_err(|e| format!("Không trả lời được Ping của WebSocket: {}", e))?;
             }
             Message::Pong(_) => {}
             Message::Close(frame) => {
                 let _ = downstream.send(Message::Close(frame)).await;
-                return Err("客户端在发送首个 WebSocket 消息前已关闭连接".to_string());
+                return Err("Ứng dụng đã đóng kết nối trước khi gửi tin WebSocket đầu tiên".to_string());
             }
             _ => {}
         }
@@ -81,7 +81,7 @@ fn prepare_websocket_initial_request(
     default_service_tier: Option<&str>,
 ) -> Result<(), String> {
     let mut body_value = parse_request_body_json(&request.body)
-        .ok_or_else(|| "WebSocket response.create 消息必须是合法 JSON".to_string())?;
+        .ok_or_else(|| "Tin WebSocket response.create phải là JSON hợp lệ".to_string())?;
     let request_has_service_tier = request_body_has_service_tier(&body_value);
     rewrite_request_model_alias_value(&mut body_value);
     codex_protocol::normalize_responses_body_for_codex_with_lite(
@@ -93,13 +93,13 @@ fn prepare_websocket_initial_request(
     }
     let body_obj = body_value
         .as_object_mut()
-        .ok_or_else(|| "WebSocket response.create 消息必须是 JSON 对象".to_string())?;
+        .ok_or_else(|| "Tin WebSocket response.create phải là đối tượng JSON".to_string())?;
     body_obj.insert(
         "type".to_string(),
         Value::String("response.create".to_string()),
     );
     request.body = serde_json::to_vec(&body_value)
-        .map_err(|e| format!("序列化 WebSocket response.create 消息失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được tin WebSocket response.create sang JSON: {}", e))?;
     request
         .headers
         .insert("content-type".to_string(), "application/json".to_string());
@@ -111,15 +111,15 @@ fn prepare_websocket_initial_request(
 fn build_upstream_websocket_url(account: &CodexAccount, target: &str) -> Result<String, String> {
     let http_url = build_upstream_url(account, target)?;
     let mut parsed =
-        Url::parse(&http_url).map_err(|e| format!("上游 WebSocket URL 无效: {}", e))?;
+        Url::parse(&http_url).map_err(|e| format!("URL WebSocket của nhà cung cấp không hợp lệ: {}", e))?;
     let next_scheme = match parsed.scheme() {
         "http" => "ws",
         "https" => "wss",
-        other => return Err(format!("上游 WebSocket 不支持 {} 协议", other)),
+        other => return Err(format!("WebSocket của nhà cung cấp không hỗ trợ giao thức {}", other)),
     };
     parsed
         .set_scheme(next_scheme)
-        .map_err(|_| "切换上游 WebSocket 协议失败".to_string())?;
+        .map_err(|_| "Không đổi được giao thức WebSocket của nhà cung cấp".to_string())?;
     Ok(parsed.to_string())
 }
 
@@ -143,7 +143,7 @@ fn should_skip_websocket_upstream_header(name: &str) -> bool {
 }
 
 fn websocket_header_value(value: impl Into<String>) -> Result<WsHeaderValue, String> {
-    WsHeaderValue::from_str(&value.into()).map_err(|e| format!("无效 WebSocket 请求头值: {}", e))
+    WsHeaderValue::from_str(&value.into()).map_err(|e| format!("Giá trị header WebSocket không hợp lệ: {}", e))
 }
 
 fn websocket_target_host_port(request: &WsClientRequest) -> Result<(String, u16), String> {
@@ -152,7 +152,7 @@ fn websocket_target_host_port(request: &WsClientRequest) -> Result<(String, u16)
         .host()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "上游 WebSocket URL 缺少 Host".to_string())?
+        .ok_or_else(|| "URL WebSocket của nhà cung cấp thiếu Host".to_string())?
         .to_string();
     let port = uri
         .port_u16()
@@ -161,7 +161,7 @@ fn websocket_target_host_port(request: &WsClientRequest) -> Result<(String, u16)
             Some("ws") => Some(80),
             _ => None,
         })
-        .ok_or_else(|| "上游 WebSocket URL 缺少端口".to_string())?;
+        .ok_or_else(|| "URL WebSocket của nhà cung cấp thiếu cổng".to_string())?;
     Ok((host, port))
 }
 
@@ -172,8 +172,8 @@ async fn tcp_connect_with_timeout(
 ) -> Result<TcpStream, String> {
     timeout(connect_timeout, TcpStream::connect(addr))
         .await
-        .map_err(|_| format!("连接 {} 超时", label))?
-        .map_err(|e| format!("连接 {} 失败: {}", label, e))
+        .map_err(|_| format!("Kết nối {} quá thời gian chờ", label))?
+        .map_err(|e| format!("Không kết nối được {}: {}", label, e))
 }
 
 fn decode_proxy_credential(value: &str) -> String {
@@ -205,13 +205,13 @@ async fn connect_http_proxy_tunnel(
         .host_str()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "WebSocket 上游代理地址缺少 Host".to_string())?;
+        .ok_or_else(|| "Địa chỉ proxy WebSocket thiếu Host".to_string())?;
     let proxy_port = proxy_url
         .port_or_known_default()
-        .ok_or_else(|| "WebSocket 上游代理地址缺少端口".to_string())?;
+        .ok_or_else(|| "Địa chỉ proxy WebSocket thiếu cổng".to_string())?;
     let proxy_addr = format!("{}:{}", proxy_host, proxy_port);
     let mut stream =
-        tcp_connect_with_timeout(&proxy_addr, "WebSocket HTTP 代理", connect_timeout).await?;
+        tcp_connect_with_timeout(&proxy_addr, "proxy HTTP cho WebSocket", connect_timeout).await?;
     let target_addr = format!("{}:{}", target_host, target_port);
     let auth_header = proxy_authorization_header(proxy_url).unwrap_or_default();
     let request = format!(
@@ -219,21 +219,21 @@ async fn connect_http_proxy_tunnel(
     );
     timeout(connect_timeout, stream.write_all(request.as_bytes()))
         .await
-        .map_err(|_| "发送 WebSocket 代理 CONNECT 请求超时".to_string())?
-        .map_err(|e| format!("发送 WebSocket 代理 CONNECT 请求失败: {}", e))?;
+        .map_err(|_| "Gửi CONNECT tới proxy WebSocket quá thời gian chờ".to_string())?
+        .map_err(|e| format!("Không gửi được CONNECT tới proxy WebSocket: {}", e))?;
 
     let mut response = Vec::with_capacity(1024);
     let mut chunk = [0u8; 1024];
     loop {
         if response.len() > CODEX_WEBSOCKET_PROXY_CONNECT_MAX_BYTES {
-            return Err("WebSocket 代理 CONNECT 响应过大".to_string());
+            return Err("Phản hồi CONNECT của proxy WebSocket quá lớn".to_string());
         }
         let read = timeout(connect_timeout, stream.read(&mut chunk))
             .await
-            .map_err(|_| "读取 WebSocket 代理 CONNECT 响应超时".to_string())?
-            .map_err(|e| format!("读取 WebSocket 代理 CONNECT 响应失败: {}", e))?;
+            .map_err(|_| "Đọc phản hồi CONNECT của proxy WebSocket quá thời gian chờ".to_string())?
+            .map_err(|e| format!("Không đọc được phản hồi CONNECT của proxy WebSocket: {}", e))?;
         if read == 0 {
-            return Err("WebSocket 代理在 CONNECT 完成前关闭连接".to_string());
+            return Err("Proxy WebSocket đóng kết nối trước khi xong CONNECT".to_string());
         }
         response.extend_from_slice(&chunk[..read]);
         if let Some(header_end) = find_header_end(&response) {
@@ -241,16 +241,16 @@ async fn connect_http_proxy_tunnel(
             let status_line = header_text
                 .lines()
                 .next()
-                .ok_or_else(|| "WebSocket 代理 CONNECT 响应为空".to_string())?;
+                .ok_or_else(|| "Phản hồi CONNECT của proxy WebSocket đang trống".to_string())?;
             let status = status_line
                 .split_whitespace()
                 .nth(1)
                 .and_then(|value| value.parse::<u16>().ok())
-                .ok_or_else(|| format!("WebSocket 代理 CONNECT 响应状态无效: {}", status_line))?;
+                .ok_or_else(|| format!("Trạng thái phản hồi CONNECT của proxy WebSocket không hợp lệ: {}", status_line))?;
             if (200..300).contains(&status) {
                 return Ok(stream);
             }
-            return Err(format!("WebSocket 代理 CONNECT 失败: HTTP {}", status));
+            return Err(format!("CONNECT qua proxy WebSocket thất bại: HTTP {}", status));
         }
     }
 }
@@ -262,8 +262,8 @@ async fn socks5_read_exact(
 ) -> Result<(), String> {
     timeout(connect_timeout, stream.read_exact(buffer))
         .await
-        .map_err(|_| "读取 WebSocket SOCKS5 代理响应超时".to_string())?
-        .map_err(|e| format!("读取 WebSocket SOCKS5 代理响应失败: {}", e))?;
+        .map_err(|_| "Đọc phản hồi proxy SOCKS5 cho WebSocket quá thời gian chờ".to_string())?
+        .map_err(|e| format!("Không đọc được phản hồi proxy SOCKS5 cho WebSocket: {}", e))?;
     Ok(())
 }
 
@@ -277,13 +277,13 @@ async fn connect_socks5_proxy_tunnel(
         .host_str()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "WebSocket SOCKS5 代理地址缺少 Host".to_string())?;
+        .ok_or_else(|| "Địa chỉ proxy SOCKS5 cho WebSocket thiếu Host".to_string())?;
     let proxy_port = proxy_url
         .port_or_known_default()
-        .ok_or_else(|| "WebSocket SOCKS5 代理地址缺少端口".to_string())?;
+        .ok_or_else(|| "Địa chỉ proxy SOCKS5 cho WebSocket thiếu cổng".to_string())?;
     let proxy_addr = format!("{}:{}", proxy_host, proxy_port);
     let mut stream =
-        tcp_connect_with_timeout(&proxy_addr, "WebSocket SOCKS5 代理", connect_timeout).await?;
+        tcp_connect_with_timeout(&proxy_addr, "proxy SOCKS5 cho WebSocket", connect_timeout).await?;
 
     let username = decode_proxy_credential(proxy_url.username());
     let password = proxy_url
@@ -298,22 +298,22 @@ async fn connect_socks5_proxy_tunnel(
     };
     timeout(connect_timeout, stream.write_all(greeting))
         .await
-        .map_err(|_| "发送 WebSocket SOCKS5 握手超时".to_string())?
-        .map_err(|e| format!("发送 WebSocket SOCKS5 握手失败: {}", e))?;
+        .map_err(|_| "Gửi bắt tay SOCKS5 cho WebSocket quá thời gian chờ".to_string())?
+        .map_err(|e| format!("Không gửi được bắt tay SOCKS5 cho WebSocket: {}", e))?;
 
     let mut method_response = [0u8; 2];
     socks5_read_exact(&mut stream, &mut method_response, connect_timeout).await?;
     if method_response[0] != 0x05 {
-        return Err("WebSocket SOCKS5 代理响应版本无效".to_string());
+        return Err("Phiên bản phản hồi của proxy SOCKS5 cho WebSocket không hợp lệ".to_string());
     }
     if method_response[1] == 0xff {
-        return Err("WebSocket SOCKS5 代理不接受当前认证方式".to_string());
+        return Err("Proxy SOCKS5 cho WebSocket không nhận cách xác thực hiện tại".to_string());
     }
     if method_response[1] == 0x02 {
         let username_bytes = username.as_bytes();
         let password_bytes = password.as_bytes();
         if username_bytes.len() > u8::MAX as usize || password_bytes.len() > u8::MAX as usize {
-            return Err("WebSocket SOCKS5 代理用户名或密码过长".to_string());
+            return Err("Tên hoặc mật khẩu proxy SOCKS5 cho WebSocket quá dài".to_string());
         }
         let mut auth_request = Vec::with_capacity(3 + username_bytes.len() + password_bytes.len());
         auth_request.push(0x01);
@@ -323,23 +323,23 @@ async fn connect_socks5_proxy_tunnel(
         auth_request.extend_from_slice(password_bytes);
         timeout(connect_timeout, stream.write_all(&auth_request))
             .await
-            .map_err(|_| "发送 WebSocket SOCKS5 认证超时".to_string())?
-            .map_err(|e| format!("发送 WebSocket SOCKS5 认证失败: {}", e))?;
+            .map_err(|_| "Gửi xác thực SOCKS5 cho WebSocket quá thời gian chờ".to_string())?
+            .map_err(|e| format!("Không gửi được xác thực SOCKS5 cho WebSocket: {}", e))?;
         let mut auth_response = [0u8; 2];
         socks5_read_exact(&mut stream, &mut auth_response, connect_timeout).await?;
         if auth_response != [0x01, 0x00] {
-            return Err("WebSocket SOCKS5 代理认证失败".to_string());
+            return Err("Proxy SOCKS5 cho WebSocket từ chối xác thực".to_string());
         }
     } else if method_response[1] != 0x00 {
         return Err(format!(
-            "WebSocket SOCKS5 代理返回不支持的认证方式: {}",
+            "Proxy SOCKS5 cho WebSocket trả về cách xác thực không được hỗ trợ: {}",
             method_response[1]
         ));
     }
 
     let target_host_bytes = target_host.as_bytes();
     if target_host_bytes.len() > u8::MAX as usize {
-        return Err("WebSocket SOCKS5 目标 Host 过长".to_string());
+        return Err("Host đích SOCKS5 cho WebSocket quá dài".to_string());
     }
     let mut connect_request = Vec::with_capacity(7 + target_host_bytes.len());
     connect_request.extend_from_slice(&[0x05, 0x01, 0x00, 0x03, target_host_bytes.len() as u8]);
@@ -347,17 +347,17 @@ async fn connect_socks5_proxy_tunnel(
     connect_request.extend_from_slice(&target_port.to_be_bytes());
     timeout(connect_timeout, stream.write_all(&connect_request))
         .await
-        .map_err(|_| "发送 WebSocket SOCKS5 CONNECT 请求超时".to_string())?
-        .map_err(|e| format!("发送 WebSocket SOCKS5 CONNECT 请求失败: {}", e))?;
+        .map_err(|_| "Gửi CONNECT SOCKS5 cho WebSocket quá thời gian chờ".to_string())?
+        .map_err(|e| format!("Không gửi được CONNECT SOCKS5 cho WebSocket: {}", e))?;
 
     let mut reply_header = [0u8; 4];
     socks5_read_exact(&mut stream, &mut reply_header, connect_timeout).await?;
     if reply_header[0] != 0x05 {
-        return Err("WebSocket SOCKS5 CONNECT 响应版本无效".to_string());
+        return Err("Phiên bản phản hồi CONNECT SOCKS5 cho WebSocket không hợp lệ".to_string());
     }
     if reply_header[1] != 0x00 {
         return Err(format!(
-            "WebSocket SOCKS5 CONNECT 失败，状态码 {}",
+            "CONNECT SOCKS5 cho WebSocket thất bại, mã trạng thái {}",
             reply_header[1]
         ));
     }
@@ -369,7 +369,7 @@ async fn connect_socks5_proxy_tunnel(
             len[0] as usize
         }
         0x04 => 16,
-        other => return Err(format!("WebSocket SOCKS5 CONNECT 地址类型无效: {}", other)),
+        other => return Err(format!("Kiểu địa chỉ CONNECT SOCKS5 cho WebSocket không hợp lệ: {}", other)),
     };
     let mut bound_addr = vec![0u8; addr_len + 2];
     socks5_read_exact(&mut stream, &mut bound_addr, connect_timeout).await?;
@@ -386,13 +386,13 @@ async fn connect_upstream_websocket_socket(
     let Some(proxy_url) = signature.proxy_url.as_deref() else {
         return tcp_connect_with_timeout(
             &format!("{}:{}", target_host, target_port),
-            "Codex 上游 WebSocket",
+            "WebSocket của Codex",
             connect_timeout,
         )
         .await;
     };
     let proxy_url =
-        Url::parse(proxy_url).map_err(|e| format!("WebSocket 上游代理地址无效: {}", e))?;
+        Url::parse(proxy_url).map_err(|e| format!("Địa chỉ proxy WebSocket không hợp lệ: {}", e))?;
     match proxy_url.scheme() {
         "http" => {
             connect_http_proxy_tunnel(&proxy_url, &target_host, target_port, connect_timeout).await
@@ -402,9 +402,9 @@ async fn connect_upstream_websocket_socket(
                 .await
         }
         "https" => {
-            Err("WebSocket 上游代理暂不支持 https 代理，请改用 http 或 socks5 代理地址".to_string())
+            Err("Proxy WebSocket chưa hỗ trợ https, hãy dùng địa chỉ http hoặc socks5".to_string())
         }
-        other => Err(format!("WebSocket 上游代理不支持 {} 协议", other)),
+        other => Err(format!("Proxy WebSocket không hỗ trợ giao thức {}", other)),
     }
 }
 
@@ -426,10 +426,10 @@ fn websocket_connect_error_from_http_response(
         .unwrap_or("upstream_websocket")
         .to_string();
     let message = if body.trim().is_empty() {
-        format!("Codex 上游 WebSocket 握手失败: HTTP {}", status.as_u16())
+        format!("Bắt tay WebSocket với Codex thất bại: HTTP {}", status.as_u16())
     } else {
         format!(
-            "Codex 上游 WebSocket 握手失败: {}",
+            "Bắt tay WebSocket với Codex thất bại: {}",
             summarize_upstream_error(status, &body)
         )
     };
@@ -454,7 +454,7 @@ fn websocket_connect_error_from_tungstenite(error: WsError) -> WebSocketConnectE
             websocket_connect_error_from_http_response(status, body)
         }
         other => {
-            WebSocketConnectError::upstream(format!("连接 Codex 上游 WebSocket 失败: {}", other))
+            WebSocketConnectError::upstream(format!("Không kết nối được WebSocket của Codex: {}", other))
         }
     }
 }
@@ -485,7 +485,7 @@ async fn connect_upstream_websocket(
     let upstream_token =
         account_upstream_token(account).map_err(WebSocketConnectError::upstream)?;
     let mut upstream_request = ws_url.as_str().into_client_request().map_err(|e| {
-        WebSocketConnectError::upstream(format!("创建上游 WebSocket 请求失败: {}", e))
+        WebSocketConnectError::upstream(format!("Không tạo được yêu cầu WebSocket tới nhà cung cấp: {}", e))
     })?;
 
     let session_id = header_value(&request.headers, "session-id")
@@ -501,7 +501,7 @@ async fn connect_upstream_websocket(
             continue;
         }
         let header_name = WsHeaderName::from_bytes(name.as_bytes()).map_err(|e| {
-            WebSocketConnectError::upstream(format!("无效 WebSocket 请求头 {}: {}", name, e))
+            WebSocketConnectError::upstream(format!("Header WebSocket {} không hợp lệ: {}", name, e))
         })?;
         let header_value =
             websocket_header_value(value.clone()).map_err(WebSocketConnectError::upstream)?;
@@ -748,7 +748,7 @@ fn filter_websocket_client_message(
                     if codex_protocol::filter_responses_lite_tools(body_value) {
                         Some(serde_json::to_vec(body_value).map_err(|error| {
                             format!(
-                                "序列化 WebSocket Responses Lite 工具过滤结果失败: {}",
+                                "Không chuyển được kết quả lọc công cụ WebSocket Responses Lite sang JSON: {}",
                                 error
                             )
                         })?)
@@ -791,7 +791,7 @@ fn filter_websocket_client_message(
                 return Ok(Message::Text(text));
             };
             let filtered = String::from_utf8(filtered)
-                .map_err(|error| format!("过滤 WebSocket 文本图片工具后不是 UTF-8: {}", error))?;
+                .map_err(|error| format!("Nội dung sau khi lọc công cụ ảnh của WebSocket không phải UTF-8: {}", error))?;
             Ok(Message::Text(filtered.into()))
         }
         Message::Binary(bytes) => {
@@ -831,11 +831,11 @@ async fn bridge_websocket_streams(
         first_payload
     };
     let first_text = String::from_utf8(first_payload)
-        .map_err(|e| format!("WebSocket response.create 不是合法 UTF-8: {}", e))?;
+        .map_err(|e| format!("Tin WebSocket response.create không phải UTF-8 hợp lệ: {}", e))?;
     upstream
         .send(Message::Text(first_text.into()))
         .await
-        .map_err(|e| format!("发送首个 WebSocket 上游消息失败: {}", e))?;
+        .map_err(|e| format!("Không gửi được tin WebSocket đầu tiên tới nhà cung cấp: {}", e))?;
 
     let (mut downstream_write, mut downstream_read) = downstream.split();
     let (mut upstream_write, mut upstream_read) = upstream.split();
@@ -861,20 +861,20 @@ async fn bridge_websocket_streams(
                 upstream_write
                     .send(Message::Ping(Vec::new().into()))
                     .await
-                    .map_err(|e| format!("发送 Codex 上游 WebSocket 心跳失败: {}", e))?;
+                    .map_err(|e| format!("Không gửi được nhịp giữ kết nối WebSocket tới Codex: {}", e))?;
                 upstream_write
                     .flush()
                     .await
-                    .map_err(|e| format!("刷新 Codex 上游 WebSocket 心跳失败: {}", e))?;
+                    .map_err(|e| format!("Không đẩy được nhịp giữ kết nối WebSocket tới Codex: {}", e))?;
             }
             downstream_next = timeout(idle_timeout, downstream_read.next()) => {
                 let downstream_next = downstream_next
-                    .map_err(|_| "WebSocket 客户端空闲超时".to_string())?;
+                    .map_err(|_| "Ứng dụng không gửi gì qua WebSocket quá thời gian chờ".to_string())?;
                 let Some(message_result) = downstream_next else {
                     break;
                 };
                 let mut message = message_result
-                    .map_err(|e| format!("读取 WebSocket 客户端消息失败: {}", e))?;
+                    .map_err(|e| format!("Không đọc được tin WebSocket từ ứng dụng: {}", e))?;
                 if let Some(filter) = image_filter.as_ref() {
                     let mode = current_websocket_image_generation_mode(filter).await;
                     message = filter_websocket_client_message(
@@ -888,26 +888,26 @@ async fn bridge_websocket_streams(
                 upstream_write
                     .send(message)
                     .await
-                    .map_err(|e| format!("转发 WebSocket 客户端消息失败: {}", e))?;
+                    .map_err(|e| format!("Không chuyển tiếp được tin WebSocket từ ứng dụng: {}", e))?;
                 if should_close {
                     break;
                 }
             }
             upstream_next = timeout(idle_timeout, upstream_read.next()) => {
                 let upstream_next = upstream_next
-                    .map_err(|_| "Codex 上游 WebSocket 空闲超时".to_string())?;
+                    .map_err(|_| "WebSocket của Codex không gửi gì quá thời gian chờ".to_string())?;
                 let Some(message_result) = upstream_next else {
                     break;
                 };
                 let message = message_result
-                    .map_err(|e| format!("读取 Codex 上游 WebSocket 消息失败: {}", e))?;
+                    .map_err(|e| format!("Không đọc được tin WebSocket từ Codex: {}", e))?;
                 websocket_capture_from_message(&message, &mut capture);
                 let parsed_upstream_error = parse_websocket_upstream_error(&message);
                 let should_close = matches!(message, Message::Close(_));
                 downstream_write
                     .send(message)
                     .await
-                    .map_err(|e| format!("转发 Codex 上游 WebSocket 消息失败: {}", e))?;
+                    .map_err(|e| format!("Không chuyển tiếp được tin WebSocket từ Codex: {}", e))?;
                 if let Some(error) = parsed_upstream_error {
                     upstream_error = Some(error);
                     break;

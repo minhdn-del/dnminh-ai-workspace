@@ -7,7 +7,7 @@ function nodes(tree: any): any[] {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
   return tree && typeof tree === 'object' ? [tree, ...nodes(tree.props?.children)] : [];
 }
-const t = (key: string) => key === 'common.apiKeyAccount' ? 'API Key 账号' : key;
+const t = (key: string) => key === 'common.apiKeyAccount' ? 'Tài khoản API Key' : key;
 
 test('image picker renders real account labels and searches and sorts by the visible name', () => {
   const accounts = [
@@ -73,7 +73,7 @@ test('request attempts use current labels and privacy masking, with readable del
   await settlePromises();
   const labels = nodes(h.flush()).filter((node) => node.type === 'strong').map((node) => node.props.children);
   assert.ok(labels.includes('masked:alpha.example'));
-  assert.ok(labels.includes('masked:API Key 账号'));
+  assert.ok(labels.includes('masked:Tài khoản API Key'));
   assert.equal(labels.some((label) => typeof label === 'string' && label.includes('api-key-')), false);
   h.unmount();
 });

@@ -13,7 +13,7 @@ pub(crate) fn client_instance_id_for_profile_dir(base_dir: &Path) -> String {
 /// 旧版数据目录（~/Library/Application Support/com.antigravity.cockpit-tools/）
 fn get_old_codex_data_dir() -> PathBuf {
     dirs::data_local_dir()
-        .unwrap_or_else(|| dirs::home_dir().expect("无法获取用户目录"))
+        .unwrap_or_else(|| dirs::home_dir().expect("Không lấy được thư mục người dùng"))
         .join("com.antigravity.cockpit-tools")
 }
 
@@ -56,14 +56,14 @@ fn migrate_codex_data_if_needed(new_data_dir: &PathBuf) {
                     match fs::copy(&old_path, &new_path) {
                         Ok(_) => {
                             logger::log_info(&format!(
-                                "[Codex Migration] 账号文件迁移成功: {:?}",
+                                "[Codex Migration] Đã chuyển tệp tài khoản: {:?}",
                                 fname
                             ));
                             let _ = fs::remove_file(&old_path);
                         }
                         Err(e) => {
                             logger::log_warn(&format!(
-                                "[Codex Migration] 账号文件迁移失败: {:?}, error={}",
+                                "[Codex Migration] Không chuyển được tệp tài khoản: {:?}, error={}",
                                 fname, e
                             ));
                         }
@@ -159,24 +159,24 @@ fn account_storage_status_in_dir(
     match fs::read_to_string(&tombstone_path) {
         Ok(content) => {
             let tombstone: CodexAccountTombstone = serde_json::from_str(&content)
-                .map_err(|error| format!("解析 Codex 账号删除状态失败: {error}"))?;
+                .map_err(|error| format!("Trạng thái xoá tài khoản Codex bị hỏng: {error}"))?;
             if tombstone.deleted {
                 return Ok(CodexAccountStorageStatus::Deleted);
             }
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(format!("读取 Codex 账号删除状态失败: {error}")),
+        Err(error) => return Err(format!("Không đọc được trạng thái xoá tài khoản Codex: {error}")),
     }
     let account_path = data_dir
         .join("codex_accounts")
         .join(format!("{account_id}.json"));
     match fs::metadata(account_path) {
         Ok(metadata) if metadata.is_file() => Ok(CodexAccountStorageStatus::Present),
-        Ok(_) => Err("Codex 账号详情路径不是文件".to_string()),
+        Ok(_) => Err("Đường dẫn tệp tài khoản Codex không phải tệp".to_string()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             Ok(CodexAccountStorageStatus::Missing)
         }
-        Err(error) => Err(format!("读取 Codex 账号详情状态失败: {error}")),
+        Err(error) => Err(format!("Không đọc được trạng thái tệp tài khoản Codex: {error}")),
     }
 }
 
@@ -230,7 +230,7 @@ fn validate_loaded_account_tombstone(
             && credential_hash != tombstone.credential_hash)
     {
         return Err(format!(
-            "账号详情中的凭据快照已过期，拒绝加载: account_id={}",
+            "Bản chụp đăng nhập trong tệp tài khoản đã cũ, từ chối dùng: account_id={}",
             account.id
         ));
     }
@@ -251,25 +251,25 @@ fn write_account_tombstone(
         credential_hash,
     };
     let serialized = serde_json::to_string(&content)
-        .map_err(|error| format!("序列化账号删除标记失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được dấu xoá tài khoản sang JSON: {}", error))?;
     crate::modules::atomic_write::write_string_atomic(&path, &serialized)
-        .map_err(|error| format!("写入账号删除标记失败: {}", error))
+        .map_err(|error| format!("Không ghi được dấu xoá tài khoản: {}", error))
 }
 
 /// 解析 JWT Token 的 payload
 pub fn decode_jwt_payload(token: &str) -> Result<CodexJwtPayload, String> {
     let parts: Vec<&str> = token.split('.').collect();
     if parts.len() < 2 {
-        return Err("无效的 JWT Token 格式".to_string());
+        return Err("JWT Token sai định dạng".to_string());
     }
 
     let payload_b64 = parts[1];
     let payload_bytes = URL_SAFE_NO_PAD
         .decode(payload_b64)
-        .map_err(|e| format!("Base64 解码失败: {}", e))?;
+        .map_err(|e| format!("Không giải mã được Base64: {}", e))?;
 
     let payload: CodexJwtPayload =
-        serde_json::from_slice(&payload_bytes).map_err(|e| format!("JSON 解析失败: {}", e))?;
+        serde_json::from_slice(&payload_bytes).map_err(|e| format!("JSON không hợp lệ: {}", e))?;
 
     Ok(payload)
 }
@@ -346,7 +346,7 @@ impl Drop for CodexTokenRefreshFileLock {
         if let Err(err) = fs::remove_dir_all(&self.path) {
             if err.kind() != std::io::ErrorKind::NotFound {
                 logger::log_warn(&format!(
-                    "释放 Codex Token 跨进程刷新锁失败: lock_path={}, error={}",
+                    "Không nhả được khoá làm mới token Codex giữa các tiến trình: lock_path={}, error={}",
                     self.path.display(),
                     err
                 ));
@@ -369,7 +369,7 @@ impl Drop for CodexProfileMutationLease {
         if let Err(err) = fs::remove_dir_all(&self.path) {
             if err.kind() != std::io::ErrorKind::NotFound {
                 logger::log_warn(&format!(
-                    "释放 Codex profile 跨进程写入锁失败: lock_path={}, error={}",
+                    "Không nhả được khoá ghi hồ sơ Codex giữa các tiến trình: lock_path={}, error={}",
                     self.path.display(),
                     err
                 ));
@@ -455,7 +455,7 @@ fn direct_codex_profile_lock_path(
 fn prepare_codex_profile_lock_directory(path: PathBuf) -> Result<PathBuf, String> {
     let parent = path
         .parent()
-        .ok_or_else(|| format!("Codex profile 写入锁路径无效: {}", path.display()))?;
+        .ok_or_else(|| format!("Đường dẫn khoá ghi hồ sơ Codex không hợp lệ: {}", path.display()))?;
     match fs::create_dir_all(parent) {
         Ok(()) => Ok(path),
         Err(error) => {
@@ -466,12 +466,12 @@ fn prepare_codex_profile_lock_directory(path: PathBuf) -> Result<PathBuf, String
                 {
                     let direct_parent = configured_home.join(CODEX_PROFILE_MUTATION_LOCK_DIR);
                     fs::create_dir_all(&direct_parent).map_err(|error| {
-                        format_io_error("创建 Codex profile 写入锁目录", &direct_parent, &error)
+                        format_io_error("Tạo thư mục khoá ghi hồ sơ Codex", &direct_parent, &error)
                     })?;
                     return Ok(direct_path);
                 }
             }
-            Err(format_io_error("创建 Codex profile 写入锁目录", parent, &error))
+            Err(format_io_error("Tạo thư mục khoá ghi hồ sơ Codex", parent, &error))
         }
     }
 }
@@ -497,7 +497,7 @@ pub(crate) fn try_acquire_profile_mutation_lease(
                 );
                 if let Err(error) = fs::write(path.join("owner"), owner) {
                     logger::log_warn(&format!(
-                        "写入 Codex profile 写入锁元数据失败: lock_path={}, error={}",
+                        "Không ghi được thông tin khoá ghi hồ sơ Codex: lock_path={}, error={}",
                         path.display(),
                         error
                     ));
@@ -507,7 +507,7 @@ pub(crate) fn try_acquire_profile_mutation_lease(
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
                 if codex_profile_mutation_lock_is_stale(&path) {
                     logger::log_warn(&format!(
-                        "清理失效 Codex profile 写入锁: profile_dir={}, lock_path={}, reason={}",
+                        "Dọn khoá ghi hồ sơ Codex không còn hiệu lực: profile_dir={}, lock_path={}, reason={}",
                         profile_dir.display(),
                         path.display(),
                         reason
@@ -516,18 +516,18 @@ pub(crate) fn try_acquire_profile_mutation_lease(
                     continue;
                 }
                 return Err(format!(
-                    "另一个 Cockpit Tools 环境正在操作同一个 Codex profile，请等待该操作完成后重试: profile_dir={}",
+                    "Một Workspace khác đang thao tác trên cùng hồ sơ Codex, hãy đợi xong rồi thử lại: profile_dir={}",
                     profile_dir.display()
                 ));
             }
             Err(error) => {
-                return Err(format_io_error("创建 Codex profile 写入锁", &path, &error));
+                return Err(format_io_error("Tạo khoá ghi hồ sơ Codex", &path, &error));
             }
         }
     }
 
     Err(format!(
-        "另一个 Cockpit Tools 环境正在操作同一个 Codex profile，请稍后重试: profile_dir={}",
+        "Một Workspace khác đang thao tác trên cùng hồ sơ Codex, hãy thử lại sau: profile_dir={}",
         profile_dir.display()
     ))
 }
@@ -579,9 +579,9 @@ async fn acquire_codex_token_refresh_file_lock_with_timeout(
     let path = codex_token_refresh_file_lock_path(account_id);
     let parent = path
         .parent()
-        .ok_or_else(|| format!("Codex Token 刷新锁路径无效: {}", path.display()))?;
+        .ok_or_else(|| format!("Đường dẫn khoá làm mới token Codex không hợp lệ: {}", path.display()))?;
     fs::create_dir_all(parent)
-        .map_err(|err| format_io_error("创建 Codex Token 刷新锁目录", parent, &err))?;
+        .map_err(|err| format_io_error("Tạo thư mục khoá làm mới token Codex", parent, &err))?;
 
     let started = Instant::now();
     loop {
@@ -597,7 +597,7 @@ async fn acquire_codex_token_refresh_file_lock_with_timeout(
                 );
                 if let Err(err) = fs::write(&owner_path, owner) {
                     logger::log_warn(&format!(
-                        "写入 Codex Token 跨进程刷新锁元数据失败: account_id={}, lock_path={}, error={}",
+                        "Không ghi được thông tin khoá làm mới token Codex: account_id={}, lock_path={}, error={}",
                         account_id,
                         owner_path.display(),
                         err
@@ -608,13 +608,13 @@ async fn acquire_codex_token_refresh_file_lock_with_timeout(
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
                 if codex_token_refresh_file_lock_is_stale(&path) {
                     logger::log_warn(&format!(
-                        "清理过期 Codex Token 跨进程刷新锁: account_id={}, lock_path={}",
+                        "Dọn khoá làm mới token Codex đã quá hạn: account_id={}, lock_path={}",
                         account_id,
                         path.display()
                     ));
                     if let Err(remove_err) = fs::remove_dir_all(&path) {
                         logger::log_warn(&format!(
-                            "清理过期 Codex Token 跨进程刷新锁失败: account_id={}, lock_path={}, error={}",
+                            "Không dọn được khoá làm mới token Codex đã quá hạn: account_id={}, lock_path={}, error={}",
                             account_id,
                             path.display(),
                             remove_err
@@ -625,7 +625,7 @@ async fn acquire_codex_token_refresh_file_lock_with_timeout(
 
                 if started.elapsed() >= timeout {
                     return Err(format!(
-                        "等待 Codex Token 刷新锁超时: account_id={}, lock_path={}, reason={}",
+                        "Chờ khoá làm mới token Codex quá lâu: account_id={}, lock_path={}, reason={}",
                         account_id,
                         path.display(),
                         reason
@@ -636,7 +636,7 @@ async fn acquire_codex_token_refresh_file_lock_with_timeout(
                     .await;
             }
             Err(err) => {
-                return Err(format_io_error("创建 Codex Token 刷新锁", &path, &err));
+                return Err(format_io_error("Tạo khoá làm mới token Codex", &path, &err));
             }
         }
     }
@@ -666,9 +666,9 @@ async fn try_acquire_codex_token_refresh_file_lock(
     .await
     {
         Ok(lock) => Ok(Some(lock)),
-        Err(error) if error.starts_with("等待 Codex Token 刷新锁超时") => {
+        Err(error) if error.starts_with("Chờ khoá làm mới token Codex quá lâu") => {
             logger::log_warn(&format!(
-                "Codex Token 刷新锁忙，跳过本次非阻塞同步: account_id={}, reason={}",
+                "Khoá làm mới token Codex đang bận, bỏ qua lần đồng bộ này: account_id={}, reason={}",
                 account_id, reason
             ));
             Ok(None)

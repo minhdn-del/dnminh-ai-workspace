@@ -25,7 +25,7 @@ function setup() {
   };
   const h = loadHookModule(new URL('./CodexResetCreditExpiry.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: (key: string, options: any) =>
-      key === 'codex.quota.resetCreditNextExpiry' ? `最近重置到期 ${options.time}` : key }) },
+      key === 'codex.quota.resetCreditNextExpiry' ? `Hết hạn gần nhất ${options.time}` : key }) },
     '../types/codex': { formatCodexResetTime },
     '../utils/codexResetCreditExpiry': { getResetCreditExpiry },
     '../services/codexResetCreditService': { codexResetCreditDetails: details },
@@ -37,10 +37,10 @@ test('expiry uses quota time format and manual refresh updates the shared result
   const s = setup();
   let props: any = { accountId: 'a', quota: { reset_credits_available: 1 }, disabled: false, onClick: s.click };
   const render = () => s.h.exports.CodexResetCreditExpiry(props);
-  assert.match(s.h.render(render).props.children, /最近重置到期 .*TimeUnknown/);
+  assert.match(s.h.render(render).props.children, /Hết hạn gần nhất .*TimeUnknown/);
   await settlePromises();
   let output = s.h.flush();
-  assert.match(output.props.children, /最近重置到期 (1d|23h).*\(\d{2}\/\d{2} \d{2}:\d{2}\)/);
+  assert.match(output.props.children, /Hết hạn gần nhất (1d|23h).*\(\d{2}\/\d{2} \d{2}:\d{2}\)/);
   assert.match(output.props.className, /codex-quota-mini-reset/);
   output.props.onClick(); await settlePromises();
   assert.equal(s.calls(), 2); assert.equal(s.clicks(), 1);

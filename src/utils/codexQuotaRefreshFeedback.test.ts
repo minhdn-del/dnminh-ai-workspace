@@ -32,7 +32,7 @@ test('account feedback distinguishes completed, skipped, and failed refreshes', 
 });
 
 test('manual single/batch refresh clears stale messages and reports wrapped local failures without losing rejection', async () => {
-  for (const raw of ['PROXY_RUNTIME_BUSY', 'Token 已过期，刷新 Token 失败: Token 已过期且刷新失败: PROXY_RUNTIME_BUSY']) {
+  for (const raw of ['PROXY_RUNTIME_BUSY', 'Token đã hết hạn, làm mới token thất bại: Token đã hết hạn và làm mới thất bại: PROXY_RUNTIME_BUSY']) {
     for (const error of [raw, new Error(raw)]) {
       const messages: unknown[] = [];
       let calls = 0;
@@ -48,7 +48,7 @@ test('manual single/batch refresh clears stale messages and reports wrapped loca
 });
 
 test('manual refresh retains official/unknown failures and never translates their body as local errors', async () => {
-  for (const error of ['API 返回错误 403 [error_code:PROXY_RUNTIME_BUSY]', 'PROXY_UNKNOWN_FAILURE']) {
+  for (const error of ['API báo lỗi 403 [error_code:PROXY_RUNTIME_BUSY]', 'PROXY_UNKNOWN_FAILURE']) {
     const messages: unknown[] = [];
     await assert.rejects(
       refreshCodexQuotaWithFeedback(async () => { throw error; }, () => { throw new Error('must not translate'); }, message => messages.push(message)),

@@ -182,7 +182,7 @@ fn find_instance_gateway_target(
     collect_instance_gateway_targets()?
         .into_iter()
         .find(|target| target.instance_id == instance_id && target.kind == kind)
-        .ok_or_else(|| "未找到对应的实例网关".to_string())
+        .ok_or_else(|| "Không tìm thấy gateway của phiên bản".to_string())
 }
 
 /// 清掉持久化的网关状态，避免实例未运行或用户手动停止后又被自动拉起。
@@ -194,7 +194,7 @@ fn clear_instance_gateway_profile_state(profile_dir: &Path, runtime_id: &str) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][instance-gateway] 清理网关状态失败: profile={}, runtime_id={}, error={}",
+            "[CodexLocalAccess][instance-gateway] Không dọn được trạng thái gateway: profile={}, runtime_id={}, error={}",
             profile_dir.display(),
             runtime_id,
             error
@@ -263,7 +263,7 @@ fn ensure_instance_gateway_profile_overrides(target: &InstanceGatewayTarget) {
         reapply_deepseek_profile_config_overrides(&target.profile_dir, &target.account)
     {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][instance-gateway] 同步 DeepSeek 参数兼容配置失败: instance_id={}, profile={}, error={}",
+            "[CodexLocalAccess][instance-gateway] Không đồng bộ được cấu hình tương thích tham số DeepSeek: instance_id={}, profile={}, error={}",
             target.instance_id,
             target.profile_dir.display(),
             error
@@ -352,7 +352,7 @@ fn reset_instance_gateway_profile_port(profile_dir: &Path, runtime_id: &str) {
     state.updated_at = now_ms();
     if let Err(error) = save_provider_gateway_profile_state(profile_dir, runtime_id, &state) {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][instance-gateway] 重置持久端口失败: profile={}, runtime_id={}, error={}",
+            "[CodexLocalAccess][instance-gateway] Không đặt lại được cổng đã lưu: profile={}, runtime_id={}, error={}",
             profile_dir.display(),
             runtime_id,
             error
@@ -389,7 +389,7 @@ pub async fn restore_instance_gateways_on_startup() {
         Ok(targets) => targets,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess][instance-gateway] 启动恢复读取实例失败，跳过本次恢复: {}",
+                "[CodexLocalAccess][instance-gateway] Khôi phục lúc khởi động không đọc được phiên bản, bỏ qua lần này: {}",
                 error
             ));
             return;
@@ -425,7 +425,7 @@ pub async fn restore_instance_gateways_on_startup() {
                 release_instance_gateway_for_profile(&target.profile_dir).await
             {
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess][instance-gateway] 清理未运行实例的网关失败: kind={}, instance_id={}, error={}",
+                    "[CodexLocalAccess][instance-gateway] Không dọn được gateway của phiên bản không chạy: kind={}, instance_id={}, error={}",
                     target.kind, target.instance_id, error
                 ));
             }
@@ -438,7 +438,7 @@ pub async fn restore_instance_gateways_on_startup() {
         }
 
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess][instance-gateway] 启动恢复开始: kind={}, instance_id={}, runtime_id={}, profile={}",
+            "[CodexLocalAccess][instance-gateway] Bắt đầu khôi phục lúc khởi động: kind={}, instance_id={}, runtime_id={}, profile={}",
             target.kind,
             target.instance_id,
             target.runtime_id,
@@ -461,7 +461,7 @@ pub async fn restore_instance_gateways_on_startup() {
                 Err(error) => {
                     last_error = error;
                     logger::log_codex_api_warn(&format!(
-                        "[CodexLocalAccess][instance-gateway] 启动恢复失败: kind={}, instance_id={}, runtime_id={}, attempt={}, error={}",
+                        "[CodexLocalAccess][instance-gateway] Khôi phục lúc khởi động thất bại: kind={}, instance_id={}, runtime_id={}, attempt={}, error={}",
                         target.kind, target.instance_id, target.runtime_id, attempt, last_error
                     ));
                     // 下次尝试前放弃持久端口：端口可能已被其它进程占用，换一个空闲端口再试。
@@ -472,7 +472,7 @@ pub async fn restore_instance_gateways_on_startup() {
         if recovered {
             set_instance_gateway_recovery_error(&runtime_key, None);
             logger::log_codex_api_info(&format!(
-                "[CodexLocalAccess][instance-gateway] 启动恢复完成: kind={}, instance_id={}, runtime_id={}",
+                "[CodexLocalAccess][instance-gateway] Đã khôi phục lúc khởi động: kind={}, instance_id={}, runtime_id={}",
                 target.kind, target.instance_id, target.runtime_id
             ));
         } else {

@@ -17,11 +17,11 @@ pub fn create_client_with_proxy(
         return Ok(create_client(timeout_secs));
     };
     let proxy = reqwest::Proxy::all(proxy_url)
-        .map_err(|error| format!("账号独立代理地址无效: {}", error))?;
+        .map_err(|error| format!("Địa chỉ proxy riêng của tài khoản không hợp lệ: {}", error))?;
     Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs))
         .no_proxy()
         .proxy(proxy)
         .build()
-        .map_err(|error| format!("创建代理 HTTP 客户端失败: {}", error))
+        .map_err(|error| format!("Không tạo được kết nối HTTP qua proxy: {}", error))
 }

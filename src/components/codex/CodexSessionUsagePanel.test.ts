@@ -93,7 +93,7 @@ test('usage detail shows its cache and shares the list scan when opened during s
       return reads === 2 ? cached.promise : usageReport(8);
     }
     assert.equal(command, 'codex_sync_session_usage');
-    if (++scans > 1) throw '数据正在处理中，请稍后重试。';
+    if (++scans > 1) throw 'Dữ liệu đang được xử lý. Vui lòng thử lại sau ít phút.';
     return scan.promise;
   });
   const summary = createHarness();

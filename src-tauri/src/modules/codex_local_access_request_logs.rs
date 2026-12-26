@@ -123,14 +123,14 @@ fn quarantine_local_access_logs_db(
             crate::modules::atomic_write::quarantine_file(&sidecar_path, "invalid-sqlite")
         {
             logger::log_codex_api_warn(&format!(
-                "API 服务日志数据库 sidecar 隔离失败，已忽略: path={}, error={}",
+                "Không tách riêng được tệp phụ của cơ sở dữ liệu nhật ký Dịch vụ API, đã bỏ qua: path={}, error={}",
                 sidecar_path.display(),
                 sidecar_error
             ));
         }
     }
     logger::log_codex_api_warn(&format!(
-        "API 服务日志数据库异常，已隔离并准备重建: path={}, backup={}, error={}",
+        "Cơ sở dữ liệu nhật ký Dịch vụ API bất thường, đã tách riêng và chuẩn bị tạo lại: path={}, backup={}, error={}",
         path.display(),
         backup_path
             .as_ref()
@@ -150,7 +150,7 @@ fn request_logs_output_generation_select(conn: &Connection) -> Result<&'static s
                 "NULL AS output_generation_ms"
             }
         })
-        .map_err(|error| format!("检查输出计时列失败: {error}"))
+        .map_err(|error| format!("Không kiểm tra được cột thời gian trả lời: {error}"))
 }
 
 // Keep the evidence source and raw value; do not normalize default to standard.
@@ -169,7 +169,7 @@ fn request_logs_service_tier_evidence_select(conn: &Connection) -> Result<String
                 .map(|present| {
                     if present { column.to_string() } else { format!("'' AS {column}") }
                 })
-                .map_err(|error| format!("检查 API 服务日志 {column} 列失败: {error}"))
+                .map_err(|error| format!("Không kiểm tra được cột {column} của nhật ký Dịch vụ API: {error}"))
         })
         .collect::<Result<Vec<_>, _>>()
         .map(|columns| columns.join(", "))
@@ -467,14 +467,14 @@ fn inspect_request_logs_schema_state() -> Result<RequestLogsSchemaState, String>
         return Ok(RequestLogsSchemaState::MissingTable);
     }
     let conn = Connection::open(&path)
-        .map_err(|e| format!("打开 API 服务日志数据库以检查 schema 失败: {}", e))?;
+        .map_err(|e| format!("Không mở được cơ sở dữ liệu nhật ký Dịch vụ API để kiểm tra cấu trúc: {}", e))?;
     if !request_logs_table_exists(&conn)
-        .map_err(|e| format!("检查 API 服务日志 request_logs 表失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được bảng request_logs của nhật ký Dịch vụ API: {}", e))?
     {
         return Ok(RequestLogsSchemaState::MissingTable);
     }
     if request_logs_has_service_tier_column(&conn)
-        .map_err(|e| format!("检查 API 服务日志 service_tier 列失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được cột service_tier của nhật ký Dịch vụ API: {}", e))?
     {
         return Ok(RequestLogsSchemaState::HasServiceTier);
     }
@@ -486,16 +486,16 @@ fn open_local_access_logs_db_with_schema_unlocked(
 ) -> Result<Connection, String> {
     let path = local_access_logs_db_path()?;
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("创建 API 服务日志目录失败: {}", e))?;
+        std::fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục nhật ký Dịch vụ API: {}", e))?;
     }
     match open_local_access_logs_db_once(&path, include_service_tier_column) {
         Ok(conn) => Ok(conn),
         Err(error) if is_recoverable_logs_db_error(&error) => {
             quarantine_local_access_logs_db(&path, &error)?;
             open_local_access_logs_db_once(&path, include_service_tier_column)
-                .map_err(|e| format!("重建 API 服务日志数据库失败: {}", e))
+                .map_err(|e| format!("Không tạo lại được cơ sở dữ liệu nhật ký Dịch vụ API: {}", e))
         }
-        Err(error) => Err(format!("打开 API 服务日志数据库失败: {}", error)),
+        Err(error) => Err(format!("Không mở được cơ sở dữ liệu nhật ký Dịch vụ API: {}", error)),
     }
 }
 
@@ -598,9 +598,9 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
         event.error_message.trim(),
     );
     let has_service_tier_column = request_logs_has_service_tier_column(conn)
-        .map_err(|e| format!("检查 API 服务日志 service_tier 列失败: {}", e))?;
+        .map_err(|e| format!("Không kiểm tra được cột service_tier của nhật ký Dịch vụ API: {}", e))?;
     let has_reasoning_effort_column = request_logs_has_column(conn, "reasoning_effort")
-        .map_err(|e| format!("检查 API 服务日志 reasoning_effort 列失败: {}", e))?;
+        .map_err(|e| format!("Không kiểm tra được cột reasoning_effort của nhật ký Dịch vụ API: {}", e))?;
     let service_tier = event
         .service_tier
         .as_deref()
@@ -621,10 +621,10 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
         "proxy_route_json",
         "proxy_route_json TEXT NOT NULL DEFAULT ''",
     )
-    .map_err(|e| format!("添加 API 服务日志代理快照列失败: {}", e))?;
+    .map_err(|e| format!("Không thêm được cột bản chụp proxy vào nhật ký Dịch vụ API: {}", e))?;
     for column in ["requested_service_tier", "response_service_tier"] {
         ensure_request_logs_column(conn, column, &format!("{column} TEXT NOT NULL DEFAULT ''"))
-            .map_err(|error| format!("添加 API 服务日志 {column} 列失败: {error}"))?;
+            .map_err(|error| format!("Không thêm được cột {column} vào nhật ký Dịch vụ API: {error}"))?;
     }
     let requested_service_tier = recorded_service_tier_value(event.requested_service_tier.as_deref())
         .unwrap_or_default();
@@ -635,7 +635,7 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
         .as_ref()
         .map(serde_json::to_string)
         .transpose()
-        .map_err(|e| format!("序列化 API 服务日志代理快照失败: {}", e))?
+        .map_err(|e| format!("Không chuyển được bản chụp proxy của nhật ký Dịch vụ API sang JSON: {}", e))?
         .unwrap_or_default();
     if has_service_tier_column && has_reasoning_effort_column {
         conn.execute(
@@ -721,7 +721,7 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
                 response_service_tier,
             ],
         )
-        .map_err(|e| format!("写入 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được nhật ký yêu cầu Dịch vụ API: {}", e))?;
     } else if has_service_tier_column {
         conn.execute(
             r#"
@@ -804,7 +804,7 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
                 response_service_tier,
             ],
         )
-        .map_err(|e| format!("写入 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được nhật ký yêu cầu Dịch vụ API: {}", e))?;
     } else {
         conn.execute(
             r#"
@@ -885,7 +885,7 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
                 response_service_tier,
             ],
         )
-        .map_err(|e| format!("写入 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được nhật ký yêu cầu Dịch vụ API: {}", e))?;
     }
     ensure_request_logs_column(conn, "authorization_route", "authorization_route TEXT NOT NULL DEFAULT ''").map_err(|error| error.to_string())?;
     if let Some(route) = event.authorization_route.as_deref().filter(|route| matches!(*route, "official" | "local_gateway")) {
@@ -896,10 +896,10 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
             "UPDATE request_logs SET official_account_id = ?1 WHERE event_key = ?2",
             params![official_account_id, local_access_log_event_key(event)],
         )
-        .map_err(|e| format!("写入 API 服务请求日志官方账号 ID 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được mã tài khoản chính thức vào nhật ký yêu cầu Dịch vụ API: {}", e))?;
     }
     ensure_request_logs_column(conn, "output_generation_ms", "output_generation_ms INTEGER")
-        .map_err(|error| format!("添加输出计时列失败: {error}"))?;
+        .map_err(|error| format!("Không thêm được cột thời gian trả lời: {error}"))?;
     let output_generation = event.output_generation_ms.map(|value| value.min(i64::MAX as u64) as i64);
     let event_key = local_access_log_event_key(event);
     if let Some(characters) = event.input_text_characters {
@@ -907,15 +907,15 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
             "UPDATE request_logs SET output_generation_ms=COALESCE(?1,output_generation_ms),
                 input_text_characters=?2 WHERE event_key=?3",
             params![output_generation, characters.min(i64::MAX as u64) as i64, event_key],
-        ).map_err(|error| format!("保存请求字符数与输出计时失败: {error}"))?;
+        ).map_err(|error| format!("Không lưu được số ký tự yêu cầu và thời gian trả lời: {error}"))?;
     } else {
         conn.execute(
             "UPDATE request_logs SET output_generation_ms=COALESCE(?1,output_generation_ms) WHERE event_key=?2",
             params![output_generation, event_key],
-        ).map_err(|error| format!("保存输出计时失败: {error}"))?;
+        ).map_err(|error| format!("Không lưu được thời gian trả lời: {error}"))?;
     }
     ensure_request_logs_column(conn, "first_response_ms", "first_response_ms INTEGER")
-        .map_err(|error| format!("添加请求首响列失败: {error}"))?;
+        .map_err(|error| format!("Không thêm được cột thời gian phản hồi đầu tiên: {error}"))?;
     let first_response_ms = event
         .first_response_ms
         .map(|value| value.min(i64::MAX as u64) as i64);
@@ -923,13 +923,13 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
         conn.execute("UPDATE request_logs SET first_response_ms=COALESCE(
             (SELECT first_response_ms FROM request_diagnostics WHERE request_id=?1),?2,first_response_ms)
             WHERE event_key=?3", params![event.request_id,first_response_ms,local_access_log_event_key(event)])
-            .map_err(|error| format!("合并请求首响失败: {error}"))?;
+            .map_err(|error| format!("Không gộp được thời gian phản hồi đầu tiên: {error}"))?;
     } else if first_response_ms.is_some() {
         conn.execute(
             "UPDATE request_logs SET first_response_ms=?1 WHERE event_key=?2",
             params![first_response_ms, local_access_log_event_key(event)],
         )
-        .map_err(|error| format!("保存请求首响失败: {error}"))?;
+        .map_err(|error| format!("Không lưu được thời gian phản hồi đầu tiên: {error}"))?;
     }
     Ok(())
 }
@@ -984,7 +984,7 @@ fn insert_live_usage_event_in_transaction(conn:&Connection,event:&CodexLocalAcce
 fn refresh_live_request_summary(conn: &Connection, request_id: &str) {
     if let Err(error) = crate::modules::codex_request_summary::refresh_request(conn, request_id) {
         logger::log_codex_api_warn(&format!(
-            "请求展示摘要更新失败，原始请求日志已保留，后续请求更新可重试: {error}"
+            "Không cập nhật được tóm tắt hiển thị của yêu cầu, nhật ký gốc vẫn giữ và sẽ thử lại ở lần cập nhật sau: {error}"
         ));
     }
 }
@@ -1000,12 +1000,12 @@ fn migrate_local_access_json_events(
         open_local_access_logs_db_with_schema_for_write(include_service_tier_column)?;
     let tx = conn
         .transaction()
-        .map_err(|e| format!("开始迁移 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không bắt đầu chuyển được nhật ký yêu cầu Dịch vụ API: {}", e))?;
     for event in events {
         insert_local_access_usage_event(&tx, event)?;
     }
     tx.commit()
-        .map_err(|e| format!("提交 API 服务请求日志迁移失败: {}", e))?;
+        .map_err(|e| format!("Không hoàn tất được việc chuyển nhật ký yêu cầu Dịch vụ API: {}", e))?;
     Ok(())
 }
 
@@ -1047,7 +1047,7 @@ fn count_request_logs_for_model_ids(
         .query_row(count_sql.as_str(), params_from_iter(params), |row| {
             row.get(0)
         })
-        .map_err(|e| format!("统计 API 服务历史估算价值重算行数失败: {}", e))?;
+        .map_err(|e| format!("Không đếm được số dòng cần tính lại chi phí cũ của Dịch vụ API: {}", e))?;
     Ok(total.max(0) as u64)
 }
 
@@ -1068,13 +1068,13 @@ fn request_log_reprice_model_cursors(
         .prepare(
             "SELECT DISTINCT model_id FROM request_logs WHERE model_id != '' ORDER BY model_id",
         )
-        .map_err(|e| format!("准备 API 服务历史估算价值模型游标失败: {}", e))?;
+        .map_err(|e| format!("Không chuẩn bị được con trỏ mô hình để tính lại chi phí cũ của Dịch vụ API: {}", e))?;
     let rows = stmt
         .query_map([], |row| row.get::<_, String>(0))
-        .map_err(|e| format!("读取 API 服务历史估算价值模型游标失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được con trỏ mô hình để tính lại chi phí cũ của Dịch vụ API: {}", e))?;
     let model_ids = rows
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("解析 API 服务历史估算价值模型游标失败: {}", e))?;
+        .map_err(|e| format!("Con trỏ mô hình để tính lại chi phí cũ của Dịch vụ API bị hỏng: {}", e))?;
     Ok(model_ids
         .into_iter()
         .map(|model_id| (model_id, 0_i64))
@@ -1120,7 +1120,7 @@ fn read_request_log_reprice_rows_for_model(
     );
     let mut stmt = conn
         .prepare(select_sql.as_str())
-        .map_err(|e| format!("准备 API 服务历史估算价值按模型读取失败: {}", e))?;
+        .map_err(|e| format!("Không chuẩn bị được việc đọc chi phí cũ theo mô hình của Dịch vụ API: {}", e))?;
     let rows = stmt
         .query_map(
             params![
@@ -1160,9 +1160,9 @@ fn read_request_log_reprice_rows_for_model(
                 })
             },
         )
-        .map_err(|e| format!("读取 API 服务历史估算价值按模型数据失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được chi phí cũ theo mô hình của Dịch vụ API: {}", e))?;
     rows.collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("解析 API 服务历史估算价值按模型数据失败: {}", e))
+        .map_err(|e| format!("Dữ liệu chi phí cũ theo mô hình của Dịch vụ API bị hỏng: {}", e))
 }
 
 fn read_request_log_reprice_batch(
@@ -1175,7 +1175,7 @@ fn read_request_log_reprice_batch(
         return Ok(Vec::new());
     }
     let has_service_tier_column = request_logs_has_service_tier_column(conn)
-        .map_err(|e| format!("检查 API 服务日志 service_tier 列失败: {}", e))?;
+        .map_err(|e| format!("Không kiểm tra được cột service_tier của nhật ký Dịch vụ API: {}", e))?;
     let service_tier_select = if has_service_tier_column {
         "service_tier"
     } else {
@@ -1326,7 +1326,7 @@ fn write_request_log_reprice_updates(
     }
     let tx = conn
         .transaction()
-        .map_err(|e| format!("开始 API 服务历史估算价值批量写回失败: {}", e))?;
+        .map_err(|e| format!("Không bắt đầu ghi lại được chi phí cũ của Dịch vụ API: {}", e))?;
     {
         let mut update_stmt = tx
             .prepare(
@@ -1341,7 +1341,7 @@ fn write_request_log_reprice_updates(
                 WHERE id = ?1
                 "#,
             )
-            .map_err(|e| format!("准备 API 服务历史估算价值批量写回失败: {}", e))?;
+            .map_err(|e| format!("Không chuẩn bị được việc ghi lại chi phí cũ của Dịch vụ API: {}", e))?;
         for update in updates {
             update_stmt
                 .execute(params![
@@ -1354,14 +1354,14 @@ fn write_request_log_reprice_updates(
                 ])
                 .map_err(|e| {
                     format!(
-                        "写回 API 服务历史估算价值失败: id={}, error={}",
+                        "Không ghi lại được chi phí cũ của Dịch vụ API: id={}, error={}",
                         update.id, e
                     )
                 })?;
         }
     }
     tx.commit()
-        .map_err(|e| format!("提交 API 服务历史估算价值批量写回失败: {}", e))?;
+        .map_err(|e| format!("Không hoàn tất được việc ghi lại chi phí cũ của Dịch vụ API: {}", e))?;
     REMOTE_ANALYTICS_REVISION.fetch_add(1,Ordering::AcqRel);
 
     Ok(updates
@@ -1462,7 +1462,7 @@ async fn run_model_pricing_reprice_in_background(
 ) -> Result<(), String> {
     tokio::task::spawn_blocking(work)
         .await
-        .map_err(|error| format!("历史价格重算任务失败: {error}"))
+        .map_err(|error| format!("Việc tính lại chi phí cũ bị lỗi: {error}"))
 }
 
 #[cfg(test)]
@@ -1538,7 +1538,7 @@ async fn run_model_pricing_reprice_job(app: AppHandle, job: ModelPricingRepriceJ
         Ok(conn) => conn,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "打开 API 服务日志数据库以后台重算历史估算价值失败: {}",
+                "Không mở được cơ sở dữ liệu nhật ký Dịch vụ API để tính lại chi phí cũ ở nền: {}",
                 error
             ));
             emit_model_pricing_reprice_event(
@@ -1563,7 +1563,7 @@ async fn run_model_pricing_reprice_job(app: AppHandle, job: ModelPricingRepriceJ
         Ok(total) => total,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "统计 API 服务后台历史估算价值重算行数失败: {}",
+                "Không đếm được số dòng cần tính lại chi phí cũ ở nền của Dịch vụ API: {}",
                 error
             ));
             emit_model_pricing_reprice_event(
@@ -1583,7 +1583,7 @@ async fn run_model_pricing_reprice_job(app: AppHandle, job: ModelPricingRepriceJ
         Ok(cursors) => cursors,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "准备 API 服务后台历史估算价值模型游标失败: {}",
+                "Không chuẩn bị được con trỏ mô hình để tính lại chi phí cũ ở nền của Dịch vụ API: {}",
                 error
             ));
             emit_model_pricing_reprice_event(
@@ -1634,7 +1634,7 @@ async fn run_model_pricing_reprice_job(app: AppHandle, job: ModelPricingRepriceJ
             Ok(Some(batch))=>batch,
             Ok(None)=>{tokio::time::sleep(Duration::from_millis(150)).await;continue;},
             Err(error)=>{
-                logger::log_codex_api_warn(&format!("API 服务后台价格重算失败，可重试: {error}"));
+                logger::log_codex_api_warn(&format!("Tính lại chi phí ở nền của Dịch vụ API thất bại, có thể thử lại: {error}"));
                 emit_model_pricing_reprice_event(&app,job.job_id,"failed",total,processed,updated,&job.model_ids,&error);
                 return;
             }
@@ -1686,7 +1686,7 @@ fn reprice_request_logs_with_model_ids(
         return Ok(Vec::new());
     }
     let has_service_tier_column = request_logs_has_service_tier_column(conn)
-        .map_err(|e| format!("检查 API 服务日志 service_tier 列失败: {}", e))?;
+        .map_err(|e| format!("Không kiểm tra được cột service_tier của nhật ký Dịch vụ API: {}", e))?;
     let mut model_cursors = request_log_reprice_model_cursors(conn, model_ids)?;
     let mut changes = Vec::new();
     while !model_cursors.is_empty() {
@@ -1712,7 +1712,7 @@ fn reprice_request_logs_with_model_ids(
             "ALTER TABLE request_logs ADD COLUMN service_tier TEXT NOT NULL DEFAULT ''",
             [],
         )
-        .map_err(|e| format!("补齐 API 服务日志 service_tier 列失败: {}", e))?;
+        .map_err(|e| format!("Không bổ sung được cột service_tier cho nhật ký Dịch vụ API: {}", e))?;
     }
     Ok(changes)
 }
@@ -1722,19 +1722,19 @@ fn clear_local_access_usage_events_db() -> Result<(), String> {
     REQUEST_LOG_WRITE_EPOCH.fetch_add(1, Ordering::SeqCst);
     let (_write_guard, conn) = open_local_access_logs_db_for_write()?;
     conn.execute_batch("BEGIN IMMEDIATE")
-        .map_err(|e| format!("开始清空 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không bắt đầu xoá được nhật ký yêu cầu Dịch vụ API: {}", e))?;
     if diagnostics_table_exists(&conn).unwrap_or(false) {
         conn.execute("DELETE FROM request_diagnostics", [])
-            .map_err(|e| format!("清空 API 服务请求诊断失败: {}", e))?;
+            .map_err(|e| format!("Không xoá được chẩn đoán yêu cầu Dịch vụ API: {}", e))?;
     }
     conn.execute("DELETE FROM overload_attempts_v1", []).map_err(|error| error.to_string())?;
     crate::modules::codex_request_summary::clear_if_present(&conn)?;
     conn.execute("DELETE FROM request_logs", [])
-        .map_err(|e| format!("清空 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không xoá được nhật ký yêu cầu Dịch vụ API: {}", e))?;
     conn.execute("DELETE FROM request_log_rejections", [])
-        .map_err(|e| format!("清空 API 服务策略拒绝日志失败: {e}"))?;
+        .map_err(|e| format!("Không xoá được nhật ký từ chối theo quy tắc của Dịch vụ API: {e}"))?;
     conn.execute_batch("COMMIT")
-        .map_err(|e| format!("提交清空 API 服务请求日志失败: {}", e))?;
+        .map_err(|e| format!("Không hoàn tất được việc xoá nhật ký yêu cầu Dịch vụ API: {}", e))?;
     let _ = conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
     REMOTE_ANALYTICS_REVISION.fetch_add(1,Ordering::AcqRel);
     Ok(())
@@ -1851,14 +1851,14 @@ where
 fn for_each_usage_event_from_conn<F>(conn:&Connection,since:i64,limit:Option<usize>,mut on_event:F)->Result<(),String>
 where F:FnMut(CodexLocalAccessUsageEvent)->Result<(),String> {
     let service_tier_select = if request_logs_has_service_tier_column(conn)
-        .map_err(|e| format!("检查 API 服务日志 service_tier 列失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được cột service_tier của nhật ký Dịch vụ API: {}", e))?
     {
         "service_tier"
     } else {
         "'' AS service_tier"
     };
     let reasoning_effort_select = if request_logs_has_column(conn, "reasoning_effort")
-        .map_err(|e| format!("检查 API 服务日志 reasoning_effort 列失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được cột reasoning_effort của nhật ký Dịch vụ API: {}", e))?
     {
         "reasoning_effort"
     } else {
@@ -1919,12 +1919,12 @@ where F:FnMut(CodexLocalAccessUsageEvent)->Result<(),String> {
     } else { load_sql };
     let mut stmt = conn
         .prepare(load_sql.as_str())
-        .map_err(|e| format!("准备 API 服务日志读取失败: {}", e))?;
+        .map_err(|e| format!("Không chuẩn bị được việc đọc nhật ký Dịch vụ API: {}", e))?;
     let rows = stmt
         .query_map(params![since], usage_event_from_row)
-        .map_err(|e| format!("读取 API 服务日志失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được nhật ký Dịch vụ API: {}", e))?;
     for row in rows {
-        let event = row.map_err(|e| format!("解析 API 服务日志失败: {}", e))?;
+        let event = row.map_err(|e| format!("Nhật ký Dịch vụ API bị hỏng: {}", e))?;
         on_event(event)?;
     }
     Ok(())
@@ -2299,7 +2299,7 @@ fn query_local_access_usage_events_blocking(
         Ok(total) => total.max(0) as u64,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "统计 API 服务请求日志失败，本次查询未完成: {}",
+                "Không thống kê được nhật ký yêu cầu Dịch vụ API, lần tra cứu này chưa xong: {}",
                 error
             ));
             return Err(error.to_string());
@@ -2318,7 +2318,7 @@ fn query_local_access_usage_events_blocking(
         Ok(false) => "'' AS service_tier",
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "检查 API 服务日志 service_tier 列失败，本次查询未完成: {}",
+                "Không kiểm tra được cột service_tier của nhật ký Dịch vụ API, lần tra cứu này chưa xong: {}",
                 error
             ));
             return Err(error.to_string());
@@ -2329,7 +2329,7 @@ fn query_local_access_usage_events_blocking(
         Ok(false) => "'' AS reasoning_effort",
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "检查 API 服务日志 reasoning_effort 列失败，本次查询未完成: {}",
+                "Không kiểm tra được cột reasoning_effort của nhật ký Dịch vụ API, lần tra cứu này chưa xong: {}",
                 error
             ));
             return Err(error.to_string());
@@ -2394,7 +2394,7 @@ fn query_local_access_usage_events_blocking(
         Ok(stmt) => stmt,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "准备 API 服务请求日志查询失败，本次查询未完成: {}",
+                "Không chuẩn bị được việc tra cứu nhật ký yêu cầu Dịch vụ API, lần tra cứu này chưa xong: {}",
                 error
             ));
             return Err(error.to_string());
@@ -2404,7 +2404,7 @@ fn query_local_access_usage_events_blocking(
         Ok(rows) => rows,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "查询 API 服务请求日志失败，本次查询未完成: {}",
+                "Không tra cứu được nhật ký yêu cầu Dịch vụ API, lần tra cứu này chưa xong: {}",
                 error
             ));
             return Err(error.to_string());
@@ -2414,7 +2414,7 @@ fn query_local_access_usage_events_blocking(
         Ok(events) => events,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "解析 API 服务请求日志失败，本次查询未完成: {}",
+                "Nhật ký yêu cầu Dịch vụ API bị hỏng, lần tra cứu này chưa xong: {}",
                 error
             ));
             return Err(error.to_string());
@@ -2459,7 +2459,7 @@ pub async fn query_local_access_usage_events(
     tauri::async_runtime::spawn_blocking(move || {
         let _permit=permit;
         let conn = open_local_access_logs_db().inspect_err(|error| {
-            logger::log_codex_api_warn(&format!("API 服务请求日志数据库不可用，本次查询未完成: {error}"));
+            logger::log_codex_api_warn(&format!("Không dùng được cơ sở dữ liệu nhật ký yêu cầu Dịch vụ API, lần tra cứu này chưa xong: {error}"));
         })?;
         query_local_access_usage_events_blocking(
             &conn,
@@ -2486,7 +2486,7 @@ pub async fn query_local_access_usage_events(
         )
     })
     .await
-    .map_err(|e| format!("查询 API 服务请求日志任务失败: {}", e))?
+    .map_err(|e| format!("Việc tra cứu nhật ký yêu cầu Dịch vụ API bị lỗi: {}", e))?
 }
 
 fn query_local_access_stats_window_blocking(
@@ -2494,7 +2494,7 @@ fn query_local_access_stats_window_blocking(
     end_at: i64,
 ) -> Result<CodexLocalAccessStatsWindow, String> {
     if start_at < 0 || end_at < start_at {
-        return Err("统计时间范围无效：结束时间必须不早于开始时间".to_string());
+        return Err("Khoảng thời gian thống kê không hợp lệ: thời điểm cuối không được sớm hơn thời điểm đầu".to_string());
     }
     let conn = open_local_access_logs_db()?;
     ensure_request_log_error_maintenance_started();
@@ -2511,14 +2511,14 @@ fn query_local_access_stats_window_blocking(
     let transaction = conn.unchecked_transaction().map_err(|error| error.to_string())?;
     let conn = &transaction;
     let service_tier_select = if request_logs_has_service_tier_column(&conn)
-        .map_err(|e| format!("检查 API 服务日志 service_tier 列失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được cột service_tier của nhật ký Dịch vụ API: {}", e))?
     {
         "service_tier"
     } else {
         "'' AS service_tier"
     };
     let reasoning_effort_select = if request_logs_has_column(&conn, "reasoning_effort")
-        .map_err(|e| format!("检查 API 服务日志 reasoning_effort 列失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được cột reasoning_effort của nhật ký Dịch vụ API: {}", e))?
     {
         "reasoning_effort"
     } else {
@@ -2543,15 +2543,15 @@ fn query_local_access_stats_window_blocking(
     );
     let mut statement = conn
         .prepare(sql.as_str())
-        .map_err(|e| format!("准备 API 服务统计查询失败: {}", e))?;
+        .map_err(|e| format!("Không chuẩn bị được thống kê Dịch vụ API: {}", e))?;
     let mut window = empty_stats_window(start_at, start_at);
     let hourly_trend = end_at.saturating_sub(start_at) <= 36 * 60 * 60 * 1000;
     let mut trend = HashMap::new();
     let rows = statement
         .query_map(params![start_at, end_at], usage_event_from_row)
-        .map_err(|e| format!("查询 API 服务统计失败: {}", e))?;
+        .map_err(|e| format!("Không tra cứu được thống kê Dịch vụ API: {}", e))?;
     for row in rows {
-        let event = row.map_err(|e| format!("解析 API 服务统计失败: {}", e))?;
+        let event = row.map_err(|e| format!("Thống kê Dịch vụ API bị hỏng: {}", e))?;
         apply_usage_event_to_window(&mut window, &event);
         apply_usage_event_to_trend(&mut trend, &event, hourly_trend);
     }
@@ -2577,7 +2577,7 @@ pub async fn query_local_access_stats_window(
         query_local_access_stats_window_blocking(start_at, end_at)
     })
     .await
-    .map_err(|e| format!("统计 API 服务时间范围任务失败: {}", e))?
+    .map_err(|e| format!("Việc thống kê Dịch vụ API theo khoảng thời gian bị lỗi: {}", e))?
 }
 
 

@@ -1265,7 +1265,7 @@ use super::*;
         assert!(summary.backup_dirs.is_empty());
         assert_eq!(summary.items.len(), 1);
         assert!(summary.items[0].backup_dir.is_none());
-        assert!(summary.message.contains("预览将"));
+        assert!(summary.message.contains("Xem trước: sẽ sửa"));
 
         assert_eq!(
             fs::read_to_string(&rollout_path).expect("read rollout after dry run"),
@@ -1447,7 +1447,7 @@ use super::*;
         fs::create_dir_all(dir.join("sessions")).unwrap();
         let parent = dir.join("sessions/rollout-parent.jsonl");
         let child = dir.join("sessions/rollout-child.jsonl");
-        let bytes = "{ \"type\":\"session_meta\", \"payload\":{\"id\":\"parent\",\"model_provider\":\"长供应商\"}}\r\n{\"type\":\"session_meta\",\"payload\":{\"id\":\"parent\",\"model_provider\":\"another\"}}\r\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"id\":\"raw\",\"content\":\"中文🙂\"}}\r\n";
+        let bytes = "{ \"type\":\"session_meta\", \"payload\":{\"id\":\"parent\",\"model_provider\":\"nhà cung cấp dài\"}}\r\n{\"type\":\"session_meta\",\"payload\":{\"id\":\"parent\",\"model_provider\":\"another\"}}\r\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"id\":\"raw\",\"content\":\"tiếng Việt🙂\"}}\r\n";
         fs::write(&parent, bytes).unwrap();
         let child_bytes = format!("{{\"type\":\"session_meta\",\"payload\":{{\"id\":\"child\",\"model_provider\":\"old\",\"history_base\":{{\"thread_id\":\"parent\",\"end_byte_offset\":{}}}}}}}\r\n", bytes.len());
         fs::write(&child, &child_bytes).unwrap();
@@ -1500,7 +1500,7 @@ use super::*;
         use std::io::Write;
         let dir = make_temp_dir("rollout-concurrent-append");
         let path = dir.join("rollout-parent.jsonl");
-        let original = "{\"type\":\"session_meta\",\"payload\":{\"id\":\"parent\",\"model_provider\":\"中文🙂\"}}\r\n";
+        let original = "{\"type\":\"session_meta\",\"payload\":{\"id\":\"parent\",\"model_provider\":\"tiếng Việt🙂\"}}\r\n";
         fs::write(&path, original).unwrap();
         let metadata = fs::metadata(&path).unwrap();
         let change = RolloutProviderChange { relative_path:PathBuf::from("rollout-parent.jsonl"), absolute_path:path.clone(), source_size:metadata.len(), source_modified_at:metadata.modified().ok(), source_identity:rollout_timestamp_identity(&metadata), target_modified_at:Some(UNIX_EPOCH + Duration::from_secs(1)) };
@@ -1509,14 +1509,14 @@ use super::*;
         let writer = std::thread::spawn(move || {
             let mut file = fs::OpenOptions::new().append(true).open(writer_path).unwrap();
             writer_start.wait();
-            for n in 0..100 { file.write_all(format!("{{\"type\":\"event_msg\",\"n\":{n},\"text\":\"并发🙂\"}}\r\n").as_bytes()).unwrap(); std::thread::yield_now(); }
+            for n in 0..100 { file.write_all(format!("{{\"type\":\"event_msg\",\"n\":{n},\"text\":\"song song🙂\"}}\r\n").as_bytes()).unwrap(); std::thread::yield_now(); }
         });
         start.wait();
         for _ in 0..100 { normalize_rollout_timestamp(&change).unwrap(); std::thread::yield_now(); }
         writer.join().unwrap();
         let actual = fs::read_to_string(path).unwrap();
         let mut expected = original.to_string();
-        for n in 0..100 { expected.push_str(&format!("{{\"type\":\"event_msg\",\"n\":{n},\"text\":\"并发🙂\"}}\r\n")); }
+        for n in 0..100 { expected.push_str(&format!("{{\"type\":\"event_msg\",\"n\":{n},\"text\":\"song song🙂\"}}\r\n")); }
         assert_eq!(actual, expected);
         fs::remove_dir_all(dir).unwrap();
     }

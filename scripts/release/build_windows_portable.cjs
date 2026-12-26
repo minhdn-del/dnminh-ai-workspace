@@ -206,7 +206,7 @@ function buildWindowsPortableArchive({ releaseDir, outputDir, version, executabl
       'Cockpit Tools portable edition\r\n\r\n' +
       `Extract this folder and run ${path.basename(executablePath)}.\r\n` +
         'Windows 10/11 with Microsoft Edge WebView2 Runtime is required.\r\n' +
-        '账号和配置仍按当前 Windows 用户目录保存，不会随 ZIP 文件夹自动迁移。\r\n',
+        'Tài khoản và cấu hình vẫn lưu trong thư mục người dùng Windows, không đi theo thư mục ZIP.\r\n',
       'utf8',
     ),
   });

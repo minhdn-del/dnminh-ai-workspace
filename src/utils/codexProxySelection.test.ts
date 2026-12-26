@@ -154,11 +154,11 @@ test('a source default only prefills a resolvable draft and never invents a choi
   assert.equal(sourceDefaultDraft(source), null);
   assert.deepEqual(sourceDefaultDraft(withDefault('node-b', {}, 'auto')), { itemId: 'node-b', groupId: 'auto', selections: {} });
   assert.deepEqual(sourceDefaultDraft(withDefault('manual', { manual: 'Beta' })), { itemId: 'manual', groupId: 'manual', selections: { manual: 'Beta' } });
-  assert.equal(sourceDefaultDraft(withDefault('manual')), null, '手动组没有成员时不得自动挑选');
+  assert.equal(sourceDefaultDraft(withDefault('manual')), null, 'a manual group without a member must not pick one');
   assert.equal(sourceDefaultDraft(withDefault('manual', { manual: 'Unavailable' })), null);
-  assert.equal(sourceDefaultDraft(withDefault('bad')), null, '已失效节点不得带入草稿');
-  assert.equal(sourceDefaultDraft(withDefault('deleted')), null, '已删除节点不得静默替换');
-  assert.equal(sourceDefaultDraft(withDefault('node-b', {}, 'removed'))?.groupId, '', '过期的分组上下文不得继续使用');
+  assert.equal(sourceDefaultDraft(withDefault('bad')), null, 'an invalid node must not enter the draft');
+  assert.equal(sourceDefaultDraft(withDefault('deleted')), null, 'a deleted node must not be replaced silently');
+  assert.equal(sourceDefaultDraft(withDefault('node-b', {}, 'removed'))?.groupId, '', 'a stale group context must not be reused');
   assert.equal(sourceDefaultDraft(withDefault('auto'))?.groupId, 'auto');
 });
 

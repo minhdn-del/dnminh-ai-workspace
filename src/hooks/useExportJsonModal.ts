@@ -82,7 +82,7 @@ export function useExportJsonModal(options: UseExportJsonModalOptions): UseExpor
       const normalized = dir.endsWith('/') ? dir.slice(0, -1) : dir;
       return `${normalized}/${fileName}`;
     } catch (error) {
-      console.error('获取下载目录失败:', error);
+      console.error('Không lấy được thư mục tải về:', error);
       return fileName;
     }
   }, []);
@@ -95,7 +95,7 @@ export function useExportJsonModal(options: UseExportJsonModalOptions): UseExpor
       setDownloadsDir(normalized);
       return normalized;
     } catch (error) {
-      console.error('获取下载目录失败:', error);
+      console.error('Không lấy được thư mục tải về:', error);
       return null;
     }
   }, []);

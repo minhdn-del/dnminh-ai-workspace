@@ -10,7 +10,7 @@ use serde_json::{json, Value as JsonValue};
 use crate::modules::{self, codex_session_rollout_reader as rollout_reader};
 
 const DEFAULT_INSTANCE_ID: &str = "__default__";
-const DEFAULT_INSTANCE_NAME: &str = "默认实例";
+const DEFAULT_INSTANCE_NAME: &str = "Phiên bản mặc định";
 const SESSION_INDEX_FILE: &str = "session_index.jsonl";
 const GLOBAL_STATE_FILE: &str = ".codex-global-state.json";
 const BACKUP_FILE_NAMES: [&str; 2] = [SESSION_INDEX_FILE, GLOBAL_STATE_FILE];
@@ -102,7 +102,7 @@ pub fn sync_threads_across_instances() -> Result<CodexInstanceThreadSyncSummary,
         .map_err(|_| thread_sync_error("codex.instance.errors.threadSyncBusy"))?;
     let instances = collect_instances()?;
     if instances.len() < 2 {
-        return Err("至少需要两个 Codex 实例才能同步线程".to_string());
+        return Err("Cần ít nhất hai phiên bản Codex mới đồng bộ được".to_string());
     }
 
     let mut snapshots_by_thread = HashMap::<String, Vec<ThreadSnapshot>>::new();
@@ -230,15 +230,15 @@ pub fn sync_threads_across_instances() -> Result<CodexInstanceThreadSyncSummary,
     }
 
     let message = if total_synced_thread_count == 0 && project_index_repaired_instance_count == 0 {
-        "所有 Codex 实例会话已是最新，无需同步".to_string()
+        "Phiên của mọi phiên bản Codex đều mới nhất, không cần đồng bộ".to_string()
     } else if total_synced_thread_count == 0 {
         format!(
-            "会话内容已是最新，已修复 {} 个实例的项目索引",
+            "Nội dung phiên đều mới nhất, đã sửa danh sách dự án cho {} phiên bản",
             project_index_repaired_instance_count
         )
     } else if mutated_running_instance_count > 0 {
         format!(
-            "已为 {} 个实例同步 {} 条会话（新增 {} 条，更新 {} 条），并已触发官方 Codex 重建会话索引；运行中的实例可能需要刷新或重启后显示",
+            "Đã đồng bộ cho {} phiên bản {} phiên (thêm {}, cập nhật {}) và yêu cầu Codex chính thức dựng lại danh sách phiên; phiên bản đang chạy có thể cần làm mới hoặc mở lại mới thấy",
             mutated_instance_count,
             total_synced_thread_count,
             total_added_thread_count,
@@ -246,7 +246,7 @@ pub fn sync_threads_across_instances() -> Result<CodexInstanceThreadSyncSummary,
         )
     } else {
         format!(
-            "已为 {} 个实例同步 {} 条会话（新增 {} 条，更新 {} 条），并已触发官方 Codex 重建会话索引",
+            "Đã đồng bộ cho {} phiên bản {} phiên (thêm {}, cập nhật {}) và yêu cầu Codex chính thức dựng lại danh sách phiên",
             mutated_instance_count,
             total_synced_thread_count,
             total_added_thread_count,
@@ -315,12 +315,12 @@ pub fn sync_sessions_to_instance(
         .filter(|item| !item.is_empty())
         .collect::<HashSet<_>>();
     if requested_ids.is_empty() {
-        return Err("请至少选择一条会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên".to_string());
     }
 
     let target_id = target_instance_id.trim();
     if target_id.is_empty() {
-        return Err("请选择目标实例".to_string());
+        return Err("Hãy chọn phiên bản đích".to_string());
     }
 
     let instances = collect_instances()?;
@@ -328,7 +328,7 @@ pub fn sync_sessions_to_instance(
         .iter()
         .find(|instance| instance.id == target_id)
         .cloned()
-        .ok_or_else(|| format!("目标实例不存在: {}", target_id))?;
+        .ok_or_else(|| format!("Phiên bản đích không tồn tại: {}", target_id))?;
 
     let mut source_snapshots = HashMap::<String, ThreadSnapshot>::new();
     let mut target_existing_ids = HashSet::<String>::new();
@@ -373,11 +373,11 @@ pub fn sync_sessions_to_instance(
     if snapshots_to_sync.is_empty() {
         let message = if skipped_existing_count > 0 && missing_session_count == 0 {
             format!(
-                "目标实例已存在所选 {} 条会话，无需恢复",
+                "Phiên bản đích đã có {} phiên đã chọn, không cần khôi phục",
                 skipped_existing_count
             )
         } else {
-            "所选会话在其他实例中不存在，无法恢复到目标实例".to_string()
+            "Các phiên đã chọn không có trong phiên bản khác nên không khôi phục được sang phiên bản đích".to_string()
         };
         return Ok(CodexInstanceTargetThreadSyncSummary {
             requested_session_count: requested_ids.len(),
@@ -397,12 +397,12 @@ pub fn sync_sessions_to_instance(
     let synced_session_count = snapshots_to_sync.len();
     let message = if running {
         format!(
-            "已恢复 {} 条会话到「{}」，并已触发官方 Codex 重建会话索引；目标实例运行中，可能需要刷新或重启后显示",
+            "Đã khôi phục {} phiên sang “{}” và yêu cầu Codex chính thức dựng lại danh sách phiên; phiên bản đích đang chạy, có thể cần làm mới hoặc mở lại mới thấy",
             synced_session_count, target.name
         )
     } else {
         format!(
-            "已恢复 {} 条会话到「{}」，并已触发官方 Codex 重建会话索引",
+            "Đã khôi phục {} phiên sang “{}” và yêu cầu Codex chính thức dựng lại danh sách phiên",
             synced_session_count, target.name
         )
     };
@@ -532,15 +532,15 @@ fn load_thread_snapshots(instance: &CodexSyncInstance) -> Result<Vec<ThreadSnaps
 fn list_rollout_files(root_dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut result = Vec::new();
     let entries = fs::read_dir(root_dir)
-        .map_err(|error| format!("读取目录失败 ({}): {}", root_dir.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục ({}): {}", root_dir.display(), error))?;
 
     for entry in entries {
         let entry =
-            entry.map_err(|error| format!("读取目录项失败 ({}): {}", root_dir.display(), error))?;
+            entry.map_err(|error| format!("Không đọc được mục trong thư mục ({}): {}", root_dir.display(), error))?;
         let path = entry.path();
         let file_type = entry
             .file_type()
-            .map_err(|error| format!("读取文件类型失败 ({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không đọc được loại tệp ({}): {}", path.display(), error))?;
         if file_type.is_dir() {
             result.extend(list_rollout_files(&path)?);
             continue;
@@ -565,7 +565,7 @@ fn list_rollout_files(root_dir: &Path) -> Result<Vec<PathBuf>, String> {
 
 fn read_rollout_session_meta(path: &Path) -> Result<Option<JsonValue>, String> {
     rollout_reader::metadata(path)
-        .map_err(|error| format!("读取 rollout 文件失败 ({}): {}", path.display(), error))
+        .map_err(|error| format!("Không đọc được tệp rollout ({}): {}", path.display(), error))
 }
 
 fn rollout_storage_compressed(path: &Path) -> Result<bool, String> {
@@ -717,9 +717,9 @@ fn append_metadata_rebuild_warning(
         return message;
     }
 
-    let message = message.replace("，并已触发官方 Codex 重建会话索引", "");
+    let message = message.replace(" và yêu cầu Codex chính thức dựng lại danh sách phiên", "");
     format!(
-        "{}；{} 个实例未能触发官方 Codex 重建会话索引，但 rollout/session_index 已同步完成",
+        "{}; {} phiên bản chưa yêu cầu được Codex chính thức dựng lại danh sách phiên, nhưng rollout/session_index đã đồng bộ xong",
         message, failed_instance_count
     )
 }
@@ -728,7 +728,7 @@ fn merge_thread_snapshots(snapshots: &[ThreadSnapshot]) -> Result<ThreadSnapshot
     let mut ordered = snapshots.to_vec();
     ordered.sort_by(|left, right| right.freshness.cmp(&left.freshness));
     let Some(mut merged) = ordered.first().cloned() else {
-        return Err("没有可同步的会话快照".to_string());
+        return Err("Không có bản chụp phiên nào để đồng bộ".to_string());
     };
 
     if ordered.len() <= 1 {
@@ -770,7 +770,7 @@ fn merge_rollout_contents(snapshots: &[ThreadSnapshot]) -> Result<String, String
             longest = content;
         } else if !longest.starts_with(&content) {
             return Err(
-                "会话历史已分叉，无法在保留字节游标的情况下合并；请保留各实例原始历史".into(),
+                "Lịch sử phiên đã tách nhánh nên không gộp được mà vẫn giữ con trỏ byte; hãy giữ lịch sử gốc của từng phiên bản".into(),
             );
         }
     }
@@ -940,7 +940,7 @@ fn backup_instance_files(data_dir: &Path) -> Result<PathBuf, String> {
         ),
     )?;
     fs::create_dir_all(&backup_dir)
-        .map_err(|error| format!("创建备份目录失败 ({}): {}", data_dir.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục sao lưu ({}): {}", data_dir.display(), error))?;
 
     for file_name in BACKUP_FILE_NAMES {
         let source = data_dir.join(file_name);
@@ -950,7 +950,7 @@ fn backup_instance_files(data_dir: &Path) -> Result<PathBuf, String> {
         let target = backup_dir.join(format!("{}.bak", file_name));
         fs::copy(&source, &target).map_err(|error| {
             format!(
-                "备份文件失败 ({} -> {}): {}",
+                "Không sao lưu được tệp ({} -> {}): {}",
                 source.display(),
                 target.display(),
                 error
@@ -969,7 +969,7 @@ fn read_session_index_map(root_dir: &Path) -> Result<HashMap<String, JsonValue>,
 
     let content = fs::read_to_string(&path).map_err(|error| {
         format!(
-            "读取 session_index.jsonl 失败 ({}): {}",
+            "Không đọc được session_index.jsonl ({}): {}",
             path.display(),
             error
         )
@@ -1018,7 +1018,7 @@ fn upsert_session_index_entries(
         .map(|snapshot| {
             serde_json::to_string(&snapshot.session_index_entry)
                 .map(|line| (snapshot.id.clone(), line))
-                .map_err(|error| format!("序列化 session_index 条目失败: {}", error))
+                .map_err(|error| format!("Không chuyển được mục session_index sang JSON: {}", error))
         })
         .collect::<Result<HashMap<_, _>, _>>()?;
 
@@ -1029,7 +1029,7 @@ fn upsert_session_index_entries(
     let existing_content = if path.exists() {
         fs::read_to_string(&path).map_err(|error| {
             format!(
-                "读取 session_index.jsonl 失败 ({}): {}",
+                "Không đọc được session_index.jsonl ({}): {}",
                 path.display(),
                 error
             )
@@ -1077,7 +1077,7 @@ fn upsert_session_index_entries(
     output.push('\n');
     modules::atomic_write::write_string_atomic(&path, &output).map_err(|error| {
         format!(
-            "写入 session_index.jsonl 失败 ({}): {}",
+            "Không ghi được session_index.jsonl ({}): {}",
             path.display(),
             error
         )
@@ -1156,7 +1156,7 @@ fn read_global_state(root_dir: &Path) -> Result<JsonValue, String> {
     }
 
     let raw = fs::read_to_string(&path)
-        .map_err(|error| format!("读取全局状态失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được trạng thái chung ({}): {}", path.display(), error))?;
     Ok(serde_json::from_str::<JsonValue>(&raw).unwrap_or_else(|_| json!({})))
 }
 
@@ -1214,7 +1214,7 @@ fn update_global_state_thread_workspaces(
         value = json!({});
     }
     let Some(object) = value.as_object_mut() else {
-        return Err("全局状态文件格式无效".to_string());
+        return Err("Tệp trạng thái chung sai định dạng".to_string());
     };
 
     let mut changed = false;
@@ -1223,9 +1223,9 @@ fn update_global_state_thread_workspaces(
 
     if changed {
         let serialized = serde_json::to_string_pretty(&value)
-            .map_err(|error| format!("序列化全局状态失败: {}", error))?;
+            .map_err(|error| format!("Không chuyển được trạng thái chung sang JSON: {}", error))?;
         fs::write(&path, format!("{}\n", serialized))
-            .map_err(|error| format!("写入全局状态失败 ({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không ghi được trạng thái chung ({}): {}", path.display(), error))?;
     }
 
     Ok(changed)
@@ -1286,7 +1286,7 @@ fn resolve_target_rollout_path(
         .strip_prefix(&snapshot.source_root)
         .map_err(|_| {
             format!(
-                "线程 {} 的 rollout 路径不在实例目录下: {}",
+                "Đường dẫn rollout của phiên {} không nằm trong thư mục phiên bản: {}",
                 snapshot.id,
                 snapshot.rollout_path.display()
             )
@@ -1339,7 +1339,7 @@ fn alternate_rollout_path(path: &Path) -> PathBuf {
 }
 
 fn rollout_conflict() -> String {
-    "目标会话已有不同内容，无法安全覆盖字节寻址历史；请保留原始文件".into()
+    "Phiên đích có nội dung khác nên không ghi đè an toàn được lịch sử đánh địa chỉ theo byte; hãy giữ tệp gốc".into()
 }
 
 fn validate_rollout_copy_target(
@@ -1381,7 +1381,7 @@ fn copy_rollout_file_to_path(
     let action = validate_rollout_copy_target(snapshot, target_path, &bytes)?;
     // The low-level copy API has no instance context to authorize an append.
     copy_prepared_rollout(snapshot, target_path, &bytes, action, || {
-        Err("追加会话前必须确认目标实例已停止".into())
+        Err("Phải chắc chắn phiên bản đích đã dừng trước khi ghi thêm vào phiên".into())
     })
 }
 
@@ -1440,7 +1440,7 @@ fn copy_prepared_rollout(
         }
         RolloutCopyAction::Create => {}
     }
-    let parent = target_path.parent().ok_or("无法解析目标会话目录")?;
+    let parent = target_path.parent().ok_or("Không xác định được thư mục phiên đích")?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let staging = parent.join(format!(
         ".cockpit-rollout-copy-{}.tmp",
@@ -1488,17 +1488,17 @@ fn backup_existing_rollout_file(
     };
     let parent = backup_path
         .parent()
-        .ok_or_else(|| format!("无法解析 rollout 备份父目录: {}", backup_path.display()))?;
+        .ok_or_else(|| format!("Không xác định được thư mục cha của bản sao lưu rollout: {}", backup_path.display()))?;
     fs::create_dir_all(parent).map_err(|error| {
         format!(
-            "创建 rollout 备份目录失败 ({}): {}",
+            "Không tạo được thư mục sao lưu rollout ({}): {}",
             parent.display(),
             error
         )
     })?;
     fs::copy(rollout_path, &backup_path).map_err(|error| {
         format!(
-            "备份目标 rollout 文件失败 ({} -> {}): {}",
+            "Không sao lưu được tệp rollout đích ({} -> {}): {}",
             rollout_path.display(),
             backup_path.display(),
             error

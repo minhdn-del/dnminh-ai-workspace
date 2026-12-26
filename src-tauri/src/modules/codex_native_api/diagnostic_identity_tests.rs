@@ -55,7 +55,7 @@ fn header_identity_uses_session_header_precedence_and_keeps_complete_ids() {
         capture_header_identity(&headers).session.as_deref(),
         Some(longest.as_str())
     );
-    let unicode = "可见会话";
+    let unicode = "phiên nhìn thấy";
     headers.insert(
         "session-id",
         HeaderValue::from_bytes(unicode.as_bytes()).unwrap(),

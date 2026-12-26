@@ -41,7 +41,7 @@ fn generic_api_errors_and_refresh_conflicts_do_not_mark_access_revoked() {
         ("403", "Forbidden"),
         ("refresh_token_reused", "refresh token reused"),
         ("token_invalidated", "refresh_token invalidated"),
-        ("token_invalidated", "刷新 Token 失败: token_invalidated"),
+        ("token_invalidated", "làm mới token thất bại: token_invalidated"),
     ] {
         account.quota_error = Some(crate::models::codex::CodexQuotaErrorInfo {
             code: Some(code.into()),
@@ -69,7 +69,7 @@ fn switch_accepts_live_access_token_after_refresh_grant_is_invalid() {
     ));
     account.requires_reauth = true;
     account.reauth_reason = Some(format_refresh_error_for_user(
-        "Token 刷新失败: status=400 Bad Request, error_code=invalid_grant",
+        "Làm mới token thất bại: status=400 Bad Request, error_code=invalid_grant",
     ));
     save_account(&account).expect("save refresh-grant failure");
     let runtime = tokio::runtime::Runtime::new().expect("create runtime");
@@ -99,7 +99,7 @@ fn switch_accepts_live_access_token_after_refresh_grant_is_invalid() {
 
     account.quota_error = Some(crate::models::codex::CodexQuotaErrorInfo {
         code: Some("token_invalidated".into()),
-        message: "API 返回错误 401 Unauthorized [error_code:token_invalidated]".into(),
+        message: "API báo lỗi 401 Unauthorized [error_code:token_invalidated]".into(),
         timestamp: 1,
     });
     save_account(&account).expect("record server access-token revocation");

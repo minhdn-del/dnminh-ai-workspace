@@ -113,10 +113,10 @@ fn extract_error_code_from_message(message: &str) -> Option<String> {
 pub(crate) fn is_local_proxy_error(message: &str) -> bool {
     let message = message.trim();
     let message = message
-        .strip_prefix("Token 已过期，刷新 Token 失败: ")
+        .strip_prefix("Token đã hết hạn, làm mới token thất bại: ")
         .unwrap_or(message);
     let message = message
-        .strip_prefix("Token 已过期且刷新失败: ")
+        .strip_prefix("Token đã hết hạn và làm mới thất bại: ")
         .unwrap_or(message);
     super::codex_proxy_engine_preflight::is_prerequisite_error(message)
         || matches!(
@@ -223,9 +223,9 @@ pub struct CodexResetCreditsSnapshot {
 fn normalize_remaining_percentage(window: &WindowInfo) -> Result<i32, String> {
     let used = window
         .used_percent
-        .ok_or_else(|| "配额窗口缺少 used_percent".to_string())?;
+        .ok_or_else(|| "Khung hạn mức thiếu used_percent".to_string())?;
     if !used.is_finite() || !(0.0..=100.0).contains(&used) {
-        return Err(format!("配额窗口 used_percent 超出范围: {}", used));
+        return Err(format!("used_percent của khung hạn mức vượt phạm vi: {}", used));
     }
     // Keep a positive fractional allowance usable. Integer reserve thresholds
     // retain their exact boundary under ceil; raw_data keeps full precision.
@@ -452,7 +452,7 @@ fn mock_reset_credits_payload() -> Option<serde_json::Value> {
             match serde_json::from_str(trimmed) {
                 Ok(payload) => return Some(payload),
                 Err(error) => {
-                    logger::log_warn(&format!("Codex reset credit mock JSON 解析失败: {}", error))
+                    logger::log_warn(&format!("JSON thử của lượt đặt lại hạn mức Codex không hợp lệ: {}", error))
                 }
             }
         }
@@ -619,7 +619,7 @@ fn parse_account_check_snapshot(
 ) -> Result<SubscriptionStatusSnapshot, String> {
     let records = collect_subscription_account_records(payload);
     if records.is_empty() {
-        return Err("accounts/check 返回里没有可用账号".to_string());
+        return Err("accounts/check không trả về tài khoản nào dùng được".to_string());
     }
 
     let preferred_organization_id = normalize_optional_ref(account.organization_id.as_deref())
@@ -661,10 +661,10 @@ fn parse_account_check_snapshot(
             })
         })
         .or_else(|| records.first())
-        .ok_or_else(|| "accounts/check 返回里没有可用账号".to_string())?;
+        .ok_or_else(|| "accounts/check không trả về tài khoản nào dùng được".to_string())?;
 
     let (account_record, entitlement) = account_check_record_parts(selected)
-        .ok_or_else(|| "accounts/check 账号记录格式不正确".to_string())?;
+        .ok_or_else(|| "Bản ghi tài khoản của accounts/check sai định dạng".to_string())?;
     let account_id = account_check_workspace_id(selected, preferred_account_id.as_deref());
     if preferred_account_id.is_some()
         && account_id != preferred_account_id
@@ -736,7 +736,7 @@ fn build_subscription_headers(
     headers.insert(
         AUTHORIZATION,
         HeaderValue::from_str(&format!("Bearer {}", account.tokens.access_token))
-            .map_err(|e| format!("构建 Authorization 头失败: {}", e))?,
+            .map_err(|e| format!("Không tạo được header Authorization: {}", e))?,
     );
     headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
     headers.insert(REFERER, HeaderValue::from_static(CHATGPT_WEB_REFERER));
@@ -744,19 +744,19 @@ fn build_subscription_headers(
     headers.insert(
         "x-openai-target-path",
         HeaderValue::from_str(target_path)
-            .map_err(|e| format!("构建 x-openai-target-path 头失败: {}", e))?,
+            .map_err(|e| format!("Không tạo được header x-openai-target-path: {}", e))?,
     );
     headers.insert(
         "x-openai-target-route",
         HeaderValue::from_str(target_path)
-            .map_err(|e| format!("构建 x-openai-target-route 头失败: {}", e))?,
+            .map_err(|e| format!("Không tạo được header x-openai-target-route: {}", e))?,
     );
 
     if let Some(account_id) = normalize_optional_ref(chatgpt_account_id) {
         headers.insert(
             "ChatGPT-Account-Id",
             HeaderValue::from_str(&account_id)
-                .map_err(|e| format!("构建 ChatGPT-Account-Id 头失败: {}", e))?,
+                .map_err(|e| format!("Không tạo được header ChatGPT-Account-Id: {}", e))?,
         );
     }
 
@@ -781,17 +781,17 @@ async fn fetch_subscription_account_check(
         .headers(headers)
         .send()
         .await
-        .map_err(|e| format!("请求订阅账号信息失败: {}", e))?;
+        .map_err(|e| format!("Không gọi được thông tin gói của tài khoản: {}", e))?;
     let status = response.status();
     let headers = response.headers().clone();
     let body = response
         .text()
         .await
-        .map_err(|e| format!("读取订阅账号信息响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi thông tin gói của tài khoản: {}", e))?;
     let body_len = body.len();
 
     logger::log_info(&format!(
-        "Codex 订阅账号信息响应: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
+        "Phản hồi thông tin gói Codex của tài khoản: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
         SUBSCRIPTION_ACCOUNTS_CHECK_URL,
         status,
         get_header_value(&headers, "request-id"),
@@ -802,7 +802,7 @@ async fn fetch_subscription_account_check(
 
     if !status.is_success() {
         let detail_code = extract_detail_code_from_body(&body);
-        let mut error_message = format!("订阅账号信息接口返回错误 {}", status);
+        let mut error_message = format!("Thông tin gói của tài khoản báo lỗi {}", status);
         if let Some(code) = detail_code {
             error_message.push_str(&format!(" [error_code:{}]", code));
         }
@@ -812,7 +812,7 @@ async fn fetch_subscription_account_check(
     }
 
     let payload: serde_json::Value =
-        serde_json::from_str(&body).map_err(|e| format!("订阅账号信息 JSON 解析失败: {}", e))?;
+        serde_json::from_str(&body).map_err(|e| format!("JSON thông tin gói của tài khoản không hợp lệ: {}", e))?;
     parse_account_check_snapshot(&payload, account)
 }
 
@@ -833,17 +833,17 @@ async fn fetch_subscriptions_snapshot(
         .headers(headers)
         .send()
         .await
-        .map_err(|e| format!("请求订阅信息失败: {}", e))?;
+        .map_err(|e| format!("Không gọi được thông tin gói: {}", e))?;
     let status = response.status();
     let headers = response.headers().clone();
     let body = response
         .text()
         .await
-        .map_err(|e| format!("读取订阅信息响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi thông tin gói: {}", e))?;
     let body_len = body.len();
 
     logger::log_info(&format!(
-        "Codex 订阅信息响应: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
+        "Phản hồi thông tin gói Codex: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
         SUBSCRIPTIONS_URL,
         status,
         get_header_value(&headers, "request-id"),
@@ -854,7 +854,7 @@ async fn fetch_subscriptions_snapshot(
 
     if !status.is_success() {
         let detail_code = extract_detail_code_from_body(&body);
-        let mut error_message = format!("订阅信息接口返回错误 {}", status);
+        let mut error_message = format!("Thông tin gói báo lỗi {}", status);
         if let Some(code) = detail_code {
             error_message.push_str(&format!(" [error_code:{}]", code));
         }
@@ -864,7 +864,7 @@ async fn fetch_subscriptions_snapshot(
     }
 
     let payload: serde_json::Value =
-        serde_json::from_str(&body).map_err(|e| format!("订阅信息 JSON 解析失败: {}", e))?;
+        serde_json::from_str(&body).map_err(|e| format!("JSON thông tin gói không hợp lệ: {}", e))?;
     Ok(parse_subscription_snapshot(&payload, account_id))
 }
 
@@ -906,14 +906,14 @@ async fn resolve_subscription_status_snapshot(
         return if has_active_entitlement {
             Ok(snapshot)
         } else {
-            Err("未获取到 account_id，无法请求 subscriptions".to_string())
+            Err("Không có account_id nên không gọi được subscriptions".to_string())
         };
     };
 
     let subscriptions = match fetch_subscriptions(&account_id).await {
         Ok(subscriptions) => subscriptions,
         Err(_) if has_active_entitlement => {
-            logger::log_warn("Codex 订阅明细查询失败，使用本次账号检查的有效期");
+            logger::log_warn("Không xem được chi tiết gói Codex, dùng thời hạn trong lần kiểm tra tài khoản này");
             return Ok(snapshot);
         }
         Err(error) => return Err(error),
@@ -965,19 +965,19 @@ fn apply_subscription_snapshot(account: &mut CodexAccount, snapshot: Subscriptio
         account.subscription_query_last_success_at = Some(now_timestamp());
         account.subscription_query_last_error = None;
     } else {
-        account.subscription_query_last_error = Some("订阅接口未返回有效订阅时间".into());
+        account.subscription_query_last_error = Some("Thông tin gói không có thời hạn hợp lệ".into());
     }
 }
 
 async fn refresh_account_tokens(account: &mut CodexAccount, reason: &str) -> Result<(), String> {
     logger::log_info(&format!(
-        "Codex 账号 {} 触发强制 Token 刷新: {}",
+        "Tài khoản Codex {} bắt buộc làm mới token: {}",
         account.email, reason
     ));
 
     let refreshed = codex_account::force_refresh_managed_account(&account.id, reason)
         .await
-        .map_err(|e| format!("{}，刷新 Token 失败: {}", reason, e))?;
+        .map_err(|e| format!("{}, làm mới token thất bại: {}", reason, e))?;
     *account = refreshed;
     Ok(())
 }
@@ -999,7 +999,7 @@ async fn fetch_quota_at(
     });
 
     logger::log_info(&format!(
-        "Codex 配额请求: {} (account_id: {:?})",
+        "Xem hạn mức Codex: {} (account_id: {:?})",
         usage_url, account_id
     ));
     crate::modules::codex_auth_diagnostic::log_event(
@@ -1032,7 +1032,7 @@ async fn fetch_quota_at(
     let body_len = body.len();
 
     logger::log_info(&format!(
-        "Codex 配额响应元信息: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
+        "Thông tin phản hồi hạn mức Codex: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
         usage_url, status, request_id, x_request_id, cf_ray, body_len
     ));
 
@@ -1060,7 +1060,7 @@ async fn fetch_quota_at(
         );
 
         logger::log_error(&format!(
-            "Codex 配额接口返回非成功状态: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, detail_code={:?}, body_len={}, body={}",
+            "Xem hạn mức Codex không thành công: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, detail_code={:?}, body_len={}, body={}",
             usage_url,
             status,
             request_id,
@@ -1071,7 +1071,7 @@ async fn fetch_quota_at(
             normalize_http_error_body_for_display(&body)
         ));
 
-        let mut error_message = format!("API 返回错误 {}", status);
+        let mut error_message = format!("API báo lỗi {}", status);
         if let Some(code) = detail_code {
             error_message.push_str(&format!(" [error_code:{}]", code));
         }
@@ -1090,7 +1090,7 @@ async fn fetch_quota_at(
     // 解析响应
     validate_usage_identity(account, &body)?;
     let usage: UsageResponse =
-        serde_json::from_str(&body).map_err(|e| format!("解析 JSON 失败: {}", e))?;
+        serde_json::from_str(&body).map_err(|e| format!("JSON không hợp lệ: {}", e))?;
 
     let quota = parse_quota_from_usage(&usage, &body)?;
     let plan_type = usage.plan_type.clone();
@@ -1185,7 +1185,7 @@ fn build_codex_api_headers(
         headers.insert(
             AUTHORIZATION,
             HeaderValue::from_str(&format!("Bearer {}", account.tokens.access_token))
-                .map_err(|e| format!("构建 Authorization 头失败: {}", e))?,
+                .map_err(|e| format!("Không tạo được header Authorization: {}", e))?,
         );
     }
     // 与官方 codex `default_client` 一致：只带 originator + codex 形态 User-Agent，
@@ -1194,7 +1194,7 @@ fn build_codex_api_headers(
     headers.insert(
         USER_AGENT,
         HeaderValue::from_str(&codex_desktop_user_agent())
-            .map_err(|e| format!("构建 User-Agent 头失败: {}", e))?,
+            .map_err(|e| format!("Không tạo được header User-Agent: {}", e))?,
     );
     headers.insert(
         "originator",
@@ -1213,7 +1213,7 @@ fn build_codex_api_headers(
         headers.insert(
             "ChatGPT-Account-Id",
             HeaderValue::from_str(&account_id)
-                .map_err(|e| format!("构建 ChatGPT-Account-Id 头失败: {}", e))?,
+                .map_err(|e| format!("Không tạo được header ChatGPT-Account-Id: {}", e))?,
         );
     }
 
@@ -1325,7 +1325,7 @@ async fn send_codex_api_request_with_agent_auth_base_url(
     };
     let client = builder
         .build()
-        .map_err(|error| format!("创建 Codex 上游客户端失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được kết nối tới Codex: {}", error))?;
     let mut current = account.clone();
     let mut expected_task_id: Option<String> = None;
 
@@ -1352,13 +1352,13 @@ async fn send_codex_api_request_with_agent_auth_base_url(
         let response = request
             .send()
             .await
-            .map_err(|error| format!("请求失败: {}", error))?;
+            .map_err(|error| format!("Gọi thất bại: {}", error))?;
         let status = response.status();
         let headers = response.headers().clone();
         let raw_body = response
             .text()
             .await
-            .map_err(|error| format!("读取响应失败: {}", error))?;
+            .map_err(|error| format!("Không đọc được phản hồi: {}", error))?;
 
         if current.is_agent_identity_auth()
             && attempt == 0
@@ -1380,24 +1380,24 @@ async fn send_codex_api_request_with_agent_auth_base_url(
         });
     }
 
-    Err("Agent Identity task 恢复后请求仍失败".to_string())
+    Err("Yêu cầu vẫn thất bại sau khi khôi phục Agent Identity task".to_string())
 }
 
 pub(crate) async fn fetch_reset_credits(account: &CodexAccount) -> Result<CodexResetCreditsSnapshot, String> {
     if let Some(payload) = mock_reset_credits_payload() {
-        logger::log_info("Codex reset credit 查询使用显式 mock JSON");
+        logger::log_info("Xem lượt đặt lại hạn mức Codex bằng JSON thử");
         return Ok(parse_reset_credits_snapshot(payload));
     }
 
     let response = send_codex_api_request(account, Method::GET, RESET_CREDITS_URL, None)
         .await
-        .map_err(|error| format!("请求主动重置次数明细失败: {}", error))?;
+        .map_err(|error| format!("Không gọi được chi tiết lượt đặt lại hạn mức: {}", error))?;
     let status = response.status;
     let headers = response.headers;
     let body = response.body;
 
     logger::log_info(&format!(
-        "Codex 主动重置次数明细响应: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
+        "Phản hồi chi tiết lượt đặt lại hạn mức Codex: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
         RESET_CREDITS_URL,
         status,
         get_header_value(&headers, "request-id"),
@@ -1408,7 +1408,7 @@ pub(crate) async fn fetch_reset_credits(account: &CodexAccount) -> Result<CodexR
 
     if !status.is_success() {
         let detail_code = extract_detail_code_from_body(&body);
-        let mut error_message = format!("主动重置次数明细接口返回错误 {}", status);
+        let mut error_message = format!("Chi tiết lượt đặt lại hạn mức báo lỗi {}", status);
         if let Some(code) = detail_code {
             error_message.push_str(&format!(" [error_code:{}]", code));
         }
@@ -1418,7 +1418,7 @@ pub(crate) async fn fetch_reset_credits(account: &CodexAccount) -> Result<CodexR
     }
 
     let payload: serde_json::Value = serde_json::from_str(&body)
-        .map_err(|e| format!("主动重置次数明细 JSON 解析失败: {}", e))?;
+        .map_err(|e| format!("JSON chi tiết lượt đặt lại hạn mức không hợp lệ: {}", e))?;
     Ok(parse_reset_credits_snapshot(payload))
 }
 
@@ -1427,13 +1427,13 @@ pub async fn fetch_account_reset_credits(
 ) -> Result<CodexResetCreditsSnapshot, String> {
     let mut account = codex_account::prepare_account_for_injection(account_id).await?;
     if account.is_api_key_auth() {
-        return Err("API Key 账号不支持主动重置额度".to_string());
+        return Err("Tài khoản API Key không đặt lại hạn mức được".to_string());
     }
 
     if !account.is_agent_identity_auth()
         && crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token)
     {
-        refresh_account_tokens(&mut account, "查询主动重置记录前 Token 已过期").await?;
+        refresh_account_tokens(&mut account, "Token đã hết hạn trước khi xem lịch sử đặt lại hạn mức").await?;
         sync_subscription_expiry_from_current_id_token(&mut account);
         codex_account::save_account_preserving_egress_proxy(&account)?;
     }
@@ -1441,7 +1441,7 @@ pub async fn fetch_account_reset_credits(
     match fetch_reset_credits(&account).await {
         Ok(snapshot) => Ok(snapshot),
         Err(error) if !account.is_agent_identity_auth() && is_unauthorized_error(&error) => {
-            refresh_account_tokens(&mut account, "主动重置记录接口返回 401").await?;
+            refresh_account_tokens(&mut account, "Lịch sử đặt lại hạn mức trả về 401").await?;
             sync_subscription_expiry_from_current_id_token(&mut account);
             codex_account::save_account_preserving_egress_proxy(&account)?;
             fetch_reset_credits(&account).await
@@ -1528,13 +1528,13 @@ async fn post_reset_credit_once(
         Some(&request_body),
     )
     .await
-    .map_err(|error| format!("请求主动重置失败: {}", error))?;
+    .map_err(|error| format!("Không gọi được lệnh đặt lại hạn mức: {}", error))?;
     let status = response.status;
     let headers = response.headers;
     let body = response.body;
 
     logger::log_info(&format!(
-        "Codex 主动重置响应: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
+        "Phản hồi đặt lại hạn mức Codex: url={}, status={}, request-id={}, x-request-id={}, cf-ray={}, body_len={}",
         RESET_CREDITS_CONSUME_URL,
         status,
         get_header_value(&headers, "request-id"),
@@ -1548,7 +1548,7 @@ async fn post_reset_credit_once(
     }
 
     let detail_code = extract_detail_code_from_body(&body);
-    let mut error_message = format!("主动重置接口返回错误 {}", status);
+    let mut error_message = format!("Đặt lại hạn mức báo lỗi {}", status);
     if let Some(code) = detail_code {
         error_message.push_str(&format!(" [error_code:{}]", code));
     }
@@ -1572,11 +1572,11 @@ pub(crate) async fn consume_reset_credit_with_request_id(
 ) -> Result<ResetCreditConsumeResponse, String> {
     let mut account = codex_account::prepare_account_for_injection(account_id).await?;
     if account.is_api_key_auth() {
-        return Err("API Key 账号不支持主动重置额度".to_string());
+        return Err("Tài khoản API Key không đặt lại hạn mức được".to_string());
     }
     if mock_reset_credits_payload().is_some() {
         logger::log_info(&format!(
-            "Codex 主动重置使用显式 mock JSON 空操作: account_id={}",
+            "Đặt lại hạn mức Codex bằng JSON thử, không làm gì: account_id={}",
             account_id
         ));
         return Ok(ResetCreditConsumeResponse {
@@ -1588,7 +1588,7 @@ pub(crate) async fn consume_reset_credit_with_request_id(
     if !account.is_agent_identity_auth()
         && crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token)
     {
-        refresh_account_tokens(&mut account, "主动重置前 Token 已过期").await?;
+        refresh_account_tokens(&mut account, "Token đã hết hạn trước khi đặt lại hạn mức").await?;
         sync_subscription_expiry_from_current_id_token(&mut account);
         codex_account::save_account_preserving_egress_proxy(&account)?;
     }
@@ -1596,7 +1596,7 @@ pub(crate) async fn consume_reset_credit_with_request_id(
     match post_reset_credit_once(&account, redeem_request_id, expected_identity).await {
         Ok(outcome) => Ok(outcome),
         Err(error) if !account.is_agent_identity_auth() && is_unauthorized_error(&error) => {
-            refresh_account_tokens(&mut account, "主动重置接口返回 401").await?;
+            refresh_account_tokens(&mut account, "Đặt lại hạn mức trả về 401").await?;
             sync_subscription_expiry_from_current_id_token(&mut account);
             codex_account::save_account_preserving_egress_proxy(&account)?;
             post_reset_credit_once(&account, redeem_request_id, expected_identity).await
@@ -1616,7 +1616,7 @@ fn sync_subscription_from_token(
         let old_plan = account.plan_type.clone();
         if account.plan_type.as_deref() != Some(new_plan) {
             logger::log_info(&format!(
-                "Codex 账号 {} 订阅标识已更新: {:?} -> {:?}",
+                "Đã cập nhật gói của tài khoản Codex {}: {:?} -> {:?}",
                 account.email, old_plan, plan_type
             ));
             account.plan_type = plan_type;
@@ -1637,7 +1637,7 @@ fn sync_subscription_from_token(
             &account.plan_type,
             &account.subscription_active_until,
         ) {
-            logger::log_warn(&format!("更新索引 plan_type 失败: {}", e));
+            logger::log_warn(&format!("Không cập nhật được plan_type trong danh sách: {}", e));
         }
     }
 }
@@ -1671,7 +1671,7 @@ async fn refresh_account_quota_once(
         Err(error) => {
             if codex_account::is_refresh_ownership_deferred_error(&error) {
                 logger::log_warn(&format!(
-                    "Codex 额度查询暂缓 Token 轮换，保留已有额度: account_id={}, reason={}",
+                    "Xem hạn mức Codex: hoãn đổi token, giữ hạn mức đang có: account_id={}, reason={}",
                     account_id, error
                 ));
                 if let Some(existing_quota) =
@@ -1679,13 +1679,13 @@ async fn refresh_account_quota_once(
                 {
                     return Ok(existing_quota);
                 }
-                return Err("暂未获取到最新额度，请稍后重试".to_string());
+                return Err("Chưa lấy được hạn mức mới nhất, hãy thử lại sau".to_string());
             }
             if let Some(mut stored_account) = codex_account::load_account(account_id) {
                 if write_quota_error(&mut stored_account, error.clone()) {
                     if let Err(save_error) = codex_account::save_account_preserving_egress_proxy(&stored_account) {
                         logger::log_warn(&format!(
-                            "准备 Codex 账号失败后写入配额错误失败: {}",
+                            "Không ghi được lỗi hạn mức sau khi chuẩn bị tài khoản Codex thất bại: {}",
                             save_error
                         ));
                     }
@@ -1695,7 +1695,7 @@ async fn refresh_account_quota_once(
         }
     };
     if account.is_api_key_auth() {
-        return Err("API Key 账号不支持刷新配额，请在网页端查看。".to_string());
+        return Err("Tài khoản API Key không làm mới được hạn mức, hãy xem trên trang web.".to_string());
     }
     if account.is_agent_identity_auth() {
         let query_started = std::time::Instant::now();
@@ -1727,20 +1727,20 @@ async fn refresh_account_quota_once(
 
     // 检查 token 是否过期，如果过期则刷新
     if crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token) {
-        match refresh_account_tokens(&mut account, "Token 已过期").await {
+        match refresh_account_tokens(&mut account, "Token đã hết hạn").await {
             Ok(()) => {
-                logger::log_info(&format!("账号 {} 的 Token 刷新成功", account.email));
+                logger::log_info(&format!("Đã làm mới token của tài khoản {}", account.email));
 
                 sync_subscription_expiry_from_current_id_token(&mut account);
 
                 codex_account::save_account_preserving_egress_proxy(&account)?;
             }
             Err(e) => {
-                logger::log_error(&format!("账号 {} Token 刷新失败: {}", account.email, e));
+                logger::log_error(&format!("Làm mới token của tài khoản {} thất bại: {}", account.email, e));
                 let message = e;
                 if write_quota_error(&mut account, message.clone()) {
                     if let Err(save_err) = codex_account::save_account_preserving_egress_proxy(&account) {
-                        logger::log_warn(&format!("写入 Codex 配额错误失败: {}", save_err));
+                        logger::log_warn(&format!("Không ghi được lỗi hạn mức Codex: {}", save_err));
                     }
                 }
                 return Err(message);
@@ -1851,7 +1851,7 @@ pub(crate) async fn refresh_account_quota_unqueued(
     runtime_snapshot: Option<&codex_account::CodexQuotaRuntimeSnapshot>,
 ) -> Result<CodexQuota, String> {
     let account = codex_account::load_account(account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth()
         || account.is_agent_identity_auth()
         || account.is_web_session_auth()
@@ -1875,12 +1875,12 @@ pub async fn refresh_freshly_authorized_account_quota(
     expected_token_generation: u64,
 ) -> Result<CodexQuota, String> {
     let account = codex_account::load_account(account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.token_generation != expected_token_generation {
-        return Err("授权完成后的账号凭据已发生变化，已跳过本次配额刷新".to_string());
+        return Err("Thông tin đăng nhập đã đổi sau khi đăng nhập xong, bỏ qua lần làm mới hạn mức này".to_string());
     }
     if crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token) {
-        return Err("授权返回的 access_token 已过期，无法刷新配额".to_string());
+        return Err("access_token nhận được khi đăng nhập đã hết hạn nên không làm mới được hạn mức".to_string());
     }
 
     let query_started = std::time::Instant::now();
@@ -1892,7 +1892,7 @@ pub async fn refresh_freshly_authorized_account_quota(
                     if write_quota_error(&mut latest, error.clone()) {
                         if let Err(save_error) = codex_account::save_account_preserving_egress_proxy(&latest) {
                             logger::log_warn(&format!(
-                                "写入 OAuth 授权后配额错误失败: account_id={}, error={}",
+                                "Không ghi được lỗi hạn mức sau khi đăng nhập OAuth: account_id={}, error={}",
                                 account_id, save_error
                             ));
                         }
@@ -1923,11 +1923,11 @@ async fn probe_import_account_quota_at(account: &CodexAccount, usage_url: &str) 
         return fetch_quota_at(account, usage_url, true).await.map(|result| result.quota);
     }
     if account.is_api_key_auth() {
-        return Err("API Key 账号不支持自动查询额度".to_string());
+        return Err("Tài khoản API Key không tự xem được hạn mức".to_string());
     }
 
     if crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token) {
-        return Err("access_token 已过期，无法在导入前查询额度".to_string());
+        return Err("access_token đã hết hạn nên không xem được hạn mức trước khi nhập".to_string());
     }
 
     fetch_quota_at(account, usage_url, true).await.map(|result| result.quota)
@@ -1941,7 +1941,7 @@ pub async fn refresh_account_subscription_info(
         .await;
     let mut account = codex_account::prepare_account_for_injection(account_id).await?;
     if account.is_api_key_auth() {
-        return Err("API Key 账号不支持刷新订阅信息".to_string());
+        return Err("Tài khoản API Key không làm mới được thông tin gói".to_string());
     }
     if account.is_agent_identity_auth() {
         let quota = fetch_quota(&account).await?;
@@ -1954,7 +1954,7 @@ pub async fn refresh_account_subscription_info(
     }
 
     if crate::modules::codex_oauth::is_token_expired(&account.tokens.access_token) {
-        refresh_account_tokens(&mut account, "订阅信息刷新前 Token 已过期").await?;
+        refresh_account_tokens(&mut account, "Token đã hết hạn trước khi làm mới thông tin gói").await?;
     }
 
     query_and_save_subscription(account).await
@@ -1972,7 +1972,7 @@ pub(crate) async fn query_and_save_subscription(
     .map_err(|error| error.to_string())?;
     if let Err(error) = result {
         if let Err(save_error) = saved {
-            logger::log_warn(&format!("写入订阅刷新状态失败: {save_error}"));
+            logger::log_warn(&format!("Không ghi được trạng thái làm mới gói: {save_error}"));
         }
         return Err(error);
     }
@@ -2129,7 +2129,7 @@ async fn refresh_all_quotas_with_options(
             .map(|account_ids| account_ids.clone())
             .unwrap_or_else(|error| {
                 logger::log_warn(&format!(
-                    "[Codex配额] 无法确认运行中账号，自动刷新将跳过 OAuth 账号: {}",
+                    "[Codex hạn mức] Không xác định được tài khoản đang chạy, tự làm mới sẽ bỏ qua tài khoản OAuth: {}",
                     error
                 ));
                 codex_account::list_accounts()
@@ -2357,9 +2357,9 @@ mod tests {
             "UNIFIED_PROXY_LOADING",
             "UNIFIED_PROXY_TIMEOUT",
             "ENGINE_INSTALL_BUSY",
-            "Token 已过期且刷新失败: PROXY_RUNTIME_BUSY",
-            "Token 已过期，刷新 Token 失败: PROXY_RUNTIME_READ_TIMEOUT",
-            "Token 已过期，刷新 Token 失败: Token 已过期且刷新失败: PROXY_RUNTIME_LIMIT",
+            "Token đã hết hạn và làm mới thất bại: PROXY_RUNTIME_BUSY",
+            "Token đã hết hạn, làm mới token thất bại: PROXY_RUNTIME_READ_TIMEOUT",
+            "Token đã hết hạn, làm mới token thất bại: Token đã hết hạn và làm mới thất bại: PROXY_RUNTIME_LIMIT",
         ] {
             let mut account = cached_quota_test_account();
             let before = serde_json::to_value(&account).unwrap();
@@ -2374,7 +2374,7 @@ mod tests {
         let mut account = cached_quota_test_account();
         assert!(write_quota_error(
             &mut account,
-            "API 返回错误 401 Unauthorized [error_code:token_expired]".into()
+            "API báo lỗi 401 Unauthorized [error_code:token_expired]".into()
         ));
         let before = serde_json::to_value(&account).unwrap();
         assert!(!write_quota_error(
@@ -2424,12 +2424,12 @@ mod tests {
     #[test]
     fn upstream_errors_with_proxy_codes_are_still_persisted() {
         for message in [
-            "API 返回错误 401 Unauthorized [error_code:token_expired]",
-            "API 返回错误 403 Forbidden [error_code:PROXY_RUNTIME_LIMIT]",
-            "API 返回错误 429 Too Many Requests [body:PROXY_RUNTIME_BUSY]",
-            "Token 已过期且刷新失败: Token 刷新失败: status=401 Unauthorized, error_code=invalid_grant",
-            "Token 已过期，刷新 Token 失败: Token 刷新失败: status=403 Forbidden, error_code=PROXY_ENGINE_TIMEOUT",
-            "API 返回错误 500 [body:Token 已过期且刷新失败: PROXY_RUNTIME_LIMIT]",
+            "API báo lỗi 401 Unauthorized [error_code:token_expired]",
+            "API báo lỗi 403 Forbidden [error_code:PROXY_RUNTIME_LIMIT]",
+            "API báo lỗi 429 Too Many Requests [body:PROXY_RUNTIME_BUSY]",
+            "Token đã hết hạn và làm mới thất bại: Làm mới token thất bại: status=401 Unauthorized, error_code=invalid_grant",
+            "Token đã hết hạn, làm mới token thất bại: Làm mới token thất bại: status=403 Forbidden, error_code=PROXY_ENGINE_TIMEOUT",
+            "API báo lỗi 500 [body:Token đã hết hạn và làm mới thất bại: PROXY_RUNTIME_LIMIT]",
             "PROXY_RUNTIME_BUSY_UNRECOGNIZED",
         ] {
             let mut account = cached_quota_test_account();
@@ -2946,7 +2946,7 @@ mod tests {
                 .get(USER_AGENT)
                 .and_then(|value| value.to_str().ok())
                 .is_some_and(|value| value.starts_with("Codex Desktop/")),
-            "额度请求必须使用官方 codex 形态 User-Agent: {:?}",
+            "quota requests must use the official codex User-Agent: {:?}",
             headers.get(USER_AGENT)
         );
         assert!(headers.get("openai-beta").is_none());

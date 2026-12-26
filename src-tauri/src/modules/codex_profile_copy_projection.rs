@@ -70,11 +70,11 @@ fn validate_projection_cursors(
                 continue;
             };
             let relative = relative_profile_path(Path::new(&path), target)
-                .ok_or_else(|| format!("会话 {id} 的历史路径不在副本中"))?;
+                .ok_or_else(|| format!("Đường dẫn lịch sử của phiên {id} không nằm trong bản chép"))?;
             root.join(relative)
         };
         if offset < 0 {
-            return Err(format!("会话 {id} 的历史索引超出副本文件边界"));
+            return Err(format!("Danh sách lịch sử của phiên {id} vượt quá tệp trong bản chép"));
         }
         let boundary = rollout_boundaries(&rollout_path, [offset as u64], budget)?[0];
         if boundary == RolloutBoundary::RecordEnd {
@@ -88,9 +88,9 @@ fn validate_projection_cursors(
         };
         if !complete_history {
             return Err(if boundary == RolloutBoundary::PastEnd {
-                format!("会话 {id} 的历史索引超出副本文件边界")
+                format!("Danh sách lịch sử của phiên {id} vượt quá tệp trong bản chép")
             } else {
-                format!("会话 {id} 的历史索引不在记录末尾")
+                format!("Danh sách lịch sử của phiên {id} không nằm ở cuối bản ghi")
             });
         }
         stale_threads.push(id);
@@ -140,7 +140,7 @@ fn validate_projection_cursors(
                     if !has_column(&tx, table, column).map_err(|e| e.to_string())? {
                         // Unknown cache layouts cannot be safely invalidated. Reject
                         // publication instead of leaving a partially reset projection.
-                        return Err(format!("会话 {id} 的历史索引超出副本文件边界"));
+                        return Err(format!("Danh sách lịch sử của phiên {id} vượt quá tệp trong bản chép"));
                     }
                 }
                 tx.execute(&format!("DELETE FROM {table} WHERE thread_id = ?1"), [&id])

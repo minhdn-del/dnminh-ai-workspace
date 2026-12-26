@@ -165,7 +165,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
             disabled={!generalLoaded}
             aria-busy={!generalLoaded}
           >
-            <div className="group-title">{t('settings.general.commonTitle', '通用')}</div>
+            <div className="group-title">{t('settings.general.commonTitle', 'Chung')}</div>
             <div className="settings-group">
               <div className="settings-row">
                 <div className="row-label">
@@ -189,12 +189,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">
-                    {t('settings.general.reducedMotion', '减少动画')}
+                    {t('settings.general.reducedMotion', 'Giảm chuyển động')}
                   </div>
                   <div className="row-desc">
                     {t(
                       'settings.general.reducedMotionDesc',
-                      '降低页面淡入、弹层过渡、阴影、模糊和平滑滚动，仅保留必要加载反馈'
+                      'Giảm fade, chuyển modal, bóng, blur và cuộn mượt; chỉ giữ phản hồi tải cần thiết'
                     )}
                   </div>
                 </div>
@@ -212,8 +212,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
 
               <div className="settings-row">
                 <div className="row-label">
-                  <div className="row-title">{t('settings.general.defaultTerminal', '默认终端')}</div>
-                  <div className="row-desc">{t('settings.general.defaultTerminalDesc', 'CLI 打开时使用的终端')}</div>
+                  <div className="row-title">{t('settings.general.defaultTerminal', 'Terminal mặc định')}</div>
+                  <div className="row-desc">{t('settings.general.defaultTerminalDesc', 'Terminal được sử dụng khi mở CLI')}</div>
                 </div>
                 <div className="row-control">
                   <SettingsDropdown
@@ -223,7 +223,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                       label: option.label,
                     }))}
                     onChange={setDefaultTerminal}
-                    ariaLabel={t('settings.general.defaultTerminal', '默认终端')}
+                    ariaLabel={t('settings.general.defaultTerminal', 'Terminal mặc định')}
                   />
                 </div>
               </div>
@@ -271,12 +271,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">
-                    {t('settings.general.startupMinimized', '启动后自动最小化')}
+                    {t('settings.general.startupMinimized', 'Khởi động thu nhỏ')}
                   </div>
                   <div className="row-desc">
                     {t(
                       'settings.general.startupMinimizedDesc',
-                      '应用启动完成后自动最小化主窗口，可从 Dock、任务栏或托盘恢复'
+                      'Tự động thu nhỏ cửa sổ chính sau khi ứng dụng khởi động; khôi phục từ Dock, thanh tác vụ hoặc khay'
                     )}
                   </div>
                 </div>
@@ -284,11 +284,11 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <SettingsDropdown
                     value={startupMinimized ? 'true' : 'false'}
                     options={[
-                      { value: 'false', label: t('common.disable', '停用') },
-                      { value: 'true', label: t('common.enable', '启用') },
+                      { value: 'false', label: t('common.disable', 'Tắt') },
+                      { value: 'true', label: t('common.enable', 'Bật') },
                     ]}
                     onChange={(nextValue) => setStartupMinimized(nextValue === 'true')}
-                    ariaLabel={t('settings.general.startupMinimized', '启动后自动最小化')}
+                    ariaLabel={t('settings.general.startupMinimized', 'Khởi động thu nhỏ')}
                   />
                 </div>
               </div>
@@ -296,12 +296,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">
-                    {t('settings.general.rememberMainWindowState', '记住主窗口位置和大小')}
+                    {t('settings.general.rememberMainWindowState', 'Ghi nhớ vị trí và kích thước cửa sổ')}
                   </div>
                   <div className="row-desc">
                     {t(
                       'settings.general.rememberMainWindowStateDesc',
-                      '重启或从托盘重新打开时恢复主窗口位置和大小；默认关闭'
+                      'Khôi phục vị trí và kích thước sau khi khởi động lại hoặc mở từ khay; mặc định tắt'
                     )}
                   </div>
                 </div>
@@ -319,18 +319,18 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
 
               <div className="settings-row">
                 <div className="row-label">
-                  <div className="row-title">{t('settings.general.timeDisplayMode', '时间显示')}</div>
-                  <div className="row-desc">{t('settings.general.timeDisplayModeDesc', '账号卡片与列表中的时间区域显示内容（默认切换时间）')}</div>
+                  <div className="row-title">{t('settings.general.timeDisplayMode', 'Hiển thị thời gian')}</div>
+                  <div className="row-desc">{t('settings.general.timeDisplayModeDesc', 'Thời gian trên thẻ và danh sách tài khoản. Mặc định là thời gian chuyển tài khoản')}</div>
                 </div>
                 <div className="row-control">
                   <SettingsDropdown
                     value={timeDisplayMode}
                     options={[
-                      { value: 'switch', label: t('accounts.lastSwitchTime', '切换时间') },
-                      { value: 'refresh', label: t('accounts.refreshTime', '刷新时间') },
+                      { value: 'switch', label: t('accounts.lastSwitchTime', 'Lần chuyển') },
+                      { value: 'refresh', label: t('accounts.refreshTime', 'Lần làm mới') },
                     ]}
                     onChange={(nextValue) => setTimeDisplayMode(nextValue as 'switch' | 'refresh')}
-                    ariaLabel={t('settings.general.timeDisplayMode', '时间显示')}
+                    ariaLabel={t('settings.general.timeDisplayMode', 'Hiển thị thời gian')}
                   />
                 </div>
               </div>
@@ -363,8 +363,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <SettingsDropdown
                     value={appAutoLaunchEnabled ? 'true' : 'false'}
                     options={[
-                      { value: 'false', label: t('common.disable', '停用') },
-                      { value: 'true', label: t('common.enable', '启用') },
+                      { value: 'false', label: t('common.disable', 'Tắt') },
+                      { value: 'true', label: t('common.enable', 'Bật') },
                     ]}
                     onChange={(nextValue) => setAppAutoLaunchEnabled(nextValue === 'true')}
                     ariaLabel={t('settings.general.appAutoLaunch')}
@@ -375,12 +375,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">
-                    {t('settings.general.tokenKeeper', '后台授权保活')}
+                    {t('settings.general.tokenKeeper', 'Giữ auth')}
                   </div>
                   <div className="row-desc">
                     {t(
                       'settings.general.tokenKeeperDesc',
-                      '仅在授权快过期时分批刷新账号 Token，降低大量账号场景下的后台请求压力。',
+                      'Chỉ làm mới Token tài khoản theo từng nhóm nhỏ khi ủy quyền sắp hết hạn, giảm áp lực yêu cầu nền khi có nhiều tài khoản.',
                     )}
                   </div>
                 </div>
@@ -399,12 +399,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">
-                    {t('settings.general.autoImportFromLocal', '本机账号自动导入')}
+                    {t('settings.general.autoImportFromLocal', 'Tự nhập tài khoản cục bộ')}
                   </div>
                   <div className="row-desc">
                     {t(
                       'settings.general.autoImportFromLocalDesc',
-                      '开启后会立即扫描本机客户端登录状态并导入当前账号；之后当官方客户端更换登录时自动导入。首次可能弹出系统钥匙串授权，请选择「始终允许」。',
+                      'Bật sẽ quét và nhập đăng nhập cục bộ ngay; sau đó tự nhập khi client chính thức đổi tài khoản. Có thể hỏi quyền keychain.',
                     )}
                     {autoImportScanStatus ? (
                       <div
@@ -435,7 +435,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                             autoImportScanBusy
                               ? t(
                                   'settings.general.autoImportFromLocalScanCancelled',
-                                  '已关闭，后台扫描将忽略结果',
+                                  'Đã tắt; kết quả quét đang chạy sẽ bị bỏ qua',
                                 )
                               : '',
                           );
@@ -446,7 +446,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                         setAutoImportScanStatus(
                           t(
                             'settings.general.autoImportFromLocalScanning',
-                            '正在扫描本机账号，可随时关闭…',
+                            'Đang quét tài khoản cục bộ… có thể tắt bất cứ lúc nào',
                           ),
                         );
                         void (async () => {
@@ -471,21 +471,21 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                                   imported: result.imported,
                                   scanned: result.scanned,
                                   defaultValue:
-                                    '扫描完成：发现 {{scanned}} 个本机登录，已导入 {{imported}} 个',
+                                    'Xong: tìm {{scanned}}, đã nhập {{imported}}',
                                 }),
                               );
                             } else if (result.failed > 0) {
                               setAutoImportScanStatus(
                                 t(
                                   'settings.general.autoImportFromLocalScanPartial',
-                                  '扫描完成：未成功导入，部分平台失败，可到账号页手动导入',
+                                  'Xong: một số nền tảng lỗi',
                                 ),
                               );
                             } else {
                               setAutoImportScanStatus(
                                 t(
                                   'settings.general.autoImportFromLocalScanEmpty',
-                                  '扫描完成：未发现可导入的本机登录',
+                                  'Xong: không có đăng nhập để nhập',
                                 ),
                               );
                             }
@@ -493,11 +493,11 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                             if (autoImportScanSeqRef.current !== scanSeq) {
                               return;
                             }
-                            console.error('本机账号自动导入扫描失败:', err);
+                            console.error('Không quét được tài khoản trên máy:', err);
                             setAutoImportScanStatus(
                               t('settings.general.autoImportFromLocalScanFailed', {
                                 error: String(err),
-                                defaultValue: '扫描失败：{{error}}',
+                                defaultValue: 'Quét thất bại: {{error}}',
                               }),
                             );
                           } finally {
@@ -520,12 +520,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <div className="settings-row">
                 <div className="row-label">
                   <div className="row-title">
-                    {t('settings.general.themeColor', '主题色套件')}
+                    {t('settings.general.themeColor', 'Gói màu')}
                   </div>
                   <div className="row-desc">
                     {t(
                       'settings.general.themeColorDesc',
-                      '在浅色/深色之上叠加配色包（Nord、Tokyo Night 等）'
+                      'Chồng gói màu lên sáng/tối'
                     )}
                   </div>
                 </div>
@@ -536,7 +536,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <PlatformSettingsSection platformId={'antigravity'} order={platformSettingsOrder.antigravity}>
-                <div className="group-title">{t('settings.general.antigravitySettingsTitle', 'Antigravity IDE 设置')}</div>
+                <div className="group-title">{t('settings.general.antigravitySettingsTitle', 'Cài đặt Antigravity IDE')}</div>
                 <div className="settings-group">
                   <div className="settings-row"><PlatformLaunchPathField target="antigravity_cli" /></div>
               <div className="settings-row">
@@ -554,7 +554,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           max={999}
                           className="settings-select settings-select--input-mode settings-select--with-unit"
                           value={autoRefresh}
-                          placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
+                          placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
                           onChange={(e) => setAutoRefresh(sanitizeNumberInput(e.target.value))}
                         onBlur={() => {
                           const normalized = normalizeNumberInput(autoRefresh, 1, 999);
@@ -593,7 +593,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <div className="row-title">
                     {t(
                       'settings.general.antigravityLaunchOnSwitch',
-                      '切换时启动 Antigravity',
+                      'Khởi chạy Antigravity IDE khi chuyển',
                     )}
                   </div>
                   <div className="row-desc">
@@ -629,13 +629,13 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                     <div className="row-title">
                       {t(
                         'settings.general.antigravityDualSwitchNoRestart',
-                        '无感双通道切号（不重启）'
+                        'Chuyển đôi không cần khởi động lại'
                       )}
                     </div>
                     <div className="row-desc">
                       {t(
                         'settings.general.antigravityDualSwitchNoRestartDesc',
-                        '切号时同时执行本地落盘与扩展无感切号，不再自动重启 Antigravity IDE。'
+                        'Khi chuyển tài khoản, việc ghi dữ liệu cục bộ và chuyển đổi liền mạch qua tiện ích mở rộng được thực hiện trong một luồng, không cần khởi động lại Antigravity IDE.'
                       )}
                     </div>
                   </div>
@@ -656,8 +656,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
 
               <div className="settings-row">
                 <div className="row-label">
-                  <div className="row-title">{t('quickSettings.autoSwitch.enable', '自动切号')}</div>
-                  <div className="row-desc">{t('quickSettings.autoSwitch.hint', '命中监控的模型分组阈值时会自动切号；启用 Credits 监控后，剩余 Credits 低于阈值时也会触发。')}</div>
+                  <div className="row-title">{t('quickSettings.autoSwitch.enable', 'Tự động chuyển đổi')}</div>
+                  <div className="row-desc">{t('quickSettings.autoSwitch.hint', 'Tự động chuyển khi các nhóm mô hình đang theo dõi chạm ngưỡng; nếu bật theo dõi credits, nó cũng sẽ kích hoạt khi credits còn lại thấp hơn ngưỡng.')}</div>
                 </div>
                 <div className="row-control">
                   <label className="switch">
@@ -673,8 +673,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               {autoSwitchEnabled && (
                 <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
                   <div className="row-label">
-                    <div className="row-title">{t('quickSettings.autoSwitch.threshold', '切号阈值')}</div>
-                    <div className="row-desc">{t('quickSettings.autoSwitch.thresholdDesc', '任意模型配额低于此百分比时触发自动切号')}</div>
+                    <div className="row-title">{t('quickSettings.autoSwitch.threshold', 'Ngưỡng chuyển đổi')}</div>
+                    <div className="row-desc">{t('quickSettings.autoSwitch.thresholdDesc', 'Tự động chuyển sẽ kích hoạt khi các nhóm mô hình đang theo dõi chạm ngưỡng phần trăm này')}</div>
                   </div>
                   <div className="row-control">
                     {autoSwitchThresholdCustomMode ? (
@@ -685,7 +685,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           max={100}
                           className="settings-select settings-select--input-mode settings-select--with-unit"
                           value={autoSwitchThreshold}
-                          placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                          placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                           onChange={(e) => setAutoSwitchThreshold(sanitizeNumberInput(e.target.value))}
                         onBlur={() => {
                           const normalized = normalizeNumberInput(autoSwitchThreshold, 0, 100);
@@ -752,10 +752,10 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                 <div className="settings-row">
                   <div className="row-label">
                     <div className="row-title">
-                      {t('quickSettings.autoSwitch.creditsEnable', '监控 Credits')}
+                      {t('quickSettings.autoSwitch.creditsEnable', 'Theo dõi credits')}
                     </div>
                     <div className="row-desc">
-                      {t('quickSettings.autoSwitch.creditsThresholdDesc', '剩余 Credits 小于等于此值时也会触发自动切号')}
+                      {t('quickSettings.autoSwitch.creditsThresholdDesc', 'Cũng tự động chuyển khi credits còn lại nhỏ hơn hoặc bằng giá trị này')}
                     </div>
                   </div>
                   <div className="row-control">
@@ -774,10 +774,10 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                 <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
                   <div className="row-label">
                     <div className="row-title">
-                      {t('quickSettings.autoSwitch.creditsThreshold', 'Credits 阈值')}
+                      {t('quickSettings.autoSwitch.creditsThreshold', 'Ngưỡng credits')}
                     </div>
                     <div className="row-desc">
-                      {t('quickSettings.autoSwitch.creditsThresholdDesc', '剩余 Credits 小于等于此值时也会触发自动切号')}
+                      {t('quickSettings.autoSwitch.creditsThresholdDesc', 'Cũng tự động chuyển khi credits còn lại nhỏ hơn hoặc bằng giá trị này')}
                     </div>
                   </div>
                   <div className="row-control">
@@ -788,7 +788,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           min={0}
                           className="settings-select settings-select--input-mode"
                           value={autoSwitchCreditsThreshold}
-                          placeholder={t('quickSettings.inputCredits', '输入 Credits')}
+                          placeholder={t('quickSettings.inputCredits', 'Nhập credits')}
                           onChange={(e) =>
                             setAutoSwitchCreditsThreshold(sanitizeNumberInput(e.target.value))
                           }
@@ -848,8 +848,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
 
               <div className="settings-row">
                 <div className="row-label">
-                  <div className="row-title">{t('quickSettings.quotaAlert.enable', '超额预警')}</div>
-                  <div className="row-desc">{t('quickSettings.quotaAlert.hint', '当当前账号任意模型配额低于阈值时，发送原生通知并在页面提示快捷切号。')}</div>
+                  <div className="row-title">{t('quickSettings.quotaAlert.enable', 'Bật cảnh báo hạn mức')}</div>
+                  <div className="row-desc">{t('quickSettings.quotaAlert.hint', 'Khi hạn mức của bất kỳ mô hình nào trong tài khoản hiện tại thấp hơn ngưỡng, gửi thông báo hệ thống và hiển thị thao tác chuyển tài khoản nhanh trong ứng dụng.')}</div>
                 </div>
                 <div className="row-control">
                   <label className="switch">
@@ -865,8 +865,8 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               {quotaAlertEnabled && (
                 <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
                   <div className="row-label">
-                    <div className="row-title">{t('quickSettings.quotaAlert.threshold', '预警阈值')}</div>
-                    <div className="row-desc">{t('quickSettings.quotaAlert.thresholdDesc', '任意模型配额低于此百分比时触发预警')}</div>
+                    <div className="row-title">{t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}</div>
+                    <div className="row-desc">{t('quickSettings.quotaAlert.thresholdDesc', 'Kích hoạt cảnh báo khi hạn mức của bất kỳ mô hình nào thấp hơn tỷ lệ này')}</div>
                   </div>
                   <div className="row-control">
                     {quotaAlertThresholdCustomMode ? (
@@ -877,7 +877,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           max={100}
                           className="settings-select settings-select--input-mode settings-select--with-unit"
                           value={quotaAlertThreshold}
-                          placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                          placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                           onChange={(e) => setQuotaAlertThreshold(sanitizeNumberInput(e.target.value))}
                           onBlur={() => {
                             const normalized = normalizeNumberInput(quotaAlertThreshold, 0, 100);
@@ -914,18 +914,18 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
 
               <PlatformSettingsSection platformId={'claude_manager'} order={platformSettingsOrder.claude_manager}>
                 <div className="group-title">
-                  {t('settings.general.claudeSettingsTitle', 'Claude 设置')}
+                  {t('settings.general.claudeSettingsTitle', 'Cài đặt Claude')}
                 </div>
                 <div className="settings-group">
                   <div className="settings-row"><PlatformLaunchPathField target="claude_cli" /></div>
                   {renderPlatformAutoRefreshRow({
                     title: t(
                       'settings.general.claudeAutoRefresh',
-                      'Claude 自动刷新配额',
+                      'Tự động làm mới hạn mức Claude',
                     ),
                     description: t(
                       'settings.general.claudeAutoRefreshDesc',
-                      '后台自动更新 Claude 账号配额缓存',
+                      'Tự động làm mới bộ nhớ đệm hạn mức cho tài khoản Claude trong nền.',
                     ),
                     value: claudeAutoRefresh,
                     setValue: setClaudeAutoRefresh,
@@ -940,13 +940,13 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                       <div className="row-title">
                         {t(
                           'settings.general.claudeQuotaDisplayRemaining',
-                          'Claude 额度显示剩余%',
+                          'Claude hiển thị % còn lại',
                         )}
                       </div>
                       <div className="row-desc">
                         {t(
                           'settings.general.claudeQuotaDisplayRemainingDesc',
-                          '默认显示已用百分比；开启后改为显示剩余百分比。自动切号与预警仍按已用比例计算。',
+                          'Mặc định % đã dùng. Bật = % còn lại. Tự chuyển và cảnh báo vẫn theo đã dùng.',
                         )}
                       </div>
                     </div>
@@ -968,12 +968,12 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <div className="settings-row settings-row--align-start">
                     <div className="row-label">
                       <div className="row-title">
-                        {t('settings.general.claudeAppPath', 'Claude Desktop 启动目标')}
+                        {t('settings.general.claudeAppPath', 'Mục tiêu khởi chạy Claude Desktop')}
                       </div>
                       <div className="row-desc">
                         {t(
                           'settings.general.claudeAppPathDesc',
-                          '默认实例可使用 Microsoft Store 应用目标；应用多开请选择真实 Claude.exe。',
+                          'Hồ sơ mặc định có thể dùng mục tiêu Microsoft Store; hồ sơ đa phiên bản cần Claude.exe thật.',
                         )}
                       </div>
                     </div>
@@ -985,7 +985,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           value={claudeAppPath}
                           placeholder={t(
                             'quickSettings.claude.appTargetPlaceholder',
-                            'Claude.exe 路径或 shell:AppsFolder\\...',
+                            'Đường dẫn Claude.exe hoặc shell:AppsFolder\\...',
                           )}
                           onChange={(e) => setClaudeAppPath(e.target.value)}
                         />
@@ -994,7 +994,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           onClick={() => handlePickAppPath('claude')}
                           disabled={isAppPathResetDetecting('claude')}
                         >
-                          {t('settings.general.codexPathSelect', '选择')}
+                          {t('settings.general.codexPathSelect', 'Chọn')}
                         </button>
                         <button
                           className="btn btn-secondary"
@@ -1006,7 +1006,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                             className={isAppPathResetDetecting('claude') ? 'spin' : undefined}
                           />
                           {isAppPathResetDetecting('claude')
-                            ? t('common.loading', '加载中...')
+                            ? t('common.loading', 'Đang tải...')
                             : getPathResetLabel()}
                         </button>
                       </div>
@@ -1036,7 +1036,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                                 <div className="settings-claude-candidate-note">
                                   {t(
                                     'appPath.missing.defaultOnly',
-                                    '仅适用于默认桌面端；应用多开请选择真实 Claude.exe',
+                                    'Chỉ dành cho desktop mặc định; hãy chọn Claude.exe thật cho hồ sơ đa phiên bản.',
                                   )}
                                 </div>
                               ) : null}

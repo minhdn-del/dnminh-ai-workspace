@@ -35,17 +35,17 @@ pub(crate) fn run_from_terminal(instance: &str, expected_home: &Path) -> Result<
 async fn run(instance: &str, expected_home: &Path) -> Result<i32, String> {
     let settings = store::get(instance)?;
     if !settings.enabled {
-        return Err("此实例的会话续跑已关闭".into());
+        return Err("Phiên bản này đã tắt chạy tiếp phiên".into());
     }
     let context = resolve_instance_launch_context(instance)?;
     let home = Path::new(&context.user_data_dir);
     if !same_home(home, expected_home) {
-        return Err("Codex 实例目录已变更，请重新打开启动窗口".into());
+        return Err("Thư mục phiên bản Codex đã thay đổi, hãy mở lại cửa sổ khởi động".into());
     }
     let lease = codex_account::try_acquire_profile_mutation_lease(home, "cli-session-resume")?;
     let attempt = start(instance, &context, &settings, false)
         .await?
-        .ok_or("此会话已有续跑记录，或实例设置已变更")?;
+        .ok_or("Phiên này đã được chạy tiếp, hoặc cài đặt phiên bản đã thay đổi")?;
     drop(lease);
     let exit = attempt.wait(instance).await?;
     Ok(exit.code().unwrap_or(1))
@@ -64,7 +64,7 @@ pub(super) async fn start_after_switch(
     }
     let context = resolve_instance_launch_context(instance)?;
     if !same_home(Path::new(&context.user_data_dir), expected_home) {
-        return Err("Codex 实例目录已变更，请重新启动该实例".into());
+        return Err("Thư mục phiên bản Codex đã thay đổi, hãy khởi động lại phiên bản này".into());
     }
     let Some(attempt) = start(instance, &context, &settings, true).await? else {
         return Ok(false);
@@ -100,7 +100,7 @@ async fn start(
     let configured = [PathBuf::from(&cli.binary_path)];
     let node = cli.node_path.as_deref().map(Path::new);
     require_profile_idle(home, &configured, node)
-        .map_err(|error| format!("读取会话前：{error}"))?;
+        .map_err(|error| format!("trước khi đọc phiên: {error}"))?;
     sanitize_codex_config_before_launch(home)?;
 
     let previous = if settings.uses_previous_desktop_session() {
@@ -110,7 +110,7 @@ async fn start(
     };
     let thread = select_thread(context, &cli, settings, previous).await?;
     require_profile_idle(home, &configured, node)
-        .map_err(|error| format!("发送提示前：{error}"))?;
+        .map_err(|error| format!("trước khi gửi tin nhắn: {error}"))?;
     if background {
         super::ensure_codex_instance_start_not_cancelled(instance)?;
     }
@@ -137,7 +137,7 @@ async fn start(
             return Err(error.to_string());
         }
     };
-    let mut input = child.stdin.take().ok_or("续跑进程的标准输入不可用")?;
+    let mut input = child.stdin.take().ok_or("Không gửi được dữ liệu vào tiến trình chạy tiếp")?;
     let write = input.write_all(settings.prompt.as_bytes()).await;
     drop(input);
     if let Err(error) = write {
@@ -259,7 +259,7 @@ fn require_profile_idle(
 ) -> Result<(), String> {
     if let Some(owner) = profile_cli_owners(home, configured, node)?.first() {
         return Err(format!(
-            "此实例已有运行中的 Codex CLI（PID {}），请在原终端继续",
+            "Phiên bản này đang có Codex CLI chạy (PID {}), hãy tiếp tục trong cửa sổ dòng lệnh đó",
             owner.pid
         ));
     }
@@ -280,7 +280,7 @@ fn profile_cli_owners(
     let current = sysinfo::get_current_pid()
         .ok()
         .and_then(|pid| system.process(pid))
-        .ok_or("无法核对运行中的 Codex CLI")?;
+        .ok_or("Không kiểm tra được Codex CLI đang chạy")?;
     let current_user = current.user_id().cloned();
     let canonical: Vec<_> = configured
         .iter()
@@ -343,7 +343,7 @@ fn profile_cli_owners(
         }
         let environment = candidate.environ();
         if environment.is_empty() {
-            return Err("无法确认一个运行中的 Codex CLI 属于哪个实例".into());
+            return Err("Không xác định được một Codex CLI đang chạy thuộc phiên bản nào".into());
         }
         let value = |key: &str| {
             environment.iter().find_map(|entry| {
@@ -359,13 +359,13 @@ fn profile_cli_owners(
         let owner = value("CODEX_HOME")
             .or_else(|| value(home_variable).map(|root| root.join(".codex")))
             .or_else(|| default_home.clone())
-            .ok_or("无法确认 Codex 默认目录")?;
+            .ok_or("Không xác định được thư mục mặc định của Codex")?;
         let owner = if owner.is_absolute() {
             owner
         } else {
             candidate
                 .cwd()
-                .ok_or("无法确认 Codex 相对实例目录")?
+                .ok_or("Không xác định được thư mục tương đối của phiên bản Codex")?
                 .join(owner)
         };
         if same_home(home, &owner) {
@@ -396,9 +396,9 @@ async fn select_thread(
     let mut input = child
         .stdin
         .take()
-        .ok_or("Codex app-server 未提供标准输入")?;
+        .ok_or("Codex app-server không có đầu vào chuẩn")?;
     let mut output =
-        BufReader::new(child.stdout.take().ok_or("Codex app-server 未提供返回流")?).lines();
+        BufReader::new(child.stdout.take().ok_or("Codex app-server không trả dữ liệu")?).lines();
     let selected =
         tokio::time::timeout(Duration::from_secs(7), async {
             let mut rpc =
@@ -429,7 +429,7 @@ async fn select_thread(
                         .and_then(|id| Uuid::parse_str(id).ok())
                 }
             }
-            .ok_or("找不到要续跑的会话")?;
+            .ok_or("Không tìm thấy phiên cần chạy tiếp")?;
             let record = exchange(
                 &mut input,
                 &mut output,
@@ -448,14 +448,14 @@ async fn select_thread(
                 .and_then(|id| Uuid::parse_str(id).ok())
                 != Some(requested)
             {
-                return Err("当前实例无法读到指定的会话".to_owned());
+                return Err("Phiên bản hiện tại không đọc được phiên đã chọn".to_owned());
             }
             // This is an isolated reader. notLoaded only identifies an on-disk
             // thread; the independent process check establishes whether it may be in use.
             Ok(requested)
         })
         .await
-        .map_err(|_| "读取会话超时".to_owned());
+        .map_err(|_| "Đọc phiên quá thời gian chờ".to_owned());
     child.kill().await.map_err(|error| error.to_string())?;
     selected?
 }
@@ -489,8 +489,8 @@ async fn exchange(
         return message
             .get("result")
             .cloned()
-            .ok_or_else(|| "Codex 返回了无效的会话结果".into());
+            .ok_or_else(|| "Codex trả về kết quả phiên không hợp lệ".into());
     }
-    Err("Codex 在返回会话之前退出".into())
+    Err("Codex thoát trước khi trả về phiên".into())
 }
 

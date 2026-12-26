@@ -144,7 +144,7 @@ function Get-CimInstance {
         ProcessId = 3
         ParentProcessId = 1
         ExecutablePath = $executable
-        CommandLine = ('"' + $executable + '" --user-data-dir="C:\测试 路径"')
+        CommandLine = ('"' + $executable + '" --user-data-dir="C:\thử đường dẫn"')
     }
 }
 "#;
@@ -168,7 +168,7 @@ function Get-CimInstance {
             if state == "gone" {
                 assert_eq!(
                     String::from_utf8(result.stdout).unwrap(),
-                    format!(r#"3|1|"{executable}" --user-data-dir="C:\测试 路径""#)
+                    format!(r#"3|1|"{executable}" --user-data-dir="C:\thử đường dẫn""#)
                 );
             }
         }
@@ -598,9 +598,9 @@ mod codex_launch_args_tests {
         // 三层兜底（直启 / Start-Process / 包身份）都失败时，包身份原因也要留在
         // 错误里，否则用户复制出来的诊断看不到真正卡在哪一层。
         let error = codex_managed_store_launch_unsafe_error(
-            "拒绝访问。 (os error 5)",
-            "PowerShell 启动 Codex 失败",
-            "package_identity_error=包身份启动失败: status=exit code: 1; launch_path_exists=true",
+            "Truy cập bị từ chối. (os error 5)",
+            "Không mở được Codex bằng PowerShell",
+            "package_identity_error=Không mở được bằng danh tính gói: status=exit code: 1; launch_path_exists=true",
         );
         assert!(error.contains("package_identity_error="));
         assert!(error.contains("launch_path_exists=true"));

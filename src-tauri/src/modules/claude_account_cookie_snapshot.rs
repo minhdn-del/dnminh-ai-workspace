@@ -156,7 +156,7 @@ fn open_desktop_cookie_snapshot(cookies_path: &Path) -> Result<DesktopCookieSnap
             }
         }
     }
-    Err(last_error.unwrap_or_else(|| "打开 Claude Cookies 快照失败".to_string()))
+    Err(last_error.unwrap_or_else(|| "Không mở được bản chụp Cookies của Claude".to_string()))
 }
 
 fn ensure_desktop_verification_profile(profile_dir: &Path) -> Result<(), String> {

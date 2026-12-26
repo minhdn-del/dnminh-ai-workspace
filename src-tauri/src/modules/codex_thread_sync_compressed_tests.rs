@@ -1,7 +1,7 @@
 use super::*;
 
 fn standalone() -> Vec<u8> {
-    " {\"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"cwd\":\"/synthetic/project\",\"model_provider\":\"供应商🙂\"}}\r\n{\"type\":\"event_msg\",\"timestamp\":\"2026-10-24T08:00:00Z\",\"payload\":{\"type\":\"user_message\",\"message\":\"原始字节\"}}\r\n".as_bytes().to_vec()
+    " {\"type\":\"session_meta\",\"payload\":{\"id\":\"s1\",\"cwd\":\"/synthetic/project\",\"model_provider\":\"nhà cung cấp🙂\"}}\r\n{\"type\":\"event_msg\",\"timestamp\":\"2026-10-24T08:00:00Z\",\"payload\":{\"type\":\"user_message\",\"message\":\"byte gốc\"}}\r\n".as_bytes().to_vec()
 }
 
 fn compressed(path: &Path, bytes: &[u8]) -> Vec<u8> {

@@ -464,17 +464,17 @@ fn default_items_require_a_reachable_supported_choice() {
     assert_eq!(
         default_error("subscription", &catalog, &id("TLS"), &BTreeMap::new()),
         Some("CATALOG_INVALID"),
-        "不受支持的节点不能设为默认项"
+        "an unsupported node must not become the default"
     );
     assert_eq!(
         default_error("subscription", &catalog, "missing", &BTreeMap::new()),
         Some("CATALOG_CHANGED"),
-        "陈旧的 itemId 必须提示重新选择，而不是写入失效引用"
+        "a stale itemId must ask to choose again instead of writing a dead reference"
     );
     assert_eq!(
         default_error("subscription", &catalog, &manual, &BTreeMap::new()),
         Some("CATALOG_INVALID"),
-        "手选组必须先明确成员"
+        "a manual group must name its members first"
     );
     assert!(default_error(
         "subscription",
@@ -593,7 +593,7 @@ fn invalidated_defaults_are_cleared_instead_of_substituted() {
     source.catalog = parser::parse("trojan://another@other.example:443#Replaced").unwrap();
     source.default_invalidated = false;
     assert!(drop_invalid_default(&mut source));
-    assert!(source.default.is_none(), "不得把默认项指向替代节点");
+    assert!(source.default.is_none(), "the default must not point to a substitute node");
     assert!(source.default_invalidated);
     assert!(!drop_invalid_default(&mut source));
 }
@@ -706,7 +706,7 @@ fn removal_dependencies_report_bound_accounts_without_credentials() {
             .map(|entry| entry.id.as_str())
             .collect::<Vec<_>>(),
         ["named", "unnamed"],
-        "只要直接绑定该来源的账号，且不含其它来源或直连代理"
+        "only accounts bound directly to this source count, without other sources or direct proxies"
     );
     assert_eq!(listed[0].name, "Work account");
     assert_eq!(listed[0].email, "named@example.com");
@@ -1140,7 +1140,7 @@ fn urls_and_names_fail_with_safe_errors() {
     for input in ["file:///private/secret"] {
         assert_eq!(subscription_url(input).unwrap_err(), "CATALOG_URL");
     }
-    assert!(valid_name("美国节点").is_ok());
+    assert!(valid_name("Nút Mỹ").is_ok());
     assert!(valid_name("https://secret.example/").is_err());
 }
 #[tokio::test]
@@ -1420,9 +1420,9 @@ fn subscription_download_dns_and_unknown_causes_remain_fixed_codes() {
 fn subscription_titles_decode_official_metadata_and_reject_paths() {
     use base64::Engine as _;
     let mut headers = reqwest::header::HeaderMap::new();
-    let title = base64::engine::general_purpose::STANDARD.encode("示例订阅");
+    let title = base64::engine::general_purpose::STANDARD.encode("Nguồn mẫu");
     headers.insert("profile-title", format!("base64:{title}").parse().unwrap());
-    assert_eq!(subscription_title(&headers).as_deref(), Some("示例订阅"));
+    assert_eq!(subscription_title(&headers).as_deref(), Some("Nguồn mẫu"));
     headers.remove("profile-title");
     headers.insert(
         reqwest::header::CONTENT_DISPOSITION,
@@ -1430,7 +1430,7 @@ fn subscription_titles_decode_official_metadata_and_reject_paths() {
             .parse()
             .unwrap(),
     );
-    assert_eq!(subscription_title(&headers).as_deref(), Some("示例"));
+    assert_eq!(subscription_title(&headers).as_deref(), Some("Mẫu"));
     headers.insert(
         reqwest::header::CONTENT_DISPOSITION,
         "attachment; filename=\"/private/token=secret.yaml\""
@@ -1641,7 +1641,7 @@ async fn default_commands_store_only_validated_ids_and_members() {
         "subscription.example",
         "outbound",
     ] {
-        assert!(!public.contains(secret), "{secret} 泄漏到默认项视图");
+        assert!(!public.contains(secret), "{secret} leaked into the default view");
     }
     let mut projected = serde_json::to_value(&saved).unwrap();
     let nodes = projected["sources"][0]["nodes"].as_array_mut().unwrap();
@@ -1731,18 +1731,18 @@ async fn default_commands_store_only_validated_ids_and_members() {
     .unwrap();
     assert!(marked.sources[0].default.is_none());
     assert!(marked.sources[0].default_invalidated);
-    assert!(marked.sources[0].nodes[0].supported, "替代节点信息保持可用");
+    assert!(marked.sources[0].nodes[0].supported, "the substitute node stays usable");
     let reloaded = list().await.unwrap();
     assert!(reloaded.sources[0].default.is_none());
     assert!(
         reloaded.sources[0].default_invalidated,
-        "失效标记随加密文件落盘"
+        "the invalid mark is saved with the encrypted file"
     );
 
     let cleared = clear_default(source_id.clone()).await.unwrap();
     assert!(cleared.sources[0].default.is_none());
     assert!(!cleared.sources[0].default_invalidated);
-    assert!(clear_default(source_id).await.is_ok(), "重复清除必须幂等");
+    assert!(clear_default(source_id).await.is_ok(), "clearing twice must change nothing");
     assert_eq!(
         clear_default("other".into()).await.err().unwrap(),
         "CATALOG_NOT_FOUND"
@@ -1780,14 +1780,14 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
     .await
     .unwrap();
 
-    assert_eq!(saved.sources.len(), 2, "策略来源必须出现在来源列表接口里");
+    assert_eq!(saved.sources.len(), 2, "the strategy source must appear in the source list");
     let listed = saved
         .sources
         .iter()
         .find(|s| s.kind == strategy::KIND)
         .unwrap();
-    assert_eq!(listed.name, "My Strategy", "名称两端空白必须收敛");
-    assert!(!listed.auto_update, "策略来源没有 URL，不允许自动刷新");
+    assert_eq!(listed.name, "My Strategy", "spaces around the name must be trimmed");
+    assert!(!listed.auto_update, "a strategy source has no URL, so it is never refreshed automatically");
     assert!(listed.default.is_none());
     assert_eq!(
         listed
@@ -1796,13 +1796,13 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
             .map(|node| node.name.as_str())
             .collect::<Vec<_>>(),
         ["Gamma", "Alpha"],
-        "复制顺序必须与勾选顺序一致"
+        "the copy order must match the selection order"
     );
     let group = &listed.groups[0];
     assert_eq!(group.id, strategy::group_id(&listed.id));
     assert_eq!(group.kind, "fallback");
     assert_eq!(group.members, ["Gamma", "Alpha"]);
-    assert!(group.supported, "自建策略的 fallback 分组必须可用");
+    assert!(group.supported, "the fallback group of a user strategy must work");
 
     // 节点确实是副本：outbound 与原来源一致，来源本身没有 URL、没有默认项。
     let store = stored();
@@ -1828,7 +1828,7 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
             .iter()
             .find(|node| node.name == name)
             .unwrap();
-        assert_eq!(copy.id, original.id, "{name} 沿用解析器的稳定节点 ID");
+        assert_eq!(copy.id, original.id, "{name} keeps the parser's stable node ID");
         assert_eq!(copy.protocol, original.protocol);
         assert_eq!(copy.outbound, original.outbound, "{name}");
         assert!(copy.error.is_none());
@@ -1851,12 +1851,12 @@ async fn strategy_save_copies_members_and_encodes_the_group() {
     assert_eq!(encoded["group"]["interval"], 60);
     assert_eq!(
         encoded["group"]["timeout"], 5000,
-        "超时按秒保存、按毫秒编码"
+        "the timeout is saved in seconds and encoded in milliseconds"
     );
     assert_eq!(encoded["group"]["lazy"], true);
     assert!(
         encoded["group"].get("tolerance").is_none(),
-        "fallback 不写 url-test 专有的 tolerance"
+        "fallback must not write tolerance, which belongs to url-test"
     );
     assert_eq!(
         encoded["group"]["proxies"]
@@ -1948,7 +1948,7 @@ async fn strategy_save_records_member_identity_in_selection_order() {
             (source.id.as_str(), gamma.item_id.as_str(), "Gamma", "Demo"),
             (source.id.as_str(), alpha.item_id.as_str(), "Alpha", "Demo"),
         ],
-        "记录必须与勾选顺序一致，并带上原来源与节点 ID"
+        "records must match the selection order and carry the original source and node ID"
     );
     // IPC 输出必须是 camelCase：前端按 strategyMembers 精确回读每个成员。
     let public = serde_json::to_value(&saved).unwrap();
@@ -2017,7 +2017,7 @@ async fn strategy_save_records_only_the_first_member_of_a_duplicated_name() {
     assert_eq!(
         records.len(),
         1,
-        "同名去重是有意行为：回读记录不能包含并未进入 catalog 的成员"
+        "same-name removal is intended: records must not list members that never entered the catalog"
     );
     assert_eq!(records[0].source_id, first.id);
     assert_eq!(records[0].item_id, item(&first, "Alpha").item_id);
@@ -2077,7 +2077,7 @@ async fn strategy_update_replaces_member_identity_records() {
     .unwrap();
     let listed = updated.sources.iter().find(|s| s.id == id).unwrap();
     let records = listed.strategy_members.as_ref().unwrap();
-    assert_eq!(records.len(), 1, "编辑保存必须替换而不是追加历史成员");
+    assert_eq!(records.len(), 1, "saving an edit must replace the old members, not append");
     assert_eq!(records[0].name, "Gamma");
     assert_eq!(records[0].source_name, "Renamed");
 }
@@ -2152,7 +2152,7 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
             .map(|node| node.name.as_str())
             .collect::<Vec<_>>(),
         ["Beta", "Alpha"],
-        "原来源删除后成员不得被丢掉或改写"
+        "members must be kept unchanged after their source is deleted"
     );
     let records = listed.strategy_members.as_ref().unwrap();
     assert_eq!(
@@ -2169,11 +2169,11 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
             (source.id.as_str(), beta.item_id.as_str(), "Beta", "Demo"),
             (source.id.as_str(), alpha.item_id.as_str(), "Alpha", "Demo"),
         ],
-        "来源已删除时沿用上次保存的身份与来源名"
+        "a deleted source keeps the last saved identity and source name"
     );
     let store = stored();
     let strategy_source = store.sources.iter().find(|s| s.id == id).unwrap();
-    assert_eq!(strategy_source.catalog.nodes.len(), 2, "节点数量不变");
+    assert_eq!(strategy_source.catalog.nodes.len(), 2, "the node count is unchanged");
     assert_eq!(
         strategy_source
             .catalog
@@ -2183,7 +2183,7 @@ async fn strategy_update_keeps_saved_copies_after_the_original_source_is_removed
             .unwrap()
             .outbound,
         original_beta,
-        "副本仍是原来源节点的 outbound"
+        "the copy is still the outbound of the original node"
     );
 
     // 再次编辑仍然认得这些副本，顺序按新一次提交。
@@ -2323,7 +2323,7 @@ async fn strategy_update_never_replaces_a_vanished_source_node_with_its_copy() {
             .map(|node| node.name.as_str())
             .collect::<Vec<_>>(),
         ["Alpha", "Beta"],
-        "保存失败不得改动已保存的策略"
+        "a failed save must not change the saved strategy"
     );
     assert_eq!(strategy_source.strategy_members.as_ref().unwrap().len(), 2);
 }
@@ -2396,7 +2396,7 @@ async fn strategies_never_borrow_another_strategys_saved_copy() {
         .err()
         .unwrap(),
         "CATALOG_NOT_FOUND",
-        "新建策略不能引用别的策略的副本"
+        "a new strategy must not refer to the copy of another strategy"
     );
     assert_eq!(
         save_strategy(
@@ -2410,7 +2410,7 @@ async fn strategies_never_borrow_another_strategys_saved_copy() {
         .err()
         .unwrap(),
         "CATALOG_NOT_FOUND",
-        "只能回退到被编辑策略自己的身份记录"
+        "only the edited strategy's own identity records may be used"
     );
     // 被编辑策略自己的成员仍然可以原样保存。
     let saved = save_strategy(
@@ -2433,7 +2433,7 @@ async fn strategies_never_borrow_another_strategys_saved_copy() {
         1
     );
     let store = stored();
-    assert_eq!(store.sources.len(), 2, "失败的保存不得新增或改动来源");
+    assert_eq!(store.sources.len(), 2, "a failed save must not add or change sources");
     assert_eq!(
         store
             .sources
@@ -2663,9 +2663,9 @@ async fn strategy_save_rejects_invalid_input_without_touching_the_store() {
         .err()
         .unwrap(),
         "CATALOG_INVALID",
-        "超过成员上限必须被拒绝"
+        "too many members must be refused"
     );
-    assert_eq!(stored().sources.len(), 1, "校验失败不得写入任何来源");
+    assert_eq!(stored().sources.len(), 1, "a failed validation must not write any source");
 }
 
 /// 策略来源改名要同步分组名（分组 ID 不变），与成员同名时必须拒绝且不改动任何数据。
@@ -2703,18 +2703,18 @@ async fn strategy_rename_keeps_the_group_id_and_rejects_member_names() {
     let renamed = rename(id.clone(), " Renamed ".into()).await.unwrap();
     let listed = renamed.sources.iter().find(|s| s.id == id).unwrap();
     assert_eq!(listed.name, "Renamed");
-    assert_eq!(listed.groups[0].name, "Renamed", "分组名与来源名保持同步");
-    assert_eq!(listed.groups[0].id, group, "改名不得更换分组 ID");
+    assert_eq!(listed.groups[0].name, "Renamed", "the group name and source name stay in step");
+    assert_eq!(listed.groups[0].id, group, "renaming must not change the group ID");
     assert!(
         snapshot_with_group(id.clone(), group.clone(), BTreeMap::new(), None)
             .await
             .is_ok(),
-        "改名后已有绑定仍按原分组 ID 解析"
+        "existing bindings still resolve by the same group ID after renaming"
     );
     assert_eq!(
         rename(id.clone(), "Alpha".into()).await.err().unwrap(),
         "CATALOG_INVALID",
-        "分组名与成员同名时编码会解析到节点，必须拒绝"
+        "a group named like its member would resolve to the node, so it must be refused"
     );
     assert_eq!(
         stored()
@@ -2802,13 +2802,13 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
         .iter()
         .find(|s| s.kind == strategy::KIND)
         .unwrap();
-    assert_eq!(listed.id, id, "更新必须保留原来源 ID");
+    assert_eq!(listed.id, id, "updating must keep the source ID");
     assert_eq!(listed.name, "Renamed");
-    assert_eq!(listed.groups[0].id, group, "分组 ID 不因改名或换成员变化");
+    assert_eq!(listed.groups[0].id, group, "the group ID does not change with the name or members");
     assert_eq!(listed.groups[0].kind, "url-test");
     assert_eq!(listed.groups[0].members, ["Gamma"]);
     assert!(listed.default.is_none());
-    assert!(listed.default_invalidated, "成员消失后默认项必须标记失效");
+    assert!(listed.default_invalidated, "the default must be marked invalid when its member disappears");
 
     // 只允许更新已存在的策略来源：未知 ID 与其他来源类型都必须被拒绝。
     assert_eq!(
@@ -2836,14 +2836,14 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
         .err()
         .unwrap(),
         "CATALOG_INVALID",
-        "订阅来源不能被策略保存改写"
+        "a subscription source must not be overwritten by a strategy save"
     );
 
     let removed = crate::commands::codex_proxy_catalog::codex_proxy_strategy_remove(id.clone())
         .await
         .unwrap();
     assert!(removed.sources.iter().all(|s| s.id != id));
-    assert_eq!(removed.sources.len(), 1, "订阅来源不受影响");
+    assert_eq!(removed.sources.len(), 1, "the subscription source is unchanged");
     assert_eq!(
         ensure_strategy(&id).await.err().unwrap(),
         "CATALOG_NOT_FOUND"
@@ -2861,7 +2861,7 @@ async fn strategy_update_keeps_the_id_and_removal_drops_it_from_the_view() {
             .err()
             .unwrap(),
         "CATALOG_INVALID",
-        "非策略来源不能通过策略删除入口删除"
+        "a non-strategy source must not be deleted through the strategy command"
     );
     assert!(stored().sources.iter().any(|s| s.id == source.id));
 }
@@ -2902,7 +2902,7 @@ async fn strategy_sources_never_enter_the_auto_refresh_queue() {
     assert_eq!(
         due_sources(&store.sources, now),
         [source.id.clone()],
-        "只有到期的订阅来源会被自动刷新"
+        "only due subscription sources are refreshed automatically"
     );
     // 即使手工把策略来源标记成开启，也不能被自动刷新队列选中。
     let mut forced = store.sources.clone();

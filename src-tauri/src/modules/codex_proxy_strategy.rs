@@ -436,7 +436,7 @@ mod tests {
                 "select" => vec![selections[&group].clone()],
                 _ => catalog.groups[0].members.clone(),
             },
-            "编码后的成员必须与选择或主备顺序一致"
+            "encoded members must match the selection or failover order"
         );
         encoded
     }
@@ -472,7 +472,7 @@ mod tests {
                 assert_eq!(
                     group["proxies"].as_array().unwrap().len(),
                     1,
-                    "select 组只编码被选中的成员"
+                    "a select group encodes only the chosen member"
                 );
                 assert!(group.get("url").is_none());
                 continue;
@@ -528,7 +528,7 @@ mod tests {
         assert_eq!(view["interval"], 90);
         assert_eq!(view["timeout"], 7);
         assert_eq!(view["tolerance"], 120);
-        assert_eq!(view["lazy"], true, "旧 lazy false 也必须启用惰性探测");
+        assert_eq!(view["lazy"], true, "an old lazy=false must still enable lazy probing");
         // 回读只含类型与已保存的选项字段。
         assert_eq!(view.as_object().unwrap().len(), 6);
 
@@ -544,8 +544,8 @@ mod tests {
         assert_eq!(view["url"], DEFAULT_TEST_URL);
         assert_eq!(view["interval"], 30);
         assert_eq!(view["tolerance"], DEFAULT_TOLERANCE);
-        assert!(view.get("timeout").is_none(), "未设置的 timeout 回读为空");
-        assert_eq!(view["lazy"], true, "缺少旧字段时也固定启用");
+        assert!(view.get("timeout").is_none(), "an unset timeout reads back as empty");
+        assert_eq!(view["lazy"], true, "stays enabled when the old field is missing");
     }
 
     #[test]
@@ -589,7 +589,7 @@ mod tests {
                 .err()
                 .unwrap(),
             INVALID,
-            "分组名与成员同名时编码会解析到节点，必须拒绝保存"
+            "a group named like its member would resolve to the node, so saving must be refused"
         );
         assert_eq!(
             build("Strategy", "fallback", &StrategyOptions::default(), "group-id".into(), vec![])
@@ -620,7 +620,7 @@ mod tests {
             )
             .unwrap_err(),
             INVALID,
-            "同一个来源里的同一个节点不能重复出现"
+            "the same node of one source must not repeat"
         );
         let mut overflow = Vec::new();
         for index in 0..=MAX_MEMBERS {

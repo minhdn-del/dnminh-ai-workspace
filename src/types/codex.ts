@@ -1064,7 +1064,7 @@ export function isCodexApiKeyAccount(account: CodexAccount): boolean {
 
 // Fixed account-type name requested by the product, like the existing API label.
 // This presentation category never changes the stored subscription or permissions.
-export const CODEX_OFFICIAL_API_LABEL = "官API";
+export const CODEX_OFFICIAL_API_LABEL = "API chính thức";
 
 export function isCodexOfficialApiAccount(account: CodexAccount): boolean {
   return isCodexApiKeyAccount(account) && isOpenAIOfficialUsageAccount(account);
@@ -1491,10 +1491,10 @@ export function getCodexSubscriptionPresentationForAccount(
   if (!isCodexAccessTokenOnlySubscriptionLimited(account)) return base;
 
   const valueText = t("codex.subscription.accessTokenOnlyUsable", {
-    defaultValue: "Token 可用",
+    defaultValue: "Token dùng được",
   });
   const detailText = t("codex.subscription.accessTokenOnlyUsableDetail", {
-    defaultValue: "订阅信息接口受限，但配额与 Codex 使用正常",
+    defaultValue: "Điểm cuối thuê bao bị giới hạn, nhưng hạn ngạch và việc dùng Codex vẫn bình thường",
   });
   return {
     bucket: "access_token_only",

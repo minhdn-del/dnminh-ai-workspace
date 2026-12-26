@@ -12,7 +12,7 @@ export function formatCodexSessionVisibilityRepairMessage(
   if (summary.mutatedInstanceCount === 0) {
     const skipped = t(
       'codex.sessionManager.messages.repairVisibilitySkippedOnly',
-      '未发现需要写入的会话索引差异；已跳过 {{count}} 个无效或损坏的 SQLite 会话库，需由 Codex 重新生成后才能修复其中的记录',
+      'Không tìm thấy khác biệt provider có thể ghi; đã bỏ qua {{count}} tệp state_5.sqlite không hợp lệ hoặc bị hỏng. Codex phải tạo lại chúng trước khi có thể sửa các bản ghi SQLite bên trong.',
       { count: summary.skippedSqliteFileCount },
     );
     return [skipped, summary.localProjectRecoveryDeferredMessage].filter(Boolean).join(' ');
@@ -20,7 +20,7 @@ export function formatCodexSessionVisibilityRepairMessage(
 
   return t(
     'codex.sessionManager.messages.repairVisibilitySkippedWithBase',
-    '{{message}}；已跳过 {{count}} 个无效或损坏的 SQLite 会话库，需由 Codex 重新生成后才能修复其中的记录',
+    '{{message}}; đã bỏ qua {{count}} tệp state_5.sqlite không hợp lệ hoặc bị hỏng. Codex phải tạo lại chúng trước khi có thể sửa các bản ghi SQLite bên trong.',
     { message: summary.message, count: summary.skippedSqliteFileCount },
   );
 }

@@ -30,7 +30,7 @@ fn clean_diagnostic_text(value: impl Into<String>) -> Option<String> {
 fn extract_gateway_error_message(body: &str) -> String {
     let trimmed = body.trim();
     if trimmed.is_empty() {
-        return "网关未返回错误内容".to_string();
+        return "Gateway không trả về nội dung lỗi".to_string();
     }
 
     if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
@@ -123,13 +123,13 @@ async fn run_local_access_chat_stream_dialog(
     messages: Vec<CodexLocalAccessChatMessage>,
 ) -> Result<(), LocalAccessGatewayProbeFailure> {
     let url = local_access_chat_completions_url(base_url);
-    let client = match build_localhost_http_client(Duration::from_secs(90), "本地 API 流式对话测试")
+    let client = match build_localhost_http_client(Duration::from_secs(90), "thử trò chuyện trực tiếp qua API trên máy")
     {
         Ok(client) => client,
         Err(error) => {
             return Err(LocalAccessGatewayProbeFailure {
                 status: None,
-                message: format!("创建本地 API 流式对话测试客户端失败: {}", error),
+                message: format!("Không tạo được kết nối thử trò chuyện trực tiếp qua API trên máy: {}", error),
                 detail: Some(error.to_string()),
                 gateway_output: None,
             });
@@ -171,7 +171,7 @@ async fn run_local_access_chat_stream_dialog(
         Err(error) => {
             return Err(LocalAccessGatewayProbeFailure {
                 status: error.status().map(|status| status.as_u16()),
-                message: format!("无法连接本地 API 服务 {}: {}", url, error),
+                message: format!("Không kết nối được Dịch vụ API trên máy {}: {}", url, error),
                 detail: Some(error.to_string()),
                 gateway_output: None,
             });
@@ -185,7 +185,7 @@ async fn run_local_access_chat_stream_dialog(
             Err(error) => {
                 return Err(LocalAccessGatewayProbeFailure {
                     status: Some(status.as_u16()),
-                    message: format!("读取本地 API 对话响应失败: {}", error),
+                    message: format!("Không đọc được phản hồi trò chuyện của API trên máy: {}", error),
                     detail: Some(error.to_string()),
                     gateway_output: None,
                 });
@@ -211,7 +211,7 @@ async fn run_local_access_chat_stream_dialog(
             Err(error) => {
                 return Err(LocalAccessGatewayProbeFailure {
                     status: Some(status.as_u16()),
-                    message: format!("读取本地 API 流式响应失败: {}", error),
+                    message: format!("Không đọc được phản hồi trực tiếp của API trên máy: {}", error),
                     detail: Some(error.to_string()),
                     gateway_output: None,
                 });
@@ -323,13 +323,13 @@ async fn run_local_access_chat_dialog(
     messages: Vec<CodexLocalAccessChatMessage>,
 ) -> Result<(u64, String), LocalAccessGatewayProbeFailure> {
     let url = local_access_chat_completions_url(base_url);
-    let client = match build_localhost_http_client(Duration::from_secs(90), "本地 API 对话测试")
+    let client = match build_localhost_http_client(Duration::from_secs(90), "thử trò chuyện qua API trên máy")
     {
         Ok(client) => client,
         Err(error) => {
             return Err(LocalAccessGatewayProbeFailure {
                 status: None,
-                message: format!("创建本地 API 对话测试客户端失败: {}", error),
+                message: format!("Không tạo được kết nối thử trò chuyện qua API trên máy: {}", error),
                 detail: Some(error.to_string()),
                 gateway_output: None,
             });
@@ -371,7 +371,7 @@ async fn run_local_access_chat_dialog(
         Err(error) => {
             return Err(LocalAccessGatewayProbeFailure {
                 status: error.status().map(|status| status.as_u16()),
-                message: format!("无法连接本地 API 服务 {}: {}", url, error),
+                message: format!("Không kết nối được Dịch vụ API trên máy {}: {}", url, error),
                 detail: Some(error.to_string()),
                 gateway_output: None,
             });
@@ -385,7 +385,7 @@ async fn run_local_access_chat_dialog(
         Err(error) => {
             return Err(LocalAccessGatewayProbeFailure {
                 status: Some(status.as_u16()),
-                message: format!("读取本地 API 对话响应失败: {}", error),
+                message: format!("Không đọc được phản hồi trò chuyện của API trên máy: {}", error),
                 detail: Some(error.to_string()),
                 gateway_output: None,
             });
@@ -599,9 +599,8 @@ fn is_quota_or_rate_limit_message(status: Option<u16>, message: &str) -> bool {
         || lower.contains("rate limit")
         || lower.contains("quota")
         || lower.contains("cooldown")
-        || lower.contains("额度")
-        || lower.contains("限流")
-        || lower.contains("冷却")
+        || lower.contains("hạn mức")
+        || lower.contains("giới hạn lượt gọi")
 }
 
 fn is_image_generation_capability_message(status: Option<u16>, message: &str) -> bool {
@@ -613,7 +612,6 @@ fn is_image_generation_capability_message(status: Option<u16>, message: &str) ->
         || lower.contains("image generation is not enabled")
         || lower.contains("image_generation is not enabled")
         || (lower.contains("image_generation") && lower.contains("not enabled"))
-        || message.contains("未启用图片生成能力")
 }
 
 fn classify_gateway_probe_failure(
@@ -625,60 +623,59 @@ fn classify_gateway_probe_failure(
     let lower = message.to_ascii_lowercase();
     let (title, stage, suggestion) = if status.is_none() {
         (
-            "无法连接本地网关",
-            "本地网关连接",
-            "确认 API 服务仍在运行，端口未被系统占用或安全软件拦截；如端口异常，可先清理端口或更换端口后重试。",
+            "Không kết nối được gateway trên máy",
+            "Kết nối gateway trên máy",
+            "Kiểm tra Dịch vụ API còn chạy không, cổng có bị hệ thống dùng hay phần mềm bảo mật chặn không; nếu cổng lỗi, hãy giải phóng hoặc đổi cổng rồi thử lại.",
         )
     } else if matches!(status, Some(401)) {
-        if lower.contains("authorization") || message.contains("密钥") || lower.contains("api-key")
+        if lower.contains("authorization") || message.contains("khoá") || lower.contains("api-key")
         {
             (
-                "本地 API 服务密钥无效",
-                "本地网关鉴权",
-                "重置 API 服务密钥后重新复制 Base URL/API Key，并确认测试请求使用的是最新配置。",
+                "Khoá Dịch vụ API trên máy không hợp lệ",
+                "Xác thực gateway trên máy",
+                "Đặt lại khoá Dịch vụ API, chép lại Base URL/API key và kiểm tra lần thử dùng đúng cấu hình mới nhất.",
             )
         } else {
             (
-                "Codex 账号鉴权失败",
-                "上游账号鉴权",
-                "刷新该 Codex 账号额度或重新导入账号；如果账号已退出登录或令牌过期，需要重新登录后再测试。",
+                "Tài khoản Codex bị từ chối đăng nhập",
+                "Đăng nhập tài khoản ở nhà cung cấp",
+                "Làm mới hạn mức hoặc nhập lại tài khoản Codex này; nếu tài khoản đã đăng xuất hoặc token hết hạn thì đăng nhập lại rồi thử.",
             )
         }
     } else if is_image_generation_capability_message(status, message) {
         (
-            "图片生成能力不可用",
-            "上游图片能力",
-            "如果只是普通文本对话报错，请在 API 服务里将 image_generation 改为“仅图片接口启用”或“禁用”；如果需要生图，请换用具备图片能力的 Codex 账号。",
+            "Không dùng được tính năng tạo ảnh",
+            "Tạo ảnh ở nhà cung cấp",
+            "Nếu chỉ trò chuyện chữ mà báo lỗi, hãy đổi image_generation trong Dịch vụ API sang “Chỉ bật cho API ảnh” hoặc “Tắt”; nếu cần tạo ảnh, hãy dùng tài khoản Codex có tính năng này.",
         )
     } else if is_quota_or_rate_limit_message(status, message) {
         (
-            "上游限流或额度不足",
-            "上游额度",
-            "查看账号额度池，切换到仍有额度的账号，或等待冷却窗口结束后重试。",
+            "Nhà cung cấp giới hạn lượt gọi hoặc hết hạn mức",
+            "Hạn mức ở nhà cung cấp",
+            "Xem hạn mức nhóm tài khoản, chuyển sang tài khoản còn hạn mức hoặc đợi hết thời gian nghỉ rồi thử lại.",
         )
     } else if matches!(status, Some(502) | Some(503) | Some(504)) {
-        if message.contains("暂无可用账号")
-            || message.contains("集合暂无")
-            || message.contains("Free 账号")
-            || message.contains("API Key 账号")
+        if message.contains("không có tài khoản nào dùng được")
+            || message.contains("tài khoản Free")
+            || message.contains("Tài khoản API Key")
         {
             (
-                "账号池暂无可用账号",
-                "账号池路由",
-                "在 API 服务账号集合中加入可用的 Codex OAuth 或 API Key 账号，并确认未被 Free 账号限制拦截。",
+                "Nhóm không có tài khoản nào dùng được",
+                "Định tuyến nhóm tài khoản",
+                "Thêm tài khoản Codex OAuth hoặc API Key dùng được vào nhóm của Dịch vụ API và kiểm tra không bị chặn do giới hạn tài khoản Free.",
             )
         } else {
             (
-                "上游服务或代理不可用",
-                "上游请求",
-                "检查 API 服务代理地址、网络连通性和 Codex 上游服务状态；如果 API 服务没有请求记录，检查代理工具是否拦截 localhost / 127.0.0.1。",
+                "Không dùng được nhà cung cấp hoặc proxy",
+                "Yêu cầu tới nhà cung cấp",
+                "Kiểm tra địa chỉ proxy của Dịch vụ API, kết nối mạng và tình trạng dịch vụ Codex; nếu Dịch vụ API không ghi nhận yêu cầu nào, xem công cụ proxy có chặn localhost / 127.0.0.1 không.",
             )
         }
     } else {
         (
-            "本地网关请求失败",
-            "本地网关响应",
-            "根据 HTTP 状态和网关返回内容处理；如果是账号相关错误，优先刷新或重新导入对应账号。",
+            "Yêu cầu qua gateway trên máy thất bại",
+            "Phản hồi của gateway trên máy",
+            "Xử lý theo mã HTTP và nội dung gateway trả về; nếu lỗi do tài khoản, hãy làm mới hoặc nhập lại tài khoản đó trước.",
         )
     };
 
@@ -686,7 +683,7 @@ fn classify_gateway_probe_failure(
         title: title.to_string(),
         stage: stage.to_string(),
         cause: if let Some(status) = status {
-            format!("本地网关返回 HTTP {}：{}", status, message)
+            format!("Gateway trên máy trả về HTTP {}: {}", status, message)
         } else {
             message.to_string()
         },
@@ -703,37 +700,37 @@ pub async fn test_local_access_with_dialog() -> Result<CodexLocalAccessTestResul
     let state = snapshot_state().await?;
     let Some(collection) = state.collection.clone() else {
         return Ok(build_failure_result(local_access_test_failure(
-            "API 服务集合尚未创建",
-            "检测前置条件",
-            "当前没有可用于本地 API 服务的账号集合配置。",
-            "先在 API 服务弹框中选择账号并保存，然后启用服务后再测试。",
+            "Chưa tạo nhóm tài khoản cho Dịch vụ API",
+            "Kiểm tra điều kiện",
+            "Chưa có nhóm tài khoản nào cho Dịch vụ API trên máy.",
+            "Chọn tài khoản trong cửa sổ Dịch vụ API và lưu, bật dịch vụ rồi thử lại.",
             None,
         )));
     };
     if !collection.enabled {
         return Ok(build_failure_result(local_access_test_failure(
-            "API 服务未启用",
-            "检测前置条件",
-            "当前 API 服务处于停用状态，无法通过本地网关发起测试对话。",
-            "先启用 API 服务，再重新执行健康检测。",
+            "Chưa bật Dịch vụ API",
+            "Kiểm tra điều kiện",
+            "Dịch vụ API đang tắt nên không thử trò chuyện qua gateway trên máy được.",
+            "Bật Dịch vụ API rồi kiểm tra lại.",
             None,
         )));
     }
     if !state.running {
         return Ok(build_failure_result(local_access_test_failure(
-            "API 服务未运行",
-            "本地网关进程",
-            "API 服务配置已启用，但本地网关当前没有监听端口。",
-            "先启动 API 服务；如果端口被占用，清理端口或更换端口后重试。",
+            "Dịch vụ API chưa chạy",
+            "Tiến trình gateway trên máy",
+            "Đã bật Dịch vụ API nhưng gateway trên máy chưa mở cổng nào.",
+            "Khởi động Dịch vụ API trước; nếu cổng đang bị dùng, hãy giải phóng hoặc đổi cổng rồi thử lại.",
             None,
         )));
     }
     if collection.account_ids.is_empty() {
         return Ok(build_failure_result(local_access_test_failure(
-            "账号集合为空",
-            "账号池配置",
-            "API 服务集合中没有账号，网关没有可路由的上游账号。",
-            "在 API 服务账号集合中加入可用的 Codex OAuth 或 API Key 账号后再测试。",
+            "Nhóm tài khoản đang trống",
+            "Cấu hình nhóm tài khoản",
+            "Nhóm của Dịch vụ API không có tài khoản nào nên gateway không có nơi để chuyển yêu cầu.",
+            "Thêm tài khoản Codex OAuth hoặc API Key dùng được vào nhóm của Dịch vụ API rồi thử lại.",
             None,
         )));
     }
@@ -744,19 +741,19 @@ pub async fn test_local_access_with_dialog() -> Result<CodexLocalAccessTestResul
         .unwrap_or_else(|| build_collection_base_url(&collection));
     let Some(model_id) = state.model_ids.first().cloned() else {
         return Ok(build_failure_result(local_access_test_failure(
-            "API 服务暂无可用模型",
-            "模型配置",
-            "当前 API 服务没有可用于检测的模型 ID。",
-            "确认账号集合中至少有一个可用账号，并刷新模型/账号状态后再测试。",
+            "Dịch vụ API không có mô hình nào dùng được",
+            "Cấu hình mô hình",
+            "Dịch vụ API không có mã mô hình nào để kiểm tra.",
+            "Kiểm tra nhóm có ít nhất một tài khoản dùng được, làm mới mô hình/tài khoản rồi thử lại.",
             None,
         )));
     };
     if model_id.trim().is_empty() {
         return Ok(build_failure_result(local_access_test_failure(
-            "API 服务暂无可用模型",
-            "模型配置",
-            "当前 API 服务没有可用于检测的模型 ID。",
-            "确认账号集合中至少有一个可用账号，并刷新模型/账号状态后再测试。",
+            "Dịch vụ API không có mô hình nào dùng được",
+            "Cấu hình mô hình",
+            "Dịch vụ API không có mã mô hình nào để kiểm tra.",
+            "Kiểm tra nhóm có ít nhất một tài khoản dùng được, làm mới mô hình/tài khoản rồi thử lại.",
             None,
         )));
     }
@@ -789,7 +786,7 @@ pub async fn chat_local_access_with_dialog(
     let state = snapshot_state().await?;
     let model_id = model_id.trim().to_string();
     if model_id.is_empty() {
-        return Err("请选择用于测试的模型 ID。".to_string());
+        return Err("Hãy chọn mã mô hình để thử.".to_string());
     }
 
     let normalized_messages = messages
@@ -811,7 +808,7 @@ pub async fn chat_local_access_with_dialog(
             .iter()
             .any(|message| message.role.as_str() == "user")
     {
-        return Err("请输入至少一条用户消息后再发送。".to_string());
+        return Err("Hãy nhập ít nhất một tin nhắn trước khi gửi.".to_string());
     }
 
     let Some(collection) = state.collection.clone() else {
@@ -820,10 +817,10 @@ pub async fn chat_local_access_with_dialog(
             latency_ms: None,
             output: None,
             failure: Some(local_access_test_failure(
-                "API 服务集合尚未创建",
-                "检测前置条件",
-                "当前没有可用于本地 API 服务的账号集合配置。",
-                "先在 API 服务弹框中选择账号并保存，然后启用服务后再对话。",
+                "Chưa tạo nhóm tài khoản cho Dịch vụ API",
+                "Kiểm tra điều kiện",
+                "Chưa có nhóm tài khoản nào cho Dịch vụ API trên máy.",
+                "Chọn tài khoản trong cửa sổ Dịch vụ API và lưu, bật dịch vụ rồi trò chuyện.",
                 None,
             )),
         });
@@ -834,10 +831,10 @@ pub async fn chat_local_access_with_dialog(
             latency_ms: None,
             output: None,
             failure: Some(local_access_test_failure(
-                "API 服务未启用",
-                "检测前置条件",
-                "当前 API 服务处于停用状态，无法通过本地网关发起测试对话。",
-                "先启用 API 服务，再重新发送消息。",
+                "Chưa bật Dịch vụ API",
+                "Kiểm tra điều kiện",
+                "Dịch vụ API đang tắt nên không thử trò chuyện qua gateway trên máy được.",
+                "Bật Dịch vụ API rồi gửi lại tin nhắn.",
                 None,
             )),
         });
@@ -848,10 +845,10 @@ pub async fn chat_local_access_with_dialog(
             latency_ms: None,
             output: None,
             failure: Some(local_access_test_failure(
-                "API 服务未运行",
-                "本地网关进程",
-                "API 服务配置已启用，但本地网关当前没有监听端口。",
-                "先启动 API 服务；如果端口被占用，清理端口或更换端口后重试。",
+                "Dịch vụ API chưa chạy",
+                "Tiến trình gateway trên máy",
+                "Đã bật Dịch vụ API nhưng gateway trên máy chưa mở cổng nào.",
+                "Khởi động Dịch vụ API trước; nếu cổng đang bị dùng, hãy giải phóng hoặc đổi cổng rồi thử lại.",
                 None,
             )),
         });
@@ -862,10 +859,10 @@ pub async fn chat_local_access_with_dialog(
             latency_ms: None,
             output: None,
             failure: Some(local_access_test_failure(
-                "账号集合为空",
-                "账号池配置",
-                "API 服务集合中没有账号，网关没有可路由的上游账号。",
-                "在 API 服务账号集合中加入可用的 Codex OAuth 或 API Key 账号后再对话。",
+                "Nhóm tài khoản đang trống",
+                "Cấu hình nhóm tài khoản",
+                "Nhóm của Dịch vụ API không có tài khoản nào nên gateway không có nơi để chuyển yêu cầu.",
+                "Thêm tài khoản Codex OAuth hoặc API Key dùng được vào nhóm của Dịch vụ API rồi trò chuyện.",
                 None,
             )),
         });
@@ -915,11 +912,11 @@ pub async fn stream_chat_local_access_with_dialog(
     let state = snapshot_state().await?;
     let session_id = session_id.trim().to_string();
     if session_id.is_empty() {
-        return Err("测试会话 ID 不能为空。".to_string());
+        return Err("Mã phiên thử không được để trống.".to_string());
     }
     let model_id = model_id.trim().to_string();
     if model_id.is_empty() {
-        return Err("请选择用于测试的模型 ID。".to_string());
+        return Err("Hãy chọn mã mô hình để thử.".to_string());
     }
 
     let normalized_messages = messages
@@ -941,7 +938,7 @@ pub async fn stream_chat_local_access_with_dialog(
             .iter()
             .any(|message| message.role.as_str() == "user")
     {
-        return Err("请输入至少一条用户消息后再发送。".to_string());
+        return Err("Hãy nhập ít nhất một tin nhắn trước khi gửi.".to_string());
     }
 
     let emit_failure = |failure: CodexLocalAccessTestFailure| {
@@ -957,30 +954,30 @@ pub async fn stream_chat_local_access_with_dialog(
 
     let Some(collection) = state.collection.clone() else {
         emit_failure(local_access_test_failure(
-            "API 服务集合尚未创建",
-            "检测前置条件",
-            "当前没有可用于本地 API 服务的账号集合配置。",
-            "先在 API 服务弹框中选择账号并保存，然后启用服务后再对话。",
+            "Chưa tạo nhóm tài khoản cho Dịch vụ API",
+            "Kiểm tra điều kiện",
+            "Chưa có nhóm tài khoản nào cho Dịch vụ API trên máy.",
+            "Chọn tài khoản trong cửa sổ Dịch vụ API và lưu, bật dịch vụ rồi trò chuyện.",
             None,
         ));
         return Ok(());
     };
     if !collection.enabled {
         emit_failure(local_access_test_failure(
-            "API 服务未启用",
-            "检测前置条件",
-            "当前 API 服务处于停用状态，无法通过本地网关发起测试对话。",
-            "先启用 API 服务，再重新发送消息。",
+            "Chưa bật Dịch vụ API",
+            "Kiểm tra điều kiện",
+            "Dịch vụ API đang tắt nên không thử trò chuyện qua gateway trên máy được.",
+            "Bật Dịch vụ API rồi gửi lại tin nhắn.",
             None,
         ));
         return Ok(());
     }
     if !state.running {
         emit_failure(local_access_test_failure(
-            "API 服务未运行",
-            "本地网关进程",
-            "API 服务配置已启用，但本地网关当前没有监听端口。",
-            "先启动 API 服务；如果端口被占用，清理端口或更换端口后重试。",
+            "Dịch vụ API chưa chạy",
+            "Tiến trình gateway trên máy",
+            "Đã bật Dịch vụ API nhưng gateway trên máy chưa mở cổng nào.",
+            "Khởi động Dịch vụ API trước; nếu cổng đang bị dùng, hãy giải phóng hoặc đổi cổng rồi thử lại.",
             None,
         ));
         return Ok(());
@@ -1022,10 +1019,10 @@ pub async fn stream_chat_local_access_with_dialog(
     }
     if collection.account_ids.is_empty() {
         emit_failure(local_access_test_failure(
-            "账号集合为空",
-            "账号池配置",
-            "API 服务集合中没有账号，网关没有可路由的上游账号。",
-            "在 API 服务账号集合中加入可用的 Codex OAuth 或 API Key 账号后再对话。",
+            "Nhóm tài khoản đang trống",
+            "Cấu hình nhóm tài khoản",
+            "Nhóm của Dịch vụ API không có tài khoản nào nên gateway không có nơi để chuyển yêu cầu.",
+            "Thêm tài khoản Codex OAuth hoặc API Key dùng được vào nhóm của Dịch vụ API rồi trò chuyện.",
             None,
         ));
         return Ok(());

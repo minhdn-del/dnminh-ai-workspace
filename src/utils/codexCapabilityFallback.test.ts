@@ -45,7 +45,7 @@ test('automatic fallback accepts an empty preferred pool but rejects foreign acc
   assert.equal(errors.overrides[0].account, 'capabilityFallback.errorMembers');
   assert.equal(errors.overrides[1].model, 'capabilityFallback.errorModel');
   assert.equal(errors.overrides[3].model, 'capabilityFallback.errorDuplicate');
-  for (const model of ['x'.repeat(257), '模'.repeat(86), 'model\u0000id', 'model\u0085id']) {
+  for (const model of ['x'.repeat(257), 'ế'.repeat(86), 'model\u0000id', 'model\u0085id']) {
     assert.equal(validateCapabilityFallback({ enabled: false, accountIds: [], overrides: [{ accountId: 'a', model, capabilities: {} }] }, members).overrides[0].model, 'capabilityFallback.errorModel');
   }
   assert.deepEqual(validateCapabilityFallback({ enabled: false, accountIds: [], overrides: [{ accountId: 'a', model: 'x'.repeat(256), capabilities: {} }] }, members).overrides, {});

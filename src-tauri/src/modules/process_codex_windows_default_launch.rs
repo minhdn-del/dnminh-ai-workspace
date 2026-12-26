@@ -315,7 +315,7 @@ fn try_windows_codex_default_path(
         // The GUI client needs to spawn its own CLI; keep the existing GUI flags.
         prepare_codex_windows_default_command(&mut command, extra_args, codex_home);
         let child = spawn_command_with_trace(&mut command)
-            .map_err(|error| NotStarted(format!("启动 Codex 失败: {error}")))?;
+            .map_err(|error| NotStarted(format!("Không mở được Codex: {error}")))?;
         crate::modules::logger::log_info(&format!("[Codex Start] exe launcher pid={}", child.id()));
         receipt_pid = Some(child.id());
     }

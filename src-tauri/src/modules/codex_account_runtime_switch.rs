@@ -41,7 +41,7 @@ async fn perform_managed_token_refresh(
         Some(token) => token,
         None => {
             logger::log_warn(&format!(
-                "Codex Token Authority 跳过刷新：账号缺少 refresh_token，按 access-token-only 模式继续使用当前 access_token: account_id={}, email={}, reason={}",
+                "Codex Token Authority bỏ qua làm mới: tài khoản thiếu refresh_token, tiếp tục dùng access_token hiện tại: account_id={}, email={}, reason={}",
                 account.id, account.email, reason
             ));
             if force || codex_oauth::is_token_expired(&account.tokens.access_token) {
@@ -56,7 +56,7 @@ async fn perform_managed_token_refresh(
     };
 
     logger::log_info(&format!(
-        "Codex Token Authority 开始刷新: account_id={}, email={}, reason={}",
+        "Codex Token Authority bắt đầu làm mới: account_id={}, email={}, reason={}",
         account.id, account.email, reason
     ));
 
@@ -85,7 +85,7 @@ async fn perform_managed_token_refresh(
                 }),
             );
             logger::log_info(&format!(
-                "Codex Token Authority 刷新成功: account_id={}, generation={}",
+                "Codex Token Authority đã làm mới: account_id={}, generation={}",
                 account.id, account.token_generation
             ));
             Ok(account)
@@ -95,7 +95,7 @@ async fn perform_managed_token_refresh(
             // this request was in flight. A stale failure (including reused)
             // must neither return old credentials nor invalidate the new chain.
             let current = load_account(&account.id)
-                .ok_or_else(|| format!("账号已删除或无法读取，拒绝刷新写回: account_id={}", account.id))?;
+                .ok_or_else(|| format!("Tài khoản đã bị xoá hoặc không đọc được, từ chối ghi kết quả làm mới: account_id={}", account.id))?;
             if !account_matches_refresh_snapshot(&current, &account) {
                 return Ok(current);
             }
@@ -123,7 +123,7 @@ async fn perform_managed_token_refresh(
                 )
             {
                 logger::log_warn(&format!(
-                    "Codex 提前续期暂时失败，继续使用仍有效的 access_token: account_id={}, reason={}, error={}",
+                    "Codex tạm thời chưa gia hạn sớm được, tiếp tục dùng access_token còn hạn: account_id={}, reason={}, error={}",
                     account.id, reason, err
                 ));
                 return Ok(account);
@@ -158,7 +158,7 @@ async fn validate_managed_account_for_client_locked(
     }
     if let Err(error) = clear_stale_id_token_reauth(&mut account) {
         logger::log_warn(&format!(
-            "清理旧版 id_token 重登标记失败，继续执行本地凭据校验: account_id={}, error={}",
+            "Không xoá được dấu cần đăng nhập lại kiểu cũ của id_token, tiếp tục kiểm tra thông tin đăng nhập trên máy: account_id={}, error={}",
             account.id, error
         ));
     }
@@ -177,14 +177,14 @@ async fn validate_managed_account_for_client_locked(
         return Err(account
             .reauth_reason
             .clone()
-            .unwrap_or_else(|| "账号需要重新授权".to_string()));
+            .unwrap_or_else(|| "Tài khoản cần đăng nhập lại".to_string()));
     }
     if access_expired {
-        return Err("access_token 已过期，无法启动，请重新授权".to_string());
+        return Err("access_token đã hết hạn nên không mở được, hãy đăng nhập lại".to_string());
     }
     reject_known_access_token_revocation(&account)?;
     logger::log_info(&format!(
-        "本地 Codex 启动凭据校验通过: account_id={}, email={}, reason={}",
+        "Thông tin đăng nhập Codex trên máy hợp lệ để mở: account_id={}, email={}, reason={}",
         account.id, account.email, reason
     ));
     Ok(account)
@@ -199,7 +199,7 @@ async fn refresh_managed_account_locked(
     retry_known_reauth: bool,
 ) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth() || account.is_agent_identity_auth() {
         return finish_managed_runtime_account_refresh(account, validate_for_client);
     }
@@ -213,20 +213,20 @@ async fn refresh_managed_account_locked(
     };
     if let Err(err) = sync_result {
         logger::log_warn(&format!(
-            "Codex 账号刷新前同步官方凭证失败，继续使用账号库: account_id={}, error={}",
+            "Không đồng bộ được thông tin đăng nhập chính thức trước khi làm mới tài khoản Codex, tiếp tục dùng kho tài khoản: account_id={}, error={}",
             account.id, err
         ));
     }
     clear_refresh_token_reused_state(&mut account)?;
     if let Err(err) = clear_stale_missing_refresh_token_reauth(&mut account) {
         logger::log_warn(&format!(
-            "Codex 清理缺失 refresh_token 的过期重登标记失败，继续处理: account_id={}, error={}",
+            "Codex không xoá được dấu cần đăng nhập lại đã cũ do thiếu refresh_token, tiếp tục xử lý: account_id={}, error={}",
             account.id, err
         ));
     }
     if let Err(err) = clear_stale_id_token_reauth(&mut account) {
         logger::log_warn(&format!(
-            "Codex 清理旧版 id_token 重登标记失败，继续处理: account_id={}, error={}",
+            "Codex không xoá được dấu cần đăng nhập lại kiểu cũ của id_token, tiếp tục xử lý: account_id={}, error={}",
             account.id, err
         ));
     }
@@ -241,7 +241,7 @@ async fn refresh_managed_account_locked(
         return Err(account
             .reauth_reason
             .clone()
-            .unwrap_or_else(|| "账号需要重新登录".to_string()));
+            .unwrap_or_else(|| "Tài khoản cần đăng nhập lại".to_string()));
     }
     if let Some(observed_generation) = observed_generation {
         if account.token_generation > observed_generation {
@@ -252,7 +252,7 @@ async fn refresh_managed_account_locked(
             };
             if !needs_refresh && !should_revalidate_known_reauth {
                 logger::log_info(&format!(
-                    "Codex Token Authority 复用已完成的刷新结果: account_id={}, observed_generation={}, current_generation={}, reason={}",
+                    "Codex Token Authority dùng lại kết quả làm mới đã có: account_id={}, observed_generation={}, current_generation={}, reason={}",
                     account.id,
                     observed_generation,
                     account.token_generation,
@@ -261,7 +261,7 @@ async fn refresh_managed_account_locked(
                 return finish_managed_runtime_account_refresh(account, validate_for_client);
             }
             logger::log_warn(&format!(
-                "Codex Token Authority 检测到刷新代际已推进但 OAuth token 仍过期，继续刷新: account_id={}, observed_generation={}, current_generation={}, reason={}",
+                "Codex Token Authority thấy đã có lần làm mới khác nhưng token OAuth vẫn hết hạn, tiếp tục làm mới: account_id={}, observed_generation={}, current_generation={}, reason={}",
                 account.id,
                 observed_generation,
                 account.token_generation,
@@ -294,7 +294,7 @@ async fn refresh_managed_account_with_authority(
     // a second time.
     let observed_generation =
         observed_generation.or_else(|| loaded_account_token_generation(account_id));
-    let mut account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    let mut account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if !force && !managed_account_refresh_needed_for_request(&account, false, false) {
         clear_refresh_token_reused_state(&mut account)?;
         clear_stale_missing_refresh_token_reauth(&mut account)?;
@@ -317,11 +317,11 @@ async fn refresh_bound_oauth_account_for_api_key(
     let bound_id = api_key_account
         .bound_oauth_account_id
         .as_deref()
-        .ok_or_else(|| "API Key 账号需先绑定 OAuth 账号".to_string())?
+        .ok_or_else(|| "Tài khoản API Key cần gắn tài khoản OAuth trước".to_string())?
         .to_string();
     let _ = validate_api_key_bound_oauth_account(api_key_account, &bound_id)?;
     let observed_generation = loaded_account_token_generation(&bound_id);
-    let account = load_account(&bound_id).ok_or_else(|| format!("账号不存在: {}", bound_id))?;
+    let account = load_account(&bound_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", bound_id))?;
     let needs_refresh = managed_account_refresh_needed_for_request(
         &account,
         validate_for_client,
@@ -362,7 +362,7 @@ async fn refresh_bound_oauth_account_for_api_key_locked(
     let bound_id = api_key_account
         .bound_oauth_account_id
         .as_deref()
-        .ok_or_else(|| "API Key 账号需先绑定 OAuth 账号".to_string())?
+        .ok_or_else(|| "Tài khoản API Key cần gắn tài khoản OAuth trước".to_string())?
         .to_string();
     let _ = validate_api_key_bound_oauth_account(api_key_account, &bound_id)?;
     let account = refresh_managed_account_locked(
@@ -422,7 +422,7 @@ pub(crate) async fn keepalive_managed_account(
     let lock = codex_token_lock_for(account_id);
     let _guard = lock.lock().await;
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth() || account.is_agent_identity_auth() {
         return Ok(CodexKeepaliveOutcome::Unchanged);
     }
@@ -443,7 +443,7 @@ pub(crate) async fn keepalive_managed_account(
     };
     let synced = sync_result.unwrap_or_else(|err| {
         logger::log_warn(&format!(
-            "Codex 保活同步官方凭证失败，继续使用账号库: account_id={}, error={}",
+            "Codex giữ đăng nhập: không đồng bộ được thông tin chính thức, tiếp tục dùng kho tài khoản: account_id={}, error={}",
             account.id, err
         ));
         false
@@ -451,7 +451,7 @@ pub(crate) async fn keepalive_managed_account(
     clear_refresh_token_reused_state(&mut account)?;
     if let Err(err) = clear_stale_missing_refresh_token_reauth(&mut account) {
         logger::log_warn(&format!(
-            "Codex 保活清理缺失 refresh_token 的过期重登标记失败，继续处理: account_id={}, error={}",
+            "Codex giữ đăng nhập: không xoá được dấu cần đăng nhập lại đã cũ do thiếu refresh_token, tiếp tục xử lý: account_id={}, error={}",
             account.id, err
         ));
     }
@@ -459,7 +459,7 @@ pub(crate) async fn keepalive_managed_account(
         return Err(account
             .reauth_reason
             .clone()
-            .unwrap_or_else(|| "账号需要重新登录".to_string()));
+            .unwrap_or_else(|| "Tài khoản cần đăng nhập lại".to_string()));
     }
     if !is_managed_auth_refresh_due(&account) {
         return Ok(if synced {
@@ -476,7 +476,7 @@ pub(crate) async fn keepalive_managed_account(
         default_profile_uses_keepalive_token(&get_codex_home(), &refresh_token)
     })
     .await
-    .map_err(|err| format!("读取 Codex 默认配置凭据任务失败: {}", err))?;
+    .map_err(|err| format!("Không đọc được thông tin đăng nhập trong cấu hình mặc định của Codex: {}", err))?;
     if default_profile_owns_token {
         return Ok(CodexKeepaliveOutcome::DeferredToDefaultProfile);
     }
@@ -510,12 +510,12 @@ pub async fn prepare_account_for_instance_launch_from_auth_dir(
 pub async fn prepare_account_for_instance_launch_preflight(
     account_id: &str,
 ) -> Result<CodexAccount, String> {
-    let account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    let account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号仅支持 API 服务，无法用于客户端或 CLI 启动".to_string());
+        return Err("Tài khoản Agent Identity chỉ dùng cho Dịch vụ API, không mở ứng dụng hay CLI được".to_string());
     }
     if account.is_web_session_auth() {
-        return Err("Web Session 账号仅支持查看额度，无法用于客户端或 CLI 启动".to_string());
+        return Err("Tài khoản Web Session chỉ xem được hạn mức, không mở ứng dụng hay CLI được".to_string());
     }
     if account.is_api_key_auth() {
         if let Some(bound_id) = normalize_optional_ref(account.bound_oauth_account_id.as_deref()) {
@@ -541,12 +541,12 @@ pub async fn project_preflighted_account_for_instance_launch(
     account_id: &str,
     auth_dir: &Path,
 ) -> Result<CodexAccount, String> {
-    let account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    let account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号仅支持 API 服务，无法用于客户端或 CLI 启动".to_string());
+        return Err("Tài khoản Agent Identity chỉ dùng cho Dịch vụ API, không mở ứng dụng hay CLI được".to_string());
     }
     if account.is_web_session_auth() {
-        return Err("Web Session 账号仅支持查看额度，无法用于客户端或 CLI 启动".to_string());
+        return Err("Tài khoản Web Session chỉ xem được hạn mức, không mở ứng dụng hay CLI được".to_string());
     }
 
     if !managed_account_refresh_needed_for_request(&account, false, false) {
@@ -555,7 +555,7 @@ pub async fn project_preflighted_account_for_instance_launch(
                 normalize_optional_ref(account.bound_oauth_account_id.as_deref())
             {
                 let oauth_account = load_account(&bound_id)
-                    .ok_or_else(|| format!("绑定的 OAuth 账号不存在: {}", bound_id))?;
+                    .ok_or_else(|| format!("Tài khoản OAuth được gắn không tồn tại: {}", bound_id))?;
                 write_api_key_account_bundle_with_oauth_to_dir(auth_dir, &account, &oauth_account)?;
             } else {
                 write_prepared_account_bundle_to_dir(auth_dir, &account)?;
@@ -575,11 +575,11 @@ pub async fn project_preflighted_account_for_instance_launch(
     let lock = codex_token_lock_for(&lock_account_id);
     let _guard = lock.lock().await;
     let _file_guard = acquire_codex_token_refresh_file_lock(&lock_account_id, "project").await?;
-    let account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    let account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth() {
         if let Some(bound_id) = normalize_optional_ref(account.bound_oauth_account_id.as_deref()) {
             let oauth_account = load_account(&bound_id)
-                .ok_or_else(|| format!("绑定的 OAuth 账号不存在: {}", bound_id))?;
+                .ok_or_else(|| format!("Tài khoản OAuth được gắn không tồn tại: {}", bound_id))?;
             write_api_key_account_bundle_with_oauth_to_dir(auth_dir, &account, &oauth_account)?;
         } else {
             write_prepared_account_bundle_to_dir(auth_dir, &account)?;
@@ -596,23 +596,23 @@ async fn prepare_account_for_injection_from_auth_dir_impl(
     retry_known_reauth: bool,
 ) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号仅支持 API 服务，无法用于客户端或 CLI 启动".to_string());
+        return Err("Tài khoản Agent Identity chỉ dùng cho Dịch vụ API, không mở ứng dụng hay CLI được".to_string());
     }
     if account.is_web_session_auth() {
-        return Err("Web Session 账号仅支持查看额度，无法用于客户端或 CLI 启动".to_string());
+        return Err("Tài khoản Web Session chỉ xem được hạn mức, không mở ứng dụng hay CLI được".to_string());
     }
     clear_refresh_token_reused_state(&mut account)?;
     if let Err(err) = clear_stale_missing_refresh_token_reauth(&mut account) {
         logger::log_warn(&format!(
-            "清理缺失 refresh_token 的过期重登标记失败，继续准备账号凭据: account_id={}, error={}",
+            "Không xoá được dấu cần đăng nhập lại đã cũ do thiếu refresh_token, tiếp tục chuẩn bị thông tin đăng nhập: account_id={}, error={}",
             account.id, err
         ));
     }
     if let Err(err) = clear_stale_id_token_reauth(&mut account) {
         logger::log_warn(&format!(
-            "清理旧版 id_token 重登标记失败，继续准备账号凭据: account_id={}, error={}",
+            "Không xoá được dấu cần đăng nhập lại kiểu cũ của id_token, tiếp tục chuẩn bị thông tin đăng nhập: account_id={}, error={}",
             account.id, err
         ));
     }
@@ -680,14 +680,14 @@ fn switch_account_with_prepared(
     let codex_home = get_codex_home();
     let auth_path = codex_home.join("auth.json");
     logger::log_info(&format!(
-        "[Codex切号] 开始切换账号: account_id={}, email={}, target_dir={}",
+        "[Codex đổi tài khoản] Bắt đầu đổi: account_id={}, email={}, target_dir={}",
         account_for_write.id,
         account_for_write.email,
         codex_home.display()
     ));
     write_prepared_account_bundle_to_dir(&codex_home, &account_for_write)?;
     logger::log_info(&format!(
-        "[Codex切号] 已替换目录登录信息: target_dir={}, target_file={}",
+        "[Codex đổi tài khoản] Đã thay thông tin đăng nhập trong thư mục: target_dir={}, target_file={}",
         codex_home.display(),
         auth_path.display()
     ));
@@ -706,7 +706,7 @@ fn switch_account_with_prepared(
     updated_account.last_switched_at = Some(updated_account.last_used);
     save_account(&updated_account)?;
 
-    logger::log_info(&format!("已切换到 Codex 账号: {}", updated_account.email));
+    logger::log_info(&format!("Đã chuyển sang tài khoản Codex: {}", updated_account.email));
 
     Ok(updated_account)
 }
@@ -718,7 +718,7 @@ async fn activate_provider_gateway_after_switch_if_needed(
 ) -> Result<(), String> {
     if crate::modules::codex_local_access::account_requires_provider_gateway(account) {
         logger::log_info(&format!(
-            "[Codex切号] 准备实例供应商网关配置: account_id={}, target_dir={}",
+            "[Codex đổi tài khoản] Chuẩn bị cấu hình gateway nhà cung cấp cho phiên bản: account_id={}, target_dir={}",
             account.id,
             base_dir.display()
         ));
@@ -734,7 +734,7 @@ async fn activate_provider_gateway_after_switch_if_needed(
 
     if crate::modules::codex_local_access::account_requires_bound_oauth_local_gateway(account) {
         logger::log_info(&format!(
-            "[Codex切号] API Key 账号绑定 OAuth 且禁用 image_generation，启用 Responses 本地网关: account_id={}, target_dir={}",
+            "[Codex đổi tài khoản] Tài khoản API Key gắn OAuth và tắt image_generation, bật gateway Responses trên máy: account_id={}, target_dir={}",
             account.id,
             base_dir.display()
         ));
@@ -767,14 +767,14 @@ pub async fn reactivate_if_imported_matches_current(
     match switch_account_managed(&current_id).await {
         Ok(account) => {
             logger::log_info(&format!(
-                "[Codex导入] 当前账号已重新激活: id={}, email={}",
+                "[Codex nhập tài khoản] Đã kích hoạt lại tài khoản hiện tại: id={}, email={}",
                 account.id, account.email
             ));
             Some(account)
         }
         Err(error) => {
             logger::log_error(&format!(
-                "[Codex导入] 当前账号重新激活失败（导入已成功）: id={}, error={}",
+                "[Codex nhập tài khoản] Không kích hoạt lại được tài khoản hiện tại (đã nhập xong): id={}, error={}",
                 current_id, error
             ));
             None
@@ -795,12 +795,12 @@ async fn prepare_account_switch_locked(
     retry_known_reauth: bool,
 ) -> Result<PreparedCodexAccountSwitch, String> {
     let account = load_account_after_index_repair(account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号仅支持 API 服务，无法作为普通账号切换".to_string());
+        return Err("Tài khoản Agent Identity chỉ dùng cho Dịch vụ API, không chuyển như tài khoản thường được".to_string());
     }
     if account.is_web_session_auth() {
-        return Err("Web Session 账号仅支持查看额度，无法作为普通账号切换或启动".to_string());
+        return Err("Tài khoản Web Session chỉ xem được hạn mức, không chuyển hay mở như tài khoản thường được".to_string());
     }
     if account.is_api_key_auth() {
         if normalize_optional_ref(account.bound_oauth_account_id.as_deref()).is_none() {
@@ -831,18 +831,18 @@ fn prepare_freshly_reauthorized_account_switch_local_locked(
     expected_token_generation: u64,
 ) -> Result<CodexAccount, String> {
     let account = load_account_after_index_repair(account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth()
         || account.is_agent_identity_auth()
         || account.is_web_session_auth()
     {
-        return Err("重新授权后的快速切号仅支持普通 OAuth 账号".to_string());
+        return Err("Đổi nhanh sau khi đăng nhập lại chỉ dùng cho tài khoản OAuth thường".to_string());
     }
     if account.token_generation != expected_token_generation {
-        return Err("重新授权后的账号凭据已发生变化，已停止自动切号，请重新点击切换。".to_string());
+        return Err("Thông tin đăng nhập của tài khoản đã thay đổi sau khi đăng nhập lại, đã dừng tự đổi. Hãy bấm chuyển lại.".to_string());
     }
     if codex_oauth::is_token_expired(&account.tokens.access_token) {
-        return Err("重新授权返回的 access_token 已过期或无效，已停止自动切号。".to_string());
+        return Err("access_token nhận được sau khi đăng nhập lại đã hết hạn hoặc không hợp lệ, đã dừng tự đổi tài khoản.".to_string());
     }
     Ok(account)
 }
@@ -877,14 +877,14 @@ async fn commit_account_switch_locked(
             let codex_home = get_codex_home();
             let auth_path = codex_home.join("auth.json");
             logger::log_info(&format!(
-                "[Codex切号] 开始切换 API Key 账号绑定 OAuth: api_account_id={}, oauth_account_id={}, target_dir={}",
+                "[Codex đổi tài khoản] Bắt đầu đổi tài khoản API Key gắn OAuth: api_account_id={}, oauth_account_id={}, target_dir={}",
                 account.id,
                 oauth_account.id,
                 codex_home.display()
             ));
             write_api_key_account_bundle_with_oauth_to_dir(&codex_home, &account, &oauth_account)?;
             logger::log_info(&format!(
-                "[Codex切号] 已替换目录登录信息: target_dir={}, target_file={}",
+                "[Codex đổi tài khoản] Đã thay thông tin đăng nhập trong thư mục: target_dir={}, target_file={}",
                 codex_home.display(),
                 auth_path.display()
             ));
@@ -902,7 +902,7 @@ async fn commit_account_switch_locked(
             save_account(&updated_account)?;
 
             logger::log_info(&format!(
-                "已切换到 Codex API Key 账号: {}，登录态绑定 OAuth: {}",
+                "Đã chuyển sang tài khoản Codex API Key: {}, đăng nhập gắn với OAuth: {}",
                 updated_account.email, oauth_account.email
             ));
 
@@ -1046,7 +1046,7 @@ where
     sync_active_official_account_before_switch().await?;
 
     let switch_lock_account_id = load_account_after_index_repair(account_id)
-        .ok_or_else(|| format!("账号不存在: {}", account_id))
+        .ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))
         .map(|account| {
             if account.is_api_key_auth() {
                 account

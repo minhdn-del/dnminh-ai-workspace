@@ -17,7 +17,7 @@ fn chat_plaintext_collaboration_is_explicit_in_json_and_all_stream_item_events()
     for name in ["spawn_agent", "send_message", "followup_task"] {
         let request = request(Some("collaboration"), name, "function");
         let context = ToolContext::from_responses(&request);
-        let arguments = "{\"message\":\"请检查代码，保留原始文本。\"}";
+        let arguments = "{\"message\":\"Hãy xem mã, giữ nguyên văn bản.\"}";
         let call = json!({"id":"call-1","type":"function","function":{
             "name":format!("collaboration__{name}"),"arguments":arguments}});
         let raw = json!({"choices":[{"message":{"role":"assistant","tool_calls":[call]},
@@ -116,7 +116,7 @@ fn official_responses_keep_encryption_schema_and_do_not_repair_legacy_history() 
                 "encrypted_content":"gAAAA-original-cipher"}]},
             {"type":"agent_message","id":"amsg-legacy","author":"/root/worker",
                 "recipient":"/root","content":[{"type":"encrypted_content",
-                "encrypted_content":"旧历史中误标记的明文保持原样"}]}
+                "encrypted_content":"plain text wrongly marked in old history stays as it is"}]}
         ]);
         let original = body.clone();
         let mut headers = HeaderMap::new();

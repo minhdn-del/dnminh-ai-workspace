@@ -24,7 +24,7 @@ fn get_current_account_from_loaded(
     if account.is_api_key_auth() {
         let original = account.clone();
         if let Err(error) = sync_api_key_account_from_local_state(&mut account, base_dir) {
-            logger::log_warn(&format!("同步当前 API Key 账号本地状态失败，保留已有账号: {error}"));
+            logger::log_warn(&format!("Không đồng bộ được trạng thái tài khoản API Key hiện tại trên máy, giữ tài khoản sẵn có: {error}"));
             account = original;
         }
     }
@@ -139,7 +139,7 @@ fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, St
     reject_chatgpt_plan_client_injection(account)?;
     if account.is_api_key_auth() {
         let api_key = normalize_optional_ref(account.openai_api_key.as_deref())
-            .ok_or("API Key 账号缺少 OPENAI_API_KEY")?;
+            .ok_or("Tài khoản API Key thiếu OPENAI_API_KEY")?;
         return Ok(serde_json::json!({
             "auth_mode": API_KEY_AUTH_MODE,
             "OPENAI_API_KEY": api_key,
@@ -154,7 +154,7 @@ fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, St
     }
 
     if account.tokens.access_token.trim().is_empty() {
-        return Err("OAuth 账号缺少 access_token，无法写入 auth.json".to_string());
+        return Err("Tài khoản OAuth thiếu access_token nên không ghi được auth.json".to_string());
     }
 
     // Access-token-only accounts: prefer official personal_access_token shape
@@ -198,7 +198,7 @@ fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, St
         personal_access_token: None,
         last_refresh,
     })
-    .map_err(|e| format!("auth.json 序列化失败: {}", e))?;
+    .map_err(|e| format!("Không chuyển được auth.json sang JSON: {}", e))?;
     Ok(value)
 }
 
@@ -236,13 +236,13 @@ fn is_disk_full_error_message(message: &str) -> bool {
         || lower.contains("os error 112")
         || lower.contains("no space left on device")
         || lower.contains("not enough space on the disk")
-        || lower.contains("磁盘空间不足")
+        || lower.contains("hết dung lượng")
 }
 
 fn format_io_error(action: &str, path: &Path, error: &std::io::Error) -> String {
     if is_disk_full_io_error(error) {
         return format!(
-            "{}:{}失败: path={}, 磁盘空间不足，请清理磁盘后重试",
+            "{}: {} thất bại: path={}, ổ đĩa hết dung lượng, hãy dọn ổ đĩa rồi thử lại",
             DISK_FULL_ERROR_CODE,
             action,
             path.display()
@@ -256,7 +256,7 @@ fn format_io_error(action: &str, path: &Path, error: &std::io::Error) -> String 
     ) {
         return error;
     }
-    format!("{}失败: path={}, error={}", action, path.display(), error)
+    format!("{} thất bại: path={}, error={}", action, path.display(), error)
 }
 
 fn build_temp_file_path(parent: &Path, target: &Path, suffix: &str) -> PathBuf {
@@ -315,9 +315,9 @@ fn write_managed_projection_value_to_dir(
     projection: &CodexManagedAuthProjection,
 ) -> Result<(), String> {
     let content = serde_json::to_string_pretty(projection)
-        .map_err(|e| format!("受管投影序列化失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được bản do Workspace quản lý sang JSON: {}", e))?;
     write_string_atomic(&projection_path_for_dir(base_dir), &content)
-        .map_err(|e| format!("写入受管投影失败: {}", e))
+        .map_err(|e| format!("Không ghi được bản do Workspace quản lý: {}", e))
 }
 
 fn projection_path_for_dir(base_dir: &Path) -> PathBuf {
@@ -381,14 +381,14 @@ fn persist_managed_projection_credential_owner_best_effort(
 ) {
     match persist_managed_projection_credential_owner(base_dir, account) {
         Ok(true) => logger::log_info(&format!(
-            "Codex 已记录受管投影凭据所有者: account_id={}, source_dir={}, context={}",
+            "Codex đã ghi tài khoản sở hữu thông tin đăng nhập do Workspace quản lý: account_id={}, source_dir={}, context={}",
             account.id,
             base_dir.display(),
             context
         )),
         Ok(false) => {}
         Err(error) => logger::log_warn(&format!(
-            "Codex 记录受管投影凭据所有者失败，继续使用已读取凭据: account_id={}, source_dir={}, context={}, error={}",
+            "Codex không ghi được tài khoản sở hữu thông tin đăng nhập do Workspace quản lý, vẫn dùng thông tin đã đọc: account_id={}, source_dir={}, context={}, error={}",
             account.id,
             base_dir.display(),
             context,
@@ -488,20 +488,20 @@ pub(crate) fn resolve_oauth_auth_backup_for_restore(
             let restored =
                 merge_existing_auth_file_value(existing, build_auth_file_value(&account)?);
             return serde_json::to_string_pretty(&restored)
-                .map_err(|error| format!("序列化恢复的 OAuth 凭据失败: {error}"));
+                .map_err(|error| format!("Không chuyển được thông tin OAuth vừa khôi phục sang JSON: {error}"));
         }
     }
     Ok(backup_text.to_string())
 }
 
 fn ensure_directory_writable_for_import(path: &Path) -> Result<(), String> {
-    fs::create_dir_all(path).map_err(|e| format_io_error("创建导入目录", path, &e))?;
+    fs::create_dir_all(path).map_err(|e| format_io_error("Tạo thư mục nhập", path, &e))?;
     let probe_path = build_temp_file_path(path, path, "import-probe");
     fs::write(&probe_path, b"probe")
-        .map_err(|e| format_io_error("导入前磁盘写入预检", &probe_path, &e))?;
+        .map_err(|e| format_io_error("Thử ghi ổ đĩa trước khi nhập", &probe_path, &e))?;
     fs::remove_file(&probe_path).map_err(|e| {
         format!(
-            "导入预检清理失败: path={}, error={}",
+            "Không dọn được tệp thử trước khi nhập: path={}, error={}",
             probe_path.display(),
             e
         )
@@ -516,17 +516,17 @@ fn ensure_storage_writable_for_import() -> Result<(), String> {
     let index_path = get_accounts_storage_path();
     let index_dir = index_path
         .parent()
-        .ok_or_else(|| format!("无法定位索引目录: {}", index_path.display()))?;
+        .ok_or_else(|| format!("Không xác định được thư mục danh sách: {}", index_path.display()))?;
     ensure_directory_writable_for_import(index_dir)?;
     Ok(())
 }
 
 fn write_auth_json_value(auth_path: &Path, auth_value: &serde_json::Value) -> Result<(), String> {
     let content =
-        serde_json::to_string_pretty(auth_value).map_err(|e| format!("序列化失败: {}", e))?;
+        serde_json::to_string_pretty(auth_value).map_err(|e| format!("Không chuyển được sang JSON: {}", e))?;
     write_string_atomic(auth_path, &content).map_err(|e| {
         format!(
-            "写入 auth.json 失败: path={}, error={}",
+            "Không ghi được auth.json: path={}, error={}",
             auth_path.display(),
             e
         )
@@ -540,12 +540,12 @@ fn restrict_auth_file_permissions(_auth_path: &Path) {}
 fn remove_auth_json_after_keyring_write(auth_path: &Path) {
     match fs::remove_file(auth_path) {
         Ok(()) => logger::log_info(&format!(
-            "[Codex切号] keyring 写入成功，已移除 auth.json fallback: {}",
+            "[Codex đổi tài khoản] Đã ghi vào keyring và xoá auth.json dự phòng: {}",
             auth_path.display()
         )),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => logger::log_warn(&format!(
-            "[Codex切号] keyring 写入成功，但移除 auth.json fallback 失败: path={}, error={}",
+            "[Codex đổi tài khoản] Đã ghi vào keyring nhưng không xoá được auth.json dự phòng: path={}, error={}",
             auth_path.display(),
             error
         )),
@@ -612,7 +612,7 @@ fn write_auth_file_to_dir_with_after_commit_and_bridge(
 ) -> Result<(), String> {
     let auth_path = base_dir.join("auth.json");
     logger::log_info(&format!(
-        "[Codex切号] 准备写入登录信息: account_id={}, email={}, target_dir={}, target_file={}",
+        "[Codex đổi tài khoản] Chuẩn bị ghi thông tin đăng nhập: account_id={}, email={}, target_dir={}, target_file={}",
         account.id,
         account.email,
         base_dir.display(),
@@ -658,7 +658,7 @@ fn write_auth_file_to_dir_with_after_commit_and_bridge(
     let login_method_aligned = apply_forced_login_method_to_config_toml(base_dir, account)?;
 
     logger::log_info(&format!(
-        "[Codex切号] 已写入登录信息: account_id={}, auth_store={}, target_file={}, has_base_url={}, forced_login_method={}, login_method_aligned={}",
+        "[Codex đổi tài khoản] Đã ghi thông tin đăng nhập: account_id={}, auth_store={}, target_file={}, has_base_url={}, forced_login_method={}, login_method_aligned={}",
         account.id,
         auth_store,
         auth_path.display(),
@@ -684,7 +684,7 @@ fn resolve_account_for_bundle_write(
     }
 
     let (_, _, _, _, id_token_account_id, _) = extract_user_info(&resolved.tokens.id_token)
-        .map_err(|error| format!("Codex OAuth id_token 无法解析，已取消写入: {}", error))?;
+        .map_err(|error| format!("Không đọc được id_token của Codex OAuth, đã huỷ ghi: {}", error))?;
     let access_token_account_id =
         extract_chatgpt_account_id_from_access_token(&resolved.tokens.access_token);
     if let (Some(id_account_id), Some(access_account_id)) = (
@@ -693,7 +693,7 @@ fn resolve_account_for_bundle_write(
     ) {
         if id_account_id != access_account_id {
             return Err(format!(
-                "Codex OAuth 授权账号不一致，已取消写入: id_token_account_id={}, access_token_account_id={}",
+                "Tài khoản trong Codex OAuth không khớp nhau, đã huỷ ghi: id_token_account_id={}, access_token_account_id={}",
                 id_account_id, access_account_id
             ));
         }
@@ -768,25 +768,25 @@ fn validate_api_key_bound_oauth_account(
     bound_oauth_account_id: &str,
 ) -> Result<CodexAccount, String> {
     if !api_key_account.is_api_key_auth() {
-        return Err("仅 API Key 账号支持绑定 OAuth 账号".to_string());
+        return Err("Chỉ tài khoản API Key mới gắn được tài khoản OAuth".to_string());
     }
 
     let bound_id = normalize_optional_ref(Some(bound_oauth_account_id))
-        .ok_or_else(|| "请选择要绑定的 OAuth 账号".to_string())?;
+        .ok_or_else(|| "Hãy chọn tài khoản OAuth cần gắn".to_string())?;
     if bound_id == api_key_account.id {
-        return Err("API Key 账号不能绑定自身".to_string());
+        return Err("Tài khoản API Key không gắn được với chính nó".to_string());
     }
 
     let oauth_account =
-        load_account(&bound_id).ok_or_else(|| format!("绑定的 OAuth 账号不存在: {}", bound_id))?;
+        load_account(&bound_id).ok_or_else(|| format!("Tài khoản OAuth được gắn không tồn tại: {}", bound_id))?;
     if oauth_account.is_api_key_auth() {
-        return Err("只能绑定 OAuth 账号，不能绑定 API Key 账号".to_string());
+        return Err("Chỉ gắn được tài khoản OAuth, không gắn được tài khoản API Key".to_string());
     }
     if oauth_account.is_agent_identity_auth() {
-        return Err("Agent Identity 账号仅用于 API 服务，不能作为 OAuth 绑定账号".to_string());
+        return Err("Tài khoản Agent Identity chỉ dùng cho Dịch vụ API, không gắn làm tài khoản OAuth được".to_string());
     }
     if !account_has_refresh_token(&oauth_account) {
-        return Err("只能绑定带 refresh_token 的 OAuth 账号".to_string());
+        return Err("Chỉ gắn được tài khoản OAuth có refresh_token".to_string());
     }
 
     Ok(oauth_account)
@@ -861,19 +861,19 @@ pub(crate) fn write_api_key_account_bundle_with_oauth_to_dir(
     oauth_account: &CodexAccount,
 ) -> Result<(), String> {
     if !api_key_account.is_api_key_auth() {
-        return Err("仅 API Key 账号支持 OAuth 绑定写入".to_string());
+        return Err("Chỉ tài khoản API Key mới ghi được cấu hình gắn OAuth".to_string());
     }
     if oauth_account.is_api_key_auth() {
-        return Err("API Key 账号绑定目标必须是 OAuth 账号".to_string());
+        return Err("Tài khoản gắn với tài khoản API Key phải là tài khoản OAuth".to_string());
     }
     if api_key_account.bound_oauth_account_id.as_deref() != Some(oauth_account.id.as_str()) {
-        return Err("API Key 账号绑定的 OAuth 账号不匹配".to_string());
+        return Err("Tài khoản OAuth gắn với tài khoản API Key không khớp".to_string());
     }
 
     if oauth_account.tokens.id_token.trim().is_empty() {
         write_prepared_account_bundle_to_dir(base_dir, api_key_account)?;
         logger::log_info(&format!(
-            "[Codex切号] 已写入 API Key 账号配置，绑定 OAuth 缺少 id_token，跳过 OAuth 登录态投影: api_account_id={}, oauth_account_id={}, target_dir={}",
+            "[Codex đổi tài khoản] Đã ghi cấu hình tài khoản API Key; tài khoản OAuth được gắn thiếu id_token nên bỏ qua phần đăng nhập OAuth: api_account_id={}, oauth_account_id={}, target_dir={}",
             api_key_account.id,
             oauth_account.id,
             base_dir.display()
@@ -895,7 +895,7 @@ pub(crate) fn write_api_key_account_bundle_with_oauth_to_dir(
             )?;
             sync_or_cleanup_managed_model_catalog_for_dir(base_dir, api_key_account)?;
             logger::log_info(&format!(
-            "[Codex切号] 已写入 API Key 账号绑定 OAuth 的组合配置: api_account_id={}, oauth_account_id={}, target_dir={}, has_base_url={}",
+            "[Codex đổi tài khoản] Đã ghi cấu hình kết hợp API Key gắn OAuth: api_account_id={}, oauth_account_id={}, target_dir={}, has_base_url={}",
             api_key_account.id,
             oauth_account.id,
             base_dir.display(),
@@ -967,7 +967,7 @@ fn prepare_remote_projection_config(
     if crate::modules::codex_local_access::is_local_access_runtime_account_id(&account.id) {
         let mut config = crate::modules::codex_config_format::read_codex_config_doc_from_str(
             existing_config_toml.unwrap_or_default(),
-        ).map_err(|_| "无法解析远端 Codex 配置")?;
+        ).map_err(|_| "Không đọc được cấu hình Codex trên máy từ xa")?;
         // The remote app-server must read the uploaded auth.json even if it has a keyring.
         config[CODEX_CONFIG_CLI_AUTH_CREDENTIALS_STORE_KEY] = value("file");
         if let Some(providers) = config.get_mut(CODEX_CONFIG_MODEL_PROVIDERS_KEY)
@@ -998,7 +998,7 @@ fn read_remote_projection_file(profile: &Path, relative_path: &str) -> Result<Co
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound
             && relative_path == CODEX_CONFIG_FILE_NAME => String::new(),
-        Err(error) => return Err(format!("读取 Codex 投影文件失败: {relative_path}: {error}")),
+        Err(error) => return Err(format!("Không đọc được tệp cấu hình Codex: {relative_path}: {error}")),
     };
     Ok(CodexProjectionFile {
         relative_path: relative_path.to_string(),
@@ -1017,7 +1017,7 @@ pub(crate) fn build_projection_bundle_for_remote(
     let temp_dir = tempfile::Builder::new()
         .prefix("cockpit-codex-remote-bundle-")
         .tempdir()
-        .map_err(|e| format!("创建远程投影临时目录失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được thư mục tạm cho máy từ xa: {}", e))?;
     let profile = temp_dir.path();
     let config_path = profile.join(CODEX_CONFIG_FILE_NAME);
     prepare_remote_projection_config(&config_path, account, existing_config_toml)?;
@@ -1061,12 +1061,12 @@ where
 
     match write_bundle(&wsl_dir) {
         Ok(()) => logger::log_info(&format!(
-            "[Codex切号] 已同步默认账号到 WSL 配置目录: account_id={}, target_dir={}",
+            "[Codex đổi tài khoản] Đã đồng bộ tài khoản mặc định sang thư mục cấu hình WSL: account_id={}, target_dir={}",
             account_id,
             wsl_dir.display()
         )),
         Err(err) => logger::log_warn(&format!(
-            "[Codex切号] 同步默认账号到 WSL 配置目录失败，默认实例切号已完成: account_id={}, target_dir={}, error={}",
+            "[Codex đổi tài khoản] Không đồng bộ được tài khoản mặc định sang thư mục cấu hình WSL, phiên bản mặc định vẫn đã đổi xong: account_id={}, target_dir={}, error={}",
             account_id,
             wsl_dir.display(),
             err
@@ -1138,7 +1138,7 @@ fn managed_projection_dirs_for_account(account_id: &str) -> Vec<PathBuf> {
         }
         Err(err) => {
             logger::log_warn(&format!(
-                "读取 Codex 实例绑定失败，跳过投影写穿: account_id={}, error={}",
+                "Không đọc được tài khoản gắn với phiên bản Codex, bỏ qua ghi tiếp: account_id={}, error={}",
                 account_id, err
             ));
         }
@@ -1270,7 +1270,7 @@ pub fn cleanup_managed_model_catalogs_on_startup() -> Result<usize, String> {
         Ok(cleaned)
     } else {
         Err(format!(
-            "清理受管 Codex 模型目录部分失败: cleaned={}, failures={}",
+            "Chưa dọn hết danh mục mô hình Codex do Workspace quản lý: cleaned={}, failures={}",
             cleaned,
             failures.join("; ")
         ))
@@ -1280,7 +1280,7 @@ pub fn cleanup_managed_model_catalogs_on_startup() -> Result<usize, String> {
 fn sync_managed_account_sidecar(account: &CodexAccount) {
     if let Err(err) = sync_managed_account_sidecar_checked(account) {
         logger::log_warn(&format!(
-            "Codex Token 同步 API Service sidecar 未完成，后续会重试: account_id={}, error={}",
+            "Chưa chuyển xong token Codex sang tiến trình Dịch vụ API, sẽ thử lại: account_id={}, error={}",
             account.id, err
         ));
     }
@@ -1289,7 +1289,7 @@ fn sync_managed_account_sidecar(account: &CodexAccount) {
 fn sync_managed_account_sidecar_checked(account: &CodexAccount) -> Result<(), String> {
     crate::modules::codex_local_access::sync_sidecar_auth_file_for_account(account).map_err(|err| {
         format!(
-            "Codex Token 同步 API Service sidecar 认证失败: account_id={}, error={}",
+            "Tiến trình Dịch vụ API từ chối token Codex: account_id={}, error={}",
             account.id, err
         )
     })
@@ -1301,12 +1301,12 @@ fn sync_managed_account_sidecar_checked(account: &CodexAccount) -> Result<(), St
 pub async fn sync_bound_oauth_consumers_after_reauth(account_id: &str) -> Result<(), String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
-        return Err("OAuth 账号 ID 为空".to_string());
+        return Err("Mã tài khoản OAuth đang trống".to_string());
     }
     let account_id = account_id.to_string();
     let account = tauri::async_runtime::spawn_blocking(move || {
         load_account(&account_id)
-            .ok_or_else(|| format!("重新授权后找不到 OAuth 账号: {}", account_id))
+            .ok_or_else(|| format!("Không tìm thấy tài khoản OAuth sau khi đăng nhập lại: {}", account_id))
     })
     .await
     .map_err(|_| "PROXY_RUNTIME_FAILED".to_string())??;

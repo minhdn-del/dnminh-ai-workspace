@@ -52,7 +52,7 @@ export function CodexApiServiceTestDialog({
           <div>
             <h3 id="codex-api-service-test-dialog-title">
               <ShieldCheck size={18} />
-              <span>{t("codex.localAccess.testDialogTitle", "测试 API 服务")}</span>
+              <span>{t("codex.localAccess.testDialogTitle", "Kiểm tra dịch vụ API")}</span>
             </h3>
             <p>{t("codex.localAccess.testDialogDesc")}</p>
           </div>
@@ -68,7 +68,7 @@ export function CodexApiServiceTestDialog({
         <div className="modal-body codex-local-access-test-dialog-body">
           <div className="codex-local-access-test-chat-toolbar">
             <div className="codex-local-access-test-chat-model">
-              <span>{t("codex.localAccess.testChatModel", "模型")}</span>
+              <span>{t("codex.localAccess.testChatModel", "Mô hình")}</span>
               <SingleSelectDropdown
                 value={selectedModelId}
                 options={testModelIds.map((modelId) => ({
@@ -77,8 +77,8 @@ export function CodexApiServiceTestDialog({
                 }))}
                 onChange={onSelectModel}
                 disabled={testModelIds.length === 0 || running}
-                ariaLabel={t("codex.localAccess.testChatModel", "模型")}
-                placeholder={t("codex.localAccess.modelIdPlaceholder", "选择模型 ID")}
+                ariaLabel={t("codex.localAccess.testChatModel", "Mô hình")}
+                placeholder={t("codex.localAccess.modelIdPlaceholder", "Chọn ID mô hình")}
                 menuPlacement="down"
                 menuMaxHeight={240}
               />
@@ -89,7 +89,7 @@ export function CodexApiServiceTestDialog({
               onClick={onClearChat}
               disabled={running || messages.length === 0}
             >
-              {t("codex.localAccess.testChatClear", "清空对话")}
+              {t("codex.localAccess.testChatClear", "Xóa chat")}
             </button>
           </div>
 
@@ -126,7 +126,7 @@ export function CodexApiServiceTestDialog({
                       <span className="codex-local-access-test-chat-meta">
                         {t("codex.localAccess.testChatLatency", {
                           latency: formatLatencyMs(message.latencyMs),
-                          defaultValue: "耗时 {{latency}}",
+                          defaultValue: "Mất {{latency}}",
                         })}
                       </span>
                     )}
@@ -139,7 +139,7 @@ export function CodexApiServiceTestDialog({
                 <div className="codex-local-access-test-chat-bubble">
                   <span className="codex-local-access-test-chat-loading">
                     <RefreshCw size={14} className="loading-spinner" />
-                    {t("codex.localAccess.testChatSending", "正在请求 API 服务")}
+                    {t("codex.localAccess.testChatSending", "Đang gọi API")}
                   </span>
                 </div>
               </div>
@@ -169,7 +169,7 @@ export function CodexApiServiceTestDialog({
             rows={2}
             placeholder={t(
               "codex.localAccess.testChatInputPlaceholder",
-              "输入测试消息，Enter 发送",
+              "Nhập tin nhắn thử, Enter để gửi",
             )}
           />
           <button
@@ -178,7 +178,7 @@ export function CodexApiServiceTestDialog({
             disabled={running || !chatInput.trim() || !selectedModelId}
           >
             <Send size={15} />
-            {t("codex.localAccess.testChatSend", "发送")}
+            {t("codex.localAccess.testChatSend", "Gửi")}
           </button>
           <button className="btn btn-secondary" onClick={onClose}>
             {t("common.close")}

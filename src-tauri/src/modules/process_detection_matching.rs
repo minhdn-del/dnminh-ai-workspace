@@ -64,7 +64,7 @@ fn collect_pids_by_custom_launch_path(path: &str) -> Vec<u32> {
 fn start_custom_app_from_path(path: &str) -> Result<(), String> {
     let path_obj = Path::new(path);
     if !path_obj.exists() {
-        return Err(format!("指定应用路径不存在: {}", path));
+        return Err(format!("Đường dẫn ứng dụng đã chọn không tồn tại: {}", path));
     }
 
     use std::os::windows::process::CommandExt;
@@ -72,12 +72,12 @@ fn start_custom_app_from_path(path: &str) -> Result<(), String> {
     let mut cmd = Command::new(path_obj);
     apply_managed_proxy_env_to_command(&mut cmd);
     cmd.creation_flags(CREATE_NO_WINDOW);
-    spawn_command_with_trace(&mut cmd).map_err(|err| format!("启动指定应用失败: {}", err))?;
+    spawn_command_with_trace(&mut cmd).map_err(|err| format!("Không mở được ứng dụng đã chọn: {}", err))?;
     Ok(())
 }
 
 pub fn restart_specified_app_by_path(custom_path: &str, timeout_secs: u64) -> Result<(), String> {
-    let path = normalize_custom_path(Some(custom_path)).ok_or("指定应用启动路径不能为空")?;
+    let path = normalize_custom_path(Some(custom_path)).ok_or("Đường dẫn ứng dụng không được để trống")?;
     let pids = collect_pids_by_custom_launch_path(&path);
     if !pids.is_empty() {
         close_pids(&pids, timeout_secs)?;
@@ -90,7 +90,7 @@ fn resolve_expected_antigravity_launch_path_for_match() -> Option<String> {
         Ok(path) => path,
         Err(err) => {
             crate::modules::logger::log_warn(&format!(
-                "[AG Resolve] 启动路径未配置或无效，跳过 PID 匹配: {}",
+                "[AG Resolve] Chưa đặt đường dẫn mở hoặc đường dẫn không hợp lệ, bỏ qua khớp PID: {}",
                 err
             ));
             return None;
@@ -98,7 +98,7 @@ fn resolve_expected_antigravity_launch_path_for_match() -> Option<String> {
     };
     let normalized = normalize_path_for_compare(launch_path.to_string_lossy().as_ref());
     if normalized.is_empty() {
-        crate::modules::logger::log_warn("[AG Resolve] 启动路径为空，跳过 PID 匹配");
+        crate::modules::logger::log_warn("[AG Resolve] Đường dẫn mở đang trống, bỏ qua khớp PID");
         return None;
     }
     Some(normalized)
@@ -130,10 +130,10 @@ fn collect_antigravity_process_entries_from_powershell(
         Ok(value) => value,
         Err(err) => {
             if err.kind() == std::io::ErrorKind::TimedOut {
-                crate::modules::logger::log_warn("[AG Probe] PowerShell 进程探测超时（5s）");
+                crate::modules::logger::log_warn("[AG Probe] PowerShell kiểm tra tiến trình quá thời gian chờ (5s)");
             } else {
                 crate::modules::logger::log_warn(&format!(
-                    "[AG Probe] PowerShell 进程探测失败: {}",
+                    "[AG Probe] PowerShell kiểm tra tiến trình thất bại: {}",
                     err
                 ));
             }
@@ -143,7 +143,7 @@ fn collect_antigravity_process_entries_from_powershell(
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         crate::modules::logger::log_warn(&format!(
-            "[AG Probe] PowerShell 进程探测返回非 0 状态: {}, stderr={}",
+            "[AG Probe] PowerShell kiểm tra tiến trình trả về mã khác 0: {}, stderr={}",
             output.status,
             stderr.trim()
         ));
@@ -296,7 +296,7 @@ fn resolve_expected_antigravity_legacy_launch_path_for_match() -> Option<String>
         Ok(path) => path,
         Err(err) => {
             crate::modules::logger::log_warn(&format!(
-                "[AG Legacy Resolve] 启动路径未配置或无效，跳过 PID 匹配: {}",
+                "[AG Legacy Resolve] Chưa đặt đường dẫn mở hoặc đường dẫn không hợp lệ, bỏ qua khớp PID: {}",
                 err
             ));
             return None;
@@ -304,7 +304,7 @@ fn resolve_expected_antigravity_legacy_launch_path_for_match() -> Option<String>
     };
     let normalized = normalize_path_for_compare(launch_path.to_string_lossy().as_ref());
     if normalized.is_empty() {
-        crate::modules::logger::log_warn("[AG Legacy Resolve] 启动路径为空，跳过 PID 匹配");
+        crate::modules::logger::log_warn("[AG Legacy Resolve] Đường dẫn mở đang trống, bỏ qua khớp PID");
         return None;
     }
     Some(normalized)
@@ -324,7 +324,7 @@ fn collect_antigravity_legacy_process_entries_from_powershell(
         Ok(value) => value,
         Err(err) => {
             crate::modules::logger::log_warn(&format!(
-                "[AG Legacy Probe] PowerShell 进程探测失败: {}",
+                "[AG Legacy Probe] PowerShell kiểm tra tiến trình thất bại: {}",
                 err
             ));
             return result;
@@ -631,7 +631,7 @@ pub fn resolve_antigravity_pid_from_entries(
         }
         if is_pid_running(pid) {
             crate::modules::logger::log_warn(&format!(
-                "[AG Resolve] 忽略不匹配的 last_pid={}，target={}，matched_pids={}",
+                "[AG Resolve] Bỏ qua last_pid={} không khớp, target={}, matched_pids={}",
                 pid,
                 summarize_text_for_process_log(&target, 96),
                 summarize_pid_list_for_log(&matches)
@@ -662,7 +662,7 @@ pub fn resolve_antigravity_legacy_pid_from_entries(
         }
         if is_pid_running(pid) {
             crate::modules::logger::log_warn(&format!(
-                "[AG Legacy Resolve] 忽略不匹配的 last_pid={}，target={}，matched_pids={}",
+                "[AG Legacy Resolve] Bỏ qua last_pid={} không khớp, target={}, matched_pids={}",
                 pid,
                 summarize_text_for_process_log(&target, 96),
                 summarize_pid_list_for_log(&matches)
@@ -694,7 +694,7 @@ public class Win32 {{
     );
     crate::modules::logger::log_info(&format!("[Focus] Windows PowerShell start pid={}", pid));
     let output = powershell_output(&["-NoProfile", "-Command", &command])
-        .map_err(|e| format!("调用 PowerShell 失败: {}", e))?;
+        .map_err(|e| format!("Không gọi được PowerShell: {}", e))?;
     if output.status.success() {
         crate::modules::logger::log_info(&format!(
             "[Focus] Windows PowerShell success pid={}",
@@ -703,7 +703,7 @@ public class Win32 {{
         return Ok(());
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!("窗口聚焦失败: {}", stderr.trim()))
+    Err(format!("Không đưa được cửa sổ lên trước: {}", stderr.trim()))
 }
 
 pub fn focus_antigravity_instance(
@@ -712,7 +712,7 @@ pub fn focus_antigravity_instance(
 ) -> Result<u32, String> {
     let resolve_start = Instant::now();
     let pid = resolve_antigravity_pid(last_pid, user_data_dir)
-        .ok_or_else(|| "实例未运行，无法定位窗口".to_string())?;
+        .ok_or_else(|| "Phiên bản chưa chạy nên không tìm được cửa sổ".to_string())?;
     crate::modules::logger::log_info(&format!(
         "[Focus] Antigravity IDE resolve pid={} elapsed={}ms",
         pid,
@@ -734,7 +734,7 @@ pub fn focus_antigravity_legacy_instance(
 ) -> Result<u32, String> {
     let resolve_start = Instant::now();
     let pid = resolve_antigravity_legacy_pid(last_pid, user_data_dir)
-        .ok_or_else(|| "实例未运行，无法定位窗口".to_string())?;
+        .ok_or_else(|| "Phiên bản chưa chạy nên không tìm được cửa sổ".to_string())?;
     crate::modules::logger::log_info(&format!(
         "[Focus] Antigravity resolve pid={} elapsed={}ms",
         pid,
@@ -764,7 +764,7 @@ pub fn resolve_codex_pid_from_entries(
         }
         if is_pid_running(pid) && !matches.is_empty() {
             crate::modules::logger::log_warn(&format!(
-                "[Codex Resolve] 忽略不匹配的 last_pid={}，target={}，matched_pids={}",
+                "[Codex Resolve] Bỏ qua last_pid={} không khớp, target={}, matched_pids={}",
                 pid,
                 summarize_text_for_process_log(&target, 96),
                 summarize_pid_list_for_log(&matches)
@@ -786,7 +786,7 @@ pub fn focus_codex_instance(
 ) -> Result<u32, String> {
     let resolve_start = Instant::now();
     let pid = resolve_codex_pid(last_pid, codex_home)
-        .ok_or_else(|| "实例未运行，无法定位窗口".to_string())?;
+        .ok_or_else(|| "Phiên bản chưa chạy nên không tìm được cửa sổ".to_string())?;
     crate::modules::logger::log_info(&format!(
         "[Focus] Codex resolve pid={} elapsed={}ms",
         pid,
@@ -956,7 +956,7 @@ where
     ));
 
     crate::modules::logger::log_info(&format!(
-        "准备关闭 {} 个{}主进程...",
+        "Chuẩn bị đóng {} tiến trình chính {}...",
         pids.len(),
         process_display_name
     ));

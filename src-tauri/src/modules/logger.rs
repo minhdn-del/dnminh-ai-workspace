@@ -48,7 +48,7 @@ pub fn get_log_dir() -> Result<PathBuf, String> {
     let log_dir = data_dir.join("logs");
 
     if !log_dir.exists() {
-        fs::create_dir_all(&log_dir).map_err(|e| format!("创建日志目录失败: {}", e))?;
+        fs::create_dir_all(&log_dir).map_err(|e| format!("Không tạo được thư mục nhật ký: {}", e))?;
     }
 
     Ok(log_dir)
@@ -86,11 +86,11 @@ where
     F: Fn(&str) -> bool,
 {
     let log_dir = get_log_dir()?;
-    let entries = fs::read_dir(&log_dir).map_err(|e| format!("读取日志目录失败: {}", e))?;
+    let entries = fs::read_dir(&log_dir).map_err(|e| format!("Không đọc được thư mục nhật ký: {}", e))?;
 
     let mut paths = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|e| format!("读取日志目录项失败: {}", e))?;
+        let entry = entry.map_err(|e| format!("Không đọc được mục trong thư mục nhật ký: {}", e))?;
         let path = entry.path();
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
@@ -119,7 +119,7 @@ pub fn resolve_managed_log_file<'a>(
     file_name: Option<&str>,
 ) -> Result<&'a Path, String> {
     if log_files.is_empty() {
-        return Err("未找到可用日志文件".to_string());
+        return Err("Không có tệp nhật ký nào".to_string());
     }
 
     if let Some(file_name) = file_name.map(str::trim).filter(|name| !name.is_empty()) {
@@ -127,20 +127,20 @@ pub fn resolve_managed_log_file<'a>(
             .iter()
             .find(|path| path.file_name().and_then(|name| name.to_str()) == Some(file_name))
             .map(PathBuf::as_path)
-            .ok_or_else(|| format!("未找到指定日志文件: {}", file_name));
+            .ok_or_else(|| format!("Không tìm thấy tệp nhật ký đã chọn: {}", file_name));
     }
 
     log_files
         .first()
         .map(PathBuf::as_path)
-        .ok_or_else(|| "未找到可用日志文件".to_string())
+        .ok_or_else(|| "Không có tệp nhật ký nào".to_string())
 }
 
 pub fn get_latest_app_log_file() -> Result<PathBuf, String> {
     list_log_files_by_name(|name| is_log_file_with_prefix(name, APP_LOG_FILE_PREFIX))?
         .into_iter()
         .next()
-        .ok_or_else(|| "未找到可用日志文件".to_string())
+        .ok_or_else(|| "Không có tệp nhật ký nào".to_string())
 }
 
 pub fn read_log_tail_lines(
@@ -163,9 +163,9 @@ pub fn read_log_tail_lines(
         pos -= read_size as u64;
 
         file.seek(SeekFrom::Start(pos))
-            .map_err(|e| format!("读取日志定位失败: {}", e))?;
+            .map_err(|e| format!("Không đọc được vị trí trong nhật ký: {}", e))?;
         file.read_exact(&mut buffer[..read_size])
-            .map_err(|e| format!("读取日志内容失败: {}", e))?;
+            .map_err(|e| format!("Không đọc được nội dung nhật ký: {}", e))?;
 
         for idx in (0..read_size).rev() {
             if buffer[idx] != b'\n' {
@@ -180,11 +180,11 @@ pub fn read_log_tail_lines(
     }
 
     file.seek(SeekFrom::Start(start_offset))
-        .map_err(|e| format!("读取日志定位失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được vị trí trong nhật ký: {}", e))?;
     let mut bytes = Vec::new();
     file.take(file_len - start_offset)
         .read_to_end(&mut bytes)
-        .map_err(|e| format!("读取日志内容失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được nội dung nhật ký: {}", e))?;
     Ok(String::from_utf8_lossy(&bytes).to_string())
 }
 
@@ -193,7 +193,7 @@ fn cleanup_expired_logs(log_dir: &Path) {
     let entries = match fs::read_dir(log_dir) {
         Ok(entries) => entries,
         Err(err) => {
-            warn!("读取日志目录失败，跳过清理: {}", err);
+            warn!("Không đọc được thư mục nhật ký, bỏ qua việc dọn: {}", err);
             return;
         }
     };
@@ -204,7 +204,7 @@ fn cleanup_expired_logs(log_dir: &Path) {
         let entry = match entry {
             Ok(entry) => entry,
             Err(err) => {
-                warn!("读取日志文件失败，已忽略: {}", err);
+                warn!("Không đọc được tệp nhật ký, đã bỏ qua: {}", err);
                 continue;
             }
         };
@@ -217,7 +217,7 @@ fn cleanup_expired_logs(log_dir: &Path) {
         let metadata = match entry.metadata() {
             Ok(metadata) => metadata,
             Err(err) => {
-                warn!("读取日志元数据失败，已忽略: {:?}, {}", path, err);
+                warn!("Không đọc được thông tin tệp nhật ký, đã bỏ qua: {:?}, {}", path, err);
                 continue;
             }
         };
@@ -228,7 +228,7 @@ fn cleanup_expired_logs(log_dir: &Path) {
                 dt
             }
             Err(err) => {
-                warn!("读取日志修改时间失败，已忽略: {:?}, {}", path, err);
+                warn!("Không đọc được giờ sửa tệp nhật ký, đã bỏ qua: {:?}, {}", path, err);
                 continue;
             }
         };
@@ -239,13 +239,13 @@ fn cleanup_expired_logs(log_dir: &Path) {
 
         match fs::remove_file(&path) {
             Ok(_) => removed_count += 1,
-            Err(err) => warn!("删除过期日志失败，已忽略: {:?}, {}", path, err),
+            Err(err) => warn!("Không xoá được nhật ký quá hạn, đã bỏ qua: {:?}, {}", path, err),
         }
     }
 
     if removed_count > 0 {
         info!(
-            "日志清理完成：删除 {} 个超过 {} 天的日志文件",
+            "Đã dọn nhật ký: xoá {} tệp cũ hơn {} ngày",
             removed_count, LOG_RETENTION_DAYS
         );
     }
@@ -260,7 +260,7 @@ pub fn init_logger() {
     let log_dir = match get_log_dir() {
         Ok(dir) => dir,
         Err(e) => {
-            eprintln!("无法初始化日志目录: {}", e);
+            eprintln!("Không khởi tạo được thư mục nhật ký: {}", e);
             return;
         }
     };
@@ -359,7 +359,7 @@ pub fn init_logger() {
         std::mem::forget(cdp_guard);
     }
 
-    info!("日志系统已完成初始化");
+    info!("Nhật ký đã sẵn sàng");
 
     // 日志清理移至后台线程，不阻塞启动
     std::thread::spawn(move || {

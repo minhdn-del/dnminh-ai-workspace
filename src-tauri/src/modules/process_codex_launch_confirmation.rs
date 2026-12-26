@@ -62,7 +62,7 @@ pub fn collect_codex_launch_maintenance_process_entries(
         if probe_when_incomplete {
             try_collect_codex_process_entries_from_powershell(&expected)
         } else {
-            Err("首次进程快照不完整".into())
+            Err("Danh sách tiến trình lần đầu chưa đầy đủ".into())
         }
     });
 }

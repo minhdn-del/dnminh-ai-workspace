@@ -59,7 +59,7 @@ fn try_rebuild_thread_metadata(instance: &CodexSyncInstance) -> bool {
         }
         Err(error) => {
             modules::logger::log_warn(&format!(
-                "Codex 会话索引修复后触发官方侧边栏索引重建失败 ({} / {}): {}; elapsed_ms={}",
+                "Codex chính thức không dựng lại được danh sách bên cạnh sau khi sửa danh sách phiên ({} / {}): {}; elapsed_ms={}",
                 instance.name,
                 instance.data_dir.display(),
                 error,
@@ -78,7 +78,7 @@ pub(crate) fn read_target_provider(data_dir: &Path) -> Result<String, String> {
 
     let content = fs::read_to_string(&config_path).map_err(|error| {
         format!(
-            "读取 config.toml 失败 ({}): {}",
+            "Không đọc được config.toml ({}): {}",
             config_path.display(),
             error
         )
@@ -90,7 +90,7 @@ pub(crate) fn read_target_provider(data_dir: &Path) -> Result<String, String> {
     let doc = modules::codex_config_format::read_codex_config_doc_from_str(&content).map_err(
         |error| {
             format!(
-                "解析 config.toml 失败 ({}): {}",
+                "config.toml không hợp lệ ({}): {}",
                 config_path.display(),
                 error
             )
@@ -108,10 +108,10 @@ pub(crate) fn read_target_provider(data_dir: &Path) -> Result<String, String> {
 fn validate_provider_id(provider_id: &str) -> Result<(), String> {
     let trimmed = provider_id.trim();
     if trimmed.is_empty() {
-        return Err("provider 不能为空".to_string());
+        return Err("nhà cung cấp không được để trống".to_string());
     }
     if trimmed.len() > 200 || trimmed.chars().any(char::is_control) {
-        return Err("provider 包含非法字符".to_string());
+        return Err("tên nhà cung cấp có ký tự không hợp lệ".to_string());
     }
     Ok(())
 }
@@ -140,7 +140,7 @@ fn list_configured_provider_ids(data_dir: &Path) -> Result<Vec<String>, String> 
 
     let content = fs::read_to_string(&config_path).map_err(|error| {
         format!(
-            "读取 config.toml 失败 ({}): {}",
+            "Không đọc được config.toml ({}): {}",
             config_path.display(),
             error
         )
@@ -152,7 +152,7 @@ fn list_configured_provider_ids(data_dir: &Path) -> Result<Vec<String>, String> 
     let doc = modules::codex_config_format::read_codex_config_doc_from_str(&content).map_err(
         |error| {
             format!(
-                "解析 config.toml 失败 ({}): {}",
+                "config.toml không hợp lệ ({}): {}",
                 config_path.display(),
                 error
             )
@@ -196,7 +196,7 @@ fn sqlite_provider_ids(db_path: &Path) -> Result<Vec<String>, String> {
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -212,16 +212,16 @@ fn sqlite_provider_ids(db_path: &Path) -> Result<Vec<String>, String> {
             "SELECT DISTINCT model_provider FROM {table} WHERE COALESCE(model_provider, '') <> ''"
         );
         let mut statement = connection.prepare(&sql).map_err(|error| {
-            format_sqlite_read_error(db_path, "准备 SQLite provider 查询失败", &error)
+            format_sqlite_read_error(db_path, "Không chuẩn bị được việc tra cứu nhà cung cấp trong SQLite", &error)
         })?;
         let rows = statement
             .query_map([], |row| row.get::<_, String>(0))
             .map_err(|error| {
-                format_sqlite_read_error(db_path, "查询 SQLite provider 失败", &error)
+                format_sqlite_read_error(db_path, "Không tra cứu được nhà cung cấp trong SQLite", &error)
             })?;
         for row in rows {
             let provider_id = row.map_err(|error| {
-                format_sqlite_read_error(db_path, "读取 SQLite provider 失败", &error)
+                format_sqlite_read_error(db_path, "Không đọc được nhà cung cấp trong SQLite", &error)
             })?;
             if is_valid_provider_id_for_discovery(&provider_id) {
                 ids.insert(provider_id);
@@ -244,7 +244,7 @@ fn collect_rollout_provider_changes(
         Ok(value) => value,
         Err(error) => {
             modules::logger::log_warn(&format!(
-                "读取 Codex session_index.jsonl 失败，跳过该时间来源并继续修复会话可见性: {}",
+                "Không đọc được session_index.jsonl của Codex, bỏ qua nguồn thời gian này và tiếp tục sửa hiển thị phiên: {}",
                 error
             ));
             HashMap::new()
@@ -308,7 +308,7 @@ fn collect_rollout_provider_changes(
 
             let relative_path = rollout_path
                 .strip_prefix(data_dir)
-                .map_err(|_| format!("无法计算 rollout 相对路径: {}", rollout_path.display()))?;
+                .map_err(|_| format!("Không tính được đường dẫn tương đối của rollout: {}", rollout_path.display()))?;
             changes.push(RolloutProviderChange {
                 relative_path: relative_path.to_path_buf(),
                 absolute_path: rollout_path,
@@ -411,7 +411,7 @@ fn collect_referenced_rollout_paths_for_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -421,16 +421,16 @@ fn collect_referenced_rollout_paths_for_db(
     let mut table_info = connection
         .prepare("PRAGMA table_info(threads)")
         .map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?;
     let names = table_info
         .query_map([], |row| row.get::<usize, String>(1))
         .map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?
         .collect::<Result<HashSet<_>, _>>()
         .map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?;
     drop(table_info);
 
@@ -479,7 +479,7 @@ fn collect_referenced_rollout_paths_for_db(
         predicates.join(" AND ")
     );
     let mut statement = connection.prepare(sql.as_str()).map_err(|error| {
-        format_sqlite_read_error(db_path, "准备 SQLite rollout 引用查询失败", &error)
+        format_sqlite_read_error(db_path, "Không chuẩn bị được việc tra cứu tham chiếu rollout trong SQLite", &error)
     })?;
     let rows = statement
         .query_map([provider_param], |row| {
@@ -491,12 +491,12 @@ fn collect_referenced_rollout_paths_for_db(
             ))
         })
         .map_err(|error| {
-            format_sqlite_read_error(db_path, "查询 SQLite rollout 引用失败", &error)
+            format_sqlite_read_error(db_path, "Không tra cứu được tham chiếu rollout trong SQLite", &error)
         })?;
 
     for row in rows {
         let (thread_id, rollout_path, updated_at, updated_at_ms) = row.map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite rollout 引用失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được tham chiếu rollout trong SQLite", &error)
         })?;
         if !selection.includes_session_id(&thread_id) {
             continue;
@@ -504,7 +504,7 @@ fn collect_referenced_rollout_paths_for_db(
         let rollout_path = resolve_rollout_path(data_dir, &rollout_path);
         let Some(relative_path) = referenced_rollout_relative_path(data_dir, &rollout_path) else {
             modules::logger::log_warn(&format!(
-                "跳过 Codex 会话可见性修复中的实例外 rollout: data_dir={}, rollout={}",
+                "Bỏ qua rollout nằm ngoài phiên bản khi sửa hiển thị phiên Codex: data_dir={}, rollout={}",
                 data_dir.display(),
                 rollout_path.display()
             ));
@@ -586,12 +586,12 @@ fn source_text_marks_non_root_agent(source: &str) -> bool {
 
 fn read_first_line(path: &Path) -> Result<Option<(String, String)>, String> {
     let file = fs::File::open(path)
-        .map_err(|error| format!("打开 rollout 文件失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không mở được tệp rollout ({}): {}", path.display(), error))?;
     let mut reader = BufReader::new(file);
     let mut buffer = Vec::new();
     let bytes_read = reader
         .read_until(b'\n', &mut buffer)
-        .map_err(|error| format!("读取 rollout 首行失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được dòng đầu của rollout ({}): {}", path.display(), error))?;
     if bytes_read == 0 {
         return Ok(None);
     }
@@ -608,7 +608,7 @@ fn read_first_line(path: &Path) -> Result<Option<(String, String)>, String> {
         Ok(line) => line,
         Err(error) => {
             modules::logger::log_warn(&format!(
-                "跳过非 UTF-8 Codex rollout 文件 ({}): {}",
+                "Bỏ qua tệp rollout Codex không phải UTF-8 ({}): {}",
                 path.display(),
                 error
             ));
@@ -720,9 +720,9 @@ fn read_global_state_object(data_dir: &Path) -> Result<serde_json::Map<String, J
         return Ok(serde_json::Map::new());
     }
     let content = fs::read_to_string(&path)
-        .map_err(|error| format!("读取 Codex 全局状态失败 ({}): {error}", path.display()))?;
+        .map_err(|error| format!("Không đọc được trạng thái chung của Codex ({}): {error}", path.display()))?;
     let value = serde_json::from_str::<JsonValue>(&content)
-        .map_err(|error| format!("解析 Codex 全局状态失败 ({}): {error}", path.display()))?;
+        .map_err(|error| format!("Trạng thái chung của Codex bị hỏng ({}): {error}", path.display()))?;
     Ok(value.as_object().cloned().unwrap_or_default())
 }
 

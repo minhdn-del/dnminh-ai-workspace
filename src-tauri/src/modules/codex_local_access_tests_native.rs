@@ -271,7 +271,7 @@ fn native_wildcards_are_anchored_and_other_metacharacters_stay_literal() {
         ("gpt.[ab]", "gpt.[ab]", true),
         ("gpt.[ab]", "gptXa", false),
         ("gpt-?", "gpt-x", false),
-        ("模型-*", "模型-甲", true),
+        ("mô-hình-*", "mô-hình-ê", true),
     ] {
         assert_eq!(
             native_pattern_matches(pattern, model),

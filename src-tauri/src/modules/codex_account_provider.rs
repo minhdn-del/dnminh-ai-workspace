@@ -152,9 +152,9 @@ const CODEX_TOKEN_SOURCE_MANAGED: &str = "managed";
 const CODEX_TOKEN_SOURCE_WEB_SESSION: &str = "chatgpt_web_session";
 const CODEX_AUTHORIZATION_STATUS_PENDING: &str = "pending";
 const CODEX_MISSING_REFRESH_TOKEN_REAUTH_REASON: &str =
-    "Codex 登录授权缺少 refresh_token，无法自动续期；当前 access_token 已不可用，请重新登录。";
+    "Đăng nhập Codex thiếu refresh_token nên không tự gia hạn được; access_token hiện tại đã hết dùng được, hãy đăng nhập lại.";
 const CODEX_RETIRED_APP_SERVER_PREFLIGHT_REAUTH_REASON: &str =
-    "官方 app-server 返回 invalid_refresh_token，账号无法切换，请重新授权";
+    "app-server chính thức báo invalid_refresh_token nên không đổi được tài khoản, hãy đăng nhập lại";
 const CODEX_PROACTIVE_REFRESH_INTERVAL_SECONDS: i64 = 8 * 24 * 60 * 60;
 const CODEX_AUTH_PROJECTION_FILE_NAME: &str = ".cockpit_codex_auth.json";
 const CODEX_AUTH_PROJECTION_WRITER: &str = "cockpit";
@@ -339,7 +339,7 @@ fn resolve_api_provider_config(
             provider_name: None,
         }),
         CodexApiProviderMode::Custom => {
-            let base_url = normalized_base_url.ok_or("自定义供应商缺少 Base URL")?;
+            let base_url = normalized_base_url.ok_or("Nhà cung cấp tự nhập thiếu Base URL")?;
             let provider_name = normalize_api_provider_name(api_provider_name)
                 .or_else(|| derive_provider_name_from_base_url(&base_url));
             let provider_id =
@@ -419,20 +419,20 @@ fn validate_api_key_credentials(
     api_key: &str,
     api_base_url: Option<&str>,
 ) -> Result<(String, Option<String>), String> {
-    let normalized_key = normalize_api_key(api_key).ok_or("API Key 不能为空")?;
+    let normalized_key = normalize_api_key(api_key).ok_or("API key không được để trống")?;
     if is_http_like_url(&normalized_key) {
-        return Err("API Key 不能是 URL，请检查是否填反".to_string());
+        return Err("API key không được là URL, hãy kiểm tra có điền ngược không".to_string());
     }
 
     let normalized_base_url = normalize_api_base_url(api_base_url);
     if let Some(base_url) = normalized_base_url.as_ref() {
         let parsed = reqwest::Url::parse(base_url)
-            .map_err(|_| "Base URL 格式无效，请输入完整的 http:// 或 https:// 地址".to_string())?;
+            .map_err(|_| "Base URL sai định dạng, hãy nhập đủ địa chỉ http:// hoặc https://".to_string())?;
         if !matches!(parsed.scheme(), "http" | "https") {
-            return Err("Base URL 仅支持 http 或 https 协议".to_string());
+            return Err("Base URL chỉ nhận http hoặc https".to_string());
         }
         if base_url == &normalized_key {
-            return Err("API Key 不能与 Base URL 相同".to_string());
+            return Err("API key không được trùng Base URL".to_string());
         }
     }
 
@@ -485,15 +485,15 @@ fn normalize_agent_identity(
         || identity.chatgpt_user_id.is_empty()
     {
         return Err(
-            "Agent Identity 缺少 agent_runtime_id、agent_private_key、account_id 或 chatgpt_user_id"
+            "Agent Identity thiếu agent_runtime_id, agent_private_key, account_id hoặc chatgpt_user_id"
                 .to_string(),
         );
     }
     let private_key = base64::engine::general_purpose::STANDARD
         .decode(identity.agent_private_key.as_bytes())
-        .map_err(|_| "Agent Identity agent_private_key 不是有效 Base64".to_string())?;
+        .map_err(|_| "agent_private_key của Agent Identity không phải Base64 hợp lệ".to_string())?;
     ed25519_dalek::SigningKey::from_pkcs8_der(&private_key).map_err(|_| {
-        "Agent Identity agent_private_key 不是有效的 PKCS#8 Ed25519 私钥".to_string()
+        "agent_private_key của Agent Identity không phải khoá riêng PKCS#8 Ed25519 hợp lệ".to_string()
     })?;
     Ok(identity)
 }
@@ -863,12 +863,12 @@ pub fn update_account_instance_access_with_image_models(
 ) -> Result<CodexAccount, String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
-        return Err("账号 ID 不能为空".to_string());
+        return Err("Mã tài khoản không được để trống".to_string());
     }
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if !account.is_api_key_auth() {
-        return Err("只有 API Key 账号支持接入方式".to_string());
+        return Err("Chỉ tài khoản API Key mới có cách kết nối".to_string());
     }
     // 所有 API Key 供应商账号都支持实例接入方式：
     // - gateway：走本地供应商网关（默认，行为不变）
@@ -885,11 +885,11 @@ pub fn update_account_instance_access_with_image_models(
             && mode != DEEPSEEK_ACCESS_MODE_DIRECT
             && mode != DEEPSEEK_ACCESS_MODE_CDP
         {
-            return Err(format!("不支持的接入方式: {}", mode));
+            return Err(format!("Cách kết nối không được hỗ trợ: {}", mode));
         }
         if mode == DEEPSEEK_ACCESS_MODE_DIRECT && !account_supports_provider_direct_access(&account) {
             return Err(
-                "直连上游需要支持 Responses 协议且可直接鉴权的供应商账号"
+                "Kết nối thẳng cần tài khoản nhà cung cấp hỗ trợ Responses và xác thực trực tiếp được"
                     .to_string(),
             );
         }
@@ -946,7 +946,7 @@ fn normalize_image_generation_account_ids(
         let target = if id == account.id {
             account.clone()
         } else {
-            load_account(id).ok_or_else(|| format!("生图账号不存在: {}", id))?
+            load_account(id).ok_or_else(|| format!("Tài khoản tạo ảnh không tồn tại: {}", id))?
         };
         if !crate::modules::codex_local_access::is_image_generation_source_for_model(
             &target,
@@ -1004,7 +1004,7 @@ pub fn apply_deepseek_cdp_startup_model(
         None,
     )?;
     if !account_uses_deepseek_cdp_injection(&account) {
-        return Err("当前账号未启用 DeepSeek CDP 注入".to_string());
+        return Err("Tài khoản hiện tại chưa bật CDP cho DeepSeek".to_string());
     }
     write_deepseek_cdp_responses_runtime_to_dir(base_dir, &account)?;
     Ok(account)
@@ -1040,11 +1040,11 @@ pub(crate) fn normalize_api_model_mappings(
             continue;
         }
         if client_model.is_empty() || upstream_model.is_empty() {
-            return Err("模型映射需要同时填写请求模型和发送模型".to_string());
+            return Err("Ánh xạ mô hình cần điền cả mô hình yêu cầu và mô hình gửi đi".to_string());
         }
         let key = client_model.to_ascii_lowercase();
         if !seen.insert(key) {
-            return Err(format!("请求模型 {} 重复", client_model));
+            return Err(format!("Mô hình yêu cầu {} bị trùng", client_model));
         }
         normalized.push(CodexApiModelMapping {
             client_model,
@@ -1079,14 +1079,14 @@ pub fn update_account_api_model_mappings(
 ) -> Result<CodexAccount, String> {
     let account_id = account_id.trim();
     if account_id.is_empty() {
-        return Err("账号 ID 不能为空".to_string());
+        return Err("Mã tài khoản không được để trống".to_string());
     }
     let mappings = normalize_api_model_mappings(mappings)?;
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if !account.is_api_key_auth()
         && (account.is_web_session_auth()
             || account.is_agent_identity_auth()
@@ -1290,7 +1290,7 @@ fn remove_leftover_deepseek_models_json(base_dir: &Path) {
         if stale.exists() {
             if let Err(error) = fs::remove_file(&stale) {
                 logger::log_warn(&format!(
-                    "[Codex切号] 清理旧 DeepSeek 模型目录失败: path={}, error={}",
+                    "[Codex đổi tài khoản] Không dọn được danh mục mô hình DeepSeek cũ: path={}, error={}",
                     stale.display(),
                     error
                 ));
@@ -1316,7 +1316,7 @@ fn write_deepseek_official_model_catalog_file(
     if let Some(parent) = catalog_path.parent() {
         fs::create_dir_all(parent).map_err(|e| {
             format!(
-                "创建 DeepSeek 官方模型目录失败: path={}, error={}",
+                "Không tạo được thư mục danh mục mô hình chính thức của DeepSeek: path={}, error={}",
                 parent.display(),
                 e
             )
@@ -1324,7 +1324,7 @@ fn write_deepseek_official_model_catalog_file(
     }
     write_string_atomic(&catalog_path, &content).map_err(|e| {
         format!(
-            "写入 DeepSeek 官方模型目录失败: path={}, error={}",
+            "Không ghi được danh mục mô hình chính thức của DeepSeek: path={}, error={}",
             catalog_path.display(),
             e
         )
@@ -1335,7 +1335,7 @@ fn write_deepseek_official_model_catalog_file(
         )
     {
         logger::log_warn(&format!(
-            "[Codex模型目录] 写入版本戳失败: path={}, error={}",
+            "[Codex danh mục mô hình] Không ghi được dấu phiên bản: path={}, error={}",
             catalog_path.display(),
             err
         ));
@@ -1343,7 +1343,7 @@ fn write_deepseek_official_model_catalog_file(
     remove_leftover_deepseek_models_json(base_dir);
     if let Err(error) = crate::modules::codex_local_access::invalidate_codex_model_cache(base_dir) {
         logger::log_warn(&format!(
-            "[Codex切号] 清理 Codex 模型缓存失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không dọn được bản lưu mô hình Codex: path={}, error={}",
             base_dir.display(),
             error
         ));
@@ -1615,7 +1615,7 @@ pub(crate) fn reapply_deepseek_config_overrides_for_dir(base_dir: &Path) -> Resu
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     let mut before_doc = doc.clone();
     let before = crate::modules::codex_config_format::codex_config_doc_to_string(&mut before_doc);
@@ -1626,7 +1626,7 @@ pub(crate) fn reapply_deepseek_config_overrides_for_dir(base_dir: &Path) -> Resu
         return Ok(false);
     }
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
     Ok(true)
 }
 
@@ -1652,7 +1652,7 @@ fn cleanup_deepseek_official_model_catalog_for_dir(base_dir: &Path) -> Result<bo
     if catalog_path.exists() && official_catalog_file_looks_like_deepseek(&catalog_path) {
         fs::remove_file(&catalog_path).map_err(|e| {
             format!(
-                "删除 DeepSeek 官方模型目录失败: path={}, error={}",
+                "Không xoá được danh mục mô hình chính thức của DeepSeek: path={}, error={}",
                 catalog_path.display(),
                 e
             )
@@ -1669,7 +1669,7 @@ fn cleanup_deepseek_official_model_catalog_for_dir(base_dir: &Path) -> Result<bo
         return Ok(changed);
     }
     let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-        .map_err(|e| format!("解析 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?;
     let points_at_official = doc
         .get(CODEX_CONFIG_MODEL_CATALOG_JSON_KEY)
         .and_then(|item| item.as_str())
@@ -1682,7 +1682,7 @@ fn cleanup_deepseek_official_model_catalog_for_dir(base_dir: &Path) -> Result<bo
         }
         let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
         crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-            .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+            .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
         changed = true;
     }
     Ok(changed)
@@ -1694,12 +1694,12 @@ fn resolve_deepseek_default_model(account: &CodexAccount) -> String {
 
 fn official_deepseek_catalog_models() -> Result<Vec<serde_json::Value>, String> {
     let catalog: serde_json::Value = serde_json::from_str(DEEPSEEK_CODEX_MODELS_JSON)
-        .map_err(|error| format!("解析官方 DeepSeek models.json 失败: {}", error))?;
+        .map_err(|error| format!("models.json chính thức của DeepSeek bị hỏng: {}", error))?;
     catalog
         .get("models")
         .and_then(serde_json::Value::as_array)
         .cloned()
-        .ok_or_else(|| "官方 DeepSeek models.json 缺少 models 数组".to_string())
+        .ok_or_else(|| "models.json chính thức của DeepSeek thiếu danh sách models".to_string())
 }
 
 fn official_deepseek_display_name(upstream_model: &str) -> String {
@@ -1835,7 +1835,7 @@ fn deepseek_official_catalog_models_for_account(
             .cloned()
             .or_else(|| crate::modules::codex_protocol::deepseek_model_template(&model))
             .or_else(|| flash_template.clone())
-            .ok_or_else(|| "官方 DeepSeek 模型目录缺少 Flash 模板".to_string())?;
+            .ok_or_else(|| "Danh mục mô hình chính thức của DeepSeek thiếu mẫu Flash".to_string())?;
         // 自定义模型从 Flash 模板派生：能力格式保留，但默认不开启识图。
         if !is_official_deepseek_model_slug(&model) {
             apply_deepseek_model_vision(&mut entry, false);
@@ -1870,7 +1870,7 @@ pub(crate) fn deepseek_official_catalog_json_for_account(
 ) -> Result<String, String> {
     let models = deepseek_official_catalog_models_for_account(account)?;
     serde_json::to_string_pretty(&serde_json::json!({ "models": models }))
-        .map_err(|error| format!("序列化 DeepSeek 模型目录失败: {}", error))
+        .map_err(|error| format!("Không chuyển được danh mục mô hình DeepSeek sang JSON: {}", error))
 }
 
 /// CDP 模型列表使用原始 ID，旧 ID 仅用于识别已保存的会话模型。
@@ -1991,11 +1991,11 @@ fn build_deepseek_official_model_catalog_json(account: &CodexAccount) -> Result<
     }
     sort_deepseek_catalog_models(&mut models);
     if models.is_empty() {
-        return Err("DeepSeek 模型目录为空，请至少保留 deepseek-v4-flash".to_string());
+        return Err("Danh mục mô hình DeepSeek đang trống, hãy giữ ít nhất deepseek-v4-flash".to_string());
     }
 
     serde_json::to_string_pretty(&serde_json::json!({ "models": models }))
-        .map_err(|error| format!("序列化官方 DeepSeek models.json 失败: {}", error))
+        .map_err(|error| format!("Không chuyển được models.json chính thức của DeepSeek sang JSON: {}", error))
 }
 
 fn sync_deepseek_gateway_catalog_to_dir(
@@ -2020,7 +2020,7 @@ fn sync_deepseek_gateway_catalog_to_dir(
     if let Some(parent) = catalog_path.parent() {
         fs::create_dir_all(parent).map_err(|e| {
             format!(
-                "创建 DeepSeek 模型目录失败: path={}, error={}",
+                "Không tạo được thư mục danh mục mô hình DeepSeek: path={}, error={}",
                 parent.display(),
                 e
             )
@@ -2028,7 +2028,7 @@ fn sync_deepseek_gateway_catalog_to_dir(
     }
     write_string_atomic(&catalog_path, &content).map_err(|e| {
         format!(
-            "写入 DeepSeek 模型目录失败: path={}, error={}",
+            "Không ghi được danh mục mô hình DeepSeek: path={}, error={}",
             catalog_path.display(),
             e
         )
@@ -2036,7 +2036,7 @@ fn sync_deepseek_gateway_catalog_to_dir(
     remove_leftover_deepseek_models_json(base_dir);
     if let Err(error) = crate::modules::codex_local_access::invalidate_codex_model_cache(base_dir) {
         logger::log_warn(&format!(
-            "[Codex切号] 清理 Codex 模型缓存失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không dọn được bản lưu mô hình Codex: path={}, error={}",
             base_dir.display(),
             error
         ));
@@ -2048,7 +2048,7 @@ fn sync_deepseek_gateway_catalog_to_dir(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     let startup = resolve_deepseek_startup_model(account);
     doc["model"] = value(startup.as_str());
@@ -2057,11 +2057,11 @@ fn sync_deepseek_gateway_catalog_to_dir(
     apply_deepseek_config_overrides(&mut doc, base_dir);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
     cleanup_legacy_managed_model_catalogs(base_dir);
     if let Err(err) = refresh_api_key_provider_projection_in_dir(base_dir, account) {
         logger::log_warn(&format!(
-            "[Codex切号] 同步 DeepSeek 网关模型目录后刷新 provider 失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không làm mới được nhà cung cấp sau khi đồng bộ danh mục mô hình gateway DeepSeek: path={}, error={}",
             base_dir.display(),
             err
         ));
@@ -2080,16 +2080,16 @@ fn sync_deepseek_official_model_catalog_to_dir(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     apply_deepseek_official_catalog_to_doc(&mut doc, account, base_dir);
 
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
     if let Err(err) = refresh_api_key_provider_projection_in_dir(base_dir, account) {
         logger::log_warn(&format!(
-            "[Codex切号] 同步 DeepSeek 官方模型目录后刷新 provider 失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không làm mới được nhà cung cấp sau khi đồng bộ danh mục mô hình chính thức DeepSeek: path={}, error={}",
             base_dir.display(),
             err
         ));
@@ -2396,7 +2396,7 @@ fn parse_account_profile_from_check_response(
 ) -> Result<(Option<String>, Option<String>, Option<String>), String> {
     let records = collect_account_records(payload);
     if records.is_empty() {
-        return Err("官方账号检查响应中未包含可用工作区记录".to_string());
+        return Err("Phản hồi kiểm tra tài khoản của OpenAI không có không gian làm việc nào dùng được".to_string());
     }
 
     let ordering_first_id = payload
@@ -2426,7 +2426,7 @@ fn parse_account_profile_from_check_response(
         match by_account.or(by_org) {
             Some(record) => record,
             None => {
-                return Err("官方账号检查响应中未找到目标工作区资料".to_string());
+                return Err("Phản hồi kiểm tra tài khoản của OpenAI không có không gian làm việc cần tìm".to_string());
             }
         }
     } else {
@@ -2465,7 +2465,7 @@ fn parse_account_profile_from_check_response(
     let account_id = extract_account_check_record_field(selected, ACCOUNT_CHECK_ID_KEYS);
 
     if account_name.is_none() && account_structure.is_none() && account_id.is_none() {
-        return Err("官方账号检查响应缺少目标工作区资料".to_string());
+        return Err("Phản hồi kiểm tra tài khoản của OpenAI thiếu thông tin không gian làm việc cần tìm".to_string());
     }
 
     if account_name.is_none() {
@@ -2477,7 +2477,7 @@ fn parse_account_profile_from_check_response(
         let requires_workspace_name =
             !is_personal_structure && crate::modules::cli_runtime::is_team_like_plan(effective_plan);
         if requires_workspace_name {
-            return Err("官方账号检查响应缺少 Team/Business 工作区名称".to_string());
+            return Err("Phản hồi kiểm tra tài khoản của OpenAI thiếu tên không gian làm việc Team/Business".to_string());
         }
     }
 

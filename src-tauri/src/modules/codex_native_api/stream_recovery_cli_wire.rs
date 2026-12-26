@@ -191,7 +191,7 @@ mod tests {
     use super::*;
     use std::io::Write;
 
-    const SSE: &str = "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_一\"}}\n\n";
+    const SSE: &str = "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_ế\"}}\n\n";
 
     fn chunked_wire(encoding: &str, body: &[u8]) -> Vec<u8> {
         let mut wire = format!(

@@ -163,14 +163,14 @@ pub fn save_main_window_state(state: &MainWindowState) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| {
             format!(
-                "创建窗口状态目录失败: path={}, error={}",
+                "Không tạo được thư mục trạng thái cửa sổ: path={}, error={}",
                 parent.display(),
                 e
             )
         })?;
     }
     let json = serde_json::to_string_pretty(&normalized)
-        .map_err(|e| format!("序列化窗口状态失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được trạng thái cửa sổ sang JSON: {}", e))?;
     atomic_write::write_string_atomic(&path, &json)
 }
 
@@ -184,7 +184,7 @@ pub fn capture_main_window_state<R: Runtime>(
     let scale = window.scale_factor().unwrap_or(1.0).max(0.1);
     let physical = window
         .inner_size()
-        .map_err(|e| format!("读取窗口尺寸失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được kích thước cửa sổ: {}", e))?;
     let width = physical.width as f64 / scale;
     let height = physical.height as f64 / scale;
     let (width, height) = clamp_size(width, height);
@@ -210,11 +210,11 @@ pub fn capture_and_save_main_window<R: Runtime>(window: &WebviewWindow<R>) {
     match capture_main_window_state(window) {
         Ok(state) => {
             if let Err(err) = save_main_window_state(&state) {
-                logger::log_warn(&format!("[Window] 保存主窗口尺寸失败: {}", err));
+                logger::log_warn(&format!("[Window] Không lưu được kích thước cửa sổ chính: {}", err));
             }
         }
         Err(err) => {
-            logger::log_warn(&format!("[Window] 采集主窗口尺寸失败: {}", err));
+            logger::log_warn(&format!("[Window] Không lấy được kích thước cửa sổ chính: {}", err));
         }
     }
 }
@@ -275,7 +275,7 @@ pub fn restore_to_window<R: Runtime>(window: &WebviewWindow<R>) {
         width: state.width,
         height: state.height,
     })) {
-        logger::log_warn(&format!("[Window] 恢复窗口尺寸失败: {}", err));
+        logger::log_warn(&format!("[Window] Không khôi phục được kích thước cửa sổ: {}", err));
     }
 
     restore_saved_placement(window, state);
@@ -285,11 +285,11 @@ pub fn restore_saved_placement<R: Runtime>(window: &WebviewWindow<R>, state: Mai
     if state_position_is_visible(window, &state) {
         let (x, y) = (state.x.unwrap_or_default(), state.y.unwrap_or_default());
         if let Err(err) = window.set_position(Position::Logical(LogicalPosition { x, y })) {
-            logger::log_warn(&format!("[Window] 恢复窗口位置失败: {}", err));
+            logger::log_warn(&format!("[Window] Không khôi phục được vị trí cửa sổ: {}", err));
         }
     } else {
         if let Err(err) = window.center() {
-            logger::log_warn(&format!("[Window] 窗口位置无效，居中失败: {}", err));
+            logger::log_warn(&format!("[Window] Vị trí cửa sổ không hợp lệ và không đưa được ra giữa: {}", err));
         }
         if state.x.is_some() || state.y.is_some() {
             let repaired = MainWindowState {
@@ -298,14 +298,14 @@ pub fn restore_saved_placement<R: Runtime>(window: &WebviewWindow<R>, state: Mai
                 ..state
             };
             if let Err(err) = save_main_window_state(&repaired) {
-                logger::log_warn(&format!("[Window] 清理无效窗口位置失败: {}", err));
+                logger::log_warn(&format!("[Window] Không xoá được vị trí cửa sổ không hợp lệ: {}", err));
             }
         }
     }
 
     if state.maximized {
         if let Err(err) = window.maximize() {
-            logger::log_warn(&format!("[Window] 恢复最大化失败: {}", err));
+            logger::log_warn(&format!("[Window] Không phóng to lại được cửa sổ: {}", err));
         }
     }
 }

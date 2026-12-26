@@ -39,7 +39,7 @@ fn open_directory(path: &Path) -> Result<(), String> {
         .arg(path)
         .spawn()
         .map(crate::modules::process::background_child_pid)
-        .map_err(|e| format!("打开目录失败: {}", e))?;
+        .map_err(|e| format!("Không mở được thư mục: {}", e))?;
 
     Ok(())
 }
@@ -62,7 +62,7 @@ fn build_available_log_files(paths: Vec<PathBuf>) -> Result<Vec<ManagedLogFile>,
         .into_iter()
         .map(|path| {
             let metadata =
-                fs::metadata(&path).map_err(|e| format!("读取日志文件元数据失败: {}", e))?;
+                fs::metadata(&path).map_err(|e| format!("Không đọc được thông tin tệp nhật ký: {}", e))?;
             Ok(build_managed_log_file(&path, &metadata))
         })
         .collect()
@@ -99,14 +99,14 @@ async fn run_bounded_log_read<T: Send + 'static>(
     timeout: std::time::Duration,
     task: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    let permit = gate.try_acquire_owned().map_err(|_| "日志读取仍在进行，请稍后重试".to_string())?;
+    let permit = gate.try_acquire_owned().map_err(|_| "Đang đọc nhật ký, hãy thử lại sau".to_string())?;
     let worker = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         task()
     });
     tokio::time::timeout(timeout, worker).await
-        .map_err(|_| "日志读取超时，请稍后重试".to_string())?
-        .map_err(|error| format!("日志读取任务失败: {error}"))?
+        .map_err(|_| "Đọc nhật ký quá thời gian chờ, hãy thử lại sau".to_string())?
+        .map_err(|error| format!("Không đọc được nhật ký: {error}"))?
 }
 
 #[tauri::command]
@@ -147,8 +147,8 @@ fn read_log_snapshot_from_files(
     known_content_revision: Option<&str>,
 ) -> Result<LogSnapshot, String> {
     let log_file = logger::resolve_managed_log_file(&log_files, file_name)?;
-    let mut file = File::open(log_file).map_err(|e| format!("打开日志文件失败: {}", e))?;
-    let metadata = file.metadata().map_err(|e| format!("读取日志文件元数据失败: {}", e))?;
+    let mut file = File::open(log_file).map_err(|e| format!("Không mở được tệp nhật ký: {}", e))?;
+    let metadata = file.metadata().map_err(|e| format!("Không đọc được thông tin tệp nhật ký: {}", e))?;
     let selected_file = build_managed_log_file(log_file, &metadata);
     let mut content_revision = log_content_revision(log_file, &file, &metadata, line_limit);
     let content = if content_revision
@@ -258,7 +258,7 @@ mod tests {
             let _ = blocked.recv();
             Ok(1)
         }).await;
-        assert!(result.unwrap_err().contains("超时"));
+        assert!(result.unwrap_err().contains("quá thời gian chờ"));
         assert_eq!(gate.available_permits(), 0);
         assert!(run_bounded_log_read(gate.clone(), std::time::Duration::from_secs(1), || Ok(2)).await.is_err());
         release.send(()).unwrap();

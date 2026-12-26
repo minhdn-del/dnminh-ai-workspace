@@ -3,8 +3,8 @@ use super::*;
 
 #[test]
 fn long_utf8_tool_names_map_schema_calls_choices_and_restore_outputs_without_touching_history() {
-    let first = format!("mcp__{}__first", "工具".repeat(20));
-    let second = format!("mcp__{}__second", "工具".repeat(20));
+    let first = format!("mcp__{}__first", "đồ".repeat(20));
+    let second = format!("mcp__{}__second", "đồ".repeat(20));
     let arguments = json!({"name":first,"encrypted_content":"keep-this-value"});
     let request=prepare_request(json!({"model":"m","messages":[
         {"role":"assistant","content":[{"type":"tool_use","id":"call-1","name":first,"input":arguments}]},
@@ -93,15 +93,15 @@ fn claude_search_history_cannot_drop_unrepresentable_encrypted_result() {
 
 #[test]
 fn invalid_compat_tool_names_reserve_legal_names_and_restore_short_calls() {
-    let long = "工具🙂".repeat(50);
-    let originals = ["a.b", "a/b", "a_b", "读取📁", long.as_str()];
+    let long = "đồ🙂".repeat(50);
+    let originals = ["a.b", "a/b", "a_b", "đọc📁", long.as_str()];
     let tools: Vec<Value> = originals.iter().map(|name| json!({
         "name":name,"input_schema":{"type":"object","properties":{"original":{"type":"string","description":name}}}
     })).collect();
-    let arguments = json!({"original":"a.b", "text":"读取📁", "nested":{"name":"a_b"}});
+    let arguments = json!({"original":"a.b", "text":"đọc📁", "nested":{"name":"a_b"}});
     let request = prepare_request(json!({"model":"m", "messages":[
         {"role":"assistant","content":[{"type":"tool_use","id":"saved-call","name":"a.b","input":arguments}]},
-        {"role":"user","content":[{"type":"tool_result","tool_use_id":"saved-call","content":"a.b result 读取📁"}]}
+        {"role":"user","content":[{"type":"tool_result","tool_use_id":"saved-call","content":"a.b result đọc📁"}]}
     ],"tools":tools,"tool_choice":{"type":"tool","name":"a.b"}}), CompatFlavor::Claude, None, None).unwrap();
     let aliases: Vec<&str> = request.responses["tools"]
         .as_array()
@@ -130,7 +130,7 @@ fn invalid_compat_tool_names_reserve_legal_names_and_restore_short_calls() {
         arguments.to_string()
     );
     assert_eq!(request.responses["input"][1]["call_id"], "saved-call");
-    assert_eq!(request.responses["input"][1]["output"], "a.b result 读取📁");
+    assert_eq!(request.responses["input"][1]["output"], "a.b result đọc📁");
     assert_eq!(
         request.responses["tools"][0]["parameters"]["properties"]["original"]["description"],
         "a.b"

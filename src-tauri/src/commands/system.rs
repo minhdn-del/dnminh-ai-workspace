@@ -9,7 +9,7 @@ include!("system_app_commands.rs");
 #[tauri::command]
 pub async fn load_ui_preferences() -> Result<modules::ui_preferences::UiPreferences, String> {
     tauri::async_runtime::spawn_blocking(modules::ui_preferences::load_ui_preferences)
-        .await.map_err(|error| format!("读取界面偏好任务失败: {}", error))?
+        .await.map_err(|error| format!("Không đọc được tuỳ chọn giao diện: {}", error))?
 }
 
 #[tauri::command]
@@ -17,7 +17,7 @@ pub async fn save_ui_preferences(
     values: std::collections::BTreeMap<String, String>,
 ) -> Result<modules::ui_preferences::UiPreferences, String> {
     tauri::async_runtime::spawn_blocking(move || modules::ui_preferences::save_ui_preferences(values))
-        .await.map_err(|error| format!("保存界面偏好任务失败: {}", error))?
+        .await.map_err(|error| format!("Không lưu được tuỳ chọn giao diện: {}", error))?
 }
 
 #[tauri::command]

@@ -76,7 +76,7 @@ pub(crate) fn schedule_legacy_groups() -> Result<(), String> {
                     Ok(false) => pending.push_back((store, 0)),
                     Err(error) => {
                         super::logger::log_warn(&format!(
-                            "[AccountGroups] 分组迁移失败: scope={}, attempt={}, error={error}",
+                            "[AccountGroups] Không chuyển được dữ liệu nhóm: scope={}, attempt={}, error={error}",
                             store.scope,
                             failures + 1,
                         ));
@@ -164,7 +164,7 @@ impl GroupStore {
                  PRAGMA user_version=1;
                  COMMIT;",
             ).map_err(error)?,
-            _ => return Err("本地账号分组数据库版本不受支持".into()),
+            _ => return Err("Phiên bản cơ sở dữ liệu nhóm tài khoản không được hỗ trợ".into()),
         }
         Ok(conn)
     }
@@ -196,13 +196,13 @@ impl GroupStore {
     fn read_legacy(&self, state: &State) -> Result<Option<Vec<Value>>, String> {
         if state.source == 2 {
             return read_snapshot(&self.legacy(2))?
-                .ok_or_else(|| "旧账号分组备份不可读".into())
+                .ok_or_else(|| "Không đọc được bản sao lưu nhóm tài khoản cũ".into())
                 .map(Some);
         }
         match read_snapshot(&self.legacy(1)) {
             Ok(Some(rows)) => Ok(Some(rows)),
             Ok(None) => match read_snapshot(&self.legacy(2))? {
-                None if state.stamp.is_some() => Err("迁移期间旧账号分组文件不可用".into()),
+                None if state.stamp.is_some() => Err("Không dùng được tệp nhóm tài khoản cũ trong lúc chuyển dữ liệu".into()),
                 backup => Ok(backup),
             },
             Err(primary) => match read_snapshot(&self.legacy(2)) {
@@ -314,7 +314,7 @@ impl GroupStore {
                 .get_mut(position)
                 .and_then(|group| group.get_mut("accountIds"))
                 .and_then(Value::as_array_mut)
-                .ok_or("账号分组成员引用无效")?;
+                .ok_or("Thành viên của nhóm tài khoản không hợp lệ")?;
             accounts.push(serde_json::from_str(&payload).map_err(error)?);
         }
         Ok(result)
@@ -413,7 +413,7 @@ impl GroupStore {
                 self.put_group(&tx, source, position, create(sort_order.saturating_add(1)))?;
             }
         }
-        state.revision = state.revision.checked_add(1).ok_or("账号分组版本溢出")?;
+        state.revision = state.revision.checked_add(1).ok_or("Số phiên bản nhóm tài khoản vượt giới hạn")?;
         self.set_state(&tx, &state)?;
         tx.commit().map_err(error)
     }
@@ -438,7 +438,7 @@ impl GroupStore {
             "DELETE FROM group_members WHERE scope=?1 AND source=?2 AND account_key=?3",
             params![self.scope, state.source, account_id],
         ).map_err(error)? > 0 {
-            state.revision = state.revision.checked_add(1).ok_or("账号分组版本溢出")?;
+            state.revision = state.revision.checked_add(1).ok_or("Số phiên bản nhóm tài khoản vượt giới hạn")?;
             self.set_state(&tx, &state)?;
         }
         tx.commit().map_err(error)
@@ -481,7 +481,7 @@ impl GroupStore {
         for (position, row) in rows.iter().enumerate() {
             self.put_group(&tx, 0, position, row.clone())?;
         }
-        let revision = state.revision.checked_add(1).ok_or("账号分组版本溢出")?;
+        let revision = state.revision.checked_add(1).ok_or("Số phiên bản nhóm tài khoản vượt giới hạn")?;
         self.set_state(
             &tx,
             &State {
@@ -502,7 +502,7 @@ impl GroupStore {
         position: usize,
         mut row: Value,
     ) -> Result<(), String> {
-        let group = row.as_object_mut().ok_or("账号分组项必须是对象")?;
+        let group = row.as_object_mut().ok_or("Mục nhóm tài khoản phải là một đối tượng")?;
         let members = group.remove("accountIds");
         let group_id = group.get("id").and_then(Value::as_str);
         let name_key = group.get("name").and_then(Value::as_str).map(str::trim);
@@ -515,7 +515,7 @@ impl GroupStore {
         if let Some(members) = members {
             let keys: Vec<_> = members
                 .as_array()
-                .ok_or("账号分组成员格式无效")?
+                .ok_or("Định dạng thành viên nhóm tài khoản không hợp lệ")?
                 .iter()
                 .map(|member| member.as_str().map(str::trim))
                 .collect();
@@ -560,7 +560,7 @@ impl GroupStore {
                     metadata.modified().map_err(error)?
                 );
                 if next.stamp.as_ref().is_some_and(|stored| stored != &stamp) {
-                    return Err("迁移期间旧账号分组文件发生变化".into());
+                    return Err("Tệp nhóm tài khoản cũ thay đổi trong lúc chuyển dữ liệu".into());
                 }
                 next.stamp = Some(stamp);
                 next.present = true;
@@ -623,7 +623,7 @@ fn valid_group(row: &Value) -> bool {
 pub(crate) fn parse_groups(data: &str) -> Result<Vec<Value>, String> {
     let rows: Vec<Value> = serde_json::from_str(data).map_err(error)?;
     if let Some(index) = rows.iter().position(|row| !valid_group(row)) {
-        return Err(format!("账号分组项 {index} 或成员格式无效"));
+        return Err(format!("Mục nhóm tài khoản {index} hoặc thành viên của nó sai định dạng"));
     }
     Ok(rows)
 }
@@ -636,7 +636,7 @@ fn read_snapshot(path: &Path) -> Result<Option<Vec<Value>>, String> {
     };
     let rows: Vec<Value> = serde_json::from_reader(BufReader::new(file)).map_err(error)?;
     if rows.iter().any(|row| !valid_group(row)) {
-        return Err("旧账号分组项或成员格式无效".into());
+        return Err("Mục nhóm tài khoản cũ hoặc thành viên của nó sai định dạng".into());
     }
     Ok(Some(rows))
 }
@@ -688,12 +688,12 @@ fn encode(value: &impl Serialize) -> Result<String, String> {
     serde_json::to_string(value).map_err(error)
 }
 fn error(cause: impl std::fmt::Display) -> String {
-    format!("读写账号分组失败: {cause}")
+    format!("Không đọc hoặc ghi được nhóm tài khoản: {cause}")
 }
 fn legacy_error(cause: ReadError) -> String {
     match cause {
-        ReadError::Budget => "旧账号分组单项超出迁移预算，原文件已保留".into(),
-        ReadError::Format => "旧账号分组格式无效，原文件已保留".into(),
+        ReadError::Budget => "Một mục nhóm tài khoản cũ quá lớn để chuyển, tệp gốc vẫn được giữ".into(),
+        ReadError::Format => "Tệp nhóm tài khoản cũ sai định dạng, tệp gốc vẫn được giữ".into(),
         ReadError::Io(cause) => error(cause),
     }
 }

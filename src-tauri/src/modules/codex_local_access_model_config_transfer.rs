@@ -145,7 +145,7 @@ pub(crate) fn reload_active_gateway_after_model_config_import(
             let mut runtime = gateway_runtime().lock().await;
             runtime.last_error = Some(error.clone());
             logger::log_codex_api_warn(&format!(
-                "[Codex模型导入] 运行中网关重载失败，配置已保存: {}",
+                "[Codex nhập mô hình] Không nạp lại được gateway đang chạy, cấu hình đã lưu: {}",
                 error
             ));
             drop(runtime);

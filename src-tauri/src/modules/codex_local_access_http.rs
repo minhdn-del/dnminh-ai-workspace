@@ -10,7 +10,7 @@ fn parse_content_length(header_bytes: &[u8]) -> Result<usize, String> {
             return value
                 .trim()
                 .parse::<usize>()
-                .map_err(|e| format!("非法 Content-Length: {}", e));
+                .map_err(|e| format!("Content-Length không hợp lệ: {}", e));
         }
     }
     Ok(0)
@@ -31,8 +31,8 @@ where
     loop {
         let bytes_read = timeout(request_read_timeout, stream.read(&mut chunk))
             .await
-            .map_err(|_| "读取请求超时".to_string())?
-            .map_err(|e| format!("读取请求失败: {}", e))?;
+            .map_err(|_| "Đọc yêu cầu quá thời gian chờ".to_string())?
+            .map_err(|e| format!("Không đọc được yêu cầu: {}", e))?;
 
         if bytes_read == 0 {
             break;
@@ -40,14 +40,14 @@ where
 
         buffer.extend_from_slice(&chunk[..bytes_read]);
         if buffer.len() > MAX_HTTP_REQUEST_BYTES {
-            return Err("请求体过大".to_string());
+            return Err("Nội dung yêu cầu quá lớn".to_string());
         }
 
         if header_end.is_none() {
             if let Some(end) = find_header_end(&buffer) {
                 content_length = parse_content_length(&buffer[..end])?;
                 if content_length > MAX_HTTP_REQUEST_BYTES.saturating_sub(end) {
-                    return Err("请求体过大".to_string());
+                    return Err("Nội dung yêu cầu quá lớn".to_string());
                 }
                 header_end = Some(end);
             }
@@ -60,7 +60,7 @@ where
         }
     }
 
-    Err("请求不完整".to_string())
+    Err("Yêu cầu không đầy đủ".to_string())
 }
 
 fn build_local_models_response(model_ids: &[String]) -> Value {
@@ -444,7 +444,7 @@ fn resolve_upstream_target(target: &str) -> Result<String, String> {
     } else if target.starts_with(BACKEND_CODEX_PREFIX) {
         target.trim_start_matches(BACKEND_CODEX_PREFIX)
     } else {
-        return Err("仅支持 /v1 或 /backend-api/codex 路径".to_string());
+        return Err("Chỉ hỗ trợ đường dẫn /v1 hoặc /backend-api/codex".to_string());
     };
 
     if trimmed.is_empty() {
@@ -515,9 +515,9 @@ fn account_upstream_token(account: &CodexAccount) -> Result<String, String> {
 
     if token.is_empty() {
         if account.is_api_key_auth() {
-            Err("API Key 账号缺少上游 API Key".to_string())
+            Err("Tài khoản API Key thiếu API key của nhà cung cấp".to_string())
         } else {
-            Err("OAuth 账号缺少 access_token".to_string())
+            Err("Tài khoản OAuth thiếu access_token".to_string())
         }
     } else {
         Ok(token.to_string())
@@ -526,7 +526,7 @@ fn account_upstream_token(account: &CodexAccount) -> Result<String, String> {
 
 fn build_upstream_url(account: &CodexAccount, target: &str) -> Result<String, String> {
     let base_url = account_upstream_base_url(account);
-    Url::parse(&base_url).map_err(|e| format!("上游 Base URL 无效: {}", e))?;
+    Url::parse(&base_url).map_err(|e| format!("Base URL của nhà cung cấp không hợp lệ: {}", e))?;
     Ok(format!("{}{}", base_url.trim_end_matches('/'), target))
 }
 
@@ -601,7 +601,7 @@ fn summarize_upstream_error(status: StatusCode, body: &str) -> String {
     let detail = extract_upstream_error_message(body).unwrap_or_else(|| {
         let trimmed = body.trim();
         if trimmed.is_empty() {
-            format!("上游接口返回状态 {}", status.as_u16())
+            format!("Nhà cung cấp trả về trạng thái {}", status.as_u16())
         } else {
             trimmed.to_string()
         }
@@ -799,7 +799,7 @@ fn parse_responses_payload_from_upstream(body_bytes: &[u8]) -> Result<Value, Str
 
     let Some(response_value) = completed_response else {
         return Err(
-            "解析上游 responses 响应失败: 非 JSON 且未捕获 response.completed/response.done"
+            "Không đọc được phản hồi responses của nhà cung cấp: không phải JSON và không thấy response.completed/response.done"
                 .to_string(),
         );
     };
@@ -1228,7 +1228,7 @@ fn build_account_scoped_upstream_body<'a>(
         }
         return serde_json::to_vec(&body_value)
             .map(Cow::Owned)
-            .map_err(|e| format!("序列化账号级 responses 请求体失败: {}", e));
+            .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses theo tài khoản sang JSON: {}", e));
     }
 
     if has_hosted_image_generation_tool_conflict(body_obj) {
@@ -1237,7 +1237,7 @@ fn build_account_scoped_upstream_body<'a>(
         }
         return serde_json::to_vec(&body_value)
             .map(Cow::Owned)
-            .map_err(|e| format!("序列化账号级 responses 请求体失败: {}", e));
+            .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses theo tài khoản sang JSON: {}", e));
     }
 
     // Free OAuth 账号不具备官方托管的 image_generation 能力。
@@ -1252,7 +1252,7 @@ fn build_account_scoped_upstream_body<'a>(
         }
         return serde_json::to_vec(&body_value)
             .map(Cow::Owned)
-            .map_err(|e| format!("序列化账号级 responses 请求体失败: {}", e));
+            .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses theo tài khoản sang JSON: {}", e));
     }
 
     if !image_generation_tools_allowed(image_generation_mode, request_kind) {
@@ -1267,6 +1267,6 @@ fn build_account_scoped_upstream_body<'a>(
 
     serde_json::to_vec(&body_value)
         .map(Cow::Owned)
-        .map_err(|e| format!("序列化账号级 responses 请求体失败: {}", e))
+        .map_err(|e| format!("Không chuyển được nội dung yêu cầu responses theo tài khoản sang JSON: {}", e))
 }
 

@@ -42,7 +42,7 @@ fn spawn_tray_menu_rebuild_worker<R: Runtime>(app: tauri::AppHandle<R>) {
         match rebuild_tray_menu_now(&app) {
             Ok(Some(timing)) => {
                 logger::log_info(&format!(
-                    "[Tray] 托盘菜单已更新: 合并请求={}, 数据耗时={}ms, 提交耗时={}ms, 总耗时={}ms",
+                    "[Tray] Đã cập nhật khay: số yêu cầu gộp={}, đọc dữ liệu={}ms, áp dụng={}ms, tổng={}ms",
                     collapsed,
                     timing.data_ms,
                     timing.apply_ms,
@@ -51,13 +51,13 @@ fn spawn_tray_menu_rebuild_worker<R: Runtime>(app: tauri::AppHandle<R>) {
             }
             Ok(None) => {
                 logger::log_info(&format!(
-                    "[Tray] 托盘菜单跳过未变化或过期快照: 合并请求={}, 耗时={}ms",
+                    "[Tray] Khay không đổi hoặc dữ liệu đã cũ, bỏ qua: số yêu cầu gộp={}, mất={}ms",
                     collapsed,
                     started.elapsed().as_millis()
                 ));
             }
             Err(err) => {
-                logger::log_warn(&format!("[Tray] 托盘菜单重建失败: {}", err));
+                logger::log_warn(&format!("[Tray] Không dựng lại được khay: {}", err));
             }
         }
 
@@ -96,7 +96,7 @@ fn windows_popup_menu_open() -> Result<bool, String> {
         ..Default::default()
     };
     unsafe { GetGUIThreadInfo(GetCurrentThreadId(), &mut info) }
-        .map_err(|err| format!("读取 Windows 托盘菜单状态失败: {err}"))?;
+        .map_err(|err| format!("Không đọc được trạng thái khay Windows: {err}"))?;
     Ok(info.flags.contains(GUI_POPUPMENUMODE))
 }
 
@@ -174,6 +174,6 @@ fn submit_tray_menu_snapshot<R: Runtime>(
                 Ordering::AcqRel,
                 Ordering::Acquire,
             );
-            format!("等待托盘菜单提交失败: {}", error)
+            format!("Chờ áp dụng khay thất bại: {}", error)
         })?
 }

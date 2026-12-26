@@ -104,7 +104,7 @@ export function useCodexImageForwardConfig({
       setNotice("");
       try {
         await onSave(nextAccountIds, models);
-        setNotice(t("codex.localAccess.saveSuccess", "API 服务集合已更新"));
+        setNotice(t("codex.localAccess.saveSuccess", "Đã cập nhật bộ dịch vụ API"));
         return true;
       } catch (cause) {
         const message = (cause instanceof Error ? cause.message : String(cause)).replace(/^Error:\s*/, "");
@@ -121,9 +121,9 @@ export function useCodexImageForwardConfig({
   const statusText = enabled
     ? t("codex.deepSeek.start.imageGenSelected", {
         count: selectedIds.length,
-        defaultValue: "已选 {{count}} 个账号",
+        defaultValue: "Đã chọn {{count}} tài khoản",
       })
-    : t("codex.deepSeek.start.imageGenEmpty", "尚未选择账号");
+    : t("codex.deepSeek.start.imageGenEmpty", "Chưa chọn tài khoản");
 
   const overlay = pickerOpen
     ? // 账号选择弹框挂在 body 上，避免嵌在弹框遮罩层里被裁剪或随内容滚动。
@@ -133,7 +133,7 @@ export function useCodexImageForwardConfig({
           selectedIds={accountIds ?? []}
           selectedModels={accountModels}
           imageGenerationModel={imageGenerationModel}
-          contextLabel={t("codex.localAccess.title", "API 服务")}
+          contextLabel={t("codex.localAccess.title", "Dịch vụ API")}
           imageModelControl={imageModelControl}
           saving={pending}
           errorMessage={error}
@@ -177,7 +177,7 @@ export function useCodexImageForwardConfig({
           void persist([]);
         }}
       />
-      <span>{t("common.enable", "启用")}</span>
+      <span>{t("common.enable", "Bật")}</span>
     </label>
   );
 
@@ -199,7 +199,7 @@ export function useCodexImageForwardConfig({
           ) : (
             <ImagePlus size={14} />
           ))}
-        {t("codex.deepSeek.start.imageGenPick", "选择生图来源")}
+        {t("codex.deepSeek.start.imageGenPick", "Nguồn tạo ảnh")}
       </button>
     );
   };
@@ -256,7 +256,7 @@ export function CodexImageForwardConfig({
     <div className="codex-local-access-config-card codex-local-access-config-card-image-forward">
       <div className="codex-local-access-config-head">
         <span className="codex-local-access-config-label">
-          {t("codex.localAccess.imageForwardLabel", "启用生图")}
+          {t("codex.localAccess.imageForwardLabel", "Bật tạo ảnh")}
         </span>
         <div className="codex-local-access-config-actions">
           {controller.renderPickButton("btn btn-secondary btn-sm")}
@@ -286,7 +286,7 @@ export function CodexImageForwardConfig({
       <small className="codex-local-access-config-hint">
         {t(
           "codex.localAccess.imageForwardHint",
-          "选择支持上方完整型号的来源。API Key 需兼容 Images API，OAuth 仅支持原生 GPT 型号；对话仍按账号池调度。",
+          "API Key cần Images API và chọn mô hình thực tế tại hàng tài khoản; OAuth chỉ hỗ trợ mô hình GPT gốc.",
         )}
       </small>
       {controller.overlay}

@@ -280,7 +280,7 @@ fn client() -> reqwest::Client {
 fn input(streaming: bool) -> Value {
     json!({"model":"model","stream":streaming,
         "instructions":"private sizing instructions", "tools":[],
-        "input":[{"role":"user","content":"private sizing input 中文"}]})
+        "input":[{"role":"user","content":"private sizing input tiếng Việt"}]})
 }
 
 #[tokio::test]

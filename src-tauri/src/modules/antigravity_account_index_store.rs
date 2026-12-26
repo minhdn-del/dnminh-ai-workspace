@@ -91,7 +91,7 @@ impl IndexDocument for AccountIndex {
 
     fn from_storage(state: State, rows: Vec<StoredSummary>) -> Result<Self, String> {
         Ok(Self {
-            version: state.version.ok_or("账号索引缺少版本")?,
+            version: state.version.ok_or("Danh sách tài khoản thiếu số phiên bản")?,
             current_account_id: state.current_id,
             accounts: rows
                 .into_iter()
@@ -201,7 +201,7 @@ impl IndexStore<AccountIndex> {
             .map_err(error)?;
         let mut state = read_state(&tx)?;
         if !state.complete {
-            return Err("账号索引尚未完成迁移".into());
+            return Err("Danh sách tài khoản chưa chuyển dữ liệu xong".into());
         }
         tx.execute(
             "DELETE FROM summaries WHERE source=?1 AND account_id=?2",
@@ -275,7 +275,7 @@ impl<T: IndexDocument> IndexStore<T> {
 
     pub(crate) fn lock_writes(&self) -> Result<File, String> {
         self.lock_writes_with_wait(LOCK_WAIT)?
-            .ok_or_else(|| "账号索引正在由另一个进程更新，请重试".into())
+            .ok_or_else(|| "Một tiến trình khác đang cập nhật danh sách tài khoản, hãy thử lại".into())
     }
 
     fn lock_writes_with_wait(&self, wait: Duration) -> Result<Option<File>, String> {
@@ -408,7 +408,7 @@ impl<T: IndexDocument> IndexStore<T> {
                 }
                 tx.commit().map_err(error)?;
             }
-            _ => return Err("账号索引数据库版本不受支持".into()),
+            _ => return Err("Phiên bản cơ sở dữ liệu danh sách tài khoản không được hỗ trợ".into()),
         }
         Ok(conn)
     }
@@ -499,14 +499,14 @@ impl<T: IndexDocument> IndexStore<T> {
                 && before.source == 0
                 && before.position == 0;
             if before.complete && !freshly_empty && state.revision != before.revision {
-                return Err("账号索引已更新，请重试".into());
+                return Err("Danh sách tài khoản vừa được cập nhật, hãy thử lại".into());
             }
             state.revision = Some(
                 before
                     .revision
                     .unwrap_or(0)
                     .checked_add(1)
-                    .ok_or("账号索引版本超出范围")?,
+                    .ok_or("Số phiên bản danh sách tài khoản vượt giới hạn")?,
             );
         }
         state.detail_recovery_complete = before.detail_recovery_complete;
@@ -565,7 +565,7 @@ impl<T: IndexDocument> IndexStore<T> {
             )
             .map_err(error)?;
         if !exists {
-            return Err(format!("找不到账号 ID: {id}"));
+            return Err(format!("Không tìm thấy mã tài khoản: {id}"));
         }
         state.current_id = Some(id.to_string());
         write_state(&tx, &state)?;
@@ -593,7 +593,7 @@ impl<T: IndexDocument> IndexStore<T> {
         if let Some(cause) = invalid {
             Ok(IndexRead::InvalidLegacy(cause))
         } else if state.stamp.is_some() || first > 1 {
-            Err("迁移期间旧账号索引不可用".into())
+            Err("Không dùng được danh sách tài khoản cũ trong lúc chuyển dữ liệu".into())
         } else {
             Ok(IndexRead::Missing)
         }
@@ -623,7 +623,7 @@ impl<T: IndexDocument> IndexStore<T> {
                     metadata.modified().map_err(error)?
                 );
                 if next.stamp.as_ref().is_some_and(|saved| saved != &stamp) {
-                    return Err("迁移期间旧账号索引发生变化".into());
+                    return Err("Danh sách tài khoản cũ thay đổi trong lúc chuyển dữ liệu".into());
                 }
                 next.stamp = Some(stamp);
                 let mut input = Input::new(file, next.offset, BATCH_BYTES).map_err(error)?;
@@ -908,12 +908,12 @@ fn read_item<T: IndexDocument>(
 }
 
 fn error(cause: impl std::fmt::Display) -> String {
-    format!("读写账号索引失败: {cause}")
+    format!("Không đọc hoặc ghi được danh sách tài khoản: {cause}")
 }
 fn legacy_error(cause: ReadError) -> String {
     match cause {
-        ReadError::Budget => "旧账号索引单项超出迁移预算，原文件已保留".into(),
-        ReadError::Format => "旧账号索引格式无效，原文件已保留".into(),
+        ReadError::Budget => "Một mục trong danh sách tài khoản cũ quá lớn để chuyển, tệp gốc vẫn được giữ".into(),
+        ReadError::Format => "Danh sách tài khoản cũ sai định dạng, tệp gốc vẫn được giữ".into(),
         ReadError::Io(cause) => error(cause),
     }
 }

@@ -665,9 +665,9 @@ mod native_proxy_diagnostic_tests {
         let value = native_proxy_diagnostic(
             "account",
             Some("socks5h://127.0.0.1:12345"),
-            Some("東京节点"),
+            Some("Nút Đông Kinh"),
         );
-        assert_eq!(value, json!({"kind":"proxy","name":"東京节点"}));
+        assert_eq!(value, json!({"kind":"proxy","name":"Nút Đông Kinh"}));
         assert_eq!(
             native_proxy_diagnostic("global", Some("socks5://user:secret@[::1]:1080"), Some(" ")),
             json!({"kind":"proxy","name":"socks5://[::1]:1080"})

@@ -408,7 +408,7 @@ pub(crate) async fn switch_chatgpt_plan_service_member_intent(
     // Native reads its collection for every request. Keep its listener and
     // existing technical owner/checkpoint state running without a restart.
     if reload_non_native {
-        trigger_gateway_reload_in_background("API 服务 Codex 授权成员更新");
+        trigger_gateway_reload_in_background("Cập nhật tài khoản đăng nhập Codex trong Dịch vụ API");
     }
     snapshot_state_without_gateway_reload().await
 }

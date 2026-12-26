@@ -15,7 +15,7 @@ fn sync_provider_gateway_runtime_auth_file(
         sidecar_auth_json_for_account(account, collection, effective_proxy_url.as_deref());
     apply_sidecar_installation_profile(account, &mut auth_json)?;
     let auth_content = serde_json::to_string_pretty(&auth_json)
-        .map_err(|error| format!("序列化实例 sidecar OAuth 认证失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được thông tin OAuth của tiến trình phụ theo phiên bản sang JSON: {}", error))?;
     let changed = write_secret_string_atomic_if_changed(&auth_path, &auth_content)?;
     harden_sidecar_auth_file_permissions(&auth_path)?;
     Ok(changed)
@@ -86,7 +86,7 @@ async fn sync_provider_gateway_auth_files_for_account_once(account_id: &str) -> 
         for (collection, sidecar_dir) in targets {
             match sync_provider_gateway_runtime_auth_file(&account, &collection, &sidecar_dir) {
                 Ok(true) => logger::log_codex_api_info(&format!(
-                    "[CodexLocalAccess][provider-gateway] 已写穿实例 sidecar OAuth 凭据: account_id={}, sidecar_dir={}",
+                    "[CodexLocalAccess][provider-gateway] Đã ghi thông tin OAuth cho tiến trình phụ của phiên bản: account_id={}, sidecar_dir={}",
                     account.id, sidecar_dir.display()
                 )),
                 Ok(false) => {}
@@ -110,7 +110,7 @@ pub fn sync_provider_gateway_auth_files_for_account_in_background(account: Codex
             if let Err(error) = sync_provider_gateway_auth_files_for_account_once(&account_id).await
             {
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess][provider-gateway] 写穿实例 sidecar OAuth 凭据失败: account_id={}, error={}",
+                    "[CodexLocalAccess][provider-gateway] Không ghi được thông tin OAuth cho tiến trình phụ của phiên bản: account_id={}, error={}",
                     account_id, error
                 ));
             }

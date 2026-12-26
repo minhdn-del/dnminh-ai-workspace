@@ -231,7 +231,7 @@ export function createProviderAccountStore<TAccount extends ProviderAccountAugme
           !allowNextEmptyCurrentAccountId
         ) {
           console.warn(
-            `[Provider Store] 忽略异常空当前账号，保留本地缓存: ${cacheKey}`,
+            `[Provider Store] Tài khoản đang dùng trống bất thường, giữ bản nhớ trên máy: ${cacheKey}`,
           );
           return get().currentAccountId;
         }
@@ -272,7 +272,7 @@ export function createProviderAccountStore<TAccount extends ProviderAccountAugme
           return;
         }
         if (accounts.length === 0 && get().accounts.length > 0 && !allowNextEmptyAccountList) {
-          console.warn(`[Provider Store] 忽略异常空账号列表，保留本地缓存: ${cacheKey}`);
+          console.warn(`[Provider Store] Danh sách tài khoản trống bất thường, giữ bản nhớ trên máy: ${cacheKey}`);
           set({ loading: false });
           return;
         }

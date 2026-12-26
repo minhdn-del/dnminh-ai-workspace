@@ -87,7 +87,7 @@ async fn parity22_http_responses_chat_restores_namespaced_custom_and_keeps_nativ
                 let call = if body["tools"][0]["type"] == "custom" {
                     json!({"index":0,"id":"call-a","type":"custom","custom":{"name":"patch","input":"native patch"}})
                 } else {
-                    json!({"index":0,"id":"call-a","type":"function","function":{"name":"terminal__patch","arguments":"{\"input\":\"*** patch\\n猫\"}"}})
+                    json!({"index":0,"id":"call-a","type":"function","function":{"name":"terminal__patch","arguments":"{\"input\":\"*** patch\\nế\"}"}})
                 };
                 if body["stream"] == true {
                     let chunk=json!({"id":"r","choices":[{"index":0,"delta":{"tool_calls":[call]},"finish_reason":"tool_calls"}]});
@@ -121,7 +121,7 @@ async fn parity22_http_responses_chat_restores_namespaced_custom_and_keeps_nativ
         assert_eq!(canonical["output"][0]["type"], "custom_tool_call");
         assert_eq!(canonical["output"][0]["namespace"], "terminal");
         assert_eq!(canonical["output"][0]["name"], "patch");
-        assert_eq!(canonical["output"][0]["input"], "*** patch\n猫");
+        assert_eq!(canonical["output"][0]["input"], "*** patch\nế");
         assert!(canonical["output"][0].get("arguments").is_none());
         let wire = seen.lock().unwrap().clone();
         assert_eq!(wire["tools"][0]["type"], "function");

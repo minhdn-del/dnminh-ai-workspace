@@ -204,7 +204,7 @@
 
         let error = super::save_context_management_for_base_dir(&base_dir, true)
             .expect_err("invalid features should be rejected");
-        assert!(error.contains("features 不是合法表结构"));
+        assert!(error.contains("Mục features trong config.toml của Codex sai cấu trúc"));
         assert_eq!(fs::read_to_string(&config_path).expect("read invalid config"), original);
 
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
@@ -347,7 +347,7 @@
 
         let err = write_quick_config_to_config_toml(&base_dir, Some(0), Some(100_000), None, None)
             .expect_err("context window should be rejected");
-        assert!(err.contains("上下文窗口必须大于 0"));
+        assert!(err.contains("Cửa sổ ngữ cảnh phải lớn hơn 0"));
 
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
     }
@@ -1663,14 +1663,14 @@
     fn validate_api_key_credentials_rejects_url_api_key() {
         let err = validate_api_key_credentials("http://127.0.0.1:3000/v1", None)
             .expect_err("url should be rejected as api key");
-        assert!(err.contains("API Key 不能是 URL"));
+        assert!(err.contains("API key không được là URL"));
     }
 
     #[test]
     fn validate_api_key_credentials_rejects_invalid_base_url() {
         let err = validate_api_key_credentials("sk-test-key", Some("not-a-url"))
             .expect_err("invalid base url should be rejected");
-        assert!(err.contains("Base URL 格式无效"));
+        assert!(err.contains("Base URL sai định dạng"));
     }
 
     #[test]
@@ -1742,25 +1742,25 @@ wire_api = "responses"
         let index_path = get_accounts_storage_path();
         let accounts_dir = get_accounts_dir();
         eprintln!(
-            "[LocalCodexRepairTest] 检测到本地 Codex 索引路径: {}",
+            "[LocalCodexRepairTest] local Codex index path found: {}",
             index_path.display()
         );
         eprintln!(
-            "[LocalCodexRepairTest] 检测到本地 Codex 详情目录: {}",
+            "[LocalCodexRepairTest] local Codex account directory found: {}",
             accounts_dir.display()
         );
 
         let accounts = list_accounts_checked().expect("local Codex repair should succeed");
         let index = load_account_index();
         eprintln!(
-            "[LocalCodexRepairTest] 修复/读取完成: accounts={}, current_account_id={}",
+            "[LocalCodexRepairTest] repair/read finished: accounts={}, current_account_id={}",
             accounts.len(),
             index.current_account_id.as_deref().unwrap_or("-")
         );
 
         if let Ok(log_file) = crate::modules::logger::get_latest_app_log_file() {
             eprintln!(
-                "[LocalCodexRepairTest] 应用日志文件: {}",
+                "[LocalCodexRepairTest] application log file: {}",
                 log_file.display()
             );
         }
@@ -1869,7 +1869,7 @@ wire_api = "responses"
 
         assert!(
             super::migrate_model_management_default_off_once(&base_dir).expect("run migration"),
-            "首次执行必须生效"
+            "the first run must take effect"
         );
         assert!(!super::experimental_model_policy_enabled(&base_dir));
         assert!(!base_dir
@@ -1881,7 +1881,7 @@ wire_api = "responses"
         assert_eq!(
             super::read_experimental_model_definitions(&base_dir).len(),
             definitions.len(),
-            "用户模型清单必须保留"
+            "the user's model list must be kept"
         );
 
         // 迁移只执行一次：之后用户自己再开启模型管理不再被关闭。
@@ -1894,7 +1894,7 @@ wire_api = "responses"
         .expect("re-enable managed catalog");
         assert!(
             !super::migrate_model_management_default_off_once(&base_dir).expect("run migration"),
-            "已迁移过的 profile 不能再次执行"
+            "a migrated profile must not run again"
         );
         assert!(super::experimental_model_policy_enabled(&base_dir));
 

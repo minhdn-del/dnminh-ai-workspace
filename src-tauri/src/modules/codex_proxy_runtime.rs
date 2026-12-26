@@ -135,7 +135,7 @@ pub async fn active_controllers(account_id: &str) -> Vec<(&'static str, EngineCo
 
 /// Binding changes still refresh sidecar policy/auth metadata; its dial port stays stable.
 fn notify_local_access_gateway_after_proxy_change() {
-    crate::modules::codex_local_access::trigger_gateway_reload_in_background("账号代理通道已重建");
+    crate::modules::codex_local_access::trigger_gateway_reload_in_background("Đã dựng lại đường proxy của tài khoản");
 }
 
 #[derive(serde::Serialize)]

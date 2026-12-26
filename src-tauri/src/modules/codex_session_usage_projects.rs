@@ -109,7 +109,7 @@ fn schedule_usage_projects(path: PathBuf) {
             }
             let complete = backfill_usage_projects(&conn)?;
             if complete {
-                tracing::info!("[CODEX-SESSION-USAGE] 项目索引回填完成");
+                tracing::info!("[CODEX-SESSION-USAGE] Đã bổ sung danh sách dự án");
                 if let Some(app) = crate::get_app_handle() {
                     use tauri::Emitter;
                     let _ = app.emit(USAGE_PROJECTS_UPDATED, ());
@@ -190,7 +190,7 @@ fn backfill_usage_projects(conn: &Connection) -> Result<bool, String> {
                 Err(error) => {
                     bytes += METADATA_LIMIT + 1;
                     tracing::warn!(
-                        "[CODEX-SESSION-USAGE] 项目索引回填跳过 {}: {error}",
+                        "[CODEX-SESSION-USAGE] Bỏ qua bổ sung danh sách dự án {}: {error}",
                         path.display()
                     );
                     None

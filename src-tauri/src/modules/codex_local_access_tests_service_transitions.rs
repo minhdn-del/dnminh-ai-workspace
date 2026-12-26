@@ -191,7 +191,7 @@ async fn disable_times_out_while_another_lifecycle_operation_holds_lock() {
     let error = result
         .expect("lifecycle wait must be bounded")
         .expect_err("busy lifecycle must fail");
-    assert!(error.contains("超时"));
+    assert!(error.contains("quá thời gian chờ"));
 }
 
 #[test]
@@ -219,5 +219,5 @@ async fn disable_rejects_duplicate_transition_without_waiting_on_profile_io() {
     let error = result
         .expect("duplicate transition must fail promptly")
         .expect_err("another transition is active");
-    assert!(error.contains("正在启停"));
+    assert!(error.contains("đang bật hoặc tắt"));
 }

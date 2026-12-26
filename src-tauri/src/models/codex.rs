@@ -846,13 +846,13 @@ mod tests {
         account.api_base_url =
             Some("https://user:secret@relay.example.com/private?key=secret".into());
         let saved = serde_json::to_value(&account).unwrap();
-        assert_eq!(account.display_name("API Key 账号"), "relay.example.com");
+        assert_eq!(account.display_name("Tài khoản API Key"), "relay.example.com");
         assert_eq!(serde_json::to_value(&account).unwrap(), saved);
         account.account_name = Some(" Production Images ".into());
-        assert_eq!(account.display_name("API Key 账号"), "Production Images");
+        assert_eq!(account.display_name("Tài khoản API Key"), "Production Images");
         account.account_name = Some("api-key-d5008680".into());
         account.api_base_url = Some("http://127.0.0.1:8080/v1".into());
-        assert_eq!(account.display_name("API Key 账号"), "127.0.0.1:8080");
+        assert_eq!(account.display_name("Tài khoản API Key"), "127.0.0.1:8080");
     }
 
     #[test]
@@ -866,16 +866,16 @@ mod tests {
             Some("file:///private/secret"),
         ] {
             account.api_base_url = base_url.map(str::to_string);
-            assert_eq!(account.display_name("API Key 账号"), "Image Provider");
+            assert_eq!(account.display_name("Tài khoản API Key"), "Image Provider");
         }
         account.api_base_url = None;
         account.api_provider_mode = CodexApiProviderMode::OpenaiBuiltin;
-        assert_eq!(account.display_name("API Key 账号"), "api.openai.com");
+        assert_eq!(account.display_name("Tài khoản API Key"), "api.openai.com");
         account.api_provider_mode = CodexApiProviderMode::Custom;
         account.api_provider_name = None;
-        assert_eq!(account.display_name("API Key 账号"), "API Key 账号");
+        assert_eq!(account.display_name("Tài khoản API Key"), "Tài khoản API Key");
         account.auth_mode = CodexAuthMode::OAuth;
-        assert_eq!(account.display_name("API Key 账号"), account.email);
+        assert_eq!(account.display_name("Tài khoản API Key"), account.email);
     }
 
     fn history_account() -> CodexAccount {

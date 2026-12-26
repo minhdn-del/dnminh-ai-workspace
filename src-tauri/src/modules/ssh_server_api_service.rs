@@ -248,7 +248,7 @@ fn publish_result(result: SshCodexSyncResult) {
             return;
         }
         logger::log_warn(&format!(
-            "[Codex SSH] API 服务同步失败: server_id={}, error={}",
+            "[Codex SSH] Đồng bộ Dịch vụ API thất bại: server_id={}, error={}",
             result.server_id, error,
         ));
     }

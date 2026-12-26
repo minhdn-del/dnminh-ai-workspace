@@ -188,12 +188,12 @@ fn legacy_request(delivery: Delivery) -> Value {
         {"type":"message","role":"user","content":"original task"},
         {"type":"reasoning","id":"rs_old","summary":[],"encrypted_content":super::codex_cpa_wire::synthetic_gpt_signature(31)},
         {"type":"function_call","id":"fc_old","namespace":"collaboration","name":"spawn_agent","call_id":"legacy-call",
-            "arguments":"{\"message\":\"原任务原文\\nkeep exact bytes\"}"},
+            "arguments":"{\"message\":\"nguyên văn việc gốc\\nkeep exact bytes\"}"},
         {"type":"function_call_output","call_id":"legacy-call","output":"delivered"},
         {"type":"agent_message","id":"amsg_legacy","author":"/root","recipient":"/root/worker",
             "internal_chat_message_metadata_passthrough":{"turn":"original"},"extension":"preserved",
             "content":[{"type":"input_text","text":"Payload:\n"},
-                {"type":"encrypted_content","encrypted_content":"原任务原文\nkeep exact bytes","extension":7}]},
+                {"type":"encrypted_content","encrypted_content":"nguyên văn việc gốc\nkeep exact bytes","extension":7}]},
         {"type":"message","role":"user","content":"continue the original conversation"}
     ]})
 }
@@ -347,7 +347,7 @@ async fn legacy_roundtrip(native: bool, mode: HistoryMode) {
             );
             assert_eq!(
                 item["content"][1],
-                json!({"type":"input_text","text":"原任务原文\nkeep exact bytes","extension":7})
+                json!({"type":"input_text","text":"nguyên văn việc gốc\nkeep exact bytes","extension":7})
             );
             assert_eq!(item["extension"], "preserved");
             if native {

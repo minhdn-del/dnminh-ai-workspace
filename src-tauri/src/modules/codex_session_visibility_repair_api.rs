@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as JsonValue};
 
 const DEFAULT_INSTANCE_ID: &str = "__default__";
-const DEFAULT_INSTANCE_NAME: &str = "默认实例";
+const DEFAULT_INSTANCE_NAME: &str = "Phiên bản mặc định";
 const DEFAULT_PROVIDER_ID: &str = "openai";
 const STATE_DB_FILE: &str = "state_5.sqlite";
 const SQLITE_DIR_NAME: &str = "sqlite";
@@ -44,12 +44,12 @@ fn acquire_session_visibility_repair_lock() -> Result<MutexGuard<'static, ()>, S
     {
         return SESSION_VISIBILITY_REPAIR_LOCK
             .lock()
-            .map_err(|_| "Codex 历史会话修复任务锁已损坏".to_string());
+            .map_err(|_| "Khoá việc sửa phiên cũ của Codex bị hỏng".to_string());
     }
     #[cfg(not(test))]
     SESSION_VISIBILITY_REPAIR_LOCK
         .try_lock()
-        .map_err(|_| "已有 Codex 历史会话修复任务正在执行，请等待完成后重试".to_string())
+        .map_err(|_| "Đang có một lần sửa phiên cũ của Codex, hãy đợi xong rồi thử lại".to_string())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -619,7 +619,7 @@ fn repair_provider_visibility_for_instances_with_options(
         return repair_history_projections_for_instances(options, run_id, progress_reporter, selection, instances);
     }
     if instances.is_empty() {
-        return Err("未找到要修复的 Codex 实例".to_string());
+        return Err("Không tìm thấy phiên bản Codex cần sửa".to_string());
     }
     let process_entries = if automatic_start {
         modules::process::collect_codex_launch_maintenance_process_entries(false)?
@@ -761,7 +761,7 @@ fn repair_provider_visibility_for_instances_with_options(
             && !options.dry_run
         {
             return Err(format!(
-                "{} 正在运行；完整历史会话修复需要先完全退出对应 Codex App/ChatGPT 实例，避免会话文件或 SQLite 在修复过程中继续变化",
+                "{} đang chạy; muốn sửa đầy đủ phiên cũ, hãy thoát hẳn Codex App/ChatGPT của phiên bản đó trước để tệp phiên và SQLite không đổi trong lúc sửa",
                 instance.name
             ));
         }
@@ -910,7 +910,7 @@ fn repair_provider_visibility_for_instances_with_options(
                         ""
                     };
                     return Err(format!(
-                        "{code}修复实例历史会话可见性失败 ({}): {}；自动回滚也失败: {}；备份目录: {}",
+                        "{code}Không sửa được hiển thị phiên cũ của phiên bản ({}): {}; tự hoàn lại cũng thất bại: {}; thư mục sao lưu: {}",
                         instance.name,
                         error,
                         restore_error,
@@ -918,7 +918,7 @@ fn repair_provider_visibility_for_instances_with_options(
                     ));
                 }
                 return Err(format!(
-                    "修复实例历史会话可见性失败 ({}): {}；已自动回滚，备份目录: {}",
+                    "Không sửa được hiển thị phiên cũ của phiên bản ({}): {}; đã tự hoàn lại, thư mục sao lưu: {}",
                     instance.name,
                     error,
                     backup_dir.display()
@@ -1120,7 +1120,7 @@ fn collect_session_visibility_repair_providers_for_instances(
                 }
             }
             Err(error) => modules::logger::log_warn(&format!(
-                "读取 Codex provider 候选配置失败 ({}): {}",
+                "Không đọc được cấu hình nhà cung cấp Codex để chọn ({}): {}",
                 instance.data_dir.display(),
                 error
             )),
@@ -1138,7 +1138,7 @@ fn collect_session_visibility_repair_providers_for_instances(
                     }
                 }
                 Err(error) => modules::logger::log_warn(&format!(
-                    "读取 Codex SQLite provider 候选失败 ({}): {}",
+                    "Không đọc được nhà cung cấp trong SQLite của Codex để chọn ({}): {}",
                     db_path.display(),
                     error
                 )),
@@ -1210,13 +1210,13 @@ pub fn resolve_session_visibility_target_provider_from_instance_id(
 ) -> Result<String, String> {
     let instance_id = instance_id.trim();
     if instance_id.is_empty() {
-        return Err("目标实例不能为空".to_string());
+        return Err("Phiên bản đích không được để trống".to_string());
     }
 
     let instance = collect_instances()?
         .into_iter()
         .find(|instance| instance.id == instance_id)
-        .ok_or_else(|| format!("目标实例不存在: {}", instance_id))?;
+        .ok_or_else(|| format!("Phiên bản đích không tồn tại: {}", instance_id))?;
     read_target_provider(&instance.data_dir)
 }
 
@@ -1457,16 +1457,16 @@ fn build_summary_message(
     if mutated_instance_count == 0 {
         if metadata_rebuild_failed_count > 0 {
             return format!(
-                "所有 Codex 实例的会话文件与 SQLite 可见性记录均一致；{} 个实例的官方侧边栏状态刷新未完成，重启 Codex 后会重新加载",
+                "Tệp phiên và dữ liệu hiển thị SQLite của mọi phiên bản Codex đều khớp; {} phiên bản chưa làm mới xong danh sách bên cạnh, Codex sẽ tải lại khi mở lại",
                 metadata_rebuild_failed_count
             );
         }
-        return "所有 Codex 实例的会话文件与 SQLite 可见性记录均一致".to_string();
+        return "Tệp phiên và dữ liệu hiển thị SQLite của mọi phiên bản Codex đều khớp".to_string();
     }
 
     let added_index_suffix = if added_session_index_entry_count > 0 {
         format!(
-            "，补写 {} 条 session_index 记录",
+            ", bổ sung {} mục session_index",
             added_session_index_entry_count
         )
     } else {
@@ -1474,20 +1474,20 @@ fn build_summary_message(
     };
     let updated_index_suffix = if updated_session_index_entry_count > 0 {
         format!(
-            "，刷新 {} 条 session_index 记录",
+            ", làm mới {} mục session_index",
             updated_session_index_entry_count
         )
     } else {
         String::new()
     };
     let running_suffix = if mutated_running_instance_count > 0 {
-        "。运行中的实例可能需要重启后完全刷新"
+        ". Phiên bản đang chạy có thể cần mở lại mới hiện đủ"
     } else {
         ""
     };
     let metadata_suffix = if metadata_rebuild_failed_count > 0 {
         format!(
-            "；{} 个实例的官方侧边栏索引重建未完成，重启 Codex 后会重新加载",
+            "; {} phiên bản chưa dựng lại xong danh sách bên cạnh, Codex sẽ tải lại khi mở lại",
             metadata_rebuild_failed_count
         )
     } else {
@@ -1495,7 +1495,7 @@ fn build_summary_message(
     };
     let catalog_suffix = if inserted_catalog_row_count > 0 || removed_catalog_row_count > 0 {
         format!(
-            "，补齐 {} 条本地会话目录、移除 {} 条子 Agent 目录记录",
+            ", bổ sung {} mục danh mục phiên trên máy, bỏ {} mục của tác tử con",
             inserted_catalog_row_count, removed_catalog_row_count
         )
     } else {
@@ -1503,7 +1503,7 @@ fn build_summary_message(
     };
     let global_state_suffix = if updated_global_state_entry_count > 0 {
         format!(
-            "，规范化 {} 项全局工作区状态",
+            ", chuẩn hoá {} trạng thái không gian làm việc",
             updated_global_state_entry_count
         )
     } else {
@@ -1511,7 +1511,7 @@ fn build_summary_message(
     };
     let skipped_rollout_suffix = if skipped_rollout_file_count > 0 {
         format!(
-            "；{} 个会话文件在扫描后发生变化，已安全跳过",
+            "; {} tệp phiên thay đổi sau khi quét nên đã bỏ qua cho an toàn",
             skipped_rollout_file_count
         )
     } else {
@@ -1519,7 +1519,7 @@ fn build_summary_message(
     };
 
     format!(
-        "已为 {} 个实例修复历史会话：校正 {} 个会话文件时间，更新 {} 条 SQLite 记录，校正 {} 条 SQLite 时间记录{}{}{}{}{}{}{}",
+        "Đã sửa phiên cũ cho {} phiên bản: chỉnh thời gian {} tệp phiên, cập nhật {} mục SQLite, chỉnh thời gian {} mục SQLite{}{}{}{}{}{}{}",
         mutated_instance_count,
         changed_rollout_file_count,
         updated_sqlite_row_count,
@@ -1548,12 +1548,12 @@ fn build_dry_run_summary_message(
     mutated_running_instance_count: usize,
 ) -> String {
     if mutated_instance_count == 0 {
-        return "预览未发现需要写入的会话可见性差异".to_string();
+        return "Xem trước không thấy khác biệt nào cần ghi".to_string();
     }
 
     let added_index_suffix = if added_session_index_entry_count > 0 {
         format!(
-            "，补写 {} 条 session_index 记录",
+            ", bổ sung {} mục session_index",
             added_session_index_entry_count
         )
     } else {
@@ -1561,20 +1561,20 @@ fn build_dry_run_summary_message(
     };
     let updated_index_suffix = if updated_session_index_entry_count > 0 {
         format!(
-            "，刷新 {} 条 session_index 记录",
+            ", làm mới {} mục session_index",
             updated_session_index_entry_count
         )
     } else {
         String::new()
     };
     let running_suffix = if mutated_running_instance_count > 0 {
-        "。包含运行中的实例；完整修复前需要先完全退出对应 Codex App/ChatGPT 实例"
+        ". Có phiên bản đang chạy; hãy thoát hẳn Codex App/ChatGPT của phiên bản đó trước khi sửa đầy đủ"
     } else {
         ""
     };
     let catalog_suffix = if inserted_catalog_row_count > 0 || removed_catalog_row_count > 0 {
         format!(
-            "，补齐 {} 条本地会话目录、移除 {} 条子 Agent 目录记录",
+            ", bổ sung {} mục danh mục phiên trên máy, bỏ {} mục của tác tử con",
             inserted_catalog_row_count, removed_catalog_row_count
         )
     } else {
@@ -1582,7 +1582,7 @@ fn build_dry_run_summary_message(
     };
     let global_state_suffix = if updated_global_state_entry_count > 0 {
         format!(
-            "，规范化 {} 项全局工作区状态",
+            ", chuẩn hoá {} trạng thái không gian làm việc",
             updated_global_state_entry_count
         )
     } else {
@@ -1590,7 +1590,7 @@ fn build_dry_run_summary_message(
     };
 
     format!(
-        "预览将为 {} 个实例修复历史会话：校正 {} 个会话文件时间，更新 {} 条 SQLite 记录，校正 {} 条 SQLite 时间记录{}{}{}{}{}",
+        "Xem trước: sẽ sửa phiên cũ cho {} phiên bản: chỉnh thời gian {} tệp phiên, cập nhật {} mục SQLite, chỉnh thời gian {} mục SQLite{}{}{}{}{}",
         mutated_instance_count,
         changed_rollout_file_count,
         updated_sqlite_row_count,

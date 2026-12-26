@@ -174,7 +174,7 @@ fn projection_cursors_reject_an_out_of_bounds_continuation_cursor() {
 
     let error = copy_profile(&f.source, &f.target).unwrap_err();
     assert!(error.contains(CHILD), "{error}");
-    assert!(error.contains("历史索引超出副本文件边界"), "{error}");
+    assert!(error.contains("vượt quá tệp trong bản chép"), "{error}");
     assert!(!f.target.exists());
     assert_eq!(source_projection_bytes(&f), source_history);
 }

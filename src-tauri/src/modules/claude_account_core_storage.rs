@@ -363,7 +363,7 @@ fn get_data_dir() -> Result<PathBuf, String> {
 
 fn get_accounts_dir() -> Result<PathBuf, String> {
     let dir = get_data_dir()?.join(ACCOUNTS_DIR);
-    fs::create_dir_all(&dir).map_err(|e| format!("创建 Claude 账号目录失败: {}", e))?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Không tạo được thư mục tài khoản Claude: {}", e))?;
     Ok(dir)
 }
 
@@ -612,7 +612,7 @@ fn remove_desktop_snapshot_if_unused(snapshot: Option<&str>, keep_snapshot: Opti
     if snapshot_path.exists() {
         if let Err(error) = remove_path_if_exists(&snapshot_path) {
             logger::log_warn(&format!(
-                "[Claude] 删除重复账号快照失败: path={}, error={}",
+                "[Claude] Không xoá được bản chụp của tài khoản trùng: path={}, error={}",
                 snapshot_path.display(),
                 error
             ));
@@ -625,7 +625,7 @@ fn delete_account_file_silent(account_id: &str) {
         if path.exists() {
             if let Err(error) = crate::modules::atomic_write::remove_file_locked(&path) {
                 logger::log_warn(&format!(
-                    "[Claude] 删除重复账号文件失败: path={}, error={}",
+                    "[Claude] Không xoá được tệp của tài khoản trùng: path={}, error={}",
                     path.display(),
                     error
                 ));
@@ -719,17 +719,17 @@ fn dedupe_desktop_accounts(accounts: Vec<ClaudeAccount>) -> Result<Vec<ClaudeAcc
         return Ok(kept);
     }
 
-    let _lock = CLAUDE_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "无法获取 Claude 账号锁")?;
+    let _lock = CLAUDE_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "Không lấy được khoá tài khoản Claude")?;
     let mut index = load_index()?;
     let indexed_ids: HashSet<&str> = index.accounts.iter().map(|row| row.id.as_str()).collect();
     for (id, observed) in &observations {
         if !indexed_ids.contains(id.as_str()) {
-            return Err("Claude 账号已更新，请重试".into());
+            return Err("Tài khoản Claude vừa được cập nhật, hãy thử lại".into());
         }
-        let current = load_account_file(id).ok_or("Claude 账号已更新，请重试")?;
+        let current = load_account_file(id).ok_or("Tài khoản Claude vừa được cập nhật, hãy thử lại")?;
         let bytes = serde_json::to_vec(&current).map_err(|error| error.to_string())?;
         if &Sha256::digest(bytes) != observed {
-            return Err("Claude 账号已更新，请重试".into());
+            return Err("Tài khoản Claude vừa được cập nhật, hãy thử lại".into());
         }
     }
     index.accounts.retain(|row| !observations.contains_key(&row.id));
@@ -757,7 +757,7 @@ fn dedupe_desktop_accounts(accounts: Vec<ClaudeAccount>) -> Result<Vec<ClaudeAcc
         );
     }
     logger::log_info(&format!(
-        "[Claude] 已合并重复账号: removed={}",
+        "[Claude] Đã gộp tài khoản trùng: removed={}",
         removed_ids.join(",")
     ));
     Ok(kept)
@@ -774,7 +774,7 @@ pub fn list_accounts_checked() -> Result<Vec<ClaudeAccount>, String> {
                 Ok(true) => should_save = true,
                 Ok(false) => {}
                 Err(error) => logger::log_warn(&format!(
-                    "[Claude] Desktop profile 路径自动修复失败: account_id={}, error={}",
+                    "[Claude] Không tự sửa được đường dẫn hồ sơ Desktop: account_id={}, error={}",
                     account.id, error
                 )),
             }
@@ -809,7 +809,7 @@ pub fn list_accounts_checked() -> Result<Vec<ClaudeAccount>, String> {
             if should_save {
                 if let Err(error) = save_account_and_index(account.clone()) {
                     logger::log_warn(&format!(
-                        "[Claude] 账号自动迁移保存失败: account_id={}, error={}",
+                        "[Claude] Không lưu được tài khoản sau khi tự chuyển dữ liệu: account_id={}, error={}",
                         account.id, error
                     ));
                 }
@@ -824,12 +824,12 @@ fn save_account_and_index(mut account: ClaudeAccount) -> Result<ClaudeAccount, S
     if account.auth_mode == ClaudeAuthMode::DesktopOAuth {
         if let Err(error) = repair_desktop_profile_dir(&mut account) {
             logger::log_warn(&format!(
-                "[Claude] 保存前修复 Desktop profile 路径失败: account_id={}, error={}",
+                "[Claude] Không sửa được đường dẫn hồ sơ Desktop trước khi lưu: account_id={}, error={}",
                 account.id, error
             ));
         }
     }
-    let _lock = CLAUDE_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "无法获取 Claude 账号锁")?;
+    let _lock = CLAUDE_ACCOUNT_INDEX_LOCK.lock().map_err(|_| "Không lấy được khoá tài khoản Claude")?;
     save_account_and_index_locked(account)
 }
 
@@ -876,7 +876,7 @@ fn to_desktop_login_start_response(
 
 fn get_desktop_profiles_dir() -> Result<PathBuf, String> {
     let dir = get_data_dir()?.join(CLAUDE_DESKTOP_PROFILES_DIR);
-    fs::create_dir_all(&dir).map_err(|e| format!("创建 Claude 账号快照目录失败: {}", e))?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Không tạo được thư mục bản chụp tài khoản Claude: {}", e))?;
     Ok(dir)
 }
 
@@ -975,7 +975,7 @@ fn repair_desktop_profile_dir(account: &mut ClaudeAccount) -> Result<bool, Strin
         let repaired = candidate.to_string_lossy().to_string();
         if account.desktop_profile_dir.as_deref() != Some(repaired.as_str()) {
             logger::log_info(&format!(
-                "[Claude] 已修复 Desktop profile 路径: account_id={}, path={}",
+                "[Claude] Đã sửa đường dẫn hồ sơ Desktop: account_id={}, path={}",
                 account.id,
                 candidate.display()
             ));
@@ -994,19 +994,19 @@ fn resolve_valid_desktop_profile_dir(account: &mut ClaudeAccount) -> Result<Path
         .as_deref()
         .and_then(|value| normalize_non_empty(Some(value)))
         .map(PathBuf::from)
-        .ok_or_else(|| "Claude 账号缺少 profile 快照，请重新登录或重新导入。".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude thiếu bản chụp hồ sơ, hãy đăng nhập hoặc nhập lại.".to_string())?;
     if desktop_profile_has_valid_cookies(&profile_dir) {
         return Ok(profile_dir);
     }
     Err(format!(
-        "Claude profile 快照不可用，请重新登录或重新导入: {}",
+        "Không dùng được bản chụp hồ sơ Claude, hãy đăng nhập hoặc nhập lại: {}",
         profile_dir.display()
     ))
 }
 
 fn get_desktop_login_root_dir() -> Result<PathBuf, String> {
     let dir = get_data_dir()?.join(CLAUDE_DESKTOP_LOGIN_DIR);
-    fs::create_dir_all(&dir).map_err(|e| format!("创建 Claude 登录工作目录失败: {}", e))?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Không tạo được thư mục làm việc để đăng nhập Claude: {}", e))?;
     Ok(dir)
 }
 
@@ -1022,7 +1022,7 @@ pub fn get_default_claude_desktop_user_data_dir() -> Result<PathBuf, String> {
         return Ok(profile);
     }
 
-    let data_dir = dirs::data_dir().ok_or_else(|| "无法获取系统应用数据目录".to_string())?;
+    let data_dir = dirs::data_dir().ok_or_else(|| "Không lấy được thư mục dữ liệu ứng dụng của hệ thống".to_string())?;
     let standard_dir = data_dir.join("Claude");
     if standard_dir.exists() {
         return Ok(standard_dir);
@@ -1131,7 +1131,7 @@ fn get_default_claude_desktop_threep_user_data_dir(normal_dir: &Path) -> Result<
 
     let _ = normal_dir;
     let local_data_dir =
-        dirs::data_local_dir().ok_or_else(|| "无法获取系统本地应用数据目录".to_string())?;
+        dirs::data_local_dir().ok_or_else(|| "Không lấy được thư mục dữ liệu ứng dụng trên máy".to_string())?;
     return Ok(local_data_dir.join(CLAUDE_DESKTOP_THREEP_DIR_NAME));
 
 }
@@ -1159,7 +1159,7 @@ fn get_default_claude_desktop_gateway_config_paths(
 
 fn validate_desktop_deployment_mode(config_path: &Path, expected_mode: &str) -> Result<(), String> {
     let config = read_config_file(config_path)?
-        .ok_or_else(|| format!("Claude Desktop 配置未写入: {}", config_path.display()))?;
+        .ok_or_else(|| format!("Chưa ghi được cấu hình Claude Desktop: {}", config_path.display()))?;
     let actual_mode = config
         .get("deploymentMode")
         .and_then(Value::as_str)
@@ -1168,7 +1168,7 @@ fn validate_desktop_deployment_mode(config_path: &Path, expected_mode: &str) -> 
         return Ok(());
     }
     Err(format!(
-        "Claude Desktop deploymentMode 校验失败: path={}, expected={}, actual={}",
+        "deploymentMode của Claude Desktop không khớp: path={}, expected={}, actual={}",
         config_path.display(),
         expected_mode,
         actual_mode
@@ -1177,11 +1177,11 @@ fn validate_desktop_deployment_mode(config_path: &Path, expected_mode: &str) -> 
 
 fn validate_desktop_gateway_meta(meta_path: &Path, expected_config_id: &str) -> Result<(), String> {
     let meta = read_config_file(meta_path)?
-        .ok_or_else(|| format!("Claude Gateway _meta.json 未写入: {}", meta_path.display()))?;
+        .ok_or_else(|| format!("Chưa ghi được _meta.json của Claude Gateway: {}", meta_path.display()))?;
     let applied_id = meta.get("appliedId").and_then(Value::as_str).unwrap_or("");
     if applied_id != expected_config_id {
         return Err(format!(
-            "Claude Gateway appliedId 校验失败: path={}, expected={}, actual={}",
+            "appliedId của Claude Gateway không khớp: path={}, expected={}, actual={}",
             meta_path.display(),
             expected_config_id,
             applied_id
@@ -1204,7 +1204,7 @@ fn validate_desktop_gateway_meta(meta_path: &Path, expected_config_id: &str) -> 
         return Ok(());
     }
     Err(format!(
-        "Claude Gateway entries 校验失败: path={}, missing_id={}",
+        "Danh sách entries của Claude Gateway không khớp: path={}, missing_id={}",
         meta_path.display(),
         expected_config_id
     ))
@@ -1240,7 +1240,7 @@ fn find_windows_store_claude_desktop_user_data_dir() -> Option<PathBuf> {
 }
 
 pub fn get_default_claude_code_config_dir() -> Result<PathBuf, String> {
-    let home = dirs::home_dir().ok_or_else(|| "无法获取用户主目录".to_string())?;
+    let home = dirs::home_dir().ok_or_else(|| "Không lấy được thư mục người dùng".to_string())?;
     Ok(home.join(".claude"))
 }
 
@@ -1271,7 +1271,7 @@ pub(super) fn get_claude_code_global_config_path(config_dir: &Path) -> Result<Pa
     if config_dir != get_default_claude_code_config_dir()?.as_path() {
         return Ok(config_dir.join(CLAUDE_CODE_GLOBAL_CONFIG_FILE));
     }
-    let home = dirs::home_dir().ok_or_else(|| "无法获取用户主目录".to_string())?;
+    let home = dirs::home_dir().ok_or_else(|| "Không lấy được thư mục người dùng".to_string())?;
     Ok(home.join(CLAUDE_CODE_GLOBAL_CONFIG_FILE))
 }
 
@@ -1285,7 +1285,7 @@ fn set_pending_oauth_login(state: Option<PendingClaudeOAuthState>) {
     };
     if let Err(error) = result {
         logger::log_warn(&format!(
-            "[Claude OAuth] 持久化 OAuth pending 状态失败，已忽略: {}",
+            "[Claude OAuth] Không lưu được trạng thái chờ OAuth, đã bỏ qua: {}",
             error
         ));
     }
@@ -1306,7 +1306,7 @@ fn load_pending_oauth_login_from_disk() -> Option<PendingClaudeOAuthState> {
         Ok(None) => None,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Claude OAuth] 读取 OAuth pending 状态失败，已忽略: {}",
+                "[Claude OAuth] Không đọc được trạng thái chờ OAuth, đã bỏ qua: {}",
                 error
             ));
             let _ = crate::modules::oauth_pending_state::clear(CLAUDE_OAUTH_STATE_FILE);
@@ -1329,16 +1329,16 @@ fn get_pending_oauth_login_for(login_id: &str) -> Result<PendingClaudeOAuthState
         .lock()
         .ok()
         .and_then(|guard| guard.as_ref().cloned())
-        .ok_or_else(|| "Claude OAuth 授权流程不存在，请重新开始".to_string())?;
+        .ok_or_else(|| "Không có lượt đăng nhập Claude OAuth nào đang chờ, hãy bắt đầu lại".to_string())?;
     if state.login_id != login_id {
-        return Err("Claude OAuth 授权会话已变更，请重新开始".to_string());
+        return Err("Lượt đăng nhập Claude OAuth đã thay đổi, hãy bắt đầu lại".to_string());
     }
     if state.cancelled {
-        return Err("Claude OAuth 授权已取消".to_string());
+        return Err("Đã huỷ đăng nhập Claude OAuth".to_string());
     }
     if now_ts() > state.expires_at {
         clear_pending_oauth_login_if_matches(login_id);
-        return Err("Claude OAuth 授权已超时，请重新开始".to_string());
+        return Err("Đăng nhập Claude OAuth quá thời gian chờ, hãy bắt đầu lại".to_string());
     }
     Ok(state)
 }
@@ -1356,7 +1356,7 @@ fn clear_pending_oauth_login_if_matches(login_id: &str) {
 
 fn build_oauth_authorize_url(state: &str, code_challenge: &str) -> Result<String, String> {
     let mut url = Url::parse(CLAUDE_OAUTH_AUTHORIZE_URL)
-        .map_err(|e| format!("构建 Claude OAuth 授权地址失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được địa chỉ đăng nhập Claude OAuth: {}", e))?;
     url.query_pairs_mut()
         .append_pair("code", "true")
         .append_pair("client_id", CLAUDE_OAUTH_CLIENT_ID)
@@ -1389,13 +1389,13 @@ fn is_claude_oauth_authorize_url(url: &Url) -> bool {
 }
 
 fn oauth_authorize_url_input_error() -> String {
-    "你粘贴的是 OAuth 授权入口链接，不是授权完成后的 code。请先在浏览器完成授权，然后复制最终页面地址或页面显示的 code。".to_string()
+    "Bạn vừa dán liên kết mở trang đăng nhập, không phải mã sau khi cho phép. Hãy cho phép trong trình duyệt, rồi chép địa chỉ trang cuối cùng hoặc mã hiện trên trang.".to_string()
 }
 
 fn parse_oauth_callback_input(input: &str) -> Result<(String, Option<String>), String> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
-        return Err("授权回调链接或 code 不能为空".to_string());
+        return Err("Liên kết trả về hoặc mã không được để trống".to_string());
     }
 
     let mut query_like = None;
@@ -1455,7 +1455,7 @@ fn parse_oauth_callback_input(input: &str) -> Result<(String, Option<String>), S
 
     let (raw_code, raw_state) = clean_authorization_code(trimmed);
     let code = normalize_non_empty(Some(raw_code.trim_start_matches("code=")))
-        .ok_or_else(|| "授权 code 不能为空".to_string())?;
+        .ok_or_else(|| "Mã không được để trống".to_string())?;
     Ok((code, raw_state))
 }
 
@@ -1471,7 +1471,7 @@ fn set_pending_desktop_login(state: Option<PendingClaudeDesktopLoginState>) {
     };
     if let Err(error) = result {
         logger::log_warn(&format!(
-            "[Claude] 持久化登录 pending 状态失败，已忽略: {}",
+            "[Claude] Không lưu được trạng thái chờ đăng nhập, đã bỏ qua: {}",
             error
         ));
     }
@@ -1492,7 +1492,7 @@ fn load_pending_desktop_login_from_disk() -> Option<PendingClaudeDesktopLoginSta
         Ok(None) => None,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Claude] 读取登录 pending 状态失败，已忽略: {}",
+                "[Claude] Không đọc được trạng thái chờ đăng nhập, đã bỏ qua: {}",
                 error
             ));
             let _ = crate::modules::oauth_pending_state::clear(CLAUDE_DESKTOP_LOGIN_STATE_FILE);
@@ -1515,16 +1515,16 @@ fn get_pending_desktop_login_for(login_id: &str) -> Result<PendingClaudeDesktopL
         .lock()
         .ok()
         .and_then(|guard| guard.as_ref().cloned())
-        .ok_or_else(|| "Claude 登录流程不存在，请重新开始".to_string())?;
+        .ok_or_else(|| "Không có lượt đăng nhập Claude nào đang chờ, hãy bắt đầu lại".to_string())?;
     if state.login_id != login_id {
-        return Err("Claude 登录会话已变更，请重新开始".to_string());
+        return Err("Lượt đăng nhập Claude đã thay đổi, hãy bắt đầu lại".to_string());
     }
     if state.cancelled {
-        return Err("Claude 登录已取消".to_string());
+        return Err("Đã huỷ đăng nhập Claude".to_string());
     }
     if now_ts() > state.expires_at {
         clear_pending_desktop_login_if_matches(login_id);
-        return Err("Claude 登录已超时，请重新开始".to_string());
+        return Err("Đăng nhập Claude quá thời gian chờ, hãy bắt đầu lại".to_string());
     }
     Ok(state)
 }

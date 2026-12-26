@@ -74,7 +74,7 @@ struct State {
 }
 
 fn error(cause: impl std::fmt::Display) -> String {
-    format!("读写实例登记失败: {cause}")
+    format!("Không đọc hoặc ghi được danh sách phiên bản: {cause}")
 }
 
 pub(crate) fn cleanup_gate(root: &Path, exclusive: bool) -> Result<File, String> {
@@ -132,13 +132,13 @@ fn open(root: &Path, read_only: bool) -> Result<Option<Connection>, String> {
             ).map_err(error)?;
             tx.commit().map_err(error)?;
         }
-        _ => return Err(error("数据库版本不受支持")),
+        _ => return Err(error("Phiên bản cơ sở dữ liệu không được hỗ trợ")),
     }
     Ok(Some(conn))
 }
 
 fn writer(root: &Path) -> Result<Connection, String> {
-    open(root, false)?.ok_or_else(|| error("数据库无法写入"))
+    open(root, false)?.ok_or_else(|| error("Không ghi được cơ sở dữ liệu"))
 }
 
 fn state(conn: &Connection, name: &str) -> Result<State, String> {
@@ -219,7 +219,7 @@ fn read_file<T: DeserializeOwned>(
             .read_to_end(&mut bytes)
             .map_err(error)?;
         if bytes.len() as u64 > max_bytes {
-            return Err(error("旧实例登记超过读取上限"));
+            return Err(error("Danh sách phiên bản cũ quá lớn để đọc"));
         }
         if bytes.iter().all(u8::is_ascii_whitespace) {
             return Ok(None);
@@ -267,11 +267,11 @@ impl<'de> Deserialize<'de> for RawStore {
 }
 
 fn registry_parts(path: &Path) -> Result<(&Path, &str), String> {
-    let root = path.parent().ok_or_else(|| error("实例目录缺失"))?;
+    let root = path.parent().ok_or_else(|| error("Thiếu thư mục phiên bản"))?;
     let name = path
         .file_name()
         .and_then(|value| value.to_str())
-        .ok_or_else(|| error("实例登记文件名无效"))?;
+        .ok_or_else(|| error("Tên tệp danh sách phiên bản không hợp lệ"))?;
     Ok((root, name))
 }
 
@@ -302,7 +302,7 @@ pub(crate) fn read(
     }
     match legacy(path, max_legacy_bytes)? {
         Some(store) => Ok((store, false)),
-        None if importing => Err(error("迁移期间旧实例登记不可用")),
+        None if importing => Err(error("Không dùng được danh sách phiên bản cũ trong lúc chuyển dữ liệu")),
         None => Ok((InstanceStore::new(), true)),
     }
 }
@@ -346,7 +346,7 @@ pub(crate) fn save(path: &Path, store: &InstanceStore, preserve_extra: bool) -> 
         .map_err(error)?;
     let before = state(&tx, name)?;
     if store.storage_revision.get() != before.revision {
-        return Err(error("实例登记已更新，请重试"));
+        return Err(error("Danh sách phiên bản vừa được cập nhật, hãy thử lại"));
     }
     if preserve_extra {
         let (old_defaults, old_profiles) = if before.active {
@@ -387,7 +387,7 @@ pub(crate) fn save(path: &Path, store: &InstanceStore, preserve_extra: bool) -> 
     let revision = before
         .revision
         .checked_add(1)
-        .ok_or_else(|| error("实例登记版本超出范围"))?;
+        .ok_or_else(|| error("Số phiên bản của danh sách phiên bản vượt giới hạn"))?;
     set_state(
         &tx,
         name,
@@ -429,7 +429,7 @@ pub(crate) fn active_references(root: &Path) -> Result<References, String> {
             if !path.try_exists().map_err(error)?
                 && !legacy_path(&path, true).try_exists().map_err(error)?
             {
-                return Err(error("迁移期间旧实例登记不可用"));
+                return Err(error("Không dùng được danh sách phiên bản cũ trong lúc chuyển dữ liệu"));
             }
         }
     }
@@ -470,8 +470,8 @@ pub(crate) fn migrate_batch(path: &Path) -> Result<bool, String> {
             };
             Vec::new()
         }
-        Err(ReadError::Format) => return Err(error("旧实例登记格式无效，已保留原文件")),
-        Err(ReadError::Budget) => return Err(error("单条旧实例登记超出迁移预算，已保留原文件")),
+        Err(ReadError::Format) => return Err(error("Danh sách phiên bản cũ sai định dạng, tệp gốc vẫn được giữ")),
+        Err(ReadError::Budget) => return Err(error("Một mục trong danh sách phiên bản cũ quá lớn để chuyển, tệp gốc vẫn được giữ")),
         Err(ReadError::Io(cause)) => return Err(error(cause)),
     };
     let _gate = cleanup_gate(root, false)?;
@@ -507,7 +507,7 @@ fn import_batch(path: &Path, state: &mut State) -> Result<Vec<Value>, ReadError>
     let metadata = file.metadata()?;
     let stamp = format!("{}:{:?}", metadata.len(), metadata.modified()?);
     if state.stamp.as_ref().is_some_and(|old| old != &stamp) {
-        return Err(std::io::Error::other("旧实例登记在迁移期间发生变化").into());
+        return Err(std::io::Error::other("Danh sách phiên bản cũ thay đổi trong lúc chuyển dữ liệu").into());
     }
     state.stamp = Some(stamp);
     let mut input = Input::new(file, state.offset, BYTES)?;
@@ -723,7 +723,7 @@ mod tests {
         raw["instances"][1]["extraArgs"] = json!("x".repeat(BYTES as usize + 1));
         fs::write(&path, serde_json::to_vec(&raw).unwrap()).unwrap();
         assert!(!migrate_batch(&path).unwrap());
-        assert!(migrate_batch(&path).unwrap_err().contains("超出迁移预算"));
+        assert!(migrate_batch(&path).unwrap_err().contains("quá lớn để chuyển"));
         assert!(active_references(root.path()).unwrap().1.is_empty());
         let (old, complete) = read(&path, None).unwrap();
         assert!(!complete);

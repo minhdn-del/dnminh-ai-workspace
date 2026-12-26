@@ -6,7 +6,7 @@
   },
   {
     "name": "unicode_runes",
-    "body": "{\"model\":\"fixture\",\"messages\":[{\"role\":\"user\",\"content\":\"你好世界今天\"}]}",
+    "body": "{\"model\":\"fixture\",\"messages\":[{\"role\":\"user\",\"content\":\"\u4f60\u597d\u4e16\u754c\u4eca\u5929\"}]}",
     "count": 1
   },
   {
@@ -36,7 +36,7 @@
   },
   {
     "name": "no_text_unicode_body_bytes",
-    "body": "{\"model\":\"你好\",\"input\":[]}",
+    "body": "{\"model\":\"\u4f60\u597d\",\"input\":[]}",
     "count": 7
   },
   {

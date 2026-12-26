@@ -51,7 +51,7 @@ pub async fn sync_running_api_service_speed(speed: CodexAppSpeed) -> Result<(), 
                 Ok(Ok(())) => unreachable!(),
             };
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] API 服务速度已保存，但运行网关更新未确认，可重试: {reason}"
+                "[CodexLocalAccess] Đã lưu tốc độ Dịch vụ API nhưng chưa xác nhận được gateway đang chạy đã cập nhật, có thể thử lại: {reason}"
             ));
             Err(API_SERVICE_SPEED_SYNC_FAILED.to_string())
         }
@@ -71,7 +71,7 @@ async fn send_api_service_speed_to_sidecar(
         })
         .map_err(|_| "speed control revision exhausted".to_string())?
         + 1;
-    let client = build_localhost_http_client(request_timeout, "API 服务速度设置")?;
+    let client = build_localhost_http_client(request_timeout, "cài đặt tốc độ Dịch vụ API")?;
     let response = client
         .post(format!(
             "http://{CODEX_LOCAL_ACCESS_LOCALHOST_BIND_HOST}:{port}/v1/cockpit/service-tier-default"

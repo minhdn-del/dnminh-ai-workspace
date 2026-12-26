@@ -52,7 +52,7 @@ pub fn rebuild_imported_thread_metadata(
         .spawn()
         .map_err(|error| {
             format!(
-                "启动官方 Codex app-server 失败 ({} / CODEX_HOME={}): {}",
+                "Không khởi động được Codex app-server chính thức ({} / CODEX_HOME={}): {}",
                 executable.display(),
                 codex_home.display(),
                 error
@@ -69,12 +69,12 @@ pub fn rebuild_imported_thread_metadata(
     let stdout = child
         .stdout
         .take()
-        .ok_or("无法读取官方 app-server stdout")?;
+        .ok_or("Không đọc được stdout của app-server chính thức")?;
     let stderr = child
         .stderr
         .take()
-        .ok_or("无法读取官方 app-server stderr")?;
-    let mut stdin = child.stdin.take().ok_or("无法写入官方 app-server stdin")?;
+        .ok_or("Không đọc được stderr của app-server chính thức")?;
+    let mut stdin = child.stdin.take().ok_or("Không ghi được stdin của app-server chính thức")?;
     let (sender, receiver) = mpsc::channel::<String>();
     let reader = std::thread::spawn(move || {
         let reader = BufReader::new(stdout);
@@ -201,7 +201,7 @@ fn assign_imported_threads_to_projects(
     let mut seen_cursors = std::collections::HashSet::new();
     loop {
         if Instant::now() >= deadline {
-            return Err("更新项目归属超时，已导入的会话将保留".into());
+            return Err("Cập nhật dự án quá thời gian chờ, các phiên đã nhập vẫn được giữ".into());
         }
         send_request(
             stdin,
@@ -224,12 +224,12 @@ fn assign_imported_threads_to_projects(
         };
         let result = response
             .get("result")
-            .ok_or("project/list 响应缺少 result")?;
+            .ok_or("Phản hồi project/list thiếu result")?;
         projects.extend(
             result
                 .get("data")
                 .and_then(JsonValue::as_array)
-                .ok_or("project/list 响应缺少项目列表")?
+                .ok_or("Phản hồi project/list thiếu danh sách dự án")?
                 .iter()
                 .cloned(),
         );
@@ -239,20 +239,20 @@ fn assign_imported_threads_to_projects(
             break;
         }
         if !seen_cursors.insert(cursor.to_string()) || projects.len() >= 10_000 {
-            return Err("官方项目列表分页异常，已导入的会话将保留".into());
+            return Err("Danh sách dự án chính thức phân trang bất thường, các phiên đã nhập vẫn được giữ".into());
         }
     }
     let mut warnings = Vec::new();
     for (thread_id, cwd) in mapped_threads {
         if Instant::now() >= deadline {
-            return Err("更新项目归属超时，已导入的会话将保留".into());
+            return Err("Cập nhật dự án quá thời gian chờ, các phiên đã nhập vẫn được giữ".into());
         }
         let project_id =
             match crate::modules::codex_session_import_paths::project_id_for_cwd(&projects, cwd) {
                 Ok(Some(project_id)) => project_id,
                 Ok(None) => {
                     warnings.push(format!(
-                        "未找到目标目录对应的 Codex 项目，请先在 Codex 中添加该项目: {}",
+                        "Không tìm thấy dự án Codex ứng với thư mục đích, hãy thêm dự án này trong Codex trước: {}",
                         cwd
                     ));
                     continue;
@@ -282,7 +282,7 @@ fn assign_imported_threads_to_projects(
     if warnings.is_empty() {
         Ok(())
     } else {
-        Err(warnings.join("；"))
+        Err(warnings.join("; "))
     }
 }
 
@@ -318,7 +318,7 @@ pub fn delete_threads(codex_home: &Path, session_ids: &[String]) -> Result<usize
         .spawn()
         .map_err(|error| {
             format!(
-                "启动官方 Codex app-server 失败 ({} / CODEX_HOME={}): {}",
+                "Không khởi động được Codex app-server chính thức ({} / CODEX_HOME={}): {}",
                 executable.display(),
                 codex_home.display(),
                 error
@@ -334,12 +334,12 @@ pub fn delete_threads(codex_home: &Path, session_ids: &[String]) -> Result<usize
     let stdout = child
         .stdout
         .take()
-        .ok_or("无法读取官方 app-server stdout")?;
+        .ok_or("Không đọc được stdout của app-server chính thức")?;
     let stderr = child
         .stderr
         .take()
-        .ok_or("无法读取官方 app-server stderr")?;
-    let mut stdin = child.stdin.take().ok_or("无法写入官方 app-server stdin")?;
+        .ok_or("Không đọc được stderr của app-server chính thức")?;
+    let mut stdin = child.stdin.take().ok_or("Không ghi được stdin của app-server chính thức")?;
     let (sender, receiver) = mpsc::channel::<String>();
     let reader = std::thread::spawn(move || {
         let reader = BufReader::new(stdout);
@@ -446,7 +446,7 @@ pub(crate) fn official_app_server_executable() -> Result<PathBuf, String> {
         .map(|path| path.display().to_string())
         .collect::<Vec<_>>()
         .join(", ");
-    let error = format!("未找到官方 Codex app-server 可执行文件: {}", searched_paths);
+    let error = format!("Không tìm thấy tệp chạy của Codex app-server chính thức: {}", searched_paths);
     crate::modules::logger::log_warn(&format!("[Codex Official AppServer] {}", error));
     Err(error)
 }
@@ -534,12 +534,12 @@ fn build_app_server_command(executable: &Path, codex_home: &Path) -> Command {
 
 fn send_request(stdin: &mut impl Write, request: JsonValue) -> Result<(), String> {
     let line = serde_json::to_string(&request)
-        .map_err(|error| format!("序列化官方 app-server 请求失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được yêu cầu app-server chính thức sang JSON: {}", error))?;
     stdin
         .write_all(line.as_bytes())
         .and_then(|_| stdin.write_all(b"\n"))
         .and_then(|_| stdin.flush())
-        .map_err(|error| format!("写入官方 app-server 请求失败: {}", error))
+        .map_err(|error| format!("Không gửi được yêu cầu tới app-server chính thức: {}", error))
 }
 
 /// 官方 app-server 响应等待失败：区分「整体无响应」和「单条请求返回错误」。
@@ -590,13 +590,13 @@ fn wait_for_response_value_until(
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
             return Err(AppServerWaitFailure::Timeout(format!(
-                "等待官方 app-server 响应超时 (id={})",
+                "Chờ app-server chính thức trả lời quá thời gian (id={})",
                 request_id
             )));
         }
         let line = receiver.recv_timeout(remaining).map_err(|_| {
             AppServerWaitFailure::Timeout(format!(
-                "等待官方 app-server 响应超时 (id={})",
+                "Chờ app-server chính thức trả lời quá thời gian (id={})",
                 request_id
             ))
         })?;
@@ -612,7 +612,7 @@ fn wait_for_response_value_until(
                 request_id, error
             ));
             return Err(AppServerWaitFailure::Response(format!(
-                "官方 app-server 返回错误 (id={}): {}",
+                "app-server chính thức báo lỗi (id={}): {}",
                 request_id, error
             )));
         }
@@ -620,7 +620,7 @@ fn wait_for_response_value_until(
             return Ok(value);
         }
         return Err(AppServerWaitFailure::Response(format!(
-            "官方 app-server 响应缺少 result (id={}): {}",
+            "Phản hồi của app-server chính thức thiếu result (id={}): {}",
             request_id, value
         )));
     }
@@ -654,7 +654,7 @@ mod tests {
             &[("thread".into(), "/new/project".into())]
         )
         .unwrap_err()
-        .contains("分页异常"));
+        .contains("phân trang bất thường"));
         assert_eq!(String::from_utf8(stdin).unwrap().lines().count(), 2);
     }
 
@@ -732,7 +732,7 @@ mod tests {
         );
         assert!(result
             .unwrap_err()
-            .contains("未找到目标目录对应的 Codex 项目"));
+            .contains("Không tìm thấy dự án Codex ứng với thư mục đích"));
         assert_eq!(String::from_utf8(stdin).unwrap().lines().count(), 1);
     }
 

@@ -355,10 +355,10 @@ fn harden_sidecar_auth_file_permissions(path: &Path) -> Result<(), String> {
 }
 
 fn sidecar_auth_backup_path(path: &Path) -> Result<PathBuf, String> {
-    let parent = path.parent().ok_or("无法定位 sidecar 认证目录")?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đăng nhập của tiến trình phụ")?;
     let file_name = path
         .file_name()
-        .ok_or_else(|| format!("无法解析 sidecar 认证文件名: {}", path.display()))?;
+        .ok_or_else(|| format!("Tên tệp đăng nhập của tiến trình phụ không hợp lệ: {}", path.display()))?;
     let mut backup_name = file_name.to_os_string();
     backup_name.push(".bak");
     Ok(parent.join(backup_name))
@@ -372,9 +372,9 @@ fn remove_stale_sidecar_auth_files(
         return Ok(());
     }
     let entries = std::fs::read_dir(auths_dir)
-        .map_err(|e| format!("读取 API 服务 sidecar 认证目录失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được thư mục đăng nhập của tiến trình Dịch vụ API: {}", e))?;
     for entry in entries {
-        let entry = entry.map_err(|e| format!("读取 API 服务 sidecar 认证文件失败: {}", e))?;
+        let entry = entry.map_err(|e| format!("Không đọc được tệp đăng nhập của tiến trình Dịch vụ API: {}", e))?;
         let path = entry.path();
         if !path.is_file() {
             continue;
@@ -385,7 +385,7 @@ fn remove_stale_sidecar_auth_files(
         if file_name.ends_with(".json.bak") {
             std::fs::remove_file(&path).map_err(|e| {
                 format!(
-                    "清理 sidecar 认证备份失败: path={}, error={}",
+                    "Không dọn được bản sao lưu đăng nhập của tiến trình phụ: path={}, error={}",
                     path.display(),
                     e
                 )
@@ -408,7 +408,7 @@ fn remove_stale_sidecar_auth_files(
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 return Err(format!(
-                    "清理 sidecar 认证备份失败: path={}, error={}",
+                    "Không dọn được bản sao lưu đăng nhập của tiến trình phụ: path={}, error={}",
                     backup_path.display(),
                     error
                 ));
@@ -419,7 +419,7 @@ fn remove_stale_sidecar_auth_files(
         }
         std::fs::remove_file(&path).map_err(|e| {
             format!(
-                "清理过期 API 服务 sidecar 认证文件失败: path={}, error={}",
+                "Không dọn được tệp đăng nhập đã cũ của tiến trình Dịch vụ API: path={}, error={}",
                 path.display(),
                 e
             )
@@ -735,7 +735,7 @@ fn write_sidecar_api_key_priority_state_in_dir(
     base_dir: &Path,
 ) -> Result<(), String> {
     let content = serde_json::to_string_pretty(&sidecar_api_key_priority_state_values(collection))
-        .map_err(|error| format!("序列化 sidecar API Key 置顶状态失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được trạng thái ghim API key của tiến trình phụ sang JSON: {}", error))?;
     write_string_atomic_if_changed(&sidecar_api_key_priority_path(base_dir), &content).map(|_| ())
 }
 
@@ -772,7 +772,7 @@ fn validate_api_key_account_scope_update(
         if inherit_account_pool == Some(true)
             || account_ids.is_some_and(|ids| ids != api_key.account_ids)
         {
-            return Err("请在关联的账号池中更改成员，或先解除关联".into());
+            return Err("Hãy đổi thành viên trong nhóm tài khoản được liên kết, hoặc bỏ liên kết trước".into());
         }
         return Ok(());
     }
@@ -786,16 +786,16 @@ fn validate_api_key_account_scope_update(
             .unwrap_or_else(|| api_key_inherits_account_pool(api_key))
     });
     if requested_inherit {
-        return Err("固定账号 Key 不支持继承服务账号池".to_string());
+        return Err("API key ghim tài khoản không dùng chung nhóm tài khoản của dịch vụ được".to_string());
     }
     if account_ids.is_some_and(|ids| ids.is_empty()) {
-        return Err("固定账号 Key 不能清空账号范围".to_string());
+        return Err("API key ghim tài khoản không được bỏ trống phạm vi tài khoản".to_string());
     }
     if let Some(requested_account_ids) = account_ids {
         let expected_account_ids = normalize_account_id_list(api_key.account_ids.clone());
         let requested_account_ids = normalize_account_id_list(requested_account_ids.to_vec());
         if requested_account_ids != expected_account_ids {
-            return Err("固定账号 Key 不支持修改账号范围".to_string());
+            return Err("API key ghim tài khoản không đổi được phạm vi tài khoản".to_string());
         }
     }
     Ok(())
@@ -1268,9 +1268,9 @@ fn existing_sidecar_agent_identity_task(
         return Ok(None);
     }
     let content = fs::read_to_string(auth_path)
-        .map_err(|e| format!("读取 sidecar Agent Identity 认证失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được đăng nhập Agent Identity của tiến trình phụ: {}", e))?;
     let payload: Value = serde_json::from_str(&content)
-        .map_err(|e| format!("解析 sidecar Agent Identity 认证失败: {}", e))?;
+        .map_err(|e| format!("Đăng nhập Agent Identity của tiến trình phụ bị hỏng: {}", e))?;
     let runtime_id = payload
         .get("agent_runtime_id")
         .or_else(|| payload.get("agentRuntimeId"))
@@ -1365,12 +1365,12 @@ fn sync_sidecar_auth_file_for_account_with_task_source(
     );
     apply_sidecar_installation_profile(&effective_account, &mut auth_json)?;
     let auth_content = serde_json::to_string_pretty(&auth_json)
-        .map_err(|e| format!("序列化 sidecar Codex OAuth 认证失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được đăng nhập Codex OAuth của tiến trình phụ sang JSON: {}", e))?;
     write_secret_string_atomic(&auth_path, &auth_content)?;
     harden_sidecar_auth_file_permissions(&auth_path)?;
     invalidate_prepared_account_if_unlocked(&account.id);
     logger::log_codex_api_info(&format!(
-        "[CodexLocalAccess][sidecar] 已写穿 Cockpit Token Authority 凭证: account_id={}",
+        "[CodexLocalAccess][sidecar] Đã ghi thông tin đăng nhập từ Token Authority của Workspace: account_id={}",
         account.id
     ));
     Ok(())
@@ -1448,10 +1448,10 @@ fn write_sidecar_quota_pool_state_in_dir(
     base_dir: &Path,
 ) -> Result<PathBuf, String> {
     std::fs::create_dir_all(base_dir)
-        .map_err(|error| format!("创建 API 服务 sidecar 额度目录失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được thư mục hạn mức của tiến trình Dịch vụ API: {}", error))?;
     let path = sidecar_quota_pool_path(base_dir);
     let content = serde_json::to_string_pretty(&sidecar_quota_pool_state_value(collection))
-        .map_err(|error| format!("序列化 API 服务额度池快照失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được bản chụp hạn mức nhóm tài khoản Dịch vụ API sang JSON: {}", error))?;
     write_string_atomic_if_changed(&path, &content)?;
     Ok(path)
 }
@@ -1726,7 +1726,7 @@ fn sidecar_codex_key_config_value_with_metered_feature_patterns(
     }
     let Some(base_url) = resolve_sidecar_upstream_base_url(account, collection) else {
         logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][sidecar] 跳过上游 Base URL 为本地网关或无法恢复真实上游的 API Key 账号: account_id={} api_base_url={:?}",
+            "[CodexLocalAccess][sidecar] Bỏ qua tài khoản API Key có Base URL là gateway trên máy hoặc không tìm lại được nhà cung cấp thật: account_id={} api_base_url={:?}",
             account.id,
             account.api_base_url
         ));
@@ -1766,10 +1766,10 @@ fn sidecar_effective_proxy_signature(
     }
     if let Some(proxy_url) = signature.proxy_url.as_deref() {
         Proxy::all(proxy_url).map_err(|e| match signature.proxy_source {
-            UpstreamProxySource::ApiService => format!("API 代理地址无效: {}", e),
-            UpstreamProxySource::Global => format!("全局代理地址无效: {}", e),
-            UpstreamProxySource::SystemEnv => format!("环境代理地址无效: {}", e),
-            UpstreamProxySource::SystemAuto => format!("上游代理地址无效: {}", e),
+            UpstreamProxySource::ApiService => format!("Địa chỉ proxy API không hợp lệ: {}", e),
+            UpstreamProxySource::Global => format!("Địa chỉ proxy chung không hợp lệ: {}", e),
+            UpstreamProxySource::SystemEnv => format!("Địa chỉ proxy trong biến môi trường không hợp lệ: {}", e),
+            UpstreamProxySource::SystemAuto => format!("Địa chỉ proxy tới nhà cung cấp không hợp lệ: {}", e),
         })?;
     }
     Ok(signature)
@@ -1823,8 +1823,7 @@ fn is_client_disconnect_error_message(message: &str) -> bool {
         || lower.contains("connection reset")
         || lower.contains("connection aborted")
         || lower.contains("unexpected eof")
-        || lower.contains("客户端已断开")
-        || lower.contains("客户端在发送")
+        || lower.contains("trước khi gửi tin websocket đầu tiên")
 }
 
 fn is_client_canceled_error_category(category: &str) -> bool {
@@ -1863,12 +1862,6 @@ fn legacy_stream_error_category(message: &str) -> &'static str {
         "upstream_response_failed"
     } else if is_stream_incomplete_error_message(message) {
         "stream_incomplete"
-    } else if message.contains("流式响应超时")
-        || (message.contains("连续") && message.contains("未收到新数据"))
-    {
-        "upstream_stream_timeout"
-    } else if message.contains("读取上游") {
-        "upstream_stream_read_failed"
     } else {
         "stream_write_failed"
     }
@@ -2031,7 +2024,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     let pending_public_accounts = public_key_has_missing_sources(collection, &account_overrides);
     let auths_dir = sidecar_auths_dir(&base_dir);
     std::fs::create_dir_all(&auths_dir)
-        .map_err(|e| format!("创建 API 服务 sidecar 认证目录失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được thư mục đăng nhập của tiến trình Dịch vụ API: {}", e))?;
 
     let proxy_signature = sidecar_effective_proxy_signature(collection)?;
     let default_proxy_url = proxy_signature.proxy_url.as_deref();
@@ -2062,7 +2055,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
         }
         if account_health_blocks_routing(health_snapshot.get(&account_id)) {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] sidecar 跳过异常账号: account_id={}",
+                "[CodexLocalAccess] Tiến trình phụ bỏ qua tài khoản bất thường: account_id={}",
                 account_id
             ));
             continue;
@@ -2076,14 +2069,14 @@ fn prepare_sidecar_launch_config_in_dir_sync(
             })
         else {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] sidecar 跳过不可用账号: account_id={}",
+                "[CodexLocalAccess] Tiến trình phụ bỏ qua tài khoản không dùng được: account_id={}",
                 account_id
             ));
             continue;
         };
         if codex_account::account_has_remote_api_auth_rejection(&account) {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] sidecar 跳过远端拒绝账号: account_id={}",
+                "[CodexLocalAccess] Tiến trình phụ bỏ qua tài khoản bị máy chủ từ chối: account_id={}",
                 account_id
             ));
             continue;
@@ -2222,7 +2215,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
                     .is_none();
                 if missing_key {
                     logger::log_codex_api_warn(&format!(
-                        "[CodexLocalAccess][sidecar] 跳过缺少上游 API Key 的 API Key 账号: account_id={}",
+                        "[CodexLocalAccess][sidecar] Bỏ qua tài khoản API Key thiếu API key của nhà cung cấp: account_id={}",
                         account.id
                     ));
                 }
@@ -2242,7 +2235,7 @@ fn prepare_sidecar_launch_config_in_dir_sync(
         );
         apply_sidecar_installation_profile(&account, &mut auth_json)?;
         let auth_content = serde_json::to_string_pretty(&auth_json)
-            .map_err(|e| format!("序列化 sidecar Codex OAuth 认证失败: {}", e))?;
+            .map_err(|e| format!("Không chuyển được đăng nhập Codex OAuth của tiến trình phụ sang JSON: {}", e))?;
         write_secret_string_atomic_if_changed(&auth_path, &auth_content)?;
         harden_sidecar_auth_file_permissions(&auth_path)?;
         manifest_accounts.push(sidecar_account_manifest_value_with_proxy(
@@ -2511,9 +2504,9 @@ fn prepare_sidecar_launch_config_in_dir_sync(
     let quota_reserve_path = sidecar_quota_reserve_path(&base_dir);
     let quota_pool_path = sidecar_quota_pool_path(&base_dir);
     let config_content = serde_json::to_string_pretty(&Value::Object(config))
-        .map_err(|e| format!("序列化 sidecar 配置失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được cấu hình tiến trình phụ sang JSON: {}", e))?;
     let manifest_content = serde_json::to_string_pretty(&manifest)
-        .map_err(|e| format!("序列化 sidecar manifest 失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được manifest của tiến trình phụ sang JSON: {}", e))?;
     let fingerprint = sidecar_config_fingerprint_with_account_proxies(
         &config_content,
         &manifest_content,
@@ -2613,10 +2606,10 @@ fn write_sidecar_quota_reserve_state_in_dir(
     base_dir: &Path,
 ) -> Result<PathBuf, String> {
     std::fs::create_dir_all(&base_dir)
-        .map_err(|error| format!("创建 API 服务 sidecar 目录失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được thư mục tiến trình Dịch vụ API: {}", error))?;
     let path = sidecar_quota_reserve_path(&base_dir);
     let content = serde_json::to_string_pretty(&sidecar_quota_reserve_state_value(collection))
-        .map_err(|error| format!("序列化 OAuth 保留额度快照失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được bản chụp hạn mức OAuth giữ lại sang JSON: {}", error))?;
     write_string_atomic_if_changed(&path, &content)?;
     Ok(path)
 }

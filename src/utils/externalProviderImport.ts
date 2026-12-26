@@ -149,7 +149,7 @@ export function normalizeExternalProviderImportPayload(
   const page =
     providerId === 'antigravity' ? 'overview' : resolvePage(providerId, payload.page);
 
-  console.info('[ExternalImport][Utils] payload 归一化结果', {
+  console.info('[ExternalImport][Utils] Payload sau khi chuẩn hoá', {
     providerId,
     page,
     autoImport: parseBooleanLike(payload.autoImport ?? payload.autoSubmit),
@@ -174,7 +174,7 @@ export function normalizeExternalProviderImportPayload(
 }
 
 export function queueExternalProviderImport(payload: ExternalProviderImportPayload): void {
-  console.info('[ExternalImport][Utils] 写入队列', {
+  console.info('[ExternalImport][Utils] Ghi vào hàng chờ', {
     providerId: payload.providerId,
     page: payload.page,
     autoImport: payload.autoImport,
@@ -189,11 +189,11 @@ export function consumeQueuedExternalProviderImportForPlatform(
   platformId: PlatformId,
 ): ExternalProviderImportPayload | null {
   if (!pendingExternalProviderImport) {
-    console.info('[ExternalImport][Utils] 消费队列: 当前为空', { platformId });
+    console.info('[ExternalImport][Utils] Lấy từ hàng chờ: đang trống', { platformId });
     return null;
   }
   if (pendingExternalProviderImport.providerId !== platformId) {
-    console.info('[ExternalImport][Utils] 消费队列: 平台不匹配', {
+    console.info('[ExternalImport][Utils] Lấy từ hàng chờ: không đúng nền tảng', {
       platformId,
       queuedProviderId: pendingExternalProviderImport.providerId,
     });
@@ -201,7 +201,7 @@ export function consumeQueuedExternalProviderImportForPlatform(
   }
   const payload = pendingExternalProviderImport;
   pendingExternalProviderImport = null;
-  console.info('[ExternalImport][Utils] 消费队列成功', {
+  console.info('[ExternalImport][Utils] Lấy từ hàng chờ: xong', {
     platformId,
     page: payload.page,
     autoImport: payload.autoImport,

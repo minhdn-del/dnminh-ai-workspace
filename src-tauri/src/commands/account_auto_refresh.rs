@@ -204,13 +204,13 @@ pub(crate) async fn run(app: AppHandle) {
                 Ok(Ok(settings)) => settings,
                 Ok(Err(error)) => {
                     modules::logger::log_warn(&format!(
-                        "[Antigravity AutoRefresh] 读取刷新设置失败: {error}"
+                        "[Antigravity AutoRefresh] Không đọc được cài đặt làm mới: {error}"
                     ));
                     continue;
                 }
                 Err(error) => {
                     modules::logger::log_warn(&format!(
-                        "[Antigravity AutoRefresh] 刷新设置任务失败: {error}"
+                        "[Antigravity AutoRefresh] Không làm mới được cài đặt: {error}"
                     ));
                     continue;
                 }
@@ -243,7 +243,7 @@ pub(crate) async fn run(app: AppHandle) {
                 }
             }
             Err(error) => modules::logger::log_warn(&format!(
-                "[Antigravity AutoRefresh] 自动刷新失败: {error}"
+                "[Antigravity AutoRefresh] Tự làm mới thất bại: {error}"
             )),
         }
         // A failed refresh may still update the account's status or error details.

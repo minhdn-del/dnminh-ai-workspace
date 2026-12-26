@@ -157,7 +157,7 @@ pub fn get_backup_root_dir() -> Result<PathBuf, String> {
     }
     let path = PathBuf::from(configured);
     if !path.is_absolute() {
-        return Err("备份目录必须是绝对路径".to_string());
+        return Err("Thư mục sao lưu phải là đường dẫn đầy đủ".to_string());
     }
     Ok(path)
 }
@@ -166,7 +166,7 @@ pub fn ensure_backup_root_dir() -> Result<PathBuf, String> {
     ensure_backup_write_available()?;
     let path = get_backup_root_dir()?;
     fs::create_dir_all(&path)
-        .map_err(|error| format!("创建备份目录失败({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục sao lưu ({}): {}", path.display(), error))?;
     Ok(path)
 }
 
@@ -174,9 +174,9 @@ pub fn ensure_backup_write_available() -> Result<(), String> {
     let active = ACTIVE_MIGRATION_ID
         .get_or_init(|| Mutex::new(None))
         .lock()
-        .map_err(|_| "备份迁移状态锁已损坏".to_string())?;
+        .map_err(|_| "Khoá trạng thái chuyển thư mục sao lưu bị hỏng".to_string())?;
     if active.is_some() {
-        return Err("备份目录正在迁移，请稍后重试".to_string());
+        return Err("Đang chuyển thư mục sao lưu, hãy thử lại sau".to_string());
     }
     Ok(())
 }
@@ -193,7 +193,7 @@ pub fn behavior_backup_dir(
         .join(safe_component(scope))
         .join(safe_component(operation_id));
     fs::create_dir_all(&path)
-        .map_err(|error| format!("创建行为备份目录失败({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục sao lưu thao tác ({}): {}", path.display(), error))?;
     Ok(path)
 }
 
@@ -240,7 +240,7 @@ fn normalize_comparison_path(path: &Path) -> PathBuf {
 fn validate_backup_target(target_directory: &str) -> Result<(PathBuf, PathBuf), String> {
     let target = PathBuf::from(target_directory.trim());
     if target.as_os_str().is_empty() || !target.is_absolute() {
-        return Err("备份目录必须是非空绝对路径".to_string());
+        return Err("Thư mục sao lưu phải là đường dẫn đầy đủ và không trống".to_string());
     }
     // This path is only for comparison/display when the source cannot be read.
     // Migration still requires successful source resolution; switching does not.
@@ -259,7 +259,7 @@ fn validate_backup_target(target_directory: &str) -> Result<(PathBuf, PathBuf), 
     if target_cmp != current_cmp
         && (target_cmp.starts_with(&current_cmp) || current_cmp.starts_with(&target_cmp))
     {
-        return Err("新旧备份目录不能互相嵌套".to_string());
+        return Err("Thư mục sao lưu mới và cũ không được nằm trong nhau".to_string());
     }
     Ok((current, target))
 }
@@ -292,7 +292,7 @@ fn collect_migration_tree(
         return Err("backup_migration_cancelled".to_string());
     }
     let metadata = fs::symlink_metadata(current)
-        .map_err(|error| format!("读取备份迁移源失败({}): {}", current.display(), error))?;
+        .map_err(|error| format!("Không đọc được nguồn sao lưu cần chuyển ({}): {}", current.display(), error))?;
     if metadata.file_type().is_symlink() {
         return Ok(());
     }
@@ -306,9 +306,9 @@ fn collect_migration_tree(
             return Ok(());
         }
         for entry in fs::read_dir(current)
-            .map_err(|error| format!("读取备份迁移目录失败({}): {}", current.display(), error))?
+            .map_err(|error| format!("Không đọc được thư mục sao lưu cần chuyển ({}): {}", current.display(), error))?
         {
-            let entry = entry.map_err(|error| format!("读取备份迁移项失败: {}", error))?;
+            let entry = entry.map_err(|error| format!("Không đọc được mục sao lưu cần chuyển: {}", error))?;
             collect_migration_tree(
                 root,
                 &entry.path(),
@@ -326,7 +326,7 @@ fn collect_migration_tree(
     }
     let relative = current
         .strip_prefix(root)
-        .map_err(|_| format!("无法计算备份迁移相对路径: {}", current.display()))?;
+        .map_err(|_| format!("Không tính được đường dẫn tương đối của bản sao lưu: {}", current.display()))?;
     let relative_target = target_prefix.join(relative);
     if !destinations.insert(relative_target.clone()) {
         return Ok(());
@@ -374,24 +374,24 @@ fn build_migration_manifest(
         let metadata = match fs::symlink_metadata(&root) {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(format!("读取备份迁移源失败({}): {}", root.display(), error)),
+            Err(error) => return Err(format!("Không đọc được nguồn sao lưu cần chuyển ({}): {}", root.display(), error)),
         };
         if !root.is_dir() {
-            return Err(format!("备份迁移源目录不可用: {}", root.display()));
+            return Err(format!("Không dùng được thư mục sao lưu nguồn: {}", root.display()));
         }
         if metadata.file_type().is_symlink() {
-            return Err(format!("无法安全迁移链接备份目录: {}", root.display()));
+            return Err(format!("Không chuyển an toàn được thư mục sao lưu là liên kết: {}", root.display()));
         }
         {
             use std::os::windows::fs::MetadataExt;
             if metadata.file_attributes() & 0x400 != 0 {
-                return Err(format!("无法安全迁移链接备份目录: {}", root.display()));
+                return Err(format!("Không chuyển an toàn được thư mục sao lưu là liên kết: {}", root.display()));
             }
         }
         let root_cmp = normalize_comparison_path(&root);
         if target_cmp.starts_with(&root_cmp) || root_cmp.starts_with(&target_cmp) {
             return Err(format!(
-                "新备份目录不能与历史备份目录互相嵌套: {}",
+                "Thư mục sao lưu mới không được nằm trong hoặc chứa thư mục sao lưu cũ: {}",
                 root.display()
             ));
         }
@@ -442,7 +442,7 @@ fn build_migration_manifest(
         let destination = target_root.join(&file.relative_target);
         if destination.exists() {
             return Err(format!(
-                "新备份目录存在同名文件，请选择空目录或其他目录: {}",
+                "Thư mục sao lưu mới đã có tệp trùng tên, hãy chọn thư mục trống hoặc thư mục khác: {}",
                 destination.display()
             ));
         }
@@ -523,14 +523,14 @@ impl Drop for ActiveMigrationGuard {
 fn begin_migration(migration_id: &str) -> Result<ActiveMigrationGuard, String> {
     let trimmed = migration_id.trim();
     if trimmed.is_empty() {
-        return Err("迁移任务 ID 不能为空".to_string());
+        return Err("Mã việc chuyển không được để trống".to_string());
     }
     let mut active = ACTIVE_MIGRATION_ID
         .get_or_init(|| Mutex::new(None))
         .lock()
-        .map_err(|_| "备份迁移状态锁已损坏".to_string())?;
+        .map_err(|_| "Khoá trạng thái chuyển thư mục sao lưu bị hỏng".to_string())?;
     if active.is_some() {
-        return Err("已有备份目录迁移正在进行".to_string());
+        return Err("Đang có một lần chuyển thư mục sao lưu khác".to_string());
     }
     *active = Some(trimmed.to_string());
     MIGRATION_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
@@ -543,7 +543,7 @@ pub fn cancel_backup_root_dir_change(migration_id: &str) -> Result<bool, String>
     let active = ACTIVE_MIGRATION_ID
         .get_or_init(|| Mutex::new(None))
         .lock()
-        .map_err(|_| "备份迁移状态锁已损坏".to_string())?;
+        .map_err(|_| "Khoá trạng thái chuyển thư mục sao lưu bị hỏng".to_string())?;
     if active.as_deref() != Some(migration_id.trim()) {
         return Ok(false);
     }
@@ -564,7 +564,7 @@ fn remove_path_if_exists(path: &Path) -> Result<(), String> {
     } else {
         fs::remove_file(path)
     }
-    .map_err(|error| format!("删除迁移临时文件失败({}): {}", path.display(), error))
+    .map_err(|error| format!("Không xoá được tệp tạm khi chuyển ({}): {}", path.display(), error))
 }
 
 struct MigrationStageGuard {
@@ -602,14 +602,14 @@ fn remove_empty_directories(path: &Path) -> Result<bool, String> {
         return Ok(true);
     }
     let metadata = fs::symlink_metadata(path)
-        .map_err(|error| format!("读取迁移源目录失败({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục nguồn khi chuyển ({}): {}", path.display(), error))?;
     if !metadata.is_dir() || metadata.file_type().is_symlink() {
         return Ok(false);
     }
     let entries = fs::read_dir(path)
-        .map_err(|error| format!("读取迁移源目录失败({}): {}", path.display(), error))?
+        .map_err(|error| format!("Không đọc được thư mục nguồn khi chuyển ({}): {}", path.display(), error))?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("读取迁移源目录项失败({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được mục trong thư mục nguồn khi chuyển ({}): {}", path.display(), error))?;
     for entry in entries {
         let child = entry.path();
         if child.is_dir() {
@@ -617,14 +617,14 @@ fn remove_empty_directories(path: &Path) -> Result<bool, String> {
         }
     }
     let is_empty = fs::read_dir(path)
-        .map_err(|error| format!("检查迁移源目录失败({}): {}", path.display(), error))?
+        .map_err(|error| format!("Không kiểm tra được thư mục nguồn khi chuyển ({}): {}", path.display(), error))?
         .next()
         .is_none();
     if !is_empty {
         return Ok(false);
     }
     fs::remove_dir(path)
-        .map_err(|error| format!("删除迁移源空目录失败({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không xoá được thư mục nguồn trống khi chuyển ({}): {}", path.display(), error))?;
     Ok(true)
 }
 
@@ -672,28 +672,28 @@ where
     F: FnMut(u64) -> Result<(), String>,
 {
     let mut input = fs::File::open(source)
-        .map_err(|error| format!("打开备份迁移源失败({}): {}", source.display(), error))?;
+        .map_err(|error| format!("Không mở được bản sao lưu nguồn ({}): {}", source.display(), error))?;
     let mut output = fs::File::create(target)
-        .map_err(|error| format!("创建备份迁移文件失败({}): {}", target.display(), error))?;
+        .map_err(|error| format!("Không tạo được tệp sao lưu khi chuyển ({}): {}", target.display(), error))?;
     let mut buffer = vec![0u8; 1024 * 1024];
     let mut copied = 0u64;
     loop {
         let read = input
             .read(&mut buffer)
-            .map_err(|error| format!("读取备份迁移文件失败({}): {}", source.display(), error))?;
+            .map_err(|error| format!("Không đọc được tệp sao lưu khi chuyển ({}): {}", source.display(), error))?;
         if read == 0 {
             break;
         }
         output
             .write_all(&buffer[..read])
-            .map_err(|error| format!("写入备份迁移文件失败({}): {}", target.display(), error))?;
+            .map_err(|error| format!("Không ghi được tệp sao lưu khi chuyển ({}): {}", target.display(), error))?;
         let chunk = read as u64;
         copied = copied.saturating_add(chunk);
         on_chunk(chunk)?;
     }
     output
         .sync_all()
-        .map_err(|error| format!("同步备份迁移文件失败({}): {}", target.display(), error))?;
+        .map_err(|error| format!("Không đẩy được tệp sao lưu xuống ổ đĩa khi chuyển ({}): {}", target.display(), error))?;
     if let Ok(metadata) = fs::metadata(source) {
         let _ = fs::set_permissions(target, metadata.permissions());
     }
@@ -825,7 +825,7 @@ where
     ));
     remove_path_if_exists(&stage_root)?;
     fs::create_dir_all(&stage_root)
-        .map_err(|error| format!("创建迁移临时目录失败({}): {}", stage_root.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục tạm khi chuyển ({}): {}", stage_root.display(), error))?;
     let _stage_guard = MigrationStageGuard {
         path: stage_root.clone(),
     };
@@ -862,7 +862,7 @@ where
         let stage_path = stage_root.join(&file.relative_target);
         if let Some(parent) = stage_path.parent() {
             fs::create_dir_all(parent).map_err(|error| {
-                format!("创建迁移临时父目录失败({}): {}", parent.display(), error)
+                format!("Không tạo được thư mục cha tạm khi chuyển ({}): {}", parent.display(), error)
             })?;
         }
         let copied = match copy_file_with_progress(&file.source_path, &stage_path, |chunk| {
@@ -905,7 +905,7 @@ where
         if copied != file.size_bytes {
             let _ = remove_path_if_exists(&stage_root);
             return Err(format!(
-                "迁移备份文件大小不一致({}): expected={}, actual={}",
+                "Kích thước tệp sao lưu sau khi chuyển không khớp ({}): expected={}, actual={}",
                 file.source_path.display(),
                 file.size_bytes,
                 copied
@@ -954,12 +954,12 @@ where
     for file in &manifest.files {
         let staged = stage_root.join(&file.relative_target);
         let actual = fs::metadata(&staged)
-            .map_err(|error| format!("校验迁移文件失败({}): {}", staged.display(), error))?
+            .map_err(|error| format!("Không kiểm tra được tệp đã chuyển ({}): {}", staged.display(), error))?
             .len();
         if actual != file.size_bytes {
             let _ = remove_path_if_exists(&stage_root);
             return Err(format!(
-                "迁移文件校验失败({}): expected={}, actual={}",
+                "Tệp đã chuyển không khớp ({}): expected={}, actual={}",
                 staged.display(),
                 file.size_bytes,
                 actual
@@ -985,14 +985,14 @@ where
         if destination.exists() {
             rollback_finalized_files(&manifest.target_root, &finalized);
             let _ = remove_path_if_exists(&stage_root);
-            return Err(format!("迁移目标文件已存在: {}", destination.display()));
+            return Err(format!("Tệp đích đã tồn tại: {}", destination.display()));
         }
         if let Some(parent) = destination.parent() {
             if let Err(error) = fs::create_dir_all(parent) {
                 rollback_finalized_files(&manifest.target_root, &finalized);
                 let _ = remove_path_if_exists(&stage_root);
                 return Err(format!(
-                    "创建新备份父目录失败({}): {}",
+                    "Không tạo được thư mục cha của thư mục sao lưu mới ({}): {}",
                     parent.display(),
                     error
                 ));
@@ -1002,7 +1002,7 @@ where
             rollback_finalized_files(&manifest.target_root, &finalized);
             let _ = remove_path_if_exists(&stage_root);
             return Err(format!(
-                "提交迁移文件失败({} -> {}): {}",
+                "Không hoàn tất được việc chuyển tệp ({} -> {}): {}",
                 staged.display(),
                 destination.display(),
                 error
@@ -1039,7 +1039,7 @@ where
         }
         Err(error) => {
             crate::modules::logger::log_warn(&format!(
-                "[BackupMigration] 目标目录历史行为备份清理失败: {}",
+                "[BackupMigration] Không dọn được bản sao lưu thao tác cũ trong thư mục đích: {}",
                 error
             ));
             let behavior_path = manifest.target_root.join(BEHAVIOR_DIR_NAME);
@@ -1149,7 +1149,7 @@ fn cleanup_legacy_codex_instance_backups() -> Result<BackupCleanupResult, String
             let file_count = directory_file_count(&path);
             let size = directory_size(&path);
             fs::remove_dir_all(&path).map_err(|error| {
-                format!("清理旧 Codex 实例备份失败({}): {}", path.display(), error)
+                format!("Không dọn được bản sao lưu phiên bản Codex cũ ({}): {}", path.display(), error)
             })?;
             result.deleted_directory_count += 1;
             result.deleted_file_count = result.deleted_file_count.saturating_add(file_count);
@@ -1280,7 +1280,7 @@ fn prune_operation_children(
         return Ok(result);
     }
     let mut children = fs::read_dir(root)
-        .map_err(|error| format!("读取行为备份目录失败({}): {}", root.display(), error))?
+        .map_err(|error| format!("Không đọc được thư mục sao lưu thao tác ({}): {}", root.display(), error))?
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| path.is_dir())
@@ -1305,7 +1305,7 @@ fn prune_operation_children(
         let file_count = directory_file_count(&path);
         let size = directory_size(&path);
         fs::remove_dir_all(&path)
-            .map_err(|error| format!("清理历史行为备份失败({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không dọn được bản sao lưu thao tác cũ ({}): {}", path.display(), error))?;
         result.deleted_directory_count += 1;
         result.deleted_file_count = result.deleted_file_count.saturating_add(file_count);
         result.deleted_size_bytes = result.deleted_size_bytes.saturating_add(size);
@@ -1361,7 +1361,7 @@ fn cleanup_managed_behavior_backups_at_root(
     };
     if root.is_dir() {
         for source_dir in fs::read_dir(&root)
-            .map_err(|error| format!("读取行为备份目录失败({}): {}", root.display(), error))?
+            .map_err(|error| format!("Không đọc được thư mục sao lưu thao tác ({}): {}", root.display(), error))?
             .flatten()
             .map(|entry| entry.path())
             .filter(|path| path.is_dir())

@@ -49,7 +49,7 @@ function CodexQuotaMiniRow({
             className="codex-quota-mini-right"
             title={t(
               "codex.quota.windowStatsHint",
-              "本额度窗口内经由 API 服务的请求数、Token 和估算用量价值",
+              "Yêu cầu dịch vụ API, token và giá trị sử dụng ước tính trong kỳ hạn mức này",
             )}
           >
             <span className="codex-quota-mini-chip">
@@ -62,7 +62,7 @@ function CodexQuotaMiniRow({
               className="codex-quota-mini-chip"
               title={t(
                 "codex.quota.windowAccountCostHint",
-                "按模型 API 单价估算用量价值。订阅剩余额度以账号返回的百分比为准。",
+                "Giá trị sử dụng ước tính theo đơn giá API của mô hình. Hạn mức thuê bao còn lại theo tỷ lệ tài khoản trả về.",
               )}
             >
               {formatCodexWindowAccountEstimate(stats.estimatedCostUsd)}
@@ -72,7 +72,7 @@ function CodexQuotaMiniRow({
                 className="codex-quota-mini-chip"
                 title={t(
                   "codex.quota.windowEstimatedFullCostHint",
-                  "按已用额度比例估算的窗口满额用量价值",
+                  "Giá trị ước tính cho toàn bộ kỳ, ngoại suy từ tỷ lệ hạn mức đã dùng",
                 )}
               >
                 ≈${formatCodexWindowCostAmount(estimatedFullCostUsd)}
@@ -81,7 +81,7 @@ function CodexQuotaMiniRow({
             {stats.userCostUsd != null ? (
               <span
                 className="codex-quota-mini-chip"
-                title={t("codex.quota.windowUserCostHint", "用户计费")}
+                title={t("codex.quota.windowUserCostHint", "Phí người dùng")}
               >
                 U ${formatCodexWindowCostAmount(stats.userCostUsd)}
               </span>

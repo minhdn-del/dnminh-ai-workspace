@@ -9,18 +9,18 @@ use crate::modules::websocket;
 fn get_app_auto_launch_enabled(app: &tauri::AppHandle) -> Result<bool, String> {
     app.autolaunch()
         .is_enabled()
-        .map_err(|err| format!("读取应用自启动状态失败: {}", err))
+        .map_err(|err| format!("Không đọc được trạng thái tự mở cùng Windows: {}", err))
 }
 
 fn apply_app_auto_launch_enabled(app: &tauri::AppHandle, enabled: bool) -> Result<(), String> {
     if enabled {
         app.autolaunch()
             .enable()
-            .map_err(|err| format!("启用应用自启动失败: {}", err))
+            .map_err(|err| format!("Không bật được tự mở cùng Windows: {}", err))
     } else {
         app.autolaunch()
             .disable()
-            .map_err(|err| format!("停用应用自启动失败: {}", err))
+            .map_err(|err| format!("Không tắt được tự mở cùng Windows: {}", err))
     }
 }
 
@@ -28,7 +28,7 @@ fn load_instance_store_by_platform(platform: &str) -> Result<InstanceStore, Stri
     match platform {
         "antigravity" => modules::instance::load_instance_store(),
         "codex" => modules::codex_instance::load_instance_store(),
-        _ => Err("不支持的实例平台".to_string()),
+        _ => Err("Loại phiên bản không được hỗ trợ".to_string()),
     }
 }
 
@@ -37,7 +37,7 @@ fn save_instance_store_by_platform(platform: &str, store: &InstanceStore) -> Res
     let (filename, save): (&str, SaveStore) = match platform {
         "antigravity" => ("instances.json", modules::instance::save_instance_store),
         "codex" => ("codex_instances.json", modules::codex_instance::save_instance_store),
-        _ => return Err("不支持的实例平台".to_string()),
+        _ => return Err("Loại phiên bản không được hỗ trợ".to_string()),
     };
     let path = modules::account::get_data_dir()?.join(filename);
     store.storage_revision.set(modules::instance_registry::active_revision(&path)?);
@@ -94,7 +94,7 @@ pub fn data_transfer_apply_user_config(
                     apply_app_auto_launch_enabled(&app, previous_auto_launch)
                 {
                     modules::logger::log_error(&format!(
-                        "[DataTransfer] 配置导入失败后回滚应用自启动状态失败: {}",
+                        "[DataTransfer] Không trả lại được trạng thái tự mở cùng Windows sau khi nhập cấu hình thất bại: {}",
                         rollback_error
                     ));
                 }
@@ -108,7 +108,7 @@ pub fn data_transfer_apply_user_config(
         websocket::broadcast_language_changed(&normalized_language, "desktop");
         modules::sync_settings::write_sync_setting("language", &normalized_language);
         if let Err(err) = modules::tray::update_tray_menu(&app) {
-            modules::logger::log_warn(&format!("[DataTransfer] 语言变更后刷新托盘失败: {}", err));
+            modules::logger::log_warn(&format!("[DataTransfer] Không cập nhật được biểu tượng khay sau khi đổi ngôn ngữ: {}", err));
         }
     }
 

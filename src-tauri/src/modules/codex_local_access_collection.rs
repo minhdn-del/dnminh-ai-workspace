@@ -30,11 +30,11 @@ fn allocate_random_local_port_excluding(
     excluded_port: Option<u16>,
 ) -> Result<u16, String> {
     let listener =
-        StdTcpListener::bind((bind_host, 0)).map_err(|e| format!("分配本地接入端口失败: {}", e))?;
+        StdTcpListener::bind((bind_host, 0)).map_err(|e| format!("Không cấp được cổng cho dịch vụ trên máy: {}", e))?;
     let port = listener
         .local_addr()
         .map(|addr| addr.port())
-        .map_err(|e| format!("读取本地接入端口失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được cổng của dịch vụ trên máy: {}", e))?;
     if Some(port) == excluded_port {
         // Keep the first listener alive while the OS chooses a different port.
         let replacement = allocate_random_local_port(bind_host);
@@ -77,24 +77,24 @@ fn load_collection_from_path(path: &Path) -> Result<Option<CodexLocalAccessColle
     }
 
     let content =
-        std::fs::read_to_string(&path).map_err(|e| format!("读取本地接入配置失败: {}", e))?;
+        std::fs::read_to_string(&path).map_err(|e| format!("Không đọc được cấu hình dịch vụ trên máy: {}", e))?;
     match serde_json::from_str::<CodexLocalAccessCollection>(&content) {
         Ok(parsed) => Ok(Some(parsed)),
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&path, "invalid-json") {
                 Ok(Some(backup_path)) => logger::log_codex_api_warn(&format!(
-                    "本地接入配置解析失败，已隔离并使用默认关闭配置: path={}, backup={}, error={}",
+                    "Cấu hình dịch vụ trên máy bị hỏng, đã tách riêng và dùng cấu hình mặc định (tắt): path={}, backup={}, error={}",
                     path.display(),
                     backup_path.display(),
                     error
                 )),
                 Ok(None) => logger::log_codex_api_warn(&format!(
-                    "本地接入配置解析失败，文件已不存在，使用默认关闭配置: path={}, error={}",
+                    "Cấu hình dịch vụ trên máy bị hỏng và tệp không còn, dùng cấu hình mặc định (tắt): path={}, error={}",
                     path.display(),
                     error
                 )),
                 Err(backup_error) => logger::log_codex_api_warn(&format!(
-                    "本地接入配置解析失败，隔离失败，使用默认关闭配置: path={}, parse_error={}, backup_error={}",
+                    "Cấu hình dịch vụ trên máy bị hỏng và không tách riêng được, dùng cấu hình mặc định (tắt): path={}, parse_error={}, backup_error={}",
                     path.display(),
                     error,
                     backup_error
@@ -166,7 +166,7 @@ fn save_collection_to_path(
                     if next.account_pool_revision
                         < current.get("accountPoolRevision").and_then(Value::as_u64).unwrap_or(0)
                     {
-                        return Err("账号池已更新，请重试".into());
+                        return Err("Nhóm tài khoản vừa được cập nhật, hãy thử lại".into());
                     }
                     if next.chatgpt_plan_service_revision
                         < current
@@ -217,7 +217,7 @@ fn save_collection_to_path(
                     if current.get("imageGenerationModels").is_some() {
                         let latest: CodexLocalAccessCollection =
                             serde_json::from_value(current.clone())
-                                .map_err(|error| format!("读取最新生图型号目录失败: {}", error))?;
+                                .map_err(|error| format!("Không đọc được danh mục mô hình tạo ảnh mới nhất: {}", error))?;
                         copy_image_model_catalog_fields(&mut next, &latest);
                     }
                     // Only the dedicated image settings transaction changes this field.
@@ -278,7 +278,7 @@ fn save_collection_to_path(
                     next.request_payload_logging =
                         REQUEST_PAYLOAD_LOGGING_ENABLED.load(Ordering::SeqCst);
                     logger::log_codex_api_warn(&format!(
-                        "本地接入配置损坏，保存可用配置并保留运行态正文记录设置: line={}, column={}",
+                        "Cấu hình dịch vụ trên máy bị hỏng, đã lưu phần dùng được và giữ cài đặt ghi nội dung đang chạy: line={}, column={}",
                         error.line(), error.column()
                     ));
                 }
@@ -289,7 +289,7 @@ fn save_collection_to_path(
         enforce_chatgpt_plan_image_policy(&mut next, &[]);
         native_validate_chatgpt_plan_mode(&next, next.gateway_mode)?;
         serde_json::to_string_pretty(&next)
-            .map_err(|error| format!("序列化本地接入配置失败: {error}"))
+            .map_err(|error| format!("Không chuyển được cấu hình dịch vụ trên máy sang JSON: {error}"))
     })
 }
 
@@ -348,7 +348,7 @@ fn recover_invalid_stats_file(
     match std::fs::rename(path, &backup_path) {
         Ok(()) => {
             logger::log_codex_api_warn(&format!(
-                "API 服务统计文件解析失败，已隔离并重建空统计: path={}, backup={}, error={}",
+                "Tệp thống kê Dịch vụ API bị hỏng, đã tách riêng và tạo thống kê trống: path={}, backup={}, error={}",
                 path.display(),
                 backup_path.display(),
                 parse_error
@@ -356,7 +356,7 @@ fn recover_invalid_stats_file(
         }
         Err(rename_error) => {
             logger::log_codex_api_warn(&format!(
-                "API 服务统计文件解析失败，隔离失败，尝试直接重建空统计: path={}, backup={}, parse_error={}, rename_error={}",
+                "Tệp thống kê Dịch vụ API bị hỏng và không tách riêng được, thử tạo lại trực tiếp: path={}, backup={}, parse_error={}, rename_error={}",
                 path.display(),
                 backup_path.display(),
                 parse_error,
@@ -366,7 +366,7 @@ fn recover_invalid_stats_file(
                 Ok(content) => {
                     if let Err(write_error) = write_string_atomic(path, &content) {
                         logger::log_codex_api_warn(&format!(
-                            "API 服务统计文件重建失败，本次启动使用空统计: path={}, error={}",
+                            "Không tạo lại được tệp thống kê Dịch vụ API, lần chạy này dùng thống kê trống: path={}, error={}",
                             path.display(),
                             write_error
                         ));
@@ -374,7 +374,7 @@ fn recover_invalid_stats_file(
                 }
                 Err(serialize_error) => {
                     logger::log_codex_api_warn(&format!(
-                        "API 服务空统计序列化失败，本次启动使用内存空统计: path={}, error={}",
+                        "Không chuyển được thống kê trống của Dịch vụ API sang JSON, lần chạy này dùng thống kê trống trong bộ nhớ: path={}, error={}",
                         path.display(),
                         serialize_error
                     ));
@@ -389,7 +389,7 @@ fn load_stats_snapshot_from_disk() -> Result<CodexLocalAccessStats, String> {
     let path = local_access_stats_file_path()?;
     if path.exists() {
         let content =
-            std::fs::read_to_string(&path).map_err(|e| format!("读取 API 服务统计失败: {}", e))?;
+            std::fs::read_to_string(&path).map_err(|e| format!("Không đọc được thống kê Dịch vụ API: {}", e))?;
         match serde_json::from_str::<CodexLocalAccessStats>(&content) {
             Ok(parsed) => Ok(parsed),
             Err(error) => Ok(recover_invalid_stats_file(&path, &error)),
@@ -406,7 +406,7 @@ fn load_stats_from_disk() -> Result<CodexLocalAccessStats, String> {
         Ok(state) => state,
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "检查 API 服务日志 schema 失败，继续按旧库待迁移处理: {}",
+                "Không kiểm tra được cấu trúc nhật ký Dịch vụ API, xử lý như bản cũ chờ chuyển: {}",
                 error
             ));
             RequestLogsSchemaState::MissingTable
@@ -420,7 +420,7 @@ fn load_stats_from_disk() -> Result<CodexLocalAccessStats, String> {
         migrate_local_access_json_events(&json_events, !bootstrap_without_service_tier)
     {
         logger::log_codex_api_warn(&format!(
-            "API 服务请求日志迁移失败，继续使用统计快照中的最近事件: {}",
+            "Không chuyển được nhật ký yêu cầu Dịch vụ API, tiếp tục dùng sự kiện gần đây trong bản chụp thống kê: {}",
             error
         ));
     }
@@ -436,7 +436,7 @@ fn load_stats_from_disk() -> Result<CodexLocalAccessStats, String> {
         }
         Err(error) => {
             logger::log_codex_api_warn(&format!(
-                "API 服务请求日志读取失败，继续使用统计快照中的最近事件: {}",
+                "Không đọc được nhật ký yêu cầu Dịch vụ API, tiếp tục dùng sự kiện gần đây trong bản chụp thống kê: {}",
                 error
             ));
             let (day_since, week_since, month_since) = local_calendar_window_starts(now);
@@ -461,11 +461,11 @@ fn collection_content_fingerprint(
 ) -> Result<Vec<u8>, String> {
     // Stable byte identity for CAS: any concurrent user edit must change the fingerprint.
     let mut value = serde_json::to_value(collection)
-        .map_err(|error| format!("序列化 API 服务配置指纹失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được dấu nhận dạng cấu hình Dịch vụ API: {}", error))?;
     // HashMap iteration order changes when the same disk snapshot is decoded.
     value.sort_all_objects();
     serde_json::to_vec(&value)
-        .map_err(|error| format!("序列化 API 服务配置指纹失败: {}", error))
+        .map_err(|error| format!("Không tạo được dấu nhận dạng cấu hình Dịch vụ API: {}", error))
 }
 
 fn collection_disk_snapshot_for_cas(
@@ -477,7 +477,7 @@ fn collection_disk_snapshot_for_cas(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
             return Err(format!(
-                "读取 API 服务配置 CAS 快照失败: path={}, error={}",
+                "Không đọc được bản chụp CAS của cấu hình Dịch vụ API: path={}, error={}",
                 path.display(),
                 error
             ));
@@ -486,7 +486,7 @@ fn collection_disk_snapshot_for_cas(
     let disk_collection =
         serde_json::from_slice::<CodexLocalAccessCollection>(&content).map_err(|error| {
             format!(
-                "解析 API 服务配置 CAS 快照失败: path={}, error={}",
+                "Bản chụp CAS của cấu hình Dịch vụ API bị hỏng: path={}, error={}",
                 path.display(),
                 error
             )
@@ -518,7 +518,7 @@ fn run_collection_account_sanitize_once() -> Result<bool, String> {
             collection_disk_snapshot_for_cas(&base_fingerprint)?
         else {
             logger::log_codex_api_info(&format!(
-                "API 服务账号成员后台清理检测到磁盘配置正在更新，重新读取快照: attempt={}",
+                "Dọn tài khoản nền của Dịch vụ API: cấu hình trên đĩa đang được cập nhật, đọc lại bản chụp: attempt={}",
                 attempt + 1
             ));
             std::thread::sleep(std::time::Duration::from_millis(5));
@@ -538,7 +538,7 @@ fn run_collection_account_sanitize_once() -> Result<bool, String> {
         }
         next.updated_at = now_ms();
         let next_content = serde_json::to_string_pretty(&next)
-            .map_err(|error| format!("序列化 API 服务后台清理配置失败: {}", error))?;
+            .map_err(|error| format!("Không chuyển được cấu hình dọn nền của Dịch vụ API sang JSON: {}", error))?;
 
         // Double CAS: runtime fingerprint catches already-published mutations; the disk hash
         // catches a mutation that has persisted but has not published its runtime state yet.
@@ -552,7 +552,7 @@ fn run_collection_account_sanitize_once() -> Result<bool, String> {
             };
             if collection_content_fingerprint(current)? != base_fingerprint {
                 logger::log_codex_api_info(&format!(
-                    "API 服务账号成员后台清理检测到配置已更新，丢弃旧快照并重试: attempt={}",
+                    "Dọn tài khoản nền của Dịch vụ API: cấu hình đã đổi, bỏ bản chụp cũ và thử lại: attempt={}",
                     attempt + 1
                 ));
                 false
@@ -575,7 +575,7 @@ fn run_collection_account_sanitize_once() -> Result<bool, String> {
     }
 
     Err(format!(
-        "API 服务账号成员后台清理在 {} 次 CAS 重试后仍与用户配置冲突",
+        "Dọn tài khoản nền của Dịch vụ API vẫn xung đột với cấu hình người dùng sau {} lần thử CAS",
         MAX_CAS_RETRIES
     ))
 }
@@ -598,11 +598,11 @@ fn ensure_collection_account_sanitize_started() {
                 // Runtime not ready yet — leave COMPLETED clear so the next state read retries.
             }
             Ok(Err(error)) => logger::log_codex_api_warn(&format!(
-                "API 服务账号成员后台清理失败，将在下次状态读取时重试: {}",
+                "Dọn tài khoản nền của Dịch vụ API thất bại, sẽ thử lại ở lần đọc trạng thái sau: {}",
                 error
             )),
             Err(error) => logger::log_codex_api_warn(&format!(
-                "API 服务账号成员后台清理任务失败，将在下次状态读取时重试: {}",
+                "Việc dọn tài khoản nền của Dịch vụ API bị lỗi, sẽ thử lại ở lần đọc trạng thái sau: {}",
                 error
             )),
         }
@@ -695,17 +695,17 @@ fn ensure_stats_maintenance_started() {
                     }
                 } else if runtime.loaded {
                     logger::log_codex_api_info(
-                        "API 服务统计后台维护期间运行态已更新，保留当前统计以避免覆盖新结果",
+                        "Trạng thái đã đổi trong lúc bảo trì thống kê Dịch vụ API, giữ thống kê hiện tại để không ghi đè số mới",
                     );
                 }
                 GATEWAY_STATS_MAINTENANCE_COMPLETED.store(true, Ordering::SeqCst);
             }
             Ok(Err(error)) => logger::log_codex_api_warn(&format!(
-                "API 服务统计后台维护失败，将在下次状态读取时重试: {}",
+                "Bảo trì thống kê Dịch vụ API thất bại, sẽ thử lại ở lần đọc trạng thái sau: {}",
                 error
             )),
             Err(error) => logger::log_codex_api_warn(&format!(
-                "API 服务统计后台维护任务失败，将在下次状态读取时重试: {}",
+                "Việc bảo trì thống kê Dịch vụ API bị lỗi, sẽ thử lại ở lần đọc trạng thái sau: {}",
                 error
             )),
         }
@@ -716,7 +716,7 @@ fn ensure_stats_maintenance_started() {
 fn save_stats_to_disk(stats: &CodexLocalAccessStats) -> Result<(), String> {
     let path = local_access_stats_file_path()?;
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("创建 API 服务统计目录失败: {}", e))?;
+        std::fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục thống kê Dịch vụ API: {}", e))?;
     }
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -746,7 +746,7 @@ fn save_stats_to_disk(stats: &CodexLocalAccessStats) -> Result<(), String> {
         events: &[],
     };
     let content = serde_json::to_string_pretty(&snapshot)
-        .map_err(|e| format!("序列化 API 服务统计失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được thống kê Dịch vụ API sang JSON: {}", e))?;
     write_string_atomic(&path, &content)
 }
 
@@ -1054,7 +1054,7 @@ fn align_codex_prompt_cache(
     if let Some(body_value) = body_value.as_mut() {
         sanitize_codex_reasoning_encrypted_content(body_value);
         request.body = serde_json::to_vec(body_value)
-            .map_err(|e| format!("序列化 prompt_cache_key 请求体失败: {}", e))?;
+            .map_err(|e| format!("Không chuyển được nội dung yêu cầu prompt_cache_key sang JSON: {}", e))?;
     }
 
     Ok(Some(session_id))
@@ -1066,13 +1066,13 @@ fn ensure_local_port_available(
     current_port: Option<u16>,
 ) -> Result<(), String> {
     if port == 0 {
-        return Err("端口必须在 1 到 65535 之间".to_string());
+        return Err("Cổng phải từ 1 đến 65535".to_string());
     }
     if current_port == Some(port) {
         return Ok(());
     }
     let listener = StdTcpListener::bind((bind_host, port))
-        .map_err(|e| format!("端口 {} 不可用: {}", port, e))?;
+        .map_err(|e| format!("Cổng {} không dùng được: {}", port, e))?;
     drop(listener);
     Ok(())
 }
@@ -1098,11 +1098,11 @@ async fn wait_for_gateway_port_release(bind_host: &str, port: u16) -> Result<(),
                 tokio::time::sleep(GATEWAY_PORT_RELEASE_POLL_INTERVAL).await;
             }
             Ok(false) => {
-                return Err(format!("API 服务端口 {} 停止后仍未释放，请稍后重试", port));
+                return Err(format!("Cổng {} của Dịch vụ API chưa được nhả sau khi dừng, hãy thử lại sau", port));
             }
             Err(error) => {
                 return Err(format!(
-                    "检查 API 服务端口 {} 释放状态失败: {}",
+                    "Không kiểm tra được cổng {} của Dịch vụ API đã nhả chưa: {}",
                     port, error
                 ));
             }
@@ -1126,18 +1126,18 @@ pub fn format_gateway_bind_error_message(
 ) -> String {
     if error.kind() == std::io::ErrorKind::AddrInUse {
         let mut message = format!(
-            "启动本地接入服务失败: {}:{} 已被占用，请先清理端口或改用其他端口（{}）",
+            "Không khởi động được dịch vụ trên máy: {}:{} đang bị dùng, hãy giải phóng cổng hoặc chọn cổng khác ({})",
             bind_host, port, error
         );
         if port_in_reserved_ranges(port, reserved_ranges) {
             message.push_str(&format!(
-                "。提示：端口 {} 可能处于 Windows 排除/保留端口范围（Hyper-V/WSL 等），请换端口或用 netsh 查看 excludedportrange",
+                ". Gợi ý: cổng {} có thể nằm trong dải cổng Windows giữ riêng (Hyper-V/WSL…), hãy đổi cổng hoặc dùng netsh xem excludedportrange",
                 port
             ));
         }
         return message;
     }
-    format!("启动本地接入服务失败: {}", error)
+    format!("Không khởi động được dịch vụ trên máy: {}", error)
 }
 
 /// 解析 `netsh ... excludedportrange` 文本中的起止端口。
@@ -1212,7 +1212,7 @@ fn validate_upstream_proxy_config(
     let normalized = normalize_upstream_proxy_url(upstream_proxy_url);
     if let Some(proxy_url) = normalized.as_deref() {
         crate::modules::codex_account_proxy::normalize_direct_proxy(proxy_url)
-            .map_err(|error| format!("API 代理地址无效: {error}"))?;
+            .map_err(|error| format!("Địa chỉ proxy API không hợp lệ: {error}"))?;
     }
     Ok(normalized)
 }
@@ -2035,7 +2035,7 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
                     .spawn(move || {
                         if let Err(error) = restore_takeover_profiles_after_disable(&collection) {
                             logger::log_codex_api_warn(&format!(
-                                "Codex API 服务处于停用状态，但后台恢复 Live 配置失败: {}",
+                                "Dịch vụ API Codex đang tắt nhưng không khôi phục nền được cấu hình đang dùng: {}",
                                 error
                             ));
                         }
@@ -2051,13 +2051,13 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
                 tauri::async_runtime::spawn(async move {
                     let model_ids = effective_price_book_model_ids(Some(&collection));
                     logger::log_codex_api_info(
-                        "Codex API 服务默认价格表已升级，历史估算已转入后台重算",
+                        "Bảng giá mặc định của Dịch vụ API Codex đã nâng cấp, chi phí cũ đang được tính lại ở nền",
                     );
                     queue_model_pricing_reprice(app, collection, model_ids).await;
                 });
             } else {
                 logger::log_codex_api_warn(
-                    "Codex API 服务默认价格表已升级，但应用句柄尚未就绪，历史估算将在下次启动后台重算",
+                    "Bảng giá mặc định của Dịch vụ API Codex đã nâng cấp nhưng ứng dụng chưa sẵn sàng, chi phí cũ sẽ được tính lại ở lần mở sau",
                 );
             }
         }
@@ -2065,7 +2065,7 @@ async fn ensure_runtime_loaded_without_start_with_profile_restore(
         Ok::<_, String>(())
     })
     .await
-    .map_err(|e| format!("加载 Codex API 服务配置/统计任务失败: {}", e))??;
+    .map_err(|e| format!("Không tải được cấu hình/thống kê Dịch vụ API Codex: {}", e))??;
 
     Ok(())
 }
@@ -2160,7 +2160,7 @@ where
                 let mut runtime = gateway_runtime().lock().await;
                 if !gateway_key_recovery_snapshot().0 { runtime.last_error = None; }
                 logger::log_codex_api_info(&format!(
-                    "[CodexLocalAccess] 后台网关重载完成: {}",
+                    "[CodexLocalAccess] Đã nạp lại gateway ở nền: {}",
                     reason
                 ));
             }
@@ -2168,7 +2168,7 @@ where
                 let mut runtime = gateway_runtime().lock().await;
                 runtime.last_error = Some(error.clone());
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 后台网关重载失败: reason={}, error={}",
+                    "[CodexLocalAccess] Không nạp lại được gateway ở nền: reason={}, error={}",
                     reason, error
                 ));
             }
@@ -2227,7 +2227,7 @@ pub async fn on_account_quota_refreshed(account_id: &str, refresh_succeeded: boo
             Ok::<_, String>(())
         }).await.unwrap_or_else(|error| Err(error.to_string())) {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] API 服务额度池快照更新失败: {}",
+                "[CodexLocalAccess] Không cập nhật được bản chụp hạn mức nhóm tài khoản Dịch vụ API: {}",
                 error
             ));
         }
@@ -2257,10 +2257,10 @@ fn refresh_gateway_process_status(runtime: &mut GatewayRuntime) -> Option<Sideca
         .sidecar_generation
         .unwrap_or_else(current_gateway_lifecycle_generation);
     let message = match child.try_wait() {
-        Ok(Some(status)) => Some(format!("API 服务 sidecar 已退出: {}", status)),
+        Ok(Some(status)) => Some(format!("Tiến trình Dịch vụ API đã thoát: {}", status)),
         Ok(None) => None,
         Err(error) => {
-            let message = format!("检查 API 服务 sidecar 状态失败: {}", error);
+            let message = format!("Không kiểm tra được trạng thái tiến trình Dịch vụ API: {}", error);
             log_gateway_mode_warn(CodexLocalAccessGatewayMode::Sidecar, &message);
             return None;
         }
@@ -2298,7 +2298,7 @@ async fn persist_recovered_local_access_port(new_port: u16) -> Result<u16, Strin
         runtime
             .collection
             .clone()
-            .ok_or_else(|| "本地接入集合尚未创建".to_string())?
+            .ok_or_else(|| "Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string())?
     };
     let previous_port = collection.port;
     if previous_port == new_port {
@@ -2310,7 +2310,7 @@ async fn persist_recovered_local_access_port(new_port: u16) -> Result<u16, Strin
     let collection_to_save = collection.clone();
     tauri::async_runtime::spawn_blocking(move || save_collection_to_disk(&collection_to_save))
         .await
-        .map_err(|error| format!("保存端口恢复配置任务失败: {}", error))??;
+        .map_err(|error| format!("Không lưu được cấu hình khôi phục cổng: {}", error))??;
 
     let mut runtime = gateway_runtime().lock().await;
     sync_runtime_collection(&mut runtime, collection);
@@ -2324,7 +2324,7 @@ async fn ensure_gateway_matches_runtime_locked() -> Result<(), String> {
             Ok(()) => {
                 if attempt > 0 {
                     logger::log_codex_api_info(&format!(
-                        "[CodexLocalAccess] API 服务已通过随机端口恢复启动: attempts={}",
+                        "[CodexLocalAccess] Dịch vụ API đã chạy lại bằng cổng ngẫu nhiên: attempts={}",
                         attempt
                     ));
                 }
@@ -2353,18 +2353,18 @@ async fn ensure_gateway_matches_runtime_locked() -> Result<(), String> {
                     Ok(port) if port != current_port => port,
                     Ok(_) => {
                         logger::log_codex_api_warn(&format!(
-                            "[CodexLocalAccess] 随机端口与原端口相同，继续重试: attempt={}",
+                            "[CodexLocalAccess] Cổng ngẫu nhiên trùng cổng cũ, tiếp tục thử: attempt={}",
                             attempt + 1
                         ));
                         continue;
                     }
                     Err(port_error) => {
-                        return Err(format!("{}；分配随机端口重试失败: {}", error, port_error));
+                        return Err(format!("{}; cấp cổng ngẫu nhiên để thử lại cũng thất bại: {}", error, port_error));
                     }
                 };
                 let previous_port = persist_recovered_local_access_port(fallback_port).await?;
                 logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] sidecar 端口绑定失败，将自动更换端口重试: old_port={}, new_port={}, attempt={}, error={}",
+                    "[CodexLocalAccess] Tiến trình không dùng được cổng, sẽ tự đổi cổng rồi thử lại: old_port={}, new_port={}, attempt={}, error={}",
                     previous_port,
                     fallback_port,
                     attempt + 1,
@@ -2374,7 +2374,7 @@ async fn ensure_gateway_matches_runtime_locked() -> Result<(), String> {
         }
     }
 
-    Err(last_error.unwrap_or_else(|| "API 服务启动失败".to_string()))
+    Err(last_error.unwrap_or_else(|| "Không khởi động được Dịch vụ API".to_string()))
 }
 
 fn bound_oauth_quota_refresh_control() -> &'static TokioMutex<BoundOauthQuotaRefreshControl> {
@@ -2459,11 +2459,11 @@ async fn refresh_bound_oauth_quota_if_due(reason: &'static str, min_interval: Du
 
     match result {
         Ok(_) => logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess] 绑定 OAuth 配额刷新完成: reason={}, account_id={}",
+            "[CodexLocalAccess] Đã làm mới hạn mức OAuth được gắn: reason={}, account_id={}",
             reason, account_id
         )),
         Err(error) => logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess] 绑定 OAuth 配额刷新失败: reason={}, account_id={}, error={}",
+            "[CodexLocalAccess] Không làm mới được hạn mức OAuth được gắn: reason={}, account_id={}, error={}",
             reason, account_id, error
         )),
     }
@@ -2483,7 +2483,7 @@ fn ensure_bound_oauth_quota_monitor_started() {
         loop {
             interval.tick().await;
             refresh_bound_oauth_quota_if_due(
-                "API 服务定时监控",
+                "Theo dõi định kỳ Dịch vụ API",
                 BOUND_OAUTH_QUOTA_RESERVE_REFRESH_INTERVAL,
             )
             .await;

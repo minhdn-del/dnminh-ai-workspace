@@ -67,18 +67,18 @@ pub fn read_sync_settings() -> SyncSettings {
             Err(error) => {
                 match crate::modules::atomic_write::quarantine_file(&path, "invalid-json") {
                     Ok(Some(backup_path)) => crate::modules::logger::log_warn(&format!(
-                        "[SyncSettings] 配置解析失败，已隔离并返回空配置: path={}, backup={}, error={}",
+                        "[SyncSettings] Cấu hình bị hỏng, đã tách riêng và dùng cấu hình trống: path={}, backup={}, error={}",
                         path.display(),
                         backup_path.display(),
                         error
                     )),
                     Ok(None) => crate::modules::logger::log_warn(&format!(
-                        "[SyncSettings] 配置解析失败，文件已不存在，返回空配置: path={}, error={}",
+                        "[SyncSettings] Cấu hình bị hỏng và tệp không còn, dùng cấu hình trống: path={}, error={}",
                         path.display(),
                         error
                     )),
                     Err(backup_error) => crate::modules::logger::log_warn(&format!(
-                        "[SyncSettings] 配置解析失败，隔离失败，返回空配置: path={}, parse_error={}, backup_error={}",
+                        "[SyncSettings] Cấu hình bị hỏng và không tách riêng được, dùng cấu hình trống: path={}, parse_error={}, backup_error={}",
                         path.display(),
                         error,
                         backup_error
@@ -89,7 +89,7 @@ pub fn read_sync_settings() -> SyncSettings {
         },
         Err(e) => {
             crate::modules::logger::log_warn(&format!(
-                "[SyncSettings] 读取配置失败, 返回空配置: {}",
+                "[SyncSettings] Không đọc được cấu hình, dùng cấu hình trống: {}",
                 e
             ));
             SyncSettings::default()
@@ -103,14 +103,14 @@ fn save_sync_settings(settings: &SyncSettings) -> Result<(), String> {
 
     // 确保目录存在
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục: {}", e))?;
     }
 
     let content =
-        serde_json::to_string_pretty(settings).map_err(|e| format!("序列化失败: {}", e))?;
+        serde_json::to_string_pretty(settings).map_err(|e| format!("Không chuyển được sang JSON: {}", e))?;
 
     crate::modules::atomic_write::write_string_atomic(&path, &content)
-        .map_err(|e| format!("写入文件失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được tệp: {}", e))?;
 
     Ok(())
 }
@@ -130,16 +130,16 @@ pub fn write_sync_setting(key: &str, value: &str) {
         "language" => settings.language = Some(setting_value),
         "theme" => settings.theme = Some(setting_value),
         _ => {
-            crate::modules::logger::log_warn(&format!("[SyncSettings] 未知配置项: {}", key));
+            crate::modules::logger::log_warn(&format!("[SyncSettings] Mục cấu hình không rõ: {}", key));
             return;
         }
     }
 
     if let Err(e) = save_sync_settings(&settings) {
-        crate::modules::logger::log_error(&format!("[SyncSettings] 写入配置失败: {}", e));
+        crate::modules::logger::log_error(&format!("[SyncSettings] Không ghi được cấu hình: {}", e));
     } else {
         crate::modules::logger::log_info(&format!(
-            "[SyncSettings] 写入离线配置: {} = {}",
+            "[SyncSettings] Ghi cấu hình ngoại tuyến: {} = {}",
             key, value
         ));
     }
@@ -158,9 +158,9 @@ pub fn clear_sync_setting(key: &str) {
 
     if had_value {
         if let Err(e) = save_sync_settings(&settings) {
-            crate::modules::logger::log_error(&format!("[SyncSettings] 清除配置失败: {}", e));
+            crate::modules::logger::log_error(&format!("[SyncSettings] Không xoá được cấu hình: {}", e));
         } else {
-            crate::modules::logger::log_info(&format!("[SyncSettings] 清除已同步配置: {}", key));
+            crate::modules::logger::log_info(&format!("[SyncSettings] Đã xoá cấu hình đã đồng bộ: {}", key));
         }
     }
 }
@@ -203,7 +203,7 @@ pub fn merge_setting_on_startup(
     // 如果共享文件更新时间更晚，或者本地没有更新时间记录，使用共享文件的值
     if local_updated_at.is_none() || sync_setting.updated_at > local_updated_at.unwrap_or(0) {
         crate::modules::logger::log_info(&format!(
-            "[SyncSettings] 合并配置 {}: 共享文件 \"{}\" > 本地 \"{}\"",
+            "[SyncSettings] Gộp cấu hình {}: tệp dùng chung \"{}\" > trên máy \"{}\"",
             key, sync_setting.value, local_value
         ));
         // 清除共享文件中的配置（已合并）

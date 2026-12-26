@@ -15,11 +15,11 @@ pub fn get_codex_home() -> PathBuf {
         if crate::modules::codex_instance::is_inherited_managed_codex_home(&from_env) {
             // A shell opened by a managed Codex instance inherits its profile.
             // That profile is not the default client's credential directory.
-            return dirs::home_dir().expect("无法获取用户主目录").join(".codex");
+            return dirs::home_dir().expect("Không lấy được thư mục người dùng").join(".codex");
         }
         return from_env;
     }
-    dirs::home_dir().expect("无法获取用户主目录").join(".codex")
+    dirs::home_dir().expect("Không lấy được thư mục người dùng").join(".codex")
 }
 
 fn resolve_codex_home_from_env() -> Option<PathBuf> {
@@ -114,7 +114,7 @@ pub(crate) fn restore_missing_managed_catalog_backup(
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
         Err(error) => {
             return Err(format!(
-                "读取 Codex 模型目录备份失败: path={}, error={}",
+                "Không đọc được bản sao lưu danh mục mô hình Codex: path={}, error={}",
                 backup_path.display(),
                 error
             ));
@@ -129,7 +129,7 @@ pub(crate) fn restore_missing_managed_catalog_backup(
         .and_then(|file| file.take((limit + 1) as u64).read_to_string(&mut content))
         .map_err(|error| {
             format!(
-                "读取 Codex 模型目录备份失败: path={}, error={}",
+                "Không đọc được bản sao lưu danh mục mô hình Codex: path={}, error={}",
                 backup_path.display(),
                 error
             )
@@ -153,7 +153,7 @@ pub(crate) fn cleanup_legacy_managed_model_catalogs(base_dir: &Path) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => logger::log_warn(&format!(
-                "[Codex模型目录] 清理旧受管目录失败: path={}, error={}",
+                "[Codex danh mục mô hình] Không dọn được thư mục quản lý cũ: path={}, error={}",
                 path.display(),
                 error
             )),
@@ -188,14 +188,14 @@ fn migrate_legacy_managed_catalog_reference(
         if legacy_path.is_file() {
             let content = fs::read_to_string(&legacy_path).map_err(|error| {
                 format!(
-                    "读取旧 Codex 模型目录失败: path={}, error={}",
+                    "Không đọc được danh mục mô hình Codex cũ: path={}, error={}",
                     legacy_path.display(),
                     error
                 )
             })?;
             write_string_atomic(&managed_path, &content).map_err(|error| {
                 format!(
-                    "迁移 Codex 模型目录失败: path={}, error={}",
+                    "Không chuyển được danh mục mô hình Codex: path={}, error={}",
                     managed_path.display(),
                     error
                 )
@@ -308,7 +308,7 @@ fn clear_previous_experimental_catalog_reference(base_dir: &Path) -> Result<(), 
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!(
-            "清理原模型目录记录失败: path={}, error={}",
+            "Không dọn được ghi nhận danh mục mô hình gốc: path={}, error={}",
             path.display(),
             error
         )),
@@ -321,7 +321,7 @@ fn clear_experimental_model_catalog_config(base_dir: &Path) -> Result<(), String
         .map(|_| ())
         .map_err(|error| {
             format!(
-                "清理 Codex 实验模型配置失败: path={}, error={}",
+                "Không dọn được cấu hình mô hình thử nghiệm của Codex: path={}, error={}",
                 path.display(),
                 error
             )
@@ -410,14 +410,14 @@ fn migrate_builtin_model_display_names(base_dir: &Path, doc: &Document) -> Resul
     if config_path.is_file() {
         let content = fs::read_to_string(&config_path).map_err(|error| {
             format!(
-                "读取 Codex 模型配置缓存失败: path={}, error={}",
+                "Không đọc được bản lưu cấu hình mô hình Codex: path={}, error={}",
                 config_path.display(),
                 error
             )
         })?;
         let mut config = serde_json::from_str::<serde_json::Value>(&content).map_err(|error| {
             format!(
-                "解析 Codex 模型配置缓存失败: path={}, error={}",
+                "Bản lưu cấu hình mô hình Codex bị hỏng: path={}, error={}",
                 config_path.display(),
                 error
             )
@@ -476,14 +476,14 @@ fn migrate_builtin_model_display_names(base_dir: &Path, doc: &Document) -> Resul
     if catalog_path.is_file() {
         let content = fs::read_to_string(&catalog_path).map_err(|error| {
             format!(
-                "读取 Codex 受管模型目录失败: path={}, error={}",
+                "Không đọc được danh mục mô hình Codex do Workspace quản lý: path={}, error={}",
                 catalog_path.display(),
                 error
             )
         })?;
         let mut parsed = serde_json::from_str::<serde_json::Value>(&content).map_err(|error| {
             format!(
-                "解析 Codex 受管模型目录失败: path={}, error={}",
+                "Danh mục mô hình Codex do Workspace quản lý bị hỏng: path={}, error={}",
                 catalog_path.display(),
                 error
             )
@@ -523,11 +523,11 @@ fn migrate_builtin_model_display_names(base_dir: &Path, doc: &Document) -> Resul
                 .as_ref()
                 .expect("catalog is present when marked changed"),
         )
-        .map_err(|error| format!("序列化 Codex 受管模型目录失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được danh mục mô hình Codex do Workspace quản lý sang JSON: {}", error))?;
         content.push('\n');
         write_string_atomic(&catalog_path, &content).map_err(|error| {
             format!(
-                "写入 Codex 受管模型目录迁移失败: path={}, error={}",
+                "Không ghi được danh mục mô hình Codex sau khi chuyển: path={}, error={}",
                 catalog_path.display(),
                 error
             )
@@ -536,7 +536,7 @@ fn migrate_builtin_model_display_names(base_dir: &Path, doc: &Document) -> Resul
             crate::modules::codex_local_access::invalidate_codex_model_cache(base_dir)
         {
             logger::log_warn(&format!(
-                "[Codex实验模型] 清理模型目录缓存失败，继续完成显示名称迁移: {}",
+                "[Codex mô hình thử nghiệm] Không dọn được bản lưu danh mục mô hình, tiếp tục chuyển tên hiển thị: {}",
                 error
             ));
         }
@@ -548,11 +548,11 @@ fn migrate_builtin_model_display_names(base_dir: &Path, doc: &Document) -> Resul
                 .as_ref()
                 .expect("cached config is present when marked changed"),
         )
-        .map_err(|error| format!("序列化 Codex 模型配置缓存失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được bản lưu cấu hình mô hình Codex sang JSON: {}", error))?;
         content.push('\n');
         write_string_atomic(&config_path, &content).map_err(|error| {
             format!(
-                "写入 Codex 模型配置缓存迁移失败: path={}, error={}",
+                "Không ghi được bản lưu cấu hình mô hình Codex sau khi chuyển: path={}, error={}",
                 config_path.display(),
                 error
             )
@@ -1303,7 +1303,7 @@ pub(crate) fn read_experimental_model_definitions(
         }
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex实验模型] 模型配置无效，使用默认值: path={}, error={}",
+                "[Codex mô hình thử nghiệm] Cấu hình mô hình không hợp lệ, dùng mặc định: path={}, error={}",
                 path.display(),
                 error
             ));
@@ -1423,7 +1423,7 @@ fn persist_experimental_model_policy(base_dir: &Path, enabled: bool) -> Result<(
     if enabled {
         return write_string_atomic(&path, "enabled\n").map_err(|error| {
             format!(
-                "写入 Codex 实验模型策略失败: path={}, error={}",
+                "Không ghi được cài đặt mô hình thử nghiệm của Codex: path={}, error={}",
                 path.display(),
                 error
             )
@@ -1433,7 +1433,7 @@ fn persist_experimental_model_policy(base_dir: &Path, enabled: bool) -> Result<(
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(format!(
-            "清理 Codex 实验模型策略失败: path={}, error={}",
+            "Không dọn được cài đặt mô hình thử nghiệm của Codex: path={}, error={}",
             path.display(),
             error
         )),
@@ -1546,7 +1546,7 @@ pub(crate) fn decorate_managed_model_catalog_for_profile(
         return crate::modules::codex_model_catalog_capabilities::decorate(catalog_json);
     }
     let mut catalog = serde_json::from_str::<serde_json::Value>(catalog_json)
-        .map_err(|error| format!("解析 Codex 受管模型目录失败: {}", error))?;
+        .map_err(|error| format!("Danh mục mô hình Codex do Workspace quản lý bị hỏng: {}", error))?;
     let models = read_experimental_model_definitions(base_dir);
     apply_model_context_config_to_catalog(&mut catalog, &models);
     apply_model_reasoning_config_to_catalog(&mut catalog, &models)?;
@@ -1555,7 +1555,7 @@ pub(crate) fn decorate_managed_model_catalog_for_profile(
     crate::modules::codex_protocol::ensure_client_model_auto_compact_limits(&mut catalog);
     crate::modules::codex_model_catalog_capabilities::supplement(&mut catalog)?;
     serde_json::to_string_pretty(&catalog)
-        .map_err(|error| format!("序列化 Codex 受管模型目录失败: {}", error))
+        .map_err(|error| format!("Không chuyển được danh mục mô hình Codex do Workspace quản lý sang JSON: {}", error))
 }
 
 fn build_experimental_model_catalog(base_dir: &Path) -> Result<String, String> {
@@ -1581,7 +1581,7 @@ fn build_experimental_model_catalog(base_dir: &Path) -> Result<String, String> {
             content.push('\n');
             content
         })
-        .map_err(|error| format!("生成 Codex 模型目录失败: {}", error))
+        .map_err(|error| format!("Không tạo được danh mục mô hình Codex: {}", error))
 }
 
 fn merge_existing_catalog_into_experimental_catalog(
@@ -1606,14 +1606,14 @@ fn merge_existing_catalog_into_experimental_catalog(
     let source_path = resolve_catalog_reference(configured_catalog, base_dir);
     let Ok(source_content) = fs::read_to_string(&source_path) else {
         logger::log_warn(&format!(
-            "[Codex实验模型] 原模型目录不存在，继续生成受管目录: path={}",
+            "[Codex mô hình thử nghiệm] Danh mục gốc không tồn tại, tiếp tục tạo danh mục do Workspace quản lý: path={}",
             source_path.display()
         ));
         return Ok(generated_content.to_string());
     };
     let Ok(source_catalog) = serde_json::from_str::<serde_json::Value>(&source_content) else {
         logger::log_warn(&format!(
-            "[Codex实验模型] 原模型目录不是合法 JSON，继续生成受管目录: path={}",
+            "[Codex mô hình thử nghiệm] Danh mục gốc không phải JSON hợp lệ, tiếp tục tạo danh mục do Workspace quản lý: path={}",
             source_path.display()
         ));
         return Ok(generated_content.to_string());
@@ -1978,17 +1978,17 @@ fn enforce_experimental_model_policy_for_dir(base_dir: &Path) -> Result<(), Stri
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     let migrated_legacy_catalog = migrate_legacy_managed_catalog_reference(base_dir, &mut doc)?;
     apply_experimental_model_catalog_to_doc(base_dir, &mut doc, Some(true))?;
     if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建 config.toml 目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục chứa config.toml: {}", e))?;
     }
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
 
     cleanup_legacy_managed_model_catalogs(base_dir);
     if migrated_legacy_catalog {
@@ -2032,7 +2032,7 @@ pub fn migrate_model_management_default_off_once(base_dir: &Path) -> Result<bool
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|error| format!("解析 config.toml 失败: {}", error))?
+            .map_err(|error| format!("Nội dung config.toml không hợp lệ: {}", error))?
     };
     let policy_enabled = experimental_model_policy_enabled(base_dir);
     let managed_catalog_configured = doc
@@ -2065,12 +2065,12 @@ pub fn migrate_model_management_default_off_once(base_dir: &Path) -> Result<bool
     {
         if let Some(parent) = config_path.parent() {
             fs::create_dir_all(parent)
-                .map_err(|error| format!("创建 config.toml 目录失败: {}", error))?;
+                .map_err(|error| format!("Không tạo được thư mục chứa config.toml: {}", error))?;
         }
         migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
         let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
         crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-            .map_err(|error| format!("写入 config.toml 失败: {}", error))?;
+            .map_err(|error| format!("Không ghi được config.toml: {}", error))?;
     }
 
     cleanup_standalone_profile_managed_catalog_references(base_dir)?;
@@ -2079,7 +2079,7 @@ pub fn migrate_model_management_default_off_once(base_dir: &Path) -> Result<bool
         crate::modules::atomic_write::remove_file_locked(&managed_catalog_path).map_err(
             |error| {
                 format!(
-                    "清理 Codex 受管模型目录失败: path={}, error={}",
+                    "Không dọn được danh mục mô hình Codex do Workspace quản lý: path={}, error={}",
                     managed_catalog_path.display(),
                     error
                 )
@@ -2092,7 +2092,7 @@ pub fn migrate_model_management_default_off_once(base_dir: &Path) -> Result<bool
     clear_previous_experimental_catalog_reference(base_dir)?;
 
     write_string_atomic(&marker_path, "disabled\n")
-        .map_err(|error| format!("写入模型管理默认关闭标记失败: {}", error))?;
+        .map_err(|error| format!("Không ghi được dấu tắt quản lý mô hình mặc định: {}", error))?;
     Ok(true)
 }
 
@@ -2139,7 +2139,7 @@ pub fn migrate_model_management_default_off_for_all_profiles() -> usize {
             Ok(true) => migrated += 1,
             Ok(false) => {}
             Err(error) => logger::log_warn(&format!(
-                "[Codex模型目录] 关闭历史模型管理失败: profile={}, error={}",
+                "[Codex danh mục mô hình] Không tắt được quản lý mô hình kiểu cũ: profile={}, error={}",
                 profile_dir.display(),
                 error
             )),
@@ -2156,11 +2156,11 @@ pub fn read_quick_config_from_config_toml(base_dir: &Path) -> Result<CodexQuickC
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&content)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     if let Err(error) = migrate_builtin_model_display_names(base_dir, &doc) {
         logger::log_warn(&format!(
-            "[Codex实验模型] 迁移 GPT-6 Astra 显示名称失败，继续读取现有配置: {}",
+            "[Codex mô hình thử nghiệm] Không chuyển được tên hiển thị GPT-6 Astra, tiếp tục đọc cấu hình hiện có: {}",
             error
         ));
     }
@@ -2335,7 +2335,7 @@ fn write_quick_config_to_config_toml_with_default_mode(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     // Disabling the Cockpit catalog must not migrate or retain a legacy reference as part of
     // this save. The official client must use its own catalog and account-level visibility rules;
@@ -2349,7 +2349,7 @@ fn write_quick_config_to_config_toml_with_default_mode(
     if !preserve_context {
         if let Some(context_window) = model_context_window {
             if context_window <= 0 {
-                return Err("上下文窗口必须大于 0".to_string());
+                return Err("Cửa sổ ngữ cảnh phải lớn hơn 0".to_string());
             }
             // 统一口径：写了上下文窗口就必须同时写自动压缩阈值；调用方没给阈值时按
             // 90% 派生，避免 config.toml 里出现「有窗口无阈值」的半边配置。
@@ -2359,7 +2359,7 @@ fn write_quick_config_to_config_toml_with_default_mode(
                     crate::modules::codex_protocol::derived_auto_compact_token_limit(context_window)
                 });
             if compact_limit >= context_window {
-                return Err("自动压缩阈值必须小于上下文窗口".to_string());
+                return Err("Ngưỡng tự tóm tắt phải nhỏ hơn cửa sổ ngữ cảnh".to_string());
             }
             doc[CODEX_CONFIG_MODEL_CONTEXT_WINDOW_KEY] = value(context_window);
             doc[CODEX_CONFIG_MODEL_AUTO_COMPACT_TOKEN_LIMIT_KEY] = value(compact_limit);
@@ -2389,7 +2389,7 @@ fn write_quick_config_to_config_toml_with_default_mode(
             &user_customized_model_catalog_marker_path(base_dir),
             "customized\n",
         )
-        .map_err(|error| format!("写入模型清单自定义标记失败: {}", error))?;
+        .map_err(|error| format!("Không ghi được dấu danh sách mô hình tự chọn: {}", error))?;
     }
 
     let effective_experimental_enabled = experimental_model_catalog_enabled
@@ -2409,12 +2409,12 @@ fn write_quick_config_to_config_toml_with_default_mode(
     }
 
     if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建 config.toml 目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục chứa config.toml: {}", e))?;
     }
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
 
     if migrated_legacy_catalog || effective_experimental_enabled == Some(true) {
         cleanup_legacy_managed_model_catalogs(base_dir);
@@ -2435,7 +2435,7 @@ fn write_quick_config_to_config_toml_with_default_mode(
         ))
         .map_err(|error| {
             format!(
-                "配置已停用，但清理 Codex 受管模型目录失败: profile={}, error={}",
+                "Đã tắt cấu hình nhưng không dọn được danh mục mô hình Codex do Workspace quản lý: profile={}, error={}",
                 base_dir.display(),
                 error
             )
@@ -2640,7 +2640,7 @@ fn apply_forced_login_method_to_config_toml(
         return Ok(false);
     }
     let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-        .map_err(|e| format!("解析 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?;
 
     let current = doc
         .get(CODEX_CONFIG_FORCED_LOGIN_METHOD_KEY)
@@ -2657,7 +2657,7 @@ fn apply_forced_login_method_to_config_toml(
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
     Ok(true)
 }
 
@@ -2723,7 +2723,7 @@ fn record_provider_override_snapshot(doc: &Document, base_dir: &Path, provider_i
     };
     if let Err(error) = crate::modules::atomic_write::write_string_atomic(&path, &content) {
         logger::log_warn(&format!(
-            "[Codex切号] 记录 provider 引用快照失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không ghi được bản chụp nhà cung cấp đang dùng: path={}, error={}",
             path.display(),
             error
         ));
@@ -2824,7 +2824,7 @@ fn write_api_provider_to_config_toml_with_options(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
 
     match provider_config.mode {
@@ -2856,13 +2856,13 @@ fn write_api_provider_to_config_toml_with_options(
             let provider_id = provider_config
                 .provider_id
                 .as_deref()
-                .ok_or("自定义供应商缺少 provider_id")?;
+                .ok_or("Nhà cung cấp tự nhập thiếu provider_id")?;
             let provider_name = provider_config
                 .provider_name
                 .as_deref()
                 .filter(|name| !name.trim().is_empty())
                 .unwrap_or(provider_id);
-            let base_url = normalized.as_deref().ok_or("自定义供应商缺少 Base URL")?;
+            let base_url = normalized.as_deref().ok_or("Nhà cung cấp tự nhập thiếu Base URL")?;
 
             let _ = record_provider_override_snapshot(&doc, base_dir, provider_id);
             doc[CODEX_CONFIG_MODEL_PROVIDER_KEY] = value(provider_id);
@@ -2871,13 +2871,13 @@ fn write_api_provider_to_config_toml_with_options(
             }
             let model_providers = doc[CODEX_CONFIG_MODEL_PROVIDERS_KEY]
                 .as_table_mut()
-                .ok_or("config.toml 中 model_providers 不是合法表结构")?;
+                .ok_or("Mục model_providers trong config.toml sai cấu trúc")?;
             if !model_providers.contains_key(provider_id) {
                 model_providers[provider_id] = toml_edit::table();
             }
             let provider_table = model_providers[provider_id]
                 .as_table_mut()
-                .ok_or("config.toml 中目标 provider 不是合法表结构")?;
+                .ok_or("Mục nhà cung cấp cần dùng trong config.toml sai cấu trúc")?;
             provider_table["name"] = value(provider_name);
             provider_table["base_url"] = value(base_url);
             provider_table["wire_api"] = value(CODEX_PROVIDER_WIRE_API);
@@ -2887,12 +2887,12 @@ fn write_api_provider_to_config_toml_with_options(
     }
 
     if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建 config.toml 目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục chứa config.toml: {}", e))?;
     }
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))
 }
 
 fn remove_managed_model_catalog_from_doc(doc: &mut Document) -> bool {
@@ -2947,17 +2947,17 @@ fn cleanup_standalone_profile_managed_catalog_references(base_dir: &Path) -> Res
     let entries = match fs::read_dir(base_dir) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(format!("读取 Codex 命名配置目录失败: {}", error)),
+        Err(error) => return Err(format!("Không đọc được thư mục cấu hình đặt tên của Codex: {}", error)),
     };
     let mut changed = false;
     for entry in entries {
-        let entry = entry.map_err(|error| format!("读取 Codex 命名配置目录失败: {}", error))?;
+        let entry = entry.map_err(|error| format!("Không đọc được thư mục cấu hình đặt tên của Codex: {}", error))?;
         let path = entry.path();
         if !entry.file_name().to_string_lossy().ends_with(".config.toml") || !path.is_file() {
             continue;
         }
         let content = fs::read_to_string(&path)
-            .map_err(|error| format!("读取 Codex 命名配置失败: {}: {}", path.display(), error))?;
+            .map_err(|error| format!("Không đọc được cấu hình đặt tên của Codex: {}: {}", path.display(), error))?;
         // Codex cannot load an invalid profile. Leave it available for the user to repair.
         let Ok(mut doc) = content.parse::<Document>() else {
             continue;
@@ -2968,7 +2968,7 @@ fn cleanup_standalone_profile_managed_catalog_references(base_dir: &Path) -> Res
 
         // A named profile can be a symlink. Update its target without replacing the link.
         let target = fs::canonicalize(&path)
-            .map_err(|error| format!("定位 Codex 命名配置失败: {}: {}", path.display(), error))?;
+            .map_err(|error| format!("Không tìm thấy cấu hình đặt tên của Codex: {}: {}", path.display(), error))?;
         crate::modules::codex_config_format::prepare_codex_config_file_for_write(&target)?;
         let updated = crate::modules::atomic_write::replace_string_if_matches(
             &target,
@@ -2976,7 +2976,7 @@ fn cleanup_standalone_profile_managed_catalog_references(base_dir: &Path) -> Res
             Some(&doc.to_string()),
         )?;
         if !updated {
-            return Err(format!("Codex 命名配置已被其他操作修改: {}", path.display()));
+            return Err(format!("Cấu hình đặt tên của Codex vừa bị thay đổi bởi thao tác khác: {}", path.display()));
         }
         changed = true;
     }
@@ -2989,11 +2989,11 @@ fn cleanup_experimental_model_catalog_for_dir(base_dir: &Path) -> Result<(), Str
     let existing = match fs::read_to_string(&config_path) {
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => return Err(format!("读取 config.toml 失败: {}", error)),
+        Err(error) => return Err(format!("Không đọc được config.toml: {}", error)),
     };
     if !existing.trim().is_empty() {
         let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|error| format!("解析 config.toml 失败: {}", error))?;
+            .map_err(|error| format!("Nội dung config.toml không hợp lệ: {}", error))?;
         let uses_experimental_catalog = doc
             .get(CODEX_CONFIG_MODEL_CATALOG_JSON_KEY)
             .and_then(|item| item.as_str())
@@ -3009,7 +3009,7 @@ fn cleanup_experimental_model_catalog_for_dir(base_dir: &Path) -> Result<(), Str
         {
             let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
             crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-                .map_err(|error| format!("写入 config.toml 失败: {}", error))?;
+                .map_err(|error| format!("Không ghi được config.toml: {}", error))?;
         }
     }
 
@@ -3018,7 +3018,7 @@ fn cleanup_experimental_model_catalog_for_dir(base_dir: &Path) -> Result<(), Str
         crate::modules::atomic_write::remove_file_locked(&managed_catalog_path).map_err(
             |error| {
                 format!(
-                    "清理 Codex 实验模型目录失败: path={}, error={}",
+                    "Không dọn được danh mục mô hình thử nghiệm của Codex: path={}, error={}",
                     managed_catalog_path.display(),
                     error
                 )
@@ -3078,7 +3078,7 @@ fn sync_provider_catalog_to_dir(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
     if let Some(configured_catalog) = doc
         .get(CODEX_CONFIG_MODEL_CATALOG_JSON_KEY)
@@ -3136,7 +3136,7 @@ fn sync_provider_catalog_to_dir(
     let catalog_path = base_dir.join(CODEX_MANAGED_MODEL_CATALOG_FILE);
     write_string_atomic(&catalog_path, &content).map_err(|e| {
         format!(
-            "写入 Codex 模型目录失败: path={}, error={}",
+            "Không ghi được danh mục mô hình Codex: path={}, error={}",
             catalog_path.display(),
             e
         )
@@ -3147,7 +3147,7 @@ fn sync_provider_catalog_to_dir(
         )
     {
         logger::log_warn(&format!(
-            "[Codex模型目录] 写入版本戳失败: path={}, error={}",
+            "[Codex danh mục mô hình] Không ghi được dấu phiên bản: path={}, error={}",
             catalog_path.display(),
             err
         ));
@@ -3156,12 +3156,12 @@ fn sync_provider_catalog_to_dir(
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
     cleanup_legacy_managed_model_catalogs(base_dir);
     // 模型目录变更后同步生图 header：无 gpt-image-2 时清掉残留 actor，避免客户端误开生图卡住。
     if let Err(err) = refresh_api_key_provider_projection_in_dir(base_dir, account) {
         logger::log_warn(&format!(
-            "[Codex切号] 同步模型目录后刷新 provider 生图配置失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không làm mới được cấu hình tạo ảnh của nhà cung cấp sau khi đồng bộ danh mục mô hình: path={}, error={}",
             base_dir.display(),
             err
         ));
@@ -3204,7 +3204,7 @@ fn sync_or_cleanup_account_model_catalog_for_dir(
         // 未同步受管目录时仍按账号 catalog 收敛 header（无 image 则清）。
         if let Err(err) = refresh_api_key_provider_projection_in_dir(base_dir, account) {
             logger::log_warn(&format!(
-                "[Codex切号] 清理模型目录后刷新 provider 生图配置失败: path={}, error={}",
+                "[Codex đổi tài khoản] Không làm mới được cấu hình tạo ảnh của nhà cung cấp sau khi dọn danh mục mô hình: path={}, error={}",
                 base_dir.display(),
                 err
             ));
@@ -3244,16 +3244,16 @@ fn cleanup_managed_model_catalog_for_dir(base_dir: &Path) -> Result<bool, String
     let existing = match fs::read_to_string(&config_path) {
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => return Err(format!("读取 config.toml 失败: {}", error)),
+        Err(error) => return Err(format!("Không đọc được config.toml: {}", error)),
     };
     if !existing.trim().is_empty() {
         let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|error| format!("解析 config.toml 失败: {}", error))?;
+            .map_err(|error| format!("Nội dung config.toml không hợp lệ: {}", error))?;
         if remove_provider_managed_model_catalog_from_doc(base_dir, &mut doc) {
             migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
             let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
             crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-                .map_err(|error| format!("写入 config.toml 失败: {}", error))?;
+                .map_err(|error| format!("Không ghi được config.toml: {}", error))?;
             changed = true;
         }
     }
@@ -3268,7 +3268,7 @@ fn cleanup_managed_model_catalog_for_dir(base_dir: &Path) -> Result<bool, String
         if catalog_path.exists() {
             fs::remove_file(&catalog_path).map_err(|e| {
                 format!(
-                    "删除 Codex 模型目录失败: path={}, error={}",
+                    "Không xoá được danh mục mô hình Codex: path={}, error={}",
                     catalog_path.display(),
                     e
                 )
@@ -3295,13 +3295,13 @@ pub(crate) fn rebuild_stale_managed_model_catalogs() -> usize {
             Ok(true) => {
                 rebuilt += 1;
                 logger::log_info(&format!(
-                    "[Codex模型目录] 已按当前版本重建模型目录: path={}",
+                    "[Codex danh mục mô hình] Đã dựng lại danh mục theo phiên bản hiện tại: path={}",
                     catalog_path.display()
                 ));
             }
             Ok(false) => {}
             Err(err) => logger::log_warn(&format!(
-                "[Codex模型目录] 重建模型目录失败: path={}, error={}",
+                "[Codex danh mục mô hình] Không dựng lại được danh mục: path={}, error={}",
                 catalog_path.display(),
                 err
             )),
@@ -3340,9 +3340,9 @@ fn rebuild_managed_catalog_from_existing(catalog_path: &Path) -> Result<(), Stri
     use sha2::{Digest, Sha256};
 
     let existing =
-        fs::read_to_string(catalog_path).map_err(|e| format!("读取现有模型目录失败: {}", e))?;
+        fs::read_to_string(catalog_path).map_err(|e| format!("Không đọc được danh mục mô hình hiện có: {}", e))?;
     let parsed: JsonValue =
-        serde_json::from_str(&existing).map_err(|e| format!("解析现有模型目录失败: {}", e))?;
+        serde_json::from_str(&existing).map_err(|e| format!("Danh mục mô hình hiện có bị hỏng: {}", e))?;
     let old_models = parsed
         .get("models")
         .and_then(JsonValue::as_array)
@@ -3358,7 +3358,7 @@ fn rebuild_managed_catalog_from_existing(catalog_path: &Path) -> Result<(), Stri
         })
         .collect::<Vec<_>>();
     if model_ids.is_empty() {
-        return Err("现有模型目录没有可重建的模型条目".to_string());
+        return Err("Danh mục mô hình hiện có không có mục nào để dựng lại".to_string());
     }
     let configured = catalog_path.parent().map(read_experimental_model_definitions).unwrap_or_default();
     let customized = catalog_path.parent().is_some_and(has_saved_experimental_model_definitions);
@@ -3481,7 +3481,7 @@ fn rebuild_managed_catalog_from_existing(catalog_path: &Path) -> Result<(), Stri
         }
     }
     let mut content = serde_json::to_string_pretty(&rebuilt)
-        .map_err(|e| format!("序列化重建后的模型目录失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được danh mục mô hình vừa dựng lại sang JSON: {}", e))?;
     content.push('\n');
     let expected_hash: [u8; 32] = Sha256::digest(existing.as_bytes()).into();
     if !crate::modules::atomic_write::write_string_atomic_if_hash_matches(
@@ -3683,7 +3683,7 @@ fn write_api_key_bearer_provider_override_to_config_toml(
     // provider-only capabilities that Codex's built-in `openai` entry cannot be configured with.
     let config_path = get_config_toml_path(base_dir);
     let bearer_token = normalize_api_key(bearer_token)
-        .ok_or_else(|| "API Key 账号缺少可写入 provider 的密钥".to_string())?;
+        .ok_or_else(|| "Tài khoản API Key không có khoá để ghi vào nhà cung cấp".to_string())?;
     let base_url = provider_config
         .base_url
         .as_deref()
@@ -3703,7 +3703,7 @@ fn write_api_key_bearer_provider_override_to_config_toml(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
 
     // A custom compatibility provider owns its endpoint. Drop any URL left by the previously
@@ -3715,13 +3715,13 @@ fn write_api_key_bearer_provider_override_to_config_toml(
     }
     let model_providers = doc[CODEX_CONFIG_MODEL_PROVIDERS_KEY]
         .as_table_mut()
-        .ok_or("config.toml 中 model_providers 不是合法表结构")?;
+        .ok_or("Mục model_providers trong config.toml sai cấu trúc")?;
     if !model_providers.contains_key(CODEX_RUNTIME_MODEL_PROVIDER_ID) {
         model_providers[CODEX_RUNTIME_MODEL_PROVIDER_ID] = toml_edit::table();
     }
     let provider_table = model_providers[CODEX_RUNTIME_MODEL_PROVIDER_ID]
         .as_table_mut()
-        .ok_or("config.toml 中目标 provider 不是合法表结构")?;
+        .ok_or("Mục nhà cung cấp cần dùng trong config.toml sai cấu trúc")?;
     let was_loopback = is_loopback_http_base_url(
         provider_table.get("base_url").and_then(toml_edit::Item::as_str),
     );
@@ -3766,12 +3766,12 @@ fn write_api_key_bearer_provider_override_to_config_toml(
     }
 
     if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建 config.toml 目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục chứa config.toml: {}", e))?;
     }
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))
 }
 
 fn write_api_key_builtin_openai_to_config_toml(
@@ -3832,13 +3832,13 @@ fn write_deepseek_official_responses_runtime_to_dir(
     account: &CodexAccount,
 ) -> Result<(), String> {
     let api_key = normalize_api_key(account.openai_api_key.as_deref().unwrap_or_default())
-        .ok_or_else(|| "DeepSeek 账号缺少 API Key".to_string())?;
+        .ok_or_else(|| "Tài khoản DeepSeek thiếu API key".to_string())?;
     let selected_model = resolve_deepseek_startup_model(account);
     let _ = remove_leftover_deepseek_models_json(base_dir);
     let _catalog_path = write_deepseek_official_model_catalog_file(base_dir, account)?;
     if let Err(error) = crate::modules::codex_local_access::invalidate_codex_model_cache(base_dir) {
         logger::log_warn(&format!(
-            "[Codex切号] 清理 Codex 模型缓存失败: path={}, error={}",
+            "[Codex đổi tài khoản] Không dọn được bản lưu mô hình Codex: path={}, error={}",
             base_dir.display(),
             error
         ));
@@ -3850,7 +3850,7 @@ fn write_deepseek_official_responses_runtime_to_dir(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(&existing)
-            .map_err(|e| format!("解析 config.toml 失败: {}", e))?
+            .map_err(|e| format!("Nội dung config.toml không hợp lệ: {}", e))?
     };
 
     // 记录写入前的 model / model_provider / provider 表，切回官方账号时按同一份快照还原。
@@ -3869,13 +3869,13 @@ fn write_deepseek_official_responses_runtime_to_dir(
     }
     let model_providers = doc[CODEX_CONFIG_MODEL_PROVIDERS_KEY]
         .as_table_mut()
-        .ok_or("config.toml 中 model_providers 不是合法表结构")?;
+        .ok_or("Mục model_providers trong config.toml sai cấu trúc")?;
     if !model_providers.contains_key(DEEPSEEK_PROVIDER_ID) {
         model_providers[DEEPSEEK_PROVIDER_ID] = toml_edit::table();
     }
     let provider_table = model_providers[DEEPSEEK_PROVIDER_ID]
         .as_table_mut()
-        .ok_or("无法写入 DeepSeek provider")?;
+        .ok_or("Không ghi được nhà cung cấp DeepSeek")?;
     provider_table["name"] = value("DeepSeek");
     provider_table["base_url"] = value(DEEPSEEK_API_BASE_URL);
     provider_table["wire_api"] = value(CODEX_PROVIDER_WIRE_API);
@@ -3885,14 +3885,14 @@ fn write_deepseek_official_responses_runtime_to_dir(
     remove_imagegen_headers(provider_table);
 
     if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建 config.toml 目录失败: {}", e))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục chứa config.toml: {}", e))?;
     }
     migrate_retired_chatgpt_default_in_doc(base_dir, &mut doc);
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&config_path, &content)
-        .map_err(|e| format!("写入 config.toml 失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được config.toml: {}", e))?;
     logger::log_info(&format!(
-        "[Codex切号] 已写入 DeepSeek 官方 Responses 直连配置: model={}, target_dir={}",
+        "[Codex đổi tài khoản] Đã ghi cấu hình kết nối thẳng Responses chính thức của DeepSeek: model={}, target_dir={}",
         selected_model,
         base_dir.display()
     ));
@@ -3909,7 +3909,7 @@ fn write_deepseek_cdp_responses_runtime_to_dir(
     // CDP only injects those official slugs into the native picker.
     sync_deepseek_official_model_catalog_to_dir(base_dir, account)?;
     logger::log_info(&format!(
-        "[Codex切号] 已写入 DeepSeek CDP 官方列表配置: startup_model={}, target_dir={}",
+        "[Codex đổi tài khoản] Đã ghi cấu hình danh sách chính thức CDP của DeepSeek: startup_model={}, target_dir={}",
         resolve_deepseek_startup_model(account),
         base_dir.display()
     ));
@@ -3938,7 +3938,7 @@ fn write_api_key_runtime_provider_to_config_toml(
     }
 
     let api_key = normalize_api_key(account.openai_api_key.as_deref().unwrap_or_default())
-        .ok_or_else(|| "API Key 账号缺少 OPENAI_API_KEY".to_string())?;
+        .ok_or_else(|| "Tài khoản API Key thiếu OPENAI_API_KEY".to_string())?;
     let supports_image = api_key_provider_should_enable_imagegen(account, provider_config);
     let remote = crate::modules::codex_remote_service::for_account(account);
     let wire_api = account

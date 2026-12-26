@@ -36,12 +36,12 @@ fn default_custom_home_reaches_exe_and_store_without_managed_window_arguments() 
     ];
     for home in [
         r"D:\codex-home",
-        r"D:\李杰\Codex Data",
-        r"\\server\配置\Codex Home",
+        r"D:\bé-ánh\Codex Data",
+        r"\\server\cấu-hình\Codex Home",
     ] {
         let selected = codex_default_home_env_override(
             Path::new(home),
-            Some(Path::new(r"C:\Users\李杰\.codex")),
+            Some(Path::new(r"C:\Users\bé-ánh\.codex")),
         );
         assert_eq!(selected.as_deref(), Some(home));
         let mut exe = Command::new("never-executed-chatgpt.exe");
@@ -70,11 +70,11 @@ fn default_custom_home_reaches_exe_and_store_without_managed_window_arguments() 
 
 #[test]
 fn standard_home_does_not_require_codex_home_even_with_alternate_windows_spelling() {
-    let standard = Path::new(r"C:\Users\李杰\.codex");
+    let standard = Path::new(r"C:\Users\bé-ánh\.codex");
     for home in [
-        r"C:\Users\李杰\.codex",
-        "c:/users/李杰/.codex/",
-        r"\\?\C:\Users\李杰\.codex",
+        r"C:\Users\bé-ánh\.codex",
+        "c:/users/bé-ánh/.codex/",
+        r"\\?\C:\Users\bé-ánh\.codex",
     ] {
         assert_eq!(
             codex_default_home_env_override(Path::new(home), Some(standard)),
@@ -108,7 +108,7 @@ fn default_launch_reuses_the_home_where_configuration_was_written() {
     }
     let _restore = Restore(std::env::var_os("CODEX_HOME"));
     let root = tempfile::tempdir().unwrap();
-    let configured = root.path().join("李杰 Codex Home");
+    let configured = root.path().join("bé-ánh Codex Home");
     std::fs::create_dir_all(&configured).unwrap();
     std::env::set_var("CODEX_HOME", format!(" \"{}\" ", configured.display()));
     let written_home = crate::modules::codex_account::get_codex_home();
@@ -542,7 +542,7 @@ fn managed_and_default_commands_keep_selected_profiles_and_proxy_environment() {
     for managed in [false, true] {
         let request = request(
             managed.then_some("selected-home"),
-            managed.then_some(Path::new(r"C:\O'Brien\资料 space")),
+            managed.then_some(Path::new(r"C:\O'Brien\tài liệu space")),
             &args,
             &env,
         );
@@ -562,7 +562,7 @@ fn managed_and_default_commands_keep_selected_profiles_and_proxy_environment() {
         );
         assert_eq!(
             env["CODEX_ELECTRON_USER_DATA_PATH"].as_deref(),
-            managed.then_some(r"C:\O'Brien\资料 space")
+            managed.then_some(r"C:\O'Brien\tài liệu space")
         );
         assert_eq!(
             env["HTTPS_PROXY"].as_deref(),
@@ -792,7 +792,7 @@ $json = $values | ConvertTo-Json -Compress
 $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
 [Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)
 "#;
-    for selected_home in [None, Some(r"D:\李杰\Codex Home")] {
+    for selected_home in [None, Some(r"D:\bé-ánh\Codex Home")] {
         let mut request = request(selected_home, None, &[], &env);
         request.executable = PathBuf::from(std::env::var("SystemRoot").unwrap())
             .join(r"System32\WindowsPowerShell\v1.0\powershell.exe")

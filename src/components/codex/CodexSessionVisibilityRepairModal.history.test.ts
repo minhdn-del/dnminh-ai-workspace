@@ -249,7 +249,7 @@ for (const action of ['preview', 'start']) {
   test(`history ${action} preserves the backend-localized error without repeating its prefix`, async () => {
     const app = harness();
     await settlePromises();
-      const message = '历史索引修复未完成：HISTORY_SCHEMA_UNSUPPORTED';
+      const message = 'Chưa sửa xong danh sách lịch sử: HISTORY_SCHEMA_UNSUPPORTED';
     app.execute(async () => { throw new Error(message); });
     app.button(action).props.onClick();
     await settlePromises();

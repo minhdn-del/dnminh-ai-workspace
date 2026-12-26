@@ -3,18 +3,18 @@
 fn get_app_auto_launch_enabled(app: &tauri::AppHandle) -> Result<bool, String> {
     app.autolaunch()
         .is_enabled()
-        .map_err(|err| format!("读取应用自启动状态失败: {}", err))
+        .map_err(|err| format!("Không đọc được trạng thái tự mở cùng Windows: {}", err))
 }
 
 fn apply_app_auto_launch_enabled(app: &tauri::AppHandle, enabled: bool) -> Result<(), String> {
     if enabled {
         app.autolaunch()
             .enable()
-            .map_err(|err| format!("启用应用自启动失败: {}", err))
+            .map_err(|err| format!("Không bật được tự mở cùng Windows: {}", err))
     } else {
         app.autolaunch()
             .disable()
-            .map_err(|err| format!("停用应用自启动失败: {}", err))
+            .map_err(|err| format!("Không tắt được tự mở cùng Windows: {}", err))
     }
 }
 
@@ -32,7 +32,7 @@ fn resolve_downloads_dir() -> Result<PathBuf, String> {
     if let Some(home) = dirs::home_dir() {
         return Ok(home.join("Downloads"));
     }
-    Err("无法获取下载目录".to_string())
+    Err("Không lấy được thư mục Tải xuống".to_string())
 }
 
 fn get_auto_backup_dir_path() -> Result<PathBuf, String> {
@@ -42,7 +42,7 @@ fn get_auto_backup_dir_path() -> Result<PathBuf, String> {
 fn ensure_auto_backup_dir_path() -> Result<PathBuf, String> {
     let dir = get_auto_backup_dir_path()?;
     if !dir.exists() {
-        fs::create_dir_all(&dir).map_err(|err| format!("创建自动备份目录失败: {}", err))?;
+        fs::create_dir_all(&dir).map_err(|err| format!("Không tạo được thư mục sao lưu tự động: {}", err))?;
     }
     Ok(dir)
 }
@@ -67,13 +67,13 @@ fn build_auto_backup_settings(config: &UserConfig) -> Result<AutoBackupSettings,
 fn sanitize_auto_backup_file_name(file_name: &str) -> Result<String, String> {
     let trimmed = file_name.trim();
     if trimmed.is_empty() {
-        return Err("备份文件名不能为空".to_string());
+        return Err("Tên tệp sao lưu không được để trống".to_string());
     }
     if trimmed.contains('/') || trimmed.contains('\\') {
-        return Err("备份文件名不合法".to_string());
+        return Err("Tên tệp sao lưu không hợp lệ".to_string());
     }
     if !trimmed.ends_with(".json") && !trimmed.ends_with(".zip") {
-        return Err("自动备份文件必须为 JSON 或 ZIP".to_string());
+        return Err("Tệp sao lưu tự động phải là JSON hoặc ZIP".to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -133,9 +133,9 @@ fn push_zip_entry(
 ) -> Result<(), String> {
     let name_bytes = name.as_bytes();
     let name_len =
-        u16::try_from(name_bytes.len()).map_err(|_| format!("ZIP 条目名过长: {}", name))?;
-    let size = u32::try_from(content.len()).map_err(|_| format!("ZIP 条目过大: {}", name))?;
-    let offset = u32::try_from(out.len()).map_err(|_| "ZIP 文件过大".to_string())?;
+        u16::try_from(name_bytes.len()).map_err(|_| format!("Tên mục trong ZIP quá dài: {}", name))?;
+    let size = u32::try_from(content.len()).map_err(|_| format!("Mục trong ZIP quá lớn: {}", name))?;
+    let offset = u32::try_from(out.len()).map_err(|_| "Tệp ZIP quá lớn".to_string())?;
     let crc = crc32(content);
     let dos_time = 0u16;
     let dos_date = 33u16;
@@ -160,7 +160,7 @@ fn push_zip_entry(
 
 fn build_stored_zip(entries: Vec<(String, Vec<u8>)>) -> Result<Vec<u8>, String> {
     if entries.is_empty() {
-        return Err("ZIP 条目不能为空".to_string());
+        return Err("Mục trong ZIP không được trống".to_string());
     }
 
     let mut out = Vec::new();
@@ -169,14 +169,14 @@ fn build_stored_zip(entries: Vec<(String, Vec<u8>)>) -> Result<Vec<u8>, String> 
         push_zip_entry(&mut out, &mut central_entries, &name, &content)?;
     }
 
-    let central_offset = u32::try_from(out.len()).map_err(|_| "ZIP 文件过大".to_string())?;
+    let central_offset = u32::try_from(out.len()).map_err(|_| "Tệp ZIP quá lớn".to_string())?;
     let dos_time = 0u16;
     let dos_date = 33u16;
 
     for (name, crc, size, offset) in &central_entries {
         let name_bytes = name.as_bytes();
         let name_len =
-            u16::try_from(name_bytes.len()).map_err(|_| format!("ZIP 条目名过长: {}", name))?;
+            u16::try_from(name_bytes.len()).map_err(|_| format!("Tên mục trong ZIP quá dài: {}", name))?;
         push_u32_le(&mut out, 0x0201_4b50);
         push_u16_le(&mut out, 20);
         push_u16_le(&mut out, 20);
@@ -200,9 +200,9 @@ fn build_stored_zip(entries: Vec<(String, Vec<u8>)>) -> Result<Vec<u8>, String> 
     let central_size = u32::try_from(out.len())
         .ok()
         .and_then(|len| len.checked_sub(central_offset))
-        .ok_or_else(|| "ZIP 中央目录过大".to_string())?;
+        .ok_or_else(|| "Bảng mục lục của ZIP quá lớn".to_string())?;
     let entry_count =
-        u16::try_from(central_entries.len()).map_err(|_| "ZIP 条目过多".to_string())?;
+        u16::try_from(central_entries.len()).map_err(|_| "ZIP có quá nhiều mục".to_string())?;
 
     push_u32_le(&mut out, 0x0605_4b50);
     push_u16_le(&mut out, 0);
@@ -226,32 +226,32 @@ fn backup_json_from_zip_bytes(bytes: &[u8]) -> Result<String, String> {
             break;
         }
         let compression =
-            read_u16_le(bytes, offset + 8).ok_or_else(|| "ZIP 本地文件头不完整".to_string())?;
+            read_u16_le(bytes, offset + 8).ok_or_else(|| "Phần đầu mục trong ZIP bị thiếu".to_string())?;
         let compressed_size =
-            read_u32_le(bytes, offset + 18).ok_or_else(|| "ZIP 条目大小缺失".to_string())? as usize;
+            read_u32_le(bytes, offset + 18).ok_or_else(|| "Mục trong ZIP thiếu kích thước".to_string())? as usize;
         let name_len = read_u16_le(bytes, offset + 26)
-            .ok_or_else(|| "ZIP 条目名长度缺失".to_string())? as usize;
+            .ok_or_else(|| "Mục trong ZIP thiếu độ dài tên".to_string())? as usize;
         let extra_len =
-            read_u16_le(bytes, offset + 28).ok_or_else(|| "ZIP 扩展长度缺失".to_string())? as usize;
+            read_u16_le(bytes, offset + 28).ok_or_else(|| "Mục trong ZIP thiếu độ dài phần mở rộng".to_string())? as usize;
         let name_start = offset + 30;
         let name_end = name_start + name_len;
         let data_start = name_end + extra_len;
         let data_end = data_start + compressed_size;
         if data_end > bytes.len() {
-            return Err("ZIP 条目内容不完整".to_string());
+            return Err("Nội dung mục trong ZIP bị thiếu".to_string());
         }
         let name = String::from_utf8_lossy(&bytes[name_start..name_end]);
         if name == "backup.json" {
             if compression != 0 {
-                return Err("暂不支持压缩过的 ZIP 备份条目".to_string());
+                return Err("Chưa hỗ trợ mục sao lưu ZIP đã nén".to_string());
             }
             return String::from_utf8(bytes[data_start..data_end].to_vec())
-                .map_err(|_| "ZIP 备份中的 backup.json 不是 UTF-8".to_string());
+                .map_err(|_| "backup.json trong bản sao lưu ZIP không phải UTF-8".to_string());
         }
         offset = data_end;
     }
 
-    Err("ZIP 备份中未找到 backup.json".to_string())
+    Err("Không tìm thấy backup.json trong bản sao lưu ZIP".to_string())
 }
 
 fn backup_json_from_path(path: &Path) -> Result<String, String> {
@@ -280,14 +280,14 @@ fn backup_json_from_path(path: &Path) -> Result<String, String> {
                         }
                     }
                 }
-                Err(format!("读取自动备份文件失败: {}", err))
+                Err(format!("Không đọc được tệp sao lưu tự động: {}", err))
             }
         },
         Some("zip") => {
-            let bytes = fs::read(path).map_err(|err| format!("读取自动备份压缩包失败: {}", err))?;
+            let bytes = fs::read(path).map_err(|err| format!("Không đọc được gói nén sao lưu tự động: {}", err))?;
             backup_json_from_zip_bytes(&bytes)
         }
-        _ => Err("不支持的自动备份文件类型".to_string()),
+        _ => Err("Loại tệp sao lưu tự động không được hỗ trợ".to_string()),
     }
 }
 
@@ -338,7 +338,7 @@ fn collect_auto_backup_platforms(json_content: &str) -> Vec<AutoBackupPlatformEn
 
 fn build_auto_backup_zip_bytes(file_name: &str, content: &str) -> Result<Vec<u8>, String> {
     let root = serde_json::from_str::<serde_json::Value>(content)
-        .map_err(|err| format!("自动备份 JSON 解析失败，无法生成 ZIP: {}", err))?;
+        .map_err(|err| format!("Tệp JSON sao lưu tự động bị hỏng, không tạo được ZIP: {}", err))?;
     let platforms = collect_auto_backup_platforms_from_value(&root);
     let manifest = serde_json::json!({
         "schema": "cockpit-tools.auto-backup-archive",
@@ -354,7 +354,7 @@ fn build_auto_backup_zip_bytes(file_name: &str, content: &str) -> Result<Vec<u8>
         (
             "manifest.json".to_string(),
             serde_json::to_vec_pretty(&manifest)
-                .map_err(|err| format!("序列化 ZIP 清单失败: {}", err))?,
+                .map_err(|err| format!("Không tạo được danh sách mục của ZIP: {}", err))?,
         ),
     ];
 
@@ -371,7 +371,7 @@ fn build_auto_backup_zip_bytes(file_name: &str, content: &str) -> Result<Vec<u8>
                     entries.push((
                         format!("accounts/{}.json", platform.platform),
                         serde_json::to_vec_pretty(&exported_data)
-                            .map_err(|err| format!("序列化平台备份失败: {}", err))?,
+                            .map_err(|err| format!("Không tạo được bản sao lưu nền tảng: {}", err))?,
                     ));
                 }
             }
@@ -388,7 +388,7 @@ fn build_auto_backup_zip_bytes(file_name: &str, content: &str) -> Result<Vec<u8>
                 entries.push((
                     format!("accounts/{}.json", platform.platform),
                     serde_json::to_vec_pretty(&exported_data)
-                        .map_err(|err| format!("序列化平台备份失败: {}", err))?,
+                        .map_err(|err| format!("Không tạo được bản sao lưu nền tảng: {}", err))?,
                 ));
             }
         }
@@ -409,7 +409,7 @@ fn open_path_in_system(path: &Path) -> Result<(), String> {
         .arg(path)
         .spawn()
         .map(crate::modules::process::background_child_pid)
-        .map_err(|e| format!("打开目录失败: {}", e))?;
+        .map_err(|e| format!("Không mở được thư mục: {}", e))?;
 
     Ok(())
 }
@@ -459,14 +459,14 @@ pub async fn set_data_directory(path: Option<String>) -> Result<DataDirectorySet
         Ok(get_data_directory_settings())
     })
     .await
-    .map_err(|error| format!("保存数据目录设置失败: {error}"))?
+    .map_err(|error| format!("Không lưu được cài đặt thư mục dữ liệu: {error}"))?
 }
 
 #[tauri::command]
 pub fn open_local_path(path: String) -> Result<(), String> {
     let p = std::path::PathBuf::from(path.trim());
     if !p.exists() {
-        return Err(format!("路径不存在: {}", p.display()));
+        return Err(format!("Đường dẫn không tồn tại: {}", p.display()));
     }
     open_path_in_system(p.as_path())
 }
@@ -499,7 +499,7 @@ pub async fn get_auto_backup_settings() -> Result<AutoBackupSettings, String> {
         build_auto_backup_settings(&config)
     })
     .await
-    .map_err(|error| format!("读取自动备份设置任务失败: {}", error))?
+    .map_err(|error| format!("Không đọc được cài đặt sao lưu tự động: {}", error))?
 }
 
 #[tauri::command]
@@ -552,18 +552,18 @@ fn write_managed_backup_file(file_name: String, content: String) -> Result<Strin
     modules::backup_storage::ensure_backup_write_available()?;
     let safe_name = sanitize_auto_backup_file_name(&file_name)?;
     if !safe_name.ends_with(".json") {
-        return Err("自动备份主文件必须为 JSON".to_string());
+        return Err("Tệp chính của bản sao lưu tự động phải là JSON".to_string());
     }
     let dir = ensure_auto_backup_dir_path()?;
     let path = dir.join(&safe_name);
     crate::modules::atomic_write::write_string_atomic(&path, &content)
-        .map_err(|err| format!("写入自动备份文件失败: {}", err))?;
+        .map_err(|err| format!("Không ghi được tệp sao lưu tự động: {}", err))?;
 
     if let Some(archive_name) = auto_backup_archive_file_name(&safe_name) {
         let archive_path = dir.join(archive_name);
         let zip_bytes = build_auto_backup_zip_bytes(&safe_name, &content)?;
         crate::modules::atomic_write::write_bytes_atomic(&archive_path, &zip_bytes)
-            .map_err(|err| format!("写入自动备份压缩包失败: {}", err))?;
+            .map_err(|err| format!("Không ghi được gói nén sao lưu tự động: {}", err))?;
     }
 
     Ok(path.to_string_lossy().to_string())
@@ -579,18 +579,18 @@ pub fn read_auto_backup_file(file_name: String) -> Result<String, String> {
 pub fn copy_auto_backup_file(file_name: String, target_path: String) -> Result<String, String> {
     let source_path = resolve_auto_backup_file_path(&file_name)?;
     if !source_path.exists() {
-        return Err("备份文件不存在".to_string());
+        return Err("Tệp sao lưu không tồn tại".to_string());
     }
     let target = PathBuf::from(target_path.trim());
     if target.as_os_str().is_empty() {
-        return Err("目标路径不能为空".to_string());
+        return Err("Đường dẫn đích không được để trống".to_string());
     }
     if let Some(parent) = target.parent() {
         if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|err| format!("创建下载目录失败: {}", err))?;
+            fs::create_dir_all(parent).map_err(|err| format!("Không tạo được thư mục tải xuống: {}", err))?;
         }
     }
-    fs::copy(&source_path, &target).map_err(|err| format!("复制备份文件失败: {}", err))?;
+    fs::copy(&source_path, &target).map_err(|err| format!("Không chép được tệp sao lưu: {}", err))?;
     Ok(target.to_string_lossy().to_string())
 }
 
@@ -598,7 +598,7 @@ pub fn copy_auto_backup_file(file_name: String, target_path: String) -> Result<S
 pub async fn list_auto_backup_files() -> Result<Vec<AutoBackupFileEntry>, String> {
     tauri::async_runtime::spawn_blocking(list_auto_backup_files_sync)
         .await
-        .map_err(|error| format!("读取备份列表任务失败: {}", error))?
+        .map_err(|error| format!("Không đọc được danh sách bản sao lưu: {}", error))?
 }
 
 fn list_auto_backup_files_sync() -> Result<Vec<AutoBackupFileEntry>, String> {
@@ -608,12 +608,12 @@ fn list_auto_backup_files_sync() -> Result<Vec<AutoBackupFileEntry>, String> {
     }
 
     let mut files = Vec::new();
-    let entries = fs::read_dir(&dir).map_err(|err| format!("读取自动备份目录失败: {}", err))?;
+    let entries = fs::read_dir(&dir).map_err(|err| format!("Không đọc được thư mục sao lưu tự động: {}", err))?;
     let mut json_stems = std::collections::HashSet::new();
 
     let mut paths = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|err| format!("读取自动备份文件失败: {}", err))?;
+        let entry = entry.map_err(|err| format!("Không đọc được tệp sao lưu tự động: {}", err))?;
         let path = entry.path();
         if !path.is_file() {
             continue;
@@ -644,7 +644,7 @@ fn list_auto_backup_files_sync() -> Result<Vec<AutoBackupFileEntry>, String> {
             }
         }
         let metadata =
-            fs::metadata(&path).map_err(|err| format!("读取备份文件信息失败: {}", err))?;
+            fs::metadata(&path).map_err(|err| format!("Không đọc được thông tin tệp sao lưu: {}", err))?;
         let archive_name = if file_name.ends_with(".json") {
             auto_backup_archive_file_name(&file_name)
         } else {
@@ -700,13 +700,13 @@ pub fn delete_auto_backup_file(file_name: String) -> Result<(), String> {
     if !path.exists() {
         return Ok(());
     }
-    fs::remove_file(&path).map_err(|err| format!("删除自动备份文件失败: {}", err))?;
+    fs::remove_file(&path).map_err(|err| format!("Không xoá được tệp sao lưu tự động: {}", err))?;
     if file_name.ends_with(".json") {
         if let Some(archive_name) = auto_backup_archive_file_name(&file_name) {
             let archive_path = resolve_auto_backup_file_path(&archive_name)?;
             if archive_path.exists() {
                 fs::remove_file(&archive_path)
-                    .map_err(|err| format!("删除自动备份压缩包失败: {}", err))?;
+                    .map_err(|err| format!("Không xoá được gói nén sao lưu tự động: {}", err))?;
             }
         }
     }
@@ -733,9 +733,9 @@ fn cleanup_expired_backups_in(dir: &Path, cutoff: SystemTime) -> Result<Vec<Stri
         return Ok(Vec::new());
     }
     let mut deleted = Vec::new();
-    let entries = fs::read_dir(dir).map_err(|err| format!("读取自动备份目录失败: {}", err))?;
+    let entries = fs::read_dir(dir).map_err(|err| format!("Không đọc được thư mục sao lưu tự động: {}", err))?;
     for entry in entries {
-        let entry = entry.map_err(|err| format!("读取自动备份文件失败: {}", err))?;
+        let entry = entry.map_err(|err| format!("Không đọc được tệp sao lưu tự động: {}", err))?;
         let path = entry.path();
         if !path.is_file() {
             continue;
@@ -745,7 +745,7 @@ fn cleanup_expired_backups_in(dir: &Path, cutoff: SystemTime) -> Result<Vec<Stri
             _ => continue,
         };
         let metadata =
-            fs::metadata(&path).map_err(|err| format!("读取备份文件信息失败: {}", err))?;
+            fs::metadata(&path).map_err(|err| format!("Không đọc được thông tin tệp sao lưu: {}", err))?;
         let modified = match metadata.modified() {
             Ok(value) => value,
             Err(_) => continue,
@@ -753,7 +753,7 @@ fn cleanup_expired_backups_in(dir: &Path, cutoff: SystemTime) -> Result<Vec<Stri
         if modified >= cutoff {
             continue;
         }
-        fs::remove_file(&path).map_err(|err| format!("清理过期备份失败: {}", err))?;
+        fs::remove_file(&path).map_err(|err| format!("Không dọn được bản sao lưu quá hạn: {}", err))?;
         deleted.push(file_name);
     }
 
@@ -795,7 +795,7 @@ pub fn open_auto_backup_dir() -> Result<(), String> {
 pub async fn get_backup_usage() -> Result<modules::backup_storage::BackupUsageSummary, String> {
     tauri::async_runtime::spawn_blocking(modules::backup_storage::get_backup_usage)
         .await
-        .map_err(|error| format!("读取备份空间任务失败: {}", error))?
+        .map_err(|error| format!("Không đọc được dung lượng sao lưu: {}", error))?
 }
 
 /// 修改本地备份根目录；迁移选项由前端在确认后传入。
@@ -807,7 +807,7 @@ pub async fn preview_backup_directory_change(
         modules::backup_storage::preview_backup_root_dir_change(&directory)
     })
     .await
-    .map_err(|error| format!("扫描待迁移备份失败: {}", error))?
+    .map_err(|error| format!("Không quét được bản sao lưu cần chuyển: {}", error))?
 }
 
 /// 修改本地备份根目录，并通过事件上报迁移进度。
@@ -829,7 +829,7 @@ pub async fn change_backup_directory(
         )
     })
     .await
-    .map_err(|error| format!("备份目录迁移任务失败: {}", error))?
+    .map_err(|error| format!("Không chuyển được thư mục sao lưu: {}", error))?
 }
 
 /// 请求取消仍处于扫描或复制阶段的备份目录迁移。

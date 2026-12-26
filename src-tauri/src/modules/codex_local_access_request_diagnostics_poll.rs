@@ -128,26 +128,26 @@ async fn pull_request_diagnostics_from_port(
     timeout(request_timeout, async {
         let response = client.get(format!("http://{CODEX_LOCAL_ACCESS_DEFAULT_CLIENT_URL_HOST}:{port}/v1/cockpit/diagnostics/events"))
             .bearer_auth(internal_api_service_key()).send().await
-            .map_err(|error| format!("请求 Sidecar 诊断失败: {error}"))?;
-        if !response.status().is_success() { return Err(format!("读取 Sidecar 诊断失败: HTTP {}", response.status())); }
+            .map_err(|error| format!("Không gọi được chẩn đoán của tiến trình phụ: {error}"))?;
+        if !response.status().is_success() { return Err(format!("Không đọc được chẩn đoán của tiến trình phụ: HTTP {}", response.status())); }
         if response.content_length().is_some_and(|length| length > REQUEST_DIAGNOSTICS_RESPONSE_LIMIT as u64) {
-            return Err("Sidecar 诊断响应超过 2 MiB".into());
+            return Err("Phản hồi chẩn đoán của tiến trình phụ vượt 2 MiB".into());
         }
         let mut body = Vec::new();
         let mut chunks = response.bytes_stream();
         while let Some(chunk) = chunks.next().await {
-            let chunk = chunk.map_err(|error| format!("读取 Sidecar 诊断响应失败: {error}"))?;
+            let chunk = chunk.map_err(|error| format!("Không đọc được phản hồi chẩn đoán của tiến trình phụ: {error}"))?;
             if chunk.len() > REQUEST_DIAGNOSTICS_RESPONSE_LIMIT.saturating_sub(body.len()) {
-                return Err("Sidecar 诊断响应超过 2 MiB".into());
+                return Err("Phản hồi chẩn đoán của tiến trình phụ vượt 2 MiB".into());
             }
             body.extend_from_slice(&chunk);
         }
         let batch: RequestDiagnosticsBatch = serde_json::from_slice(&body)
             // Do not echo malformed payload values into ordinary application logs.
-            .map_err(|error| format!("Sidecar 诊断响应格式无效: line={}, column={}", error.line(), error.column()))?;
-        if batch.events.len() > REQUEST_DIAGNOSTICS_POLL_BATCH_LIMIT { return Err("Sidecar 诊断批次超过 8 条".into()); }
+            .map_err(|error| format!("Phản hồi chẩn đoán của tiến trình phụ sai định dạng: line={}, column={}", error.line(), error.column()))?;
+        if batch.events.len() > REQUEST_DIAGNOSTICS_POLL_BATCH_LIMIT { return Err("Một đợt chẩn đoán của tiến trình phụ vượt 8 mục".into()); }
         Ok(batch)
-    }).await.map_err(|_| "读取 Sidecar 诊断超时".to_string())?
+    }).await.map_err(|_| "Đọc chẩn đoán của tiến trình phụ quá thời gian chờ".to_string())?
 }
 
 async fn pull_request_diagnostics_with_cancel(
@@ -171,7 +171,7 @@ fn ensure_request_diagnostics_poller_started() {
         // This is one application-lifetime worker; each round rechecks live owned
         // children and cancels requests if the process or endpoint changes.
         let client =
-            match build_localhost_http_client(REQUEST_DIAGNOSTICS_POLL_TIMEOUT, "请求诊断拉取")
+            match build_localhost_http_client(REQUEST_DIAGNOSTICS_POLL_TIMEOUT, "lấy chẩn đoán yêu cầu")
             {
                 Ok(client) => client,
                 Err(error) => {
@@ -224,7 +224,7 @@ fn ensure_request_diagnostics_poller_started() {
                             dropped_counts.get(&endpoint).copied().unwrap_or_default();
                         if batch.dropped > previous_dropped {
                             logger::log_codex_api_warn(&format!(
-                                "Sidecar 诊断队列繁忙，已跳过 {} 条诊断；普通请求日志不受影响",
+                                "Hàng đợi chẩn đoán của tiến trình phụ đang bận, đã bỏ {} mục; nhật ký yêu cầu thường không bị ảnh hưởng",
                                 batch.dropped - previous_dropped
                             ));
                         }
@@ -244,7 +244,7 @@ fn ensure_request_diagnostics_poller_started() {
                             let failure = failures.entry(endpoint.clone()).or_default();
                             if failure.fail(Instant::now()) {
                                 logger::log_codex_api_warn(&format!(
-                                    "请求诊断后台拉取失败: port={}, error={error}",
+                                    "Không lấy nền được chẩn đoán yêu cầu: port={}, error={error}",
                                     endpoint.port
                                 ));
                             }

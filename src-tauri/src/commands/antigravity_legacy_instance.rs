@@ -218,7 +218,7 @@ pub async fn antigravity_legacy_update_instance(
 #[tauri::command]
 pub async fn antigravity_legacy_delete_instance(instance_id: String) -> Result<(), String> {
     if instance_id == DEFAULT_INSTANCE_ID {
-        return Err("默认实例不可删除".to_string());
+        return Err("Không xoá được phiên bản mặc định".to_string());
     }
     modules::antigravity_legacy_instance::delete_instance(&instance_id)
 }
@@ -288,7 +288,7 @@ pub async fn antigravity_legacy_start_instance(
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     let egress_proxy_url = match instance.bind_account_id.as_deref() {
         Some(id) => modules::antigravity_proxy::launch_url(id).await?,
@@ -377,7 +377,7 @@ pub async fn antigravity_legacy_stop_instance(
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     if let Some(pid) = modules::process::resolve_antigravity_legacy_pid(
         instance.last_pid,
@@ -431,7 +431,7 @@ pub async fn antigravity_legacy_open_instance_window(instance_id: String) -> Res
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::antigravity_legacy_instance::load_default_settings()?;
         modules::process::focus_antigravity_legacy_instance(default_settings.last_pid, None)
-            .map_err(|err| format!("定位 Antigravity 默认实例窗口失败: {}", err))?;
+            .map_err(|err| format!("Không tìm thấy cửa sổ phiên bản mặc định của Antigravity: {}", err))?;
         return Ok(());
     }
 
@@ -440,7 +440,7 @@ pub async fn antigravity_legacy_open_instance_window(instance_id: String) -> Res
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     modules::process::focus_antigravity_legacy_instance(
         instance.last_pid,
@@ -448,7 +448,7 @@ pub async fn antigravity_legacy_open_instance_window(instance_id: String) -> Res
     )
     .map_err(|err| {
         format!(
-            "定位 Antigravity 实例窗口失败: instance_id={}, err={}",
+            "Không tìm thấy cửa sổ phiên bản Antigravity: instance_id={}, err={}",
             instance.id, err
         )
     })?;

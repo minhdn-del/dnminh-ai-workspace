@@ -559,14 +559,14 @@ experimental_bearer_token = "agt_codex_test"
             .collect::<Vec<_>>();
         assert!(
             listed_gpt_slugs.is_empty(),
-            "空账号池不应展示任何 GPT 条目: {listed_gpt_slugs:?}"
+            "an empty account pool must not show any GPT entry: {listed_gpt_slugs:?}"
         );
         for hidden in ["gpt-5.3-codex-spark", "gpt-5.4", "gpt-5.4-mini"] {
             assert!(
                 !catalog_models
                     .iter()
                     .any(|model| model["slug"].as_str() == Some(hidden)),
-                "历史模型 {hidden} 不应出现在客户端模型目录里"
+                "old model {hidden} must not appear in the client catalog"
             );
         }
         assert!(!profile_dir
@@ -1150,7 +1150,7 @@ experimental_bearer_token = "agt_codex_test"
             assert_eq!(
                 names.get(slug).map(String::as_str),
                 Some(expected_name),
-                "开启模型管理时 GPT 显示名仍必须带官方前缀: {names:?}"
+                "GPT names must keep the official prefix when model management is on: {names:?}"
             );
         }
         assert!(
@@ -1213,14 +1213,14 @@ experimental_bearer_token = "agt_codex_test"
             .pointer("/modelRouting/routes")
             .and_then(Value::as_array)
             .expect("automatic routes");
-        assert_eq!(routes.len(), 1, "DeepSeek 账号必须走 provider 路由: {api_key}");
+        assert_eq!(routes.len(), 1, "DeepSeek accounts must use the provider route: {api_key}");
         let route = &routes[0];
         assert_eq!(
             route
                 .pointer("/providerGateway/visionRoutingModel")
                 .and_then(Value::as_str),
             Some("deepseek-flash"),
-            "带图片的文本模型请求必须自动转到识图模型"
+            "a text model request with images must switch to the vision model"
         );
         let route_models = route
             .get("models")
@@ -1240,7 +1240,7 @@ experimental_bearer_token = "agt_codex_test"
         .expect("parse config");
         assert!(
             config.get("codex-api-key").is_none(),
-            "DeepSeek 账号不应再写入原生 codex-api-key: {config}"
+            "DeepSeek accounts must not be written to the native codex-api-key: {config}"
         );
 
         let _ = fs::remove_dir_all(dir);
@@ -2113,7 +2113,7 @@ experimental_bearer_token = "agt_codex_test"
 
         assert!(
             super::provider_gateway_profile_port_occupied_by_others(&profile_dir, runtime_id).await,
-            "被其它进程占用的持久端口必须判为冲突"
+            "a saved port used by another process must count as a conflict"
         );
 
         super::release_occupied_provider_gateway_profile_port(&profile_dir, runtime_id).await;
@@ -2121,10 +2121,10 @@ experimental_bearer_token = "agt_codex_test"
         let stored = super::load_provider_gateway_profile_state(&profile_dir, runtime_id)
             .expect("load gateway state")
             .expect("gateway state exists");
-        assert_eq!(stored.port, None, "冲突端口必须被放弃，改由重新分配取空闲端口");
+        assert_eq!(stored.port, None, "a conflicting port must be dropped so a free one is allocated");
         assert_eq!(
             stored.api_key, "persisted-gateway-key",
-            "放弃端口不能改动网关密钥等其它状态"
+            "dropping the port must not change the gateway key or other state"
         );
 
         drop(occupied);
@@ -2237,13 +2237,13 @@ experimental_bearer_token = "agt_codex_test"
                 .copied()
                 .collect::<Vec<_>>(),
             vec!["deepseek-flash", "deepseek-v4-pro"],
-            "账号模型必须全部出现在客户端目录里: {listed:?}"
+            "every account model must appear in the client catalog: {listed:?}"
         );
         assert!(
             !listed.iter().any(|slug| slug.starts_with("gpt-5")
                 || slug.starts_with("gpt-6")
                 || *slug == "gpt-5.5"),
-            "账号池无 GPT 能力时不应展示官方 GPT 模型: {listed:?}"
+            "official GPT models must be hidden when the pool has no GPT: {listed:?}"
         );
         // 账号池里没有任何能承接官方模型的账号：连额度兜底条目也不再保留。
         let gpt_slugs = slugs
@@ -2253,7 +2253,7 @@ experimental_bearer_token = "agt_codex_test"
             .collect::<Vec<_>>();
         assert!(
             gpt_slugs.is_empty(),
-            "账号池无 GPT 能力时不应保留任何 GPT 条目: {slugs:?}"
+            "no GPT entry may stay when the pool has no GPT: {slugs:?}"
         );
         let catalog_display_names = catalog
             .get("models")
@@ -2278,12 +2278,12 @@ experimental_bearer_token = "agt_codex_test"
             assert_eq!(
                 catalog_display_names.get(slug).map(String::as_str),
                 Some(expected_name),
-                "账号模型 {slug} 的显示名必须来自账号目录"
+                "the name of account model {slug} must come from the account catalog"
             );
         }
         assert!(
             catalog_display_names.contains_key("codex-auto-review"),
-            "客户端内部使用的隐藏模型元数据必须保留: {slugs:?}"
+            "hidden model metadata used inside the client must be kept: {slugs:?}"
         );
         // DeepSeek 与网关模式一致：只展示账号模型列表里的两个模型。
         let deepseek_slugs = slugs
@@ -2294,7 +2294,7 @@ experimental_bearer_token = "agt_codex_test"
         assert_eq!(
             deepseek_slugs,
             vec!["deepseek-flash", "deepseek-v4-pro"],
-            "DeepSeek 只展示账号模型列表里的模型: {slugs:?}"
+            "DeepSeek shows only the models in the account list: {slugs:?}"
         );
         // 存在识图兜底模型时，两个模型都声明可发送图片（图片由网关转到识图模型）。
         for model in catalog["models"].as_array().expect("catalog models") {
@@ -2309,7 +2309,7 @@ experimental_bearer_token = "agt_codex_test"
                 .unwrap_or_default();
             assert!(
                 modalities.contains(&"image"),
-                "{slug} 必须声明可发送图片（与 DeepSeek 网关模式一致）: {modalities:?}"
+                "{slug} must declare image input (same as the DeepSeek gateway mode): {modalities:?}"
             );
             // 推理档位必须与 DeepSeek 网关模式一致：low / high / max 三档，且包含最高档。
             let levels = model
@@ -2331,18 +2331,18 @@ experimental_bearer_token = "agt_codex_test"
             assert_eq!(
                 levels,
                 vec!["low", "high", "max"],
-                "{slug} 的推理档位必须与 DeepSeek 网关模式一致（含最高档）"
+                "{slug} must have the same reasoning levels as the DeepSeek gateway mode (including the highest)"
             );
             assert_eq!(
                 model.get("default_reasoning_level").and_then(Value::as_str),
                 Some("max"),
-                "{slug} 的默认档位应为最高档"
+                "the default level of {slug} must be the highest"
             );
         }
         for expected in ["deepseek-flash", "deepseek-v4-pro", "vendor-model"] {
             assert!(
                 slugs.iter().any(|slug| slug == expected),
-                "账号模型 {expected} 必须写入客户端模型目录，实际: {slugs:?}"
+                "account model {expected} must be written to the client catalog, got: {slugs:?}"
             );
         }
         let display_names = catalog
@@ -2365,12 +2365,12 @@ experimental_bearer_token = "agt_codex_test"
         assert_eq!(
             display_names.get("deepseek-flash").map(String::as_str),
             Some("DeepSeek-V4.1-Flash"),
-            "DeepSeek 默认模型应使用官方显示名"
+            "the DeepSeek default model must use its official name"
         );
         assert_eq!(
             display_names.get("deepseek-v4-pro").map(String::as_str),
             Some("DeepSeek-V4-Pro"),
-            "DeepSeek Pro 应使用官方显示名"
+            "DeepSeek Pro must use its official name"
         );
 
         // 供应商网关 / 实例接管仍然自己写模型目录，不能被账号池模型覆盖。
@@ -2381,11 +2381,11 @@ experimental_bearer_token = "agt_codex_test"
         let gateway_slugs = catalog_model_slugs(&read_profile_model_catalog(&gateway_profile_dir));
         assert!(
             gateway_slugs.iter().all(|slug| !slug.starts_with("deepseek")),
-            "非 API 服务接管不应注入账号池模型: {gateway_slugs:?}"
+            "a non-API-service takeover must not add pool models: {gateway_slugs:?}"
         );
         assert!(
             gateway_slugs.iter().all(|slug| slug != "vendor-model"),
-            "非 API 服务接管不应注入 Chat 账号模型: {gateway_slugs:?}"
+            "a non-API-service takeover must not add chat account models: {gateway_slugs:?}"
         );
 
         fs::remove_dir_all(profile_dir).expect("cleanup fixture");

@@ -182,10 +182,10 @@ fn profile_key(profile_dir: &Path) -> String {
 
 fn reserve_cdp_port() -> Result<u16, String> {
     TcpListener::bind("127.0.0.1:0")
-        .map_err(|error| format!("分配 Codex CDP 端口失败: {}", error))?
+        .map_err(|error| format!("Không cấp được cổng CDP cho Codex: {}", error))?
         .local_addr()
         .map(|address| address.port())
-        .map_err(|error| format!("读取 Codex CDP 端口失败: {}", error))
+        .map_err(|error| format!("Không đọc được cổng CDP của Codex: {}", error))
 }
 
 fn is_debug_arg(value: &str, name: &str) -> bool {
@@ -744,7 +744,7 @@ fn should_enable_profile_injection(profile_dir: &Path, bind_account_id: Option<&
     match codex_local_access::profile_uses_mixed_model_gateway(profile_dir) {
         Ok(enabled) => enabled,
         Err(_) => {
-            logger::log_warn("[Codex Voice] 无法读取实例的混合模型路由状态，未启动语音接入");
+            logger::log_warn("[Codex Voice] Không đọc được trạng thái định tuyến kết hợp của phiên bản, chưa bật giọng nói");
             false
         }
     }
@@ -759,17 +759,17 @@ fn voice_injection_script(
     }
     if !supports_bind_account(bind_account_id)
         && !codex_local_access::profile_uses_mixed_model_gateway(profile_dir)
-            .map_err(|_| "无法读取实例的混合模型路由状态".to_string())?
+            .map_err(|_| "Không đọc được trạng thái định tuyến kết hợp của phiên bản".to_string())?
     {
         return Ok(None);
     }
     let gateway = read_profile_gateway_config(profile_dir)
-        .ok_or_else(|| "无法读取实例网关配置".to_string())?;
+        .ok_or_else(|| "Không đọc được cấu hình gateway của phiên bản".to_string())?;
     if !gateway.managed_voice {
         return Ok(None);
     }
     let mut endpoint =
-        reqwest::Url::parse(&gateway.base_url).map_err(|_| "实例网关地址无效".to_string())?;
+        reqwest::Url::parse(&gateway.base_url).map_err(|_| "Địa chỉ gateway của phiên bản không hợp lệ".to_string())?;
     if !matches!(endpoint.scheme(), "http" | "https")
         || !endpoint.username().is_empty()
         || endpoint.password().is_some()
@@ -1026,7 +1026,7 @@ async fn fetch_deepseek_balance(
         Ok(snapshot) => Some(snapshot),
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex App Injection] DeepSeek 余额查询失败: {}",
+                "[Codex App Injection] Không xem được số dư DeepSeek: {}",
                 error
             ));
             None
@@ -1221,11 +1221,11 @@ const AUTH_DIAGNOSTIC_SCRIPT: &str = r#"
   const headings = textOf("h1,h2").join(" ");
   const controls = textOf("button,a").join(" ");
   const loginUiMarkers = [];
-  if (/sign in to chatgpt|登录 chatgpt/i.test(headings)) loginUiMarkers.push("login_title");
-  if (/continue to sign in|继续登录|sign in with chatgpt|使用 chatgpt 登录/i.test(controls)) {
+  if (/sign in to chatgpt/i.test(headings)) loginUiMarkers.push("login_title");
+  if (/continue to sign in|sign in with chatgpt/i.test(controls)) {
     loginUiMarkers.push("login_primary_action");
   }
-  if (/sign in another way|使用其他方式登录|sign up|注册/i.test(controls)) {
+  if (/sign in another way|sign up/i.test(controls)) {
     loginUiMarkers.push("login_secondary_action");
   }
   return {
@@ -1369,8 +1369,8 @@ fn deepseek_model_injection_script(
         applyVisionMetadata(item, official);
         return true;
       }};
-      // 只认真正的模型描述符：每一项都必须有 slug，并带模型展示字段。
-      // 队列、线程、项目列表同样是数组，宽松判定会把它们当成模型列表改写。
+      // Accept only real model descriptors: every item needs a slug and a display field.
+      // Queues, threads and projects are arrays too and must not be rewritten as models.
       const isModelArray = (value) => Array.isArray(value) && value.length > 0 && value.every((item) => {{
         if (!item || typeof item !== "object") return false;
         if (typeof item.slug !== "string" || item.slug.trim() === "") return false;
@@ -1405,9 +1405,9 @@ fn deepseek_model_injection_script(
         if (value.message?.result && patchContainer(value.message.result, depth + 1)) changed = true;
         return changed;
       }};
-      // 只有用户在 Codex 里显式切模型（默认模型配置、config 写入）才算切换；
-      // 发消息时的 turn/start、thread/start 也会带 model 字段，那是当次请求用的模型，
-      // 不能据此写配置——turn 进行中改后端状态会让服务端队列失效。
+      // Only an explicit model change in Codex (default model or config write) counts as a switch.
+      // turn/start and thread/start also carry a model, but only for that request; saving it
+      // would change backend state during a turn and invalidate the server queue.
       const switchMethods = {{ "set-default-model-config-for-host": true, "config/value/write": true }};
       const rewriteOutgoing = (method, params) => {{
         if (!params || typeof params !== "object") return;
@@ -1631,8 +1631,8 @@ fn deepseek_balance_injection_script(
       root.hostHeartbeatAt = Date.now();
       root.hostAvailable = true;
       root.hasBalance = Boolean(balance);
-      // 余额注入运行期间不再叠加 API 服务额度徽章：清掉切换绑定后残留的宿主、定时器与
-      // 额度脚本专属状态，共享命名空间里的模型注入字段保持不变。
+      // The balance badge replaces the API service quota badge: clear the host, timers and
+      // quota-only state left by the previous binding, and keep the shared model fields.
       const staleQuotaRoot = window.__cockpitCodexInjection;
       if (staleQuotaRoot) {{
         if (staleQuotaRoot.watchdogTimer) window.clearInterval(staleQuotaRoot.watchdogTimer);
@@ -2705,7 +2705,7 @@ async fn monitor_cdp_target(
                 ));
                 if let Some(signal) = cdp_console_auth_signal(params) {
                     logger::log_warn(&format!(
-                        "[Codex Auth CDP] 捕获官方认证错误信号: instance_id={}, profile={}, target_id={}, source=console, code={}",
+                        "[Codex Auth CDP] Ghi nhận lỗi đăng nhập chính thức: instance_id={}, profile={}, target_id={}, source=console, code={}",
                         instance_id, profile_key, target_label, signal,
                     ));
                     logger::log_codex_auth_diagnostic(&format!(
@@ -2746,7 +2746,7 @@ async fn monitor_cdp_target(
                     entry.get("text").and_then(Value::as_str).unwrap_or(""),
                 ) {
                     logger::log_warn(&format!(
-                        "[Codex Auth CDP] 捕获官方认证错误信号: instance_id={}, profile={}, target_id={}, source=log, code={}",
+                        "[Codex Auth CDP] Ghi nhận lỗi đăng nhập chính thức: instance_id={}, profile={}, target_id={}, source=log, code={}",
                         instance_id, profile_key, target_label, signal,
                     ));
                     logger::log_codex_auth_diagnostic(&format!(
@@ -3073,7 +3073,7 @@ async fn run_auth_diagnostic_loop(
         let changed = previous.as_ref() != Some(&observation);
         if changed {
             logger::log_codex_auth_diagnostic(&format!(
-                "[Codex Auth CDP] 页面认证路由状态变化: instance_id={}, profile={}, bind_account_id={}, cdp_available={}, target_count={}, route={}, route_source={}, title={}, ready_state={}, login_route={}, login_ui_signal={}, login_ui_markers={:?}",
+                "[Codex Auth CDP] Trạng thái trang đăng nhập thay đổi: instance_id={}, profile={}, bind_account_id={}, cdp_available={}, target_count={}, route={}, route_source={}, title={}, ready_state={}, login_route={}, login_ui_signal={}, login_ui_markers={:?}",
                 instance_id,
                 profile_key,
                 bind_account_id.as_deref().unwrap_or(""),
@@ -3089,7 +3089,7 @@ async fn run_auth_diagnostic_loop(
             ));
             if observation.login_signal() {
                 logger::log_warn(&format!(
-                    "[Codex Auth CDP] 检测到官方登录状态: instance_id={}, route={}, login_route={}, login_ui_signal={}, login_signal={}",
+                    "[Codex Auth CDP] Phát hiện trạng thái đăng nhập chính thức: instance_id={}, route={}, login_route={}, login_ui_signal={}, login_signal={}",
                     instance_id,
                     observation.route,
                     observation.login_route,
@@ -3118,7 +3118,7 @@ async fn run_injection_loop(
         Ok(script) => script,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex Voice] 读取启动配置失败: instance_id={}, error={}",
+                "[Codex Voice] Không đọc được cấu hình khởi động: instance_id={}, error={}",
                 instance_id, error
             ));
             None
@@ -3170,7 +3170,7 @@ async fn run_injection_loop(
                     .is_none();
             }
             if failed && !voice_failure_logged {
-                logger::log_warn(&format!("[Codex Voice] 页面接入失败: instance_id={}, reason=cdp_install_or_evaluation_failed", instance_id));
+                logger::log_warn(&format!("[Codex Voice] Không gắn được vào trang: instance_id={}, reason=cdp_install_or_evaluation_failed", instance_id));
             }
             voice_failure_logged = failed;
         }
@@ -3185,7 +3185,7 @@ async fn run_injection_loop(
             // Discard that old snapshot and keep loading until the follow-up fetch.
             let value = result.ok().flatten();
             if value.is_none() && !quota_fetch_due {
-                logger::log_warn("[Codex App Injection] 额度快照更新失败，保留缓存");
+                logger::log_warn("[Codex App Injection] Không cập nhật được bản chụp hạn mức, giữ bản cũ");
             }
             finish_quota_snapshot(
                 value,
@@ -3221,29 +3221,29 @@ async fn run_injection_loop(
             match result {
                 Ok(Ok(Some((0, 0)))) => {
                     refreshed_empty_pool = true;
-                    logger::log_info("[Codex App Injection] API 服务账号池为空，额度已归零");
+                    logger::log_info("[Codex App Injection] Nhóm tài khoản của Dịch vụ API đang trống, hạn mức về 0");
                 }
                 Ok(Ok(Some((success_count, total)))) if success_count as usize == total => {
                     logger::log_info(&format!(
-                        "[Codex App Injection] API 服务额度刷新完成: success={}/{}",
+                        "[Codex App Injection] Đã làm mới hạn mức Dịch vụ API: success={}/{}",
                         success_count, total
                     ));
                 }
                 Ok(Ok(Some((success_count, total)))) => {
                     logger::log_warn(&format!(
-                        "[Codex App Injection] API 服务额度部分刷新完成: success={}/{}",
+                        "[Codex App Injection] Đã làm mới một phần hạn mức Dịch vụ API: success={}/{}",
                         success_count, total
                     ));
                 }
                 Ok(Ok(None)) => {
-                    logger::log_info("[Codex App Injection] 已等待另一个实例完成 API 服务额度刷新")
+                    logger::log_info("[Codex App Injection] Đã chờ phiên bản khác làm mới xong hạn mức Dịch vụ API")
                 }
                 Ok(Err(error)) => logger::log_warn(&format!(
-                    "[Codex App Injection] API 服务额度刷新失败: {}",
+                    "[Codex App Injection] Không làm mới được hạn mức Dịch vụ API: {}",
                     error
                 )),
                 Err(error) => logger::log_warn(&format!(
-                    "[Codex App Injection] API 服务额度刷新任务异常结束: {}",
+                    "[Codex App Injection] Việc làm mới hạn mức Dịch vụ API kết thúc bất thường: {}",
                     error
                 )),
             }
@@ -3258,7 +3258,7 @@ async fn run_injection_loop(
             balance_snapshot_pending = false;
             quota_refresh_error = Some("refreshFailed");
             snapshot_wait_started = None;
-            logger::log_warn("[Codex App Injection] 刷新快照等待超时，保留缓存和后台单飞任务");
+            logger::log_warn("[Codex App Injection] Chờ bản chụp hạn mức quá thời gian, giữ bản cũ và để việc nền chạy tiếp");
         }
         let locale = config::get_user_config().language;
         // DeepSeek 绑定（网关列出 / CDP 注入 / 直连官方）统一在底部显示账号余额；
@@ -3319,16 +3319,16 @@ async fn run_injection_loop(
                             handled_refresh_token = Some(model.clone());
                             observed_model = Some(model.clone());
                             logger::log_info(&format!(
-                                "[Codex App Injection] DeepSeek CDP 已切换启动模型: model={}",
+                                "[Codex App Injection] DeepSeek CDP đã đổi mô hình khởi động: model={}",
                                 model
                             ));
                         }
                         Ok(Err(error)) => logger::log_warn(&format!(
-                            "[Codex App Injection] DeepSeek CDP 切换模型失败: {}",
+                            "[Codex App Injection] DeepSeek CDP không đổi được mô hình: {}",
                             error
                         )),
                         Err(error) => logger::log_warn(&format!(
-                            "[Codex App Injection] DeepSeek CDP 切换模型任务异常: {}",
+                            "[Codex App Injection] Việc đổi mô hình DeepSeek CDP kết thúc bất thường: {}",
                             error
                         )),
                     }
@@ -3579,7 +3579,7 @@ async fn run_injection_loop(
                     run_quota_refresh_singleflight(&app),
                 )
                 .await
-                .unwrap_or_else(|_| Err("API 服务额度刷新超时".to_string()))
+                .unwrap_or_else(|_| Err("Làm mới hạn mức Dịch vụ API quá thời gian chờ".to_string()))
             });
         }
         tokio::time::sleep(INJECTION_INTERVAL).await;

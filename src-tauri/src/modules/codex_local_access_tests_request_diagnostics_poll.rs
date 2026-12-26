@@ -184,12 +184,12 @@ mod request_diagnostics_poll_tests {
         )
         .await
         .unwrap_err()
-        .contains("8 条"));
+        .contains("8 mục"));
         let error =
             pull_request_diagnostics_from_port(&client, port, REQUEST_DIAGNOSTICS_POLL_TIMEOUT)
                 .await
                 .unwrap_err();
-        assert!(error.contains("格式无效"));
+        assert!(error.contains("sai định dạng"));
         assert!(!error.contains("private-secret"));
         server.await.unwrap();
     }
@@ -205,7 +205,7 @@ mod request_diagnostics_poll_tests {
         let error = pull_request_diagnostics_from_port(&client, port, Duration::from_millis(40))
             .await
             .unwrap_err();
-        assert!(error.contains("超时"));
+        assert!(error.contains("quá thời gian chờ"));
         assert!(started.elapsed() < Duration::from_millis(500));
         server.await.unwrap();
 

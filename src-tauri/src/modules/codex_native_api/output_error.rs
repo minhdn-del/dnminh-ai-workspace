@@ -197,7 +197,7 @@ mod tests {
 
     #[test]
     fn nested_error_diagnostics_use_the_same_go_bound_as_messages() {
-        let error = ServiceError::new(400,"invalid_request","invalid").with_error_details(json!({"message":"界".repeat(3000),"details":{"explanation":"界".repeat(500)},"extra":["界".repeat(3000)]}));
+        let error = ServiceError::new(400,"invalid_request","invalid").with_error_details(json!({"message":"ế".repeat(3000),"details":{"explanation":"ế".repeat(500)},"extra":["ế".repeat(3000)]}));
         let body = json_error(&error);
         assert_eq!(
             body["error"]["details"]["explanation"]

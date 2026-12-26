@@ -634,7 +634,7 @@ async fn codex_local_access_activate_internal(
         codex_account::save_account_index(&index)?;
     } else {
         logger::log_info(&format!(
-            "已保留全局当前 Codex 账号索引，非默认实例激活不影响默认实例: instance_id={}",
+            "Giữ nguyên tài khoản Codex dùng chung, kích hoạt phiên bản phụ không ảnh hưởng phiên bản mặc định: instance_id={}",
             target_instance_id
         ));
     }
@@ -648,16 +648,16 @@ async fn codex_local_access_activate_internal(
     let default_settings_started = Instant::now();
     let expected_prepared_binding = if launch_target.is_default {
         let binding = crate::modules::codex_instance::bind_default_api_service_for_launch()?;
-        logger::log_info("已同步更新 Codex 默认实例为 API 服务模式");
+        logger::log_info("Đã chuyển phiên bản mặc định của Codex sang Dịch vụ API");
         if let Err(e) =
             crate::modules::codex_instance::update_default_app_speed(api_service_speed.clone())
         {
-            logger::log_warn(&format!("更新 Codex 默认实例 API 服务速度失败: {}", e));
+            logger::log_warn(&format!("Không cập nhật được tốc độ Dịch vụ API của phiên bản mặc định Codex: {}", e));
         }
         Some(binding)
     } else {
         logger::log_info(&format!(
-            "已保留非默认实例绑定，不修改 Codex 默认实例: instance_id={}",
+            "Giữ nguyên tài khoản gắn với phiên bản phụ, không đổi phiên bản mặc định của Codex: instance_id={}",
             target_instance_id
         ));
         None
@@ -716,7 +716,7 @@ async fn codex_local_access_activate_internal(
         } {
             Ok(_) => None,
             Err(e) => {
-                logger::log_warn(&format!("Codex 启动失败: {}", e));
+                logger::log_warn(&format!("Không mở được Codex: {}", e));
 
                 Some(e)
             }
@@ -731,7 +731,7 @@ async fn codex_local_access_activate_internal(
             return Err(api_service_client_launch_error(error));
         }
     } else {
-        logger::log_info("本次 API 服务切换不启动 Codex App");
+        logger::log_info("Lần chuyển Dịch vụ API này không mở Codex");
     }
 
     let tray_started = Instant::now();
@@ -750,7 +750,7 @@ fn api_service_client_launch_error(error: String) -> String {
     {
         return error;
     }
-    format!("Codex API Service 已激活，但客户端启动失败: {error}")
+    format!("Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: {error}")
 }
 
 #[tauri::command]
@@ -787,10 +787,10 @@ mod tests {
         assert_eq!(api_service_client_launch_error(pending.into()), pending);
         let reauth = "CODEX_SWITCH_AUTH_REQUIRED:{}";
         assert_eq!(api_service_client_launch_error(reauth.into()), reauth);
-        let denied = "拒绝访问。 (os error 5)";
+        let denied = "Truy cập bị từ chối. (os error 5)";
         assert_eq!(
             api_service_client_launch_error(denied.into()),
-            format!("Codex API Service 已激活，但客户端启动失败: {denied}"),
+            format!("Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: {denied}"),
         );
     }
 
@@ -839,7 +839,7 @@ mod tests {
         fs::write(&path, b"not a directory").expect("create conflicting file");
 
         let error = ensure_codex_batch_delete_jobs_dir(&path).expect_err("file must fail");
-        assert!(error.contains("不是目录"));
+        assert!(error.contains("không phải thư mục"));
 
         let _ = fs::remove_file(path);
     }

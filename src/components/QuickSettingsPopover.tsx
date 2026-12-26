@@ -611,7 +611,7 @@ export function QuickSettingsPopover({
       console.error('Failed to load config:', err);
       setError(t('quickSettings.error.loadFailed', {
         error: String(err),
-        defaultValue: '加载配置失败：{{error}}',
+        defaultValue: 'Tải cấu hình thất bại: {{error}}',
       }));
     }
   };
@@ -659,7 +659,7 @@ export function QuickSettingsPopover({
         console.error('Failed to save config:', err);
         setError(t('quickSettings.error.saveFailed', {
           error: String(err),
-          defaultValue: '保存配置失败：{{error}}',
+          defaultValue: 'Lưu cấu hình thất bại: {{error}}',
         }));
         if (saveVersion === configSaveVersionRef.current) {
           void loadConfig();
@@ -684,7 +684,7 @@ export function QuickSettingsPopover({
       console.error('Failed to pick path:', err);
       setError(t('quickSettings.error.pickPathFailed', {
         error: String(err),
-        defaultValue: '选择路径失败：{{error}}',
+        defaultValue: 'Chọn đường dẫn thất bại: {{error}}',
       }));
     }
   };
@@ -707,7 +707,7 @@ export function QuickSettingsPopover({
       console.error('Failed to scan app launch targets:', err);
       setError(t('quickSettings.error.resetPathFailed', {
         error: String(err),
-        defaultValue: '重置路径失败：{{error}}',
+        defaultValue: 'Đặt lại đường dẫn thất bại: {{error}}',
       }));
     } finally {
       setPathDetecting(false);
@@ -729,7 +729,7 @@ export function QuickSettingsPopover({
       console.error('Failed to pick codex specified app path:', err);
       setError(t('quickSettings.error.pickPathFailed', {
         error: String(err),
-        defaultValue: '选择路径失败：{{error}}',
+        defaultValue: 'Chọn đường dẫn thất bại: {{error}}',
       }));
     }
   };
@@ -742,7 +742,7 @@ export function QuickSettingsPopover({
     } catch (err) {
       setError(t('quickSettings.error.openCodexConfigFailed', {
         error: String(err),
-        defaultValue: '打开 Codex config.toml 失败：{{error}}',
+        defaultValue: 'Không thể mở Codex config.toml: {{error}}',
       }));
     } finally {
       setOpeningCodexConfig(false);
@@ -760,7 +760,7 @@ export function QuickSettingsPopover({
           return 'Claude';
       }
     })();
-    return `${platformLabel} ${t('nav.settings', '设置')}`;
+    return `${platformLabel} ${t('nav.settings', 'Cài đặt')}`;
   };
 
   const getRefreshKey = (): keyof GeneralConfig => {
@@ -792,11 +792,11 @@ export function QuickSettingsPopover({
   const getRefreshLabel = () => {
     switch (type) {
       case 'antigravity':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
+        return t('quickSettings.refreshInterval', 'Tự động làm mới hạn ngạch');
       case 'codex':
-        return t('quickSettings.codexRefreshInterval', '配额自动刷新');
+        return t('quickSettings.codexRefreshInterval', 'Tự động làm mới hạn ngạch');
       case 'claude':
-        return t('quickSettings.claudeRefreshInterval', '配额自动刷新');
+        return t('quickSettings.claudeRefreshInterval', 'Tự làm mới hạn mức');
     }
   };
 
@@ -823,9 +823,9 @@ export function QuickSettingsPopover({
       case 'antigravity':
         return t('antigravityLaunch.pathLabel');
       case 'codex':
-        return t('quickSettings.codex.appPath', '启动路径');
+        return t('quickSettings.codex.appPath', 'Đường dẫn ứng dụng');
       case 'claude':
-        return t('quickSettings.claude.appPath', 'Claude 启动路径');
+        return t('quickSettings.claude.appPath', 'Đường dẫn Claude');
     }
   };
 
@@ -1131,7 +1131,7 @@ export function QuickSettingsPopover({
       <>
         <div className="qs-row" style={{ marginTop: type === 'antigravity' ? 10 : 0 }}>
           <div className="qs-row-label">
-            <span>{t('quickSettings.quotaAlert.enable', '超额预警')}</span>
+            <span>{t('quickSettings.quotaAlert.enable', 'Bật cảnh báo hạn mức')}</span>
           </div>
           <div className="qs-row-control">
             <label className="qs-switch">
@@ -1154,7 +1154,7 @@ export function QuickSettingsPopover({
                 <div className="qs-row">
                   <div className="qs-row-label">
                     <span>
-                      {t('codex.thresholds.shortCycle')} {t('quickSettings.quotaAlert.threshold', '预警阈值')}
+                      {t('codex.thresholds.shortCycle')} {t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}
                     </span>
                   </div>
                   <div className="qs-row-control">
@@ -1165,7 +1165,7 @@ export function QuickSettingsPopover({
                         max={100}
                         className="qs-select qs-select--input-mode qs-select--with-unit"
                         value={codexQuotaAlertPrimaryCustomThreshold}
-                        placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                        placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                         onChange={(e) =>
                           handleCodexWindowThresholdInputChange(
                             e.target.value,
@@ -1204,7 +1204,7 @@ export function QuickSettingsPopover({
                 <div className="qs-row">
                   <div className="qs-row-label">
                     <span>
-                      {t('codex.thresholds.weekly')} {t('quickSettings.quotaAlert.threshold', '预警阈值')}
+                      {t('codex.thresholds.weekly')} {t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}
                     </span>
                   </div>
                   <div className="qs-row-control">
@@ -1215,7 +1215,7 @@ export function QuickSettingsPopover({
                         max={100}
                         className="qs-select qs-select--input-mode qs-select--with-unit"
                         value={codexQuotaAlertSecondaryCustomThreshold}
-                        placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                        placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                         onChange={(e) =>
                           handleCodexWindowThresholdInputChange(
                             e.target.value,
@@ -1250,7 +1250,7 @@ export function QuickSettingsPopover({
             ) : (
               <div className="qs-row">
                 <div className="qs-row-label">
-                  <span>{t('quickSettings.quotaAlert.threshold', '预警阈值')}</span>
+                  <span>{t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}</span>
                 </div>
                 <div className="qs-row-control">
                   {showQuotaAlertThresholdInput ? (
@@ -1261,7 +1261,7 @@ export function QuickSettingsPopover({
                         max={100}
                         className="qs-select qs-select--input-mode qs-select--with-unit"
                         value={quotaAlertCustomThreshold}
-                        placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                        placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                         onChange={(e) => setQuotaAlertCustomThreshold(e.target.value.replace(/[^\d]/g, ''))}
                         onBlur={handleQuotaAlertCustomThresholdApply}
                         onKeyDown={(e) => {
@@ -1277,7 +1277,7 @@ export function QuickSettingsPopover({
                     <SingleSelectDropdown
                       className="qs-dropdown"
                       value={String(quotaAlertThresholdValue)}
-                      ariaLabel={t('quickSettings.quotaAlert.threshold', '预警阈值')}
+                      ariaLabel={t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}
                       options={[
                         ...(!isQuotaAlertThresholdPreset
                           ? [{ value: String(quotaAlertThresholdValue), label: `${quotaAlertThresholdValue}%` }]
@@ -1286,7 +1286,7 @@ export function QuickSettingsPopover({
                         { value: '20', label: '20%' },
                         { value: '40', label: '40%' },
                         { value: '60', label: '60%' },
-                        { value: 'custom', label: t('quickSettings.customInput', '自定义') },
+                        { value: 'custom', label: t('quickSettings.customInput', 'Tùy chỉnh') },
                       ]}
                       onChange={handleQuotaAlertThresholdSelectChange}
                     />
@@ -1297,7 +1297,7 @@ export function QuickSettingsPopover({
             <div className="qs-hint" style={{ marginTop: 6 }}>
               {t(
                     'quickSettings.quotaAlert.hint',
-                    '当当前账号任意模型配额低于阈值时，发送原生通知并在页面提示快捷切号。',
+                    'Khi hạn mức của bất kỳ mô hình nào trong tài khoản hiện tại thấp hơn ngưỡng, gửi thông báo hệ thống và hiển thị thao tác chuyển tài khoản nhanh trong ứng dụng.',
                   )}
               {isCodexAlert && (
                 <>
@@ -1357,7 +1357,7 @@ export function QuickSettingsPopover({
         {!config && !error && (
           <div className="qs-loading" role="status" aria-live="polite">
             <span className="loading-spinner" aria-hidden="true" />
-            <span>{t('common.loading', '加载中...')}</span>
+            <span>{t('common.loading', 'Đang tải...')}</span>
           </div>
         )}
 
@@ -1380,7 +1380,7 @@ export function QuickSettingsPopover({
                     <span>
                       {t(
                         'settings.general.codexLocalAccessEntryVisible',
-                        '显示 API 服务入口',
+                        'Hiển thị mục Dịch vụ API',
                       )}
                     </span>
                   </div>
@@ -1400,7 +1400,7 @@ export function QuickSettingsPopover({
                 <div className="qs-hint">
                   {t(
                     'settings.general.codexLocalAccessEntryVisibleDesc',
-                    '仅控制 Codex 总览中的 API 服务入口显示，不会停止本地 API 服务；关闭后可在这里重新打开。',
+                    'Chỉ kiểm soát việc mục Dịch vụ API có hiển thị trong tổng quan Codex hay không. Thao tác này không dừng dịch vụ API cục bộ; bạn có thể bật lại tại đây hoặc trong Cài đặt nhanh.',
                   )}
                 </div>
                 <div className="qs-row" style={{ marginTop: 8 }}>
@@ -1409,7 +1409,7 @@ export function QuickSettingsPopover({
                     <span>
                       {t(
                         'settings.general.codexAppUiInjection',
-                        '显示 API 服务额度',
+                        'Hạn mức dịch vụ API',
                       )}
                     </span>
                   </div>
@@ -1433,7 +1433,7 @@ export function QuickSettingsPopover({
                 </div>
                 <div className="qs-row" style={{ marginTop: 8 }}>
                   <div className="qs-row-label">
-                    <span>{t('settings.general.codexOAuthAppVersion', 'OAuth 客户端版本')}</span>
+                    <span>{t('settings.general.codexOAuthAppVersion', 'Phiên bản máy khách OAuth')}</span>
                   </div>
                   <div className="qs-row-control">
                     <input
@@ -1441,7 +1441,7 @@ export function QuickSettingsPopover({
                       className="qs-path-input"
                       value={config.codex_oauth_app_version || ''}
                       placeholder={t('settings.general.codexOAuthAppVersionPlaceholder', {
-                        defaultValue: '留空使用 {{version}}',
+                        defaultValue: 'Để trống để dùng {{version}}',
                         version: DEFAULT_CODEX_OAUTH_APP_VERSION,
                       })}
                       onChange={(event) =>
@@ -1452,7 +1452,7 @@ export function QuickSettingsPopover({
                 </div>
                 <div className="qs-hint">
                   {t('settings.general.codexOAuthAppVersionDesc', {
-                    defaultValue: '留空使用默认值 {{version}}；填写后仅覆盖 OAuth 授权链接中的版本字段。',
+                    defaultValue: 'Để trống để dùng giá trị mặc định {{version}}; giá trị nhập vào chỉ ghi đè trường phiên bản trong URL ủy quyền OAuth.',
                     version: DEFAULT_CODEX_OAUTH_APP_VERSION,
                   })}
                 </div>
@@ -1549,7 +1549,7 @@ export function QuickSettingsPopover({
                 <div className="qs-row" style={{ marginTop: 8 }}>
                   <div className="qs-row-label">
                     <Terminal size={15} />
-                    <span>{t('settings.general.codexSyncWsl', '同步 Codex 到 WSL')}</span>
+                    <span>{t('settings.general.codexSyncWsl', 'Đồng bộ Codex sang WSL')}</span>
                   </div>
                   <div className="qs-row-control">
                     <label className="qs-switch">
@@ -1567,7 +1567,7 @@ export function QuickSettingsPopover({
                 <div className="qs-hint">
                   {t(
                     'settings.general.codexSyncWslDesc',
-                    '切换默认 Codex 账号后，同时写入 WSL 的 Codex 配置目录。',
+                    'Sau khi chuyển tài khoản Codex mặc định, auth.json và config.toml cũng được ghi vào thư mục Codex trong WSL.',
                   )}
                 </div>
                 {config.codex_sync_wsl && (
@@ -1594,7 +1594,7 @@ export function QuickSettingsPopover({
                     <span>
                       {t(
                         'settings.general.codexHideRelayQuota',
-                        '余额开关',
+                        'Số dư',
                       )}
                     </span>
                   </div>
@@ -1616,7 +1616,7 @@ export function QuickSettingsPopover({
                 <div className="qs-hint">
                   {t(
                     'settings.general.codexHideRelayQuotaDesc',
-                    '关闭后，隐藏 Codex 中转站余额，并停止自动和手动余额查询。',
+                    'Tắt để ẩn số dư dịch vụ trung gian trong Codex và dừng kiểm tra số dư tự động lẫn thủ công.',
                   )}
                 </div>
               </div>
@@ -1637,7 +1637,7 @@ export function QuickSettingsPopover({
                       max={999}
                       className="qs-select qs-select--input-mode qs-select--with-unit"
                       value={customRefresh}
-                      placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
+                      placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
                       onChange={(e) => setCustomRefresh(e.target.value.replace(/[^\d]/g, ''))}
                       onBlur={handleCustomRefreshApply}
                       onKeyDown={(e) => {
@@ -1663,7 +1663,7 @@ export function QuickSettingsPopover({
                       { value: '5', label: `5 ${t('settings.general.minutes')}` },
                       { value: '10', label: `10 ${t('settings.general.minutes')}` },
                       { value: '15', label: `15 ${t('settings.general.minutes')}` },
-                      { value: 'custom', label: t('quickSettings.customInput', '自定义') },
+                      { value: 'custom', label: t('quickSettings.customInput', 'Tùy chỉnh') },
                     ]}
                     onChange={handleRefreshSelectChange}
                   />
@@ -1685,7 +1685,7 @@ export function QuickSettingsPopover({
                       max={999}
                       className="qs-select qs-select--input-mode qs-select--with-unit"
                       value={currentAccountCustomRefresh}
-                      placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
+                      placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
                       onChange={(e) =>
                         setCurrentAccountCustomRefresh(e.target.value.replace(/[^\d]/g, ''))
                       }
@@ -1717,7 +1717,7 @@ export function QuickSettingsPopover({
                       { value: '5', label: `5 ${t('settings.general.minutes')}` },
                       { value: '10', label: `10 ${t('settings.general.minutes')}` },
                       { value: '15', label: `15 ${t('settings.general.minutes')}` },
-                      { value: 'custom', label: t('quickSettings.customInput', '自定义') },
+                      { value: 'custom', label: t('quickSettings.customInput', 'Tùy chỉnh') },
                     ]}
                     onChange={handleCurrentAccountRefreshSelectChange}
                   />
@@ -1727,7 +1727,7 @@ export function QuickSettingsPopover({
                     ? t('settings.general.currentAccountRefreshItemDesc')
                     : t(
                       'settings.general.currentAccountRefreshRequiresAutoRefresh',
-                      '需先开启“配额自动刷新”后，才能设置当前账号刷新。',
+                      'Hãy bật "Tự động làm mới hạn ngạch" trước để cấu hình làm mới tài khoản hiện tại.',
                     )}
                 </div>
               </div>
@@ -1736,14 +1736,14 @@ export function QuickSettingsPopover({
             <div className="qs-section">
               <div className="qs-section-header">
                 <Settings size={15} />
-                <span>{t('quickSettings.filterPersistence.title', '筛选记忆')}</span>
+                <span>{t('quickSettings.filterPersistence.title', 'Ghi nhớ bộ lọc')}</span>
               </div>
               <div className="qs-row">
                 <div className="qs-row-label">
                   <span>
                     {t(
                       'quickSettings.filterPersistence.enable',
-                      '记住账号总览筛选（不含搜索）',
+                      'Ghi nhớ bộ lọc tổng quan tài khoản (không gồm tìm kiếm)',
                     )}
                   </span>
                 </div>
@@ -1763,7 +1763,7 @@ export function QuickSettingsPopover({
               <div className="qs-hint">
                 {t(
                   'quickSettings.filterPersistence.hint',
-                  '默认关闭。开启后会按平台记住筛选、标签和排序。',
+                  'Mặc định tắt. Khi bật, mỗi nền tảng sẽ giữ bộ lọc, thẻ và thứ tự sắp xếp.',
                 )}
               </div>
             </div>
@@ -1775,7 +1775,7 @@ export function QuickSettingsPopover({
                     <span>
                       {t(
                         'settings.general.antigravityLaunchOnSwitch',
-                        '切换时启动 Antigravity',
+                        'Khởi chạy Antigravity IDE khi chuyển',
                       )}
                     </span>
                   </div>
@@ -1822,7 +1822,7 @@ export function QuickSettingsPopover({
                         <span>
                           {t(
                             'settings.general.codexLaunchOnSwitch',
-                            '切换 Codex 时自动启动 Codex App',
+                            'Tự động khởi chạy Codex App khi chuyển Codex',
                           )}
                         </span>
                       </div>
@@ -1844,7 +1844,7 @@ export function QuickSettingsPopover({
                     <div className="qs-hint">
                       {t(
                         'settings.general.codexLaunchOnSwitchDesc',
-                        '切换账号后自动启动或重启 Codex App',
+                        'Tự động khởi động hoặc khởi động lại Codex App sau khi chuyển tài khoản',
                       )}
                     </div>
                     <div className="qs-row">
@@ -1887,9 +1887,9 @@ export function QuickSettingsPopover({
                       type === 'claude'
                         ? t(
                             'quickSettings.claude.appTargetPlaceholder',
-                            'Claude.exe 路径或 shell:AppsFolder\\...',
+                            'Đường dẫn Claude.exe hoặc shell:AppsFolder\\...',
                           )
-                        : t('settings.general.codexAppPathPlaceholder', '默认路径')
+                        : t('settings.general.codexAppPathPlaceholder', 'Đường dẫn mặc định')
                     }
                     onChange={(e) => {
                       setAppLaunchCandidates([]);
@@ -1901,9 +1901,9 @@ export function QuickSettingsPopover({
                       className="qs-btn"
                       onClick={() => handlePickAppPath(appTarget)}
                       disabled={pathDetecting}
-                      title={t('settings.general.codexPathSelect', '选择')}
+                      title={t('settings.general.codexPathSelect', 'Chọn')}
                     >
-                      {t('settings.general.codexPathSelect', '选择')}
+                      {t('settings.general.codexPathSelect', 'Chọn')}
                     </button>
                     <button
                       className="qs-btn"
@@ -1911,13 +1911,13 @@ export function QuickSettingsPopover({
                       disabled={pathDetecting}
                       title={
                         pathDetecting
-                          ? t('common.loading', '加载中...')
-                          : t('appPath.missing.scanApps', '检测运行中应用')
+                          ? t('common.loading', 'Đang tải...')
+                          : t('appPath.missing.scanApps', 'Quét ứng dụng')
                       }
                     >
                       {pathDetecting
-                        ? t('common.loading', '加载中...')
-                        : t('appPath.missing.scanApps', '检测运行中应用')}
+                        ? t('common.loading', 'Đang tải...')
+                        : t('appPath.missing.scanApps', 'Quét ứng dụng')}
                     </button>
 	                  </div>
 	                </div>
@@ -1951,7 +1951,7 @@ export function QuickSettingsPopover({
                               <div className="qs-claude-candidate-note">
                                 {t(
                                   'appPath.missing.defaultOnly',
-                                  '仅适用于默认桌面端；应用多开请选择真实 Claude.exe',
+                                  'Chỉ dành cho desktop mặc định; hãy chọn Claude.exe thật cho hồ sơ đa phiên bản.',
                                 )}
                               </div>
                             ) : null}
@@ -1970,7 +1970,7 @@ export function QuickSettingsPopover({
                         <span>
                           {t(
                             'settings.general.codexRestartSpecifiedAppOnSwitch',
-                            '切换 Codex 时重启指定应用',
+                            'Khởi động lại ứng dụng chỉ định khi chuyển Codex',
                           )}
                         </span>
                       </div>
@@ -1996,7 +1996,7 @@ export function QuickSettingsPopover({
                           value={config.codex_specified_app_path}
                           placeholder={t(
                             'settings.general.codexSpecifiedAppPathPlaceholder',
-                            '例如 /Applications/Host.app',
+                            'Ví dụ /Applications/Host.app',
                           )}
                           onChange={(e) =>
                             saveConfig({ codex_specified_app_path: e.target.value })
@@ -2006,14 +2006,14 @@ export function QuickSettingsPopover({
                           <button
                             className="qs-btn"
                             onClick={() => void handlePickCodexSpecifiedAppPath()}
-                            title={t('settings.general.codexPathSelect', '选择')}
+                            title={t('settings.general.codexPathSelect', 'Chọn')}
                           >
-                            {t('settings.general.codexPathSelect', '选择')}
+                            {t('settings.general.codexPathSelect', 'Chọn')}
                           </button>
                           <button
                             className="qs-btn"
                             onClick={() => saveConfig({ codex_specified_app_path: '' })}
-                            title={t('settings.general.codexPathReset', '恢复默认')}
+                            title={t('settings.general.codexPathReset', 'Đặt lại mặc định')}
                           >
                             <RefreshCw size={12} />
                           </button>
@@ -2041,19 +2041,19 @@ export function QuickSettingsPopover({
                       disabled={openingCodexConfig}
                     >
                       {openingCodexConfig
-                        ? t('common.loading', '加载中...')
-                        : t('quickSettings.codex.openConfigToml', '打开文件')}
+                        ? t('common.loading', 'Đang tải...')
+                        : t('quickSettings.codex.openConfigToml', 'Mở tệp')}
                     </button>
                   </div>
                 </div>
                 <div className="qs-hint" style={{ marginTop: -2, marginBottom: 2 }}>
-                  {t('quickSettings.codex.openConfigHint', '快速打开当前使用的 Codex config.toml 文件。')}
+                  {t('quickSettings.codex.openConfigHint', 'Mở nhanh tệp Codex config.toml đang hoạt động.')}
                 </div>
 
                 <div className="qs-row">
                   <div className="qs-row-label">
                     <Zap size={15} />
-                    <span>{t('codex.list.showCodeReviewQuota', '显示 Code Review 配额')}</span>
+                    <span>{t('codex.list.showCodeReviewQuota', 'Hiển thị hạn mức Code Review')}</span>
                   </div>
                   <div className="qs-row-control">
                     <label className="qs-switch">
@@ -2070,7 +2070,7 @@ export function QuickSettingsPopover({
                 <div className="qs-row">
                   <div className="qs-row-label">
                     <Zap size={15} />
-                    <span>{t('codex.list.showAdditionalQuota', '显示模型专属配额')}</span>
+                    <span>{t('codex.list.showAdditionalQuota', 'Hạn mức theo model')}</span>
                   </div>
                   <div className="qs-row-control">
                     <label className="qs-switch">
@@ -2087,18 +2087,18 @@ export function QuickSettingsPopover({
                 <div className="qs-row">
                   <div className="qs-row-label">
                     <Zap size={15} />
-                    <span>{t('codex.list.planBadgeStyle', '套餐徽章样式')}</span>
+                    <span>{t('codex.list.planBadgeStyle', 'Kiểu huy hiệu gói')}</span>
                   </div>
                   <div className="qs-row-control">
                     <SingleSelectDropdown
                       className="qs-dropdown"
                       value={codexPlanBadgeStyle}
-                      ariaLabel={t('codex.list.planBadgeStyle', '套餐徽章样式')}
+                      ariaLabel={t('codex.list.planBadgeStyle', 'Kiểu huy hiệu gói')}
                       options={[
-                        { value: 'default', label: t('codex.list.planBadgeStyleDefault', '默认') },
-                        { value: 'outline', label: t('codex.list.planBadgeStyleOutline', '描边') },
-                        { value: 'soft', label: t('codex.list.planBadgeStyleSoft', '柔和') },
-                        { value: 'mono', label: t('codex.list.planBadgeStyleMono', '单色') },
+                        { value: 'default', label: t('codex.list.planBadgeStyleDefault', 'Mặc định') },
+                        { value: 'outline', label: t('codex.list.planBadgeStyleOutline', 'Viền') },
+                        { value: 'soft', label: t('codex.list.planBadgeStyleSoft', 'Mềm') },
+                        { value: 'mono', label: t('codex.list.planBadgeStyleMono', 'Đơn sắc') },
                       ]}
                       onChange={(value) => handleCodexPlanBadgeStyleChange(value as CodexPlanBadgeStyle)}
                     />
@@ -2112,7 +2112,7 @@ export function QuickSettingsPopover({
                   <div className="qs-row">
                     <div className="qs-row-label">
                       <Zap size={15} />
-                      <span>{t('quickSettings.autoSwitch.enable', '启用自动切号')}</span>
+                      <span>{t('quickSettings.autoSwitch.enable', 'Tự động chuyển đổi')}</span>
                     </div>
                     <div className="qs-row-control">
                       <label className="qs-switch">
@@ -2131,7 +2131,7 @@ export function QuickSettingsPopover({
                       <div className="qs-row">
                         <div className="qs-row-label">
                           <span>
-                            {t('codex.thresholds.shortCycle')} {t('quickSettings.autoSwitch.threshold', '切号阈值')}
+                            {t('codex.thresholds.shortCycle')} {t('quickSettings.autoSwitch.threshold', 'Ngưỡng chuyển đổi')}
                           </span>
                         </div>
                         <div className="qs-row-control">
@@ -2142,7 +2142,7 @@ export function QuickSettingsPopover({
                               max={100}
                               className="qs-select qs-select--input-mode qs-select--with-unit"
                               value={codexAutoSwitchPrimaryCustomThreshold}
-                              placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                              placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                               onChange={(e) =>
                                 handleCodexWindowThresholdInputChange(
                                   e.target.value,
@@ -2181,7 +2181,7 @@ export function QuickSettingsPopover({
                       <div className="qs-row">
                         <div className="qs-row-label">
                           <span>
-                            {t('codex.thresholds.weekly')} {t('quickSettings.autoSwitch.threshold', '切号阈值')}
+                            {t('codex.thresholds.weekly')} {t('quickSettings.autoSwitch.threshold', 'Ngưỡng chuyển đổi')}
                           </span>
                         </div>
                         <div className="qs-row-control">
@@ -2192,7 +2192,7 @@ export function QuickSettingsPopover({
                               max={100}
                               className="qs-select qs-select--input-mode qs-select--with-unit"
                               value={codexAutoSwitchSecondaryCustomThreshold}
-                              placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                              placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                               onChange={(e) =>
                                 handleCodexWindowThresholdInputChange(
                                   e.target.value,
@@ -2226,7 +2226,7 @@ export function QuickSettingsPopover({
 
                       <div className="qs-row qs-row--top">
                         <div className="qs-row-label">
-                          <span>{t('settings.general.codexAutoSwitchAccountScope', 'Codex 自动切号账号范围')}</span>
+                          <span>{t('settings.general.codexAutoSwitchAccountScope', 'Phạm vi chuyển tự động tài khoản Codex')}</span>
                         </div>
                         <div className="qs-row-control qs-row-control--fill">
                           <AutoSwitchAccountScopeSelector
@@ -2257,7 +2257,7 @@ export function QuickSettingsPopover({
                       <div className="qs-hint">
                         {t(
                           'quickSettings.autoSwitch.hint',
-                          '当任意模型配额低于阈值时，自动切换到配额最高的账号。'
+                          'Tự động chuyển khi các nhóm mô hình đang theo dõi chạm ngưỡng; nếu bật theo dõi credits, nó cũng sẽ kích hoạt khi credits còn lại thấp hơn ngưỡng.'
                         )}
                         <div>
                           {t('codex.thresholds.windowHint')}
@@ -2281,7 +2281,7 @@ export function QuickSettingsPopover({
               <div className="qs-section qs-section--highlight">
                 <div className="qs-section-header">
                   <Zap size={15} />
-                  <span>{t('quickSettings.autoSwitch.title', '自动切号')}</span>
+                  <span>{t('quickSettings.autoSwitch.title', 'Tự động chuyển đổi')}</span>
                 </div>
 
                 {antigravitySeamlessSwitchUnlocked && (
@@ -2291,7 +2291,7 @@ export function QuickSettingsPopover({
                         <span>
                           {t(
                             'settings.general.antigravityDualSwitchNoRestart',
-                            '无感双通道切号（不重启）'
+                            'Chuyển đôi không cần khởi động lại'
                           )}
                         </span>
                       </div>
@@ -2314,7 +2314,7 @@ export function QuickSettingsPopover({
                     <div className="qs-hint">
                       {t(
                         'settings.general.antigravityDualSwitchNoRestartDesc',
-                        '切号时同时执行本地落盘与扩展无感切号，不再自动重启 Antigravity IDE。'
+                        'Khi chuyển tài khoản, việc ghi dữ liệu cục bộ và chuyển đổi liền mạch qua tiện ích mở rộng được thực hiện trong một luồng, không cần khởi động lại Antigravity IDE.'
                       )}
                     </div>
                   </>
@@ -2322,7 +2322,7 @@ export function QuickSettingsPopover({
 
                 <div className="qs-row">
                   <div className="qs-row-label">
-                    <span>{t('quickSettings.autoSwitch.enable', '启用自动切号')}</span>
+                    <span>{t('quickSettings.autoSwitch.enable', 'Tự động chuyển đổi')}</span>
                   </div>
                   <div className="qs-row-control">
                     <label className="qs-switch">
@@ -2340,7 +2340,7 @@ export function QuickSettingsPopover({
                   <div className="qs-field-group" style={{ animation: 'qsFadeUp 0.2s ease both' }}>
                     <div className="qs-row">
                       <div className="qs-row-label">
-                        <span>{t('quickSettings.autoSwitch.threshold', '切号阈值')}</span>
+                        <span>{t('quickSettings.autoSwitch.threshold', 'Ngưỡng chuyển đổi')}</span>
                       </div>
                       <div className="qs-row-control">
                         {showThresholdInput ? (
@@ -2351,7 +2351,7 @@ export function QuickSettingsPopover({
                               max={100}
                               className="qs-select qs-select--input-mode qs-select--with-unit"
                               value={customThreshold}
-                              placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                              placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                               onChange={(e) => setCustomThreshold(e.target.value.replace(/[^\d]/g, ''))}
                               onBlur={handleCustomThresholdApply}
                               onKeyDown={(e) => {
@@ -2367,7 +2367,7 @@ export function QuickSettingsPopover({
                           <SingleSelectDropdown
                             className="qs-dropdown"
                             value={String(config.auto_switch_threshold)}
-                            ariaLabel={t('quickSettings.autoSwitch.threshold', '切号阈值')}
+                            ariaLabel={t('quickSettings.autoSwitch.threshold', 'Ngưỡng chuyển đổi')}
                             options={[
                               ...(!isThresholdPreset
                                 ? [{ value: String(config.auto_switch_threshold), label: `${config.auto_switch_threshold}%` }]
@@ -2376,7 +2376,7 @@ export function QuickSettingsPopover({
                               { value: '20', label: '20%' },
                               { value: '40', label: '40%' },
                               { value: '60', label: '60%' },
-                              { value: 'custom', label: t('quickSettings.customInput', '自定义') },
+                              { value: 'custom', label: t('quickSettings.customInput', 'Tùy chỉnh') },
                             ]}
                             onChange={handleThresholdSelectChange}
                           />
@@ -2387,7 +2387,7 @@ export function QuickSettingsPopover({
                     <div className="qs-row">
                       <div className="qs-row-label">
                         <span>
-                          {t('quickSettings.autoSwitch.windowThresholdsEnable', '按 5h / 周额度分别设阈值')}
+                          {t('quickSettings.autoSwitch.windowThresholdsEnable', 'Tách ngưỡng 5 giờ và hằng tuần')}
                         </span>
                       </div>
                       <div className="qs-row-control">
@@ -2410,14 +2410,14 @@ export function QuickSettingsPopover({
                           [
                             [
                               'auto_switch_five_hour_threshold',
-                              t('quickSettings.autoSwitch.fiveHourThreshold', '5h 额度切号阈值'),
+                              t('quickSettings.autoSwitch.fiveHourThreshold', 'Ngưỡng 5 giờ'),
                               agFiveHourCustomThreshold,
                               setAgFiveHourCustomThreshold,
                               agFiveHourThresholdValue,
                             ],
                             [
                               'auto_switch_weekly_threshold',
-                              t('quickSettings.autoSwitch.weeklyThreshold', '周额度切号阈值'),
+                              t('quickSettings.autoSwitch.weeklyThreshold', 'Ngưỡng hằng tuần'),
                               agWeeklyCustomThreshold,
                               setAgWeeklyCustomThreshold,
                               agWeeklyThresholdValue,
@@ -2436,7 +2436,7 @@ export function QuickSettingsPopover({
                                   max={100}
                                   className="qs-select qs-select--input-mode qs-select--with-unit"
                                   value={value}
-                                  placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                                  placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                                   onChange={(e) =>
                                     handleCodexWindowThresholdInputChange(e.target.value, setValue)
                                   }
@@ -2458,7 +2458,7 @@ export function QuickSettingsPopover({
                         <div className="qs-hint" style={{ marginTop: 0 }}>
                           {t(
                             'quickSettings.autoSwitch.windowThresholdsHint',
-                            '5h 或周额度任一低于各自阈值即切号（满足任一条件即触发）；上方「切号阈值」仅用于模型级额度。'
+                            'Tài khoản sẽ đổi khi một hạn mức chạm ngưỡng. Ngưỡng chung vẫn áp dụng cho hạn mức của mô hình.'
                           )}
                         </div>
                       </>
@@ -2466,7 +2466,7 @@ export function QuickSettingsPopover({
 
                     <div className="qs-row">
                       <div className="qs-row-label">
-                        <span>{t('quickSettings.autoSwitch.creditsEnable', '监控 Credits')}</span>
+                        <span>{t('quickSettings.autoSwitch.creditsEnable', 'Theo dõi credits')}</span>
                       </div>
                       <div className="qs-row-control">
                         <label className="qs-switch">
@@ -2485,7 +2485,7 @@ export function QuickSettingsPopover({
                     {creditsAutoSwitchEnabled && (
                       <div className="qs-row">
                         <div className="qs-row-label">
-                          <span>{t('quickSettings.autoSwitch.creditsThreshold', 'Credits 阈值')}</span>
+                          <span>{t('quickSettings.autoSwitch.creditsThreshold', 'Ngưỡng credits')}</span>
                         </div>
                         <div className="qs-row-control">
                           {showCreditsThresholdInput ? (
@@ -2495,7 +2495,7 @@ export function QuickSettingsPopover({
                                 min={0}
                                 className="qs-select qs-select--input-mode"
                                 value={customCreditsThreshold}
-                                placeholder={t('quickSettings.inputCredits', '输入 Credits')}
+                                placeholder={t('quickSettings.inputCredits', 'Nhập credits')}
                                 onChange={(e) =>
                                   setCustomCreditsThreshold(e.target.value.replace(/[^\d]/g, ''))
                                 }
@@ -2512,7 +2512,7 @@ export function QuickSettingsPopover({
                             <SingleSelectDropdown
                               className="qs-dropdown"
                               value={String(creditsAutoSwitchThresholdValue)}
-                              ariaLabel={t('quickSettings.autoSwitch.creditsThreshold', 'Credits 阈值')}
+                              ariaLabel={t('quickSettings.autoSwitch.creditsThreshold', 'Ngưỡng credits')}
                               options={[
                                 ...(!isCreditsThresholdPreset
                                   ? [{ value: String(creditsAutoSwitchThresholdValue), label: String(creditsAutoSwitchThresholdValue) }]
@@ -2521,7 +2521,7 @@ export function QuickSettingsPopover({
                                 { value: '5', label: '5' },
                                 { value: '10', label: '10' },
                                 { value: '20', label: '20' },
-                                { value: 'custom', label: t('quickSettings.customInput', '自定义') },
+                                { value: 'custom', label: t('quickSettings.customInput', 'Tùy chỉnh') },
                               ]}
                               onChange={handleCreditsThresholdSelectChange}
                             />
@@ -2532,16 +2532,16 @@ export function QuickSettingsPopover({
 
                     <div className="qs-row">
                       <div className="qs-row-label">
-                        <span>{t('quickSettings.autoSwitch.triggerModel', '触发模型')}</span>
+                        <span>{t('quickSettings.autoSwitch.triggerModel', 'Mô hình kích hoạt')}</span>
                       </div>
                       <div className="qs-row-control">
                         <SingleSelectDropdown
                           className="qs-dropdown"
                           value={autoSwitchScopeMode}
-                          ariaLabel={t('quickSettings.autoSwitch.triggerModel', '触发模型')}
+                          ariaLabel={t('quickSettings.autoSwitch.triggerModel', 'Mô hình kích hoạt')}
                           options={[
-                            { value: 'any_group', label: t('quickSettings.autoSwitch.scopeAnyGroup', '任一模型分组') },
-                            { value: 'selected_groups', label: t('quickSettings.autoSwitch.scopeSelectedGroups', '指定模型分组') },
+                            { value: 'any_group', label: t('quickSettings.autoSwitch.scopeAnyGroup', 'Bất kỳ nhóm mô hình nào') },
+                            { value: 'selected_groups', label: t('quickSettings.autoSwitch.scopeSelectedGroups', 'Nhóm mô hình đã chọn') },
                           ]}
                           onChange={handleAutoSwitchScopeModeChange}
                         />
@@ -2551,12 +2551,12 @@ export function QuickSettingsPopover({
                     {autoSwitchScopeMode === 'selected_groups' && (
                       <div className="qs-row qs-row--top">
                         <div className="qs-row-label">
-                          <span>{t('quickSettings.autoSwitch.selectedGroups', '指定分组')}</span>
+                          <span>{t('quickSettings.autoSwitch.selectedGroups', 'Nhóm đã chọn')}</span>
                         </div>
                         <div className="qs-row-control qs-row-control--fill">
                           {autoSwitchDisplayGroups.length === 0 ? (
                             <div className="qs-hint qs-hint--compact">
-                              {t('quickSettings.autoSwitch.selectedGroupsEmpty', '暂无可选分组')}
+                              {t('quickSettings.autoSwitch.selectedGroupsEmpty', 'Không có nhóm mô hình nào khả dụng')}
                             </div>
                           ) : (
                             <div className="qs-check-group-inline">
@@ -2584,7 +2584,7 @@ export function QuickSettingsPopover({
 
                     <div className="qs-row qs-row--top">
                       <div className="qs-row-label">
-                        <span>{t('settings.general.autoSwitchAccountScope', '自动切号账号范围')}</span>
+                        <span>{t('settings.general.autoSwitchAccountScope', 'Phạm vi chuyển tài khoản tự động')}</span>
                       </div>
                       <div className="qs-row-control qs-row-control--fill">
                         <AutoSwitchAccountScopeSelector
@@ -2616,7 +2616,7 @@ export function QuickSettingsPopover({
                 <div className="qs-hint">
                   {t(
                     'quickSettings.autoSwitch.hint',
-                    '命中监控的模型分组阈值时会自动切号；启用 Credits 监控后，剩余 Credits 低于阈值时也会触发。'
+                    'Tự động chuyển khi các nhóm mô hình đang theo dõi chạm ngưỡng; nếu bật theo dõi credits, nó cũng sẽ kích hoạt khi credits còn lại thấp hơn ngưỡng.'
                   )}
                 </div>
 
@@ -2628,7 +2628,7 @@ export function QuickSettingsPopover({
               <div className="qs-section qs-section--highlight">
                 <div className="qs-section-header">
                   <Zap size={15} />
-                  <span>{t('quickSettings.quotaAlert.enable', '超额预警')}</span>
+                  <span>{t('quickSettings.quotaAlert.enable', 'Bật cảnh báo hạn mức')}</span>
                 </div>
                 {renderQuotaAlertControls()}
               </div>
@@ -2651,7 +2651,7 @@ export function QuickSettingsPopover({
                   <span>
                     {t(
                       'settings.general.claudeQuotaDisplayRemaining',
-                      'Claude 额度显示剩余%',
+                      'Claude hiển thị % còn lại',
                     )}
                   </span>
                 </div>
@@ -2660,7 +2660,7 @@ export function QuickSettingsPopover({
                     <span>
                       {t(
                         'settings.general.claudeQuotaDisplayRemaining',
-                        'Claude 额度显示剩余%',
+                        'Claude hiển thị % còn lại',
                       )}
                     </span>
                   </div>
@@ -2684,7 +2684,7 @@ export function QuickSettingsPopover({
                 <div className="qs-hint">
                   {t(
                     'settings.general.claudeQuotaDisplayRemainingDesc',
-                    '默认显示已用百分比；开启后改为显示剩余百分比。自动切号与预警仍按已用比例计算。',
+                    'Mặc định % đã dùng. Bật = % còn lại. Tự chuyển và cảnh báo vẫn theo đã dùng.',
                   )}
                 </div>
               </div>

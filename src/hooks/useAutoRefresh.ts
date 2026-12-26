@@ -199,7 +199,7 @@ export function useAutoRefresh() {
           }
 
           await hydrateDurableUiSettings().catch(error => {
-            console.warn('[AutoRefresh] 读取刷新偏好失败:', error);
+            console.warn('[AutoRefresh] Không đọc được tuỳ chọn làm mới:', error);
           });
           if (destroyedRef.current) {
             console.log('[StartupPerf][AutoRefresh] setupAutoRefresh aborted before scheduler setup: destroyed flag set');
@@ -319,10 +319,10 @@ export function useAutoRefresh() {
           const tasks: AutoRefreshSchedulerTask[] = [];
           for (const descriptor of descriptors) {
             if (descriptor.intervalMinutes > 0) {
-              console.log(`[AutoRefresh] ${descriptor.label} 已启用: 每 ${descriptor.intervalMinutes} 分钟`);
+              console.log(`[AutoRefresh] ${descriptor.label} đang bật: mỗi ${descriptor.intervalMinutes} phút`);
               tasks.push({
                 key: `full:${descriptor.key}`,
-                label: `${descriptor.label} 全量刷新`,
+                label: `${descriptor.label} làm mới tất cả`,
                 intervalMs: minutesToMs(descriptor.intervalMinutes),
                 // 平台被禁用时跳过一切活动（隐藏只影响显示）
                 shouldSkip: () => isPlatformDisabled(descriptor.key),
@@ -330,19 +330,19 @@ export function useAutoRefresh() {
                   executeWithGuard(
                     descriptor.fullRefreshingRef,
                     descriptor.runFullRefresh,
-                    `[AutoRefresh] 触发 ${descriptor.label} 刷新...`,
-                    `[AutoRefresh] ${descriptor.label} 刷新失败:`,
+                    `[AutoRefresh] Bắt đầu làm mới ${descriptor.label}...`,
+                    `[AutoRefresh] Làm mới ${descriptor.label} thất bại:`,
                   ),
               });
             } else {
-              console.log(`[AutoRefresh] ${descriptor.label} 已禁用`);
+              console.log(`[AutoRefresh] ${descriptor.label} đang tắt`);
             }
 
             if (descriptor.intervalMinutes > 0 && descriptor.currentMinutes > 0) {
-              console.log(`[AutoRefresh] ${descriptor.label} 当前账号刷新: 每 ${descriptor.currentMinutes} 分钟`);
+              console.log(`[AutoRefresh] ${descriptor.label} làm mới tài khoản đang dùng: mỗi ${descriptor.currentMinutes} phút`);
               tasks.push({
                 key: `current:${descriptor.key}`,
-                label: `${descriptor.label} 当前账号刷新`,
+                label: `${descriptor.label} làm mới tài khoản đang dùng`,
                 intervalMs: minutesToMs(descriptor.currentMinutes),
                 shouldSkip: () =>
                   descriptor.fullRefreshingRef.current || isPlatformDisabled(descriptor.key),
@@ -351,11 +351,11 @@ export function useAutoRefresh() {
                     descriptor.currentRefreshingRef,
                     descriptor.runCurrentRefresh,
                     null,
-                    `[AutoRefresh] ${descriptor.label} 当前账号刷新失败:`,
+                    `[AutoRefresh] ${descriptor.label} làm mới tài khoản đang dùng thất bại:`,
                   ),
               });
             } else {
-              console.log(`[AutoRefresh] ${descriptor.label} 当前账号刷新已禁用${descriptor.currentMinutes === -1 ? '（账号级覆盖禁用）' : '（配额自动刷新未开启）'}`);
+              console.log(`[AutoRefresh] ${descriptor.label} đã tắt làm mới tài khoản đang dùng${descriptor.currentMinutes === -1 ? ' (tắt theo tài khoản)' : ' (chưa bật tự làm mới hạn mức)'}`);
             }
           }
 
@@ -369,11 +369,11 @@ export function useAutoRefresh() {
               continue;
             }
             console.log(
-              `[AutoRefresh] Codex 分组自定义刷新: 每 ${minutes} 分钟, accounts=${uniqueIds.length}`,
+              `[AutoRefresh] Làm mới nhóm Codex theo giờ riêng: mỗi ${minutes} phút, accounts=${uniqueIds.length}`,
             );
             tasks.push({
               key: `full:codex-group:${minutes}`,
-              label: `Codex 分组自定义刷新 (${minutes}m)`,
+              label: `Làm mới nhóm Codex theo giờ riêng (${minutes}m)`,
               intervalMs: minutesToMs(minutes),
               // 平台被禁用时跳过一切活动（隐藏只影响显示）
               shouldSkip: () => isPlatformDisabled('codex'),
@@ -398,8 +398,8 @@ export function useAutoRefresh() {
                       await fetchCurrentCodexAccount();
                     }
                   },
-                  `[AutoRefresh] 触发 Codex 分组自定义刷新 (${minutes}m)...`,
-                  `[AutoRefresh] Codex 分组自定义刷新失败 (${minutes}m):`,
+                  `[AutoRefresh] Bắt đầu làm mới nhóm Codex theo giờ riêng (${minutes}m)...`,
+                  `[AutoRefresh] Làm mới nhóm Codex theo giờ riêng thất bại (${minutes}m):`,
                 ),
             });
           }
@@ -422,7 +422,7 @@ export function useAutoRefresh() {
             `[StartupPerf][AutoRefresh] setupAutoRefresh completed in ${(performance.now() - setupStartedAt).toFixed(2)}ms; enabled=${enabledPlatforms || 'none'}`,
           );
         } catch (err) {
-          console.error('[AutoRefresh] 加载配置失败:', err);
+          console.error('[AutoRefresh] Không tải được cấu hình:', err);
           console.error(
             `[StartupPerf][AutoRefresh] setupAutoRefresh failed after ${(performance.now() - setupStartedAt).toFixed(2)}ms:`,
             err,
@@ -480,7 +480,7 @@ export function useAutoRefresh() {
         window.clearTimeout(startupTimer);
         startupTimer = 0;
       }
-      console.log('[AutoRefresh] 检测到配置变更，重新设置调度器');
+      console.log('[AutoRefresh] Cấu hình đổi, đặt lại lịch chạy');
       void setupAutoRefresh();
     };
 

@@ -62,6 +62,6 @@ test('the overview counts and filters official API separately from third-party A
   const counts = createCodexPlanFilterCounts(values.length);
   for (const value of values) incrementCodexPlanFilterCount(counts, getCodexPlanFilterKey(value));
   const options = buildCodexPlanFilterOptions(counts);
-  assert.deepEqual(options.find(item => item.value === CODEX_OFFICIAL_API_LABEL), { value: CODEX_OFFICIAL_API_LABEL, label: '官API (1)' });
+  assert.deepEqual(options.find(item => item.value === CODEX_OFFICIAL_API_LABEL), { value: CODEX_OFFICIAL_API_LABEL, label: 'API chính thức (1)' });
   assert.deepEqual(options.find(item => item.value === 'API_KEY'), { value: 'API_KEY', label: 'API_KEY (1)' });
 });

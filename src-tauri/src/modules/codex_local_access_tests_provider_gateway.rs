@@ -1516,7 +1516,7 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         let error = validate_loaded_local_access_bound_oauth_account(account)
             .expect_err("Agent Identity must not be accepted as an OAuth binding");
 
-        assert!(error.contains("不能作为 OAuth 绑定账号"));
+        assert!(error.contains("không gắn làm tài khoản OAuth được"));
     }
 
     fn make_test_jwt(payload: Value) -> String {
@@ -1924,17 +1924,17 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         };
         let definitions = super::mixed_model_catalog_definitions(&routing)
             .expect("build mixed catalog definitions");
-        assert!(!definitions.is_empty(), "至少包含官方模型");
+        assert!(!definitions.is_empty(), "at least the official models are present");
         assert!(
             definitions.iter().all(|(model_id, _)| !model_id.contains('/')),
-            "没有路由配置时不应出现带命名空间前缀的模型"
+            "no namespaced model may appear without routing"
         );
         assert!(
             definitions
                 .iter()
                 .any(|(model_id, display_name)| model_id.starts_with("gpt-")
                     && !display_name.trim().is_empty()),
-            "官方模型需要带展示名"
+            "official models need a display name"
         );
     }
 
@@ -2043,7 +2043,7 @@ http_headers = { "x-cockpit-instance-id" = "default" }
                 "grok-4.5",
                 "grok-4.3",
             ],
-            "无 GPT 能力时应只保留账号池可见模型: {ids:?}"
+            "without GPT only the pool's visible models are kept: {ids:?}"
         );
         assert_eq!(
             overlaid[0].display_name,

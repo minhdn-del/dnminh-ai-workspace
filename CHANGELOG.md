@@ -22,6 +22,19 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [2.3.0] - 2026-12-26
+
+### Highlights
+
+- Messages, errors and logs written by the app are now in Vietnamese. No Chinese text is left on the screens or in the log files.
+- Errors about expired sign-ins, quota, proxies and blocked launches still lead to the same advice and buttons; the app recognises them by the new wording.
+- The badge of official OpenAI API accounts reads "API chính thức".
+- Routing names built from account names keep their letters: "Cổng Đà Nẵng" becomes `cong-da-nang`.
+
+### Notes
+
+- An error saved by an earlier version keeps its old text until that account is refreshed once.
+
 ## [2.2.0] - 2026-12-26
 
 ### Highlights

@@ -30,7 +30,7 @@ impl Fixture {
             "sessions/2026/01/01/rollout-2026-01-01T00-01-00-{ROOT}_{CHILD}.jsonl"
         ));
         // Whitespace and non-ASCII content exercise byte preservation, not just parsed JSON equality.
-        let root = format!("{{ \"type\": \"session_meta\", \"payload\": {{\"id\":\"{ROOT}\",\"history_mode\":\"paginated\"}} }}\n{{\"type\":\"event_msg\",\"payload\":{{\"text\":\"合成数据\"}}}}\n");
+        let root = format!("{{ \"type\": \"session_meta\", \"payload\": {{\"id\":\"{ROOT}\",\"history_mode\":\"paginated\"}} }}\n{{\"type\":\"event_msg\",\"payload\":{{\"text\":\"dữ liệu giả\"}}}}\n");
         fs::write(&root_rollout, &root).unwrap();
         fs::write(&child_rollout, format!("{}\n{{\"type\":\"event_msg\"}}\n", json!({
             "type": "session_meta", "payload": {"id": ROOT, "history_mode": "paginated", "history_base": {
@@ -125,7 +125,7 @@ fn copy_profile_rejects_truncated_compressed_parent_before_publish() {
     let compressed = f.root_rollout.with_extension("jsonl.zst");
     compress_rollout(&f.root_rollout, &compressed);
     let error = copy_profile(&f.source, &f.target).unwrap_err();
-    assert!(error.contains("字节边界超出"), "{error}");
+    assert!(error.contains("vượt quá tệp nguồn"), "{error}");
     assert!(!f.target.exists());
 }
 
@@ -140,8 +140,8 @@ fn configured_copy_timeout_is_distinct_from_cancellation_and_preserves_the_targe
         Duration::ZERO,
     )
     .unwrap_err();
-    assert!(expired.contains("超时"), "{expired}");
-    assert!(!expired.contains("取消"), "{expired}");
+    assert!(expired.contains("quá thời gian chờ"), "{expired}");
+    assert!(!expired.contains("huỷ"), "{expired}");
     let cancelled = copy_profile_with_timeout(
         &f.source,
         &f.target,
@@ -149,8 +149,8 @@ fn configured_copy_timeout_is_distinct_from_cancellation_and_preserves_the_targe
         Duration::from_secs(2),
     )
     .unwrap_err();
-    assert!(cancelled.contains("已取消"), "{cancelled}");
-    assert!(!cancelled.contains("超时"), "{cancelled}");
+    assert!(cancelled.contains("Đã huỷ"), "{cancelled}");
+    assert!(!cancelled.contains("quá thời gian chờ"), "{cancelled}");
     assert!(fs::read_dir(&f.target).unwrap().next().is_none());
     copy_profile_with_timeout(
         &f.source,
@@ -192,8 +192,8 @@ fn copy_resolves_archived_compressed_parent_at_its_decoded_byte_boundary() {
     );
     drop(db);
     for (offset, expected) in [
-        (bytes.len() - 1, "字节边界不在记录末尾"),
-        (bytes.len() + 1, "字节边界超出来源文件"),
+        (bytes.len() - 1, "không nằm ở cuối bản ghi"),
+        (bytes.len() + 1, "vượt quá tệp nguồn"),
     ] {
         let content = fs::read_to_string(&f.child_rollout).unwrap();
         let (first, rest) = content.split_once('\n').unwrap();
@@ -202,7 +202,7 @@ fn copy_resolves_archived_compressed_parent_at_its_decoded_byte_boundary() {
         fs::write(&f.child_rollout, format!("{meta}\n{rest}")).unwrap();
         let invalid_target = f.dir.join("invalid-target");
         let error = copy_profile(&f.source, &invalid_target).unwrap_err();
-        assert!(error.contains("校验分页历史") && error.contains(expected), "{error}");
+        assert!(error.contains("kiểm tra lịch sử phân trang") && error.contains(expected), "{error}");
         assert!(!invalid_target.exists());
     }
 }
@@ -325,7 +325,7 @@ fn rejects_truncated_parent_before_publishing_target() {
     .unwrap();
     fs::create_dir(&f.target).unwrap();
     let error = copy_profile(&f.source, &f.target).unwrap_err();
-    assert!(error.contains("字节边界超出"), "{error}");
+    assert!(error.contains("vượt quá tệp nguồn"), "{error}");
     assert!(fs::read_dir(&f.target).unwrap().next().is_none());
     assert_eq!(
         fs::read_dir(&f.dir).unwrap().count(),
@@ -341,7 +341,7 @@ fn rejects_missing_parent_and_preserves_source() {
     let child = fs::read(&f.child_rollout).unwrap();
     assert!(copy_profile(&f.source, &f.target)
         .unwrap_err()
-        .contains("缺少来源文件"));
+        .contains("thiếu tệp nguồn"));
     assert!(!f.target.exists());
     assert_eq!(fs::read(&f.child_rollout).unwrap(), child);
 }
@@ -411,13 +411,13 @@ fn refuses_external_rollout_paths_and_nonempty_targets() {
     .unwrap();
     assert!(copy_profile(&f.source, &f.target)
         .unwrap_err()
-        .contains("不在来源实例"));
+        .contains("không nằm trong phiên bản nguồn"));
     assert!(!f.target.exists());
     fs::create_dir(&f.target).unwrap();
     fs::write(f.target.join("keep"), b"keep").unwrap();
     assert!(copy_profile(&f.source, &f.target)
         .unwrap_err()
-        .contains("为空"));
+        .contains("trống"));
     assert_eq!(fs::read(f.target.join("keep")).unwrap(), b"keep");
 }
 
@@ -430,9 +430,9 @@ fn rejects_non_record_cutoff_and_cycles() {
         let error = copy_profile(&f.source, &f.target).unwrap_err();
         assert!(
             error.contains(if cycle {
-                "循环引用"
+                "tham chiếu vòng"
             } else {
-                "不在记录末尾"
+                "không nằm ở cuối bản ghi"
             }),
             "{error}"
         );
@@ -446,7 +446,7 @@ fn rejects_overlapping_directories_without_changing_source() {
     let nested = f.source.join("nested/target");
     assert!(copy_profile(&f.source, &nested)
         .unwrap_err()
-        .contains("不能重叠"));
+        .contains("không được chồng lên nhau"));
     assert!(!f.source.join("nested").exists());
 }
 
@@ -499,7 +499,7 @@ fn rejects_projection_captured_ahead_of_rollout_snapshot() {
     .unwrap();
     assert!(copy_profile(&f.source, &f.target)
         .unwrap_err()
-        .contains("历史索引超出"));
+        .contains("vượt quá tệp trong bản chép"));
     assert!(!f.target.exists());
     db.execute(
         "UPDATE thread_history_projection_state SET next_rollout_byte_offset=?1",
@@ -529,7 +529,7 @@ fn cancelled_copy_preserves_source_and_existing_empty_target_for_retry() {
     assert!(
         copy_profile_with_cancellation(&f.source, &f.target, &cancelled)
             .unwrap_err()
-            .contains("取消")
+            .contains("huỷ")
     );
     assert!(fs::read_dir(&f.target).unwrap().next().is_none());
     assert_eq!(fs::read(&f.child_rollout).unwrap(), original);

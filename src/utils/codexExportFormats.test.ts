@@ -231,14 +231,14 @@ test('Cockpit Tools export carries tags, account name and group for sharing', ()
   };
   const exported = JSON.parse(
     transformCodexExportJson(JSON.stringify([account]), 'cockpit_tools', {
-      accountGroupNames: { 'codex-tagged-fixture': ' 财务分组 ' },
+      accountGroupNames: { 'codex-tagged-fixture': ' Nhóm tài chính ' },
     }),
   ) as Array<Record<string, unknown>>;
 
   assert.deepEqual(exported[0].tags, ['Plus', 'finance']);
   assert.equal(exported[0].account_name, 'Team A');
   assert.equal(exported[0].account_structure, 'workspace');
-  assert.equal(exported[0].group, '财务分组');
+  assert.equal(exported[0].group, 'Nhóm tài chính');
 });
 
 test('CPA export stays free of Cockpit Tools sharing metadata', () => {
@@ -258,7 +258,7 @@ test('CPA export stays free of Cockpit Tools sharing metadata', () => {
   };
   const exported = JSON.parse(
     transformCodexExportJson(JSON.stringify([account]), 'cpa', {
-      accountGroupNames: { 'codex-tagged-fixture': '财务分组' },
+      accountGroupNames: { 'codex-tagged-fixture': 'Nhóm tài chính' },
     }),
   ) as Record<string, unknown>;
 

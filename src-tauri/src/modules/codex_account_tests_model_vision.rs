@@ -42,7 +42,7 @@ fn models_with_catalog_image_input_declarations_default_to_vision_input() {
     ] {
         assert!(
             super::model_defaults_to_vision_input(model),
-            "{model} 在目录中声明图片输入，应默认识图"
+            "{model} declares image input in the catalog, so vision is on by default"
         );
     }
 }
@@ -68,7 +68,7 @@ fn models_absent_from_catalog_or_without_image_declarations_default_to_false() {
     ] {
         assert!(
             !super::model_defaults_to_vision_input(model),
-            "{model} 未找到或未声明图片输入，应默认不支持"
+            "{model} is missing or declares no image input, so vision is off by default"
         );
     }
 }

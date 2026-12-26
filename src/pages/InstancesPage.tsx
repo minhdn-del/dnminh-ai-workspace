@@ -113,7 +113,7 @@ export function InstancesPage({ onNavigate }: InstancesPageProps) {
     const presentation = buildAntigravityAccountPresentation(account, displayGroups, t);
     const lines = buildQuotaPreviewLines(presentation.quotaItems, 3);
     if (lines.length === 0) {
-      return <span className="account-quota-empty">{t('instances.quota.empty', '暂无配额缓存')}</span>;
+      return <span className="account-quota-empty">{t('instances.quota.empty', 'Không có hạn ngạch trong bộ nhớ đệm')}</span>;
     }
     return (
       <div className="account-quota-preview">

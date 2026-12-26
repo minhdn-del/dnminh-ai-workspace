@@ -11,7 +11,7 @@ impl VisibilityMtimeFixture {
         let dir = make_temp_dir("visibility-mtime-transaction");
         let content = concat!(
             "{ \"type\":\"session_meta\",\"payload\":{\"id\":\"mtime-thread\",\"model_provider\":\"old\"}}\r\n",
-            "{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"id\":\"raw-cursor\",\"content\":\"中文🙂\"}}\r\n"
+            "{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"id\":\"raw-cursor\",\"content\":\"tiếng Việt🙂\"}}\r\n"
         );
         let rollout = write_quick_repair_rollout_reference(
             &dir,

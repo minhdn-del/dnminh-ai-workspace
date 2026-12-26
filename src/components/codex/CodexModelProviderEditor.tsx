@@ -60,13 +60,13 @@ export function CodexModelProviderEditor(props: Props) {
             <div className="modal-header">
               <h2>
                 {form.providerId
-                  ? t("codex.modelProviders.editTitle", "编辑模型供应商")
-                  : t("codex.modelProviders.createTitle", "新增模型供应商")}
+                  ? t("codex.modelProviders.editTitle", "Chỉnh sửa nhà cung cấp mô hình")
+                  : t("codex.modelProviders.createTitle", "Thêm nhà cung cấp mô hình")}
               </h2>
               <button
                 className="modal-close"
                 onClick={closeModal}
-                aria-label={t("common.close", "关闭")}
+                aria-label={t("common.close", "Đóng")}
                 disabled={saving}
               >
                 <X />
@@ -93,7 +93,7 @@ export function CodexModelProviderEditor(props: Props) {
                 <p className="api-provider-hint">{t("codex.modelProviders.editor.sharedSettings")}</p>
               </div>}
               <div className="form-group">
-                <label>{t("codex.api.provider.label", "供应商")}</label>
+                <label>{t("codex.api.provider.label", "Nhà cung cấp")}</label>
                 <div className="api-provider-chip-list">
                   <button
                     className={`api-provider-chip ${!isOfferedCodexApiProviderPreset(selectedPresetId) ? "active" : ""}`}
@@ -103,7 +103,7 @@ export function CodexModelProviderEditor(props: Props) {
                     type="button"
                     disabled={saving}
                   >
-                    <span>{t("codex.api.provider.custom", "自定义")}</span>
+                    <span>{t("codex.api.provider.custom", "Tùy chỉnh")}</span>
                   </button>
                   {CODEX_API_PROVIDER_PRESETS.map((preset) => (
                     <button
@@ -126,7 +126,7 @@ export function CodexModelProviderEditor(props: Props) {
               {selectedPreset && selectedPreset.baseUrls.length > 1 && (
                 <div className="form-group">
                   <label>
-                    {t("codex.api.provider.endpoint", "供应商端点")}
+                    {t("codex.api.provider.endpoint", "Điểm cuối nhà cung cấp")}
                   </label>
                   <div className="api-provider-endpoint-list">
                     {selectedPreset.baseUrls.map((baseUrl) => (
@@ -148,7 +148,7 @@ export function CodexModelProviderEditor(props: Props) {
                   <p className="api-provider-hint">
                     {t(
                       "codex.api.provider.hint",
-                      "已自动填写兼容 Base URL，可继续手动调整。",
+                      "Base URL tương thích đã được điền tự động. Bạn vẫn có thể chỉnh sửa thủ công.",
                     )}
                   </p>
                   <div className="api-provider-links">
@@ -160,7 +160,7 @@ export function CodexModelProviderEditor(props: Props) {
                         rel="noreferrer"
                       >
                         <ExternalLink size={14} />
-                        {t("codex.api.provider.website", "官网")}
+                        {t("codex.api.provider.website", "Trang web")}
                       </a>
                     )}
                     {selectedPreset.apiKeyUrl && (
@@ -171,7 +171,7 @@ export function CodexModelProviderEditor(props: Props) {
                         rel="noreferrer"
                       >
                         <KeyRound size={14} />
-                        {t("codex.api.provider.apiKeyPage", "API Key 页面")}
+                        {t("codex.api.provider.apiKeyPage", "Trang API Key")}
                       </a>
                     )}
                   </div>
@@ -179,7 +179,7 @@ export function CodexModelProviderEditor(props: Props) {
               )}
               <div className="form-group">
                 <label>
-                  {t("codex.modelProviders.fields.name", "供应商名称")}
+                  {t("codex.modelProviders.fields.name", "Tên nhà cung cấp")}
                 </label>
                 <input
                   className="form-input"
@@ -205,16 +205,16 @@ export function CodexModelProviderEditor(props: Props) {
               </div>
               {!officialDeepSeek && <div className="form-group">
                 <label className="codex-provider-label-with-help">
-                  <span>{t("codex.modelProviders.fields.wireApi", "协议")}</span>
+                  <span>{t("codex.modelProviders.fields.wireApi", "Giao thức")}</span>
                   <span
                     className="codex-provider-inline-help"
                     title={t(
                       "codex.modelProviders.wireApi.help",
-                      "大多数供应商请选择 Responses；仅当供应商明确只支持 Chat Completions 时再切换。如果不确定，优先选 Responses。",
+                      "Hãy dùng Responses cho hầu hết nhà cung cấp. Chỉ chuyển sang Chat Completions khi nhà cung cấp nói rõ chỉ hỗ trợ giao thức đó. Nếu chưa chắc, hãy chọn Responses trước.",
                     )}
                     aria-label={t(
                       "codex.modelProviders.wireApi.helpAria",
-                      "查看协议说明",
+                      "Xem trợ giúp giao thức",
                     )}
                   >
                     <HelpCircle size={14} />
@@ -237,7 +237,7 @@ export function CodexModelProviderEditor(props: Props) {
                     disabled={saving}
                   >
                     <span>
-                      {t("codex.modelProviders.wireApi.responses", "Responses 原生")}
+                      {t("codex.modelProviders.wireApi.responses", "Responses gốc")}
                     </span>
                   </button>
                   <button
@@ -259,7 +259,7 @@ export function CodexModelProviderEditor(props: Props) {
                     <span>
                       {t(
                         "codex.modelProviders.wireApi.chatCompletions",
-                        "Chat Completions 协议",
+                        "Giao thức Chat Completions",
                       )}
                     </span>
                   </button>
@@ -273,11 +273,11 @@ export function CodexModelProviderEditor(props: Props) {
                     {effectiveWireApi === "responses"
                       ? t(
                           "codex.modelProviders.wireApi.deepseekResponsesHint",
-                          "原生 Responses 直连官方 API，写入官方 models.json（工具/shell/apply_patch），默认模型 deepseek-flash。",
+                          "Khởi động DeepSeek để chọn cổng kết nối hoặc kết nối trực tiếp chính thức, sau đó chọn Flash hoặc Pro. Cổng kết nối liệt kê mô hình trong Codex; kết nối trực tiếp bỏ qua cổng.",
                         )
                       : t(
                           "codex.modelProviders.wireApi.deepseekChatHint",
-                          "DeepSeek Chat Completions 走本地网关协议转换，适合兼容旧链路；需要官方 Codex 工具形态时请选 Responses。",
+                          "DeepSeek Chat Completions dùng cầu cổng cục bộ cho các đường dẫn cũ. Chọn Responses khi bạn cần hành vi công cụ chính thức của Codex.",
                         )}
                   </p>
                 )}
@@ -289,7 +289,7 @@ export function CodexModelProviderEditor(props: Props) {
                   <label>
                     {t(
                       "codex.modelProviders.fields.supportsWebsockets",
-                      "WebSocket 传输",
+                      "Truyền tải WebSocket",
                     )}
                   </label>
                   <label className="provider-vision-toggle">
@@ -297,13 +297,13 @@ export function CodexModelProviderEditor(props: Props) {
                       <span className="provider-vision-toggle-title">
                         {t(
                           "codex.modelProviders.websockets.title",
-                          "允许 Codex 使用 Responses WebSocket",
+                          "Cho phép Codex dùng Responses qua WebSocket",
                         )}
                       </span>
                       <span className="provider-vision-toggle-desc">
                         {t(
                           "codex.modelProviders.websockets.help",
-                          "仅在供应商明确支持 Responses WebSocket 时开启；连接方式可通过 Codex 或代理服务日志确认。",
+                          "Chỉ bật khi nhà cung cấp hỗ trợ rõ ràng Responses qua WebSocket; hãy xác nhận phương thức truyền trong nhật ký Codex hoặc dịch vụ proxy.",
                         )}
                       </span>
                     </span>
@@ -336,7 +336,7 @@ export function CodexModelProviderEditor(props: Props) {
                 <>
                   <div className="form-group">
                     <label>
-                      {t("codex.modelProviders.fields.modelCatalog", "模型目录")}
+                      {t("codex.modelProviders.fields.modelCatalog", "Danh mục mô hình")}
                     </label>
                     <textarea
                       className="form-input"
@@ -382,7 +382,7 @@ export function CodexModelProviderEditor(props: Props) {
                     <label>
                       {t(
                         "codex.modelProviders.fields.visionCapability",
-                        "图片输入能力",
+                        "Nhập ảnh",
                       )}
                     </label>
                     <label className="provider-vision-toggle">
@@ -390,13 +390,13 @@ export function CodexModelProviderEditor(props: Props) {
                         <span className="provider-vision-toggle-title">
                           {t(
                             "codex.modelProviders.vision.allModels",
-                            "图片输入",
+                            "Ảnh",
                           )}
                         </span>
                         <span className="provider-vision-toggle-desc">
                           {t(
                             "codex.modelProviders.vision.providerDefaultHint",
-                            "未单独设置的模型使用此默认值，GPT-5.6 Sol、GPT-5.6 Luna 等模型默认支持图片。可在模型列表中单独关闭。网关无法匹配视觉模型时会省略图片并继续处理文本。",
+                            "Mô hình chưa có cài đặt riêng dùng giá trị mặc định này; các mô hình như GPT-5.6 Sol và GPT-5.6 Luna mặc định hỗ trợ ảnh. Có thể tắt từng mô hình trong danh sách. Nếu cổng không tìm thấy mô hình hỗ trợ ảnh, ảnh sẽ bị bỏ qua và văn bản tiếp tục được xử lý.",
                           )}
                         </span>
                       </span>
@@ -417,7 +417,7 @@ export function CodexModelProviderEditor(props: Props) {
                     <label>
                       {t(
                         "codex.modelProviders.fields.visionModels",
-                        "支持图片的模型",
+                        "Mẫu hỗ trợ ảnh",
                       )}
                     </label>
                     {parseModelCatalogText(form.modelCatalogText).length === 0 ? (
@@ -435,7 +435,7 @@ export function CodexModelProviderEditor(props: Props) {
                         <p className="api-provider-hint">
                           {t(
                             "codex.modelProviders.vision.modelsHint",
-                            "每行一个模型名。适合同一供应商里只有部分视觉模型支持粘贴图片的情况。",
+                            "Mỗi dòng một mẫu. Dùng khi chỉ một số mẫu của nhà cung cấp hỗ trợ ảnh dán vào.",
                           )}
                         </p>
                       </>
@@ -445,7 +445,7 @@ export function CodexModelProviderEditor(props: Props) {
                   <label>
                     {t(
                       "codex.modelProviders.fields.visionRoutingModel",
-                      "图片请求默认模型",
+                      "Mẫu xử lý ảnh",
                     )}
                   </label>
                   <input
@@ -460,7 +460,7 @@ export function CodexModelProviderEditor(props: Props) {
                   <p className="api-provider-hint">
                     {t(
                       "codex.modelProviders.vision.routingModelHint",
-                      "当前模型不支持图片时，网关会改用该模型；留空时自动使用唯一视觉模型，否则省略图片并继续处理文本。",
+                      "Khi mô hình hiện tại không đọc được ảnh, cổng dùng mô hình này. Để trống để dùng mô hình hỗ trợ ảnh duy nhất nếu có; nếu không, ảnh bị bỏ qua và văn bản tiếp tục được xử lý.",
                     )}
                   </p>
                 </div>
@@ -470,7 +470,7 @@ export function CodexModelProviderEditor(props: Props) {
                   <p className="api-provider-hint">
                     {t(
                       "codex.modelProviders.gatewayHint",
-                      "第三方供应商启动时会使用本地网关隔离实例并完成协议转换；OpenAI 官方供应商保持直连。",
+                      "Nhà cung cấp bên thứ ba khởi động qua cổng cục bộ để tách phiên bản và chuyển đổi giao thức. Nhà cung cấp OpenAI chính thức vẫn dùng kết nối trực tiếp.",
                     )}
                   </p>
                 )}
@@ -478,7 +478,7 @@ export function CodexModelProviderEditor(props: Props) {
               )}
               <div className="form-group">
                 <label>
-                  {t("codex.modelProviders.fields.website", "官网（可选）")}
+                  {t("codex.modelProviders.fields.website", "Trang web (tùy chọn)")}
                 </label>
                 <input
                   className="form-input"
@@ -494,7 +494,7 @@ export function CodexModelProviderEditor(props: Props) {
                 <label>
                   {t(
                     "codex.modelProviders.fields.apiKeyUrl",
-                    "API Key 页面（可选）",
+                    "Trang API Key (tùy chọn)",
                   )}
                 </label>
                 <input
@@ -514,7 +514,7 @@ export function CodexModelProviderEditor(props: Props) {
                     <label>
                       {t(
                         "codex.modelProviders.existingApiKeys",
-                        "现有 API Keys",
+                        "API Key hiện có",
                       )}
                     </label>
                     {currentEditingProvider.apiKeys.length > 5 && (
@@ -524,7 +524,7 @@ export function CodexModelProviderEditor(props: Props) {
                           type="text"
                           placeholder={t(
                             "codex.modelProviders.existingApiKeysSearch",
-                            "搜索已有 API Key…",
+                            "Tìm API Key…",
                           )}
                           value={existingApiKeySearchQuery}
                           onChange={(event) =>
@@ -543,7 +543,7 @@ export function CodexModelProviderEditor(props: Props) {
                           if (!query) return true;
                           const label = (
                             item.name ||
-                            t("codex.modelProviders.unnamedKey", "未命名 Key")
+                            t("codex.modelProviders.unnamedKey", "Key chưa có tên")
                           ).toLowerCase();
                           const masked = maskApiKey(item.apiKey).toLowerCase();
                           return (
@@ -649,7 +649,7 @@ export function CodexModelProviderEditor(props: Props) {
                               {item.name ||
                                 t(
                                   "codex.modelProviders.unnamedKey",
-                                  "未命名 Key",
+                                  "Key chưa có tên",
                                 )}
                             </span>
                             <code>{maskApiKey(item.apiKey)}</code>
@@ -679,7 +679,7 @@ export function CodexModelProviderEditor(props: Props) {
                                 originalApiKey: item.apiKey, apiKey: item.apiKey, name: item.name })
                             }
                             disabled={saving}
-                            title={t("common.rename", "重命名")}
+                            title={t("common.rename", "Đổi tên")}
                           >
                             <Pencil size={12} />
                           </button>
@@ -693,7 +693,7 @@ export function CodexModelProviderEditor(props: Props) {
                               )
                             }
                             disabled={saving}
-                            title={t("common.delete", "删除")}
+                            title={t("common.delete", "Xóa")}
                           >
                             <Trash2 size={12} />
                           </button>
@@ -708,7 +708,7 @@ export function CodexModelProviderEditor(props: Props) {
                 <label>
                   {t(
                     "codex.modelProviders.fields.newApiKeyName",
-                    "新增 Key 名称（可选）",
+                    "Tên key mới (tùy chọn)",
                   )}
                 </label>
                 <input
@@ -745,9 +745,9 @@ export function CodexModelProviderEditor(props: Props) {
               </details>}
 
               {!accountEditor && !isOpenAIOfficialUsageUrl(form.baseUrl) && <details className="openai-usage-optional" open={form.customUsageText.trim() ? true : undefined}>
-                <summary>{t("codex.customProviderUsage.title", "自定义额度查询")}</summary>
+                <summary>{t("codex.customProviderUsage.title", "Truy vấn hạn mức tùy chỉnh")}</summary>
                 <div className="form-group">
-                  <label htmlFor="codex-custom-provider-usage">{t("codex.customProviderUsage.settings", "查询设置（JSON）")}</label>
+                  <label htmlFor="codex-custom-provider-usage">{t("codex.customProviderUsage.settings", "Cài đặt truy vấn (JSON)")}</label>
                   <textarea
                     id="codex-custom-provider-usage"
                     className="form-input"
@@ -757,7 +757,7 @@ export function CodexModelProviderEditor(props: Props) {
                     onChange={event => mutateForm({ customUsageText: event.target.value })}
                     placeholder={'{\n  "endpoint": "/v1/usage",\n  "mappings": {"remaining": "remaining | quota.remaining | balance"},\n  "unit": "CNY"\n}'}
                   />
-                  <p className="api-provider-hint">{t("codex.customProviderUsage.hint", "留空使用自动查询。可填写 headers 添加请求头。字段路径用 | 连接时按顺序取第一个有值的字段。")}</p>
+                  <p className="api-provider-hint">{t("codex.customProviderUsage.hint", "Để trống để tự động phát hiện. Dùng headers để thêm tiêu đề yêu cầu. Phân cách các đường dẫn thay thế bằng | để dùng giá trị đầu tiên khác null.")}</p>
                 </div>
               </details>}
 
@@ -776,7 +776,7 @@ export function CodexModelProviderEditor(props: Props) {
                 onClick={closeModal}
                 disabled={saving}
               >
-                {t("common.cancel", "取消")}
+                {t("common.cancel", "Hủy")}
               </button>
               <button
                 className="btn btn-primary codex-provider-save-button"
@@ -785,10 +785,10 @@ export function CodexModelProviderEditor(props: Props) {
               >
                 <span className="codex-provider-save-button-label">
                   <span aria-hidden={saving}>
-                    {t("common.save", "保存")}
+                    {t("common.save", "Lưu")}
                   </span>
                   <span aria-hidden={!saving}>
-                    {t("common.saving", "保存中...")}
+                    {t("common.saving", "Đang lưu...")}
                   </span>
                 </span>
               </button>

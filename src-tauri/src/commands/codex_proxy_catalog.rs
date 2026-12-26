@@ -211,7 +211,7 @@ async fn remove_source(source_id: String) -> Result<CatalogView, String> {
                     .map_err(|_| "CATALOG_PARTIAL_UNBIND")?;
                 if crate::modules::codex_local_access::collection_contains_account(&account_id) {
                     crate::modules::codex_local_access::trigger_gateway_reload_in_background(
-                        "删除账号代理来源",
+                        "Xoá nguồn proxy của tài khoản",
                     );
                 }
                 finish_removal_sync(&source, &account_id);

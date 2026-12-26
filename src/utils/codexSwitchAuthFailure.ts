@@ -93,12 +93,11 @@ export function isCodexApiServiceAuthRejected(
   const lower = raw.toLowerCase();
   const code = String(quotaError.code || "").trim().toLowerCase();
   const refreshFailure =
-    lower.includes("刷新 token") ||
-    lower.includes("token 刷新") ||
+    lower.includes("làm mới token") ||
     lower.includes("refresh_token") ||
     lower.includes("refresh token");
   const apiRequestUnauthorized =
-    /api 返回错误\s+(401|403)\b/i.test(raw) ||
+    /api báo lỗi\s+(401|403)\b/i.test(raw) ||
     /(?:api|quota|usage)[^\n]{0,80}\b(401|403)\s+(?:unauthorized|forbidden)\b/i.test(
       raw,
     );
@@ -144,10 +143,10 @@ export function isCodexRefreshTokenReauthReason(reason?: string | null): boolean
     /\b(?:refresh_token_expired|refresh_token_invalidated|token_invalidated|token_revoked|invalid_grant|invalid_refresh_token)\b/.test(normalized) ||
     normalized.includes("invalid refresh token") ||
     normalized.includes("authentication token has been invalidated") ||
-    normalized.includes("登录授权已被服务端撤销") ||
+    normalized.includes("đăng nhập codex đã bị máy chủ thu hồi") ||
     ((normalized.includes("status=401") || normalized.includes("401 unauthorized")) &&
       !/proxy|certificate|\btls\b|\bssl\b/.test(normalized) &&
-      (normalized.includes("refresh") || normalized.includes("刷新") || normalized.includes("登录授权无效")))
+      (normalized.includes("refresh") || normalized.includes("làm mới") || normalized.includes("đăng nhập codex không hợp lệ")))
   );
 }
 
@@ -159,7 +158,7 @@ export function isCodexRefreshTokenReusedReason(
   return (
     normalized.includes("refresh_token_reused") ||
     normalized.includes("refresh token has been reused") ||
-    normalized.includes("refresh_token 已被其它客户端或实例使用过")
+    normalized.includes("refresh_token đã được ứng dụng hoặc phiên bản khác dùng")
   );
 }
 
@@ -178,10 +177,8 @@ export function isCodexIdTokenReauthReason(reason?: string | null): boolean {
   const normalized = reason?.trim().toLowerCase() || "";
   if (!normalized.includes("id_token")) return false;
   return (
-    normalized.includes("已过期") ||
-    normalized.includes("无效") ||
-    normalized.includes("即将过期") ||
-    normalized.includes("未获得新的有效") ||
+    normalized.includes("hết hạn") ||
+    normalized.includes("không hợp lệ") ||
     normalized.includes("expired") ||
     normalized.includes("invalid") ||
     normalized.includes("missing")
@@ -204,7 +201,7 @@ export function isCodexServerRevokedReauth(
     reason.includes("refresh_token_invalidated") ||
     reason.includes("token_invalidated") ||
     reason.includes("authentication token has been invalidated") ||
-    reason.includes("服务端撤销") ||
+    reason.includes("bị máy chủ thu hồi") ||
     quotaCode === "refresh_token_invalidated" ||
     quotaCode === "token_invalidated"
   );

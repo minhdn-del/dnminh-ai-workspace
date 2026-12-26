@@ -296,11 +296,11 @@ async fn cached_models(path: PathBuf) -> Option<Vec<String>> {
     match tokio::task::spawn_blocking(move || read_cached_models(&path)).await {
         Ok(Ok(models)) => models,
         Ok(Err(error)) => {
-            super::logger::log_warn(&format!("[Codex] 读取供应商模型缓存失败: {error}"));
+            super::logger::log_warn(&format!("[Codex] Không đọc được bản lưu mô hình của nhà cung cấp: {error}"));
             None
         }
         Err(error) => {
-            super::logger::log_warn(&format!("[Codex] 供应商模型缓存任务失败: {error}"));
+            super::logger::log_warn(&format!("[Codex] Việc lưu mô hình của nhà cung cấp bị lỗi: {error}"));
             None
         }
     }
@@ -340,14 +340,14 @@ fn refresh(source: Source, fingerprint: String, path: PathBuf) -> RefreshReceive
                 {
                     Ok(Ok(())) => {}
                     Ok(Err(error)) => {
-                        super::logger::log_warn(&format!("[Codex] 保存供应商模型缓存失败: {error}"))
+                        super::logger::log_warn(&format!("[Codex] Không lưu được mô hình của nhà cung cấp: {error}"))
                     }
                     Err(error) => {
-                        super::logger::log_warn(&format!("[Codex] 供应商模型缓存任务失败: {error}"))
+                        super::logger::log_warn(&format!("[Codex] Việc lưu mô hình của nhà cung cấp bị lỗi: {error}"))
                     }
                 }
             }
-            Err(error) => super::logger::log_warn(&format!("[Codex] 拉取供应商模型失败: {error}")),
+            Err(error) => super::logger::log_warn(&format!("[Codex] Không lấy được mô hình của nhà cung cấp: {error}")),
         }
         sender.send_replace(Some(result.map(Arc::new)));
         REFRESHES

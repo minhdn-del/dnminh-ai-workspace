@@ -187,7 +187,7 @@ pub async fn update_instance(
 #[tauri::command]
 pub async fn delete_instance(instance_id: String) -> Result<(), String> {
     if instance_id == DEFAULT_INSTANCE_ID {
-        return Err("默认实例不可删除".to_string());
+        return Err("Không xoá được phiên bản mặc định".to_string());
     }
     modules::instance::delete_instance(&instance_id)
 }
@@ -257,7 +257,7 @@ pub async fn start_instance(instance_id: String) -> Result<InstanceProfileView, 
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     let egress_proxy_url = match instance.bind_account_id.as_deref() {
         Some(id) => modules::antigravity_proxy::launch_url(id).await?,
         None => None,
@@ -387,7 +387,7 @@ pub async fn stop_instance(instance_id: String) -> Result<InstanceProfileView, S
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     if let Some(pid) =
         modules::process::resolve_antigravity_pid(instance.last_pid, Some(&instance.user_data_dir))
@@ -435,7 +435,7 @@ pub async fn open_instance_window(instance_id: String) -> Result<(), String> {
     if instance_id == DEFAULT_INSTANCE_ID {
         let default_settings = modules::instance::load_default_settings()?;
         modules::process::focus_antigravity_instance(default_settings.last_pid, None)
-            .map_err(|err| format!("定位 Antigravity IDE 默认实例窗口失败: {}", err))?;
+            .map_err(|err| format!("Không tìm thấy cửa sổ phiên bản mặc định của Antigravity IDE: {}", err))?;
         return Ok(());
     }
 
@@ -444,12 +444,12 @@ pub async fn open_instance_window(instance_id: String) -> Result<(), String> {
         .instances
         .into_iter()
         .find(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     modules::process::focus_antigravity_instance(instance.last_pid, Some(&instance.user_data_dir))
         .map_err(|err| {
             format!(
-                "定位 Antigravity IDE 实例窗口失败: instance_id={}, err={}",
+                "Không tìm thấy cửa sổ phiên bản Antigravity IDE: instance_id={}, err={}",
                 instance.id, err
             )
         })?;

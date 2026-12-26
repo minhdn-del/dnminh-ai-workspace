@@ -147,7 +147,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             CodexApiProviderMode::Custom,
             Some("https://api.apikey.fan/v1".to_string()),
             Some("deepseek".to_string()),
-            Some("DeepSeek 中转".to_string()),
+            Some("DeepSeek trung gian".to_string()),
             vec!["deepseek-chat".to_string()],
         );
         account.api_wire_api = Some("chat_completions".to_string());
@@ -330,14 +330,14 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
                 !client_models
                     .iter()
                     .any(|model| model.eq_ignore_ascii_case(legacy)),
-                "历史 Codex/GPT 模型 id 不能继续作为 DeepSeek 的客户端可见名: {legacy}"
+                "old Codex/GPT model ids must not stay as client-visible names for DeepSeek: {legacy}"
             );
         }
         assert!(
             client_models
                 .iter()
                 .any(|model| model.eq_ignore_ascii_case("custom-alias")),
-            "用户自定义别名不能被清理"
+            "a user-defined alias must not be removed"
         );
         for expected in [
             "deepseek-flash",
@@ -349,7 +349,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
                 client_models
                     .iter()
                     .any(|model| model.eq_ignore_ascii_case(expected)),
-                "缺少默认模型映射: {expected}"
+                "the default model mapping is missing: {expected}"
             );
         }
         // API 服务的账号映射不再接管 GPT 模型 ID。
@@ -633,7 +633,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             ] {
                 assert!(
                     model.get(shell_field).is_none(),
-                    "{shell_field} 不应来自 Codex 内置模型壳: {model}"
+                    "{shell_field} must not come from the built-in Codex model shell: {model}"
                 );
             }
         }
@@ -911,7 +911,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             "base_instructions",
             "service_tier",
         ] {
-            assert!(!applied.contains(removed), "{removed} 应在切到 DeepSeek 时被移除");
+            assert!(!applied.contains(removed), "{removed} must be removed when switching to DeepSeek");
         }
         // 上下文窗口属于用户在「上下文管理」里的显式设置，不在清理范围内。
         assert!(applied.contains("model_context_window = 1000000"));
@@ -1081,7 +1081,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
         assert!(!content.contains("gpt-5.5"), "config: {content}");
         assert!(
             !base_dir.join(super::CODEX_PROVIDER_OVERRIDE_FILE).exists(),
-            "快照只服务一次还原"
+            "the snapshot serves only one restore"
         );
 
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
@@ -1958,7 +1958,7 @@ model_catalog_json = "cockpit-provider-model-catalog.json"
             Some(vec!["missing-account".to_string()]),
         )
         .expect_err("missing account rejected");
-        assert!(missing_error.contains("不存在"));
+        assert!(missing_error.contains("không tồn tại"));
 
         let cleared = update_account_instance_access(
             &account.id,
@@ -2020,7 +2020,7 @@ model_catalog_json = "cockpit-provider-model-catalog.json"
             None,
             None,
         )
-        .expect("第三方供应商账号同样支持接入方式");
+        .expect("third-party provider accounts support access modes too");
         assert_eq!(
             access_error.api_instance_access_mode.as_deref(),
             Some("gateway")
@@ -2045,7 +2045,7 @@ model_catalog_json = "cockpit-provider-model-catalog.json"
             None,
             None,
         )
-        .expect_err("Chat Completions 账号拒绝直连上游");
+        .expect_err("Chat Completions accounts refuse a direct upstream");
         assert_eq!(
             load_account(&chat_account.id)
                 .expect("Chat account remains readable")
@@ -2284,7 +2284,7 @@ multi_agent = true
         )
         .expect("enable managed catalog");
         let policy_path = managed_dir.join(super::CODEX_EXPERIMENTAL_MODEL_POLICY_FILE);
-        assert!(policy_path.is_file(), "前置条件：模型管理已开启");
+        assert!(policy_path.is_file(), "precondition: model management is on");
 
         let mut account = CodexAccount::new_api_key(
             "deepseek-api-key".to_string(),
@@ -2314,14 +2314,14 @@ multi_agent = true
             fs::read_to_string(baseline_dir.join(catalog_file)).expect("read baseline catalog");
         assert_eq!(
             managed_catalog, baseline_catalog,
-            "第三方账号的模型目录不能受模型管理影响"
+            "a third-party account's model catalog must not depend on model management"
         );
-        assert!(policy_path.is_file(), "API Key 账号不能改动模型管理开关");
+        assert!(policy_path.is_file(), "an API key account must not change the model management switch");
         let definitions_after = super::read_experimental_model_definitions(&managed_dir);
         assert_eq!(
             definitions_after.len(),
             definitions.len(),
-            "用户的模型清单必须保留"
+            "the user's model list must be kept"
         );
 
         fs::remove_dir_all(&managed_dir).expect("cleanup temp dir");

@@ -25,7 +25,7 @@ fn read_or_create_key() -> Result<[u8; 32], String> {
 
 fn cipher() -> Result<Aes256Gcm, String> {
     Aes256Gcm::new_from_slice(&read_or_create_key()?)
-        .map_err(|e| format!("初始化账号详情加密失败: {}", e))
+        .map_err(|e| format!("Không khởi tạo được mã hoá tệp tài khoản: {}", e))
 }
 
 /// Recovery must not create a missing key, rotate credentials or restore a
@@ -35,18 +35,18 @@ pub(crate) fn read_account_file_readonly<T: DeserializeOwned>(
     path: &Path,
     key_path: &Path,
 ) -> Result<T, String> {
-    let content = fs::read_to_string(path).map_err(|e| format!("读取账号详情失败: {}", e))?;
+    let content = fs::read_to_string(path).map_err(|e| format!("Không đọc được tệp tài khoản: {}", e))?;
     if let Ok(envelope) = serde_json::from_str::<SecureAccountEnvelope>(&content) {
         let cipher = Aes256Gcm::new_from_slice(&read_key(key_path)?)
-            .map_err(|e| format!("初始化账号详情加密失败: {}", e))?;
+            .map_err(|e| format!("Không khởi tạo được mã hoá tệp tài khoản: {}", e))?;
         return decrypt_envelope(&envelope, cipher);
     }
-    serde_json::from_str(&content).map_err(|e| format!("解析账号详情失败: {}", e))
+    serde_json::from_str(&content).map_err(|e| format!("Tệp tài khoản bị hỏng: {}", e))
 }
 
 pub fn serialize_account_file<T: Serialize>(kind: &str, account: &T) -> Result<String, String> {
     let plaintext =
-        serde_json::to_vec(account).map_err(|e| format!("序列化账号详情失败: {}", e))?;
+        serde_json::to_vec(account).map_err(|e| format!("Không chuyển được tệp tài khoản sang JSON: {}", e))?;
     serialize_with_cipher(kind, &plaintext, cipher()?)
 }
 
@@ -65,19 +65,19 @@ impl LocalVaultCipher {
 
     fn cipher(&self, kind: &str) -> Result<Aes256Gcm, String> {
         Aes256Gcm::new_from_slice(&self.fingerprint(b"cockpit-local-vault-encryption:", kind.as_bytes()))
-            .map_err(|_| "无法初始化本地密钥库加密".to_string())
+            .map_err(|_| "Không khởi tạo được mã hoá kho khoá trên máy".to_string())
     }
 
     pub(crate) fn seal<T: Serialize>(&self, kind: &str, value: &T) -> Result<String, String> {
-        let bytes = serde_json::to_vec(value).map_err(|_| "序列化本地密钥库失败".to_string())?;
+        let bytes = serde_json::to_vec(value).map_err(|_| "Không chuyển được kho khoá trên máy sang JSON".to_string())?;
         serialize_with_cipher(kind, &bytes, self.cipher(kind)?)
     }
 
     pub(crate) fn unseal<T: DeserializeOwned>(&self, kind: &str, value: &str) -> Result<T, String> {
         let envelope: SecureAccountEnvelope =
-            serde_json::from_str(value).map_err(|_| "本地密钥库格式无效".to_string())?;
+            serde_json::from_str(value).map_err(|_| "Kho khoá trên máy sai định dạng".to_string())?;
         if envelope.kind != kind {
-            return Err("本地密钥库类型无效".into());
+            return Err("Loại kho khoá trên máy không hợp lệ".into());
         }
         decrypt_envelope(&envelope, self.cipher(kind)?)
     }
@@ -121,7 +121,7 @@ pub(crate) fn write_account_with_switch_time_check<T: Serialize>(
         if let Some(current) = current {
             let current = current.strip_prefix('\u{feff}').unwrap_or(current);
             let envelope: serde_json::Value = serde_json::from_str(current)
-                .map_err(|error| format!("读取账号切号记录失败: {error}"))?;
+                .map_err(|error| format!("Không đọc được lịch sử đổi tài khoản: {error}"))?;
             let previous = if envelope.get("ciphertext").is_some() {
                 deserialize_encrypted_snapshot::<serde_json::Value>(current)?
             } else {
@@ -203,7 +203,7 @@ impl AccountFileBatchDecoder {
 
 fn account_file_decryption_cipher() -> Result<Aes256Gcm, String> {
     Aes256Gcm::new_from_slice(&read_key(&key_path()?)?)
-        .map_err(|error| format!("初始化账号详情解密失败: {error}"))
+        .map_err(|error| format!("Không khởi tạo được giải mã tệp tài khoản: {error}"))
 }
 
 fn deserialize_account_file_with_cipher<T: DeserializeOwned>(
@@ -219,7 +219,7 @@ fn deserialize_account_file_with_cipher<T: DeserializeOwned>(
     }
 
     let value = crate::modules::atomic_write::parse_json_with_auto_restore::<T>(path, content)
-        .map_err(|e| format!("解析账号详情失败: {}", e))?;
+        .map_err(|e| format!("Tệp tài khoản bị hỏng: {}", e))?;
     Ok((value, true))
 }
 
@@ -259,7 +259,7 @@ mod tests {
         for result in results {
             match result {
                 Ok(created) => assert_eq!(created, key),
-                Err(error) => assert_eq!(error, "账号详情加密密钥正在初始化，请重试"),
+                Err(error) => assert_eq!(error, "Khoá mã hoá tệp tài khoản đang được tạo, hãy thử lại"),
             }
         }
         assert_eq!(read_or_create_key_at(&path).unwrap(), key);

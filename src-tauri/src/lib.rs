@@ -33,7 +33,7 @@ pub fn try_run_codex_cli_resume() -> Option<i32> {
             std::env::set_var("CODEX_HOME", &codex_home);
             run_from_terminal(&instance, std::path::Path::new(&codex_home))
         }
-        _ => Err("缺少要续跑的 Codex 实例或目录".into()),
+        _ => Err("Thiếu phiên bản hoặc thư mục Codex cần chạy tiếp".into()),
     };
     Some(result.unwrap_or_else(|error| {
         eprintln!("Codex session resume: {error}");
@@ -118,13 +118,13 @@ fn apply_startup_minimized(app: &tauri::AppHandle) {
     }
 
     let Some(window) = app.get_webview_window("main") else {
-        logger::log_warn("[Window] 启动后自动最小化失败: main window not found");
+        logger::log_warn("[Window] Không tự thu nhỏ được sau khi mở: main window not found");
         return;
     };
 
     match window.minimize() {
-        Ok(()) => logger::log_info("[Window] 启动后已自动最小化主窗口"),
-        Err(err) => logger::log_warn(&format!("[Window] 启动后自动最小化失败: {}", err)),
+        Ok(()) => logger::log_info("[Window] Đã tự thu nhỏ cửa sổ chính sau khi mở"),
+        Err(err) => logger::log_warn(&format!("[Window] Không tự thu nhỏ được sau khi mở: {}", err)),
     }
 }
 
@@ -168,7 +168,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             logger::log_info(&format!(
-                "[SingleInstance] 收到唤起请求: arg_count={}",
+                "[SingleInstance] Nhận yêu cầu mở lại cửa sổ: arg_count={}",
                 args.len()
             ));
             let handled = modules::external_import::handle_external_import_args(
@@ -177,18 +177,18 @@ pub fn run() {
                 "single-instance",
             );
             logger::log_info(&format!(
-                "[SingleInstance] 外部导入处理结果: handled={}",
+                "[SingleInstance] Kết quả xử lý liên kết nhập từ ngoài: handled={}",
                 handled
             ));
             if handled {
                 return;
             }
             if let Err(err) = modules::main_window::show_main_window(app) {
-                logger::log_warn(&format!("[Window] 单实例唤起恢复主窗口失败: {}", err));
+                logger::log_warn(&format!("[Window] Không mở lại được cửa sổ chính khi ứng dụng đã chạy sẵn: {}", err));
             }
         }))
         .setup(move |app| {
-            info!("DNMINH AI Desktop 启动...");
+            info!("DNMINH AI Workspace đang khởi động...");
             let current_exe = std::env::current_exe()
                 .map(|path| path.display().to_string())
                 .unwrap_or_else(|err| format!("unknown: {}", err));
@@ -198,7 +198,7 @@ pub fn run() {
                 "release"
             };
             logger::log_info(&format!(
-                "[Startup] 启动诊断: marker=tray-diagnostics-v1, version={}, commit={}, mode={}, exe={}",
+                "[Startup] Thông tin khởi động: marker=tray-diagnostics-v1, version={}, commit={}, mode={}, exe={}",
                 env!("CARGO_PKG_VERSION"),
                 env!("DNMINH_SOURCE_COMMIT"),
                 build_mode,
@@ -210,7 +210,7 @@ pub fn run() {
             modules::codex_quota_history::start_maintenance();
 
             if let Err(err) = modules::app_lifecycle::install_system_shutdown_listener() {
-                logger::log_warn(&format!("[Lifecycle] 安装系统关机监听失败: {}", err));
+                logger::log_warn(&format!("[Lifecycle] Không theo dõi được việc tắt máy: {}", err));
             }
 
             // 启动时清理 WebKit LocalStorage WAL，防止无限膨胀
@@ -226,7 +226,7 @@ pub fn run() {
                     modules::antigravity_switch_history::schedule_migration(),
                 ] {
                     if let Err(error) = result {
-                        logger::log_warn(&format!("[LocalHistory] 无法启动历史迁移: {error}"));
+                        logger::log_warn(&format!("[LocalHistory] Không bắt đầu được việc chuyển dữ liệu lịch sử: {error}"));
                     }
                 }
             });
@@ -241,7 +241,7 @@ pub fn run() {
                     modules::codex_account::migrate_model_management_default_off_for_all_profiles();
                 if migrated > 0 {
                     logger::log_info(&format!(
-                        "[Codex模型目录] 已按新默认关闭历史模型管理: profiles={}",
+                        "[Codex danh mục mô hình] Đã tắt quản lý mô hình kiểu cũ theo mặc định mới: profiles={}",
                         migrated
                     ));
                 }
@@ -249,7 +249,7 @@ pub fn run() {
                 let rebuilt = modules::codex_account::rebuild_stale_managed_model_catalogs();
                 if rebuilt > 0 {
                     logger::log_info(&format!(
-                        "[Codex模型目录] 启动校验已重建落后模型目录: profiles={}",
+                        "[Codex danh mục mô hình] Đã dựng lại danh mục mô hình lỗi thời khi khởi động: profiles={}",
                         rebuilt
                     ));
                 }
@@ -273,14 +273,14 @@ pub fn run() {
                     None,
                 ) {
                     info!(
-                        "[SyncSettings] 启动时合并语言设置: {} -> {}",
+                        "[SyncSettings] Gộp cài đặt ngôn ngữ khi khởi động: {} -> {}",
                         current_config.language, merged_language
                     );
                     if let Err(e) = modules::config::patch_user_config(|config| {
                         config.language = merged_language;
                         Ok(())
                     }) {
-                        logger::log_error(&format!("[SyncSettings] 保存合并后的配置失败: {}", e));
+                        logger::log_error(&format!("[SyncSettings] Không lưu được cấu hình sau khi gộp: {}", e));
                     }
                 }
             });
@@ -314,7 +314,7 @@ pub fn run() {
                     Ok(outcome) => {
                         if outcome.history.changed_anything() {
                             logger::log_info(&format!(
-                                "[Codex History Sanitize] 一次性清理第三方推理历史完成: databases={}, updated_items={}, changed_threads={}",
+                                "[Codex History Sanitize] Đã dọn một lần lịch sử suy luận của bên thứ ba: databases={}, updated_items={}, changed_threads={}",
                                 outcome.history.database_count,
                                 outcome.history.updated_item_count,
                                 outcome.history.changed_thread_count
@@ -322,7 +322,7 @@ pub fn run() {
                         }
                         if outcome.rollout.changed_anything() {
                             logger::log_info(&format!(
-                                "[Codex Rollout Sanitize] 一次性清理会话日志推理签名完成: files_changed={}, removed_signatures={}, pending_files={}",
+                                "[Codex Rollout Sanitize] Đã dọn một lần chữ ký suy luận trong nhật ký phiên: files_changed={}, removed_signatures={}, pending_files={}",
                                 outcome.rollout.files_changed,
                                 outcome.rollout.removed_signatures,
                                 outcome.rollout.pending_files.len()
@@ -330,7 +330,7 @@ pub fn run() {
                         }
                     }
                     Err(error) => logger::log_warn(&format!(
-                        "[Codex History Sanitize] 一次性清理第三方推理历史失败: error={}",
+                        "[Codex History Sanitize] Không dọn được lịch sử suy luận của bên thứ ba: error={}",
                         error
                     )),
                 }
@@ -344,11 +344,11 @@ pub fn run() {
                     match modules::codex_app_injection::restore_running_profiles(app_handle) {
                         Ok(0) => {}
                         Ok(count) => logger::log_info(&format!(
-                            "[Codex App Injection] 启动恢复完成: count={}",
+                            "[Codex App Injection] Đã khôi phục xong lúc khởi động: count={}",
                             count
                         )),
                         Err(err) => logger::log_warn(&format!(
-                            "[Codex App Injection] 启动恢复失败: {}",
+                            "[Codex App Injection] Khôi phục lúc khởi động thất bại: {}",
                             err
                         )),
                     }
@@ -375,9 +375,9 @@ pub fn run() {
                 let app_handle = app.handle().clone();
                 std::thread::spawn(move || {
                     if let Err(err) = app_handle.deep_link().register_all() {
-                        logger::log_warn(&format!("[DeepLink] register_all 失败: {}", err));
+                        logger::log_warn(&format!("[DeepLink] register_all thất bại: {}", err));
                     } else {
-                        logger::log_info("[DeepLink] register_all 已完成");
+                        logger::log_info("[DeepLink] register_all đã xong");
                     }
                 });
             }
@@ -388,7 +388,7 @@ pub fn run() {
                     let urls = event.urls();
                     let args: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
                     logger::log_info(&format!(
-                        "[DeepLink] 收到 on_open_url 事件: url_count={}",
+                        "[DeepLink] Nhận sự kiện on_open_url: url_count={}",
                         args.len()
                     ));
                     let handled = modules::external_import::handle_external_import_args(
@@ -397,7 +397,7 @@ pub fn run() {
                         "deep-link-open-url",
                     );
                     logger::log_info(&format!(
-                        "[DeepLink] on_open_url 外部导入处理结果: handled={}",
+                        "[DeepLink] Kết quả xử lý liên kết nhập từ on_open_url: handled={}",
                         handled
                     ));
                 });
@@ -409,7 +409,7 @@ pub fn run() {
                     Ok(Some(urls)) => {
                         let args: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
                         logger::log_info(&format!(
-                            "[DeepLink] 启动时 get_current 命中: url_count={}",
+                            "[DeepLink] Có liên kết nhập từ get_current lúc khởi động: url_count={}",
                             args.len()
                         ));
                         let handled = modules::external_import::handle_external_import_args(
@@ -418,15 +418,15 @@ pub fn run() {
                             "deep-link-current",
                         );
                         logger::log_info(&format!(
-                            "[DeepLink] get_current 外部导入处理结果: handled={}",
+                            "[DeepLink] Kết quả xử lý liên kết nhập từ get_current: handled={}",
                             handled
                         ));
                     }
                     Ok(None) => {
-                        logger::log_info("[DeepLink] 启动时 get_current: empty");
+                        logger::log_info("[DeepLink] get_current lúc khởi động: empty");
                     }
                     Err(err) => {
-                        logger::log_warn(&format!("[DeepLink] get_current 失败: {}", err));
+                        logger::log_warn(&format!("[DeepLink] get_current thất bại: {}", err));
                     }
                 });
             }
@@ -434,13 +434,13 @@ pub fn run() {
             if modules::config::get_user_config().show_tray_icon {
                 // 创建骨架托盘（无账号文件 I/O，秒出）
                 if let Err(err) = modules::tray::set_tray_visibility(app.handle(), true) {
-                    logger::log_error(&format!("[Tray] 创建骨架托盘失败: {}", err));
+                    logger::log_error(&format!("[Tray] Không tạo được biểu tượng khay ban đầu: {}", err));
                 }
 
             }
 
             let startup_args: Vec<String> = std::env::args().collect();
-            logger::log_info(&format!("[Startup] 启动参数数量: {}", startup_args.len()));
+            logger::log_info(&format!("[Startup] Số tham số khởi động: {}", startup_args.len()));
             let startup_external_import_handled =
                 modules::external_import::handle_external_import_args(
                     &app.handle(),
@@ -448,7 +448,7 @@ pub fn run() {
                     "startup",
                 );
             logger::log_info(&format!(
-                "[Startup] 外部导入处理结果: handled={}",
+                "[Startup] Kết quả xử lý liên kết nhập từ ngoài: handled={}",
                 startup_external_import_handled
             ));
 
@@ -477,7 +477,7 @@ pub fn run() {
                         api.prevent_close();
                         if !config.show_tray_icon {
                             if let Err(err) = window.minimize() {
-                                logger::log_warn(&format!("[Window] 最小化主窗口失败: {}", err));
+                                logger::log_warn(&format!("[Window] Không thu nhỏ được cửa sổ chính: {}", err));
                             }
                             return;
                         }
@@ -490,7 +490,7 @@ pub fn run() {
                             // scheduler can continue.
                             if let Err(err) = window.hide() {
                                 modules::logger::log_warn(&format!(
-                                    "[Window] 隐藏主窗口失败，回退为销毁 WebView: {}",
+                                    "[Window] Không ẩn được cửa sổ chính, chuyển sang đóng WebView: {}",
                                     err
                                 ));
                                 if let Err(destroy_err) =
@@ -499,16 +499,16 @@ pub fn run() {
                                     )
                                 {
                                     modules::logger::log_warn(&format!(
-                                        "[Window] 销毁主窗口 WebView 失败: {}",
+                                        "[Window] Không đóng được WebView của cửa sổ chính: {}",
                                         destroy_err
                                     ));
                                 }
                             } else {
                                 let _ = modules::tray::update_tray_menu(window.app_handle());
                                 if preserve_for_background_refresh {
-                                    info!("[Window] 主窗口已隐藏到托盘，保留 WebView 以继续后台额度刷新");
+                                    info!("[Window] Cửa sổ chính đã ẩn về khay, giữ WebView để tiếp tục làm mới hạn mức");
                                 } else {
-                                    info!("[Window] 主窗口已隐藏到托盘");
+                                    info!("[Window] Cửa sổ chính đã ẩn về khay");
                                 }
                             }
                         } else if let Err(err) =
@@ -516,24 +516,24 @@ pub fn run() {
                         {
                             // Full #686 behavior: destroy main WebView, keep tray process alive.
                             modules::logger::log_warn(&format!(
-                                "[Window] 销毁主窗口 WebView 失败，回退为隐藏: {}",
+                                "[Window] Không đóng được WebView của cửa sổ chính, chuyển sang ẩn: {}",
                                 err
                             ));
                             let _ = window.hide();
                             modules::process_memory::trim_idle_process_memory();
                         } else {
-                            info!("[Window] 窗口已关闭到托盘");
+                            info!("[Window] Cửa sổ đã thu về khay hệ thống");
                         }
                     }
                     CloseWindowBehavior::Quit => {
                         modules::main_window::request_app_exit();
-                        info!("[Window] 用户选择退出应用");
+                        info!("[Window] Người dùng chọn thoát ứng dụng");
                         window.app_handle().exit(0);
                     }
                     CloseWindowBehavior::Ask => {
                         api.prevent_close();
                         let _ = window.emit("window:close_requested", config.show_tray_icon);
-                        info!("[Window] 等待用户选择关闭行为");
+                        info!("[Window] Đang chờ người dùng chọn cách đóng");
                     }
                 }
             }
@@ -1097,7 +1097,7 @@ pub fn run() {
                     && !modules::app_lifecycle::is_shutdown_started()
                 {
                     api.prevent_exit();
-                    modules::logger::log_info("[Window] 主窗口已销毁，应用继续在托盘运行");
+                    modules::logger::log_info("[Window] Cửa sổ chính đã đóng, ứng dụng vẫn chạy ở khay");
                 } else {
                     let first_shutdown = modules::app_lifecycle::begin_shutdown();
                     let wait_for_native =

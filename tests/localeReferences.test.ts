@@ -30,7 +30,7 @@ test('backend messages include digit-bearing codes and ignore dynamic prefixes',
 
 test('fallback auditing recognizes missing fallback keys and existing dotted keys', () => {
   const references = requiredTranslationReferences(
-    "t('checkin.button.loading', '签到中'); i18next.t('checkin.missing', { defaultValue: '未知' });",
+    "t('checkin.button.loading', 'Đang điểm danh'); i18next.t('checkin.missing', { defaultValue: 'Không rõ' });",
     'Checkin.tsx',
     true,
   );

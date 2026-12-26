@@ -328,7 +328,7 @@ test('force refresh backs up the refreshed account and keeps a backup error sepa
   h.h.unmount();
 });
 for (const [reason, reauth] of [
-  ['Token 刷新失败：Token 刷新请求失败: error sending request for url (https://auth.openai.com/oauth/token)', false],
+  ['Làm mới token thất bại: Gửi yêu cầu làm mới token thất bại: error sending request for url (https://auth.openai.com/oauth/token)', false],
   ['TLS certificate expired during refresh', false],
   ['PROXY_AUTH_FAILED: refresh status=401 Unauthorized', false],
   ['refresh status=403 unsupported_country_region_territory', false],
@@ -336,10 +336,10 @@ for (const [reason, reauth] of [
   ['refresh response JSON parse failed', false],
   ['Token refresh failed: error_code=refresh_token_reused', false],
   ['Token-Aktualisierung fehlgeschlagen: error_code=refresh_token_expired', true],
-  ['Codex 登录授权已被服务端撤销，原始错误: error_code=refresh_token_invalidated', true],
+  ['Đăng nhập Codex đã bị máy chủ thu hồi. Lỗi gốc: error_code=refresh_token_invalidated', true],
   ['OAuth refresh: error_code=token_revoked', true],
   ['OAuth refresh: error_code=token_invalidated', true],
-  ['Codex 登录授权无效，原始错误: status=401 Unauthorized', true],
+  ['Đăng nhập Codex không hợp lệ. Lỗi gốc: status=401 Unauthorized', true],
 ] as const) {
   test(`refresh result requires reauthorization=${reauth} for ${reason}`, async () => {
     const account = healthyRefreshAccount();

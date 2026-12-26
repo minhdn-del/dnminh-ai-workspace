@@ -68,7 +68,7 @@ pub(super) fn read(
     );
     if previous_stamp.is_some_and(|previous| previous != stamp) {
         // Replaying a replaced source could revive entries which were already deleted.
-        return Err(storage_error("迁移期间旧用卡记录发生变化"));
+        return Err(storage_error("Lịch sử đặt lại hạn mức cũ thay đổi trong lúc chuyển dữ liệu"));
     }
 
     let mut input = Input::new(file, previous_cursor.offset, BATCH_BYTES).map_err(storage_error)?;
@@ -187,8 +187,8 @@ fn read_item(
 impl ReadError {
     fn into_message(self) -> String {
         match self {
-            Self::Budget => storage_error("旧用卡记录的单项超出迁移预算"),
-            Self::Format => storage_error("旧用卡记录格式无效，原文件已保留"),
+            Self::Budget => storage_error("Một mục trong lịch sử đặt lại hạn mức cũ quá lớn để chuyển"),
+            Self::Format => storage_error("Lịch sử đặt lại hạn mức cũ sai định dạng, tệp gốc vẫn được giữ"),
             Self::Io(error) => storage_error(error),
         }
     }

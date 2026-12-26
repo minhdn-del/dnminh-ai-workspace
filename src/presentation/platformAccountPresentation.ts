@@ -480,37 +480,37 @@ function getCodexQuotaWindowTitle(
 ): string {
   const label = getCodexQuotaWindowLabel(windowMinutes, fallback);
   if (label === "5h") {
-    return t("codex.quota.hourly", "5小时配额");
+    return t("codex.quota.hourly", "Hạn mức 5 giờ");
   }
   if (label === "7d" || label === "Weekly") {
-    return t("codex.quota.weekly", "周配额");
+    return t("codex.quota.weekly", "Hạn mức tuần");
   }
   const weeks = /^(\d+)\s*w(?:eek)?s?$/i.exec(label);
   if (weeks) {
     return t("codex.quota.windowWeeks", {
       count: Number(weeks[1]),
-      defaultValue: "{{count}} 周配额",
+      defaultValue: "Hạn mức {{count}} tuần",
     });
   }
   const days = /^(\d+)d$/.exec(label);
   if (days) {
     return t("codex.quota.windowDays", {
       count: Number(days[1]),
-      defaultValue: "{{count}} 天配额",
+      defaultValue: "Hạn mức {{count}} ngày",
     });
   }
   const hours = /^(\d+)h$/.exec(label);
   if (hours) {
     return t("codex.quota.windowHours", {
       count: Number(hours[1]),
-      defaultValue: "{{count}} 小时配额",
+      defaultValue: "Hạn mức {{count}} giờ",
     });
   }
   const minutes = /^(\d+)m$/.exec(label);
   if (minutes) {
     return t("codex.quota.windowMinutes", {
       count: Number(minutes[1]),
-      defaultValue: "{{count}} 分钟配额",
+      defaultValue: "Hạn mức {{count}} phút",
     });
   }
   return label;
@@ -540,7 +540,7 @@ export function buildCodexAccountPresentation(
     : account.email;
   const effectiveQuota = getCodexEffectiveQuotaPercentages(account.quota);
   const weeklyBlocksHourlyHint = effectiveQuota.weeklyBlocksHourly
-    ? t("codex.quota.weeklyBlocksHourly", "周额度为 0，5小时额度已不可用")
+    ? t("codex.quota.weeklyBlocksHourly", "Hạn mức tuần là 0 nên hạn mức 5 giờ không khả dụng")
     : "";
   const quotaItems: UnifiedQuotaMetric[] =
     isCodexChatCompletionsApiKeyAccount(account)
@@ -600,7 +600,7 @@ export function buildCodexAccountPresentation(
               balance: monthlyCreditUsage.balance,
               defaultValue: "{{balance}}",
             })
-          : t("common.shared.quota.noData", "暂无配额数据");
+          : t("common.shared.quota.noData", "Không có dữ liệu hạn mức");
     quotaItems.push({
       key: "monthly_credits",
       label: t("codex.quota.monthlyCredits", "Credits"),
@@ -608,7 +608,7 @@ export function buildCodexAccountPresentation(
       quotaClass: "neutral",
       valueText: t("codex.quota.monthlyCreditsInline", {
         value: amountText,
-        defaultValue: "Credits：{{value}}",
+        defaultValue: "Tín dụng: {{value}}",
       }),
       resetText: monthlyCreditUsage.resetTime
         ? formatCodexResetTime(monthlyCreditUsage.resetTime, t)
@@ -617,7 +617,7 @@ export function buildCodexAccountPresentation(
       used: monthlyCreditUsage.used,
       total,
       left: remaining,
-      hintText: t("codex.quota.monthlyCreditsHint", "本月 credits 剩余"),
+      hintText: t("codex.quota.monthlyCreditsHint", "Tín dụng tháng còn lại"),
       showProgress: false,
     });
   }
@@ -630,7 +630,7 @@ export function buildCodexAccountPresentation(
             t,
           );
           const limitLabel =
-            window.limitLabel || t("codex.quota.additional", "额外额度");
+            window.limitLabel || t("codex.quota.additional", "Hạn mức bổ sung");
           const hintText = [
             `${limitLabel} · ${windowTitle}`,
             [window.limitName, window.meteredFeature]
@@ -671,7 +671,7 @@ export function buildCodexAccountPresentation(
   }
   const planBadge = isCodexPendingOAuthAccount(account)
     ? {
-        label: t("codex.pendingAuth.badge", "待授权"),
+        label: t("codex.pendingAuth.badge", "Chờ xác thực"),
         className: "pending-auth",
       }
     : getCodexPlanBadgePresentation(account);
@@ -724,7 +724,7 @@ export function buildClaudeAccountPresentation(
   return {
     id: account.id,
     displayName: getClaudeAccountDisplayEmail(account),
-    planLabel: getClaudePlanBadge(account) || t("claude.desktopOAuth.planUnknown", "订阅未知"),
+    planLabel: getClaudePlanBadge(account) || t("claude.desktopOAuth.planUnknown", "Gói chưa rõ"),
     planClass: getClaudePlanBadgeClass(account),
     quotaItems,
     sublineText: account.quota_error?.message,

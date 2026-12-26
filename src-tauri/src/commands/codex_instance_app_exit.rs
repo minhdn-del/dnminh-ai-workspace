@@ -72,7 +72,7 @@ pub fn restore_mixed_model_profiles_for_app_exit() {
         Ok(profiles) => profiles,
         Err(error) => {
             modules::logger::log_warn(&format!(
-                "[MixedModelRouting] 应用退出前读取实例失败: {}",
+                "[MixedModelRouting] Không đọc được phiên bản trước khi thoát ứng dụng: {}",
                 error
             ));
             return;
@@ -87,7 +87,7 @@ pub fn restore_mixed_model_profiles_for_app_exit() {
                     )
                 {
                     modules::logger::log_warn(&format!(
-                        "[MixedModelRouting] 应用退出恢复模型目录失败: profile={} error={}",
+                        "[MixedModelRouting] Không khôi phục được danh mục mô hình khi thoát ứng dụng: profile={} error={}",
                         profile_dir.display(),
                         error
                     ));
@@ -95,7 +95,7 @@ pub fn restore_mixed_model_profiles_for_app_exit() {
             }
             Ok(false) => {}
             Err(error) => modules::logger::log_warn(&format!(
-                "[MixedModelRouting] 应用退出恢复官方配置失败: profile={} error={}",
+                "[MixedModelRouting] Không khôi phục được cấu hình chính thức khi thoát ứng dụng: profile={} error={}",
                 profile_dir.display(),
                 error
             )),

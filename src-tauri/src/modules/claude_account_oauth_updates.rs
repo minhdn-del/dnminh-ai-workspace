@@ -7,11 +7,11 @@ fn update_oauth_account_if_current(
 ) -> Result<ClaudeAccount, String> {
     let _index_lock = CLAUDE_ACCOUNT_INDEX_LOCK
         .lock()
-        .map_err(|_| "无法获取 Claude 账号锁")?;
+        .map_err(|_| "Không lấy được khoá tài khoản Claude")?;
     let path = account_file_path(account_id)?;
     for _ in 0..3 {
         let content = fs::read_to_string(&path)
-            .map_err(|error| format!("读取 Claude 账号失败，账号可能已删除: {}", error))?;
+            .map_err(|error| format!("Không đọc được tài khoản Claude, có thể tài khoản đã bị xoá: {}", error))?;
         // Decode the exact bytes used by CAS; do not restore a backup here.
         let mut current: ClaudeAccount = match serde_json::from_str(&content) {
             Ok(current) => current,
@@ -20,7 +20,7 @@ fn update_oauth_account_if_current(
             }
         };
         if current.id != account_id {
-            return Err("Claude 账号标识不一致".to_string());
+            return Err("Mã tài khoản Claude không khớp".to_string());
         }
         if !matches!(
             current.auth_mode,
@@ -31,7 +31,7 @@ fn update_oauth_account_if_current(
         }
         update(&mut current)?;
         if current.id != account_id {
-            return Err("Claude 同步账号标识不一致".to_string());
+            return Err("Mã tài khoản Claude khi đồng bộ không khớp".to_string());
         }
         slim_claude_account_snapshots(&mut current);
         let serialized =
@@ -49,7 +49,7 @@ fn update_oauth_account_if_current(
             return Ok(current);
         }
     }
-    Err("Claude 账号正在更新，请重试".to_string())
+    Err("Tài khoản Claude đang được cập nhật, hãy thử lại".to_string())
 }
 
 fn save_oauth_quota_result(account: &ClaudeAccount) -> Result<ClaudeAccount, String> {

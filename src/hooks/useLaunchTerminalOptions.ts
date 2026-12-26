@@ -62,7 +62,7 @@ export function useLaunchTerminalOptions(enabled = true) {
         value: "system",
         label: t(
             "settings.general.terminalSystemWindowsCompatibility",
-            "系统兼容（PowerShell）",
+            "Tương thích hệ thống (PowerShell)",
           ),
       },
     ];

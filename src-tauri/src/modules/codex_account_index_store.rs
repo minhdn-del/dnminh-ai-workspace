@@ -12,7 +12,7 @@ impl IndexDocument for CodexAccountIndex {
 
     fn from_storage(state: State, rows: Vec<StoredSummary>) -> Result<Self, String> {
         Ok(Self {
-            version: state.version.ok_or("Codex 账号索引缺少版本")?,
+            version: state.version.ok_or("Danh sách tài khoản Codex thiếu số phiên bản")?,
             detail_schema_version: state.detail_schema.unwrap_or_default(),
             current_account_id: state.current_id,
             storage_revision: state.revision,

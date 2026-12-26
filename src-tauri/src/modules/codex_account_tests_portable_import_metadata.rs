@@ -27,7 +27,7 @@ async fn cockpit_tools_import_restores_exported_tags_and_group() {
         "tags": ["sync", "team"],
         "account_name": "Portable Name",
         "account_structure": "workspace",
-        "group": "同步分组",
+        "group": "nhóm đồng bộ",
     }]);
 
     let accounts =
@@ -52,7 +52,7 @@ async fn cockpit_tools_import_restores_exported_tags_and_group() {
     assert_eq!(groups.len(), 1);
     assert_eq!(
         groups[0].get("name").and_then(|value| value.as_str()),
-        Some("同步分组")
+        Some("nhóm đồng bộ")
     );
     assert_eq!(
         groups[0]
@@ -72,7 +72,7 @@ fn portable_export_metadata_reads_tags_name_and_group() {
         "tags": [" Plus ", "", "finance"],
         "account_name": "Team A",
         "account_structure": "workspace",
-        "group": " 财务分组 ",
+        "group": " nhóm tài chính ",
     });
 
     let metadata = super::CodexPortableAccountMetadata::from_value(&value);
@@ -83,7 +83,7 @@ fn portable_export_metadata_reads_tags_name_and_group() {
     );
     assert_eq!(metadata.account_name.as_deref(), Some("Team A"));
     assert_eq!(metadata.account_structure.as_deref(), Some("workspace"));
-    assert_eq!(metadata.group_name.as_deref(), Some("财务分组"));
+    assert_eq!(metadata.group_name.as_deref(), Some("nhóm tài chính"));
 
     let empty = super::CodexPortableAccountMetadata::from_value(&serde_json::json!({
         "access_token": "token-value",
@@ -101,11 +101,11 @@ fn imported_group_name_creates_then_reuses_and_moves_accounts() {
         .unwrap_or_else(|err| err.into_inner());
     let _env = TestEnvGuard::new("codex-import-group-name-test");
 
-    super::assign_imported_account_to_group_by_name("acc-1", "财务分组")
+    super::assign_imported_account_to_group_by_name("acc-1", "nhóm tài chính")
         .expect("create group by name");
-    super::assign_imported_account_to_group_by_name("acc-2", "财务分组")
+    super::assign_imported_account_to_group_by_name("acc-2", "nhóm tài chính")
         .expect("reuse group by name");
-    super::assign_imported_account_to_group_by_name("acc-2", "其他分组")
+    super::assign_imported_account_to_group_by_name("acc-2", "nhóm khác")
         .expect("move account into another group");
 
     let store = crate::modules::account_groups_store::store("codex").expect("group store");
@@ -115,7 +115,7 @@ fn imported_group_name_creates_then_reuses_and_moves_accounts() {
     assert_eq!(groups.len(), 2);
     let default_group = groups
         .iter()
-        .find(|group| group.get("name").and_then(|value| value.as_str()) == Some("财务分组"))
+        .find(|group| group.get("name").and_then(|value| value.as_str()) == Some("nhóm tài chính"))
         .expect("default group exists");
     assert_eq!(
         default_group
@@ -126,7 +126,7 @@ fn imported_group_name_creates_then_reuses_and_moves_accounts() {
     );
     let moved_group = groups
         .iter()
-        .find(|group| group.get("name").and_then(|value| value.as_str()) == Some("其他分组"))
+        .find(|group| group.get("name").and_then(|value| value.as_str()) == Some("nhóm khác"))
         .expect("moved group exists");
     assert_eq!(
         moved_group

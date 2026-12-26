@@ -3,7 +3,7 @@ import test from 'node:test';
 import { loadHookModule } from '../../../tests/helpers/reactHookHarness';
 
 const t = (key: string, values?: { value?: string }) => ({
-  'common.outputSpeed.label': '速度',
+  'common.outputSpeed.label': 'Tốc độ',
   'common.outputSpeed.value': `≈ ${values?.value} tok/s`,
   'common.outputSpeed.hint': 'approximate observed window',
   'common.outputSpeed.unavailableHint': 'unavailable measurement',
@@ -18,11 +18,11 @@ test('speed UI marks measured rates approximate and explains unavailable records
   const event = { success: true, errorCategory: '', outputTokens: 430, outputGenerationMs: 10000 };
   let tree = hook.render(() => hook.exports.CodexOutputSpeed({ event, t }));
   assert.equal(tree.props.title, 'approximate observed window');
-  assert.equal(tree.props.children.join(''), '速度 ≈ 43 tok/s');
+  assert.equal(tree.props.children.join(''), 'Tốc độ ≈ 43 tok/s');
   event.success = false;
   tree = hook.flush();
   assert.equal(tree.props.title, 'failed request');
-  assert.equal(tree.props.children.join(''), '速度 —');
+  assert.equal(tree.props.children.join(''), 'Tốc độ —');
   hook.unmount();
 });
 

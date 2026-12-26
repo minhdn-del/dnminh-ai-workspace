@@ -48,39 +48,39 @@ test('new strategies default to 30 seconds while saved intervals remain editable
 
 test('member search matches node endpoints, independently of source names and selection', () => {
   const candidates = strategyCandidates([
-    source('a', '苏菲家宽', 'subscription', [
-      { ...node('one', '日本节点'), server: 'jp.example.com', port: 443 },
-      { ...node('two', '美国家宽'), server: '192.0.2.1', port: 1080 },
+    source('a', 'Sofia nhà-riêng', 'subscription', [
+      { ...node('one', 'Nhật Bản'), server: 'jp.example.com', port: 443 },
+      { ...node('two', 'Mỹ nhà-riêng'), server: '192.0.2.1', port: 1080 },
     ]),
-    source('b', '其他来源', 'manual', [{ ...node('three', '家宽备用'), server: '2001:db8::1', port: 443 }]),
+    source('b', 'Nguồn khác', 'manual', [{ ...node('three', 'nhà-riêng dự phòng'), server: '2001:db8::1', port: 443 }]),
   ]);
   const ids = (query: string, sourceId = '') => filterStrategyCandidates(candidates, query, sourceId).map((entry) => entry.itemId);
-  assert.deepEqual(ids('家宽'), ['two', 'three']);
-  assert.deepEqual(ids('家宽', 'a'), ['two']);
+  assert.deepEqual(ids('nhà-riêng'), ['two', 'three']);
+  assert.deepEqual(ids('nhà-riêng', 'a'), ['two']);
   assert.deepEqual(ids('', 'a'), ['one', 'two']);
   assert.deepEqual(ids(' JP.EXAMPLE.COM:443 '), ['one']);
   assert.deepEqual(ids('192.0.2.1'), ['two']);
   assert.deepEqual(ids('1080'), ['two']);
   assert.deepEqual(ids('2001:db8::1'), ['three']);
-  assert.deepEqual(ids('不存在'), []);
+  assert.deepEqual(ids('không-có'), []);
   assert.deepEqual(ids('socks5'), []);
-  assert.deepEqual(ids('美国 家宽'), ['two']);
-  assert.deepEqual(ids('家宽 美国'), ['two']);
-  assert.deepEqual(ids('  美国   家宽  '), ['two']);
-  assert.deepEqual(ids('美国\t家宽\n1080'), ['two']);
-  assert.deepEqual(ids('美国　家宽'), ['two']);
-  assert.deepEqual(ids('美国 家宽 192.0.2.1 1080', 'a'), ['two']);
-  assert.deepEqual(ids('美国 家宽', 'b'), []);
-  assert.deepEqual(ids('美国 日本'), []);
-  assert.deepEqual(ids('家宽 443'), ['three']);
+  assert.deepEqual(ids('Mỹ nhà-riêng'), ['two']);
+  assert.deepEqual(ids('nhà-riêng Mỹ'), ['two']);
+  assert.deepEqual(ids('  Mỹ   nhà-riêng  '), ['two']);
+  assert.deepEqual(ids('Mỹ\tnhà-riêng\n1080'), ['two']);
+  assert.deepEqual(ids('Mỹ\u3000nhà-riêng'), ['two']);
+  assert.deepEqual(ids('Mỹ nhà-riêng 192.0.2.1 1080', 'a'), ['two']);
+  assert.deepEqual(ids('Mỹ nhà-riêng', 'b'), []);
+  assert.deepEqual(ids('Mỹ Nhật'), []);
+  assert.deepEqual(ids('nhà-riêng 443'), ['three']);
   assert.deepEqual(ids('  \t  ', 'a'), ['one', 'two']);
 });
 
 test('subscription notices are advisory only and remain selectable', () => {
-  assert.equal(isPossibleProxyNotice('剩余流量：580 GB'), true);
-  assert.equal(isPossibleProxyNotice('苏菲家宽官网地址：example.com'), true);
-  assert.equal(isPossibleProxyNotice('美国家宽 01'), false);
-  const candidates = strategyCandidates([source('a', '订阅', 'subscription', [node('notice', '套餐到期：2026-10-17')])]);
+  assert.equal(isPossibleProxyNotice('\u5269\u4f59\u6d41\u91cf\uff1a580 GB'), true);
+  assert.equal(isPossibleProxyNotice('\u82cf\u83f2\u5b98\u7f51\u5730\u5740\uff1aexample.com'), true);
+  assert.equal(isPossibleProxyNotice('Mỹ nhà-riêng 01'), false);
+  const candidates = strategyCandidates([source('a', 'Gói', 'subscription', [node('notice', '\u5957\u9910\u5230\u671f\uff1a2026-10-17')])]);
   assert.equal(filterStrategyCandidates(candidates, '', '').length, 1);
 });
 
@@ -297,7 +297,7 @@ test('a member whose original source is gone still works from its saved copy', (
   const views = strategyViews([strategy]);
   assert.deepEqual(views[0].members.map((member) => [member.matched, member.originRemoved, member.sourceName, member.itemId]),
     [[true, true, 'Gone source', 'g1']]);
-  assert.equal(views[0].members.some((member) => !member.matched), false, '原来源已删除不能显示为失效');
+  assert.equal(views[0].members.some((member) => !member.matched), false, 'a member whose source was deleted must not look invalid');
 });
 
 test('a member whose candidate is missing stays unmatched instead of being replaced', () => {

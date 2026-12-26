@@ -219,7 +219,7 @@ impl InjectionDialogPoller {
         }
         if expired && self.last_warning.elapsed() >= Duration::from_secs(30) {
             logger::log_warn(
-                "[Codex Usage Dialog] 本地统计读取超时，已返回失败并保留未结束的后台任务槽位",
+                "[Codex Usage Dialog] Đọc thống kê trên máy quá thời gian chờ, đã báo lỗi và giữ chỗ cho việc nền chưa xong",
             );
             self.last_warning = now;
         }
@@ -253,7 +253,7 @@ impl InjectionDialogPoller {
                 Err(error) => {
                     if self.last_warning.elapsed() >= Duration::from_secs(30) {
                         logger::log_warn(&format!(
-                            "[Codex Usage Dialog] 本地统计读取失败: {error}"
+                            "[Codex Usage Dialog] Không đọc được thống kê trên máy: {error}"
                         ));
                         self.last_warning = Instant::now();
                     }

@@ -57,11 +57,11 @@ pub fn close_antigravity_instances(
     let graceful = matches!(mode, AntigravityCloseMode::Stop);
     close_managed_instances_common(
         "AG Close",
-        "正在关闭受管 Antigravity IDE 实例...",
-        "未提供可关闭的 Antigravity IDE 实例目录",
-        "受管 Antigravity IDE 实例未在运行，无需关闭",
-        "受管 Antigravity IDE ",
-        "无法关闭受管 Antigravity IDE 实例进程，请手动关闭后重试",
+        "Đang đóng các phiên bản Antigravity IDE do Workspace quản lý...",
+        "Không có thư mục phiên bản Antigravity IDE nào để đóng",
+        "Phiên bản Antigravity IDE do Workspace quản lý không chạy, không cần đóng",
+        "Antigravity IDE do Workspace quản lý ",
+        "Không đóng được phiên bản Antigravity IDE do Workspace quản lý, hãy tự đóng rồi thử lại",
         user_data_dirs,
         timeout_secs,
         close_pids,
@@ -109,11 +109,11 @@ pub fn close_antigravity_legacy_instances(
     let graceful = matches!(mode, AntigravityCloseMode::Stop);
     close_managed_instances_common(
         "AG Legacy Close",
-        "正在关闭受管 Antigravity 实例...",
-        "未提供可关闭的 Antigravity 实例目录",
-        "受管 Antigravity 实例未在运行，无需关闭",
-        "受管 Antigravity ",
-        "无法关闭受管 Antigravity 实例进程，请手动关闭后重试",
+        "Đang đóng các phiên bản Antigravity do Workspace quản lý...",
+        "Không có thư mục phiên bản Antigravity nào để đóng",
+        "Phiên bản Antigravity do Workspace quản lý không chạy, không cần đóng",
+        "Antigravity do Workspace quản lý ",
+        "Không đóng được phiên bản Antigravity do Workspace quản lý, hãy tự đóng rồi thử lại",
         user_data_dirs,
         timeout_secs,
         close_pids,
@@ -178,7 +178,7 @@ fn request_antigravity_graceful_close(pid: u32) {
 
 pub fn close_pid(pid: u32, timeout_secs: u64) -> Result<(), String> {
     if pid == 0 {
-        return Err("PID 无效，无法关闭进程".to_string());
+        return Err("PID không hợp lệ nên không đóng được tiến trình".to_string());
     }
     if !is_pid_running(pid) {
         return Ok(());
@@ -190,10 +190,10 @@ pub fn close_pid(pid: u32, timeout_secs: u64) -> Result<(), String> {
     } else {
         Err(crate::modules::windows_operation::format_error(
             "stop_process",
-            "无法关闭实例进程",
+            "Không đóng được tiến trình của phiên bản",
             close_error
                 .as_deref()
-                .unwrap_or("目标进程在等待超时后仍在运行"),
+                .unwrap_or("Tiến trình vẫn chạy sau khi hết thời gian chờ"),
             None,
             &[pid],
             true,
@@ -432,7 +432,7 @@ fn close_pids_with_signal(
         ));
         let original_reason = if close_errors.is_empty() {
             format!(
-                "目标进程在等待超时后仍在运行: pids={}",
+                "Tiến trình vẫn chạy sau khi hết thời gian chờ: pids={}",
                 summarize_pid_list_for_log(&remaining)
             )
         } else {
@@ -440,7 +440,7 @@ fn close_pids_with_signal(
         };
         Err(crate::modules::windows_operation::format_error(
             "stop_process",
-            "无法关闭实例进程",
+            "Không đóng được tiến trình của phiên bản",
             &original_reason,
             None,
             &remaining,
@@ -587,7 +587,7 @@ pub fn start_antigravity_with_args_proxy(
     extra_args: &[String],
     egress_proxy_url: Option<&str>,
 ) -> Result<u32, String> {
-    crate::modules::logger::log_info("正在启动 Antigravity IDE...");
+    crate::modules::logger::log_info("Đang mở Antigravity IDE...");
 
     let launch_path = resolve_antigravity_launch_path()?;
 
@@ -618,9 +618,9 @@ pub fn start_antigravity_with_args_proxy(
         }
     }
     let child = spawn_command_with_trace(&mut cmd)
-        .map_err(|e| format!("启动 Antigravity IDE 失败: {}", e))?;
+        .map_err(|e| format!("Không mở được Antigravity IDE: {}", e))?;
     crate::modules::logger::log_info(&format!(
-        "Antigravity IDE 已启动: {}",
+        "Đã mở Antigravity IDE: {}",
         launch_path.to_string_lossy()
     ));
     return Ok(child.id());
@@ -643,7 +643,7 @@ fn start_antigravity_legacy_process(
     extra_args: &[String],
     egress_proxy_url: Option<&str>,
 ) -> Result<u32, String> {
-    crate::modules::logger::log_info("正在启动 Antigravity...");
+    crate::modules::logger::log_info("Đang mở Antigravity...");
 
     let launch_path = resolve_antigravity_legacy_launch_path()?;
 
@@ -675,9 +675,9 @@ fn start_antigravity_legacy_process(
             .args(&extra_args[positional_start..]);
     }
     let child = spawn_command_with_trace(&mut cmd)
-        .map_err(|e| format!("启动 Antigravity 失败: {}", e))?;
+        .map_err(|e| format!("Không mở được Antigravity: {}", e))?;
     crate::modules::logger::log_info(&format!(
-        "Antigravity 已启动: {}",
+        "Đã mở Antigravity: {}",
         launch_path.to_string_lossy()
     ));
     return Ok(child.id());
@@ -797,9 +797,9 @@ fn try_collect_codex_process_entries_from_powershell(
         Ok(value) => value,
         Err(err) => {
             let reason = if err.kind() == std::io::ErrorKind::TimedOut {
-                "PowerShell 进程探测超时（5 秒）".to_string()
+                "PowerShell kiểm tra tiến trình quá thời gian chờ (5 giây)".to_string()
             } else {
-                format!("无法运行 PowerShell 进程探测: {err}")
+                format!("Không chạy được PowerShell để kiểm tra tiến trình: {err}")
             };
             crate::modules::logger::log_warn(&format!("[Codex Probe] {reason}"));
             return Err(reason);
@@ -808,15 +808,15 @@ fn try_collect_codex_process_entries_from_powershell(
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         crate::modules::logger::log_warn(&format!(
-            "[Codex Probe] PowerShell 进程探测返回非 0 状态: {}, stderr={}",
+            "[Codex Probe] PowerShell kiểm tra tiến trình trả về mã khác 0: {}, stderr={}",
             output.status,
             stderr.trim()
         ));
-        return Err(format!("PowerShell 无法读取 Windows 进程列表（{}）", output.status));
+        return Err(format!("PowerShell không đọc được danh sách tiến trình Windows ({})", output.status));
     }
 
     let stdout = std::str::from_utf8(&output.stdout)
-        .map_err(|error| format!("Windows 进程探测输出编码错误: {error}"))?;
+        .map_err(|error| format!("Kết quả kiểm tra tiến trình Windows sai bảng mã: {error}"))?;
     let mut main_entries: Vec<(u32, Option<String>)> = Vec::new();
     let mut child_user_data_by_parent: HashMap<u32, String> = HashMap::new();
     for line in stdout.lines() {
@@ -825,22 +825,22 @@ fn try_collect_codex_process_entries_from_powershell(
             continue;
         }
         if let Some(pid) = line.strip_prefix("unidentified|") {
-            let pid = pid.parse::<u32>().map_err(|_| "Windows 进程探测返回不完整的记录")?;
+            let pid = pid.parse::<u32>().map_err(|_| "Kết quả kiểm tra tiến trình Windows thiếu dữ liệu")?;
             if windows_pid_is_other_packaged_app(pid, expected_exe_path) {
                 continue;
             }
-            return Err("Windows 进程探测返回不完整的记录".into());
+            return Err("Kết quả kiểm tra tiến trình Windows thiếu dữ liệu".into());
         }
         let mut parts = line.splitn(3, '|');
         let pid = parts.next().and_then(|part| part.trim().parse::<u32>().ok());
         let parent_pid = parts.next().and_then(|part| part.trim().parse::<u32>().ok());
         let cmdline = parts.next().map(str::trim);
         let (Some(pid), Some(parent_pid), Some(cmdline)) = (pid, parent_pid, cmdline) else {
-            return Err("Windows 进程探测返回不完整的记录".into());
+            return Err("Kết quả kiểm tra tiến trình Windows thiếu dữ liệu".into());
         };
         let tokens = split_command_tokens(cmdline);
         if tokens.is_empty() {
-            return Err("Windows 进程探测返回空命令行".into());
+            return Err("Kết quả kiểm tra tiến trình Windows có dòng lệnh trống".into());
         }
         let dir = extract_user_data_dir_from_command_line(cmdline);
         if is_windows_codex_helper(expected_exe_path, tokens.iter().skip(1).map(String::as_str)) {
@@ -1117,7 +1117,7 @@ fn complete_native_codex_entries_or_probe(
 
 fn collect_codex_process_entries_complete() -> Vec<(u32, Option<String>)> {
     try_collect_codex_process_entries_complete().unwrap_or_else(|err| {
-        crate::modules::logger::log_warn(&format!("[Codex Probe] 完整 PID 匹配失败: {}", err));
+        crate::modules::logger::log_warn(&format!("[Codex Probe] Không khớp được PID đầy đủ: {}", err));
         Vec::new()
     })
 }
@@ -1137,7 +1137,7 @@ fn fresh_codex_entries_or_probe(
 fn try_collect_codex_process_entries_complete() -> Result<Vec<(u32, Option<String>)>, String> {
     let launch_path = resolve_codex_launch_path().map_err(|err| {
         crate::modules::logger::log_warn(&format!(
-            "[Codex Probe] 启动路径未配置或无效，跳过完整 PID 匹配: {}",
+            "[Codex Probe] Chưa đặt đường dẫn mở hoặc đường dẫn không hợp lệ, bỏ qua khớp PID đầy đủ: {}",
             err
         ));
         err
@@ -1155,7 +1155,7 @@ pub fn collect_codex_process_entries() -> Vec<(u32, Option<String>)> {
         Ok(path) => path,
         Err(err) => {
             crate::modules::logger::log_warn(&format!(
-                "[Codex Probe] 启动路径未配置或无效，跳过 PID 匹配: {}",
+                "[Codex Probe] Chưa đặt đường dẫn mở hoặc đường dẫn không hợp lệ, bỏ qua khớp PID: {}",
                 err
             ));
             return Vec::new();
@@ -1200,7 +1200,7 @@ pub fn start_codex_with_args_and_env_and_egress(
 ) -> Result<u32, String> {
     let codex_home_trimmed = codex_home.trim();
     if codex_home_trimmed.is_empty() {
-        return Err("实例目录为空，无法启动".to_string());
+        return Err("Thư mục phiên bản đang trống nên không mở được".to_string());
     }
 
     let resolved_launch_path = resolve_codex_launch_path()?;
@@ -1209,7 +1209,7 @@ pub fn start_codex_with_args_and_env_and_egress(
     )?;
     std::fs::create_dir_all(&app_user_data_dir).map_err(|e| {
         format!(
-            "创建 Codex Windows 实例运行目录失败 ({}): {}",
+            "Không tạo được thư mục chạy của phiên bản Codex trên Windows ({}): {}",
             app_user_data_dir.to_string_lossy(),
             e
         )

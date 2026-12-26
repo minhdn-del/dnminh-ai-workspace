@@ -47,42 +47,12 @@ export type CodexModelRoutingAccount = {
   api_auth_scheme?: "x-api-key" | "bearer" | null;
 };
 
-const PINYIN_TABLE: Record<string, string> = {
-  卫: "wei", 龙: "long", 智: "zhi", 谱: "pu", 华: "hua", 为: "wei",
-  阿: "a", 里: "li", 腾: "teng", 讯: "xun", 百: "bai", 度: "du",
-  豆: "dou", 包: "bao", 火: "huo", 山: "shan", 月: "yue", 之: "zhi",
-  暗: "an", 面: "mian", 阶: "jie", 跃: "yue", 星: "xing", 辰: "chen",
-  零: "ling", 一: "yi", 万: "wan", 物: "wu", 川: "chuan",
-  商: "shang", 汤: "tang", 旷: "kuang", 视: "shi", 深: "shen",
-  求: "qiu", 索: "suo", 幻: "huan", 方: "fang", 昆: "kun", 仑: "lun",
-  天: "tian", 工: "gong", 飞: "fei", 科: "ke", 大: "da",
-  通: "tong", 义: "yi", 千: "qian", 问: "wen", 文: "wen", 心: "xin",
-  言: "yan", 测: "ce", 试: "shi", 中: "zhong", 转: "zhuan", 代: "dai",
-  理: "li", 专: "zhuan", 线: "xian", 备: "bei", 用: "yong", 正: "zheng",
-  式: "shi", 官: "guan", 主: "zhu", 本: "ben", 地: "di", 私: "si",
-  有: "you", 云: "yun", 端: "duan", 服: "fu", 务: "wu", 渠: "qu",
-  道: "dao", 账: "zhang", 号: "hao", 池: "chi", 快: "kuai", 速: "su",
-  高: "gao", 稳: "wen", 定: "ding", 新: "xin", 旧: "jiu", 优: "you",
-  选: "xuan", 极: "ji", 简: "jian", 特: "te", 惠: "hui", 企: "qi",
-  业: "ye", 个: "ge", 人: "ren", 国: "guo", 内: "nei", 外: "wai",
-  海: "hai", 港: "gang", 美: "mei", 日: "ri", 欧: "ou", 亚: "ya",
-  二: "er", 三: "san", 四: "si", 五: "wu", 六: "liu", 七: "qi", 八: "ba", 九: "jiu", 十: "shi",
-};
-
-const transliteratePinyin = (input: string): string => {
-  let result = "";
-  for (const char of input) {
-    if (PINYIN_TABLE[char]) {
-      result += PINYIN_TABLE[char];
-    } else {
-      result += char;
-    }
-  }
-  return result;
-};
-
 const slugifyRouteNamespace = (source: string): string => {
-  const converted = transliteratePinyin(source);
+  // "Cổng Đà Nẵng" becomes "cong-da-nang" instead of losing every accented letter.
+  const converted = source
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d");
   return converted
     .toLowerCase()
     .replace(/^https?:\/\//, "")
@@ -553,8 +523,8 @@ export function CodexModelRoutingEditor({
           value: account.id,
           label:
             catalogCount > 0
-              ? `${name} · ${catalogCount} 个模型`
-              : `${name} · 未获取列表`,
+              ? `${name} · ${t("codex.api.modelCatalog.count", { count: catalogCount, defaultValue: "{{count}} mô hình" })}`
+              : `${name} · ${t("codex.modelRouting.catalogMissing", "chưa lấy danh sách")}`,
         };
       }),
     [getAccountDisplayText, providerAccounts, t],
@@ -563,7 +533,7 @@ export function CodexModelRoutingEditor({
   const addManualModels = (routeId: string) => {
     if (disabledRef.current) return;
     const draft = (manualDraftByRoute[routeId] ?? "")
-      .split(/[\n,，\s]+/)
+      .split(/[\n,\s]+/)
       .map((item) => item.trim())
       .filter(Boolean);
     if (draft.length === 0) return;
@@ -850,7 +820,7 @@ export function CodexModelRoutingEditor({
                           onClick={() => selectAllModels(route.id)}
                           title={t("common.selectAll")}
                         >
-                          {t("common.selectAll", "全选")}
+                          {t("common.selectAll", "Chọn tất cả")}
                         </button>
                         <button
                           type="button"
@@ -880,7 +850,7 @@ export function CodexModelRoutingEditor({
                         }
                       />
                       {fetchingAccountId === provider?.id
-                        ? t("common.loading", "获取中...")
+                        ? t("common.loading", "Đang tải...")
                         : t("instances.form.modelRouting.fetchModels")}
                     </button>
                     {!showManual && (
@@ -931,14 +901,14 @@ export function CodexModelRoutingEditor({
                         setAddingManualRouteId(null);
                       }}
                     >
-                      {t("common.add", "添加")}
+                      {t("common.add", "Thêm")}
                     </button>
                     <button
                       type="button"
                       className="btn btn-secondary btn-xs"
                       onClick={() => setAddingManualRouteId(null)}
                     >
-                      {t("common.cancel", "取消")}
+                      {t("common.cancel", "Hủy")}
                     </button>
                   </div>
                 )}
@@ -978,7 +948,7 @@ export function CodexModelRoutingEditor({
                                 e.stopPropagation();
                                 removeManualModel(route.id, model);
                               }}
-                              title={t("common.delete", "删除")}
+                              title={t("common.delete", "Xóa")}
                             >
                               <X size={10} />
                             </button>
@@ -1032,21 +1002,21 @@ async function confirmRoutingToggle(
   t: TFunction,
 ): Promise<boolean> {
   const title = nextEnabled
-    ? t("instances.form.modelRouting.confirmEnableTitle", "开启第三方 API 路由？")
-    : t("instances.form.modelRouting.confirmDisableTitle", "关闭第三方 API 路由？");
+    ? t("instances.form.modelRouting.confirmEnableTitle", "Bật định tuyến API của bên thứ ba?")
+    : t("instances.form.modelRouting.confirmDisableTitle", "Tắt định tuyến API của bên thứ ba?");
   const message = nextEnabled
     ? t(
         "instances.form.modelRouting.confirmEnableMessage",
-        "开启后，Codex 的模型请求将通过 Cockpit Tools 本地服务分流。服务未运行时，官方订阅和第三方模型都可能无法使用。\n\n确认开启吗？",
+        "Các yêu cầu mô hình Codex sẽ được định tuyến qua dịch vụ DNMINH AI Workspace cục bộ. Nếu dịch vụ không chạy, cả mô hình đăng ký và bên thứ ba có thể không khả dụng.\n\nBật định tuyến?",
       )
     : t(
         "instances.form.modelRouting.confirmDisableMessage",
-        "关闭后将停止本地网关并恢复为 100% 官方原生直连，所有第三方模型将不可用。\n\n确认关闭吗？",
+        "Sau khi thay đổi này có hiệu lực, cổng cục bộ sẽ dừng, quyền truy cập đăng ký chính thức sẽ được khôi phục và các mô hình của bên thứ ba sẽ không khả dụng.\n\nTắt định tuyến?",
       );
   const okLabel = nextEnabled
-    ? t("instances.form.modelRouting.confirmEnableAction", "确认开启")
-    : t("instances.form.modelRouting.confirmDisableAction", "确认关闭");
-  const cancelLabel = t("common.cancel", "取消");
+    ? t("instances.form.modelRouting.confirmEnableAction", "Bật")
+    : t("instances.form.modelRouting.confirmDisableAction", "Tắt");
+  const cancelLabel = t("common.cancel", "Hủy");
 
   let confirmed: boolean;
   try {
@@ -1123,7 +1093,7 @@ export function CodexModelRoutingModal({
             {onEnabledChange && (
               <div className="codex-model-routing-modal__switch-wrap">
                 <span className="codex-model-routing-modal__switch-label">
-                  {enabled ? t("common.enabled", "已开启") : t("common.disabled", "已关闭")}
+                  {enabled ? t("common.enabled", "Đã bật") : t("common.disabled", "Đã tắt")}
                 </span>
                 <label
                   className="codex-model-routing__switch"
@@ -1147,7 +1117,7 @@ export function CodexModelRoutingModal({
               type="button"
               className="modal-close"
               onClick={onClose}
-              aria-label={t("common.close", "关闭")}
+              aria-label={t("common.close", "Đóng")}
             >
               <X size={16} />
             </button>
@@ -1161,7 +1131,7 @@ export function CodexModelRoutingModal({
             <span>
               {t(
                 "instances.form.modelRouting.modalTip",
-                "开启后，官方订阅和第三方模型都会经过本地分流服务。请保持 Cockpit Tools 后台运行；服务异常时会自动恢复，连续失败则回退官方配置。",
+                "Cả mô hình đăng ký và bên thứ ba đều đi qua dịch vụ định tuyến cục bộ. Vui lòng duy trì DNMINH AI Workspace chạy ngầm. Dịch vụ tự động phục hồi và chuyển về cấu hình chính thức sau nhiều lần thất bại.",
               )}
             </span>
           </div>
@@ -1178,10 +1148,10 @@ export function CodexModelRoutingModal({
 
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            {t("common.cancel", "取消")}
+            {t("common.cancel", "Hủy")}
           </button>
           <button type="button" className="btn btn-primary" disabled={disabled} onClick={handleApply}>
-            {t("common.save", "保存")}
+            {t("common.save", "Lưu")}
           </button>
         </div>
       </div>
@@ -1288,7 +1258,7 @@ export function CodexModelRoutingSummary({
                     <span className="codex-model-routing-summary__models-count">
                       {t("codex.api.modelCatalog.count", {
                         count: modelsCount,
-                        defaultValue: "{{count}} 个模型",
+                        defaultValue: "{{count}} mô hình",
                       })}
                     </span>
                   </div>
@@ -1405,14 +1375,14 @@ export function CodexModelRoutingFields({
             <p>
               {t(
                 "instances.form.modelRouting.rowSummary",
-                "普通模型使用当前订阅；带前缀模型（如 cpa/gpt-5.6-sol）转发到第三方 API。两者都依赖本地分流服务。",
+                "Các mô hình không có tiền tố sử dụng gói đăng ký hiện tại; các mô hình có tiền tố như cpa/gpt-5.6-sol được chuyển tiếp đến API của bên thứ ba. Cả hai đều phụ thuộc vào dịch vụ định tuyến cục bộ.",
               )}
             </p>
             <div className="codex-launch-preview-tool-meta">
               <span className={enabled ? "is-enabled" : ""}>
                 {enabled
-                  ? t("common.enabled", "已启用")
-                  : t("common.disabled", "未启用")}
+                  ? t("common.enabled", "Đã bật")
+                  : t("common.disabled", "Đã tắt")}
               </span>
               {enabled && routes.length > 0 && (
                 <>
@@ -1477,7 +1447,7 @@ export function CodexModelRoutingFields({
           <p className="form-hint">
             {t(
               "instances.form.modelRouting.summary",
-              "普通模型使用当前订阅；带前缀模型（如 cpa/gpt-5.6-sol）转发到第三方 API。两者都依赖本地分流服务。",
+              "Các mô hình không có tiền tố sử dụng gói đăng ký hiện tại; các mô hình có tiền tố như cpa/gpt-5.6-sol được chuyển tiếp đến API của bên thứ ba. Cả hai đều phụ thuộc vào dịch vụ định tuyến cục bộ.",
             )}
           </p>
         </div>

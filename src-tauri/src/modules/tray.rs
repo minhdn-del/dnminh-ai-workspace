@@ -180,7 +180,7 @@ struct TrayMenuSnapshot {
 pub fn create_tray_skeleton<R: Runtime>(
     app: &tauri::AppHandle<R>,
 ) -> Result<TrayIcon<R>, tauri::Error> {
-    info!("[Tray] 创建骨架托盘...");
+    info!("[Tray] Đang tạo khay tối giản...");
 
     *APPLIED_TRAY_MENU_SNAPSHOT
         .lock()
@@ -251,7 +251,7 @@ pub fn create_tray_skeleton<R: Runtime>(
     let tray = builder.build(app)?;
 
 
-    info!("[Tray] 骨架托盘创建完成，等待后台加载完整菜单");
+    info!("[Tray] Đã tạo khay tối giản, chờ nạp đủ mục ở nền");
     Ok(tray)
 }
 
@@ -1078,12 +1078,12 @@ fn format_reset_time(lang: &str, reset_time: &str) -> String {
 /// 处理菜单事件
 fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::MenuEvent) {
     let id = event.id().as_ref();
-    logger::log_info(&format!("[Tray] 菜单点击: {}", id));
+    logger::log_info(&format!("[Tray] Bấm mục khay: {}", id));
 
     match id {
         menu_ids::SHOW_WINDOW => {
             if let Err(err) = crate::modules::main_window::show_main_window(app) {
-                logger::log_warn(&format!("[Tray] 显示主窗口失败: {}", err));
+                logger::log_warn(&format!("[Tray] Không hiện được cửa sổ chính: {}", err));
             }
         }
         menu_ids::REFRESH_QUOTA => {
@@ -1093,11 +1093,11 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
             if let Err(err) =
                 crate::modules::main_window::show_main_window_and_navigate(app, "settings")
             {
-                logger::log_warn(&format!("[Tray] 打开设置页失败: {}", err));
+                logger::log_warn(&format!("[Tray] Không mở được trang cài đặt: {}", err));
             }
         }
         menu_ids::QUIT => {
-            info!("[Tray] 用户选择退出应用");
+            info!("[Tray] Người dùng chọn thoát ứng dụng");
             crate::modules::main_window::request_app_exit();
             app.exit(0);
         }
@@ -1110,7 +1110,7 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
                     )
                 {
                     logger::log_warn(&format!(
-                        "[Tray] 打开平台页面失败: platform={}, err={}",
+                        "[Tray] Không mở được trang nền tảng: platform={}, err={}",
                         platform.as_str(),
                         err
                     ));
@@ -1121,7 +1121,7 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
                         app, "overview",
                     )
                 {
-                    logger::log_warn(&format!("[Tray] 打开 Antigravity IDE 总览失败: {}", err));
+                    logger::log_warn(&format!("[Tray] Không mở được tổng quan Antigravity IDE: {}", err));
                 }
             } else if id.starts_with("codex_") {
                 if let Err(err) =
@@ -1129,7 +1129,7 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
                         app, "codex",
                     )
                 {
-                    logger::log_warn(&format!("[Tray] 打开 Codex 页面失败: {}", err));
+                    logger::log_warn(&format!("[Tray] Không mở được trang Codex: {}", err));
                 }
             }
         }

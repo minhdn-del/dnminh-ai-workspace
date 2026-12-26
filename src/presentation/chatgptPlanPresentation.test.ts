@@ -9,7 +9,7 @@ import type { ChatGptPlanAccount } from '../services/chatgptPlanService';
 import { isCodexLocalAccessEligibleAccount } from '../utils/codexLocalAccessAccounts';
 
 const plan = { id: 'chatgpt_plan_registration', account_name: 'Plan account', email: 'user@example.com', auth_mode: 'apikey', api_provider_id: 'cockpit_chatgpt_plan' } as CodexAccount;
-const t = (key: string) => key === 'chatgptPlan.title' ? 'ChatGPT 套餐' : key;
+const t = (key: string) => key === 'chatgptPlan.title' ? 'Gói ChatGPT' : key;
 
 test('Team and Business account titles show the login email even when workspace names match', () => {
   const account = { id: 'first', email: 'user@example.com', plan_type: 'team' } as CodexAccount;
@@ -25,7 +25,7 @@ test('Team and Business account titles show the login email even when workspace 
 test('every common account presentation identifies the plan source without inventing a Free subscription or quota', () => {
   const presentation = buildCodexAccountPresentation(plan, t);
   assert.equal(presentation.displayName, 'Plan account');
-  assert.equal(presentation.planLabel, 'ChatGPT 套餐');
+  assert.equal(presentation.planLabel, 'Gói ChatGPT');
   assert.equal(presentation.planClass.includes('free'), false);
   assert.deepEqual(presentation.quotaItems, []);
   assert.equal(getCodexPlanBadgePresentation(plan).label, 'ChatGPT');
@@ -49,7 +49,7 @@ test('plan accounts have their own filter and quota-pool group and never contrib
   const counts = createCodexPlanFilterCounts(1);
   incrementCodexPlanFilterCount(counts, getCodexPlanFilterKey(plan));
   const options = buildCodexPlanFilterOptions(counts, { chatgptPlanLabel: t('chatgptPlan.title') });
-  assert.equal(options.find((option) => option.value === 'CHATGPT_PLAN')?.label, 'ChatGPT 套餐 (1)');
+  assert.equal(options.find((option) => option.value === 'CHATGPT_PLAN')?.label, 'Gói ChatGPT (1)');
   assert.equal(options.find((option) => option.value === 'FREE')?.label, 'FREE (0)');
   const base = { accounts: [plan], groups: [], searchQuery: '', tagFilter: [], groupFilter: [], activeGroupId: null, resolveDisplayName: (account: CodexAccount) => account.email, compareAccounts: () => 0 };
   assert.deepEqual(filterAndSortCodexOverviewAccounts({ ...base, filterTypes: ['FREE'] }), []);
@@ -64,7 +64,7 @@ test('official subscriptions retain their plain labels and the normal plan styli
     assert.equal(presentation.planLabel, raw);
     assert.equal(presentation.planClass, css);
     assert.deepEqual(presentation.quotaItems, []);
-    assert.equal(presentation.planLabel.includes('ChatGPT 套餐'), false);
+    assert.equal(presentation.planLabel.includes('Gói ChatGPT'), false);
   }
 });
 

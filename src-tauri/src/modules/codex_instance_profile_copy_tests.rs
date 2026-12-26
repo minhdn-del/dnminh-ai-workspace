@@ -92,7 +92,7 @@ mod profile_copy_integration_tests {
             std::time::Duration::ZERO,
         )
         .unwrap_err();
-        assert!(error.contains("复制实例超时"), "{error}");
+        assert!(error.contains("Chép phiên bản quá thời gian chờ"), "{error}");
         assert!(!target.exists());
         assert!(load_instance_store().unwrap().instances.is_empty());
         let profile = create_instance(copy_params).unwrap();
@@ -360,7 +360,7 @@ mod profile_copy_integration_tests {
             },
         )
         .unwrap_err();
-        assert!(error.contains("取消"));
+        assert!(error.contains("huỷ"));
         assert!(
             !target.exists(),
             "cancelled copy must not proceed to shared-skill writes"

@@ -133,7 +133,7 @@ pub fn upsert_agent_identity_account(identity: CodexAgentIdentity) -> Result<Cod
     let identity = draft
         .agent_identity
         .clone()
-        .ok_or("Agent Identity 凭据为空")?;
+        .ok_or("Thông tin Agent Identity đang trống")?;
     let account_storage_id = draft.id.clone();
     let mut index = load_account_index();
     let legacy_account_storage_id = build_legacy_agent_identity_account_id(&identity.account_id);
@@ -231,7 +231,7 @@ pub fn upsert_api_key_account(
     let initial_index = load_account_index_inner(false)?;
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     let mut index = read_saved_account_index()?.unwrap_or(initial_index);
 
     let mut account = if let Some(mut acc) = load_account(&account_id) {
@@ -314,7 +314,7 @@ pub fn upsert_api_key_account(
     save_account_index(&index)?;
 
     logger::log_info(&format!(
-        "Codex API Key 账号已保存: account_id={}, email={}, has_base_url={}",
+        "Đã lưu tài khoản Codex API Key: account_id={}, email={}, has_base_url={}",
         account.id,
         account.email,
         normalize_optional_ref(account.api_base_url.as_deref()).is_some()
@@ -417,16 +417,16 @@ fn resolve_reauth_target_account_id(
         return Ok(None);
     };
     let target =
-        load_account(&target_id).ok_or_else(|| format!("重新授权目标账号不存在: {}", target_id))?;
+        load_account(&target_id).ok_or_else(|| format!("Tài khoản cần đăng nhập lại không tồn tại: {}", target_id))?;
     if target.is_api_key_auth() {
-        return Err("API Key 账号不能通过 OAuth 重新授权".to_string());
+        return Err("Tài khoản API Key không đăng nhập lại bằng OAuth được".to_string());
     }
     if !target.email.trim().is_empty() && !target.email.eq_ignore_ascii_case(email) {
         if !is_oauth_identity_candidate(&target)
             || !oauth_reauth_matches_user_and_workspace(&target, user_id, account_id, organization_id)
         {
             return Err(format!(
-                "CODEX_OAUTH_RESTART_REQUIRED: 重新授权账号邮箱不匹配: 目标账号为 {}，本次授权为 {}",
+                "CODEX_OAUTH_RESTART_REQUIRED: email không khớp khi đăng nhập lại: tài khoản cần dùng là {}, lần này đăng nhập bằng {}",
                 target.email, email
             ));
         }
@@ -438,7 +438,7 @@ fn resolve_reauth_target_account_id(
                 && item.email.trim().eq_ignore_ascii_case(email.trim())
         }) {
             return Err(format!(
-                "CODEX_OAUTH_RESTART_REQUIRED: Codex 账号已存在: {}",
+                "CODEX_OAUTH_RESTART_REQUIRED: tài khoản Codex đã tồn tại: {}",
                 email
             ));
         }
@@ -454,7 +454,7 @@ fn resolve_reauth_target_account_id(
                     )
             })
         {
-            return Err("CODEX_OAUTH_RESTART_REQUIRED: 新邮箱对应的账号记录与重新授权身份冲突".into());
+            return Err("CODEX_OAUTH_RESTART_REQUIRED: tài khoản ứng với email mới xung đột với danh tính đăng nhập lại".into());
         }
     }
     // 历史混合记录保留原文件及引用；本次授权回到 OAuth 身份域独立保存。
@@ -515,7 +515,7 @@ fn upsert_account_with_hints_and_reauth_target(
     let initial_index = load_account_index_inner(false)?;
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     let mut index = read_saved_account_index()?.unwrap_or(initial_index);
     let generated_id =
         build_account_storage_id(&email, account_id.as_deref(), organization_id.as_deref());
@@ -630,12 +630,12 @@ fn upsert_account_with_hints_and_reauth_target(
             }
             if let Err(err) = delete_account_file_unlocked(&generated_id) {
                 logger::log_warn(&format!(
-                    "清理 Codex 重新授权重复账号详情失败: duplicate_id={}, target_id={}, error={}",
+                    "Không dọn được tệp tài khoản trùng sau khi đăng nhập lại Codex: duplicate_id={}, target_id={}, error={}",
                     generated_id, account.id, err
                 ));
             } else {
                 logger::log_info(&format!(
-                    "已清理 Codex 重新授权重复账号: duplicate_id={}, target_id={}",
+                    "Đã dọn tài khoản trùng sau khi đăng nhập lại Codex: duplicate_id={}, target_id={}",
                     generated_id, account.id
                 ));
             }
@@ -662,7 +662,7 @@ fn upsert_account_with_hints_and_reauth_target(
     save_account_index(&index)?;
 
     logger::log_info(&format!(
-        "Codex 账号已保存: email={}, account_id={:?}, organization_id={:?}",
+        "Đã lưu tài khoản Codex: email={}, account_id={:?}, organization_id={:?}",
         email, account_id, organization_id
     ));
 
@@ -720,7 +720,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
 
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
 
     let mut index = load_account_index_checked()?;
     let accounts_dir = get_accounts_dir();
@@ -759,7 +759,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
     });
     if !missing_detail_ids.is_empty() {
         logger::log_warn(&format!(
-            "[Codex Account] 删除账号时清理缺失详情文件的孤儿索引: {}",
+            "[Codex Account] Dọn mục không có tệp khi xoá tài khoản: {}",
             missing_detail_ids
                 .iter()
                 .cloned()
@@ -794,7 +794,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
     ) {
         Ok(affected) if !affected.is_empty() => {
             logger::log_info(&format!(
-                "[Codex Account] 已自动关闭引用被删除账号的混合模型路由: instances={}",
+                "[Codex Account] Đã tự tắt định tuyến kết hợp có dùng tài khoản vừa xoá: instances={}",
                 affected.join(", ")
             ));
             tauri::async_runtime::spawn(async move {
@@ -811,7 +811,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
                         .await
                     {
                         logger::log_warn(&format!(
-                            "[Codex Account] 关闭混合模型路由后释放实例网关失败: instance={}, error={}",
+                            "[Codex Account] Không giải phóng được gateway của phiên bản sau khi tắt định tuyến kết hợp: instance={}, error={}",
                             instance_id, error
                         ));
                     }
@@ -820,7 +820,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
         }
         Ok(_) => {}
         Err(error) => logger::log_warn(&format!(
-            "[Codex Account] 关闭引用被删除账号的混合模型路由失败: error={}",
+            "[Codex Account] Không tắt được định tuyến kết hợp có dùng tài khoản vừa xoá: error={}",
             error
         )),
     }

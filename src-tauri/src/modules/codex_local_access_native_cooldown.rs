@@ -177,7 +177,7 @@ pub(crate) async fn clear_native_quota_cooldown_after_refresh(
     });
     if cleared {
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess] 额度刷新确认可用，已清除旧的额度冷却: account_id={account_id}"
+            "[CodexLocalAccess] Làm mới hạn mức xác nhận còn dùng được, đã bỏ thời gian nghỉ cũ: account_id={account_id}"
         ));
         emit_local_access_state_updated();
     }

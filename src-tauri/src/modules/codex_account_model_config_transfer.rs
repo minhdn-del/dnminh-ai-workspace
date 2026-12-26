@@ -858,7 +858,7 @@ pub(crate) fn recover_model_config_import(base_dir: &Path) -> Result<(), String>
     }
     if let Err(error) = crate::modules::atomic_write::remove_file_locked(&path) {
         logger::log_warn(&format!(
-            "[Codex模型导入] 已提交，恢复记录将在下次访问时清理: {}",
+            "[Codex nhập mô hình] Đã lưu xong, dữ liệu khôi phục sẽ được dọn ở lần dùng sau: {}",
             error
         ));
     }
@@ -893,7 +893,7 @@ pub(crate) fn recover_pending_model_config_imports_for_known_profiles() {
         };
         if let Err(error) = recover_model_config_import(&dir) {
             logger::log_warn(&format!(
-                "[Codex模型导入] 后台恢复失败，保留可用数据: profile={}, error={}",
+                "[Codex nhập mô hình] Khôi phục nền thất bại, giữ dữ liệu còn dùng được: profile={}, error={}",
                 dir.display(),
                 error
             ));
@@ -941,7 +941,7 @@ fn commit_model_config_files(
     }
     if let Err(error) = crate::modules::atomic_write::remove_file_locked(&path) {
         logger::log_warn(&format!(
-            "[Codex模型导入] 已提交，恢复记录将在下次访问时清理: {}",
+            "[Codex nhập mô hình] Đã lưu xong, dữ liệu khôi phục sẽ được dọn ở lần dùng sau: {}",
             error
         ));
     }

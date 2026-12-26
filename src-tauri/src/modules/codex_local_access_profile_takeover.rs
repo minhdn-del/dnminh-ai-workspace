@@ -60,7 +60,7 @@ fn read_optional_profile_file(path: &Path) -> Result<Option<String>, String> {
     }
     let content = std::fs::read_to_string(path).map_err(|e| {
         format!(
-            "读取 Codex 配置文件失败: path={}, error={}",
+            "Không đọc được tệp cấu hình Codex: path={}, error={}",
             path.display(),
             e
         )
@@ -94,7 +94,7 @@ fn write_optional_profile_file(path: &Path, content: Option<&str>) -> Result<(),
             if path.exists() {
                 std::fs::remove_file(path).map_err(|e| {
                     format!(
-                        "删除 Codex 配置文件失败: path={}, error={}",
+                        "Không xoá được tệp cấu hình Codex: path={}, error={}",
                         path.display(),
                         e
                     )
@@ -220,7 +220,7 @@ fn inspect_local_access_profile_config(
     uses_bound_oauth_auth: bool,
 ) -> Result<ProfileConfigInspection, String> {
     let doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(config_text)
-        .map_err(|e| format!("解析 Codex config.toml 失败: {}", e))?;
+        .map_err(|e| format!("config.toml của Codex không hợp lệ: {}", e))?;
     let model_provider = doc
         .get("model_provider")
         .and_then(|item| item.as_str())
@@ -340,12 +340,12 @@ fn inspect_local_access_profile_attachment(
                 attachment.model_provider = inspection.model_provider;
                 attachment.base_url = inspection.base_url;
                 if !inspection.token_matched && attachment.config_attached {
-                    attachment.error = Some("Codex API 服务接管密钥不匹配".to_string());
+                    attachment.error = Some("Khoá do Dịch vụ API Codex gắn không khớp".to_string());
                 }
             }
             Err(error) => {
                 attachment.error = Some(match attachment.error.take() {
-                    Some(existing) => format!("{}；{}", existing, error),
+                    Some(existing) => format!("{}; {}", existing, error),
                     None => error,
                 });
             }
@@ -353,7 +353,7 @@ fn inspect_local_access_profile_attachment(
         Ok(_) => {}
         Err(error) => {
             attachment.error = Some(match attachment.error.take() {
-                Some(existing) => format!("{}；{}", existing, error),
+                Some(existing) => format!("{}; {}", existing, error),
                 None => error,
             });
         }
@@ -512,7 +512,7 @@ fn remove_codex_local_access_config_with_realtime_ownership(
     }
 
     let mut doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(config_text)
-        .map_err(|e| format!("解析 Codex config.toml 失败: {}", e))?;
+        .map_err(|e| format!("config.toml của Codex không hợp lệ: {}", e))?;
     if doc
         .get("model_provider")
         .and_then(|item| item.as_str())
@@ -651,12 +651,12 @@ fn restore_config_toml_from_takeover_backup_with_realtime_ownership(
         Document::new()
     } else {
         crate::modules::codex_config_format::read_codex_config_doc_from_str(current_config)
-            .map_err(|e| format!("解析当前 Codex config.toml 失败: {}", e))?
+            .map_err(|e| format!("config.toml hiện tại của Codex không hợp lệ: {}", e))?
     };
     let mut backup_doc = match backup_config.filter(|content| !content.trim().is_empty()) {
         Some(content) => Some(
             crate::modules::codex_config_format::read_codex_config_doc_from_str(content)
-                .map_err(|e| format!("解析 Codex API 服务接管备份 config.toml 失败: {}", e))?,
+                .map_err(|e| format!("config.toml trong bản sao lưu của Dịch vụ API Codex không hợp lệ: {}", e))?,
         ),
         None => None,
     };
@@ -699,7 +699,7 @@ fn restore_config_toml_from_takeover_backup_with_realtime_ownership(
             Document::new()
         } else {
             crate::modules::codex_config_format::read_codex_config_doc_from_str(&cleaned)
-                .map_err(|e| format!("解析清理后的 Codex config.toml 失败: {}", e))?
+                .map_err(|e| format!("config.toml của Codex sau khi dọn không hợp lệ: {}", e))?
         };
 
         if restore_realtime_sideband {
@@ -723,13 +723,13 @@ fn restore_config_toml_from_takeover_backup_with_realtime_ownership(
             }
             let providers = current_doc["model_providers"]
                 .as_table_mut()
-                .ok_or("config.toml 中 model_providers 不是合法表结构")?;
+                .ok_or("Mục model_providers trong config.toml sai cấu trúc")?;
             if !providers.contains_key(CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID) {
                 providers[CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID] = toml_edit::table();
             }
             let provider = providers[CODEX_LOCAL_ACCESS_RUNTIME_PROVIDER_ID]
                 .as_table_mut()
-                .ok_or("config.toml 中 codex_local_access provider 不是合法表结构")?;
+                .ok_or("Mục nhà cung cấp codex_local_access trong config.toml sai cấu trúc")?;
             provider.remove("supports_standalone_web_search");
             for key in [
                 "name",
@@ -907,13 +907,13 @@ fn read_takeover_backups(path: &Path) -> Result<CodexLocalAccessTakeoverBackups,
         {
             return Ok(backups);
         }
-        Err(error) => return Err(format!("读取 Codex API 服务接管备份失败: {error}")),
+        Err(error) => return Err(format!("Không đọc được bản sao lưu của Dịch vụ API Codex: {error}")),
     };
     // Keep an unreadable file at its original path. A later retry must continue
     // to distinguish unreadable backups from a file that never existed.
     let mut file: Map<String, Value> = serde_json::from_str(&content).map_err(|error| {
         format!(
-            "Codex API 服务接管备份无法读取，已保留原文件: path={}, line={}, column={}",
+            "Bản sao lưu của Dịch vụ API Codex không đọc được, đã giữ tệp gốc: path={}, line={}, column={}",
             path.display(),
             error.line(),
             error.column()
@@ -921,7 +921,7 @@ fn read_takeover_backups(path: &Path) -> Result<CodexLocalAccessTakeoverBackups,
     })?;
     let Some(Value::Array(profiles)) = file.remove("profiles") else {
         return Err(format!(
-            "Codex API 服务接管备份缺少有效的 profiles 列表，已保留原文件: path={}",
+            "Bản sao lưu của Dịch vụ API Codex thiếu danh sách profiles hợp lệ, đã giữ tệp gốc: path={}",
             path.display()
         ));
     };
@@ -932,7 +932,7 @@ fn read_takeover_backups(path: &Path) -> Result<CodexLocalAccessTakeoverBackups,
             }
             _ => {
                 logger::log_codex_api_warn(&format!(
-                    "Codex API 服务接管备份条目无法读取，已保留原条目: path={}, index={index}",
+                    "Một mục trong bản sao lưu của Dịch vụ API Codex không đọc được, đã giữ mục gốc: path={}, index={index}",
                     path.display()
                 ));
                 backups.unreadable_profiles.push(profile);
@@ -957,7 +957,7 @@ fn write_takeover_backups(
     if backups.profiles.is_empty() && backups.unreadable_profiles.is_empty() {
         if path.exists() {
             std::fs::remove_file(path)
-                .map_err(|e| format!("删除 Codex API 服务接管备份失败: {}", e))?;
+                .map_err(|e| format!("Không xoá được bản sao lưu của Dịch vụ API Codex: {}", e))?;
         }
         return Ok(());
     }
@@ -967,27 +967,27 @@ fn write_takeover_backups(
         .iter()
         .map(serde_json::to_value)
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("序列化 Codex API 服务接管备份条目失败: {e}"))?;
+        .map_err(|e| format!("Không chuyển được mục sao lưu của Dịch vụ API Codex sang JSON: {e}"))?;
     profiles.extend(backups.unreadable_profiles.iter().cloned());
     let content = serde_json::to_string_pretty(&serde_json::json!({
         "version": backups.version,
         "profiles": profiles,
     }))
-    .map_err(|e| format!("序列化 Codex API 服务接管备份失败: {}", e))?;
+    .map_err(|e| format!("Không chuyển được bản sao lưu của Dịch vụ API Codex sang JSON: {}", e))?;
     write_string_atomic(path, &content)
-        .map_err(|e| format!("写入 Codex API 服务接管备份失败: {}", e))
+        .map_err(|e| format!("Không ghi được bản sao lưu của Dịch vụ API Codex: {}", e))
 }
 
 fn save_profile_takeover_backup(profile_dir: &Path, api_key: &str) -> Result<(), String> {
     let profile_key = normalize_profile_dir_key(profile_dir);
     if profile_key.is_empty() {
-        return Err("Codex API 服务接管目录为空".to_string());
+        return Err("Thư mục gắn Dịch vụ API Codex đang trống".to_string());
     }
 
     let config_toml = read_optional_profile_file(&profile_config_path(profile_dir))?;
     let mut backups = load_takeover_backups()?;
     if backups.profile_backup_is_uncertain(&profile_key) {
-        return Err("Codex API 服务接管备份条目无法读取，已保留现有凭据".to_string());
+        return Err("Mục sao lưu của Dịch vụ API Codex không đọc được, đã giữ thông tin đăng nhập hiện có".to_string());
     }
     let existing_backup = backups
         .profiles
@@ -1004,7 +1004,7 @@ fn save_profile_takeover_backup(profile_dir: &Path, api_key: &str) -> Result<(),
     {
         if existing_backup.is_none() {
             logger::log_codex_api_warn(&format!(
-                "Codex API 服务接管前发现目标目录已绑定运行时 provider，未把该状态保存为恢复备份: profile_dir={}",
+                "Thư mục đích đã gắn nhà cung cấp đang chạy trước khi gắn Dịch vụ API Codex, không lưu trạng thái đó làm bản sao lưu: profile_dir={}",
                 profile_key
             ));
         }
@@ -1040,13 +1040,13 @@ fn cleanup_profile_takeover_artifacts(profile_dir: &Path) -> Result<bool, String
         (TAKEOVER_OWNERSHIP_FILE, "Codex API ownership record"),
         (
             CODEX_LOCAL_ACCESS_AUTH_PROJECTION_FILE,
-            "Codex API 服务账号投影",
+            "Bản tài khoản của Dịch vụ API Codex",
         ),
         (
             CODEX_LOCAL_ACCESS_MODEL_CATALOG_FILE,
-            "Codex API 服务模型目录",
+            "Danh mục mô hình của Dịch vụ API Codex",
         ),
-        (CODEX_MODEL_CACHE_FILE, "Codex 模型缓存"),
+        (CODEX_MODEL_CACHE_FILE, "Bản lưu mô hình Codex"),
     ] {
         let path = profile_dir.join(file_name);
         match std::fs::remove_file(&path) {
@@ -1054,7 +1054,7 @@ fn cleanup_profile_takeover_artifacts(profile_dir: &Path) -> Result<bool, String
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 return Err(format!(
-                    "删除{}失败: path={}, error={}",
+                    "Không xoá được {}: path={}, error={}",
                     label,
                     path.display(),
                     error
@@ -1285,7 +1285,7 @@ fn restore_takeover_profiles_after_disable_with_projects(
                 if let Err(error) = crate::modules::codex_session_visibility::prepare_desktop_project_state_after_switch(instance_id, profile) {
                     project_state_deferred = true;
                     logger::log_codex_api_warn(&format!(
-                        "API 服务已恢复实例凭据，项目状态准备推迟: instance_id={instance_id}, error={error}"
+                        "Dịch vụ API đã khôi phục đăng nhập của phiên bản, hoãn chuẩn bị trạng thái dự án: instance_id={instance_id}, error={error}"
                     ));
                 }
             }
@@ -1319,7 +1319,7 @@ fn restore_takeover_profiles_after_disable_with_projects(
 
     if restored_count > 0 || cleaned_without_backup > 0 {
         logger::log_codex_api_info(&format!(
-            "Codex API 服务停用后已恢复 Live 配置: restored_profiles={}, cleaned_without_backup={}",
+            "Đã khôi phục cấu hình đang dùng sau khi tắt Dịch vụ API Codex: restored_profiles={}, cleaned_without_backup={}",
             restored_count, cleaned_without_backup
         ));
     }

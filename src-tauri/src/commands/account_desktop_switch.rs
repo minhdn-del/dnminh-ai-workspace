@@ -27,7 +27,7 @@ pub(crate) async fn switch_account_desktop(
         modules::account::ensure_antigravity_proxy_no_restart_switch(&account_id).await?;
     }
     modules::logger::log_info(&format!(
-        "[Antigravity] 开始桌面切号: account_id={}, launch={}",
+        "[Antigravity] Bắt đầu đổi tài khoản trên bản desktop: account_id={}, launch={}",
         account_id, launch_on_switch
     ));
     let account = tokio::time::timeout(
@@ -83,7 +83,7 @@ pub(crate) async fn switch_account_desktop(
                 ) {
                     // Preserve the UI's existing best-effort binding behavior.
                     modules::logger::log_warn(&format!(
-                        "更新 Antigravity 默认实例绑定账号失败: {error}"
+                        "Không cập nhật được tài khoản gắn với phiên bản mặc định của Antigravity: {error}"
                     ));
                 }
                 Ok(switched_account)
@@ -101,7 +101,7 @@ pub(crate) async fn switch_account_desktop(
                     modules::antigravity_legacy_instance::update_default_pid(Some(pid))
                 {
                     modules::logger::log_warn(&format!(
-                        "更新 Antigravity 默认实例 PID 失败: {}",
+                        "Không cập nhật được PID của phiên bản mặc định Antigravity: {}",
                         error
                     ));
                 }
@@ -111,14 +111,14 @@ pub(crate) async fn switch_account_desktop(
         Ok::<_, String>((account, launch_error, permit))
     })
     .await
-    .map_err(|error| format!("Antigravity 桌面切号任务失败: {}", error))??;
+    .map_err(|error| format!("Không đổi được tài khoản Antigravity bản desktop: {}", error))??;
 
     modules::websocket::broadcast_account_switched(&account.id, &account.email);
     if let Some(error) = launch_error {
         if error.starts_with("APP_PATH_NOT_FOUND:") {
             return Err(error.replacen("APP_PATH_NOT_FOUND:", "APP_PATH_MISSING_AFTER_SWITCH:", 1));
         }
-        return Err(format!("账号已切换，但启动 Antigravity 失败: {}", error));
+        return Err(format!("Đã đổi tài khoản nhưng không mở được Antigravity: {}", error));
     }
     Ok(account)
 }

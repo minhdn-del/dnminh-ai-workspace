@@ -268,8 +268,8 @@ mod tests {
 
     #[test]
     fn sizing_counts_utf8_and_json_escaping_without_retaining_content() {
-        let body = serde_json::json!({"instructions":"中文\n\"x\"", "tools":[{"name":"工具"}],
-            "input":[{"role":"user","content":"秘密"}]});
+        let body = serde_json::json!({"instructions":"ếộ\n\"x\"", "tools":[{"name":"đồ"}],
+            "input":[{"role":"user","content":"bí mật"}]});
         let size = measure(&body, 1234, "/v1/responses");
         assert_eq!(size.total_bytes, 1234);
         assert_eq!(
@@ -284,17 +284,17 @@ mod tests {
             size.instructions_bytes,
             serde_json::to_vec(&body["instructions"]).unwrap().len() as u64
         );
-        assert!(!serde_json::to_string(&size).unwrap().contains("秘密"));
+        assert!(!serde_json::to_string(&size).unwrap().contains("bí mật"));
         assert_eq!(measure(&serde_json::json!({}), 2, "/v1/responses").input_bytes, 0);
     }
 
     #[test]
     fn input_text_characters_follow_each_client_protocol() {
         let responses = serde_json::json!({
-            "instructions":"规则", "previous_response_id":"hidden-response-id",
+            "instructions":"quy tắc", "previous_response_id":"hidden-response-id",
             "input":[
                 {"type":"message","role":"user","content":[
-                    {"type":"input_text","text":"汉🙂"},
+                    {"type":"input_text","text":"ế🙂"},
                     {"type":"input_image","image_url":"data:image/png;base64,attachment"},
                     {"type":"input_file","file_data":"file payload"}
                 ]},
@@ -309,7 +309,7 @@ mod tests {
 
         let chat = serde_json::json!({"messages":[
             {"role":"user","content":"hé"},
-            {"role":"assistant","content":"好"},
+            {"role":"assistant","content":"ế"},
             {"role":"tool","content":"ignored"}
         ], "system":"ignored"});
         assert_eq!(measure(&chat, 0, "/v1/chat/completions").input_text_characters, Some(3));
@@ -317,18 +317,18 @@ mod tests {
 
         let claude = serde_json::json!({"system":[{"type":"text","text":"rules"}],
             "messages":[{"role":"user","content":[
-                {"type":"text","text":"你好"},
+                {"type":"text","text":"ếộ"},
                 {"type":"tool_result","content":"ignored"},
                 {"type":"image","source":{"data":"ignored"}}
             ]}]});
         assert_eq!(measure(&claude, 0, "/v1/messages").input_text_characters, Some(7));
 
         let gemini = serde_json::json!({
-            "system_instruction":{"parts":[{"text":"甲乙"}]},
+            "system_instruction":{"parts":[{"text":"ếộ"}]},
             "contents":[{"parts":[{"text":"🦀"},{"text":"ignored","thought":true},{"inlineData":{"data":"ignored"}}]}]
         });
         assert_eq!(measure(&gemini, 0, "/v1beta/models/example:streamGenerateContent").input_text_characters, Some(3));
-        assert_eq!(measure(&serde_json::json!({"prompt":["a","中"]}), 0, "/v1/completions").input_text_characters, Some(2));
+        assert_eq!(measure(&serde_json::json!({"prompt":["a","ế"]}), 0, "/v1/completions").input_text_characters, Some(2));
         assert_eq!(measure(&serde_json::json!({"prompt":[1,2]}), 0, "/v1/completions").input_text_characters, None);
         assert_eq!(measure(&serde_json::json!({"input":"text"}), 0, "/v1/embeddings").input_text_characters, None);
     }

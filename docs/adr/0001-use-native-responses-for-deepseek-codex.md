@@ -23,7 +23,7 @@ The user wants native Responses without a local remapping gateway. Official slug
 ## Consequences
 
 - Desktop / multi-instance start uses a per-instance provider gateway sidecar only to rewrite `gpt-5.6-luna` / `gpt-5.6-sol` → `deepseek-v4-flash` / `pro`.
-- Enabling from 模型供应商 onto a non-default instance writes `{instance_dir}/cockpit-provider-model-catalog.json`.
+- Enabling from the model provider page onto a non-default instance writes `{instance_dir}/cockpit-provider-model-catalog.json`.
 - Chat Completions still uses the instance provider gateway for protocol conversion.
 - Existing DeepSeek accounts with explicit Chat Completions are **not** auto-migrated away from Chat.
 - Accounts without a wire protocol still default to Responses for DeepSeek.

@@ -34,10 +34,10 @@ fn adjacent_override_path(root: &Path) -> Result<PathBuf, String> {
     // it can be an occupied file or a dangling link during recovery.
     let name = root
         .file_name()
-        .ok_or_else(|| format!("无法定位备份目录恢复配置: {}", root.display()))?;
+        .ok_or_else(|| format!("Không xác định được tệp cấu hình khôi phục thư mục sao lưu: {}", root.display()))?;
     let parent = root
         .parent()
-        .ok_or_else(|| format!("无法定位备份目录恢复配置: {}", root.display()))?;
+        .ok_or_else(|| format!("Không xác định được tệp cấu hình khôi phục thư mục sao lưu: {}", root.display()))?;
     let mut file_name = name.to_os_string();
     file_name.push(OVERRIDE_SUFFIX);
     Ok(parent.join(file_name))
@@ -59,7 +59,7 @@ fn override_path() -> Result<PathBuf, String> {
                 adjacent_override_path(&root)
             };
         }
-        let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
+        let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
         let name = if crate::modules::data_paths::is_dev_profile() {
             crate::modules::data_paths::DEV_DATA_DIR
         } else {
@@ -74,7 +74,7 @@ fn read_override_at(path: &Path) -> Result<Option<PathBuf>, String> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
             return Err(format!(
-                "读取备份目录恢复配置失败({}): {error}",
+                "Không đọc được cấu hình khôi phục thư mục sao lưu ({}): {error}",
                 path.display()
             ));
         }
@@ -82,19 +82,19 @@ fn read_override_at(path: &Path) -> Result<Option<PathBuf>, String> {
     }
     // A dangling configuration link is an error, rather than an absent setting.
     let file = fs::File::open(path)
-        .map_err(|error| format!("读取备份目录恢复配置失败({}): {error}", path.display()))?;
+        .map_err(|error| format!("Không đọc được cấu hình khôi phục thư mục sao lưu ({}): {error}", path.display()))?;
     let mut contents = String::new();
     file.take(MAX_OVERRIDE_BYTES + 1)
         .read_to_string(&mut contents)
-        .map_err(|error| format!("读取备份目录恢复配置失败({}): {error}", path.display()))?;
+        .map_err(|error| format!("Không đọc được cấu hình khôi phục thư mục sao lưu ({}): {error}", path.display()))?;
     if contents.len() as u64 > MAX_OVERRIDE_BYTES {
-        return Err(format!("备份目录恢复配置过大: {}", path.display()));
+        return Err(format!("Cấu hình khôi phục thư mục sao lưu quá lớn: {}", path.display()));
     }
     let preference: BackupDirectoryOverride = serde_json::from_str(&contents)
-        .map_err(|error| format!("备份目录恢复配置损坏({}): {error}", path.display()))?;
+        .map_err(|error| format!("Cấu hình khôi phục thư mục sao lưu bị hỏng ({}): {error}", path.display()))?;
     if !preference.directory_path.is_absolute() {
         return Err(format!(
-            "备份目录恢复配置必须使用绝对路径: {}",
+            "Cấu hình khôi phục thư mục sao lưu phải dùng đường dẫn đầy đủ: {}",
             path.display()
         ));
     }
@@ -116,7 +116,7 @@ fn override_exists_at(path: &Path) -> Result<bool, String> {
         Ok(_) => Ok(true),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(format!(
-            "读取备份目录恢复配置状态失败({}): {error}",
+            "Không đọc được trạng thái cấu hình khôi phục thư mục sao lưu ({}): {error}",
             path.display()
         )),
     }
@@ -138,19 +138,19 @@ impl Drop for WriteProbe {
 
 pub fn prepare_target(target: &Path) -> Result<(), String> {
     if !target.is_absolute() {
-        return Err("备份目录必须是非空绝对路径".to_string());
+        return Err("Thư mục sao lưu phải là đường dẫn đầy đủ và không trống".to_string());
     }
     match fs::symlink_metadata(target) {
         Ok(_) if !target.is_dir() => {
-            return Err(format!("备份目录不可用: {}", target.display()));
+            return Err(format!("Không dùng được thư mục sao lưu: {}", target.display()));
         }
         Ok(_) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             fs::create_dir_all(target)
-                .map_err(|error| format!("创建新备份目录失败({}): {error}", target.display()))?;
+                .map_err(|error| format!("Không tạo được thư mục sao lưu mới ({}): {error}", target.display()))?;
         }
         Err(error) => {
-            return Err(format!("读取备份目录失败({}): {error}", target.display()));
+            return Err(format!("Không đọc được thư mục sao lưu ({}): {error}", target.display()));
         }
     }
     let probe_path = target.join(format!(
@@ -162,7 +162,7 @@ pub fn prepare_target(target: &Path) -> Result<(), String> {
         .write(true)
         .create_new(true)
         .open(&probe_path)
-        .map_err(|error| format!("备份目录不可写({}): {error}", target.display()))?;
+        .map_err(|error| format!("Không ghi được vào thư mục sao lưu ({}): {error}", target.display()))?;
     // Claim cleanup ownership only after create_new succeeded, so even an
     // unexpected name collision cannot remove a pre-existing file.
     let mut probe = WriteProbe {
@@ -174,9 +174,9 @@ pub fn prepare_target(target: &Path) -> Result<(), String> {
         .and_then(|_| file.sync_all());
     // Windows requires closing the probe before removing it.
     drop(file);
-    written.map_err(|error| format!("备份目录不可写({}): {error}", target.display()))?;
+    written.map_err(|error| format!("Không ghi được vào thư mục sao lưu ({}): {error}", target.display()))?;
     fs::remove_file(&probe.path)
-        .map_err(|error| format!("清理备份目录写入检查失败({}): {error}", target.display()))?;
+        .map_err(|error| format!("Không xoá được tệp thử ghi trong thư mục sao lưu ({}): {error}", target.display()))?;
     probe.active = false;
     Ok(())
 }
@@ -190,7 +190,7 @@ fn save_override_at_with(
     let contents = serde_json::to_string_pretty(&BackupDirectoryOverride {
         directory_path: target.to_path_buf(),
     })
-    .map_err(|error| format!("序列化备份目录恢复配置失败: {error}"))?;
+    .map_err(|error| format!("Không chuyển được cấu hình khôi phục thư mục sao lưu sang JSON: {error}"))?;
     persist(path, &contents)
 }
 

@@ -37,7 +37,7 @@ export function AccountLastUsed({
     return (
       <span className="card-date account-last-used" onClick={(event) => event.stopPropagation()}>
         <Clock size={12} />
-        <span>{t("common.none", "暂无")}</span>
+        <span>{t("common.none", "Không có")}</span>
       </span>
     );
   }
@@ -45,7 +45,7 @@ export function AccountLastUsed({
   return (
     <span
       className="card-date account-last-used"
-      title={t("accounts.toggleTimeMode", "切换显示切换时间 / 刷新时间")}
+      title={t("accounts.toggleTimeMode", "Hiển thị thời gian chuyển hoặc làm mới")}
       onClick={(event) => event.stopPropagation()}
     >
       <Clock size={12} />
@@ -53,21 +53,21 @@ export function AccountLastUsed({
         className="alu-dropdown"
         menuWidth={220}
         value={showRefresh ? "refresh" : "switch"}
-        ariaLabel={t("accounts.toggleTimeMode", "切换显示切换时间 / 刷新时间")}
+        ariaLabel={t("accounts.toggleTimeMode", "Hiển thị thời gian chuyển hoặc làm mới")}
         options={[
           {
             value: "refresh",
             disabled: !hasRefresh,
             label: hasRefresh
-              ? t("accounts.refreshTimeFull", "刷新时间：{{time}}", { time: formatDate(refreshAt as number) })
-              : `${t("accounts.refreshTime", "刷新时间")} (${t("common.none", "暂无")})`,
+              ? t("accounts.refreshTimeFull", "Lần làm mới: {{time}}", { time: formatDate(refreshAt as number) })
+              : `${t("accounts.refreshTime", "Lần làm mới")} (${t("common.none", "Không có")})`,
           },
           {
             value: "switch",
             disabled: !switched,
             label: switched
-              ? t("accounts.lastSwitchTimeFull", "切换时间：{{time}}", { time: formatDate(lastSwitchedAt!) })
-              : t("common.none", "暂无"),
+              ? t("accounts.lastSwitchTimeFull", "Lần chuyển: {{time}}", { time: formatDate(lastSwitchedAt!) })
+              : t("common.none", "Không có"),
           },
         ]}
         onChange={(value) => setCardTimeMode(accountId, value as "switch" | "refresh")}

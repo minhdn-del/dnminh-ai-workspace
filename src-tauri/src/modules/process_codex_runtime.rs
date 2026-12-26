@@ -202,7 +202,7 @@ fn wait_for_codex_default_start_pid(
                         }));
                 if matches_launch && old_pids_still_running.is_empty() && started_after_launch {
                     crate::modules::logger::log_info(&format!(
-                        "[Codex Start] 已确认新的默认 ChatGPT 主进程 pid={}, stable_probes={}, elapsed_ms={}",
+                        "[Codex Start] Đã xác nhận tiến trình chính mới của ChatGPT mặc định pid={}, stable_probes={}, elapsed_ms={}",
                         pid,
                         stable_count,
                         started.elapsed().as_millis()
@@ -222,7 +222,7 @@ fn wait_for_codex_default_start_pid(
         .filter(|pid| is_pid_running(*pid))
         .collect::<Vec<u32>>();
     crate::modules::logger::log_warn(&format!(
-        "[Codex Start] {}s 内未确认稳定新默认实例: old_pids={}, last_candidate={:?}",
+        "[Codex Start] Sau {}s chưa xác nhận được phiên bản mặc định mới ổn định: old_pids={}, last_candidate={:?}",
         timeout.as_secs(),
         summarize_pid_list_for_log(&old_pids_still_running),
         stable_pid
@@ -258,7 +258,7 @@ fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(
     }
 
     crate::modules::logger::log_info(&format!(
-        "[Codex Close] 准备关闭默认 ChatGPT 主进程: {}",
+        "[Codex Close] Chuẩn bị đóng tiến trình chính của ChatGPT mặc định: {}",
         summarize_pid_list_for_log(&targets)
     ));
     let graceful_pids = targets
@@ -274,7 +274,7 @@ fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(
         let remaining = collect_running_pids(&targets);
         if remaining.is_empty() {
             crate::modules::logger::log_info(&format!(
-                "[Codex Close] 默认 ChatGPT 已正常退出: {}",
+                "[Codex Close] ChatGPT mặc định đã thoát bình thường: {}",
                 summarize_pid_list_for_log(&targets)
             ));
             return Ok(());
@@ -284,7 +284,7 @@ fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(
     let remaining = collect_running_pids(&targets);
     if !remaining.is_empty() {
         crate::modules::logger::log_warn(&format!(
-            "[Codex Close] 默认 ChatGPT 正常退出未完成，强制关闭: {}",
+            "[Codex Close] ChatGPT mặc định chưa thoát bình thường, buộc đóng: {}",
             summarize_pid_list_for_log(&remaining)
         ));
         close_windows_codex_main_pids(&remaining, timeout_secs)?;
@@ -293,8 +293,8 @@ fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(
     if !still_running.is_empty() {
         return Err(crate::modules::windows_operation::format_error(
             "stop_process",
-            "无法关闭默认 ChatGPT 实例",
-            "目标进程在等待超时后仍在运行",
+            "Không đóng được ChatGPT mặc định",
+            "Tiến trình vẫn chạy sau khi hết thời gian chờ",
             None,
             &still_running,
             true,
@@ -391,7 +391,7 @@ fn codex_default_windows_close_targets(
                 }
                 None => {
                     return Err(format!(
-                        "无法确认默认 ChatGPT 实例 PID {} 的归属；为避免关闭多开实例，已停止切号",
+                        "Không xác định được PID {} của ChatGPT mặc định thuộc phiên bản nào; đã dừng đổi tài khoản để tránh đóng nhầm phiên bản khác",
                         pid
                     ));
                 }
@@ -403,10 +403,10 @@ fn codex_default_windows_close_targets(
     pids.dedup();
     if pids.is_empty() {
         if all_entries.is_empty() {
-            crate::modules::logger::log_info("默认 ChatGPT 未在运行，无需关闭");
+            crate::modules::logger::log_info("ChatGPT mặc định không chạy, không cần đóng");
         } else {
             crate::modules::logger::log_info(
-                "未发现默认 ChatGPT 主进程，仅检测到受管实例；无需关闭默认实例",
+                "Không thấy tiến trình chính của ChatGPT mặc định, chỉ có phiên bản do Workspace quản lý; không cần đóng phiên bản mặc định",
             );
         }
     }
@@ -451,8 +451,8 @@ fn close_codex_default_windows(timeout_secs: u64) -> Result<(), String> {
     if !remaining.is_empty() {
         return Err(crate::modules::windows_operation::format_error(
             "stop_process",
-            "默认 ChatGPT 实例仍然存在",
-            "关闭后复检仍检测到默认实例进程",
+            "ChatGPT mặc định vẫn còn chạy",
+            "Kiểm tra lại sau khi đóng vẫn thấy tiến trình phiên bản mặc định",
             None,
             &remaining,
             true,
@@ -491,7 +491,7 @@ pub(crate) fn default_codex_desktop_pids() -> Result<Vec<u32>, String> {
 
 /// 关闭受管 Codex 实例（按 CODEX_HOME 匹配，包含默认实例目录）
 pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Result<(), String> {
-    crate::modules::logger::log_info("正在关闭受管 Codex 实例...");
+    crate::modules::logger::log_info("Đang đóng các phiên bản Codex do Workspace quản lý...");
 
     let default_home = normalize_path_for_compare(
         &crate::modules::codex_account::get_codex_home()
@@ -519,7 +519,7 @@ pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Resul
     }
 
     if target_app_dirs.is_empty() && !includes_default {
-        crate::modules::logger::log_info("未提供可关闭的 Codex 实例目录");
+        crate::modules::logger::log_info("Không có thư mục phiên bản Codex nào để đóng");
         return Ok(());
     }
 
@@ -557,12 +557,12 @@ pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Resul
     pids.sort();
     pids.dedup();
     if pids.is_empty() {
-        crate::modules::logger::log_info("受管 Codex 实例未在运行，无需关闭");
+        crate::modules::logger::log_info("Phiên bản Codex do Workspace quản lý không chạy, không cần đóng");
         return Ok(());
     }
 
     crate::modules::logger::log_info(&format!(
-        "准备关闭 {} 个受管 Codex 主进程...",
+        "Chuẩn bị đóng {} tiến trình chính Codex do Workspace quản lý...",
         pids.len()
     ));
     let graceful_pids: Vec<u32> = pids
@@ -605,8 +605,8 @@ pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Resul
             return Err(force_close_error.unwrap_or_else(|| {
                 crate::modules::windows_operation::format_error(
                     "stop_process",
-                    "无法关闭受管 Codex 实例进程",
-                    "目标进程在等待超时后仍在运行",
+                    "Không đóng được phiên bản Codex do Workspace quản lý",
+                    "Tiến trình vẫn chạy sau khi hết thời gian chờ",
                     None,
                     &after_force_remaining,
                     true,
@@ -637,8 +637,8 @@ pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Resul
         let remaining = collect_running_pids(&pids);
         return Err(crate::modules::windows_operation::format_error(
             "stop_process",
-            "无法关闭受管 Codex 实例进程",
-            "目标进程在等待超时后仍在运行",
+            "Không đóng được phiên bản Codex do Workspace quản lý",
+            "Tiến trình vẫn chạy sau khi hết thời gian chờ",
             None,
             &remaining,
             true,
@@ -660,7 +660,7 @@ pub fn find_pids_by_port(port: u16) -> Result<Vec<u32>, String> {
             .creation_flags(CREATE_NO_WINDOW)
             .args(["-ano", "-p", "tcp"])
             .output()
-            .map_err(|e| format!("执行 netstat 失败: {}", e))?;
+            .map_err(|e| format!("Không chạy được netstat: {}", e))?;
 
         let stdout = String::from_utf8_lossy(&output.stdout);
         let port_suffix = format!(":{}", port);
@@ -710,7 +710,7 @@ fn process_command_line_for_pid(pid: u32) -> Result<String, String> {
     );
     let process = system
         .process(Pid::from(pid as usize))
-        .ok_or_else(|| format!("pid {} 已退出", pid))?;
+        .ok_or_else(|| format!("pid {} đã thoát", pid))?;
     let command_line = process
         .cmd()
         .iter()
@@ -718,7 +718,7 @@ fn process_command_line_for_pid(pid: u32) -> Result<String, String> {
         .collect::<Vec<_>>()
         .join(" ");
     if command_line.trim().is_empty() {
-        return Err(format!("pid {} 命令行为空", pid));
+        return Err(format!("dòng lệnh của pid {} đang trống", pid));
     }
     return Ok(command_line);
 
@@ -791,7 +791,7 @@ pub fn kill_managed_sidecar_port_processes(
             managed_sidecar_parent_allows_cleanup(parent_pid, current_parent_pid, parent_running);
         if !matching_sidecar || !owned_or_orphaned {
             return Err(format!(
-                "端口 {} 由其他运行中的进程占用，已保留该进程: pid={}, parent_pid={}",
+                "Cổng {} đang bị một tiến trình khác dùng, đã giữ tiến trình đó: pid={}, parent_pid={}",
                 port,
                 pid,
                 parent_pid
@@ -853,7 +853,7 @@ fn kill_processes_by_pid(pids: &[u32]) -> Result<usize, String> {
         let remaining = collect_running_pids(&pids);
         return Err(crate::modules::windows_operation::format_error(
             "stop_process",
-            "无法清理端口占用进程",
+            "Không giải phóng được cổng đang bị dùng",
             &original_reason,
             None,
             &remaining,

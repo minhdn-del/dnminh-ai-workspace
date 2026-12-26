@@ -30,12 +30,12 @@ fn values(chunks: Vec<StreamOutput>) -> Vec<Value> {
 fn go_output_nonstream_preserves_reasoning_images_unicode_citations_and_cache_writes() {
     let response = json!({"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[
         {"type":"reasoning","summary":[{"type":"summary_text","text":"summary"}],"content":[{"type":"reasoning_text","text":"details"}],"encrypted_content":"cipher-kept"},
-        {"type":"message","content":[{"type":"output_text","text":"前文"},{"type":"output_text","text":"引用","annotations":[{"type":"url_citation","url":"https://example.com","title":"Example","start_index":0,"end_index":2}]}]},
+        {"type":"message","content":[{"type":"output_text","text":"đoạn trước"},{"type":"output_text","text":"trích dẫn","annotations":[{"type":"url_citation","url":"https://example.com","title":"Example","start_index":0,"end_index":2}]}]},
         {"type":"image_generation_call","result":"AAAA","output_format":"JPG"}
     ],"usage":{"input_tokens":9,"output_tokens":3,"input_tokens_details":{"cache_write_tokens":9007199254740993u64}}});
     let out = response_to_chat(&response, &context()).unwrap();
     let message = &out["choices"][0]["message"];
-    assert_eq!(message["content"], "前文引用");
+    assert_eq!(message["content"], "đoạn trướctrích dẫn");
     assert_eq!(message["reasoning_content"], "summarydetails");
     assert_eq!(
         message["reasoning_details"][0]["encrypted_content"],
@@ -64,8 +64,8 @@ fn go_output_nonstream_preserves_reasoning_images_unicode_citations_and_cache_wr
 #[test]
 fn go_output_citation_events_deduplicate_and_use_unicode_offsets() {
     let mut stream = ChatStreamAdapter::new(context());
-    stream.push(&json!({"type":"response.output_text.delta","output_index":0,"content_index":0,"delta":"前文"})).unwrap();
-    stream.push(&json!({"type":"response.output_text.delta","output_index":0,"content_index":1,"delta":"引用"})).unwrap();
+    stream.push(&json!({"type":"response.output_text.delta","output_index":0,"content_index":0,"delta":"đoạn trước"})).unwrap();
+    stream.push(&json!({"type":"response.output_text.delta","output_index":0,"content_index":1,"delta":"trích dẫn"})).unwrap();
     let annotation = json!({"type":"response.output_text.annotation.added","output_index":0,"content_index":1,"annotation":{"type":"url_citation","url":"https://example.com","title":"Example","start_index":0,"end_index":2}});
     let chunks = values(stream.push(&annotation).unwrap());
     assert_eq!(
@@ -73,7 +73,7 @@ fn go_output_citation_events_deduplicate_and_use_unicode_offsets() {
         2
     );
     assert!(stream.push(&annotation).unwrap().is_empty());
-    let chunks = values(stream.push(&json!({"type":"response.output_text.done","output_index":0,"content_index":0,"text":"前文","annotations":[{"type":"url_citation","url":"https://example.com","title":"Example","start_index":0,"end_index":2}]})).unwrap());
+    let chunks = values(stream.push(&json!({"type":"response.output_text.done","output_index":0,"content_index":0,"text":"đoạn trước","annotations":[{"type":"url_citation","url":"https://example.com","title":"Example","start_index":0,"end_index":2}]})).unwrap());
     assert_eq!(
         chunks[0]["choices"][0]["delta"]["annotations"][0]["url_citation"]["start_index"],
         0

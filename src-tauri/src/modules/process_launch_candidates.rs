@@ -415,7 +415,7 @@ fn powershell_output(args: &[&str]) -> std::io::Result<std::process::Output> {
             Err(error) => {
                 drop(spawn_guard);
                 crate::modules::logger::log_warn(&format!(
-                    "[PowerShell] 启动候选失败，尝试下一个: exe={} error={}",
+                    "[PowerShell] Không mở được bằng đường dẫn này, thử đường dẫn tiếp theo: exe={} error={}",
                     executable.display(),
                     error
                 ));
@@ -426,7 +426,7 @@ fn powershell_output(args: &[&str]) -> std::io::Result<std::process::Output> {
     Err(last_error.unwrap_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "未找到可用的 PowerShell（powershell.exe / pwsh.exe）",
+            "Không tìm thấy PowerShell dùng được (powershell.exe / pwsh.exe)",
         )
     }))
 }
@@ -457,7 +457,7 @@ fn powershell_output_with_timeout(
     Err(last_error.unwrap_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "未找到可用的 PowerShell（powershell.exe / pwsh.exe）",
+            "Không tìm thấy PowerShell dùng được (powershell.exe / pwsh.exe)",
         )
     }))
 }
@@ -769,7 +769,7 @@ fn scan_windows_app_launch_targets(
 ) -> Result<Vec<AppLaunchCandidate>, String> {
     let started_at = Instant::now();
     let Some(signature) = windows_app_launch_signature(app) else {
-        return Err("未知应用类型".to_string());
+        return Err("Không rõ loại ứng dụng".to_string());
     };
 
     let mut candidates = Vec::new();
@@ -1128,7 +1128,7 @@ fn managed_proxy_env_pairs() -> Vec<(&'static str, String)> {
 fn managed_proxy_env_pairs_for_launch(bypass_loopback: bool) -> Vec<(&'static str, String)> {
     let config = config::get_user_config();
     if config.global_proxy_enabled && config.global_proxy_url.trim().is_empty() {
-        crate::modules::logger::log_warn("[Proxy] 全局代理已启用，但代理地址为空，跳过注入");
+        crate::modules::logger::log_warn("[Proxy] Đã bật proxy chung nhưng địa chỉ proxy đang trống, bỏ qua");
     }
     let inherited = [
         "http_proxy",
@@ -1215,9 +1215,9 @@ fn log_managed_proxy_injection(mode: &str, cmd: &Command, pairs: &[(&'static str
         .join(",");
 
     let label = if proxy_url.is_empty() {
-        "已注入本机直连白名单"
+        "Đã thêm danh sách kết nối thẳng cho máy này"
     } else {
-        "已注入全局代理"
+        "Đã đặt proxy chung"
     };
 
     crate::modules::logger::log_info(&format!(

@@ -192,7 +192,7 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
         )
         .expect_err("authorize entry URL should not be accepted as callback code");
 
-        assert!(error.contains("授权入口链接"));
+        assert!(error.contains("liên kết mở trang đăng nhập"));
     }
 
     #[test]
@@ -320,7 +320,7 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
         }))
         .expect_err("desktop oauth account JSON should be rejected");
 
-        assert!(error.contains("不支持 JSON 导入"));
+        assert!(error.contains("không nhập bằng JSON được"));
     }
 
     #[test]
@@ -980,7 +980,7 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
         assert_eq!(
             fs::read(profile_dir.join("Network").join("Cookies")).expect("read cookies"),
             b"cookie-bytes",
-            "探测不能改动源文件"
+            "probing must not change the source file"
         );
 
         fs::remove_dir_all(&profile_dir).expect("cleanup profile dir");
@@ -1002,7 +1002,7 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
             let top_level = relative.split('/').next().unwrap_or_default();
             assert!(
                 CLAUDE_DESKTOP_PROFILE_ITEMS.contains(&top_level),
-                "{relative} 的顶层目录 {top_level} 不在 CLAUDE_DESKTOP_PROFILE_ITEMS 中"
+                "top-level directory {top_level} of {relative} is missing from CLAUDE_DESKTOP_PROFILE_ITEMS"
             );
         }
     }

@@ -180,7 +180,7 @@ fn persist_account_concurrency_limit(
     let mut published = None;
     update_string_atomic(path, |current| {
         let mut collection: CodexLocalAccessCollection = serde_json::from_str(
-            current.ok_or("本地接入集合尚未创建")?,
+            current.ok_or("Chưa tạo nhóm tài khoản cho dịch vụ trên máy")?,
         ).map_err(|error| error.to_string())?;
         if !collection.account_ids.iter().any(|id| id == account_id) {
             return Err("CODEX_LOCAL_ACCESS_CONCURRENCY_LIMIT_ACCOUNT_UNAVAILABLE".into());
@@ -208,7 +208,7 @@ fn persist_account_quota_floor(
     let mut published = None;
     update_string_atomic(path, |current| {
         let mut collection: CodexLocalAccessCollection = serde_json::from_str(
-            current.ok_or("本地接入集合尚未创建")?,
+            current.ok_or("Chưa tạo nhóm tài khoản cho dịch vụ trên máy")?,
         ).map_err(|error| error.to_string())?;
         if !collection.account_ids.iter().any(|id| id == account_id)
             || (!floors.is_empty() && collection.official_account_bindings.contains_key(account_id))
@@ -236,7 +236,7 @@ fn persist_account_speed(
     let mut published = None;
     update_string_atomic(path, |current| {
         let mut collection: CodexLocalAccessCollection = serde_json::from_str(
-            current.ok_or("本地接入集合尚未创建")?,
+            current.ok_or("Chưa tạo nhóm tài khoản cho dịch vụ trên máy")?,
         ).map_err(|error| error.to_string())?;
         if !collection.account_ids.iter().any(|id| id == account_id) {
             return Err("CODEX_LOCAL_ACCESS_MEMBER_SPEED_ACCOUNT_UNAVAILABLE".into());

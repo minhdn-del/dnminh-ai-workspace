@@ -14,7 +14,7 @@ fn path_write_lock(path: &Path) -> Result<Arc<Mutex<()>>, String> {
     let normalized = path.to_path_buf();
     let mut locks = PATH_WRITE_LOCKS
         .lock()
-        .map_err(|_| "文件写入锁表已损坏".to_string())?;
+        .map_err(|_| "Bảng khoá ghi tệp bị hỏng".to_string())?;
     Ok(locks
         .entry(normalized)
         .or_insert_with(|| Arc::new(Mutex::new(())))
@@ -30,15 +30,15 @@ fn format_io_error(action: &str, path: &Path, err: &std::io::Error) -> String {
     ) {
         return error;
     }
-    format!("{}失败: path={}, error={}", action, path.display(), err)
+    format!("{} thất bại: path={}, error={}", action, path.display(), err)
 }
 
 fn build_backup_path(path: &Path) -> Result<PathBuf, String> {
-    let parent = path.parent().ok_or("无法定位目标目录")?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đích")?;
     let file_name = path
         .file_name()
         .and_then(|item| item.to_str())
-        .ok_or_else(|| format!("无法解析目标文件名: {}", path.display()))?;
+        .ok_or_else(|| format!("Không xác định được tên tệp đích: {}", path.display()))?;
     Ok(parent.join(format!("{}.bak", file_name)))
 }
 
@@ -63,7 +63,7 @@ const QUARANTINE_RETENTION: usize = 5;
 
 pub fn quarantine_file(path: &Path, reason: &str) -> Result<Option<PathBuf>, String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     let parent = path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -71,7 +71,7 @@ pub fn quarantine_file(path: &Path, reason: &str) -> Result<Option<PathBuf>, Str
     let file_name = path
         .file_name()
         .and_then(|item| item.to_str())
-        .ok_or_else(|| format!("无法解析目标文件名: {}", path.display()))?;
+        .ok_or_else(|| format!("Không xác định được tên tệp đích: {}", path.display()))?;
     let safe_reason = reason.replace(
         |ch: char| !(ch.is_ascii_alphanumeric() || ch == '-' || ch == '_'),
         "-",
@@ -87,7 +87,7 @@ pub fn quarantine_file(path: &Path, reason: &str) -> Result<Option<PathBuf>, Str
     match fs::rename(path, &quarantine_path) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format_io_error("隔离损坏文件", path, &error)),
+        Err(error) => return Err(format_io_error("Tách riêng tệp hỏng", path, &error)),
     }
 
     // Symlinks and unrelated files with the same prefix do not belong to this history.
@@ -198,11 +198,11 @@ fn write_synced_temp_file_bytes(temp_path: &Path, content: &[u8]) -> Result<(), 
         .write(true)
         .create_new(true)
         .open(temp_path)
-        .map_err(|e| format_io_error("创建临时文件", temp_path, &e))?;
+        .map_err(|e| format_io_error("Tạo tệp tạm", temp_path, &e))?;
     file.write_all(content)
-        .map_err(|e| format_io_error("写入临时文件", temp_path, &e))?;
+        .map_err(|e| format_io_error("Ghi tệp tạm", temp_path, &e))?;
     file.sync_all()
-        .map_err(|e| format_io_error("同步临时文件", temp_path, &e))?;
+        .map_err(|e| format_io_error("Đẩy tệp tạm xuống ổ đĩa", temp_path, &e))?;
     Ok(())
 }
 
@@ -215,11 +215,11 @@ fn write_secret_temp_file(temp_path: &Path, content: &str) -> Result<(), String>
     options.write(true).create_new(true);
     let mut file = options
         .open(temp_path)
-        .map_err(|e| format_io_error("创建私有临时文件", temp_path, &e))?;
+        .map_err(|e| format_io_error("Tạo tệp tạm riêng tư", temp_path, &e))?;
     file.write_all(content.as_bytes())
-        .map_err(|e| format_io_error("写入私有临时文件", temp_path, &e))?;
+        .map_err(|e| format_io_error("Ghi tệp tạm riêng tư", temp_path, &e))?;
     file.sync_all()
-        .map_err(|e| format_io_error("同步私有临时文件", temp_path, &e))?;
+        .map_err(|e| format_io_error("Đẩy tệp tạm riêng tư xuống ổ đĩa", temp_path, &e))?;
     Ok(())
 }
 
@@ -237,8 +237,8 @@ fn write_string_atomic_with_replace_filter(
     create_backup: bool,
     defer_replace: impl FnOnce(&std::io::Error) -> bool,
 ) -> Result<bool, String> {
-    let parent = path.parent().ok_or("无法定位目标目录")?;
-    fs::create_dir_all(parent).map_err(|e| format_io_error("创建目录", parent, &e))?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đích")?;
+    fs::create_dir_all(parent).map_err(|e| format_io_error("Tạo thư mục", parent, &e))?;
 
     if create_backup && path.exists() {
         let backup_path = build_backup_path(path)?;
@@ -248,7 +248,7 @@ fn write_string_atomic_with_replace_filter(
                     write_string_atomic_internal(&backup_path, &existing_content, false)
                 {
                     crate::modules::logger::log_warn(&format!(
-                        "写入备份文件失败，继续写入主文件: path={}, backup={}, error={}",
+                        "Không ghi được tệp dự phòng, tiếp tục ghi tệp chính: path={}, backup={}, error={}",
                         path.display(),
                         backup_path.display(),
                         err
@@ -267,28 +267,28 @@ fn write_string_atomic_with_replace_filter(
         let _ = fs::remove_file(&temp_path);
         if defer_replace(&err) {
             crate::modules::logger::log_warn(&format!(
-                "已保留暂无法替换的配置文件: path={}, error={}", path.display(), err
+                "Chưa thay được tệp cấu hình, đã giữ lại: path={}, error={}", path.display(), err
             ));
             return Ok(false);
         }
-        return Err(format_io_error("替换文件", path, &err));
+        return Err(format_io_error("Thay tệp", path, &err));
     }
 
     Ok(true)
 }
 
 fn remove_secret_backup(path: &Path) -> Result<(), String> {
-    let parent = path.parent().ok_or("无法定位目标目录")?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đích")?;
     let file_name = path
         .file_name()
-        .ok_or_else(|| format!("无法解析目标文件名: {}", path.display()))?;
+        .ok_or_else(|| format!("Không xác định được tên tệp đích: {}", path.display()))?;
     let mut backup_name = file_name.to_os_string();
     backup_name.push(".bak");
     let backup_path = parent.join(backup_name);
     match fs::remove_file(&backup_path) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(format_io_error("删除凭据备份", &backup_path, &error)),
+        Err(error) => return Err(format_io_error("Xoá bản sao lưu thông tin đăng nhập", &backup_path, &error)),
     }
     Ok(())
 }
@@ -299,8 +299,8 @@ fn write_secret_string_atomic_internal(path: &Path, content: &str) -> Result<(),
 }
 
 fn write_private_string_atomic_internal(path: &Path, content: &str) -> Result<(), String> {
-    let parent = path.parent().ok_or("无法定位目标目录")?;
-    fs::create_dir_all(parent).map_err(|e| format_io_error("创建目录", parent, &e))?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đích")?;
+    fs::create_dir_all(parent).map_err(|e| format_io_error("Tạo thư mục", parent, &e))?;
     let temp_path = build_temp_file_path(parent, path, "secret-atomic");
     if let Err(err) = write_secret_temp_file(&temp_path, content) {
         let _ = fs::remove_file(&temp_path);
@@ -308,14 +308,14 @@ fn write_private_string_atomic_internal(path: &Path, content: &str) -> Result<()
     }
     if let Err(err) = fs::rename(&temp_path, path) {
         let _ = fs::remove_file(&temp_path);
-        return Err(format_io_error("替换私有文件", path, &err));
+        return Err(format_io_error("Thay tệp riêng tư", path, &err));
     }
     Ok(())
 }
 
 pub fn write_string_atomic(path: &Path, content: &str) -> Result<(), String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     write_string_atomic_internal(path, content, true)
 }
 
@@ -325,7 +325,7 @@ pub(crate) fn write_string_atomic_defer_windows_replace_denial(
     content: &str,
 ) -> Result<bool, String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     write_string_atomic_with_replace_filter(path, content, false, is_windows_replace_denial)
 }
 
@@ -339,11 +339,11 @@ where
     F: FnOnce(Option<&str>) -> Result<String, String>,
 {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     let current = match fs::read_to_string(path) {
         Ok(content) => Some(content),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(error) => return Err(format_io_error("读取待更新文件", path, &error)),
+        Err(error) => return Err(format_io_error("Đọc tệp cần cập nhật", path, &error)),
     };
     let content = build_content(current.as_deref())?;
     if current.as_deref() == Some(content.as_str()) {
@@ -355,19 +355,19 @@ where
 /// Atomically replace credential material without creating a plaintext .bak file.
 pub fn write_secret_string_atomic(path: &Path, content: &str) -> Result<(), String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     write_secret_string_atomic_internal(path, content)
 }
 
 pub fn write_secret_string_atomic_if_changed(path: &Path, content: &str) -> Result<bool, String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     remove_secret_backup(path)?;
     match fs::read_to_string(path) {
         Ok(existing) if existing == content => return Ok(false),
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(format_io_error("读取私有文件", path, &error)),
+        Err(error) => return Err(format_io_error("Đọc tệp riêng tư", path, &error)),
     }
     write_secret_string_atomic_internal(path, content)?;
     Ok(true)
@@ -406,11 +406,11 @@ where
     F: FnOnce() -> Result<String, String>,
 {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     let current = match fs::read(path) {
         Ok(current) => current,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(format_io_error("读取待迁移文件", path, &error)),
+        Err(error) => return Err(format_io_error("Đọc tệp cần chuyển", path, &error)),
     };
     let current_hash: [u8; 32] = Sha256::digest(&current).into();
     if current_hash != expected_hash {
@@ -458,11 +458,11 @@ fn replace_string_if_matches_internal(
     write: impl FnOnce(&Path, &str) -> Result<(), String>,
 ) -> Result<bool, String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     let current = match fs::read_to_string(path) {
         Ok(content) => Some(content),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(error) => return Err(format_io_error("读取事务文件", path, &error)),
+        Err(error) => return Err(format_io_error("Đọc tệp giao dịch", path, &error)),
     };
     if current.as_deref() != expected { return Ok(false); }
     match replacement {
@@ -470,7 +470,7 @@ fn replace_string_if_matches_internal(
         None => match fs::remove_file(path) {
             Ok(()) => {},
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
-            Err(error) => return Err(format_io_error("回滚事务文件", path, &error)),
+            Err(error) => return Err(format_io_error("Hoàn lại tệp giao dịch", path, &error)),
         },
     }
     Ok(true)
@@ -478,9 +478,9 @@ fn replace_string_if_matches_internal(
 
 pub fn write_bytes_atomic(path: &Path, content: &[u8]) -> Result<(), String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
-    let parent = path.parent().ok_or("无法定位目标目录")?;
-    fs::create_dir_all(parent).map_err(|e| format_io_error("创建目录", parent, &e))?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đích")?;
+    fs::create_dir_all(parent).map_err(|e| format_io_error("Tạo thư mục", parent, &e))?;
 
     let temp_path = build_temp_file_path(parent, path, "atomic");
     if let Err(err) = write_synced_temp_file_bytes(&temp_path, content) {
@@ -489,7 +489,7 @@ pub fn write_bytes_atomic(path: &Path, content: &[u8]) -> Result<(), String> {
     }
     if let Err(err) = fs::rename(&temp_path, path) {
         let _ = fs::remove_file(&temp_path);
-        return Err(format_io_error("替换文件", path, &err));
+        return Err(format_io_error("Thay tệp", path, &err));
     }
 
     Ok(())
@@ -497,11 +497,11 @@ pub fn write_bytes_atomic(path: &Path, content: &[u8]) -> Result<(), String> {
 
 pub fn remove_file_locked(path: &Path) -> Result<bool, String> {
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
     match fs::remove_file(path) {
         Ok(()) => Ok(true),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(format_io_error("删除文件", path, &error)),
+        Err(error) => Err(format_io_error("Xoá tệp", path, &error)),
     }
 }
 
@@ -514,10 +514,10 @@ pub fn restore_from_backup(path: &Path) -> Result<bool, String> {
     // Hold the same per-path write lock as normal writes so restore cannot race a
     // concurrent CAS migration or delete on this path.
     let lock = path_write_lock(path)?;
-    let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
+    let _guard = lock.lock().map_err(|_| "Khoá ghi tệp bị hỏng".to_string())?;
 
     let backup_content = fs::read_to_string(&backup_path)
-        .map_err(|e| format_io_error("读取备份文件", &backup_path, &e))?;
+        .map_err(|e| format_io_error("Đọc tệp dự phòng", &backup_path, &e))?;
     if !content_is_safe_backup_source(path, &backup_content) {
         return Ok(false);
     }
@@ -535,10 +535,10 @@ pub fn parse_json_with_auto_restore<T: DeserializeOwned>(
             let original_err = parse_err.to_string();
             if restore_from_backup(path)? {
                 let restored_content = fs::read_to_string(path)
-                    .map_err(|e| format_io_error("回滚后读取文件", path, &e))?;
+                    .map_err(|e| format_io_error("Đọc tệp sau khi hoàn lại", path, &e))?;
                 return serde_json::from_str::<T>(&restored_content).map_err(|e| {
                     format!(
-                        "原始解析失败: {}; 已从 .bak 回滚，但回滚后仍解析失败: {}",
+                        "Tệp gốc bị hỏng: {}; đã lấy lại từ .bak nhưng bản đó cũng hỏng: {}",
                         original_err, e
                     )
                 });

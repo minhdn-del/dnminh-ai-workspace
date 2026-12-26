@@ -135,7 +135,7 @@ fn prepare_parent_index_with_budget(
     tx.execute("DELETE FROM session_parent_signatures WHERE rowid IN (SELECT rowid FROM session_parent_signatures WHERE file_path=?1 AND generation!=?2 LIMIT ?3)",params![path_text.as_ref(),state.generation,budget.max_events as i64]).map_err(|e|e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
     if !state.complete && state.offset == initial {
-        return Err("父 rollout 尾部尚未写完".into());
+        return Err("phần cuối của rollout cha chưa ghi xong".into());
     }
     Ok(state.complete.then_some(state))
 }
@@ -183,7 +183,7 @@ fn resolve_parent_replay_with_mode(
 ) -> Result<ParentReplay, String> {
     let paths = index
         .get(parent_id)
-        .ok_or_else(|| format!("找不到父 rollout: {parent_id}"))?;
+        .ok_or_else(|| format!("không tìm thấy rollout cha: {parent_id}"))?;
     let budget = if complete_parent {
         ParseBatchBudget::foreground()
     } else {
@@ -201,17 +201,17 @@ fn resolve_parent_replay_with_mode(
             std::thread::yield_now();
         };
         if state.missing_timestamp {
-            return Err("父 rollout 的 token_count 缺少有效 timestamp".into());
+            return Err("token_count của rollout cha thiếu timestamp hợp lệ".into());
         }
         let logical_path = logical_rollout_path(path);
         let count:i64=conn.query_row("SELECT COUNT(*) FROM session_parent_signatures WHERE file_path=?1 AND generation=?2",params![logical_path.to_string_lossy().as_ref(),state.generation],|r|r.get(0)).map_err(|e|e.to_string())?;
         if count == 0 {
-            return Err("父 rollout 尚无可用 token_count".into());
+            return Err("rollout cha chưa có token_count dùng được".into());
         }
         snapshots.push((logical_path, state));
     }
     let Some((first, first_state)) = snapshots.first() else {
-        return Err("找不到父 rollout".into());
+        return Err("không tìm thấy rollout cha".into());
     };
     // Duplicate UUID files are unusual. Compare streams without retaining their
     // histories; only the selected parent is needed for normal indexed matches.
@@ -247,7 +247,7 @@ fn resolve_parent_replay_with_mode(
                 .transpose()
                 .map_err(|e| e.to_string())?;
             if av != bv {
-                return Err("父 rollout UUID 对应多个内容不一致的文件".into());
+                return Err("UUID của rollout cha ứng với nhiều tệp có nội dung khác nhau".into());
             }
             if av.is_none() {
                 break;

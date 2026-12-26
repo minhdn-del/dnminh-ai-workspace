@@ -43,8 +43,8 @@ export function isCodexPathMissingError(error: unknown): boolean {
       : '';
   const message = value.trim().replace(/^(?:Error:\s*)+/, '');
   return message === 'APP_PATH_NOT_FOUND:codex'
-    || message === 'Codex API Service 已激活，但客户端启动失败: APP_PATH_NOT_FOUND:codex'
-    || message === '定位 Codex 运行实例失败: APP_PATH_NOT_FOUND:codex';
+    || message === 'Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: APP_PATH_NOT_FOUND:codex'
+    || message === 'Không tìm thấy phiên bản Codex đang chạy: APP_PATH_NOT_FOUND:codex';
 }
 
 /** Legacy backend events must not open a second dialog while a managed invoke is in flight. */

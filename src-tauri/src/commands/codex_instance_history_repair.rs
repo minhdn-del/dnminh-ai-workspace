@@ -58,5 +58,5 @@ pub async fn codex_repair_session_visibility_across_instances(
         )
     })
     .await
-    .map_err(|error| format!("修复 Codex 会话可见性任务失败: {}", error))?
+    .map_err(|error| format!("Không sửa được hiển thị phiên Codex: {}", error))?
 }

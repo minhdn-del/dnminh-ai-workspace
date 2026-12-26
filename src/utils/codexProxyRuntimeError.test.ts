@@ -17,7 +17,7 @@ function account(message: string): CodexAccount {
 
 test('local proxy errors and real token-refresh wrappers do not mark accounts abnormal', () => {
   for (const code of ['PROXY_RUNTIME_LIMIT', 'PROXY_RUNTIME_BUSY', 'PROXY_RUNTIME_CAPACITY', 'PROXY_RUNTIME_READ_TIMEOUT', 'PROXY_ENGINE_START_FAILED', 'PROXY_ENGINE_CONFIG_INVALID', 'ENGINE_INSTALL_BUSY']) {
-    for (const prefix of ['', 'Token 已过期且刷新失败: ', 'Token 已过期，刷新 Token 失败: Token 已过期且刷新失败: ']) {
+    for (const prefix of ['', 'Token đã hết hạn và làm mới thất bại: ', 'Token đã hết hạn, làm mới token thất bại: Token đã hết hạn và làm mới thất bại: ']) {
       const value = account(prefix + code);
       assert.equal(isLocalCodexProxyError(value.quota_error?.message), true);
       assert.equal(getCodexAccountQuotaError(value.quota_error), undefined);
@@ -31,7 +31,7 @@ test('upstream 401/403/429 responses retain quota errors even when their body or
   for (const status of [401, 403, 429]) {
     const error = {
       code: 'PROXY_RUNTIME_LIMIT',
-      message: `API 返回错误 ${status} [error_code:PROXY_RUNTIME_LIMIT] [body:PROXY_RUNTIME_BUSY]`,
+      message: `API báo lỗi ${status} [error_code:PROXY_RUNTIME_LIMIT] [body:PROXY_RUNTIME_BUSY]`,
       timestamp: 1,
     };
     assert.equal(isLocalCodexProxyError(error.message), false);
@@ -41,12 +41,12 @@ test('upstream 401/403/429 responses retain quota errors even when their body or
 });
 
 test('unknown proxy faults and arbitrary wrappers remain visible', () => {
-  for (const message of ['PROXY_TARGET_FAILED', 'PROXY_NEW_FAILURE', 'status=401: PROXY_RUNTIME_LIMIT', 'API 返回错误 403: Token 已过期且刷新失败: PROXY_RUNTIME_BUSY']) {
+  for (const message of ['PROXY_TARGET_FAILED', 'PROXY_NEW_FAILURE', 'status=401: PROXY_RUNTIME_LIMIT', 'API báo lỗi 403: Token đã hết hạn và làm mới thất bại: PROXY_RUNTIME_BUSY']) {
     const error = { message, timestamp: 1 };
     assert.equal(isLocalCodexProxyError(message), false);
     assert.equal(getCodexAccountQuotaError(error), error);
   }
-  assert.equal(isCodexOverviewAccountAbnormal(account('API 返回错误 401 Unauthorized')), true);
+  assert.equal(isCodexOverviewAccountAbnormal(account('API báo lỗi 401 Unauthorized')), true);
 });
 
 test('local quota errors do not hide independent account reauthorization requirements', () => {

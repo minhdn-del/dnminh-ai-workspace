@@ -143,7 +143,7 @@ async fn queue_local_access_usage_event(event: CodexLocalAccessUsageEvent) -> Re
     }
     .await;
     if let Err(error) = &result {
-        logger::log_codex_api_warn(&format!("请求日志未入队: {error}"));
+        logger::log_codex_api_warn(&format!("Nhật ký yêu cầu chưa vào hàng đợi: {error}"));
     }
     result
 }
@@ -259,7 +259,7 @@ fn run_usage_log_writer(mut receiver: tokio::sync::mpsc::Receiver<UsageLogWrite>
                     notify_account_window_usage_committed();
                 }
                 if USAGE_WRITER_FAILED.swap(false, Ordering::AcqRel) {
-                    logger::log_codex_api_info("请求日志写入已恢复");
+                    logger::log_codex_api_info("Đã ghi lại được nhật ký yêu cầu");
                 }
                 failures = 0;
                 row_limit = USAGE_WRITER_BATCH_ROWS;
@@ -275,7 +275,7 @@ fn run_usage_log_writer(mut receiver: tokio::sync::mpsc::Receiver<UsageLogWrite>
                 }
                 let admission_paused = USAGE_WRITER_FAILED.load(Ordering::Acquire);
                 logger::log_codex_api_warn(&format!(
-                    "请求日志批次保留待重试: attempt={failures}, budget_expired={budget_expired}, admission_paused={admission_paused}, error={error}"
+                    "Giữ đợt nhật ký yêu cầu để thử lại: attempt={failures}, budget_expired={budget_expired}, admission_paused={admission_paused}, error={error}"
                 ));
                 // An interrupted budget retains the batch. Queue capacity
                 // provides backpressure while short, smaller writes retry.

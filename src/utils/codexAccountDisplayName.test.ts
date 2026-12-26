@@ -9,7 +9,7 @@ const apiAccount: CodexAccount = {
   api_base_url: 'https://images.example.com/v1', api_provider_name: 'Image Provider',
   tokens: { access_token: '', id_token: '' }, created_at: 0, last_used: 0,
 };
-const fallback = 'API Key 账号';
+const fallback = 'Tài khoản API Key';
 
 test('account cards and shared labels use the custom name, then Base URL host without changing identities', () => {
   const t = () => fallback;

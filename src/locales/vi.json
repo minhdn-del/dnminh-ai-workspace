@@ -1771,6 +1771,9 @@
     "remember": "Ghi nhớ lựa chọn của tôi và không hỏi lại"
   },
   "codex": {
+    "modelRouting": {
+      "catalogMissing": "chưa lấy danh sách"
+    },
     "desktopResume": {
       "waiting": "Đang chờ cuộc trò chuyện ban đầu…",
       "started": "Một lượt mới đã bắt đầu trong cuộc trò chuyện ban đầu.",

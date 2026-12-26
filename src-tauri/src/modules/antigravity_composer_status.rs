@@ -58,7 +58,7 @@ pub(super) fn launch(
         Ok(address) => address.port(),
         Err(error) => {
             logger::log_warn(&format!(
-                "[Antigravity Composer] 无法准备本地调试端口: {error}"
+                "[Antigravity Composer] Không chuẩn bị được cổng gỡ lỗi trên máy: {error}"
             ));
             return start(args);
         }
@@ -173,7 +173,7 @@ async fn attach(port: u16) {
         let Some(targets) = app_cdp::query_targets(&client, port, is_chat_target).await else {
             if last_connection.elapsed() >= CONNECTION_GRACE {
                 if !attachment_ready {
-                    logger::log_warn("[Antigravity Composer] 启动后未连接到本地调试窗口");
+                    logger::log_warn("[Antigravity Composer] Không kết nối được cửa sổ gỡ lỗi trên máy sau khi mở");
                 }
                 return;
             }
@@ -185,7 +185,7 @@ async fn attach(port: u16) {
         }
         let user_config = config::get_user_config();
         if preferences_pending && Instant::now() >= preferences_deadline {
-            logger::log_warn("[Antigravity Preferences] 启动后未能确认客户端偏好设置");
+            logger::log_warn("[Antigravity Preferences] Không xác nhận được tuỳ chọn của ứng dụng sau khi mở");
             preferences_pending = false;
         }
         if preferences_pending {
@@ -220,7 +220,7 @@ async fn attach(port: u16) {
                         | "failed"),
                     ) => {
                         logger::log_warn(&format!(
-                            "[Antigravity Preferences] 客户端偏好设置结果: {status}"
+                            "[Antigravity Preferences] Kết quả đặt tuỳ chọn ứng dụng: {status}"
                         ));
                         preferences_pending = false;
                         break;

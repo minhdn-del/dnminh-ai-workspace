@@ -105,7 +105,7 @@ test('image requests point to image account scope even if a public key matches',
 test('latest pending request wins and a matching special-character ID is safely looked up', () => {
   const h = harness();
   h.receive({ apiKeyId: 'stale', requestKind: 'text' });
-  const id = 'key:# []"\\/中文';
+  const id = 'key:# []"\\/tiếng Việt';
   h.receive({ apiKeyId: id, requestKind: 'text' });
   h.addCard(id); h.load([{ id: 'stale' }, { id }]);
   assert.equal(h.expanded.has('stale'), false);

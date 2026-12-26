@@ -187,7 +187,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
           {notice.text}
           <button
             onClick={() => setNotice(null)}
-            aria-label={t("common.close", "关闭")}
+            aria-label={t("common.close", "Đóng")}
           >
             <X size={14} />
           </button>
@@ -204,7 +204,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             <Search className="search-icon" size={16} />
             <input
               type="text"
-              placeholder={t("common.search", "搜索...")}
+              placeholder={t("common.search", "Tìm")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -213,14 +213,14 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             <button
               className={`view-btn ${providerViewMode === "compact" ? "active" : ""}`}
               onClick={() => setProviderViewMode("compact")}
-              title={t("accounts.view.compact", "紧凑视图")}
+              title={t("accounts.view.compact", "Chế độ thu gọn")}
             >
               <Rows3 size={16} />
             </button>
             <button
               className={`view-btn ${providerViewMode === "grid" ? "active" : ""}`}
               onClick={() => setProviderViewMode("grid")}
-              title={t("common.shared.view.grid", "卡片视图")}
+              title={t("common.shared.view.grid", "Dạng thẻ")}
             >
               <LayoutGrid size={16} />
             </button>
@@ -231,10 +231,10 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             allLabel={t("common.shared.filter.all", {
               count: providers.length,
             })}
-            filterLabel={t("common.shared.filterLabel", "筛选")}
-            clearLabel={t("accounts.clearFilter", "清空筛选")}
-            emptyLabel={t("common.none", "暂无")}
-            ariaLabel={t("common.shared.filterLabel", "筛选")}
+            filterLabel={t("common.shared.filterLabel", "Bộ lọc")}
+            clearLabel={t("accounts.clearFilter", "Xóa bộ lọc")}
+            emptyLabel={t("common.none", "Không có")}
+            ariaLabel={t("common.shared.filterLabel", "Bộ lọc")}
             onToggleValue={(value) =>
               setProviderNameFilter((previous) =>
                 previous.includes(value)
@@ -256,14 +256,14 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               },
               {
                 value: "created_at",
-                label: t("common.shared.sort.createdAt", "按创建时间"),
+                label: t("common.shared.sort.createdAt", "Thời gian tạo"),
               },
               {
                 value: "custom",
-                label: t("codex.modelProviders.sort.custom", "自定义顺序"),
+                label: t("codex.modelProviders.sort.custom", "Thứ tự tùy chỉnh"),
               },
             ]}
-            ariaLabel={t("common.shared.sortLabel", "排序")}
+            ariaLabel={t("common.shared.sortLabel", "Sắp xếp")}
             icon={<ArrowDownWideNarrow size={14} />}
             onChange={handleProviderSortByChange}
           />
@@ -275,7 +275,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   previous === "asc" ? "desc" : "asc",
                 )
               }
-              title={t("common.shared.sort.toggleDirection", "切换排序方向")}
+              title={t("common.shared.sort.toggleDirection", "Đổi hướng sắp xếp")}
             >
               {providerSortDirection === "desc" ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
             </button>
@@ -289,7 +289,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               providerUsageRefreshingAll ||
               providers.every((provider) => !getSelectedProviderApiKey(provider))
             }
-            title={t("common.shared.refreshQuota", "刷新配额")}
+            title={t("common.shared.refreshQuota", "Làm mới hạn mức")}
           >
             <RefreshCw
               size={14}
@@ -299,14 +299,14 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
           <button
             className="btn btn-primary icon-only"
             onClick={openCreateModal}
-            title={t("codex.modelProviders.add", "新增供应商")}
+            title={t("codex.modelProviders.add", "Thêm nhà cung cấp")}
           >
             <Plus size={14} />
           </button>
           <button
             className="btn btn-secondary icon-only"
             onClick={() => setShowQuickConfigModal(true)}
-            title={t("codex.modelProviders.quickConfig.title", "当前 Codex 配置")}
+            title={t("codex.modelProviders.quickConfig.title", "Cấu hình Codex hiện tại")}
           >
             <Settings size={14} />
           </button>
@@ -315,7 +315,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               className="btn btn-danger icon-only"
               onClick={() => void handleBatchDeleteProviders()}
               disabled={deletingProviders}
-              title={`${t("common.delete", "删除")} (${selectedProviderIds.size})`}
+              title={`${t("common.delete", "Xóa")} (${selectedProviderIds.size})`}
             >
               {deletingProviders ? <RefreshCw size={14} className="loading-spinner" /> : <Trash2 size={14} />}
             </button>
@@ -339,12 +339,12 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 checked={isAllProvidersSelected}
                 onChange={() => toggleSelectAllProviders(filteredProviderIds)}
               />
-              <span>{t("common.selectAll", "全选")}</span>
+              <span>{t("common.selectAll", "Chọn tất cả")}</span>
             </label>
             {selectedProviderIds.size > 0 && (
               <span className="codex-overview-selected-count">
                 {t("codex.modelProviders.batchTest.selectedCount", {
-                  defaultValue: "已选 {{count}} 个",
+                  defaultValue: "Đã chọn {{count}}",
                   count: selectedProviderIds.size,
                 })}
               </span>
@@ -358,11 +358,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               disabled={filteredProviders.every((provider) => !getSelectedProviderApiKey(provider))}
               title={t(
                 "codex.modelProviders.batchTest.entryHint",
-                "批量测试供应商真实对话能力",
+                "Kiểm tra hàng loạt năng lực chat thực của nhà cung cấp",
               )}
             >
               <Activity size={14} />
-              {t("codex.modelProviders.batchTest.entry", "一键测试")}
+              {t("codex.modelProviders.batchTest.entry", "Kiểm tra tất cả")}
             </button>
           </div>
         </div>
@@ -370,21 +370,21 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
 
       {/* 后台刷新保留卡片，避免列表高度塌缩导致滚动位置被重置。 */}
       {loading && providers.length === 0 ? (
-        <div className="section-desc">{t("common.loading", "加载中...")}</div>
+        <div className="section-desc">{t("common.loading", "Đang tải...")}</div>
       ) : providers.length === 0 ? (
         <div className="empty-state">
-          <h3>{t("codex.modelProviders.emptyTitle", "暂无模型供应商")}</h3>
+          <h3>{t("codex.modelProviders.emptyTitle", "Chưa có nhà cung cấp mô hình")}</h3>
           <p>
             {t(
               "codex.modelProviders.emptyDesc",
-              "点击右上角“新增供应商”开始维护。",
+              "Bấm \"Thêm nhà cung cấp\" ở góc trên bên phải để bắt đầu.",
             )}
           </p>
         </div>
       ) : filteredProviders.length === 0 ? (
         <div className="empty-state">
-          <h3>{t("codex.modelProviders.noMatchingSavedProviders", "没有匹配的供应商")}</h3>
-          <p>{t("common.shared.noMatch.desc", "请尝试调整搜索或筛选条件")}</p>
+          <h3>{t("codex.modelProviders.noMatchingSavedProviders", "Không tìm thấy nhà cung cấp")}</h3>
+          <p>{t("common.shared.noMatch.desc", "Thử điều chỉnh tìm kiếm hoặc bộ lọc")}</p>
         </div>
       ) : (
         <div className={`codex-provider-grid ${providerViewMode === "compact" ? "compact" : ""}`}>
@@ -414,23 +414,23 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             const active = isCurrentProviderActive(provider, targetInstance);
             const selectedApiKeyLine = primaryApiKey
               ? resolveProviderApiKeyLabel(primaryApiKey, t("codex.addModal.token", "API Key"), "")
-              : `${t("codex.addModal.token", "API Key")}：${t(
+              : `${t("codex.addModal.token", "API Key")}: ${t(
                   "common.none",
-                  "暂无",
+                  "Không có",
                 )}`;
             const oauthBindingLine = `${t(
               "codex.api.oauthBinding.label",
-              "OAuth 绑定",
-            )}：${
+              "Liên kết OAuth",
+            )}: ${
               resolveBoundOAuthAccount(provider)?.account_name ||
               resolveBoundOAuthAccount(provider)?.email ||
               resolveBoundOAuthAccount(provider)?.id ||
-              t("codex.api.oauthBinding.unbound", "未绑定")
+              t("codex.api.oauthBinding.unbound", "Chưa liên kết")
             }`;
-            const providerLine = `${t("codex.api.provider.label", "供应商")}：${
+            const providerLine = `${t("codex.api.provider.label", "Nhà cung cấp")}: ${
               provider.name
             }`;
-            const apiBaseUrlLine = `${t("codex.api.baseUrl", "Base URL")}：${
+            const apiBaseUrlLine = `${t("codex.api.baseUrl", "Base URL")}: ${
               provider.baseUrl
             }`;
             const showBalance = canShowCodexProviderBalance(relayBalanceDisabled, provider.baseUrl, usageSummary?.mode);
@@ -447,8 +447,8 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             };
             const newApiQuota = presentNewApiQuota(
               usageSummary,
-              t("codex.newApi.quota.unlimited", "不限量"),
-              t("dashboard.noData", "暂无数据"),
+              t("codex.newApi.quota.unlimited", "Không giới hạn"),
+              t("dashboard.noData", "Không có dữ liệu"),
             );
             const tokenPlanResetDetail = usageSummary?.details?.find((detail) =>
               ["intervalExpiresAt", "weeklyExpiresAt", "expiresAt"].includes(
@@ -498,7 +498,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                               text: t("common.copied"),
                             });
                           }}
-                          title={t("common.copy", "复制")}
+                          title={t("common.copy", "Sao chép")}
                         >
                           <Copy size={12} />
                         </button>
@@ -510,7 +510,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                               setPickerSearchQuery("");
                               setApiKeyPickerProviderId(provider.id);
                             }}
-                            title={t("codex.modelProviders.existingApiKeys", "已有 API Key")}
+                            title={t("codex.modelProviders.existingApiKeys", "API Key hiện có")}
                           >
                             <ChevronDown size={12} />
                           </button>
@@ -540,12 +540,12 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       setPickerSearchQuery("");
                       setProviderOauthPickerId(provider.id);
                     }}
-                    title={t("codex.api.oauthBinding.action", "绑定 OAuth")}
+                    title={t("codex.api.oauthBinding.action", "Liên kết OAuth")}
                   >
                     <Link2 size={11} />
                     {resolveBoundOAuthAccount(provider)
-                      ? t("common.detail", "详情")
-                      : t("codex.api.oauthBinding.actionShort", "绑定")}
+                      ? t("common.detail", "Chi tiết")
+                      : t("codex.api.oauthBinding.actionShort", "Liên kết")}
                   </button>
                 </div>
                 <div className="account-sub-line codex-provider-inline-line">
@@ -559,9 +559,9 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     type="button"
                     className="codex-provider-inline-switch"
                     onClick={() => setProviderDetailId(provider.id)}
-                    title={t("codex.quickSwitch.inlineAction", "切换")}
+                    title={t("codex.quickSwitch.inlineAction", "Chuyển")}
                   >
-                    {t("codex.quickSwitch.inlineAction", "切换")}
+                    {t("codex.quickSwitch.inlineAction", "Chuyển")}
                   </button>
                 </div>
                 <div className="account-sub-line">
@@ -576,15 +576,15 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <div className="codex-api-key-usage-panel sub2api">
                       <div className="codex-api-key-usage-grid">
                         <div>
-                          <span>{t("codex.modelProviders.usage.fields.totalBalance", "总余额")}</span>
+                          <span>{t("codex.modelProviders.usage.fields.totalBalance", "Tổng số dư")}</span>
                           <strong>{usagePrimaryText}</strong>
                         </div>
                         <div>
-                          <span>{t("codex.modelProviders.usage.fields.grantedBalance", "赠金余额")}</span>
+                          <span>{t("codex.modelProviders.usage.fields.grantedBalance", "Số dư tặng")}</span>
                           <strong>{deepSeekDetailValue("grantedBalance")}</strong>
                         </div>
                         <div>
-                          <span>{t("codex.modelProviders.usage.fields.toppedUpBalance", "充值余额")}</span>
+                          <span>{t("codex.modelProviders.usage.fields.toppedUpBalance", "Số dư nạp")}</span>
                           <strong>{deepSeekDetailValue("toppedUpBalance")}</strong>
                         </div>
                       </div>
@@ -633,15 +633,15 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <div className="codex-api-key-usage-panel sub2api">
                       <div className="codex-api-key-usage-grid">
                         <div>
-                          <span>{t("codex.modelProviders.usage.accountBalance", "账户余额")}</span>
+                          <span>{t("codex.modelProviders.usage.accountBalance", "Số dư tài khoản")}</span>
                           <strong>{usagePrimaryText}</strong>
                         </div>
                         <div>
-                          <span>{t("codex.modelProviders.usage.fields.todayRequests", "今日请求")}</span>
+                          <span>{t("codex.modelProviders.usage.fields.todayRequests", "Yêu cầu hôm nay")}</span>
                           <strong>{usageRequestText}</strong>
                         </div>
                         <div>
-                          <span>{t("codex.modelProviders.usage.fields.todayTokens", "今日 Token")}</span>
+                          <span>{t("codex.modelProviders.usage.fields.todayTokens", "Token hôm nay")}</span>
                           <strong>
                             {typeof usageSummary?.todayTotalTokens === "number"
                               ? usageSummary.todayTotalTokens.toLocaleString("en-US")
@@ -654,12 +654,12 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <div className="codex-api-key-usage-panel">
                       <div
                         className="quota-item codex-api-key-quota-item new-api"
-                        title={`${t("codex.modelProviders.usage.balance", "额度")}：${newApiQuota.text}`}
+                        title={`${t("codex.modelProviders.usage.balance", "Số dư")}: ${newApiQuota.text}`}
                       >
                         <div className="quota-header">
                           <Database size={14} />
                           <span className="quota-label">
-                            {t("codex.modelProviders.usage.balance", "额度")}
+                            {t("codex.modelProviders.usage.balance", "Số dư")}
                           </span>
                           <span className="quota-pct high">
                             {newApiQuota.text}
@@ -672,14 +672,14 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         )}
                         <span className="quota-reset">
                           {newApiQuota.expiresAt != null && newApiQuota.expiresAt > 0
-                            ? `${t("codex.modelProviders.usage.fields.expiresAt", "过期时间")} ${new Date(newApiQuota.expiresAt * 1000).toLocaleDateString()}`
-                            : t("dashboard.noData", "暂无数据")}
+                            ? `${t("codex.modelProviders.usage.fields.expiresAt", "Hết hạn")} ${new Date(newApiQuota.expiresAt * 1000).toLocaleDateString()}`
+                            : t("dashboard.noData", "Không có dữ liệu")}
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="codex-api-key-usage-panel empty">
-                      {t("codex.modelProviders.usage.noKey", "暂无可查询额度")}
+                      {t("codex.modelProviders.usage.noKey", "Chưa có hạn mức để truy vấn")}
                     </div>
                   )}
                 </div>}
@@ -713,7 +713,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       <button
                         className="card-action-btn"
                         onClick={() => setProviderDetailId(provider.id)}
-                        title={t("codex.modelProviders.usage.detailTitle", "服务面板")}
+                        title={t("codex.modelProviders.usage.detailTitle", "Bảng dịch vụ")}
                       >
                         <Database size={14} />
                       </button>
@@ -724,7 +724,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           primaryApiKey &&
                           void refreshProviderUsage(provider, primaryApiKey)
                         }
-                        title={t("common.shared.refreshQuota", "刷新配额")}
+                        title={t("common.shared.refreshQuota", "Làm mới hạn mức")}
                       >
                         <RefreshCw
                           size={14}
@@ -742,7 +742,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       ) : <button
                         className="card-action-btn success"
                         disabled={!primaryApiKey || enabling}
-                        title={t("codex.modelProviders.enableAndStart", "启用并启动")}
+                        title={t("codex.modelProviders.enableAndStart", "Chạy")}
                         onClick={() =>
                           primaryApiKey &&
                           void handleEnableProvider(
@@ -764,7 +764,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         className="card-action-btn"
                         disabled={!primaryApiKey}
                         onClick={() => openBatchTestModal(provider)}
-                        title={t("codex.localAccess.testAction", "测试")}
+                        title={t("codex.localAccess.testAction", "Kiểm tra")}
                       >
                         <Activity size={14} />
                       </button>
@@ -773,7 +773,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         onClick={() => openEditModal(
                           provider, undefined, provider.apiKeys.length > 1 ? primaryApiKey?.id : undefined,
                         )}
-                        title={t("instances.actions.edit", "编辑")}
+                        title={t("instances.actions.edit", "Chỉnh sửa")}
                       >
                         <Pencil size={14} />
                       </button>
@@ -784,7 +784,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           if (!targetUrl) return;
                           window.open(targetUrl, "_blank", "noopener,noreferrer");
                         }}
-                        title={t("codex.modelProviders.website", "官网")}
+                        title={t("codex.modelProviders.website", "Trang web")}
                         disabled={!(provider.website || provider.apiKeyUrl || provider.baseUrl)}
                       >
                         <ExternalLink size={14} />
@@ -793,7 +793,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         className="card-action-btn danger"
                         onClick={() => void handleDeleteProvider(provider)}
                         disabled={deletingProviders}
-                        title={t("common.delete", "删除")}
+                        title={t("common.delete", "Xóa")}
                       >
                         {deletingProviderIds.has(provider.id)
                           ? <RefreshCw size={14} className="loading-spinner" />
@@ -817,11 +817,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             onClick={(event) => event.stopPropagation()}
           >
             <div className="modal-header">
-              <h2>{t("codex.modelProviders.batchTest.title", "一键测试模型供应商")}</h2>
+              <h2>{t("codex.modelProviders.batchTest.title", "Kiểm tra hàng loạt nhà cung cấp mô hình")}</h2>
               <button
                 className="modal-close"
                 onClick={closeBatchTestModal}
-                aria-label={t("common.close", "关闭")}
+                aria-label={t("common.close", "Đóng")}
               >
                 <X />
               </button>
@@ -840,13 +840,13 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <strong>
                       {t(
                         "codex.modelProviders.batchTest.selectTitle",
-                        "选择要测试的供应商",
+                        "Chọn nhà cung cấp để kiểm tra",
                       )}
                     </strong>
                     <span>
                       {t(
                         "codex.modelProviders.batchTest.selectDesc",
-                        "会把选中的供应商临时接入本地网关发起对话测试，并按供应商协议能力转发到上游。",
+                        "Nhà cung cấp đã chọn được tạm nối vào gateway cục bộ để kiểm thử chat, rồi chuyển lên upstream theo giao thức của từng nhà cung cấp.",
                       )}
                     </span>
                   </div>
@@ -854,7 +854,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <label>
                       {t(
                         "codex.modelProviders.batchTest.modelLabel",
-                        "测试模型",
+                        "Mô hình kiểm tra",
                       )}
                     </label>
                     <SingleSelectDropdown
@@ -863,11 +863,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       onChange={setBatchTestModelId}
                       ariaLabel={t(
                         "codex.modelProviders.batchTest.modelLabel",
-                        "测试模型",
+                        "Mô hình kiểm tra",
                       )}
                       placeholder={t(
                         "codex.modelProviders.batchTest.modelAuto",
-                        "自动选择（按目录/探测）",
+                        "Tự động (danh mục / phát hiện)",
                       )}
                     />
                     {batchTestModelId === "__custom__" && (
@@ -880,7 +880,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         }
                         placeholder={t(
                           "codex.modelProviders.batchTest.modelCustomPlaceholder",
-                          "输入模型 ID，例如 gpt-6.1-sol",
+                          "ID mô hình, vd. gpt-6.1-sol",
                         )}
                         style={{ marginTop: 8 }}
                       />
@@ -888,7 +888,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <p className="codex-provider-batch-test-model-hint">
                       {t(
                         "codex.modelProviders.batchTest.modelHint",
-                        "可选统一模型。留空则按各供应商目录或探测结果自动选择。",
+                        "Tùy chọn: mô hình chung. Để trống sẽ tự chọn từ danh mục.",
                       )}
                     </p>
                   </div>
@@ -896,7 +896,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <Search className="search-icon" size={16} />
                     <input
                       type="text"
-                      placeholder={t("common.search", "搜索...")}
+                      placeholder={t("common.search", "Tìm")}
                       value={batchTestSearchQuery}
                       onChange={(event) => setBatchTestSearchQuery(event.target.value)}
                     />
@@ -909,11 +909,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                         onChange={toggleAllVisibleBatchTestProviders}
                         disabled={providerBatchTestSelectableIds.length === 0}
                       />
-                      <span>{t("common.selectAll", "全选")}</span>
+                      <span>{t("common.selectAll", "Chọn tất cả")}</span>
                     </label>
                     <span className="codex-wakeup-account-selection-summary">
                       {t("codex.modelProviders.batchTest.selectionSummary", {
-                        defaultValue: "已选 {{selected}} / 可测 {{total}}",
+                        defaultValue: "Đã chọn {{selected}} / có thể kiểm tra {{total}}",
                         selected: batchTestSelectedCount,
                         total: providerBatchTestSelectableIds.length,
                       })}
@@ -947,22 +947,22 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                                   ? resolveProviderApiKeyLabel(
                                       apiKey,
                                       provider.name,
-                                      t("codex.modelProviders.unnamedKey", "未命名 Key"),
+                                      t("codex.modelProviders.unnamedKey", "Key chưa có tên"),
                                     )
                                   : t(
                                       "codex.modelProviders.batchTest.noApiKey",
-                                      "缺少 API Key",
+                                      "Không có API Key",
                                     )}
                               </span>
                               <span>
                                 {wireApi === "anthropic" ? t("codex.modelProviders.wireApi.anthropic") : wireApi === "chat_completions"
                                   ? t(
                                       "codex.modelProviders.batchTest.gatewayProtocol",
-                                      "Chat Completions · 网关",
+                                      "Chat Completions · gateway",
                                     )
                                   : t(
                                       "codex.modelProviders.batchTest.directProtocol",
-                                      "Responses · 网关",
+                                      "Responses · gateway",
                                     )}
                               </span>
                             </div>
@@ -971,7 +971,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       );
                     })}
                     {providerBatchTestVisibleProviders.length === 0 && (
-                      <p className="wakeup-hint">{t("common.none", "暂无")}</p>
+                      <p className="wakeup-hint">{t("common.none", "Không có")}</p>
                     )}
                   </div>
                 </>
@@ -988,27 +988,27 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             <h3>
                               {t(
                                 "codex.modelProviders.batchTest.resultsTitle",
-                                "供应商对话测试结果",
+                                "Kết quả kiểm tra chat nhà cung cấp",
                               )}
                             </h3>
                           </div>
                           <div className="codex-wakeup-results-summary-meta">
                             <span>
                               {batchTestSession.cancelled
-                                ? t("common.cancelled", "已取消")
+                                ? t("common.cancelled", "Đã hủy")
                                 : batchTestSession.running
                                 ? t(
                                     "codex.modelProviders.batchTest.status.running",
-                                    "测试中",
+                                    "Đang chạy",
                                   )
                                 : t(
                                     "codex.modelProviders.batchTest.status.completed",
-                                    "已完成",
+                                    "Hoàn tất",
                                   )}
                             </span>
                             <span>
                               {t("codex.modelProviders.batchTest.totalCount", {
-                                defaultValue: "供应商 {{count}} 个",
+                                defaultValue: "{{count}} nhà cung cấp",
                                 count: batchTestSession.total,
                               })}
                             </span>
@@ -1020,15 +1020,15 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           </strong>
                           <span>
                             {batchTestSession.cancelled
-                              ? t("common.cancelled", "已取消")
+                              ? t("common.cancelled", "Đã hủy")
                               : batchTestSession.running
                               ? t(
                                   "codex.modelProviders.batchTest.status.running",
-                                  "测试中",
+                                  "Đang chạy",
                                 )
                               : t(
                                   "codex.modelProviders.batchTest.status.completed",
-                                  "已完成",
+                                  "Hoàn tất",
                                 )}
                           </span>
                         </div>
@@ -1039,7 +1039,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           <span>
                             {t(
                               "codex.modelProviders.batchTest.progress",
-                              "测试进度",
+                              "Tiến độ kiểm tra",
                             )}
                           </span>
                           <strong>
@@ -1092,13 +1092,13 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             disabled={filteredProviderBatchTestRecords.length === 0}
                           />
                           <span>
-                            {t("codex.modelProviders.batchTest.selectVisible", "选择当前结果")}
+                            {t("codex.modelProviders.batchTest.selectVisible", "Chọn mục đang hiển thị")}
                           </span>
                         </label>
                         <div className="codex-provider-batch-test-result-actions">
                           <span className="codex-overview-selected-count">
                             {t("codex.modelProviders.batchTest.resultSelectedCount", {
-                              defaultValue: "已选 {{count}} 个",
+                              defaultValue: "Đã chọn {{count}}",
                               count: batchTestResultSelectedProviderIds.size,
                             })}
                           </span>
@@ -1108,7 +1108,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             onClick={selectFailedBatchTestResults}
                             disabled={providerBatchTestCounts.error === 0}
                           >
-                            {t("codex.modelProviders.batchTest.selectFailed", "选择失败")}
+                            {t("codex.modelProviders.batchTest.selectFailed", "Chọn lỗi")}
                           </button>
                           <button
                             type="button"
@@ -1125,7 +1125,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             ) : (
                               <Trash2 size={14} />
                             )}
-                            {t("common.delete", "删除")}
+                            {t("common.delete", "Xóa")}
                           </button>
                         </div>
                       </div>
@@ -1139,20 +1139,20 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             record.status === "pending"
                               ? t(
                                   "codex.modelProviders.batchTest.pendingDesc",
-                                  "等待开始测试。",
+                                  "Đang chờ bắt đầu.",
                                 )
                               : record.status === "running"
                                 ? t(
                                     "codex.modelProviders.batchTest.runningDesc",
-                                    "正在发送对话请求。",
+                                    "Đang gửi yêu cầu chat.",
                                   )
                               : record.status === "cancelled"
-                                ? t("common.cancelled", "已取消")
+                                ? t("common.cancelled", "Đã hủy")
                               : record.status === "success"
                                   ? record.reply ||
                                     t(
                                       "codex.modelProviders.batchTest.noReply",
-                                      "上游未返回可读回复。",
+                                      "Upstream không trả về phản hồi đọc được.",
                                     )
                                   : formatProviderBatchTestErrorMessage(
                                       record.error,
@@ -1161,23 +1161,23 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             record.status === "success"
                               ? t(
                                   "codex.modelProviders.batchTest.status.success",
-                                  "成功",
+                                  "Thành công",
                                 )
                               : record.status === "error"
                                 ? t(
                                     "codex.modelProviders.batchTest.status.error",
-                                    "失败",
+                                    "Thất bại",
                                   )
                               : record.status === "cancelled"
-                                ? t("common.cancelled", "已取消")
+                                ? t("common.cancelled", "Đã hủy")
                               : record.status === "running"
                                   ? t(
                                       "codex.modelProviders.batchTest.status.running",
-                                      "测试中",
+                                      "Đang chạy",
                                     )
                                   : t(
                                       "codex.modelProviders.batchTest.status.pending",
-                                      "等待中",
+                                      "Đang chờ",
                                     );
                           return (
                             <article
@@ -1204,7 +1204,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                                       {record.apiKeyName ||
                                         t(
                                           "codex.modelProviders.unnamedKey",
-                                          "未命名 Key",
+                                          "Key chưa có tên",
                                         )}
                                     </span>
                                   </div>
@@ -1228,29 +1228,29 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                                         )
                                       : t(
                                           "codex.modelProviders.wireApi.responses",
-                                          "Responses 原生",
+                                          "Responses gốc",
                                         ),
                                   mode:
                                     record.accessMode === "gateway"
                                       ? t(
                                           "codex.modelProviders.enableMode.gatewayMode",
-                                          "网关模式",
+                                          "Chế độ gateway",
                                         )
                                       : t(
                                           "codex.modelProviders.enableMode.directMode",
-                                          "直连模式",
+                                          "Chế độ trực tiếp",
                                         ),
                                   model:
                                     record.modelId ||
                                     t(
                                       "codex.modelProviders.batchTest.modelUnknown",
-                                      "模型待定",
+                                      "Mô hình đang chờ",
                                     ),
                                 })}
                               </div>
                               {record.prompt && (
                                 <div className="codex-wakeup-execution-row-prompt">
-                                  {t("codex.modelProviders.batchTest.promptLabel", "提示词")}：
+                                  {t("codex.modelProviders.batchTest.promptLabel", "Lời nhắc")}:{" "}
                                   {record.prompt}
                                 </div>
                               )}
@@ -1277,7 +1277,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           );
                         })}
                         {filteredProviderBatchTestRecords.length === 0 && (
-                          <p className="wakeup-hint">{t("common.none", "暂无")}</p>
+                          <p className="wakeup-hint">{t("common.none", "Không có")}</p>
                         )}
                       </div>
                     </>
@@ -1293,7 +1293,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   onClick={() => setBatchTestStep("select")}
                   disabled={batchTestDeleting}
                 >
-                  {t("common.back", "返回")}
+                  {t("common.back", "Quay lại")}
                 </button>
               )}
               <button
@@ -1301,7 +1301,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 className="btn btn-secondary"
                 onClick={closeBatchTestModal}
               >
-                {t("common.close", "关闭")}
+                {t("common.close", "Đóng")}
               </button>
               {batchTestStep === "results" && batchTestSession?.running && (
                 <button
@@ -1316,8 +1316,8 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <RefreshCw size={14} className="loading-spinner" />
                   )}
                   {batchTestCancelling
-                    ? t("common.cancelling", "正在取消...")
-                    : t("common.cancel", "取消")}
+                    ? t("common.cancelling", "Đang hủy...")
+                    : t("common.cancel", "Hủy")}
                 </button>
               )}
               {batchTestStep === "select" && (
@@ -1328,7 +1328,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   disabled={batchTestSelectedCount === 0}
                 >
                   <Activity size={14} />
-                  {t("codex.modelProviders.batchTest.start", "开始测试")}
+                  {t("codex.modelProviders.batchTest.start", "Bắt đầu kiểm tra")}
                 </button>
               )}
             </div>
@@ -1347,20 +1347,20 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 <h2>
                   {t(
                     "codex.modelProviders.sort.customModalTitle",
-                    "自定义供应商排序",
+                    "Sắp xếp nhà cung cấp tùy chỉnh",
                   )}
                 </h2>
                 <p className="codex-custom-sort-modal-desc">
                   {t(
                     "codex.modelProviders.sort.customModalDesc",
-                    "拖动供应商或使用上下按钮调整展示顺序。",
+                    "Kéo nhà cung cấp hoặc dùng nút lên/xuống để chỉnh thứ tự hiển thị.",
                   )}
                 </p>
               </div>
               <button
                 className="modal-close"
                 onClick={() => setShowProviderCustomSortModal(false)}
-                aria-label={t("common.close", "关闭")}
+                aria-label={t("common.close", "Đóng")}
               >
                 <X />
               </button>
@@ -1413,11 +1413,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           }
                           title={t(
                             "codex.modelProviders.sort.customDragHandle",
-                            "拖拽排序",
+                            "Kéo để sắp xếp",
                           )}
                           aria-label={t(
                             "codex.modelProviders.sort.customDragHandle",
-                            "拖拽排序",
+                            "Kéo để sắp xếp",
                           )}
                         >
                           <GripVertical size={16} />
@@ -1432,11 +1432,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                               {wireApi === "anthropic" ? t("codex.modelProviders.wireApi.anthropic") : wireApi === "chat_completions"
                                 ? t(
                                     "codex.modelProviders.batchTest.gatewayProtocol",
-                                    "Chat Completions · 网关",
+                                    "Chat Completions · gateway",
                                   )
                                 : t(
                                     "codex.modelProviders.batchTest.directProtocol",
-                                    "Responses · 网关",
+                                    "Responses · gateway",
                                   )}
                             </span>
                           </div>
@@ -1446,13 +1446,13 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             </span>
                             <span>
                               {t("codex.modelProviders.apiKeysCount", {
-                                defaultValue: "API Key {{count}} 个",
+                                defaultValue: "{{count}} API Key",
                                 count: provider.apiKeys.length,
                               })}
                             </span>
                             <span>
                               {t("codex.modelProviders.referencesCount", {
-                                defaultValue: "引用账号 {{count}} 个",
+                                defaultValue: "{{count}} tài khoản đã liên kết",
                                 count: providerReferenceMap.get(provider.id) ?? 0,
                               })}
                             </span>
@@ -1469,11 +1469,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           disabled={index === 0}
                           title={t(
                             "codex.modelProviders.sort.customMoveUp",
-                            "上移",
+                            "Chuyển lên",
                           )}
                           aria-label={t(
                             "codex.modelProviders.sort.customMoveUp",
-                            "上移",
+                            "Chuyển lên",
                           )}
                         >
                           <ArrowUp size={14} />
@@ -1489,11 +1489,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           }
                           title={t(
                             "codex.modelProviders.sort.customMoveDown",
-                            "下移",
+                            "Chuyển xuống",
                           )}
                           aria-label={t(
                             "codex.modelProviders.sort.customMoveDown",
-                            "下移",
+                            "Chuyển xuống",
                           )}
                         >
                           <ArrowDown size={14} />
@@ -1503,7 +1503,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   );
                 })}
                 {providerCustomSortProviders.length === 0 && (
-                  <p className="wakeup-hint">{t("common.none", "暂无")}</p>
+                  <p className="wakeup-hint">{t("common.none", "Không có")}</p>
                 )}
               </div>
             </div>
@@ -1515,14 +1515,14 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 <RotateCw size={14} />
                 {t(
                   "codex.modelProviders.sort.customReset",
-                  "重置自定义顺序",
+                  "Đặt lại thứ tự",
                 )}
               </button>
               <button
                 className="btn btn-primary"
                 onClick={() => setShowProviderCustomSortModal(false)}
               >
-                {t("common.confirm", "确认")}
+                {t("common.confirm", "Xác nhận")}
               </button>
             </div>
           </div>
@@ -1536,7 +1536,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         if (!provider) return null;
         const unnamedKeyLabel = t(
           "codex.modelProviders.unnamedKey",
-          "未命名 Key",
+          "Key chưa có tên",
         );
         const filteredApiKeys = provider.apiKeys.filter((item) =>
           resolveProviderApiKeyLabel(item, provider.name, unnamedKeyLabel)
@@ -1550,11 +1550,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               onClick={(event) => event.stopPropagation()}
             >
               <div className="modal-header">
-                <h2>{t("codex.modelProviders.existingApiKeys", "已有 API Key")}</h2>
+                <h2>{t("codex.modelProviders.existingApiKeys", "API Key hiện có")}</h2>
                 <button
                   className="modal-close"
                   onClick={() => setApiKeyPickerProviderId(null)}
-                  aria-label={t("common.close", "关闭")}
+                  aria-label={t("common.close", "Đóng")}
                 >
                   <X />
                 </button>
@@ -1564,7 +1564,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   <Search className="search-icon" size={16} />
                   <input
                     type="text"
-                    placeholder={t("common.search", "搜索...")}
+                    placeholder={t("common.search", "Tìm")}
                     value={pickerSearchQuery}
                     onChange={(event) => setPickerSearchQuery(event.target.value)}
                   />
@@ -1608,11 +1608,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               onClick={(event) => event.stopPropagation()}
             >
               <div className="modal-header">
-                <h2>{t("codex.modelProviders.instance.shortLabel", "实例")}</h2>
+                <h2>{t("codex.modelProviders.instance.shortLabel", "Phiên")}</h2>
                 <button
                   className="modal-close"
                   onClick={() => setInstancePickerProviderId(null)}
-                  aria-label={t("common.close", "关闭")}
+                  aria-label={t("common.close", "Đóng")}
                 >
                   <X />
                 </button>
@@ -1622,7 +1622,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   <Search className="search-icon" size={16} />
                   <input
                     type="text"
-                    placeholder={t("common.search", "搜索...")}
+                    placeholder={t("common.search", "Tìm")}
                     value={pickerSearchQuery}
                     onChange={(event) => setPickerSearchQuery(event.target.value)}
                   />
@@ -1641,7 +1641,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       <span>
                         {getInstanceName(instance)}
                         {instance.running
-                          ? ` · ${t("codex.modelProviders.instance.running", "运行中")}`
+                          ? ` · ${t("codex.modelProviders.instance.running", "Đang chạy")}`
                           : ""}
                       </span>
                     </button>
@@ -1662,11 +1662,11 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             onClick={(event) => event.stopPropagation()}
           >
             <div className="modal-header">
-              <h2>{t("codex.api.oauthBinding.title", "绑定 OAuth 账号")}</h2>
+              <h2>{t("codex.api.oauthBinding.title", "Liên kết tài khoản OAuth")}</h2>
               <button
                 className="modal-close"
                 onClick={() => !providerOauthSaving && setProviderOauthPickerId(null)}
-                aria-label={t("common.close", "关闭")}
+                aria-label={t("common.close", "Đóng")}
                 disabled={providerOauthSaving}
               >
                 <X />
@@ -1679,12 +1679,12 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   <p className="section-desc codex-oauth-binding-desc">
                     {t(
                       "codex.modelProviders.oauthBinding.desc",
-                      "可选绑定。只要 OAuth 账号带 refresh_token 即可选择；未绑定时供应商仍按原 API Key 逻辑运行。",
+                      "Tùy chọn. Có thể liên kết bất kỳ tài khoản OAuth nào có refresh_token. Nếu không liên kết, nhà cung cấp tiếp tục dùng luồng API Key gốc.",
                     )}
                   </p>
                   <div className="section-desc codex-oauth-binding-current-target">
                     {t("codex.modelProviders.oauthBinding.currentProvider", {
-                      defaultValue: "供应商：{{name}}",
+                      defaultValue: "Nhà cung cấp: {{name}}",
                       name: providerOauthTarget.name,
                     })}
                   </div>
@@ -1692,7 +1692,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 <div className="codex-oauth-binding-picker">
                   <div className="codex-oauth-binding-picker-header">
                     <label>
-                      {t("codex.api.oauthBinding.selectLabel", "选择 OAuth 账号")}
+                      {t("codex.api.oauthBinding.selectLabel", "Chọn tài khoản OAuth")}
                     </label>
                   </div>
                   {providerOauthAccounts.length === 0 ? (
@@ -1701,7 +1701,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       <span>
                         {t(
                           "codex.api.oauthBinding.empty",
-                          "暂无 OAuth 账号，请先添加 OAuth 授权账号。",
+                          "Chưa có tài khoản OAuth. Hãy thêm tài khoản ủy quyền OAuth trước.",
                         )}
                       </span>
                     </div>
@@ -1711,7 +1711,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       <span>
                         {t(
                           "codex.api.oauthBinding.emptyEligible",
-                          "没有带 refresh_token 的 OAuth 账号，请重新 OAuth 授权或添加符合条件的 OAuth 账号。",
+                          "Không có tài khoản OAuth có refresh_token. Hãy ủy quyền OAuth lại hoặc thêm tài khoản OAuth đủ điều kiện.",
                         )}
                       </span>
                     </div>
@@ -1722,7 +1722,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           <Search size={16} className="search-icon" />
                           <input
                             type="text"
-                            placeholder={t("common.shared.search", "搜索账号...")}
+                            placeholder={t("common.shared.search", "Tìm kiếm tài khoản...")}
                             value={providerOauthSearchQuery}
                             onChange={(event) =>
                               setProviderOauthSearchQuery(event.target.value)
@@ -1736,10 +1736,10 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           allLabel={t("common.shared.filter.all", {
                             count: providerOauthTierCounts.all,
                           })}
-                          filterLabel={t("common.shared.filterLabel", "筛选")}
-                          clearLabel={t("accounts.clearFilter", "清空筛选")}
-                          emptyLabel={t("common.none", "暂无")}
-                          ariaLabel={t("common.shared.filterLabel", "筛选")}
+                          filterLabel={t("common.shared.filterLabel", "Bộ lọc")}
+                          clearLabel={t("accounts.clearFilter", "Xóa bộ lọc")}
+                          emptyLabel={t("common.none", "Không có")}
+                          ariaLabel={t("common.shared.filterLabel", "Bộ lọc")}
                           onToggleValue={toggleProviderOAuthFilterTypeValue}
                           onClear={() => setProviderOauthFilterTypes([])}
                         />
@@ -1754,22 +1754,22 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                           options={[
                             {
                               value: "last_used",
-                              label: t("accounts.columns.lastUsed", "最后使用"),
+                              label: t("accounts.columns.lastUsed", "Sử dụng lần cuối"),
                             },
                             {
                               value: "created_at",
-                              label: t("common.shared.sort.createdAt", "按创建时间"),
+                              label: t("common.shared.sort.createdAt", "Thời gian tạo"),
                             },
                             {
                               value: "account",
-                              label: t("common.shared.columns.account", "账号"),
+                              label: t("common.shared.columns.account", "Tài khoản"),
                             },
                             {
                               value: "plan",
-                              label: t("accounts.sort.plan", "按套餐"),
+                              label: t("accounts.sort.plan", "Theo gói"),
                             },
                           ]}
-                          ariaLabel={t("common.shared.sortLabel", "排序")}
+                          ariaLabel={t("common.shared.sortLabel", "Sắp xếp")}
                           icon={<ArrowDownWideNarrow size={14} />}
                           disabled={providerOauthSaving}
                           onChange={(value) =>
@@ -1789,16 +1789,16 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                             providerOauthSortDirection === "desc"
                               ? t(
                                   "common.shared.sort.descTooltip",
-                                  "当前：降序，点击切换为升序",
+                                  "Giảm dần (nhấn để chuyển Tăng dần)",
                                 )
                               : t(
                                   "common.shared.sort.ascTooltip",
-                                  "当前：升序，点击切换为降序",
+                                  "Tăng dần (nhấn để chuyển Giảm dần)",
                                 )
                           }
                           aria-label={t(
                             "common.shared.sort.toggleDirection",
-                            "切换排序方向",
+                            "Đổi hướng sắp xếp",
                           )}
                         >
                           {providerOauthSortDirection === "desc" ? (
@@ -1811,7 +1811,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       {providerOauthFilteredAccounts.length === 0 ? (
                         <div className="group-account-empty">
                           <span>
-                            {t("common.shared.noMatch.title", "没有匹配的账号")}
+                            {t("common.shared.noMatch.title", "Không có tài khoản phù hợp")}
                           </span>
                         </div>
                       ) : (
@@ -1873,7 +1873,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                                   >
                                     <Clock size={12} />
                                     <span>
-                                      {t("codex.subscription.label", "有效期")}
+                                      {t("codex.subscription.label", "Hết hạn gói")}
                                     </span>
                                     <strong>{subscriptionInfo.valueText}</strong>
                                     <span>{subscriptionInfo.detailText}</span>
@@ -1913,7 +1913,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       }
                       disabled={providerOauthSaving}
                     >
-                      {t("codex.api.oauthBinding.clearAction", "解除绑定")}
+                      {t("codex.api.oauthBinding.clearAction", "Bỏ liên kết")}
                     </button>
                   )}
                   <button
@@ -1921,7 +1921,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     onClick={() => setProviderOauthPickerId(null)}
                     disabled={providerOauthSaving}
                   >
-                    {t("common.cancel", "取消")}
+                    {t("common.cancel", "Hủy")}
                   </button>
                   <button
                     className="btn btn-primary"
@@ -1939,8 +1939,8 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     }
                   >
                     {providerOauthSaving
-                      ? t("common.saving", "保存中...")
-                      : t("common.save", "保存")}
+                      ? t("common.saving", "Đang lưu...")
+                      : t("common.save", "Lưu")}
                   </button>
                 </div>
               </div>
@@ -1987,18 +1987,18 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         const detailMetrics: CodexServicePanelMetricItem[] = [
           {
             key: "wireApi",
-            label: t("codex.modelProviders.fields.wireApi", "协议"),
+            label: t("codex.modelProviders.fields.wireApi", "Giao thức"),
             value:
               resolvedWireApi === "anthropic"
                 ? t("codex.modelProviders.wireApi.anthropic")
                 : resolvedWireApi === "chat_completions"
                 ? t(
                     "codex.modelProviders.wireApi.chatCompletions",
-                    "Chat Completions 协议",
+                    "Giao thức Chat Completions",
                   )
                 : t(
                     "codex.modelProviders.wireApi.responses",
-                    "Responses 原生",
+                    "Responses gốc",
                   ),
             rawKey: "wireApi",
           },
@@ -2006,22 +2006,22 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             key: "supportsWebsockets",
             label: t(
               "codex.modelProviders.fields.supportsWebsockets",
-              "WebSocket 传输",
+              "Truyền tải WebSocket",
             ),
             value:
               resolvedWireApi === "responses" && provider.supportsWebsockets
-                ? t("codex.modelProviders.websockets.enabled", "已启用")
-                : t("codex.modelProviders.websockets.disabled", "已停用"),
+                ? t("codex.modelProviders.websockets.enabled", "Đã bật")
+                : t("codex.modelProviders.websockets.disabled", "Đã tắt"),
             rawKey: "supportsWebsockets",
           },
           {
             key: "oauthBinding",
-            label: t("codex.api.oauthBinding.label", "OAuth 绑定"),
+            label: t("codex.api.oauthBinding.label", "Liên kết OAuth"),
             value:
               resolveBoundOAuthAccount(provider)?.account_name ||
               resolveBoundOAuthAccount(provider)?.email ||
               resolveBoundOAuthAccount(provider)?.id ||
-              t("codex.api.oauthBinding.unbound", "未绑定"),
+              t("codex.api.oauthBinding.unbound", "Chưa liên kết"),
             rawKey: "boundOauthAccountId",
           },
           ...(resolveCodexApiProviderPresetId(provider.baseUrl) ===
@@ -2029,10 +2029,10 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             ? [
                 {
                   key: "enableMode",
-                  label: t("codex.modelProviders.enableMode.label", "接入方式"),
+                  label: t("codex.modelProviders.enableMode.label", "Chế độ kết nối"),
                   value: t(
                     "codex.deepSeek.start.chooseAtStart",
-                    "启动时选择",
+                    "Khi khởi động",
                   ),
                   rawKey: "enableMode",
                 },
@@ -2041,10 +2041,10 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               ? [
                   {
                     key: "enableMode",
-                    label: t("codex.modelProviders.enableMode.label", "接入方式"),
+                    label: t("codex.modelProviders.enableMode.label", "Chế độ kết nối"),
                     value: t(
                       "codex.modelProviders.enableMode.gatewayMode",
-                      "网关模式",
+                      "Chế độ gateway",
                     ),
                     rawKey: "enableMode",
                   },
@@ -2052,29 +2052,29 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               : [
                   {
                     key: "enableMode",
-                    label: t("codex.modelProviders.enableMode.label", "接入方式"),
+                    label: t("codex.modelProviders.enableMode.label", "Chế độ kết nối"),
                     value: t(
                       "codex.modelProviders.enableMode.directMode",
-                      "直连模式",
+                      "Chế độ trực tiếp",
                     ),
                     rawKey: "enableMode",
                   },
                 ]),
           {
             key: "vision",
-            label: t("codex.modelProviders.vision.allModels", "图片输入"),
+            label: t("codex.modelProviders.vision.allModels", "Ảnh"),
             value: provider.supportsVision
-              ? t("common.yes", "是")
-              : t("common.no", "否"),
+              ? t("common.yes", "Có")
+              : t("common.no", "Không"),
             rawKey: "supportsVision",
           },
           {
             key: "modelCatalog",
-            label: t("codex.modelProviders.modelCatalog", "模型"),
+            label: t("codex.modelProviders.modelCatalog", "Mô hình"),
             value:
               (provider.modelCatalog?.length ?? 0) > 0
                 ? (provider.modelCatalog ?? []).join(", ")
-                : t("codex.modelProviders.modelCatalogEmpty", "未配置模型目录"),
+                : t("codex.modelProviders.modelCatalogEmpty", "Chưa có danh mục mô hình"),
             rawKey: "modelCatalog",
           },
           ...((usageSummary?.details ?? [])
@@ -2108,7 +2108,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             ? [
                 {
                   key: "totalGranted",
-                  label: t("codex.modelProviders.usage.fields.totalGranted", "授予额度"),
+                  label: t("codex.modelProviders.usage.fields.totalGranted", "Đã cấp"),
                   value: formatUsageDetailValue(
                     {
                       key: "totalGranted",
@@ -2119,7 +2119,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 },
                 {
                   key: "totalAvailable",
-                  label: t("codex.modelProviders.usage.fields.totalAvailable", "可用额度"),
+                  label: t("codex.modelProviders.usage.fields.totalAvailable", "Khả dụng"),
                   value: formatUsageDetailValue(
                     {
                       key: "totalAvailable",
@@ -2130,7 +2130,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                 },
                 {
                   key: "expiresAt",
-                  label: t("codex.modelProviders.usage.fields.expiresAt", "过期时间"),
+                  label: t("codex.modelProviders.usage.fields.expiresAt", "Hết hạn"),
                   value: formatUsageDetailValue(
                     {
                       key: "expiresAt",
@@ -2144,7 +2144,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
               ? [
                   {
                     key: "accountBalance",
-                    label: t("codex.modelProviders.usage.accountBalance", "账户余额"),
+                    label: t("codex.modelProviders.usage.accountBalance", "Số dư tài khoản"),
                     value: formatUsageQuotaValue(
                       usageSummary,
                       usageSummary?.remaining ??
@@ -2154,12 +2154,12 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                   },
                   {
                     key: "todayRequests",
-                    label: t("codex.modelProviders.usage.fields.todayRequests", "今日请求"),
+                    label: t("codex.modelProviders.usage.fields.todayRequests", "Yêu cầu hôm nay"),
                     value: usageSummary?.todayRequests == null ? "—" : String(usageSummary.todayRequests),
                   },
                   {
                     key: "todayTokens",
-                    label: t("codex.modelProviders.usage.fields.todayTokens", "今日 Token"),
+                    label: t("codex.modelProviders.usage.fields.todayTokens", "Token hôm nay"),
                     value: usageSummary?.todayTotalTokens == null ? "—" : usageSummary.todayTotalTokens.toLocaleString("en-US"),
                   },
                 ]
@@ -2168,7 +2168,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         const actions: CodexServicePanelActionItem[] = [
           ...(showBalance ? [{
             key: "refresh",
-            label: t("common.shared.refreshQuota", "刷新配额"),
+            label: t("common.shared.refreshQuota", "Làm mới hạn mức"),
             variant: "secondary" as const,
             icon: (
               <RefreshCw
@@ -2185,7 +2185,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
           }] : []),
           {
             key: "edit",
-            label: t("instances.actions.edit", "编辑"),
+            label: t("instances.actions.edit", "Chỉnh sửa"),
             variant: "secondary",
             icon: <Pencil size={14} />,
             onClick: () => {
@@ -2195,7 +2195,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
           },
           {
             key: "oauth",
-            label: t("codex.api.oauthBinding.action", "绑定 OAuth"),
+            label: t("codex.api.oauthBinding.action", "Liên kết OAuth"),
             variant: "secondary",
             icon: <Link2 size={14} />,
             onClick: () => {
@@ -2208,7 +2208,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         if (provider.website || provider.apiKeyUrl || provider.baseUrl) {
           actions.push({
             key: "website",
-            label: t("codex.modelProviders.website", "官网"),
+            label: t("codex.modelProviders.website", "Trang web"),
             variant: "secondary",
             icon: <ExternalLink size={14} />,
             onClick: () => {
@@ -2222,7 +2222,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
         return (
           <CodexServicePanelModal
             open={true}
-            title={t("codex.modelProviders.usage.detailTitle", "服务面板")}
+            title={t("codex.modelProviders.usage.detailTitle", "Bảng dịch vụ")}
             subtitle={provider.name}
             baseUrl={provider.baseUrl}
             apiKeyDisplay={primaryApiKey ? maskApiKey(primaryApiKey.apiKey) : "-"}
@@ -2245,7 +2245,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             detailMetrics={detailMetrics}
             actions={actions}
             onClose={() => setProviderDetailId(null)}
-            emptyDetailText={t("codex.modelProviders.usage.noStats", "暂无统计")}
+            emptyDetailText={t("codex.modelProviders.usage.noStats", "Chưa có thống kê")}
           />
         );
       })()}

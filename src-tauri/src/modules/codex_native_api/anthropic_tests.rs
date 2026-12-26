@@ -223,8 +223,8 @@ fn anthropic_structured_output_and_forced_tools_follow_cpa_contract() {
 
 #[test]
 fn anthropic_codex_client_tools_preserve_arguments_results_and_freeform_grammars() {
-    let args = json!({"command":"printf '中文'","nested":{"timeout":1234},"items":[1,true,null]});
-    let patch = "*** Begin Patch\n*** Add File: 中文.txt\n+hello\n*** End Patch";
+    let args = json!({"command":"printf 'tiếng Việt'","nested":{"timeout":1234},"items":[1,true,null]});
+    let patch = "*** Begin Patch\n*** Add File: tiếng Việt.txt\n+hello\n*** End Patch";
     let mut tools = Vec::new();
     let mut input = vec![json!({"role":"user","content":"work"})];
     for (index, (namespace, name)) in [
@@ -401,8 +401,8 @@ fn anthropic_stream_keeps_tool_ids_signatures_usage_and_rejects_truncation() {
         json!({"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"signed"}}),
         json!({"type":"content_block_stop","index":0}),
         json!({"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"patch","input":{}}}),
-        json!({"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"input\":\"补"}}),
-        json!({"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"丁\"}"}}),
+        json!({"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"input\":\"bản "}}),
+        json!({"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"vá\"}"}}),
         json!({"type":"content_block_stop","index":1}),
         json!({"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":5}}),
         json!({"type":"message_stop"}),
@@ -414,14 +414,14 @@ fn anthropic_stream_keeps_tool_ids_signatures_usage_and_rejects_truncation() {
     assert_eq!(response["output"][0]["encrypted_content"], "claude#signed");
     assert_eq!(response["output"][1]["type"], "custom_tool_call");
     assert_eq!(response["output"][1]["call_id"], "toolu_1");
-    assert_eq!(response["output"][1]["input"], "补丁");
+    assert_eq!(response["output"][1]["input"], "bản vá");
     assert_eq!(
         events
             .iter()
             .filter(|event| event["type"] == "response.custom_tool_call_input.delta")
             .filter_map(|event| event["delta"].as_str())
             .collect::<String>(),
-        "补丁"
+        "bản vá"
     );
     assert_eq!(response["usage"]["total_tokens"], 24);
     for (index, event) in events.iter().enumerate() {

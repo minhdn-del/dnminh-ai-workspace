@@ -103,7 +103,7 @@ fn isolated_native_official_metadata_rebuild_import_delete_and_failure_recovery(
     );
     if let Err(error) = mapped {
         assert!(
-            error.contains("未找到目标目录对应的 Codex 项目"),
+            error.contains("Không tìm thấy dự án Codex ứng với thư mục đích"),
             "unexpected mapped rebuild error: {error}"
         );
         println!("Expected missing-project warning: {error}");

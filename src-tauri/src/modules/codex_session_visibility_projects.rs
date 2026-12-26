@@ -116,7 +116,7 @@ fn repair_session_visibility_for_instances_with_options(
     let project_only = options.mode == CodexSessionVisibilityRepairMode::Projects;
     let thorough_projects = deep || project_only;
     if instances.is_empty() {
-        return Err("未找到要修复的 Codex 实例".to_string());
+        return Err("Không tìm thấy phiên bản Codex cần sửa".to_string());
     }
     let _leases = if thorough_projects && !options.dry_run {
         let leases = instances

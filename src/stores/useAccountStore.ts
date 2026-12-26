@@ -38,7 +38,7 @@ function scheduleAccountStoreQuotaRecovery(storageKey: string) {
       localStorage.removeItem(LEGACY_ACCOUNTS_CACHE_KEY);
       localStorage.removeItem(LEGACY_CURRENT_ACCOUNT_CACHE_KEY);
     } catch (error) {
-      console.warn('[AccountStore] 清理超限缓存失败:', error);
+      console.warn('[AccountStore] Không dọn được bộ nhớ tạm quá cỡ:', error);
     } finally {
       accountStoreQuotaCleanupScheduled = false;
     }
@@ -56,7 +56,7 @@ const accountStoreStorage = createJSONStorage(() => ({
       replaceLegacyAccountDisplayCache(name, raw, clean);
       return clean;
     } catch (error) {
-      console.warn(`[AccountStore] 读取持久化数据失败: ${name}`, error);
+      console.warn(`[AccountStore] Không đọc được dữ liệu đã lưu: ${name}`, error);
       return null;
     }
   },
@@ -67,7 +67,7 @@ const accountStoreStorage = createJSONStorage(() => ({
       if (isQuotaExceededError(error)) {
         if (!accountStoreQuotaWarned) {
           console.warn(
-            '[AccountStore] 本地缓存空间不足，已自动清理账号缓存并回退为仅内存态。',
+            '[AccountStore] Bộ nhớ tạm đã đầy, đã dọn và chỉ giữ tài khoản trong bộ nhớ khi app chạy.',
             error
           );
           accountStoreQuotaWarned = true;
@@ -75,14 +75,14 @@ const accountStoreStorage = createJSONStorage(() => ({
         scheduleAccountStoreQuotaRecovery(name);
         return;
       }
-      console.warn(`[AccountStore] 写入持久化数据失败: ${name}`, error);
+      console.warn(`[AccountStore] Không ghi được dữ liệu: ${name}`, error);
     }
   },
   removeItem: (name: string) => {
     try {
       localStorage.removeItem(name);
     } catch (error) {
-      console.warn(`[AccountStore] 删除持久化数据失败: ${name}`, error);
+      console.warn(`[AccountStore] Không xoá được dữ liệu đã lưu: ${name}`, error);
     }
   },
 }));
@@ -224,7 +224,7 @@ export const useAccountStore = create<AccountState>()(
                       return;
                   }
                   if (accounts.length === 0 && get().accounts.length > 0 && !allowEmpty && !allowNextEmptyAccountList) {
-                      console.warn('[AccountStore] 忽略异常空账号列表，保留本地缓存账号');
+                      console.warn('[AccountStore] Danh sách tài khoản trống bất thường, giữ bản nhớ trên máy');
                       set({ loading: false, error: null });
                       return;
                   }
@@ -279,7 +279,7 @@ export const useAccountStore = create<AccountState>()(
                       !allowEmpty &&
                       !allowNextEmptyCurrentAccountByTarget[target]
                   ) {
-                      console.warn(`[AccountStore] 忽略异常空当前账号，保留本地缓存当前账号: ${target}`);
+                      console.warn(`[AccountStore] Tài khoản đang dùng trống bất thường, giữ bản nhớ trên máy: ${target}`);
                       return;
                   }
                   allowNextEmptyCurrentAccountByTarget[target] = false;

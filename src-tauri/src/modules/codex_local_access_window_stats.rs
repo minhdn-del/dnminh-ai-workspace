@@ -40,7 +40,7 @@ async fn run_bounded_account_window_query(
     let permit = account_window_query_slots()
         .clone()
         .try_acquire_owned()
-        .map_err(|_| "API 服务账号窗口统计繁忙，请稍后重试".to_string())?;
+        .map_err(|_| "Thống kê theo khung thời gian của Dịch vụ API đang bận, hãy thử lại sau".to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
         // The physical slot stays in this closure even if the caller goes away.
         // Interrupting/abandoning an await must not create replacement workers.
@@ -48,14 +48,14 @@ async fn run_bounded_account_window_query(
         query()
     })
     .await
-    .map_err(|error| format!("统计 API 服务账号窗口用量任务失败: {error}"))?
+    .map_err(|error| format!("Việc thống kê mức dùng theo khung thời gian của Dịch vụ API bị lỗi: {error}"))?
 }
 
 fn validate_account_window_queries(
     queries: &[CodexLocalAccessAccountWindowQuery],
 ) -> Result<(), String> {
     if queries.len() > ACCOUNT_WINDOW_QUERY_LIMIT {
-        return Err("API 服务账号窗口统计范围过大".into());
+        return Err("Phạm vi thống kê theo khung thời gian của Dịch vụ API quá lớn".into());
     }
     let mut keys = HashSet::new();
     for query in queries {
@@ -73,7 +73,7 @@ fn validate_account_window_queries(
             || end < start
             || !keys.insert((account_id, window_key))
         {
-            return Err("API 服务账号窗口统计参数无效".into());
+            return Err("Tham số thống kê theo khung thời gian của Dịch vụ API không hợp lệ".into());
         }
     }
     Ok(())
@@ -140,7 +140,7 @@ fn with_request_log_sql_budget_status<T>(
                     }
                 }
             })
-            .map_err(|error| format!("创建请求日志查询预算失败: {error}"))?;
+            .map_err(|error| format!("Không tạo được hạn mức tra cứu nhật ký yêu cầu: {error}"))?;
         // Also signal during unwinding: a panicking worker must not keep its
         // scoped interrupt thread (and physical slot) alive forever.
         let _completion = Completion(Some(finished));
@@ -161,7 +161,7 @@ fn query_local_access_account_window_stats_at_path(
     queries: Vec<CodexLocalAccessAccountWindowQuery>,
 ) -> Result<Vec<CodexLocalAccessAccountWindowStats>, String> {
     let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|error| format!("API 服务账号窗口统计数据库尚未就绪: {error}"))?;
+        .map_err(|error| format!("Cơ sở dữ liệu thống kê theo khung thời gian của Dịch vụ API chưa sẵn sàng: {error}"))?;
     conn.busy_timeout(Duration::from_millis(75))
         .map_err(|error| error.to_string())?;
     query_local_access_account_window_stats_from_conn(&conn, queries)
@@ -184,11 +184,11 @@ fn query_local_access_account_window_stats_from_conn(
             .map_err(|error| error.to_string())?;
         let mut statement = transaction
             .prepare(ACCOUNT_WINDOW_AGGREGATE_SQL)
-            .map_err(|error| format!("准备 API 服务账号窗口统计失败: {error}"))?;
+            .map_err(|error| format!("Không chuẩn bị được thống kê theo khung thời gian của Dịch vụ API: {error}"))?;
         let mut totals = Vec::with_capacity(queries.len());
         for query in queries {
             if started.elapsed() >= ACCOUNT_WINDOW_QUERY_BUDGET {
-                return Err("API 服务账号窗口统计超时，请稍后重试".into());
+                return Err("Thống kê theo khung thời gian của Dịch vụ API quá thời gian chờ, hãy thử lại sau".into());
             }
             let mut stats = statement
                 .query_row(
@@ -212,15 +212,15 @@ fn query_local_access_account_window_stats_from_conn(
                         })
                     },
                 )
-                .map_err(|error| format!("读取 API 服务账号窗口统计失败: {error}"))?;
+                .map_err(|error| format!("Không đọc được thống kê theo khung thời gian của Dịch vụ API: {error}"))?;
             if !stats.estimated_cost_usd.is_finite() {
-                return Err("API 服务账号窗口金额统计超出范围".into());
+                return Err("Số tiền thống kê theo khung thời gian của Dịch vụ API vượt giới hạn".into());
             }
             stats.estimated_cost_usd = stats.estimated_cost_usd.max(0.0);
             totals.push(stats);
         }
         if started.elapsed() >= ACCOUNT_WINDOW_QUERY_BUDGET {
-            return Err("API 服务账号窗口统计超时，请稍后重试".into());
+            return Err("Thống kê theo khung thời gian của Dịch vụ API quá thời gian chờ, hãy thử lại sau".into());
         }
         drop(statement);
         transaction.commit().map_err(|error| error.to_string())?;

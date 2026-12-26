@@ -14,7 +14,7 @@ fn merge_desktop_config_token(snapshot_path: &Path, target_path: &Path) -> Resul
     let mut target = read_config_file(target_path)?.unwrap_or_else(|| json!({}));
     let object = target
         .as_object_mut()
-        .ok_or_else(|| "Claude config.json 结构非法".to_string())?;
+        .ok_or_else(|| "Cấu trúc config.json của Claude không hợp lệ".to_string())?;
     object.retain(|key, _| !is_desktop_auth_config_key(key));
     if let Some(source) = snapshot.as_object() {
         for (key, value) in source {
@@ -145,7 +145,7 @@ fn restore_desktop_profile_transaction(
         if let Some(id) = account_uuid {
             let obj = config
                 .as_object_mut()
-                .ok_or_else(|| "Claude config.json 结构非法".to_string())?;
+                .ok_or_else(|| "Cấu trúc config.json của Claude không hợp lệ".to_string())?;
             obj.insert("lastKnownAccountUuid".into(), Value::String(id.into()));
             obj.retain(|key, _| {
                 !key.starts_with("coworkTrustedDeviceToken:")

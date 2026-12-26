@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 pub(super) fn collect_account_file_ids(accounts_dir: &Path) -> Result<Vec<String>, String> {
     let entries = fs::read_dir(accounts_dir).map_err(|e| {
         format!(
-            "读取账号详情目录失败: path={}, error={}",
+            "Không đọc được thư mục tệp tài khoản: path={}, error={}",
             accounts_dir.display(),
             e
         )
@@ -13,7 +13,7 @@ pub(super) fn collect_account_file_ids(accounts_dir: &Path) -> Result<Vec<String
 
     let mut account_ids = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|e| format!("遍历账号详情目录失败: {}", e))?;
+        let entry = entry.map_err(|e| format!("Không duyệt được thư mục tệp tài khoản: {}", e))?;
         let path = entry.path();
         if !path.is_file() {
             continue;

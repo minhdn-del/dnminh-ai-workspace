@@ -60,7 +60,7 @@ fn cookies_db_has_required_desktop_session(cookies_path: &Path) -> Result<bool, 
     }
     let conn = open_desktop_cookie_snapshot(cookies_path).map_err(|e| {
         format!(
-            "读取 Claude Cookies 失败: path={}, error={}",
+            "Không đọc được Cookies của Claude: path={}, error={}",
             cookies_path.display(),
             e
         )
@@ -74,13 +74,13 @@ fn cookies_db_has_required_desktop_session(cookies_path: &Path) -> Result<bool, 
             [],
             |row| row.get(0),
         )
-        .map_err(|e| format!("查询 Claude Cookies 失败: {}", e))?;
+        .map_err(|e| format!("Không tra được Cookies của Claude: {}", e))?;
     Ok(count >= 2)
 }
 
 fn ensure_desktop_profile_logged_in(profile_dir: &Path) -> Result<(), String> {
     if !profile_dir.exists() {
-        return Err(format!("Claude profile 不存在: {}", profile_dir.display()));
+        return Err(format!("Hồ sơ Claude không tồn tại: {}", profile_dir.display()));
     }
     let mut last_error = None;
     for cookies_path in desktop_cookie_path_candidates(profile_dir) {
@@ -96,7 +96,7 @@ fn ensure_desktop_profile_logged_in(profile_dir: &Path) -> Result<(), String> {
     if let Some(error) = last_error {
         return Err(error);
     }
-    Err("未检测到 Claude 登录态，请在授权窗口或官方 Claude 完成登录后再导入。".to_string())
+    Err("Chưa thấy đăng nhập Claude, hãy đăng nhập trong cửa sổ đăng nhập hoặc ứng dụng Claude rồi nhập lại.".to_string())
 }
 
 fn chromium_cookie_expires_utc_to_unix_ms(expires_utc: i64) -> Option<i64> {
@@ -159,7 +159,7 @@ fn desktop_profile_metadata_from_cookies_db(
     let cookies_path = desktop_cookies_path(profile_dir);
     let conn = open_desktop_cookie_snapshot(&cookies_path).map_err(|e| {
         format!(
-            "读取 Claude Cookies 失败: path={}, error={}",
+            "Không đọc được Cookies của Claude: path={}, error={}",
             cookies_path.display(),
             e
         )
@@ -169,7 +169,7 @@ fn desktop_profile_metadata_from_cookies_db(
             "select name, value, coalesce(length(encrypted_value), 0), expires_utc from cookies \
              where (host_key like '%claude.ai' or host_key like '%claude.com')",
         )
-        .map_err(|e| format!("查询 Claude Cookies 失败: {}", e))?;
+        .map_err(|e| format!("Không tra được Cookies của Claude: {}", e))?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
@@ -179,7 +179,7 @@ fn desktop_profile_metadata_from_cookies_db(
                 row.get::<_, i64>(3)?,
             ))
         })
-        .map_err(|e| format!("读取 Claude Cookies 失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được Cookies của Claude: {}", e))?;
 
     let mut cookie_names = BTreeSet::new();
     let mut has_session_key = false;
@@ -188,7 +188,7 @@ fn desktop_profile_metadata_from_cookies_db(
     let mut session_expires_at = None;
     for row in rows {
         let (name, value, encrypted_len, expires_utc) =
-            row.map_err(|e| format!("读取 Claude Cookie 行失败: {}", e))?;
+            row.map_err(|e| format!("Không đọc được dòng Cookie của Claude: {}", e))?;
         let has_value = !value.is_empty() || encrypted_len > 0;
         if !has_value {
             continue;
@@ -539,14 +539,14 @@ fn read_desktop_auth_cookie_export(
     let path = desktop_auth_export_path(profile_dir);
     let content = fs::read_to_string(&path).map_err(|e| {
         format!(
-            "读取 Claude 授权 cookie 导出失败: path={}, error={}",
+            "Không đọc được tệp cookie đăng nhập Claude đã xuất: path={}, error={}",
             path.display(),
             e
         )
     })?;
     serde_json::from_str(&content).map_err(|e| {
         format!(
-            "解析 Claude 授权 cookie 导出失败: path={}, error={}",
+            "Tệp cookie đăng nhập Claude đã xuất bị hỏng: path={}, error={}",
             path.display(),
             e
         )
@@ -561,22 +561,22 @@ fn decrypt_windows_v10_cookie(
     const V10_PREFIX: &[u8] = b"v10";
     const V20_PREFIX: &[u8] = b"v20";
     if encrypted_value.starts_with(V20_PREFIX) {
-        return Err("Claude Cookie 使用了 v20 应用绑定加密，无法直接静默解密。".to_string());
+        return Err("Cookie Claude dùng mã hoá gắn với ứng dụng (v20) nên không giải mã ngầm được.".to_string());
     }
     if !encrypted_value.starts_with(V10_PREFIX) {
-        return Err("Claude Cookie 使用了暂不支持的加密格式。".to_string());
+        return Err("Cookie Claude dùng kiểu mã hoá chưa hỗ trợ.".to_string());
     }
     if encrypted_value.len() < 3 + 12 + 16 {
-        return Err("Claude Cookie 加密数据长度无效。".to_string());
+        return Err("Độ dài dữ liệu mã hoá của Cookie Claude không hợp lệ.".to_string());
     }
     if key.len() != 32 {
-        return Err(format!("Claude Cookie 解密密钥长度无效: {}", key.len()));
+        return Err(format!("Độ dài khoá giải mã Cookie Claude không hợp lệ: {}", key.len()));
     }
     let cipher = Aes256Gcm::new(AesGcmGenericArray::from_slice(key));
     let nonce = AesGcmNonce::from_slice(&encrypted_value[3..15]);
     let mut plaintext = cipher
         .decrypt(nonce, &encrypted_value[15..])
-        .map_err(|e| format!("解密 Windows Claude Cookie 失败: {}", e))?;
+        .map_err(|e| format!("Không giải mã được Cookie Claude trên Windows: {}", e))?;
 
     // Chromium DB schema >= 24 prefixes encrypted cookie plaintext with SHA256(host_key).
     let host_digest = Sha256::digest(host_key.as_bytes());
@@ -585,9 +585,9 @@ fn decrypt_windows_v10_cookie(
     }
 
     if plaintext.iter().any(|byte| !(0x20..=0x7e).contains(byte)) {
-        return Err("解密后的 Claude Cookie 含有非法字符。".to_string());
+        return Err("Cookie Claude sau giải mã có ký tự không hợp lệ.".to_string());
     }
-    String::from_utf8(plaintext).map_err(|e| format!("解析 Claude Cookie 失败: {}", e))
+    String::from_utf8(plaintext).map_err(|e| format!("Cookie Claude bị hỏng: {}", e))
 }
 
 fn dpapi_decrypt_desktop_cookie_key(encrypted: &[u8]) -> Result<Vec<u8>, String> {
@@ -601,7 +601,7 @@ fn dpapi_decrypt_desktop_cookie_key(encrypted: &[u8]) -> Result<Vec<u8>, String>
             pbData: std::ptr::null_mut(),
         };
         CryptUnprotectData(&mut input, None, None, None, None, 0, &mut output)
-            .map_err(|e| format!("DPAPI 解密 Claude Cookie 密钥失败: {}", e))?;
+            .map_err(|e| format!("DPAPI không giải mã được khoá Cookie Claude: {}", e))?;
         let result = std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec();
         let _ = LocalFree(HLOCAL(output.pbData as *mut _));
         Ok(result)
@@ -612,27 +612,27 @@ fn read_windows_local_state_cookie_key(profile_dir: &Path) -> Result<Vec<u8>, St
     let local_state_path = profile_dir.join("Local State");
     let content = fs::read_to_string(&local_state_path).map_err(|e| {
         format!(
-            "读取 Claude Local State 失败: path={}, error={}",
+            "Không đọc được Local State của Claude: path={}, error={}",
             local_state_path.display(),
             e
         )
     })?;
     let json: Value = serde_json::from_str(&content)
-        .map_err(|e| format!("解析 Claude Local State 失败: {}", e))?;
+        .map_err(|e| format!("Local State của Claude bị hỏng: {}", e))?;
     let encrypted_key_b64 = json
         .get("os_crypt")
         .and_then(|value| value.get("encrypted_key"))
         .and_then(Value::as_str)
-        .ok_or_else(|| "Claude Local State 缺少 os_crypt.encrypted_key。".to_string())?;
+        .ok_or_else(|| "Local State của Claude thiếu os_crypt.encrypted_key.".to_string())?;
     let encrypted_key_bytes = base64::engine::general_purpose::STANDARD
         .decode(encrypted_key_b64)
-        .map_err(|e| format!("解码 Claude Local State 密钥失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được khoá trong Local State của Claude: {}", e))?;
     if encrypted_key_bytes.len() <= 5 || &encrypted_key_bytes[..5] != b"DPAPI" {
-        return Err("Claude Local State 密钥未使用 DPAPI 前缀。".to_string());
+        return Err("Khoá trong Local State của Claude không có tiền tố DPAPI.".to_string());
     }
     let key = dpapi_decrypt_desktop_cookie_key(&encrypted_key_bytes[5..])?;
     if key.len() != 32 {
-        return Err(format!("解密后的 Claude Local State 密钥长度异常: {}", key.len()));
+        return Err(format!("Độ dài khoá Local State của Claude sau giải mã bất thường: {}", key.len()));
     }
     Ok(key)
 }
@@ -660,11 +660,11 @@ fn read_decrypted_desktop_cookie_export(
 ) -> Result<ClaudeDesktopAuthCookieExport, String> {
     let cookies_path = desktop_cookies_path(profile_dir);
     if !cookies_path.exists() {
-        return Err(format!("Claude Cookies 不存在: {}", cookies_path.display()));
+        return Err(format!("Không có Cookies của Claude: {}", cookies_path.display()));
     }
     let conn = open_desktop_cookie_snapshot(&cookies_path).map_err(|e| {
         format!(
-            "读取 Claude Cookies 失败: path={}, error={}",
+            "Không đọc được Cookies của Claude: path={}, error={}",
             cookies_path.display(),
             e
         )
@@ -676,7 +676,7 @@ fn read_decrypted_desktop_cookie_export(
              where (host_key like '%claude.ai' or host_key like '%claude.com') \
              and (length(value) > 0 or length(encrypted_value) > 0)",
         )
-        .map_err(|e| format!("查询 Claude Cookies 失败: {}", e))?;
+        .map_err(|e| format!("Không tra được Cookies của Claude: {}", e))?;
     let rows = stmt
         .query_map([], |row| {
             Ok((
@@ -690,14 +690,14 @@ fn read_decrypted_desktop_cookie_export(
                 row.get::<_, i64>(7)?,
             ))
         })
-        .map_err(|e| format!("读取 Claude Cookies 失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được Cookies của Claude: {}", e))?;
 
     let mut cookies = Vec::new();
     let mut decrypt_key: Option<Result<DesktopCookieDecryptKey, String>> = None;
     let mut decrypt_errors = Vec::new();
     for row in rows {
         let (domain, path, name, value, encrypted_value, expires_utc, is_secure, is_httponly) =
-            row.map_err(|e| format!("读取 Claude Cookie 行失败: {}", e))?;
+            row.map_err(|e| format!("Không đọc được dòng Cookie của Claude: {}", e))?;
         if !is_claude_cookie_domain(&domain) {
             continue;
         }
@@ -820,7 +820,7 @@ fn ensure_desktop_auth_export_logged_in(
             && is_claude_cookie_domain(&cookie.domain)
     });
     if !has_session_key || !has_last_active_org {
-        return Err("未检测到 Claude 登录态，请在授权窗口完成登录后再导入。".to_string());
+        return Err("Chưa thấy đăng nhập Claude, hãy đăng nhập trong cửa sổ đăng nhập rồi nhập lại.".to_string());
     }
     Ok(())
 }
@@ -830,7 +830,7 @@ fn wait_for_desktop_auth_export_logged_in(
 ) -> Result<ClaudeDesktopAuthCookieExport, String> {
     let started_at = Instant::now();
     let timeout = Duration::from_secs(CLAUDE_DESKTOP_AUTH_EXPORT_WAIT_SECONDS);
-    let mut last_error = "未检测到 Claude 登录态，请在授权窗口完成登录后再导入。".to_string();
+    let mut last_error = "Chưa thấy đăng nhập Claude, hãy đăng nhập trong cửa sổ đăng nhập rồi nhập lại.".to_string();
 
     while started_at.elapsed() <= timeout {
         match read_desktop_auth_cookie_export(profile_dir)
@@ -852,7 +852,7 @@ fn wait_for_desktop_web_profile_export(
     timeout: Duration,
 ) -> Result<ClaudeDesktopAuthCookieExport, String> {
     let started_at = Instant::now();
-    let mut last_error = "未读取到 Claude 账号资料".to_string();
+    let mut last_error = "Không đọc được thông tin tài khoản Claude".to_string();
 
     while started_at.elapsed() <= timeout {
         match read_desktop_auth_cookie_export(profile_dir)
@@ -860,7 +860,7 @@ fn wait_for_desktop_web_profile_export(
         {
             Ok(export) if export.web_profile.is_some() => return Ok(export),
             Ok(_) => {
-                last_error = "Claude 登录态已读取，但资料接口未返回数据".to_string();
+                last_error = "Đã đọc đăng nhập Claude nhưng không nhận được thông tin tài khoản".to_string();
             }
             Err(error) => {
                 last_error = error;
@@ -1035,19 +1035,19 @@ where
             let reason = if desktop_web_profile_has_cloudflare_challenge(&web_profile) {
                 " Cloudflare challenge"
             } else {
-                "非 CF 错误"
+                "lỗi không phải của Cloudflare"
             };
             match hidden_probe().await {
                 Ok(probed_profile) => {
                     logger::log_info(&format!(
-                        "[Claude] 静默刷新存在{}，已通过隐藏 Electron probe 更新资料: account_id={}",
+                        "[Claude] Làm mới ngầm gặp {}, đã cập nhật thông tin bằng cửa sổ Electron ẩn: account_id={}",
                         reason, account_id
                     ));
                     Ok(probed_profile)
                 }
                 Err(error) => {
                     logger::log_warn(&format!(
-                        "[Claude] 隐藏 Electron probe 失败，保留静默刷新结果: account_id={}, error={}",
+                        "[Claude] Cửa sổ Electron ẩn thất bại, giữ kết quả làm mới ngầm: account_id={}, error={}",
                         account_id, error
                     ));
                     Ok(web_profile)
@@ -1058,13 +1058,13 @@ where
         Err(error) => match hidden_probe().await {
             Ok(probed_profile) => {
                 logger::log_info(&format!(
-                    "[Claude] 静默刷新失败，已通过隐藏 Electron probe 更新资料: account_id={}",
+                    "[Claude] Làm mới ngầm thất bại, đã cập nhật thông tin bằng cửa sổ Electron ẩn: account_id={}",
                     account_id
                 ));
                 Ok(probed_profile)
             }
             Err(fallback_error) => Err(format!(
-                "{}；隐藏 Electron Cookie 刷新也失败: {}",
+                "{}; làm mới Cookie bằng cửa sổ Electron ẩn cũng thất bại: {}",
                 error, fallback_error
             )),
         },
@@ -1095,7 +1095,7 @@ fn persist_desktop_auth_export_to_profile(
         Ok(()) => true,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Claude] 回写刷新后的 Cookie 导出失败: path={}, error={}",
+                "[Claude] Không ghi lại được tệp Cookie sau khi làm mới: path={}, error={}",
                 path.display(),
                 error
             ));
@@ -1109,7 +1109,7 @@ fn write_desktop_cookie_probe_file(
     export: &ClaudeDesktopAuthCookieExport,
 ) -> Result<(), String> {
     let content = serde_json::to_string_pretty(export)
-        .map_err(|e| format!("序列化 Claude Cookie 探测文件失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được tệp dò Cookie Claude sang JSON: {}", e))?;
     atomic_write::write_string_atomic(path, &content)?;
     Ok(())
 }
@@ -1131,7 +1131,7 @@ fn probe_desktop_web_profile_with_decrypted_cookies_and_launch_state(
     let cookie_file = probe_root.join(CLAUDE_DESKTOP_COOKIE_EXPORT_FILE);
     if let Err(e) = fs::create_dir_all(&user_data_dir) {
         return (
-            Err(format!("创建 Claude Cookie 探测目录失败: {}", e)),
+            Err(format!("Không tạo được thư mục dò Cookie Claude: {}", e)),
             false,
         );
     }
@@ -1157,7 +1157,7 @@ fn probe_desktop_web_profile_with_decrypted_cookies_and_launch_state(
                 }
                 export
                     .web_profile
-                    .ok_or_else(|| "Claude 资料接口未返回数据".to_string())
+                    .ok_or_else(|| "Claude không trả về thông tin tài khoản".to_string())
             });
         terminate_desktop_auth_helper(Some(helper_pid));
         result
@@ -1170,7 +1170,7 @@ fn stage_desktop_web_probe(profile_dir: &Path) -> Result<tempfile::TempDir, Stri
     let staged = tempfile::Builder::new()
         .prefix("cockpit-claude-probe-")
         .tempdir()
-        .map_err(|error| format!("创建 Claude 探测目录失败: {error}"))?;
+        .map_err(|error| format!("Không tạo được thư mục dò Claude: {error}"))?;
     for relative in ["Local State", "Preferences", "Default/Preferences"] {
         let source = profile_dir.join(relative);
         if source.is_file() {
@@ -1223,7 +1223,7 @@ fn probe_desktop_web_profile_with_launch_state(profile_dir: &Path) -> (Result<Va
                 }
                 export
                     .web_profile
-                    .ok_or_else(|| "Claude 资料接口未返回数据".to_string())
+                    .ok_or_else(|| "Claude không trả về thông tin tài khoản".to_string())
             });
         terminate_desktop_auth_helper(Some(helper_pid));
         result
@@ -1243,7 +1243,7 @@ fn probe_desktop_web_profile_with_launch_state(profile_dir: &Path) -> (Result<Va
                 Ok(fallback) => (Ok(fallback), launched_electron),
                 Err(error) => {
                     logger::log_warn(&format!(
-                        "[Claude] Cookie 页面上下文刷新失败，保留原始资料结果: {}",
+                        "[Claude] Làm mới Cookie trong trang thất bại, giữ thông tin ban đầu: {}",
                         error
                     ));
                     (Ok(profile), launched_electron)
@@ -1258,7 +1258,7 @@ fn probe_desktop_web_profile_with_launch_state(profile_dir: &Path) -> (Result<Va
                 Ok(fallback) => (Ok(fallback), launched_electron),
                 Err(fallback_error) => (
                     Err(format!(
-                        "{}；Cookie 页面上下文刷新也失败: {}",
+                        "{}; làm mới Cookie trong trang cũng thất bại: {}",
                         error, fallback_error
                     )),
                     launched_electron,
@@ -1279,7 +1279,7 @@ fn read_desktop_cookie_export_for_silent_refresh(
 
     match read_decrypted_desktop_cookie_export(profile_dir) {
         Ok(export) => return Ok(export),
-        Err(error) => errors.push(format!("解密本地 Cookies 失败: {}", error)),
+        Err(error) => errors.push(format!("Không giải mã được Cookies trên máy: {}", error)),
     }
 
     match read_desktop_auth_cookie_export(profile_dir)
@@ -1287,10 +1287,10 @@ fn read_desktop_cookie_export_for_silent_refresh(
     {
         Ok(export) => Ok(export),
         Err(error) => {
-            errors.push(format!("读取已导出 Cookies 失败: {}", error));
+            errors.push(format!("Không đọc được Cookies đã xuất: {}", error));
             Err(format!(
-                "无法静默读取 Claude Cookies: {}",
-                errors.join("；")
+                "Không đọc ngầm được Cookies của Claude: {}",
+                errors.join("; ")
             ))
         }
     }
@@ -1319,7 +1319,7 @@ fn desktop_cookie_header(cookies: &[ClaudeDesktopAuthCookie]) -> Result<String, 
         .collect::<Vec<_>>()
         .join("; ");
     if value.is_empty() {
-        Err("Claude Cookies 为空".to_string())
+        Err("Cookies của Claude đang trống".to_string())
     } else {
         Ok(value)
     }
@@ -1348,7 +1348,7 @@ async fn fetch_claude_web_json_with_cookies(
     headers.insert(
         "cookie",
         HeaderValue::from_str(&cookie_header)
-            .map_err(|e| format!("构造 Claude Cookie 请求头失败: {}", e))?,
+            .map_err(|e| format!("Không tạo được header Cookie cho Claude: {}", e))?,
     );
     for (name, value) in extra_headers.iter() {
         headers.insert(name, value.clone());
@@ -1359,12 +1359,12 @@ async fn fetch_claude_web_json_with_cookies(
         .headers(headers)
         .send()
         .await
-        .map_err(|e| format!("请求失败: {}", e))?;
+        .map_err(|e| format!("Gọi thất bại: {}", e))?;
     let status = response.status();
     let body = response
         .text()
         .await
-        .map_err(|e| format!("读取响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi: {}", e))?;
     if !status.is_success() {
         let preview: String = body.chars().take(500).collect();
         return Err(format!("HTTP {} {}", status, preview));
@@ -1372,7 +1372,7 @@ async fn fetch_claude_web_json_with_cookies(
     if body.trim().is_empty() {
         return Ok(Value::Null);
     }
-    serde_json::from_str(&body).map_err(|e| format!("解析 JSON 失败: {}", e))
+    serde_json::from_str(&body).map_err(|e| format!("JSON không hợp lệ: {}", e))
 }
 
 async fn fetch_desktop_web_profile_endpoint(
@@ -1406,7 +1406,7 @@ async fn fetch_desktop_web_profile_with_cookies(
         .timeout(std::time::Duration::from_secs(15))
         .redirect(reqwest::redirect::Policy::limited(5))
         .build()
-        .map_err(|e| format!("创建 Claude Web HTTP 客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối HTTP cho Claude Web: {}", e))?;
 
     let mut endpoints = serde_json::Map::new();
     let mut errors = serde_json::Map::new();
@@ -1415,7 +1415,7 @@ async fn fetch_desktop_web_profile_with_cookies(
         org_headers.insert(
             "x-organization-uuid",
             HeaderValue::from_str(&last_active_org)
-                .map_err(|e| format!("构造组织请求头失败: {}", e))?,
+                .map_err(|e| format!("Không tạo được header tổ chức: {}", e))?,
         );
     }
 
@@ -1533,7 +1533,7 @@ async fn fetch_desktop_web_profile_with_cookies(
 
 async fn fetch_desktop_web_profile_silent(profile_dir: &Path) -> Result<Value, String> {
     if !profile_dir.exists() {
-        return Err(format!("Claude profile 不存在: {}", profile_dir.display()));
+        return Err(format!("Hồ sơ Claude không tồn tại: {}", profile_dir.display()));
     }
     let export = read_desktop_cookie_export_for_silent_refresh(profile_dir)?;
     fetch_desktop_web_profile_with_cookies(&export.cookies).await
@@ -1696,14 +1696,14 @@ async fn probe_desktop_web_profile_hidden_with_cooldown_candidates(
 ) -> Result<Value, String> {
     let candidates = build_hidden_probe_candidates(snapshot_dir, preferred_dir, fallback_dirs);
     if candidates.is_empty() {
-        return Err("Claude 账号缺少可用的 profile 目录，无法执行隐藏 Electron 刷新。".to_string());
+        return Err("Tài khoản Claude không có thư mục hồ sơ dùng được nên không làm mới bằng cửa sổ Electron ẩn được.".to_string());
     }
     let account_id = account.id.clone();
     let previous = match begin_desktop_hidden_probe_attempt(&account_id) {
         Ok(previous) => previous,
         Err(cooldown_seconds) => {
             return Err(format!(
-                "隐藏 Electron Cookie 刷新过于频繁，{} 秒内不会重复尝试",
+                "Làm mới Cookie bằng cửa sổ Electron ẩn quá dày, trong {} giây nữa sẽ không thử lại",
                 cooldown_seconds
             ));
         }
@@ -1726,7 +1726,7 @@ async fn probe_desktop_web_profile_hidden_with_cooldown_candidates(
                         )
                     {
                         errors.push(format!(
-                            "活跃 Claude Desktop 目录 ({}) 当前登录账号与目标账号不一致",
+                            "Tài khoản đang đăng nhập trong thư mục Claude Desktop ({}) khác tài khoản cần dùng",
                             dir.display()
                         ));
                         continue;
@@ -1742,7 +1742,7 @@ async fn probe_desktop_web_profile_hidden_with_cooldown_candidates(
             Err(errors
                 .into_iter()
                 .next()
-                .unwrap_or_else(|| "隐藏 Electron Cookie 刷新失败".to_string())),
+                .unwrap_or_else(|| "Làm mới Cookie bằng cửa sổ Electron ẩn thất bại".to_string())),
             launched_any,
         )
     })
@@ -1760,7 +1760,7 @@ async fn probe_desktop_web_profile_hidden_with_cooldown_candidates(
         }
         Err(error) => {
             finish_desktop_hidden_probe_attempt(&account_id, previous, false, true);
-            Err(format!("隐藏 Electron Cookie 刷新任务失败: {}", error))
+            Err(format!("Việc làm mới Cookie bằng cửa sổ Electron ẩn bị lỗi: {}", error))
         }
     }
 }
@@ -1799,7 +1799,7 @@ async fn refresh_desktop_oauth_web_profile(
         Some(dir) => fetch_desktop_web_profile_silent(dir).await,
         None => Err(resolve_error
             .clone()
-            .unwrap_or_else(|| "Claude 账号缺少 profile 快照，请重新登录或重新导入。".to_string())),
+            .unwrap_or_else(|| "Tài khoản Claude thiếu bản chụp hồ sơ, hãy đăng nhập hoặc nhập lại.".to_string())),
     };
 
     let mut preferred_probe_dir = snapshot_dir.clone();
@@ -1840,7 +1840,7 @@ async fn refresh_desktop_oauth_web_profile(
                     };
                     if should_adopt {
                         logger::log_info(&format!(
-                            "[Claude] 已从活跃 Claude Desktop 目录回退读取资料: account_id={}, dir={}",
+                            "[Claude] Đã đọc thông tin từ thư mục Claude Desktop đang dùng: account_id={}, dir={}",
                             account_id,
                             candidate_dir.display()
                         ));
@@ -1889,7 +1889,7 @@ fn rewrite_desktop_cookies_with_exported_plaintext(
     ensure_desktop_auth_export_logged_in(&export)?;
     let cookies_path = desktop_cookies_path(profile_dir);
     if !cookies_path.exists() {
-        return Err(format!("Claude Cookies 不存在: {}", cookies_path.display()));
+        return Err(format!("Không có Cookies của Claude: {}", cookies_path.display()));
     }
 
     let conn = Connection::open_with_flags(
@@ -1898,7 +1898,7 @@ fn rewrite_desktop_cookies_with_exported_plaintext(
     )
     .map_err(|e| {
         format!(
-            "打开 Claude Cookies 失败: path={}, error={}",
+            "Không mở được Cookies của Claude: path={}, error={}",
             cookies_path.display(),
             e
         )
@@ -1943,7 +1943,7 @@ fn rewrite_desktop_cookies_with_exported_plaintext(
                     cookie_path
                 ],
             )
-            .map_err(|e| format!("写入 Claude plaintext cookie 失败: {}", e))?;
+            .map_err(|e| format!("Không ghi được cookie dạng thường của Claude: {}", e))?;
         if updated_count == 0 {
             conn.execute(
                 "insert into cookies (
@@ -1988,7 +1988,7 @@ fn rewrite_desktop_cookies_with_exported_plaintext(
                     source_type
                 ],
             )
-            .map_err(|e| format!("写入 Claude plaintext cookie 失败: {}", e))?;
+            .map_err(|e| format!("Không ghi được cookie dạng thường của Claude: {}", e))?;
         }
         if CLAUDE_DESKTOP_REQUIRED_COOKIE_NAMES
             .iter()
@@ -2005,7 +2005,7 @@ fn rewrite_desktop_cookies_with_exported_plaintext(
         .collect::<Vec<_>>();
     if !missing_required_names.is_empty() {
         return Err(format!(
-            "Claude Cookies 写入不完整，缺少: {}",
+            "Ghi Cookies của Claude chưa đủ, còn thiếu: {}",
             missing_required_names.join(", ")
         ));
     }
@@ -2017,26 +2017,26 @@ fn remove_path_if_exists(path: &Path) -> Result<(), String> {
         return Ok(());
     }
     let metadata = fs::symlink_metadata(path)
-        .map_err(|e| format!("读取路径信息失败: path={}, error={}", path.display(), e))?;
+        .map_err(|e| format!("Không đọc được thông tin đường dẫn: path={}, error={}", path.display(), e))?;
     if metadata.is_dir() {
         fs::remove_dir_all(path)
     } else {
         fs::remove_file(path)
     }
-    .map_err(|e| format!("删除旧路径失败: path={}, error={}", path.display(), e))
+    .map_err(|e| format!("Không xoá được đường dẫn cũ: path={}, error={}", path.display(), e))
 }
 
 fn copy_path_overwrite(src: &Path, dst: &Path) -> Result<(), String> {
     let metadata = fs::symlink_metadata(src)
-        .map_err(|e| format!("读取源路径失败: path={}, error={}", src.display(), e))?;
+        .map_err(|e| format!("Không đọc được đường dẫn nguồn: path={}, error={}", src.display(), e))?;
     if metadata.is_dir() {
         remove_path_if_exists(dst)?;
         fs::create_dir_all(dst)
-            .map_err(|e| format!("创建目标目录失败: path={}, error={}", dst.display(), e))?;
+            .map_err(|e| format!("Không tạo được thư mục đích: path={}, error={}", dst.display(), e))?;
         for entry in fs::read_dir(src)
-            .map_err(|e| format!("读取源目录失败: path={}, error={}", src.display(), e))?
+            .map_err(|e| format!("Không đọc được thư mục nguồn: path={}, error={}", src.display(), e))?
         {
-            let entry = entry.map_err(|e| format!("读取目录项失败: {}", e))?;
+            let entry = entry.map_err(|e| format!("Không đọc được mục trong thư mục: {}", e))?;
             let file_name = entry.file_name();
             if file_name == "LOCK" {
                 continue;
@@ -2049,13 +2049,13 @@ fn copy_path_overwrite(src: &Path, dst: &Path) -> Result<(), String> {
     if metadata.is_file() {
         if let Some(parent) = dst.parent() {
             fs::create_dir_all(parent).map_err(|e| {
-                format!("创建目标父目录失败: path={}, error={}", parent.display(), e)
+                format!("Không tạo được thư mục cha của đích: path={}, error={}", parent.display(), e)
             })?;
         }
         remove_path_if_exists(dst)?;
         crate::modules::profile_file_copy::copy_profile_file(src, dst).map_err(|e| {
             let error = format!(
-                "复制文件失败: from={}, to={}, error={}",
+                "Không chép được tệp: from={}, to={}, error={}",
                 src.display(),
                 dst.display(),
                 e
@@ -2068,7 +2068,7 @@ fn copy_path_overwrite(src: &Path, dst: &Path) -> Result<(), String> {
 }
 
 fn copy_desktop_profile_snapshot(src: &Path, dst: &Path) -> Result<(), String> {
-    fs::create_dir_all(dst).map_err(|e| format!("创建 Claude 快照目录失败: {}", e))?;
+    fs::create_dir_all(dst).map_err(|e| format!("Không tạo được thư mục bản chụp Claude: {}", e))?;
     for item in CLAUDE_DESKTOP_PROFILE_ITEMS {
         let source = src.join(item);
         if !source.exists() {
@@ -2187,16 +2187,16 @@ pub fn restore_desktop_account_to_profile(
     target_dir: &Path,
     backup_existing: bool,
 ) -> Result<(), String> {
-    let account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if account.auth_mode != ClaudeAuthMode::DesktopOAuth {
-        return Err("绑定账号不是 Claude 登录态，无法写入 Claude profile。".to_string());
+        return Err("Tài khoản được gắn không phải tài khoản đăng nhập Claude nên không ghi được vào hồ sơ Claude.".to_string());
     }
     let snapshot_dir = account
         .desktop_profile_dir
         .as_deref()
         .and_then(|value| normalize_non_empty(Some(value)))
         .map(PathBuf::from)
-        .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude thiếu bản chụp hồ sơ".to_string())?;
 
     if backup_existing {
         let _backup_dir = backup_current_desktop_profile(target_dir)?;
@@ -2216,9 +2216,9 @@ pub fn restore_desktop_gateway_account_to_profile(
     target_dir: &Path,
     backup_existing: bool,
 ) -> Result<(), String> {
-    let account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if account.auth_mode != ClaudeAuthMode::DesktopGateway {
-        return Err("绑定账号不是 Claude Gateway 类型。".to_string());
+        return Err("Tài khoản được gắn không phải loại Claude Gateway.".to_string());
     }
     if backup_existing {
         let _backup_dir = backup_current_desktop_profile(target_dir)?;
@@ -2245,7 +2245,7 @@ fn backup_current_desktop_profile(target_dir: &Path) -> Result<Option<PathBuf>, 
         // 备份期间被重新抢占（Claude 启动、进程退出竞态）时同样给出可读原因，而不是底层 os error。
         if let Some((path, locked_error)) = find_locked_desktop_profile_path(target_dir) {
             return Err(format!(
-                "Claude 仍在运行或登录态文件被占用，无法备份当前账号，请完全退出 Claude Desktop 后重试: file={}, error={}, copy_error={}",
+                "Claude đang chạy hoặc tệp đăng nhập đang được dùng nên chưa sao lưu được tài khoản hiện tại. Hãy thoát hẳn Claude Desktop rồi thử lại: file={}, error={}, copy_error={}",
                 path.display(),
                 locked_error,
                 error
@@ -2317,19 +2317,19 @@ fn ensure_desktop_profile_ready_for_backup(target_dir: &Path) -> Result<(), Stri
         return Ok(());
     };
     logger::log_warn(&format!(
-        "[Claude] 备份前检测到登录态文件被占用: file={}, error={}",
+        "[Claude] Tệp đăng nhập đang được dùng khi sao lưu: file={}, error={}",
         locked.0.display(),
         locked.1
     ));
 
     match crate::modules::claude_instance::force_close_windows_claude_desktop_processes(8) {
         Ok(count) if count > 0 => logger::log_info(&format!(
-            "[Claude] 已结束仍占用登录态的 Store 版 Claude Desktop 进程: count={}",
+            "[Claude] Đã đóng Claude Desktop bản Store vì còn giữ tệp đăng nhập: count={}",
             count
         )),
         Ok(_) => {}
         Err(error) => logger::log_warn(&format!(
-            "[Claude] 结束 Store 版 Claude Desktop 进程失败: {}",
+            "[Claude] Không đóng được Claude Desktop bản Store: {}",
             error
         )),
     }
@@ -2341,7 +2341,7 @@ fn ensure_desktop_profile_ready_for_backup(target_dir: &Path) -> Result<(), Stri
 
     let (path, error) = find_locked_desktop_profile_path(target_dir).unwrap_or(locked);
     Err(format!(
-        "Claude 仍在运行或登录态文件被占用，无法备份当前账号，请完全退出 Claude Desktop 后重试: file={}, error={}",
+        "Claude đang chạy hoặc tệp đăng nhập đang được dùng nên chưa sao lưu được tài khoản hiện tại. Hãy thoát hẳn Claude Desktop rồi thử lại: file={}, error={}",
         path.display(),
         error
     ))
@@ -2378,7 +2378,7 @@ fn find_desktop_auth_helper_script() -> Result<PathBuf, String> {
         .find(|path| path.exists())
         .ok_or_else(|| {
             format!(
-                "未找到 Claude 授权 helper 脚本，请确认 {} 存在。",
+                "Không tìm thấy script helper đăng nhập Claude, hãy kiểm tra {} có tồn tại không.",
                 CLAUDE_DESKTOP_AUTH_HELPER_SCRIPT
             )
         })
@@ -2447,7 +2447,7 @@ fn electron_runtime_asset_for_current_platform() -> Result<ElectronRuntimeAsset,
             executable_relative: "electron.exe",
         }),
         _ => Err(format!(
-            "当前 Windows 架构暂不支持自动下载 Electron: {}",
+            "Loại máy Windows này chưa hỗ trợ tự tải Electron: {}",
             arch
         )),
     }
@@ -2508,12 +2508,12 @@ pub fn desktop_login_component_storage_info(
 pub fn uninstall_desktop_login_component() -> Result<(), String> {
     let _guard = CLAUDE_DESKTOP_ELECTRON_RUNTIME_LOCK
         .lock()
-        .map_err(|_| "Electron runtime 下载锁已损坏".to_string())?;
+        .map_err(|_| "Khoá tải thành phần Electron bị hỏng".to_string())?;
     cancel_desktop_login(None)?;
     let data_dir = get_data_dir()?;
     remove_desktop_login_component_dirs(&data_dir)?;
     logger::log_info(&format!(
-        "[Claude Auth] 已卸载本地登录组件并清理临时 profile: data_dir={}",
+        "[Claude Auth] Đã gỡ thành phần đăng nhập trên máy và dọn hồ sơ tạm: data_dir={}",
         data_dir.display()
     ));
     Ok(())
@@ -2528,13 +2528,13 @@ fn electron_runtime_download_url(asset: &ElectronRuntimeAsset) -> String {
 
 fn sha256_file_hex(path: &Path) -> Result<String, String> {
     let mut file =
-        File::open(path).map_err(|e| format!("读取 Electron runtime 文件失败: {}", e))?;
+        File::open(path).map_err(|e| format!("Không đọc được tệp thành phần Electron: {}", e))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; 1024 * 256];
     loop {
         let read = file
             .read(&mut buffer)
-            .map_err(|e| format!("读取 Electron runtime 文件失败: {}", e))?;
+            .map_err(|e| format!("Không đọc được tệp thành phần Electron: {}", e))?;
         if read == 0 {
             break;
         }
@@ -2552,7 +2552,7 @@ fn verify_cached_electron_zip(asset: &ElectronRuntimeAsset, zip_path: &Path) -> 
         Ok(actual) if actual.eq_ignore_ascii_case(asset.sha256) => true,
         Ok(actual) => {
             logger::log_warn(&format!(
-                "[Claude Auth] Electron runtime 缓存校验失败，准备重新下载: path={}, expected={}, actual={}",
+                "[Claude Auth] Thành phần Electron đã lưu không khớp, sẽ tải lại: path={}, expected={}, actual={}",
                 zip_path.display(),
                 asset.sha256,
                 actual
@@ -2562,7 +2562,7 @@ fn verify_cached_electron_zip(asset: &ElectronRuntimeAsset, zip_path: &Path) -> 
         }
         Err(error) => {
             logger::log_warn(&format!(
-                "[Claude Auth] Electron runtime 缓存读取失败，准备重新下载: path={}, error={}",
+                "[Claude Auth] Không đọc được thành phần Electron đã lưu, sẽ tải lại: path={}, error={}",
                 zip_path.display(),
                 error
             ));
@@ -2585,13 +2585,13 @@ fn download_electron_runtime_zip(
 
     if let Some(parent) = zip_path.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| format!("创建 Electron runtime 缓存目录失败: {}", e))?;
+            .map_err(|e| format!("Không tạo được thư mục lưu thành phần Electron: {}", e))?;
     }
 
     let url = electron_runtime_download_url(asset);
     emit_desktop_login_progress(progress, "download-start", Some(12.0), Some(0), None);
     logger::log_info(&format!(
-        "[Claude Auth] 开始下载 Electron runtime: url={}, target={}",
+        "[Claude Auth] Bắt đầu tải thành phần Electron: url={}, target={}",
         url,
         zip_path.display()
     ));
@@ -2600,14 +2600,14 @@ fn download_electron_runtime_zip(
         .user_agent("Cockpit-Tools")
         .timeout(Duration::from_secs(15 * 60))
         .build()
-        .map_err(|e| format!("创建 Electron runtime 下载客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối tải thành phần Electron: {}", e))?;
     let mut response = client
         .get(&url)
         .send()
-        .map_err(|e| format!("下载 Electron runtime 失败: {}", e))?;
+        .map_err(|e| format!("Không tải được thành phần Electron: {}", e))?;
     if !response.status().is_success() {
         return Err(format!(
-            "下载 Electron runtime 失败: HTTP {} ({})",
+            "Không tải được thành phần Electron: HTTP {} ({})",
             response.status(),
             url
         ));
@@ -2616,7 +2616,7 @@ fn download_electron_runtime_zip(
 
     let temp_path = zip_path.with_extension("zip.part");
     let mut temp_file = File::create(&temp_path)
-        .map_err(|e| format!("创建 Electron runtime 临时文件失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được tệp tạm của thành phần Electron: {}", e))?;
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; 1024 * 256];
     let mut downloaded: u64 = 0;
@@ -2626,19 +2626,19 @@ fn download_electron_runtime_zip(
     loop {
         let read = response
             .read(&mut buffer)
-            .map_err(|e| format!("读取 Electron runtime 下载数据失败: {}", e))?;
+            .map_err(|e| format!("Không đọc được dữ liệu tải thành phần Electron: {}", e))?;
         if read == 0 {
             break;
         }
         downloaded += read as u64;
         if downloaded > MAX_ELECTRON_RUNTIME_DOWNLOAD_BYTES {
             let _ = fs::remove_file(&temp_path);
-            return Err("Electron runtime 下载内容超过预期大小，已停止。".to_string());
+            return Err("Thành phần Electron tải về lớn hơn dự kiến, đã dừng.".to_string());
         }
         hasher.update(&buffer[..read]);
         temp_file
             .write_all(&buffer[..read])
-            .map_err(|e| format!("写入 Electron runtime 临时文件失败: {}", e))?;
+            .map_err(|e| format!("Không ghi được tệp tạm của thành phần Electron: {}", e))?;
         let should_emit = downloaded.saturating_sub(last_progress_bytes) >= 1024 * 1024
             || last_progress_emit.elapsed() >= Duration::from_millis(500);
         if should_emit {
@@ -2665,7 +2665,7 @@ fn download_electron_runtime_zip(
     );
     temp_file
         .sync_all()
-        .map_err(|e| format!("同步 Electron runtime 临时文件失败: {}", e))?;
+        .map_err(|e| format!("Không đẩy được tệp tạm của thành phần Electron xuống ổ đĩa: {}", e))?;
     drop(temp_file);
 
     emit_desktop_login_progress(
@@ -2679,7 +2679,7 @@ fn download_electron_runtime_zip(
     if !actual.eq_ignore_ascii_case(asset.sha256) {
         let _ = fs::remove_file(&temp_path);
         return Err(format!(
-            "Electron runtime 校验失败: expected={}, actual={}",
+            "Thành phần Electron không khớp: expected={}, actual={}",
             asset.sha256, actual
         ));
     }
@@ -2688,9 +2688,9 @@ fn download_electron_runtime_zip(
         let _ = fs::remove_file(zip_path);
     }
     fs::rename(&temp_path, zip_path)
-        .map_err(|e| format!("保存 Electron runtime 缓存失败: {}", e))?;
+        .map_err(|e| format!("Không lưu được thành phần Electron: {}", e))?;
     logger::log_info(&format!(
-        "[Claude Auth] Electron runtime 下载完成: path={}, bytes={}",
+        "[Claude Auth] Đã tải xong thành phần Electron: path={}, bytes={}",
         zip_path.display(),
         downloaded
     ));
@@ -2714,8 +2714,8 @@ fn extract_electron_runtime_zip(
     emit_desktop_login_progress(progress, "extract", Some(74.0), None, None);
     let parent = runtime_dir
         .parent()
-        .ok_or_else(|| format!("无法定位 Electron runtime 目录: {}", runtime_dir.display()))?;
-    fs::create_dir_all(parent).map_err(|e| format!("创建 Electron runtime 目录失败: {}", e))?;
+        .ok_or_else(|| format!("Không xác định được thư mục thành phần Electron: {}", runtime_dir.display()))?;
+    fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục thành phần Electron: {}", e))?;
     let staging_dir = parent.join(format!(
         ".{}.extracting.{}",
         asset.platform_key,
@@ -2723,20 +2723,20 @@ fn extract_electron_runtime_zip(
     ));
     let _ = remove_path_if_exists(&staging_dir);
     fs::create_dir_all(&staging_dir)
-        .map_err(|e| format!("创建 Electron runtime 解压目录失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được thư mục giải nén thành phần Electron: {}", e))?;
 
     let archive_file =
-        File::open(zip_path).map_err(|e| format!("打开 Electron runtime 压缩包失败: {}", e))?;
+        File::open(zip_path).map_err(|e| format!("Không mở được gói nén thành phần Electron: {}", e))?;
     let mut archive = zip::ZipArchive::new(archive_file)
-        .map_err(|e| format!("解析 Electron runtime 压缩包失败: {}", e))?;
+        .map_err(|e| format!("Gói nén thành phần Electron bị hỏng: {}", e))?;
     archive
         .extract(&staging_dir)
-        .map_err(|e| format!("解压 Electron runtime 失败: {}", e))?;
+        .map_err(|e| format!("Không giải nén được thành phần Electron: {}", e))?;
 
     if let Some(missing) = missing_electron_runtime_file(asset, &staging_dir) {
         let _ = remove_path_if_exists(&staging_dir);
         return Err(format!(
-            "Electron runtime 解压后缺少组件: {}",
+            "Thành phần Electron sau giải nén bị thiếu tệp: {}",
             missing.display()
         ));
     }
@@ -2745,7 +2745,7 @@ fn extract_electron_runtime_zip(
         remove_path_if_exists(runtime_dir)?;
     }
     fs::rename(&staging_dir, runtime_dir)
-        .map_err(|e| format!("保存 Electron runtime 解压目录失败: {}", e))?;
+        .map_err(|e| format!("Không lưu được thư mục giải nén thành phần Electron: {}", e))?;
     emit_desktop_login_progress(progress, "runtime-ready", Some(86.0), None, None);
     Ok(())
 }
@@ -2755,7 +2755,7 @@ fn ensure_downloaded_electron_runtime(
 ) -> Result<PathBuf, String> {
     let _guard = CLAUDE_DESKTOP_ELECTRON_RUNTIME_LOCK
         .lock()
-        .map_err(|_| "Electron runtime 下载锁已损坏".to_string())?;
+        .map_err(|_| "Khoá tải thành phần Electron bị hỏng".to_string())?;
     emit_desktop_login_progress(progress, "resolve-runtime", Some(6.0), None, None);
     let asset = electron_runtime_asset_for_current_platform()?;
     ensure_electron_runtime_in_root(&asset, &electron_runtime_root_dir()?, progress)
@@ -2770,7 +2770,7 @@ fn ensure_electron_runtime_in_root(
     let executable = runtime_dir.join(asset.executable_relative);
     if missing_electron_runtime_file(asset, &runtime_dir).is_none() {
         logger::log_info(&format!(
-            "[Claude Auth] 使用已缓存 Electron runtime: {}",
+            "[Claude Auth] Dùng thành phần Electron đã lưu sẵn: {}",
             executable.display()
         ));
         emit_desktop_login_progress(progress, "cached", Some(86.0), None, None);
@@ -2781,7 +2781,7 @@ fn ensure_electron_runtime_in_root(
     download_electron_runtime_zip(asset, &zip_path, progress)?;
     extract_electron_runtime_zip(asset, &zip_path, &runtime_dir, progress)?;
     logger::log_info(&format!(
-        "[Claude Auth] Electron runtime 已准备: {}",
+        "[Claude Auth] Thành phần Electron đã sẵn sàng: {}",
         executable.display()
     ));
     Ok(executable)
@@ -2828,7 +2828,7 @@ fn find_electron_executable_for_desktop_auth(
 
     for path in candidates {
         if path.exists() {
-            logger::log_info(&format!("[Claude Auth] 使用 Electron: {}", path.display()));
+            logger::log_info(&format!("[Claude Auth] Dùng Electron: {}", path.display()));
             emit_desktop_login_progress(progress, "cached", Some(86.0), None, None);
             return Ok(path);
         }
@@ -2838,12 +2838,12 @@ fn find_electron_executable_for_desktop_auth(
         Ok(path) => return Ok(path),
         Err(error) => {
             let checked_detail = if checked.is_empty() {
-                "(无本地候选路径)".to_string()
+                "(không có đường dẫn nào trên máy)".to_string()
             } else {
                 checked
             };
             return Err(format!(
-                "未找到本地 Electron 运行时，且自动准备失败: {}。已检查: {}",
+                "Không tìm thấy Electron trên máy và không tự chuẩn bị được: {}. Đã kiểm tra: {}",
                 error, checked_detail
             ));
         }

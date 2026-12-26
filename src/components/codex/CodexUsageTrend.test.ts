@@ -162,7 +162,7 @@ test('sources without reasoning use full output and request mode keeps its own t
   const c = chartHarness(960, 1, 3);
   const composition = c.find('codex-usage-trend__composition');
   assert.deepEqual(nodes(composition).filter((node) => node.type === 'b').map((node) => node.props.children), ['80%', '20%']);
-  nodes(c.tree).find((node) => node.type === 'button' && node.props.children === '总请求数').props.onClick();
+  nodes(c.tree).find((node) => node.type === 'button' && node.props.children === 'Yêu cầu').props.onClick();
   c.flush();
   assert.equal(c.find('codex-usage-trend__composition'), undefined);
   assert.equal(c.find('codex-usage-trend__cumulative-line'), undefined);

@@ -38,7 +38,7 @@ pub fn acquire_process_spawn_guard(program: &str) -> std::io::Result<ProcessSpaw
     if !process_spawn_allowed(is_shutdown_started()) {
         return Err(Error::new(
             ErrorKind::Interrupted,
-            format!("系统正在关闭，已取消启动 {}", program),
+            format!("Máy đang tắt, đã huỷ mở {}", program),
         ));
     }
     Ok(ProcessSpawnGuard { _guard: guard })
@@ -53,26 +53,26 @@ pub fn install_system_shutdown_listener() -> Result<(), String> {
         .spawn(move || {
             if shutdown_rx.recv().is_ok() {
                 crate::modules::logger::log_info(
-                    "[Lifecycle] Windows 正在关闭，停止后台注入并禁止创建新子进程",
+                    "[Lifecycle] Windows đang tắt, dừng việc chạy nền và không mở thêm tiến trình mới",
                 );
                 crate::modules::codex_app_injection::stop_all();
                 crate::modules::antigravity_composer_status::stop_all();
                 crate::modules::codex_proxy_engine::shutdown_all();
             }
         })
-        .map_err(|error| format!("启动 Windows 关机清理线程失败: {}", error))?;
+        .map_err(|error| format!("Không khởi động được luồng dọn dẹp khi tắt máy: {}", error))?;
 
     std::thread::Builder::new()
         .name("cockpit-system-shutdown-listener".to_string())
         .spawn(move || {
             if let Err(error) = run_windows_shutdown_message_loop(shutdown_tx) {
                 crate::modules::logger::log_warn(&format!(
-                    "[Lifecycle] Windows 关机监听退出: {}",
+                    "[Lifecycle] Phần theo dõi tắt máy đã dừng: {}",
                     error
                 ));
             }
         })
-        .map_err(|error| format!("启动 Windows 关机监听线程失败: {}", error))?;
+        .map_err(|error| format!("Không khởi động được luồng theo dõi tắt máy: {}", error))?;
 
     Ok(())
 }
@@ -121,7 +121,7 @@ fn run_windows_shutdown_message_loop(
 
     SHUTDOWN_TX
         .set(shutdown_tx)
-        .map_err(|_| "Windows 关机监听已初始化".to_string())?;
+        .map_err(|_| "Đã bật theo dõi tắt máy".to_string())?;
 
     let class_name = format!("CockpitToolsShutdownListener-{}\0", std::process::id())
         .encode_utf16()
@@ -132,7 +132,7 @@ fn run_windows_shutdown_message_loop(
 
     unsafe {
         let module = GetModuleHandleW(None)
-            .map_err(|error| format!("读取 Windows 模块句柄失败: {}", error))?;
+            .map_err(|error| format!("Không đọc được module handle của Windows: {}", error))?;
         let instance = HINSTANCE(module.0);
         let window_class = WNDCLASSW {
             lpfnWndProc: Some(window_proc),
@@ -142,7 +142,7 @@ fn run_windows_shutdown_message_loop(
         };
         if RegisterClassW(&window_class) == 0 {
             return Err(format!(
-                "注册 Windows 关机监听窗口失败: {}",
+                "Không đăng ký được cửa sổ theo dõi tắt máy: {}",
                 std::io::Error::last_os_error()
             ));
         }
@@ -161,14 +161,14 @@ fn run_windows_shutdown_message_loop(
             instance,
             None::<*const c_void>,
         )
-        .map_err(|error| format!("创建 Windows 关机监听窗口失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được cửa sổ theo dõi tắt máy: {}", error))?;
 
         let mut message = MSG::default();
         loop {
             let result = GetMessageW(&mut message, None, 0, 0);
             if result.0 == -1 {
                 return Err(format!(
-                    "读取 Windows 关机消息失败: {}",
+                    "Không đọc được thông điệp tắt máy của Windows: {}",
                     std::io::Error::last_os_error()
                 ));
             }

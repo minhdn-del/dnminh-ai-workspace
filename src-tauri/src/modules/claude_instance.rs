@@ -103,7 +103,7 @@ pub fn update_default_settings(
 ) -> Result<DefaultInstanceSettings, String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let settings = &mut store.default_settings;
 
@@ -159,14 +159,14 @@ fn ensure_target_root_empty(path: &Path) -> Result<(), String> {
         return Ok(());
     }
     if !path.is_dir() {
-        return Err("所选路径不是目录".to_string());
+        return Err("Đường dẫn đã chọn không phải thư mục".to_string());
     }
     if fs::read_dir(path)
         .map(|mut iter| iter.next().is_some())
         .unwrap_or(false)
     {
         return Err(format!(
-            "复制来源实例需要目标目录为空: {}",
+            "Chép từ phiên bản khác cần thư mục đích trống: {}",
             instance_store::display_path(path)
         ));
     }
@@ -188,9 +188,9 @@ fn resolve_copy_source_config_dir(
                 .instances
                 .iter()
                 .find(|item| item.id == source_id)
-                .ok_or("复制来源实例不存在")?;
+                .ok_or("Phiên bản nguồn để chép không tồn tại")?;
             if &source.launch_mode != launch_mode {
-                return Err("复制来源实例的启动方式不同，请选择同类型实例".to_string());
+                return Err("Phiên bản nguồn dùng cách mở khác, hãy chọn phiên bản cùng loại".to_string());
             }
             Ok(PathBuf::from(&source.user_data_dir))
         }
@@ -203,12 +203,12 @@ pub fn create_instance(params: CreateInstanceParams) -> Result<InstanceProfile, 
     let _creation_guard = crate::modules::instance_storage_cleanup::protect_instance_creation()?;
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let name = instance_store::normalize_name(&params.name)?;
     let user_data_dir = params.user_data_dir.trim().to_string();
     if user_data_dir.is_empty() {
-        return Err("实例目录不能为空".to_string());
+        return Err("Thư mục phiên bản không được để trống".to_string());
     }
 
     instance_store::ensure_unique(&store, &name, &user_data_dir, None)?;
@@ -225,16 +225,16 @@ pub fn create_instance(params: CreateInstanceParams) -> Result<InstanceProfile, 
     if use_existing_dir {
         if !user_dir_path.exists() {
             return Err(format!(
-                "所选目录不存在: {}",
+                "Thư mục đã chọn không tồn tại: {}",
                 instance_store::display_path(&user_dir_path)
             ));
         }
         if !user_dir_path.is_dir() {
-            return Err("所选路径不是目录".to_string());
+            return Err("Đường dẫn đã chọn không phải thư mục".to_string());
         }
     } else if create_empty {
         ensure_target_root_empty(&user_dir_path)?;
-        fs::create_dir_all(&user_dir_path).map_err(|e| format!("创建实例目录失败: {}", e))?;
+        fs::create_dir_all(&user_dir_path).map_err(|e| format!("Không tạo được thư mục phiên bản: {}", e))?;
     } else {
         ensure_target_root_empty(&user_dir_path)?;
         let source_id = params.copy_source_instance_id.as_deref();
@@ -244,12 +244,12 @@ pub fn create_instance(params: CreateInstanceParams) -> Result<InstanceProfile, 
                 && matches!(source_id, Some("__default__") | None);
             if is_default_cli_source {
                 fs::create_dir_all(&user_dir_path)
-                    .map_err(|e| format!("创建实例目录失败: {}", e))?;
+                    .map_err(|e| format!("Không tạo được thư mục phiên bản: {}", e))?;
             } else {
-                return Err("未找到复制来源目录，请先确保来源实例已初始化".to_string());
+                return Err("Không tìm thấy thư mục nguồn, hãy mở phiên bản nguồn một lần trước".to_string());
             }
         } else {
-            fs::create_dir_all(&user_dir_path).map_err(|e| format!("创建实例目录失败: {}", e))?;
+            fs::create_dir_all(&user_dir_path).map_err(|e| format!("Không tạo được thư mục phiên bản: {}", e))?;
             instance_store::copy_dir_recursive(&source_dir, &user_dir_path)?;
         }
     }
@@ -280,13 +280,13 @@ pub fn create_instance(params: CreateInstanceParams) -> Result<InstanceProfile, 
 pub fn update_instance(params: UpdateInstanceParams) -> Result<InstanceProfile, String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let index = store
         .instances
         .iter()
         .position(|item| item.id == params.instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     let current_id = store.instances[index].id.clone();
     let current_dir = store.instances[index].user_data_dir.clone();
     let next_name = params
@@ -329,13 +329,13 @@ pub fn delete_instance(instance_id: &str) -> Result<(), String> {
     let _creation_guard = crate::modules::instance_storage_cleanup::protect_instance_creation()?;
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let index = store
         .instances
         .iter()
         .position(|item| item.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     let user_data_dir = store.instances[index].user_data_dir.clone();
     if !user_data_dir.trim().is_empty() {
         modules::instance::delete_instance_directory(&PathBuf::from(&user_data_dir))?;
@@ -348,7 +348,7 @@ pub fn delete_instance(instance_id: &str) -> Result<(), String> {
 pub fn update_instance_last_launched(instance_id: &str) -> Result<InstanceProfile, String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut updated = None;
     for instance in &mut store.instances {
@@ -359,7 +359,7 @@ pub fn update_instance_last_launched(instance_id: &str) -> Result<InstanceProfil
             break;
         }
     }
-    let updated = updated.ok_or("实例不存在")?;
+    let updated = updated.ok_or("Phiên bản không tồn tại")?;
     save_instance_store(&store)?;
     Ok(updated)
 }
@@ -367,7 +367,7 @@ pub fn update_instance_last_launched(instance_id: &str) -> Result<InstanceProfil
 pub fn update_instance_after_start(instance_id: &str, pid: u32) -> Result<InstanceProfile, String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut updated = None;
     for instance in &mut store.instances {
@@ -378,7 +378,7 @@ pub fn update_instance_after_start(instance_id: &str, pid: u32) -> Result<Instan
             break;
         }
     }
-    let updated = updated.ok_or("实例不存在")?;
+    let updated = updated.ok_or("Phiên bản không tồn tại")?;
     save_instance_store(&store)?;
     Ok(updated)
 }
@@ -386,7 +386,7 @@ pub fn update_instance_after_start(instance_id: &str, pid: u32) -> Result<Instan
 pub fn update_instance_pid(instance_id: &str, pid: Option<u32>) -> Result<InstanceProfile, String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut updated = None;
     for instance in &mut store.instances {
@@ -396,7 +396,7 @@ pub fn update_instance_pid(instance_id: &str, pid: Option<u32>) -> Result<Instan
             break;
         }
     }
-    let updated = updated.ok_or("实例不存在")?;
+    let updated = updated.ok_or("Phiên bản không tồn tại")?;
     save_instance_store(&store)?;
     Ok(updated)
 }
@@ -404,7 +404,7 @@ pub fn update_instance_pid(instance_id: &str, pid: Option<u32>) -> Result<Instan
 pub fn update_default_pid(pid: Option<u32>) -> Result<DefaultInstanceSettings, String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     store.default_settings.last_pid = pid;
     let updated = store.default_settings.clone();
@@ -415,7 +415,7 @@ pub fn update_default_pid(pid: Option<u32>) -> Result<DefaultInstanceSettings, S
 pub fn clear_all_pids() -> Result<(), String> {
     let _lock = CLAUDE_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     store.default_settings.last_pid = None;
     for instance in &mut store.instances {
@@ -1228,7 +1228,7 @@ pub fn resolve_claude_pid_from_entries(
         if modules::process::is_pid_running(pid) {
             let target_label = target.as_deref().unwrap_or("<default>");
             modules::logger::log_warn(&format!(
-                "[Claude Resolve] 忽略不匹配的 last_pid={}，target={}，matched_pids={}",
+                "[Claude Resolve] Bỏ qua last_pid={} không khớp, target={}, matched_pids={}",
                 pid,
                 modules::process::summarize_text_for_process_log(target_label, 96),
                 modules::process::summarize_pid_list_for_log(&matches)
@@ -1263,12 +1263,12 @@ public class Win32 {{
         .creation_flags(0x08000000)
         .args(["-NoProfile", "-NonInteractive", "-Command", &command])
         .output()
-        .map_err(|e| format!("调用 PowerShell 失败: {}", e))?;
+        .map_err(|e| format!("Không gọi được PowerShell: {}", e))?;
     if output.status.success() {
         Ok(())
     } else {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        Err(format!("定位 Claude 窗口失败: {}", stderr.trim()))
+        Err(format!("Không tìm thấy cửa sổ Claude: {}", stderr.trim()))
     }
 }
 
@@ -1277,7 +1277,7 @@ pub fn focus_claude_instance(
     user_data_dir: Option<&str>,
 ) -> Result<u32, String> {
     let pid = resolve_claude_pid(last_pid, user_data_dir)
-        .ok_or_else(|| "实例未运行，无法定位窗口".to_string())?;
+        .ok_or_else(|| "Phiên bản chưa chạy nên không tìm được cửa sổ".to_string())?;
     focus_window_by_pid(pid)?;
     Ok(pid)
 }
@@ -1326,7 +1326,7 @@ fn spawn_claude_windows(
         }
     }
     let pid =
-        spawn_command_with_trace(&mut cmd).map_err(|e| format!("启动 Claude 失败: {}", e))?;
+        spawn_command_with_trace(&mut cmd).map_err(|e| format!("Không mở được Claude: {}", e))?;
     if matches!(launch_target, ClaudeWindowsLaunchTarget::ShellApp(_)) {
         let probe_started = std::time::Instant::now();
         let timeout = std::time::Duration::from_secs(6);
@@ -1340,7 +1340,7 @@ fn spawn_claude_windows(
             "[Claude Start] Windows shell app target launched but no Claude.exe PID matched in 6s; explorer pid={}",
             pid
         ));
-        return Err("Claude Desktop 已发起启动，但 6 秒内未匹配到真实 Claude.exe 进程".to_string());
+        return Err("Đã gọi mở Claude Desktop nhưng sau 6 giây chưa thấy tiến trình Claude.exe thật".to_string());
     }
     Ok(pid)
 }
@@ -1352,7 +1352,7 @@ pub fn start_claude_with_args_with_new_window(
 ) -> Result<u32, String> {
     let target = user_data_dir.trim();
     if target.is_empty() {
-        return Err("实例目录为空，无法启动".to_string());
+        return Err("Thư mục phiên bản đang trống nên không mở được".to_string());
     }
     let launch_path = resolve_claude_windows_multi_instance_launch_target()?;
     let launch_target = ClaudeWindowsLaunchTarget::Executable(launch_path);
@@ -1411,7 +1411,7 @@ pub fn close_claude(user_data_dirs: &[String], timeout_secs: u64) -> Result<(), 
         .collect();
     if !still_running.is_empty() {
         return Err(format!(
-            "无法关闭 Claude 实例进程，请手动关闭后重试: {}",
+            "Không đóng được tiến trình của phiên bản Claude, hãy tự đóng rồi thử lại: {}",
             modules::process::summarize_pid_list_for_log(&still_running)
         ));
     }
@@ -1489,7 +1489,7 @@ pub fn force_close_windows_claude_desktop_processes(timeout_secs: u64) -> Result
         .collect();
     if !still_running.is_empty() {
         return Err(format!(
-            "无法结束仍占用 Claude 登录态的 Store 版进程: {}",
+            "Không đóng được tiến trình bản Store còn giữ tệp đăng nhập Claude: {}",
             modules::process::summarize_pid_list_for_log(&still_running)
         ));
     }

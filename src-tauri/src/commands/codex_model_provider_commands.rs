@@ -453,7 +453,7 @@ async fn run_single_model_provider_chat_test(
             success: false,
             prompt: prompt.to_string(),
             reply: None,
-            error: Some("供应商缺少 API Key".to_string()),
+            error: Some("Nhà cung cấp thiếu API key".to_string()),
             duration_ms: None,
             first_text_ms: None,
             timestamp,
@@ -508,7 +508,7 @@ async fn run_single_model_provider_chat_test(
             success: false,
             prompt: prompt.to_string(),
             reply: None,
-            error: Some("无法确定测试模型，请先配置模型目录或确认 /models 可用".to_string()),
+            error: Some("Không xác định được mô hình để thử. Hãy đặt danh mục mô hình hoặc kiểm tra /models có dùng được không".to_string()),
             duration_ms: None,
             first_text_ms: None,
             timestamp,
@@ -1572,7 +1572,7 @@ pub async fn codex_model_provider_chat_test_batch(
         })
         .collect();
     if cleaned_targets.is_empty() {
-        return Err("至少选择一个模型供应商".to_string());
+        return Err("Hãy chọn ít nhất một nhà cung cấp mô hình".to_string());
     }
     let prompt = prompt
         .as_deref()
@@ -2167,7 +2167,7 @@ mod new_api_usage_tests {
         // CREDIT_LIMIT，旧过滤丢掉全部条目，界面报"配额查询失败"。
         let body = json!({
             "code": 200,
-            "msg": "操作成功",
+            "msg": "Đã xong",
             "success": true,
             "data": {
                 "level": "max",

@@ -10,13 +10,13 @@ const missing = new Error('APP_PATH_NOT_FOUND:codex');
 
 test('path classification accepts only the exact Codex error, including Error wrappers', () => {
   for (const error of [missing, ' APP_PATH_NOT_FOUND:codex ', 'Error: APP_PATH_NOT_FOUND:codex',
-    'Codex API Service 已激活，但客户端启动失败: APP_PATH_NOT_FOUND:codex',
-    '定位 Codex 运行实例失败: APP_PATH_NOT_FOUND:codex', { message: 'APP_PATH_NOT_FOUND:codex' }]) {
+    'Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: APP_PATH_NOT_FOUND:codex',
+    'Không tìm thấy phiên bản Codex đang chạy: APP_PATH_NOT_FOUND:codex', { message: 'APP_PATH_NOT_FOUND:codex' }]) {
     assert.equal(isCodexPathMissingError(error), true);
   }
   for (const error of [null, {}, 'APP_PATH_NOT_FOUND:claude', 'APP_PATH_NOT_FOUND:codex-other',
     'Codex launch failed', 'PermissionDenied', 'detail: APP_PATH_NOT_FOUND:codex',
-    'Codex API Service 已激活，但客户端启动失败: APP_PATH_NOT_FOUND:codex extra',
+    'Dịch vụ API Codex đã bật nhưng không mở được ứng dụng: APP_PATH_NOT_FOUND:codex extra',
     { originalReason: 'APP_PATH_NOT_FOUND:codex' }]) {
     assert.equal(isCodexPathMissingError(error), false);
   }

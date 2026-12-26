@@ -45,10 +45,10 @@ export const CODEX_SPEED_DESCRIPTION: Record<
 > = {
   standard: {
     key: "codex.speed.standardDesc",
-    fallback: "默认速度，常规用量",
+    fallback: "Tốc độ mặc định, mức dùng thường",
   },
-  fast: { key: "codex.speed.fastDesc", fallback: "加速，用量／费用更高" },
-  ultrafast: { key: "codex.speed.ultrafastDesc", fallback: "最快档，用量／费用最高" },
+  fast: { key: "codex.speed.fastDesc", fallback: "Nhanh hơn, tốn thêm hạn mức/phí" },
+  ultrafast: { key: "codex.speed.ultrafastDesc", fallback: "Nhanh nhất, mức dùng/chi phí cao nhất" },
 };
 
 function resolveSpeedMenuPosition(
@@ -114,25 +114,25 @@ export function CodexSpeedSelect({
     () => [
       {
         value: "standard" as CodexAppSpeed,
-        label: t("codex.speed.standard", "标准"),
-        desc: t("codex.speed.standardDesc", "默认速度，常规用量"),
+        label: t("codex.speed.standard", "Chuẩn"),
+        desc: t("codex.speed.standardDesc", "Tốc độ mặc định, mức dùng thường"),
       },
       {
         value: "fast" as CodexAppSpeed,
-        label: t("codex.speed.fast", "快速"),
-        desc: t("codex.speed.fastDesc", "加速，用量／费用更高"),
+        label: t("codex.speed.fast", "Nhanh"),
+        desc: t("codex.speed.fastDesc", "Nhanh hơn, tốn thêm hạn mức/phí"),
       },
       {
         value: "ultrafast" as CodexAppSpeed,
-        label: t("codex.speed.ultrafast", "超高速"),
-        desc: t("codex.speed.ultrafastDesc", "最快档，用量／费用最高"),
+        label: t("codex.speed.ultrafast", "Siêu nhanh"),
+        desc: t("codex.speed.ultrafastDesc", "Nhanh nhất, mức dùng/chi phí cao nhất"),
       },
     ],
     [t],
   );
 
   const selected = options.find((item) => item.value === speed) ?? options[0];
-  const selectedTitle = `${t("codex.speed.title", "速度")}：${selected.label} - ${
+  const selectedTitle = `${t("codex.speed.title", "Tốc độ")}: ${selected.label} - ${
     selected.desc
   }`;
 
@@ -199,7 +199,7 @@ export function CodexSpeedSelect({
         }}
         disabled={disabled || busy}
         title={selectedTitle}
-        aria-label={ariaLabel || t("codex.speed.title", "速度")}
+        aria-label={ariaLabel || t("codex.speed.title", "Tốc độ")}
       >
         {speed !== "standard" && <Zap size={12} />}
         <span>{selected.label}</span>
@@ -222,7 +222,7 @@ export function CodexSpeedSelect({
             >
               {!compact && (
                 <div className="codex-speed-menu-title">
-                  {t("codex.speed.title", "速度")}
+                  {t("codex.speed.title", "Tốc độ")}
                 </div>
               )}
               <div className="codex-speed-menu-options">

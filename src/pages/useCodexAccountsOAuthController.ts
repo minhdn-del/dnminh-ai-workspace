@@ -447,7 +447,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         const items = await mergeCodexModelProviderApiKeysFromAccounts(accounts);
         setManagedProviders(items);
       } catch (err) {
-        console.error("[CodexModelProviders] 加载失败", err);
+        console.error("[CodexModelProviders] Không tải được", err);
       } finally {
         setManagedProvidersLoading(false);
       }
@@ -832,7 +832,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   
       if (!email) {
         setPendingOAuthFieldErrors({
-          email: t("codex.pendingAuth.emailRequired", "请输入账号邮箱"),
+          email: t("codex.pendingAuth.emailRequired", "Nhập email tài khoản"),
         });
         return;
       }
@@ -842,7 +842,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   
       setSavingPendingOAuthAccount(true);
       setAddStatus("loading");
-      setAddMessage(t("codex.pendingAuth.saving", "正在保存待授权账号..."));
+      setAddMessage(t("codex.pendingAuth.saving", "Đang lưu tài khoản chờ xác thực..."));
       try {
         const account = await codexService.createPendingCodexOAuthAccount(
           email,
@@ -856,7 +856,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           reason: "pending_oauth",
         });
         setAddStatus("success");
-        setAddMessage(t("codex.pendingAuth.saved", "待授权账号已保存"));
+        setAddMessage(t("codex.pendingAuth.saved", "Đã lưu tài khoản chờ xác thực"));
         setReauthTargetAccount(account);
         window.setTimeout(() => {
           setShowAddModal(false);
@@ -866,7 +866,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         setAddStatus("error");
         setAddMessage(
           t("codex.pendingAuth.saveFailed", {
-            defaultValue: "保存待授权账号失败：{{error}}",
+            defaultValue: "Không thể lưu tài khoản chờ xác thực: {{error}}",
             error: String(error).replace(/^Error:\s*/, ""),
           }),
         );
@@ -898,7 +898,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
 
     const handleOauthPrepareError = useCallback(
       (e: unknown) => {
-        console.error("[CodexOAuth] 准备授权链接失败", { error: String(e) });
+        console.error("[CodexOAuth] Không chuẩn bị được liên kết đăng nhập", { error: String(e) });
         oauthActiveRef.current = false;
         setOauthTimeoutInfo(null);
         setOauthCallbackSubmitting(false);
@@ -931,7 +931,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           return;
         }
         setOauthPrepareError(
-          t("common.shared.oauth.failed", "授权失败") + ": " + describeOauthProxyError(e),
+          t("common.shared.oauth.failed", "Ủy quyền thất bại") + ": " + describeOauthProxyError(e),
         );
       },
       [t, oauthProxyEnabled, describeOauthProxyError],
@@ -989,7 +989,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             }
           }
         }
-        oauthLog("授权完成并保存成功", { loginId: oauthLoginIdRef.current });
+        oauthLog("Đăng nhập xong và đã lưu", { loginId: oauthLoginIdRef.current });
         if (account) {
           // OAuth 回调已经返回后端刚保存的账号快照，先立即合并到 UI，
           // 覆盖旧的 localStorage/store 状态，再执行后台回读和额度刷新。
@@ -1018,10 +1018,10 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             } else {
               throw new Error(
                 t("codex.api.oauthBinding.saveFailed", {
-                  defaultValue: "OAuth 绑定失败：绑定目标账号缺失",
+                  defaultValue: "Liên kết OAuth thất bại: {{error}}",
                   error: t(
                     "codex.api.oauthBinding.validationRequired",
-                    "请选择 OAuth 账号",
+                    "Vui lòng chọn tài khoản OAuth",
                   ),
                 }),
               );
@@ -1030,7 +1030,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             setAddStatus("error");
             setAddMessage(
               t("codex.api.oauthBinding.saveFailed", {
-                defaultValue: "OAuth 绑定失败：{{error}}",
+                defaultValue: "Liên kết OAuth thất bại: {{error}}",
                 error: String(error).replace(/^Error:\s*/, ""),
               }),
             );
@@ -1052,7 +1052,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             setAddMessage(
               t(
                 "codex.importApiService.syncFailed",
-                "账号已导入，但加入 API 服务失败：{{error}}",
+                "Tài khoản đã được nhập nhưng không thể thêm vào dịch vụ API: {{error}}",
               ).replace("{{error}}", String(error).replace(/^Error:\s*/, "")),
             );
             oauthActiveRef.current = false;
@@ -1068,7 +1068,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           setAddMessage(
             t(
               "codex.switchAuth.switchingAfterReauth",
-              "授权成功，正在继续切换账号...",
+              "Đã cập nhật ủy quyền. Đang tiếp tục chuyển tài khoản...",
             ),
           );
           try {
@@ -1092,7 +1092,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             setAddStatus("error");
             setAddMessage(
               t("codex.switchAuth.switchAfterReauthFailed", {
-                defaultValue: "授权已更新，但继续切换失败：{{error}}",
+                defaultValue: "Đã cập nhật ủy quyền nhưng chuyển tài khoản thất bại: {{error}}",
                 error: String(error).replace(/^Error:\s*/, ""),
               }),
             );
@@ -1104,7 +1104,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           setAddMessage(
             t(
               "codex.switchAuth.startingInstanceAfterReauth",
-              "授权成功，正在重新启动实例...",
+              "Đã cập nhật ủy quyền. Đang khởi động lại phiên...",
             ),
           );
           try {
@@ -1113,7 +1113,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             setAddStatus("error");
             setAddMessage(
               t("codex.switchAuth.startInstanceAfterReauthFailed", {
-                defaultValue: "授权已更新，但实例启动失败：{{error}}",
+                defaultValue: "Đã cập nhật ủy quyền nhưng không thể khởi động phiên: {{error}}",
                 error: String(error).replace(/^Error:\s*/, ""),
               }),
             );
@@ -1123,13 +1123,13 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         setAddStatus("success");
         setAddMessage(
           reauthRetrySwitchAccountId
-            ? t("codex.switchAuth.reauthorizedAndSwitched", "重新授权并切换成功")
+            ? t("codex.switchAuth.reauthorizedAndSwitched", "Đã ủy quyền lại và chuyển")
             : reauthRetryInstanceId
               ? t(
                   "codex.switchAuth.reauthorizedAndStartedInstance",
-                  "重新授权并启动实例成功",
+                  "Đã ủy quyền lại và khởi động phiên",
                 )
-              : t("common.shared.oauth.success", "授权成功"),
+              : t("common.shared.oauth.success", "Ủy quyền thành công"),
         );
         oauthActiveRef.current = false;
         oauthCompletingRef.current = false;
@@ -1191,7 +1191,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         setOauthCallbackError(null);
         setAddStatus("error");
         setAddMessage(
-          t("common.shared.oauth.failed", "授权失败") + ": " +
+          t("common.shared.oauth.failed", "Ủy quyền thất bại") + ": " +
             (restartRequired ? message.slice(restartPrefix.length) : message),
         );
         setOauthRetryAction(restartRequired ? "restart" : allowTokenExchangeRetry ? "exchange" : null);
@@ -1226,7 +1226,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           if (oauthLoginIdRef.current !== loginId) return;
           ++oauthAttemptSeqRef.current;
           setAddStatus("loading");
-          setAddMessage(t("codex.oauth.exchanging", "正在交换令牌..."));
+          setAddMessage(t("codex.oauth.exchanging", "Đang đổi token..."));
           oauthCompletingRef.current = true;
           try {
             const account = await resolveCompletedOauthAccount(loginId);
@@ -1282,7 +1282,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           oauthActiveRef.current = false;
           completeOauthError(event.payload?.error || t("common.shared.oauth.failed"));
           setDeviceAuthError(
-            event.payload?.error || t("common.shared.oauth.failed", "授权失败"),
+            event.payload?.error || t("common.shared.oauth.failed", "Ủy quyền thất bại"),
           );
           setDeviceAuthInfo(null);
         },
@@ -1449,7 +1449,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
             if (loginId) {
               await cancelOauthSession(loginId);
             }
-            oauthLog("忽略过期 OAuth start 响应", { loginId, attemptSeq });
+            oauthLog("Bỏ qua phản hồi OAuth start đã cũ", { loginId, attemptSeq });
             return;
           }
           // 自动模式以后端解析结果为准：显示本次登录使用的出口，或回到原有默认授权路径。
@@ -1477,7 +1477,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           }
         }, (e) => {
           if (attemptSeq !== oauthAttemptSeqRef.current) {
-            oauthLog("忽略过期 OAuth start 异常回调", {
+            oauthLog("Bỏ qua lỗi OAuth start đã cũ", {
               attemptSeq,
               error: String(e),
             });
@@ -1648,7 +1648,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         oauthAttemptSeqRef.current += 1;
         const loginId = oauthLoginIdRef.current ?? undefined;
         if (loginId) {
-          oauthLog("页面卸载，准备取消授权流程", { loginId });
+          oauthLog("Rời trang, đang huỷ đăng nhập", { loginId });
           void cancelOauthSession(loginId).catch(() => {});
         }
         oauthActiveRef.current = false;
@@ -1756,7 +1756,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
       } catch (error) {
         setAddStatus("error");
         setAddMessage(
-          t("common.shared.oauth.failed", "授权失败") +
+          t("common.shared.oauth.failed", "Ủy quyền thất bại") +
             ": " +
             describeOauthProxyError(error),
         );
@@ -1899,7 +1899,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
       if (!callbackUrl) return;
       const loginId = oauthLoginIdRef.current;
       if (!loginId) {
-        setOauthCallbackError(t("common.shared.oauth.failed", "授权失败"));
+        setOauthCallbackError(t("common.shared.oauth.failed", "Ủy quyền thất bại"));
         return;
       }
   
@@ -1913,7 +1913,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           await codexService.submitCodexOAuthCallbackUrl(loginId, callbackUrl);
         }
         setAddStatus("loading");
-        setAddMessage(t("codex.oauth.exchanging", "正在交换令牌..."));
+        setAddMessage(t("codex.oauth.exchanging", "Đang đổi token..."));
         tokenExchangeStarted = true;
         const account = await resolveCompletedOauthAccount(loginId);
         await completeOauthSuccess(account);

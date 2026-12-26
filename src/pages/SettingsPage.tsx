@@ -251,7 +251,7 @@ export function useSettingsPageController() {
   useEffect(() => {
     invoke<string[]>('get_available_terminals')
       .then(setAvailableTerminals)
-      .catch(err => console.error('获取可用终端失败:', err));
+      .catch(err => console.error('Không lấy được danh sách cửa sổ dòng lệnh:', err));
   }, []);
 
   const terminalOptions = useMemo(() => {
@@ -259,7 +259,7 @@ export function useSettingsPageController() {
       value: 'system',
       label: t(
           'settings.general.terminalSystemWindowsCompatibility',
-          '系统兼容（PowerShell）',
+          'Tương thích hệ thống (PowerShell)',
         ),
     }];
     const allOptions = [
@@ -462,7 +462,7 @@ export function useSettingsPageController() {
         setCodexAccounts(nextCodexAccounts || []);
         setCodexGroups(nextCodexGroups || []);
       } catch (error) {
-        console.error('加载自动切号账号范围数据失败:', error);
+        console.error('Không tải được phạm vi tài khoản tự đổi:', error);
         if (!mounted) return;
         setAntigravityAccounts([]);
         setAntigravityAccountGroups([]);
@@ -683,7 +683,7 @@ export function useSettingsPageController() {
           };
           dispatchSettingsConfigUpdated(configUpdateSource);
         } catch (err) {
-          console.error('保存通用配置失败:', err);
+          console.error('Không lưu được cấu hình chung:', err);
           const message = String(err) === 'common.configSaveTimeout' ? t('common.configSaveTimeout') : String(err);
           alert(`${t('settings.network.saveFailed').replace('{error}', message)}`);
           if (generalSaveQueueRef.current === operation) {
@@ -839,7 +839,7 @@ export function useSettingsPageController() {
     try {
       await getCurrentWebview().setZoom(normalized);
     } catch (error) {
-      console.error('应用界面缩放失败:', error);
+      console.error('Không đổi được cỡ giao diện:', error);
     }
   };
 
@@ -986,7 +986,7 @@ export function useSettingsPageController() {
       if (loadVersion !== generalConfigLoadVersionRef.current) {
         return;
       }
-      console.error('加载通用配置失败:', err);
+      console.error('Không tải được cấu hình chung:', err);
       setGeneralLoadFailed(true);
       if (hasHydratedGeneralConfigRef.current) {
         setGeneralLoaded(true);
@@ -1019,7 +1019,7 @@ export function useSettingsPageController() {
       setGlobalProxyNoProxy(config.global_proxy_no_proxy || '');
       setNeedsRestart(false);
     } catch (err) {
-      console.error('加载网络配置失败:', err);
+      console.error('Không tải được cấu hình mạng:', err);
     }
   };
 
@@ -1094,7 +1094,7 @@ export function useSettingsPageController() {
   };
 
   const getPathResetLabel = () => {
-    return t('appPath.missing.scanApps', '检测运行中应用');
+    return t('appPath.missing.scanApps', 'Quét ứng dụng');
   };
 
   const handlePickAppPath = async (target: AppPathTarget) => {
@@ -1109,7 +1109,7 @@ export function useSettingsPageController() {
 
       setAppPathForTarget(target, path);
     } catch (err) {
-      console.error('选择启动路径失败:', err);
+      console.error('Không chọn được đường dẫn mở ứng dụng:', err);
     }
   };
 
@@ -1123,7 +1123,7 @@ export function useSettingsPageController() {
       if (!path) return;
       setCodexSpecifiedAppPath(path);
     } catch (err) {
-      console.error('选择指定应用路径失败:', err);
+      console.error('Không chọn được đường dẫn ứng dụng riêng:', err);
     }
   };
 
@@ -1158,7 +1158,7 @@ export function useSettingsPageController() {
         }
       }
     } catch (err) {
-      console.error('重置启动路径失败:', err);
+      console.error('Không đặt lại được đường dẫn mở ứng dụng:', err);
       if (target === 'codex') {
         setCodexAppScanError(String(err));
       } else {
@@ -1247,7 +1247,7 @@ export function useSettingsPageController() {
               ? t('settings.general.currentAccountRefreshItemDesc')
               : t(
                 'settings.general.currentAccountRefreshRequiresAutoRefresh',
-                '需先开启“配额自动刷新”后，才能设置当前账号刷新。',
+                'Hãy bật "Tự động làm mới hạn ngạch" trước để cấu hình làm mới tài khoản hiện tại.',
               )}
           </div>
         </div>
@@ -1261,7 +1261,7 @@ export function useSettingsPageController() {
                   max={999}
                   className="settings-select settings-select--input-mode settings-select--with-unit"
                   value={value}
-                  placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
+                  placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
                   onChange={(event) =>
                     setCurrentAccountRefreshValue(platform, sanitizeNumberInput(event.target.value), false)
                   }
@@ -1445,7 +1445,7 @@ export function useSettingsPageController() {
                           max={999}
                           className="settings-select settings-select--input-mode settings-select--with-unit"
                           value={overrideValue !== undefined ? String(overrideValue) : '1'}
-                          placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
+                          placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
                           onChange={(e) => {
                             const sanitized = sanitizeNumberInput(e.target.value);
                             if (sanitized) {
@@ -1493,7 +1493,7 @@ export function useSettingsPageController() {
                         }
                         options={[
                           { value: 'inherit', label: t('settings.general.accountLevelRefreshInherit') },
-                          { value: '-1', label: t('settings.general.autoRefreshDisabled', '禁用') },
+                          { value: '-1', label: t('settings.general.autoRefreshDisabled', 'Vô hiệu hóa') },
                           { value: '1', label: `1 ${t('settings.general.minutes')}` },
                           { value: '2', label: `2 ${t('settings.general.minutes')}` },
                           { value: '5', label: `5 ${t('settings.general.minutes')}` },
@@ -1505,7 +1505,7 @@ export function useSettingsPageController() {
                                 label: `${overrideValue} ${t('settings.general.minutes')}`,
                               }]
                             : []),
-                          { value: 'custom', label: t('settings.general.autoRefreshCustom', '自定义') },
+                          { value: 'custom', label: t('settings.general.autoRefreshCustom', 'Tùy chỉnh...') },
                         ]}
                       />
                     )}
@@ -1551,7 +1551,7 @@ export function useSettingsPageController() {
                 max={999}
                 className="settings-select settings-select--input-mode settings-select--with-unit"
                 value={value}
-                placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
+                placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
                 onChange={(event) => setValue(sanitizeNumberInput(event.target.value))}
                 onBlur={() => {
                   setValue(normalizeNumberInput(value, 1, 999));
@@ -1601,11 +1601,11 @@ export function useSettingsPageController() {
     <>
       <div className="settings-row">
         <div className="row-label">
-          <div className="row-title">{t('quickSettings.quotaAlert.enable', '超额预警')}</div>
+          <div className="row-title">{t('quickSettings.quotaAlert.enable', 'Bật cảnh báo hạn mức')}</div>
           <div className="row-desc">
             {t(
               'quickSettings.quotaAlert.hint',
-              '当当前账号任意模型配额低于阈值时，发送原生通知并在页面提示快捷切号。',
+              'Khi hạn mức của bất kỳ mô hình nào trong tài khoản hiện tại thấp hơn ngưỡng, gửi thông báo hệ thống và hiển thị thao tác chuyển tài khoản nhanh trong ứng dụng.',
             )}
           </div>
         </div>
@@ -1623,9 +1623,9 @@ export function useSettingsPageController() {
       {enabled && (
         <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
           <div className="row-label">
-            <div className="row-title">{t('quickSettings.quotaAlert.threshold', '预警阈值')}</div>
+            <div className="row-title">{t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}</div>
             <div className="row-desc">
-              {t('quickSettings.quotaAlert.thresholdDesc', '任意模型配额低于此百分比时触发预警')}
+              {t('quickSettings.quotaAlert.thresholdDesc', 'Kích hoạt cảnh báo khi hạn mức của bất kỳ mô hình nào thấp hơn tỷ lệ này')}
             </div>
           </div>
           <div className="row-control">
@@ -1637,7 +1637,7 @@ export function useSettingsPageController() {
                   max={100}
                   className="settings-select settings-select--input-mode settings-select--with-unit"
                   value={threshold}
-                  placeholder={t('quickSettings.inputPercent', '输入百分比')}
+                  placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
                   onChange={(event) => setThreshold(sanitizeNumberInput(event.target.value))}
                   onBlur={() => {
                     setThreshold(normalizeNumberInput(threshold, 0, 100));
@@ -1659,7 +1659,7 @@ export function useSettingsPageController() {
                 isPreset={isPreset}
                 setValue={setThreshold}
                 setCustomMode={setCustomMode}
-                ariaLabel={t('quickSettings.quotaAlert.threshold', '预警阈值')}
+                ariaLabel={t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}
               />
             )}
           </div>
@@ -1714,11 +1714,11 @@ export function useSettingsPageController() {
     Array<{ key: ReleaseHistorySectionKey; label: string }>
   >(
     () => [
-      { key: 'highlights', label: t('settings.about.releaseHistorySectionHighlights', '重要更新') },
-      { key: 'added', label: t('settings.about.releaseHistorySectionAdded', '新增') },
-      { key: 'changed', label: t('settings.about.releaseHistorySectionChanged', '变更') },
-      { key: 'fixed', label: t('settings.about.releaseHistorySectionFixed', '修复') },
-      { key: 'removed', label: t('settings.about.releaseHistorySectionRemoved', '移除') },
+      { key: 'highlights', label: t('settings.about.releaseHistorySectionHighlights', 'Cập nhật nổi bật') },
+      { key: 'added', label: t('settings.about.releaseHistorySectionAdded', 'Đã thêm') },
+      { key: 'changed', label: t('settings.about.releaseHistorySectionChanged', 'Đã thay đổi') },
+      { key: 'fixed', label: t('settings.about.releaseHistorySectionFixed', 'Đã sửa') },
+      { key: 'removed', label: t('settings.about.releaseHistorySectionRemoved', 'LOẠI BỎ') },
     ],
     [t],
   );
@@ -1733,7 +1733,7 @@ export function useSettingsPageController() {
       });
       setReleaseHistoryItems(Array.isArray(items) ? items : []);
     } catch (error) {
-      console.error('加载更新记录失败:', error);
+      console.error('Không tải được lịch sử cập nhật:', error);
       setReleaseHistoryItems([]);
       setReleaseHistoryError(
         error instanceof Error ? error.message : String(error || ''),

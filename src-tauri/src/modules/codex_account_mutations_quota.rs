@@ -7,12 +7,12 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
     use std::path::Path;
 
     if file_paths.is_empty() {
-        return Err("未选择任何文件".to_string());
+        return Err("Chưa chọn tệp nào".to_string());
     }
     ensure_storage_writable_for_import()?;
 
     logger::log_info(&format!(
-        "Codex: 开始从 {} 个文件导入账号...",
+        "Codex: bắt đầu nhập tài khoản từ {} tệp...",
         file_paths.len()
     ));
 
@@ -26,7 +26,7 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
         let content = match fs::read_to_string(path) {
             Ok(c) => c,
             Err(e) => {
-                logger::log_error(&format!("读取文件失败 {:?}: {}", file_path, e));
+                logger::log_error(&format!("Không đọc được tệp {:?}: {}", file_path, e));
                 continue;
             }
         };
@@ -43,7 +43,7 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
             Ok(v) => v,
             Err(e) => {
                 logger::log_warn(&format!(
-                    "Codex 文件旧规则 JSON 解析失败，将尝试 Token/JSON 导入逻辑 {:?}: {}",
+                    "Tệp Codex không đọc được theo định dạng JSON cũ, sẽ thử nhập dạng Token/JSON {:?}: {}",
                     file_path, e
                 ));
                 fallback_files.push((content, filename_label, auth_file_plan_type));
@@ -80,7 +80,7 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
 
         if candidates.len() == before_count {
             logger::log_info(&format!(
-                "Codex 文件旧规则未找到账号，将尝试 Token/JSON 导入逻辑 {:?}",
+                "Tệp Codex không có tài khoản theo định dạng cũ, sẽ thử nhập dạng Token/JSON {:?}",
                 file_path
             ));
             fallback_files.push((content, filename_label, auth_file_plan_type));
@@ -89,13 +89,13 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
 
     if candidates.is_empty() && fallback_files.is_empty() {
         return Err(
-            "未找到有效的 Codex Token（需要 accessToken/access_token、id_token + access_token，或 refresh_token）"
+            "Không tìm thấy token Codex hợp lệ (cần accessToken/access_token, id_token + access_token, hoặc refresh_token)"
                 .to_string(),
         );
     }
 
     logger::log_info(&format!(
-        "Codex: 发现 {} 个旧格式候选账号，{} 个文件待尝试 Token/JSON 导入逻辑...",
+        "Codex: có {} tài khoản định dạng cũ, {} tệp chờ thử nhập dạng Token/JSON...",
         candidates.len(),
         fallback_files.len()
     ));
@@ -124,24 +124,24 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
                 if apply_auth_file_plan_type(&mut account, auth_file_plan_type) {
                     save_account(&account)?;
                 }
-                logger::log_info(&format!("Codex 导入成功: {}", account.email));
+                logger::log_info(&format!("Đã nhập tài khoản Codex: {}", account.email));
                 imported.push(account);
             }
             Err(e) => {
                 if is_disk_full_error_message(&e) {
                     logger::log_error(&format!(
-                        "Codex 导入因磁盘空间不足终止: label={}, imported={}, error={}",
+                        "Dừng nhập Codex vì hết dung lượng ổ đĩa: label={}, imported={}, error={}",
                         label,
                         imported.len(),
                         e
                     ));
                     return Err(format!(
-                        "磁盘空间不足，已终止导入（已成功 {} 个）。{}",
+                        "Ổ đĩa hết dung lượng, đã dừng nhập (đã nhập được {} tài khoản). {}",
                         imported.len(),
                         e
                     ));
                 }
-                logger::log_error(&format!("Codex 导入失败 {}: {}", label, e));
+                logger::log_error(&format!("Không nhập được Codex {}: {}", label, e));
                 failed.push(CodexFileImportFailure {
                     email: label,
                     error: e,
@@ -170,25 +170,25 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
                     if apply_auth_file_plan_type(&mut account, auth_file_plan_type.clone()) {
                         save_account(&account)?;
                     }
-                    logger::log_info(&format!("Codex 导入成功: {}", account.email));
+                    logger::log_info(&format!("Đã nhập tài khoản Codex: {}", account.email));
                     imported.push(account);
                 }
             }
             Err(e) => {
                 if is_disk_full_error_message(&e) {
                     logger::log_error(&format!(
-                        "Codex 导入因磁盘空间不足终止: label={}, imported={}, error={}",
+                        "Dừng nhập Codex vì hết dung lượng ổ đĩa: label={}, imported={}, error={}",
                         label,
                         imported.len(),
                         e
                     ));
                     return Err(format!(
-                        "磁盘空间不足，已终止导入（已成功 {} 个）。{}",
+                        "Ổ đĩa hết dung lượng, đã dừng nhập (đã nhập được {} tài khoản). {}",
                         imported.len(),
                         e
                     ));
                 }
-                logger::log_error(&format!("Codex 导入失败 {}: {}", label, e));
+                logger::log_error(&format!("Không nhập được Codex {}: {}", label, e));
                 failed.push(CodexFileImportFailure {
                     email: label,
                     error: e,
@@ -198,7 +198,7 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
     }
 
     logger::log_info(&format!(
-        "Codex 文件导入完成，成功 {} 个，失败 {} 个",
+        "Đã nhập xong tệp Codex, {} thành công, {} thất bại",
         imported.len(),
         failed.len()
     ));
@@ -208,7 +208,7 @@ pub async fn import_from_files(file_paths: Vec<String>) -> Result<CodexFileImpor
 
 pub fn update_account_tags(account_id: &str, tags: Vec<String>) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     account.tags = Some(tags);
     save_account(&account)?;
@@ -249,7 +249,7 @@ pub fn update_account_note(
     chatgpt_account_id: Option<String>,
 ) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     apply_account_note_update(&mut account, update);
     let previous_chatgpt_account_id = account.account_id.clone();
@@ -257,7 +257,7 @@ pub fn update_account_note(
         if !is_opaque_access_token(&account.tokens.access_token)
             || normalize_optional_ref(account.tokens.refresh_token.as_deref()).is_some()
         {
-            return Err("仅 at-* 个人访问令牌账号支持手动设置 ChatGPT Workspace ID".to_string());
+            return Err("Chỉ tài khoản dùng token cá nhân at-* mới tự đặt được ChatGPT Workspace ID".to_string());
         }
         let normalized_chatgpt_account_id = normalize_optional_value(Some(chatgpt_account_id));
         if normalized_chatgpt_account_id
@@ -266,7 +266,7 @@ pub fn update_account_note(
                 value.len() > 256 || value.chars().any(|character| character.is_control())
             })
         {
-            return Err("ChatGPT Workspace ID 格式无效".to_string());
+            return Err("ChatGPT Workspace ID sai định dạng".to_string());
         }
         account.account_id = normalized_chatgpt_account_id;
     }
@@ -277,7 +277,7 @@ pub fn update_account_note(
             crate::modules::codex_local_access::sync_sidecar_auth_file_for_account(&account)
         {
             logger::log_warn(&format!(
-                "同步 ChatGPT Workspace ID 到 API Service sidecar 失败: account_id={}, error={}",
+                "Không chuyển được ChatGPT Workspace ID sang tiến trình Dịch vụ API: account_id={}, error={}",
                 account.id, error
             ));
         }
@@ -291,7 +291,7 @@ pub fn create_pending_oauth_account(
     update: CodexAccountNoteUpdate,
 ) -> Result<CodexAccount, String> {
     let email =
-        normalize_optional_value(Some(email)).ok_or_else(|| "账号邮箱不能为空".to_string())?;
+        normalize_optional_value(Some(email)).ok_or_else(|| "Email tài khoản không được để trống".to_string())?;
     let mut index = load_account_index();
 
     if let Some(summary) = index
@@ -302,7 +302,7 @@ pub fn create_pending_oauth_account(
     {
         if let Some(mut account) = load_account(&summary.id) {
             if !is_pending_oauth_account(&account) {
-                return Err(format!("Codex 账号已存在: {}", email));
+                return Err(format!("Tài khoản Codex đã tồn tại: {}", email));
             }
             apply_account_note_update(&mut account, update);
             account.email = email.clone();
@@ -323,7 +323,7 @@ pub fn create_pending_oauth_account(
     let now = chrono::Utc::now().timestamp();
     let mut account = if let Some(mut account) = load_account(&account_id) {
         if !is_pending_oauth_account(&account) {
-            return Err(format!("Codex 账号已存在: {}", email));
+            return Err(format!("Tài khoản Codex đã tồn tại: {}", email));
         }
         account.email = email.clone();
         account.last_used = now;
@@ -358,7 +358,7 @@ pub fn create_pending_oauth_account(
     save_account_from_user_action(&mut account)?;
     save_account_index(&index)?;
     logger::log_info(&format!(
-        "Codex 待授权 OAuth 账号已保存: account_id={}, email={}",
+        "Đã lưu tài khoản Codex OAuth chờ đăng nhập: account_id={}, email={}",
         account.id, account.email
     ));
 
@@ -370,7 +370,7 @@ pub fn update_account_app_speed(
     speed: CodexAppSpeed,
 ) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     account.app_speed = speed;
     save_account(&account)?;
@@ -382,10 +382,10 @@ pub async fn update_api_key_bound_oauth_account(
     account_id: &str,
     bound_oauth_account_id: Option<String>,
 ) -> Result<CodexAccount, String> {
-    let account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    let account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     if !account.is_api_key_auth() {
-        return Err("仅 API Key 账号支持绑定 OAuth 账号".to_string());
+        return Err("Chỉ tài khoản API Key mới gắn được tài khoản OAuth".to_string());
     }
 
     let bound_id = normalize_optional_ref(bound_oauth_account_id.as_deref());
@@ -507,14 +507,14 @@ pub fn update_api_key_credentials(
     let edit_locks = api_key_credential_edit_locks(account_id, &new_id)?;
     let _edit_guards = edit_locks
         .iter()
-        .map(|lock| lock.lock().map_err(|_| "Codex 账号写入锁已损坏".to_string()))
+        .map(|lock| lock.lock().map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string()))
         .collect::<Result<Vec<_>, _>>()?;
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     reject_chatgpt_plan_client_injection(&account)?;
     if !account.is_api_key_auth() {
-        return Err("仅 API Key 账号支持编辑凭据".to_string());
+        return Err("Chỉ tài khoản API Key mới sửa được thông tin đăng nhập".to_string());
     }
 
     let provider_config = resolve_api_provider_config(
@@ -530,7 +530,7 @@ pub fn update_api_key_credentials(
         .unwrap_or(false);
 
     if new_id != old_id && index.accounts.iter().any(|item| item.id == new_id) {
-        return Err("该 API Key 已存在，请直接使用已有账号".to_string());
+        return Err("API key này đã có, hãy dùng tài khoản sẵn có".to_string());
     }
 
     if new_id != old_id {
@@ -576,7 +576,7 @@ pub fn update_api_key_credentials(
     commit_api_key_credential_index(&old_id, &account)?;
 
     logger::log_info(&format!(
-        "Codex API Key 账号凭据已更新: old_id={}, new_id={}, has_base_url={}",
+        "Đã cập nhật thông tin đăng nhập của tài khoản Codex API Key: old_id={}, new_id={}, has_base_url={}",
         old_id,
         account.id,
         normalize_optional_ref(account.api_base_url.as_deref()).is_some()
@@ -621,7 +621,7 @@ pub fn sync_api_key_provider_accounts(
             continue;
         }
         let api_key = normalize_api_key(account.openai_api_key.as_deref().unwrap_or_default())
-            .ok_or_else(|| format!("API Key 账号缺少密钥: {}", account.id))?;
+            .ok_or_else(|| format!("Tài khoản API Key thiếu khoá: {}", account.id))?;
         let sync_model_catalog_to_codex = account.api_sync_model_catalog_to_codex;
         apply_api_key_fields(
             &mut account,
@@ -653,10 +653,10 @@ pub fn sync_api_key_provider_accounts(
 
 pub fn update_account_name(account_id: &str, name: String) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     if !account.is_api_key_auth() {
-        return Err("仅 API Key 账号支持重命名".to_string());
+        return Err("Chỉ tài khoản API Key mới đổi tên được".to_string());
     }
 
     account.account_name = normalize_optional_value(Some(name));
@@ -674,7 +674,7 @@ pub fn update_account_egress_proxy(
     disabled: bool,
 ) -> Result<CodexAccount, String> {
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if !crate::modules::codex_account_proxy::eligible(&account) {
         return Err("PROXY_ACCOUNT_UNSUPPORTED".into());
     }
@@ -1028,7 +1028,7 @@ pub(crate) fn pick_auto_switch_target_if_needed() -> Result<Option<CodexAutoSwit
     }
 
     if CODEX_AUTO_SWITCH_IN_PROGRESS.swap(true, Ordering::SeqCst) {
-        logger::log_info("[AutoSwitch][Codex] 自动切号进行中，跳过本次检查");
+        logger::log_info("[AutoSwitch][Codex] Đang tự đổi tài khoản, bỏ qua lần kiểm tra này");
         return Ok(None);
     }
 
@@ -1053,7 +1053,7 @@ pub(crate) fn pick_auto_switch_target_if_needed() -> Result<Option<CodexAutoSwit
         );
         if monitored_account_ids.is_empty() {
             logger::log_warn(&format!(
-                "[AutoSwitch][Codex] 可监控账号范围为空(scope={})，跳过自动切号",
+                "[AutoSwitch][Codex] Không có tài khoản nào trong phạm vi theo dõi (scope={}), bỏ qua tự đổi tài khoản",
                 account_scope_mode
             ));
             return Ok(None);
@@ -1064,7 +1064,7 @@ pub(crate) fn pick_auto_switch_target_if_needed() -> Result<Option<CodexAutoSwit
         };
         if !monitored_account_ids.contains(&current_id) {
             logger::log_info(&format!(
-                "[AutoSwitch][Codex] 当前账号不在监控范围内(current_id={}, scope={})，跳过自动切号",
+                "[AutoSwitch][Codex] Tài khoản hiện tại nằm ngoài phạm vi theo dõi (current_id={}, scope={}), bỏ qua tự đổi tài khoản",
                 current_id, account_scope_mode
             ));
             return Ok(None);
@@ -1098,7 +1098,7 @@ pub(crate) fn pick_auto_switch_target_if_needed() -> Result<Option<CodexAutoSwit
 
         if candidates.is_empty() {
             logger::log_warn(&format!(
-                "[AutoSwitch][Codex] 当前账号命中阈值 (short_cycle<={}%, weekly<={}%)，但没有可切换候选账号",
+                "[AutoSwitch][Codex] Tài khoản hiện tại đã tới ngưỡng (short_cycle<={}%, weekly<={}%) nhưng không còn tài khoản nào để chuyển",
                 primary_threshold, secondary_threshold
             ));
             return Ok(None);

@@ -41,9 +41,9 @@ test('missing Antigravity plans use the neutral badge and remain filterable', ()
     const counts = buildAccountTierCounts([fixture]);
     assert.equal(counts.UNKNOWN, 1);
     assert.equal(counts.FREE, 0);
-    const filter = buildAccountTierFilterOptions((key) => key === 'common.unknown' ? '未知' : key, counts)
+    const filter = buildAccountTierFilterOptions((key) => key === 'common.unknown' ? 'Không xác định' : key, counts)
       .find(({ value }) => value === 'UNKNOWN');
-    assert.equal(filter?.label, '未知 (1)');
+    assert.equal(filter?.label, 'Không xác định (1)');
   }
 
   const cases: Array<[string, string, string, boolean]> = [
@@ -343,7 +343,7 @@ test('AntigravityQuotaSection renders cachedNeedsReauth warning when isNeedsReau
 
   // When isNeedsReauth is true, displays cachedNeedsReauth
   const htmlReauth = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, isNeedsReauth: true, t }));
-  assert.match(htmlReauth, /⚠️ 账号需完成网页验证以继续使用/);
+  assert.match(htmlReauth, /⚠️ Cần xác minh web để tiếp tục/);
   assert.match(htmlReauth, /quota-reauth-warning/);
 
   // When isNeedsReauth is false, displays cachedRefreshFailed

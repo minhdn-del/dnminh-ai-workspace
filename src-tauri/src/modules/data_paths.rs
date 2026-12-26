@@ -45,18 +45,18 @@ fn read_data_dir_preference_at(path: &Path) -> Result<Option<PathBuf>, String> {
     let content = match fs::read_to_string(path) {
         Ok(content) => content,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("读取数据目录设置失败 ({}): {error}", path.display())),
+        Err(error) => return Err(format!("Không đọc được cài đặt thư mục dữ liệu ({}): {error}", path.display())),
     };
     let selected: Option<PathBuf> = serde_json::from_str(&content)
-        .map_err(|error| format!("数据目录设置无效 ({}): {error}", path.display()))?;
+        .map_err(|error| format!("Cài đặt thư mục dữ liệu không hợp lệ ({}): {error}", path.display()))?;
     if selected.as_ref().is_some_and(|selected| !selected.is_absolute()) {
-        return Err(format!("数据目录设置必须是绝对路径: {}", path.display()));
+        return Err(format!("Cài đặt thư mục dữ liệu phải là đường dẫn đầy đủ: {}", path.display()));
     }
     Ok(selected)
 }
 
 pub fn read_data_dir_preference() -> Result<Option<PathBuf>, String> {
-    let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
     read_data_dir_preference_at(&data_dir_preference_path(&home, is_dev_profile()))
 }
 
@@ -72,16 +72,16 @@ fn active_data_dir_preference() -> Result<Option<PathBuf>, String> {
 pub fn save_data_dir_preference(selected: Option<&Path>) -> Result<(), String> {
     if let Some(directory) = selected {
         if !directory.is_absolute() {
-            return Err("数据目录必须是绝对路径".into());
+            return Err("Thư mục dữ liệu phải là đường dẫn đầy đủ".into());
         }
         let metadata = fs::metadata(directory).map_err(|error| {
-            format!("无法访问数据目录 ({}): {error}", directory.display())
+            format!("Không mở được thư mục dữ liệu ({}): {error}", directory.display())
         })?;
         if !metadata.is_dir() {
-            return Err(format!("选中的路径不是目录: {}", directory.display()));
+            return Err(format!("Đường dẫn đã chọn không phải thư mục: {}", directory.display()));
         }
     }
-    let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
     // Pin this process to its original root before changing the next launch's preference.
     let _ = active_data_dir_preference();
     let preference = data_dir_preference_path(&home, is_dev_profile());
@@ -100,7 +100,7 @@ pub fn resolve_data_dir() -> Result<PathBuf, String> {
     if let Some(path) = active_custom_data_dir()? {
         return Ok(path);
     }
-    let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
+    let home = dirs::home_dir().ok_or("Không lấy được thư mục người dùng")?;
     let dev = is_dev_profile();
     resolve_cached_root(if dev { &DEV_ROOT } else { &DATA_ROOT }, &home, dev)
 }
@@ -131,7 +131,7 @@ pub fn managed_instances_root_dir(platform: &str) -> Result<PathBuf, String> {
     let root = if active_custom_data_dir()?.is_some() || is_dev_profile() {
         resolve_data_dir()?
     } else {
-        let roaming = std::env::var_os("APPDATA").ok_or("无法获取 APPDATA 环境变量")?;
+        let roaming = std::env::var_os("APPDATA").ok_or("Không lấy được biến môi trường APPDATA")?;
         resolve_cached_root(&WINDOWS_INSTANCE_ROOT, Path::new(&roaming), false)?
     };
     return Ok(root.join("instances").join(platform));
@@ -147,7 +147,7 @@ fn metadata_if_present(path: &Path) -> Result<Option<fs::Metadata>, String> {
         Ok(metadata) => Ok(Some(metadata)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(format!(
-            "读取数据目录状态失败 ({}): {error}",
+            "Không đọc được trạng thái thư mục dữ liệu ({}): {error}",
             path.display()
         )),
     }
@@ -215,11 +215,11 @@ fn select_root(base: &Path, dev: bool) -> Result<RootSelection, String> {
     // Windows can report NotFound for children of an existing regular file.
     match fs::metadata(base) {
         Ok(metadata) if metadata.is_dir() => {}
-        Ok(_) => return Err(format!("数据目录不可用: {}", base.display())),
+        Ok(_) => return Err(format!("Không dùng được thư mục dữ liệu: {}", base.display())),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => {
             return Err(format!(
-                "读取数据目录状态失败 ({}): {error}",
+                "Không đọc được trạng thái thư mục dữ liệu ({}): {error}",
                 base.display()
             ))
         }
@@ -236,7 +236,7 @@ fn select_root(base: &Path, dev: bool) -> Result<RootSelection, String> {
     let legacy_metadata = metadata_if_present(&legacy)?;
     if legacy_metadata.is_some() {
         if !legacy.is_dir() {
-            return Err(format!("旧数据目录不可用: {}", legacy.display()));
+            return Err(format!("Không dùng được thư mục dữ liệu cũ: {}", legacy.display()));
         }
         if current_metadata.is_some() && same_directory(&current, &legacy) {
             return Ok(RootSelection {
@@ -252,7 +252,7 @@ fn select_root(base: &Path, dev: bool) -> Result<RootSelection, String> {
         });
     }
     if current_metadata.is_some() && !current.is_dir() {
-        return Err(format!("数据目录不可用: {}", current.display()));
+        return Err(format!("Không dùng được thư mục dữ liệu: {}", current.display()));
     }
     Ok(RootSelection {
         path: current,
@@ -299,13 +299,13 @@ fn ensure_compatibility_link_with(
         return if same_directory(alias, legacy) {
             Ok(())
         } else {
-            Err(format!("新目录已被占用，保留旧目录: {}", alias.display()))
+            Err(format!("Thư mục mới đang được dùng, giữ thư mục cũ: {}", alias.display()))
         };
     }
     let target =
-        fs::canonicalize(legacy).map_err(|error| format!("解析旧数据目录失败: {error}"))?;
+        fs::canonicalize(legacy).map_err(|error| format!("Không xác định được thư mục dữ liệu cũ: {error}"))?;
     if !target.is_dir() {
-        return Err("旧数据目录不可用".to_owned());
+        return Err("Không dùng được thư mục dữ liệu cũ".to_owned());
     }
     // Creating a directory link is exclusive. Another desktop/CLI process may
     // win the race, but an independently occupied destination is never replaced.
@@ -314,12 +314,12 @@ fn ensure_compatibility_link_with(
         return Ok(());
     }
     Err(format!(
-        "创建数据目录兼容链接失败 ({}): {}",
+        "Không tạo được liên kết tương thích cho thư mục dữ liệu ({}): {}",
         alias.display(),
         result
             .err()
             .map(|error| error.to_string())
-            .unwrap_or_else(|| "链接目标不一致".into())
+            .unwrap_or_else(|| "đích của liên kết không khớp".into())
     ))
 }
 
@@ -342,7 +342,7 @@ fn schedule_compatibility_link(alias: PathBuf, legacy: PathBuf) {
                 match ensure_compatibility_link(&task_alias, &legacy) {
                     Ok(()) => {
                         crate::modules::logger::log_info(&format!(
-                            "[DataPaths] 新目录入口已就绪，保留现有数据与实例路径: {}",
+                            "[DataPaths] Thư mục mới đã sẵn sàng, giữ nguyên dữ liệu và đường dẫn phiên bản hiện có: {}",
                             task_alias.display()
                         ));
                         return;
@@ -350,7 +350,7 @@ fn schedule_compatibility_link(alias: PathBuf, legacy: PathBuf) {
                     Err(error) => {
                         if attempt == 2 {
                             crate::modules::logger::log_warn(&format!(
-                                "[DataPaths] 静默兼容未完成，继续使用旧目录，下次启动重试: {error}"
+                                "[DataPaths] Chưa chuyển xong sang thư mục mới, tiếp tục dùng thư mục cũ, lần mở sau sẽ thử lại: {error}"
                             ));
                             return;
                         }

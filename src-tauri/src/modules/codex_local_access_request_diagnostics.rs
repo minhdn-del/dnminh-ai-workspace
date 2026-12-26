@@ -83,7 +83,7 @@ fn request_diagnostics_writer(
             {
                 Ok(_) => Some(sender),
                 Err(error) => {
-                    logger::log_codex_api_warn(&format!("启动 API 服务诊断写入线程失败: {error}"));
+                    logger::log_codex_api_warn(&format!("Không khởi động được luồng ghi chẩn đoán Dịch vụ API: {error}"));
                     None
                 }
             }
@@ -194,7 +194,7 @@ fn request_logs_first_response_select(conn: &Connection) -> Result<&'static str,
                 "NULL AS first_response_ms"
             }
         })
-        .map_err(|error| format!("检查请求首响列失败: {error}"))
+        .map_err(|error| format!("Không kiểm tra được cột thời gian phản hồi đầu tiên: {error}"))
 }
 
 fn create_request_diagnostics_table(conn: &Connection) -> Result<(), SqliteError> {
@@ -554,7 +554,7 @@ fn read_request_diagnostic(
     conn: &Connection,
     request_id: &str,
 ) -> Result<Option<CodexLocalAccessRequestDetail>, String> {
-    if !diagnostics_table_exists(conn).map_err(|error| format!("检查请求诊断失败: {error}"))?
+    if !diagnostics_table_exists(conn).map_err(|error| format!("Không kiểm tra được chẩn đoán yêu cầu: {error}"))?
     {
         return Ok(None);
     }
@@ -565,7 +565,7 @@ fn read_request_diagnostic(
         request_diagnostic_from_row,
     )
     .optional()
-    .map_err(|error| format!("读取请求诊断失败: {error}"))
+    .map_err(|error| format!("Không đọc được chẩn đoán yêu cầu: {error}"))
 }
 
 fn merge_request_diagnostics(
@@ -687,7 +687,7 @@ fn insert_request_diagnostic(
     detail: CodexLocalAccessRequestDetail,
 ) -> Result<(), String> {
     create_request_diagnostics_table(conn)
-        .map_err(|error| format!("创建请求诊断表失败: {error}"))?;
+        .map_err(|error| format!("Không tạo được bảng chẩn đoán yêu cầu: {error}"))?;
     let detail = normalize_request_diagnostics(detail);
     let detail = match read_request_diagnostic(conn, &detail.request_id)? {
         Some(previous) => merge_request_diagnostics(previous, detail),
@@ -714,7 +714,7 @@ fn insert_request_diagnostic(
             detail.failure_phase,attempts,payloads,payload_bytes as i64,bool_to_db_value(detail.truncated),
             bool_to_db_value(detail.client_identity_captured),detail.client_session_id,detail.client_thread_id,
             bool_to_db_value(detail.client_identity_metadata_captured),detail.client_installation_id,detail.client_chatgpt_account_id,connection_recovery])
-        .map_err(|error| format!("写入请求诊断失败: {error}"))?;
+        .map_err(|error| format!("Không ghi được chẩn đoán yêu cầu: {error}"))?;
     // This updates metadata only; usage events and aggregate statistics are never replayed.
     if request_logs_has_column(conn, "first_response_ms").unwrap_or(false) {
         conn.execute(
@@ -726,7 +726,7 @@ fn insert_request_diagnostic(
                 detail.request_id
             ],
         )
-        .map_err(|error| format!("更新请求首响失败: {error}"))?;
+        .map_err(|error| format!("Không cập nhật được thời gian phản hồi đầu tiên: {error}"))?;
     }
     Ok(())
 }
@@ -735,7 +735,7 @@ fn prune_request_diagnostics(conn: &Connection, now: i64) -> Result<usize, Strin
     let mut removed = conn.execute("DELETE FROM request_diagnostics WHERE request_id IN
         (SELECT request_id FROM request_diagnostics WHERE captured_at_ms<?1 ORDER BY captured_at_ms LIMIT ?2)",
         params![now.saturating_sub(REQUEST_DIAGNOSTICS_RETENTION_MS),REQUEST_DIAGNOSTICS_PRUNE_BATCH])
-        .map_err(|error| format!("清理过期请求诊断失败: {error}"))?;
+        .map_err(|error| format!("Không dọn được chẩn đoán yêu cầu quá hạn: {error}"))?;
     let rows: i64 = conn
         .query_row("SELECT COUNT(*) FROM request_diagnostics", [], |row| {
             row.get(0)
@@ -745,7 +745,7 @@ fn prune_request_diagnostics(conn: &Connection, now: i64) -> Result<usize, Strin
         removed += conn.execute("DELETE FROM request_diagnostics WHERE request_id IN
             (SELECT request_id FROM request_diagnostics ORDER BY captured_at_ms,request_id LIMIT ?1)",
             params![(rows - REQUEST_DIAGNOSTICS_MAX_ROWS).min(REQUEST_DIAGNOSTICS_PRUNE_BATCH)])
-            .map_err(|error| format!("清理超量请求诊断失败: {error}"))?;
+            .map_err(|error| format!("Không dọn được chẩn đoán yêu cầu vượt số lượng: {error}"))?;
     }
     // Evict old bodies first, retaining the useful account trace and first-response metric.
     let payload_bytes: i64 = conn
@@ -829,14 +829,14 @@ fn run_request_diagnostics_writer(receiver: std::sync::mpsc::Receiver<RequestDia
         let dropped = REQUEST_DIAGNOSTICS_DROPPED.swap(0, Ordering::Relaxed);
         if dropped > 0 {
             logger::log_codex_api_warn(&format!(
-                "请求诊断队列繁忙，已跳过 {dropped} 条诊断；请求及内存统计继续运行"
+                "Hàng đợi chẩn đoán đang bận, đã bỏ {dropped} mục; yêu cầu và thống kê trong bộ nhớ vẫn chạy"
             ));
         }
         if conn.is_none() {
             match open_local_access_logs_db() {
                 Ok(opened) => conn = Some(opened),
                 Err(error) => {
-                    logger::log_codex_api_warn(&format!("请求诊断数据库不可用: {error}"));
+                    logger::log_codex_api_warn(&format!("Không dùng được cơ sở dữ liệu chẩn đoán yêu cầu: {error}"));
                     continue;
                 }
             }
@@ -853,7 +853,7 @@ fn run_request_diagnostics_writer(receiver: std::sync::mpsc::Receiver<RequestDia
             Ok::<(), String>(())
         })();
         if let Err(error) = result {
-            logger::log_codex_api_warn(&format!("请求诊断写入失败，已保留请求及内存统计: {error}"));
+            logger::log_codex_api_warn(&format!("Không ghi được chẩn đoán yêu cầu, vẫn giữ yêu cầu và thống kê trong bộ nhớ: {error}"));
             conn = None;
         }
         // Bound each critical section to one event and one pruning batch.
@@ -874,7 +874,7 @@ pub async fn get_local_access_request_detail(
             return Ok(None);
         }
         let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|error| format!("打开请求诊断失败: {error}"))?;
+            .map_err(|error| format!("Không mở được chẩn đoán yêu cầu: {error}"))?;
         conn.busy_timeout(Duration::from_millis(250))
             .map_err(|error| error.to_string())?;
         let detail = read_request_diagnostic(&conn, &request_id)?;
@@ -883,7 +883,7 @@ pub async fn get_local_access_request_detail(
         }))
     })
     .await
-    .map_err(|error| format!("读取请求诊断任务失败: {error}"))?
+    .map_err(|error| format!("Việc đọc chẩn đoán yêu cầu bị lỗi: {error}"))?
 }
 
 pub async fn get_local_access_request_payload_logging() -> Result<bool, String> {
@@ -905,7 +905,7 @@ pub async fn update_local_access_request_payload_logging(
         persist_request_payload_logging_at_path(&path, enabled)
     })
     .await
-    .map_err(|error| format!("保存请求正文设置任务失败: {error}"))??;
+    .map_err(|error| format!("Không lưu được cài đặt ghi nội dung yêu cầu: {error}"))??;
     {
         let mut runtime = gateway_runtime().lock().await;
         if let Some(collection) = runtime.collection.as_mut() {
@@ -930,9 +930,9 @@ pub async fn update_local_access_request_payload_logging(
 fn persist_request_payload_logging_at_path(path: &Path, enabled: bool) -> Result<i64, String> {
     let mut updated_at = 0;
     update_string_atomic(path, |current| {
-        let current = current.ok_or_else(|| "本地接入集合尚未创建".to_string())?;
+        let current = current.ok_or_else(|| "Chưa tạo nhóm tài khoản cho dịch vụ trên máy".to_string())?;
         let mut collection: CodexLocalAccessCollection = serde_json::from_str(current)
-            .map_err(|error| format!("解析请求正文设置失败: {error}"))?;
+            .map_err(|error| format!("Cài đặt ghi nội dung yêu cầu bị hỏng: {error}"))?;
         if collection.request_payload_logging != enabled {
             collection.request_payload_logging = enabled;
             collection.updated_at = now_ms().max(collection.updated_at);
@@ -969,13 +969,13 @@ async fn running_request_diagnostic_ports(enabled: bool) -> Vec<u16> {
 }
 
 async fn send_request_payload_setting_to_sidecar(port: u16, enabled: bool) -> Result<(), String> {
-    let client = build_localhost_http_client(Duration::from_secs(3), "请求诊断设置")?;
+    let client = build_localhost_http_client(Duration::from_secs(3), "cài đặt chẩn đoán yêu cầu")?;
     let response = client.post(format!("http://{CODEX_LOCAL_ACCESS_DEFAULT_CLIENT_URL_HOST}:{port}/v1/cockpit/diagnostics/config"))
         .bearer_auth(internal_api_service_key())
         .json(&json!({"requestPayloadLogging":enabled})).send().await
-        .map_err(|error| format!("请求 Sidecar 诊断设置失败: {error}"))?;
+        .map_err(|error| format!("Không gửi được cài đặt chẩn đoán tới tiến trình phụ: {error}"))?;
     if !response.status().is_success() {
-        return Err(format!("Sidecar 诊断设置失败: HTTP {}", response.status()));
+        return Err(format!("Cài đặt chẩn đoán của tiến trình phụ thất bại: HTTP {}", response.status()));
     }
     Ok(())
 }
@@ -1020,7 +1020,7 @@ fn schedule_request_payload_settings_sync() {
                     *error = Some((revision, failures.join("; ")));
                 }
                 logger::log_codex_api_warn(&format!(
-                    "请求正文设置已保存，但运行网关更新失败；下次启动会应用保存值: {}",
+                    "Đã lưu cài đặt ghi nội dung yêu cầu nhưng gateway đang chạy chưa cập nhật được; lần mở sau sẽ dùng giá trị đã lưu: {}",
                     failures.join("; ")
                 ));
                 break;
@@ -1041,7 +1041,7 @@ fn clear_request_payloads_from_db(conn: &Connection) -> Result<u64, String> {
         return Ok(0);
     }
     conn.execute("UPDATE request_diagnostics SET payloads_json='[]',payload_bytes=0 WHERE payloads_json!='[]'", [])
-        .map(|rows| rows as u64).map_err(|error| format!("清除请求正文失败: {error}"))
+        .map(|rows| rows as u64).map_err(|error| format!("Không xoá được nội dung yêu cầu đã ghi: {error}"))
 }
 
 pub async fn clear_local_access_request_payloads() -> Result<u64, String> {
@@ -1052,5 +1052,5 @@ pub async fn clear_local_access_request_payloads() -> Result<u64, String> {
         clear_request_payloads_from_db(&conn)
     })
     .await
-    .map_err(|error| format!("清除请求正文任务失败: {error}"))?
+    .map_err(|error| format!("Việc xoá nội dung yêu cầu đã ghi bị lỗi: {error}"))?
 }

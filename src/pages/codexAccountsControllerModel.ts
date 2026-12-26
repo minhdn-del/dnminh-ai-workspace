@@ -465,9 +465,9 @@ export function formatCodexManagedApiKeyOptionLabel(
   const raw = apiKey.apiKey.trim();
   if (!raw) return name;
   if (raw.length <= 8) {
-    return `${name}（${raw.slice(0, 2)}****）`;
+    return `${name} (${raw.slice(0, 2)}****)`;
   }
-  return `${name}（${raw.slice(0, 4)}…${raw.slice(-4)}）`;
+  return `${name} (${raw.slice(0, 4)}…${raw.slice(-4)})`;
 }
 
 export function parseApiModelCatalogText(value: string): string[] {

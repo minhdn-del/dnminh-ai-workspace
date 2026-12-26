@@ -58,7 +58,7 @@ fn persist_network_config(
             .to_string();
 
         if next_global_proxy_enabled && next_global_proxy_url.is_empty() {
-            return Err("启用全局代理时，代理地址不能为空".to_string());
+            return Err("Khi bật proxy toàn cục, địa chỉ proxy không được để trống".to_string());
         }
 
         needs_restart = current.ws_port != ws_port || current.ws_enabled != ws_enabled;
@@ -262,7 +262,7 @@ pub fn patch_general_config(
         .map(|value| {
             value
                 .as_bool()
-                .ok_or_else(|| "配置字段 app_auto_launch_enabled 必须为布尔值".to_string())
+                .ok_or_else(|| "Trường cấu hình app_auto_launch_enabled phải là đúng hoặc sai".to_string())
         })
         .transpose()?;
     let previous_auto_launch = requested_auto_launch
@@ -308,7 +308,7 @@ pub fn patch_general_config(
                 if let Some(previous) = previous_auto_launch {
                     if let Err(rollback_error) = apply_app_auto_launch_enabled(&app, previous) {
                         modules::logger::log_error(&format!(
-                            "[SystemConfig] 配置保存失败后回滚应用自启动状态失败: {}",
+                            "[SystemConfig] Không trả lại được trạng thái tự mở cùng Windows sau khi lưu cấu hình thất bại: {}",
                             rollback_error
                         ));
                     }
@@ -334,7 +334,7 @@ pub fn patch_general_config(
     if updates.contains_key("codex_hide_relay_quota") {
         use tauri::Emitter;
         if let Err(err) = app.emit("codex:relay-balance-changed", new_config.codex_hide_relay_quota) {
-            modules::logger::log_warn(&format!("[Codex] 余额开关通知失败: {}", err));
+            modules::logger::log_warn(&format!("[Codex] Không gửi được thông báo về công tắc số dư: {}", err));
         }
     }
 
@@ -342,7 +342,7 @@ pub fn patch_general_config(
         websocket::broadcast_language_changed(&new_config.language, "desktop");
         modules::sync_settings::write_sync_setting("language", &new_config.language);
         if let Err(err) = modules::tray::update_tray_menu(&app) {
-            modules::logger::log_warn(&format!("[Tray] 语言变更后刷新托盘失败: {}", err));
+            modules::logger::log_warn(&format!("[Tray] Không cập nhật được biểu tượng khay sau khi đổi ngôn ngữ: {}", err));
         }
     }
 

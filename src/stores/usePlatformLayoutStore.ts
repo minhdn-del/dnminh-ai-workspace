@@ -973,7 +973,7 @@ function syncTrayLayoutToBackend(
     hiddenPlatformIds: state.hiddenPlatformIds,
     disabledPlatformIds: state.disabledPlatformIds,
   }).catch((error) => {
-    console.error('同步托盘平台布局失败:', error);
+    console.error('Không đồng bộ được danh sách ở khay hệ thống:', error);
   });
 }
 

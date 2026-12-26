@@ -41,12 +41,12 @@ export function ModelProviderUsagePanel({
 
   if (!summary) {
     const emptyText = loading
-      ? t('codex.modelProviders.usage.loading', '正在查询额度...')
+      ? t('codex.modelProviders.usage.loading', 'Đang truy vấn hạn mức...')
       : error
         ? error
         : unavailable
-          ? t('codex.modelProviders.usage.noKey', '暂无可查询额度')
-          : t('codex.modelProviders.usage.pending', '等待查询额度');
+          ? t('codex.modelProviders.usage.noKey', 'Chưa có hạn mức để truy vấn')
+          : t('codex.modelProviders.usage.pending', 'Đang chờ truy vấn hạn mức');
     return (
       <div className={`${classNames} empty`}>
         <div className="codex-api-key-usage-empty" title={emptyText}>
@@ -97,23 +97,23 @@ export function ModelProviderUsagePanel({
     const balance = summary.remaining ?? summary.balance ?? summary.quotaRemaining;
     const money = (value: number) => formatModelProviderUsageMoney(value, summary.unit ?? '');
     const metrics = [
-      [t('codex.modelProviders.usage.accountBalance', '账户余额'), balance == null
-        ? summary.quotaUnlimited ? t('codex.modelProviders.usage.unlimitedQuota', '无限额度') : null
+      [t('codex.modelProviders.usage.accountBalance', 'Số dư tài khoản'), balance == null
+        ? summary.quotaUnlimited ? t('codex.modelProviders.usage.unlimitedQuota', 'Không giới hạn') : null
         : money(balance)],
-      [t('codex.modelProviders.usage.limit', '总额度'), summary.quotaLimit == null ? null : money(summary.quotaLimit)],
-      [t('codex.modelProviders.usage.used', '已用额度'), summary.quotaUsed == null ? null : money(summary.quotaUsed)],
-      [t('codex.modelProviders.usage.fields.todayRequests', '今日请求'), summary.todayRequests == null ? null : formatModelProviderUsageInteger(summary.todayRequests)],
-      [t('codex.modelProviders.usage.fields.todayTokens', '今日 Token'), summary.todayTotalTokens == null ? null : formatModelProviderUsageTokenCount(summary.todayTotalTokens)],
-      [t('codex.modelProviders.usage.fields.todayCost', '今日费用'), summary.todayCost == null ? null : money(summary.todayCost)],
-      [t('codex.modelProviders.usage.fields.totalRequests', '总请求'), summary.totalRequests == null ? null : formatModelProviderUsageInteger(summary.totalRequests)],
-      [t('codex.modelProviders.usage.fields.totalTokens', '总 Token'), summary.totalTotalTokens == null ? null : formatModelProviderUsageTokenCount(summary.totalTotalTokens)],
-      [t('codex.modelProviders.usage.fields.totalCost', '总费用'), summary.totalCost == null ? null : money(summary.totalCost)],
-      [t('codex.modelProviders.usage.fields.isAvailable', '余额可用'), summary.isValid == null ? null : t(summary.isValid ? 'common.yes' : 'common.no')],
+      [t('codex.modelProviders.usage.limit', 'Giới hạn'), summary.quotaLimit == null ? null : money(summary.quotaLimit)],
+      [t('codex.modelProviders.usage.used', 'Đã dùng'), summary.quotaUsed == null ? null : money(summary.quotaUsed)],
+      [t('codex.modelProviders.usage.fields.todayRequests', 'Yêu cầu hôm nay'), summary.todayRequests == null ? null : formatModelProviderUsageInteger(summary.todayRequests)],
+      [t('codex.modelProviders.usage.fields.todayTokens', 'Token hôm nay'), summary.todayTotalTokens == null ? null : formatModelProviderUsageTokenCount(summary.todayTotalTokens)],
+      [t('codex.modelProviders.usage.fields.todayCost', 'Chi phí hôm nay'), summary.todayCost == null ? null : money(summary.todayCost)],
+      [t('codex.modelProviders.usage.fields.totalRequests', 'Tổng yêu cầu'), summary.totalRequests == null ? null : formatModelProviderUsageInteger(summary.totalRequests)],
+      [t('codex.modelProviders.usage.fields.totalTokens', 'Tổng Token'), summary.totalTotalTokens == null ? null : formatModelProviderUsageTokenCount(summary.totalTotalTokens)],
+      [t('codex.modelProviders.usage.fields.totalCost', 'Tổng chi phí'), summary.totalCost == null ? null : money(summary.totalCost)],
+      [t('codex.modelProviders.usage.fields.isAvailable', 'Số dư khả dụng'), summary.isValid == null ? null : t(summary.isValid ? 'common.yes' : 'common.no')],
     ].filter(([, value]) => value != null);
     return (
       <div className={classNames}>
         <div className="codex-api-key-usage-grid">
-          {metrics.length === 0 && <span>{t('dashboard.noData', '暂无数据')}</span>}
+          {metrics.length === 0 && <span>{t('dashboard.noData', 'Không có dữ liệu')}</span>}
           {metrics.map(([label, value]) => (
             <div key={label}><span>{label}</span><strong>{value}</strong></div>
           ))}
@@ -133,15 +133,15 @@ export function ModelProviderUsagePanel({
     <div className={classNames}>
       <div className="codex-api-key-usage-grid">
         <div>
-          <span>{t('codex.modelProviders.usage.accountBalance', '账户余额')}</span>
+          <span>{t('codex.modelProviders.usage.accountBalance', 'Số dư tài khoản')}</span>
           <strong>{balanceText}</strong>
         </div>
         <div>
-          <span>{t('codex.modelProviders.usage.fields.todayRequests', '今日请求')}</span>
+          <span>{t('codex.modelProviders.usage.fields.todayRequests', 'Yêu cầu hôm nay')}</span>
           <strong>{todayRequests}</strong>
         </div>
         <div>
-          <span>{t('codex.modelProviders.usage.fields.todayTokens', '今日 Token')}</span>
+          <span>{t('codex.modelProviders.usage.fields.todayTokens', 'Token hôm nay')}</span>
           <strong>{todayTokens}</strong>
         </div>
       </div>

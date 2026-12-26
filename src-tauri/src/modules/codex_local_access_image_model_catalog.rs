@@ -184,11 +184,11 @@ fn persist_image_model_settings_with_sources(
     update_string_atomic(path, |current| {
         let mut document = match current {
             Some(current) => serde_json::from_str::<Value>(current)
-                .map_err(|error| format!("读取最新生图型号配置失败: {}", error))?,
+                .map_err(|error| format!("Không đọc được cấu hình mô hình tạo ảnh mới nhất: {}", error))?,
             None => serde_json::to_value(fallback).map_err(|error| error.to_string())?,
         };
         let mut latest: CodexLocalAccessCollection = serde_json::from_value(document.clone())
-            .map_err(|error| format!("读取最新生图型号配置失败: {}", error))?;
+            .map_err(|error| format!("Không đọc được cấu hình mô hình tạo ảnh mới nhất: {}", error))?;
         let normalized_main = normalize_image_generation_main_model(
             latest.image_generation_main_model.clone(),
         ).unwrap_or(None);
@@ -231,7 +231,7 @@ fn persist_image_model_settings_with_sources(
             latest.updated_at = latest.updated_at.max(now_ms());
         }
         let fields = serde_json::to_value(&latest).map_err(|error| error.to_string())?;
-        let object = document.as_object_mut().ok_or("生图型号配置不是对象")?;
+        let object = document.as_object_mut().ok_or("Cấu hình mô hình tạo ảnh không phải đối tượng")?;
         for key in [
             "imageGenerationModel",
             "imageGenerationModels",
@@ -255,7 +255,7 @@ fn persist_image_model_settings_with_sources(
         published = Some(latest);
         Ok(content)
     })?;
-    published.ok_or_else(|| "生图型号事务未返回配置".to_string())
+    published.ok_or_else(|| "Thao tác mô hình tạo ảnh không trả về cấu hình".to_string())
 }
 
 fn publish_image_model_settings(
@@ -332,7 +332,7 @@ pub async fn update_local_access_image_generation_model_catalog(
         )
     })
     .await
-    .map_err(|error| format!("保存生图型号目录任务失败: {}", error))??;
+    .map_err(|error| format!("Không lưu được danh mục mô hình tạo ảnh: {}", error))??;
     let mut runtime = gateway_runtime().lock().await;
     if runtime.collection.is_none() {
         sync_runtime_collection(&mut runtime, published.clone());

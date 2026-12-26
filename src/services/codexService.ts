@@ -878,7 +878,7 @@ export async function restoreCodexActiveTakeoverIfEnabled(): Promise<boolean> {
   try {
     return await invoke<boolean>('restore_codex_active_takeover_if_enabled');
   } catch (e) {
-    console.warn('[Codex Auto-Restore] 恢复代理接管失败:', e);
+    console.warn('[Codex Auto-Restore] Không khôi phục được kết nối qua Dịch vụ API:', e);
     return false;
   }
 }

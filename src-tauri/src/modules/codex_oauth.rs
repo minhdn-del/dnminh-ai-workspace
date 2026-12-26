@@ -194,7 +194,7 @@ fn extract_token_error_code(body: &str) -> Option<String> {
 }
 
 pub(crate) fn format_token_refresh_http_error(status: reqwest::StatusCode, body: &str) -> String {
-    let mut message = format!("Token 刷新失败: status={}", status);
+    let mut message = format!("Làm mới token thất bại: status={}", status);
     if let Some(code) = extract_token_error_code(body) {
         message.push_str(&format!(", error_code={}", code));
     }
@@ -215,7 +215,7 @@ fn load_pending_state_from_disk() -> Option<OAuthState> {
         Ok(None) => None,
         Err(err) => {
             logger::log_warn(&format!(
-                "Codex OAuth 读取持久化 pending 状态失败，已忽略: {}",
+                "Codex OAuth không đọc được trạng thái chờ đã lưu, đã bỏ qua: {}",
                 err
             ));
             let _ = crate::modules::oauth_pending_state::clear(OAUTH_STATE_FILE);
@@ -235,7 +235,7 @@ fn persist_state_to_disk(state: Option<&OAuthState>) {
         None => crate::modules::oauth_pending_state::clear(OAUTH_STATE_FILE),
     };
     if let Err(err) = result {
-        logger::log_warn(&format!("Codex OAuth 写入持久化 pending 状态失败: {}", err));
+        logger::log_warn(&format!("Codex OAuth không lưu được trạng thái chờ: {}", err));
     }
 }
 
@@ -362,7 +362,7 @@ fn ensure_callback_listener_for_state(app_handle: &AppHandle, state: &OAuthState
                 Ok(server) => server,
                 Err(error) => {
                     logger::log_warn(&format!(
-                        "Codex OAuth 回调监听恢复失败: login_id={}, port={}, error={}",
+                        "Codex OAuth không mở lại được cổng nhận kết quả: login_id={}, port={}, error={}",
                         state.login_id, state.port, error
                     ));
                     return;
@@ -382,19 +382,19 @@ fn ensure_callback_listener_for_state(app_handle: &AppHandle, state: &OAuthState
                 app_handle_clone,
             ));
             logger::log_info(&format!(
-                "Codex OAuth 已恢复回调监听: login_id={}, port={}",
+                "Codex OAuth đã mở lại cổng nhận kết quả: login_id={}, port={}",
                 state.login_id, state.port
             ));
         }
         Err(err) if err.kind() == ErrorKind::AddrInUse => {
             logger::log_info(&format!(
-                "Codex OAuth 回调端口已占用，视为监听中: login_id={}, port={}",
+                "Cổng nhận kết quả Codex OAuth đang bị dùng, coi như đang lắng nghe: login_id={}, port={}",
                 state.login_id, state.port
             ));
         }
         Err(err) => {
             logger::log_warn(&format!(
-                "Codex OAuth 回调监听恢复失败: login_id={}, port={}, error={}",
+                "Codex OAuth không mở lại được cổng nhận kết quả: login_id={}, port={}, error={}",
                 state.login_id, state.port, err
             ));
         }
@@ -409,12 +409,12 @@ fn bind_callback_listener() -> Result<(u16, TcpListener), String> {
             Ok(listener) => return Ok((port, listener)),
             Err(error) if error.kind() == ErrorKind::AddrInUse => {
                 logger::log_warn(&format!(
-                    "Codex OAuth 回调端口被占用，尝试下一个端口: port={}",
+                    "Cổng nhận kết quả Codex OAuth đang bị dùng, thử cổng tiếp theo: port={}",
                     port
                 ));
             }
             Err(error) => {
-                last_error = Some(format!("无法绑定端口 {}: {}", port, error));
+                last_error = Some(format!("Không dùng được cổng {}: {}", port, error));
             }
         }
     }
@@ -440,7 +440,7 @@ async fn request_device_user_code() -> Result<(String, String, u64), String> {
         .connect_timeout(TOKEN_REFRESH_TIMEOUT)
         .timeout(TOKEN_REFRESH_TIMEOUT)
         .build()
-        .map_err(|error| format!("创建 Codex 设备授权 HTTP 客户端失败: {}", error))?;
+        .map_err(|error| format!("Không tạo được kết nối đăng nhập Codex bằng mã thiết bị: {}", error))?;
     let response = client
         .post(DEVICE_USER_CODE_ENDPOINT)
         .header("Content-Type", "application/json")
@@ -448,17 +448,17 @@ async fn request_device_user_code() -> Result<(String, String, u64), String> {
         .json(&serde_json::json!({ "client_id": CLIENT_ID }))
         .send()
         .await
-        .map_err(|error| format!("请求 Codex 设备授权码失败: {}", error))?;
+        .map_err(|error| format!("Không xin được mã thiết bị Codex: {}", error))?;
     let status = response.status();
     let body = response
         .text()
         .await
-        .map_err(|error| format!("读取 Codex 设备授权响应失败: {}", error))?;
+        .map_err(|error| format!("Không đọc được phản hồi mã thiết bị Codex: {}", error))?;
     if !status.is_success() {
-        return Err(format!("Codex 设备授权码请求失败: status={}", status));
+        return Err(format!("Xin mã thiết bị Codex thất bại: status={}", status));
     }
     let value: serde_json::Value = serde_json::from_str(&body)
-        .map_err(|error| format!("解析 Codex 设备授权响应失败: {}", error))?;
+        .map_err(|error| format!("Phản hồi mã thiết bị Codex bị hỏng: {}", error))?;
     let device_auth_id = value
         .get("device_auth_id")
         .and_then(|item| item.as_str())
@@ -473,7 +473,7 @@ async fn request_device_user_code() -> Result<(String, String, u64), String> {
         .trim()
         .to_string();
     if device_auth_id.is_empty() || user_code.is_empty() {
-        return Err("Codex 设备授权响应缺少 device_auth_id 或 user_code".to_string());
+        return Err("Phản hồi mã thiết bị Codex thiếu device_auth_id hoặc user_code".to_string());
     }
     Ok((
         device_auth_id,
@@ -500,7 +500,7 @@ async fn poll_device_token(
             emit_device_auth_error(
                 &app_handle,
                 &login_id,
-                format!("创建 HTTP 客户端失败: {}", error),
+                format!("Không tạo được kết nối HTTP: {}", error),
             );
             return;
         }
@@ -540,14 +540,14 @@ async fn poll_device_token(
                 let body = match response.text().await {
                     Ok(body) => body,
                     Err(error) => {
-                        logger::log_warn(&format!("读取 Codex 设备令牌响应失败: {}", error));
+                        logger::log_warn(&format!("Không đọc được phản hồi token thiết bị Codex: {}", error));
                         continue;
                     }
                 };
                 let value: serde_json::Value = match serde_json::from_str(&body) {
                     Ok(value) => value,
                     Err(error) => {
-                        logger::log_warn(&format!("解析 Codex 设备令牌响应失败: {}", error));
+                        logger::log_warn(&format!("Phản hồi token thiết bị Codex bị hỏng: {}", error));
                         continue;
                     }
                 };
@@ -570,7 +570,7 @@ async fn poll_device_token(
                     emit_device_auth_error(
                         &app_handle,
                         &login_id,
-                        "Codex 设备令牌响应缺少 authorization_code/code_verifier/code_challenge"
+                        "Phản hồi token thiết bị Codex thiếu authorization_code/code_verifier/code_challenge"
                             .to_string(),
                     );
                     return;
@@ -603,11 +603,11 @@ async fn poll_device_token(
                     return;
                 }
                 if status != reqwest::StatusCode::FORBIDDEN && status != reqwest::StatusCode::NOT_FOUND {
-                    emit_device_auth_error(&app_handle, &login_id, format!("Codex 设备授权轮询失败: status={}", status));
+                    emit_device_auth_error(&app_handle, &login_id, format!("Chờ đăng nhập Codex bằng mã thiết bị thất bại: status={}", status));
                     return;
                 }
             }
-            Err(error) => logger::log_warn(&format!("Codex 设备授权轮询请求失败: {}", error)),
+            Err(error) => logger::log_warn(&format!("Không gửi được yêu cầu chờ đăng nhập Codex bằng mã thiết bị: {}", error)),
         }
         tokio::time::sleep(Duration::from_secs(poll_interval_seconds.max(1))).await;
     }
@@ -615,7 +615,7 @@ async fn poll_device_token(
 
 fn emit_device_auth_error(app_handle: &AppHandle, login_id: &str, error: String) {
     logger::log_warn(&format!(
-        "Codex 设备授权失败: login_id={}, error={}",
+        "Đăng nhập Codex bằng mã thiết bị thất bại: login_id={}, error={}",
         login_id, error
     ));
     clear_oauth_state_for_login_id(login_id);
@@ -636,7 +636,7 @@ pub async fn start_device_auth(
         .map_err(|_| "CODEX_OAUTH_START_BUSY")?;
     hydrate_oauth_state_if_missing();
     if OAUTH_STATE.lock().unwrap().is_some() {
-        return Err("Codex OAuth 登录会话已存在，请先取消当前流程".to_string());
+        return Err("Đang có một lượt đăng nhập Codex OAuth, hãy huỷ lượt đó trước".to_string());
     }
     let (device_auth_id, user_code, poll_interval_seconds) = request_device_user_code().await?;
     let login_id = generate_base64url_token();
@@ -703,16 +703,16 @@ fn parse_query_params(query: &str) -> HashMap<String, String> {
 fn parse_callback_url(callback_url: &str, port: u16) -> Result<Url, String> {
     let trimmed = callback_url.trim();
     if trimmed.is_empty() {
-        return Err("回调链接不能为空".to_string());
+        return Err("Liên kết trả về không được để trống".to_string());
     }
 
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-        return Url::parse(trimmed).map_err(|e| format!("回调链接格式无效: {}", e));
+        return Url::parse(trimmed).map_err(|e| format!("Liên kết trả về sai định dạng: {}", e));
     }
 
     if trimmed.starts_with('/') {
         return Url::parse(format!("http://localhost:{}{}", port, trimmed).as_str())
-            .map_err(|e| format!("回调链接格式无效: {}", e));
+            .map_err(|e| format!("Liên kết trả về sai định dạng: {}", e));
     }
 
     Url::parse(
@@ -723,7 +723,7 @@ fn parse_callback_url(callback_url: &str, port: u16) -> Result<Url, String> {
         )
         .as_str(),
     )
-    .map_err(|e| format!("回调链接格式无效: {}", e))
+    .map_err(|e| format!("Liên kết trả về sai định dạng: {}", e))
 }
 
 fn build_auth_url(redirect_uri: &str, code_challenge: &str, state: &str) -> String {
@@ -825,18 +825,18 @@ fn is_callback_navigation(url: &Url, callback_port: u16) -> bool {
 pub fn open_incognito_oauth_window(app: &AppHandle, auth_url: &str) -> Result<(), String> {
     hydrate_oauth_state_if_missing();
     let parsed = Url::parse(auth_url.trim())
-        .map_err(|error| format!("Codex OAuth 授权地址无效: {}", error))?;
+        .map_err(|error| format!("Địa chỉ đăng nhập Codex OAuth không hợp lệ: {}", error))?;
     let pending = OAUTH_STATE
         .lock()
-        .map_err(|_| "获取 Codex OAuth 状态锁失败".to_string())?
+        .map_err(|_| "Không lấy được khoá trạng thái Codex OAuth".to_string())?
         .as_ref()
         .cloned()
-        .ok_or_else(|| "Codex OAuth 登录会话不存在或已结束".to_string())?;
+        .ok_or_else(|| "Lượt đăng nhập Codex OAuth không tồn tại hoặc đã kết thúc".to_string())?;
     if pending.expires_at <= now_timestamp() {
-        return Err("Codex OAuth 登录已超时，请重新发起授权".to_string());
+        return Err("Đăng nhập Codex OAuth quá thời gian chờ, hãy bắt đầu lại".to_string());
     }
     if !authorize_url_matches_pending(&parsed, &pending) {
-        return Err("Codex OAuth 授权地址与当前登录会话不匹配".to_string());
+        return Err("Địa chỉ đăng nhập Codex OAuth không khớp lượt đăng nhập hiện tại".to_string());
     }
 
     let browser_proxy = if pending.proxy_required {
@@ -905,20 +905,20 @@ pub(crate) fn build_incognito_oauth_window(
                 && url.password().is_none()
                 && url.fragment().is_none()
             {
-                logger::log_info("Codex OAuth 无痕窗口正在访问本地回调地址");
+                logger::log_info("Cửa sổ riêng tư Codex OAuth đang mở địa chỉ nhận kết quả trên máy");
                 return true;
             }
             let allowed = matches!(url.scheme(), "https" | "about");
             if !allowed {
                 logger::log_warn(&format!(
-                    "Codex OAuth 无痕窗口已阻止非 HTTPS 导航: scheme={}",
+                    "Cửa sổ riêng tư Codex OAuth đã chặn trang không phải HTTPS: scheme={}",
                     url.scheme()
                 ));
             }
             allowed
         })
         .build()
-        .map_err(|error| format!("创建 Codex OAuth 无痕窗口失败: {}", error))?;
+        .map_err(|error| format!("Không mở được cửa sổ riêng tư Codex OAuth: {}", error))?;
 
     Ok(())
 }
@@ -927,7 +927,7 @@ pub fn close_oauth_window(app: &AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(OAUTH_WINDOW_LABEL) {
         window
             .destroy()
-            .map_err(|error| format!("关闭 Codex OAuth 无痕窗口失败: {}", error))?;
+            .map_err(|error| format!("Không đóng được cửa sổ riêng tư Codex OAuth: {}", error))?;
     }
     Ok(())
 }
@@ -1267,7 +1267,7 @@ pub fn open_incognito_oauth_browser(auth_url: &str) -> Result<(), String> {
     };
 
     logger::log_info(&format!(
-        "Codex OAuth 系统无痕浏览器已打开: kind={:?}, login_id={}, port={}",
+        "Đã mở trình duyệt riêng tư của hệ thống cho Codex OAuth: kind={:?}, login_id={}, port={}",
         kind, pending.login_id, pending.port
     ));
     Ok(())
@@ -1363,7 +1363,7 @@ pub async fn start_oauth_login(
                 }
                 ensure_callback_listener_for_state(&app_handle, state);
                 logger::log_info(&format!(
-                    "Codex OAuth 复用进行中的登录会话: login_id={}, port={}, redirect_uri={}",
+                    "Codex OAuth dùng lại lượt đăng nhập đang chờ: login_id={}, port={}, redirect_uri={}",
                     state.login_id, state.port, state.redirect_uri
                 ));
                 return Ok(to_start_response(state, proxy_use));
@@ -1389,7 +1389,7 @@ pub async fn start_oauth_login(
         return Err("PROXY_OAUTH_SESSION_ACTIVE".into());
     }
     let server = tiny_http::Server::from_listener(listener, None)
-        .map_err(|error| format!("启动服务器失败: {error}"))?;
+        .map_err(|error| format!("Không khởi động được máy chủ: {error}"))?;
     let redirect_uri = format!("http://localhost:{}/auth/callback", port);
     let auth_url = build_auth_url(&redirect_uri, &code_challenge, &state_token);
 
@@ -1422,7 +1422,7 @@ pub async fn start_oauth_login(
     ));
 
     logger::log_info(&format!(
-        "Codex OAuth 登录会话已创建: login_id={}, port={}, redirect_uri={}",
+        "Đã tạo lượt đăng nhập Codex OAuth: login_id={}, port={}, redirect_uri={}",
         login_id, port, redirect_uri
     ));
 
@@ -1445,7 +1445,7 @@ async fn start_callback_server(
     let timeout = std::time::Duration::from_secs(OAUTH_TIMEOUT_SECONDS as u64);
 
     logger::log_info(&format!(
-        "Codex OAuth 回调服务器启动: login_id={}, port={}, timeout_seconds={}",
+        "Đã mở cổng nhận kết quả Codex OAuth: login_id={}, port={}, timeout_seconds={}",
         expected_login_id,
         port,
         timeout.as_secs()
@@ -1465,7 +1465,7 @@ async fn start_callback_server(
 
         if should_stop {
             logger::log_info(&format!(
-                "Codex OAuth 已取消或状态已变更，停止回调监听: login_id={}",
+                "Codex OAuth đã huỷ hoặc trạng thái đã đổi, ngừng chờ kết quả: login_id={}",
                 expected_login_id
             ));
             break;
@@ -1473,7 +1473,7 @@ async fn start_callback_server(
 
         if start.elapsed() > timeout {
             logger::log_error(&format!(
-                "Codex OAuth 回调超时: login_id={}, callback_url={}, elapsed={}s",
+                "Chờ kết quả Codex OAuth quá thời gian: login_id={}, callback_url={}, elapsed={}s",
                 expected_login_id,
                 callback_url,
                 start.elapsed().as_secs()
@@ -1488,7 +1488,7 @@ async fn start_callback_server(
             if url.starts_with("/auth/callback") {
                 let has_query = url.contains('?');
                 logger::log_info(&format!(
-                    "Codex OAuth 收到回调请求: login_id={}, path=/auth/callback, has_query={}",
+                    "Codex OAuth nhận được kết quả: login_id={}, path=/auth/callback, has_query={}",
                     expected_login_id, has_query
                 ));
                 let query = url.split('?').nth(1).unwrap_or("");
@@ -1496,7 +1496,7 @@ async fn start_callback_server(
                 let code = params.get("code").cloned().unwrap_or_default();
                 let state = params.get("state").cloned().unwrap_or_default();
                 logger::log_info(&format!(
-                    "Codex OAuth 回调参数检查: login_id={}, has_code={}, has_state={}",
+                    "Codex OAuth kiểm tra tham số kết quả: login_id={}, has_code={}, has_state={}",
                     expected_login_id,
                     !code.is_empty(),
                     !state.is_empty()
@@ -1504,7 +1504,7 @@ async fn start_callback_server(
 
                 if state != expected_state {
                     logger::log_warn(&format!(
-                        "Codex OAuth 回调 state 不匹配: login_id={}, expected_state={}, actual_state={}",
+                        "Mã state của Codex OAuth không khớp: login_id={}, expected_state={}, actual_state={}",
                         expected_login_id, expected_state, state
                     ));
                     let response = Response::from_string("State mismatch").with_status_code(400);
@@ -1526,7 +1526,7 @@ async fn start_callback_server(
                     let mut param_keys = params.keys().cloned().collect::<Vec<_>>();
                     param_keys.sort();
                     logger::log_warn(&format!(
-                        "Codex OAuth 回调缺少 code: login_id={}, param_keys={:?}",
+                        "Kết quả Codex OAuth thiếu code: login_id={}, param_keys={:?}",
                         expected_login_id, param_keys
                     ));
                     let response = Response::from_string("Missing code").with_status_code(400);
@@ -1538,7 +1538,7 @@ async fn start_callback_server(
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>授权成功</title>
+    <title>Đăng nhập xong</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
         .container { text-align: center; color: white; }
@@ -1548,8 +1548,8 @@ async fn start_callback_server(
 </head>
 <body>
     <div class="container">
-        <h1>✅ 授权成功</h1>
-        <p>您可以关闭此窗口并返回应用</p>
+        <h1>✅ Đăng nhập xong</h1>
+        <p>Bạn có thể đóng cửa sổ này và quay lại ứng dụng</p>
     </div>
 </body>
 </html>"#;
@@ -1586,7 +1586,7 @@ async fn start_callback_server(
                         CodexOAuthLoginCallbackEvent { login_id },
                     );
                     logger::log_info(&format!(
-                        "Codex OAuth 回调校验通过并已通知前端: login_id={}",
+                        "Kết quả Codex OAuth hợp lệ, đã báo cho giao diện: login_id={}",
                         expected_login_id
                     ));
                     if let Err(error) = close_oauth_window(&app_handle) {
@@ -1600,7 +1600,7 @@ async fn start_callback_server(
                 let _ = request.respond(response);
                 clear_oauth_state_if_matches(&expected_state, &expected_login_id);
                 logger::log_info(&format!(
-                    "Codex OAuth 收到本地取消请求: login_id={}",
+                    "Codex OAuth nhận được yêu cầu huỷ trên máy: login_id={}",
                     expected_login_id
                 ));
                 break;
@@ -1616,7 +1616,7 @@ async fn start_callback_server(
     if clear_state_on_exit {
         clear_oauth_state_if_matches(&expected_state, &expected_login_id);
         logger::log_info(&format!(
-            "Codex OAuth 已在超时后清理状态: login_id={}",
+            "Codex OAuth đã dọn trạng thái sau khi quá thời gian chờ: login_id={}",
             expected_login_id
         ));
         let _ = app_handle.emit(
@@ -1628,7 +1628,7 @@ async fn start_callback_server(
             },
         );
         logger::log_info(&format!(
-            "Codex OAuth 已发送超时事件到前端: login_id={}, callback_url={}, timeout_seconds={}",
+            "Codex OAuth đã báo quá thời gian chờ cho giao diện: login_id={}, callback_url={}, timeout_seconds={}",
             expected_login_id,
             callback_url,
             timeout.as_secs()
@@ -1666,7 +1666,7 @@ async fn exchange_code_for_token_internal(
         ("code_verifier", code_verifier),
     ];
 
-    logger::log_info("Codex OAuth 开始交换 Token");
+    logger::log_info("Codex OAuth bắt đầu đổi token");
 
     // 官方 authorization-code exchange 使用 raw auth client，不附加运行时 originator headers。
     let response = client
@@ -1678,7 +1678,7 @@ async fn exchange_code_for_token_internal(
             if proxy_url.is_some() {
                 "PROXY_OAUTH_REQUEST_FAILED".to_string()
             } else {
-                format!("Token 请求失败: {}", e)
+                format!("Gửi yêu cầu token thất bại: {}", e)
             }
         })?;
 
@@ -1687,7 +1687,7 @@ async fn exchange_code_for_token_internal(
         if proxy_url.is_some() {
             "PROXY_OAUTH_REQUEST_FAILED".to_string()
         } else {
-            format!("读取响应失败: {}", e)
+            format!("Không đọc được phản hồi: {}", e)
         }
     })?;
 
@@ -1709,21 +1709,21 @@ async fn exchange_code_for_token_internal(
             }),
         );
         logger::log_error(&format!(
-            "Token 交换失败: status={}, body_len={}",
+            "Không đổi được token: status={}, body_len={}",
             status,
             body.len()
         ));
         return Err(format!(
-            "Token 交换失败: status={}, body_len={}",
+            "Không đổi được token: status={}, body_len={}",
             status,
             body.len()
         ));
     }
 
-    logger::log_info("Codex OAuth Token 交换成功");
+    logger::log_info("Codex OAuth đã đổi được token");
 
     let token_response: serde_json::Value =
-        serde_json::from_str(&body).map_err(|e| format!("解析 Token 响应失败: {}", e))?;
+        serde_json::from_str(&body).map_err(|e| format!("Phản hồi token bị hỏng: {}", e))?;
 
     crate::modules::codex_auth_diagnostic::log_event(
         "oauth_token_exchange_response",
@@ -1737,13 +1737,13 @@ async fn exchange_code_for_token_internal(
     let id_token = token_response
         .get("id_token")
         .and_then(|v| v.as_str())
-        .ok_or("响应中缺少 id_token")?
+        .ok_or("Phản hồi thiếu id_token")?
         .to_string();
 
     let access_token = token_response
         .get("access_token")
         .and_then(|v| v.as_str())
-        .ok_or("响应中缺少 access_token")?
+        .ok_or("Phản hồi thiếu access_token")?
         .to_string();
 
     let refresh_token = token_response
@@ -1770,14 +1770,14 @@ fn resolve_exchange_redirect_uri(port: u16, exchange_redirect_uri: Option<&str>)
 }
 
 const OAUTH_SESSION_MISSING: &str =
-    "CODEX_OAUTH_RESTART_REQUIRED: OAuth 状态不存在，请重新发起授权";
+    "CODEX_OAUTH_RESTART_REQUIRED: trạng thái OAuth không tồn tại, hãy đăng nhập lại từ đầu";
 
 pub async fn complete_oauth_login(login_id: &str) -> Result<CodexOAuthCompletion, String> {
     hydrate_oauth_state_if_missing();
     let attempt_id = COMPLETE_ATTEMPT_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
     let started_at_ms = chrono::Utc::now().timestamp_millis();
     logger::log_info(&format!(
-        "Codex OAuth 开始完成登录: attempt_id={}, login_id={}, started_at_ms={}",
+        "Codex OAuth bắt đầu hoàn tất đăng nhập: attempt_id={}, login_id={}, started_at_ms={}",
         attempt_id, login_id, started_at_ms
     ));
     let (code, code_verifier, port, exchange_redirect_uri, proxy_required) = {
@@ -1786,22 +1786,22 @@ pub async fn complete_oauth_login(login_id: &str) -> Result<CodexOAuthCompletion
             .as_ref()
             .ok_or(OAUTH_SESSION_MISSING)?;
         if state.expires_at <= now_timestamp() {
-            return Err("OAuth 登录已超时，请重新发起授权".to_string());
+            return Err("Đăng nhập OAuth quá thời gian chờ, hãy bắt đầu lại".to_string());
         }
         if state.login_id != login_id {
             logger::log_warn(&format!(
-                "Codex OAuth loginId 不匹配: attempt_id={}, requested={}, current={}",
+                "loginId của Codex OAuth không khớp: attempt_id={}, requested={}, current={}",
                 attempt_id, login_id, state.login_id
             ));
-            return Err("OAuth loginId 不匹配".to_string());
+            return Err("loginId của OAuth không khớp".to_string());
         }
 
         let code = state
             .code
             .clone()
-            .ok_or("授权尚未完成，请先在浏览器中授权")?;
+            .ok_or("Chưa cho phép xong, hãy hoàn tất trong trình duyệt trước")?;
         logger::log_info(&format!(
-            "Codex OAuth 准备完成登录: attempt_id={}, login_id={}",
+            "Codex OAuth chuẩn bị hoàn tất đăng nhập: attempt_id={}, login_id={}",
             attempt_id, login_id
         ));
         (
@@ -1834,7 +1834,7 @@ pub async fn complete_oauth_login(login_id: &str) -> Result<CodexOAuthCompletion
         Err(e) => {
             let finished_ms = chrono::Utc::now().timestamp_millis();
             logger::log_error(&format!(
-                "Codex OAuth 完成登录失败: attempt_id={}, login_id={}, duration_ms={}, error={}",
+                "Codex OAuth không hoàn tất được đăng nhập: attempt_id={}, login_id={}, duration_ms={}, error={}",
                 attempt_id,
                 login_id,
                 finished_ms - started_at_ms,
@@ -1856,7 +1856,7 @@ pub async fn complete_oauth_login(login_id: &str) -> Result<CodexOAuthCompletion
     set_oauth_state(None);
 
     logger::log_info(&format!(
-        "Codex OAuth 完成并清理状态: attempt_id={}, login_id={}, duration_ms={}",
+        "Codex OAuth đã hoàn tất và dọn trạng thái: attempt_id={}, login_id={}, duration_ms={}",
         attempt_id,
         login_id,
         chrono::Utc::now().timestamp_millis() - started_at_ms
@@ -1872,21 +1872,21 @@ pub fn cancel_oauth_flow_for(login_id: Option<&str>) -> Result<(), String> {
     let port = {
         let oauth_state = OAUTH_STATE.lock().unwrap();
         let Some(current) = oauth_state.as_ref() else {
-            logger::log_info("Codex OAuth 取消请求已忽略：当前无活动流程");
+            logger::log_info("Đã bỏ qua yêu cầu huỷ Codex OAuth: không có lượt nào đang chạy");
             return Ok(());
         };
         logger::log_info(&format!(
-            "Codex OAuth 收到取消请求: current_login_id={}, current_port={}",
+            "Codex OAuth nhận yêu cầu huỷ: current_login_id={}, current_port={}",
             current.login_id, current.port,
         ));
 
         if let Some(login_id) = login_id {
             if current.login_id != login_id {
                 logger::log_warn(&format!(
-                    "Codex OAuth 取消失败，loginId 不匹配: requested={}, current={}",
+                    "Không huỷ được Codex OAuth, loginId không khớp: requested={}, current={}",
                     login_id, current.login_id
                 ));
-                return Err("OAuth loginId 不匹配".to_string());
+                return Err("loginId của OAuth không khớp".to_string());
             }
         }
 
@@ -1899,7 +1899,7 @@ pub fn cancel_oauth_flow_for(login_id: Option<&str>) -> Result<(), String> {
         notify_cancel(port);
     }
     logger::log_info(&format!(
-        "Codex OAuth 流程已取消: login_id={}",
+        "Đã huỷ đăng nhập Codex OAuth: login_id={}",
         login_id.unwrap_or("<none>")
     ));
     Ok(())
@@ -1913,14 +1913,14 @@ pub fn submit_callback_url(login_id: &str, callback_url: &str) -> Result<(), Str
             .as_ref()
             .ok_or_else(|| OAUTH_SESSION_MISSING.to_string())?;
         if state.login_id != login_id {
-            return Err("OAuth loginId 不匹配".to_string());
+            return Err("loginId của OAuth không khớp".to_string());
         }
         (state.state.clone(), state.port)
     };
 
     let parsed = parse_callback_url(callback_url, port)?;
     if parsed.path() != "/auth/callback" {
-        return Err("回调链接路径无效，必须为 /auth/callback".to_string());
+        return Err("Đường dẫn trong liên kết trả về không hợp lệ, phải là /auth/callback".to_string());
     }
 
     let params = parse_query_params(parsed.query().unwrap_or_default());
@@ -1928,16 +1928,16 @@ pub fn submit_callback_url(login_id: &str, callback_url: &str) -> Result<(), Str
         .get("code")
         .map(|value| value.trim())
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "回调链接中缺少 code 参数".to_string())?
+        .ok_or_else(|| "Liên kết trả về thiếu tham số code".to_string())?
         .to_string();
     let state = params
         .get("state")
         .map(|value| value.trim())
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "回调链接中缺少 state 参数".to_string())?;
+        .ok_or_else(|| "Liên kết trả về thiếu tham số state".to_string())?;
 
     if state != expected_state {
-        return Err("回调 state 校验失败，请确认粘贴的是当前登录会话链接".to_string());
+        return Err("Mã state trong liên kết trả về không khớp, hãy kiểm tra bạn đã dán đúng liên kết của lượt đăng nhập này".to_string());
     }
 
     let mut guard = OAUTH_STATE.lock().unwrap();
@@ -1945,13 +1945,13 @@ pub fn submit_callback_url(login_id: &str, callback_url: &str) -> Result<(), Str
         .as_mut()
         .ok_or_else(|| OAUTH_SESSION_MISSING.to_string())?;
     if current.login_id != login_id {
-        return Err("OAuth loginId 不匹配".to_string());
+        return Err("loginId của OAuth không khớp".to_string());
     }
     current.code = Some(code);
     persist_state_to_disk(Some(current));
 
     logger::log_info(&format!(
-        "Codex OAuth 已接收手动回调链接: login_id={}",
+        "Codex OAuth đã nhận liên kết dán tay: login_id={}",
         login_id
     ));
     Ok(())
@@ -2093,7 +2093,7 @@ pub async fn refresh_access_token_with_account_proxy(
 ) -> Result<CodexTokens, String> {
     let refresh_token = refresh_token.trim();
     if refresh_token.is_empty() {
-        return Err("Codex 登录授权缺少 refresh_token，无法自动续期，请重新登录。".into());
+        return Err("Đăng nhập Codex thiếu refresh_token nên không tự gia hạn được, hãy đăng nhập lại.".into());
     }
     use crate::modules::codex_device_restrictions as restrictions;
     if let Some(account) = account {
@@ -2111,9 +2111,9 @@ pub async fn refresh_access_token_with_account_proxy(
     };
     let client = builder
         .build()
-        .map_err(|e| format!("创建 Token 刷新客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối làm mới token: {}", e))?;
 
-    logger::log_info("Codex Token 刷新中...");
+    logger::log_info("Đang làm mới token Codex...");
 
     let response = apply_codex_auth_identity_headers(client.post(TOKEN_ENDPOINT))
         .json(&serde_json::json!({
@@ -2123,13 +2123,13 @@ pub async fn refresh_access_token_with_account_proxy(
         }))
         .send()
         .await
-        .map_err(|e| super::oauth::format_refresh_transport_error("Token 刷新请求失败", e))?;
+        .map_err(|e| super::oauth::format_refresh_transport_error("Gửi yêu cầu làm mới token thất bại", e))?;
 
     let status = response.status();
     let body = response
         .text()
         .await
-        .map_err(|e| super::oauth::format_refresh_transport_error("读取响应失败", e))?;
+        .map_err(|e| super::oauth::format_refresh_transport_error("Không đọc được phản hồi", e))?;
 
     if !status.is_success() {
         if restrictions::explicit_message(&body) {
@@ -2153,7 +2153,7 @@ pub async fn refresh_access_token_with_account_proxy(
             }),
         );
         logger::log_error(&format!(
-            "Token 刷新失败: status={}, error_code={:?}, body_len={}",
+            "Làm mới token thất bại: status={}, error_code={:?}, body_len={}",
             status,
             error_code,
             body.len()
@@ -2161,17 +2161,17 @@ pub async fn refresh_access_token_with_account_proxy(
         return Err(format_token_refresh_http_error(status, &body));
     }
 
-    logger::log_info("Codex Token 刷新成功");
+    logger::log_info("Đã làm mới token Codex");
 
     let token_response: serde_json::Value =
-        serde_json::from_str(&body).map_err(|e| format!("解析 Token 响应失败: {}", e))?;
+        serde_json::from_str(&body).map_err(|e| format!("Phản hồi token bị hỏng: {}", e))?;
 
     let id_token = resolve_refreshed_id_token(&token_response, current_id_token)?;
 
     let access_token = token_response
         .get("access_token")
         .and_then(|v| v.as_str())
-        .ok_or("响应中缺少 access_token")?
+        .ok_or("Phản hồi thiếu access_token")?
         .to_string();
 
     let new_refresh_token = token_response
@@ -2244,7 +2244,7 @@ mod tests {
             }
             Err(error) => assert!(
                 error.contains(OAUTH_PORT_IN_USE_CODE),
-                "1455/1457 都不可用时必须返回端口占用错误，实际: {error}"
+                "A port-in-use error is required when neither 1455 nor 1457 is free, got: {error}"
             ),
         }
     }
@@ -2668,7 +2668,7 @@ mod tests {
     async fn refresh_rejects_empty_credentials_before_network_io() {
         for token in ["", " \t\n"] {
             let error = super::refresh_access_token(token).await.unwrap_err();
-            assert!(error.contains("缺少 refresh_token") && error.contains("请重新登录"), "{error}");
+            assert!(error.contains("thiếu refresh_token") && error.contains("Hãy đăng nhập lại"), "{error}");
         }
     }
 

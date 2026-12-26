@@ -25,7 +25,7 @@ test("hidden and disabled are independent", () => {
 
   // 只隐藏：不停止自动活动
   usePlatformLayoutStore.getState().setHiddenPlatform("codex", true);
-  assert.equal(isPlatformDisabled("codex"), false, "隐藏不应等同于禁用");
+  assert.equal(isPlatformDisabled("codex"), false, "hiding must not mean disabling");
 
   // 再禁用：此时才停止自动活动
   usePlatformLayoutStore.getState().setDisabledPlatform("codex", true);
@@ -42,7 +42,7 @@ test("disabling does not hide the platform entry", () => {
   assert.equal(
     state.hiddenPlatformIds.includes("claude_manager"),
     false,
-    "禁用不应把平台从布局中隐藏",
+    "disabling must not hide the platform from the layout",
   );
 });
 
@@ -90,7 +90,7 @@ test("disabled set reflects every platform having an App Settings section", () =
 
   const disabled = new Set(usePlatformLayoutStore.getState().disabledPlatformIds);
   for (const id of SETTINGS_PLATFORM_IDS) {
-    assert.equal(disabled.has(id), true, `${id} 应被标记为禁用`);
+    assert.equal(disabled.has(id), true, `${id} must be marked as disabled`);
   }
 });
 

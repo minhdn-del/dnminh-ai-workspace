@@ -5,13 +5,13 @@ fn format_sqlite_write_error(path: &Path, error: &rusqlite::Error) -> String {
     let lowered = message.to_ascii_lowercase();
     if lowered.contains("database is locked") || lowered.contains("database busy") {
         return format!(
-            "Codex SQLite 会话库当前被占用，请关闭 Codex / Codex App 后重试 ({}): {}",
+            "Cơ sở dữ liệu phiên Codex đang được dùng, hãy đóng Codex / Codex App rồi thử lại ({}): {}",
             path.display(),
             message
         );
     }
     format!(
-        "更新 SQLite 会话可见性失败 ({}): {}",
+        "Không cập nhật được trạng thái hiển thị phiên trong SQLite ({}): {}",
         path.display(),
         message
     )
@@ -82,7 +82,7 @@ fn apply_rollout_timestamp_if_unchanged(
         Ok(metadata) => metadata,
         Err(error) => {
             modules::logger::log_warn(&format!(
-                "跳过已不可读取的 Codex rollout 文件 ({}): {}",
+                "Bỏ qua tệp rollout Codex không còn đọc được ({}): {}",
                 path.display(),
                 error
             ));
@@ -95,7 +95,7 @@ fn apply_rollout_timestamp_if_unchanged(
         || &rollout_timestamp_identity(&metadata) != identity
     {
         modules::logger::log_warn(&format!(
-            "跳过修复扫描后发生变化的 Codex rollout 文件: {}",
+            "Bỏ qua tệp rollout Codex đã thay đổi sau khi quét: {}",
             path.display()
         ));
         return Ok(false);
@@ -139,9 +139,9 @@ fn apply_rollout_timestamp_if_unchanged(
 fn write_bytes_atomic(path: &Path, content: &[u8]) -> Result<(), String> {
     let parent = path
         .parent()
-        .ok_or_else(|| format!("无法定位目标目录: {}", path.display()))?;
+        .ok_or_else(|| format!("Không xác định được thư mục đích: {}", path.display()))?;
     fs::create_dir_all(parent)
-        .map_err(|error| format!("创建目录失败 ({}): {}", parent.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục ({}): {}", parent.display(), error))?;
 
     let temp_path = parent.join(format!(
         ".{}.provider-repair.{}.{}",
@@ -152,10 +152,10 @@ fn write_bytes_atomic(path: &Path, content: &[u8]) -> Result<(), String> {
         Utc::now().timestamp_nanos_opt().unwrap_or_default()
     ));
     fs::write(&temp_path, content)
-        .map_err(|error| format!("写入临时文件失败 ({}): {}", temp_path.display(), error))?;
+        .map_err(|error| format!("Không ghi được tệp tạm ({}): {}", temp_path.display(), error))?;
     if let Err(error) = fs::rename(&temp_path, path) {
         let _ = fs::remove_file(&temp_path);
-        return Err(format!("替换文件失败 ({}): {}", path.display(), error));
+        return Err(format!("Không thay được tệp ({}): {}", path.display(), error));
     }
     Ok(())
 }
@@ -289,7 +289,7 @@ fn remove_sqlite_sidecar_files(db_path: &Path) -> Result<(), String> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => {
                 return Err(format!(
-                    "清理 SQLite sidecar 文件失败 ({}): {}",
+                    "Không dọn được tệp phụ của SQLite ({}): {}",
                     path.display(),
                     error
                 ));
@@ -313,12 +313,12 @@ fn backup_sqlite_databases(
         let backup_db_path = backup_dir.join("db").join(&relative);
         if let Some(parent) = backup_db_path.parent() {
             fs::create_dir_all(parent).map_err(|error| {
-                format!("创建 SQLite 备份目录失败 ({}): {}", parent.display(), error)
+                format!("Không tạo được thư mục sao lưu SQLite ({}): {}", parent.display(), error)
             })?;
         }
         let connection = Connection::open(&db_path).map_err(|error| {
             format!(
-                "打开 SQLite 会话库以创建一致备份失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu phiên để tạo bản sao lưu nhất quán ({}): {}",
                 db_path.display(),
                 error
             )
@@ -327,7 +327,7 @@ fn backup_sqlite_databases(
             .busy_timeout(Duration::from_secs(3))
             .map_err(|error| {
                 format!(
-                    "设置 SQLite 备份 busy_timeout 失败 ({}): {}",
+                    "Không đặt được busy_timeout cho bản sao lưu SQLite ({}): {}",
                     db_path.display(),
                     error
                 )
@@ -336,7 +336,7 @@ fn backup_sqlite_databases(
         if backup_db_path.exists() {
             fs::remove_file(&backup_db_path).map_err(|error| {
                 format!(
-                    "删除旧 SQLite 备份失败 ({}): {}",
+                    "Không xoá được bản sao lưu SQLite cũ ({}): {}",
                     backup_db_path.display(),
                     error
                 )
@@ -347,7 +347,7 @@ fn backup_sqlite_databases(
             .execute("VACUUM main INTO ?1", [backup_target.as_str()])
             .map_err(|error| {
                 format!(
-                    "备份 SQLite 会话库失败 ({} -> {}): {}",
+                    "Không sao lưu được cơ sở dữ liệu phiên ({} -> {}): {}",
                     db_path.display(),
                     backup_db_path.display(),
                     error
@@ -371,17 +371,17 @@ fn restore_sqlite_databases_from_backup(
     for backup_db_path in backup_paths {
         let relative = backup_db_path
             .strip_prefix(&backup_db_root)
-            .map_err(|_| format!("无法计算 SQLite 备份相对路径: {}", backup_db_path.display()))?;
+            .map_err(|_| format!("Không tính được đường dẫn tương đối của bản sao lưu SQLite: {}", backup_db_path.display()))?;
         let target_db_path = data_dir.join(relative);
         if let Some(parent) = target_db_path.parent() {
             fs::create_dir_all(parent).map_err(|error| {
-                format!("创建 SQLite 恢复目录失败 ({}): {}", parent.display(), error)
+                format!("Không tạo được thư mục khôi phục SQLite ({}): {}", parent.display(), error)
             })?;
         }
         remove_sqlite_sidecar_files(&target_db_path)?;
         fs::copy(&backup_db_path, &target_db_path).map_err(|error| {
             format!(
-                "恢复 SQLite 会话库失败 ({} -> {}): {}",
+                "Không khôi phục được cơ sở dữ liệu phiên ({} -> {}): {}",
                 backup_db_path.display(),
                 target_db_path.display(),
                 error
@@ -396,15 +396,15 @@ fn restore_sqlite_databases_from_backup(
 fn list_backup_sqlite_files(root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut result = Vec::new();
     let entries = fs::read_dir(root)
-        .map_err(|error| format!("读取 SQLite 备份目录失败 ({}): {}", root.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục sao lưu SQLite ({}): {}", root.display(), error))?;
     for entry in entries {
         let entry = entry.map_err(|error| {
-            format!("读取 SQLite 备份目录项失败 ({}): {}", root.display(), error)
+            format!("Không đọc được mục trong thư mục sao lưu SQLite ({}): {}", root.display(), error)
         })?;
         let path = entry.path();
         let file_type = entry.file_type().map_err(|error| {
             format!(
-                "读取 SQLite 备份文件类型失败 ({}): {}",
+                "Không đọc được loại tệp sao lưu SQLite ({}): {}",
                 path.display(),
                 error
             )
@@ -458,7 +458,7 @@ fn backup_instance_files(
         if let Err(cleanup_error) = fs::remove_dir_all(&backup_dir) {
             if cleanup_error.kind() != std::io::ErrorKind::NotFound {
                 return Err(format!(
-                    "{error}\n清理未完成的会话修复备份失败 ({}): {cleanup_error}",
+                    "{error}\nKhông dọn được bản sao lưu sửa phiên chưa hoàn tất ({}): {cleanup_error}",
                     backup_dir.display()
                 ));
             }
@@ -512,7 +512,7 @@ fn write_instance_backup(
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent).map_err(|error| {
                     format!(
-                        "创建 session_index 备份目录失败 ({}): {}",
+                        "Không tạo được thư mục sao lưu session_index ({}): {}",
                         parent.display(),
                         error
                     )
@@ -520,7 +520,7 @@ fn write_instance_backup(
             }
             fs::copy(&source, &target).map_err(|error| {
                 format!(
-                    "备份 session_index.jsonl 失败 ({} -> {}): {}",
+                    "Không sao lưu được session_index.jsonl ({} -> {}): {}",
                     source.display(),
                     target.display(),
                     error
@@ -537,12 +537,12 @@ fn write_instance_backup(
             let target = backup_dir.join("files").join(GLOBAL_STATE_FILE);
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent).map_err(|error| {
-                    format!("创建全局状态备份目录失败 ({}): {error}", parent.display())
+                    format!("Không tạo được thư mục sao lưu trạng thái chung ({}): {error}", parent.display())
                 })?;
             }
             fs::copy(&source, &target).map_err(|error| {
                 format!(
-                    "备份 Codex 全局状态失败 ({} -> {}): {error}",
+                    "Không sao lưu được trạng thái chung của Codex ({} -> {}): {error}",
                     source.display(),
                     target.display()
                 )
@@ -568,12 +568,12 @@ fn write_instance_backup(
         format!(
             "{}\n",
             serde_json::to_string_pretty(&manifest)
-                .map_err(|error| format!("序列化可见性修复备份清单失败: {}", error))?
+                .map_err(|error| format!("Không chuyển được danh sách sao lưu của lần sửa hiển thị sang JSON: {}", error))?
         ),
     )
     .map_err(|error| {
         format!(
-            "写入可见性修复备份清单失败 ({}): {}",
+            "Không ghi được danh sách sao lưu của lần sửa hiển thị ({}): {}",
             backup_dir.display(),
             error
         )
@@ -632,27 +632,27 @@ fn restore_instance_files_from_backup(
 
 fn restore_directory_contents(source_root: &Path, target_root: &Path) -> Result<(), String> {
     let entries = fs::read_dir(source_root)
-        .map_err(|error| format!("读取备份目录失败 ({}): {}", source_root.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục sao lưu ({}): {}", source_root.display(), error))?;
     for entry in entries {
         let entry = entry.map_err(|error| {
-            format!("读取备份目录项失败 ({}): {}", source_root.display(), error)
+            format!("Không đọc được mục trong thư mục sao lưu ({}): {}", source_root.display(), error)
         })?;
         let source_path = entry.path();
         let file_type = entry.file_type().map_err(|error| {
             format!(
-                "读取备份文件类型失败 ({}): {}",
+                "Không đọc được loại tệp sao lưu ({}): {}",
                 source_path.display(),
                 error
             )
         })?;
         let relative = source_path
             .strip_prefix(source_root)
-            .map_err(|_| format!("无法计算备份相对路径: {}", source_path.display()))?;
+            .map_err(|_| format!("Không tính được đường dẫn tương đối của bản sao lưu: {}", source_path.display()))?;
         let target_path = target_root.join(relative);
 
         if file_type.is_dir() {
             fs::create_dir_all(&target_path).map_err(|error| {
-                format!("创建恢复目录失败 ({}): {}", target_path.display(), error)
+                format!("Không tạo được thư mục khôi phục ({}): {}", target_path.display(), error)
             })?;
             restore_directory_contents(&source_path, &target_path)?;
             continue;
@@ -665,11 +665,11 @@ fn restore_directory_contents(source_root: &Path, target_root: &Path) -> Result<
         }
         if let Some(parent) = target_path.parent() {
             fs::create_dir_all(parent)
-                .map_err(|error| format!("创建恢复父目录失败 ({}): {}", parent.display(), error))?;
+                .map_err(|error| format!("Không tạo được thư mục cha để khôi phục ({}): {}", parent.display(), error))?;
         }
         fs::copy(&source_path, &target_path).map_err(|error| {
             format!(
-                "恢复备份文件失败 ({} -> {}): {}",
+                "Không khôi phục được tệp sao lưu ({} -> {}): {}",
                 source_path.display(),
                 target_path.display(),
                 error

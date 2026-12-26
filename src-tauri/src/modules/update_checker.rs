@@ -197,18 +197,18 @@ fn load_update_settings() -> Result<UpdateSettings, String> {
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&settings_path, "invalid-json") {
                 Ok(Some(backup_path)) => logger::log_warn(&format!(
-                    "[UpdateChecker] 更新设置解析失败，已隔离并使用默认设置: path={}, backup={}, error={}",
+                    "[UpdateChecker] Cài đặt cập nhật bị hỏng, đã tách riêng và dùng mặc định: path={}, backup={}, error={}",
                     settings_path.display(),
                     backup_path.display(),
                     error
                 )),
                 Ok(None) => logger::log_warn(&format!(
-                    "[UpdateChecker] 更新设置解析失败，文件已不存在，使用默认设置: path={}, error={}",
+                    "[UpdateChecker] Cài đặt cập nhật bị hỏng và tệp không còn, dùng mặc định: path={}, error={}",
                     settings_path.display(),
                     error
                 )),
                 Err(backup_error) => logger::log_warn(&format!(
-                    "[UpdateChecker] 更新设置解析失败，隔离失败，使用默认设置: path={}, parse_error={}, backup_error={}",
+                    "[UpdateChecker] Cài đặt cập nhật bị hỏng và không tách riêng được, dùng mặc định: path={}, parse_error={}, backup_error={}",
                     settings_path.display(),
                     error,
                     backup_error
@@ -261,7 +261,7 @@ pub fn check_version_jump() -> Result<Option<VersionJumpInfo>, String> {
     settings.last_run_version = current.clone();
     save_update_settings(&settings)?;
 
-    logger::log_info(&format!("检测到版本跳跃: {} -> {}", previous, current));
+    logger::log_info(&format!("Phiên bản đã đổi: {} -> {}", previous, current));
 
     Ok(Some(VersionJumpInfo {
         previous_version: previous,

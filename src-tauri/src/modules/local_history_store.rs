@@ -73,7 +73,7 @@ impl HistoryStore {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(sql_error)?;
         if version > MIGRATION_VERSION {
-            return Err("本地历史数据库版本不受支持".into());
+            return Err("Phiên bản cơ sở dữ liệu lịch sử trên máy không được hỗ trợ".into());
         }
         if version == 0 {
             conn.execute_batch(
@@ -164,7 +164,7 @@ impl HistoryStore {
         offset: Option<u64>,
     ) -> Result<(), String> {
         let payload =
-            serde_json::to_string(row).map_err(|error| format!("序列化历史失败: {error}"))?;
+            serde_json::to_string(row).map_err(|error| format!("Không chuyển được lịch sử sang JSON: {error}"))?;
         tx.execute(
             "INSERT INTO history(scope,id,timestamp,legacy_offset,payload) VALUES (?1,?2,?3,?4,?5)
              ON CONFLICT(scope,id) DO NOTHING",
@@ -210,7 +210,7 @@ impl HistoryStore {
                 let batch = read_batch::<T>(&mut source, offset)?;
                 (Some(stamp), batch)
             }
-            None if state.offset != 0 => return Err("旧历史文件在迁移期间不可用".into()),
+            None if state.offset != 0 => return Err("Không dùng được tệp lịch sử cũ trong lúc chuyển dữ liệu".into()),
             None => (
                 None,
                 Batch {
@@ -279,7 +279,7 @@ impl HistoryStore {
             let payload: String = row.get(1).map_err(sql_error)?;
             rows.push((
                 offset,
-                serde_json::from_str(&payload).map_err(|_| "历史记录损坏".to_string())?,
+                serde_json::from_str(&payload).map_err(|_| "Lịch sử bị hỏng".to_string())?,
             ));
         }
         Ok(rows)
@@ -324,7 +324,7 @@ impl HistoryStore {
                     self.sort_merged(&mut rows);
                 }
             } else if state.offset != 0 {
-                return Err("旧历史文件在迁移期间不可用".into());
+                return Err("Không dùng được tệp lịch sử cũ trong lúc chuyển dữ liệu".into());
             }
         }
         Ok(rows.into_iter().map(|(_, row)| row).collect())
@@ -415,7 +415,7 @@ impl Migration {
 
     fn resume_offset(&self, stamp: &str) -> Result<u64, String> {
         if self.source_stamp.as_deref().is_some_and(|saved| saved != stamp) {
-            return Err("旧历史文件在迁移期间发生变化，已保留原有数据".into());
+            return Err("Tệp lịch sử cũ thay đổi trong lúc chuyển dữ liệu, dữ liệu cũ vẫn được giữ".into());
         }
         Ok(self.offset)
     }
@@ -431,14 +431,14 @@ fn open_source(path: &Path) -> Result<Option<(BufReader<File>, String)>, String>
     let file = match File::open(path) {
         Ok(file) => file,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("读取旧历史失败: {error}")),
+        Err(error) => return Err(format!("Không đọc được lịch sử cũ: {error}")),
     };
     let metadata = file
         .metadata()
-        .map_err(|error| format!("读取旧历史失败: {error}"))?;
+        .map_err(|error| format!("Không đọc được lịch sử cũ: {error}"))?;
     let modified = metadata
         .modified()
-        .map_err(|error| format!("读取旧历史失败: {error}"))?;
+        .map_err(|error| format!("Không đọc được lịch sử cũ: {error}"))?;
     let stamp = format!("{}:{modified:?}", metadata.len());
     Ok(Some((BufReader::new(file), stamp)))
 }
@@ -447,7 +447,7 @@ fn read_batch<T: HistoryRow>(
     source: &mut BufReader<File>,
     offset: u64,
 ) -> Result<Batch<T>, String> {
-    let invalid = || "旧历史格式无效，原文件已保留".to_string();
+    let invalid = || "Lịch sử cũ sai định dạng, tệp gốc vẫn được giữ".to_string();
     source
         .seek(SeekFrom::Start(offset))
         .map_err(|error| error.to_string())?;
@@ -538,7 +538,7 @@ fn next_byte(source: &mut BufReader<File>) -> Result<Option<u8>, String> {
 }
 
 fn sql_error(error: rusqlite::Error) -> String {
-    format!("读写本地历史数据库失败: {error}")
+    format!("Không đọc hoặc ghi được cơ sở dữ liệu lịch sử trên máy: {error}")
 }
 
 #[cfg(test)]
@@ -618,11 +618,11 @@ mod tests {
         assert!(store
             .load::<Item>()
             .unwrap_err()
-            .contains("迁移期间发生变化"));
+            .contains("thay đổi trong lúc chuyển dữ liệu"));
         assert!(store
             .migrate_batch::<Item>()
             .unwrap_err()
-            .contains("迁移期间发生变化"));
+            .contains("thay đổi trong lúc chuyển dữ liệu"));
         assert!(store.migration(&store.open().unwrap()).unwrap() == before);
         assert_eq!(std::fs::read(&source).unwrap(), b"[]");
         store.clear().unwrap();

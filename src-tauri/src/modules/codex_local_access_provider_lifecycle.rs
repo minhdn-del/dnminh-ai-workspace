@@ -37,7 +37,7 @@ async fn stop_provider_gateway_runtime_checked(
         .zip(runtime.actual_bind_host.clone())
         .map(|(port, bind_host)| GatewayBindEndpoint { bind_host, port });
     logger::log_codex_api_info(&format!(
-        "[CodexLocalAccess][provider-gateway] 停止 sidecar: runtime={} reason={} pid={:?} port={:?}",
+        "[CodexLocalAccess][provider-gateway] Dừng tiến trình phụ: runtime={} reason={} pid={:?} port={:?}",
         runtime_key.replace('\n', " / "), reason, runtime.sidecar_child.as_ref().and_then(Child::id),
         endpoint.as_ref().map(|endpoint| endpoint.port)
     ));

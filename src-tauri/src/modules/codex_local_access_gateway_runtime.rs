@@ -32,7 +32,7 @@ async fn cleanup_managed_sidecar_port_processes(
     .await
     .map_err(|error| {
         format!(
-            "listen tcp 127.0.0.1:{}: bind: 检查旧 API 服务 sidecar 任务失败: {}",
+            "listen tcp 127.0.0.1:{}: bind: không kiểm tra được tiến trình Dịch vụ API cũ: {}",
             port, error
         )
     })
@@ -60,7 +60,7 @@ async fn stop_gateway_sidecar_child(child: &mut Child) -> Result<(), String> {
         Ok(Err(error)) => Err(error.to_string()),
         Err(_) => {
             let _ = child.start_kill();
-            Err("强制停止超时".to_string())
+            Err("buộc dừng quá thời gian chờ".to_string())
         }
     }
 }
@@ -131,14 +131,14 @@ async fn stop_gateway_and_wait_for_release(bind_host: &str, port: u16) -> Result
     advance_gateway_lifecycle_generation();
     let _lifecycle_guard = timeout(GATEWAY_SHUTDOWN_TIMEOUT, gateway_lifecycle_lock().lock())
         .await
-        .map_err(|_| "停止 API 服务超时，请重试".to_string())?;
+        .map_err(|_| "Dừng Dịch vụ API quá thời gian chờ, hãy thử lại".to_string())?;
     let (stopped_endpoint, stop_result) = stop_gateway_locked_checked("service_disable").await;
     let (bind_host, port) = stopped_endpoint
         .map(|endpoint| (endpoint.bind_host, endpoint.port))
         .unwrap_or_else(|| (bind_host.to_string(), port));
     let release_result = wait_for_gateway_port_release(&bind_host, port).await;
     match (stop_result, release_result) {
-        (Err(stop_error), Err(release_error)) => Err(format!("{stop_error}；{release_error}")),
+        (Err(stop_error), Err(release_error)) => Err(format!("{stop_error}; {release_error}")),
         (Err(error), _) | (_, Err(error)) => Err(error),
         (Ok(()), Ok(())) => Ok(()),
     }
@@ -184,7 +184,7 @@ async fn stop_gateway_locked_checked(
 
     if endpoint.is_some() || child.is_some() || task.is_some() {
         logger::log_codex_api_info(&format!(
-            "[CodexLocalAccess] 停止 API 服务网关: reason={} pid={:?} port={:?}",
+            "[CodexLocalAccess] Dừng gateway Dịch vụ API: reason={} pid={:?} port={:?}",
             reason,
             child.as_ref().and_then(Child::id),
             endpoint.as_ref().map(|endpoint| endpoint.port)
@@ -213,10 +213,10 @@ async fn stop_gateway_locked_checked(
     if let Some(mut child) = child {
         if let Err(error) = stop_gateway_sidecar_child(&mut child).await {
             logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] 停止 API 服务 sidecar 失败: {}",
+                "[CodexLocalAccess] Không dừng được tiến trình Dịch vụ API: {}",
                 error
             ));
-            stop_result = Err(format!("停止 API 服务 sidecar 失败: {error}"));
+            stop_result = Err(format!("Không dừng được tiến trình Dịch vụ API: {error}"));
             let mut runtime = gateway_runtime().lock().await;
             runtime.sidecar_child = Some(child);
             runtime.running = true;
@@ -234,7 +234,7 @@ async fn stop_gateway_locked_checked(
                 let _ = result;
             }
             _ = tokio::time::sleep(GATEWAY_SHUTDOWN_TIMEOUT) => {
-                logger::log_codex_api_warn("[CodexLocalAccess] 停止本地接入服务超时，已强制中止监听任务");
+                logger::log_codex_api_warn("[CodexLocalAccess] Dừng dịch vụ trên máy quá thời gian chờ, đã buộc dừng việc lắng nghe");
                 task.abort();
                 let _ = task.await;
             }
@@ -833,7 +833,7 @@ async fn record_request_stats_with_meta(
         if let Some(account_id) = account_id {
             if bound_oauth_quota_refresh_target().await.as_deref() == Some(account_id) {
                 trigger_bound_oauth_quota_refresh_in_background(
-                    "绑定账号请求完成",
+                    "Yêu cầu của tài khoản được gắn đã xong",
                     BOUND_OAUTH_QUOTA_RESERVE_REQUEST_REFRESH_MIN_INTERVAL,
                 );
             }
@@ -956,17 +956,6 @@ async fn snapshot_state() -> Result<CodexLocalAccessState, String> {
     ensure_runtime_loaded_without_start().await?;
     let mut runtime = gateway_runtime().lock().await;
     let process_exit = refresh_gateway_process_status(&mut runtime);
-    if runtime
-        .last_error
-        .as_deref()
-        .map(|message| {
-            message.starts_with("默认 Codex 配置接管失败:")
-                || message.starts_with("Codex 配置接管失败:")
-        })
-        .unwrap_or(false)
-    {
-        runtime.last_error = None;
-    }
     let state = build_fresh_state_snapshot(&mut runtime);
     drop(runtime);
     if let Some(process_exit) = process_exit {
@@ -1145,7 +1134,7 @@ pub async fn activate_local_access_for_dir(
             .collection
             .as_ref()
             .map(|collection| collection.api_key.clone())
-            .ok_or_else(|| "API 服务集合尚未创建".to_string())?
+            .ok_or_else(|| "Chưa tạo nhóm tài khoản cho Dịch vụ API".to_string())?
     };
     cleanup_provider_gateway_profile_model_overrides(profile_dir)?;
     save_profile_takeover_backup(profile_dir, &api_key)?;
@@ -1153,7 +1142,7 @@ pub async fn activate_local_access_for_dir(
     let collection = state
         .collection
         .clone()
-        .ok_or_else(|| "API 服务集合尚未创建".to_string())?;
+        .ok_or_else(|| "Chưa tạo nhóm tài khoản cho Dịch vụ API".to_string())?;
     write_local_access_profile_takeover(profile_dir, &collection, None, true).await?;
     Ok(state)
 }
@@ -1167,7 +1156,7 @@ pub async fn prepare_local_access_for_bound_profile_dir(
         runtime
             .collection
             .clone()
-            .ok_or_else(|| "API 服务集合尚未创建".to_string())?
+            .ok_or_else(|| "Chưa tạo nhóm tài khoản cho Dịch vụ API".to_string())?
     };
 
     if !collection.enabled {

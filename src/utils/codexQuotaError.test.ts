@@ -9,7 +9,7 @@ import {
 } from "./codexQuotaError.ts";
 
 const htmlDump =
-  'API 返回错误 403 Forbidden [body_len:6632] [request-id:] [body:<html><head><meta name="viewport" content="width=device-width"></head><body>blocked</body></html>]';
+  'API báo lỗi 403 Forbidden [body_len:6632] [request-id:] [body:<html><head><meta name="viewport" content="width=device-width"></head><body>blocked</body></html>]';
 
 test("extracts status code from structured API error prefix", () => {
   assert.equal(extractCodexQuotaErrorStatusCode(htmlDump), "403");
@@ -32,7 +32,7 @@ test("does not classify refresh token reuse as a blocking quota error", () => {
     isBlockingCodexQuotaError({
       code: "refresh_token_reused",
       message:
-        "Token 刷新失败: status=401 Unauthorized, error_code=refresh_token_reused",
+        "Làm mới token thất bại: status=401 Unauthorized, error_code=refresh_token_reused",
       timestamp: 1,
     }),
     false,

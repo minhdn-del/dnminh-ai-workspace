@@ -12,7 +12,7 @@ fn read_subagent_config(path: &Path) -> Result<Document, String> {
     match crate::modules::codex_config_format::read_codex_config_file_text(path)? {
         Some((text, _)) => text
             .parse::<Document>()
-            .map_err(|error| format!("无法解析 Codex config.toml: {error}")),
+            .map_err(|error| format!("Không đọc được config.toml của Codex: {error}")),
         None => Ok(Document::new()),
     }
 }
@@ -23,14 +23,14 @@ fn subagent_defaults_from_doc(doc: &Document) -> Result<CodexSubagentDefaults, S
     };
     let agents = agents
         .as_table_like()
-        .ok_or_else(|| "Codex config.toml 中的 agents 不是表".to_string())?;
+        .ok_or_else(|| "Mục agents trong config.toml của Codex không phải bảng".to_string())?;
     let string_field = |key| {
         agents
             .get(key)
             .map(|item| {
                 item.as_str()
                     .map(str::to_owned)
-                    .ok_or_else(|| format!("Codex config.toml 中的 agents.{key} 不是字符串"))
+                    .ok_or_else(|| format!("Mục agents.{key} trong config.toml của Codex không phải chuỗi"))
             })
             .transpose()
     };
@@ -74,7 +74,7 @@ pub fn save_subagent_defaults(
     }
     let agents = doc["agents"]
         .as_table_like_mut()
-        .ok_or_else(|| "Codex config.toml 中的 agents 不是表".to_string())?;
+        .ok_or_else(|| "Mục agents trong config.toml của Codex không phải bảng".to_string())?;
     for (key, current, next) in [
         (CODEX_SUBAGENT_MODEL_KEY, &previous.model, &defaults.model),
         (
@@ -96,7 +96,7 @@ pub fn save_subagent_defaults(
             agents.remove(key);
         }
     }
-    fs::create_dir_all(base_dir).map_err(|error| format!("创建 Codex 配置目录失败: {error}"))?;
+    fs::create_dir_all(base_dir).map_err(|error| format!("Không tạo được thư mục cấu hình Codex: {error}"))?;
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&path, &doc.to_string())?;
     Ok(defaults)
 }

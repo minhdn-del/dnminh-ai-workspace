@@ -726,7 +726,7 @@
         let msg =
             super::format_gateway_bind_error_message("127.0.0.1", 1455, &err, &[(1400, 1500)]);
         assert!(
-            msg.contains("保留") || msg.contains("excludedportrange") || msg.contains("Windows"),
+            msg.contains("giữ riêng") || msg.contains("excludedportrange") || msg.contains("Windows"),
             "msg={msg}"
         );
     }
@@ -734,13 +734,13 @@
     #[test]
     fn sidecar_bind_errors_are_retryable() {
         assert!(super::is_retryable_sidecar_bind_error(
-            r#"API 服务 sidecar 在 ready 前退出: exit status: 1; ready_seen=false, last_stdout={"message":"listen tcp 127.0.0.1:61331: bind: An attempt was made to access a socket in a way forbidden by its access permissions.","type":"error"}, last_stderr=未捕获 stderr"#
+            r#"Tiến trình Dịch vụ API đã thoát trước khi sẵn sàng: exit status: 1; ready_seen=false, last_stdout={"message":"listen tcp 127.0.0.1:61331: bind: An attempt was made to access a socket in a way forbidden by its access permissions.","type":"error"}, last_stderr=không có stderr"#
         ));
         assert!(super::is_retryable_sidecar_bind_error(
             "listen tcp 127.0.0.1:61331: bind: address already in use"
         ));
         assert!(!super::is_retryable_sidecar_bind_error(
-            "API 服务 sidecar 配置文件解析失败"
+            "Tệp cấu hình tiến trình Dịch vụ API bị hỏng"
         ));
     }
 
@@ -904,7 +904,7 @@
         .expect("oversized request should be rejected before reading body")
         .expect_err("request should be rejected");
 
-        assert_eq!(err, "请求体过大");
+        assert_eq!(err, "Nội dung yêu cầu quá lớn");
     }
 
     fn test_local_access_collection(account_ids: Vec<String>) -> CodexLocalAccessCollection {
@@ -1666,11 +1666,11 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         let non_gpt_applied = fs::read_to_string(&config_path).expect("read profile config");
         assert!(
             !non_gpt_applied.contains("remote_compaction_v2"),
-            "非 GPT 账号池不得新增失效开关: {non_gpt_applied}"
+            "a pool without GPT must not gain a stale switch: {non_gpt_applied}"
         );
         assert!(
             non_gpt_applied.contains("service_tier = \"priority\""),
-            "旧开关清理保留其它配置: {non_gpt_applied}"
+            "clearing the old switch keeps the other settings: {non_gpt_applied}"
         );
 
         super::write_local_access_profile_takeover(&profile_dir, &collection, None, true)

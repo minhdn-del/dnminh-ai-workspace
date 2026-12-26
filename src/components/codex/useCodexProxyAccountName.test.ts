@@ -29,7 +29,7 @@ test('proxy account labels mask names, emails and dependency identities and reac
     assert.notEqual(resolveName(identity), codexProxyAccountName(identity));
   }
   assert.equal(resolveName(null), '');
-  assert.equal(resolveName({ id: '__api_service__', account_name: 'API 服务' }), 'API 服务', 'public service label is not an account identity');
+  assert.equal(resolveName({ id: '__api_service__', account_name: 'Dịch vụ API' }), 'Dịch vụ API', 'public service label is not an account identity');
   privateMode = false;
   listeners.get(PRIVACY_MODE_CHANGED_EVENT)!();
   for (const identity of identities) assert.equal(h.flush()(identity), codexProxyAccountName(identity));

@@ -16,7 +16,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 use crate::modules::{self, codex_session_rollout_reader as rollout_reader};
 
 const DEFAULT_INSTANCE_ID: &str = "__default__";
-const DEFAULT_INSTANCE_NAME: &str = "默认实例";
+const DEFAULT_INSTANCE_NAME: &str = "Phiên bản mặc định";
 const SESSION_INDEX_FILE: &str = "session_index.jsonl";
 const SESSION_DIRS: [&str; 2] = ["sessions", "archived_sessions"];
 const SESSION_TRASH_ROOT_DIR: &str = "cockpit-tools-codex-session-trash";
@@ -657,7 +657,7 @@ fn content_search_cache_key(path: &Path, query: &str) -> Option<ContentSearchCac
 
 fn rollout_conversation_contains_query_uncached(path: &Path, query: &str) -> Result<bool, String> {
     let mut file = rollout_reader::open(path)
-        .map_err(|error| format!("打开 rollout 文件失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không mở được tệp rollout ({}): {}", path.display(), error))?;
     let query_bytes = query.as_bytes();
     if query_bytes.is_empty() {
         return Ok(true);
@@ -672,7 +672,7 @@ fn rollout_conversation_contains_query_uncached(path: &Path, query: &str) -> Res
     loop {
         let bytes_read = file
             .read(&mut chunk)
-            .map_err(|error| format!("读取 rollout 文件失败 ({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không đọc được tệp rollout ({}): {}", path.display(), error))?;
         decoded_bytes += bytes_read as u64;
         if rollout_reader::is_compressed(path) && (decoded_bytes > 256 * 1024 * 1024 || started.elapsed() > Duration::from_secs(10)) {
             return Err(history_read_error("compressed rollout search exceeds bounded scan"));
@@ -744,7 +744,7 @@ pub fn move_sessions_to_trash_across_instances(
         .filter(|item| !item.is_empty())
         .collect::<HashSet<_>>();
     if requested_ids.is_empty() {
-        return Err("请至少选择一条会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên".to_string());
     }
 
     let instances = collect_instances()?;
@@ -791,33 +791,33 @@ pub fn move_sessions_to_trash_across_instances(
             official_delete_fallback_instance_count: 0,
             metadata_rebuild_failed_instance_count: 0,
             trash_dirs: Vec::new(),
-            message: "所选会话在当前实例集合中不存在，无需处理".to_string(),
+            message: "Các phiên đã chọn không có trong phiên bản nào, không cần xử lý".to_string(),
         });
     }
 
     let mut message = if official_delete_fallback_count == 0 {
         format!(
-            "已将 {} 条会话移到废纸篓，并已在官方 Codex 中删除",
+            "Đã chuyển {} phiên vào thùng rác và xoá trong Codex chính thức",
             trashed_session_ids.len()
         )
     } else {
         format!(
-            "已将 {} 条会话移到废纸篓，并已触发官方 Codex 重建会话索引",
+            "Đã chuyển {} phiên vào thùng rác và yêu cầu Codex chính thức dựng lại danh sách phiên",
             trashed_session_ids.len()
         )
     };
     if mutated_running_instance_count > 0 {
-        message.push_str("；运行中的实例可能需要刷新或重启后显示");
+        message.push_str("; phiên bản đang chạy có thể cần làm mới hoặc mở lại mới thấy");
     }
     if official_delete_fallback_count > 0 {
         message.push_str(&format!(
-            "；{} 个实例的官方删除未完成，已按文件方式移除，Codex 重启后会同步",
+            "; {} phiên bản chưa xoá xong trong Codex chính thức, đã xoá theo tệp, Codex sẽ đồng bộ khi mở lại",
             official_delete_fallback_count
         ));
     }
     if metadata_rebuild_failed_count > 0 {
         message.push_str(&format!(
-            "；{} 个实例的官方侧边栏索引重建未完成，重启 Codex 后会重新加载",
+            "; {} phiên bản chưa dựng lại xong danh sách bên cạnh, Codex sẽ tải lại khi mở lại",
             metadata_rebuild_failed_count
         ));
     }
@@ -893,7 +893,7 @@ pub fn delete_trashed_sessions_across_instances(
         .filter(|item| !item.is_empty())
         .collect::<HashSet<_>>();
     if requested_ids.is_empty() {
-        return Err("请至少选择一条会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên".to_string());
     }
 
     let entries = load_trash_entries()?
@@ -907,7 +907,7 @@ pub fn delete_trashed_sessions_across_instances(
             deleted_session_count: 0,
             deleted_entry_count: 0,
             freed_size_bytes: 0,
-            message: "所选会话在废纸篓中不存在，无需删除".to_string(),
+            message: "Các phiên đã chọn không có trong thùng rác, không cần xoá".to_string(),
         });
     }
 
@@ -919,7 +919,7 @@ pub fn delete_trashed_sessions_across_instances(
         deleted_entry_count,
         freed_size_bytes,
         message: format!(
-            "已永久删除 {} 条废纸篓会话，释放约 {}",
+            "Đã xoá hẳn {} phiên trong thùng rác, giải phóng khoảng {}",
             deleted_session_ids.len(),
             format_bytes(freed_size_bytes)
         ),
@@ -931,7 +931,7 @@ pub fn empty_session_trash_across_instances() -> Result<CodexSessionTrashDeleteS
         Ok(entries) => entries,
         Err(error) => {
             modules::logger::log_warn(&format!(
-                "清空 Codex 会话废纸篓前读取清单失败，将直接清理废纸篓目录: {}",
+                "Không đọc được danh sách trước khi dọn thùng rác phiên Codex, sẽ dọn thẳng thư mục thùng rác: {}",
                 error
             ));
             Vec::new()
@@ -956,7 +956,7 @@ pub fn empty_session_trash_across_instances() -> Result<CodexSessionTrashDeleteS
             }
             Err(error) if root.optional => {
                 modules::logger::log_warn(&format!(
-                    "清理旧 Codex 会话废纸篓失败，已跳过 ({}): {}",
+                    "Không dọn được thùng rác phiên Codex cũ, đã bỏ qua ({}): {}",
                     root.path.display(),
                     error
                 ));
@@ -971,10 +971,10 @@ pub fn empty_session_trash_across_instances() -> Result<CodexSessionTrashDeleteS
         deleted_entry_count: entries.len(),
         freed_size_bytes,
         message: if removed_root_count == 0 {
-            "废纸篓为空，无需清理".to_string()
+            "Thùng rác đang trống, không cần dọn".to_string()
         } else {
             format!(
-                "已清空 Codex 会话废纸篓，永久删除 {} 条会话，释放约 {}",
+                "Đã dọn thùng rác phiên Codex, xoá hẳn {} phiên, giải phóng khoảng {}",
                 requested_session_ids.len(),
                 format_bytes(freed_size_bytes)
             )
@@ -991,7 +991,7 @@ pub fn restore_sessions_from_trash_across_instances(
         .filter(|item| !item.is_empty())
         .collect::<HashSet<_>>();
     if requested_ids.is_empty() {
-        return Err("请至少选择一条会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên".to_string());
     }
 
     let entries = load_trash_entries()?
@@ -1004,7 +1004,7 @@ pub fn restore_sessions_from_trash_across_instances(
             requested_session_count: requested_ids.len(),
             restored_session_count: 0,
             restored_instance_count: 0,
-            message: "所选会话在废纸篓中不存在，无需恢复".to_string(),
+            message: "Các phiên đã chọn không có trong thùng rác, không cần khôi phục".to_string(),
         });
     }
 
@@ -1034,18 +1034,18 @@ pub fn restore_sessions_from_trash_across_instances(
         .any(|instance_id| running_instance_ids.contains(instance_id));
     let mut message = if restored_running_instance {
         format!(
-            "已恢复 {} 条会话，并已触发官方 Codex 重建会话索引；运行中的实例可能需要刷新或重启后显示",
+            "Đã khôi phục {} phiên và yêu cầu Codex chính thức dựng lại danh sách phiên; phiên bản đang chạy có thể cần làm mới hoặc mở lại mới thấy",
             restored_session_ids.len()
         )
     } else {
         format!(
-            "已恢复 {} 条会话，并已触发官方 Codex 重建会话索引",
+            "Đã khôi phục {} phiên và yêu cầu Codex chính thức dựng lại danh sách phiên",
             restored_session_ids.len()
         )
     };
     if metadata_rebuild_failed_count > 0 {
         message.push_str(&format!(
-            "；{} 个实例的官方侧边栏索引重建未完成，重启 Codex 后会重新加载",
+            "; {} phiên bản chưa dựng lại xong danh sách bên cạnh, Codex sẽ tải lại khi mở lại",
             metadata_rebuild_failed_count
         ));
     }
@@ -1063,7 +1063,7 @@ pub fn preview_session_export(
 ) -> Result<CodexSessionExportPreview, String> {
     let requested_ids = normalize_session_id_list(session_ids);
     if requested_ids.is_empty() {
-        return Err("请至少选择一条会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên".to_string());
     }
 
     let selected_entries = collect_export_session_entries(&requested_ids)?;
@@ -1088,7 +1088,7 @@ pub fn preview_session_export(
         let size_bytes = fs::metadata(&snapshot.rollout_path)
             .map_err(|error| {
                 format!(
-                    "读取会话文件大小失败 ({}): {}",
+                    "Không đọc được kích thước tệp phiên ({}): {}",
                     snapshot.rollout_path.display(),
                     error
                 )
@@ -1125,7 +1125,7 @@ pub fn export_sessions(
 ) -> Result<CodexSessionExportSummary, String> {
     let requested_ids = normalize_session_id_list(session_ids);
     if requested_ids.is_empty() {
-        return Err("请至少选择一条会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên".to_string());
     }
     emit_session_transfer_progress(
         progress_reporter,
@@ -1139,12 +1139,12 @@ pub fn export_sessions(
     );
     let export_path = PathBuf::from(export_path.trim());
     if export_path.as_os_str().is_empty() {
-        return Err("请选择会话导出文件".to_string());
+        return Err("Hãy chọn tệp để xuất phiên".to_string());
     }
     if let Some(parent) = export_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).map_err(|error| {
-                format!("创建会话导出目录失败 ({}): {}", parent.display(), error)
+                format!("Không tạo được thư mục xuất phiên ({}): {}", parent.display(), error)
             })?;
         }
     }
@@ -1157,7 +1157,7 @@ pub fn export_sessions(
             exported_session_count: 0,
             skipped_session_count: requested_ids.len(),
             export_path: export_path.to_string_lossy().to_string(),
-            message: "所选会话在当前实例集合中不存在，未导出任何内容".to_string(),
+            message: "Các phiên đã chọn không có trong phiên bản nào, chưa xuất gì".to_string(),
         });
     }
 
@@ -1237,7 +1237,7 @@ pub fn export_sessions(
         exported_session_count: manifest.sessions.len(),
         skipped_session_count: requested_ids.len().saturating_sub(manifest.sessions.len()),
         export_path: export_path.to_string_lossy().to_string(),
-        message: format!("已导出 {} 条会话", manifest.sessions.len()),
+        message: format!("Đã xuất {} phiên", manifest.sessions.len()),
     })
 }
 
@@ -1247,7 +1247,7 @@ pub fn preview_session_import(
 ) -> Result<CodexSessionImportPreview, String> {
     let import_file_path = PathBuf::from(import_file_path.trim());
     if import_file_path.as_os_str().is_empty() {
-        return Err("请选择会话包文件".to_string());
+        return Err("Hãy chọn tệp gói phiên".to_string());
     }
     let file = File::open(&import_file_path).map_err(|error| error.to_string())?;
     let mut recovery_archive = ZipArchive::new(file).map_err(|error| error.to_string())?;
@@ -1297,11 +1297,11 @@ pub fn preview_session_import(
                 }
                 Ok(true) => {
                     status = "duplicate".to_string();
-                    reason = Some("目标实例已存在相同会话".to_string());
+                    reason = Some("Phiên bản đích đã có phiên giống hệt".to_string());
                 }
                 Ok(false) => {
                     status = "conflict".to_string();
-                    reason = Some("目标实例已存在同 ID 的不同会话，已跳过避免覆盖".to_string());
+                    reason = Some("Phiên bản đích đã có phiên khác trùng mã, đã bỏ qua để không ghi đè".to_string());
                 }
                 Err(error) => {
                     status = "invalid".to_string();
@@ -1351,7 +1351,7 @@ pub fn import_sessions(
 ) -> Result<CodexSessionImportSummary, String> {
     let requested_ids = normalize_session_id_list(session_ids);
     if requested_ids.is_empty() {
-        return Err("请至少选择一条要导入的会话".to_string());
+        return Err("Hãy chọn ít nhất một phiên cần nhập".to_string());
     }
     emit_session_transfer_progress(
         progress_reporter,
@@ -1365,13 +1365,13 @@ pub fn import_sessions(
     );
     let import_file_path = PathBuf::from(import_file_path.trim());
     if import_file_path.as_os_str().is_empty() {
-        return Err("请选择会话包文件".to_string());
+        return Err("Hãy chọn tệp gói phiên".to_string());
     }
     let target = resolve_session_import_target(target_instance_id)?;
     let file = File::open(&import_file_path)
-        .map_err(|error| format!("打开会话包失败 ({}): {}", import_file_path.display(), error))?;
+        .map_err(|error| format!("Không mở được gói phiên ({}): {}", import_file_path.display(), error))?;
     let mut archive =
-        ZipArchive::new(file).map_err(|error| format!("读取会话包失败: {}", error))?;
+        ZipArchive::new(file).map_err(|error| format!("Không đọc được gói phiên: {}", error))?;
     let manifest = read_session_export_manifest(&mut archive)?;
     let mut selected_ids = HashSet::new();
     for item in manifest
@@ -1385,10 +1385,10 @@ pub fn import_sessions(
         validate_manifest_item(item)?;
         if let Some(target_cwd) = resolve_import_cwd_mapping(&item.cwd, &cwd_mappings) {
             if !Path::new(target_cwd).is_absolute() {
-                return Err(format!("目标项目路径必须是绝对路径: {}", target_cwd));
+                return Err(format!("Đường dẫn dự án đích phải là đường dẫn đầy đủ: {}", target_cwd));
             }
             if !Path::new(target_cwd).is_dir() {
-                return Err(format!("目标项目目录不存在或无法访问: {}", target_cwd));
+                return Err(format!("Thư mục dự án đích không tồn tại hoặc không mở được: {}", target_cwd));
             }
         }
     }
@@ -1497,7 +1497,7 @@ pub fn import_sessions(
             &mapped_threads,
         ) {
             modules::logger::log_warn(&format!(
-                "会话已导入，但官方 Codex 重建会话索引失败 ({}): {}",
+                "Đã nhập phiên nhưng Codex chính thức không dựng lại được danh sách phiên ({}): {}",
                 target.name, error
             ));
             metadata_warning = Some(error);
@@ -1516,14 +1516,14 @@ pub fn import_sessions(
 
     let mut message = if imported_count > 0 {
         format!(
-            "已导入 {} 条会话到 {}；已跳过 {} 条",
+            "Đã nhập {} phiên vào {}; đã bỏ qua {} phiên",
             imported_count, target.name, skipped_count
         )
     } else {
-        format!("没有导入新会话；已跳过 {} 条", skipped_count)
+        format!("Không có phiên mới nào được nhập; đã bỏ qua {} phiên", skipped_count)
     };
     if let Some(warning) = metadata_warning {
-        message.push_str(&format!("；Codex 索引或项目归属更新未完成: {}", warning));
+        message.push_str(&format!("; chưa cập nhật xong danh sách hoặc dự án trong Codex: {}", warning));
     }
     Ok(CodexSessionImportSummary {
         requested_session_count: requested_ids.len(),
@@ -1543,7 +1543,7 @@ pub fn resolve_session_location_dir(
     rollout_path
         .parent()
         .map(Path::to_path_buf)
-        .ok_or_else(|| format!("无法解析会话文件所在目录: {}", rollout_path.display()))
+        .ok_or_else(|| format!("Không xác định được thư mục chứa tệp phiên: {}", rollout_path.display()))
 }
 
 /// Resolve rollout JSONL path. When `instance_id` is set, only that instance is searched
@@ -1554,7 +1554,7 @@ pub fn resolve_session_rollout_path(
 ) -> Result<PathBuf, String> {
     let session_id = session_id.trim().to_string();
     if session_id.is_empty() {
-        return Err("请选择一条会话".to_string());
+        return Err("Hãy chọn một phiên".to_string());
     }
     let instances = collect_instances()?;
     if let Some(instance_id) = instance_id
@@ -1565,7 +1565,7 @@ pub fn resolve_session_rollout_path(
         let instance = instances
             .iter()
             .find(|instance| instance.id == instance_id)
-            .ok_or_else(|| "未找到所选实例".to_string())?;
+            .ok_or_else(|| "Không tìm thấy phiên bản đã chọn".to_string())?;
         return resolve_rollout_path_from_snapshots(load_thread_snapshots(instance)?, &session_id);
     }
 
@@ -1587,7 +1587,7 @@ pub fn resolve_session_rollout_path(
         }
     }
     let Some(snapshot) = best_snapshot else {
-        return Err("未找到该会话文件".to_string());
+        return Err("Không tìm thấy tệp phiên này".to_string());
     };
     Ok(snapshot.rollout_path)
 }
@@ -1604,9 +1604,9 @@ fn resolve_rollout_path_from_snapshots(
     matches.sort();
     matches.dedup();
     match matches.as_slice() {
-        [] => Err("未在所选实例中找到该会话文件".to_string()),
+        [] => Err("Không tìm thấy tệp phiên này trong phiên bản đã chọn".to_string()),
         [path] => Ok(path.clone()),
-        _ => Err("所选实例中存在多个同 ID 会话文件，无法确定要打开哪一个".to_string()),
+        _ => Err("Phiên bản đã chọn có nhiều tệp phiên trùng mã, không biết mở tệp nào".to_string()),
     }
 }
 
@@ -1725,7 +1725,7 @@ fn resolve_session_import_target(
     collect_instances()?
         .into_iter()
         .find(|instance| instance.id == target_id)
-        .ok_or_else(|| "目标实例不存在".to_string())
+        .ok_or_else(|| "Phiên bản đích không tồn tại".to_string())
 }
 
 fn snapshot_relative_rollout_path(snapshot: &ThreadSnapshot) -> String {
@@ -1777,15 +1777,15 @@ fn normalize_package_entry_path(value: &str) -> Option<String> {
 
 fn validate_manifest_item(item: &SessionExportManifestItem) -> Result<(), String> {
     if item.session_id.trim().is_empty() {
-        return Err("会话包中存在空会话 ID".to_string());
+        return Err("Gói phiên có mã phiên trống".to_string());
     }
     let file_entry = normalize_package_entry_path(&item.file_entry)
-        .ok_or_else(|| format!("会话包文件路径无效: {}", item.file_entry))?;
+        .ok_or_else(|| format!("Đường dẫn tệp trong gói phiên không hợp lệ: {}", item.file_entry))?;
     if !file_entry.starts_with("files/") || !file_entry.ends_with(".jsonl") {
-        return Err(format!("会话包文件路径无效: {}", item.file_entry));
+        return Err(format!("Đường dẫn tệp trong gói phiên không hợp lệ: {}", item.file_entry));
     }
     if item.sha256.len() != 64 || !item.sha256.chars().all(|ch| ch.is_ascii_hexdigit()) {
-        return Err(format!("会话包 hash 无效: {}", item.session_id));
+        return Err(format!("Mã băm trong gói phiên không hợp lệ: {}", item.session_id));
     }
     Ok(())
 }
@@ -1801,7 +1801,7 @@ fn write_session_export_package(
         .unwrap_or_else(|| Path::new("."));
     let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|error| {
         format!(
-            "创建会话导出文件失败 ({}): {}",
+            "Không tạo được tệp xuất phiên ({}): {}",
             export_path.display(),
             error
         )
@@ -1812,11 +1812,11 @@ fn write_session_export_package(
         .unix_permissions(0o644);
 
     zip.start_file("manifest.json", options)
-        .map_err(|error| format!("写入会话包清单失败: {}", error))?;
+        .map_err(|error| format!("Không ghi được danh sách trong gói phiên: {}", error))?;
     let manifest_content = serde_json::to_vec_pretty(manifest)
-        .map_err(|error| format!("序列化会话包清单失败: {}", error))?;
+        .map_err(|error| format!("Không chuyển được danh sách trong gói phiên sang JSON: {}", error))?;
     zip.write_all(&manifest_content)
-        .map_err(|error| format!("写入会话包清单失败: {}", error))?;
+        .map_err(|error| format!("Không ghi được danh sách trong gói phiên: {}", error))?;
 
     for (index, (item, (_, snapshot))) in manifest
         .sessions
@@ -1835,16 +1835,16 @@ fn write_session_export_package(
             true,
         );
         zip.start_file(item.file_entry.as_str(), options.large_file(item.size_bytes >= u32::MAX as u64))
-            .map_err(|error| format!("写入会话包文件失败 ({}): {}", item.file_entry, error))?;
+            .map_err(|error| format!("Không ghi được tệp vào gói phiên ({}): {}", item.file_entry, error))?;
         let mut source = File::open(&snapshot.rollout_path).map_err(|error| {
             format!(
-                "打开会话 rollout 文件失败 ({}): {}",
+                "Không mở được tệp rollout của phiên ({}): {}",
                 snapshot.rollout_path.display(),
                 error
             )
         })?;
         std::io::copy(&mut source, &mut zip)
-            .map_err(|error| format!("写入会话包文件失败 ({}): {}", item.file_entry, error))?;
+            .map_err(|error| format!("Không ghi được tệp vào gói phiên ({}): {}", item.file_entry, error))?;
         emit_session_transfer_progress(
             progress_reporter,
             transfer_id,
@@ -1858,7 +1858,7 @@ fn write_session_export_package(
     }
 
     zip.finish()
-        .map_err(|error| format!("完成会话导出文件失败: {}", error))?;
+        .map_err(|error| format!("Không hoàn tất được tệp xuất phiên: {}", error))?;
     file.as_file().sync_all().map_err(|error| history_read_error(&error.to_string()))?;
     file.persist(export_path).map_err(|error| history_read_error(&error.to_string()))?;
     Ok(())
@@ -1869,9 +1869,9 @@ fn read_session_export_manifest_from_path(
     import_file_path: &Path,
 ) -> Result<SessionExportManifest, String> {
     let file = File::open(import_file_path)
-        .map_err(|error| format!("打开会话包失败 ({}): {}", import_file_path.display(), error))?;
+        .map_err(|error| format!("Không mở được gói phiên ({}): {}", import_file_path.display(), error))?;
     let mut archive =
-        ZipArchive::new(file).map_err(|error| format!("读取会话包失败: {}", error))?;
+        ZipArchive::new(file).map_err(|error| format!("Không đọc được gói phiên: {}", error))?;
     read_session_export_manifest(&mut archive)
 }
 
@@ -1880,18 +1880,18 @@ fn read_session_export_manifest(
 ) -> Result<SessionExportManifest, String> {
     let mut manifest_file = archive
         .by_name("manifest.json")
-        .map_err(|error| format!("会话包缺少 manifest.json: {}", error))?;
+        .map_err(|error| format!("Gói phiên thiếu manifest.json: {}", error))?;
     let mut content = String::new();
     manifest_file
         .read_to_string(&mut content)
-        .map_err(|error| format!("读取会话包清单失败: {}", error))?;
+        .map_err(|error| format!("Không đọc được danh sách trong gói phiên: {}", error))?;
     let manifest = serde_json::from_str::<SessionExportManifest>(&content)
-        .map_err(|error| format!("解析会话包清单失败: {}", error))?;
+        .map_err(|error| format!("Danh sách trong gói phiên bị hỏng: {}", error))?;
     if manifest.kind != SESSION_EXPORT_KIND {
-        return Err("这不是 Cockpit Tools Codex 会话包".to_string());
+        return Err("Đây không phải gói phiên Codex của Workspace".to_string());
     }
     if manifest.package_version == 0 || manifest.package_version > SESSION_EXPORT_VERSION {
-        return Err(format!("不支持的会话包版本: {}", manifest.package_version));
+        return Err(format!("Phiên bản gói phiên không được hỗ trợ: {}", manifest.package_version));
     }
     Ok(manifest)
 }
@@ -1977,18 +1977,18 @@ fn write_imported_rollout_from_archive(
     cwd_override: Option<&str>,
 ) -> Result<PathBuf, String> {
     let entry_name = normalize_package_entry_path(&item.file_entry)
-        .ok_or_else(|| format!("会话包文件路径无效: {}", item.file_entry))?;
+        .ok_or_else(|| format!("Đường dẫn tệp trong gói phiên không hợp lệ: {}", item.file_entry))?;
     let mut zip_file = archive
         .by_name(&entry_name)
-        .map_err(|error| format!("会话包缺少会话文件 ({}): {}", item.file_entry, error))?;
+        .map_err(|error| format!("Gói phiên thiếu tệp phiên ({}): {}", item.file_entry, error))?;
     if zip_file.size() != item.size_bytes {
-        return Err(format!("会话包文件校验失败: {}", item.session_id));
+        return Err(format!("Tệp trong gói phiên không khớp mã băm: {}", item.session_id));
     }
     let parent = target_path
         .parent()
-        .ok_or_else(|| format!("无法解析目标会话目录: {}", target_path.display()))?;
+        .ok_or_else(|| format!("Không xác định được thư mục phiên đích: {}", target_path.display()))?;
     fs::create_dir_all(parent)
-        .map_err(|error| format!("创建目标会话目录失败 ({}): {}", parent.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục phiên đích ({}): {}", parent.display(), error))?;
     let staging = tempfile::tempdir_in(parent).map_err(|error| error.to_string())?;
     let temp_path = staging.path().join("verified.jsonl");
     let mut output = File::create(&temp_path).map_err(|error| error.to_string())?;
@@ -1999,13 +1999,13 @@ fn write_imported_rollout_from_archive(
     loop {
         let bytes_read = zip_file
             .read(&mut buffer)
-            .map_err(|error| format!("读取会话包文件失败 ({}): {}", item.file_entry, error))?;
+            .map_err(|error| format!("Không đọc được tệp trong gói phiên ({}): {}", item.file_entry, error))?;
         if bytes_read == 0 {
             break;
         }
         size_bytes += bytes_read as u64;
         if size_bytes > item.size_bytes {
-            return Err(format!("会话包文件校验失败: {}", item.session_id));
+            return Err(format!("Tệp trong gói phiên không khớp mã băm: {}", item.session_id));
         }
         output.write_all(&buffer[..bytes_read]).map_err(|error| error.to_string())?;
         hasher.update(&buffer[..bytes_read]);
@@ -2021,7 +2021,7 @@ fn write_imported_rollout_from_archive(
         || !sha256.eq_ignore_ascii_case(&item.sha256)
         || session_meta_id(&metadata).as_deref() != Some(item.session_id.as_str())
     {
-        return Err(format!("会话包文件校验失败: {}", item.session_id));
+        return Err(format!("Tệp trong gói phiên không khớp mã băm: {}", item.session_id));
     }
     let checked = BufReader::new(File::open(&temp_path).map_err(|e| e.to_string())?);
     modules::codex_session_import_paths::ensure_standalone_rollout_reader(checked)?;
@@ -2049,7 +2049,7 @@ fn write_imported_rollout_from_archive(
         .map_err(|error| history_read_error(&error.to_string()))?;
     fs::hard_link(&import_temp_path, target_path).map_err(|error| {
         format!(
-            "写入目标会话文件失败 ({}): {}",
+            "Không ghi được tệp phiên đích ({}): {}",
             target_path.display(),
             error
         )
@@ -2151,8 +2151,8 @@ fn build_imported_session_index_entry(
 
 fn sha256_file(path: &Path) -> Result<(u64, String), String> {
     let file = File::open(path)
-        .map_err(|error| format!("打开文件失败 ({}): {}", path.display(), error))?;
-    sha256_reader(file).map_err(|error| format!("读取文件失败 ({}): {}", path.display(), error))
+        .map_err(|error| format!("Không mở được tệp ({}): {}", path.display(), error))?;
+    sha256_reader(file).map_err(|error| format!("Không đọc được tệp ({}): {}", path.display(), error))
 }
 
 fn decoded_rollout_hash(path: &Path) -> Result<(u64, String), String> {
@@ -2249,7 +2249,7 @@ fn scan_thread_snapshots(
             if !compressed {
                 readable_plain_paths.insert(rollout_path.clone());
             }
-            let cwd = session_meta_cwd(&session_meta).unwrap_or_else(|| "未知工作目录".to_string());
+            let cwd = session_meta_cwd(&session_meta).unwrap_or_else(|| "Không rõ thư mục làm việc".to_string());
             let index_title = session_index_map
                 .get(&id)
                 .and_then(session_index_title);
@@ -2295,15 +2295,15 @@ fn scan_thread_snapshots(
 fn list_rollout_files(root_dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut result = Vec::new();
     let entries = fs::read_dir(root_dir)
-        .map_err(|error| format!("读取目录失败 ({}): {}", root_dir.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục ({}): {}", root_dir.display(), error))?;
 
     for entry in entries {
         let entry =
-            entry.map_err(|error| format!("读取目录项失败 ({}): {}", root_dir.display(), error))?;
+            entry.map_err(|error| format!("Không đọc được mục trong thư mục ({}): {}", root_dir.display(), error))?;
         let path = entry.path();
         let file_type = entry
             .file_type()
-            .map_err(|error| format!("读取文件类型失败 ({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không đọc được loại tệp ({}): {}", path.display(), error))?;
         if file_type.is_dir() {
             result.extend(list_rollout_files(&path)?);
             continue;
@@ -2414,7 +2414,7 @@ where
 fn create_trash_root_dir() -> Result<PathBuf, String> {
     let root = get_session_trash_base_dir()?.join(Utc::now().format("%Y%m%d-%H%M%S").to_string());
     fs::create_dir_all(&root)
-        .map_err(|error| format!("创建会话废纸篓目录失败 ({}): {}", root.display(), error))?;
+        .map_err(|error| format!("Không tạo được thư mục thùng rác phiên ({}): {}", root.display(), error))?;
     Ok(root)
 }
 
@@ -2467,7 +2467,7 @@ fn copy_snapshot_rollout_to_trash(
     let file_target = entry_dir.join("files").join(relative_path);
     if let Some(parent) = file_target.parent() {
         fs::create_dir_all(parent)
-            .map_err(|error| format!("创建废纸篓会话目录失败 ({}): {}", parent.display(), error))?;
+            .map_err(|error| format!("Không tạo được thư mục phiên trong thùng rác ({}): {}", parent.display(), error))?;
     }
 
     let manifest = json!({
@@ -2484,17 +2484,17 @@ fn copy_snapshot_rollout_to_trash(
     });
 
     fs::create_dir_all(&entry_dir)
-        .map_err(|error| format!("创建废纸篓条目失败 ({}): {}", entry_dir.display(), error))?;
+        .map_err(|error| format!("Không tạo được mục trong thùng rác ({}): {}", entry_dir.display(), error))?;
     let manifest_path = entry_dir.join("manifest.json");
     let manifest_content = format!(
         "{}\n",
         serde_json::to_string_pretty(&manifest)
-            .map_err(|error| format!("序列化会话废纸篓清单失败: {}", error))?
+            .map_err(|error| format!("Không chuyển được danh sách thùng rác phiên sang JSON: {}", error))?
     );
     modules::atomic_write::write_string_atomic(&manifest_path, &manifest_content).map_err(
         |error| {
             format!(
-                "写入会话废纸篓清单失败 ({}): {}",
+                "Không ghi được danh sách thùng rác phiên ({}): {}",
                 entry_dir.display(),
                 error
             )
@@ -2503,7 +2503,7 @@ fn copy_snapshot_rollout_to_trash(
     let modified_at = modules::codex_session_file_time::read_modified_time(&snapshot.rollout_path);
     fs::copy(&snapshot.rollout_path, &file_target).map_err(|error| {
         format!(
-            "复制会话文件到废纸篓失败 ({} -> {}): {}",
+            "Không chép được tệp phiên vào thùng rác ({} -> {}): {}",
             snapshot.rollout_path.display(),
             file_target.display(),
             error
@@ -2520,7 +2520,7 @@ fn read_session_index_map(root_dir: &Path) -> Result<HashMap<String, JsonValue>,
 
     let content = fs::read_to_string(&path).map_err(|error| {
         format!(
-            "读取 session_index.jsonl 失败 ({}): {}",
+            "Không đọc được session_index.jsonl ({}): {}",
             path.display(),
             error
         )
@@ -2746,7 +2746,7 @@ fn load_trash_entries_from_roots(roots: &[TrashRoot]) -> Result<Vec<TrashedSessi
             Ok(root_entries) => root_entries,
             Err(error) if root.optional => {
                 modules::logger::log_warn(&format!(
-                    "跳过旧会话废纸篓目录，读取失败 ({}): {}",
+                    "Bỏ qua thư mục thùng rác phiên cũ, không đọc được ({}): {}",
                     root.path.display(),
                     error
                 ));
@@ -2775,14 +2775,14 @@ fn load_trash_entries_from_root(root: &TrashRoot) -> Result<Vec<TrashedSessionEn
 
     let mut entries = Vec::new();
     let timestamp_dirs = fs::read_dir(&root)
-        .map_err(|error| format!("读取会话废纸篓目录失败 ({}): {}", root.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục thùng rác phiên ({}): {}", root.display(), error))?;
     for timestamp_dir in timestamp_dirs {
         let timestamp_dir = timestamp_dir
-            .map_err(|error| format!("读取会话废纸篓目录项失败 ({}): {}", root.display(), error))?;
+            .map_err(|error| format!("Không đọc được mục trong thư mục thùng rác phiên ({}): {}", root.display(), error))?;
         let timestamp_path = timestamp_dir.path();
         let file_type = timestamp_dir.file_type().map_err(|error| {
             format!(
-                "读取会话废纸篓目录类型失败 ({}): {}",
+                "Không đọc được loại thư mục trong thùng rác phiên ({}): {}",
                 timestamp_path.display(),
                 error
             )
@@ -2793,7 +2793,7 @@ fn load_trash_entries_from_root(root: &TrashRoot) -> Result<Vec<TrashedSessionEn
 
         let entry_dirs = fs::read_dir(&timestamp_path).map_err(|error| {
             format!(
-                "读取会话废纸篓批次目录失败 ({}): {}",
+                "Không đọc được thư mục đợt xoá trong thùng rác phiên ({}): {}",
                 timestamp_path.display(),
                 error
             )
@@ -2801,7 +2801,7 @@ fn load_trash_entries_from_root(root: &TrashRoot) -> Result<Vec<TrashedSessionEn
         for entry in entry_dirs {
             let entry = entry.map_err(|error| {
                 format!(
-                    "读取会话废纸篓条目失败 ({}): {}",
+                    "Không đọc được mục thùng rác phiên ({}): {}",
                     timestamp_path.display(),
                     error
                 )
@@ -2809,7 +2809,7 @@ fn load_trash_entries_from_root(root: &TrashRoot) -> Result<Vec<TrashedSessionEn
             let entry_path = entry.path();
             let entry_type = entry.file_type().map_err(|error| {
                 format!(
-                    "读取会话废纸篓条目类型失败 ({}): {}",
+                    "Không đọc được loại mục thùng rác phiên ({}): {}",
                     entry_path.display(),
                     error
                 )
@@ -2824,7 +2824,7 @@ fn load_trash_entries_from_root(root: &TrashRoot) -> Result<Vec<TrashedSessionEn
             }
             let manifest_content = fs::read_to_string(&manifest_path).map_err(|error| {
                 format!(
-                    "读取会话废纸篓清单失败 ({}): {}",
+                    "Không đọc được danh sách thùng rác phiên ({}): {}",
                     manifest_path.display(),
                     error
                 )
@@ -2832,7 +2832,7 @@ fn load_trash_entries_from_root(root: &TrashRoot) -> Result<Vec<TrashedSessionEn
             let manifest = serde_json::from_str::<TrashedSessionManifest>(&manifest_content)
                 .map_err(|error| {
                     format!(
-                        "解析会话废纸篓清单失败 ({}): {}",
+                        "Danh sách thùng rác phiên bị hỏng ({}): {}",
                         manifest_path.display(),
                         error
                     )
@@ -2863,7 +2863,7 @@ fn read_session_index_content(root_dir: &Path) -> Result<Option<String>, String>
     }
     let content = fs::read_to_string(&path).map_err(|error| {
         format!(
-            "读取 session_index.jsonl 失败 ({}): {}",
+            "Không đọc được session_index.jsonl ({}): {}",
             path.display(),
             error
         )
@@ -2938,14 +2938,14 @@ fn upsert_session_index_with_entry(
     let merged = existing.map(|existing| merge_session_index_entry(existing, entry))
         .unwrap_or_else(|| entry.clone());
     let serialized = serde_json::to_string(&merged)
-        .map_err(|error| format!("序列化 session_index 条目失败 ({}): {}", session_id, error))?;
+        .map_err(|error| format!("Không chuyển được mục session_index sang JSON ({}): {}", session_id, error))?;
     // Official 26.1021 index updates are append-only; the newest matching entry
     // wins. Prefix a newline so an interrupted old tail cannot hide this entry.
     let content = format!("\n{}\n", serialized);
     let mut file = fs::OpenOptions::new().create(true).append(true).open(&path)
-        .map_err(|error| format!("写入 session_index.jsonl 失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không ghi được session_index.jsonl ({}): {}", path.display(), error))?;
     file.write_all(content.as_bytes()).and_then(|_| file.sync_data())
-        .map_err(|error| format!("写入 session_index.jsonl 失败 ({}): {}", path.display(), error))
+        .map_err(|error| format!("Không ghi được session_index.jsonl ({}): {}", path.display(), error))
 }
 
 fn delete_trash_entries(
@@ -2969,7 +2969,7 @@ fn delete_trash_entries(
 
 fn calculate_path_size(path: &Path) -> Result<u64, String> {
     let metadata = fs::symlink_metadata(path)
-        .map_err(|error| format!("读取路径大小失败 ({}): {}", path.display(), error))?;
+        .map_err(|error| format!("Không đọc được kích thước đường dẫn ({}): {}", path.display(), error))?;
     let file_type = metadata.file_type();
     if file_type.is_file() || file_type.is_symlink() {
         return Ok(metadata.len());
@@ -2980,10 +2980,10 @@ fn calculate_path_size(path: &Path) -> Result<u64, String> {
 
     let mut total = metadata.len();
     for entry in fs::read_dir(path)
-        .map_err(|error| format!("读取目录大小失败 ({}): {}", path.display(), error))?
+        .map_err(|error| format!("Không đọc được kích thước thư mục ({}): {}", path.display(), error))?
     {
         let entry =
-            entry.map_err(|error| format!("读取目录项大小失败 ({}): {}", path.display(), error))?;
+            entry.map_err(|error| format!("Không đọc được kích thước mục trong thư mục ({}): {}", path.display(), error))?;
         total = total.saturating_add(calculate_path_size(&entry.path())?);
     }
     Ok(total)
@@ -2995,7 +2995,7 @@ fn remove_path_recursively(path: &Path) -> Result<(), String> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => {
             return Err(format!(
-                "读取待删除路径失败 ({}): {}",
+                "Không đọc được đường dẫn cần xoá ({}): {}",
                 path.display(),
                 error
             ))
@@ -3004,10 +3004,10 @@ fn remove_path_recursively(path: &Path) -> Result<(), String> {
     let file_type = metadata.file_type();
     if file_type.is_dir() && !file_type.is_symlink() {
         fs::remove_dir_all(path)
-            .map_err(|error| format!("删除目录失败 ({}): {}", path.display(), error))
+            .map_err(|error| format!("Không xoá được thư mục ({}): {}", path.display(), error))
     } else {
         fs::remove_file(path)
-            .map_err(|error| format!("删除文件失败 ({}): {}", path.display(), error))
+            .map_err(|error| format!("Không xoá được tệp ({}): {}", path.display(), error))
     }
 }
 
@@ -3156,7 +3156,7 @@ mod tests {
             &rollout_path,
             concat!(
                 "{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"output\":\"needle only appears in command output\"}}\n",
-                "{\"type\":\"event_msg\",\"payload\":{\"type\":\"user_message\",\"message\":\"中文关键字\"}}\n",
+                "{\"type\":\"event_msg\",\"payload\":{\"type\":\"user_message\",\"message\":\"từ khoá tiếng Việt\"}}\n",
             ),
         )
         .expect("write rollout");
@@ -3166,7 +3166,7 @@ mod tests {
                 .expect("search ascii keyword")
         );
         assert!(
-            rollout_conversation_contains_query_uncached(&rollout_path, "中文关键字")
+            rollout_conversation_contains_query_uncached(&rollout_path, "từ khoá tiếng Việt")
                 .expect("search unicode keyword")
         );
         assert!(
@@ -3283,7 +3283,7 @@ mod tests {
             id: session_id.to_string(),
             title: "Deleted title".to_string(),
             cwd: "/tmp/project".to_string(),
-            project_name: Some("项目名".to_string()),
+            project_name: Some("tên dự án".to_string()),
             updated_at: Some(1_780_362_123),
             rollout_path: rollout_path.clone(),
             session_index_entry: json!({
@@ -3463,7 +3463,7 @@ mod tests {
         assert!(
             write_imported_rollout_from_archive(&mut archive, &item, &invalid, Some(&cwd))
                 .unwrap_err()
-                .contains("校验失败")
+                .contains("không khớp mã băm")
         );
         assert!(!invalid.exists());
         assert_eq!(fs::read_dir(invalid.parent().unwrap()).unwrap().count(), 0);
@@ -3685,7 +3685,7 @@ mod tests {
         let error = restore_trashed_session_entry_with_metadata_rebuild(&entry, false)
             .expect_err("different existing rollout should be rejected");
 
-        assert!(error.contains("不同会话文件"));
+        assert!(error.contains("tệp phiên khác"));
         assert!(target_rollout_path.exists());
         assert!(entry.entry_dir.exists());
 

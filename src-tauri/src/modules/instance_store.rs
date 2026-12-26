@@ -62,7 +62,7 @@ fn schedule_registries(root: &Path) {
                     Ok(true) => {}
                     Err(error) => {
                         super::logger::log_warn(&format!(
-                            "[InstanceRegistry] 迁移失败: path={}, error={error}",
+                            "[InstanceRegistry] Chuyển dữ liệu thất bại: path={}, error={error}",
                             path.display()
                         ));
                         if failures < 4 {
@@ -79,7 +79,7 @@ fn schedule_registries(root: &Path) {
 pub fn normalize_name(name: &str) -> Result<String, String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err("实例名称不能为空".to_string());
+        return Err("Tên phiên bản không được để trống".to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -112,10 +112,10 @@ pub fn ensure_unique(
         dirs.insert(instance.user_data_dir.to_lowercase());
     }
     if names.contains(&name.to_lowercase()) {
-        return Err("实例名称已存在".to_string());
+        return Err("Tên phiên bản đã có".to_string());
     }
     if dirs.contains(&user_data_dir.to_lowercase()) {
-        return Err("实例目录已存在".to_string());
+        return Err("Thư mục phiên bản đã có".to_string());
     }
     Ok(())
 }
@@ -130,7 +130,7 @@ pub(crate) fn copy_dir_recursive_where(
     should_copy: &impl Fn(&Path) -> bool,
 ) -> Result<(), String> {
     if !src.exists() {
-        return Err(format!("源目录不存在: {}", src.to_string_lossy()));
+        return Err(format!("Thư mục nguồn không tồn tại: {}", src.to_string_lossy()));
     }
 
     if dst.exists() {
@@ -141,14 +141,14 @@ pub(crate) fn copy_dir_recursive_where(
             }
         }
         if has_entries {
-            return Err("目标目录已存在且不为空".to_string());
+            return Err("Thư mục đích đã có và không trống".to_string());
         }
     }
 
-    fs::create_dir_all(dst).map_err(|e| format!("创建目标目录失败: {}", e))?;
+    fs::create_dir_all(dst).map_err(|e| format!("Không tạo được thư mục đích: {}", e))?;
 
-    for entry in fs::read_dir(src).map_err(|e| format!("读取源目录失败: {}", e))? {
-        let entry = entry.map_err(|e| format!("读取目录项失败: {}", e))?;
+    for entry in fs::read_dir(src).map_err(|e| format!("Không đọc được thư mục nguồn: {}", e))? {
+        let entry = entry.map_err(|e| format!("Không đọc được mục trong thư mục: {}", e))?;
         let path = entry.path();
         if !should_copy(&path) {
             continue;
@@ -157,12 +157,12 @@ pub(crate) fn copy_dir_recursive_where(
 
         let file_type = entry
             .file_type()
-            .map_err(|e| format!("获取文件类型失败: {}", e))?;
+            .map_err(|e| format!("Không đọc được loại tệp: {}", e))?;
 
         if file_type.is_dir() {
             copy_dir_recursive_where(&path, &target, should_copy)?;
         } else if file_type.is_file() {
-            fs::copy(&path, &target).map_err(|e| format!("复制文件失败: {}", e))?;
+            fs::copy(&path, &target).map_err(|e| format!("Không chép được tệp: {}", e))?;
         }
     }
 

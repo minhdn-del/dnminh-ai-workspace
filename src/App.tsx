@@ -455,7 +455,7 @@ function MainApp() {
       try {
         currentVersion = await getVersion();
       } catch (error) {
-        console.warn('[ExternalImport][App] 读取当前应用版本失败，已终止外部导入', error);
+        console.warn('[ExternalImport][App] Không đọc được phiên bản ứng dụng, đã dừng nhập từ ngoài', error);
       }
 
       if (currentVersion && !isVersionLowerThan(currentVersion, requiredVersion)) {
@@ -463,21 +463,21 @@ function MainApp() {
       }
 
       showModal({
-        title: t('common.shared.externalImport.versionUnsupportedTitle', '应用版本过低'),
+        title: t('common.shared.externalImport.versionUnsupportedTitle', 'Phiên bản ứng dụng quá thấp'),
         description: t(
           'common.shared.externalImport.versionUnsupportedDesc',
-          '暂不支持此方式，请下载最新版。',
+          'Cách này chưa được hỗ trợ. Vui lòng tải phiên bản mới nhất.',
         ),
         width: 'sm',
         actions: [
           {
             id: 'close',
-            label: t('common.close', '关闭'),
+            label: t('common.close', 'Đóng'),
             variant: 'secondary',
           },
         ],
       });
-      console.warn('[ExternalImport][App] 当前版本不支持外部导入方式，已终止导入', {
+      console.warn('[ExternalImport][App] Phiên bản này không hỗ trợ nhập từ ngoài, đã dừng nhập', {
         currentVersion: currentVersion || null,
         requiredVersion,
         providerId: payload.providerId,
@@ -488,10 +488,10 @@ function MainApp() {
   );
 
   const handleExternalProviderImportRawPayload = useCallback(async (rawPayload: unknown) => {
-    console.info('[ExternalImport][App] 收到原始 payload:', rawPayload);
+    console.info('[ExternalImport][App] Nhận payload gốc:', rawPayload);
     const normalized = normalizeExternalProviderImportPayload(rawPayload);
     if (!normalized) {
-      console.warn('[ExternalImport][App] payload 归一化失败，已忽略');
+      console.warn('[ExternalImport][App] Payload không hợp lệ, đã bỏ qua');
       return;
     }
     if (!(await ensureExternalImportVersionCompatible(normalized))) {
@@ -505,11 +505,11 @@ function MainApp() {
     }
     const dedupeKey = buildExternalImportDedupeKey(normalized);
     if (externalImportHandledAtRef.current.has(dedupeKey)) {
-      console.info('[ExternalImport][App] 重复外部导入 payload 已忽略');
+      console.info('[ExternalImport][App] Bỏ qua payload nhập trùng');
       return;
     }
     externalImportHandledAtRef.current.set(dedupeKey, now);
-    console.info('[ExternalImport][App] payload 归一化成功:', {
+    console.info('[ExternalImport][App] Payload hợp lệ:', {
       providerId: normalized.providerId,
       page: normalized.page,
       autoImport: normalized.autoImport,
@@ -521,7 +521,7 @@ function MainApp() {
     });
     setPage(normalized.page);
     window.setTimeout(() => {
-      console.info('[ExternalImport][App] 分发前端外部导入事件');
+      console.info('[ExternalImport][App] Gửi sự kiện nhập từ ngoài trong giao diện');
       dispatchExternalProviderImportEvent(normalized);
     }, 0);
   }, [ensureExternalImportVersionCompatible]);
@@ -792,7 +792,7 @@ function MainApp() {
       try {
         await runAutoBackupCycle();
       } catch (error) {
-        console.warn('[AutoBackup] 定期备份执行失败:', error);
+        console.warn('[AutoBackup] Sao lưu định kỳ thất bại:', error);
       } finally {
         inFlight = false;
       }
@@ -863,43 +863,43 @@ function MainApp() {
       const hasRecommendation = Boolean(payload.recommended_account_id && payload.recommended_email);
       const lowQuotaItemsText = payload.low_models.length > 0
         ? payload.low_models.join(', ')
-        : t('quotaAlert.modal.unknownModel', '未知模型');
+        : t('quotaAlert.modal.unknownModel', 'Mô hình không xác định');
 
       showModal({
-        title: t('quotaAlert.modal.title', '配额预警'),
+        title: t('quotaAlert.modal.title', 'Cảnh báo hạn mức'),
         description: t(
           'quotaAlert.modal.desc',
-          '当前账号配额已达到预警阈值，请尽快处理。'
+          'Hạn mức của tài khoản hiện tại đã chạm ngưỡng cảnh báo. Vui lòng xử lý sớm.'
         ),
         width: 'md',
         content: (
           <div className="quota-alert-modal-content">
             <div className="quota-alert-modal-row">
-              <span>{t('quotaAlert.modal.platform', '平台')}</span>
+              <span>{t('quotaAlert.modal.platform', 'Nền tảng')}</span>
               <strong>{platformLabel}</strong>
             </div>
             <div className="quota-alert-modal-row">
-              <span>{t('quotaAlert.modal.account', '当前账号')}</span>
+              <span>{t('quotaAlert.modal.account', 'Tài khoản hiện tại')}</span>
               <strong>{payload.current_email}</strong>
             </div>
             <div className="quota-alert-modal-row">
-              <span>{t('quotaAlert.modal.threshold', '预警阈值')}</span>
+              <span>{t('quotaAlert.modal.threshold', 'Ngưỡng cảnh báo')}</span>
               <strong>{payload.threshold_display || `${payload.threshold}%`}</strong>
             </div>
             <div className="quota-alert-modal-row">
-              <span>{t('quotaAlert.modal.lowest', '当前最低')}</span>
+              <span>{t('quotaAlert.modal.lowest', 'Mức thấp nhất hiện tại')}</span>
               <strong>{payload.lowest_percentage}%</strong>
             </div>
             <div className="quota-alert-modal-row quota-alert-modal-row--stack">
               <span>
-                {t('quotaAlert.modal.models', '触发模型')}
+                {t('quotaAlert.modal.models', 'Mô hình kích hoạt')}
               </span>
               <strong>{lowQuotaItemsText}</strong>
             </div>
             <div className="quota-alert-modal-row">
-              <span>{t('quotaAlert.modal.recommended', '建议切换')}</span>
+              <span>{t('quotaAlert.modal.recommended', 'Đề xuất chuyển')}</span>
               <strong>
-                {payload.recommended_email || t('quotaAlert.modal.noRecommendation', '暂无可切换账号')}
+                {payload.recommended_email || t('quotaAlert.modal.noRecommendation', 'Không có tài khoản phù hợp để chuyển')}
               </strong>
             </div>
           </div>
@@ -907,12 +907,12 @@ function MainApp() {
         actions: [
           {
             id: 'quota-alert-later',
-            label: t('quotaAlert.modal.later', '稍后处理'),
+            label: t('quotaAlert.modal.later', 'Để sau'),
             variant: 'secondary',
           },
           {
             id: 'quota-alert-open-settings',
-            label: t('quotaAlert.modal.openSettings', '调整预警设置'),
+            label: t('quotaAlert.modal.openSettings', 'Điều chỉnh cài đặt cảnh báo'),
             variant: 'secondary',
             autoClose: false,
             onClick: () => {
@@ -922,7 +922,7 @@ function MainApp() {
           ...(hasRecommendation
             ? [{
                 id: 'quota-alert-switch',
-                label: t('quotaAlert.modal.switchNow', '快捷切号到 {{email}}', {
+                label: t('quotaAlert.modal.switchNow', 'Chuyển nhanh sang {{email}}', {
                   email: payload.recommended_email as string,
                 }),
                 variant: 'primary' as const,
@@ -943,15 +943,15 @@ function MainApp() {
                     closeModal();
                   } catch (error) {
                     showModal({
-                      title: t('quotaAlert.modal.switchFailedTitle', '切号失败'),
-                      description: t('quotaAlert.modal.switchFailedBody', '快捷切号失败：{{error}}', {
+                      title: t('quotaAlert.modal.switchFailedTitle', 'Chuyển thất bại'),
+                      description: t('quotaAlert.modal.switchFailedBody', 'Chuyển nhanh thất bại: {{error}}', {
                         error: String(error),
                       }),
                       width: 'sm',
                       actions: [
                         {
                           id: 'quota-alert-switch-failed-ok',
-                          label: t('common.confirm', '确定'),
+                          label: t('common.confirm', 'Xác nhận'),
                           variant: 'primary',
                         },
                       ],
@@ -1121,7 +1121,7 @@ function MainApp() {
         setAppLaunchCandidates([]);
       }
     } catch (error) {
-      console.error('选择应用路径失败:', error);
+      console.error('Không chọn được đường dẫn ứng dụng:', error);
     }
   };
 
@@ -1143,7 +1143,7 @@ function MainApp() {
       setAppPathActionError(
         t(
           'appPath.missing.claudeMultiInstanceRequiresExe',
-          'Claude 应用多开需要真实 Claude.exe 路径；Microsoft Store 启动目标仅适用于默认桌面端。',
+          'Hồ sơ đa phiên bản Claude cần đường dẫn Claude.exe thật. Mục tiêu Microsoft Store chỉ dùng cho hồ sơ desktop mặc định.',
         ),
       );
       return;
@@ -1209,7 +1209,7 @@ function MainApp() {
         setAppPathSetting(false);
         return;
       }
-      console.error('设置应用路径失败:', error);
+      console.error('Không lưu được đường dẫn ứng dụng:', error);
       setAppPathActionError((readMissingLaunchPathApp(error) || /^CLI_PATH_NOT_FOUND:/.test(String(error).replace(/^Error: /, '')))
         ? t('appPath.missing.invalidPath', { app: appPathMissingAppName })
         : String(error));
@@ -1240,7 +1240,7 @@ function MainApp() {
             setAppPathScanError(
               t(
                 'appPath.missing.claudeMultiInstanceRequiresExe',
-                'Claude 应用多开需要真实 Claude.exe 路径；Microsoft Store 启动目标仅适用于默认桌面端。',
+                'Hồ sơ đa phiên bản Claude cần đường dẫn Claude.exe thật. Mục tiêu Microsoft Store chỉ dùng cho hồ sơ desktop mặc định.',
               ),
             );
           }
@@ -1272,7 +1272,7 @@ function MainApp() {
       if (detected) setAppPathDraft(detected.trim());
       else setAppPathScanError(t('appPath.missing.scanEmptyGeneric', { app: appPathMissingAppName }));
     } catch (error) {
-      console.error('自动探测应用路径失败:', error);
+      console.error('Không tự tìm được đường dẫn ứng dụng:', error);
     } finally {
       setAppPathDetecting(false);
     }
@@ -1320,7 +1320,7 @@ function MainApp() {
   useEffect(() => {
     let unlisten: UnlistenFn | undefined;
     listen('external:provider-import', (event) => {
-      console.info('[ExternalImport][App] 收到 Tauri 事件 external:provider-import');
+      console.info('[ExternalImport][App] Nhận sự kiện external:provider-import');
       void handleExternalProviderImportRawPayload(event.payload);
     }).then((fn) => {
       unlisten = fn;
@@ -1339,14 +1339,14 @@ function MainApp() {
       .then((payload) => {
         if (canceled) return;
         if (!payload) {
-          console.info('[ExternalImport][App] 启动时无待处理导入 payload');
+          console.info('[ExternalImport][App] Khởi động: không có payload nào chờ nhập');
           return;
         }
-        console.info('[ExternalImport][App] 启动时读取到待处理导入 payload');
+        console.info('[ExternalImport][App] Khởi động: có payload chờ nhập');
         void handleExternalProviderImportRawPayload(payload);
       })
       .catch((error) => {
-        console.warn('[ExternalImport] 读取待处理导入请求失败:', error);
+        console.warn('[ExternalImport] Không đọc được yêu cầu nhập đang chờ:', error);
       });
     return () => {
       canceled = true;
@@ -1394,7 +1394,7 @@ function MainApp() {
   }, []);
   const suspenseFallback = (
     <div className="loading-state">
-      {t('common.loading', '加载中...')}
+      {t('common.loading', 'Đang tải...')}
     </div>
   );
 
@@ -1445,7 +1445,7 @@ function MainApp() {
               <button
                 className="modal-close"
                 onClick={closeMissingAppPath}
-                aria-label={t('common.close', '关闭')}
+                aria-label={t('common.close', 'Đóng')}
                 disabled={appPathMissingBusy}
               >
                 <X size={16} />
@@ -1466,7 +1466,7 @@ function MainApp() {
                   <p className="app-path-missing-hint">
                     {t(
                       'appPath.missing.claudeMultiInstanceRequiresExe',
-                      'Claude 应用多开需要真实 Claude.exe 路径；Microsoft Store 启动目标仅适用于默认桌面端。',
+                      'Hồ sơ đa phiên bản Claude cần đường dẫn Claude.exe thật. Mục tiêu Microsoft Store chỉ dùng cho hồ sơ desktop mặc định.',
                     )}
                   </p>
                 ) : null}
@@ -1488,9 +1488,9 @@ function MainApp() {
                       appPathMissing.app === 'claude'
                         ? t(
                             'appPath.missing.claudeTargetPlaceholder',
-                            'Claude.exe 路径或 shell:AppsFolder\\...',
+                            'Đường dẫn Claude.exe hoặc shell:AppsFolder\\...',
                           )
-                        : t('settings.general.codexAppPathPlaceholder', '默认路径')
+                        : t('settings.general.codexAppPathPlaceholder', 'Đường dẫn mặc định')
                     }
                     onChange={(e) => {
                       setAppPathActionError('');
@@ -1506,7 +1506,7 @@ function MainApp() {
                       onClick={handlePickMissingAppPath}
                       disabled={appPathMissingBusy}
                     >
-                      {t('settings.general.codexPathSelect', '选择')}
+                      {t('settings.general.codexPathSelect', 'Chọn')}
                     </button>
                     <button
                       className="qs-btn"
@@ -1514,13 +1514,13 @@ function MainApp() {
                       disabled={appPathMissingBusy}
                       title={
                         appPathDetecting
-                          ? t('common.loading', '加载中...')
-                          : t('appPath.missing.scanApps', '检测运行中应用')
+                          ? t('common.loading', 'Đang tải...')
+                          : t('appPath.missing.scanApps', 'Quét ứng dụng')
                       }
                     >
                       {appPathDetecting
-                        ? t('common.loading', '加载中...')
-                        : t('appPath.missing.scanApps', '检测运行中应用')}
+                        ? t('common.loading', 'Đang tải...')
+                        : t('appPath.missing.scanApps', 'Quét ứng dụng')}
                     </button>
                   </div>
                 </div>
@@ -1552,7 +1552,7 @@ function MainApp() {
                           <div className="app-path-candidate-note">
                             {t(
                               'appPath.missing.defaultOnly',
-                              '仅适用于默认桌面端；应用多开请选择真实 Claude.exe',
+                              'Chỉ dành cho desktop mặc định; hãy chọn Claude.exe thật cho hồ sơ đa phiên bản.',
                             )}
                           </div>
                         ) : null}
@@ -1574,7 +1574,7 @@ function MainApp() {
                 onClick={closeMissingAppPath}
                 disabled={appPathMissingBusy}
               >
-                {t('common.cancel', '取消')}
+                {t('common.cancel', 'Hủy')}
               </button>
               <button
                 className="btn btn-primary"

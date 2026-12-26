@@ -713,7 +713,7 @@
         },
         {
           "type": "custom",
-          "name": "工具 name",
+          "name": "\u5de5\u5177 name",
           "format": {
             "type": "text"
           }
@@ -769,7 +769,7 @@
       "foo.bar",
       "foo/bar",
       "foo_bar",
-      "工具 name"
+      "\u5de5\u5177 name"
     ]
   }
 ]

@@ -13,9 +13,9 @@ fn read_model_instructions_backup(
     match fs::read_to_string(deepseek_compaction_backup_path(base_dir)) {
         Ok(content) => serde_json::from_str(&content)
             .map(Some)
-            .map_err(|error| format!("无法解析 DeepSeek 配置备份: {error}")),
+            .map_err(|error| format!("Bản sao lưu cấu hình DeepSeek bị hỏng: {error}")),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(format!("无法读取 DeepSeek 配置备份: {error}")),
+        Err(error) => Err(format!("Không đọc được bản sao lưu cấu hình DeepSeek: {error}")),
     }
 }
 
@@ -40,11 +40,11 @@ pub fn save_model_instructions_setting(
 ) -> Result<CodexModelInstructionsSetting, String> {
     let selected = if let Some(path) = path {
         let absolute = std::path::absolute(base_dir.join(path))
-            .map_err(|error| format!("无法打开指令文件: {error}"))?;
+            .map_err(|error| format!("Không mở được tệp hướng dẫn: {error}"))?;
         fs::read_to_string(&absolute)
-            .map_err(|error| format!("无法读取 UTF-8 指令文件: {error}"))?;
+            .map_err(|error| format!("Không đọc được tệp hướng dẫn UTF-8: {error}"))?;
         Some(absolute.into_os_string().into_string()
-            .map_err(|_| "指令文件路径无法写入 Codex 配置".to_string())?)
+            .map_err(|_| "Không ghi được đường dẫn tệp hướng dẫn vào cấu hình Codex".to_string())?)
     } else {
         None
     };
@@ -62,7 +62,7 @@ pub fn save_model_instructions_setting(
         backup.entry(DEEPSEEK_TOP_LEVEL_BACKUP_SECTION)
             .or_insert_with(|| serde_json::json!({}))
             .as_object_mut()
-            .ok_or_else(|| "DeepSeek 配置备份格式无效".to_string())?
+            .ok_or_else(|| "Bản sao lưu cấu hình DeepSeek sai định dạng".to_string())?
             .insert(CODEX_MODEL_INSTRUCTIONS_FILE_KEY.into(), entry);
         let content = serde_json::to_string_pretty(&backup).map_err(|error| error.to_string())?;
         write_string_atomic(&deepseek_compaction_backup_path(base_dir), &content)?;
@@ -78,7 +78,7 @@ pub fn save_model_instructions_setting(
         doc.remove(CODEX_MODEL_INSTRUCTIONS_FILE_KEY).is_some()
     };
     if changed {
-        fs::create_dir_all(base_dir).map_err(|error| format!("创建 Codex 配置目录失败: {error}"))?;
+        fs::create_dir_all(base_dir).map_err(|error| format!("Không tạo được thư mục cấu hình Codex: {error}"))?;
         let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
         crate::modules::codex_config_format::write_codex_config_toml_atomic(&config, &content)?;
     }
@@ -96,7 +96,7 @@ mod model_instructions_setting_tests {
         let original = "# keep comment\nmodel = 'gpt-6.1-sol'\n";
         fs::write(&config, original).unwrap();
         assert!(read_model_instructions_setting(dir.path()).unwrap().path.is_none());
-        for filename in ["first prompt.md", "第二份指令.md"] {
+        for filename in ["first prompt.md", "hướng dẫn thứ hai.md"] {
             let file = dir.path().join(filename);
             fs::write(&file, "Instructions fixture\n").unwrap();
             let saved = save_model_instructions_setting(dir.path(), Some(filename.into())).unwrap();

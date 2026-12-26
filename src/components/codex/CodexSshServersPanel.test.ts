@@ -43,7 +43,7 @@ test('server cards independently toggle and render two selected targets at once'
   tree=s.module.flush();
   cards=nodes(tree).filter(node=>node.type==='article');
   assert.equal(cards.filter(card=>card.props.className.includes('is-selected')).length,2);
-  assert.equal(nodes(tree).find(node=>node.props.className==='codex-ssh-panel__count').props.children,'已选 2 / 2 台');
+  assert.equal(nodes(tree).find(node=>node.props.className==='codex-ssh-panel__count').props.children,'Đã chọn 2 / 2');
   nodes(cards[0]).find(node=>node.props.className==='codex-ssh-panel__item-main').props.onClick();
   await settlePromises();
   cards=nodes(s.module.flush()).filter(node=>node.type==='article');
@@ -56,7 +56,7 @@ test('the settings switch counts all automatic targets and clears all on disable
   const s=fixture('./CodexSshSyncSettingsControl.tsx','CodexSshSyncSettingsControl');
   s.state.selectedServerIds=['a','b'];
   const tree=s.render();
-  assert.equal(nodes(tree).find(node=>node.props.className==='row-desc').props.children,'已启用 · 2 台服务器');
+  assert.equal(nodes(tree).find(node=>node.props.className==='row-desc').props.children,'Bật · 2 máy chủ');
   const toggle=nodes(tree).find(node=>node.type==='input'&&node.props.type==='checkbox');
   assert.equal(toggle.props.checked,true);
   toggle.props.onChange({target:{checked:false}});
@@ -72,7 +72,7 @@ test('a successful file write with a failed client refresh stays visible on its 
   const tree=s.render();
   const status=nodes(tree).find(node=>String(node.props.className).includes('codex-ssh-panel__sync-status'));
   assert.ok(status.props.className.includes('is-fail'));
-  assert.ok(status.props.children.includes('鉴权已同步'));
-  assert.ok(status.props.children.includes('重试'));
+  assert.ok(status.props.children.includes('Đã đồng bộ thông tin xác thực'));
+  assert.ok(status.props.children.includes('Thử lại'));
   s.module.unmount();
 });

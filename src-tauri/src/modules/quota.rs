@@ -390,10 +390,10 @@ fn header_value(headers: &reqwest::header::HeaderMap, name: reqwest::header::Hea
 
 fn log_subscription_tier_result(email: &str, subscription_tier: Option<&String>, reason: &str) {
     if let Some(tier) = subscription_tier {
-        crate::modules::logger::log_info(&format!("📊 [{}] 订阅识别成功: {}", email, tier));
+        crate::modules::logger::log_info(&format!("📊 [{}] Đã nhận ra gói: {}", email, tier));
     } else {
         crate::modules::logger::log_warn(&format!(
-            "⚠️ [{}] 订阅识别失败: UNKNOWN ({})",
+            "⚠️ [{}] Không nhận ra gói: UNKNOWN ({})",
             email, reason
         ));
     }
@@ -809,18 +809,18 @@ async fn try_onboard_user(
         .json(&payload)
         .send()
         .await
-        .map_err(|e| format!("onboardUser 网络错误: {}", e))?;
+        .map_err(|e| format!("onboardUser lỗi mạng: {}", e))?;
 
     if !response.status().is_success() {
         let status = response.status();
         let text = response.text().await.unwrap_or_default();
-        return Err(format!("onboardUser 失败: {} - {}", status, text));
+        return Err(format!("onboardUser thất bại: {} - {}", status, text));
     }
 
     let mut data = response
         .json::<OnboardUserResponse>()
         .await
-        .map_err(|e| format!("onboardUser 解析失败: {}", e))?;
+        .map_err(|e| format!("Phản hồi onboardUser bị hỏng: {}", e))?;
 
     loop {
         if data.done.unwrap_or(false) {
@@ -835,7 +835,7 @@ async fn try_onboard_user(
             .as_deref()
             .map(str::trim)
             .filter(|value| !value.is_empty())
-            .ok_or_else(|| "onboardUser 未完成但缺少 operation name".to_string())?;
+            .ok_or_else(|| "onboardUser chưa xong nhưng thiếu operation name".to_string())?;
 
         let poll_response = client
             .get(format!("{}/v1internal/{}", base_url, op_name))
@@ -845,18 +845,18 @@ async fn try_onboard_user(
             .header(reqwest::header::ACCEPT_ENCODING, "gzip")
             .send()
             .await
-            .map_err(|e| format!("onboardUser 轮询网络错误: {}", e))?;
+            .map_err(|e| format!("Chờ onboardUser gặp lỗi mạng: {}", e))?;
 
         if !poll_response.status().is_success() {
             let status = poll_response.status();
             let text = poll_response.text().await.unwrap_or_default();
-            return Err(format!("onboardUser 轮询失败: {} - {}", status, text));
+            return Err(format!("Chờ onboardUser thất bại: {} - {}", status, text));
         }
 
         data = poll_response
             .json::<OnboardUserResponse>()
             .await
-            .map_err(|e| format!("onboardUser 轮询解析失败: {}", e))?;
+            .map_err(|e| format!("Phản hồi khi chờ onboardUser bị hỏng: {}", e))?;
 
         tokio::time::sleep(std::time::Duration::from_millis(ONBOARD_POLL_DELAY_MS)).await;
     }
@@ -988,7 +988,7 @@ async fn fetch_project_metadata_with_context_and_client(
                                         credits = extract_credits_from_tier(paid_tier);
                                         if !credits.is_empty() {
                                             crate::modules::logger::log_info(&format!(
-                                                "💰 [{}] 积分数据: {} 条 ({})",
+                                                "💰 [{}] Dữ liệu credit: {} mục ({})",
                                                 email,
                                                 credits.len(),
                                                 credits
@@ -1007,7 +1007,7 @@ async fn fetch_project_metadata_with_context_and_client(
                                         log_subscription_tier_result(
                                             email,
                                             subscription_tier.as_ref(),
-                                            "loadCodeAssist 正常返回",
+                                            "loadCodeAssist trả về bình thường",
                                         );
                                     } else {
                                         let allowed_tier_preview = data
@@ -1022,7 +1022,7 @@ async fn fetch_project_metadata_with_context_and_client(
                                             })
                                             .unwrap_or_else(|| "-".to_string());
                                         let reason = format!(
-                                            "loadCodeAssist 成功但无 tier: paidTier={:?}, currentTier={:?}, allowedTiers=[{}], hasProject={}",
+                                            "loadCodeAssist xong nhưng không có tier: paidTier={:?}, currentTier={:?}, allowedTiers=[{}], hasProject={}",
                                             paid_tier_id,
                                             current_tier_id,
                                             allowed_tier_preview,
@@ -1086,7 +1086,7 @@ async fn fetch_project_metadata_with_context_and_client(
                                             }
                                             Err(err) => {
                                                 crate::modules::logger::log_warn(&format!(
-                                                    "⚠️ [{}] onboardUser 失败: {}",
+                                                    "⚠️ [{}] onboardUser thất bại: {}",
                                                     email, err
                                                 ));
                                             }
@@ -1101,7 +1101,7 @@ async fn fetch_project_metadata_with_context_and_client(
                                     };
                                 }
                                 Err(err) => {
-                                    last_error = Some(format!("loadCodeAssist 解析失败: {}", err));
+                                    last_error = Some(format!("Phản hồi loadCodeAssist bị hỏng: {}", err));
                                     let header_info = format!(
                                     "status={}, content-type={}, content-encoding={}, content-length={}",
                                     status,
@@ -1110,11 +1110,11 @@ async fn fetch_project_metadata_with_context_and_client(
                                     header_value(&headers, reqwest::header::CONTENT_LENGTH)
                                 );
                                     crate::modules::logger::log_error(&format!(
-                                        "❌ [{}] loadCodeAssist 解析失败: {}, {}",
+                                        "❌ [{}] Phản hồi loadCodeAssist bị hỏng: {}, {}",
                                         email, err, header_info
                                     ));
                                     crate::modules::logger::log_error(&format!(
-                                        "❌ [{}] loadCodeAssist 原始响应长度: {}",
+                                        "❌ [{}] Độ dài phản hồi gốc của loadCodeAssist: {}",
                                         email,
                                         text.len()
                                     ));
@@ -1122,7 +1122,7 @@ async fn fetch_project_metadata_with_context_and_client(
                             }
                         }
                         Err(err) => {
-                            last_error = Some(format!("loadCodeAssist 读取失败: {}", err));
+                            last_error = Some(format!("Không đọc được loadCodeAssist: {}", err));
                             let header_info = format!(
                                 "status={}, content-type={}, content-encoding={}, content-length={}",
                                 status,
@@ -1131,7 +1131,7 @@ async fn fetch_project_metadata_with_context_and_client(
                                 header_value(&headers, reqwest::header::CONTENT_LENGTH)
                             );
                             crate::modules::logger::log_error(&format!(
-                                "❌ [{}] loadCodeAssist 请求失败: {}, {}",
+                                "❌ [{}] Gọi loadCodeAssist thất bại: {}, {}",
                                 email, err, header_info
                             ));
                         }
@@ -1139,7 +1139,7 @@ async fn fetch_project_metadata_with_context_and_client(
                 } else if status == reqwest::StatusCode::UNAUTHORIZED {
                     let text = res.text().await.unwrap_or_default();
                     let reason = format!(
-                        "loadCodeAssist 返回 401 Unauthorized, base={}, attempt={}/{}, body_len={}",
+                        "loadCodeAssist trả về 401 Unauthorized, base={}, attempt={}/{}, body_len={}",
                         base_url,
                         attempt,
                         DEFAULT_ATTEMPTS,
@@ -1155,7 +1155,7 @@ async fn fetch_project_metadata_with_context_and_client(
                 } else if status == reqwest::StatusCode::FORBIDDEN {
                     let text = res.text().await.unwrap_or_default();
                     let reason = format!(
-                        "loadCodeAssist 返回 403 Forbidden, base={}, attempt={}/{}, body_len={}",
+                        "loadCodeAssist trả về 403 Forbidden, base={}, attempt={}/{}, body_len={}",
                         base_url,
                         attempt,
                         DEFAULT_ATTEMPTS,
@@ -1173,7 +1173,7 @@ async fn fetch_project_metadata_with_context_and_client(
                     let retryable =
                         status == reqwest::StatusCode::TOO_MANY_REQUESTS || status.as_u16() >= 500;
                     last_error = Some(format!(
-                        "loadCodeAssist 失败: status={}, base={}, attempt={}/{}, body_len={}",
+                        "loadCodeAssist thất bại: status={}, base={}, attempt={}/{}, body_len={}",
                         status,
                         base_url,
                         attempt,
@@ -1191,7 +1191,7 @@ async fn fetch_project_metadata_with_context_and_client(
             }
             Err(e) => {
                 last_error = Some(format!(
-                    "loadCodeAssist 网络错误: base={}, attempt={}/{}, error={}",
+                    "loadCodeAssist lỗi mạng: base={}, attempt={}/{}, error={}",
                     base_url, attempt, DEFAULT_ATTEMPTS, e
                 ));
                 if attempt < DEFAULT_ATTEMPTS {
@@ -1206,10 +1206,10 @@ async fn fetch_project_metadata_with_context_and_client(
     }
 
     if let Some(err) = last_error {
-        crate::modules::logger::log_error(&format!("❌ [{}] loadCodeAssist 失败: {}", email, err));
+        crate::modules::logger::log_error(&format!("❌ [{}] loadCodeAssist thất bại: {}", email, err));
         log_subscription_tier_result(email, subscription_tier.as_ref(), &err);
     } else {
-        log_subscription_tier_result(email, subscription_tier.as_ref(), "未知错误");
+        log_subscription_tier_result(email, subscription_tier.as_ref(), "Lỗi không rõ");
     }
 
     ProjectMetadataResult {
@@ -1687,7 +1687,7 @@ async fn fetch_quota_with_project_metadata(
                         return Ok(QuotaFetchResult { quota, error: Some(error) });
                     }
                     crate::modules::logger::log_warn(
-                        "[Quota] fetchAvailableModels 返回 403，继续检查配额摘要",
+                        "[Quota] fetchAvailableModels trả về 403, tiếp tục xem tóm tắt hạn mức",
                     );
                     models_error = Some(error);
                     json!({"models": {}})
@@ -1698,11 +1698,11 @@ async fn fetch_quota_with_project_metadata(
                             continue;
                         }
                         let text = response.text().await.unwrap_or_default();
-                        return Err(AppError::Unknown(format!("API 错误: {} - {}", status, text)));
+                        return Err(AppError::Unknown(format!("API lỗi: {} - {}", status, text)));
                     }
                     let body = response.text().await.map_err(AppError::Network)?;
                     serde_json::from_str::<serde_json::Value>(&body)
-                        .map_err(|e| AppError::Unknown(format!("API 响应解析失败: {}", e)))?
+                        .map_err(|e| AppError::Unknown(format!("Phản hồi API bị hỏng: {}", e)))?
                 };
 
                 // Fetch retrieveUserQuotaSummary to get weekly and 5h buckets
@@ -1710,7 +1710,7 @@ async fn fetch_quota_with_project_metadata(
                 let mut quota_summary_error: Option<QuotaFetchError> = None;
                 let summary_url = format!("{}/v1internal:retrieveUserQuotaSummary", base_url);
                 crate::modules::logger::log_info(&format!(
-                    "[Quota] 发送 retrieveUserQuotaSummary, url: {}",
+                    "[Quota] Gửi retrieveUserQuotaSummary, url: {}",
                     summary_url
                 ));
                 match client
@@ -1725,13 +1725,13 @@ async fn fetch_quota_with_project_metadata(
                     Ok(res) => {
                         let status = res.status();
                         crate::modules::logger::log_info(&format!(
-                            "[Quota] retrieveUserQuotaSummary 返回状态码: {}",
+                            "[Quota] retrieveUserQuotaSummary trả về mã: {}",
                             status
                         ));
                         if status.is_success() {
                             if let Ok(summary_body) = res.text().await {
                                 crate::modules::logger::log_info(&format!(
-                                    "[Quota] retrieveUserQuotaSummary 响应长度: {}",
+                                    "[Quota] Độ dài phản hồi retrieveUserQuotaSummary: {}",
                                     summary_body.len()
                                 ));
                                 if let Ok(val) =
@@ -1742,23 +1742,23 @@ async fn fetch_quota_with_project_metadata(
                                     if let Some(obj) = payload_value.as_object_mut() {
                                         obj.insert("quota_summary".to_string(), val);
                                         crate::modules::logger::log_info(
-                                            "[Quota] 成功将 quota_summary 合并到 payload_value",
+                                            "[Quota] Đã gộp quota_summary vào payload_value",
                                         );
                                     }
                                 } else {
                                     crate::modules::logger::log_error(
-                                        "[Quota] retrieveUserQuotaSummary JSON 解析失败",
+                                        "[Quota] JSON của retrieveUserQuotaSummary không hợp lệ",
                                     );
                                 }
                             } else {
                                 crate::modules::logger::log_error(
-                                    "[Quota] retrieveUserQuotaSummary 读取 body 失败",
+                                    "[Quota] Không đọc được nội dung retrieveUserQuotaSummary",
                                 );
                             }
                         } else {
                             let err_text = res.text().await.unwrap_or_default();
                             crate::modules::logger::log_warn(&format!(
-                                "[Quota] retrieveUserQuotaSummary 请求未成功: {}, body: {}",
+                                "[Quota] Gọi retrieveUserQuotaSummary không thành công: {}, body: {}",
                                 status, err_text
                             ));
                             let parsed = parse_google_api_error_with_email(
@@ -1783,7 +1783,7 @@ async fn fetch_quota_with_project_metadata(
                     }
                     Err(e) => {
                         crate::modules::logger::log_warn(&format!(
-                            "[Quota] retrieveUserQuotaSummary 发送失败: {}",
+                            "[Quota] Không gửi được retrieveUserQuotaSummary: {}",
                             e
                         ));
                     }
@@ -1800,7 +1800,7 @@ async fn fetch_quota_with_project_metadata(
                 }
 
                 let quota_response: QuotaResponse = serde_json::from_value(payload_value)
-                    .map_err(|e| AppError::Unknown(format!("API 响应解析失败: {}", e)))?;
+                    .map_err(|e| AppError::Unknown(format!("Phản hồi API bị hỏng: {}", e)))?;
                 let mut quota_data = build_quota_data_from_response(
                     quota_response,
                     subscription_tier.clone(),
@@ -1834,7 +1834,7 @@ async fn fetch_quota_with_project_metadata(
         }
     }
 
-    Err(AppError::Unknown("配额查询失败".to_string()))
+    Err(AppError::Unknown("Không xem được hạn mức".to_string()))
 }
 
 #[cfg(test)]

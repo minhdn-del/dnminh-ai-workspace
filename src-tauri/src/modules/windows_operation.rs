@@ -24,7 +24,7 @@ pub fn is_access_denied_message(message: &str) -> bool {
         || normalized.contains("permission denied")
         || normalized.contains("access is denied")
         || normalized.contains("access denied")
-        || message.contains("拒绝访问")
+        || message.contains("Truy cập bị từ chối")
 }
 
 pub fn format_error(
@@ -285,7 +285,7 @@ mod tests {
 
     #[test]
     fn detects_access_denied_variants() {
-        assert!(is_access_denied_message("拒绝访问。 (os error 5)"));
+        assert!(is_access_denied_message("Truy cập bị từ chối. (os error 5)"));
         assert!(is_access_denied_message("PermissionDenied"));
         assert!(is_access_denied_message("Access is denied"));
         assert!(!is_access_denied_message("file not found"));

@@ -9,7 +9,7 @@ pub fn get_db_path() -> Result<PathBuf, String> {
     if path.exists() {
         return Ok(path);
     }
-    return Err(format!("数据库文件不存在: {:?}", path));
+    return Err(format!("Tệp cơ sở dữ liệu không tồn tại: {:?}", path));
 
 }
 
@@ -85,9 +85,9 @@ fn inject_token_to_path_with_metadata(
     email: Option<&str>,
     project_id: Option<&str>,
 ) -> Result<String, String> {
-    crate::modules::logger::log_info(&format!("注入 Token 到数据库: {:?}", db_path));
+    crate::modules::logger::log_info(&format!("Ghi token vào cơ sở dữ liệu: {:?}", db_path));
 
-    let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {}", e))?;
+    let conn = Connection::open(db_path).map_err(|e| format!("Không mở được cơ sở dữ liệu: {}", e))?;
     inject_unified_oauth_token(
         &conn,
         access_token,
@@ -114,10 +114,10 @@ fn inject_token_to_path_with_metadata(
         "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
         [onboarding_key, "true"],
     )
-    .map_err(|e| format!("写入 Onboarding 标记失败: {}", e))?;
+    .map_err(|e| format!("Không ghi được dấu Onboarding: {}", e))?;
 
-    crate::modules::logger::log_info("Token 注入成功");
-    Ok(format!("Token 注入成功！\n数据库: {:?}", db_path))
+    crate::modules::logger::log_info("Đã ghi token");
+    Ok(format!("Đã ghi token!\nCơ sở dữ liệu: {:?}", db_path))
 }
 
 fn inject_unified_oauth_token(
@@ -136,11 +136,11 @@ fn inject_unified_oauth_token(
             |row| row.get::<_, String>(0),
         )
         .optional()
-        .map_err(|e| format!("读取 Unified OAuth 数据失败: {}", e))?
+        .map_err(|e| format!("Không đọc được dữ liệu Unified OAuth: {}", e))?
         .map(|value| {
             general_purpose::STANDARD
                 .decode(value)
-                .map_err(|e| format!("Unified OAuth Base64 解码失败: {}", e))
+                .map_err(|e| format!("Không giải mã được Base64 của Unified OAuth: {}", e))
         })
         .transpose()?
         .unwrap_or_default();
@@ -169,7 +169,7 @@ fn inject_unified_oauth_token(
         "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
         ["antigravityUnifiedStateSync.oauthToken", &topic_b64],
     )
-    .map_err(|e| format!("写入新格式失败: {}", e))?;
+    .map_err(|e| format!("Không ghi được định dạng mới: {}", e))?;
 
     Ok(())
 }
@@ -185,7 +185,7 @@ fn inject_user_status(conn: &Connection, email: &str) -> Result<(), String> {
             |row| row.get::<_, Option<Vec<u8>>>(0),
         )
         .optional()
-        .map_err(|error| format!("读取 UserStatus 失败: {error}"))?
+        .map_err(|error| format!("Không đọc được UserStatus: {error}"))?
         .flatten();
 
     if let Some(existing) = existing {
@@ -199,12 +199,12 @@ fn inject_user_status(conn: &Connection, email: &str) -> Result<(), String> {
             .is_none_or(|previous| previous.eq_ignore_ascii_case(email))
         {
             crate::modules::logger::log_info(
-                "antigravityUnifiedStateSync.userStatus 保留现有缓存，由 Language Server 动态同步",
+                "antigravityUnifiedStateSync.userStatus: giữ bản đang có, Language Server sẽ tự cập nhật",
             );
             return Ok(());
         }
         crate::modules::logger::log_info(
-            "antigravityUnifiedStateSync.userStatus 属于上一个账号，按新账号重建",
+            "antigravityUnifiedStateSync.userStatus là của tài khoản trước, tạo lại theo tài khoản mới",
         );
     }
 
@@ -215,7 +215,7 @@ fn inject_user_status(conn: &Connection, email: &str) -> Result<(), String> {
         "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
         [USER_STATUS_KEY, &topic_b64],
     )
-    .map_err(|e| format!("写入 UserStatus 失败: {}", e))?;
+    .map_err(|e| format!("Không ghi được UserStatus: {}", e))?;
     Ok(())
 }
 
@@ -230,7 +230,7 @@ fn inject_enterprise_project_preference(conn: &Connection, project_id: &str) -> 
             &topic_b64,
         ],
     )
-    .map_err(|e| format!("写入 Enterprise Preference 失败: {}", e))?;
+    .map_err(|e| format!("Không ghi được Enterprise Preference: {}", e))?;
     Ok(())
 }
 
@@ -239,7 +239,7 @@ fn clear_enterprise_project_preference(conn: &Connection) -> Result<(), String> 
         "DELETE FROM ItemTable WHERE key = ?",
         ["antigravityUnifiedStateSync.enterprisePreferences"],
     )
-    .map_err(|e| format!("清理 Enterprise Preference 失败: {}", e))?;
+    .map_err(|e| format!("Không dọn được Enterprise Preference: {}", e))?;
     Ok(())
 }
 

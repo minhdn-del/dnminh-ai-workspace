@@ -368,8 +368,8 @@ pub async fn begin(archive_path: Option<String>) -> Result<EngineInstallStatus, 
         });
         let result = supervise(&control, task).await;
         match &result {
-            Ok(()) => super::logger::log_info("[ProxyEngine] 用户请求的内核安装完成"),
-            Err(code) => super::logger::log_warn(&format!("[ProxyEngine] 内核安装结束: {code}")),
+            Ok(()) => super::logger::log_info("[ProxyEngine] Đã cài xong lõi proxy theo yêu cầu"),
+            Err(code) => super::logger::log_warn(&format!("[ProxyEngine] Kết thúc cài lõi proxy: {code}")),
         }
         control.update(|s| match result {
             Ok(()) => {
@@ -481,7 +481,7 @@ fn retry_transient_publish<T>(
                     return Err(error);
                 }
                 super::logger::log_warn(&format!(
-                    "[ProxyEngine] 内核发布遇到临时占用，重试: attempt={attempt}/{PUBLISH_RENAME_ATTEMPTS}, kind={:?}, os_code={:?}",
+                    "[ProxyEngine] Tệp lõi proxy đang tạm bị dùng, thử lại: attempt={attempt}/{PUBLISH_RENAME_ATTEMPTS}, kind={:?}, os_code={:?}",
                     error.kind(),
                     error.raw_os_error()
                 ));
@@ -624,7 +624,7 @@ async fn install_at(
             // still hold it open and deny this rename for a moment.
             retry_transient_publish(|| fs::rename(&output, &stage.release)).map_err(|error| {
                 super::logger::log_warn(&format!(
-                    "[ProxyEngine] 内核发布重命名失败: kind={:?}, os_code={:?}",
+                    "[ProxyEngine] Không đổi tên được tệp lõi proxy: kind={:?}, os_code={:?}",
                     error.kind(),
                     error.raw_os_error()
                 ));

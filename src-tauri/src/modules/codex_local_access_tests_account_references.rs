@@ -191,7 +191,7 @@ fn full_key_edit_migrates_persisted_references_and_failed_edits_remain_retryable
             None,
         )
     };
-    assert!(edit().unwrap_err().contains("账号池引用"));
+    assert!(edit().unwrap_err().contains("dùng nhóm tài khoản"));
     assert!(
         codex_account::load_account(&account.id).is_some(),
         "failed migration keeps old credentials readable"

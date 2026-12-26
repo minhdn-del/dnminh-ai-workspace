@@ -70,9 +70,9 @@ fn normalize_api_provider_base_url(raw: Option<&str>) -> Result<Option<String>, 
     let Some(value) = raw.and_then(|value| normalize_non_empty(Some(value))) else {
         return Ok(None);
     };
-    let parsed = Url::parse(&value).map_err(|_| "供应商 Base URL 不是有效 URL".to_string())?;
+    let parsed = Url::parse(&value).map_err(|_| "Base URL của nhà cung cấp không phải URL hợp lệ".to_string())?;
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
-        return Err("供应商 Base URL 仅支持 http/https".to_string());
+        return Err("Base URL của nhà cung cấp chỉ nhận http/https".to_string());
     }
     Ok(Some(value.trim_end_matches('/').to_string()))
 }
@@ -191,7 +191,7 @@ pub async fn list_desktop_gateway_models(
 ) -> Result<ClaudeDesktopGatewayModelsResult, String> {
     let api_key = normalize_claude_api_key(api_key, false)?;
     let base_url = normalize_api_provider_base_url(Some(base_url))?
-        .ok_or_else(|| "请输入 Gateway Base URL".to_string())?;
+        .ok_or_else(|| "Hãy nhập Gateway Base URL".to_string())?;
     let auth_scheme = normalize_desktop_gateway_auth_scheme(auth_scheme);
     if auth_scheme == "auto" {
         match list_desktop_gateway_models_with_scheme(&base_url, &api_key, "bearer").await {
@@ -275,17 +275,17 @@ fn normalize_api_extra_env(
 fn normalize_claude_api_key(raw: &str, require_anthropic_key: bool) -> Result<String, String> {
     let value = raw.trim();
     if value.is_empty() {
-        return Err("请输入 API Key".to_string());
+        return Err("Hãy nhập API key".to_string());
     }
     let lower = value.to_ascii_lowercase();
     if lower.starts_with("http://") || lower.starts_with("https://") {
-        return Err("API Key 不能填写 URL".to_string());
+        return Err("API key không được là URL".to_string());
     }
     if value.chars().any(char::is_whitespace) {
-        return Err("API Key 不能包含空白字符".to_string());
+        return Err("API key không được có khoảng trắng".to_string());
     }
     if require_anthropic_key && !value.starts_with("sk-ant-") {
-        return Err("请输入以 sk-ant- 开头的 Anthropic API Key".to_string());
+        return Err("Hãy nhập Anthropic API key bắt đầu bằng sk-ant-".to_string());
     }
     Ok(value.to_string())
 }
@@ -490,13 +490,13 @@ fn derive_account_from_snapshots(
     existing: Option<ClaudeAccount>,
 ) -> Result<ClaudeAccount, String> {
     if credentials_oauth(&credentials_raw).is_none() {
-        return Err("Claude credentials 缺少 claudeAiOauth 字段".to_string());
+        return Err("credentials của Claude thiếu claudeAiOauth".to_string());
     }
     let oauth_account = config_oauth_account(&config_raw)
-        .ok_or_else(|| "Claude config 缺少 oauthAccount 字段".to_string())?;
+        .ok_or_else(|| "Cấu hình Claude thiếu oauthAccount".to_string())?;
     let email = read_string_path(oauth_account, &["emailAddress"])
         .or_else(|| read_string_path(&config_raw, &["email"]))
-        .ok_or_else(|| "Claude config 缺少账号邮箱".to_string())?;
+        .ok_or_else(|| "Cấu hình Claude thiếu email tài khoản".to_string())?;
     let account_uuid = read_string_path(oauth_account, &["accountUuid"]);
     let organization_uuid = read_string_path(oauth_account, &["organizationUuid"]);
     let organization_name = read_string_path(oauth_account, &["organizationName"]);
@@ -811,7 +811,7 @@ fn save_desktop_gateway(
     desktop_gateway_model_mappings: Option<Vec<ClaudeDesktopGatewayModelMapping>>,
 ) -> Result<ClaudeAccount, String> {
     let api_base_url = normalize_api_provider_base_url(provider_config.api_base_url.as_deref())?
-        .ok_or_else(|| "请输入 Gateway Base URL".to_string())?;
+        .ok_or_else(|| "Hãy nhập Gateway Base URL".to_string())?;
     let api_key = normalize_claude_api_key(api_key, false)?;
     let auth_scheme = normalize_desktop_gateway_auth_scheme(auth_scheme);
     let credential_kind = "static".to_string();
@@ -860,11 +860,11 @@ fn save_desktop_gateway(
         let mappings = desktop_gateway_model_mappings
             .as_ref()
             .filter(|items| !items.is_empty())
-            .ok_or_else(|| "请配置模型映射".to_string())?;
+            .ok_or_else(|| "Hãy đặt bảng ánh xạ mô hình".to_string())?;
         if mappings.iter().any(|mapping| {
             !crate::modules::claude_desktop_gateway::is_claude_desktop_model(&mapping.desktop_model)
         }) {
-            return Err("映射左侧必须是 Claude 可识别的 Claude 模型名".to_string());
+            return Err("Vế trái của ánh xạ phải là tên mô hình Claude nhận ra được".to_string());
         }
         desktop_gateway_models = normalize_model_catalog(Some(
             mappings
@@ -876,12 +876,12 @@ fn save_desktop_gateway(
         let models = desktop_gateway_models
             .as_ref()
             .filter(|items| !items.is_empty())
-            .ok_or_else(|| "请填写模型目录".to_string())?;
+            .ok_or_else(|| "Hãy điền danh mục mô hình".to_string())?;
         if models
             .iter()
             .any(|model| !crate::modules::claude_desktop_gateway::is_claude_desktop_model(model))
         {
-            return Err("直连模式的模型目录必须使用 Claude 可识别的 Claude 模型名".to_string());
+            return Err("Danh mục mô hình ở chế độ kết nối thẳng phải dùng tên mô hình Claude nhận ra được".to_string());
         }
         if let Some(mappings) = desktop_gateway_model_mappings.as_ref() {
             if mappings.iter().any(|mapping| {
@@ -889,7 +889,7 @@ fn save_desktop_gateway(
                     &mapping.desktop_model,
                 )
             }) {
-                return Err("映射左侧必须是 Claude 可识别的 Claude 模型名".to_string());
+                return Err("Vế trái của ánh xạ phải là tên mô hình Claude nhận ra được".to_string());
             }
         }
     }
@@ -897,7 +897,7 @@ fn save_desktop_gateway(
         .as_ref()
         .map_or(true, |items| items.is_empty())
     {
-        return Err("请填写模型目录".to_string());
+        return Err("Hãy điền danh mục mô hình".to_string());
     }
     let id = account_id_override
         .and_then(|value| normalize_non_empty(Some(value)))
@@ -911,7 +911,7 @@ fn save_desktop_gateway(
             .map(|account| account.auth_mode != ClaudeAuthMode::DesktopGateway)
             .unwrap_or(true)
     {
-        return Err("Claude Gateway 账号不存在".to_string());
+        return Err("Tài khoản Claude Gateway không tồn tại".to_string());
     }
     let config_id = existing_account
         .as_ref()

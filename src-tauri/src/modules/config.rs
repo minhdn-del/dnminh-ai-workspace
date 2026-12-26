@@ -25,7 +25,7 @@ pub(crate) fn parse_persisted_enum<T: serde::de::DeserializeOwned>(value: String
         Ok(value) => Some(value),
         Err(_) => {
             crate::modules::logger::log_warn(&format!(
-                "持久化数据包含未知枚举值，使用字段默认值: type={}",
+                "Dữ liệu đã lưu có giá trị lạ, dùng mặc định của trường: type={}",
                 std::any::type_name::<T>()
             ));
             None
@@ -828,13 +828,13 @@ fn restore_inherited_proxy_env() {
 
     if restored_keys.is_empty() {
         crate::modules::logger::log_info(
-            "[Proxy] 应用内未启用全局代理，已恢复启动时继承环境（未携带代理变量）",
+            "[Proxy] Chưa bật proxy chung trong ứng dụng, đã trả lại biến môi trường lúc khởi động (không có biến proxy)",
         );
         return;
     }
 
     crate::modules::logger::log_info(&format!(
-        "[Proxy] 应用内未启用全局代理，已恢复启动时继承环境 keys={}",
+        "[Proxy] Chưa bật proxy chung trong ứng dụng, đã trả lại biến môi trường lúc khởi động keys={}",
         restored_keys.join(",")
     ));
 }
@@ -858,7 +858,7 @@ pub fn sync_global_proxy_env(config: &UserConfig) {
     }
 
     crate::modules::logger::log_info(&format!(
-        "[Proxy] 应用内全局代理环境已同步 keys={}",
+        "[Proxy] Đã đồng bộ biến môi trường proxy chung trong ứng dụng keys={}",
         applied_keys.join(",")
     ));
 }
@@ -914,25 +914,25 @@ pub fn load_user_config() -> Result<UserConfig, String> {
     }
 
     let content =
-        fs::read_to_string(&config_path).map_err(|e| format!("读取配置文件失败: {}", e))?;
+        fs::read_to_string(&config_path).map_err(|e| format!("Không đọc được tệp cấu hình: {}", e))?;
 
     let mut value: serde_json::Value = match serde_json::from_str(&content) {
         Ok(value) => value,
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&config_path, "invalid-json") {
                 Ok(Some(backup_path)) => crate::modules::logger::log_warn(&format!(
-                    "配置文件解析失败，已隔离并使用默认配置: path={}, backup={}, error={}",
+                    "Tệp cấu hình bị hỏng, đã tách riêng và dùng cấu hình mặc định: path={}, backup={}, error={}",
                     config_path.display(),
                     backup_path.display(),
                     error
                 )),
                 Ok(None) => crate::modules::logger::log_warn(&format!(
-                    "配置文件解析失败，文件已不存在，使用默认配置: path={}, error={}",
+                    "Tệp cấu hình bị hỏng và không còn, dùng cấu hình mặc định: path={}, error={}",
                     config_path.display(),
                     error
                 )),
                 Err(backup_error) => crate::modules::logger::log_warn(&format!(
-                    "配置文件解析失败，隔离失败，使用默认配置: path={}, parse_error={}, backup_error={}",
+                    "Tệp cấu hình bị hỏng và không tách riêng được, dùng cấu hình mặc định: path={}, parse_error={}, backup_error={}",
                     config_path.display(),
                     error,
                     backup_error
@@ -1261,18 +1261,18 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&config_path, "invalid-shape") {
                 Ok(Some(backup_path)) => crate::modules::logger::log_warn(&format!(
-                    "配置文件结构无效，已隔离并使用默认配置: path={}, backup={}, error={}",
+                    "Cấu trúc tệp cấu hình không hợp lệ, đã tách riêng và dùng cấu hình mặc định: path={}, backup={}, error={}",
                     config_path.display(),
                     backup_path.display(),
                     error
                 )),
                 Ok(None) => crate::modules::logger::log_warn(&format!(
-                    "配置文件结构无效，文件已不存在，使用默认配置: path={}, error={}",
+                    "Cấu trúc tệp cấu hình không hợp lệ và tệp không còn, dùng cấu hình mặc định: path={}, error={}",
                     config_path.display(),
                     error
                 )),
                 Err(backup_error) => crate::modules::logger::log_warn(&format!(
-                    "配置文件结构无效，隔离失败，使用默认配置: path={}, parse_error={}, backup_error={}",
+                    "Cấu trúc tệp cấu hình không hợp lệ và không tách riêng được, dùng cấu hình mặc định: path={}, parse_error={}, backup_error={}",
                     config_path.display(),
                     error,
                     backup_error
@@ -1312,7 +1312,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
     if startup_minimized_migrated {
         if let Err(error) = persist_user_config(&config) {
             crate::modules::logger::log_warn(&format!(
-                "关闭启动后自动最小化失败，已在本次运行生效，下次启动将重试: {}",
+                "Không lưu được việc tắt tự thu nhỏ khi mở, lần chạy này vẫn áp dụng, lần mở sau sẽ thử lại: {}",
                 error
             ));
         }
@@ -1337,35 +1337,35 @@ fn persist_user_config(config: &UserConfig) -> Result<(), String> {
 
     // 确保目录存在
     if !data_dir.exists() {
-        fs::create_dir_all(&data_dir).map_err(|e| format!("创建配置目录失败: {}", e))?;
+        fs::create_dir_all(&data_dir).map_err(|e| format!("Không tạo được thư mục cấu hình: {}", e))?;
     }
 
     let json =
-        serde_json::to_string_pretty(config).map_err(|e| format!("序列化配置失败: {}", e))?;
+        serde_json::to_string_pretty(config).map_err(|e| format!("Không chuyển được cấu hình sang JSON: {}", e))?;
 
     crate::modules::atomic_write::write_string_atomic(&config_path, &json)
-        .map_err(|e| format!("写入配置文件失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được tệp cấu hình: {}", e))?;
 
     Ok(())
 }
 
 fn acquire_config_file_lock(path: &Path) -> Result<fs::File, String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| format!("创建配置目录失败: {}", error))?;
+        fs::create_dir_all(parent).map_err(|error| format!("Không tạo được thư mục cấu hình: {}", error))?;
     }
     let file = fs::OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
         .open(path)
-        .map_err(|error| format!("打开配置锁文件失败: {}", error))?;
+        .map_err(|error| format!("Không mở được tệp khoá cấu hình: {}", error))?;
     let started = std::time::Instant::now();
     loop {
         match file.try_lock() {
             Ok(()) => break,
             Err(std::fs::TryLockError::WouldBlock) if started.elapsed() < std::time::Duration::from_secs(5) => std::thread::sleep(std::time::Duration::from_millis(10)),
             Err(std::fs::TryLockError::WouldBlock) => return Err("common.configSaveTimeout".into()),
-            Err(error) => return Err(format!("锁定配置文件失败: {}", error)),
+            Err(error) => return Err(format!("Không khoá được tệp cấu hình: {}", error)),
         }
     }
     Ok(file)
@@ -1402,12 +1402,12 @@ where
             Ok(guard) => break guard,
             Err(std::sync::TryLockError::WouldBlock) if started.elapsed() < std::time::Duration::from_secs(5) => std::thread::sleep(std::time::Duration::from_millis(10)),
             Err(std::sync::TryLockError::WouldBlock) => return Err("common.configSaveTimeout".into()),
-            Err(_) => return Err("用户配置事务锁已损坏".into()),
+            Err(_) => return Err("Khoá giao dịch cấu hình người dùng bị hỏng".into()),
         }
     };
     let cached = state
         .read()
-        .map_err(|_| "用户配置状态锁已损坏".to_string())?;
+        .map_err(|_| "Khoá trạng thái cấu hình người dùng bị hỏng".to_string())?;
     let cached_config = cached.user_config.clone();
     drop(cached);
     let (mut next_config, _file_lock_guard) = load_latest(&cached_config)?;
@@ -1417,7 +1417,7 @@ where
     // Keep the writer transaction and cross-process file lock through commit,
     // while only holding the cache write lock for the in-memory assignment.
     persist(&next_config)?;
-    state.write().map_err(|_| "用户配置状态锁已损坏".to_string())?.user_config = next_config.clone();
+    state.write().map_err(|_| "Khoá trạng thái cấu hình người dùng bị hỏng".to_string())?.user_config = next_config.clone();
     commit(&next_config);
 
     Ok(next_config)
@@ -1427,7 +1427,7 @@ fn finish_user_config_update(config: &UserConfig) {
     sync_global_proxy_env(config);
 
     crate::modules::logger::log_info(&format!(
-        "[Config] 用户配置已保存: ws_enabled={}, ws_port={}",
+        "[Config] Đã lưu cấu hình người dùng: ws_enabled={}, ws_port={}",
         config.ws_enabled, config.ws_port
     ));
 }
@@ -1456,7 +1456,7 @@ pub(crate) fn persist_codex_native_predictions_default() {
     // Reuse the settings transaction so a concurrent user change is preserved.
     if let Err(error) = patch_user_config(|_| Ok(())) {
         crate::modules::logger::log_warn(&format!(
-            "[Config] 保存 Codex 下一步预测默认值失败，下次启动将重试: {error}"
+            "[Config] Không lưu được mặc định của dự đoán bước tiếp theo Codex, lần mở sau sẽ thử lại: {error}"
         ));
     }
 }
@@ -1496,18 +1496,18 @@ pub fn save_server_status(status: &ServerStatus) -> Result<(), String> {
 
     // 确保目录存在
     if !data_dir.exists() {
-        fs::create_dir_all(&data_dir).map_err(|e| format!("创建配置目录失败: {}", e))?;
+        fs::create_dir_all(&data_dir).map_err(|e| format!("Không tạo được thư mục cấu hình: {}", e))?;
     }
 
     // 写入状态文件
     let json =
-        serde_json::to_string_pretty(status).map_err(|e| format!("序列化状态失败: {}", e))?;
+        serde_json::to_string_pretty(status).map_err(|e| format!("Không chuyển được trạng thái sang JSON: {}", e))?;
 
     crate::modules::atomic_write::write_secret_string_atomic(&status_path, &json)
-        .map_err(|e| format!("写入状态文件失败: {}", e))?;
+        .map_err(|e| format!("Không ghi được tệp trạng thái: {}", e))?;
 
     crate::modules::logger::log_info(&format!(
-        "[Config] 服务状态已保存: ws_port={}, pid={}",
+        "[Config] Đã lưu trạng thái dịch vụ: ws_port={}, pid={}",
         status.ws_port, status.pid
     ));
 
@@ -1711,7 +1711,7 @@ mod tests {
         assert!(default_cfg.startup_minimized_default_off_migrated);
 
         let missing_field_cfg: UserConfig =
-            serde_json::from_value(serde_json::json!({})).expect("缺字段配置反序列化应成功");
+            serde_json::from_value(serde_json::json!({})).expect("a config with missing fields must still load");
         assert!(!missing_field_cfg.startup_minimized);
         assert!(missing_field_cfg.startup_minimized_default_off_migrated);
     }
@@ -1722,7 +1722,7 @@ mod tests {
             "startup_minimized": true,
             "startup_minimized_default_off_migrated": false,
         }))
-        .expect("旧配置反序列化应成功");
+        .expect("an old config must still load");
 
         assert!(super::apply_startup_minimized_default_off_migration(
             &mut legacy_cfg
@@ -1964,13 +1964,13 @@ mod tests {
         assert!(default_cfg.codex_app_ui_injection_enabled);
 
         let upgraded_cfg: UserConfig =
-            serde_json::from_value(serde_json::json!({})).expect("旧配置反序列化应成功");
+            serde_json::from_value(serde_json::json!({})).expect("an old config must still load");
         assert!(upgraded_cfg.codex_app_ui_injection_enabled);
 
         let disabled_cfg: UserConfig = serde_json::from_value(serde_json::json!({
             "codex_app_ui_injection_enabled": false
         }))
-        .expect("显式关闭配置反序列化应成功");
+        .expect("an explicitly disabled config must still load");
         assert!(!disabled_cfg.codex_app_ui_injection_enabled);
     }
 

@@ -37,20 +37,20 @@ fn claude_code_settings_path() -> Result<PathBuf, String> {
 fn resolve_claude_code_settings_path(path: PathBuf) -> Result<PathBuf, String> {
     match fs::symlink_metadata(&path) {
         Ok(_) => fs::canonicalize(&path)
-            .map_err(|error| format!("解析 Claude Code 配置路径失败: {error}")),
+            .map_err(|error| format!("Đường dẫn cấu hình Claude Code không hợp lệ: {error}")),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            let dir = path.parent().ok_or("无法定位 Claude Code 配置目录")?;
+            let dir = path.parent().ok_or("Không xác định được thư mục cấu hình Claude Code")?;
             match fs::canonicalize(dir) {
                 Ok(dir) => Ok(dir.join("settings.json")),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    let home = dir.parent().ok_or("无法定位 Claude Code 用户目录")?;
+                    let home = dir.parent().ok_or("Không xác định được thư mục người dùng của Claude Code")?;
                     let home = fs::canonicalize(home).map_err(|error| error.to_string())?;
                     Ok(home.join(".claude").join("settings.json"))
                 }
-                Err(error) => Err(format!("解析 Claude Code 配置目录失败: {error}")),
+                Err(error) => Err(format!("Thư mục cấu hình Claude Code không hợp lệ: {error}")),
             }
         }
-        Err(error) => Err(format!("读取 Claude Code 配置路径失败: {error}")),
+        Err(error) => Err(format!("Không đọc được đường dẫn cấu hình Claude Code: {error}")),
     }
 }
 
@@ -58,7 +58,7 @@ fn read_claude_code_settings(path: &Path) -> Result<Option<String>, String> {
     match fs::read_to_string(path) {
         Ok(value) => Ok(Some(value)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(format!("读取 Claude Code 配置失败: {error}")),
+        Err(error) => Err(format!("Không đọc được cấu hình Claude Code: {error}")),
     }
 }
 
@@ -112,14 +112,14 @@ fn claude_code_settings_plan(
             || Ok(json!({})),
             |value| serde_json::from_str(value.trim_start_matches('\u{feff}')),
         )
-        .map_err(|error| format!("Claude Code settings.json 无法解析: {error}"))?;
+        .map_err(|error| format!("settings.json của Claude Code bị hỏng: {error}"))?;
     let env = settings
         .as_object_mut()
-        .ok_or("Claude Code settings.json 不是对象")?
+        .ok_or("settings.json của Claude Code không phải đối tượng")?
         .entry("env")
         .or_insert_with(|| json!({}))
         .as_object_mut()
-        .ok_or("Claude Code settings.json 的 env 不是对象")?;
+        .ok_or("Mục env trong settings.json của Claude Code không phải đối tượng")?;
     if custom_model.is_none()
         && env
             .get("ANTHROPIC_CUSTOM_MODEL_OPTION")

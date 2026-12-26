@@ -104,7 +104,7 @@ fn proxy_labels_never_expose_credentials_urls_or_unbounded_names() {
     assert!(message.contains("127.0.0.1:1234"));
     let selected = route(
         Some("http://127.0.0.1:1234"),
-        &format!("{}\npassword=private-password", "界".repeat(500)),
+        &format!("{}\npassword=private-password", "ế".repeat(500)),
     );
     let name = proxy_name(&selected).unwrap();
     assert!(

@@ -97,30 +97,30 @@ fn read_global_state_json(path: &Path) -> Result<Option<Map<String, Value>>, Str
             let backup_path = PathBuf::from(format!("{}.bak", path.to_string_lossy()));
             if backup_path
                 .try_exists()
-                .map_err(|err| format!("读取 Codex 全局状态失败: {}", err))?
+                .map_err(|err| format!("Không đọc được trạng thái chung của Codex: {}", err))?
             {
                 crate::modules::logger::log_warn(&format!(
-                    "Codex 全局状态缺失但备份仍在，保留备份并跳过旧版速度同步: path={}",
+                    "Thiếu trạng thái chung của Codex nhưng bản sao lưu vẫn còn, giữ bản sao lưu và bỏ qua đồng bộ tốc độ kiểu cũ: path={}",
                     path.display()
                 ));
                 return Ok(None);
             }
             return Ok(Some(Map::new()));
         }
-        Err(err) => return Err(format!("读取 Codex 全局状态失败: {}", err)),
+        Err(err) => return Err(format!("Không đọc được trạng thái chung của Codex: {}", err)),
     };
     match serde_json::from_str::<Value>(&content) {
         Ok(Value::Object(state)) => Ok(Some(state)),
         Ok(_) => {
             crate::modules::logger::log_warn(&format!(
-                "Codex 全局状态顶层不是对象，保留原文件和备份并跳过旧版速度同步: path={}",
+                "Trạng thái chung của Codex không phải đối tượng, giữ tệp gốc và bản sao lưu, bỏ qua đồng bộ tốc độ kiểu cũ: path={}",
                 path.display()
             ));
             Ok(None)
         }
         Err(error) => {
             crate::modules::logger::log_warn(&format!(
-                "Codex 全局状态不是有效 JSON 对象，保留原文件和备份并跳过旧版速度同步: path={}, error={}",
+                "Trạng thái chung của Codex không phải đối tượng JSON hợp lệ, giữ tệp gốc và bản sao lưu, bỏ qua đồng bộ tốc độ kiểu cũ: path={}, error={}",
                 path.display(),
                 error
             ));
@@ -135,16 +135,16 @@ fn write_global_state_json(
     defer_replace_denial: bool,
 ) -> Result<bool, String> {
     let content = serde_json::to_string(state)
-        .map_err(|err| format!("序列化 Codex 全局状态失败: {}", err))?;
+        .map_err(|err| format!("Không chuyển được trạng thái chung của Codex sang JSON: {}", err))?;
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|err| format!("创建 Codex 配置目录失败: {}", err))?;
+        fs::create_dir_all(parent).map_err(|err| format!("Không tạo được thư mục cấu hình Codex: {}", err))?;
     }
     let written = if defer_replace_denial {
         crate::modules::atomic_write::write_string_atomic_defer_windows_replace_denial(path, &content)
     } else {
         crate::modules::atomic_write::write_string_atomic(path, &content).map(|_| true)
     }
-    .map_err(|err| format!("写入 Codex 全局状态失败: {}", err))?;
+    .map_err(|err| format!("Không ghi được trạng thái chung của Codex: {}", err))?;
     if !written {
         return Ok(false);
     }
@@ -153,7 +153,7 @@ fn write_global_state_json(
         &content,
     ) {
         crate::modules::logger::log_warn(&format!(
-            "写入 Codex 全局状态备份失败，主状态已保存: path={}, error={}",
+            "Không ghi được bản sao lưu trạng thái chung của Codex, trạng thái chính đã lưu: path={}, error={}",
             path.display(),
             error
         ));
@@ -182,14 +182,14 @@ fn sync_legacy_service_tier_state(
         .or_insert_with(|| Value::Object(Map::new()));
     if !atoms.is_object() {
         crate::modules::logger::log_warn(&format!(
-            "Codex persisted atom 状态不是对象，保留原文件和备份并跳过旧版速度同步: path={}",
+            "Trạng thái persisted atom của Codex không phải đối tượng, giữ tệp gốc và bản sao lưu, bỏ qua đồng bộ tốc độ kiểu cũ: path={}",
             path.display()
         ));
         return Ok(false);
     }
     let atoms = atoms
         .as_object_mut()
-        .ok_or("Codex persisted atom 状态不是合法对象")?;
+        .ok_or("Trạng thái persisted atom của Codex không phải đối tượng hợp lệ")?;
     let legacy_tier = legacy_service_tier_value(speed);
     if atoms.get(DESKTOP_DEFAULT_SERVICE_TIER_KEY) == Some(&legacy_tier)
         && atoms.get(HAS_USER_CHANGED_SERVICE_TIER_KEY) == Some(&Value::Bool(true))
@@ -239,7 +239,7 @@ fn read_preferred_speed_from_path(path: &Path) -> Result<Option<CodexAppSpeed>, 
     let content = match fs::read_to_string(&path) {
         Ok(content) => content,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(err) => return Err(format!("读取 Codex 速度启动配置失败: {}", err)),
+        Err(err) => return Err(format!("Không đọc được cấu hình tốc độ khi mở Codex: {}", err)),
     };
     if content.trim().is_empty() {
         return Ok(None);
@@ -249,18 +249,18 @@ fn read_preferred_speed_from_path(path: &Path) -> Result<Option<CodexAppSpeed>, 
         Err(error) => {
             match crate::modules::atomic_write::quarantine_file(&path, "invalid-json") {
                 Ok(Some(backup_path)) => crate::modules::logger::log_warn(&format!(
-                    "Codex 速度启动配置解析失败，已隔离并回落默认速度: path={}, backup={}, error={}",
+                    "Cấu hình tốc độ khi mở Codex bị hỏng, đã tách riêng và dùng tốc độ mặc định: path={}, backup={}, error={}",
                     path.display(),
                     backup_path.display(),
                     error
                 )),
                 Ok(None) => crate::modules::logger::log_warn(&format!(
-                    "Codex 速度启动配置解析失败，文件已不存在，回落默认速度: path={}, error={}",
+                    "Cấu hình tốc độ khi mở Codex bị hỏng và tệp không còn, dùng tốc độ mặc định: path={}, error={}",
                     path.display(),
                     error
                 )),
                 Err(backup_error) => crate::modules::logger::log_warn(&format!(
-                    "Codex 速度启动配置解析失败，隔离失败，回落默认速度: path={}, parse_error={}, backup_error={}",
+                    "Cấu hình tốc độ khi mở Codex bị hỏng và không tách riêng được, dùng tốc độ mặc định: path={}, parse_error={}, backup_error={}",
                     path.display(),
                     error,
                     backup_error
@@ -279,14 +279,14 @@ fn write_preferred_speed(speed: &CodexAppSpeed) -> Result<(), String> {
 
 fn write_preferred_speed_to_path(path: &Path, speed: &CodexAppSpeed) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|err| format!("创建配置目录失败: {}", err))?;
+        fs::create_dir_all(parent).map_err(|err| format!("Không tạo được thư mục cấu hình: {}", err))?;
     }
     let content = serde_json::to_string_pretty(&AppSpeedPreference {
         speed: speed.clone(),
     })
-    .map_err(|err| format!("序列化 Codex 速度启动配置失败: {}", err))?;
+    .map_err(|err| format!("Không chuyển được cấu hình tốc độ khi mở Codex sang JSON: {}", err))?;
     crate::modules::atomic_write::write_string_atomic(&path, &content)
-        .map_err(|err| format!("写入 Codex 速度启动配置失败: {}", err))
+        .map_err(|err| format!("Không ghi được cấu hình tốc độ khi mở Codex: {}", err))
 }
 
 fn build_config_with_speed(path: &Path, speed: CodexAppSpeed) -> CodexAppSpeedConfig {
@@ -317,7 +317,7 @@ fn write_app_speed_for_config_toml_path(
             }
             let desktop = doc[DESKTOP_SECTION_KEY]
                 .as_table_mut()
-                .ok_or("config.toml 中 desktop 不是合法表结构")?;
+                .ok_or("Mục desktop trong config.toml sai cấu trúc")?;
             desktop[DESKTOP_DEFAULT_SERVICE_TIER_KEY] = value(tier);
         }
         None => {
@@ -344,14 +344,14 @@ fn write_app_speed_for_config_toml_path(
         }
         let profiles = doc["profiles"]
             .as_table_like_mut()
-            .ok_or("config.toml 中 profiles 不是合法表结构")?;
+            .ok_or("Mục profiles trong config.toml sai cấu trúc")?;
         if profiles.get(&profile).is_none() {
             profiles.insert(&profile, toml_edit::table());
         }
         let selected = profiles
             .get_mut(&profile)
             .and_then(|item| item.as_table_like_mut())
-            .ok_or("config.toml 中当前 profile 不是合法表结构")?;
+            .ok_or("Hồ sơ hiện tại trong config.toml sai cấu trúc")?;
         selected.insert(
             TOP_LEVEL_SERVICE_TIER_KEY,
             value(top_level_service_tier_value(&speed)),
@@ -365,16 +365,16 @@ fn write_app_speed_for_config_toml_path(
         }
         let features = doc["features"]
             .as_table_like_mut()
-            .ok_or("config.toml 中 features 不是合法表结构")?;
+            .ok_or("Mục features trong config.toml sai cấu trúc")?;
         features.insert("fast_mode", value(true));
     }
 
     let content = crate::modules::codex_config_format::codex_config_doc_to_string(&mut doc);
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|err| format!("创建 Codex 配置目录失败: {}", err))?;
+        fs::create_dir_all(parent).map_err(|err| format!("Không tạo được thư mục cấu hình Codex: {}", err))?;
     }
     crate::modules::codex_config_format::write_codex_config_toml_atomic(&path, &content)
-        .map_err(|err| format!("写入 Codex config.toml 失败: {}", err))?;
+        .map_err(|err| format!("Không ghi được config.toml của Codex: {}", err))?;
 
     Ok(build_config_with_config_path(&path, speed))
 }
@@ -450,7 +450,7 @@ fn resolve_app_speed_for_launch_with(
         }
         Ok(_) => Ok(instance_speed),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(instance_speed),
-        Err(error) => Err(format!("读取 Codex 配置失败: {}: {error}", config.display())),
+        Err(error) => Err(format!("Không đọc được cấu hình Codex: {}: {error}", config.display())),
     }
 }
 

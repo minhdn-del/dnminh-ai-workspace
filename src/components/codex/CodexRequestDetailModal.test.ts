@@ -350,7 +350,7 @@ test('captured missing headers and no send attempts have distinct states', async
 });
 
 test('full long header copying keeps repeated failures in the dialog and clears them before retry', async () => {
-  const longId = 'original/子-agent/'+'opaque'.repeat(1200);
+  const longId = 'original/phụ-ế-agent/'+'opaque'.repeat(1200);
   const copies:string[]=[];
   let fail = true;
   let closed = 0;

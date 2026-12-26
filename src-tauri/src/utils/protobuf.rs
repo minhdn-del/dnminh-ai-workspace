@@ -41,11 +41,11 @@ pub fn read_varint(data: &[u8], offset: usize) -> Result<(u64, usize), String> {
 
     loop {
         if pos >= data.len() {
-            return Err("数据不完整".to_string());
+            return Err("Dữ liệu không đầy đủ".to_string());
         }
         let byte = data[pos];
         if shift == 63 && byte > 1 {
-            return Err("Varint 超出 u64 范围".to_string());
+            return Err("Varint vượt phạm vi u64".to_string());
         }
         result |= ((byte & 0x7F) as u64) << shift;
         pos += 1;
@@ -76,13 +76,13 @@ pub fn skip_field(data: &[u8], offset: usize, wire_type: u8) -> Result<usize, St
             usize::try_from(length)
                 .ok()
                 .and_then(|length| content_offset.checked_add(length))
-                .ok_or_else(|| "Protobuf 字段长度超出范围".to_string())
+                .ok_or_else(|| "Độ dài trường Protobuf vượt phạm vi".to_string())
         }
         5 => {
             // 32-bit
             Ok(offset + 4)
         }
-        _ => Err(format!("未知 wire_type: {}", wire_type)),
+        _ => Err(format!("wire_type không rõ: {}", wire_type)),
     }
 }
 
@@ -170,7 +170,7 @@ pub fn remove_unified_topic_entry(data: &[u8], target_key: &str) -> Result<Vec<u
             let (length, content_offset) = read_varint(data, new_offset)?;
             let length = length as usize;
             if content_offset + length > data.len() {
-                return Err("Topic.data entry 数据不完整".to_string());
+                return Err("Mục Topic.data không đầy đủ".to_string());
             }
             let entry = &data[content_offset..content_offset + length];
             unified_topic_entry_key(entry) == Some(target_key)

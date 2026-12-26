@@ -288,7 +288,7 @@
             &empty_selection,
         )
         .expect_err("an enabled route must not accept an empty model allowlist");
-        assert!(error.contains("至少需要选择一个上游模型"));
+        assert!(error.contains("cần chọn ít nhất một mô hình của nhà cung cấp"));
 
         let oauth_as_provider = crate::models::CodexInstanceModelRouting {
             routes: vec![crate::models::CodexInstanceApiRoute {
@@ -302,7 +302,7 @@
             &oauth_as_provider,
         )
         .expect_err("OAuth account must not be accepted as an API route");
-        assert!(error.contains("不能使用订阅 OAuth 账号"));
+        assert!(error.contains("không dùng được tài khoản gói OAuth"));
     }
 
     #[test]
@@ -714,7 +714,7 @@ multi_agent = true
         assert_eq!(
             config,
             "model = \"gpt-5\"\nforced_login_method = \"chatgpt\"\n",
-            "值一致时不应重复落盘"
+            "equal values must not be written again"
         );
         fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
     }
@@ -1572,7 +1572,7 @@ supports_websockets = false
         .expect("parse auth file");
         assert!(
             auth_file.get("tokens").is_some(),
-            "bound OAuth 应写入 OAuth 凭据: {}",
+            "bound OAuth must write the OAuth credentials: {}",
             auth_file
         );
         let config = fs::read_to_string(profile_dir.join("config.toml")).expect("read config");

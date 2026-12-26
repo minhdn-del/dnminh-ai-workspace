@@ -178,7 +178,7 @@ fn read_registry(path: &Path) -> PortRegistry {
 
 fn read_registry_checked(path: &Path) -> Result<PortRegistry, String> {
     if fs::metadata(path).is_ok_and(|meta| meta.len() > 4 * 1024 * 1024) {
-        logger::log_warn("[CodexProxy] 桌面入口端口记录文件过大，无法确认端口归属");
+        logger::log_warn("[CodexProxy] Tệp ghi cổng desktop quá lớn, không xác định được cổng của ai");
         return Err("PROXY_ENTRY_PORT_UNAVAILABLE".into());
     }
     let content = match fs::read_to_string(path) {
@@ -187,19 +187,19 @@ fn read_registry_checked(path: &Path) -> Result<PortRegistry, String> {
             return Ok(PortRegistry::default())
         }
         Err(error) => {
-            logger::log_warn(&format!("[CodexProxy] 读取桌面入口端口记录失败: {error}"));
+            logger::log_warn(&format!("[CodexProxy] Không đọc được tệp ghi cổng desktop: {error}"));
             return Err("PROXY_ENTRY_PORT_UNAVAILABLE".into());
         }
     };
     match serde_json::from_str::<PortRegistry>(&content) {
         Ok(registry) if registry.ports.len() <= MAX_PORT_RECORDS => Ok(registry),
         Ok(_) => {
-            logger::log_warn("[CodexProxy] 桌面入口端口记录条目过多，无法确认端口归属");
+            logger::log_warn("[CodexProxy] Tệp ghi cổng desktop có quá nhiều mục, không xác định được cổng của ai");
             Err("PROXY_ENTRY_PORT_UNAVAILABLE".into())
         }
         Err(error) => {
             logger::log_warn(&format!(
-                "[CodexProxy] 桌面入口端口记录解析失败，无法确认端口归属: {error}"
+                "[CodexProxy] Tệp ghi cổng desktop bị hỏng, không xác định được cổng của ai: {error}"
             ));
             Err("PROXY_ENTRY_PORT_UNAVAILABLE".into())
         }
@@ -217,7 +217,7 @@ async fn registry_io<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'stati
     match tokio::time::timeout(REGISTRY_IO_TIMEOUT, tokio::task::spawn_blocking(work)).await {
         Ok(Ok(value)) => Some(value),
         _ => {
-            logger::log_warn("[CodexProxy] 桌面入口端口记录读写超时或任务失败");
+            logger::log_warn("[CodexProxy] Đọc ghi tệp cổng desktop quá thời gian chờ hoặc bị lỗi");
             None
         }
     }
@@ -287,7 +287,7 @@ async fn persist_port(path: Option<&Path>, account_id: &str, port: u16) {
     match outcome {
         Some(Ok(())) => {}
         Some(Err(error)) => logger::log_warn(&format!(
-            "[CodexProxy] 桌面入口端口记录写入失败，本次运行继续使用已绑定端口: error={error}, port={port}"
+            "[CodexProxy] Không ghi được tệp cổng desktop, lần chạy này vẫn dùng cổng đã mở: error={error}, port={port}"
         )),
         None => {}
     }
@@ -317,7 +317,7 @@ pub async fn ensure(account_id: &str) -> Result<Option<u16>, String> {
         Ok(path) => Some(path),
         Err(error) => {
             logger::log_warn(&format!(
-                "[CodexProxy] 无法定位桌面入口端口记录目录，本次只使用内存端口: error={error}"
+                "[CodexProxy] Không xác định được thư mục ghi cổng desktop, lần này chỉ giữ cổng trong bộ nhớ: error={error}"
             ));
             None
         }
@@ -432,7 +432,7 @@ async fn serve(listener: TcpListener, account_id: String, observation: entry::Li
             Ok(pair) => pair,
             Err(error) => {
                 observation.failed();
-                logger::log_warn(&format!("[CodexProxy] 桌面入口监听失败: {error}"));
+                logger::log_warn(&format!("[CodexProxy] Cổng desktop không lắng nghe được: {error}"));
                 break;
             }
         };

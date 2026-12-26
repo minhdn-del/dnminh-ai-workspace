@@ -2105,11 +2105,11 @@ mod tests {
                     }
                 }
             }
-            let region = if g.name.contains("美国") {
+            let region = if g.name.contains("\u{7f8e}\u{56fd}") {
                 "US"
-            } else if g.name.contains("日本") {
+            } else if g.name.contains("\u{65e5}\u{672c}") {
                 "JP"
-            } else if g.name.contains("香港") {
+            } else if g.name.contains("\u{9999}\u{6e2f}") {
                 "HK"
             } else {
                 "other"

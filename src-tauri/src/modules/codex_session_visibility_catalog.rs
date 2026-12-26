@@ -18,7 +18,7 @@ fn normalize_global_state(data_dir: &Path, dry_run: bool) -> Result<usize, Strin
         state.insert(key, value);
     }
     let content = serde_json::to_string_pretty(&JsonValue::Object(state))
-        .map_err(|error| format!("序列化 Codex 全局状态失败: {error}"))?;
+        .map_err(|error| format!("Không chuyển được trạng thái chung của Codex sang JSON: {error}"))?;
     write_bytes_atomic(&path, format!("{content}\n").as_bytes())?;
     Ok(changed)
 }
@@ -39,8 +39,8 @@ fn build_encrypted_content_warning(
     }
     let total = counts.values().sum::<usize>();
     Some(format!(
-        "检测到 {total} 个会话文件包含来自 {} 的 encrypted_content。会话元数据可以迁移到 {target_provider}，但继续或压缩这些历史时仍可能出现 invalid_encrypted_content；需要可靠续聊时请切回原 Provider/账号或开启新会话。",
-        providers.join("、")
+        "Có {total} tệp phiên chứa encrypted_content từ {}. Thông tin phiên chuyển được sang {target_provider}, nhưng khi tiếp tục hoặc nén các phiên này vẫn có thể gặp invalid_encrypted_content; muốn trò chuyện tiếp chắc chắn, hãy quay về nhà cung cấp/tài khoản cũ hoặc mở phiên mới.",
+        providers.join(", ")
     ))
 }
 
@@ -103,15 +103,15 @@ fn trim_safe_windows_trailing_separators(value: &mut String) {
 fn list_rollout_files(root_dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut result = Vec::new();
     let entries = fs::read_dir(root_dir)
-        .map_err(|error| format!("读取目录失败 ({}): {}", root_dir.display(), error))?;
+        .map_err(|error| format!("Không đọc được thư mục ({}): {}", root_dir.display(), error))?;
 
     for entry in entries {
         let entry =
-            entry.map_err(|error| format!("读取目录项失败 ({}): {}", root_dir.display(), error))?;
+            entry.map_err(|error| format!("Không đọc được mục trong thư mục ({}): {}", root_dir.display(), error))?;
         let path = entry.path();
         let file_type = entry
             .file_type()
-            .map_err(|error| format!("读取文件类型失败 ({}): {}", path.display(), error))?;
+            .map_err(|error| format!("Không đọc được loại tệp ({}): {}", path.display(), error))?;
         if file_type.is_dir() {
             result.extend(list_rollout_files(&path)?);
             continue;
@@ -142,7 +142,7 @@ fn read_session_index_map(root_dir: &Path) -> Result<HashMap<String, JsonValue>,
 
     let content = fs::read_to_string(&path).map_err(|error| {
         format!(
-            "读取 session_index.jsonl 失败 ({}): {}",
+            "Không đọc được session_index.jsonl ({}): {}",
             path.display(),
             error
         )
@@ -224,7 +224,7 @@ fn load_sqlite_thread_index_rows_from_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -237,7 +237,7 @@ fn load_sqlite_thread_index_rows_from_db(
         Err(error) => {
             return Err(format_sqlite_read_error(
                 db_path,
-                "读取 SQLite threads 表结构失败",
+                "Không đọc được cấu trúc bảng threads trong SQLite",
                 &error,
             ));
         }
@@ -245,12 +245,12 @@ fn load_sqlite_thread_index_rows_from_db(
     let rows = statement
         .query_map([], |row| row.get::<usize, String>(1))
         .map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?;
     let mut names = HashSet::new();
     for row in rows {
         names.insert(row.map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?);
     }
     if !names.contains("id") {
@@ -291,7 +291,7 @@ fn load_sqlite_thread_index_rows_from_db(
     );
     let mut statement = connection.prepare(sql.as_str()).map_err(|error| {
         format!(
-            "准备 SQLite 会话索引查询失败 ({}): {}",
+            "Không chuẩn bị được việc tra cứu danh sách phiên trong SQLite ({}): {}",
             db_path.display(),
             error
         )
@@ -308,7 +308,7 @@ fn load_sqlite_thread_index_rows_from_db(
         })
         .map_err(|error| {
             format!(
-                "查询 SQLite 会话索引行失败 ({}): {}",
+                "Không tra cứu được danh sách phiên trong SQLite ({}): {}",
                 db_path.display(),
                 error
             )
@@ -317,7 +317,7 @@ fn load_sqlite_thread_index_rows_from_db(
     for row in mapped {
         result.push(row.map_err(|error| {
             format!(
-                "读取 SQLite 会话索引行失败 ({}): {}",
+                "Không đọc được danh sách phiên trong SQLite ({}): {}",
                 db_path.display(),
                 error
             )
@@ -442,7 +442,7 @@ fn reconcile_session_index_from_sqlite_for_options(
         fs::read_to_string(&path)
             .map_err(|error| {
                 format!(
-                    "读取 session_index.jsonl 失败 ({}): {}",
+                    "Không đọc được session_index.jsonl ({}): {}",
                     path.display(),
                     error
                 )
@@ -470,13 +470,13 @@ fn reconcile_session_index_from_sqlite_for_options(
             continue;
         };
         *line = serde_json::to_string(updated_entry)
-            .map_err(|error| format!("序列化 session_index 条目失败: {}", error))?;
+            .map_err(|error| format!("Không chuyển được mục session_index sang JSON: {}", error))?;
         updated_ids.insert(id.to_string());
     }
 
     for entry in &entries_to_add {
         let line = serde_json::to_string(&entry)
-            .map_err(|error| format!("序列化 session_index 条目失败: {}", error))?;
+            .map_err(|error| format!("Không chuyển được mục session_index sang JSON: {}", error))?;
         lines.push(line);
     }
 
@@ -484,7 +484,7 @@ fn reconcile_session_index_from_sqlite_for_options(
     output.push('\n');
     modules::atomic_write::write_string_atomic(&path, &output).map_err(|error| {
         format!(
-            "写入 session_index.jsonl 失败 ({}): {}",
+            "Không ghi được session_index.jsonl ({}): {}",
             path.display(),
             error
         )
@@ -595,7 +595,7 @@ fn plan_sqlite_thread_timestamp_repair_for_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -610,7 +610,7 @@ fn plan_sqlite_thread_timestamp_repair_for_db(
         Err(error) => {
             return Err(format_sqlite_read_error(
                 db_path,
-                "读取 SQLite threads 表结构失败",
+                "Không đọc được cấu trúc bảng threads trong SQLite",
                 &error,
             ));
         }
@@ -618,12 +618,12 @@ fn plan_sqlite_thread_timestamp_repair_for_db(
     let rows = statement
         .query_map([], |row| row.get::<usize, String>(1))
         .map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?;
     let mut names = HashSet::new();
     for row in rows {
         names.insert(row.map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite threads 表结构失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được cấu trúc bảng threads trong SQLite", &error)
         })?);
     }
     drop(statement);
@@ -647,7 +647,7 @@ fn plan_sqlite_thread_timestamp_repair_for_db(
         "SELECT id, rollout_path, {updated_at_expr}, {updated_at_ms_expr} FROM threads WHERE rollout_path IS NOT NULL AND rollout_path <> ''"
     );
     let mut statement = connection.prepare(sql.as_str()).map_err(|error| {
-        format_sqlite_read_error(db_path, "准备 SQLite 会话时间修复查询失败", &error)
+        format_sqlite_read_error(db_path, "Không chuẩn bị được việc sửa thời gian phiên trong SQLite", &error)
     })?;
 
     let rows = statement
@@ -659,12 +659,12 @@ fn plan_sqlite_thread_timestamp_repair_for_db(
                 row.get::<_, Option<i64>>(3)?,
             ))
         })
-        .map_err(|error| format_sqlite_read_error(db_path, "查询 SQLite 会话时间失败", &error))?;
+        .map_err(|error| format_sqlite_read_error(db_path, "Không tra cứu được thời gian phiên trong SQLite", &error))?;
 
     let mut updates = Vec::new();
     for row in rows {
         let (thread_id, rollout_path, updated_at, updated_at_ms) = row.map_err(|error| {
-            format_sqlite_read_error(db_path, "读取 SQLite 会话时间失败", &error)
+            format_sqlite_read_error(db_path, "Không đọc được thời gian phiên trong SQLite", &error)
         })?;
         if !selection.includes_session_id(&thread_id) {
             continue;
@@ -733,7 +733,7 @@ fn repair_sqlite_thread_timestamps_for_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -785,7 +785,7 @@ fn is_missing_threads_table_error(error: &rusqlite::Error) -> bool {
 
 fn log_skipped_sqlite_database(path: &Path, reason: &str) {
     modules::logger::log_warn(&format!(
-        "跳过无效或损坏的 Codex SQLite 会话库 ({}): {}",
+        "Bỏ qua cơ sở dữ liệu phiên Codex không hợp lệ hoặc hỏng ({}): {}",
         path.display(),
         reason
     ));
@@ -798,16 +798,16 @@ fn collect_sqlite_cwd_normalizations(
 ) -> Result<Vec<(String, String)>, String> {
     let mut statement = connection
         .prepare("SELECT id, cwd FROM threads WHERE COALESCE(cwd, '') <> ''")
-        .map_err(|error| format_sqlite_read_error(db_path, "读取 SQLite cwd 失败", &error))?;
+        .map_err(|error| format_sqlite_read_error(db_path, "Không đọc được cwd trong SQLite", &error))?;
     let rows = statement
         .query_map([], |row| {
             Ok((row.get::<usize, String>(0)?, row.get::<usize, String>(1)?))
         })
-        .map_err(|error| format_sqlite_read_error(db_path, "读取 SQLite cwd 失败", &error))?;
+        .map_err(|error| format_sqlite_read_error(db_path, "Không đọc được cwd trong SQLite", &error))?;
     let mut normalizations = Vec::new();
     for row in rows {
         let (thread_id, cwd) =
-            row.map_err(|error| format_sqlite_read_error(db_path, "读取 SQLite cwd 失败", &error))?;
+            row.map_err(|error| format_sqlite_read_error(db_path, "Không đọc được cwd trong SQLite", &error))?;
         if !selection.includes_session_id(&thread_id) || !is_windows_workspace_path(cwd.trim()) {
             continue;
         }
@@ -837,7 +837,7 @@ fn normalize_sqlite_thread_cwds_for_db(
         }
         Err(error) => {
             return Err(format!(
-                "打开实例数据库失败 ({}): {}",
+                "Không mở được cơ sở dữ liệu của phiên bản ({}): {}",
                 db_path.display(),
                 error
             ));
@@ -847,7 +847,7 @@ fn normalize_sqlite_thread_cwds_for_db(
         .busy_timeout(Duration::from_secs(3))
         .map_err(|error| {
             format!(
-                "设置 SQLite busy_timeout 失败 ({}): {}",
+                "Không đặt được busy_timeout cho SQLite ({}): {}",
                 db_path.display(),
                 error
             )
@@ -861,7 +861,7 @@ fn normalize_sqlite_thread_cwds_for_db(
         Err(error) => {
             return Err(format_sqlite_read_error(
                 db_path,
-                "读取 SQLite threads 表结构失败",
+                "Không đọc được cấu trúc bảng threads trong SQLite",
                 &error,
             ));
         }

@@ -222,7 +222,7 @@ export function CodexApiRequestLogs(props: Props) {
                   <div className="codex-api-service-log-filters codex-api-service-log-filters-primary">
                     <label>
                       <span>
-                        {t("codex.apiService.logs.modelFilter", "模型")}
+                        {t("codex.apiService.logs.modelFilter", "Mô hình")}
                       </span>
                       <input
                         value={requestLogModelQuery}
@@ -284,7 +284,7 @@ export function CodexApiRequestLogs(props: Props) {
                         aria-expanded={advancedFiltersOpen}
                       >
                         <SlidersHorizontal size={13} />
-                        {t("codex.apiService.logs.moreFilters", "更多筛选")}
+                        {t("codex.apiService.logs.moreFilters", "Bộ lọc khác")}
                         {activeAdvancedFilterCount > 0 && (
                           <span className="codex-request-log-filter-badge">
                             {activeAdvancedFilterCount}
@@ -452,7 +452,7 @@ export function CodexApiRequestLogs(props: Props) {
                   )}
                   {initialLoading && requestLogEvents.length === 0 && (
                     <div className="codex-api-service-empty">
-                      {t("codex.apiService.logs.loading", "正在加载请求日志")}
+                      {t("codex.apiService.logs.loading", "Đang tải nhật ký")}
                     </div>
                   )}
                   {requestLogEvents.length > 0 && <div className="codex-request-log-scroll" tabIndex={0} role="region" aria-label={t("codex.localAccess.requestLogTitle")} aria-busy={requestLogLoading}>
@@ -493,10 +493,10 @@ export function CodexApiRequestLogs(props: Props) {
                           {columnVisible("model") && <td>
                             <div className="codex-request-log-model">
                               <strong title={requestedModel}>{requestedModel}</strong>
-                              {upstreamModel && <span className="codex-request-log-truncate codex-request-log-upstream" title={`${t("codex.apiService.logs.upstreamModel", "实际模型")}: ${upstreamModel}`}>↳ {upstreamModel}</span>}
+                              {upstreamModel && <span className="codex-request-log-truncate codex-request-log-upstream" title={`${t("codex.apiService.logs.upstreamModel", "Mô hình gửi đi")}: ${upstreamModel}`}>↳ {upstreamModel}</span>}
                               <div className="codex-request-log-tags">
                                 <span className="codex-api-service-pill muted">{requestKindLabel(event.requestKind, t)}</span>
-                                {event.reasoningEffort && <span className="codex-api-service-pill muted" title={t("codex.apiService.logs.reasoningEffort", "思考强度")}>{event.reasoningEffort}</span>}
+                                {event.reasoningEffort && <span className="codex-api-service-pill muted" title={t("codex.apiService.logs.reasoningEffort", "Cường độ suy luận")}>{event.reasoningEffort}</span>}
                                 {adaptation?.reason === 'official_default_only' ? <span className="codex-request-log-speed standard adjusted" title={t("codex.apiService.logs.officialDefaultSpeed")}>
                                   {t("codex.apiService.logs.speedAdjusted", { tier: originalTierKey ? t(originalTierKey) : originalTier })}
                                 </span> : speed && <span className={`codex-request-log-speed ${speed}`} title={t(adaptation ? "codex.apiService.logs.sentTier" : "codex.apiService.logs.requestedTier", { tier: t(`codex.speed.${speed}`) })}>
@@ -508,7 +508,7 @@ export function CodexApiRequestLogs(props: Props) {
                           </td>}
                           {columnVisible("result") && <td>
                             <div className="codex-request-log-stack">
-                              <span className={`codex-api-service-pill ${event.success ? "success" : "error"}`}>{event.success ? t("codex.localAccess.requestLogSuccess", "成功") : t("codex.localAccess.requestLogFailed", "失败")}</span>
+                              <span className={`codex-api-service-pill ${event.success ? "success" : "error"}`}>{event.success ? t("codex.localAccess.requestLogSuccess", "Thành công") : t("codex.localAccess.requestLogFailed", "Thất bại")}</span>
                               {fallbackSummaryKey && <span className="codex-api-service-pill muted codex-request-log-fallback" title={`${fallbackAccount} · ${t(authorizationFallbackReasonKey(event.authorizationFallback!.reason))}`}><Route size={12} aria-hidden="true" />{t(fallbackSummaryKey)}</span>}
                               {event.httpStatus ? <span>{t("codex.apiService.logs.httpStatus", { status: event.httpStatus, defaultValue: "HTTP {{status}}" })}</span> : null}
                               {(event.errorCategory || errorDetail) && <span className="codex-request-log-truncate codex-request-log-error" title={fullErrorDetail || event.errorCategory}>{event.errorCategory || errorDetail}</span>}
@@ -555,7 +555,7 @@ export function CodexApiRequestLogs(props: Props) {
                     !requestLogError &&
                     requestLogEvents.length === 0 && (
                       <div className="codex-api-service-empty">
-                        {t("codex.localAccess.requestLogEmpty", "暂无请求日志")}
+                        {t("codex.localAccess.requestLogEmpty", "Chưa có nhật ký yêu cầu")}
                       </div>
                     )}
                 </div>

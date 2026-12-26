@@ -164,7 +164,7 @@ async fn internal_requests_serialize_per_account() {
     .await;
     assert!(
         blocked.is_err(),
-        "同一账号的内部请求必须串行，避免并发刷新和超额消耗"
+        "internal requests of one account must run one at a time, to avoid parallel refresh and overspending"
     );
 
     let other = tokio::time::timeout(
@@ -172,7 +172,7 @@ async fn internal_requests_serialize_per_account() {
         super::acquire_internal_request_permit(other_account_id),
     )
     .await;
-    assert!(other.is_ok(), "不同账号的内部请求不应互相阻塞");
+    assert!(other.is_ok(), "internal requests of different accounts must not block each other");
 
     drop(first);
     let released = tokio::time::timeout(
@@ -180,7 +180,7 @@ async fn internal_requests_serialize_per_account() {
         super::acquire_internal_request_permit(account_id),
     )
     .await;
-    assert!(released.is_ok(), "请求结束后必须释放账号闸门");
+    assert!(released.is_ok(), "the account gate must be released when the request ends");
 }
 
 /// 内部请求必须落在 sidecar 真正注册的 `/v1/*` 路由上。
@@ -212,6 +212,6 @@ fn internal_requests_use_api_service_public_paths() {
     );
     assert!(
         super::resolve_internal_api_service_target("/responses").is_err(),
-        "上游路径不能再进入内部请求，避免退化成 sidecar 404"
+        "upstream paths must not enter internal requests again, which would end as a sidecar 404"
     );
 }

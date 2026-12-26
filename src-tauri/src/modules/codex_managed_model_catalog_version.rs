@@ -57,7 +57,7 @@ fn managed_catalog_hash(content: &str) -> String {
 pub(crate) fn write_managed_catalog_meta(catalog_path: &Path) -> Result<(), String> {
     let content = fs::read_to_string(catalog_path).map_err(|e| {
         format!(
-            "读取模型目录以写入版本戳失败: path={}, error={}",
+            "Không đọc được danh mục mô hình để ghi dấu phiên bản: path={}, error={}",
             catalog_path.display(),
             e
         )
@@ -69,7 +69,7 @@ pub(crate) fn write_managed_catalog_meta(catalog_path: &Path) -> Result<(), Stri
         written_at_ms: chrono::Utc::now().timestamp_millis(),
     };
     let serialized = serde_json::to_string_pretty(&meta)
-        .map_err(|e| format!("序列化模型目录版本戳失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được dấu phiên bản danh mục mô hình sang JSON: {}", e))?;
     crate::modules::atomic_write::write_string_atomic(
         &managed_catalog_meta_path(catalog_path),
         &serialized,

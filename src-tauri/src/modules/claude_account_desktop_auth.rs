@@ -95,7 +95,7 @@ fn launch_platform_desktop_auth_helper_with_args_and_progress(
     let stderr_log = user_data_dir.join("claude_desktop_auth_helper.stderr.log");
     let mut command = std::process::Command::new(electron);
     logger::log_info(&format!(
-        "[Claude Auth] 启动 helper: script={}, mode={}, user_data_dir={}, status_file={}, export_file={}",
+        "[Claude Auth] Khởi động helper: script={}, mode={}, user_data_dir={}, status_file={}, export_file={}",
         helper_script_arg,
         mode,
         user_data_dir.display(),
@@ -143,12 +143,12 @@ fn launch_platform_desktop_auth_helper_with_args_and_progress(
     }
     let mut child = command
         .spawn()
-        .map_err(|e| format!("启动 Claude 授权窗口失败: {}", e))?;
+        .map_err(|e| format!("Không mở được cửa sổ đăng nhập Claude: {}", e))?;
     let child_id = child.id();
     std::thread::sleep(Duration::from_millis(300));
     if let Some(status) = child
         .try_wait()
-        .map_err(|e| format!("检查 Claude 授权窗口进程失败: {}", e))?
+        .map_err(|e| format!("Không kiểm tra được tiến trình cửa sổ đăng nhập Claude: {}", e))?
     {
         let stderr = fs::read_to_string(&stderr_log).unwrap_or_default();
         let stdout = fs::read_to_string(&stdout_log).unwrap_or_default();
@@ -158,17 +158,17 @@ fn launch_platform_desktop_auth_helper_with_args_and_progress(
             .collect::<Vec<_>>()
             .join("\n");
         return Err(format!(
-            "Claude 授权窗口启动后立即退出: {}{}",
+            "Cửa sổ đăng nhập Claude vừa mở đã thoát: {}{}",
             status,
             if detail.is_empty() {
                 "".to_string()
             } else {
-                format!("；日志: {}", detail)
+                format!("; nhật ký: {}", detail)
             }
         ));
     }
     logger::log_info(&format!(
-        "[Claude Auth] helper 已启动: pid={}, stdout={}, stderr={}",
+        "[Claude Auth] helper đã khởi động: pid={}, stdout={}, stderr={}",
         child_id,
         stdout_log.display(),
         stderr_log.display()
@@ -209,14 +209,14 @@ fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
     }
 
     // Store / MSIX 版路径容易漏判，按包路径结束仍占用的 claude.exe 后再复检。
-    logger::log_warn("[Claude] 登录态文件仍被占用，按 Store 包路径结束 Claude Desktop 进程后重试");
+    logger::log_warn("[Claude] Tệp đăng nhập vẫn đang được dùng, đóng Claude Desktop bản Store rồi thử lại");
     match crate::modules::claude_instance::force_close_windows_claude_desktop_processes(8) {
         Ok(count) => logger::log_info(&format!(
-            "[Claude] 已结束 Store 版 Claude Desktop 进程: count={}",
+            "[Claude] Đã đóng Claude Desktop bản Store: count={}",
             count
         )),
         Err(error) => logger::log_warn(&format!(
-            "[Claude] 结束 Store 版 Claude Desktop 进程失败: {}",
+            "[Claude] Không đóng được Claude Desktop bản Store: {}",
             error
         )),
     }
@@ -225,7 +225,7 @@ fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
         return Ok(());
     }
 
-    Err("Claude 仍在运行或登录态文件被占用，无法安全写入登录态。请完全退出 Claude Desktop（含托盘与后台进程）后重试。".to_string())
+    Err("Claude đang chạy hoặc tệp đăng nhập đang được dùng nên chưa ghi an toàn được. Hãy thoát hẳn Claude Desktop (cả ở khay và chạy nền) rồi thử lại.".to_string())
 }
 
 fn launch_default_claude_desktop() -> Result<(), String> {
@@ -255,7 +255,7 @@ fn import_desktop_profile_snapshot(
     if !desktop_profile_has_valid_cookies(&snapshot_dir) {
         let _ = remove_path_if_exists(&snapshot_dir);
         return Err(format!(
-            "Claude profile 快照保存失败，未找到有效登录态: {}",
+            "Không lưu được bản chụp hồ sơ Claude, không thấy thông tin đăng nhập hợp lệ: {}",
             snapshot_dir.display()
         ));
     }
@@ -322,10 +322,10 @@ fn import_desktop_profile_snapshot(
                 Ok(profile) => Some(profile),
                 Err(error) => {
                     logger::log_warn(&format!(
-                        "[Claude] 导入后自动刷新账号资料失败，已保留本地快照: {}",
+                        "[Claude] Không tự làm mới được thông tin tài khoản sau khi nhập, đã giữ bản chụp trên máy: {}",
                         error
                     ));
-                    profile_error = Some(format!("Claude 资料刷新失败: {}", error));
+                    profile_error = Some(format!("Không làm mới được thông tin tài khoản Claude: {}", error));
                     None
                 }
             });
@@ -338,7 +338,7 @@ fn import_desktop_profile_snapshot(
                     None
                 } else {
                     desktop_web_profile_error_message(web_profile)
-                        .or_else(|| Some("Claude 资料接口未返回邮箱、头像或套餐字段。".to_string()))
+                        .or_else(|| Some("Claude không trả về email, ảnh đại diện hay gói của tài khoản.".to_string()))
                 };
         }
     } else if profile_error.is_some()
@@ -355,16 +355,16 @@ pub fn import_cli_from_local() -> Result<ClaudeAccount, String> {
     let credentials_raw = read_claude_code_credentials(&config_dir);
     if credentials_oauth(&credentials_raw).is_none() {
         return Err(
-            "未找到本机 Claude Code 登录信息，请先在 Claude Code 完成 OAuth 登录。".to_string(),
+            "Không thấy thông tin đăng nhập Claude Code trên máy, hãy đăng nhập OAuth trong Claude Code trước.".to_string(),
         );
     }
 
     let config_path = get_claude_code_global_config_path(&config_dir)?;
     let config_raw = read_config_file(&config_path)?
-        .ok_or_else(|| format!("未找到本机 Claude Code 配置文件: {}", config_path.display()))?;
+        .ok_or_else(|| format!("Không tìm thấy tệp cấu hình Claude Code trên máy: {}", config_path.display()))?;
     if config_oauth_account(&config_raw).is_none() {
         return Err(
-            "本机 Claude Code 配置缺少 oauthAccount，请先在 Claude Code 完成登录。".to_string(),
+            "Cấu hình Claude Code trên máy thiếu oauthAccount, hãy đăng nhập trong Claude Code trước.".to_string(),
         );
     }
 
@@ -389,7 +389,7 @@ fn sync_cli_account_from_config_dir(
     source: CliCredentialSource<'_>,
     read_credentials: impl FnOnce(&Path) -> Result<Value, String>,
 ) -> Result<Option<ClaudeAccount>, String> {
-    let existing = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let existing = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if !matches!(
         existing.auth_mode,
         ClaudeAuthMode::OAuth | ClaudeAuthMode::SetupToken
@@ -413,7 +413,7 @@ fn sync_cli_account_from_config_dir(
     if credentials_oauth(&credentials_raw).is_none() {
         return Ok(None);
     }
-    let existing = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let existing = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if !matches!(
         existing.auth_mode,
         ClaudeAuthMode::OAuth | ClaudeAuthMode::SetupToken
@@ -423,7 +423,7 @@ fn sync_cli_account_from_config_dir(
     if !should_sync_cli_oauth_credentials(existing.claude_credentials_raw.as_ref(), &credentials_raw)
     {
         logger::log_info(&format!(
-            "[Claude CLI] 保留账号凭证：实例凭证为空、较旧或无法确认更新，account_id={}",
+            "[Claude CLI] Giữ thông tin đăng nhập của tài khoản: thông tin ở phiên bản trống, cũ hơn hoặc không xác nhận được là mới, account_id={}",
             account_id
         ));
         return Ok(None);
@@ -445,7 +445,7 @@ fn sync_cli_account_from_config_dir(
         derive_account_from_snapshots(credentials_raw, config_raw, Some(existing.clone()))?;
     if !cli_accounts_same_identity(&existing, &incoming) {
         logger::log_warn(&format!(
-            "[Claude CLI] 跳过实例登录态同步：绑定账号与实例目录账号不一致，bind_id={}, config_dir={}",
+            "[Claude CLI] Bỏ qua đồng bộ đăng nhập của phiên bản: tài khoản được gắn khác tài khoản trong thư mục phiên bản, bind_id={}, config_dir={}",
             account_id,
             config_dir.display()
         ));
@@ -471,7 +471,7 @@ fn sync_cli_account_from_config_dir(
     }
 
     logger::log_info(&format!(
-        "[Claude CLI] 同步实例目录登录态到账号快照: account_id={}, config_dir={}",
+        "[Claude CLI] Đồng bộ đăng nhập từ thư mục phiên bản về bản chụp tài khoản: account_id={}, config_dir={}",
         account_id,
         config_dir.display()
     ));
@@ -501,7 +501,7 @@ pub fn start_desktop_login(
     let export_file = user_data_dir.join(CLAUDE_DESKTOP_AUTH_EXPORT_FILE);
     remove_path_if_exists(&user_data_dir)?;
     fs::create_dir_all(&user_data_dir)
-        .map_err(|e| format!("创建 Claude 登录 profile 失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được hồ sơ đăng nhập Claude: {}", e))?;
     emit_desktop_login_progress(progress.as_ref(), "profile", Some(1.0), None, None);
     let helper_pid = launch_platform_desktop_auth_helper_with_progress(
         &user_data_dir,
@@ -567,16 +567,16 @@ pub fn cancel_desktop_login(login_id: Option<&str>) -> Result<(), String> {
 }
 
 pub fn open_desktop_verification_window(account_id: &str) -> Result<(), String> {
-    let account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if account.auth_mode != ClaudeAuthMode::DesktopOAuth {
-        return Err("只有 Claude 登录账号需要打开验证窗口。".to_string());
+        return Err("Chỉ tài khoản đăng nhập Claude mới cần mở cửa sổ xác minh.".to_string());
     }
     let profile_dir = account
         .desktop_profile_dir
         .as_deref()
         .and_then(|value| normalize_non_empty(Some(value)))
         .map(PathBuf::from)
-        .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude thiếu bản chụp hồ sơ".to_string())?;
     ensure_desktop_verification_profile(&profile_dir)?;
     let status_file = profile_dir.join("claude_desktop_verification_status.json");
     let export_file = desktop_auth_export_path(&profile_dir);
@@ -589,7 +589,7 @@ pub fn open_desktop_verification_window(account_id: &str) -> Result<(), String> 
         &[],
     )?;
     logger::log_info(&format!(
-        "[Claude Auth] verification helper 已启动: account_id={}, pid={}",
+        "[Claude Auth] helper xác minh đã khởi động: account_id={}, pid={}",
         account_id, helper_pid
     ));
     Ok(())
@@ -598,7 +598,7 @@ pub fn open_desktop_verification_window(account_id: &str) -> Result<(), String> 
 fn parse_import_item(value: &Value) -> Result<ClaudeAccount, String> {
     if is_desktop_oauth_json_import(value) {
         return Err(
-            "Claude 普通登录态依赖本机 profile 快照，不支持 JSON 导入，请重新登录 Desktop 或改用 Claude Gateway。"
+            "Tài khoản đăng nhập Claude thường cần bản chụp hồ sơ trên máy nên không nhập bằng JSON được. Hãy đăng nhập lại Desktop hoặc dùng Claude Gateway."
                 .to_string(),
         );
     }
@@ -905,7 +905,7 @@ fn parse_import_item(value: &Value) -> Result<ClaudeAccount, String> {
             || value.get("claudeCredentialsRaw").is_some()
         {
             let mut account: ClaudeAccount = serde_json::from_value(value.clone())
-                .map_err(|e| format!("解析 Claude 账号失败: {}", e))?;
+                .map_err(|e| format!("Dữ liệu tài khoản Claude bị hỏng: {}", e))?;
             if account.id.trim().is_empty() {
                 account.id = id.to_string();
             }
@@ -985,7 +985,7 @@ fn is_desktop_oauth_json_import(value: &Value) -> bool {
 
 pub fn import_from_json(json_content: &str) -> Result<Vec<ClaudeAccount>, String> {
     let value: Value =
-        serde_json::from_str(json_content).map_err(|e| format!("解析 JSON 失败: {}", e))?;
+        serde_json::from_str(json_content).map_err(|e| format!("JSON không hợp lệ: {}", e))?;
     if let Some(arr) = value.as_array() {
         return arr.iter().map(parse_import_item).collect();
     }
@@ -1029,7 +1029,7 @@ async fn exchange_oauth_code_for_tokens(
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(20))
         .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối HTTP: {}", e))?;
     let resp = client
         .post(CLAUDE_OAUTH_TOKEN_URL)
         .header(CONTENT_TYPE, "application/json")
@@ -1045,50 +1045,50 @@ async fn exchange_oauth_code_for_tokens(
         }))
         .send()
         .await
-        .map_err(|e| format!("交换 Claude OAuth token 失败: {}", e))?;
+        .map_err(|e| format!("Không đổi được token Claude OAuth: {}", e))?;
     let status = resp.status();
     let body = resp
         .text()
         .await
-        .map_err(|e| format!("读取 Claude OAuth token 响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi token Claude OAuth: {}", e))?;
     if !status.is_success() {
         return Err(format!(
-            "交换 Claude OAuth token 失败: HTTP {} {}",
+            "Không đổi được token Claude OAuth: HTTP {} {}",
             status, body
         ));
     }
-    serde_json::from_str(&body).map_err(|e| format!("解析 Claude OAuth token 响应失败: {}", e))
+    serde_json::from_str(&body).map_err(|e| format!("Phản hồi token Claude OAuth không hợp lệ: {}", e))
 }
 
 async fn request_oauth_profile(access_token: &str) -> Result<Value, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối HTTP: {}", e))?;
     let resp = client
         .get(CLAUDE_OAUTH_PROFILE_URL)
         .header(
             AUTHORIZATION,
             HeaderValue::from_str(&format!("Bearer {}", access_token))
-                .map_err(|e| format!("构造 Claude profile Authorization 失败: {}", e))?,
+                .map_err(|e| format!("Không tạo được header Authorization cho hồ sơ Claude: {}", e))?,
         )
         .header(CONTENT_TYPE, "application/json")
         .header(USER_AGENT, "antigravity-cockpit-tools")
         .send()
         .await
-        .map_err(|e| format!("请求 Claude OAuth profile 失败: {}", e))?;
+        .map_err(|e| format!("Không gọi được hồ sơ Claude OAuth: {}", e))?;
     let status = resp.status();
     let body = resp
         .text()
         .await
-        .map_err(|e| format!("读取 Claude OAuth profile 响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi hồ sơ Claude OAuth: {}", e))?;
     if !status.is_success() {
         return Err(format!(
-            "请求 Claude OAuth profile 失败: HTTP {} {}",
+            "Không gọi được hồ sơ Claude OAuth: HTTP {} {}",
             status, body
         ));
     }
-    serde_json::from_str(&body).map_err(|e| format!("解析 Claude OAuth profile 响应失败: {}", e))
+    serde_json::from_str(&body).map_err(|e| format!("Phản hồi hồ sơ Claude OAuth không hợp lệ: {}", e))
 }
 
 fn split_scope_string(scope: Option<String>) -> Vec<String> {
@@ -1154,7 +1154,7 @@ fn build_oauth_snapshots(
     email_hint: Option<&str>,
 ) -> Result<(Value, Value), String> {
     let access_token = read_string_path(token_response, &["access_token"])
-        .ok_or_else(|| "Claude OAuth 响应缺少 access_token".to_string())?;
+        .ok_or_else(|| "Phản hồi Claude OAuth thiếu access_token".to_string())?;
     let refresh_token = read_string_path(token_response, &["refresh_token"]);
     let expires_in = read_i64_value(token_response.get("expires_in")).unwrap_or(3600);
     let scopes = split_scope_string(read_string_path(token_response, &["scope"]));
@@ -1169,7 +1169,7 @@ fn build_oauth_snapshots(
         read_string_path(token_response, &["account", "email_address"]),
         email_hint.and_then(|value| normalize_non_empty(Some(value))),
     ])
-    .ok_or_else(|| "无法从 Claude OAuth 响应识别邮箱，请填写邮箱后重试".to_string())?;
+    .ok_or_else(|| "Không nhận ra email trong phản hồi Claude OAuth, hãy điền email rồi thử lại".to_string())?;
     let organization_uuid = first_string(vec![
         profile.and_then(|value| read_string_path(value, &["organization", "uuid"])),
         read_string_path(token_response, &["organization", "uuid"]),
@@ -1279,17 +1279,17 @@ pub async fn complete_oauth_login(
     let (code, callback_state) = parse_oauth_callback_input(callback_or_code)?;
     if let Some(callback_state) = callback_state {
         if callback_state != pending.state {
-            return Err("Claude OAuth 回调 state 不匹配，请重新开始授权".to_string());
+            return Err("Mã state trả về của Claude OAuth không khớp, hãy đăng nhập lại từ đầu".to_string());
         }
     }
     let token_response = exchange_oauth_code_for_tokens(&pending, &code).await?;
     let access_token = read_string_path(&token_response, &["access_token"])
-        .ok_or_else(|| "Claude OAuth 响应缺少 access_token".to_string())?;
+        .ok_or_else(|| "Phản hồi Claude OAuth thiếu access_token".to_string())?;
     let profile = match request_oauth_profile(&access_token).await {
         Ok(profile) => Some(profile),
         Err(error) => {
             logger::log_warn(&format!(
-                "[Claude OAuth] 获取 profile 失败，将尝试使用 token 响应或邮箱兜底: {}",
+                "[Claude OAuth] Không lấy được hồ sơ, sẽ dùng phản hồi token hoặc email: {}",
                 error
             ));
             None
@@ -2117,12 +2117,12 @@ fn desktop_web_profile_error_message(profile: &Value) -> Option<String> {
         .next()?;
     if desktop_error_is_cloudflare_challenge(&first_error) {
         return Some(
-            "Claude Web 接口被 Cloudflare 校验拦截，暂时无法读取账号资料、订阅或额度；切号不受影响。"
+            "Cloudflare chặn Claude Web nên tạm thời không đọc được thông tin, gói và hạn mức; đổi tài khoản không bị ảnh hưởng."
                 .to_string(),
         );
     }
     Some(format!(
-        "Claude Web 资料接口失败: {}",
+        "Không đọc được thông tin từ Claude Web: {}",
         shorten_profile_error(&first_error)
     ))
 }
@@ -2134,16 +2134,16 @@ fn desktop_web_usage_error_message(profile: &Value) -> Option<String> {
         .and_then(|errors| errors.get("organizationUsage"))
         .and_then(|value| normalize_non_empty(value.as_str()))?;
     if error.contains("missing lastActiveOrg") {
-        return Some("Claude 账号缺少组织信息，暂时无法刷新额度。".to_string());
+        return Some("Tài khoản Claude thiếu thông tin tổ chức nên tạm thời không làm mới được hạn mức.".to_string());
     }
     if desktop_error_is_cloudflare_challenge(&error) {
         return Some(
-            "Claude Web usage 接口被 Cloudflare 校验拦截，暂时无法刷新额度；已保留旧缓存。"
+            "Cloudflare chặn phần hạn mức của Claude Web nên tạm thời không làm mới được; đã giữ số liệu cũ."
                 .to_string(),
         );
     }
     Some(format!(
-        "Claude 额度刷新失败: {}",
+        "Không làm mới được hạn mức Claude: {}",
         shorten_profile_error(&error)
     ))
 }
@@ -2196,7 +2196,7 @@ fn apply_desktop_web_profile(account: &mut ClaudeAccount, profile: &Value) -> bo
             .and_then(|v| v.as_str())
             .map(|s| s.to_string());
         logger::log_warn(&format!(
-            "[Claude] organizationUsage 未识别: account_id={}, usage_present={}, usage_keys={:?}, usage_error={:?}",
+            "[Claude] Không nhận ra organizationUsage: account_id={}, usage_present={}, usage_keys={:?}, usage_error={:?}",
             account.id,
             usage_node.is_some(),
             usage_keys,
@@ -2265,7 +2265,7 @@ pub fn export_accounts(account_ids: &[String]) -> Result<String, String> {
         .filter_map(|id| load_account_file(id))
         .filter(|account| account.auth_mode != ClaudeAuthMode::DesktopOAuth)
         .collect();
-    serde_json::to_string_pretty(&accounts).map_err(|e| format!("序列化导出 JSON 失败: {}", e))
+    serde_json::to_string_pretty(&accounts).map_err(|e| format!("Không chuyển được dữ liệu xuất sang JSON: {}", e))
 }
 
 pub fn read_config_file(path: &Path) -> Result<Option<Value>, String> {
@@ -2274,7 +2274,7 @@ pub fn read_config_file(path: &Path) -> Result<Option<Value>, String> {
     }
     let content = fs::read_to_string(path).map_err(|e| {
         format!(
-            "读取 Claude config 失败: path={}, error={}",
+            "Không đọc được cấu hình Claude: path={}, error={}",
             path.display(),
             e
         )
@@ -2284,12 +2284,12 @@ pub fn read_config_file(path: &Path) -> Result<Option<Value>, String> {
     }
     serde_json::from_str::<Value>(&content)
         .map(Some)
-        .map_err(|e| format!("解析 Claude config 失败: {}", e))
+        .map_err(|e| format!("Cấu hình Claude bị hỏng: {}", e))
 }
 
 fn write_config_file(path: &Path, config: &Value) -> Result<(), String> {
     let content = serde_json::to_string_pretty(config)
-        .map_err(|e| format!("序列化 Claude config 失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được cấu hình Claude sang JSON: {}", e))?;
     atomic_write::write_string_atomic(path, &content)?;
     Ok(())
 }
@@ -2349,7 +2349,7 @@ fn read_settings_managed_env_keys() -> BTreeMap<String, Vec<String>> {
 fn write_settings_managed_env_keys(map: &BTreeMap<String, Vec<String>>) -> Result<(), String> {
     let path = get_claude_code_settings_managed_env_keys_path()?;
     let value = serde_json::to_value(map)
-        .map_err(|e| format!("序列化 Claude CLI settings 管理键失败: {}", e))?;
+        .map_err(|e| format!("Không chuyển được các mục Workspace quản lý trong settings của Claude CLI sang JSON: {}", e))?;
     write_config_file(&path, &value)
 }
 
@@ -2420,7 +2420,7 @@ fn build_api_key_cli_env_map(
         .api_key
         .as_deref()
         .and_then(|value| normalize_non_empty(Some(value)))
-        .ok_or_else(|| "Claude API Key 账号缺少 API Key".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude API Key thiếu API key".to_string())?;
     let api_base_url = account
         .api_base_url
         .as_deref()
@@ -2462,17 +2462,17 @@ fn inject_api_key_to_claude_code_settings(
     let env = build_api_key_cli_env_map(account)?;
     let managed_keys = env.keys().cloned().collect::<BTreeSet<_>>();
 
-    fs::create_dir_all(&config_dir).map_err(|e| format!("创建 Claude Code 配置目录失败: {}", e))?;
+    fs::create_dir_all(&config_dir).map_err(|e| format!("Không tạo được thư mục cấu hình Claude Code: {}", e))?;
     let mut settings = read_config_file(&settings_path)?.unwrap_or_else(|| json!({}));
 
     let keys_to_clear = managed_env_keys_for_settings(&settings_path);
     let object = settings
         .as_object_mut()
-        .ok_or_else(|| "Claude settings.json 结构非法".to_string())?;
+        .ok_or_else(|| "Cấu trúc settings.json của Claude không hợp lệ".to_string())?;
     let env_value = object.entry("env".to_string()).or_insert_with(|| json!({}));
     let env_object = env_value
         .as_object_mut()
-        .ok_or_else(|| "Claude settings.json env 结构非法".to_string())?;
+        .ok_or_else(|| "Cấu trúc env trong settings.json của Claude không hợp lệ".to_string())?;
     for key in keys_to_clear {
         env_object.remove(&key);
     }
@@ -2526,17 +2526,17 @@ fn inject_oauth_account_to_claude_code(
     let credentials_snapshot = account
         .claude_credentials_raw
         .as_ref()
-        .ok_or_else(|| "Claude OAuth 账号缺少 credentials 快照".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude OAuth thiếu bản chụp credentials".to_string())?;
     let oauth_credentials = credentials_snapshot
         .get("claudeAiOauth")
         .cloned()
-        .ok_or_else(|| "Claude OAuth 账号 credentials 缺少 claudeAiOauth".to_string())?;
+        .ok_or_else(|| "credentials của tài khoản Claude OAuth thiếu claudeAiOauth".to_string())?;
     let config_snapshot = account
         .claude_config_raw
         .as_ref()
-        .ok_or_else(|| "Claude OAuth 账号缺少 config 快照".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude OAuth thiếu bản chụp config".to_string())?;
     if config_snapshot.get("oauthAccount").is_none() {
-        return Err("Claude OAuth 账号 config 缺少 oauthAccount".to_string());
+        return Err("config của tài khoản Claude OAuth thiếu oauthAccount".to_string());
     }
 
     let mut credentials = read_claude_code_credentials(&config_dir);
@@ -2559,7 +2559,7 @@ pub fn inject_to_claude_config(
     account_id: &str,
     config_dir: Option<&Path>,
 ) -> Result<Option<String>, String> {
-    let account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if account.auth_mode == ClaudeAuthMode::DesktopGateway {
         if let Some(target_dir) = config_dir {
             restore_desktop_gateway_account_to_profile(account_id, target_dir, false)?;
@@ -2577,14 +2577,14 @@ pub fn inject_to_claude_config(
     }
     if account.auth_mode == ClaudeAuthMode::DesktopOAuth {
         if config_dir.is_some() {
-            return Err("Claude 登录态不能写入旧配置目录，请使用 Claude 实例。".to_string());
+            return Err("Không ghi được tài khoản đăng nhập Claude vào thư mục cấu hình cũ, hãy dùng phiên bản Claude.".to_string());
         }
         let snapshot_dir = account
             .desktop_profile_dir
             .as_deref()
             .and_then(|value| normalize_non_empty(Some(value)))
             .map(PathBuf::from)
-            .ok_or_else(|| "Claude 账号缺少 profile 快照".to_string())?;
+            .ok_or_else(|| "Tài khoản Claude thiếu bản chụp hồ sơ".to_string())?;
         let target_dir = get_default_claude_desktop_user_data_dir()?;
         quit_claude_desktop_for_profile_write()?;
         let backup = backup_current_desktop_profile(&target_dir)?;
@@ -2645,7 +2645,7 @@ pub fn remove_account(account_id: &str) -> Result<(), String> {
 pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
     let _lock = CLAUDE_ACCOUNT_INDEX_LOCK
         .lock()
-        .map_err(|_| "无法获取 Claude 账号锁")?;
+        .map_err(|_| "Không lấy được khoá tài khoản Claude")?;
     let mut index = load_index()?;
     for account_id in account_ids {
         if let Some(account) = load_account_file(account_id) {
@@ -2659,7 +2659,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
                     if snapshot_path.exists() {
                         fs::remove_dir_all(&snapshot_path).map_err(|e| {
                             format!(
-                                "删除 Claude 快照失败: path={}, error={}",
+                                "Không xoá được bản chụp Claude: path={}, error={}",
                                 snapshot_path.display(),
                                 e
                             )
@@ -2677,7 +2677,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
                     if profile_path.exists() {
                         fs::remove_dir_all(&profile_path).map_err(|e| {
                             format!(
-                                "删除 Claude Gateway profile 失败: path={}, error={}",
+                                "Không xoá được hồ sơ Claude Gateway: path={}, error={}",
                                 profile_path.display(),
                                 e
                             )
@@ -2690,7 +2690,7 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
         // Must share the atomic_write path lock with deferred CAS rewrites so a
         // concurrent migration cannot resurrect the deleted account file.
         crate::modules::atomic_write::remove_file_locked(&path)
-            .map_err(|e| format!("删除 Claude 账号失败: path={}, error={}", path.display(), e))?;
+            .map_err(|e| format!("Không xoá được tài khoản Claude: path={}, error={}", path.display(), e))?;
     }
     index
         .accounts
@@ -2708,8 +2708,8 @@ pub fn remove_accounts(account_ids: &[String]) -> Result<(), String> {
 pub fn update_account_tags(account_id: &str, tags: Vec<String>) -> Result<ClaudeAccount, String> {
     let _lock = CLAUDE_ACCOUNT_INDEX_LOCK
         .lock()
-        .map_err(|_| "无法获取 Claude 账号锁")?;
-    let mut account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+        .map_err(|_| "Không lấy được khoá tài khoản Claude")?;
+    let mut account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     account.tags = Some(
         tags.into_iter()
             .map(|tag| tag.trim().to_string())
@@ -2725,8 +2725,8 @@ pub fn update_account_plan(
 ) -> Result<ClaudeAccount, String> {
     let _lock = CLAUDE_ACCOUNT_INDEX_LOCK
         .lock()
-        .map_err(|_| "无法获取 Claude 账号锁")?;
-    let mut account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+        .map_err(|_| "Không lấy được khoá tài khoản Claude")?;
+    let mut account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     account.plan_type = plan_type
         .and_then(|value| normalize_non_empty(Some(value)))
         .map(|value| value.to_string());
@@ -2736,8 +2736,8 @@ pub fn update_account_plan(
 pub fn update_account_note(account_id: &str, note: Option<&str>) -> Result<ClaudeAccount, String> {
     let _lock = CLAUDE_ACCOUNT_INDEX_LOCK
         .lock()
-        .map_err(|_| "无法获取 Claude 账号锁")?;
-    let mut account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+        .map_err(|_| "Không lấy được khoá tài khoản Claude")?;
+    let mut account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     account.account_note = note
         .and_then(|value| normalize_non_empty(Some(value)))
         .map(|value| value.to_string());
@@ -2824,7 +2824,7 @@ async fn refresh_oauth_credentials(credentials: &Value) -> Result<Option<Value>,
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối HTTP: {}", e))?;
     let resp = client
         .post(CLAUDE_OAUTH_TOKEN_URL)
         .header(CONTENT_TYPE, "application/json")
@@ -2836,25 +2836,25 @@ async fn refresh_oauth_credentials(credentials: &Value) -> Result<Option<Value>,
         }))
         .send()
         .await
-        .map_err(|e| format!("刷新 Claude OAuth token 失败: {}", e))?;
+        .map_err(|e| format!("Làm mới token Claude OAuth thất bại: {}", e))?;
     let status = resp.status();
     let body = resp
         .text()
         .await
-        .map_err(|e| format!("读取 Claude OAuth 响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi Claude OAuth: {}", e))?;
     if !status.is_success() {
         return Err(format!(
-            "刷新 Claude OAuth token 失败: HTTP {} {}",
+            "Làm mới token Claude OAuth thất bại: HTTP {} {}",
             status, body
         ));
     }
     let payload: Value =
-        serde_json::from_str(&body).map_err(|e| format!("解析 Claude OAuth 响应失败: {}", e))?;
+        serde_json::from_str(&body).map_err(|e| format!("Phản hồi Claude OAuth không hợp lệ: {}", e))?;
     let mut next = credentials.clone();
     let oauth = next
         .get_mut("claudeAiOauth")
         .and_then(|item| item.as_object_mut())
-        .ok_or_else(|| "Claude credentials 缺少 claudeAiOauth 字段".to_string())?;
+        .ok_or_else(|| "credentials của Claude thiếu claudeAiOauth".to_string())?;
     if let Some(access_token) = read_string_path(&payload, &["access_token"]) {
         oauth.insert("accessToken".to_string(), Value::String(access_token));
     }
@@ -2886,7 +2886,7 @@ async fn request_usage(access_token: &str) -> Result<Value, String> {
     headers.insert(
         AUTHORIZATION,
         HeaderValue::from_str(&format!("Bearer {}", access_token))
-            .map_err(|e| format!("构造 Claude usage Authorization 失败: {}", e))?,
+            .map_err(|e| format!("Không tạo được header Authorization cho hạn mức Claude: {}", e))?,
     );
     headers.insert(
         "anthropic-beta",
@@ -2900,22 +2900,22 @@ async fn request_usage(access_token: &str) -> Result<Value, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(15))
         .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
+        .map_err(|e| format!("Không tạo được kết nối HTTP: {}", e))?;
     let resp = client
         .get(CLAUDE_OAUTH_USAGE_URL)
         .headers(headers)
         .send()
         .await
-        .map_err(|e| format!("请求 Claude usage 失败: {}", e))?;
+        .map_err(|e| format!("Không gọi được hạn mức Claude: {}", e))?;
     let status = resp.status();
     let body = resp
         .text()
         .await
-        .map_err(|e| format!("读取 Claude usage 响应失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được phản hồi hạn mức Claude: {}", e))?;
     if !status.is_success() {
-        return Err(format!("请求 Claude usage 失败: HTTP {} {}", status, body));
+        return Err(format!("Không gọi được hạn mức Claude: HTTP {} {}", status, body));
     }
-    serde_json::from_str(&body).map_err(|e| format!("解析 Claude usage 响应失败: {}", e))
+    serde_json::from_str(&body).map_err(|e| format!("Phản hồi hạn mức Claude không hợp lệ: {}", e))
 }
 
 static CLAUDE_OAUTH_REFRESH_TURN: std::sync::LazyLock<tokio::sync::Mutex<()>> =
@@ -2967,7 +2967,7 @@ async fn fresh_oauth_credentials(
     let mut credentials = account
         .claude_credentials_raw
         .clone()
-        .ok_or_else(|| "Claude 账号缺少 credentials 快照".to_string())?;
+        .ok_or_else(|| "Tài khoản Claude thiếu bản chụp credentials".to_string())?;
 
     if token_is_expired(&credentials) {
         let mut result = refresh_oauth_credentials(&credentials).await;
@@ -3017,9 +3017,9 @@ async fn fresh_oauth_credentials(
 
 pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, String> {
     let Some(_refresh_guard) = ClaudeQuotaRefreshGuard::acquire(account_id) else {
-        return load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string());
+        return load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string());
     };
-    let mut account = load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string())?;
+    let mut account = load_account(account_id).ok_or_else(|| "Tài khoản Claude không tồn tại".to_string())?;
     if matches!(
         account.auth_mode,
         ClaudeAuthMode::ApiKey | ClaudeAuthMode::DesktopGateway
@@ -3028,10 +3028,10 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
         account.quota_error = Some(ClaudeQuotaErrorInfo {
             code: Some("unsupported_auth_mode".to_string()),
             message: if account.auth_mode == ClaudeAuthMode::DesktopGateway {
-                "Claude Gateway 账号不支持 Claude 订阅配额刷新，请在供应商后台查看用量。"
+                "Tài khoản Claude Gateway không có hạn mức gói Claude, hãy xem mức dùng ở trang của nhà cung cấp."
                     .to_string()
             } else {
-                "Claude API Key 账号不支持 Claude 订阅配额刷新，请在 Anthropic Console 查看用量。"
+                "Tài khoản Claude API Key không có hạn mức gói Claude, hãy xem mức dùng trong Anthropic Console."
                     .to_string()
             },
             timestamp: now_ts(),
@@ -3067,7 +3067,7 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
                 } else {
                     let message =
                         desktop_web_profile_error_message(&web_profile).unwrap_or_else(|| {
-                            "Claude 资料接口未返回邮箱、头像或套餐字段。".to_string()
+                            "Claude không trả về email, ảnh đại diện hay gói của tài khoản.".to_string()
                         });
                     account.quota_error = Some(ClaudeQuotaErrorInfo {
                         code: Some("desktop_profile_failed".to_string()),
@@ -3079,10 +3079,10 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
             }
             Err(error) => {
                 logger::log_warn(&format!(
-                    "[Claude] 刷新账号资料失败: account_id={}, error={}",
+                    "[Claude] Không làm mới được thông tin tài khoản: account_id={}, error={}",
                     account_id, error
                 ));
-                let message = format!("Claude 资料刷新失败: {}", error);
+                let message = format!("Không làm mới được thông tin tài khoản Claude: {}", error);
                 if local_profile_applied || desktop_account_has_real_profile_data(&account) {
                     account.quota_error = Some(ClaudeQuotaErrorInfo {
                         code: Some("desktop_usage_refresh_failed".to_string()),
@@ -3109,7 +3109,7 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
         FreshOAuthCredentials::Superseded(account) => return Ok(account),
         FreshOAuthCredentials::Failed(mut account, error) => {
             logger::log_warn(&format!(
-                "[Claude Quota] OAuth 续期失败: account_id={}",
+                "[Claude Quota] Không gia hạn được OAuth: account_id={}",
                 account_id
             ));
             account.quota_error = Some(ClaudeQuotaErrorInfo {
@@ -3125,7 +3125,7 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
     let Some(access_token) = credentials_access_token(&credentials) else {
         account.quota_error = Some(ClaudeQuotaErrorInfo {
             code: Some("missing_access_token".to_string()),
-            message: "Claude 账号缺少 accessToken".to_string(),
+            message: "Tài khoản Claude thiếu accessToken".to_string(),
             timestamp: now_ts(),
         });
         account.usage_updated_at = Some(now_ts_ms());
@@ -3143,7 +3143,7 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
         }
         Err(error) => {
             logger::log_warn(&format!(
-                "[Claude Quota] 刷新失败: account_id={}, error={}",
+                "[Claude Quota] Làm mới thất bại: account_id={}, error={}",
                 account_id, error
             ));
             account.quota_error = Some(ClaudeQuotaErrorInfo {

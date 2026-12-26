@@ -124,7 +124,7 @@ fn session_repair_removes_only_the_failed_backup_attempt() {
         data_dir, &[], true, true, false, "mtime-fixture", "relay",
         repair_options(CodexSessionVisibilityRepairMode::Quick),
     );
-    assert!(result.unwrap_err().contains("备份 session_index.jsonl 失败"));
+    assert!(result.unwrap_err().contains("Không sao lưu được session_index.jsonl"));
     let entries: Vec<_> = fs::read_dir(scope_dir).unwrap()
         .map(|entry| entry.unwrap().path()).collect();
     assert_eq!(entries, vec![previous.clone()]);

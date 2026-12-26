@@ -42,7 +42,7 @@ pub(crate) fn is_refresh_token_reused_error(message: &str) -> bool {
     matches!(
         classify_refresh_error(message),
         CodexRefreshErrorKind::RefreshTokenReused
-    ) || message.contains("refresh_token 已被其它客户端或实例使用过")
+    ) || message.contains("refresh_token đã được ứng dụng hoặc phiên bản khác dùng")
 }
 
 fn can_reuse_codex_access_token(access_token: &str, error: &str, now: i64) -> bool {
@@ -86,7 +86,7 @@ fn is_server_revoked_refresh_error(message: &str) -> bool {
     matches!(
         classify_refresh_error(message),
         CodexRefreshErrorKind::RefreshTokenInvalidated
-    ) || message.contains("服务端撤销")
+    ) || message.contains("bị máy chủ thu hồi")
         || message
             .to_ascii_lowercase()
             .contains("authentication token has been invalidated")
@@ -109,23 +109,23 @@ fn is_refresh_grant_only_failure(reason: &str) -> bool {
 fn format_refresh_error_for_user(raw: &str) -> String {
     match classify_refresh_error(raw) {
         CodexRefreshErrorKind::RefreshTokenReused => format!(
-            "Codex 授权已失效：refresh_token 已被其它客户端或实例使用过。Codex 的 refresh_token 是轮换凭据，旧凭据再次刷新会被服务端拒绝。请重新登录，并避免官方 Codex、其它实例或外部工具同时刷新同一账号。原始错误: {}",
+            "Đăng nhập Codex đã mất hiệu lực: refresh_token đã được ứng dụng hoặc phiên bản khác dùng. refresh_token của Codex đổi sau mỗi lần dùng, bản cũ sẽ bị máy chủ từ chối. Hãy đăng nhập lại và tránh để Codex chính thức, phiên bản khác hay công cụ ngoài cùng làm mới một tài khoản. Lỗi gốc: {}",
             raw
         ),
         CodexRefreshErrorKind::RefreshTokenExpired => format!(
-            "Codex 登录授权已过期，无法自动刷新。请重新登录 Codex 账号。原始错误: {}",
+            "Đăng nhập Codex đã hết hạn và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex. Lỗi gốc: {}",
             raw
         ),
         CodexRefreshErrorKind::RefreshTokenInvalidated => format!(
-            "Codex 登录授权已被服务端撤销，无法自动刷新。请重新登录 Codex 账号。原始错误: {}",
+            "Đăng nhập Codex đã bị máy chủ thu hồi và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex. Lỗi gốc: {}",
             raw
         ),
         CodexRefreshErrorKind::InvalidGrant => format!(
-            "Codex 登录授权无效，无法自动刷新。请重新登录 Codex 账号。原始错误: {}",
+            "Đăng nhập Codex không hợp lệ và không tự làm mới được. Hãy đăng nhập lại tài khoản Codex. Lỗi gốc: {}",
             raw
         ),
         CodexRefreshErrorKind::UnsupportedCountryRegion => format!(
-            "当前网络地区不支持刷新 Codex 授权。OpenAI 授权服务拒绝了当前网络出口的刷新请求，请切换到支持的网络地区后重试。原始错误: {}",
+            "Vùng mạng hiện tại không làm mới được đăng nhập Codex. OpenAI từ chối yêu cầu từ đường mạng này, hãy đổi sang vùng được hỗ trợ rồi thử lại. Lỗi gốc: {}",
             raw
         ),
         CodexRefreshErrorKind::Other => {
@@ -233,7 +233,8 @@ fn mark_account_requires_reauth(account: &mut CodexAccount, reason: &str) -> Res
 }
 
 fn is_missing_refresh_token_reason(reason: &str) -> bool {
-    reason.contains("缺少 refresh_token")
+    // The escaped text is how versions before 2.3.0 saved the same reason.
+    reason.contains("thiếu refresh_token") || reason.contains("\u{7f3a}\u{5c11} refresh_token")
 }
 
 pub(crate) fn account_has_refresh_token(account: &CodexAccount) -> bool {
@@ -271,12 +272,11 @@ pub(crate) fn account_has_remote_api_auth_rejection(account: &CodexAccount) -> b
         .unwrap_or_default()
         .trim()
         .to_ascii_lowercase();
-    let refresh_failure = lower.contains("刷新 token")
-        || lower.contains("token 刷新")
+    let refresh_failure = lower.contains("làm mới token")
         || lower.contains("refresh_token")
         || lower.contains("refresh token");
-    if lower.contains("api 返回错误 401")
-        || lower.contains("api 返回错误 403")
+    if lower.contains("api báo lỗi 401")
+        || lower.contains("api báo lỗi 403")
         || lower.contains("token_invalidated")
         || lower.contains("token_revoked")
         || lower.contains("invalid_token")
@@ -299,10 +299,10 @@ pub(crate) fn account_has_remote_api_auth_rejection(account: &CodexAccount) -> b
 /// 不应被持久化为配额错误或覆盖已有额度。
 pub(crate) fn is_refresh_ownership_deferred_error(message: &str) -> bool {
     let lower = message.to_ascii_lowercase();
-    lower.contains("官方 chatgpt/codex 客户端正在使用此账号")
-        || lower.contains("无法确认官方 chatgpt/codex 客户端是否正在使用此账号")
-        || lower.contains("实例启动或受控转移")
-        || lower.contains("为避免重复轮换 refresh_token")
+    lower.contains("ứng dụng chatgpt/codex chính thức đang dùng tài khoản này")
+        || lower.contains("không xác nhận được ứng dụng chatgpt/codex chính thức có đang dùng tài khoản này không")
+        || lower.contains("mở phiên bản hoặc chuyển giao có kiểm soát")
+        || lower.contains("để tránh đổi refresh_token lặp lại")
 }
 
 /// 一轮额度刷新共享的 Codex 运行态快照。
@@ -326,7 +326,7 @@ impl CodexQuotaRuntimeSnapshot {
     pub(crate) async fn capture() -> Result<Self, String> {
         tokio::task::spawn_blocking(Self::capture_blocking)
             .await
-            .map_err(|error| format!("采集 Codex 额度运行态失败: {}", error))
+            .map_err(|error| format!("Không đọc được trạng thái đang chạy để tính hạn mức Codex: {}", error))
     }
 
     pub(crate) fn capture_blocking() -> Self {
@@ -363,7 +363,7 @@ impl CodexQuotaRuntimeSnapshot {
 /// 额度查询专用凭据准备：只在 access_token 过期时尝试 Token Authority 刷新。
 /// id_token 临期、8 天保活周期和历史 requires_reauth 标记都不应阻断额度请求。
 pub async fn prepare_account_for_quota_query(account_id: &str) -> Result<CodexAccount, String> {
-    let account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    let account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if account.is_api_key_auth()
         || account.is_agent_identity_auth()
         || account.is_web_session_auth()
@@ -381,7 +381,7 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
     let lock = codex_token_lock_for(account_id);
     let _guard = lock.lock().await;
     let mut account =
-        load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+        load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
 
     if account.is_api_key_auth()
         || account.is_agent_identity_auth()
@@ -404,7 +404,7 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
     };
     if let Err(error) = sync_result {
         logger::log_warn(&format!(
-            "Codex 额度查询前同步官方凭据失败，继续使用当前 access_token: account_id={}, error={}",
+            "Không đồng bộ được thông tin đăng nhập chính thức trước khi xem hạn mức Codex, tiếp tục dùng access_token hiện tại: account_id={}, error={}",
             account.id, error
         ));
     }
@@ -440,7 +440,7 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
     // 只有 AT 确认过期后才进入跨进程 RT 临界区。等待期间若其它 Cockpit 或
     // 官方客户端已经写回新 AT，重新加载后直接复用，不再次轮换 RT。
     let _file_guard = acquire_codex_token_refresh_file_lock(account_id, "quota-query").await?;
-    account = load_account(account_id).ok_or_else(|| format!("账号不存在: {}", account_id))?;
+    account = load_account(account_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", account_id))?;
     if !codex_oauth::is_token_expired(&account.tokens.access_token) {
         return Ok(account);
     }
@@ -460,7 +460,7 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
     };
     if let Err(error) = sync_result {
         logger::log_warn(&format!(
-            "Codex 额度查询进入 RT 临界区后同步官方凭据失败: account_id={}, error={}",
+            "Không đồng bộ được thông tin đăng nhập chính thức sau khi giữ khoá làm mới để xem hạn mức Codex: account_id={}, error={}",
             account.id, error
         ));
     }
@@ -472,10 +472,10 @@ pub(crate) async fn prepare_account_for_quota_query_with_runtime_snapshot(
         return Err(account
             .reauth_reason
             .clone()
-            .unwrap_or_else(|| "账号需要重新授权".to_string()));
+            .unwrap_or_else(|| "Tài khoản cần đăng nhập lại".to_string()));
     }
 
-    perform_managed_token_refresh(account, "额度查询前 access_token 已过期", false, false).await
+    perform_managed_token_refresh(account, "access_token đã hết hạn trước khi xem hạn mức", false, false).await
 }
 
 /// 客户端和后台请求均以 `access_token` 作为刷新依据；`id_token` 仅作为
@@ -596,7 +596,7 @@ fn running_codex_oauth_account_ids_from_entries(
         || (store.default_settings.last_pid.is_some() && !process_entries.is_empty());
     if !default_pid_matches && default_running {
         logger::log_warn(
-            "[Codex运行态] 默认实例 PID 暂时未匹配，但仍检测到 Codex 进程；本轮后台 OAuth 刷新将保护当前账号",
+            "[Codex đang chạy] Chưa khớp được PID của phiên bản mặc định nhưng vẫn thấy tiến trình Codex; lượt làm mới OAuth nền này sẽ không động vào tài khoản hiện tại",
         );
     }
     if default_running {
@@ -909,12 +909,12 @@ where
 {
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     let mut current = load_account(&expected.id)
-        .ok_or_else(|| format!("账号已删除或无法读取，拒绝刷新写回: account_id={}", expected.id))?;
+        .ok_or_else(|| format!("Tài khoản đã bị xoá hoặc không đọc được, từ chối ghi kết quả làm mới: account_id={}", expected.id))?;
     if !account_matches_refresh_snapshot(&current, expected) {
         logger::log_info(&format!(
-            "Codex Token Authority 保留更新的凭据链，忽略旧刷新结果: account_id={}, expected_generation={}, current_generation={}",
+            "Codex Token Authority giữ thông tin đăng nhập mới hơn, bỏ kết quả làm mới cũ: account_id={}, expected_generation={}, current_generation={}",
             expected.id, expected.token_generation, current.token_generation
         ));
         return Ok((current, false));
@@ -1038,7 +1038,7 @@ mod codex_account_token_refresh_tests {
             format!("header.{encoded}.signature")
         };
         let token = jwt(now + 120);
-        let timeout = "Token 刷新请求失败: [transient_transport] operation timed out";
+        let timeout = "Gửi yêu cầu làm mới token thất bại: [transient_transport] operation timed out";
         assert!(codex_oauth::is_token_expired(&token));
         assert!(can_reuse_codex_access_token(&token, timeout, now));
         assert!(codex_oauth::is_access_token_usable_for_client(&token));

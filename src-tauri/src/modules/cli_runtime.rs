@@ -20,20 +20,20 @@ pub const DEFAULT_TEST_MODEL: &str = "gpt-5.6-luna";
 fn quarantine_corrupted_file(path: &Path, label: &str, error: &impl std::fmt::Display) {
     match crate::modules::atomic_write::quarantine_file(path, "invalid-json") {
         Ok(Some(backup_path)) => logger::log_warn(&format!(
-            "[Codex CLI] {} 解析失败，已隔离并使用空状态: path={}, backup={}, error={}",
+            "[Codex CLI] {} bị hỏng, đã tách riêng và dùng trạng thái trống: path={}, backup={}, error={}",
             label,
             path.display(),
             backup_path.display(),
             error
         )),
         Ok(None) => logger::log_warn(&format!(
-            "[Codex CLI] {} 解析失败，文件已不存在，使用空状态: path={}, error={}",
+            "[Codex CLI] {} bị hỏng và tệp không còn, dùng trạng thái trống: path={}, error={}",
             label,
             path.display(),
             error
         )),
         Err(backup_error) => logger::log_warn(&format!(
-            "[Codex CLI] {} 解析失败，隔离失败，使用空状态: path={}, parse_error={}, backup_error={}",
+            "[Codex CLI] {} bị hỏng và không tách riêng được, dùng trạng thái trống: path={}, parse_error={}, backup_error={}",
             label,
             path.display(),
             error,
@@ -232,13 +232,13 @@ fn resolve_configured_binary_path(
             return Ok(path);
         }
         return Err(format!(
-            "自定义 {} 目录下未找到可执行文件: {}",
+            "Không tìm thấy tệp chạy trong thư mục {} tự chọn: {}",
             display_name,
             configured_path.display()
         ));
     }
     Err(format!(
-        "自定义 {} 路径不存在: {}",
+        "Đường dẫn {} tự chọn không tồn tại: {}",
         display_name,
         configured_path.display()
     ))
@@ -339,7 +339,7 @@ fn resolve_binary_paths_from_path() -> Vec<PathBuf> {
     let dirs = collect_runtime_search_dirs();
 
     logger::log_info(&format!(
-        "[Codex CLI] 扫描 CLI 搜索目录查找 codex: 目录数={}, 预览={}",
+        "[Codex CLI] Quét thư mục tìm CLI để tìm codex: số thư mục={}, ví dụ={}",
         dirs.len(),
         summarize_path_dirs_for_log(&dirs)
     ));
@@ -368,7 +368,7 @@ fn resolve_node_from_binary_path(binary_path: &Path) -> Option<PathBuf> {
     }
 
     logger::log_info(&format!(
-        "[Codex CLI] 扫描 node 解释器目录: codex_path={}, 目录数={}, 预览={}",
+        "[Codex CLI] Quét thư mục tìm node: codex_path={}, số thư mục={}, ví dụ={}",
         binary_path.display(),
         dirs.len(),
         summarize_path_dirs_for_log(&dirs)
@@ -386,13 +386,13 @@ fn resolve_node_for_binary(
     if matches!(launch_requirement, NodeLaunchRequirement::NotNeeded) {
         if let Some(path) = configured_node_path {
             logger::log_info(&format!(
-                "[Codex CLI] CLI 无需 Node，忽略自定义 node 路径: codex_path={}, node_path={}",
+                "[Codex CLI] CLI không cần Node, bỏ qua đường dẫn node tự chọn: codex_path={}, node_path={}",
                 binary_path.display(),
                 path.display()
             ));
         } else {
             logger::log_info(&format!(
-                "[Codex CLI] CLI 无需额外 Node 解释器: {}",
+                "[Codex CLI] CLI không cần Node riêng: {}",
                 binary_path.display()
             ));
         }
@@ -410,7 +410,7 @@ fn resolve_node_for_binary(
                 CliResolveError::new(err, &[REQUIRED_RUNTIME_PATH_NODE])
             })?;
         logger::log_info(&format!(
-            "[Codex CLI] 使用自定义 node 解释器: codex_path={}, node_path={}",
+            "[Codex CLI] Dùng node tự chọn: codex_path={}, node_path={}",
             binary_path.display(),
             resolved.display()
         ));
@@ -422,13 +422,13 @@ fn resolve_node_for_binary(
         NodeLaunchRequirement::Direct(path) => {
             if path.is_file() {
                 logger::log_info(&format!(
-                    "[Codex CLI] CLI 使用 shebang 指定的 Node 解释器: codex_path={}, node_path={}",
+                    "[Codex CLI] CLI dùng Node ghi trong shebang: codex_path={}, node_path={}",
                     binary_path.display(),
                     path.display()
                 ));
                 Ok(Some(path))
             } else {
-                let err = format!("Codex CLI 指定的 Node.js 不存在: {}", path.display());
+                let err = format!("Node.js mà Codex CLI chỉ định không tồn tại: {}", path.display());
                 logger::log_warn(&format!(
                     "[Codex CLI] {} | codex_path={}",
                     err,
@@ -439,13 +439,13 @@ fn resolve_node_for_binary(
         }
         NodeLaunchRequirement::Search => {
             logger::log_info(&format!(
-                "[Codex CLI] CLI 需要通过 PATH 解析 Node 解释器: {}",
+                "[Codex CLI] CLI cần tìm Node qua PATH: {}",
                 binary_path.display()
             ));
             resolve_node_from_binary_path(binary_path)
                 .map(|path| {
                     logger::log_info(&format!(
-                        "[Codex CLI] 已解析 Node 解释器: codex_path={}, node_path={}",
+                        "[Codex CLI] Đã tìm thấy Node: codex_path={}, node_path={}",
                         binary_path.display(),
                         path.display()
                     ));
@@ -453,7 +453,7 @@ fn resolve_node_for_binary(
                 })
                 .ok_or_else(|| {
                     let err = format!(
-                        "Codex CLI 依赖 Node.js，但未找到可用的 node 解释器: {}",
+                        "Codex CLI cần Node.js nhưng không tìm thấy node dùng được: {}",
                         binary_path.display()
                     );
                     logger::log_warn(&format!("[Codex CLI] {}", err));
@@ -486,7 +486,7 @@ fn probe_binary_version(binary: &ResolvedBinary) -> Result<String, String> {
     )
     .map_err(|error| {
         format!(
-            "Codex CLI 无法启动: path={}, error={}",
+            "Không chạy được Codex CLI: path={}, error={}",
             binary.path.display(),
             error
         )
@@ -496,7 +496,7 @@ fn probe_binary_version(binary: &ResolvedBinary) -> Result<String, String> {
     if !output.status.success() {
         let detail = if !stderr.is_empty() { &stderr } else { &stdout };
         return Err(format!(
-            "Codex CLI 版本探测失败: path={}, status={}, detail={}",
+            "Không đọc được phiên bản Codex CLI: path={}, status={}, detail={}",
             binary.path.display(),
             output.status,
             truncate_log_text(detail, 240)
@@ -505,7 +505,7 @@ fn probe_binary_version(binary: &ResolvedBinary) -> Result<String, String> {
     let version = if !stdout.is_empty() { stdout } else { stderr };
     if version.is_empty() {
         return Err(format!(
-            "Codex CLI 版本探测未返回内容: {}",
+            "Codex CLI không trả về phiên bản: {}",
             binary.path.display()
         ));
     }
@@ -525,7 +525,7 @@ fn build_usable_resolved_binary(
 
 fn push_runtime_candidate_error(errors: &mut Vec<String>, source: &str, error: &str) {
     let message = format!("{}: {}", source, truncate_log_text(error, 280));
-    logger::log_warn(&format!("[Codex CLI] 跳过不可用候选: {}", message));
+    logger::log_warn(&format!("[Codex CLI] Bỏ qua lựa chọn không dùng được: {}", message));
     errors.push(message);
 }
 
@@ -539,7 +539,7 @@ fn resolve_binary_with_runtime_config(
         .map(|item| item.trim().to_string())
         .filter(|item| !item.is_empty());
     logger::log_info(&format!(
-        "[Codex CLI] 开始检测 CLI: custom_codex_cli_path={}, custom_node_path={}, CODEX_CLI_PATH={}, PATH目录数={}, 搜索目录数={}",
+        "[Codex CLI] Bắt đầu tìm CLI: custom_codex_cli_path={}, custom_node_path={}, CODEX_CLI_PATH={}, số thư mục PATH={}, số thư mục tìm={}",
         configured_cli_path.as_deref().unwrap_or("<unset>"),
         configured_node_path
             .as_deref()
@@ -559,7 +559,7 @@ fn resolve_binary_with_runtime_config(
             Ok(resolved) => {
                 checked_paths.insert(resolved.clone());
                 logger::log_info(&format!(
-                    "[Codex CLI] 命中自定义 Codex CLI 路径: input={}, resolved={}",
+                    "[Codex CLI] Dùng đường dẫn Codex CLI tự chọn: input={}, resolved={}",
                     configured_path.display(),
                     resolved.display()
                 ));
@@ -589,7 +589,7 @@ fn resolve_binary_with_runtime_config(
             if path.is_file() {
                 checked_paths.insert(path.clone());
                 logger::log_info(&format!(
-                    "[Codex CLI] 命中 CODEX_CLI_PATH: {}",
+                    "[Codex CLI] Dùng CODEX_CLI_PATH: {}",
                     path.display()
                 ));
                 match build_usable_resolved_binary(
@@ -608,7 +608,7 @@ fn resolve_binary_with_runtime_config(
                 push_runtime_candidate_error(
                     &mut candidate_errors,
                     "CODEX_CLI_PATH",
-                    &format!("指向的文件不存在: {}", trimmed),
+                    &format!("trỏ tới tệp không tồn tại: {}", trimmed),
                 );
             }
         }
@@ -619,7 +619,7 @@ fn resolve_binary_with_runtime_config(
             continue;
         }
         logger::log_info(&format!(
-            "[Codex CLI] 从 PATH 检查 codex 候选: {}",
+            "[Codex CLI] Kiểm tra codex trong PATH: {}",
             path.display()
         ));
         match build_usable_resolved_binary(
@@ -637,7 +637,7 @@ fn resolve_binary_with_runtime_config(
     if let Ok(path) = crate::modules::codex_official_app_server::official_app_server_executable() {
         if checked_paths.insert(path.clone()) {
             logger::log_info(&format!(
-                "[Codex CLI] 检查官方客户端内置 Codex: {}",
+                "[Codex CLI] Kiểm tra Codex đi kèm ứng dụng chính thức: {}",
                 path.display()
             ));
             match build_usable_resolved_binary(
@@ -656,10 +656,10 @@ fn resolve_binary_with_runtime_config(
     }
 
     let err = if candidate_errors.is_empty() {
-        "未检测到 Codex CLI，请先安装 `codex` 命令。".to_string()
+        "Không tìm thấy Codex CLI, hãy cài lệnh `codex` trước.".to_string()
     } else {
         format!(
-            "未检测到可运行的 Codex CLI，已跳过不可用候选：{}",
+            "Không tìm thấy Codex CLI chạy được, đã bỏ qua các bản không dùng được: {}",
             candidate_errors.join(" | ")
         )
     };
@@ -715,10 +715,10 @@ pub(crate) fn build_resolved_cli_command() -> Result<Command, String> {
 }
 
 fn save_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
-    let parent = path.parent().ok_or("无法定位目标目录")?;
-    fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {}", e))?;
+    let parent = path.parent().ok_or("Không xác định được thư mục đích")?;
+    fs::create_dir_all(parent).map_err(|e| format!("Không tạo được thư mục: {}", e))?;
     let content =
-        serde_json::to_string_pretty(value).map_err(|e| format!("序列化 JSON 失败: {}", e))?;
+        serde_json::to_string_pretty(value).map_err(|e| format!("Không chuyển được sang JSON: {}", e))?;
     crate::modules::atomic_write::write_string_atomic(path, &content)
 }
 
@@ -728,14 +728,14 @@ pub fn load_runtime_config() -> Result<CodexCliRuntimeConfig, String> {
         return Ok(CodexCliRuntimeConfig::default());
     }
     let content =
-        fs::read_to_string(&path).map_err(|e| format!("读取 Codex CLI 运行时配置失败: {}", e))?;
+        fs::read_to_string(&path).map_err(|e| format!("Không đọc được cấu hình chạy Codex CLI: {}", e))?;
     if content.trim().is_empty() {
         return Ok(CodexCliRuntimeConfig::default());
     }
     let raw: CodexCliRuntimeConfig = match serde_json::from_str(&content) {
         Ok(raw) => raw,
         Err(error) => {
-            quarantine_corrupted_file(&path, "运行时配置", &error);
+            quarantine_corrupted_file(&path, "Cấu hình chạy", &error);
             return Ok(CodexCliRuntimeConfig::default());
         }
     };

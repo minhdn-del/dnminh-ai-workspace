@@ -65,7 +65,7 @@ async fn api_service_quota_refresh_targets() -> Result<Option<ApiServiceQuotaRef
         (targets.existing_account_count > 0).then_some(targets)
     })
     .await
-    .map_err(|error| format!("读取 API 服务额度刷新目标失败: {}", error))
+    .map_err(|error| format!("Không đọc được danh sách cần làm mới hạn mức của Dịch vụ API: {}", error))
 }
 
 async fn api_service_account_pool_is_empty() -> Result<Option<bool>, String> {
@@ -84,7 +84,7 @@ async fn refresh_api_service_quota_pool(app: &AppHandle) -> Result<Option<(i32, 
     }
     let total = targets.codex_ids.len();
     if total == 0 {
-        return Err("API 服务账号池暂无可刷新的额度".to_string());
+        return Err("Nhóm tài khoản của Dịch vụ API không có hạn mức nào để làm mới".to_string());
     }
     let success_count = match crate::commands::codex::refresh_codex_quotas_batch(
         app.clone(),
@@ -97,14 +97,14 @@ async fn refresh_api_service_quota_pool(app: &AppHandle) -> Result<Option<(i32, 
         Ok(count) => count,
         Err(error) => {
             logger::log_warn(&format!(
-                "[Codex App Injection] Codex 额度刷新失败: {}",
+                "[Codex App Injection] Không làm mới được hạn mức Codex: {}",
                 error
             ));
             0
         }
     };
     if success_count == 0 {
-        return Err("API 服务账号池额度刷新失败".to_string());
+        return Err("Không làm mới được hạn mức nhóm tài khoản của Dịch vụ API".to_string());
     }
     Ok(Some((success_count, total)))
 }

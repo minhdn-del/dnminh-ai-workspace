@@ -136,7 +136,7 @@ pub async fn restore_on_startup() {
         Ok(targets) => targets,
         Err(error) => {
             logger::log_warn(&format!(
-                "[CodexProxy] 桌面代理入口启动恢复扫描失败: {error}"
+                "[CodexProxy] Không quét được để khôi phục cổng proxy desktop lúc khởi động: {error}"
             ));
             return;
         }
@@ -149,14 +149,14 @@ pub async fn restore_on_startup() {
             }
             match restore_target(&target).await {
                 Ok(()) => logger::log_info(&format!(
-                    "[CodexProxy] 已恢复桌面代理入口: account={}, port={}",
+                    "[CodexProxy] Đã khôi phục cổng proxy desktop: account={}, port={}",
                     target.account_id, target.port
                 )),
                 Err(error) => {
                     if super::entry_status(&target.account_id).is_none() {
                         entry::recovery_failed(&target.account_id, target.port, &error);
                     }
-                    logger::log_warn(&format!("[CodexProxy] 桌面代理入口恢复失败: account={}, port={}, attempt={}, error={error}", target.account_id, target.port, attempt + 1));
+                    logger::log_warn(&format!("[CodexProxy] Không khôi phục được cổng proxy desktop: account={}, port={}, attempt={}, error={error}", target.account_id, target.port, attempt + 1));
                     failed.push(target);
                 }
             }
@@ -175,7 +175,7 @@ pub async fn restore_on_startup() {
                 .collect(),
             Err(error) => {
                 logger::log_warn(&format!(
-                    "[CodexProxy] 桌面代理入口恢复重试扫描失败: {error}"
+                    "[CodexProxy] Không quét được để thử lại việc khôi phục cổng proxy desktop: {error}"
                 ));
                 return;
             }

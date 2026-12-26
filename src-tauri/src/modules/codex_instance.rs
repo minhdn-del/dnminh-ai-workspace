@@ -193,7 +193,7 @@ pub(crate) fn bind_default_account_for_switch(account_id: &str) -> Result<(), St
     let updated = update_default_settings(
         Some(Some(account_id.to_owned())), None, None, Some(false), None, None,
     ).map_err(|error| {
-        modules::logger::log_warn(&format!("更新 Codex 默认实例绑定失败，停止启动: {error}"));
+        modules::logger::log_warn(&format!("Không cập nhật được tài khoản gắn với phiên bản mặc định của Codex, đã dừng mở: {error}"));
         "CODEX_SWITCH_BINDING_FAILED".to_owned()
     })?;
     verify_prepared_launch_binding(Some(account_id), updated.bind_account_id.as_deref())?;
@@ -218,7 +218,7 @@ pub fn update_default_settings(
 ) -> Result<DefaultInstanceSettings, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let settings = &mut store.default_settings;
 
@@ -260,7 +260,7 @@ pub fn update_default_settings(
 pub fn update_default_app_speed(speed: CodexAppSpeed) -> Result<DefaultInstanceSettings, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     store.default_settings.app_speed = speed;
     let updated = store.default_settings.clone();
@@ -327,7 +327,7 @@ fn inherited_managed_codex_home_matches_managed_profiles_only() {
 
 fn legacy_hardcoded_instances_root_dir() -> Result<Option<PathBuf>, String> {
     let appdata =
-        std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
+        std::env::var("APPDATA").map_err(|_| "Không lấy được biến môi trường APPDATA".to_string())?;
     return Ok(Some(
         PathBuf::from(appdata).join(".antigravity_cockpit\\instances\\codex"),
     ));
@@ -392,7 +392,7 @@ fn normalize_windows_codex_home_for_hash(path: &Path) -> String {
 pub fn get_windows_app_user_data_dir(codex_home: &Path) -> Result<PathBuf, String> {
     let root = get_default_instances_root_dir()?
         .parent()
-        .ok_or("无法获取 Codex 实例根目录")?
+        .ok_or("Không lấy được thư mục gốc của phiên bản Codex")?
         .join(CODEX_WINDOWS_APP_DATA_DIR_NAME);
     let normalized = normalize_windows_codex_home_for_hash(codex_home);
     let digest = format!("{:x}", md5::compute(normalized.as_bytes()));
@@ -428,7 +428,7 @@ where
         prepare_directory_copy_fallback_target(target)?;
         copy_directory(source, target).map_err(|copy_error| {
             format!(
-                "创建目录共享存储失败: junction_error={}, copy_error={}, source={}, target={}",
+                "Không tạo được thư mục dùng chung: junction_error={}, copy_error={}, source={}, target={}",
                 junction_error,
                 copy_error,
                 display_abs_path(source),
@@ -437,7 +437,7 @@ where
         })?;
         mark_directory_copy_fallback(target).map_err(|marker_error| {
             format!(
-                "共享目录已复制但写入 fallback 标记失败: junction_error={}, marker_error={}, source={}, target={}",
+                "Đã chép thư mục dùng chung nhưng không ghi được dấu dự phòng: junction_error={}, marker_error={}, source={}, target={}",
                 junction_error,
                 marker_error,
                 display_abs_path(source),
@@ -459,14 +459,14 @@ fn prepare_directory_copy_fallback_target(target: &Path) -> Result<(), String> {
     if metadata.is_dir() && is_directory_empty(target)? {
         return fs::remove_dir(target).map_err(|e| {
             format!(
-                "清理目录联接创建后残留的空目录失败 ({}): {}",
+                "Không dọn được thư mục trống còn lại sau khi tạo liên kết thư mục ({}): {}",
                 display_abs_path(target),
                 e
             )
         });
     }
     Err(format!(
-        "目录联接创建失败后目标路径已存在且非空，拒绝覆盖: {}",
+        "Đường dẫn đích đã có và không trống sau khi tạo liên kết thất bại, từ chối ghi đè: {}",
         display_abs_path(target)
     ))
 }
@@ -476,7 +476,7 @@ fn mark_directory_copy_fallback(target: &Path) -> Result<(), String> {
         target.join(CODEX_SHARED_COPY_MARKER_FILE_NAME),
         "cockpit-tools-shared-copy-v1\n",
     )
-    .map_err(|e| format!("写入目录复制 fallback 标记失败: {}", e))
+    .map_err(|e| format!("Không ghi được dấu dự phòng khi chép thư mục: {}", e))
 }
 
 fn is_directory_copy_fallback(target: &Path) -> bool {
@@ -486,13 +486,13 @@ fn is_directory_copy_fallback(target: &Path) -> bool {
 fn create_file_symlink(source: &Path, target: &Path) -> Result<(), String> {
     fs::copy(source, target)
         .map(|_| ())
-        .map_err(|e| format!("复制共享文件失败: {}", e))
+        .map_err(|e| format!("Không chép được tệp dùng chung: {}", e))
 }
 
 fn remove_symlink(path: &Path) -> Result<(), String> {
     fs::remove_file(path)
         .or_else(|_| fs::remove_dir(path))
-        .map_err(|e| format!("移除已有共享链接失败: {}", e))
+        .map_err(|e| format!("Không gỡ được liên kết dùng chung sẵn có: {}", e))
 }
 
 fn is_windows_reparse_point(metadata: &fs::Metadata) -> bool {
@@ -506,26 +506,26 @@ fn is_shared_directory_link(metadata: &fs::Metadata) -> bool {
 }
 
 fn is_directory_empty(path: &Path) -> Result<bool, String> {
-    let mut iter = fs::read_dir(path).map_err(|e| format!("读取目录失败: {}", e))?;
+    let mut iter = fs::read_dir(path).map_err(|e| format!("Không đọc được thư mục: {}", e))?;
     Ok(iter.next().is_none())
 }
 
 fn files_have_same_content(a: &Path, b: &Path) -> Result<bool, String> {
-    let meta_a = fs::metadata(a).map_err(|e| format!("读取文件元数据失败: {}", e))?;
-    let meta_b = fs::metadata(b).map_err(|e| format!("读取文件元数据失败: {}", e))?;
+    let meta_a = fs::metadata(a).map_err(|e| format!("Không đọc được thông tin tệp: {}", e))?;
+    let meta_b = fs::metadata(b).map_err(|e| format!("Không đọc được thông tin tệp: {}", e))?;
     if meta_a.len() != meta_b.len() {
         return Ok(false);
     }
-    let bytes_a = fs::read(a).map_err(|e| format!("读取文件失败: {}", e))?;
-    let bytes_b = fs::read(b).map_err(|e| format!("读取文件失败: {}", e))?;
+    let bytes_a = fs::read(a).map_err(|e| format!("Không đọc được tệp: {}", e))?;
+    let bytes_b = fs::read(b).map_err(|e| format!("Không đọc được tệp: {}", e))?;
     Ok(bytes_a == bytes_b)
 }
 
 fn sorted_entries(path: &Path) -> Result<Vec<fs::DirEntry>, String> {
     let mut entries: Vec<fs::DirEntry> = fs::read_dir(path)
-        .map_err(|e| format!("读取目录失败: {}", e))?
+        .map_err(|e| format!("Không đọc được thư mục: {}", e))?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("读取目录项失败: {}", e))?;
+        .map_err(|e| format!("Không đọc được mục trong thư mục: {}", e))?;
     entries.sort_by(|a, b| {
         a.file_name()
             .to_string_lossy()
@@ -549,9 +549,9 @@ fn directories_are_equivalent(a: &Path, b: &Path) -> Result<bool, String> {
         let path_a = entry_a.path();
         let path_b = entry_b.path();
         let meta_a =
-            fs::symlink_metadata(&path_a).map_err(|e| format!("读取路径元数据失败: {}", e))?;
+            fs::symlink_metadata(&path_a).map_err(|e| format!("Không đọc được thông tin đường dẫn: {}", e))?;
         let meta_b =
-            fs::symlink_metadata(&path_b).map_err(|e| format!("读取路径元数据失败: {}", e))?;
+            fs::symlink_metadata(&path_b).map_err(|e| format!("Không đọc được thông tin đường dẫn: {}", e))?;
         let type_a = meta_a.file_type();
         let type_b = meta_b.file_type();
 
@@ -612,7 +612,7 @@ fn ensure_instance_skill_directory(
         Ok(metadata) if is_shared_directory_link(&metadata) => {
             let target = fs::read_link(&instance_dir).map_err(|error| {
                 format!(
-                    "读取实例 Skills 目录链接失败 ({}): {error}",
+                    "Không đọc được liên kết thư mục Skills của phiên bản ({}): {error}",
                     display_abs_path(&instance_dir)
                 )
             })?;
@@ -626,27 +626,27 @@ fn ensure_instance_skill_directory(
         Ok(metadata) if metadata.is_dir() => return Ok(()),
         Ok(_) => {
             return Err(format!(
-                "实例 Skills 路径不是目录 ({})",
+                "Đường dẫn Skills của phiên bản không phải thư mục ({})",
                 display_abs_path(&instance_dir)
             ));
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
         Err(error) => {
             return Err(format!(
-                "读取实例 Skills 目录失败 ({}): {error}",
+                "Không đọc được thư mục Skills của phiên bản ({}): {error}",
                 display_abs_path(&instance_dir)
             ));
         }
     };
     fs::create_dir_all(&global_dir).map_err(|error| {
-        format!("创建全局 Skills 目录失败 ({}): {error}", display_abs_path(&global_dir))
+        format!("Không tạo được thư mục Skills dùng chung ({}): {error}", display_abs_path(&global_dir))
     })?;
     if !needs_link {
         return Ok(());
     }
     if let Some(parent) = instance_dir.parent() {
         fs::create_dir_all(parent).map_err(|error| {
-            format!("创建实例 Skills 目录父路径失败 ({}): {error}", display_abs_path(parent))
+            format!("Không tạo được thư mục cha của Skills cho phiên bản ({}): {error}", display_abs_path(parent))
         })?;
     }
     create_directory_symlink(&global_dir, &instance_dir)
@@ -663,7 +663,7 @@ fn sync_shared_directory(
 
     fs::create_dir_all(&global_dir).map_err(|e| {
         format!(
-            "创建全局共享目录失败 ({}): {}",
+            "Không tạo được thư mục dùng chung ({}): {}",
             display_abs_path(&global_dir),
             e
         )
@@ -671,7 +671,7 @@ fn sync_shared_directory(
     if let Some(parent) = instance_dir.parent() {
         fs::create_dir_all(parent).map_err(|e| {
             format!(
-                "创建实例共享目录父路径失败 ({}): {}",
+                "Không tạo được thư mục cha của thư mục dùng chung cho phiên bản ({}): {}",
                 display_abs_path(parent),
                 e
             )
@@ -684,7 +684,7 @@ fn sync_shared_directory(
 
     let metadata = fs::symlink_metadata(&instance_dir).map_err(|e| {
         format!(
-            "读取实例共享目录信息失败 ({}): {}",
+            "Không đọc được thông tin thư mục dùng chung của phiên bản ({}): {}",
             display_abs_path(&instance_dir),
             e
         )
@@ -692,7 +692,7 @@ fn sync_shared_directory(
     if is_shared_directory_link(&metadata) {
         let current_target = fs::read_link(&instance_dir).map_err(|e| {
             format!(
-                "读取实例共享目录链接失败 ({}): {}",
+                "Không đọc được liên kết thư mục dùng chung của phiên bản ({}): {}",
                 display_abs_path(&instance_dir),
                 e
             )
@@ -715,7 +715,7 @@ fn sync_shared_directory(
 
     if !metadata.is_dir() {
         return Err(format!(
-            "实例共享目录路径不是目录 ({}): {}",
+            "Đường dẫn dùng chung của phiên bản không phải thư mục ({}): {}",
             relative_display,
             display_abs_path(&instance_dir)
         ));
@@ -726,7 +726,7 @@ fn sync_shared_directory(
     if instance_empty {
         fs::remove_dir(&instance_dir).map_err(|e| {
             format!(
-                "清理空实例共享目录失败 ({}): {}",
+                "Không dọn được thư mục dùng chung trống của phiên bản ({}): {}",
                 display_abs_path(&instance_dir),
                 e
             )
@@ -737,21 +737,21 @@ fn sync_shared_directory(
     if global_empty {
         fs::remove_dir(&global_dir).map_err(|e| {
             format!(
-                "移除空全局共享目录失败 ({}): {}",
+                "Không xoá được thư mục dùng chung trống ({}): {}",
                 display_abs_path(&global_dir),
                 e
             )
         })?;
         instance_store::copy_dir_recursive(&instance_dir, &global_dir).map_err(|e| {
             format!(
-                "迁移实例共享目录到全局失败 ({}): {}",
+                "Không chuyển được thư mục của phiên bản sang chỗ dùng chung ({}): {}",
                 display_abs_path(&instance_dir),
                 e
             )
         })?;
         fs::remove_dir_all(&instance_dir).map_err(|e| {
             format!(
-                "清理实例共享目录失败 ({}): {}",
+                "Không dọn được thư mục dùng chung của phiên bản ({}): {}",
                 display_abs_path(&instance_dir),
                 e
             )
@@ -762,7 +762,7 @@ fn sync_shared_directory(
     if directories_are_equivalent(&instance_dir, &global_dir)? {
         fs::remove_dir_all(&instance_dir).map_err(|e| {
             format!(
-                "清理实例共享目录失败 ({}): {}",
+                "Không dọn được thư mục dùng chung của phiên bản ({}): {}",
                 display_abs_path(&instance_dir),
                 e
             )
@@ -792,7 +792,7 @@ fn sync_shared_file(
     if let Some(parent) = global_file.parent() {
         fs::create_dir_all(parent).map_err(|e| {
             format!(
-                "创建全局共享文件父目录失败 ({}): {}",
+                "Không tạo được thư mục cha của tệp dùng chung ({}): {}",
                 display_abs_path(parent),
                 e
             )
@@ -801,7 +801,7 @@ fn sync_shared_file(
     if let Some(parent) = instance_file.parent() {
         fs::create_dir_all(parent).map_err(|e| {
             format!(
-                "创建实例共享文件父目录失败 ({}): {}",
+                "Không tạo được thư mục cha của tệp dùng chung cho phiên bản ({}): {}",
                 display_abs_path(parent),
                 e
             )
@@ -812,7 +812,7 @@ fn sync_shared_file(
         if instance_file.exists() {
             let meta = fs::symlink_metadata(&instance_file).map_err(|e| {
                 format!(
-                    "读取实例共享文件信息失败 ({}): {}",
+                    "Không đọc được thông tin tệp dùng chung của phiên bản ({}): {}",
                     display_abs_path(&instance_file),
                     e
                 )
@@ -822,7 +822,7 @@ fn sync_shared_file(
             } else if meta.is_file() {
                 fs::copy(&instance_file, &global_file).map_err(|e| {
                     format!(
-                        "迁移实例共享文件到全局失败 ({} -> {}): {}",
+                        "Không chuyển được tệp của phiên bản sang chỗ dùng chung ({} -> {}): {}",
                         display_abs_path(&instance_file),
                         display_abs_path(&global_file),
                         e
@@ -830,14 +830,14 @@ fn sync_shared_file(
                 })?;
                 fs::remove_file(&instance_file).map_err(|e| {
                     format!(
-                        "清理实例共享文件失败 ({}): {}",
+                        "Không dọn được tệp dùng chung của phiên bản ({}): {}",
                         display_abs_path(&instance_file),
                         e
                     )
                 })?;
             } else {
                 return Err(format!(
-                    "实例共享文件路径不是文件 ({}): {}",
+                    "Đường dẫn tệp dùng chung của phiên bản không phải tệp ({}): {}",
                     relative_display,
                     display_abs_path(&instance_file)
                 ));
@@ -849,14 +849,14 @@ fn sync_shared_file(
 
     let global_meta = fs::metadata(&global_file).map_err(|e| {
         format!(
-            "读取全局共享文件信息失败 ({}): {}",
+            "Không đọc được thông tin tệp dùng chung ({}): {}",
             display_abs_path(&global_file),
             e
         )
     })?;
     if !global_meta.is_file() {
         return Err(format!(
-            "全局共享路径不是文件 ({}): {}",
+            "Đường dẫn tệp dùng chung không phải tệp ({}): {}",
             relative_display,
             display_abs_path(&global_file)
         ));
@@ -868,7 +868,7 @@ fn sync_shared_file(
 
     let instance_meta = fs::symlink_metadata(&instance_file).map_err(|e| {
         format!(
-            "读取实例共享文件信息失败 ({}): {}",
+            "Không đọc được thông tin tệp dùng chung của phiên bản ({}): {}",
             display_abs_path(&instance_file),
             e
         )
@@ -876,7 +876,7 @@ fn sync_shared_file(
     if instance_meta.file_type().is_symlink() {
         let current_target = fs::read_link(&instance_file).map_err(|e| {
             format!(
-                "读取实例共享文件链接失败 ({}): {}",
+                "Không đọc được liên kết tệp dùng chung của phiên bản ({}): {}",
                 display_abs_path(&instance_file),
                 e
             )
@@ -891,7 +891,7 @@ fn sync_shared_file(
 
     if !instance_meta.is_file() {
         return Err(format!(
-            "实例共享文件路径不是文件 ({}): {}",
+            "Đường dẫn tệp dùng chung của phiên bản không phải tệp ({}): {}",
             relative_display,
             display_abs_path(&instance_file)
         ));
@@ -900,7 +900,7 @@ fn sync_shared_file(
     if files_have_same_content(&instance_file, &global_file)? {
         fs::remove_file(&instance_file).map_err(|e| {
             format!(
-                "清理实例共享文件失败 ({}): {}",
+                "Không dọn được tệp dùng chung của phiên bản ({}): {}",
                 display_abs_path(&instance_file),
                 e
             )
@@ -926,7 +926,7 @@ pub fn ensure_instance_shared_skills(profile_dir: &Path) -> Result<(), String> {
     if paths_point_to_same_location(profile_dir, &default_codex_home) {
         return Ok(());
     }
-    fs::create_dir_all(profile_dir).map_err(|e| format!("创建实例目录失败: {}", e))?;
+    fs::create_dir_all(profile_dir).map_err(|e| format!("Không tạo được thư mục phiên bản: {}", e))?;
 
     ensure_instance_skill_directory(
         profile_dir,
@@ -973,13 +973,13 @@ include!("codex_instance_creation.rs");
 pub fn update_instance(params: UpdateInstanceParams) -> Result<InstanceProfile, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let index = store
         .instances
         .iter()
         .position(|instance| instance.id == params.instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
 
     let current_id = store.instances[index].id.clone();
     let current_dir = store.instances[index].user_data_dir.clone();
@@ -1036,7 +1036,7 @@ pub fn update_bound_instances_app_speed(
 
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut changed = false;
     let mut updated_instances = Vec::new();
@@ -1069,12 +1069,12 @@ fn delete_instance_with(
 ) -> Result<(), String> {
     let _creation_guard = crate::modules::instance_storage_cleanup::protect_instance_creation()?;
     let user_data_dir = {
-        let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "无法获取实例锁")?;
+        let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "Không lấy được khoá phiên bản")?;
         load_instance_store()?
             .instances
             .into_iter()
             .find(|instance| instance.id == instance_id)
-            .ok_or("实例不存在")?
+            .ok_or("Phiên bản không tồn tại")?
             .user_data_dir
     };
 
@@ -1087,7 +1087,7 @@ fn delete_instance_with(
         delete_directory(&app_user_data_dir)?;
     }
 
-    let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "无法获取实例锁")?;
+    let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     store.instances.retain(|instance| instance.id != instance_id);
     save_instance_store(&store)?;
@@ -1097,7 +1097,7 @@ fn delete_instance_with(
 pub fn update_instance_after_start(instance_id: &str, pid: u32) -> Result<InstanceProfile, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut updated = None;
     for instance in &mut store.instances {
@@ -1108,7 +1108,7 @@ pub fn update_instance_after_start(instance_id: &str, pid: u32) -> Result<Instan
             break;
         }
     }
-    let updated = updated.ok_or("实例不存在")?;
+    let updated = updated.ok_or("Phiên bản không tồn tại")?;
     save_instance_store(&store)?;
     Ok(updated)
 }
@@ -1116,7 +1116,7 @@ pub fn update_instance_after_start(instance_id: &str, pid: u32) -> Result<Instan
 pub fn update_instance_after_cli_prepare(instance_id: &str) -> Result<InstanceProfile, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut updated = None;
     for instance in &mut store.instances {
@@ -1127,7 +1127,7 @@ pub fn update_instance_after_cli_prepare(instance_id: &str) -> Result<InstancePr
             break;
         }
     }
-    let updated = updated.ok_or("实例不存在")?;
+    let updated = updated.ok_or("Phiên bản không tồn tại")?;
     save_instance_store(&store)?;
     Ok(updated)
 }
@@ -1135,7 +1135,7 @@ pub fn update_instance_after_cli_prepare(instance_id: &str) -> Result<InstancePr
 pub fn update_instance_pid(instance_id: &str, pid: Option<u32>) -> Result<InstanceProfile, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     let mut updated = None;
     for instance in &mut store.instances {
@@ -1145,7 +1145,7 @@ pub fn update_instance_pid(instance_id: &str, pid: Option<u32>) -> Result<Instan
             break;
         }
     }
-    let updated = updated.ok_or("实例不存在")?;
+    let updated = updated.ok_or("Phiên bản không tồn tại")?;
     save_instance_store(&store)?;
     Ok(updated)
 }
@@ -1216,7 +1216,7 @@ pub fn load_enabled_model_routing(
         return load_default_settings()?
             .model_routing
             .filter(|routing| routing.enabled)
-            .ok_or_else(|| "该实例未启用混合模型路由".to_string());
+            .ok_or_else(|| "Phiên bản này chưa bật định tuyến kết hợp".to_string());
     }
     load_instance_store()?
         .instances
@@ -1224,7 +1224,7 @@ pub fn load_enabled_model_routing(
         .find(|item| item.id == instance_id)
         .and_then(|item| item.model_routing)
         .filter(|routing| routing.enabled)
-        .ok_or_else(|| "该实例未启用混合模型路由".to_string())
+        .ok_or_else(|| "Phiên bản này chưa bật định tuyến kết hợp".to_string())
 }
 
 /// 指定实例（或默认实例）的 profile 目录。
@@ -1238,7 +1238,7 @@ pub fn profile_dir_for_instance(instance_id: &str) -> Result<PathBuf, String> {
         .into_iter()
         .find(|item| item.id == instance_id)
         .map(|item| PathBuf::from(item.user_data_dir))
-        .ok_or_else(|| "实例不存在".to_string())
+        .ok_or_else(|| "Phiên bản không tồn tại".to_string())
 }
 
 /// 路由（含底座账号）是否引用了给定账号集合。
@@ -1305,7 +1305,7 @@ pub fn disable_model_routing_for_deleted_accounts(
 pub fn update_default_pid(pid: Option<u32>) -> Result<DefaultInstanceSettings, String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     store.default_settings.last_pid = pid;
     let updated = store.default_settings.clone();
@@ -1316,7 +1316,7 @@ pub fn update_default_pid(pid: Option<u32>) -> Result<DefaultInstanceSettings, S
 pub fn clear_all_pids() -> Result<(), String> {
     let _lock = CODEX_INSTANCE_STORE_LOCK
         .lock()
-        .map_err(|_| "无法获取实例锁")?;
+        .map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     store.default_settings.last_pid = None;
     for instance in &mut store.instances {
@@ -1365,7 +1365,7 @@ pub fn replace_bind_account_references(old_account_id: &str, new_account_id: &st
     let old_id = old_account_id.trim();
     let new_id = new_account_id.trim();
     if old_id.is_empty() || new_id.is_empty() || old_id == new_id { return Ok(()); }
-    let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "无法获取实例锁")?;
+    let _lock = CODEX_INSTANCE_STORE_LOCK.lock().map_err(|_| "Không lấy được khoá phiên bản")?;
     let mut store = load_instance_store()?;
     if replace_instance_store_account_references(&mut store, old_id, new_id) {
         save_instance_store(&store)?;

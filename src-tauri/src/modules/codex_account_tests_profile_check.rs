@@ -146,7 +146,7 @@ async fn profile_check_does_not_fallback_to_other_workspace_when_known_target_mi
     let error = super::finish_account_profile_refresh(account.clone(), profile)
         .await
         .expect_err("another workspace cannot supply this profile");
-    assert!(error.contains("未找到目标工作区"));
+    assert!(error.contains("không có không gian làm việc cần tìm"));
 
     let current = load_account(&account.id).expect("reload seeded account");
     assert_eq!(current.account_name.as_deref(), Some("Saved Team"));
@@ -275,7 +275,7 @@ async fn profile_check_reports_missing_team_name_and_persists_extracted_name() {
     let error = super::finish_account_profile_refresh(account.clone(), profile)
         .await
         .expect_err("nameless Team profile must reach the refresh error path");
-    assert!(error.contains("缺少 Team/Business 工作区名称"));
+    assert!(error.contains("thiếu tên không gian làm việc Team/Business"));
     let reloaded = load_account(&account.id).expect("load after failed refresh");
     assert_eq!(reloaded.account_name.as_deref(), Some("Existing Name"));
     assert_eq!(reloaded.tokens.access_token, account.tokens.access_token);
@@ -797,7 +797,7 @@ fn official_account_check_rejects_another_account() {
 
     let error = super::validate_account_check_payload(&payload, &account)
         .expect_err("another account must not pass target account validation");
-    assert!(error.message.contains("与目标账号不一致"));
+    assert!(error.message.contains("không khớp tài khoản cần dùng"));
 }
 
 #[test]
@@ -826,5 +826,5 @@ fn official_account_check_rejects_session_without_account_access() {
 
     let error = super::validate_account_check_payload(&payload, &account)
         .expect_err("session without account access must be rejected");
-    assert!(error.message.contains("不允许当前登录态访问目标账号"));
+    assert!(error.message.contains("không được vào tài khoản cần dùng"));
 }

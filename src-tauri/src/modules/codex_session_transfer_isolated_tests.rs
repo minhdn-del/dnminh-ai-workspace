@@ -6,7 +6,7 @@ fn isolated_export_fixture(
 ) -> (CodexSyncInstance, ThreadSnapshot, SessionExportManifest) {
     let root = base.join("source");
     let rollout = root.join(format!("sessions/2026/10/11/rollout-{session_id}.jsonl"));
-    write_rollout(&rollout, session_id, "中文🙂 round trip");
+    write_rollout(&rollout, session_id, "tiếng Việt🙂 round trip");
     let index = json!({"id": session_id, "thread_name": "QA export", "pinned": true, "cwd": "/tmp/project"});
     fs::write(root.join(SESSION_INDEX_FILE), format!("{index}\n")).unwrap();
     let instance = CodexSyncInstance {
@@ -201,7 +201,7 @@ fn offline_zip_import_is_visible_to_official_client_in_clean_profile() {
     assert_eq!(imported.target_instance_id, DEFAULT_INSTANCE_ID);
     assert_eq!(imported.imported_session_count, 1, "{}", imported.message);
     assert!(
-        !imported.message.contains("索引或项目归属更新未完成"),
+        !imported.message.contains("chưa cập nhật xong danh sách hoặc dự án trong Codex"),
         "{}",
         imported.message
     );
@@ -379,7 +379,7 @@ fn check_paginated_session_transfer(copied: bool) {
         0,
         "session_meta",
         json!({"id": source_id, "history_mode": "paginated"}),
-    ) + &message(1, "ancestor included 中文🙂");
+    ) + &message(1, "ancestor included tiếng Việt🙂");
     let source = prefix.clone() + &message(2, "unselected ancestor tail");
     let compressed = zstd::stream::encode_all(source.as_bytes(), 0).unwrap();
     fs::write(&source_path, &compressed).unwrap();
@@ -396,7 +396,7 @@ fn check_paginated_session_transfer(copied: bool) {
             "forked_from_id": source_id, "subagent_history_start_ordinal": 3,
         })) + &line(1, "session_meta", json!({
             "id": source_id, "history_mode": "paginated", "history_base": cutoff,
-        })) + &message(2, "ancestor included 中文🙂")
+        })) + &message(2, "ancestor included tiếng Việt🙂")
     } else {
         line(
             2,
@@ -452,7 +452,7 @@ fn check_paginated_session_transfer(copied: bool) {
         .filter(|record| record["payload"]["type"] == "user_message")
         .map(|record| record["payload"]["message"].as_str().unwrap())
         .collect::<Vec<_>>();
-    assert_eq!(messages, ["ancestor included 中文🙂", "selected branch"]);
+    assert_eq!(messages, ["ancestor included tiếng Việt🙂", "selected branch"]);
     assert!(!imported.contains("unselected ancestor tail"));
     assert_eq!(fs::read(source_path).unwrap(), compressed);
     assert_eq!(fs::read(original_child).unwrap(), child_bytes);

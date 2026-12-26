@@ -59,14 +59,14 @@ fn payload_formatting_is_lazy_without_room_for_capture() {
 
     tracker.context("POST", "/v1/responses", &headers, true);
     for _ in 0..16 {
-        tracker.payload_with("client_request", "http", &headers, || json!({"text":"测试"}).to_string());
+        tracker.payload_with("client_request", "http", &headers, || json!({"text":"thử"}).to_string());
     }
     tracker.payload_with("client_request", "http", &headers, unexpected);
     let context = tracker.diagnostics.as_ref().unwrap();
     assert!(context.truncated);
     assert_eq!(context.payloads.len(), 16);
     let payload = &context.payloads[0];
-    assert_eq!(payload.body, "{\"text\":\"测试\"}");
+    assert_eq!(payload.body, "{\"text\":\"thử\"}");
     assert_eq!(payload.original_bytes, payload.body.len() as u64);
 }
 

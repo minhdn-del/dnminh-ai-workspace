@@ -127,7 +127,7 @@ test("binding dialog shows saved percentages directly and opens the shared edito
   let tree = nodes(h.flush());
   const summary = tree.find((node) => node.props?.className?.includes("codex-oauth-binding-quota-summary"));
   assert.ok(summary);
-  assert.match(text(summary), /5小时 15%.*周 25%/);
+  assert.match(text(summary), /5 giờ 15%.*Tuần 25%/);
   assert.equal(tree.find((node) => node.props?.type === "checkbox").props.checked, true);
   summary.props.onClick();
   assert.equal(editCount, 1);
@@ -216,7 +216,7 @@ test("quota protection is built in and validates its margin for both engines", (
   };
   h.render(() => h.exports.CodexOAuthBindingModal(props));
   let tree = nodes(h.flush());
-  const confirm = () => nodes(h.flush()).find((node) => node.type === "button" && text(node) === "确认")!;
+  const confirm = () => nodes(h.flush()).find((node) => node.type === "button" && text(node) === "Xác nhận")!;
   assert.equal(tree.some((node) => node.props?.type === "checkbox"), false);
   const margin = tree.find((node) => node.type === "input" && node.props.maxLength === 2)!;
   let focused = 0;

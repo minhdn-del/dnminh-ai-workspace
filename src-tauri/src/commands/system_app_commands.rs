@@ -94,7 +94,7 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
                 "antigravity_legacy" => current.antigravity_legacy_app_path = normalized_path,
                 "codex" => current.codex_app_path = normalized_path,
                 "claude" => current.claude_app_path = normalized_path,
-                _ => return Err("未知应用类型".to_string()),
+                _ => return Err("Không rõ loại ứng dụng".to_string()),
             }
             Ok(())
         })?;
@@ -140,7 +140,7 @@ pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" => {
             Ok(modules::process::detect_and_save_app_path(app.as_str(), force))
         }
-        _ => Err("未知应用类型".to_string()),
+        _ => Err("Không rõ loại ứng dụng".to_string()),
     }
 }
 
@@ -154,8 +154,8 @@ pub async fn scan_claude_desktop_launch_targets(
     });
     let candidates = match tokio::time::timeout(Duration::from_secs(2), task).await {
         Ok(Ok(result)) => result?,
-        Ok(Err(error)) => return Err(format!("检测运行中的 Claude 任务失败: {error}")),
-        Err(_) => return Err("检测运行中的 Claude 超时，请重试".to_string()),
+        Ok(Err(error)) => return Err(format!("Không kiểm tra được Claude đang chạy: {error}")),
+        Err(_) => return Err("Kiểm tra Claude đang chạy quá lâu, hãy thử lại".to_string()),
     };
     return Ok(candidates
         .into_iter()
@@ -179,7 +179,7 @@ pub async fn scan_app_launch_targets(
 ) -> Result<Vec<modules::process::AppLaunchCandidate>, String> {
     match app.as_str() {
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude" => {}
-        _ => return Err("未知应用类型".to_string()),
+        _ => return Err("Không rõ loại ứng dụng".to_string()),
     }
     let _ = scan_roots;
 
@@ -188,8 +188,8 @@ pub async fn scan_app_launch_targets(
     });
     match tokio::time::timeout(Duration::from_secs(2), task).await {
         Ok(Ok(result)) => result,
-        Ok(Err(error)) => Err(format!("检测运行中的应用任务失败: {error}")),
-        Err(_) => Err("检测运行中的应用超时，请重试".to_string()),
+        Ok(Err(error)) => Err(format!("Không kiểm tra được ứng dụng đang chạy: {error}")),
+        Err(_) => Err("Kiểm tra ứng dụng đang chạy quá lâu, hãy thử lại".to_string()),
     }
 }
 
@@ -216,7 +216,7 @@ pub async fn get_antigravity_installed_version_info(
 
     match tokio::time::timeout(Duration::from_millis(timeout_ms), task).await {
         Ok(Ok(result)) => Ok(result),
-        Ok(Err(error)) => Err(format!("Antigravity 版本检测任务失败: {}", error)),
+        Ok(Err(error)) => Err(format!("Không kiểm tra được phiên bản Antigravity: {}", error)),
         Err(_) => Ok(None),
     }
 }
@@ -231,7 +231,7 @@ pub fn handle_window_close(
     remember: bool,
 ) -> Result<(), String> {
     modules::logger::log_info(&format!(
-        "[Window] 用户选择: action={}, remember={}",
+        "[Window] Người dùng chọn: action={}, remember={}",
         action, remember
     ));
 
@@ -246,7 +246,7 @@ pub fn handle_window_close(
             current.close_behavior = close_behavior;
             Ok(())
         })?;
-        modules::logger::log_info(&format!("[Window] 已保存关闭行为设置: {}", action));
+        modules::logger::log_info(&format!("[Window] Đã lưu cách xử lý khi đóng cửa sổ: {}", action));
     }
 
     // 执行操作
@@ -256,18 +256,18 @@ pub fn handle_window_close(
                 return window.minimize().map_err(|err| err.to_string());
             }
             if let Err(err) = modules::main_window::destroy_main_window_to_tray(&window) {
-                modules::logger::log_warn(&format!("[Window] 销毁主窗口失败，回退隐藏: {}", err));
+                modules::logger::log_warn(&format!("[Window] Không đóng được cửa sổ chính, chuyển sang ẩn: {}", err));
                 let _ = window.hide();
                 modules::process_memory::trim_idle_process_memory();
             }
-            modules::logger::log_info("[Window] 窗口已关闭到托盘");
+            modules::logger::log_info("[Window] Cửa sổ đã thu về khay hệ thống");
         }
         "quit" => {
             modules::main_window::request_app_exit();
             window.app_handle().exit(0);
         }
         _ => {
-            return Err("无效的操作".to_string());
+            return Err("Thao tác không hợp lệ".to_string());
         }
     }
 
@@ -291,38 +291,38 @@ pub async fn external_import_fetch_import_url(import_url: String) -> Result<Stri
 
     let import_url = import_url.trim();
     if import_url.is_empty() {
-        return Err("导入包地址为空".to_string());
+        return Err("Địa chỉ gói nhập đang trống".to_string());
     }
 
-    let parsed = Url::parse(import_url).map_err(|err| format!("导入包地址无效: {}", err))?;
+    let parsed = Url::parse(import_url).map_err(|err| format!("Địa chỉ gói nhập không hợp lệ: {}", err))?;
     if !matches!(parsed.scheme(), "https" | "http") {
-        return Err("导入包地址仅支持 http/https".to_string());
+        return Err("Địa chỉ gói nhập chỉ nhận http/https".to_string());
     }
 
     let response = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .build()
-        .map_err(|err| format!("创建网络客户端失败: {}", err))?
+        .map_err(|err| format!("Không tạo được kết nối mạng: {}", err))?
         .get(parsed)
         .header(reqwest::header::ACCEPT, "application/json")
         .send()
         .await
-        .map_err(|err| format!("拉取导入包失败: {}", err))?;
+        .map_err(|err| format!("Không tải được gói nhập: {}", err))?;
 
     let status = response.status();
     if !status.is_success() {
-        return Err(format!("拉取导入包失败: HTTP {}", status.as_u16()));
+        return Err(format!("Không tải được gói nhập: HTTP {}", status.as_u16()));
     }
 
     let bytes = response
         .bytes()
         .await
-        .map_err(|err| format!("读取导入包失败: {}", err))?;
+        .map_err(|err| format!("Không đọc được gói nhập: {}", err))?;
     if bytes.len() > MAX_IMPORT_BUNDLE_BYTES {
-        return Err("导入包过大".to_string());
+        return Err("Gói nhập quá lớn".to_string());
     }
 
-    String::from_utf8(bytes.to_vec()).map_err(|_| "导入包不是有效 UTF-8 文本".to_string())
+    String::from_utf8(bytes.to_vec()).map_err(|_| "Gói nhập không phải văn bản UTF-8 hợp lệ".to_string())
 }
 
 /// 打开指定文件夹（如不存在则创建）
@@ -332,14 +332,14 @@ pub async fn open_folder(path: String) -> Result<(), String> {
 
     // 如果目录不存在则创建
     if !folder_path.exists() {
-        std::fs::create_dir_all(folder_path).map_err(|e| format!("创建文件夹失败: {}", e))?;
+        std::fs::create_dir_all(folder_path).map_err(|e| format!("Không tạo được thư mục: {}", e))?;
     }
 
     std::process::Command::new("explorer")
         .arg(&path)
         .spawn()
         .map(crate::modules::process::background_child_pid)
-        .map_err(|e| format!("打开文件夹失败: {}", e))?;
+        .map_err(|e| format!("Không mở được thư mục: {}", e))?;
 
     Ok(())
 }
@@ -359,10 +359,10 @@ pub async fn delete_corrupted_file(path: String) -> Result<(), String> {
     let backup_name = format!("{}.corrupted.{}", path, timestamp);
 
     // 备份文件
-    std::fs::rename(&path, &backup_name).map_err(|e| format!("备份损坏文件失败: {}", e))?;
+    std::fs::rename(&path, &backup_name).map_err(|e| format!("Không sao lưu được tệp hỏng: {}", e))?;
 
     modules::logger::log_info(&format!(
-        "已备份并删除损坏文件: {} -> {}",
+        "Đã sao lưu rồi xoá tệp hỏng: {} -> {}",
         path, backup_name
     ));
 

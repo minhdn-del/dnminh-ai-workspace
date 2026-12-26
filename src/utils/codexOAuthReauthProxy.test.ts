@@ -18,7 +18,7 @@ function oauthAccount(overrides: Partial<CodexAccount> = {}): CodexAccount {
   };
 }
 
-test('重新授权默认沿用账号生效出口，首次添加保持原行为', () => {
+test('signing in again reuses the active proxy of the account, a first sign-in is unchanged', () => {
   const account = oauthAccount();
   assert.equal(shouldDefaultReauthProxy({ active: true, account }), true);
   // 首次添加没有账号记录，不推断任何账号代理。
@@ -47,7 +47,7 @@ test('重新授权默认沿用账号生效出口，首次添加保持原行为',
   }
 });
 
-test('只有开启代理时才发送出口，留空由后端按账号解析', () => {
+test('the proxy is sent only when enabled, an empty value lets the backend resolve it', () => {
   // 关闭开关：不发送任何出口。
   assert.deepEqual(
     oauthStartProxyArgs({ enabled: false, input: 'socks5://127.0.0.1:1080', usesAccountExit: true, reauthAccountId: 'account-1' }),
@@ -75,7 +75,7 @@ test('只有开启代理时才发送出口，留空由后端按账号解析', ()
   );
 });
 
-test('后端确认出口后显示并回填地址，用户输入不被覆盖', () => {
+test('the confirmed proxy address is shown and filled in without replacing user input', () => {
   const accountExit = oauthProxyUseAfterStart({
     usesAccountExit: true,
     input: '',
@@ -105,7 +105,7 @@ test('后端确认出口后显示并回填地址，用户输入不被覆盖', ()
   assert.equal(resourceExit?.input, null);
 });
 
-test('账号没有生效出口时回到默认授权路径，手填地址模式不受影响', () => {
+test('without an active proxy the default sign-in path is used, manual addresses are unaffected', () => {
   assert.deepEqual(
     oauthProxyUseAfterStart({ usesAccountExit: true, input: '', proxy: null }),
     { enabled: false, usesAccountExit: false, label: null, input: null },

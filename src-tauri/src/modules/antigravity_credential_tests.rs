@@ -128,8 +128,8 @@ fn fallback_write_failure_reports_partial_switch_instead_of_success() {
     })
     .unwrap_err();
     assert!(system_written);
-    assert!(error.contains("系统凭据已写入"));
-    assert!(error.contains("请重试切号"));
+    assert!(error.contains("Đã ghi thông tin đăng nhập vào hệ thống"));
+    assert!(error.contains("hãy đổi tài khoản lại"));
     assert!(!error.contains("fixture-secret"));
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }

@@ -27,7 +27,7 @@ fn load_profile(instance_id: &str) -> Result<IdeProfile, String> {
         .instances
         .into_iter()
         .find(|profile| profile.id == instance_id)
-        .ok_or("实例不存在")?;
+        .ok_or("Phiên bản không tồn tại")?;
     Ok(IdeProfile {
         directory: PathBuf::from(profile.user_data_dir),
         extra_args: profile.extra_args,

@@ -37,7 +37,7 @@ impl Revision {
 }
 
 pub(crate) fn store<T: IndexDocument>(path: &Path) -> Result<IndexStore<T>, String> {
-    let root = path.parent().ok_or("无法获取账号索引目录")?;
+    let root = path.parent().ok_or("Không lấy được thư mục danh sách tài khoản")?;
     Ok(IndexStore::new(root.to_path_buf()).with_legacy_path(path))
 }
 
@@ -70,11 +70,11 @@ pub(crate) fn checked<T: IndexDocument + Default>(
     match load(path, schedule)? {
         IndexRead::Active(index) => Ok(index),
         IndexRead::Legacy(index) if is_legacy_empty(&index) => {
-            Ok(repair("旧索引账号列表为空").unwrap_or(index))
+            Ok(repair("Danh sách tài khoản cũ đang trống").unwrap_or(index))
         }
         IndexRead::Legacy(index) => Ok(index),
-        IndexRead::Missing => Ok(repair("旧索引不存在").unwrap_or_default()),
-        IndexRead::InvalidLegacy(error) => repair("旧索引损坏").ok_or_else(|| {
+        IndexRead::Missing => Ok(repair("Danh sách cũ không tồn tại").unwrap_or_default()),
+        IndexRead::InvalidLegacy(error) => repair("Danh sách cũ bị hỏng").ok_or_else(|| {
             crate::error::file_corrupted_error(
                 path.file_name()
                     .and_then(|name| name.to_str())
@@ -91,7 +91,7 @@ pub(crate) fn to_summary(row: &impl Serialize) -> Result<StoredSummary, String> 
     let text = |key: &str| value[key].as_str().map(str::to_owned);
     let time = |key: &str| value[key].as_i64().unwrap_or_default();
     Ok(StoredSummary {
-        id: text("id").ok_or("账号摘要缺少 ID")?,
+        id: text("id").ok_or("Tóm tắt tài khoản thiếu mã")?,
         email: text("email")
             .or_else(|| text("github_email"))
             .unwrap_or_default(),
@@ -121,14 +121,14 @@ pub(crate) fn from_rows<T: serde::de::DeserializeOwned>(
     rows.into_iter()
         .filter_map(|row| {
             let Some(payload) = row.payload else {
-                super::logger::log_warn(&format!("账号摘要数据缺失，已跳过: id={}", row.id));
+                super::logger::log_warn(&format!("Thiếu dữ liệu tóm tắt tài khoản, đã bỏ qua: id={}", row.id));
                 return None;
             };
             match serde_json::from_str(&payload) {
                 Ok(summary) => Some(summary),
                 Err(error) => {
                     super::logger::log_warn(&format!(
-                        "账号摘要无法读取，已跳过: id={}, line={}, column={}",
+                        "Không đọc được tóm tắt tài khoản, đã bỏ qua: id={}, line={}, column={}",
                         row.id,
                         error.line(),
                         error.column()
@@ -156,7 +156,7 @@ macro_rules! provider_index {
                 rows: Vec<crate::modules::antigravity_account_index_store::StoredSummary>,
             ) -> Result<Self, String> {
                 let mut index = Self::default();
-                index.version = state.version.ok_or("账号索引缺少版本")?;
+                index.version = state.version.ok_or("Danh sách tài khoản thiếu số phiên bản")?;
                 index.accounts = crate::modules::provider_account_index::from_rows(rows);
                 $(index.$current = state.current_id;)?
                 $(crate::modules::provider_account_index::provider_index!(@decode index, state, $metadata);)?

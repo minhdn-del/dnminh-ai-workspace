@@ -8,7 +8,7 @@ fn api_key_credential_edit_locks(
         std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
     let mut locks = LOCKS
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     locks.retain(|_, lock| lock.strong_count() > 0);
     let mut ids = vec![old_id.to_string(), new_id.to_string()];
     // Sharing either the source or destination ID serializes edits; ordering prevents deadlocks.
@@ -32,10 +32,10 @@ fn commit_api_key_credential_index(old_id: &str, account: &CodexAccount) -> Resu
     // with concurrent credential edits and with account lifecycle operations using this lock.
     let _guard = CODEX_ACCOUNT_MUTATION_LOCK
         .lock()
-        .map_err(|_| "Codex 账号写入锁已损坏".to_string())?;
+        .map_err(|_| "Khoá ghi tài khoản Codex bị hỏng".to_string())?;
     // Maintenance readers can discover the new detail before this transaction commits.
     // Read only the saved index here: never run repair/scans under the mutation lock.
-    let mut index = read_saved_account_index()?.ok_or("Codex 账号索引不存在")?;
+    let mut index = read_saved_account_index()?.ok_or("Danh sách tài khoản Codex không tồn tại")?;
     if old_id != account.id {
         // Destination IDs are protected for the entire edit; any discovered new row
         // belongs to the detail we already saved, rather than a competing edit.
@@ -55,7 +55,7 @@ fn commit_api_key_credential_index(old_id: &str, account: &CodexAccount) -> Resu
     }
     if !summary_found {
         // Do not resurrect an account removed while profile migration was in flight.
-        load_account(old_id).ok_or_else(|| format!("账号不存在: {}", old_id))?;
+        load_account(old_id).ok_or_else(|| format!("Tài khoản không tồn tại: {}", old_id))?;
         index.accounts.push(CodexAccountSummary {
             id: account.id.clone(),
             email: account.email.clone(),
